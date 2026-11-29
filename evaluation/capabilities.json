@@ -248,10 +248,10 @@
       "id": "compose.parallel-and-subflows",
       "area": "compose",
       "capability": "Parallel branches and subworkflows",
-      "level": "absent",
-      "evidence": [],
-      "limits": "Refused by the runtime support envelope (ADR 0045).",
-      "next": "G-6"
+      "level": "implemented",
+      "evidence": ["packages/workflow-runtime/test/joins-and-calls.test.ts", "docs/adr/0056-joins-branch-failure-and-calls.md"],
+      "limits": "In Workflow IR and the engine (ADR 0056): join all/any, onError skip for steps without effects, and calls into a workflow of the same component that runs to completion, under the same grants. No race join, no waiting callee, no call across components; no composer emits them yet, so no product door.",
+      "next": "G-5"
     },
     {
       "id": "execute.engine",

@@ -49,12 +49,24 @@ export interface RetryPolicy {
   };
 }
 
-export type OnError = 'fail' | 'escalate' | 'compensate';
+/**
+ * `skip` (G-6, ADR 0056): a failed step is recorded and then skipped, so one branch can fail without failing the run. Only for a
+ * step with no side effect: an effect whose outcome is unknown must still escalate.
+ */
+export type OnError = 'fail' | 'escalate' | 'compensate' | 'skip';
+
+/**
+ * G-6 (ADR 0056): how a step with several `needs` joins them. `all` (the default): every need succeeded or was skipped. `any`: at
+ * least one need succeeded and every other is finished; when every need was skipped, this step is skipped too.
+ */
+export type Join = 'all' | 'any';
 
 export interface StepCommon {
   readonly id: string;
   readonly determinism: Determinism;
   readonly needs?: readonly string[];
+  /** G-6: how several `needs` join; `all` when absent. */
+  readonly join?: Join;
   /** Closed expression over this step's own input names. Falsy => the step is `skipped`. */
   readonly runIf?: string;
   readonly inputs?: Readonly<Record<string, Binding>>;
@@ -185,7 +197,18 @@ export interface EscalateStep extends StepCommon {
   readonly lane?: string;
 }
 
-export type Step = ExtractStep | ModelStep | DecideStep | ActStep | ApproveStep | BranchStep | WaitStep | CompensateStep | EscalateStep;
+/**
+ * G-6 (ADR 0056): runs another workflow of the same component as one step: its inputs are bound like any step's, its declared
+ * `outputs` are read from the callee's result. The callee runs under the caller's grants (the component's own policy), so a call can
+ * never widen authority. In this version a callee may not wait (no approve, wait or wait-event step), and the call graph is acyclic.
+ */
+export interface CallStep extends StepCommon {
+  readonly type: 'call';
+  readonly workflow: string;
+}
+
+export type Step =
+  ExtractStep | ModelStep | DecideStep | ActStep | ApproveStep | BranchStep | WaitStep | CompensateStep | EscalateStep | CallStep;
 export type StepType = Step['type'];
 
 /** Bounded fan-out over an array input. The only iteration construct; the step graph itself must be acyclic. */
@@ -229,6 +252,9 @@ export const WORKFLOW_FEATURES = [
   'compensation',
   'model_extract',
   'model_step',
+  'join_any',
+  'skip_on_error',
+  'subworkflow',
   'lookup',
   'rules',
   'authority_ceilings',

@@ -66,12 +66,13 @@ const COMMON: S = {
   id: ID,
   determinism: { enum: ['deterministic', 'model_assisted', 'human'] },
   needs: { type: 'array', items: ID_REF, maxItems: 64, uniqueItems: true },
+  join: { enum: ['all', 'any'] },
   runIf: EXPR,
   inputs: REC(BINDING),
   outputs: REC(FIELD),
   timeoutMs: INT(1, 604_800_000),
   retry: RETRY,
-  onError: { enum: ['fail', 'escalate', 'compensate'] },
+  onError: { enum: ['fail', 'escalate', 'compensate', 'skip'] },
   idempotencyKey: TEXT(500),
   description: TEXT(500),
   provenance: { type: 'array', items: TEXT(300), maxItems: 64 },
@@ -181,6 +182,7 @@ const STEP: S = {
       'sideEffect',
     ]),
     step('escalate', { target: TEXT(128), reason: TEXT(1000), lane: TEXT(128) }, ['target', 'reason']),
+    step('call', { workflow: ID_REF }, ['workflow']),
   ],
 };
 

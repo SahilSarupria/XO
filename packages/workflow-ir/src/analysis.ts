@@ -22,6 +22,7 @@ export interface DeterminismReport {
 const REASON: Readonly<Record<Step['type'], string | undefined>> = {
   extract: 'reads free text into structured facts with a model',
   model: 'classifies, summarises, drafts or reads with a model; a person approves before any effect',
+  call: 'runs another workflow of this component to completion, under the same grants',
   approve: 'requires a human decision',
   escalate: 'hands the case to a human',
   decide: undefined,

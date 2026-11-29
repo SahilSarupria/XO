@@ -52,6 +52,14 @@ declared outputs (MODEL_OUTPUT_INVALID), holds the host to `maxModelCalls` (1 to
 calls a model: it stops at the step with PREVIEW_NOT_EXACT. A host without model steps refuses a workflow that needs `model_step`. The API's
 host (workspace setting `modelSteps`, residency, token vaults) is described in docs/RESIDENCY.md.
 
+### Joins, branch failure and calls (ADR 0056)
+
+- **`join`.** A step with several `needs` may set `join: 'any'` (feature `join_any`). It runs when at least one need succeeded and the others are finished, and is skipped when every need was skipped. `all` is the default.
+- **`onError: 'skip'`** (feature `skip_on_error`). A failed step is recorded and then skipped. It is refused on a step with a side effect.
+- **`call`** (feature `subworkflow`). Runs another workflow of the same component to completion as a child run, under the same grants. Its outputs are read from the callee's result.
+  - It is refused for an unknown or cyclic callee, a callee that can wait or batch, or mismatched inputs, outputs or determinism.
+  - The callee's escalation escalates the caller.
+
 ## Graph semantics (normative; `semantics.ts` is the executable form)
 
 1. The step graph is acyclic. Bounded repetition exists only as `retry` and `forEach` (`maxItems`, `concurrency`), each item an independent instance

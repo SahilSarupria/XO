@@ -57,6 +57,9 @@ export const RUNNER_FEATURES = [
   'compensation',
   'model_extract',
   'model_step',
+  'join_any',
+  'skip_on_error',
+  'subworkflow',
   'lookup',
   'rules',
   'authority_ceilings',
@@ -243,6 +246,11 @@ interface RunRec {
 }
 
 /** Identity of a forEach item run. Deterministic, so a parent that crashed mid-fan-out finds the same children again; long enough that two parents never collide. */
+/** G-6: the child run of a call step; derived, so a replayed or resumed parent finds the same child. */
+export function callRunId(parentRunId: string, stepId: string): string {
+  return `call_${sha256Hex(`${parentRunId}:${stepId}`).slice(0, 40)}`;
+}
+
 export function itemRunId(parentRunId: string, index: number): string {
   return `fe_${sha256Hex(`${parentRunId}:${index}`).slice(0, 40)}`;
 }
@@ -1081,6 +1089,12 @@ export class WorkflowRunner {
         const toRun: Step[] = [];
         for (const id of ready) {
           const step = this.wf.steps.find((s) => s.id === id) as Step;
+          // G-6 (ADR 0056): a join over branches none of which ran is skipped with them
+          if (step.join === 'any' && (step.needs ?? []).length > 0 && (step.needs ?? []).every((n) => states.get(n) === 'skipped')) {
+            await store.append(runId, 'step_skipped', { step: id });
+            progressed = true;
+            continue;
+          }
           const { values, missing } = this.resolveInputs(step, rec);
           if (step.runIf !== undefined) {
             let truthy: boolean;
@@ -1347,6 +1361,41 @@ export class WorkflowRunner {
     });
   }
 
+  /**
+   * G-6 (ADR 0056): runs the called workflow of this component as a child run under the same options (store, connectors and the
+   * component's policy, so no grant is added), with an id derived from this run and step so a replay finds the same child. The
+   * child's result fills the step's declared outputs; its escalation escalates this run; its failure fails this step.
+   */
+  private async callStep(runId: string, step: Extract<Step, { type: 'call' }>, values: Record<string, unknown>): Promise<StepOutcome> {
+    const childId = callRunId(runId, step.id);
+    const child = new WorkflowRunner({ ...this.o, workflowId: step.workflow });
+    let r: RunResult;
+    try {
+      r = await child.start({ inputs: values, runId: childId });
+      if (!r.accepted && (r.state === 'running' || r.state === 'created')) r = await child.resume(childId);
+    } catch (e) {
+      return { kind: 'fail', code: 'CALL_REFUSED', message: `"${step.workflow}" refused the call: ${(e as Error).message}` };
+    }
+    if (r.state === 'completed') {
+      const outputs: Record<string, unknown> = {};
+      for (const [k, spec] of Object.entries(step.outputs ?? {})) {
+        const v = r.outputs?.[k];
+        const p = typeProblem(k, spec, v);
+        if (p !== undefined) return { kind: 'escalate', code: 'CALL_OUTPUT_INVALID', message: `"${step.workflow}" result: ${p}` };
+        outputs[k] = v;
+      }
+      return { kind: 'ok', outputs };
+    }
+    if (r.state === 'escalated')
+      return {
+        kind: 'escalate',
+        code: 'CALLEE_ESCALATED',
+        message: `"${step.workflow}" (run ${childId}) needs a person: ${r.escalation?.code ?? 'escalated'}${r.escalation?.reason !== undefined ? ` (${r.escalation.reason})` : ''}`,
+      };
+    if (r.state === 'failed') return { kind: 'fail', code: 'CALLEE_FAILED', message: `"${step.workflow}" (run ${childId}) failed` };
+    return { kind: 'escalate', code: 'CALLEE_NOT_FINISHED', message: `"${step.workflow}" (run ${childId}) ended ${r.state}` };
+  }
+
   private async failStep(runId: string, step: Step, code: string, message: string): Promise<Omit<RunResult, 'accepted'>> {
     // A connector call whose outcome is unknown (sent, no answer) may have taken effect. Compensating would undo the
     // steps before it and leave this one possibly done; failing would report nothing happened. Neither is true, so the
@@ -1373,6 +1422,11 @@ export class WorkflowRunner {
     );
     const policy = step.type === 'decide' ? 'escalate' : (step.onError ?? 'fail');
     if (policy === 'escalate') return this.escalate(runId, step.id, code, message);
+    // G-6 (ADR 0056): a step without side effects may fail on its own branch: recorded as failed, then skipped, and the run goes on
+    if (policy === 'skip') {
+      await this.o.store.append(runId, 'step_skipped', { step: step.id, afterFailure: code });
+      return this.drive(runId);
+    }
     if (policy === 'compensate') return this.compensate(runId, step, code, message);
     const rec0 = replayRun(await this.o.store.read(runId), this.wf, runId) as RunRec;
     for (const [id, s] of rec0.steps)
@@ -1490,6 +1544,8 @@ export class WorkflowRunner {
 
   private async execute(runId: string, step: Step, values: Record<string, unknown>, rec: RunRec, sr: StepRec): Promise<StepOutcome> {
     switch (step.type) {
+      case 'call':
+        return this.callStep(runId, step, values);
       case 'decide': {
         const r = evaluateDecide(step, values, this.o.trees !== undefined ? { trees: this.o.trees } : {});
         return r.ok
