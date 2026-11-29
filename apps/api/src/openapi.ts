@@ -1777,7 +1777,7 @@ export const openApiDocument = {
       post: {
         summary: 'Install a Domain Knowledge Pack (PX-4)',
         description:
-          'Body: a pack artifact `{ manifest, digest }` (schema xo.domain-pack.v1). The digest must match the manifest; one pack per namespace (a second is refused, never settled by install order). Needs the manage role and a recent sign-in. A pack adds semantics (types and their schemas), never authority.',
+          'Body: a pack artifact `{ manifest, digest }` (schema xo.domain-pack.v1), or `{ builtin: "xo.run-learning" }` for one of XO\'s own packs (G-4: the xo-run pack, which lets a reviewed correction from a run change the next run). The digest must match the manifest; one pack per namespace (a second is refused, never settled by install order). Needs the manage role and a recent sign-in. A pack adds semantics (types and their schemas), never authority.',
         parameters: [{ name: 'workspaceId', in: 'path', required: true, schema: { type: 'string' } }],
         responses: {
           '201': { description: '{ packs }' },

@@ -214,7 +214,8 @@ Each item names the workstream that owns the fix. None is fixed by UW-0 except w
 ## Learning from runs (UW-11b)
 
 - Observations are listed for a person to choose from; none is proposed automatically.
-- Claims learned from a run are in the `xo-run` namespace; no pack covers it, so they are never executable and do not change how a workflow runs.
+- A correction changes the next run only after an owner installs XO's `xo.run-learning` pack, and only on the exact record it was made on (G-4). A correction approved before the pack was installed must be reviewed again. Other observations (rejections, escalations, loose matches) do not change runs.
+- Claims in `xo-resolution` are not covered by a pack and are never executable.
 - A correction does not change the source file, the run or its output. It is stored in the run folder with the customer's value, never in an audit event.
 - The observations of a run are read from the run folder on each request; the evidence view of a run claim scans the workspace's definitions to find the run.
 

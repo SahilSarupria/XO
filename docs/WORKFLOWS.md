@@ -146,7 +146,12 @@ reconciled, steps a person rejected, tasks marked not done, escalations, rows th
 corrections. Summaries are plain words built from codes and hold no cell values. `POST …/corrections` (author) records what a field of
 an item should have been (field name, a string, number or boolean, and a reason). `POST …/learning-proposals` (author) turns chosen
 observations into a proposed knowledge change set of origin `run-outcome`; the knowledge head moves only when a reviewer other than the
-proposer approves it, and claims in `xo-run` are never executable. A correction does not change the source file or the run.
+proposer approves it. A correction does not change the source file or the run.
+
+G-4 (ADR 0057): once an owner installs XO's own pack (`POST …/knowledge/packs { "builtin": "xo.run-learning" }`), an approved
+correction is used the next time the exact same record is read: the preview shows the corrected value and lists it under
+`itemsSource.learnedCorrections` with the claim id, before anyone approves. It passes the executable-use gate like any knowledge;
+a proposed correction, or one approved before the pack was installed, changes nothing.
 
 ## Privacy
 

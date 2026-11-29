@@ -107,6 +107,8 @@ test('UW-11b: a proposed claim cites the run it came from, and the evidence reso
           record: {
             type: string;
             predicate: string;
+            object: { value: unknown };
+            scope?: string;
             origin: string;
             evidence: { sourceName: string; locator: { run?: { runId: string; item?: number } } }[];
           };
@@ -115,7 +117,10 @@ test('UW-11b: a proposed claim cites the run it came from, and the evidence reso
     }>().changeSet;
     const claim = cs.operations[0]!.record;
     assert.equal(claim.type, 'xo-run:correction');
-    assert.equal(claim.predicate, 'xo-run:field.subject');
+    // G-4: one predicate the xo-run pack declares; the field and value in the object; tied to the exact record corrected
+    assert.equal(claim.predicate, 'xo-run:corrected-field');
+    assert.deepEqual(claim.object.value, { field: 'subject', value: 'N' });
+    assert.match(claim.scope ?? '', /^item:sha256:[0-9a-f]{64}$/);
     assert.equal(claim.origin, 'stated');
     assert.equal(claim.evidence[0]!.locator.run?.runId, runId);
     assert.equal(claim.evidence[0]!.locator.run?.item, 0);
@@ -138,7 +143,7 @@ test('UW-11b: the same observation is not proposed twice, and an unknown observa
   });
 });
 
-test('UW-11b: run-outcome claims are never executable: no pack covers xo-run', async () => {
+test("UW-11b/G-4: run-outcome claims are not executable until XO's own xo-run pack is installed to interpret them", async () => {
   await sched(async (e) => {
     const { runs } = await finished(e);
     const c = (await post(e, `${runs}/corrections`, { item: 0, field: 'subject', value: 'N', reason: 'r' })).json<{ observation: Obs }>();
@@ -151,13 +156,34 @@ test('UW-11b: run-outcome claims are never executable: no pack covers xo-run', a
     );
     const state = (await get(e, `/workspaces/${e.ws}/knowledge/state`)).json<{ stateId: string }>().stateId;
     const { verdicts } = (await get(e, `/workspaces/${e.ws}/knowledge/states/${state}/executable`)).json<{
-      verdicts: { executable: boolean }[];
+      verdicts: { recordId: string; executable: boolean }[];
     }>();
     assert.ok(verdicts.length >= 1);
     assert.ok(
       verdicts.every((v) => !v.executable),
-      'nothing learned from a run feeds execution',
+      'without a pack, nothing learned from a run feeds execution',
     );
+    // A state records the packs installed when it was made: installing the pack applies from the next approved state.
+    const { XO_RUN_PACK } = await import('../src/learning/learned-corrections.js');
+    assert.equal((await post(e, `/workspaces/${e.ws}/knowledge/packs`, XO_RUN_PACK)).status, 201);
+    const c2 = (await post(e, `${runs}/corrections`, { item: 1, field: 'subject', value: 'M', reason: 'r' })).json<{ observation: Obs }>();
+    const cs2 = (await post(e, `${runs}/learning-proposals`, { observationIds: [c2.observation.observationId] })).json<{
+      changeSet: { changeSetId: string };
+    }>().changeSet;
+    assert.equal(
+      (await post(e, `/workspaces/${e.ws}/knowledge/change-sets/${cs2.changeSetId}/approve`, { reason: 'ok' }, e.reviewer)).status,
+      200,
+    );
+    const next = (await get(e, `/workspaces/${e.ws}/knowledge/state`)).json<{ stateId: string }>().stateId;
+    const after = (await get(e, `/workspaces/${e.ws}/knowledge/states/${next}/executable`)).json<{
+      verdicts: { recordId: string; executable: boolean; reasons?: string[] }[];
+    }>().verdicts;
+    assert.equal(after.length, 2);
+    const first = after.find((v) => v.recordId === verdicts[0]!.recordId)!;
+    const second = after.find((v) => v.recordId !== verdicts[0]!.recordId)!;
+    // approved before the pack was installed: a state interprets a record when it is approved, so it waits for a review again
+    assert.equal(first.executable, false);
+    assert.ok(second.executable, `approved, interpreted by the installed pack, evidence resolving: ${JSON.stringify(second)}`);
   });
 });
 

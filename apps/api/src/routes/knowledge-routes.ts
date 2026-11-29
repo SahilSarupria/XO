@@ -1,4 +1,5 @@
 import { ErrorCode, NotFoundError, XoError } from '@xo/errors';
+import { BUILTIN_PACKS } from '../learning/xo-packs.js';
 import { actorFromPrincipal, type AuditEventDraft } from '@xo/audit';
 import {
   FsKnowledgeStore,
@@ -594,9 +595,13 @@ export function registerKnowledgeRoutes(
     const workspace = await auditedOwnedWorkspace(req, auditCtx, { action: 'knowledge.install-pack', correlationId });
     await requirePermission(req, workspace, 'manage', dataConfig, { action: 'install a knowledge pack' });
     await requireRecentAuthentication(req, workspace, dataConfig, 'install a knowledge pack');
-    const body = await req.json<PackArtifact>();
+    const body = await req.json<PackArtifact | { builtin?: unknown }>();
     if (!body.ok) throw body.error;
-    const pack = body.value;
+    // G-4: one of XO's own packs by id, or a pack artifact
+    const builtin = typeof body.value === 'object' && body.value !== null && 'builtin' in body.value ? body.value.builtin : undefined;
+    if (builtin !== undefined && (typeof builtin !== 'string' || BUILTIN_PACKS[builtin] === undefined))
+      throw new XoError(ErrorCode.INVALID_ARGUMENT, `unknown builtin pack; XO's own packs are: ${Object.keys(BUILTIN_PACKS).join(', ')}`);
+    const pack = (builtin !== undefined ? BUILTIN_PACKS[builtin as string] : body.value) as PackArtifact;
     if (typeof pack !== 'object' || pack === null || typeof pack.manifest !== 'object' || pack.manifest === null)
       throw new XoError(ErrorCode.INVALID_ARGUMENT, 'body must be a pack artifact { manifest, digest }');
     const problems = validatePackArtifact(pack);

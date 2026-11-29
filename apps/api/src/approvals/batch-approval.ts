@@ -98,6 +98,8 @@ export interface PreviewItemsSource {
   readonly excludedRows: readonly { readonly row: number; readonly reason: string }[];
   readonly excludedDocuments: readonly { readonly name: string; readonly reason: string }[];
   readonly looseRows: readonly { readonly row: number; readonly kind: string }[];
+  /** G-4: approved corrections applied to these items (which item, which field, which claim); absent when none applied. */
+  readonly learnedCorrections?: readonly { readonly item: number; readonly field: string; readonly claimId: string }[];
   /** UW-12b: for each item, the row it came from (and how its document was matched, when loosely). Not shown in preview pages. */
   readonly itemRows?: readonly { readonly index: number; readonly row: number; readonly loose?: string }[];
 }

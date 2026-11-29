@@ -73,6 +73,7 @@ import { modelStepHost } from '../model-steps/host.js';
 import { EmergencyStops, describeHit, enforceNoEmergencyStop } from '../workflow-controls/emergency-stops.js';
 import { StartRefusedError } from '../workflow-controls/service.js';
 import { componentSha256, writeManifest } from '../runs/run-manifest.js';
+import { applyCorrections, approvedCorrections } from '../learning/learned-corrections.js';
 import { workspaceRateLimiters } from '../workflow-controls/connector-rate-limits.js';
 import {
   itemsFromConfirmedSource,
@@ -959,11 +960,14 @@ export async function inputFromSource(
         context: { excludedRows: built.excludedRows.slice(0, SHOWN_EXCLUSIONS) },
       },
     );
+  // G-4: what a reviewer approved from earlier corrections is applied to the exact records it was made on, and listed
+  const learned = applyCorrections(built.items as Record<string, unknown>[], await approvedCorrections(workspace, deps.dataConfig));
   return {
-    input: { ...input, [over]: built.items },
+    input: { ...input, [over]: learned.items },
     itemsSource: {
       ...built.source,
       over,
+      ...(learned.applied.length > 0 ? { learnedCorrections: learned.applied } : {}),
       counts: {
         items: built.items.length,
         excludedRows: built.excludedRows.length,
