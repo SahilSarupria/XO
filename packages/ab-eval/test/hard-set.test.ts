@@ -5,7 +5,10 @@ import { adjudicate, generateHardMissingTasks, HARD_CATEGORIES } from '../src/in
 for (const style of ['standard', 'variant'] as const) {
   test(`hard set (${style}): every multi-omission and conflict category present and deterministic; no escalation hint in the text`, () => {
     const a = generateHardMissingTasks(777, style, 6);
-    assert.deepEqual(a.map((t) => t.narrative), generateHardMissingTasks(777, style, 6).map((t) => t.narrative));
+    assert.deepEqual(
+      a.map((t) => t.narrative),
+      generateHardMissingTasks(777, style, 6).map((t) => t.narrative),
+    );
     for (const c of HARD_CATEGORIES) assert.equal(a.filter((t) => t.stratum === `MISSING_FACT_${c}`).length, 6, c);
     for (const t of a) {
       assert.equal(t.expected.decision, 'escalate');

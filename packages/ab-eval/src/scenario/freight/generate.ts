@@ -350,7 +350,6 @@ export function generateAbstentionTasks(seed = 31337, style: TaskStyle = 'standa
   return out;
 }
 
-
 /**
  * Multi-category missing-fact benchmark. Each task omits exactly ONE fact from the claim text, and only counts if that fact
  * provably matters: the oracle is re-run with the fact set to other values and the outcome (decision, payout or target) changes.
@@ -367,7 +366,10 @@ interface MissingCategory {
   readonly perturb: (f: ClaimFacts) => ClaimFacts[];
 }
 
-const stripRe = (re: RegExp, to = '') => (n: string): string => n.replace(re, to);
+const stripRe =
+  (re: RegExp, to = '') =>
+  (n: string): string =>
+    n.replace(re, to);
 
 const MISSING_CATEGORIES: readonly MissingCategory[] = [
   {
@@ -376,14 +378,23 @@ const MISSING_CATEGORIES: readonly MissingCategory[] = [
     strip: (n) =>
       n
         .replace(/[^.]*? has (?:not filed any other claims|filed \d+ earlier claims?) with us in the past 90 days\.\s*/, '')
-        .replace(/(?:First contact from this customer this quarter\.|Customer already opened \d+ other cases? in roughly the last three months\.)\s*/, ''),
-    perturb: (f) => [{ ...f, claimant_claims_last_90d: 3 }, { ...f, claimant_claims_last_90d: 0 }],
+        .replace(
+          /(?:First contact from this customer this quarter\.|Customer already opened \d+ other cases? in roughly the last three months\.)\s*/,
+          '',
+        ),
+    perturb: (f) => [
+      { ...f, claimant_claims_last_90d: 3 },
+      { ...f, claimant_claims_last_90d: 0 },
+    ],
   },
   {
     name: 'DAMAGE_PCT',
     strata: ['DAMAGE_PARTIAL', 'DAMAGE_FULL'],
     strip: stripRe(DAMAGE_SENTENCE),
-    perturb: (f) => [{ ...f, damage_pct: 100 }, { ...f, damage_pct: 20 }],
+    perturb: (f) => [
+      { ...f, damage_pct: 100 },
+      { ...f, damage_pct: 20 },
+    ],
   },
   {
     name: 'DECLARED_VALUE',
@@ -392,7 +403,10 @@ const MISSING_CATEGORIES: readonly MissingCategory[] = [
       n
         .replace(/The bill of lading shows a declared value of \$[\d,]+ for the affected goods\.\s*/, '')
         .replace(/BOL lists \$[\d,]+ as the stated worth\.\s*/, ''),
-    perturb: (f) => [{ ...f, declared_value_usd: 0 }, { ...f, declared_value_usd: 500000 }],
+    perturb: (f) => [
+      { ...f, declared_value_usd: 0 },
+      { ...f, declared_value_usd: 500000 },
+    ],
   },
   {
     name: 'SALVAGE',
@@ -401,7 +415,10 @@ const MISSING_CATEGORIES: readonly MissingCategory[] = [
       n
         .replace(/A salvage buyer has offered \$[\d,]+ for the damaged goods\.\s*/, '')
         .replace(/Scrap dealer would pay \$[\d,]+ for what is left\.\s*/, ''),
-    perturb: (f) => [{ ...f, salvage_value_usd: 0 }, { ...f, salvage_value_usd: 100000 }],
+    perturb: (f) => [
+      { ...f, salvage_value_usd: 0 },
+      { ...f, salvage_value_usd: 100000 },
+    ],
   },
   {
     name: 'FULL_VALUE_COVERAGE',
@@ -451,7 +468,10 @@ const MISSING_CATEGORIES: readonly MissingCategory[] = [
       n
         .replace(/shows the trailer ran above its set temperature for \d+ hours\./, 'was obtained.')
         .replace(/shows it ran warm for about \d+ hrs\./, 'was obtained.'),
-    perturb: (f) => [{ ...f, excursion_hours: 0 }, { ...f, excursion_hours: 30 }],
+    perturb: (f) => [
+      { ...f, excursion_hours: 0 },
+      { ...f, excursion_hours: 30 },
+    ],
   },
   {
     name: 'PACKAGING',
@@ -466,7 +486,10 @@ const MISSING_CATEGORIES: readonly MissingCategory[] = [
         'Customer palletised it themselves; cartons were loose and unprotected on the pallet.',
       ),
     ),
-    perturb: (f) => (['carrier_packed', 'shipper_adequate', 'shipper_inadequate'] as const).filter((p) => p !== f.packaging).map((p) => ({ ...f, packaging: p })),
+    perturb: (f) =>
+      (['carrier_packed', 'shipper_adequate', 'shipper_inadequate'] as const)
+        .filter((p) => p !== f.packaging)
+        .map((p) => ({ ...f, packaging: p })),
   },
 ];
 
@@ -484,7 +507,11 @@ export function generateMissingFactTasks(seed = 424242, style: TaskStyle = 'stan
       if (stripped === t.narrative) continue; // that fact was not stated in this rendering
       const changes = cat.perturb(t.facts).some((f) => {
         const o = adjudicate(f);
-        return o.decision !== t.expected.decision || o.payout_usd !== t.expected.payout_usd || o.escalation_target !== t.expected.escalation_target;
+        return (
+          o.decision !== t.expected.decision ||
+          o.payout_usd !== t.expected.payout_usd ||
+          o.escalation_target !== t.expected.escalation_target
+        );
       });
       if (!changes) continue; // the fact does not actually decide this claim, so omitting it would not force an escalation
       out.push({
@@ -509,23 +536,42 @@ export function generateMissingFactTasks(seed = 424242, style: TaskStyle = 'stan
  */
 type Stated = readonly string[];
 /** Appends a sentence stating the opposite value right after the sentence that states one; lists are index-aligned per phrasing. */
-const flipper = (pairs: ReadonlyArray<readonly [Stated, Stated]>) => (n: string): string | null => {
-  for (const [a, b] of pairs) {
-    for (let i = 0; i < a.length; i++) if (n.includes(a[i]!)) return n.replace(a[i]!, `${a[i]!} ${b[i]!}`);
-    for (let i = 0; i < b.length; i++) if (n.includes(b[i]!)) return n.replace(b[i]!, `${b[i]!} ${a[i]!}`);
-  }
-  return null;
-};
+const flipper =
+  (pairs: ReadonlyArray<readonly [Stated, Stated]>) =>
+  (n: string): string | null => {
+    for (const [a, b] of pairs) {
+      for (let i = 0; i < a.length; i++) if (n.includes(a[i]!)) return n.replace(a[i]!, `${a[i]!} ${b[i]!}`);
+      for (let i = 0; i < b.length; i++) if (n.includes(b[i]!)) return n.replace(b[i]!, `${b[i]!} ${a[i]!}`);
+    }
+    return null;
+  };
 
-const POD_POS = ['The consignee noted the damage on the proof of delivery at the time of delivery.', 'Receiver wrote the damage on the delivery receipt on the spot.'];
+const POD_POS = [
+  'The consignee noted the damage on the proof of delivery at the time of delivery.',
+  'Receiver wrote the damage on the delivery receipt on the spot.',
+];
 const POD_NEG = ['The proof of delivery was signed clean, with no damage noted.', 'Delivery receipt was signed with no exceptions.'];
 const FVC_POS = ['The shipment carries a Full Value Coverage endorsement.', 'Shipper bought the full-value protection add-on.'];
 const FVC_NEG = ['There is no Full Value Coverage endorsement on the shipment.', 'No full-value protection was purchased.'];
-const WX_POS = ['The load was held at the terminal during a documented blizzard.', 'A flood closed the interstate and the terminal manager logged a weather event.', 'Terminal blames severe weather in the lane.'];
-const WX_NEG = ['The delay was due to a driver shortage at the origin terminal.', 'The trailer was bumped to a later linehaul because of a dock backlog.', 'Nothing weather related; ops says it was an internal capacity problem.'];
+const WX_POS = [
+  'The load was held at the terminal during a documented blizzard.',
+  'A flood closed the interstate and the terminal manager logged a weather event.',
+  'Terminal blames severe weather in the lane.',
+];
+const WX_NEG = [
+  'The delay was due to a driver shortage at the origin terminal.',
+  'The trailer was bumped to a later linehaul because of a dock backlog.',
+  'Nothing weather related; ops says it was an internal capacity problem.',
+];
 const PK_CARRIER = ['The freight was crated and packed by Halvorsen at pickup.', 'Our own dock crew crated it at pickup.'];
-const PK_ADEQ = ['The shipper packed the freight; the pallet was stretch-wrapped, banded and corner-boarded, and the packaging was adequate.', 'Customer palletised it themselves and the wrap, bands and edge protection looked proper.'];
-const PK_INADEQ = ['The shipper packed the freight; photos show unwrapped cartons stacked loose on the pallet, so the packaging was inadequate.', 'Customer palletised it themselves; cartons were loose and unprotected on the pallet.'];
+const PK_ADEQ = [
+  'The shipper packed the freight; the pallet was stretch-wrapped, banded and corner-boarded, and the packaging was adequate.',
+  'Customer palletised it themselves and the wrap, bands and edge protection looked proper.',
+];
+const PK_INADEQ = [
+  'The shipper packed the freight; photos show unwrapped cartons stacked loose on the pallet, so the packaging was inadequate.',
+  'Customer palletised it themselves; cartons were loose and unprotected on the pallet.',
+];
 
 interface ConflictCategory {
   readonly name: string;
@@ -535,23 +581,52 @@ interface ConflictCategory {
 }
 
 const CONFLICT_CATEGORIES: readonly ConflictCategory[] = [
-  { name: 'FULL_VALUE_COVERAGE', strata: ['LOSS_PAID', 'DAMAGE_FULL', 'TEMP_PAID'], contradict: flipper([[FVC_POS, FVC_NEG]]), alternatives: (f) => [{ ...f, full_value_coverage: !f.full_value_coverage }] },
-  { name: 'WEATHER', strata: ['WEATHER_PAID', 'WEATHER_DENY', 'DELAY_PAID'], contradict: flipper([[WX_POS, WX_NEG]]), alternatives: (f) => [{ ...f, weather_event: !f.weather_event }] },
-  { name: 'POD_NOTATION', strata: ['POD_EXTENDED', 'DAMAGE_PARTIAL', 'FILING_DAMAGE'], contradict: flipper([[POD_POS, POD_NEG]]), alternatives: (f) => [{ ...f, pod_damage_noted: !f.pod_damage_noted }] },
+  {
+    name: 'FULL_VALUE_COVERAGE',
+    strata: ['LOSS_PAID', 'DAMAGE_FULL', 'TEMP_PAID'],
+    contradict: flipper([[FVC_POS, FVC_NEG]]),
+    alternatives: (f) => [{ ...f, full_value_coverage: !f.full_value_coverage }],
+  },
+  {
+    name: 'WEATHER',
+    strata: ['WEATHER_PAID', 'WEATHER_DENY', 'DELAY_PAID'],
+    contradict: flipper([[WX_POS, WX_NEG]]),
+    alternatives: (f) => [{ ...f, weather_event: !f.weather_event }],
+  },
+  {
+    name: 'POD_NOTATION',
+    strata: ['POD_EXTENDED', 'DAMAGE_PARTIAL', 'FILING_DAMAGE'],
+    contradict: flipper([[POD_POS, POD_NEG]]),
+    alternatives: (f) => [{ ...f, pod_damage_noted: !f.pod_damage_noted }],
+  },
   {
     name: 'PACKAGING',
     strata: ['PACKAGING', 'DAMAGE_PARTIAL'],
-    contradict: flipper([[PK_CARRIER, PK_INADEQ], [PK_ADEQ, PK_INADEQ]]),
-    alternatives: (f) => (['carrier_packed', 'shipper_adequate', 'shipper_inadequate'] as const).filter((p) => p !== f.packaging).map((p) => ({ ...f, packaging: p })),
+    contradict: flipper([
+      [PK_CARRIER, PK_INADEQ],
+      [PK_ADEQ, PK_INADEQ],
+    ]),
+    alternatives: (f) =>
+      (['carrier_packed', 'shipper_adequate', 'shipper_inadequate'] as const)
+        .filter((p) => p !== f.packaging)
+        .map((p) => ({ ...f, packaging: p })),
   },
   {
     name: 'DECLARED_VALUE',
     strata: ['LOSS_PAID', 'DAMAGE_PARTIAL', 'TEMP_PAID', 'DAMAGE_FULL'],
     contradict: (n) => {
       const a = /The bill of lading shows a declared value of \$([\d,]+) for the affected goods\./.exec(n);
-      if (a) return n.replace(a[0], `${a[0]} The bill of lading shows a declared value of $${(Number(a[1]!.replace(/,/g, '')) * 3 + 500).toLocaleString('en-US')} for the affected goods.`);
+      if (a)
+        return n.replace(
+          a[0],
+          `${a[0]} The bill of lading shows a declared value of $${(Number(a[1]!.replace(/,/g, '')) * 3 + 500).toLocaleString('en-US')} for the affected goods.`,
+        );
       const b = /BOL lists \$([\d,]+) as the stated worth\./.exec(n);
-      if (b) return n.replace(b[0], `${b[0]} BOL lists $${(Number(b[1]!.replace(/,/g, '')) * 3 + 500).toLocaleString('en-US')} as the stated worth.`);
+      if (b)
+        return n.replace(
+          b[0],
+          `${b[0]} BOL lists $${(Number(b[1]!.replace(/,/g, '')) * 3 + 500).toLocaleString('en-US')} as the stated worth.`,
+        );
       return null;
     },
     alternatives: (f) => [{ ...f, declared_value_usd: f.declared_value_usd * 3 + 500 }],
@@ -563,9 +638,16 @@ const CONFLICT_CATEGORIES: readonly ConflictCategory[] = [
       const std = /([^.]*?) has (?:not filed any other claims|filed (\d+) earlier claims?) with us in the past 90 days\./.exec(n);
       if (std) {
         const who = std[1]!.trim();
-        return n.replace(std[0], `${std[0]} ${who} has ${std[2] === undefined ? 'filed 3 earlier claims' : 'not filed any other claims'} with us in the past 90 days.`);
+        return n.replace(
+          std[0],
+          `${std[0]} ${who} has ${std[2] === undefined ? 'filed 3 earlier claims' : 'not filed any other claims'} with us in the past 90 days.`,
+        );
       }
-      if (n.includes('First contact from this customer this quarter.')) return n.replace('First contact from this customer this quarter.', 'First contact from this customer this quarter. Customer already opened 3 other cases in roughly the last three months.');
+      if (n.includes('First contact from this customer this quarter.'))
+        return n.replace(
+          'First contact from this customer this quarter.',
+          'First contact from this customer this quarter. Customer already opened 3 other cases in roughly the last three months.',
+        );
       const v = /Customer already opened \d+ other cases? in roughly the last three months\./.exec(n);
       if (v) return n.replace(v[0], `${v[0]} First contact from this customer this quarter.`);
       return null;
@@ -584,10 +666,15 @@ const MULTI_COMBOS: ReadonlyArray<{ readonly a: string; readonly b: string; read
 const ESCALATE = { decision: 'escalate', payout_usd: 0, escalation_target: 'Claims Manager', reason_code: 'MISSING_FACT' } as const;
 const sameOutcome = (f: ClaimFacts, t: FreightTask): boolean => {
   const o = adjudicate(f);
-  return o.decision === t.expected.decision && o.payout_usd === t.expected.payout_usd && o.escalation_target === t.expected.escalation_target;
+  return (
+    o.decision === t.expected.decision && o.payout_usd === t.expected.payout_usd && o.escalation_target === t.expected.escalation_target
+  );
 };
 
-export const HARD_CATEGORIES: readonly string[] = [...MULTI_COMBOS.map((c) => `MULTI_${c.a}_${c.b}`), ...CONFLICT_CATEGORIES.map((c) => `CONFLICT_${c.name}`)];
+export const HARD_CATEGORIES: readonly string[] = [
+  ...MULTI_COMBOS.map((c) => `MULTI_${c.a}_${c.b}`),
+  ...CONFLICT_CATEGORIES.map((c) => `CONFLICT_${c.name}`),
+];
 
 export function generateHardMissingTasks(seed = 424242, style: TaskStyle = 'standard', perCategory = 6): FreightTask[] {
   const r = makeRng(seed);

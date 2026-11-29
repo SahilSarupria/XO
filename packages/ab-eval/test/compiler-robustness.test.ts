@@ -5,7 +5,19 @@ import { compilerRobustness, MANUAL_VARIANTS, variantManualMarkdown } from '../s
 test('rewritten manuals carry the same rule numbers as the original (so the oracle still applies)', () => {
   for (const v of MANUAL_VARIANTS) {
     const t = variantManualMarkdown(v);
-    for (const n of [/\$25,000/, /\$150/, /\$85/, /\b9 (calendar )?days/, /\b30 days/, /\b60 days/, /\$2\.50/, /\$4\.00/, /\$1\.75/, /\b6 hours/]) assert.match(t, n, `${v.id} lost ${n}`);
+    for (const n of [
+      /\$25,000/,
+      /\$150/,
+      /\$85/,
+      /\b9 (calendar )?days/,
+      /\b30 days/,
+      /\b60 days/,
+      /\$2\.50/,
+      /\$4\.00/,
+      /\$1\.75/,
+      /\b6 hours/,
+    ])
+      assert.match(t, n, `${v.id} lost ${n}`);
   }
 });
 

@@ -145,10 +145,18 @@ export class XoExecutor {
     input: Readonly<Record<string, unknown>>,
     caseText: string,
   ): Promise<{ isError: boolean; content: string }> {
-    if (name === 'evaluate_decision_tree' && this.layer.requiresEvidence && (typeof input['facts'] === 'string' || typeof input['evidence'] === 'string'))
+    if (
+      name === 'evaluate_decision_tree' &&
+      this.layer.requiresEvidence &&
+      (typeof input['facts'] === 'string' || typeof input['evidence'] === 'string')
+    )
       return {
         isError: true,
-        content: JSON.stringify({ ok: false, error: 'INVALID_INPUT', hint: '`facts` and `evidence` must be JSON objects, not strings. Resend them as objects.' }),
+        content: JSON.stringify({
+          ok: false,
+          error: 'INVALID_INPUT',
+          hint: '`facts` and `evidence` must be JSON objects, not strings. Resend them as objects.',
+        }),
       };
     if (name === 'evaluate_decision_tree' && this.layer.requiresEvidence && input['__unknownHandled'] !== true) {
       const raw = typeof input['facts'] === 'object' && input['facts'] !== null ? (input['facts'] as Record<string, unknown>) : {};
@@ -264,7 +272,10 @@ export class XoExecutor {
         let facts: Readonly<Record<string, unknown>> = input.facts;
         let rejected: readonly UngroundedFact[] = [];
         if (this.layer.requiresEvidence) {
-          const chk = checkProvenance(tree, input.facts, input.provenance, { trustedSources: this.layer.trustedFactSources, text: input.text });
+          const chk = checkProvenance(tree, input.facts, input.provenance, {
+            trustedSources: this.layer.trustedFactSources,
+            text: input.text,
+          });
           facts = chk.accepted;
           rejected = chk.rejected;
         }

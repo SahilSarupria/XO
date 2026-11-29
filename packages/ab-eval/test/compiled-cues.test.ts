@@ -28,9 +28,10 @@ test('compiled tree: automatic cues refuse an unrelated real quote and accept th
   assert.deepEqual(g('The bill of lading shows a declared value of $7,200 for the affected goods'), { ok: true });
 });
 
-test('known limit, pinned: automatic cues only know the manual\'s words; the BKB vocabulary closes the gap', async () => {
+test("known limit, pinned: automatic cues only know the manual's words; the BKB vocabulary closes the gap", async () => {
   const text = 'BOL lists $3,100 as the stated worth.';
-  const ask = (tree: Awaited<ReturnType<typeof compiledTree>>) => checkGrounding(tree, { declared_value_usd: 3100 }, { declared_value_usd: { quote: 'BOL lists $3,100 as the stated worth' } }, text);
+  const ask = (tree: Awaited<ReturnType<typeof compiledTree>>) =>
+    checkGrounding(tree, { declared_value_usd: 3100 }, { declared_value_usd: { quote: 'BOL lists $3,100 as the stated worth' } }, text);
   assert.equal(ask(await compiledTree()).ok, false); // a false escalation, never a silent approval
   assert.deepEqual(ask(await compiledTree(true)), { ok: true });
 });
