@@ -1,4 +1,5 @@
 import { ProtectionScanner } from './protection/scanner.js';
+import { TokenVault } from './protection/vault.js';
 import { redactSecrets } from '../redaction.js';
 import type { ProviderMessage, ProviderRequest } from '../provider-types.js';
 
@@ -293,6 +294,53 @@ export function filterIntent(text: string, filter: IntentFilter = BASELINE_INTEN
 
 // ------------------------------------------------------------------------------------------------ fixed templates
 
+// ------------------------------------------------------------------------------------------------ tokenised records (ADR 0055)
+
+export interface TokenisedRecord {
+  readonly kind: 'tokenised';
+  readonly name: string;
+  /** The values, with every protected value the scanner recognised replaced by the vault's reversible placeholder. */
+  readonly fields: Readonly<Record<string, string | number | boolean | null>>;
+  readonly placeholders: number;
+}
+
+export const MAX_TOKENISED_CHARS = 20_000;
+
+/**
+ * ADR 0055 — a record of real values made safe to send: every string is masked with the workspace's scanner (its known values and
+ * the pattern packs), each hit replaced by the workflow vault's reversible placeholder. Only a real scanner and a real vault are
+ * accepted, so a caller cannot pass values through unmasked. What the scanner does not know (a name in no list and no setting) is
+ * not masked: the guard scans the whole request again before it leaves, but cannot catch what it was never told.
+ */
+export function tokeniseRecord(
+  name: string,
+  values: Readonly<Record<string, unknown>>,
+  scanner: ProtectionScanner,
+  vault: TokenVault,
+): TokenisedRecord {
+  if (!(scanner instanceof ProtectionScanner)) throw new EgressBoundaryError('tokeniseRecord needs the workspace protection scanner');
+  if (!(vault instanceof TokenVault)) throw new EgressBoundaryError('tokeniseRecord needs the workflow token vault');
+  if (!disclosableName(name)) throw new EgressBoundaryError('a tokenised record needs a plain name');
+  const fields: Record<string, string | number | boolean | null> = {};
+  let placeholders = 0;
+  let size = 0;
+  for (const [k, v] of Object.entries(values)) {
+    if (!/^[A-Za-z_][A-Za-z0-9_]{0,63}$/.test(k)) throw new EgressBoundaryError(`field "${k.slice(0, 40)}" is not a plain name`);
+    if (typeof v === 'string') {
+      const masked = scanner.mask(v, (hit, original) => vault.tokenize(original, hit.entity, hit.hash));
+      placeholders += masked.hits.length;
+      fields[k] = masked.text;
+      size += masked.text.length;
+    } else if (typeof v === 'number' || typeof v === 'boolean' || v === null) {
+      fields[k] = v;
+    } else if (v !== undefined) {
+      throw new EgressBoundaryError(`field "${k}" is not a plain value; only text, numbers and true/false can be tokenised`);
+    }
+  }
+  if (size > MAX_TOKENISED_CHARS) throw new EgressBoundaryError(`the record is ${size} characters; the limit is ${MAX_TOKENISED_CHARS}`);
+  return mint({ kind: 'tokenised', name, fields, placeholders });
+}
+
 export interface FixedTemplate {
   readonly kind: 'template';
   readonly id: string;
@@ -341,7 +389,7 @@ export function templatesSealed(): boolean {
 
 // ------------------------------------------------------------------------------------------------ requests
 
-export type EgressPart = FixedTemplate | SchemaDescriptor | SyntheticRecordSet | IntentText;
+export type EgressPart = FixedTemplate | SchemaDescriptor | SyntheticRecordSet | IntentText | TokenisedRecord;
 
 export interface EgressRequestSpec {
   readonly model: string;
@@ -361,6 +409,8 @@ function render(part: EgressPart): string {
       return part.text;
     case 'schema':
       return `Schema of "${part.name}" (${part.recordCount} records):\n${JSON.stringify(part.columns)}`;
+    case 'tokenised':
+      return `Record "${part.name}" (each protected value is a placeholder: a kind in capitals, an underscore and digits; keep placeholders exactly as written):\n${JSON.stringify(part.fields)}`;
     case 'synthetic':
       return `Synthetic example records for "${part.schema}" (generated from the schema, not real data):\n${part.records.map((r) => JSON.stringify(r)).join('\n')}`;
   }
@@ -380,7 +430,7 @@ export function buildEgressRequest(spec: EgressRequestSpec): ProviderRequest {
     for (const p of m.parts) {
       if (p === null || typeof p !== 'object' || !PARTS.has(p)) {
         throw new EgressBoundaryError(
-          `message ${i + 1}: a part did not come from the egress boundary (only schema descriptors, synthetic records, filtered intent and templates may be sent)`,
+          `message ${i + 1}: a part did not come from the egress boundary (only schema descriptors, synthetic records, filtered intent, tokenised records and templates may be sent)`,
         );
       }
     }

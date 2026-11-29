@@ -170,6 +170,7 @@ export function registerSettingsRoutes(
     if (patch.region !== undefined && patch.region !== workspace.region) changed.push('region');
     if (patch.trust !== undefined) changed.push('trust');
     if (patch.notifications !== undefined) changed.push('notifications');
+    if (patch.modelSteps !== undefined) changed.push('modelSteps');
     await recordAudit(req, updatedWorkspace, dataConfig, {
       event: 'settings.updated',
       result: 'succeeded',

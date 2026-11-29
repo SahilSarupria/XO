@@ -1,3 +1,4 @@
+import type { ModelProvider } from '@xo/ai-core';
 import type { CredentialsConfig } from '../credentials/credentials.js';
 import { PackageValidator, type PackageTrustPolicy } from '@xo/package-sdk';
 import type { AuditAnchorSink } from '../audit/anchor.js';
@@ -63,6 +64,11 @@ export interface WorkspaceDataConfig {
    * `postgres` (`XO_KNOWLEDGE_DATABASE_URL`, several API instances) or `file` (development).
    */
   readonly knowledgeStore?: { readonly kind: 'sqlite' | 'postgres' | 'file'; readonly url?: string };
+  /**
+   * ADR 0055 — the residency-guarded provider factory governed model steps use (the same one chat and intent proposals use).
+   * Absent: a model step escalates (MODEL_STEPS_UNAVAILABLE), whatever the workspace setting says.
+   */
+  readonly models?: { readonly providerFor: (providerId: string) => ModelProvider | undefined };
 }
 
 /** Validator carrying the effective trust policy — the only way API routes verify packages. A config without a policy (possible only from untyped callers) yields an unconfigured validator, which fails closed. */

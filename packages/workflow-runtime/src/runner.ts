@@ -17,6 +17,7 @@ import {
   type ActStep,
   type CompensateStep,
   type FieldSpec,
+  type ModelTask,
   type RunState,
   type ReviewerRole,
   type Scalar,
@@ -55,6 +56,7 @@ export const RUNNER_FEATURES = [
   'for_each',
   'compensation',
   'model_extract',
+  'model_step',
   'lookup',
   'rules',
   'authority_ceilings',
@@ -69,6 +71,27 @@ export interface Extractor {
     /** The step's model-call budget; an extractor must never make more calls than this (and must report the true count). */
     readonly maxModelCalls?: number;
   }): Promise<{ readonly facts: Readonly<Record<string, Scalar>>; readonly modelCalls: number }>;
+}
+
+/**
+ * ADR 0055 — the host that runs a governed model step. It chooses the model, applies the workspace's residency, leak guard,
+ * tokenisation and budgets, and returns typed values. It never acts. A refusal is thrown as `ModelStepRefused` (the run
+ * escalates with its code); the runner re-checks every value against the declared outputs whatever the host returns.
+ */
+export interface ModelStepHost {
+  run(req: {
+    readonly runId: string;
+    readonly workflowId: string;
+    readonly step: string;
+    readonly task: ModelTask;
+    readonly instruction: string;
+    readonly inputs: Readonly<Record<string, unknown>>;
+    readonly outputs: Readonly<Record<string, FieldSpec>>;
+    readonly restore: readonly string[];
+    /** The step's model-call budget; the host must never make more calls and must report the true count. */
+    readonly maxModelCalls: number;
+    /** Untrusted until the engine checks each value against the step's declared outputs. */
+  }): Promise<{ readonly values: Readonly<Record<string, unknown>>; readonly modelCalls: number }>;
 }
 
 export interface Escalation {
@@ -107,6 +130,8 @@ export interface RunnerOptions {
   readonly maxItemConcurrency?: number;
   readonly trees?: ReadonlyMap<string, DecisionTree>;
   readonly extractor?: Extractor;
+  /** ADR 0055: runs `model` steps. Without it, a workflow with a model step is refused at construction. */
+  readonly modelSteps?: ModelStepHost;
   readonly dryRun?: boolean;
   /** Checked before every step start; true escalates the run without executing anything further. */
   readonly killSwitch?: () => boolean;
@@ -400,10 +425,11 @@ export class WorkflowRunner {
       features: [...RUNNER_FEATURES].filter(
         (f) =>
           (f !== 'model_extract' || o.extractor !== undefined) &&
+          (f !== 'model_step' || o.modelSteps !== undefined) &&
           (f !== 'approve' || o.approvals !== undefined) &&
           (f !== 'wait_event' || o.events !== undefined),
       ),
-      modelCapabilities: o.extractor !== undefined ? ['structured_output'] : [],
+      modelCapabilities: o.extractor !== undefined || o.modelSteps !== undefined ? ['structured_output'] : [],
     };
     const neg = negotiateWorkflows({ ...o.component, workflows: [wf] }, support);
     if (neg.refused.length > 0) throw new Error(`workflow "${wf.id}" cannot run on this runner: ${neg.refused[0]?.reasons.join('; ')}`);
@@ -1488,6 +1514,14 @@ export class WorkflowRunner {
             message: `step "${step.id}" needs a model, so what follows cannot be previewed exactly`,
           };
         return this.extract(step, values);
+      case 'model':
+        if (rec.preview)
+          return {
+            kind: 'escalate',
+            code: 'PREVIEW_NOT_EXACT',
+            message: `step "${step.id}" needs a model, so what follows cannot be previewed exactly`,
+          };
+        return this.modelStep(runId, step, values);
       case 'wait': {
         if (step.for.kind === 'approval') {
           // the validator requires this step to (transitively) need the approve step, so reaching here means that step finished; verify rather than assume
@@ -1595,6 +1629,54 @@ export class WorkflowRunner {
         }
         return { kind: 'ok', outputs: outs };
       }
+    }
+  }
+
+  /** ADR 0055: a governed model step. The host decides how the model is reached; this re-checks what comes back. */
+  private async modelStep(runId: string, step: Extract<Step, { type: 'model' }>, values: Record<string, unknown>): Promise<StepOutcome> {
+    const host = this.o.modelSteps;
+    if (host === undefined) return { kind: 'escalate', code: 'MODEL_STEP_UNAVAILABLE', message: 'no model step host is configured' };
+    const fields = step.outputs ?? {};
+    const budget = step.maxModelCalls ?? 1;
+    if (this.o.caps !== undefined) {
+      try {
+        if (!(await this.o.caps.consume('modelCalls')))
+          return { kind: 'escalate', code: 'DAILY_CAP', message: 'the daily limit on model calls is reached' };
+      } catch (e) {
+        return { kind: 'escalate', code: 'CAPS_UNAVAILABLE', message: (e as Error).message };
+      }
+    }
+    try {
+      const r = await withTimeout(
+        host.run({
+          runId,
+          workflowId: this.wf.id,
+          step: step.id,
+          task: step.task,
+          instruction: step.instruction,
+          inputs: values,
+          outputs: fields,
+          restore: step.restore ?? [],
+          maxModelCalls: budget,
+        }),
+        step.timeoutMs,
+        `the model step exceeded its timeout (${step.timeoutMs} ms)`,
+      );
+      if (r.modelCalls > budget)
+        return { kind: 'escalate', code: 'MODEL_CALL_BUDGET', message: 'the host exceeded the step model-call budget' };
+      const problems = Object.entries(fields)
+        .map(([k, spec]) => (k in r.values ? typeProblem(k, spec, r.values[k]) : spec.nullable === true ? undefined : `${k} missing`))
+        .filter((p) => p !== undefined);
+      if (problems.length > 0) return { kind: 'escalate', code: 'MODEL_OUTPUT_INVALID', message: problems.join('; ').slice(0, 500) };
+      return {
+        kind: 'ok',
+        outputs: Object.fromEntries(Object.keys(fields).map((k) => [k, (r.values[k] ?? null) as Scalar])),
+        modelCalls: r.modelCalls,
+      };
+    } catch (e) {
+      // an answer that cannot be trusted is a case for a person, not a retry and not a guess
+      if (isExtractionRefusal(e)) return { kind: 'escalate', code: e.code, message: e.message };
+      return { kind: 'fail', code: 'FAILED', message: (e as Error).message };
     }
   }
 

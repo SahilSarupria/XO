@@ -85,9 +85,10 @@ Each item names the workstream that owns the fix. None is fixed by UW-0 except w
   - **Hosted chat in `open` mode refuses messages that name the workspace's own clients.** This is deliberate: use test data or a
     local model.
   - **Model work outside an HTTP request has no workspace context.** In `masked_hosted` it is refused; in `open` it is checked
-    against the pattern packs only. No scheduled path calls a model today.
-  - **Token vaults have no consumer yet.** There is no model step on a data path (R-DET). The vault, its sealed store, its erasure on
-    archive and its retention sweep wait for an owner-enabled `needs_model` step (UW-6).
+    against the pattern packs only. Governed model steps (ADR 0055) set their own context from the workspace's scanner, so a run
+    resumed outside a request is still checked.
+  - **Token vaults have one consumer: governed model steps in `hosted_tokenised` mode** (ADR 0055, off by default). Tokenisation masks
+    only what the workspace scanner knows; a name in no list and no setting reaches the hosted model as written.
   - **Detection thresholds are proposals.** The `pii-detection` set was written alongside the detectors, so it is not blind.
   - **The dictionary is bounded at 250,000 values per workspace.** The bound is reported, and workbooks are re-read when they change.
   - **Column names are disclosed in schema descriptors.** Exceptions: a header that looks like a value, and any column the caller
@@ -149,7 +150,8 @@ Each item names the workstream that owns the fix. None is fixed by UW-0 except w
     composition). It cannot act; each compiled capability must still be approved. Text alone cannot tell it from a genuine step.
   - Needs are matched by name (the inventory's normalisation), not by meaning; a loosely named need is reported as a gap.
   - Free text needs a selected model that may take a typed request (in `strict_local`, a local one); otherwise 501. It goes only through the UW-14 guard and the typed boundary. Model behaviour was tested only with stand-in providers.
-  - The `needs_model` step and its use of the reversible-token vault are not built (no such IR step); the vault still has no consumer.
+  - Governed model steps (ADR 0055) are authored in Workflow IR; composition does not emit them yet, and Studio has no control for the
+    `modelSteps` setting (set it with `PUT /workspaces/{id}/settings`). They were tested only with scripted providers.
   - Composition builds on compiled sources only; it does not compose a workflow from nothing.
 - **Automation, drift and reuse (UW-15, ADR 0044):**
   - Schedules run on `@xo/automation`'s engine; webhooks stay on the API route (same policy layer, not the engine's ledger). The engine's schedule ledger is never compacted.

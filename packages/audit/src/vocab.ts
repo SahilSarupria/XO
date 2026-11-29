@@ -75,6 +75,9 @@ export const AUDIT_EVENT_TYPES = [
   'generated-workflow.audit-bundle.exported',
   // UW-6: free text was turned into a structured proposal by a model and composed (counts and digests only).
   'intent.proposed',
+  // ADR 0055: a governed model step ran or was refused (ids, task, mode, provider id and counts only; never inputs or outputs).
+  'model-step.completed',
+  'model-step.refused',
   // UW-10c: the workspace's explicit email recipient rules were replaced (counts only).
   'email.recipient-rules.updated',
   // PX-7: a readiness certificate was issued, or a start was refused at the certificate gate.

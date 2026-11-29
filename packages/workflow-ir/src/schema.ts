@@ -131,6 +131,17 @@ const STEP: S = {
       },
       ['instruction'],
     ),
+    step(
+      'model',
+      {
+        task: { enum: ['classify', 'summarise', 'draft', 'read'] },
+        instruction: TEXT(2000),
+        restore: { type: 'array', items: ID_REF, maxItems: 16, uniqueItems: true },
+        requires: { type: 'array', items: { enum: ['structured_output', 'long_context'] }, maxItems: 2, uniqueItems: true },
+        maxModelCalls: INT(1, 3),
+      },
+      ['task', 'instruction'],
+    ),
     step('decide', { method: DECIDE_METHOD }, ['method']),
     step('act', { connector: ID_REF, operation: ID_REF, sideEffect: { enum: ['read', 'write', 'irreversible'] }, compensatedBy: ID_REF }, [
       'connector',

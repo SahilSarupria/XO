@@ -221,10 +221,15 @@
       "id": "compose.model-step",
       "area": "compose",
       "capability": "A governed model-assisted step: typed output, validation, refusal, budgets, tokenised names",
-      "level": "absent",
-      "evidence": [],
-      "limits": "No needs_model step exists in the IR; the reversible-token vault has no consumer.",
-      "next": "G-1"
+      "level": "tested",
+      "evidence": [
+        "packages/workflow-ir/test/model-step.test.ts",
+        "packages/workflow-runtime/test/model-step.test.ts",
+        "packages/ai-core/test/tokenised.test.ts",
+        "apps/api/test/model-steps.test.ts"
+      ],
+      "limits": "Scripted providers only: nothing measures how well a live model classifies, summarises, drafts or reads. No composer emits model steps yet (they are authored in Workflow IR), and Studio has no control for the modelSteps setting. Tokenisation masks only what the workspace scanner knows.",
+      "next": "G-3"
     },
     {
       "id": "compose.parallel-and-subflows",

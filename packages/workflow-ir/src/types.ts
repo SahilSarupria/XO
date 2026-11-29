@@ -80,6 +80,28 @@ export interface ExtractStep extends StepCommon {
   readonly maxModelCalls?: number;
 }
 
+/**
+ * ADR 0055 — a governed model step (the `needs_model` step of UW-6). A model classifies, summarises, drafts or reads, into typed
+ * outputs the runtime re-checks. It never acts: an effect that depends on its output must wait for a person's approval that
+ * itself depends on the model step (validator rule MODEL_OUTPUT_UNAPPROVED), and its output may never name a recipient, an
+ * attachment or an amount (MODEL_OUTPUT_FORBIDDEN_INPUT). The host maps `task` to fixed instructions of its own.
+ */
+export type ModelTask = 'classify' | 'summarise' | 'draft' | 'read';
+export const MODEL_TASKS: readonly ModelTask[] = ['classify', 'summarise', 'draft', 'read'];
+
+export interface ModelStep extends StepCommon {
+  readonly type: 'model';
+  readonly task: ModelTask;
+  /** What this step asks, in plain words (untrusted text to the host: filtered like a person's request). */
+  readonly instruction: string;
+  /** String outputs in which the host may turn placeholders back into real values. Every other output must contain none. */
+  readonly restore?: readonly string[];
+  /** Abstract capability the host must offer; never a provider or model name. */
+  readonly requires?: readonly ('structured_output' | 'long_context')[];
+  /** 1 to 3, default 1. */
+  readonly maxModelCalls?: number;
+}
+
 export interface RuleSpec {
   readonly id: string;
   readonly when: string;
@@ -163,7 +185,7 @@ export interface EscalateStep extends StepCommon {
   readonly lane?: string;
 }
 
-export type Step = ExtractStep | DecideStep | ActStep | ApproveStep | BranchStep | WaitStep | CompensateStep | EscalateStep;
+export type Step = ExtractStep | ModelStep | DecideStep | ActStep | ApproveStep | BranchStep | WaitStep | CompensateStep | EscalateStep;
 export type StepType = Step['type'];
 
 /** Bounded fan-out over an array input. The only iteration construct; the step graph itself must be acyclic. */
@@ -206,6 +228,7 @@ export const WORKFLOW_FEATURES = [
   'wait_timer',
   'compensation',
   'model_extract',
+  'model_step',
   'lookup',
   'rules',
   'authority_ceilings',

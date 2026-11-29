@@ -29,8 +29,11 @@ export interface WorkflowValidation {
 }
 
 const NAME = /^[A-Za-z_][A-Za-z0-9_]{0,63}$/;
+/** ADR 0055: act inputs a model's output may never reach (who receives, what is attached, what is paid). */
+export const MODEL_FORBIDDEN_INPUT = /^(to|cc|bcc|recipients?|attachments?|amount)$|_amount$|Amount$/;
 const DETERMINISM: Readonly<Record<Step['type'], Determinism>> = {
   extract: 'model_assisted',
+  model: 'model_assisted',
   decide: 'deterministic',
   act: 'deterministic',
   approve: 'human',
@@ -58,6 +61,7 @@ export function usedFeatures(wf: WorkflowDef): WorkflowFeature[] {
     if (s.type === 'approve') f.add('approve');
     if (s.type === 'compensate' || (s.type === 'act' && s.compensatedBy !== undefined)) f.add('compensation');
     if (s.type === 'extract') f.add('model_extract');
+    if (s.type === 'model') f.add('model_step');
     if (s.type === 'wait') f.add(s.for.kind === 'timer' ? 'wait_timer' : 'wait_event');
     if (s.type === 'decide' && s.method.kind === 'lookup') f.add('lookup');
     if (s.type === 'decide' && s.method.kind === 'rules') f.add('rules');
@@ -213,6 +217,33 @@ function validateWorkflow(wf: WorkflowDef, connectors: ReadonlyMap<string, Conne
 
   // --- per-step
   for (const s of wf.steps) validateStep(wf, s, stepsById, closure, connectors, ctx);
+
+  // --- ADR 0055: what a model produced reaches an effect only through a person, and never names who receives or what is paid
+  for (const s of wf.steps) {
+    if (!hasSideEffects(s)) continue;
+    const sp = `${wp}/step:${s.id}`;
+    const deps = closure.get(s.id) ?? new Set<string>();
+    for (const m of deps) {
+      if (stepsById.get(m)?.type !== 'model') continue;
+      const gated = [...deps].some((a) => stepsById.get(a)?.type === 'approve' && (closure.get(a) ?? new Set()).has(m));
+      if (!gated)
+        ctx.err(
+          'MODEL_OUTPUT_UNAPPROVED',
+          sp,
+          `"${s.id}" has a side effect and depends on model step "${m}", but no approve step between them: a person must see and decide what a model produced before it causes an effect`,
+        );
+    }
+    for (const [name, b] of Object.entries(s.inputs ?? {})) {
+      if (!('from' in b) || !MODEL_FORBIDDEN_INPUT.test(name)) continue;
+      const ref = parseRef(b.from);
+      if (ref?.kind === 'step' && stepsById.get(ref.step)?.type === 'model')
+        ctx.err(
+          'MODEL_OUTPUT_FORBIDDEN_INPUT',
+          `${sp}/input:${name}`,
+          `input "${name}" names who receives something, what is attached or an amount; it may never come from a model step`,
+        );
+    }
+  }
 
   // --- workflow-level refs
   const refCtx = { wf, stepsById, closure, ctx } as const;
@@ -393,6 +424,20 @@ function validateStep(
       if (s.grounding === 'quote_required' && !inputNames.has('text'))
         ctx.err('GROUNDING_NEEDS_TEXT', sp, 'quote_required grounding needs the source "text" input to check quotes against');
       break;
+    case 'model': {
+      const outs = s.outputs ?? {};
+      if (Object.keys(outs).length === 0) ctx.err('NO_OUTPUTS', sp, 'a model step must declare the outputs it produces');
+      for (const [name, f] of Object.entries(outs)) {
+        if (f.type === 'json')
+          ctx.err('MODEL_JSON_OUTPUT', `${sp}/output:${name}`, 'a model step output cannot be json; declare typed fields');
+        if (f.type === 'string' && (f.maxBytes === undefined || f.maxBytes > 8000))
+          ctx.err('MODEL_STRING_UNBOUNDED', `${sp}/output:${name}`, 'a string output of a model step needs maxBytes, at most 8000');
+      }
+      for (const r of s.restore ?? [])
+        if (outs[r]?.type !== 'string')
+          ctx.err('MODEL_RESTORE_NOT_STRING', sp, `restore names "${r}", which is not a string output of this step`);
+      break;
+    }
     case 'decide': {
       const outs = Object.keys(s.outputs ?? {});
       if (outs.length === 0) ctx.err('NO_OUTPUTS', sp, 'a decide step must declare its outputs');

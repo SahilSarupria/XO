@@ -69,6 +69,7 @@ import {
 } from '../approvals/batch-approval.js';
 import { adapterFor, installedAdapterIds, workspaceStateStore } from '../workspace/workspace-context.js';
 import { workspaceWorkflowEntitiesStore } from '../workflow-entities/entity-store.js';
+import { modelStepHost } from '../model-steps/host.js';
 import { EmergencyStops, describeHit, enforceNoEmergencyStop } from '../workflow-controls/emergency-stops.js';
 import { StartRefusedError } from '../workflow-controls/service.js';
 import { componentSha256, writeManifest } from '../runs/run-manifest.js';
@@ -357,12 +358,28 @@ export async function runnerFor(
     grants[decl.id] = { grant: decl.operations.map((o) => o.name) };
   }
   const host = new ConnectorHost({ component, policy: { connectors: grants }, implementations, vault: new MapVault({}) });
+  // ADR 0055: governed model steps, run through the workspace's model-step setting, the residency guard and the run's token vault.
+  const modelSteps = modelStepHost({
+    workspace,
+    dataConfig,
+    env: deps.env,
+    ...(deps.audit !== undefined ? { audit: deps.audit } : {}),
+    definitionId: definition.definitionId,
+    ...(definition.candidateWorkflowId !== undefined ? { candidateWorkflowId: definition.candidateWorkflowId } : {}),
+    scopeOf: async (runId) => {
+      const root = await rootRunId(store, runId);
+      const meta = options.starting?.runId === root ? options.starting.meta : await readMeta(dir, root);
+      const scope = meta?.workflow?.workflowId ?? definition.definitionId;
+      return /^[A-Za-z0-9_.:-]{1,128}$/.test(scope) ? scope : `def-${createHash('sha256').update(scope).digest('hex').slice(0, 32)}`;
+    },
+  });
   if (options.preview !== undefined)
     return new WorkflowRunner({
       component,
       workflowId: component.workflows[0]!.id,
       store: options.preview.store,
       connectors: host,
+      modelSteps,
       preview: true,
       // Approval steps pass as approved in a preview; the runner still needs the approvals configuration to accept them.
       approvals: { reviewers: new StaticReviewerRegistry([]) },
@@ -379,6 +396,7 @@ export async function runnerFor(
       detach: (id) => leased.detach(id),
     },
     connectors: host,
+    modelSteps,
     // RX-1c (ADR 0048): per-connector pace from XO_CONNECTOR_RATE_LIMITS, shared by every runner of this workspace, and the pauses
     // providers asked for.
     rateLimits: workspaceRateLimiters(workspace.workspaceId, deps.env),

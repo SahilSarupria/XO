@@ -1,3 +1,4 @@
+import { envProviderFactory, guardedFactory } from './chat/model-provider.js';
 import { countUnfinishedComposedExecutions } from '@xo/instance';
 import { createMailAdapter } from './email/mail-adapter.js';
 import { parseConnectorRateLimits } from './workflow-controls/connector-rate-limits.js';
@@ -343,6 +344,10 @@ export function buildRouter(deps: ServerDeps = {}): Router {
         deps.approvalSeparation ?? productionDefault(deps.env ?? process.env, 'XO_APPROVAL_SEPARATION', ['required', 'off'] as const),
     },
     knowledgeStore: knowledgeStoreConfig(deps.env ?? process.env),
+    // ADR 0055: governed model steps reach a model only through the residency guard, like chat and intent proposals.
+    models: {
+      providerFor: guardedFactory(deps.chatProviderFactory ?? envProviderFactory(deps.env ?? process.env, residency), residency),
+    },
   };
   deps.onDataConfig?.(workspaceDataConfig);
   const oidc = deps.oidc ?? buildOidcFromEnv(deps);

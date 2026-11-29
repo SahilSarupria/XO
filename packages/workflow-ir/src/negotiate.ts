@@ -31,10 +31,10 @@ export interface WorkflowNegotiation {
   readonly modelFree: readonly string[];
 }
 
-/** The reference deterministic runner's support (no model, every feature except model_extract). */
+/** The reference deterministic runner's support (no model: every feature except model_extract and model_step). */
 export const DETERMINISTIC_HOST: WorkflowHostSupport = {
   semanticsVersions: [WORKFLOW_SEMANTICS_VERSION],
-  features: WORKFLOW_FEATURES.filter((f) => f !== 'model_extract'),
+  features: WORKFLOW_FEATURES.filter((f) => f !== 'model_extract' && f !== 'model_step'),
   connectorKinds: ['http', 'webhook_out', 'file', 'smtp', 'slack_webhook', 'database', 'mcp'],
   modelCapabilities: [],
 };
