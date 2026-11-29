@@ -81,6 +81,8 @@ export const AUDIT_EVENT_TYPES = [
   // G-3b: a manual's rules were read with a model, and a person decided on the proposals (ids and counts only).
   'rule-reading.completed',
   'rule-reading.decided',
+  // G-8: a shadow matching run (ids and counts only; never a reference, a party, an amount or a narration).
+  'matching-run.completed',
   // UW-10c: the workspace's explicit email recipient rules were replaced (counts only).
   'email.recipient-rules.updated',
   // PX-7: a readiness certificate was issued, or a start was refused at the certificate gate.

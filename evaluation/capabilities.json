@@ -311,10 +311,10 @@
       "id": "execute.reconciliation",
       "area": "execute",
       "capability": "Reconcile bank credits against expected payments without a false match, naming the evidence for each decision",
-      "level": "implemented",
-      "evidence": ["packages/ab-eval/test/reconciliation.test.ts", "docs/RECONCILIATION_PILOT.md"],
-      "limits": "A reference matcher, scorer and anonymiser on synthetic data with truth; not yet a workflow on the instance; no real month labelled.",
-      "next": "G-8"
+      "level": "tested",
+      "evidence": ["apps/api/test/matching-runs.test.ts", "docs/RECONCILIATION_PILOT.md", "packages/ab-eval/test/reconciliation.test.ts"],
+      "limits": "Shadow mode only: POST /workspaces/{id}/matching-runs matches a received table against an expected table by reference (generic column roles) and the tree from a reviewed rule reading of the desk manual decides. On the synthetic month (216 credits, truth from the desk rules): 0 false matches, 0 missed matches, 115 settled, 101 exceptions with their desk; every decision names its evidence. Exceptions are listed in the run, not yet sent to the Inbox; reverts are not drafted or sent; no real month measured.",
+      "next": "T"
     },
     {
       "id": "trust.authorization",

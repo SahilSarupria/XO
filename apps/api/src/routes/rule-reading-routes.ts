@@ -1,3 +1,4 @@
+import type { DecisionTree } from '@xo/capability-layer';
 import { mkdir, readFile, rename, writeFile } from 'node:fs/promises';
 import { randomBytes } from 'node:crypto';
 import { join } from 'node:path';
@@ -301,4 +302,25 @@ function parseDecisions(v: unknown): ReviewDecision[] {
       return { sentence: o['sentence'], action: 'edit', proposal: o['proposal'] as ClauseProposal };
     throw new XoError(ErrorCode.INVALID_ARGUMENT, `decision ${i}: action must be accept, edit (with a proposal) or reject`);
   });
+}
+
+/**
+ * G-8: the decision tree a reading compiles to, with its open state: the tree that decides a matching run. Recomputed from the
+ * source, the accepted proposals and the person's decisions (no model call).
+ */
+export async function readingTree(
+  workspace: WorkspaceRecord,
+  config: WorkspaceDataConfig,
+  readingId: string,
+): Promise<{ readonly tree?: DecisionTree; readonly heldApprovals: boolean; readonly open: number }> {
+  const r = await load(config, workspace.workspaceId, readingId);
+  const { text, title } = await sourceText(workspace, config, r.sourceId);
+  const extraction = withLedger(replay(text, title, r).extraction, r);
+  const policy = synthesizePolicyArtifacts([{ text, title, sourcePath: r.sourceId }], { extraction, workflows: false });
+  const tree = ((policy.trees ?? []) as unknown as DecisionTree[])[0];
+  return {
+    ...(tree !== undefined ? { tree } : {}),
+    heldApprovals: policy.review.heldApprovals.length > 0,
+    open: extraction.unrecognized.length,
+  };
 }

@@ -1544,6 +1544,20 @@ export const openApiDocument = {
         },
       },
     },
+    '/workspaces/{workspaceId}/matching-runs': {
+      post: {
+        summary: "A shadow matching run decided by a reviewed rule reading's tree (G-8)",
+        description:
+          'Body `{ readingId, expected: { sourceId, columns: { id, reference, party, amount, dueDate } }, received: { sourceId, columns: { id, date, amount, text } }, inputs, labels?, aliases? }` (CSV sources). Each received row is matched by the reference it quotes (never guessed; none or several is reported), the matcher computes facts with their evidence, and the tree decides; `inputs` maps every tree input to a matcher fact (`reference_found`, `counterpart_named`, `repeats_settled`, `days_after_due`, `amount_difference_pct`), or the run is refused. Refused (412) while the reading has an open sentence. Shadow only: nothing is settled or sent. With labels, false matches and missed matches are reported. Needs the author role; audited as matching-run.completed with counts only.',
+        'x-xo-permission': 'author',
+        parameters: [{ name: 'workspaceId', in: 'path', required: true, schema: { type: 'string' } }],
+        responses: {
+          '201': { description: 'The run: each decision with its evidence, a summary, and the score when labels were given' },
+          '400': { description: 'A table, column or input mapping is missing or unreadable' },
+          '412': { description: 'The reading has no tree, or still has open sentences' },
+        },
+      },
+    },
     '/workspaces/{workspaceId}/rule-readings/{readingId}': {
       get: {
         summary: 'A stored rule reading, with the decisions made on it replayed (G-3b)',

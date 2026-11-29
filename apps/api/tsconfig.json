@@ -20,6 +20,7 @@
     { "path": "../../packages/runtime" },
     { "path": "../../packages/xoir" },
     { "path": "../../packages/compiler" },
+    { "path": "../../packages/capability-layer" },
     { "path": "../../packages/connectors" },
     { "path": "../../packages/workflow-ir" },
     { "path": "../../packages/workflow-runtime" },
