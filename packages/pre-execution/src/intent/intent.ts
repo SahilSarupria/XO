@@ -111,6 +111,8 @@ export interface IntentGap {
   readonly kind: IntentGapKind;
   readonly need: string;
   readonly reason: string;
+  /** G-2: when several capabilities match a need equally well, their names, for the person to choose from */
+  readonly options?: readonly string[];
 }
 
 /** The proposal-to-validation record stored with the workflow version. Counts, names the person gave, ids and digests; no source content. */
@@ -200,7 +202,13 @@ export function composeIntent(
   const proposal = parsed.proposal;
   const proposalDigest = digestOf(proposal);
   const goal = intentToGoal(proposal, options.statedBy);
-  const gaps: IntentGap[] = context.inventory.gaps.map((g) => ({ kind: 'missing_capability' as const, need: g.need, reason: g.reason }));
+  const gaps: IntentGap[] = context.inventory.gaps.map((g) => ({
+    kind: 'missing_capability' as const,
+    need: g.need,
+    reason: g.reason,
+    // G-2: a tie is a question for the person, with the capabilities to choose from
+    ...(g.tiedCandidates !== undefined ? { options: g.tiedCandidates.map((c) => c.name) } : {}),
+  }));
   if (gaps.length > 0) {
     const t = finish({ findings: parsed.findings, selection: { status: 'no_match', ranking: [] }, outcome: 'gap', gaps }, proposalDigest);
     return { status: 'gap', gaps, ...t };
@@ -208,7 +216,12 @@ export function composeIntent(
   let selection: ScopeSelection | { readonly status: 'explicit'; readonly workflowId: string };
   if (options.workflowId !== undefined) selection = { status: 'explicit', workflowId: options.workflowId };
   else {
-    const scope = selectWorkflowScope(context.workflows, goal);
+    // G-2: a need matched by its words chooses the workflow by the capability it was matched to
+    const matched = new Map((context.inventory.needMatches ?? []).map((m) => [m.need, m.name] as const));
+    const scope = selectWorkflowScope(context.workflows, {
+      ...goal,
+      ...(goal.needs !== undefined ? { needs: goal.needs.map((n) => matched.get(n) ?? n) } : {}),
+    });
     const ranking = scope.ranking.slice(0, 5).map((r) => ({ workflowId: r.workflowId, score: r.score }));
     if (scope.status === 'needs_clarification') {
       const t = finish(

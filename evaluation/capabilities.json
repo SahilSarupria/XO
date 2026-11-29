@@ -186,12 +186,21 @@
       "next": "T"
     },
     {
+      "id": "capabilities.word-matching",
+      "area": "capabilities",
+      "capability": "Match a loosely named need to a capability by its words, ask when two capabilities tie, and never name one outside the catalogue",
+      "level": "tested",
+      "evidence": ["apps/api/test/need-matching.test.ts", "packages/pre-execution/test/capability-inventory.test.ts"],
+      "limits": "Word stems only (a few English endings): \"run tests\" meets \"Run the full test suite\"; a synonym does not. Not measured on a labelled set.",
+      "next": "G-2"
+    },
+    {
       "id": "capabilities.semantic-matching",
       "area": "capabilities",
       "capability": "Match a need to a capability by meaning, not by name",
       "level": "absent",
       "evidence": [],
-      "limits": "Needs are matched by normalised name; a loosely named need is reported as a gap.",
+      "limits": "Needs are matched by name, then by their words (capabilities.word-matching); a need named with different words than the capability (a synonym) is still a gap. The meaning tier (a governed model proposing catalogue members for a person) and the blind labelled set are not built.",
       "next": "G-2"
     },
     {
