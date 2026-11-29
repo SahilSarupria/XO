@@ -76,7 +76,7 @@ export interface ModelStepHostDeps {
 }
 
 type Req = Parameters<ModelStepHost['run']>[0];
-type Mode = 'local' | 'hosted_tokenised';
+export type Mode = 'local' | 'hosted_tokenised';
 
 export function modelStepHost(deps: ModelStepHostDeps): ModelStepHost {
   const now = deps.now ?? (() => new Date());
@@ -214,7 +214,7 @@ export function modelStepHost(deps: ModelStepHostDeps): ModelStepHost {
 }
 
 /** The workspace's selected model that may take this step's request: local mode needs a model on this instance's network. */
-function chooseModel(
+export function chooseModel(
   settings: WorkspaceSettings,
   providerFor: (id: string) => ModelProvider | undefined,
   mode: Mode,
@@ -309,13 +309,13 @@ async function record(
  * overshoot by at most one call each in a race (the file is replaced atomically, never torn).
  */
 const LEDGERS = new Map<string, UsageLedger>();
-function ledgerFor(dir: string): UsageLedger {
+export function ledgerFor(dir: string): UsageLedger {
   let l = LEDGERS.get(dir);
   if (l === undefined) LEDGERS.set(dir, (l = new UsageLedger(dir)));
   return l;
 }
 
-class UsageLedger {
+export class UsageLedger {
   private chain: Promise<unknown> = Promise.resolve();
   constructor(private readonly dir: string) {}
 

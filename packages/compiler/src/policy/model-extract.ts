@@ -16,8 +16,20 @@ import { identifiersIn, type FactType, type PolicyFact, type PolicyProgram, type
  * Anything else goes to a review list with the reasons. Nothing here knows any industry; the model supplies names.
  */
 
-/** Provider-neutral port: prompt in, text out. Adapt an `@xo/ai-core` ModelProvider with `providerClauseModel`. */
-export type ClauseModel = (prompt: string) => Promise<string>;
+/**
+ * Provider-neutral port: prompt in, text out. Adapt an `@xo/ai-core` ModelProvider with `providerClauseModel`. The second argument
+ * carries the same request as data (G-3b), for a host that must send the document's words through a typed boundary instead of as
+ * one prompt string.
+ */
+export type ClauseModel = (prompt: string, request?: ClauseRequest) => Promise<string>;
+
+export interface ClauseRequest {
+  readonly sentence: string;
+  readonly section: string;
+  readonly context: string;
+  readonly facts: string;
+  readonly defined: string;
+}
 
 export interface ProposedFact {
   readonly name: string;
@@ -57,6 +69,8 @@ export interface ReviewItem {
 export interface ModelExtractionResult {
   readonly extraction: Extraction;
   readonly accepted: number;
+  /** G-3b: what was accepted, by sentence, in order, so a host can replay it without asking the model again */
+  readonly acceptedProposals?: readonly { readonly sentence: string; readonly proposal: ClauseProposal }[];
   readonly review: readonly ReviewItem[];
 }
 
@@ -400,13 +414,21 @@ export async function extendWithModel(
   let program = extraction.program;
   const review: ReviewItem[] = [];
   const stillUnrecognized: UnrecognizedClause[] = [];
+  const acceptedProposals: { sentence: string; proposal: ClauseProposal }[] = [];
   let accepted = 0;
   let i = 0;
   for (const c of extraction.unrecognized) {
     i += 1;
     let reply: string;
     try {
-      reply = await model(clausePrompt(c, program, sectionContext(c, entries)));
+      const context = sectionContext(c, entries);
+      reply = await model(clausePrompt(c, program, context), {
+        sentence: c.sentence,
+        section: c.section,
+        context,
+        facts: program.facts.map((f) => `${f.name}:${f.type}${f.enum ? `(${f.enum.join('|')})` : ''}`).join(', '),
+        defined: [...definedNames(program.steps)].join(', '),
+      });
     } catch (e) {
       review.push({ ...c, reasons: [`model call failed: ${(e as Error).message}`] });
       stillUnrecognized.push(c);
@@ -431,9 +453,15 @@ export async function extendWithModel(
     } else {
       program = res.program;
       accepted += 1;
+      acceptedProposals.push({ sentence: c.sentence, proposal });
     }
   }
-  return { extraction: { ...extraction, program: scopeByKind(program), unrecognized: stillUnrecognized }, accepted, review };
+  return {
+    extraction: { ...extraction, program: scopeByKind(program), unrecognized: stillUnrecognized },
+    accepted,
+    review,
+    acceptedProposals,
+  };
 }
 
 /**

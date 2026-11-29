@@ -1527,6 +1527,51 @@ export const openApiDocument = {
         },
       },
     },
+    '/workspaces/{workspaceId}/rule-readings': {
+      post: {
+        summary: "Read a manual's rules with the workspace's governed model, as proposals for a person (G-3b)",
+        description:
+          'Body `{ sourceId }` (a Markdown, text or Word source). The pattern extractor reads what it can; the workspace model proposes rules for the other decision sentences, only under the `modelSteps` setting (412 while it is off), through residency, and for a hosted model as tokenised text. Every proposal passes the compiler checks (verbatim quote, numbers in the quote, declared names, escalation target in the quote) or is listed with its reasons. Nothing is applied by the model: approvals stay held while a decision sentence is open. Needs the author role; audited as rule-reading.completed with counts only.',
+        'x-xo-permission': 'author',
+        parameters: [{ name: 'workspaceId', in: 'path', required: true, schema: { type: 'string' } }],
+        responses: {
+          '201': {
+            description:
+              'The reading: rules with their origin, open sentences with reasons, whether a tree was built and approvals are held',
+          },
+          '400': { description: 'No source, or a format rule reading does not take' },
+          '412': { description: 'Model steps are off, no model is allowed, or a hosted reading has no vault key' },
+        },
+      },
+    },
+    '/workspaces/{workspaceId}/rule-readings/{readingId}': {
+      get: {
+        summary: 'A stored rule reading, with the decisions made on it replayed (G-3b)',
+        description: 'Recomputed from the source, the accepted model proposals and the decisions, without asking the model again.',
+        'x-xo-permission': 'read',
+        parameters: [
+          { name: 'workspaceId', in: 'path', required: true, schema: { type: 'string' } },
+          { name: 'readingId', in: 'path', required: true, schema: { type: 'string' } },
+        ],
+        responses: { '200': { description: 'The reading' }, '404': { description: 'No such reading' } },
+      },
+    },
+    '/workspaces/{workspaceId}/rule-readings/{readingId}/decisions': {
+      post: {
+        summary: "Accept, edit or reject a reading's open sentences (G-3b)",
+        description:
+          'Body `{ decisions: [{ sentence, action: accept|edit|reject, proposal?, note? }] }`. An edit passes the same checks as a model proposal; a refused one is returned with its reasons. Audited as rule-reading.decided with counts only.',
+        'x-xo-permission': 'author',
+        parameters: [
+          { name: 'workspaceId', in: 'path', required: true, schema: { type: 'string' } },
+          { name: 'readingId', in: 'path', required: true, schema: { type: 'string' } },
+        ],
+        responses: {
+          '200': { description: 'The reading after the decisions, and any refused decisions' },
+          '404': { description: 'No such reading' },
+        },
+      },
+    },
     '/workspaces/{workspaceId}/compilations/{compilationId}/data-drift': {
       get: {
         summary: 'Has the data this compilation read changed shape? (UW-15, UAC-34)',

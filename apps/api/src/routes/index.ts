@@ -1,3 +1,4 @@
+import { registerRuleReadingRoutes } from './rule-reading-routes.js';
 import type { Router } from '../http/router.js';
 import { registerAgentRoutes } from './agent-routes.js';
 import { registerSourceConnectionRoutes } from './source-connection-routes.js';
@@ -188,6 +189,8 @@ export function registerRoutes(router: Router, deps: RegisterRoutesDeps): void {
     ...(deps.residency !== undefined ? { residency: deps.residency } : {}),
   });
   registerReadinessRoutes(router, deps.workspaceStore, deps.workspaceDataConfig, deps.audit);
+  // G-3b: reading a manual's rules with the workspace's governed model; proposals for a person
+  registerRuleReadingRoutes(router, deps.workspaceStore, deps.workspaceDataConfig, deps.audit, deps.env ?? process.env);
   registerGeneratedRunRoutes(
     router,
     deps.workspaceStore,
