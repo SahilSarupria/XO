@@ -1,16 +1,35 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
-  anonymizeRecon, verifyAnonymisation, classifyPayment, generateReconDataset, parseCsv, reconcile, RECON_ACTIONS, RECON_SYNTH_MATCHER_CONFIG, RECON_SYNTH_PAYER_ALIASES, scoreRecon, toCsv,
+  anonymizeRecon,
+  verifyAnonymisation,
+  classifyPayment,
+  generateReconDataset,
+  parseCsv,
+  reconcile,
+  RECON_ACTIONS,
+  RECON_SYNTH_MATCHER_CONFIG,
+  RECON_SYNTH_PAYER_ALIASES,
+  scoreRecon,
+  toCsv,
 } from '../src/index.js';
 
 test('csv round-trips quotes, commas and newlines', () => {
-  const rows = [{ a: 'x,y', b: 'say "hi"', c: 'line1\nline2' }, { a: '', b: '1', c: '2' }];
+  const rows = [
+    { a: 'x,y', b: 'say "hi"', c: 'line1\nline2' },
+    { a: '', b: '1', c: '2' },
+  ];
   assert.deepEqual(parseCsv(toCsv(rows, ['a', 'b', 'c'])), rows);
 });
 
 test('the desk oracle applies the manual in order: an earlier rule wins', () => {
-  const base = { reference_found: true, payer_matches_policy: true, repeats_reconciled_payment: false, days_after_due: 3, amount_difference_pct: 0 };
+  const base = {
+    reference_found: true,
+    payer_matches_policy: true,
+    repeats_reconciled_payment: false,
+    days_after_due: 3,
+    amount_difference_pct: 0,
+  };
   assert.equal(classifyPayment(base).action, 'match');
   assert.equal(classifyPayment({ ...base, reference_found: false, payer_matches_policy: false }).action, 'unmatched');
   assert.equal(classifyPayment({ ...base, payer_matches_policy: false, repeats_reconciled_payment: true }).action, 'wrong_payer');
@@ -24,7 +43,10 @@ test('the desk oracle applies the manual in order: an earlier rule wins', () => 
 
 test('synthetic dataset is deterministic and covers every exception type', () => {
   const a = generateReconDataset(11, 150);
-  assert.deepEqual(a.bank.map((b) => b.narration), generateReconDataset(11, 150).bank.map((b) => b.narration));
+  assert.deepEqual(
+    a.bank.map((b) => b.narration),
+    generateReconDataset(11, 150).bank.map((b) => b.narration),
+  );
   const seen = new Set(a.labels.map((l) => l.action));
   for (const act of RECON_ACTIONS) assert.ok(seen.has(act), `no ${act} case generated`);
   assert.equal(a.labels.length, a.bank.length);
@@ -50,7 +72,10 @@ test('ambiguity escalates: two different references in one narration is never ma
 });
 
 test('a false match is counted and named by the scorer', () => {
-  const s = scoreRecon([{ creditId: 'B1', ledgerId: 'L9', action: 'match', evidence: 'x', escalated: false }], [{ creditId: 'B1', ledgerId: 'L1', action: 'match' }]);
+  const s = scoreRecon(
+    [{ creditId: 'B1', ledgerId: 'L9', action: 'match', evidence: 'x', escalated: false }],
+    [{ creditId: 'B1', ledgerId: 'L1', action: 'match' }],
+  );
   assert.equal(s.falseMatches, 1);
   assert.equal(s.falseMatchDetails[0]!.creditId, 'B1');
 });
@@ -64,7 +89,10 @@ test('anonymization removes payer names and references everywhere, keeps amounts
     assert.ok(!blob.toUpperCase().includes(l.reference.replace(/-/g, '')), 'reference without dashes leaked');
     assert.ok(!blob.includes(l.payer), `payer ${l.payer} leaked`);
   }
-  assert.deepEqual(a.bank.map((b) => [b.amount, b.date]), d.bank.map((b) => [b.amount, b.date]));
+  assert.deepEqual(
+    a.bank.map((b) => [b.amount, b.date]),
+    d.bank.map((b) => [b.amount, b.date]),
+  );
   const s = scoreRecon(reconcile(a.bank, a.ledger), a.labels);
   assert.equal(s.falseMatches, 0);
   assert.ok(s.actionAccuracy > 0.97, `after anonymization ${s.actionAccuracy}`);

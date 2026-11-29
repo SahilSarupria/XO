@@ -7,7 +7,17 @@ import type { BankCredit, LedgerItem, ReconLabel } from './types.js';
  * e-mail addresses are masked. Amounts and dates are kept, because the rules need them. It cannot remove a person's name typed
  * into free text: read the output before sending it anywhere.
  */
-const h = (salt: string, s: string, n: number): string => parseInt(createHash('sha256').update(salt + s).digest('hex').slice(0, 12), 16).toString().padStart(n, '0').slice(-n);
+const h = (salt: string, s: string, n: number): string =>
+  parseInt(
+    createHash('sha256')
+      .update(salt + s)
+      .digest('hex')
+      .slice(0, 12),
+    16,
+  )
+    .toString()
+    .padStart(n, '0')
+    .slice(-n);
 
 /**
  * Learns how each payer is abbreviated in narrations from the data alone: tokens present in at least half of a payer's own narrations
@@ -24,7 +34,7 @@ export function learnPayerAliases(ledger: readonly LedgerItem[], bank: readonly 
     const key = norm(b.narration);
     const hit = refs.find((r) => key.includes(r.key));
     if (hit === undefined) continue;
-    const toks = [...new Set((b.narration.toUpperCase().match(/[A-Z]{2,12}/g) ?? []))].filter((t) => !inReferences.has(t));
+    const toks = [...new Set(b.narration.toUpperCase().match(/[A-Z]{2,12}/g) ?? [])].filter((t) => !inReferences.has(t));
     (by.get(hit.payer) ?? by.set(hit.payer, []).get(hit.payer)!).push(toks);
   }
   const freq = (lists: string[][]): Map<string, number> => {
@@ -44,7 +54,15 @@ export function learnPayerAliases(ledger: readonly LedgerItem[], bank: readonly 
   return out;
 }
 
-const looseRegex = (s: string): RegExp => new RegExp(s.replace(/[^A-Za-z0-9]/g, '').split('').map((c) => c.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('[^A-Za-z0-9]{0,2}'), 'gi');
+const looseRegex = (s: string): RegExp =>
+  new RegExp(
+    s
+      .replace(/[^A-Za-z0-9]/g, '')
+      .split('')
+      .map((c) => c.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'))
+      .join('[^A-Za-z0-9]{0,2}'),
+    'gi',
+  );
 
 export function anonymizeRecon(
   data: { ledger: readonly LedgerItem[]; bank: readonly BankCredit[]; labels: readonly ReconLabel[] },
@@ -56,7 +74,13 @@ export function anonymizeRecon(
   const ledger = data.ledger.map((l) => ({ ...l, reference: refMap.get(l.reference)!, payer: payerMap[l.payer]! }));
   const refPairs = [...refMap.entries()].sort((a, b) => b[0].length - a[0].length);
   const learned = learnPayerAliases(data.ledger, data.bank);
-  const payerPairs = Object.entries(payerMap).flatMap(([real, fake]) => [real, ...(opts.payerAliases?.[real] ?? []), ...(learned[real] ?? []), ...real.split(/\s+/).slice(0, 2)].filter((t) => t.length >= 3).map((t) => [t, fake] as const)).sort((a, b) => b[0].length - a[0].length);
+  const payerPairs = Object.entries(payerMap)
+    .flatMap(([real, fake]) =>
+      [real, ...(opts.payerAliases?.[real] ?? []), ...(learned[real] ?? []), ...real.split(/\s+/).slice(0, 2)]
+        .filter((t) => t.length >= 3)
+        .map((t) => [t, fake] as const),
+    )
+    .sort((a, b) => b[0].length - a[0].length);
   const bank = data.bank.map((b) => {
     let t = b.narration;
     // references become placeholders first so the digit-run masking below cannot touch their pseudonyms, then are filled in

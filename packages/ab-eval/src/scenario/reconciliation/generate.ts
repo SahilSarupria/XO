@@ -49,12 +49,31 @@ export function generateReconDataset(seed = 7, n = 200): ReconDataset {
     ledger.push(item);
     const roll = r();
     const kind =
-      roll < 0.5 ? 'match' : roll < 0.57 ? 'short_pay' : roll < 0.61 ? 'short_pay_major' : roll < 0.66 ? 'over_pay' : roll < 0.73 ? 'late' : roll < 0.78 ? 'wrong_payer' : roll < 0.86 ? 'duplicate' : 'unmatched';
+      roll < 0.5
+        ? 'match'
+        : roll < 0.57
+          ? 'short_pay'
+          : roll < 0.61
+            ? 'short_pay_major'
+            : roll < 0.66
+              ? 'over_pay'
+              : roll < 0.73
+                ? 'late'
+                : roll < 0.78
+                  ? 'wrong_payer'
+                  : roll < 0.86
+                    ? 'duplicate'
+                    : 'unmatched';
     const mkNarration = (payerShort: string, ref: string, noRef = false): string => {
       const refForm = pick([ref, ref.replace(/-/g, ' '), ref.replace(/-/g, ''), ref.toLowerCase()]);
       const noise = pick(['', ' PREM', ' ref', ' ADV', ' INW']);
       const shown = noRef ? pick(['PREMIUM', 'POLICY PAYMENT', 'AS PER MAIL', 'ADJ']) : refForm;
-      return pick([`NEFT/${payerShort}/${shown}${noise}/UTR${Math.floor(r() * 1e8)}`, `RTGS ${payerShort} POL ${shown}${noise}`, `${shown} PREMIUM FROM ${payerShort}`, `UPI-${payerShort}-${shown}${noise}`]);
+      return pick([
+        `NEFT/${payerShort}/${shown}${noise}/UTR${Math.floor(r() * 1e8)}`,
+        `RTGS ${payerShort} POL ${shown}${noise}`,
+        `${shown} PREMIUM FROM ${payerShort}`,
+        `UPI-${payerShort}-${shown}${noise}`,
+      ]);
     };
     let amount = expectedAmount;
     let date = addDays(dueDate, Math.floor(r() * 25) - 5);
@@ -62,7 +81,7 @@ export function generateReconDataset(seed = 7, n = 200): ReconDataset {
     if (kind === 'short_pay_major') amount = Math.round(expectedAmount * (1 - (0.12 + r() * 0.4)) * 100) / 100;
     if (kind === 'over_pay') amount = Math.round(expectedAmount * (1 + 0.01 + r() * 0.08) * 100) / 100;
     if (kind === 'late') date = addDays(dueDate, 31 + Math.floor(r() * 60));
-    if (kind === 'match' && r() < 0.3) amount = Math.round(expectedAmount * (1 - (r() * 0.004)) * 100) / 100; // rounding noise inside tolerance
+    if (kind === 'match' && r() < 0.3) amount = Math.round(expectedAmount * (1 - r() * 0.004) * 100) / 100; // rounding noise inside tolerance
     const payerShort = kind === 'wrong_payer' ? pick(PAYERS.filter((q) => q.name !== p.name)).short : p.short;
     const id = `B${String(bank.length + 1).padStart(4, '0')}`;
     const noRef = kind === 'unmatched';
@@ -85,7 +104,13 @@ export function generateReconDataset(seed = 7, n = 200): ReconDataset {
       labels[labels.length - 1] = { creditId: id, ledgerId: item.id, action: 'match' };
       const id2 = `B${String(bank.length + 1).padStart(4, '0')}`;
       bank.push({ id: id2, date: addDays(dueDate, 6), amount: expectedAmount, narration: mkNarration(p.short, reference) });
-      const f2: ReconFacts = { reference_found: true, payer_matches_policy: true, repeats_reconciled_payment: true, days_after_due: 6, amount_difference_pct: 0 };
+      const f2: ReconFacts = {
+        reference_found: true,
+        payer_matches_policy: true,
+        repeats_reconciled_payment: true,
+        days_after_due: 6,
+        amount_difference_pct: 0,
+      };
       facts[id2] = f2;
       labels.push({ creditId: id2, ledgerId: item.id, action: classifyPayment(f2).action });
     }
@@ -94,5 +119,9 @@ export function generateReconDataset(seed = 7, n = 200): ReconDataset {
 }
 
 /** The matcher config that goes with the synthetic data: how its narrations abbreviate the payers. */
-export const RECON_SYNTH_MATCHER_CONFIG = { payerAliases: Object.fromEntries(PAYERS.map((p) => [p.name, [p.short.toLowerCase()]])) } as const;
-export const RECON_SYNTH_PAYER_ALIASES: Readonly<Record<string, readonly string[]>> = Object.fromEntries(PAYERS.map((p) => [p.name, [p.short]]));
+export const RECON_SYNTH_MATCHER_CONFIG = {
+  payerAliases: Object.fromEntries(PAYERS.map((p) => [p.name, [p.short.toLowerCase()]])),
+} as const;
+export const RECON_SYNTH_PAYER_ALIASES: Readonly<Record<string, readonly string[]>> = Object.fromEntries(
+  PAYERS.map((p) => [p.name, [p.short]]),
+);

@@ -35,7 +35,16 @@ export function reconcile(bank: readonly BankCredit[], ledger: readonly LedgerIt
     // the longest reference wins when one contains another; two different references in one line is ambiguous
     const longest = hits.filter((h) => !hits.some((o) => o !== h && o.key.length > h.key.length && o.key.includes(h.key)));
     if (longest.length !== 1) {
-      out.push({ creditId: c.id, ledgerId: '', action: 'unmatched', evidence: longest.length === 0 ? 'no ledger reference found in the narration' : `ambiguous: ${longest.length} ledger references in the narration`, escalated: true });
+      out.push({
+        creditId: c.id,
+        ledgerId: '',
+        action: 'unmatched',
+        evidence:
+          longest.length === 0
+            ? 'no ledger reference found in the narration'
+            : `ambiguous: ${longest.length} ledger references in the narration`,
+        escalated: true,
+      });
       continue;
     }
     const item = longest[0]!.item;

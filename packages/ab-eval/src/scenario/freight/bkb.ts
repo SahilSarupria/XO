@@ -2,7 +2,14 @@ import { createHash } from 'node:crypto';
 import { mkdtemp } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { evidenceLexiconRecord, FsKnowledgeStore, KnowledgeBase, loadEvidenceLexicon, type BkbEvidenceLexicon, type EvidenceLexiconEntryAttributes } from '@xo/knowledge-base';
+import {
+  evidenceLexiconRecord,
+  FsKnowledgeStore,
+  KnowledgeBase,
+  loadEvidenceLexicon,
+  type BkbEvidenceLexicon,
+  type EvidenceLexiconEntryAttributes,
+} from '@xo/knowledge-base';
 import { FREIGHT_EVIDENCE_VOCABULARY } from './vocabulary.js';
 
 const AUTHOR = { id: 'freight-desk-author', kind: 'user' } as const;
@@ -26,19 +33,39 @@ export async function seedEvidenceVocabulary(
 ): Promise<SeededBkb> {
   const root = dir ?? (await mkdtemp(join(tmpdir(), 'xo-bkb-')));
   let tick = 0;
-  const kb = new KnowledgeBase(await FsKnowledgeStore.open(root, tenant), () => new Date(Date.UTC(2026, 10, 1) + (tick += 1000)).toISOString());
+  const kb = new KnowledgeBase(await FsKnowledgeStore.open(root, tenant), () =>
+    new Date(Date.UTC(2026, 10, 1) + (tick += 1000)).toISOString(),
+  );
   const sourceDigest = createHash('sha256').update(JSON.stringify(vocabulary)).digest('hex');
   const records = vocabulary.map((attrs) =>
     evidenceLexiconRecord(
       tenant,
       attrs,
-      [{ sourceDigestSha256: sourceDigest, sourceName: derivation === 'model' ? 'evidence vocabulary (model-proposed, auto-approved for this experiment)' : 'evidence vocabulary (reviewed)', locator: { section: [attrs.concept] }, method: { kind: derivation, name: derivation === 'model' ? 'vocabulary-proposal' : 'reviewer', version: '1' } }],
+      [
+        {
+          sourceDigestSha256: sourceDigest,
+          sourceName:
+            derivation === 'model'
+              ? 'evidence vocabulary (model-proposed, auto-approved for this experiment)'
+              : 'evidence vocabulary (reviewed)',
+          locator: { section: [attrs.concept] },
+          method: { kind: derivation, name: derivation === 'model' ? 'vocabulary-proposal' : 'reviewer', version: '1' },
+        },
+      ],
       '2026-11-01T00:00:00.000Z',
       derivation,
     ),
   );
-  const cs = await kb.propose({ operations: records.map((record) => ({ op: 'add' as const, record })), origin: { kind: 'manual', ref: 'evidence-vocabulary' }, proposedBy: AUTHOR });
+  const cs = await kb.propose({
+    operations: records.map((record) => ({ op: 'add' as const, record })),
+    origin: { kind: 'manual', ref: 'evidence-vocabulary' },
+    proposedBy: AUTHOR,
+  });
   if (cs === undefined) throw new Error('the evidence vocabulary produced no change');
-  await kb.approve(cs.changeSetId, REVIEWER, derivation === 'model' ? 'AUTO-APPROVED for the experiment: model-proposed vocabulary, no human review' : 'vocabulary reviewed');
+  await kb.approve(
+    cs.changeSetId,
+    REVIEWER,
+    derivation === 'model' ? 'AUTO-APPROVED for the experiment: model-proposed vocabulary, no human review' : 'vocabulary reviewed',
+  );
   return { kb, lexicon: await loadEvidenceLexicon(kb) };
 }
