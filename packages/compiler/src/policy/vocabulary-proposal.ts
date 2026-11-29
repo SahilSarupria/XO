@@ -29,17 +29,24 @@ export interface VocabularyProposal {
 
 const MAX_CUES = 24;
 const MAX_PATTERNS = 12;
-const norm = (s: string): string => s.toLowerCase().replace(/[^a-z0-9$%]+/g, ' ').trim();
+const norm = (s: string): string =>
+  s
+    .toLowerCase()
+    .replace(/[^a-z0-9$%]+/g, ' ')
+    .trim();
 
 export function vocabularyPrompt(tree: DecisionTree, input: TreeInput): string {
-  const labels = input.type === 'boolean' ? 'true|false' : input.enum !== undefined && input.enum.length > 0 ? input.enum.join('|') : undefined;
+  const labels =
+    input.type === 'boolean' ? 'true|false' : input.enum !== undefined && input.enum.length > 0 ? input.enum.join('|') : undefined;
   return [
     'You help a checker decide whether a sentence from a case file is evidence for one input of a rule. Reply with JSON only.',
     `Rule set: ${tree.description}`,
     `Input: ${input.name} (${input.type}${labels !== undefined ? `, labels: ${labels}` : ''})`,
     `Meaning: ${input.description}`,
     'Shape: {"cues":["<words or short phrases a sentence ABOUT this input would contain, lower case, include common synonyms and abbreviations>"],',
-    labels !== undefined ? ' "values":[{"value":<one label>,"patterns":["<regular expression over lower-case text with punctuation removed (letters, digits, spaces) that STATES this label>"]}]}' : ' "values":[]}',
+    labels !== undefined
+      ? ' "values":[{"value":<one label>,"patterns":["<regular expression over lower-case text with punctuation removed (letters, digits, spaces) that STATES this label>"]}]}'
+      : ' "values":[]}',
     'Rules: 5 to 20 cues, each 2 to 40 characters. For each label give 2 to 8 patterns that state it unambiguously and would NOT match a sentence stating a different label. Patterns are matched against lower-case text with all punctuation replaced by spaces, so write them without punctuation. Do not use ".*" or lookarounds.',
   ].join('\n');
 }
@@ -73,7 +80,9 @@ export function parseVocabulary(text: string, input: TreeInput): { cues: string[
       if (typeof raw !== 'object' || raw === null) continue;
       const value = coerceValue((raw as { value?: unknown }).value, input);
       const patterns: string[] = [];
-      for (const p of Array.isArray((raw as { patterns?: unknown }).patterns) ? ((raw as { patterns: unknown[] }).patterns as unknown[]) : []) {
+      for (const p of Array.isArray((raw as { patterns?: unknown }).patterns)
+        ? ((raw as { patterns: unknown[] }).patterns as unknown[])
+        : []) {
         if (typeof p !== 'string' || p.length < 4 || p.length > 120 || /\.\*|\(\?|\\[1-9]|\)[+*]/.test(p)) continue; // too short, too broad, lookaround, backreference or nested quantifier
         try {
           const re = new RegExp(p);
@@ -109,7 +118,13 @@ export async function proposeEvidenceVocabulary(trees: readonly DecisionTree[], 
         rejected.push({ input: input.name, reason: parsed });
         continue;
       }
-      entries.push({ concept: input.description.slice(0, 120), names: [input.name], trees: [tree.id], cues: parsed.cues, ...(parsed.values.length > 0 ? { values: parsed.values } : {}) });
+      entries.push({
+        concept: input.description.slice(0, 120),
+        names: [input.name],
+        trees: [tree.id],
+        cues: parsed.cues,
+        ...(parsed.values.length > 0 ? { values: parsed.values } : {}),
+      });
     }
   return { entries, rejected };
 }

@@ -5,11 +5,11 @@ settling a payment against the wrong receivable. **The number that matters is fa
 
 ## 1. Files (CSV, UTF-8, header row)
 
-| file | columns | one row per |
-|---|---|---|
-| `ledger.csv` | `id,reference,payer,expectedAmount,dueDate` (dates `yyyy-mm-dd`) | receivable the broker expects to be paid |
-| `bank.csv` | `id,date,amount,narration` | credit that arrived (narration = the free text on the statement line) |
-| `labels.csv` | `creditId,ledgerId,action` | truth for each credit |
+| file         | columns                                                          | one row per                                                           |
+| ------------ | ---------------------------------------------------------------- | --------------------------------------------------------------------- |
+| `ledger.csv` | `id,reference,payer,expectedAmount,dueDate` (dates `yyyy-mm-dd`) | receivable the broker expects to be paid                              |
+| `bank.csv`   | `id,date,amount,narration`                                       | credit that arrived (narration = the free text on the statement line) |
+| `labels.csv` | `creditId,ledgerId,action`                                       | truth for each credit                                                 |
 
 `action` is one of: `match`, `duplicate`, `unmatched`, `wrong_payer`, `late`, `short_pay`, `short_pay_major`, `over_pay`.
 The rules behind them are the payments desk manual (`xo recon-compile` prints how well the compiler understands it); change the
@@ -30,13 +30,13 @@ thresholds in `matcher-config.json` (`tolerancePct`, `majorShortPct`, `lateDays`
 
 ## 3. Gates
 
-| gate | pass |
-|---|---|
-| false matches | **0** on the labelled month |
-| every decision names its evidence | yes (the reference engine does; check the XO output too) |
-| truth match credits settled without a person | report it; target decided with the desk |
-| exceptions classified correctly | ≥ 95% action accuracy, with the confusion table read by a human |
-| hours saved per month | measured against the staff's current time, not estimated |
+| gate                                         | pass                                                            |
+| -------------------------------------------- | --------------------------------------------------------------- |
+| false matches                                | **0** on the labelled month                                     |
+| every decision names its evidence            | yes (the reference engine does; check the XO output too)        |
+| truth match credits settled without a person | report it; target decided with the desk                         |
+| exceptions classified correctly              | ≥ 95% action accuracy, with the confusion table read by a human |
+| hours saved per month                        | measured against the staff's current time, not estimated        |
 
 Then shadow-run for a month next to the manual process, with human approval on every revert.
 

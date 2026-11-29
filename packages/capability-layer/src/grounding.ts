@@ -17,7 +17,16 @@ export interface FactEvidence {
 
 export interface UngroundedFact {
   readonly field: string;
-  readonly reason: 'no_evidence' | 'quote_not_in_text' | 'value_not_in_quote' | 'quote_off_topic' | 'quote_does_not_support_value' | 'conflicting_evidence' | 'derivation_mismatch' | 'no_provenance' | 'untrusted_source';
+  readonly reason:
+    | 'no_evidence'
+    | 'quote_not_in_text'
+    | 'value_not_in_quote'
+    | 'quote_off_topic'
+    | 'quote_does_not_support_value'
+    | 'conflicting_evidence'
+    | 'derivation_mismatch'
+    | 'no_provenance'
+    | 'untrusted_source';
   readonly detail: string;
 }
 
@@ -69,21 +78,51 @@ const validDate = (y: number, mo: number, d: number): number => {
 /** Full calendar dates (with a year) in a quote: "March 3, 2026", "3 March 2026", "2026-03-03". A date without a year is not a date here. */
 function fullDates(q: string): number[] {
   const out: number[] = [];
-  for (const m of q.matchAll(new RegExp(`\\b(${MON})[a-z]*\\.?\\s+(\\d{1,2})(?:st|nd|rd|th)?,?\\s+(\\d{4})\\b`, 'gi'))) out.push(validDate(+m[3]!, monthIndex(m[1]!), +m[2]!));
-  for (const m of q.matchAll(new RegExp(`\\b(\\d{1,2})(?:st|nd|rd|th)?\\s+(${MON})[a-z]*\\.?,?\\s+(\\d{4})\\b`, 'gi'))) out.push(validDate(+m[3]!, monthIndex(m[2]!), +m[1]!));
+  for (const m of q.matchAll(new RegExp(`\\b(${MON})[a-z]*\\.?\\s+(\\d{1,2})(?:st|nd|rd|th)?,?\\s+(\\d{4})\\b`, 'gi')))
+    out.push(validDate(+m[3]!, monthIndex(m[1]!), +m[2]!));
+  for (const m of q.matchAll(new RegExp(`\\b(\\d{1,2})(?:st|nd|rd|th)?\\s+(${MON})[a-z]*\\.?,?\\s+(\\d{4})\\b`, 'gi')))
+    out.push(validDate(+m[3]!, monthIndex(m[2]!), +m[1]!));
   for (const m of q.matchAll(/\b(\d{4})-(\d{2})-(\d{2})\b/g)) out.push(validDate(+m[1]!, +m[2]! - 1, +m[3]!));
   return out.filter((t) => Number.isFinite(t));
 }
 
 const MAX_QUOTE_CHARS = 200;
-const STOP = new Set(['number', 'this', 'that', 'with', 'from', 'were', 'only', 'there', 'case', 'says', 'stated', 'leave', 'give', 'which', 'what', 'have', 'been', 'does', 'text', 'than', 'then', 'when']);
+const STOP = new Set([
+  'number',
+  'this',
+  'that',
+  'with',
+  'from',
+  'were',
+  'only',
+  'there',
+  'case',
+  'says',
+  'stated',
+  'leave',
+  'give',
+  'which',
+  'what',
+  'have',
+  'been',
+  'does',
+  'text',
+  'than',
+  'then',
+  'when',
+]);
 const stem = (w: string): string => (w.length > 4 && w.endsWith('s') ? w.slice(0, -1) : w);
 /** Words that name what a field is about (from its name and description); a zero must be stated in a quote about that topic. */
-function fieldTokens(input: { readonly name: string; readonly description?: string; readonly evidenceCues?: readonly string[] }): Set<string> {
+function fieldTokens(input: {
+  readonly name: string;
+  readonly description?: string;
+  readonly evidenceCues?: readonly string[];
+}): Set<string> {
   const words = `${input.name.replace(/_/g, ' ')} ${input.description ?? ''}`.toLowerCase().split(/[^a-z]+/);
   const toks = new Set(words.filter((w) => w.length >= 4 && !STOP.has(w)).map(stem));
   // vocabulary the knowledge base (or the tree) supplies for this input also counts as topical ("hrs" for hours)
-  for (const c of input.evidenceCues ?? []) for (const w of c.toLowerCase().split(/[^a-z]+/)) if (w.length >= 2 && !STOP.has(w)) toks.add(stem(w));
+  for (const c of input.evidenceCues ?? [])
+    for (const w of c.toLowerCase().split(/[^a-z]+/)) if (w.length >= 2 && !STOP.has(w)) toks.add(stem(w));
   return toks;
 }
 const ABSENCE = /\b(?:0|zero|no|none|nil|not|never|nothing|without|first)\b/;
@@ -113,14 +152,20 @@ export function checkGrounding(
     let raw: unknown = ev[input.name];
     if (input.valueEvidence !== undefined) {
       // Typed evidence: the case text itself must say the supplied value, and must not also say a different one.
-      const says = (v: unknown): boolean => input.valueEvidence!.some((e) => e.value === v && e.patterns.some((p) => new RegExp(p).test(haystack)));
+      const says = (v: unknown): boolean =>
+        input.valueEvidence!.some((e) => e.value === v && e.patterns.some((p) => new RegExp(p).test(haystack)));
       const supplied = says(value);
-      const others = input.valueEvidence.filter((e) => e.value !== value && e.patterns.some((p) => new RegExp(p).test(haystack))).map((e) => JSON.stringify(e.value));
+      const others = input.valueEvidence
+        .filter((e) => e.value !== value && e.patterns.some((p) => new RegExp(p).test(haystack)))
+        .map((e) => JSON.stringify(e.value));
       if (!supplied) {
         bad.push({
           field: input.name,
           reason: 'quote_does_not_support_value',
-          detail: others.length > 0 ? `the case text says ${others.join(' / ')} for ${input.name}, not ${JSON.stringify(value)}` : `nothing in the case text states ${JSON.stringify(value)} for ${input.name}; if it does not say, leave it out as unknown`,
+          detail:
+            others.length > 0
+              ? `the case text says ${others.join(' / ')} for ${input.name}, not ${JSON.stringify(value)}`
+              : `nothing in the case text states ${JSON.stringify(value)} for ${input.name}; if it does not say, leave it out as unknown`,
         });
         continue;
       }
@@ -178,7 +223,14 @@ export function checkGrounding(
     }
     if (input.evidenceCues !== undefined && input.evidenceCues.length > 0) {
       // a cue must start a word ("rain" matches "rainfall", not "train"; "palletis" matches "palletised")
-      const cues = input.evidenceCues.map((c) => new RegExp(`\\b${norm(c).trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`));
+      const cues = input.evidenceCues.map(
+        (c) =>
+          new RegExp(
+            `\\b${norm(c)
+              .trim()
+              .replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`,
+          ),
+      );
       if (!quotes.some((q) => cues.some((c) => c.test(norm(q))))) {
         bad.push({
           field: input.name,
@@ -190,9 +242,15 @@ export function checkGrounding(
     }
     if (input.valueEvidence !== undefined) {
       // the text already states the supplied value (checked above); the quote must not be a clause that says something else
-      const contra = input.valueEvidence.find((e) => e.value !== value && quotes.some((q) => e.patterns.some((p) => new RegExp(p).test(norm(q)))));
+      const contra = input.valueEvidence.find(
+        (e) => e.value !== value && quotes.some((q) => e.patterns.some((p) => new RegExp(p).test(norm(q)))),
+      );
       if (contra !== undefined) {
-        bad.push({ field: input.name, reason: 'quote_does_not_support_value', detail: `the quote for ${input.name} says ${JSON.stringify(contra.value)}, not ${JSON.stringify(value)}` });
+        bad.push({
+          field: input.name,
+          reason: 'quote_does_not_support_value',
+          detail: `the quote for ${input.name} says ${JSON.stringify(contra.value)}, not ${JSON.stringify(value)}`,
+        });
         continue;
       }
     }
@@ -215,7 +273,8 @@ export function checkGrounding(
         // exactly two date mentions in the quotes; a 0-day difference (same date twice) additionally needs the case text itself to state that date twice
         const dates = quotes.flatMap(fullDates).sort((x, y) => x - y);
         const inText = fullDates(sourceText);
-        const sameDayOk = dates.length === 2 && dates[0] !== dates[1] ? true : dates.length === 2 && inText.filter((t) => t === dates[0]).length >= 2;
+        const sameDayOk =
+          dates.length === 2 && dates[0] !== dates[1] ? true : dates.length === 2 && inText.filter((t) => t === dates[0]).length >= 2;
         const days = dates.length === 2 && sameDayOk ? Math.round((dates[1]! - dates[0]!) / 86_400_000) : undefined;
         if (days === undefined || days !== value)
           bad.push({
@@ -234,7 +293,15 @@ export function checkGrounding(
         // Zero is the default a model reaches for when a figure is simply not stated ("0 if none"), so a verbatim quote alone is not
         // enough: the quote must itself say there were none (a 0, "no", "none", "not", "first", "nothing"...). Unrelated real text fails.
         const topical = fieldTokens(input);
-        if (!quotes.some((q) => ABSENCE.test(norm(q)) && norm(q).split(' ').some((w) => topical.has(stem(w))))) {
+        if (
+          !quotes.some(
+            (q) =>
+              ABSENCE.test(norm(q)) &&
+              norm(q)
+                .split(' ')
+                .some((w) => topical.has(stem(w))),
+          )
+        ) {
           bad.push({
             field: input.name,
             reason: 'value_not_in_quote',
@@ -303,7 +370,11 @@ export function checkProvenance(
   for (const [field, value] of Object.entries(facts)) {
     const p = provenance?.[field];
     if (p === undefined) {
-      rejected.push({ field, reason: 'no_provenance', detail: `structured fact ${field} has no provenance (source system or document span)` });
+      rejected.push({
+        field,
+        reason: 'no_provenance',
+        detail: `structured fact ${field} has no provenance (source system or document span)`,
+      });
       continue;
     }
     if (p.kind === 'document_span') {
@@ -316,7 +387,11 @@ export function checkProvenance(
       continue;
     }
     if (!opts.trustedSources.includes(p.source)) {
-      rejected.push({ field, reason: 'untrusted_source', detail: `${field} comes from "${p.source}", which is not on this layer's trusted fact sources` });
+      rejected.push({
+        field,
+        reason: 'untrusted_source',
+        detail: `${field} comes from "${p.source}", which is not on this layer's trusted fact sources`,
+      });
       continue;
     }
     accepted[field] = value;

@@ -66,7 +66,14 @@ export const MANUAL_VARIANTS: readonly ManualVariant[] = [
 /** A complete manual for a variant: its rewritten rules plus the original background entries. */
 export function variantManualMarkdown(v: ManualVariant, handbook = DEFAULT_HANDBOOK_SIZE): string {
   const background = allEntries(handbook).filter((e) => !e.id.startsWith('rule_'));
-  const lines = ['# Halvorsen Freight — Claims Desk Manual (Rev 8)', '', 'Internal use only. House rules of the Halvorsen Freight claims desk.', '', v.rulesMarkdown.trim(), ''];
+  const lines = [
+    '# Halvorsen Freight — Claims Desk Manual (Rev 8)',
+    '',
+    'Internal use only. House rules of the Halvorsen Freight claims desk.',
+    '',
+    v.rulesMarkdown.trim(),
+    '',
+  ];
   let section = '';
   for (const e of background) {
     if (e.section !== section) {

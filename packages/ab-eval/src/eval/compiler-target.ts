@@ -143,7 +143,10 @@ export async function compileManual(
       ? undefined
       : synthesizePolicyArtifacts(
           [{ text, title: 'Halvorsen Freight — Claims Desk Manual (Rev 7)', sourcePath: 'halvorsen-claims-manual.md' }],
-          { ...(opts.glossary !== undefined ? { glossary: opts.glossary } : {}), ...(opts.cueHints !== undefined ? { cueHints: opts.cueHints } : {}) },
+          {
+            ...(opts.glossary !== undefined ? { glossary: opts.glossary } : {}),
+            ...(opts.cueHints !== undefined ? { cueHints: opts.cueHints } : {}),
+          },
         );
   const packaged = packageXoirGraph(compiled.value.graph, {
     identity: { name: 'halvorsen-freight-claims-desk-compiled', version: '0.1.0', creatorDid: 'did:xo:compiler' },
