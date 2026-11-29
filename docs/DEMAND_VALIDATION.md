@@ -22,14 +22,14 @@ Record the answers in the person's words. Score each interview: pain (0-3), mone
 
 ## 3. What counts as evidence
 
-| signal | strength |
-|---|---|
-| praise, "sounds useful" | none |
-| they hand over a real month of exports | medium |
-| they give hours and a monthly cost | medium |
-| they agree to a shadow-run pilot with named staff | strong |
-| letter of intent or paid pilot | strong |
-| they refuse to share data or name a price | informative: record why |
+| signal                                            | strength                |
+| ------------------------------------------------- | ----------------------- |
+| praise, "sounds useful"                           | none                    |
+| they hand over a real month of exports            | medium                  |
+| they give hours and a monthly cost                | medium                  |
+| they agree to a shadow-run pilot with named staff | strong                  |
+| letter of intent or paid pilot                    | strong                  |
+| they refuse to share data or name a price         | informative: record why |
 
 ## 4. Pilot letter of intent (template)
 

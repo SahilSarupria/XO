@@ -127,7 +127,10 @@ export function synthesizePolicyArtifacts(sources: readonly PolicySource[], opti
     })();
   const program = extraction.program;
   // An approval must not silently ignore a rule the compiler did not understand: while any decision sentence is open, approvals are held.
-  const synth = synthesizeTree(program, { holdApprovals: extraction.unrecognized.length > 0, ...(options.cueHints !== undefined ? { cueHints: options.cueHints } : {}) });
+  const synth = synthesizeTree(program, {
+    holdApprovals: extraction.unrecognized.length > 0,
+    ...(options.cueHints !== undefined ? { cueHints: options.cueHints } : {}),
+  });
   let tree = synth.tree !== undefined && synth.treeProblems.length === 0 ? synth.tree : undefined;
 
   let classificationReport: ClassificationReport | undefined;

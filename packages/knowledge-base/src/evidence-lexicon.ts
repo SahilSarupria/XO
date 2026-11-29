@@ -35,7 +35,10 @@ export function evidenceLexiconRecord(
   recordedAt: string,
   derivation: Derivation = 'human',
 ): EntityRecord {
-  const key = digestOf({ tenantId, type: EVIDENCE_LEXICON_TYPE, concept: attrs.concept, trees: attrs.trees ?? [] }).slice('sha256:'.length, 'sha256:'.length + 24);
+  const key = digestOf({ tenantId, type: EVIDENCE_LEXICON_TYPE, concept: attrs.concept, trees: attrs.trees ?? [] }).slice(
+    'sha256:'.length,
+    'sha256:'.length + 24,
+  );
   return {
     kind: 'entity',
     id: `ent_${key}`,
@@ -56,7 +59,10 @@ export function evidenceLexiconRecord(
 export interface BkbEvidenceLexicon {
   readonly id: string;
   readonly digest: string;
-  lookup(treeId: string, inputName: string):
+  lookup(
+    treeId: string,
+    inputName: string,
+  ):
     | {
         readonly cues?: readonly string[];
         readonly valueEvidence?: readonly { readonly value: string | number | boolean; readonly patterns: readonly string[] }[];
@@ -80,7 +86,9 @@ export async function loadEvidenceLexicon(kb: KnowledgeBase, stateId?: string): 
     id: `bkb:${kb.tenantId}:${state.stateId}`,
     digest,
     lookup(treeId, inputName) {
-      const hits = entries.filter((e) => e.names.includes(inputName) && (e.trees === undefined || e.trees.length === 0 || e.trees.includes(treeId)));
+      const hits = entries.filter(
+        (e) => e.names.includes(inputName) && (e.trees === undefined || e.trees.length === 0 || e.trees.includes(treeId)),
+      );
       if (hits.length === 0) return undefined;
       const cues = [...new Set(hits.flatMap((e) => e.cues ?? []))];
       const values = hits.find((e) => e.values !== undefined && e.values.length > 0)?.values;

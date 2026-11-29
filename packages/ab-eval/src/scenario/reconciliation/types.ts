@@ -37,4 +37,13 @@ export interface ReconDecision {
   /** true when the engine could not decide and a person must */
   readonly escalated: boolean;
 }
-export const RECON_ACTIONS: readonly ReconAction[] = ['match', 'duplicate', 'unmatched', 'wrong_payer', 'late', 'short_pay', 'short_pay_major', 'over_pay'];
+export const RECON_ACTIONS: readonly ReconAction[] = [
+  'match',
+  'duplicate',
+  'unmatched',
+  'wrong_payer',
+  'late',
+  'short_pay',
+  'short_pay_major',
+  'over_pay',
+];
