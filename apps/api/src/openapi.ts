@@ -1691,7 +1691,7 @@ export const openApiDocument = {
       post: {
         summary: 'Propose RESOLVED matches as claims in a knowledge change set (UW-5)',
         description:
-          'Same body as entity-resolutions plus evidence: { <ref>: { sourceDigestSha256, sourceName, locator } }. Only resolved results with evidence on both sides become claims (status proposed); nothing is applied. A reviewer with a recent sign-in approves or rejects through the knowledge change-set routes. Needs the author role; audited as knowledge.change-set.proposed.',
+          'Same body as entity-resolutions plus evidence: { <ref>: { sourceDigestSha256, sourceName, locator } }. Only resolved results with evidence on both sides become claims (status proposed); nothing is applied. G-4b: optional confirmations [{ subject, candidate }] record a pick by a person for a subject left ambiguous, between the candidates offered (else 400 confirmation_not_offered). Once approved and with the xo.entity-resolution pack installed, reviewed identities settle later resolutions of the relationship (basis reviewed, reviewedBy), and a subject the evidence resolves elsewhere becomes ambiguous (review_disagrees). A reviewer with a recent sign-in approves or rejects through the knowledge change-set routes. Needs the author role; audited as knowledge.change-set.proposed.',
         'x-xo-permission': 'author',
         parameters: [{ name: 'workspaceId', in: 'path', required: true, schema: { type: 'string' } }],
         responses: {
@@ -1832,7 +1832,7 @@ export const openApiDocument = {
       post: {
         summary: 'Install a Domain Knowledge Pack (PX-4)',
         description:
-          'Body: a pack artifact `{ manifest, digest }` (schema xo.domain-pack.v1), or `{ builtin: "xo.run-learning" }` for one of XO\'s own packs (G-4: the xo-run pack, which lets a reviewed correction from a run change the next run). The digest must match the manifest; one pack per namespace (a second is refused, never settled by install order). Needs the manage role and a recent sign-in. A pack adds semantics (types and their schemas), never authority.',
+          'Body: a pack artifact `{ manifest, digest }` (schema xo.domain-pack.v1), or `{ builtin: "xo.run-learning" | "xo.entity-resolution" }` for one of XO\'s own packs (G-4: the xo-run pack, which lets a reviewed correction from a run change the next run). The digest must match the manifest; one pack per namespace (a second is refused, never settled by install order). Needs the manage role and a recent sign-in. A pack adds semantics (types and their schemas), never authority.',
         parameters: [{ name: 'workspaceId', in: 'path', required: true, schema: { type: 'string' } }],
         responses: {
           '201': { description: '{ packs }' },

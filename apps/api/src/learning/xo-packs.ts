@@ -49,5 +49,33 @@ export const XO_RUN_PACK: PackArtifact = makePackArtifact({
   },
 });
 
-/** XO's own packs, installable by id (`POST /workspaces/:ws/knowledge/packs { "builtin": "xo.run-learning" }`). */
-export const BUILTIN_PACKS: Readonly<Record<string, PackArtifact>> = { [XO_RUN_PACK.manifest.packId]: XO_RUN_PACK };
+/**
+ * G-9 — XO's own pack for entity resolution (namespace `xo-resolution`): a reviewed `same-as` (this subject ref is that candidate
+ * ref, for one relationship, in the claim's scope) can then settle later resolutions of the same relationship. Not signed: part of XO.
+ */
+export const XO_RESOLUTION_PACK: PackArtifact = makePackArtifact({
+  schema: PACK_SCHEMA,
+  packId: 'xo.entity-resolution',
+  namespace: 'xo-resolution',
+  version: '1.0.0',
+  compatibility: { core: '1' },
+  dependencies: [],
+  publisher: { id: 'xo', name: 'XO' },
+  contributions: {
+    entityTypes: [],
+    relationshipTypes: [],
+    predicates: [
+      {
+        name: 'same-as',
+        description: 'the subject item ref and the candidate item ref are one entity, for the relationship in the claim scope',
+        schema: { type: 'string', minLength: 1, maxLength: 200 },
+      },
+    ],
+  },
+});
+
+/** XO's own packs, installable by id (`POST /workspaces/:ws/knowledge/packs { "builtin": "<packId>" }`). */
+export const BUILTIN_PACKS: Readonly<Record<string, PackArtifact>> = {
+  [XO_RUN_PACK.manifest.packId]: XO_RUN_PACK,
+  [XO_RESOLUTION_PACK.manifest.packId]: XO_RESOLUTION_PACK,
+};

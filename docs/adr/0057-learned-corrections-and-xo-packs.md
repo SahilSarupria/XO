@@ -35,5 +35,5 @@ the same mistake. The owner's tests asked for the opposite: a correction, once r
 ## Consequences
 
 - The owner can teach XO a fix once and see it applied, with the claim named, before the next send is approved.
-- XO's resolution claims (`xo-resolution`) are still not covered by a pack.
+- XO's resolution claims (`xo-resolution`) are covered by a second built-in pack (ADR 0059).
 - Only `corrected-field` has a consumer. Rejections, escalations and loose matches are recorded and typed, but do not yet change runs.

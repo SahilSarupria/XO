@@ -34,7 +34,7 @@ export interface LearnedCorrection {
 }
 
 /** The claims a filter accepts that may feed execution: approved, interpreted by an installed pack, with authority and resolving evidence. */
-async function executableClaims(
+export async function executableClaims(
   workspace: WorkspaceRecord,
   dataConfig: WorkspaceDataConfig,
   accept: (c: ClaimRecord) => boolean,

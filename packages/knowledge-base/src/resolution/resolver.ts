@@ -28,7 +28,8 @@ export interface ResolutionItem {
   readonly identifiers?: readonly { readonly scheme: string; readonly value: string }[];
 }
 
-export type EvidenceBasis = 'identifier' | NameMatchKind;
+/** `reviewed`: a person approved this identity before, and the knowledge base may execute that decision (G-9). */
+export type EvidenceBasis = 'identifier' | NameMatchKind | 'reviewed';
 
 export interface CandidateEvidence {
   readonly candidate: string;
@@ -39,10 +40,23 @@ export interface CandidateEvidence {
   readonly confirming: boolean;
 }
 
-export type AmbiguityReason = 'several_candidates' | 'several_subjects' | 'similarity_only' | 'weak_name' | 'both';
+export type AmbiguityReason =
+  | 'several_candidates'
+  | 'several_subjects'
+  | 'similarity_only'
+  | 'weak_name'
+  | 'both'
+  /** G-9: a reviewed identity names another candidate than the evidence does. */
+  | 'review_disagrees';
 
 export type SubjectResolution =
-  | { readonly outcome: 'resolved'; readonly subject: string; readonly candidates: readonly CandidateEvidence[] }
+  | {
+      readonly outcome: 'resolved';
+      readonly subject: string;
+      readonly candidates: readonly CandidateEvidence[];
+      /** G-9: the reviewed claim this resolution rests on, when one does. */
+      readonly reviewedBy?: string;
+    }
   | {
       readonly outcome: 'ambiguous';
       readonly subject: string;
@@ -214,4 +228,53 @@ export function validateCardinality(
     for (const [item, to] of group('candidate'))
       if (to.size > 1) out.push({ relationship: schema.relationship, kind: 'candidate_has_many', item, linkedTo: [...to].sort() });
   return out.sort((a, b) => (a.kind + a.item).localeCompare(b.kind + b.item));
+}
+
+/** A reviewed identity the knowledge base may execute: `subject` is `candidate` for one relationship (an `xo-resolution:same-as` claim). */
+export interface ReviewedLink {
+  readonly subject: string;
+  readonly candidate: string;
+  readonly claimId: string;
+}
+
+/**
+ * G-9 — reviewed identities applied to a report. A person's approved decision settles a subject the evidence left ambiguous or
+ * unmatched; it confirms one the evidence resolved the same way; and where the evidence resolves it to another candidate, the
+ * subject becomes ambiguous (`review_disagrees`), never silently one or the other. The cardinality is checked again over the result.
+ * A reviewed link whose subject or candidate is not in this request is ignored.
+ */
+export function applyReviewedLinks(
+  schema: Pick<ResolutionSchema, 'relationship' | 'cardinality'>,
+  report: ResolutionReport,
+  candidateRefs: readonly string[],
+  reviewed: readonly ReviewedLink[],
+): ResolutionReport {
+  const present = new Set(candidateRefs);
+  const bySubject = new Map<string, ReviewedLink>();
+  for (const l of reviewed) if (present.has(l.candidate) && !bySubject.has(l.subject)) bySubject.set(l.subject, l);
+  if (bySubject.size === 0) return report;
+  const results = report.results.map((r): SubjectResolution => {
+    const l = bySubject.get(r.subject);
+    if (l === undefined) return r;
+    const reviewedEvidence: CandidateEvidence = { candidate: l.candidate, basis: 'reviewed', confirming: true };
+    if (r.outcome === 'resolved') {
+      if (r.candidates.some((c) => c.candidate === l.candidate)) return { ...r, reviewedBy: l.claimId };
+      return { outcome: 'ambiguous', subject: r.subject, reason: 'review_disagrees', candidates: [...r.candidates, reviewedEvidence] };
+    }
+    return { outcome: 'resolved', subject: r.subject, candidates: [reviewedEvidence], reviewedBy: l.claimId };
+  });
+  const links = results.flatMap((r) =>
+    r.outcome === 'resolved' ? r.candidates.map((c) => ({ subject: r.subject, candidate: c.candidate })) : [],
+  );
+  const violations = validateCardinality(schema, links);
+  const linked = new Set(links.map((l) => l.candidate));
+  const unmatchedCandidates = candidateRefs.filter((c) => !linked.has(c));
+  return {
+    ...report,
+    results,
+    unmatchedSubjects: results.filter((r) => r.outcome === 'unmatched').map((r) => r.subject),
+    unmatchedCandidates,
+    violations,
+    clean: results.every((r) => r.outcome === 'resolved') && violations.length === 0 && unmatchedCandidates.length === 0,
+  };
 }

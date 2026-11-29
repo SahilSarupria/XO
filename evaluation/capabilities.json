@@ -115,7 +115,7 @@
       "capability": "Domain Knowledge Packs give a namespace executable meaning, pinned by digest in certificates",
       "level": "tested",
       "evidence": ["apps/api/test/pack-pinning.test.ts", "packages/knowledge-base/test"],
-      "limits": "XO ships a pack for xo-run (G-4); none covers xo-resolution, so XO's resolution claims are never executable; no pack revocation.",
+      "limits": "XO ships packs for xo-run (G-4, G-7) and xo-resolution (G-4b, reviewed identities); no pack revocation.",
       "next": "G-4"
     },
     {

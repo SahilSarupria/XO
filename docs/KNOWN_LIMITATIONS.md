@@ -129,7 +129,7 @@ Each item names the workstream that owns the fix. None is fixed by UW-0 except w
     wrong-identity count all at their best value). Real name lists are not measured.
   - Names in non-Latin scripts and unusual transliterations are not covered; the nickname table is fixed.
   - A reordered name ("Rao Asha") resolves as a full-name match.
-  - Resolution claims are not executable knowledge until a Domain Knowledge Pack defines the `xo-resolution` namespace.
+  - Resolution claims become executable only once an owner installs XO's `xo.entity-resolution` pack (G-4b); they then settle later resolutions of the same relationship, for the same refs.
   - There are no Studio screens; the API takes the item sets from the caller (batch preview wiring is UW-8).
 - **Email (UW-10 part a, ADR 0041):**
   - Verified only against local fake SMTP, IMAP, Gmail and Graph servers. Real-provider behaviour (TLS/STARTTLS, OAuth, Message-ID
@@ -215,7 +215,6 @@ Each item names the workstream that owns the fix. None is fixed by UW-0 except w
 
 - Observations are listed for a person to choose from; none is proposed automatically.
 - A correction changes the next run only after an owner installs XO's `xo.run-learning` pack, and only on the exact record it was made on (G-4). A correction approved before the pack was installed must be reviewed again. Other observations (rejections, escalations, loose matches) do not change runs.
-- Claims in `xo-resolution` are not covered by a pack and are never executable.
 - A correction does not change the source file, the run or its output. It is stored in the run folder with the customer's value, never in an audit event.
 - The observations of a run are read from the run folder on each request; the evidence view of a run claim scans the workspace's definitions to find the run.
 
