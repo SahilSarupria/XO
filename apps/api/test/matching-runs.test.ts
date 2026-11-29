@@ -152,3 +152,67 @@ test('G-8 gate: a synthetic month in shadow mode, decided by the tree read from 
     }
   });
 });
+
+test('G-8b: each exception goes to a person, who settles it, returns it (with a draft to send themselves) or leaves it; the Inbox counts what is open', async () => {
+  await withTempDir('xo-mr-resolve-', async (dir) => {
+    const e = await setup(dir);
+    try {
+      await e.server.request('POST', `/workspaces/${e.ws}/rule-readings/${e.reading.readingId}/decisions`, {
+        decisions: e.reading.open.map((o) => ({ sentence: o.sentence, action: 'reject' })),
+      });
+      const d = generateReconDataset(5, 40);
+      const ledger = await e.upload('ledger.csv', toCsv(d.ledger));
+      const bank = await e.upload('bank.csv', toCsv(d.bank));
+      const run = (
+        await e.server.request('POST', `/workspaces/${e.ws}/matching-runs`, {
+          readingId: e.reading.readingId,
+          expected: {
+            sourceId: ledger,
+            columns: { id: 'id', reference: 'reference', party: 'payer', amount: 'expectedAmount', dueDate: 'dueDate' },
+          },
+          received: { sourceId: bank, columns: { id: 'id', date: 'date', amount: 'amount', text: 'narration' } },
+          inputs: INPUTS,
+          aliases: RECON_SYNTH_PAYER_ALIASES,
+        })
+      ).json<{ run: Run & { runId: string; openExceptions: number } }>().run;
+      assert.ok(run.openExceptions > 1);
+      const inbox = async () =>
+        (await e.server.request('GET', `/workspaces/${e.ws}/inbox`)).json<{ elsewhere: { matchingExceptions: number } }>().elsewhere;
+      assert.equal((await inbox()).matchingExceptions, run.openExceptions);
+
+      const ex = run.decisions.filter((x) => !x.settled);
+      const base = `/workspaces/${e.ws}/matching-runs/${run.runId}/exceptions`;
+      const settled = run.decisions.find((x) => x.settled)!;
+      assert.equal(
+        (await e.server.request('POST', `${base}/${settled.receivedId}/resolution`, { action: 'return' })).status,
+        412,
+        'a settled row is not an exception',
+      );
+      assert.equal(
+        (await e.server.request('POST', `${base}/${ex[0]!.receivedId}/resolution`, { action: 'settle', expectedId: 'not-a-row' })).status,
+        400,
+      );
+
+      const draft = (await e.server.request('POST', `${base}/${ex[0]!.receivedId}/return-draft`)).json<{
+        draft: { body: string; sent: boolean };
+      }>().draft;
+      assert.equal(draft.sent, false);
+      assert.match(draft.body, /returning it/);
+      assert.equal(
+        (await e.server.request('POST', `${base}/${ex[0]!.receivedId}/resolution`, { action: 'return', note: 'sent the draft by hand' }))
+          .status,
+        200,
+      );
+      const left = await e.server.request('POST', `${base}/${ex[1]!.receivedId}/resolution`, { action: 'leave', note: 'asking the payer' });
+      assert.equal(left.json<{ openExceptions: number }>().openExceptions, run.openExceptions - 1, 'leave keeps it open');
+      assert.equal((await inbox()).matchingExceptions, run.openExceptions - 1);
+      const stored = (await e.server.request('GET', `/workspaces/${e.ws}/matching-runs/${run.runId}`)).json<{
+        run: { resolutions: Record<string, { action: string; by: string }> };
+      }>().run;
+      assert.equal(stored.resolutions[ex[0]!.receivedId]?.action, 'return');
+      assert.ok(stored.resolutions[ex[0]!.receivedId]?.by);
+    } finally {
+      await e.server.stop();
+    }
+  });
+});

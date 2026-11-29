@@ -1,3 +1,4 @@
+import { openMatchingExceptions } from './matching-routes.js';
 import { ErrorCode, NotFoundError, XoError } from '@xo/errors';
 import type { Router } from '../http/router.js';
 import type { ApiRequest, ApiResponse } from '../http/types.js';
@@ -162,7 +163,12 @@ export function registerInboxRoutes(router: Router, workspaceStore: WorkspaceSto
     all.sort((a, b) => (sortKey(a) < sortKey(b) ? 1 : sortKey(a) > sortKey(b) ? -1 : 0));
     return json(200, {
       items: state === null ? all : all.filter((i) => i.state === state),
-      counts: { needsReview: all.filter((i) => i.state === 'needs_review').length, done: all.filter((i) => i.state === 'done').length },
+      counts: {
+        needsReview: all.filter((i) => i.state === 'needs_review').length,
+        done: all.filter((i) => i.state === 'done').length,
+      },
+      // G-8b: work waiting for a person that is not a human task: shadow matching rows no tree settled and no one has resolved
+      elsewhere: { matchingExceptions: await openMatchingExceptions(dataConfig, workspace.workspaceId) },
     });
   }
 

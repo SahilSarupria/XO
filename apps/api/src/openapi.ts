@@ -1558,6 +1558,57 @@ export const openApiDocument = {
         },
       },
     },
+    '/workspaces/{workspaceId}/matching-runs/{runId}': {
+      get: {
+        summary: 'A stored shadow matching run, with the resolutions a person has made (G-8b)',
+        'x-xo-permission': 'read',
+        parameters: [
+          { name: 'workspaceId', in: 'path', required: true, schema: { type: 'string' } },
+          { name: 'runId', in: 'path', required: true, schema: { type: 'string' } },
+        ],
+        responses: {
+          '200': { description: 'The run, its resolutions and the number of open exceptions' },
+          '404': { description: 'No such run' },
+        },
+      },
+    },
+    '/workspaces/{workspaceId}/matching-runs/{runId}/exceptions/{receivedId}/resolution': {
+      post: {
+        summary: 'A person resolves one exception: settle it, return it, or leave it open (G-8b)',
+        description:
+          'Body `{ action: settle|return|leave, expectedId?, note? }`. `settle` needs one of the run’s expected rows (the candidate by default). Recorded with who decided; shadow mode settles and sends nothing elsewhere. A row the tree settled is not an exception (412). Audited as matching-run.resolved with counts only.',
+        'x-xo-permission': 'author',
+        parameters: [
+          { name: 'workspaceId', in: 'path', required: true, schema: { type: 'string' } },
+          { name: 'runId', in: 'path', required: true, schema: { type: 'string' } },
+          { name: 'receivedId', in: 'path', required: true, schema: { type: 'string' } },
+        ],
+        responses: {
+          '200': { description: 'The resolution and the open exceptions left' },
+          '400': { description: 'Unknown action or expected row' },
+          '404': { description: 'No such run or row' },
+          '412': { description: 'The tree settled this row' },
+        },
+      },
+    },
+    '/workspaces/{workspaceId}/matching-runs/{runId}/exceptions/{receivedId}/return-draft': {
+      post: {
+        summary: 'A draft of the message returning an exception to its sender, for a person to send themselves (G-8b)',
+        description:
+          'Built from the run’s own record by a fixed template; no model, nothing sent. Sending through XO with payload approval is not built.',
+        'x-xo-permission': 'author',
+        parameters: [
+          { name: 'workspaceId', in: 'path', required: true, schema: { type: 'string' } },
+          { name: 'runId', in: 'path', required: true, schema: { type: 'string' } },
+          { name: 'receivedId', in: 'path', required: true, schema: { type: 'string' } },
+        ],
+        responses: {
+          '200': { description: 'The draft (to, subject, body, sent: false)' },
+          '404': { description: 'No such run or row' },
+          '412': { description: 'The tree settled this row' },
+        },
+      },
+    },
     '/workspaces/{workspaceId}/rule-readings/{readingId}': {
       get: {
         summary: 'A stored rule reading, with the decisions made on it replayed (G-3b)',

@@ -1,10 +1,10 @@
-import { mkdir, rename, writeFile } from 'node:fs/promises';
+import { mkdir, readdir, readFile, rename, writeFile } from 'node:fs/promises';
 import { randomBytes } from 'node:crypto';
 import { join } from 'node:path';
 import { actorFromPrincipal } from '@xo/audit';
 import { evaluateTree, type DecisionTree } from '@xo/capability-layer';
 import { tabularFromCsv } from '@xo/compiler';
-import { ErrorCode, XoError } from '@xo/errors';
+import { ErrorCode, NotFoundError, XoError } from '@xo/errors';
 import type { AuditService } from '../audit/audit-service.js';
 import { newCorrelationId } from '../audit/audit-service.js';
 import { errorToResponse } from '../http/error-mapping.js';
@@ -169,7 +169,14 @@ export function registerMatchingRoutes(
         reason: string | null;
         settled: boolean;
         evidence: string;
+        /** kept in the run's own record (never in the audit trail) so a person can resolve the row and draft a return */
+        date: string;
+        amount: number;
+        reference: string | null;
+        party: string | null;
       }[] = [];
+      const byId = new Map(received.map((r) => [r.id, r]));
+      const expectedById = new Map(expected.map((e) => [e.id, e]));
       const gen = matchRows(received, expected, aliases);
       let step = gen.next();
       while (step.done !== true) {
@@ -187,6 +194,10 @@ export function registerMatchingRoutes(
           reason: r.ok ? ((r.output['reason_code'] as string | null | undefined) ?? null) : `tree: ${r.error}`,
           settled,
           evidence: m.evidence,
+          date: byId.get(m.receivedId)?.date ?? '',
+          amount: byId.get(m.receivedId)?.amount ?? 0,
+          reference: m.candidate !== undefined ? (expectedById.get(m.candidate)?.reference ?? null) : null,
+          party: m.candidate !== undefined ? (expectedById.get(m.candidate)?.party ?? null) : null,
         });
         step = gen.next({ settled });
       }
@@ -236,6 +247,8 @@ export function registerMatchingRoutes(
         summary,
         ...(score !== undefined ? { score } : {}),
         decisions,
+        expectedIds: expected.map((e) => e.id),
+        resolutions: {},
       };
       const dir = join(dataConfig.dataRootDir, workspace.workspaceId, 'matching-runs');
       await mkdir(dir, { recursive: true, mode: 0o700 });
@@ -258,9 +271,152 @@ export function registerMatchingRoutes(
           ...(score !== undefined ? { falseMatches: score.falseMatches, missedMatches: score.missedMatches } : {}),
         },
       });
-      return json(201, { run });
+      return json(201, { run: { ...run, openExceptions: summary.exceptions } });
     }),
   );
+
+  router.get(
+    '/workspaces/:workspaceId/matching-runs/:runId',
+    guarded(async (req) => {
+      const workspace = await requireOwnedWorkspace(req, workspaceStore);
+      await requirePermission(req, workspace, 'read', dataConfig, { action: 'see a matching run' });
+      const run = await loadRun(dataConfig, workspace.workspaceId, req.params['runId'] ?? '');
+      return json(200, { run: { ...run, openExceptions: openExceptions(run) } });
+    }),
+  );
+
+  /**
+   * G-8b: a person resolves one exception. `settle` against an expected row (the candidate, or another one of the run's expected
+   * rows the person names), `return` it to the sender, or `leave` it open with a note. Recorded with who decided; in shadow mode
+   * nothing is settled or sent anywhere else.
+   */
+  router.post(
+    '/workspaces/:workspaceId/matching-runs/:runId/exceptions/:receivedId/resolution',
+    guarded(async (req) => {
+      const workspace = await requireOwnedWorkspace(req, workspaceStore);
+      await requirePermission(req, workspace, 'author', dataConfig, { action: 'resolve a matching exception' });
+      const run = await loadRun(dataConfig, workspace.workspaceId, req.params['runId'] ?? '');
+      const receivedId = req.params['receivedId'] ?? '';
+      const d = run.decisions.find((x) => x.receivedId === receivedId);
+      if (d === undefined) throw new NotFoundError('received row');
+      if (d.settled) throw new XoError(ErrorCode.PRECONDITION_FAILED, 'the tree settled this row; it is not an exception');
+      const body = await req.json<Record<string, unknown>>();
+      if (!body.ok) throw body.error;
+      const action = body.value?.['action'];
+      if (action !== 'settle' && action !== 'return' && action !== 'leave') bad('action must be settle, return or leave');
+      const expectedId =
+        typeof body.value?.['expectedId'] === 'string' ? (body.value['expectedId'] as string) : (d.expectedId ?? undefined);
+      if (action === 'settle' && (expectedId === undefined || !run.expectedIds.includes(expectedId)))
+        bad('settle needs expectedId: one of the run’s expected rows');
+      const note = typeof body.value?.['note'] === 'string' ? (body.value['note'] as string).slice(0, 500) : undefined;
+      const resolution = {
+        action: action as 'settle' | 'return' | 'leave',
+        ...(action === 'settle' ? { expectedId: expectedId! } : {}),
+        ...(note !== undefined ? { note } : {}),
+        by: requirePrincipal(req).id,
+        at: new Date().toISOString(),
+      };
+      const next = { ...run, resolutions: { ...run.resolutions, [receivedId]: resolution } };
+      await saveRun(dataConfig, workspace.workspaceId, next);
+      await audit.tryRecord({
+        action: 'matching-run',
+        actor: actorFromPrincipal(requirePrincipal(req)),
+        correlationId: newCorrelationId(),
+        target: { kind: 'workspace', id: workspace.workspaceId, workspaceId: workspace.workspaceId },
+        type: 'matching-run.resolved',
+        outcome: 'completed',
+        metadata: { runId: run.runId, action: resolution.action, open: openExceptions(next) },
+      });
+      return json(200, { resolution, openExceptions: openExceptions(next) });
+    }),
+  );
+
+  /**
+   * G-8b: a draft of the message returning a row to its sender, for a person to read, edit and send themselves. Built from the
+   * run's own record by a fixed template (no model); nothing is sent. Sending through XO, with payload approval, is not built.
+   */
+  router.post(
+    '/workspaces/:workspaceId/matching-runs/:runId/exceptions/:receivedId/return-draft',
+    guarded(async (req) => {
+      const workspace = await requireOwnedWorkspace(req, workspaceStore);
+      await requirePermission(req, workspace, 'author', dataConfig, { action: 'draft a return' });
+      const run = await loadRun(dataConfig, workspace.workspaceId, req.params['runId'] ?? '');
+      const d = run.decisions.find((x) => x.receivedId === (req.params['receivedId'] ?? ''));
+      if (d === undefined) throw new NotFoundError('received row');
+      if (d.settled) throw new XoError(ErrorCode.PRECONDITION_FAILED, 'the tree settled this row; there is nothing to return');
+      const amount = d.amount.toFixed(2);
+      const ref = d.reference !== null ? ` quoting reference ${d.reference}` : '';
+      const why =
+        d.decision === 'deny'
+          ? 'it repeats a payment we have already applied'
+          : 'we could not apply it to an amount we were expecting from you';
+      return json(200, {
+        draft: {
+          to: d.party,
+          subject: `Your payment of ${amount} received on ${d.date}`,
+          body: `We received a payment of ${amount} on ${d.date}${ref}. We are returning it because ${why}. If you meant it for something else, please reply with the reference it should be applied to.`,
+          sent: false,
+        },
+      });
+    }),
+  );
+}
+
+interface StoredRun {
+  readonly runId: string;
+  readonly decisions: readonly {
+    receivedId: string;
+    expectedId: string | null;
+    decision: string;
+    settled: boolean;
+    date: string;
+    amount: number;
+    reference: string | null;
+    party: string | null;
+  }[];
+  readonly expectedIds: readonly string[];
+  readonly resolutions: Readonly<Record<string, { readonly action: string }>>;
+}
+
+const RUN_ID = /^mr_[a-f0-9]{16}$/;
+const runDir = (config: WorkspaceDataConfig, workspaceId: string): string => join(config.dataRootDir, workspaceId, 'matching-runs');
+
+async function loadRun(config: WorkspaceDataConfig, workspaceId: string, runId: string): Promise<StoredRun & Record<string, unknown>> {
+  if (!RUN_ID.test(runId)) throw new NotFoundError('matching run');
+  try {
+    const r = JSON.parse(await readFile(join(runDir(config, workspaceId), `${runId}.json`), 'utf8')) as StoredRun & Record<string, unknown>;
+    return { ...r, expectedIds: r.expectedIds ?? [], resolutions: r.resolutions ?? {} };
+  } catch (e) {
+    if ((e as NodeJS.ErrnoException).code === 'ENOENT') throw new NotFoundError('matching run');
+    throw e;
+  }
+}
+
+async function saveRun(config: WorkspaceDataConfig, workspaceId: string, run: StoredRun): Promise<void> {
+  const dir = runDir(config, workspaceId);
+  await mkdir(dir, { recursive: true, mode: 0o700 });
+  const tmp = join(dir, `.${run.runId}.${randomBytes(6).toString('hex')}.tmp`);
+  await writeFile(tmp, JSON.stringify(run), { mode: 0o600 });
+  await rename(tmp, join(dir, `${run.runId}.json`));
+}
+
+/** Rows the tree did not settle and no person has resolved (a `leave` keeps a row open). */
+export function openExceptions(run: StoredRun): number {
+  return run.decisions.filter((d) => !d.settled && (run.resolutions[d.receivedId]?.action ?? 'leave') === 'leave').length;
+}
+
+/** G-8b: open matching exceptions across a workspace's runs (for the Inbox's count). */
+export async function openMatchingExceptions(config: WorkspaceDataConfig, workspaceId: string): Promise<number> {
+  let names: string[];
+  try {
+    names = (await readdir(runDir(config, workspaceId))).filter((n) => /^mr_[a-f0-9]{16}\.json$/.test(n));
+  } catch (e) {
+    if ((e as NodeJS.ErrnoException).code === 'ENOENT') return 0;
+    throw e;
+  }
+  let n = 0;
+  for (const f of names) n += openExceptions(await loadRun(config, workspaceId, f.replace(/\.json$/, '')));
+  return n;
 }
 
 /** Every tree input must be mapped to one of the matcher's facts: an unmapped input refuses the run (no heuristic binding). */
