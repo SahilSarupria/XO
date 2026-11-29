@@ -96,11 +96,12 @@ function fakeLocalModel(answer: unknown) {
   return { calls, restore: () => void (globalThis.fetch = real) };
 }
 
-const NARRATIVE = 'Maria Silva asked to borrow a projector valued at $900. She showed her library card and has no overdue loans.';
+const NARRATIVE = 'Maria Silva asked to borrow a projector valued at $900. She showed her library card and has 0 overdue loans.';
 const grounded = {
   facts: {
     library_card: { stated: true, value: true, quote: 'She showed her library card' },
-    borrower_with_3_or_more_overdue: { stated: true, value: false, quote: 'has no overdue loans' },
+    // G-3: a count over a period is a number (it used to be a yes/no fact that dropped the 3)
+    borrower_overdue_loans_last_180d: { stated: true, value: 0, quote: 'has 0 overdue loans' },
     loan_usd: { stated: true, value: 900, quote: 'valued at $900' },
   },
 };

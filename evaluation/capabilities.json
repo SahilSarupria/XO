@@ -52,13 +52,14 @@
         "labels": "curated-public"
       },
       "evidence": [
-        "apps/api/test/source-ingest.test.ts",
         "apps/api/test/source-compilation-routes.test.ts",
-        "packages/compiler/test",
+        "apps/api/test/source-ingest.test.ts",
         "docs/INGESTION.md",
-        "docs/adr/0028-spec-compliant-readers-and-one-block-model.md"
+        "docs/adr/0028-spec-compliant-readers-and-one-block-model.md",
+        "packages/compiler/test",
+        "packages/compiler/test/reasoning/coverage.test.ts"
       ],
-      "limits": "114 of 143 items right on the blind split of 14 public documents (79.7%), 7 lost without a report; not a customer's documents.",
+      "limits": "114 of 143 items right on the blind split of 14 public documents (79.7%). Nothing lost without a report since G-3 (was 7): every sentence no output accounts for is listed as not read. The not-read rule was chosen after looking at the 7 blind losses, so that split is no longer blind for this measure. Held-out: 12 lost without a report (was 32). Not a customer's documents.",
       "next": "G-3"
     },
     {
@@ -174,12 +175,14 @@
       "capability": "Compile a procedure manual's rules into a decision tree, failing closed on sentences it cannot read",
       "level": "implemented",
       "evidence": [
+        "docs/ROADMAP_STATUS.md",
+        "packages/ab-eval/test/c7-gate.test.ts",
         "packages/ab-eval/test/compiler-robustness.test.ts",
         "packages/ab-eval/test/policy-synthesis.test.ts",
-        "docs/ROADMAP_STATUS.md"
+        "packages/compiler/test/policy/g3-rules.test.ts"
       ],
-      "limits": "Pattern extraction is tuned to the original freight manual: 34 of 34 rule sentences there, 2 of 30 and 1 of 21 in two rewordings of the same rules, 6 of 14 in a payments manual. Unread sentences are listed and approvals held.",
-      "next": "G-3"
+      "limits": "Patterns (no model): 34 of 34 rule sentences in the original freight manual, 2 of 31 and 2 of 24 in two rewordings, 2 of 14 in a payments manual; the rewordings now count routing and computing sentences, and a yes/no condition that hid a figure is no longer read as a rule. Model-assisted (G-3), with careful-reader answer keys standing in for a model and a person confirming the \"no rule here\" sentences: 150/150, 150/150 and 216/216 oracle agreement (C7 offline ceiling, keys not written blind). No live model measured yet; without the confirmation, approvals stay held.",
+      "next": "T"
     },
     {
       "id": "capabilities.semantic-matching",

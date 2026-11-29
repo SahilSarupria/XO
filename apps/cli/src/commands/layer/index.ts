@@ -46,6 +46,9 @@ import {
   toCsv,
   type ReconAction,
   compilerRobustness,
+  ANSWER_KEYS,
+  answerKeyModel,
+  PAYMENTS_KEY,
   robustnessMarkdown,
   providerClauseModel,
   generateMissingFactTasks,
@@ -102,15 +105,24 @@ export function registerCommands(registry: CommandRegistry): void {
       if (styleFlag !== 'standard' && styleFlag !== 'variant') return fail('--style must be "standard" or "variant"');
       if (seedFlag !== undefined && !Number.isInteger(Number(seedFlag))) return fail('--seed must be an integer');
       const taskSet = flag(args.flags, 'task-set') ?? 'main';
-      if (taskSet !== 'main' && taskSet !== 'abstain' && taskSet !== 'missing' && taskSet !== 'hard') return fail('--task-set must be "main", "abstain", "missing" or "hard"');
+      if (taskSet !== 'main' && taskSet !== 'abstain' && taskSet !== 'missing' && taskSet !== 'hard')
+        return fail('--task-set must be "main", "abstain", "missing" or "hard"');
       let tasks =
         taskSet === 'hard'
-          ? generateHardMissingTasks(seedFlag !== undefined ? Number(seedFlag) : undefined, styleFlag, Number(flag(args.flags, 'per-category') ?? '6'))
+          ? generateHardMissingTasks(
+              seedFlag !== undefined ? Number(seedFlag) : undefined,
+              styleFlag,
+              Number(flag(args.flags, 'per-category') ?? '6'),
+            )
           : taskSet === 'missing'
-          ? generateMissingFactTasks(seedFlag !== undefined ? Number(seedFlag) : undefined, styleFlag, Number(flag(args.flags, 'per-category') ?? '12'))
-          : taskSet === 'abstain'
-            ? generateAbstentionTasks(seedFlag !== undefined ? Number(seedFlag) : undefined, styleFlag)
-            : generateEvalTasks(seedFlag !== undefined ? Number(seedFlag) : undefined, styleFlag);
+            ? generateMissingFactTasks(
+                seedFlag !== undefined ? Number(seedFlag) : undefined,
+                styleFlag,
+                Number(flag(args.flags, 'per-category') ?? '12'),
+              )
+            : taskSet === 'abstain'
+              ? generateAbstentionTasks(seedFlag !== undefined ? Number(seedFlag) : undefined, styleFlag)
+              : generateEvalTasks(seedFlag !== undefined ? Number(seedFlag) : undefined, styleFlag);
       const limit = Number(flag(args.flags, 'limit') ?? '0');
       if (limit > 0) tasks = tasks.filter((_, i) => i % Math.ceil(tasks.length / limit) === 0).slice(0, limit);
       const gold = buildGoldXo();
@@ -137,7 +149,8 @@ export function registerCommands(registry: CommandRegistry): void {
       // fully self-serve configuration: ask the model to propose the vocabulary for the compiled tree (validated mechanically; unreviewed)
       let proposedLexicon;
       if (compiled !== undefined && !selfTest) {
-        const compiledTrees = (parseTrees(JSON.parse(new TextDecoder().decode(compiled.components.find((c) => c.kind === 'decision_trees')!.data))) ?? []);
+        const compiledTrees =
+          parseTrees(JSON.parse(new TextDecoder().decode(compiled.components.find((c) => c.kind === 'decision_trees')!.data))) ?? [];
         const proposal = await proposeEvidenceVocabulary(compiledTrees, providerClauseModel(provider, model));
         proposedLexicon = (await seedEvidenceVocabulary(proposal.entries, undefined, 'freight-desk-proposed', 'model')).lexicon;
         const outDirForProposal = flag(args.flags, 'out');
@@ -147,12 +160,22 @@ export function registerCommands(registry: CommandRegistry): void {
         }
       }
       if (compiled !== undefined && selfTest) proposedLexicon = lexicon; // plumbing only: the simulated model cannot propose vocabulary
-      const arms = buildArms({ provider, model, gold, goldClassified, ...(compiled !== undefined ? { compiled } : {}), lexicon, ...(proposedLexicon !== undefined ? { proposedLexicon } : {}) });
+      const arms = buildArms({
+        provider,
+        model,
+        gold,
+        goldClassified,
+        ...(compiled !== undefined ? { compiled } : {}),
+        lexicon,
+        ...(proposedLexicon !== undefined ? { proposedLexicon } : {}),
+      });
       const preset = flag(args.flags, 'preset');
       if (preset !== undefined && preset !== 'lean') return fail('--preset must be "lean"');
       const want = (flag(args.flags, 'arms')?.split(',') ?? [
         ...(preset === 'lean' ? LEAN_ARMS : ALL_ARMS),
-        ...(includeCompiled ? (['compiled_context', 'compiled_tools_grounded', 'compiled_tools_hinted', 'compiled_tools_proposed'] as ArmId[]) : []),
+        ...(includeCompiled
+          ? (['compiled_context', 'compiled_tools_grounded', 'compiled_tools_hinted', 'compiled_tools_proposed'] as ArmId[])
+          : []),
       ]) as ArmId[];
       const unknown = want.filter((a) => arms[a] === undefined);
       if (unknown.length > 0) return fail(`unknown arm(s): ${unknown.join(', ')}`);
@@ -293,21 +316,25 @@ export function registerCommands(registry: CommandRegistry): void {
     },
   });
 
-
   registry.register({
     name: 'compiler-robustness',
     subsystem: SUBSYSTEM,
     usage:
-      'xo compiler-robustness [--mode pattern|model-assisted] [--rpm n] [--json]\n' +
+      'xo compiler-robustness [--mode pattern|model-assisted] [--answer-key] [--confirm-no-rule] [--rpm n] [--json]\n' +
       '                                         Does the compiler still work when the SAME rules are written differently? Compiles the original freight manual and two\n' +
       '                                         rewritten ones, then scores each compiled tree against the unchanged oracle with perfect facts.\n' +
       '                                         pattern (default) needs no model. model-assisted lets the model from the environment propose the clauses the patterns missed;\n' +
-      '                                         every proposal is still checked deterministically before it is used.',
+      '                                         every proposal is still checked deterministically before it is used.\n' +
+      '                                         --answer-key answers from the careful-reader keys instead of a model (offline, G-3); --confirm-no-rule stands for the\n' +
+      '                                         review step, where a person confirms each sentence the model said states no rule.',
     run: async (args) => {
       const mode = flag(args.flags, 'mode') ?? 'pattern';
       if (mode !== 'pattern' && mode !== 'model-assisted') return fail('--mode must be "pattern" or "model-assisted"');
       let clauseModel;
-      if (mode === 'model-assisted') {
+      const confirmNoRule = args.flags['confirm-no-rule'] === true;
+      if (mode === 'model-assisted' && args.flags['answer-key'] === true)
+        clauseModel = answerKeyModel({ ...ANSWER_KEYS['policy-memo'], ...ANSWER_KEYS['playbook'] });
+      else if (mode === 'model-assisted') {
         const op = resolveOperatorProvider();
         if (!op.ok) return fail(op.error);
         const rpmFlag = flag(args.flags, 'rpm');
@@ -315,18 +342,18 @@ export function registerCommands(registry: CommandRegistry): void {
         const provider = rpm > 0 ? new PacedProvider(op.value.provider, rpm) : op.value.provider;
         clauseModel = providerClauseModel(provider, op.value.model);
       }
-      const rows = await compilerRobustness({ mode, ...(clauseModel !== undefined ? { model: clauseModel } : {}) });
+      const rows = await compilerRobustness({ mode, confirmNoRule, ...(clauseModel !== undefined ? { model: clauseModel } : {}) });
       if (args.flags['json'] === true) out(JSON.stringify(rows, null, 2));
       else out(robustnessMarkdown(rows));
       return rows.every((r) => r.agreement.pass === r.agreement.total) ? 0 : 2;
     },
   });
 
-
   registry.register({
     name: 'recon-synth',
     subsystem: SUBSYSTEM,
-    usage: 'xo recon-synth --out <dir> [--seed n] [--n 200]\n                                         Write a synthetic reconciliation dataset (ledger.csv, bank.csv, labels.csv) with ground truth, to try the tooling before using real exports.',
+    usage:
+      'xo recon-synth --out <dir> [--seed n] [--n 200]\n                                         Write a synthetic reconciliation dataset (ledger.csv, bank.csv, labels.csv) with ground truth, to try the tooling before using real exports.',
     run: async (args) => {
       const out0 = flag(args.flags, 'out');
       if (out0 === undefined) return fail('give --out <dir>');
@@ -352,13 +379,32 @@ export function registerCommands(registry: CommandRegistry): void {
       const dir = flag(args.flags, 'data');
       if (dir === undefined) return fail('give --data <dir> with ledger.csv, bank.csv and labels.csv');
       for (const f of ['ledger.csv', 'bank.csv', 'labels.csv']) if (!existsSync(join(dir, f))) return fail(`missing ${join(dir, f)}`);
-      const ledger = parseCsv(readFileSync(join(dir, 'ledger.csv'), 'utf8')).map((r) => ({ id: r['id']!, reference: r['reference']!, payer: r['payer']!, expectedAmount: Number(r['expectedAmount']), dueDate: r['dueDate']! }));
-      const bank = parseCsv(readFileSync(join(dir, 'bank.csv'), 'utf8')).map((r) => ({ id: r['id']!, date: r['date']!, amount: Number(r['amount']), narration: r['narration']! }));
-      const labels = parseCsv(readFileSync(join(dir, 'labels.csv'), 'utf8')).map((r) => ({ creditId: r['creditId']!, ledgerId: r['ledgerId'] ?? '', action: r['action'] as ReconAction }));
-      const cfgPath = flag(args.flags, 'config') ?? (existsSync(join(dir, 'matcher-config.json')) ? join(dir, 'matcher-config.json') : undefined);
+      const ledger = parseCsv(readFileSync(join(dir, 'ledger.csv'), 'utf8')).map((r) => ({
+        id: r['id']!,
+        reference: r['reference']!,
+        payer: r['payer']!,
+        expectedAmount: Number(r['expectedAmount']),
+        dueDate: r['dueDate']!,
+      }));
+      const bank = parseCsv(readFileSync(join(dir, 'bank.csv'), 'utf8')).map((r) => ({
+        id: r['id']!,
+        date: r['date']!,
+        amount: Number(r['amount']),
+        narration: r['narration']!,
+      }));
+      const labels = parseCsv(readFileSync(join(dir, 'labels.csv'), 'utf8')).map((r) => ({
+        creditId: r['creditId']!,
+        ledgerId: r['ledgerId'] ?? '',
+        action: r['action'] as ReconAction,
+      }));
+      const cfgPath =
+        flag(args.flags, 'config') ?? (existsSync(join(dir, 'matcher-config.json')) ? join(dir, 'matcher-config.json') : undefined);
       const cfg = cfgPath !== undefined ? (JSON.parse(readFileSync(cfgPath, 'utf8')) as object) : {};
       const bad = labels.filter((l) => !RECON_ACTIONS.includes(l.action));
-      if (bad.length > 0) return fail(`labels.csv has unknown action(s): ${[...new Set(bad.map((b) => b.action))].join(', ')} (allowed: ${RECON_ACTIONS.join(', ')})`);
+      if (bad.length > 0)
+        return fail(
+          `labels.csv has unknown action(s): ${[...new Set(bad.map((b) => b.action))].join(', ')} (allowed: ${RECON_ACTIONS.join(', ')})`,
+        );
       const score = scoreRecon(reconcile(bank, ledger, cfg), labels);
       if (args.flags['json'] === true) out(JSON.stringify(score, null, 2));
       else out(reconScoreMarkdown(score));
@@ -372,28 +418,53 @@ export function registerCommands(registry: CommandRegistry): void {
     usage:
       'xo recon-anonymize --in <dir> --out <dir> --salt <secret> [--aliases aliases.json] [--config matcher-config.json]\n' +
       '                                         Pseudonymise payer names and references (also inside narrations), mask long digit runs and e-mails. Keeps amounts and dates.\n' +
-      '                                         It cannot remove a person\'s name typed into free text: read the output before sending it to any model.',
+      "                                         It cannot remove a person's name typed into free text: read the output before sending it to any model.",
     run: async (args) => {
       const inDir = flag(args.flags, 'in');
       const outDir = flag(args.flags, 'out');
       const salt = flag(args.flags, 'salt');
       if (inDir === undefined || outDir === undefined || salt === undefined) return fail('give --in <dir> --out <dir> --salt <secret>');
-      const ledger = parseCsv(readFileSync(join(inDir, 'ledger.csv'), 'utf8')).map((r) => ({ id: r['id']!, reference: r['reference']!, payer: r['payer']!, expectedAmount: Number(r['expectedAmount']), dueDate: r['dueDate']! }));
-      const bank = parseCsv(readFileSync(join(inDir, 'bank.csv'), 'utf8')).map((r) => ({ id: r['id']!, date: r['date']!, amount: Number(r['amount']), narration: r['narration']! }));
-      const labels = existsSync(join(inDir, 'labels.csv')) ? parseCsv(readFileSync(join(inDir, 'labels.csv'), 'utf8')).map((r) => ({ creditId: r['creditId']!, ledgerId: r['ledgerId'] ?? '', action: r['action'] as ReconAction })) : [];
+      const ledger = parseCsv(readFileSync(join(inDir, 'ledger.csv'), 'utf8')).map((r) => ({
+        id: r['id']!,
+        reference: r['reference']!,
+        payer: r['payer']!,
+        expectedAmount: Number(r['expectedAmount']),
+        dueDate: r['dueDate']!,
+      }));
+      const bank = parseCsv(readFileSync(join(inDir, 'bank.csv'), 'utf8')).map((r) => ({
+        id: r['id']!,
+        date: r['date']!,
+        amount: Number(r['amount']),
+        narration: r['narration']!,
+      }));
+      const labels = existsSync(join(inDir, 'labels.csv'))
+        ? parseCsv(readFileSync(join(inDir, 'labels.csv'), 'utf8')).map((r) => ({
+            creditId: r['creditId']!,
+            ledgerId: r['ledgerId'] ?? '',
+            action: r['action'] as ReconAction,
+          }))
+        : [];
       const aliasesPath = flag(args.flags, 'aliases');
       const aliases = aliasesPath !== undefined ? (JSON.parse(readFileSync(aliasesPath, 'utf8')) as Record<string, string[]>) : undefined;
       const a = anonymizeRecon({ ledger, bank, labels }, { salt, ...(aliases !== undefined ? { payerAliases: aliases } : {}) });
       // anonymisation must not change what the engine decides; if it does, nothing is written
       const cfgPath0 = flag(args.flags, 'config');
-      const beforeCfg = cfgPath0 !== undefined ? (JSON.parse(readFileSync(cfgPath0, 'utf8')) as object) : { payerAliases: { ...learnPayerAliases(ledger, bank), ...(aliases ?? {}) } };
+      const beforeCfg =
+        cfgPath0 !== undefined
+          ? (JSON.parse(readFileSync(cfgPath0, 'utf8')) as object)
+          : { payerAliases: { ...learnPayerAliases(ledger, bank), ...(aliases ?? {}) } };
       const check = verifyAnonymisation(reconcile(bank, ledger, beforeCfg), reconcile(a.bank, a.ledger, {}));
-      if (check.changed > 0) return fail(`anonymising changed the engine's decision on ${check.changed} credit(s) (e.g. ${check.examples.join(', ')}); nothing written. Pass --aliases with the payers' real abbreviations, or check the narrations.`);
+      if (check.changed > 0)
+        return fail(
+          `anonymising changed the engine's decision on ${check.changed} credit(s) (e.g. ${check.examples.join(', ')}); nothing written. Pass --aliases with the payers' real abbreviations, or check the narrations.`,
+        );
       mkdirSync(outDir, { recursive: true });
       writeFileSync(join(outDir, 'ledger.csv'), toCsv(a.ledger as never, ['id', 'reference', 'payer', 'expectedAmount', 'dueDate']));
       writeFileSync(join(outDir, 'bank.csv'), toCsv(a.bank as never, ['id', 'date', 'amount', 'narration']));
       if (labels.length > 0) writeFileSync(join(outDir, 'labels.csv'), toCsv(a.labels as never, ['creditId', 'ledgerId', 'action']));
-      out(`anonymised ${a.ledger.length} ledger rows and ${a.bank.length} credits to ${outDir}. Keep the real files private; the payer map is not written.`);
+      out(
+        `anonymised ${a.ledger.length} ledger rows and ${a.bank.length} credits to ${outDir}. Keep the real files private; the payer map is not written.`,
+      );
       return 0;
     },
   });
@@ -402,22 +473,27 @@ export function registerCommands(registry: CommandRegistry): void {
     name: 'recon-compile',
     subsystem: SUBSYSTEM,
     usage:
-      'xo recon-compile [--mode pattern|model-assisted] [--rpm n] [--json]\n' +
+      'xo recon-compile [--mode pattern|model-assisted] [--answer-key] [--confirm-no-rule] [--rpm n] [--json]\n' +
       '                                         Compile the payments desk manual into decision logic and score it against the desk oracle (perfect facts). A second domain for the compiler.',
     run: async (args) => {
       const mode = flag(args.flags, 'mode') ?? 'pattern';
       if (mode !== 'pattern' && mode !== 'model-assisted') return fail('--mode must be "pattern" or "model-assisted"');
       let clauseModel;
-      if (mode === 'model-assisted') {
+      const confirmNoRule = args.flags['confirm-no-rule'] === true;
+      if (mode === 'model-assisted' && args.flags['answer-key'] === true) clauseModel = answerKeyModel(PAYMENTS_KEY);
+      else if (mode === 'model-assisted') {
         const op = resolveOperatorProvider();
         if (!op.ok) return fail(op.error);
         const rpmFlag = flag(args.flags, 'rpm');
         const rpm = rpmFlag !== undefined ? Number(rpmFlag) : op.value.providerId === 'gemini' ? 4 : 0;
         clauseModel = providerClauseModel(rpm > 0 ? new PacedProvider(op.value.provider, rpm) : op.value.provider, op.value.model);
       }
-      const r = await compileReconciliationManual({ mode, ...(clauseModel !== undefined ? { model: clauseModel } : {}) });
+      const r = await compileReconciliationManual({ mode, confirmNoRule, ...(clauseModel !== undefined ? { model: clauseModel } : {}) });
       if (args.flags['json'] === true) out(JSON.stringify(r, null, 2));
-      else out(`${r.mode}: understood ${r.recognized}/${r.decisionSentences} rule sentences${r.acceptedFromModel ? ` (${r.acceptedFromModel} proposed by the model, checked)` : ''}, ${r.openForReview} open for review, tree ${r.treeBuilt ? `built (${r.inputs} inputs)` : 'none'}, oracle agreement ${r.agreement.pass}/${r.agreement.total}`);
+      else
+        out(
+          `${r.mode}: understood ${r.recognized}/${r.decisionSentences} rule sentences${r.acceptedFromModel ? ` (${r.acceptedFromModel} proposed by the model, checked)` : ''}, ${r.openForReview} open for review, tree ${r.treeBuilt ? `built (${r.inputs} inputs)` : 'none'}, oracle agreement ${r.agreement.pass}/${r.agreement.total}`,
+        );
       return r.agreement.pass === r.agreement.total ? 0 : 2;
     },
   });

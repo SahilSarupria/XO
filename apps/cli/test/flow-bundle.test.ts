@@ -183,7 +183,7 @@ test("xo flow run --bundle runs the package's own workflow with no loose files; 
       workflow: wfId,
       runs: join(tmp, 'runs'),
       policy,
-      input: JSON.stringify({ case_id: 'B-1', library_card: true, borrower_with_3_or_more_overdue: false, loan_usd: 100 }),
+      input: JSON.stringify({ case_id: 'B-1', library_card: true, borrower_overdue_loans_last_180d: 0, loan_usd: 100 }),
     });
     assert.equal(r.code, 0, `code ${r.code}: ${r.text}`);
     assert.match(r.text, /package: desk@1\.0\.0 — trust: unverified \[mode=development\]/);

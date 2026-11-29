@@ -1,4 +1,4 @@
-import type { PolicyEntry } from './segment.js';
+import { slug, type PolicyEntry } from './segment.js';
 import type { PolicyTable } from './from-document.js';
 import {
   FactRegistry,
@@ -69,6 +69,14 @@ const APPROVAL_BLOCKERS =
 const NORMATIVE =
   /\b(must|shall|never|only|escalat\w*|den(?:y|ied|ies)|payable|not (?:be )?(?:paid|compensable|excluded|covered)|is excluded|within|at least|more than|no (?:deductible|declared)|pays?|routed|referred|approv\w*|reject\w*|declin\w*|refus\w*|ineligible|not eligible|disqualif\w*|turned down|reimburs\w*|regardless|no matter|requires?|prohibited|forbidden|may not|cannot|do not|don't)\b|\$\d/i;
 
+/**
+ * Sentences that route a case or compute a figure without any of the NORMATIVE words ("hand the file to Hazmat Compliance",
+ * "loss = base value x damage percentage"). Counting them as decision sentences is the fail-closed direction: one the extractor
+ * cannot read is listed for review and holds approvals, instead of disappearing.
+ */
+const ROUTES_OR_COMPUTES =
+  /\b(?:hand(?:s|ed)?|pass(?:es|ed)?|send|sends|sent|forward(?:s|ed)?|transfer(?:s|red)?|refer(?:s|red)?|assign(?:s|ed)?|goes|go|moves?)\b[^.]{0,40}\bto\b|\b(?:whichever|lower of|higher of|smaller of|larger of|multipl\w*|times|less any|take off|comes? off|deduct\w*|capped|ceiling|is needed|are needed|counts? as|treated as|use the|base value)\b| = | x /i;
+
 const BACKGROUND_SECTION = /\b(?:background|about|overview|introduction|glossary|handbook|appendix|contact|history|notes?)\b/i;
 const TARGET = "([A-Z][A-Za-z0-9&' ]*?)";
 const END_TARGET = String.raw`(?:\s*\(|\s+before\b|\s+regardless\b|\s+if\b|[,.;]|$)`;
@@ -86,6 +94,16 @@ const titleHead = (e: PolicyEntry): string =>
 const reasonOf = (e: PolicyEntry, suffix = ''): string => upperCode(`${titleHead(e)}${suffix === '' ? '' : ` ${suffix}`}`) || 'RULE';
 
 /** a boolean fact name from a clause: auxiliaries dropped ("the delay was caused by a weather event" → delay_caused_by_weather_event) */
+/**
+ * A condition read as a yes/no fact must not hide a figure: "a claimant with 3 or more earlier claims" is a threshold, and turning it
+ * into one true/false fact would silently drop the 3. Such a sentence is left for review instead.
+ */
+const FIGURE_WORDS =
+  /\b(?:one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|twenty|thirty|forty|fifty|sixty|ninety|hundred|thousand|percent)\b/i;
+function hidesFigure(cond: string): boolean {
+  return /\d/.test(cond) || FIGURE_WORDS.test(cond);
+}
+
 function boolPhrase(cond: string): string {
   const cut = cond.replace(/\bat the time of\b.*$/i, '').replace(/\([^)]*\)/g, ' ');
   return nameTokens(cut, 9)
@@ -412,16 +430,46 @@ export function extractProgram(entries: readonly PolicyEntry[], title: string, t
         );
         hit = 'gate';
       } else if (
+        // "An employee with 3 or more rejected reports in the last 90 days is referred to the Finance Manager"; "a policyholder who has
+        // made 2 or more claims in the previous 12 months is sent to Special Investigations": a count over a period, as a number
+        (x = m(
+          new RegExp(
+            String.raw`\b((?:any|an?|the)\s+\w+|anyone|someone|anybody|somebody)\s+(?:with\s+|who (?:has|have)\s+(?:\w+\s+){0,2}?)(\d+) or more (?:earlier |prior |previous )?((?:\w+ ){0,2}?\w+?)(?: with us)? (?:in|over|within|during) the (?:previous|last|past|preceding) (\d+) (days?|weeks?|months?)\b[^.]*? (?:is|are|must be|shall be) (?:escalated|routed|referred|sent|forwarded|handed) to (?:the )?${TARGET}${END_TARGET}`,
+            'i',
+          ),
+        ))
+      ) {
+        const unit = x[5]!.toLowerCase().replace(/s$/, '');
+        const thing = slug(x[3]!);
+        const who = /^(?:any|some)(?:one|body)$/i.test(x[1]!) ? 'person' : x[1]!.split(/\s+/).pop()!.toLowerCase();
+        const fact = reg.declare(`${who} ${x[3]} last ${x[4]}${unit[0]}`, 'number', {
+          forceName: `${who}_${thing}_last_${x[4]}${unit[0]}`,
+          description: `number of ${x[3]} by this ${who} in the previous ${x[4]} ${unit}s (0 if none)`,
+        });
+        gate(
+          e,
+          s,
+          sc,
+          `${fact} >= ${x[2]}`,
+          { decision: 'escalate', target: x[6]!.trim(), reason: reasonOf(e) },
+          `${x[2]} or more ${x[3]} in ${x[4]} ${unit}s`,
+        );
+        hit = 'gate';
+      } else if (
         (x = m(
           new RegExp(
             String.raw`^(?:(?:Any|An?|The)\s+)?([^,;]+?) (?:is|are|must be|shall be) (?:escalated|routed|referred|sent|forwarded) to (?:the )?${TARGET}${END_TARGET}`,
           ),
-        ))
+        )) &&
+        !hidesFigure(x[1]!)
       ) {
         const fact = reg.declare(boolPhrase(x[1]!), 'boolean', { description: `true if ${trimPhrase(x[1]!)}` });
         gate(e, s, sc, `${fact} == true`, { decision: 'escalate', target: x[2]!.trim(), reason: reasonOf(e) }, trimPhrase(x[1]!));
         hit = 'gate';
-      } else if ((x = m(/^(?:An?|The) (?:[a-z]+ ){1,2}(?:is|are) (?:denied|excluded|not covered|not payable) (?:when|if) (.+?)\.?$/i))) {
+      } else if (
+        (x = m(/^(?:An?|The) (?:[a-z]+ ){1,2}(?:is|are) (?:denied|excluded|not covered|not payable) (?:when|if) (.+?)\.?$/i)) &&
+        !hidesFigure(x[1]!)
+      ) {
         const fact = reg.declare(boolPhrase(x[1]!), 'boolean', { description: `true if ${trimPhrase(x[1]!)}` });
         gate(e, s, sc, `${fact} == true`, { decision: 'deny', reason: reasonOf(e) }, trimPhrase(x[1]!));
         hit = 'gate';
@@ -790,7 +838,7 @@ export function extractProgram(entries: readonly PolicyEntry[], title: string, t
 
       if (hit !== undefined) hitNote(e, s, hit);
       prevHit = hit;
-      if (NORMATIVE.test(s) || /\d/.test(s) || hit !== undefined) {
+      if (NORMATIVE.test(s) || /\d/.test(s) || ROUTES_OR_COMPUTES.test(s) || hit !== undefined) {
         decisionSentences++;
         if (hit === undefined) unrecognized.push({ order, rule: ruleTag(e), section: e.section, sentence: s });
       }

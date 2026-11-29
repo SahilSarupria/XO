@@ -12,6 +12,7 @@ export * from './eval/second-domain-review.js';
 export * from './scenario/freight/vocabulary.js';
 export * from './scenario/freight/bkb.js';
 export * from './scenario/freight/manual-variants.js';
+export * from './scenario/freight/answer-keys.js';
 export * from './eval/compiler-robustness.js';
 export * from './scenario/reconciliation/csv.js';
 export * from './scenario/reconciliation/types.js';
