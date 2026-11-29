@@ -26,10 +26,21 @@ test('BKB governance: a proposed entry is inactive until a reviewer approves it,
   const rec = evidenceLexiconRecord(
     kb.tenantId,
     { concept: 'salvage', names: ['salvage_value_usd'], cues: ['scrap'] },
-    [{ sourceDigestSha256: 'b'.repeat(64), sourceName: 'reviewer note', locator: {}, method: { kind: 'human', name: 'reviewer', version: '1' } }],
+    [
+      {
+        sourceDigestSha256: 'b'.repeat(64),
+        sourceName: 'reviewer note',
+        locator: {},
+        method: { kind: 'human', name: 'reviewer', version: '1' },
+      },
+    ],
     '2026-11-02T00:00:00.000Z',
   );
-  const cs = await kb.propose({ operations: [{ op: 'add', record: rec }], origin: { kind: 'manual', ref: 'extra' }, proposedBy: { id: 'a', kind: 'user' } });
+  const cs = await kb.propose({
+    operations: [{ op: 'add', record: rec }],
+    origin: { kind: 'manual', ref: 'extra' },
+    proposedBy: { id: 'a', kind: 'user' },
+  });
   assert.ok(cs);
   assert.equal((await loadEvidenceLexicon(kb)).lookup('claim_adjudication', 'salvage_value_usd'), undefined, 'proposed is not active');
   await kb.approve(cs.changeSetId, { id: 'r', kind: 'user' }, 'ok');
@@ -41,14 +52,24 @@ test('BKB governance: a proposed entry is inactive until a reviewer approves it,
 test('tree scoping: an entry scoped to one tree does not apply to another', () => {
   assert.ok(LEXICON.lookup('claim_adjudication', 'packaging')?.valueEvidence?.some((v) => v.value === 'shipper_adequate'));
   assert.equal(LEXICON.lookup('compiled_policy', 'packaging'), undefined);
-  assert.ok(LEXICON.lookup('compiled_policy', 'shipper_packed_freight_and_packaging_inadequate')?.valueEvidence?.some((v) => v.value === true));
+  assert.ok(
+    LEXICON.lookup('compiled_policy', 'shipper_packed_freight_and_packaging_inadequate')?.valueEvidence?.some((v) => v.value === true),
+  );
 });
 
 // ── the runtime stays domain-agnostic: no business vocabulary in generic code ──
-const BANNED = /freight|carrier|cargo|hazmat|salvage|blizzard|consignee|pallet|full[ -]value|proof of delivery|claimant|reefer|endorsement|halvorsen/i;
+const BANNED =
+  /freight|carrier|cargo|hazmat|salvage|blizzard|consignee|pallet|full[ -]value|proof of delivery|claimant|reefer|endorsement|halvorsen/i;
 const stripComments = (src: string): string => src.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:])\/\/.*$/gm, '$1');
 const ROOT = join(import.meta.dirname, '..', '..');
-const GENERIC = [...readdirSync(join(ROOT, 'capability-layer/src')).filter((f) => f.endsWith('.ts')).map((f) => join(ROOT, 'capability-layer/src', f)), join(ROOT, 'compiler/src/policy/cues.ts'), join(ROOT, 'compiler/src/policy/vocabulary-proposal.ts'), join(ROOT, 'knowledge-base/src/evidence-lexicon.ts')];
+const GENERIC = [
+  ...readdirSync(join(ROOT, 'capability-layer/src'))
+    .filter((f) => f.endsWith('.ts'))
+    .map((f) => join(ROOT, 'capability-layer/src', f)),
+  join(ROOT, 'compiler/src/policy/cues.ts'),
+  join(ROOT, 'compiler/src/policy/vocabulary-proposal.ts'),
+  join(ROOT, 'knowledge-base/src/evidence-lexicon.ts'),
+];
 for (const file of GENERIC)
   test(`generic runtime has no domain vocabulary in code: ${file.slice(ROOT.length + 1)}`, () => {
     const hit = BANNED.exec(stripComments(readFileSync(file, 'utf8')));

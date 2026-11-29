@@ -21,7 +21,9 @@ export interface ReconCompileReport {
  * second domain written by the same hand as the oracle but NOT shaped to the compiler's patterns. Rules that need arithmetic
  * (a percentage difference) are a harder case than lookups.
  */
-export async function compileReconciliationManual(opts: { mode?: 'pattern' | 'model-assisted'; model?: ClauseModel } = {}): Promise<ReconCompileReport> {
+export async function compileReconciliationManual(
+  opts: { mode?: 'pattern' | 'model-assisted'; model?: ClauseModel } = {},
+): Promise<ReconCompileReport> {
   const mode = opts.mode ?? 'pattern';
   const text = RECON_MANUAL_MD;
   const title = 'Payments Desk Manual';
@@ -45,7 +47,21 @@ export async function compileReconciliationManual(opts: { mode?: 'pattern' | 'mo
     const b = bindFacts(tree.inputs, RECON_FACT_INPUTS as unknown as DecisionTree['inputs'], f as unknown as Record<string, unknown>);
     const r = evaluateTree(tree, b.facts);
     const want = classifyPayment(f);
-    if (r.ok && r.output['decision'] === want.decision && ((r.output['escalation_target'] as string | null | undefined) ?? null) === want.escalation_target) pass++;
+    if (
+      r.ok &&
+      r.output['decision'] === want.decision &&
+      ((r.output['escalation_target'] as string | null | undefined) ?? null) === want.escalation_target
+    )
+      pass++;
   }
-  return { mode, decisionSentences: policy.review.decisionSentences, recognized: policy.review.recognizedSentences, acceptedFromModel: accepted, openForReview: extraction.unrecognized.length, treeBuilt: tree !== undefined, inputs: tree?.inputs.length ?? 0, agreement: { pass, total } };
+  return {
+    mode,
+    decisionSentences: policy.review.decisionSentences,
+    recognized: policy.review.recognizedSentences,
+    acceptedFromModel: accepted,
+    openForReview: extraction.unrecognized.length,
+    treeBuilt: tree !== undefined,
+    inputs: tree?.inputs.length ?? 0,
+    agreement: { pass, total },
+  };
 }

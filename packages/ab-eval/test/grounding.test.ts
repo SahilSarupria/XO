@@ -72,10 +72,7 @@ test('a derived day count needs two quoted figures; one quote cannot launder an 
 
 test('classification enums need no quote, but a quote that is given must still be verbatim', () => {
   assert.equal(checkGrounding(TREE, { claim_type: 'damage' }, {}, CLAIM).ok, true);
-  assert.equal(
-    checkGrounding(TREE, { claim_type: 'damage' }, { claim_type: { quote: 'this is a damage claim' } }, CLAIM).ok,
-    false,
-  );
+  assert.equal(checkGrounding(TREE, { claim_type: 'damage' }, { claim_type: { quote: 'this is a damage claim' } }, CLAIM).ok, false);
 });
 
 /** Scripted model: first call invents damage_pct with no evidence; after the tool refuses it escalates, as instructed. */
@@ -116,7 +113,11 @@ class Scripted implements ModelProvider {
 
 for (const requireEvidence of [false, true]) {
   test(`executor with requireEvidence=${requireEvidence}: invented fact ${requireEvidence ? 'is refused' : 'reaches the tree (old behaviour)'}`, async () => {
-    const layer = createCapabilityLayer(buildGoldXo(), { host: { family: 'claude', capabilities: ['chat', 'tool_use'] }, requireEvidence, ...(requireEvidence ? {} : { groundingWaiver: { reason: 'test of the ungrounded behaviour' } }) });
+    const layer = createCapabilityLayer(buildGoldXo(), {
+      host: { family: 'claude', capabilities: ['chat', 'tool_use'] },
+      requireEvidence,
+      ...(requireEvidence ? {} : { groundingWaiver: { reason: 'test of the ungrounded behaviour' } }),
+    });
     const model = new Scripted();
     const ex = new XoExecutor(layer, { provider: model, model: 's', preamble: OUTPUT_CONTRACT, cache: false });
     const [t] = generateAbstentionTasks(31337, 'standard', 1);
@@ -133,7 +134,11 @@ for (const requireEvidence of [false, true]) {
 
 test('tool definition only advertises evidence when required', () => {
   const host = { family: 'claude', capabilities: ['chat', 'tool_use'] } as const;
-  const off = createCapabilityLayer(buildGoldXo(), { host, requireEvidence: false, groundingWaiver: { reason: 'test of the ungrounded behaviour' } })
+  const off = createCapabilityLayer(buildGoldXo(), {
+    host,
+    requireEvidence: false,
+    groundingWaiver: { reason: 'test of the ungrounded behaviour' },
+  })
     .toolDefinitions()
     .find((d) => d.name === 'evaluate_decision_tree')!;
   const on = createCapabilityLayer(buildGoldXo(), { host, requireEvidence: true })
@@ -165,7 +170,14 @@ test('zero cannot be asserted with an unrelated real quote (the "0 if none" defa
 
 test('stripUnknown: explicit unknown status, "unknown" text and null are removed, but 0 and false are kept as values', () => {
   const r = stripUnknown(
-    { damage_pct: 50, weight_lb: 'unknown', salvage_value_usd: 0, weather_event: false, declared_value_usd: null, packaging: 'carrier_packed' },
+    {
+      damage_pct: 50,
+      weight_lb: 'unknown',
+      salvage_value_usd: 0,
+      weather_event: false,
+      declared_value_usd: null,
+      packaging: 'carrier_packed',
+    },
     { damage_pct: { status: 'unknown' } },
   );
   assert.deepEqual([...r.unknown].sort(), ['damage_pct', 'declared_value_usd', 'weight_lb']);
@@ -197,7 +209,10 @@ class UnknownReporter extends Scripted {
 }
 
 test('executor: a fact reported unknown never reaches the tree as a value, so the tree answers missing_facts', async () => {
-  const layer = createCapabilityLayer(buildGoldXo(), { host: { family: 'claude', capabilities: ['chat', 'tool_use'] }, requireEvidence: true });
+  const layer = createCapabilityLayer(buildGoldXo(), {
+    host: { family: 'claude', capabilities: ['chat', 'tool_use'] },
+    requireEvidence: true,
+  });
   const model = new UnknownReporter();
   const ex = new XoExecutor(layer, { provider: model, model: 's', preamble: OUTPUT_CONTRACT, cache: false });
   const [t] = generateAbstentionTasks(31337, 'standard', 1);
@@ -215,10 +230,16 @@ test('a quote that is the whole claim text is refused (it would make every zero 
 });
 
 test('a zero quoted from an unrelated absence ("no damage noted") is refused; one about prior claims is accepted', () => {
-  const text = 'Acme reports damage. The proof of delivery was signed clean, with no damage noted. First contact from this customer this quarter.';
+  const text =
+    'Acme reports damage. The proof of delivery was signed clean, with no damage noted. First contact from this customer this quarter.';
   const bad = checkGrounding(TREE, { claimant_claims_last_90d: 0 }, { claimant_claims_last_90d: { quote: 'with no damage noted' } }, text);
   assert.equal(bad.ok, false);
-  const good = checkGrounding(TREE, { claimant_claims_last_90d: 0 }, { claimant_claims_last_90d: { quote: 'First contact from this customer this quarter' } }, text);
+  const good = checkGrounding(
+    TREE,
+    { claimant_claims_last_90d: 0 },
+    { claimant_claims_last_90d: { quote: 'First contact from this customer this quarter' } },
+    text,
+  );
   assert.deepEqual(good, { ok: true });
 });
 
@@ -227,13 +248,24 @@ class Rogue extends Scripted {
   override async complete(req: ProviderRequest): Promise<ProviderResponse> {
     const usage = { inputTokens: 1, outputTokens: 1 };
     if ([...req.messages].some((m) => m.role === 'tool'))
-      return { text: JSON.stringify({ decision: 'partial', payout_usd: 999, escalation_target: null, reason: 'my own maths' }), usage, modelUsed: 's', finishReason: 'stop' };
+      return {
+        text: JSON.stringify({ decision: 'partial', payout_usd: 999, escalation_target: null, reason: 'my own maths' }),
+        usage,
+        modelUsed: 's',
+        finishReason: 'stop',
+      };
     return {
       text: '',
       usage,
       modelUsed: 's',
       finishReason: 'tool_use',
-      toolCalls: [{ id: 'c1', name: 'evaluate_decision_tree', input: { tree_id: 'claim_adjudication', facts: '{claim_type: "damage"}', evidence: '{}' } }],
+      toolCalls: [
+        {
+          id: 'c1',
+          name: 'evaluate_decision_tree',
+          input: { tree_id: 'claim_adjudication', facts: '{claim_type: "damage"}', evidence: '{}' },
+        },
+      ],
     };
   }
 }
@@ -249,8 +281,10 @@ test('decision commit: if no tree evaluation ever succeeded the grounded arm esc
 });
 
 test('evidence cues: a real quote that is not about the field is refused, even when it contains the number', () => {
-  const text = 'BOL lists $3,100 as the stated worth. They are asking for $3,100. Customer palletised it themselves; the wrap looked proper.';
-  const f = (quote: string, field = 'declared_value_usd', value: unknown = 3100) => checkGrounding(TREE, { [field]: value }, { [field]: { quote } }, text);
+  const text =
+    'BOL lists $3,100 as the stated worth. They are asking for $3,100. Customer palletised it themselves; the wrap looked proper.';
+  const f = (quote: string, field = 'declared_value_usd', value: unknown = 3100) =>
+    checkGrounding(TREE, { [field]: value }, { [field]: { quote } }, text);
   assert.equal(f('They are asking for $3,100').ok, false); // the claimed amount is not the declared value
   assert.equal(f('$3,100').ok, false); // a bare number cannot be attributed to a field
   assert.deepEqual(f('BOL lists $3,100 as the stated worth'), { ok: true });
@@ -317,7 +351,15 @@ test('derivation: a wrong day count is refused even with two real dates; the rig
 
 test('derivation: dates without a year, three dates, or two unrelated numbers can no longer launder a derived value', () => {
   const noYear = 'Acme: delivered on March 3; filed on March 11.';
-  assert.equal(checkGrounding(TREE, { days_to_file: 8 }, { days_to_file: { quote: ['delivered on March 3', 'filed on March 11'], derived: true } }, noYear).ok, false);
+  assert.equal(
+    checkGrounding(
+      TREE,
+      { days_to_file: 8 },
+      { days_to_file: { quote: ['delivered on March 3', 'filed on March 11'], derived: true } },
+      noYear,
+    ).ok,
+    false,
+  );
   const three = 'Delivered on March 3, 2026, filed on March 11, 2026, reviewed on April 1, 2026.';
   assert.equal(checkGrounding(TREE, { days_to_file: 8 }, { days_to_file: { quote: three, derived: true } }, three).ok, false);
   const figures = 'They filed 2 earlier claims and lost 14 hours.';
@@ -326,12 +368,21 @@ test('derivation: dates without a year, three dates, or two unrelated numbers ca
 
 test('derivation: a derivable input with no declared derivation gets no leniency (the value must be in the quote)', () => {
   const tree = { ...TREE, inputs: TREE.inputs.map((i) => (i.name === 'days_to_file' ? { ...i, derivation: undefined } : i)) };
-  assert.equal(checkGrounding(tree, { days_to_file: 8 }, { days_to_file: { quote: ['delivered on March 3, 2026', 'filed on March 11, 2026'], derived: true } }, CLAIM).ok, false);
+  assert.equal(
+    checkGrounding(
+      tree,
+      { days_to_file: 8 },
+      { days_to_file: { quote: ['delivered on March 3, 2026', 'filed on March 11, 2026'], derived: true } },
+      CLAIM,
+    ).ok,
+    false,
+  );
 });
 
 // ── typed evidence: entailment and contradiction detection, by the runtime ──
 test('typed evidence: a real quote that says the opposite is refused; a self-contradicting case is refused whatever the model says', () => {
-  const text = 'The proof of delivery was signed clean, with no damage noted. The consignee noted the damage on the proof of delivery at the time of delivery.';
+  const text =
+    'The proof of delivery was signed clean, with no damage noted. The consignee noted the damage on the proof of delivery at the time of delivery.';
   const f = (value: boolean, quote: string) => checkGrounding(TREE, { pod_damage_noted: value }, { pod_damage_noted: { quote } }, text);
   const t = f(true, 'The consignee noted the damage on the proof of delivery');
   assert.equal(t.ok, false);
@@ -343,10 +394,23 @@ test('typed evidence: a real quote that says the opposite is refused; a self-con
 
 test('typed evidence: the supplied value must be said somewhere in the text; a misread quote is refused', () => {
   const text = 'There is no Full Value Coverage endorsement on the shipment.';
-  const wrong = checkGrounding(TREE, { full_value_coverage: true }, { full_value_coverage: { quote: 'There is no Full Value Coverage endorsement on the shipment' } }, text);
+  const wrong = checkGrounding(
+    TREE,
+    { full_value_coverage: true },
+    { full_value_coverage: { quote: 'There is no Full Value Coverage endorsement on the shipment' } },
+    text,
+  );
   assert.equal(wrong.ok, false);
   if (!wrong.ok) assert.equal(wrong.ungrounded[0]!.reason, 'quote_does_not_support_value');
-  assert.equal(checkGrounding(TREE, { full_value_coverage: false }, { full_value_coverage: { quote: 'There is no Full Value Coverage endorsement' } }, text).ok, true);
+  assert.equal(
+    checkGrounding(
+      TREE,
+      { full_value_coverage: false },
+      { full_value_coverage: { quote: 'There is no Full Value Coverage endorsement' } },
+      text,
+    ).ok,
+    true,
+  );
   // nothing in the text states it at all: an enum with no quote at all is no longer free
   const none = checkGrounding(TREE, { packaging: 'shipper_adequate' }, {}, 'Acme reports damage to a pallet of glass.');
   assert.equal(none.ok, false);
@@ -360,8 +424,15 @@ test('policy: a package that declares grounding required is grounded by default;
   assert.equal(l.requiresEvidence, true);
   assert.equal(l.emitLoadReceipt().grounding.source, 'package');
   assert.throws(() => createCapabilityLayer(buildGoldXo(), { host: HOST, requireEvidence: false }), /groundingWaiver/);
-  assert.throws(() => createCapabilityLayer(buildGoldXo(), { host: HOST, requireEvidence: false, groundingWaiver: { reason: '  ' } }), /groundingWaiver/);
-  const waived = createCapabilityLayer(buildGoldXo(), { host: HOST, requireEvidence: false, groundingWaiver: { reason: 'offline benchmark', approvedBy: 'akira' } });
+  assert.throws(
+    () => createCapabilityLayer(buildGoldXo(), { host: HOST, requireEvidence: false, groundingWaiver: { reason: '  ' } }),
+    /groundingWaiver/,
+  );
+  const waived = createCapabilityLayer(buildGoldXo(), {
+    host: HOST,
+    requireEvidence: false,
+    groundingWaiver: { reason: 'offline benchmark', approvedBy: 'akira' },
+  });
   assert.equal(waived.requiresEvidence, false);
   const r = waived.emitLoadReceipt().grounding;
   assert.equal(r.source, 'waived');
@@ -369,7 +440,11 @@ test('policy: a package that declares grounding required is grounded by default;
 });
 
 test('policy: the receipt says what is and is not verified, and the compiled tree declares grounding too', () => {
-  const g = createCapabilityLayer(buildGoldXo(), { host: HOST, trustedFactSources: ['intake_form'], evidenceLexicon: LEXICON }).emitLoadReceipt().grounding;
+  const g = createCapabilityLayer(buildGoldXo(), {
+    host: HOST,
+    trustedFactSources: ['intake_form'],
+    evidenceLexicon: LEXICON,
+  }).emitLoadReceipt().grounding;
   assert.ok(g.typedEvidence.includes('pod_damage_noted') && g.typedEvidence.includes('packaging'));
   assert.ok(g.recomputed.includes('days_to_file'));
   assert.ok(g.unverifiedValue.includes('claim_type'));
@@ -393,6 +468,9 @@ test('structured facts: no provenance, an untrusted source, or a bad document sp
   assert.ok((none.rejectedFacts?.length ?? 0) > 0 || none.path === 'refused');
   const evil = Object.fromEntries(Object.keys(facts).map((k) => [k, { kind: 'form_field' as const, source: 'random_webhook' }]));
   assert.notEqual((await ex.execute({ text: t!.narrative, facts, provenance: evil })).path, 'deterministic');
-  const spanLie = { ...form, damage_pct: { kind: 'document_span' as const, source: 'claim_text', quote: 'about ninety percent was crushed' } };
+  const spanLie = {
+    ...form,
+    damage_pct: { kind: 'document_span' as const, source: 'claim_text', quote: 'about ninety percent was crushed' },
+  };
   assert.notEqual((await ex.execute({ text: t!.narrative, facts, provenance: spanLie })).path, 'deterministic');
 });

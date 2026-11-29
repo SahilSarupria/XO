@@ -66,7 +66,15 @@ export function classifyPayment(f: ReconFacts): ReconOutcome {
 export const RECON_FACT_INPUTS = [
   { name: 'reference_found', type: 'boolean', description: 'a policy reference could be found in the payment narration' },
   { name: 'payer_matches_policy', type: 'boolean', description: 'the payer named on the payment is the payer on the policy' },
-  { name: 'repeats_reconciled_payment', type: 'boolean', description: 'the payment repeats a payment already reconciled for the same policy reference and amount' },
+  {
+    name: 'repeats_reconciled_payment',
+    type: 'boolean',
+    description: 'the payment repeats a payment already reconciled for the same policy reference and amount',
+  },
   { name: 'days_after_due', type: 'number', description: 'days after the due date that the payment was received' },
-  { name: 'amount_difference_pct', type: 'number', description: 'amount difference percentage: expected minus paid, divided by expected, times 100' },
+  {
+    name: 'amount_difference_pct',
+    type: 'number',
+    description: 'amount difference percentage: expected minus paid, divided by expected, times 100',
+  },
 ] as const;

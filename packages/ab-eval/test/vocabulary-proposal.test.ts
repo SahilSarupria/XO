@@ -8,7 +8,13 @@ const BOOL = { name: 'flag_x', type: 'boolean', description: 'whether the thing 
 
 test('parseVocabulary: accepts a well-formed proposal for a boolean input', () => {
   const r = parseVocabulary(
-    JSON.stringify({ cues: ['happened', 'occurred', 'took place', 'event'], values: [{ value: true, patterns: ['it happened', 'did occur'] }, { value: false, patterns: ['did not happen', 'never occurred'] }] }),
+    JSON.stringify({
+      cues: ['happened', 'occurred', 'took place', 'event'],
+      values: [
+        { value: true, patterns: ['it happened', 'did occur'] },
+        { value: false, patterns: ['did not happen', 'never occurred'] },
+      ],
+    }),
     BOOL,
   );
   assert.ok(typeof r !== 'string');
@@ -16,7 +22,17 @@ test('parseVocabulary: accepts a well-formed proposal for a boolean input', () =
 });
 
 test('parseVocabulary: rejects patterns that are too broad, malformed, or lookarounds; and replies without enough cues or labels', () => {
-  const bad = (patterns: string[]) => parseVocabulary(JSON.stringify({ cues: ['a1', 'b2', 'c3'], values: [{ value: true, patterns }, { value: false, patterns: ['did not happen'] }] }), BOOL);
+  const bad = (patterns: string[]) =>
+    parseVocabulary(
+      JSON.stringify({
+        cues: ['a1', 'b2', 'c3'],
+        values: [
+          { value: true, patterns },
+          { value: false, patterns: ['did not happen'] },
+        ],
+      }),
+      BOOL,
+    );
   assert.equal(typeof bad(['.*']), 'string'); // nothing usable left for `true`
   assert.equal(typeof bad(['(']), 'string'); // does not compile
   assert.equal(typeof bad(['(?=x)thing']), 'string'); // lookaround
@@ -35,7 +51,12 @@ test('proposeEvidenceVocabulary: proposals become entries; junk replies are repo
     const labelled = /labels: (true\|false)/.test(prompt);
     return JSON.stringify({
       cues: ['alpha one', 'beta two', 'gamma three'],
-      values: labelled ? [{ value: true, patterns: ['yes it did'] }, { value: false, patterns: ['no it did not'] }] : [],
+      values: labelled
+        ? [
+            { value: true, patterns: ['yes it did'] },
+            { value: false, patterns: ['no it did not'] },
+          ]
+        : [],
     });
   };
   const p = await proposeEvidenceVocabulary(trees, model);
@@ -46,8 +67,18 @@ test('proposeEvidenceVocabulary: proposals become entries; junk replies are repo
 });
 
 test('a model-proposed vocabulary enters the BKB as derivation "model", is applied once approved, and changes the digest', async () => {
-  const a = await seedEvidenceVocabulary([{ concept: 'c', names: ['declared_value_usd'], cues: ['alpha', 'beta', 'gamma'] }], undefined, 'proposal-test', 'model');
-  const b = await seedEvidenceVocabulary([{ concept: 'c', names: ['declared_value_usd'], cues: ['alpha', 'beta', 'delta'] }], undefined, 'proposal-test-2', 'model');
+  const a = await seedEvidenceVocabulary(
+    [{ concept: 'c', names: ['declared_value_usd'], cues: ['alpha', 'beta', 'gamma'] }],
+    undefined,
+    'proposal-test',
+    'model',
+  );
+  const b = await seedEvidenceVocabulary(
+    [{ concept: 'c', names: ['declared_value_usd'], cues: ['alpha', 'beta', 'delta'] }],
+    undefined,
+    'proposal-test-2',
+    'model',
+  );
   assert.deepEqual(a.lexicon.lookup('any', 'declared_value_usd')?.cues, ['alpha', 'beta', 'gamma']);
   assert.notEqual(a.lexicon.digest, b.lexicon.digest);
   const recs = await a.kb.records((await a.kb.head()).stateId, { kind: 'entity', type: 'xo:EvidenceLexiconEntry' });

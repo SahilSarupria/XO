@@ -56,7 +56,9 @@ async function compileOne(text: string, title: string, mode: ExtractionMode, mod
  * perfect structured facts. Pattern mode needs no model. Model-assisted mode lets a model propose clauses the patterns did not
  * recognise; every proposal is still checked deterministically before it is used (see the compiler's model-extract.ts).
  */
-export async function compilerRobustness(opts: { readonly mode?: ExtractionMode; readonly model?: ClauseModel } = {}): Promise<RobustnessRow[]> {
+export async function compilerRobustness(
+  opts: { readonly mode?: ExtractionMode; readonly model?: ClauseModel } = {},
+): Promise<RobustnessRow[]> {
   const mode = opts.mode ?? 'pattern';
   const tasks = [...generateEvalTasks(undefined, 'standard'), ...generateEvalTasks(4242, 'variant'), ...generateEvalTasks(9001, 'variant')];
   const manuals = [
@@ -72,7 +74,15 @@ export async function compilerRobustness(opts: { readonly mode?: ExtractionMode;
       for (const t of tasks) {
         const b = bindFacts(tree.inputs, FREIGHT_TREE.inputs, t.statedFacts);
         const r = evaluateTree(tree, b.facts);
-        if (r.ok && scoreTask(t, { decision: String(r.output['decision']), payout_usd: Number(r.output['payout_usd']), escalation_target: (r.output['escalation_target'] as string | null | undefined) ?? null }).pass) pass++;
+        if (
+          r.ok &&
+          scoreTask(t, {
+            decision: String(r.output['decision']),
+            payout_usd: Number(r.output['payout_usd']),
+            escalation_target: (r.output['escalation_target'] as string | null | undefined) ?? null,
+          }).pass
+        )
+          pass++;
       }
     rows.push({
       manual: m.id,
@@ -92,8 +102,13 @@ export async function compilerRobustness(opts: { readonly mode?: ExtractionMode;
 }
 
 export function robustnessMarkdown(rows: readonly RobustnessRow[]): string {
-  const L = ['| manual | extraction | decision sentences | understood | model-proposed (accepted) | open for review | tree | inputs (gold) | oracle agreement, perfect facts |', '|---|---|---|---|---|---|---|---|---|'];
+  const L = [
+    '| manual | extraction | decision sentences | understood | model-proposed (accepted) | open for review | tree | inputs (gold) | oracle agreement, perfect facts |',
+    '|---|---|---|---|---|---|---|---|---|',
+  ];
   for (const r of rows)
-    L.push(`| ${r.manual} | ${r.mode} | ${r.decisionSentences} | ${r.recognized} | ${r.acceptedFromModel} | ${r.openForReview} | ${r.treeBuilt ? 'built' : 'none'} | ${r.inputs} (${r.goldInputs}) | ${r.agreement.pass}/${r.agreement.total} |`);
+    L.push(
+      `| ${r.manual} | ${r.mode} | ${r.decisionSentences} | ${r.recognized} | ${r.acceptedFromModel} | ${r.openForReview} | ${r.treeBuilt ? 'built' : 'none'} | ${r.inputs} (${r.goldInputs}) | ${r.agreement.pass}/${r.agreement.total} |`,
+    );
   return L.join('\n');
 }

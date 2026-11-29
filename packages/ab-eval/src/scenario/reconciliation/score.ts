@@ -20,8 +20,17 @@ export interface ReconScore {
 
 export function scoreRecon(decisions: readonly ReconDecision[], labels: readonly ReconLabel[]): ReconScore {
   const truth = new Map(labels.map((l) => [l.creditId, l]));
-  const confusion: Record<string, Record<string, number>> = Object.fromEntries(RECON_ACTIONS.map((a) => [a, Object.fromEntries(RECON_ACTIONS.map((b) => [b, 0]))]));
-  let labelled = 0, auto = 0, falseM = 0, missed = 0, actionOk = 0, tied = 0, tiedOk = 0, truthMatch = 0;
+  const confusion: Record<string, Record<string, number>> = Object.fromEntries(
+    RECON_ACTIONS.map((a) => [a, Object.fromEntries(RECON_ACTIONS.map((b) => [b, 0]))]),
+  );
+  let labelled = 0,
+    auto = 0,
+    falseM = 0,
+    missed = 0,
+    actionOk = 0,
+    tied = 0,
+    tiedOk = 0,
+    truthMatch = 0;
   const details: { creditId: string; truth: string; decided: string }[] = [];
   for (const d of decisions) {
     const t = truth.get(d.creditId);
@@ -62,10 +71,15 @@ export function reconScoreMarkdown(s: ReconScore): string {
     `auto-matched ${s.autoMatched}, **false matches ${s.falseMatches}** (must be 0), missed matches ${s.missedMatches}`,
     `auto-match rate of true matches ${(s.autoMatchRate * 100).toFixed(1)}%, action accuracy ${(s.actionAccuracy * 100).toFixed(1)}%, ledger accuracy ${(s.ledgerAccuracy * 100).toFixed(1)}%`,
     '',
-    '| truth \\ decided | ' + (['match', 'duplicate', 'unmatched', 'wrong_payer', 'late', 'short_pay', 'short_pay_major', 'over_pay'] as ReconAction[]).join(' | ') + ' |',
+    '| truth \\ decided | ' +
+      (['match', 'duplicate', 'unmatched', 'wrong_payer', 'late', 'short_pay', 'short_pay_major', 'over_pay'] as ReconAction[]).join(
+        ' | ',
+      ) +
+      ' |',
     '|---|' + '---|'.repeat(8),
   ];
   for (const [t, row] of Object.entries(s.confusion)) L.push(`| ${t} | ${Object.values(row).join(' | ')} |`);
-  if (s.falseMatchDetails.length) L.push('', 'False matches:', ...s.falseMatchDetails.slice(0, 20).map((d) => `- ${d.creditId}: truth ${d.truth}, decided ${d.decided}`));
+  if (s.falseMatchDetails.length)
+    L.push('', 'False matches:', ...s.falseMatchDetails.slice(0, 20).map((d) => `- ${d.creditId}: truth ${d.truth}, decided ${d.decided}`));
   return L.join('\n');
 }

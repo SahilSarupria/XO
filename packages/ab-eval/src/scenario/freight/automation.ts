@@ -68,7 +68,11 @@ export function freightClaimWorkflow(o: FreightAutomationOptions): {
       return {
         text: narrative ?? JSON.stringify(facts),
         ...(facts !== undefined ? { facts } : {}),
-        ...(facts !== undefined ? { provenance: Object.fromEntries(Object.keys(facts).map((k) => [k, { kind: 'system_of_record' as const, source: factSource }])) } : {}),
+        ...(facts !== undefined
+          ? {
+              provenance: Object.fromEntries(Object.keys(facts).map((k) => [k, { kind: 'system_of_record' as const, source: factSource }])),
+            }
+          : {}),
         ...(typeof p.claim_id === 'string' ? { caseId: p.claim_id } : {}),
       };
     },

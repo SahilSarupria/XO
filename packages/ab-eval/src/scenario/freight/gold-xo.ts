@@ -14,7 +14,8 @@ const L = (decision: string, payout: string | number, target: string | null, cod
   ({ type: 'leaf', output: { decision, payout_usd: payout, escalation_target: target, reason_code: code }, rule, note }) as const;
 
 export const FREIGHT_TREE: DecisionTree = {
-  id: 'claim_adjudication', grounding: 'required',
+  id: 'claim_adjudication',
+  grounding: 'required',
   description: 'Halvorsen claims-desk adjudication: applies rules R1–R6 in order and returns decision, payout and escalation target.',
   inputs: [
     { name: 'claim_type', type: 'string', enum: ['damage', 'loss', 'delay', 'temperature'], description: 'kind of claim' },
@@ -27,34 +28,47 @@ export const FREIGHT_TREE: DecisionTree = {
     {
       name: 'claimant_claims_last_90d',
       type: 'number',
-      description: 'number of earlier claims or cases from this claimant or customer (any prior contact) in the previous 90 days (give 0 only if the case says there were none; if it is not stated, leave this out)',
+      description:
+        'number of earlier claims or cases from this claimant or customer (any prior contact) in the previous 90 days (give 0 only if the case says there were none; if it is not stated, leave this out)',
     },
     {
       derivable: true,
-      name: 'days_to_file', derivation: { kind: 'days_between' },
+      name: 'days_to_file',
+      derivation: { kind: 'days_between' },
       type: 'number',
       description:
         'calendar days from the event date to the filing date; event date = delivery date (damage, delay, temperature) or the scheduled delivery date (loss)',
     },
     {
-      name: 'pod_damage_noted', 
+      name: 'pod_damage_noted',
       type: 'boolean',
       description: 'damage claims: true if the consignee noted the damage on the proof of delivery',
     },
     {
-      name: 'packaging', 
+      name: 'packaging',
       type: 'string',
       enum: ['carrier_packed', 'shipper_adequate', 'shipper_inadequate'],
       description: 'damage claims: who packed the freight and whether the packaging was adequate',
     },
     { name: 'weight_lb', type: 'number', description: 'weight in pounds of the affected goods' },
-    { name: 'declared_value_usd', type: 'number', description: 'declared value (stated worth) of the affected goods in USD; give 0 only if the case says no value was declared; if not stated, leave this out' },
+    {
+      name: 'declared_value_usd',
+      type: 'number',
+      description:
+        'declared value (stated worth) of the affected goods in USD; give 0 only if the case says no value was declared; if not stated, leave this out',
+    },
     { name: 'full_value_coverage', type: 'boolean', description: 'true if a Full Value Coverage endorsement is on the bill of lading' },
     { name: 'damage_pct', type: 'number', description: 'damage claims: percent of the affected goods that are damaged (0–100)' },
-    { name: 'salvage_value_usd', type: 'number', description: 'damage claims: salvage offer or resale worth of what is left, in USD; give 0 only if the case says there is none; if not stated, leave this out' },
+    {
+      name: 'salvage_value_usd',
+      type: 'number',
+      description:
+        'damage claims: salvage offer or resale worth of what is left, in USD; give 0 only if the case says there is none; if not stated, leave this out',
+    },
     {
       derivable: true,
-      name: 'days_late', derivation: { kind: 'days_between' },
+      name: 'days_late',
+      derivation: { kind: 'days_between' },
       type: 'number',
       description: 'delay claims: days between the scheduled and the actual delivery date',
     },
