@@ -253,7 +253,9 @@ export function createCapabilityLayer(bundle: PackageBundle, options: LayerOptio
       text: renderTrace(t),
     };
   });
-  const trees: DecisionTree[] = useTrees ? (parseTrees(json(component(bundle, 'decision_trees'))) ?? []).map((t) => applyLexicon(t, options.evidenceLexicon)) : [];
+  const trees: DecisionTree[] = useTrees
+    ? (parseTrees(json(component(bundle, 'decision_trees'))) ?? []).map((t) => applyLexicon(t, options.evidenceLexicon))
+    : [];
   const packageRequires = trees.some((t) => t.grounding === 'required');
   let groundingSource: 'operator' | 'package' | 'default' | 'waived' = 'default';
   let evidenceRequired = false;
@@ -263,14 +265,17 @@ export function createCapabilityLayer(bundle: PackageBundle, options: LayerOptio
   } else if (packageRequires) {
     if (options.requireEvidence === false) {
       if (options.groundingWaiver === undefined || options.groundingWaiver.reason.trim() === '')
-        throw new Error('this package declares that its decision trees require evidence grounding; running it ungrounded needs an explicit groundingWaiver with a reason');
+        throw new Error(
+          'this package declares that its decision trees require evidence grounding; running it ungrounded needs an explicit groundingWaiver with a reason',
+        );
       groundingSource = 'waived';
     } else {
       evidenceRequired = true;
       groundingSource = 'package';
     }
   }
-  const isFixedLabel = (i: { readonly enum?: readonly string[]; readonly type: string }): boolean => i.type === 'boolean' || (i.enum !== undefined && i.enum.length > 0);
+  const isFixedLabel = (i: { readonly enum?: readonly string[]; readonly type: string }): boolean =>
+    i.type === 'boolean' || (i.enum !== undefined && i.enum.length > 0);
   const allInputs = trees.flatMap((t) => t.inputs);
   const groundingSummary = {
     required: evidenceRequired,

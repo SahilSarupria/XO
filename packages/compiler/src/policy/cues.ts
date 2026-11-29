@@ -13,9 +13,57 @@ import type { TreeInput } from '@xo/capability-layer';
  * Fixed-label (enum) inputs get none: their value is a classification, checked against the closed set instead.
  */
 const STOP = new Set([
-  'the', 'and', 'for', 'with', 'from', 'that', 'this', 'was', 'were', 'are', 'not', 'any', 'only', 'true', 'false', 'case', 'cases', 'needed',
-  'number', 'amount', 'total', 'time', 'date', 'dates', 'days', 'day', 'hours', 'hour', 'percent', 'usd', 'pounds', 'calendar', 'event', 'kind',
-  'none', 'available', 'noted', 'stated', 'there', 'than', 'then', 'into', 'its', 'has', 'have', 'been', 'which', 'when', 'what', 'more', 'less',
+  'the',
+  'and',
+  'for',
+  'with',
+  'from',
+  'that',
+  'this',
+  'was',
+  'were',
+  'are',
+  'not',
+  'any',
+  'only',
+  'true',
+  'false',
+  'case',
+  'cases',
+  'needed',
+  'number',
+  'amount',
+  'total',
+  'time',
+  'date',
+  'dates',
+  'days',
+  'day',
+  'hours',
+  'hour',
+  'percent',
+  'usd',
+  'pounds',
+  'calendar',
+  'event',
+  'kind',
+  'none',
+  'available',
+  'noted',
+  'stated',
+  'there',
+  'than',
+  'then',
+  'into',
+  'its',
+  'has',
+  'have',
+  'been',
+  'which',
+  'when',
+  'what',
+  'more',
+  'less',
 ]);
 
 const stem = (w: string): string => {
@@ -42,7 +90,12 @@ export function deriveEvidenceCues(inputs: readonly TreeInput[], hints: Readonly
   for (const t of toks) for (const w of t) df.set(w, (df.get(w) ?? 0) + 1);
   return inputs.map((inp, i) => {
     if (inp.enum !== undefined) return inp;
-    const cues = [...new Set([...[...toks[i]!].filter((w) => df.get(w) === 1).slice(0, 10), ...(hints[inp.name] ?? []).map((h) => h.toLowerCase().trim()).filter((h) => h.length > 0)])];
+    const cues = [
+      ...new Set([
+        ...[...toks[i]!].filter((w) => df.get(w) === 1).slice(0, 10),
+        ...(hints[inp.name] ?? []).map((h) => h.toLowerCase().trim()).filter((h) => h.length > 0),
+      ]),
+    ];
     return cues.length > 0 ? { ...inp, evidenceCues: cues } : inp;
   });
 }
