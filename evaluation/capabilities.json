@@ -182,7 +182,7 @@
         "packages/ab-eval/test/policy-synthesis.test.ts",
         "packages/compiler/test/policy/g3-rules.test.ts"
       ],
-      "limits": "Patterns (no model): 34 of 34 rule sentences in the original freight manual, 2 of 31 and 2 of 24 in two rewordings, 2 of 14 in a payments manual; the rewordings now count routing and computing sentences, and a yes/no condition that hid a figure is no longer read as a rule. Model-assisted (G-3), with careful-reader answer keys standing in for a model and a person confirming the \"no rule here\" sentences: 150/150, 150/150 and 216/216 oracle agreement (C7 offline ceiling, keys not written blind). Product door: POST /workspaces/{id}/rule-readings (governed model, proposals for a person; G-3b), not yet wired into compilation or Studio. No live model measured yet; without the confirmation, approvals stay held.",
+      "limits": "Patterns (no model): 34 of 34 rule sentences in the original freight manual, 2 of 31 and 2 of 24 in two rewordings, 2 of 14 in a payments manual; the rewordings now count routing and computing sentences, and a yes/no condition that hid a figure is no longer read as a rule. Model-assisted (G-3), with careful-reader answer keys standing in for a model and a person confirming the \"no rule here\" sentences: 150/150, 150/150 and 216/216 oracle agreement (C7 offline ceiling, keys not written blind). Product door: POST /workspaces/{id}/rule-readings (governed model, proposals for a person; G-3b), used when the source is compiled once a person has finished reviewing it (G-3c); no Studio screen. No live model measured yet; without the confirmation, approvals stay held.",
       "next": "T"
     },
     {

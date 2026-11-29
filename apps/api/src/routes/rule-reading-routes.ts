@@ -1,5 +1,5 @@
 import type { DecisionTree } from '@xo/capability-layer';
-import { mkdir, readFile, rename, writeFile } from 'node:fs/promises';
+import { mkdir, readdir, readFile, rename, writeFile } from 'node:fs/promises';
 import { randomBytes } from 'node:crypto';
 import { join } from 'node:path';
 import { actorFromPrincipal } from '@xo/audit';
@@ -323,4 +323,33 @@ export async function readingTree(
     heldApprovals: policy.review.heldApprovals.length > 0,
     open: extraction.unrecognized.length,
   };
+}
+
+/**
+ * G-3c: the most recent reading of a source that a person has finished reviewing (no decision sentence open), as the compile
+ * configuration carries it; undefined when there is none. A reading with an open sentence is never used: compiling then keeps the
+ * pattern tree and its held approvals.
+ */
+export async function reviewedReadingFor(
+  workspace: WorkspaceRecord,
+  config: WorkspaceDataConfig,
+  sourceId: string,
+): Promise<
+  { readonly readingId: string; readonly modelAccepted: StoredReading['modelAccepted']; readonly ledger: ReviewLedger } | undefined
+> {
+  let names: string[];
+  try {
+    names = (await readdir(dirOf(config, workspace.workspaceId))).filter((n) => /^rr_[a-f0-9]{16}\.json$/.test(n));
+  } catch (e) {
+    if ((e as NodeJS.ErrnoException).code === 'ENOENT') return undefined;
+    throw e;
+  }
+  const readings = (await Promise.all(names.map((n) => load(config, workspace.workspaceId, n.replace(/\.json$/, '')))))
+    .filter((r) => r.sourceId === sourceId)
+    .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
+  for (const r of readings) {
+    const { open } = await readingTree(workspace, config, r.readingId);
+    if (open === 0) return { readingId: r.readingId, modelAccepted: r.modelAccepted, ledger: r.ledger };
+  }
+  return undefined;
 }

@@ -198,3 +198,42 @@ test('G-3b: a hosted model reads the manual only as tokenised text, and its plac
     }
   });
 });
+
+test('G-3c: once a person has finished reviewing a reading, compiling the source uses it: the model-read rules, no held approvals', async () => {
+  await withTempDir('xo-rr-compile-', async (dir) => {
+    const e = await setup(dir);
+    try {
+      const compile = async () => {
+        const cid = (await e.server.request('POST', `/workspaces/${e.ws}/sources/${e.sourceId}/compile`)).json<{ compilationId: string }>()
+          .compilationId;
+        return (await e.server.request('GET', `/workspaces/${e.ws}/compilations/${cid}/artifact`)).json<{
+          configuration?: { ruleReading?: { readingId: string } };
+          policyReview?: { heldApprovals?: unknown[]; unrecognized?: unknown[] };
+          policy?: unknown;
+        }>();
+      };
+      const before = await compile();
+      assert.equal(before.configuration?.ruleReading, undefined);
+      assert.equal(before.policy, undefined, 'the patterns read none of this manual, so no tree');
+
+      await e.server.request('PUT', `/workspaces/${e.ws}/settings`, {
+        model: { primary: { provider: 'ollama', model: 'llama3' } },
+        modelSteps: { mode: 'local' },
+      });
+      const r = (await e.server.request('POST', `/workspaces/${e.ws}/rule-readings`, { sourceId: e.sourceId })).json<{ reading: Reading }>()
+        .reading;
+      // an unreviewed reading (open sentences) is not used
+      assert.equal((await compile()).configuration?.ruleReading, undefined);
+      await e.server.request('POST', `/workspaces/${e.ws}/rule-readings/${r.readingId}/decisions`, {
+        decisions: r.open.map((o) => ({ sentence: o.sentence, action: 'reject' })),
+      });
+      const after = await compile();
+      assert.equal(after.configuration?.ruleReading?.readingId, r.readingId, 'the compilation names the reading it used');
+      assert.notEqual(after.policy, undefined, 'a decision tree was built from the reviewed reading');
+      assert.deepEqual(after.policyReview?.heldApprovals ?? [], []);
+      assert.deepEqual(after.policyReview?.unrecognized ?? [], []);
+    } finally {
+      await e.server.stop();
+    }
+  });
+});

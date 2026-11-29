@@ -1,3 +1,4 @@
+import { reviewedReadingFor } from './rule-reading-routes.js';
 import { ErrorCode, NotFoundError, XoError } from '@xo/errors';
 import { requireRecentAuthentication } from '../auth/step-up.js';
 import { err } from '@xo/types';
@@ -132,6 +133,8 @@ export function registerCompilationRoutes(
       await new FsRulingStore(workspaceRulingsStore(workspace, dataConfig)).forSourceSet(setId),
       setId,
     );
+    // G-3c: a reading of this source that a person finished reviewing compiles into its policy tree, like a confirmed ruling
+    const ruleReading = await reviewedReadingFor(workspace, dataConfig, sourceId);
     await compileSourceRecord(
       compilationStore,
       created.value.compilationId,
@@ -139,6 +142,7 @@ export function registerCompilationRoutes(
       contentFound.value,
       dataConfig.extraction,
       confirmedRules,
+      ruleReading,
     );
 
     const finished = await compilationStore.get(created.value.compilationId);
