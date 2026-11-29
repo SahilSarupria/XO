@@ -1,99 +1,184 @@
 # Architecture
 
-This document maps the repo's structure to the frozen design docs. It does
-not restate their content — read `SPECIFICATION.md`, `XO_PROTOCOL.md`,
-`EXPERIENCE_COMPILER.md`, and `RUNTIME_ARCHITECTURE.md` for the actual
-design.
+This is how XO is built on `main` today. It replaces the Module 1 description (when the compiler, runtime and registry
+were interfaces only). What each part can be trusted to do, and how that is known, is in [`STATUS.md`](STATUS.md);
+what it cannot do is in [`KNOWN_LIMITATIONS.md`](KNOWN_LIMITATIONS.md). The frozen design documents (`SPECIFICATION.md`,
+`XO_PROTOCOL.md`, `EXPERIENCE_COMPILER.md`, `RUNTIME_ARCHITECTURE.md`) remain the specifications of record (ADR 0026).
 
-## The intended end-to-end flow
+A test (`packages/evaluation/test/status.test.ts`) fails if a workspace package is added without being placed here.
 
-```
-Professional Knowledge
-     |
-     v
-Experience Compiler   <-- packages/compiler-core (interfaces only)
-     |
-     v
-Experience IR
-     |
-     v
-XO Package            <-- packages/types (XoManifest/XoMetadata shapes),
-     |                     packages/crypto (hashing/signing), packages/storage
-     v
-Registry               <-- packages/registry-core (interfaces only)
-     |
-     v
-Runtime                <-- packages/runtime-core (interfaces only)
-     |
-     v
-LLM
-     |
-     v
-Capability Execution
-     |
-     v
-Benchmark               <-- packages/registry-core's BenchmarkRepository (interface only)
-     |
-     v
-Results
-```
-
-Module 1 builds every box's _foundation_ — the types, errors, and
-infrastructure primitives every future box will need — without
-implementing any box's business logic.
-
-## Package dependency graph
+## The shape of the system
 
 ```
-types  <-- errors  <-- {logger, config, serialization, di, crypto, storage, graph-engine}
-                                  ^
-                       logger <-- observability
-                                  ^
-                       logger <-- testing
-
-compiler-core  --> types
-runtime-core   --> types
-registry-core  --> types, errors
-
-apps/cli --> types, errors, logger, config
+ Studio (web, desktop)      xo CLI        MCP adapter        (clients: no business logic, ADR 0022)
+          \                   |              /
+           +---------- XO API (apps/api) ---+   one authorization point (ADR 0010), one audit trail
+                              |
+   +-----------+-------------+--------------+---------------+----------------+
+   |           |             |              |               |                |
+ Sources    Knowledge     Pre-execution   Workflows      Runtime          Chat
+ (Connect)  (BKB)         (compile, check) (entities, IR) (engine, effects) (ASK→DECIDE→DO→LEARN)
+                              |
+                    one instance, one data directory (ADR 0016, 0023)
 ```
 
-Nothing in `packages/*` depends on `apps/cli`; `apps/cli` is the only thing
-allowed to depend on everything. `compiler-core`, `runtime-core`, and
-`registry-core` depend only on `types` (+ `errors` where needed) — they
-export interfaces, never implementations, so no other package can
-accidentally start depending on business logic that doesn't exist yet.
+- **One instance per customer** (ADR 0016) holds one data directory, its settings, secrets, a single-runner lock and
+  migrations (`@xo/instance`). It runs on a laptop (`xo up`) or a server (container, VM or Kubernetes template, ADR 0054).
+- **The API is the only door.** Studio, the CLI and the MCP adapter reach the platform only through `@xo/api`, which
+  decides every request at one authorization point and writes one audit trail. No client decides what a person may do.
+- **Deterministic core, model at the edges.** Compiling, checking, deciding and executing are deterministic (ADR 0021). A
+  model is used only where a person converses (chat) or a compiler stage asks a typed question, always through
+  `@xo/ai-core`, under path-level model policy, residency and egress rules (ADR 0019, 0020; `RESIDENCY.md`). No workflow
+  step calls a model yet (`KNOWN_LIMITATIONS.md`; plan G-1).
 
-## Where each frozen doc's concepts live today
+## The path from an organization's sources to governed work
 
-- **SPECIFICATION.md §1 (package layout, manifest/metadata)** →
-  `packages/types/src/xo-manifest.ts`, `xo-metadata.ts`.
-- **SPECIFICATION.md §2.2 (compatibility levels)** →
-  `packages/types/src/compatibility.ts`.
-- **SPECIFICATION.md §4 (royalty splits)** →
-  `packages/registry-core/src/license-repository.interface.ts`'s
-  `RoyaltySplit` (interface only — no settlement logic).
-- **SPECIFICATION.md §0/§3 (falsifiable, challengeable benchmark trust)** →
-  `packages/registry-core/src/benchmark-repository.interface.ts`,
-  `ledger.interface.ts` (interfaces only).
-- **PACKAGE_README.md §4 (`xo pack`, Merkle root, signing)** →
-  `packages/crypto/src/sha256-hasher.ts` (`buildMerkleRoot`),
-  `ed25519-signer.ts`. The actual `xo pack` CLI command is not built in
-  this module.
-- **RUNTIME_ARCHITECTURE.md's mount/retrieve/merge/budget/safety/assemble
-  pipeline** → `packages/runtime-core/src/runtime.interface.ts` (interfaces
-  only).
-- **EXPERIENCE_COMPILER.md's staged IR pipeline** →
-  `packages/compiler-core/src/ir.types.ts`, `compiler.interface.ts`
-  (interfaces only).
+1. **Connect sources** (`@xo/connect`, `@xo/environment-intelligence`; ADR 0038, 0039). Local folders, Google Drive,
+   OneDrive and SharePoint, and folders on a person's computer through the XO agent. Read-only toward sources. Sync
+   detects changes, retires replaced versions and tracks freshness. Discovery proposes source roles (a list of people, a
+   collection of documents) for a person to confirm; observation, inference and authorization are kept apart.
+2. **Read and compile** (`@xo/pre-execution`, `@xo/compiler`, `@xo/xoir`, `@xo/capability-contract`; ADR 0027 to 0031).
+   Source content checks and source-set identity, structural reading of PDF, Word, scans, web pages and Markdown into one
+   block model, compilation into XOIR (the typed property graph every compiler frontend targets), and projection of
+   discovered capabilities into portable capability contracts.
+3. **Know** (`@xo/knowledge-base`; ADR 0012, 0017, 0034, 0040, 0050). The Business Knowledge Base holds domain-agnostic
+   claims, entities, relationships and evidence, each with lifecycle and authority. Evidence is verified against the
+   source's bytes, pages, rows and quotes. Knowledge changes only through governed change sets; each knowledge state is
+   reproducible and identified by a digest. Domain Knowledge Packs give a namespace its executable meaning and are pinned
+   by exact digest. Entity resolution links records across sources. A PostgreSQL store exists for a hosted, multi-node
+   BKB (`@xo/knowledge-store-postgres`, ADR 0030); the instance itself stores files in its data directory.
+4. **Check before starting** (`@xo/pre-execution`). Completeness, the capability inventory, workflow lowering and the
+   readiness certificate. A workflow starts only with a valid certificate that pins its packs and knowledge state.
+5. **Compose** (`@xo/workflow-composer`, API `intent` and `workflow-entities`; ADR 0032, 0043, 0044). A person's goal
+   becomes a structured intent proposal, matched against the capability catalogue (by normalised name today; plan G-2),
+   with explicit outcomes: composed, missing capability, needs clarification, invalid. The result is a **Workflow
+   entity**: a persistent object, separate from the conversation that made it, with immutable versions, lifecycle,
+   schedules, triggers, drift checks and reuse (`@xo/automation`).
+6. **Execute under governance** (`@xo/workflow-ir`, `@xo/workflow-runtime`, `@xo/connectors`, `@xo/adapters`,
+   `@xo/permissions`; ADR 0011, 0014, 0015, 0024, 0033, 0035, 0045 to 0049, 0051, 0052).
+   - Workflow IR 1.0 is the signed, host-independent execution contract; a fail-closed validator refuses anything outside
+     the runtime support envelope (no parallel branches, subworkflows or free-form model actions; ADR 0045).
+   - One canonical engine runs it: a hash-chained journal, at-most-once acceptance, idempotent external calls, retries,
+     circuit breakers, compensation, authority ceilings, durable cancellation and explicit unknown outcomes. It is not an
+     exactly-once system (`WORKFLOW_RUNTIME.md`).
+   - Every external effect goes through an adapter (ADR 0015), is authorized at the effect boundary, and is rate-limited
+     per provider and connector.
+   - People decide through one approval primitive (ADR 0014): payload-bound batch approvals (the person approves exactly
+     what will be sent), standing approvals within limits and expiry, separation of duties, step-up sign-in.
+   - Emergency stops at instance, workspace, workflow, connector and capability level; run manifests, signed audit
+     bundles, replay and explanation.
+7. **Learn** (API `learning`; ADR 0050). Completed runs yield observations; people's corrections are recorded; both can
+   become knowledge change-set proposals that a reviewer approves. Learned claims are not yet executable (no pack covers
+   their namespace; plan G-4).
 
-## What is explicitly NOT here
+## Conversation and intelligence
 
-- Any implementation of `Compiler`, `Runtime`, or the registry
-  repositories — these are the next modules.
-- A production KMS/HSM-backed signer — `Ed25519Signer` is real,
-  working cryptography suitable for local dev/CI, not key custody.
-- A real object-storage or graph-database backend — `LocalFsBlobStore`
-  and `InMemoryGraphStore` are the reference implementations; swapping
-  backends means writing a new class behind the same interface, not
-  changing call sites.
+- **Customer chat** (`@xo/intelligence`; ADR 0008, 0013): one orchestrator routes a message through ASK, DECIDE, DO and
+  LEARN, grounded only in knowledge the person may see, with citations and honest uncertainty. DO never acts directly: it
+  proposes work that goes through the same gates as everything else.
+- **The AI capability layer** (`@xo/ai-core`): the only interface to model providers (OpenAI, Anthropic, Gemini, Azure
+  OpenAI, Ollama, and deterministic replay and scriptable test providers). It routes, retries, falls back, caches,
+  rate-limits, circuit-breaks, redacts and accounts cost. Callers ask typed questions; they never depend on a vendor.
+- **The grounded tool** (`@xo/capability-layer`, measured with `@xo/ab-eval` and `scripts/viability.mjs`): a model may use an XO's
+  decision tree as a tool, but every fact it supplies must quote its evidence in the case text. Unknown or contradicted facts are
+  withheld, derived values are recomputed, structured facts need provenance, and the tree decides or the case escalates. Grounding
+  a package declares cannot be dropped without a recorded waiver. Domain vocabulary (evidence cues, value patterns) is data in
+  the BKB (`xo:EvidenceLexiconEntry`), never code in the runtime; a test enforces this.
+- **Evaluation** (`@xo/evaluation`, `@xo/intelligence-eval`, `@xo/benchmark`, `@xo/ab-eval`): one harness with labelled
+  sets, suites, owner-ratified thresholds and the commercial readiness register (`evaluation/`); a chat evaluation; a
+  per-stage pipeline benchmark; and an A/B harness measuring whether loading an XO makes a model better.
+
+## Identity, security and data protection
+
+- Sign-in by OIDC, password or session; expiring, rotating API keys; operator grants in `_instance/policy.json`
+  (`apps/api/src/auth`; ADR 0010, 0036).
+- Credentials and OAuth for connectors in a vault with redaction (`@xo/connectors`; ADR 0036).
+- The leak guard and reversible tokenisation (ADR 0037), residency (`RESIDENCY.md`), and an egress boundary with an
+  allowlist and pinned public addresses (`@xo/connectors`).
+- A durable, fsync-backed audit trail with typed events and access control (`@xo/audit`). Audit events carry ids and
+  counts, never content.
+- Server hardening is in `SERVER_HARDENING.md`; what is not yet ready for the public internet is in `KNOWN_LIMITATIONS.md`.
+
+## Experience Objects: packages, registry and package runtime
+
+- **The `.xo` package** (`@xo/package-sdk`, `@xo/crypto`, `@xo/types`): build, validate, sign (Ed25519 over a Merkle
+  root), pack, install and diff; `SPECIFICATION.md` §1.
+- **The registry** (`@xo/registry`, interfaces in `@xo/registry-core`): a local-filesystem implementation of packages,
+  benchmarks, licenses (with royalty-split validation) and a ledger, behind a client facade. There is no networked
+  registry service and no marketplace (`STATUS.md`).
+- **The package runtime** (`@xo/runtime`, interfaces in `@xo/runtime-core`): discovers, verifies and mounts installed
+  packages and plans requests against their capabilities; `@xo/capability-layer` turns a package into prompt fragments,
+  retrieval, exemplars, decision-tree tools and a safety gate for a tool-calling loop over any `@xo/ai-core` provider.
+- **Procedures** (`@xo/procedure`, `apps/mcp`): a strict procedure definition lowered to a workflow graph; approved
+  procedure versions are exposed as MCP tools, with the API deciding every call.
+- **Multi-XO linking** exists for the workflow component only (`xo flow link`, with precedence and conflict reporting);
+  knowledge, decision trees and safety are not linked across XOs.
+
+## Clients
+
+- **Studio** (`apps/studio`): React 18 and Vite; User mode for the people who run the work, Builder mode underneath. It
+  talks to the API over HTTP only. The desktop build wraps the same app in Tauri. `docs/studio/`.
+- **CLI** (`apps/cli`): package lifecycle, compilation, `xo flow` (the runtime from the terminal), instance operations,
+  deployment rendering.
+- **MCP adapter** (`apps/mcp`): approved procedures as MCP tools over stdio.
+- **Local runner API** (`@xo/server`, client `@xo/sdk`): the localhost HTTP API of the workflow runner (runs, approvals,
+  loader resolution, receipts, leases, ledger sync), used by the CLI.
+
+## Every workspace package
+
+| Package                        | Role                                                                                      | Used by the product            |
+| ------------------------------ | ----------------------------------------------------------------------------------------- | ------------------------------ |
+| `@xo/api`                      | The HTTP service: every route, the authorization point, audit, OpenAPI.                   | Yes (the hub)                  |
+| `@xo/studio`                   | The customer interface.                                                                   | Yes                            |
+| `@xo/cli`                      | The `xo` command.                                                                         | Yes                            |
+| `@xo/mcp`                      | MCP adapter for approved procedures.                                                      | Yes                            |
+| `@xo/instance`                 | One instance: settings, data directory, secrets, lock, backup, restore, upgrade, erasure. | Yes                            |
+| `@xo/connect`                  | Connecting sources (business logic over Environment Intelligence).                        | Yes                            |
+| `@xo/environment-intelligence` | Discovery of the authorized environment; source-state inventory; read-only connectors.    | Yes                            |
+| `@xo/pre-execution`            | Source checks, compile configuration, completeness, inventory, readiness certificate.     | Yes                            |
+| `@xo/compiler`                 | The Experience Compiler frontend (document reading to XOIR).                              | Yes                            |
+| `@xo/compiler-core`            | Compiler interfaces (IR stages), implemented by `@xo/compiler`.                           | Yes, as interfaces             |
+| `@xo/xoir`                     | The Experience Object Intermediate Representation.                                        | Yes                            |
+| `@xo/capability-contract`      | Capability contracts and binding resolution.                                              | Yes                            |
+| `@xo/knowledge-base`           | The Business Knowledge Base.                                                              | Yes                            |
+| `@xo/knowledge-store-postgres` | PostgreSQL store for a hosted BKB.                                                        | Built, not deployed            |
+| `@xo/workflow-composer`        | Capability-to-workflow composition.                                                       | Yes                            |
+| `@xo/workflow-ir`              | Workflow IR 1.0 types, schema, validator, evaluator.                                      | Yes                            |
+| `@xo/workflow-runtime`         | The canonical engine.                                                                     | Yes                            |
+| `@xo/automation`               | Triggers, schedules, decision trees, run ledger, escalation outbox.                       | Yes                            |
+| `@xo/procedure`                | Procedure definitions and lowering.                                                       | Yes                            |
+| `@xo/connectors`               | Connector framework, grants, vault, egress, built-in connectors.                          | Yes                            |
+| `@xo/adapters`                 | The external-tool adapter contract and fail-closed dispatcher.                            | Yes                            |
+| `@xo/permissions`              | Permission identity, scopes, policy, consent, grants, revocation.                         | Yes                            |
+| `@xo/audit`                    | The durable audit trail.                                                                  | Yes                            |
+| `@xo/intelligence`             | The chat orchestrator (ASK, DECIDE, DO, LEARN).                                           | Yes                            |
+| `@xo/intelligence-c6`          | Adapter from the C6 knowledge agent to the chat's knowledge port.                         | Not wired into the API         |
+| `@xo/ai-core`                  | The only interface to model providers.                                                    | Yes                            |
+| `@xo/evaluation`               | The evaluation harness, thresholds, readiness register, capability status.                | Yes (CI and reports)           |
+| `@xo/intelligence-eval`        | The chat evaluation.                                                                      | Yes (through `@xo/evaluation`) |
+| `@xo/benchmark`                | The per-stage pipeline benchmark.                                                         | Yes (API, CLI)                 |
+| `@xo/ab-eval`                  | Whether an XO makes a model measurably better.                                            | Yes (CLI)                      |
+| `@xo/package-sdk`              | The `.xo` package format.                                                                 | Yes                            |
+| `@xo/registry`                 | Local registry implementation.                                                            | Yes                            |
+| `@xo/registry-core`            | Registry interfaces.                                                                      | Yes, as interfaces             |
+| `@xo/runtime`                  | The package runtime (mount and plan).                                                     | Yes (CLI)                      |
+| `@xo/runtime-core`             | Package runtime interfaces.                                                               | Yes, as interfaces             |
+| `@xo/capability-layer`         | A package as prompts, retrieval, tools and a safety gate.                                 | Yes                            |
+| `@xo/server`                   | The local runner HTTP API.                                                                | Yes (CLI)                      |
+| `@xo/sdk`                      | Client for the local runner API.                                                          | Yes (CLI)                      |
+| `@xo/crypto`                   | Hashing and signing.                                                                      | Yes                            |
+| `@xo/storage`                  | Blob storage interface and local implementation.                                          | Yes                            |
+| `@xo/serialization`            | Versioned serialization envelopes.                                                        | Yes                            |
+| `@xo/types`                    | Shared types.                                                                             | Yes                            |
+| `@xo/errors`                   | Shared errors and codes.                                                                  | Yes                            |
+| `@xo/logger`                   | Structured logging.                                                                       | Yes                            |
+| `@xo/config`                   | Environment-based configuration.                                                          | Yes                            |
+| `@xo/observability`            | Tracing and metrics interfaces.                                                           | Yes                            |
+| `@xo/testing`                  | Shared test doubles.                                                                      | Tests only                     |
+| `@xo/graph-ui`                 | Framework-agnostic graph visualization.                                                   | Not imported by Studio today   |
+| `@xo/graph-engine`             | Knowledge-graph store interface (in memory).                                              | Not used                       |
+| `@xo/di`                       | Dependency-injection container.                                                           | Not used                       |
+| `@xo/atlas`                    | A spatial interaction engine (prototype, no tests).                                       | Not used                       |
+| `@xo/marketplace-world`        | The ecosystem in Atlas's spatial model (prototype, no tests).                             | Not used                       |
+
+Packages marked "Not used" are kept for later work and carry no product claim in `STATUS.md`.

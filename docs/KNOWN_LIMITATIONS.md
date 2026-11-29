@@ -1,6 +1,6 @@
 # Known limitations (read before relying on this baseline)
 
-This is the single list of what is **not** true or **not** verified. Detail lives in `docs/ROADMAP.md`, `docs/ACCEPTANCE_CRITERIA.md`, `docs/SERVER_HARDENING.md`, `docs/CONNECTORS.md` and `docs/WORKFLOW_RUNTIME.md`.
+This is the single list of what is **not** true or **not** verified. What **is** known to work, and how, is in `docs/STATUS.md` (generated from `evaluation/capabilities.json`). Detail lives in `docs/ROADMAP.md` (historical), `docs/ACCEPTANCE_CRITERIA.md`, `docs/SERVER_HARDENING.md`, `docs/CONNECTORS.md` and `docs/WORKFLOW_RUNTIME.md`.
 
 ## Measurement
 
