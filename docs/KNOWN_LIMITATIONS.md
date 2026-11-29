@@ -231,3 +231,10 @@ Each item names the workstream that owns the fix. None is fixed by UW-0 except w
 - A rule manual (decisions such as "escalate to the desk") yields no understood steps, so it is not composable from the map; its rules are used through a rule reading and a matching run instead (G-3b, G-8).
 - Person actions are a count, not time: XO does not know how long a step takes.
 - Matching a process to data is by shared words; a source can be placed on two processes that share as many words with it.
+
+## Learning loop (G-7)
+
+- An insight is an exact-value rewrite of one field in one workflow: no patterns, no normalisation, nothing shared across workflows.
+- Two runs can agree by chance on one meaning of an ambiguous value. Such an insight can be wrong until a person corrects what it rewrote; then it stops at once (in the benchmark: once, in one batch). The reviewer is the first defence.
+- A contradicted insight stops applying, but its claim stays approved until a reviewer retires it.
+- The improvement is measured on synthetic batches; real batches are a wave T measurement.

@@ -401,16 +401,16 @@
       "capability": "Reviewed learning changes how the next run behaves",
       "level": "tested",
       "evidence": ["apps/api/test/learned-corrections.test.ts", "docs/adr/0057-learned-corrections-and-xo-packs.md"],
-      "limits": "Field corrections only, on the exact record corrected, once an owner installs XO's xo-run pack; other observations do not change runs.",
-      "next": "G-7"
+      "limits": "Field corrections on the exact record (G-4) and exact-value rewrites generalised from independent corrections in one workflow (G-7), once an owner installs XO's xo-run pack; other observations do not change runs."
     },
     {
       "id": "learn.measured-improvement",
       "area": "learn",
       "capability": "Measured improvement across repeated tasks",
-      "level": "absent",
-      "evidence": [],
-      "next": "G-7"
+      "level": "tested",
+      "evidence": ["apps/api/test/learning-loop.test.ts", "docs/adr/0058-learning-loop-insights.md"],
+      "next": "T",
+      "limits": "Measured on synthetic repeated batches in three organisations; real batches are measured in wave T."
     },
     {
       "id": "converse.chat",

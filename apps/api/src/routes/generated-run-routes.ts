@@ -73,7 +73,8 @@ import { modelStepHost } from '../model-steps/host.js';
 import { EmergencyStops, describeHit, enforceNoEmergencyStop } from '../workflow-controls/emergency-stops.js';
 import { StartRefusedError } from '../workflow-controls/service.js';
 import { componentSha256, writeManifest } from '../runs/run-manifest.js';
-import { applyCorrections, approvedCorrections } from '../learning/learned-corrections.js';
+import { applyCorrections, approvedCorrections, approvedRewrites } from '../learning/learned-corrections.js';
+import { applyRewrites, insightsOf, MIN_RECORDS, MIN_RUNS, proposeInsight } from '../learning/insights.js';
 import { workspaceRateLimiters } from '../workflow-controls/connector-rate-limits.js';
 import {
   itemsFromConfirmedSource,
@@ -962,12 +963,26 @@ export async function inputFromSource(
     );
   // G-4: what a reviewer approved from earlier corrections is applied to the exact records it was made on, and listed
   const learned = applyCorrections(built.items as Record<string, unknown>[], await approvedCorrections(workspace, deps.dataConfig));
+  // G-7: reviewed insights of this workflow, applied where the field reads exactly what people corrected, never over a correction
+  const exact = new Set(learned.applied.map((a) => `${a.item}\u0000${a.field}`));
+  // A person who corrected what an insight rewrote stops it at once (the safe direction); retiring its claim is a reviewed change.
+  const reviewed = await approvedRewrites(workspace, deps.dataConfig, definition.definitionId);
+  const contradicted =
+    reviewed.length === 0
+      ? new Set<string>()
+      : new Set((await insightsOf(deps, workspace, definition)).filter((x) => x.contradicted > 0).map((x) => x.insightId));
+  const rewritten = applyRewrites(
+    learned.items,
+    reviewed.filter((r) => !contradicted.has(r.insightId)),
+    (i, f) => exact.has(`${i}\u0000${f}`),
+  );
   return {
-    input: { ...input, [over]: learned.items },
+    input: { ...input, [over]: rewritten.items },
     itemsSource: {
       ...built.source,
       over,
       ...(learned.applied.length > 0 ? { learnedCorrections: learned.applied } : {}),
+      ...(rewritten.applied.length > 0 ? { learnedRewrites: rewritten.applied } : {}),
       counts: {
         items: built.items.length,
         excludedRows: built.excludedRows.length,
@@ -2215,6 +2230,32 @@ export function registerGeneratedRunRoutes(
     );
   }
 
+  // G-7: what corrections across runs suggest, and proposing an independent one for review
+  async function listInsights(req: ApiRequest): Promise<ApiResponse> {
+    const workspace = await requireOwnedWorkspace(req, workspaceStore);
+    await requirePermission(req, workspace, 'read', dataConfig);
+    const definition = await workspaceDefinitionsStore(workspace, dataConfig).get(req.params['definitionId'] ?? '');
+    const insights = await insightsOf(deps, workspace, definition);
+    return json(200, { definitionId: definition.definitionId, minimum: { runs: MIN_RUNS, records: MIN_RECORDS }, insights });
+  }
+
+  async function proposeAnInsight(req: ApiRequest): Promise<ApiResponse> {
+    const correlationId = newCorrelationId();
+    const workspace = await auditedOwnedWorkspace(req, auditCtx, { action: 'run-learning.propose-insight', correlationId });
+    await requirePermission(req, workspace, 'author', dataConfig, { action: 'propose what runs taught' });
+    const definition = await workspaceDefinitionsStore(workspace, dataConfig).get(req.params['definitionId'] ?? '');
+    return json(
+      201,
+      await proposeInsight(deps, {
+        workspace,
+        actor: requirePrincipal(req),
+        definition,
+        insightId: req.params['insightId'] ?? '',
+        correlationId,
+      }),
+    );
+  }
+
   async function proposeLearning(req: ApiRequest): Promise<ApiResponse> {
     const correlationId = newCorrelationId();
     const workspace = await auditedOwnedWorkspace(req, auditCtx, { action: 'run-learning.propose', correlationId });
@@ -2333,6 +2374,8 @@ export function registerGeneratedRunRoutes(
   router.get(`${RUN}/observations`, guarded(runObservations));
   router.post(`${RUN}/corrections`, guarded(correctRun));
   router.post(`${RUN}/learning-proposals`, guarded(proposeLearning));
+  router.get('/workspaces/:workspaceId/generated-workflows/:definitionId/insights', guarded(listInsights));
+  router.post('/workspaces/:workspaceId/generated-workflows/:definitionId/insights/:insightId/propose', guarded(proposeAnInsight));
   router.post(
     '/workspaces/:workspaceId/generated-workflows/:definitionId/runs/:runId/effects/:step/reconciliation',
     guarded(reconcileEffect),

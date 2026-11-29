@@ -32,12 +32,12 @@ Labels on a measured row: **synthetic** (written by us), **curated-public** (pub
 | Compose work                           |        |           1 |            |      4 |          |                      |
 | Execute under governance               |        |             |            |      7 |        1 |                      |
 | Identity, security and data protection |        |             |            |      3 |        3 |                      |
-| Learn and improve                      |      1 |             |            |      2 |          |                      |
+| Learn and improve                      |        |             |            |      3 |          |                      |
 | Conversation and model intelligence    |        |           2 |          1 |        |        1 |                      |
 | Studio                                 |        |             |            |      1 |          |                      |
 | Operate as a product                   |      3 |           2 |            |      1 |          |                      |
 | Experience Objects and the ecosystem   |      2 |           1 |          3 |        |          |                      |
-| **All**                                |  **7** |       **8** |      **4** | **30** |    **9** |                **0** |
+| **All**                                |  **6** |       **8** |      **4** | **31** |    **9** |                **0** |
 
 ## Understand the environment
 
@@ -109,11 +109,11 @@ Labels on a measured row: **synthetic** (written by us), **curated-public** (pub
 
 ## Learn and improve
 
-| Capability                                                                      | Level  | Evidence                                                                                           | Limits                                                                                                                                 | Next |
-| ------------------------------------------------------------------------------- | ------ | -------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- | ---- |
-| Record observations and corrections from runs and propose knowledge change sets | Tested | `apps/api/test/run-learning.test.ts`                                                               |                                                                                                                                        | G-4  |
-| Reviewed learning changes how the next run behaves                              | Tested | `apps/api/test/learned-corrections.test.ts`<br>`docs/adr/0057-learned-corrections-and-xo-packs.md` | Field corrections only, on the exact record corrected, once an owner installs XO's xo-run pack; other observations do not change runs. | G-7  |
-| Measured improvement across repeated tasks                                      | Absent |                                                                                                    |                                                                                                                                        | G-7  |
+| Capability                                                                      | Level  | Evidence                                                                                           | Limits                                                                                                                                                                                                               | Next |
+| ------------------------------------------------------------------------------- | ------ | -------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---- |
+| Record observations and corrections from runs and propose knowledge change sets | Tested | `apps/api/test/run-learning.test.ts`                                                               |                                                                                                                                                                                                                      | G-4  |
+| Reviewed learning changes how the next run behaves                              | Tested | `apps/api/test/learned-corrections.test.ts`<br>`docs/adr/0057-learned-corrections-and-xo-packs.md` | Field corrections on the exact record (G-4) and exact-value rewrites generalised from independent corrections in one workflow (G-7), once an owner installs XO's xo-run pack; other observations do not change runs. |      |
+| Measured improvement across repeated tasks                                      | Tested | `apps/api/test/learning-loop.test.ts`<br>`docs/adr/0058-learning-loop-insights.md`                 | Measured on synthetic repeated batches in three organisations; real batches are measured in wave T.                                                                                                                  | T    |
 
 ## Conversation and model intelligence
 

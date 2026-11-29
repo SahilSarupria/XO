@@ -5,6 +5,7 @@ import { WorkspaceEvidenceSources } from '../knowledge/evidence-sources.js';
 import { workspaceKnowledgeBase } from '../routes/knowledge-routes.js';
 import { workspaceSourcesStore, type WorkspaceDataConfig } from '../workspace/workspace-context.js';
 import type { WorkspaceRecord } from '../workspace/workspace.js';
+import { definitionScope, insightIdOf, REWRITES_FIELD, type LearnedRewrite } from './insights.js';
 
 /**
  * G-4 — what XO learned from a person's correction, executed. A correction ("this field of this item should have been X") becomes
@@ -32,18 +33,18 @@ export interface LearnedCorrection {
   readonly match: string;
 }
 
-/** The corrections that may feed execution: approved, interpreted by the xo-run pack, with authority and resolving evidence. */
-export async function approvedCorrections(
+/** The claims a filter accepts that may feed execution: approved, interpreted by an installed pack, with authority and resolving evidence. */
+async function executableClaims(
   workspace: WorkspaceRecord,
   dataConfig: WorkspaceDataConfig,
-): Promise<readonly LearnedCorrection[]> {
+  accept: (c: ClaimRecord) => boolean,
+): Promise<ClaimRecord[]> {
   const kb = await workspaceKnowledgeBase(workspace, dataConfig);
   const head = await kb.head();
   const candidates: ClaimRecord[] = [];
   for (const { record } of await kb.records(head.stateId, { kind: 'claim' })) {
     const c = record as ClaimRecord;
-    if (c.predicate !== CORRECTED_FIELD || c.scope?.startsWith('item:') !== true || c.polarity !== 'positive') continue;
-    candidates.push(c);
+    if (c.polarity === 'positive' && accept(c)) candidates.push(c);
   }
   if (candidates.length === 0) return [];
   const gate = await executableKnowledge(
@@ -56,14 +57,43 @@ export async function approvedCorrections(
     { recordIds: candidates.map((c) => c.id) },
   );
   const ok = new Set(gate.executable);
+  return candidates.filter((c) => ok.has(c.id));
+}
+
+/** The corrections that may feed execution: approved, interpreted by the xo-run pack, with authority and resolving evidence. */
+export async function approvedCorrections(
+  workspace: WorkspaceRecord,
+  dataConfig: WorkspaceDataConfig,
+): Promise<readonly LearnedCorrection[]> {
   const out: LearnedCorrection[] = [];
-  for (const c of candidates) {
-    if (!ok.has(c.id) || !('value' in c.object)) continue;
+  for (const c of await executableClaims(
+    workspace,
+    dataConfig,
+    (c) => c.predicate === CORRECTED_FIELD && c.scope?.startsWith('item:') === true,
+  )) {
+    if (!('value' in c.object)) continue;
     const v = c.object.value as { field?: unknown; value?: unknown } | null;
     if (v === null || typeof v !== 'object' || typeof v.field !== 'string') continue;
     out.push({ claimId: c.id, field: v.field, value: v.value, match: c.scope! });
   }
   return out;
+}
+
+/** G-7: the reviewed insights of one workflow definition that may feed execution, through the same gate. */
+export async function approvedRewrites(
+  workspace: WorkspaceRecord,
+  dataConfig: WorkspaceDataConfig,
+  definitionId: string,
+): Promise<readonly LearnedRewrite[]> {
+  const scope = definitionScope(definitionId);
+  const out: LearnedRewrite[] = [];
+  for (const c of await executableClaims(workspace, dataConfig, (c) => c.predicate === REWRITES_FIELD && c.scope === scope)) {
+    const v = ('value' in c.object ? c.object.value : null) as { field?: unknown; from?: unknown; to?: unknown } | null;
+    const scalar = (x: unknown): x is string | number | boolean => ['string', 'number', 'boolean'].includes(typeof x);
+    if (v === null || typeof v !== 'object' || typeof v.field !== 'string' || !scalar(v.from) || !scalar(v.to)) continue;
+    out.push({ claimId: c.id, insightId: insightIdOf(scope, v.field, v.from, v.to), field: v.field, from: v.from, to: v.to });
+  }
+  return out.sort((a, b) => a.claimId.localeCompare(b.claimId));
 }
 
 export interface AppliedCorrection {

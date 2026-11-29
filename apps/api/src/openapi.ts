@@ -1768,6 +1768,35 @@ export const openApiDocument = {
         responses: { '200': { description: '{ stateId, conflicts: Conflict[] }' } },
       },
     },
+    '/workspaces/{workspaceId}/generated-workflows/{definitionId}/insights': {
+      get: {
+        summary: "What corrections across this workflow's runs suggest (G-7)",
+        description:
+          'Each insight: "when field reads from, it should read to", with counts of corrections, runs, records and people, whether it is independent (at least 2 records in at least 2 runs, no disagreeing correction), and why not. A correction of a value an insight rewrote counts against it (`contradicted`): it then no longer applies. Read role.',
+        parameters: [
+          { name: 'workspaceId', in: 'path', required: true, schema: { type: 'string' } },
+          { name: 'definitionId', in: 'path', required: true, schema: { type: 'string' } },
+        ],
+        responses: { '200': { description: '{ definitionId, minimum: { runs, records }, insights }' } },
+      },
+    },
+    '/workspaces/{workspaceId}/generated-workflows/{definitionId}/insights/{insightId}/propose': {
+      post: {
+        summary: 'Propose an independent insight for review (G-7)',
+        description:
+          "Proposes one claim (xo-run:rewrites-field) with each run it came from as evidence. It applies only after a reviewer other than the proposer approves it and XO's xo-run pack is installed. Author role.",
+        parameters: [
+          { name: 'workspaceId', in: 'path', required: true, schema: { type: 'string' } },
+          { name: 'definitionId', in: 'path', required: true, schema: { type: 'string' } },
+          { name: 'insightId', in: 'path', required: true, schema: { type: 'string' } },
+        ],
+        responses: {
+          '201': { description: '{ changeSet, insight }' },
+          '404': { description: 'No such insight' },
+          '412': { description: 'not_independent (with why), or already_proposed' },
+        },
+      },
+    },
     '/workspaces/{workspaceId}/business-map': {
       get: {
         summary: 'The process map of the workspace, with ranked automation candidates (G-5)',
