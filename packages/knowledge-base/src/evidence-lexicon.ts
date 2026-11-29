@@ -9,7 +9,7 @@
  */
 import { digestOf } from './canonical.js';
 import type { KnowledgeBase } from './knowledge-base.js';
-import type { EntityRecord, EvidenceRef } from './types.js';
+import type { Derivation, EntityRecord, EvidenceRef } from './types.js';
 
 /** Core (domain-agnostic) record type: one entry describes how evidence for one concept is recognised in text. */
 export const EVIDENCE_LEXICON_TYPE = 'xo:EvidenceLexiconEntry';
@@ -33,6 +33,7 @@ export function evidenceLexiconRecord(
   attrs: EvidenceLexiconEntryAttributes,
   evidence: readonly EvidenceRef[],
   recordedAt: string,
+  derivation: Derivation = 'human',
 ): EntityRecord {
   const key = digestOf({ tenantId, type: EVIDENCE_LEXICON_TYPE, concept: attrs.concept, trees: attrs.trees ?? [] }).slice('sha256:'.length, 'sha256:'.length + 24);
   return {
@@ -45,8 +46,8 @@ export function evidenceLexiconRecord(
     identifiers: [],
     attributes: JSON.parse(JSON.stringify(attrs)) as EntityRecord['attributes'],
     evidence: [...evidence],
-    derivation: 'human',
-    confidence: 1,
+    derivation,
+    confidence: derivation === 'human' ? 1 : 0.5,
     recordedAt,
   };
 }

@@ -48,7 +48,7 @@ test('tree scoping: an entry scoped to one tree does not apply to another', () =
 const BANNED = /freight|carrier|cargo|hazmat|salvage|blizzard|consignee|pallet|full[ -]value|proof of delivery|claimant|reefer|endorsement|halvorsen/i;
 const stripComments = (src: string): string => src.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:])\/\/.*$/gm, '$1');
 const ROOT = join(import.meta.dirname, '..', '..');
-const GENERIC = [...readdirSync(join(ROOT, 'capability-layer/src')).filter((f) => f.endsWith('.ts')).map((f) => join(ROOT, 'capability-layer/src', f)), join(ROOT, 'compiler/src/policy/cues.ts'), join(ROOT, 'knowledge-base/src/evidence-lexicon.ts')];
+const GENERIC = [...readdirSync(join(ROOT, 'capability-layer/src')).filter((f) => f.endsWith('.ts')).map((f) => join(ROOT, 'capability-layer/src', f)), join(ROOT, 'compiler/src/policy/cues.ts'), join(ROOT, 'compiler/src/policy/vocabulary-proposal.ts'), join(ROOT, 'knowledge-base/src/evidence-lexicon.ts')];
 for (const file of GENERIC)
   test(`generic runtime has no domain vocabulary in code: ${file.slice(ROOT.length + 1)}`, () => {
     const hit = BANNED.exec(stripComments(readFileSync(file, 'utf8')));

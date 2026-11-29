@@ -120,13 +120,15 @@ export interface CompileManualOptions {
   readonly handbook?: number;
   /** Reviewer-supplied evidence-cue words per compiled input name (see compiler cues.ts). */
   readonly cueHints?: Readonly<Record<string, readonly string[]>>;
+  /** Compile this manual text instead of the original (used by the rewritten-manual robustness test). */
+  readonly manual?: string;
 }
 
 export async function compileManual(
   handbookOrOptions?: number | CompileManualOptions,
 ): Promise<{ bundle: PackageBundle; diagnostics: number; policy?: ReturnType<typeof synthesizePolicyArtifacts> }> {
   const opts: CompileManualOptions = typeof handbookOrOptions === 'number' ? { handbook: handbookOrOptions } : (handbookOrOptions ?? {});
-  const text = manualMarkdown(opts.handbook);
+  const text = opts.manual ?? manualMarkdown(opts.handbook);
   const compiled = await compileSources([
     {
       kind: 'document',

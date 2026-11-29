@@ -6,7 +6,7 @@ import type { FreightTask } from '../scenario/freight/generate.js';
 import { manualMarkdown, PROMPT_ONLY_BRIEF } from '../scenario/freight/rules.js';
 
 export type ArmId =
-  'plain' | 'prompt' | 'dump' | 'xo_context' | 'xo_tools' | 'xo_tools_grounded' | 'xo_tools_classified' | 'xo_router' | 'compiled_context' | 'compiled_tools_grounded' | 'compiled_tools_hinted';
+  'plain' | 'prompt' | 'dump' | 'xo_context' | 'xo_tools' | 'xo_tools_grounded' | 'xo_tools_classified' | 'xo_router' | 'compiled_context' | 'compiled_tools_grounded' | 'compiled_tools_hinted' | 'compiled_tools_proposed';
 
 export interface ArmRun {
   readonly output: Record<string, unknown> | null;
@@ -38,6 +38,8 @@ export interface ArmFactoryOptions {
   readonly compiled?: PackageBundle;
   /** Domain vocabulary for evidence checking, loaded from the Business Knowledge Base. Arms that use it say so; the rest run without. */
   readonly lexicon?: EvidenceLexicon;
+  /** Vocabulary a MODEL proposed for the compiled tree (auto-approved, unreviewed): the fully self-serve configuration. */
+  readonly proposedLexicon?: EvidenceLexicon;
   /** Gold XO built with `classification: true` (needed only for the xo_tools_classified arm). */
   readonly goldClassified?: PackageBundle;
   readonly temperature?: number;
@@ -163,6 +165,7 @@ export function buildArms(o: ArmFactoryOptions): Record<ArmId, Arm> {
   // the compiler's own decision tree as the tool, through the same grounding + decision commit as the hand-built tree
   const compiledToolsGrounded = o.compiled !== undefined ? xo(o.compiled, true, false, true) : undefined;
   const compiledToolsHinted = o.compiled !== undefined && o.lexicon !== undefined ? xo(o.compiled, true, false, true, undefined, o.lexicon) : undefined;
+  const compiledToolsProposed = o.compiled !== undefined && o.proposedLexicon !== undefined ? xo(o.compiled, true, false, true, undefined, o.proposedLexicon) : undefined;
   const refused = (why: string): ArmRun => ({ output: null, rawText: '', modelCalls: 0, inputTokens: 0, outputTokens: 0, toolCalls: [], path: 'refused', overridden: false, latencyMs: 0, error: why });
 
   const arms: Record<ArmId, Arm> = {
@@ -262,6 +265,12 @@ export function buildArms(o: ArmFactoryOptions): Record<ArmId, Arm> {
       label: 'COMPILED XO L3 grounded: the compiler-built decision tree as the tool, automatic evidence cues, decision commit',
       input: 'narrative',
       run: async (t) => (compiledToolsGrounded === undefined ? refused('no compiled bundle supplied') : commit(await compiledToolsGrounded.execute({ text: t.narrative }))),
+    },
+    compiled_tools_proposed: {
+      id: 'compiled_tools_proposed',
+      label: 'COMPILED XO L3 grounded + MODEL-PROPOSED vocabulary: fully self-serve, no human wrote or reviewed the vocabulary',
+      input: 'narrative',
+      run: async (t) => (compiledToolsProposed === undefined ? refused('no compiled bundle or no proposed vocabulary supplied') : commit(await compiledToolsProposed.execute({ text: t.narrative }))),
     },
     compiled_tools_hinted: {
       id: 'compiled_tools_hinted',

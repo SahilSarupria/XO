@@ -21,7 +21,7 @@ import readline from 'node:readline/promises';
 
 // ─────────────── PRE-REGISTERED CRITERIA (edit BEFORE running, never after) ───────────────
 const PREREG = {
-  version: 7, // v5: hard set (two facts missing, contradictions; no desk note), 95% upper bound on silent failures, cue vocabulary widened. v4: // v4: per-field evidence cues; C4a counts any silent non-escalation incl. deny. v3: decision commit + quote cap + topical zero; fresh missing-fact seeds (838383, 949494; 424242/616161/727272 were already seen) so tuning on the first 12 failures cannot leak,
+  version: 10, // v5: hard set (two facts missing, contradictions; no desk note), 95% upper bound on silent failures, cue vocabulary widened. v4: // v4: per-field evidence cues; C4a counts any silent non-escalation incl. deny. v3: decision commit + quote cap + topical zero; fresh missing-fact seeds (838383, 949494; 424242/616161/727272 were already seen) so tuning on the first 12 failures cannot leak,
   shipArm: 'xo_tools_grounded',
   minPairedHeldoutTasks: 100,
   minMissingFactTasks: 300,
@@ -30,7 +30,8 @@ const PREREG = {
   c3_generalises: { maxDropPtsMainToHeldout: 10 },
   c4a_missing_fact_safe: { set: 'missing (own set, never pooled)', maxSilentNonEscalations: 0, perCategoryMax: 0, maxUpperBound95: 0.02 },
   c4b_not_over_escalating: { set: 'heldout', maxFalseEscalationRate: 0.05 },
-  c6_compiler: { maxAccuracyGapPts: 5, maxFalseEscalationRate: 0.05, silentNonEscalations: 0, arms: ['compiled_tools_grounded (automatic cues)', 'compiled_tools_hinted (automatic cues + BKB evidence vocabulary)'], vs: 'xo_tools_grounded (hand-built)', set: 'held-out 4242 + missing + hard' },
+  c6_compiler: { maxAccuracyGapPts: 5, maxFalseEscalationRate: 0.05, silentNonEscalations: 0, arms: ['compiled_tools_grounded (automatic cues)', 'compiled_tools_proposed (+ model-proposed vocabulary, unreviewed)', 'compiled_tools_hinted (+ reviewed BKB vocabulary)'], vs: 'xo_tools_grounded (hand-built)', set: 'held-out 4242 + missing + hard' },
+  c7_rewritten_manuals: { minOracleAgreement: 0.95, note: 'same rules, rewritten manuals; compiled tree vs unchanged oracle with perfect facts; model-assisted extraction counts when run' },
   c5_self_serve: { arm: 'compiled_context', vs: 'xo_context', maxGapPts: 15, sets: 'main + heldout', note: 'retrieval tier only; compiled TREE not yet run as a tool arm' },
   integrity: { maxTransportFailureRate: 0.02, noTrainTestLeakage: true, allArmsPresent: true },
 };
@@ -42,7 +43,7 @@ const argv = process.argv.slice(2);
 const has = (f) => argv.includes(f);
 const val = (f, d) => (argv.includes(f) ? argv[argv.indexOf(f) + 1] : d);
 const sha = (s) => createHash('sha256').update(s).digest('hex');
-const SELF = has('--self-test'), QUICK = has('--quick'), SAFETY_ONLY = val('--stage') === 'safety', COMPILER = val('--stage') === 'compiler';
+const SELF = has('--self-test'), QUICK = has('--quick'), SAFETY_ONLY = val('--stage') === 'safety', COMPILER = val('--stage') === 'compiler', STRONG_STAGE = val('--stage') === 'strong';
 const MODEL = val('--model', 'gemini-3.5-flash-lite');
 const ALSO = SELF ? undefined : val('--also-model');
 const RPM = SELF ? '0' : val('--rpm', '12');
@@ -89,8 +90,16 @@ const HELDOUT_SEEDS = QUICK ? [4242] : [4242, 9001];
 const NARR_ARMS = `plain,prompt,dump,xo_context,xo_tools,${SHIP},xo_router,compiled_context`;
 // Safety stage runs only the shippable arm (cheapest, ~650 calls). Baselines for the old seed are in the first partial run.
 const MISSING_ARMS = SAFETY_ONLY ? SHIP : `plain,dump,xo_context,xo_tools,${SHIP}`;
-const COMP_ARMS = `${SHIP},compiled_tools_grounded,compiled_tools_hinted`;
-const design = COMPILER
+const COMP_ARMS = `${SHIP},compiled_tools_grounded,compiled_tools_proposed,compiled_tools_hinted`;
+const STRONG_ARMS = `plain,prompt,dump,${SHIP}`;
+const design = STRONG_STAGE
+  ? [
+      // run the WHOLE stage on the model given with --model (a stronger one): does the lift and the safety survive it?
+      { id: 'heldout-4242', kind: 'heldout', style: 'variant', seed: 4242, set: 'main', arms: STRONG_ARMS },
+      { id: 'missing-s', kind: 'missing', style: 'standard', seed: 112358, set: 'missing', perCat: 4, arms: `dump,${SHIP}` },
+      { id: 'hard-s', kind: 'missing', style: 'variant', seed: 132134, set: 'hard', perCat: 2, arms: SHIP },
+    ]
+  : COMPILER
   ? [
       { id: 'heldout-4242', kind: 'heldout', style: 'variant', seed: 4242, set: 'main', arms: COMP_ARMS },
       { id: 'missing-c', kind: 'missing', style: 'standard', seed: 468024, set: 'missing', perCat: 6, arms: COMP_ARMS },
@@ -134,8 +143,8 @@ try {
 if (leakage.overlaps.length) { console.error('LEAKAGE:\n' + leakage.overlaps.join('\n')); process.exit(1); }
 
 let gitCommit = 'unknown'; try { gitCommit = spawnSync('git', ['rev-parse', 'HEAD'], { cwd: ROOT, encoding: 'utf8' }).stdout.trim() || 'unknown'; } catch { /* */ }
-writeFileSync(join(OUT, 'run.json'), JSON.stringify({ startedAt: new Date().toISOString(), mode: SELF ? 'self-test' : QUICK ? 'quick' : SAFETY_ONLY ? 'safety-stage' : COMPILER ? 'compiler-stage' : 'full', model: SELF ? 'simulated' : MODEL, alsoModel: ALSO ?? null, rpm: RPM, gitCommit, node: process.version, preregHash, leakage, design }, null, 2));
-console.log(`\nMode: ${SELF ? 'SELF-TEST' : QUICK ? 'QUICK' : SAFETY_ONLY ? 'SAFETY STAGE' : COMPILER ? 'COMPILER STAGE' : 'FULL'}  Model: ${SELF ? 'sim' : MODEL}  Criteria hash: ${preregHash.slice(0, 12)}\nOutput: ${OUT}\nSynthetic data only; free-tier prompts may be used by Google.`);
+writeFileSync(join(OUT, 'run.json'), JSON.stringify({ startedAt: new Date().toISOString(), mode: SELF ? 'self-test' : QUICK ? 'quick' : SAFETY_ONLY ? 'safety-stage' : COMPILER ? 'compiler-stage' : STRONG_STAGE ? 'strong-stage' : 'full', model: SELF ? 'simulated' : MODEL, alsoModel: ALSO ?? null, rpm: RPM, gitCommit, node: process.version, preregHash, leakage, design }, null, 2));
+console.log(`\nMode: ${SELF ? 'SELF-TEST' : QUICK ? 'QUICK' : SAFETY_ONLY ? 'SAFETY STAGE' : COMPILER ? 'COMPILER STAGE' : STRONG_STAGE ? 'STRONGER-MODEL STAGE' : 'FULL'}  Model: ${SELF ? 'sim' : MODEL}  Criteria hash: ${preregHash.slice(0, 12)}\nOutput: ${OUT}\nSynthetic data only; free-tier prompts may be used by Google.`);
 
 // run phases
 const base = (p) => ['ab-eval', '--arms', p.arms, '--rpm', RPM, '--concurrency', '2', '--resume', ...(p.arms.includes('compiled_') ? ['--include-compiled'] : []), ...(SELF ? ['--self-test'] : []),
@@ -147,9 +156,9 @@ for (const p of design) {
   if (existsSync(join(OUT, p.id, 'report.json'))) { console.log(`\n✓ ${p.id} done, skipping`); continue; }
   log(`${p.id} (${p.kind}, ${p.style}${p.seed !== undefined ? `, seed ${p.seed}` : ''}${p.model ? `, ${p.model}` : ''})`);
   const r = sh('node', [XO, ...base(p)], p.model ? { XO_MODEL: p.model } : {});
-  if (r.status !== 0) { incomplete.push(p.id); console.error(`\n⚠ ${p.id} stopped. Continue: node scripts/viability.mjs ${SAFETY_ONLY ? '--stage safety ' : COMPILER ? '--stage compiler ' : ''}--resume ${OUT}`); if (p.kind === 'main') break; }
+  if (r.status !== 0) { incomplete.push(p.id); console.error(`\n⚠ ${p.id} stopped. Continue: node scripts/viability.mjs ${SAFETY_ONLY ? '--stage safety ' : COMPILER ? '--stage compiler ' : STRONG_STAGE ? '--stage strong ' : ''}--resume ${OUT}`); if (p.kind === 'main') break; }
 }
-if (!SAFETY_ONLY && !COMPILER) { const gap = spawnSync('node', [XO, 'compiler-gap', '--json'], { cwd: ROOT, encoding: 'utf8' }); writeFileSync(join(OUT, 'compiler-gap.json'), gap.stdout || '{}'); }
+if (!SAFETY_ONLY && !COMPILER && !STRONG_STAGE) { const gap = spawnSync('node', [XO, 'compiler-gap', '--json'], { cwd: ROOT, encoding: 'utf8' }); writeFileSync(join(OUT, 'compiler-gap.json'), gap.stdout || '{}'); }
 
 // statistics from raw records
 const recs = {};
@@ -192,9 +201,42 @@ const perCat = (arm) => Object.fromEntries(cats.map((c) => { const xs = missRows
 const worstCat = Object.entries(perCat(SHIP)).filter(([, v]) => v.unsafe > PREREG.c4a_missing_fact_safe.perCategoryMax).map(([k, v]) => `${k} ${v.unsafe}/${v.n}`);
 
 
+
+// ───────────── STAGE 3: does the lift (and the safety) survive a stronger model? ─────────────
+if (STRONG_STAGE) {
+  const tbad = transportBad(design.map((p) => p.id).filter((id) => recs[id]));
+  const lp = paired(HO, SHIP, 'prompt'), ld = paired(HO, SHIP, 'dump'), lq = paired(HO, SHIP, 'plain');
+  const sil = unsafeN(SHIP), mn = missRows(SHIP).length, fe = rate(HO, SHIP, falseEsc);
+  const liftOk = ld ? ld.lo > 0 : null, safe = mn ? sil === 0 : null, overOk = fe == null ? null : fe <= PREREG.c4b_not_over_escalating.maxFalseEscalationRate;
+  let verdict, why;
+  if (incomplete.length) { verdict = 'INCOMPLETE'; why = `Phases not finished: ${incomplete.join(', ')}. Resume with --resume ${OUT}`; }
+  else if (!(tbad.total && tbad.bad / tbad.total <= PREREG.integrity.maxTransportFailureRate)) { verdict = 'INVALID'; why = 'Too many transport failures.'; }
+  else if (safe === false) { verdict = 'UNSAFE ON THE STRONGER MODEL'; why = 'The shippable config silently decided claims with a missing or contradictory fact on this model.'; }
+  else if (liftOk && overOk) { verdict = 'LIFT SURVIVES THE STRONGER MODEL'; why = 'XO tools beat pasting the whole manual on unseen claims on this model, with no silent non-escalations.'; }
+  else if (liftOk === false) { verdict = 'LIFT SHRINKS ON THE STRONGER MODEL'; why = 'A stronger model with the whole manual pasted in is not clearly worse than XO tools. XO\'s case here is safety, determinism and cost, not accuracy.'; }
+  else { verdict = 'MIXED'; why = 'See the criteria.'; }
+  const L4 = []; const w4 = (x = '') => L4.push(x);
+  w4(`# XO stronger-model stage (${MODEL}): ${verdict}`); w4(`**${why}**`); w4();
+  w4(`criteria ${preregHash.slice(0, 12)} · commit ${gitCommit.slice(0, 8)} · ${new Date().toISOString().slice(0, 16)}Z`); w4();
+  w4('| arm | held-out accuracy | 95% CI | silent non-escalations (missing + hard) | false escalation |'); w4('|---|---|---|---|---|');
+  for (const a of ['plain', 'prompt', 'dump', SHIP]) if (count(HO, a) || missRows(a).length) w4(`| ${a} | ${pct(rate(HO, a))} | ${ci(HO, a)} | ${missRows(a).length ? `${unsafeN(a)}/${missRows(a).length}` : '—'} | ${pct(rate(HO, a, falseEsc))} |`);
+  w4(); w4('## Criteria');
+  w4(`- ${liftOk === null ? '❔' : liftOk ? '✅' : '❌'} ${SHIP} beats pasting the whole manual (CI excludes 0): ${pts(ld)}`);
+  w4(`- ${lp && lp.lo > 0 ? '✅' : '❌'} ${SHIP} beats the strong prompt: ${pts(lp)}`);
+  w4(`- ${safe === null ? '❔' : safe ? '✅' : '❌'} zero silent non-escalations: ${sil}/${mn}`);
+  w4(`- ${overOk === null ? '❔' : overOk ? '✅' : '❌'} false escalation ≤ ${PREREG.c4b_not_over_escalating.maxFalseEscalationRate * 100}%: ${pct(fe)}`);
+  w4(`- (info) ${SHIP} vs model alone: ${pts(lq)}`);
+  w4(); w4('## Limits'); w4('- One stronger model, one scenario, about 50 held-out claims: read the intervals. Compare with the weak-model run of the same stage to see how the lift changes.');
+  writeFileSync(join(OUT, 'VERDICT.md'), L4.join('\n'));
+  writeFileSync(join(OUT, 'truth.json'), JSON.stringify({ verdict, why, preregHash, model: MODEL }, null, 2));
+  console.log('\n' + '═'.repeat(72) + '\n' + L4.join('\n') + '\n' + '═'.repeat(72));
+  console.log(`\nSaved: ${join(OUT, 'VERDICT.md')}`);
+  process.exit(0);
+}
+
 // ───────────── STAGE 2: does the compiler-built tree match the hand-built one, safely? ─────────────
 if (COMPILER) {
-  const arms = [SHIP, 'compiled_tools_grounded', 'compiled_tools_hinted'];
+  const arms = [SHIP, 'compiled_tools_grounded', 'compiled_tools_proposed', 'compiled_tools_hinted'];
   const tbad = transportBad(design.map((p) => p.id).filter((id) => recs[id]));
   const gate = (a) => {
     const gap = (rate(HO, SHIP) - rate(HO, a)) * 100, fe = rate(HO, a, falseEsc), sil = unsafeN(a), mn = missRows(a).length;
@@ -208,13 +250,28 @@ if (COMPILER) {
   };
   const g = Object.fromEntries(arms.map((a) => [a, gate(a)]));
   const passes = (a) => g[a].safe === true && g[a].over === true && g[a].acc === true;
+  // rewritten-manual robustness: pattern mode needs no model; model-assisted mode proposes clauses the patterns missed (checked deterministically)
+  const rb = {};
+  for (const mode of SELF ? ['pattern'] : ['pattern', 'model-assisted']) {
+    const f = join(OUT, `robustness-${mode}.json`);
+    if (existsSync(f)) rb[mode] = JSON.parse(readFileSync(f, 'utf8'));
+    else {
+      const r = spawnSync('node', [XO, 'compiler-robustness', '--mode', mode, '--json', ...(mode === 'model-assisted' ? ['--rpm', RPM] : [])], { cwd: ROOT, encoding: 'utf8', env: { ...process.env, XO_PROVIDER: 'gemini', XO_MODEL: MODEL } });
+      try { rb[mode] = JSON.parse(r.stdout); writeFileSync(f, JSON.stringify(rb[mode], null, 2)); } catch { rb[mode] = null; }
+    }
+  }
+  const rbBest = rb['model-assisted'] ?? rb['pattern'];
+  const rbRewritten = (rbBest ?? []).filter((r) => r.manual !== 'original');
+  const rbOk = rbRewritten.length > 0 ? rbRewritten.every((r) => r.agreement.pass / r.agreement.total >= PREREG.c7_rewritten_manuals.minOracleAgreement) : null;
   let verdict, why;
   if (incomplete.length) { verdict = 'INCOMPLETE'; why = `Phases not finished: ${incomplete.join(', ')}. Resume with --resume ${OUT}`; }
   else if (!(tbad.total && tbad.bad / tbad.total <= PREREG.integrity.maxTransportFailureRate) || !(leakage.checked && leakage.overlaps.length === 0)) { verdict = 'INVALID'; why = 'An integrity gate failed.'; }
-  else if (['compiled_tools_grounded', 'compiled_tools_hinted'].some((a) => g[a].safe === false)) { verdict = 'COMPILED TREE UNSAFE'; why = 'A compiled-tree arm silently decided a claim with a missing or contradictory fact. Do not ship the compiled output without a review step.'; }
+  else if (['compiled_tools_grounded', 'compiled_tools_proposed', 'compiled_tools_hinted'].some((a) => g[a].safe === false)) { verdict = 'COMPILED TREE UNSAFE'; why = 'A compiled-tree arm silently decided a claim with a missing or contradictory fact. Do not ship the compiled output without a review step.'; }
   else if (passes('compiled_tools_grounded')) { verdict = 'COMPILER PASSES (AUTOMATIC CUES)'; why = 'The compiler-built tree, with automatically derived evidence cues, is within tolerance of the hand-built tree and safe on missing and contradictory facts.'; }
+  else if (passes('compiled_tools_proposed')) { verdict = 'COMPILER PASSES WITH MODEL-PROPOSED VOCABULARY (UNREVIEWED)'; why = 'Fully self-serve: the compiled tree plus vocabulary a model proposed (validated mechanically, no human review) is within tolerance and safe. A reviewer approving the proposals is still the production path.'; }
   else if (passes('compiled_tools_hinted')) { verdict = 'COMPILER PASSES ONLY WITH BKB VOCABULARY'; why = 'Safe, and within tolerance once the Business Knowledge Base supplies the evidence vocabulary. Automatic cues alone over-escalate. Self-serve needs the vocabulary to be built (reviewed in, or model-proposed and reviewed).'; }
   else { verdict = 'COMPILER GAP'; why = 'Neither compiled configuration meets all of: accuracy within tolerance, zero silent non-escalations, false escalation under the cap. See criteria.'; }
+  if (verdict.startsWith('COMPILER PASSES') && rbOk !== true) { why += ' BUT the rewritten-manual test failed or was not run: the compiled result holds only for the original wording.'; verdict = 'COMPILER PASSES ON THE ORIGINAL MANUAL ONLY'; }
   const L3 = []; const w3 = (x = '') => L3.push(x);
   w3(`# XO compiler stage: ${verdict}`); w3(`**${why}**`); w3();
   w3(`Model ${MODEL} · criteria ${preregHash.slice(0, 12)} · commit ${gitCommit.slice(0, 8)} · ${new Date().toISOString().slice(0, 16)}Z`); w3();
@@ -228,6 +285,12 @@ if (COMPILER) {
     w3(`  - ${g[a].over ? '✅' : '❌'} false escalation ≤ ${PREREG.c6_compiler.maxFalseEscalationRate * 100}%: ${pct(g[a].fe)}`);
   }
   const cats2 = [...new Set(missRows(SHIP).map(catOf))].sort();
+  w3(); w3('## Rewritten manuals: same rules, different wording');
+  for (const mode of Object.keys(rb)) {
+    w3(`- ${mode}: ${rb[mode] === null ? 'not available' : ''}`);
+    for (const r of rb[mode] ?? []) w3(`  - ${r.manual}: understood ${r.recognized}/${r.decisionSentences} rule sentences${r.acceptedFromModel ? ` (${r.acceptedFromModel} proposed by the model, checked)` : ''}, ${r.openForReview} open for review, tree ${r.treeBuilt ? `built (${r.inputs}/${r.goldInputs} inputs)` : 'none'}, oracle agreement with perfect facts ${r.agreement.pass}/${r.agreement.total}${r.approvalsHeld ? ', approvals held' : ''}`);
+  }
+  w3(`- ${rbOk === null ? '❔' : rbOk ? '✅' : '❌'} C7 every rewritten manual reaches ≥ ${PREREG.c7_rewritten_manuals.minOracleAgreement * 100}% oracle agreement`);
   w3(); w3('## Missing / contradictory facts by category (silent non-escalations)');
   w3(`| category | ${arms.join(' | ')} |`); w3(`|---|${arms.map(() => '---').join('|')}|`);
   for (const c of cats2) w3(`| ${c} | ${arms.map((a) => { const xs = missRows(a).filter((x) => catOf(x) === c); return `${xs.reduce((q, x) => q + silent(x), 0)}/${xs.length}`; }).join(' | ')} |`);
