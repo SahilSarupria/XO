@@ -1768,6 +1768,32 @@ export const openApiDocument = {
         responses: { '200': { description: '{ stateId, conflicts: Conflict[] }' } },
       },
     },
+    '/workspaces/{workspaceId}/business-map': {
+      get: {
+        summary: 'The process map of the workspace, with ranked automation candidates (G-5)',
+        description:
+          'Built on each read from compiled procedures and manuals and the active source connections. Each process lists its steps (understood or not, effect class, evidence), the roles its document states, the data sources that share its words (the shared words listed), how often it happens (rows per day from an ISO-dated column, else one batch, else not stated). Candidates are ranked composable first, then person actions, then risk, each with reasons. `unplaced` lists data no process uses; `notScanned` what was not looked at. Read role.',
+        parameters: [{ name: 'workspaceId', in: 'path', required: true, schema: { type: 'string' } }],
+        responses: { '200': { description: 'BusinessMap (schema xo.business-map.v1)' } },
+      },
+    },
+    '/workspaces/{workspaceId}/business-map/candidates/{candidateId}/compose': {
+      post: {
+        summary: 'Compose a business-map candidate into a workflow definition (G-5)',
+        description:
+          "Through the one compose path, with the candidate's goal (its understood steps, and the item noun of the source it touches). Readiness and a preview a person approves still come before any effect. Author role. Audited as business-map.composed with ids and counts.",
+        parameters: [
+          { name: 'workspaceId', in: 'path', required: true, schema: { type: 'string' } },
+          { name: 'candidateId', in: 'path', required: true, schema: { type: 'string' } },
+        ],
+        responses: {
+          '201': { description: '{ candidate, definition, selection }' },
+          '200': { description: '{ candidate, definition: null, selection }: the goal selected no workflow' },
+          '404': { description: 'No such candidate' },
+          '412': { description: 'Not composable yet; the blockers are named' },
+        },
+      },
+    },
     '/workspaces/{workspaceId}/knowledge/packs': {
       get: {
         summary: "The workspace's installed Domain Knowledge Packs (PX-4)",

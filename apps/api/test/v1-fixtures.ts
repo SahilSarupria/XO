@@ -94,7 +94,12 @@ export async function certificateWorkspace(
   dataDir: string,
   folderRoot: string,
   gmailUrl: string,
-  options: { extraRows?: string; beforeCertify?: (server: TestServer, ws: string) => Promise<void> } = {},
+  options: {
+    extraRows?: string;
+    beforeCertify?: (server: TestServer, ws: string) => Promise<void>;
+    /** G-5 (J9): compose from the business map's top candidate instead of a stated goal. */
+    compose?: (server: TestServer, ws: string) => Promise<string>;
+  } = {},
 ) {
   const folder = join(folderRoot, 'Renewals');
   await mkdir(join(folder, 'Certificates'), { recursive: true });
@@ -170,13 +175,18 @@ export async function certificateWorkspace(
     }>().inventory;
     for (const c of inv.capabilities)
       await server.request('POST', `/workspaces/${ws}/compilations/${cid}/capabilities/${encodeURIComponent(c.capabilityId)}/approve`);
-    const def = (
-      await server.request('POST', `/workspaces/${ws}/compilations/${cid}/generated-workflows`, {
-        goal: { text: 'send each client their certificate', forEach: 'client' },
-      })
-    ).json<{ definition: { definitionId: string; lowered: { complete: boolean; issues: unknown[] } } }>().definition;
-    assert.equal(def.lowered.complete, true, JSON.stringify(def.lowered.issues));
-    const base = `/workspaces/${ws}/generated-workflows/${def.definitionId}`;
+    let definitionId: string;
+    if (options.compose !== undefined) definitionId = await options.compose(server, ws);
+    else {
+      const def = (
+        await server.request('POST', `/workspaces/${ws}/compilations/${cid}/generated-workflows`, {
+          goal: { text: 'send each client their certificate', forEach: 'client' },
+        })
+      ).json<{ definition: { definitionId: string; lowered: { complete: boolean; issues: unknown[] } } }>().definition;
+      assert.equal(def.lowered.complete, true, JSON.stringify(def.lowered.issues));
+      definitionId = def.definitionId;
+    }
+    const base = `/workspaces/${ws}/generated-workflows/${definitionId}`;
     await options.beforeCertify?.(server, ws);
     const ready = await server.request('POST', `${base}/readiness`, {});
     const cert = ready.json<{ certificateId: string; status: string }>();

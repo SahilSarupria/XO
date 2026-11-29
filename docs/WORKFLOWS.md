@@ -153,6 +153,18 @@ correction is used the next time the exact same record is read: the preview show
 `itemsSource.learnedCorrections` with the claim id, before anyone approves. It passes the executable-use gate like any knowledge;
 a proposed correction, or one approved before the pack was installed, changes nothing.
 
+## Understanding the business (G-5)
+
+`GET /workspaces/{ws}/business-map` (read) builds a process map from what the workspace holds, on each read:
+
+- **Processes**: one per compiled procedure or manual, with its steps (understood or not, effect class), the roles the document states for them, and its evidence (source, section, page).
+- **What it touches**: the connected data sources that share the customer's own words with it (the shared words are listed; XO's own label words do not count). A source no process shares words with is listed under `unplaced`.
+- **How often**: rows per day from an ISO-dated column of a touched table, else the size of one batch (a confirmed source first), else "not stated".
+- **Candidates**, ranked: composable first, then person actions (understood steps × items, per day or per batch; a relative measure), then risk (effect classes, steps not understood, unconfirmed sources), each with its reasons.
+- **`notScanned`**: what was not looked at (mailboxes, calendars, chat).
+
+`POST …/business-map/candidates/{candidateId}/compose` (author) composes a candidate through the one compose path, with the goal shown in the candidate (its understood steps, and the item noun of the source it touches). A candidate with no understood step is refused (412) with its blockers. Readiness and a preview a person approves still come before any effect. Audited as `business-map.composed` (ids and counts).
+
 ## Privacy
 
 Conversations are private to the person who started them. Anyone who can read the workspace can read its workflows,

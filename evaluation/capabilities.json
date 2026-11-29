@@ -38,9 +38,10 @@
       "id": "understand.process-map",
       "area": "understand",
       "capability": "Understand the business: map recurring work, who does it and what it touches, and rank what to automate",
-      "level": "absent",
-      "evidence": [],
-      "next": "G-5"
+      "level": "tested",
+      "evidence": ["apps/api/test/business-map.test.ts", "docs/WORKFLOWS.md"],
+      "next": "S1",
+      "limits": "From compiled procedures and connected folders only (no mail or calendar reader). Who does a step is only what the document states. J9 reaches a previewed workflow on certificate distribution; the payments desk composes and is held NEEDS_REVIEW; the freight claims manual is not composable (a rule manual's sentences are decisions, not steps). No Studio view yet. Person actions are a relative measure, not minutes."
     },
     {
       "id": "know.document-reading",

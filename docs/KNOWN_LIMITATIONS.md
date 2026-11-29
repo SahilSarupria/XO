@@ -223,3 +223,11 @@ Each item names the workstream that owns the fix. None is fixed by UW-0 except w
 
 - None on `26f0052` locally (7,145 tests, 0 failures, 4 opt-in skips; by-name list in `docs/baseline/tests-26f0052.tsv`). The earlier `packages/benchmark` `p09c-closure` (#147) and `baseline.test` (#35) failures and the `apps/api` 40 s cap no longer reproduce.
 - GitHub CI on `26f0052` failed on formatting, one flaky `@xo/xoir` test and the Studio visual path filters; all three are fixed on the UW-0 branch.
+
+## Understanding the business (G-5)
+
+- The business map reads compiled procedures and connected folders only; it reads no mailbox, calendar or chat.
+- Who does a step is only what the document states; nobody is inferred.
+- A rule manual (decisions such as "escalate to the desk") yields no understood steps, so it is not composable from the map; its rules are used through a rule reading and a matching run instead (G-3b, G-8).
+- Person actions are a count, not time: XO does not know how long a step takes.
+- Matching a process to data is by shared words; a source can be placed on two processes that share as many words with it.
