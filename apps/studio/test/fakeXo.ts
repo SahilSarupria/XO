@@ -115,6 +115,9 @@ export class FakeXo {
   /** ADR 0031: the workspace requires a certificate to start; the certified definition needs the workflow runtime. */
   requireCertificate = false;
   irOnly = false;
+  /** S1-0: the compiled workflow the last generated definition came from, and the name runs report. */
+  lastGenerated: { compilationId: string; candidateWorkflowId: string } | undefined = undefined;
+  runName = 'Record before payment';
   generatedRuns: Array<{
     runId: string;
     state: string;
@@ -123,6 +126,9 @@ export class FakeXo {
   }> = [];
   /** UW-8/UW-12b: in production a run that sends starts only from an approved batch. */
   runApprovalRequired = false;
+  /** S1-7: waiting steps that lead to no action (a task for a person), and the notes sent with decisions. */
+  taskSteps = false;
+  decisionNotes: Array<string | undefined> = [];
   /** Who the fake says prepared each preview (the caller is the workspace admin 'sally'). */
   previewPreparer = 'sally';
   /** With separation on, the person who prepared a preview cannot approve it. */
@@ -808,6 +814,7 @@ export class FakeXo {
     }
     if (method === 'POST' && (m = path.match(/^\/workspaces\/[^/]+\/compilations\/([^/]+)\/generated-workflows$/))) {
       const wf = (body as unknown as { workflowId?: string }).workflowId;
+      this.lastGenerated = { compilationId: m[1]!, candidateWorkflowId: wf ?? 'wf_1' };
       return reply(201, {
         definition: { definitionId: `gwf_${'0'.repeat(23)}1`, candidateWorkflowId: wf, compilationId: m[1] },
         selection: { status: 'explicit' },
@@ -951,7 +958,7 @@ export class FakeXo {
             approvalId: a.approvalId,
             step: a.step,
             summary: a.summary,
-            proposedActions: ['mail.send_certificate'],
+            proposedActions: this.taskSteps ? [] : ['mail.send_certificate'],
             requestedAt: '2026-11-20T10:00:00.000Z',
             expiresAt: a.expiresAt,
             ...(this.assignments[a.approvalId] !== undefined
@@ -1156,12 +1163,30 @@ export class FakeXo {
       this.generatedRuns.push(run);
       return reply(201, { ...run, certificateId: (body as unknown as { certificateId: string }).certificateId });
     }
+    // S1-0: every run in the workspace (Activity). The fake's runtime runs all belong to one definition of the last generated workflow.
+    if (method === 'GET' && /^\/workspaces\/[^/]+\/runs(\?.*)?$/.test(path))
+      return reply(200, {
+        runs: this.generatedRuns
+          .map((r, i) => ({
+            runId: r.runId,
+            definitionId: `gwf_${'0'.repeat(23)}1`,
+            compilationId: this.lastGenerated?.compilationId ?? 'cmp_1',
+            candidateWorkflowId: this.lastGenerated?.candidateWorkflowId ?? 'wf_1',
+            name: this.runName,
+            state: r.state,
+            pendingApprovals: r.pendingApprovals.length,
+            startedAt: new Date(Date.UTC(2026, 0, 1, 9, i)).toISOString(),
+            startedBy: 'sally',
+          }))
+          .reverse(),
+      });
     if (method === 'GET' && (m = path.match(/^\/workspaces\/[^/]+\/generated-workflows\/([^/]+)\/runs$/)))
       return reply(200, { runs: this.generatedRuns });
     if (method === 'POST' && (m = path.match(/^\/workspaces\/[^/]+\/generated-workflows\/[^/]+\/runs\/([^/]+)\/approvals\/([^/]+)$/))) {
       const run = this.generatedRuns.find((x) => x.runId === m![1]);
       if (run === undefined) return err(404, 'XO_NOT_FOUND', 'no run');
       run.pendingApprovals = run.pendingApprovals.filter((a) => a.approvalId !== m![2]);
+      this.decisionNotes.push((body as unknown as { comment?: string }).comment);
       run.state = (body as unknown as { action: string }).action === 'approve' ? 'completed' : 'escalated';
       run.decisions.push({
         step: 's1',

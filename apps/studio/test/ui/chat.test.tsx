@@ -5,6 +5,8 @@ import { ChatComposer, ChatLog } from '../../src/ui/ChatScreen';
 import { App } from '../../src/ui/App';
 import { withShell } from '../shell';
 import { FakeXo } from '../fakeXo';
+import { openScreen, workspaceReady } from './nav';
+import { sectionOf } from '../../src/ui/sectionRoute';
 
 const xos = [
   { id: 'burglary-policy', label: 'burglary-policy' },
@@ -145,7 +147,7 @@ async function home(api: FakeXo) {
   await user.click(screen.getByRole('button', { name: 'Continue' }));
   await user.type(await screen.findByLabelText(/workspace name/i), 'Claims Ops');
   await user.click(screen.getByRole('button', { name: /create workspace/i }));
-  await screen.findByRole('heading', { name: 'Claims Ops' });
+  await workspaceReady('Claims Ops');
   return user;
 }
 const posts = (api: FakeXo, re: RegExp) => api.calls.filter((c) => c.method === 'POST' && re.test(c.path));
@@ -160,7 +162,7 @@ describe('Ask XO is backed by the platform', () => {
     expect(await within(log).findByText('Here is an answer.')).toBeInTheDocument();
     expect(within(log).getByText('anthropic · test-model')).toBeInTheDocument();
     expect(posts(api, /\/intelligence\/conversations$/)).toHaveLength(1);
-    expect(posts(api, /\/turns$/)).toHaveLength(1);
+    expect(posts(api, /\/ask$/)).toHaveLength(1);
     expect(within(panel).getByText('Today')).toBeInTheDocument();
     expect(within(panel).getAllByText(/private to you/).length).toBeGreaterThan(0);
     expect(screen.queryByText('Preview')).not.toBeInTheDocument();
@@ -175,7 +177,7 @@ describe('Ask XO is backed by the platform', () => {
     const panel = await screen.findByRole('dialog', { name: 'Ask XO conversation' });
     await within(panel).findByText('Here is an answer.');
     await user.type(screen.getByLabelText('Ask XO'), 'second{enter}');
-    await waitFor(() => expect(posts(api, /\/turns$/)).toHaveLength(2));
+    await waitFor(() => expect(posts(api, /\/ask$/)).toHaveLength(2));
     expect(posts(api, /\/intelligence\/conversations$/)).toHaveLength(1);
     const side = within(panel).getByRole('navigation', { name: 'Conversations' });
     await user.click(within(side).getByRole('button', { name: /new chat/i }));
@@ -205,8 +207,8 @@ describe('Ask XO is backed by the platform', () => {
     await user.type(screen.getByLabelText('Ask XO'), 'review @bur');
     await user.click(await screen.findByRole('button', { name: '@burglary-policy' }));
     await user.type(screen.getByLabelText('Ask XO'), 'it{enter}');
-    await waitFor(() => expect(posts(api, /\/turns$/)).toHaveLength(1));
-    expect((posts(api, /\/turns$/)[0]!.body as { attach: string[] }).attach).toEqual(['burglary-policy']);
+    await waitFor(() => expect(posts(api, /\/ask$/)).toHaveLength(1));
+    expect((posts(api, /\/ask$/)[0]!.body as { attach: string[] }).attach).toEqual(['burglary-policy']);
   });
 
   it('when no model is available (412), shows the platform message, points to Settings → Models and runtime, and keeps the text', async () => {
@@ -239,7 +241,7 @@ describe('Ask XO is backed by the platform', () => {
     await user.keyboard('{Escape}');
     await user.keyboard('{Control>}k{/Control}');
     await user.type(await screen.findByRole('combobox', { name: 'Type a command' }), 'full chat{Enter}');
-    await waitFor(() => expect(window.location.hash).toBe('#/chat'));
+    await waitFor(() => expect(sectionOf(window.location)).toBe('chat'));
     const nav = await screen.findByRole('navigation', { name: 'Conversations' });
     expect(await within(nav).findByRole('button', { name: 'hello' })).toBeInTheDocument();
     expect(screen.getAllByText(/private to you|visible only to you/).length).toBeGreaterThan(0);
@@ -279,7 +281,7 @@ describe('Ask XO is backed by the platform', () => {
   it('Ctrl+J, Escape and the palette still reach the bar from other pages', async () => {
     const api = new FakeXo();
     const user = await home(api);
-    await user.click(screen.getByRole('button', { name: 'Library' }));
+    await openScreen(user, 'Library');
     await user.keyboard('{Control>}j{/Control}');
     expect(await screen.findByRole('dialog', { name: 'Ask XO conversation' })).toBeInTheDocument();
     expect(screen.getByLabelText('Ask XO')).toHaveFocus();

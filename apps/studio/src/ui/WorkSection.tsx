@@ -1,6 +1,12 @@
+import '../styles/workflow-page.css';
+import { StatusPill } from './kit';
+import { workflowStatus } from '../domain/workflowEntity';
+import type { WorkflowSummaryView } from '../platform/wire-workflows';
+import { workflowPath } from './sectionRoute';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { countFilters, matchesQuery, needItems, summarizeWorkflow, type FilterKey } from '../domain/workflowSummary';
 import type { Capability, Compilation, Workflow, WorkflowControls, WorkflowRun, WorkspaceRole } from '../platform/wire';
+import type { WorkspaceRunView } from '../platform/wire-workflows';
 import { Icon } from './icons';
 import { Button, EmptyState, Section } from './primitives';
 import { WorkflowCard } from './WorkflowCards';
@@ -50,6 +56,8 @@ export function WorkSection(props: {
   /** The capability list failed to load, so approvals cannot be checked. Distinct from "still loading". */
   capsFailed: boolean;
   runs: readonly WorkflowRun[];
+  /** S1-0: runs on the workflow runtime across the workspace, newest first. */
+  runtimeRuns?: readonly WorkspaceRunView[];
   /** Mode, triggers, limit, sign-off and the workspace pause, when the platform reports them. */
   controls?: WorkflowControls | undefined;
   role?: WorkspaceRole | undefined;
@@ -58,6 +66,9 @@ export function WorkSection(props: {
   goToTasks: () => void;
   goToActivity: () => void;
   onOpenGraph: (workflowId: string) => void;
+  /** S1-5: the workspace's named workflows, each with its own page. */
+  entities?: readonly WorkflowSummaryView[] | undefined;
+  onOpenWorkflowPage?: ((workflowId: string) => void) | undefined;
 }) {
   const here = useMemo(
     () => props.workflows.filter((w) => props.compilation !== undefined && w.compilationId === props.compilation.compilationId),
@@ -74,9 +85,10 @@ export function WorkSection(props: {
           Date.now(),
           props.controls?.deployments.find((d) => d.workflowId === w.workflowId && d.compilationId === w.compilationId),
           props.controls?.paused === true,
+          props.runtimeRuns ?? [],
         ),
       ),
-    [here, props.caps, props.capsFailed, props.runs, props.controls],
+    [here, props.caps, props.capsFailed, props.runs, props.controls, props.runtimeRuns],
   );
   const counts = useMemo(() => countFilters(summaries), [summaries]);
   const needs = useMemo(() => needItems(summaries), [summaries]);
@@ -128,6 +140,30 @@ export function WorkSection(props: {
       lede="These are the jobs XO found in your documents. Nothing starts until you start it, and a person decides wherever XO is not sure."
       actions={props.compilation !== undefined && here.length > 0 ? header : undefined}
     >
+      {props.entities !== undefined && props.entities.length > 0 && props.onOpenWorkflowPage !== undefined ? (
+        <section className="wf-named" aria-labelledby="wf-named-h">
+          <h3 id="wf-named-h">Your workflows</h3>
+          <ul className="wf-named-list" aria-labelledby="wf-named-h">
+            {props.entities.map((e) => (
+              <li key={e.workflowId}>
+                <a
+                  href={workflowPath(props.workspaceId, e.workflowId)}
+                  onClick={(ev) => {
+                    ev.preventDefault();
+                    props.onOpenWorkflowPage?.(e.workflowId);
+                  }}
+                >
+                  {e.name}
+                </a>
+                <StatusPill status={workflowStatus(e)} />
+                {e.pendingApprovals > 0 ? (
+                  <span className="small">{e.pendingApprovals === 1 ? '1 decision waits' : `${e.pendingApprovals} decisions wait`}</span>
+                ) : null}
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
       {props.compilation === undefined ? (
         <FirstTime goToSetup={props.goToSetup} />
       ) : here.length === 0 ? (

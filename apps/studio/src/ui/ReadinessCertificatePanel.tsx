@@ -46,11 +46,13 @@ const OUTCOME_MARK: Record<GateOutcome, string> = { pass: '✓', condition: '!',
 export function ReadinessCertificatePanel(props: {
   workspaceId: string;
   compilationId: string;
+  /** S1-5: the workflow is a named one (its own page); the check goes to its own route and `compilationId` is not used. */
+  entity?: boolean;
   workflowId: string;
   workflowName: string;
   role: WorkspaceRole | undefined;
 }) {
-  const { client } = useSession();
+  const { client, mode } = useSession();
   const { run, busy } = useGuardedAction();
   const [cert, setCert] = useState<ReadinessCertificateView | undefined>();
   const [check, setCheck] = useState<CertificateCheck | undefined>();
@@ -80,7 +82,10 @@ export function ReadinessCertificatePanel(props: {
     void run(async () => {
       setProblem(undefined);
       setCheck(undefined);
-      const r = await client.certifyWorkflow(props.workspaceId, props.compilationId, props.workflowId, props.workflowName);
+      const r =
+        props.entity === true
+          ? await client.certifyWorkflowEntity(props.workspaceId, props.workflowId)
+          : await client.certifyWorkflow(props.workspaceId, props.compilationId, props.workflowId, props.workflowName);
       if (r.ok) setCert(r.value);
       else setProblem(r.problem);
       // UW-10: how email would be sent, in plain words. Not part of the certificate; a failure to load it just leaves it out.
@@ -102,8 +107,8 @@ export function ReadinessCertificatePanel(props: {
         {cert !== undefined ? <span data-readiness={cert.status}>{STATUS_LABEL[cert.status]}</span> : null}
       </div>
       <p className="wm-explain">
-        Before this workflow runs, XO can check everything it depends on and issue a certificate. A start that presents it is checked again;
-        if anything changed since, the start is refused.
+        Before this workflow runs, XO can check everything it depends on. The check is made again when it starts; if anything changed since,
+        it does not start.
       </p>
       {cert !== undefined ? (
         <>
@@ -147,7 +152,7 @@ export function ReadinessCertificatePanel(props: {
             />
           ) : null}
           <small>
-            Certificate {cert.certificateId}, issued {formatWhen(cert.issuedAt)}
+            {mode === 'builder' ? `Certificate ${cert.certificateId}, issued` : 'Checked'} {formatWhen(cert.issuedAt)}
           </small>
           {check !== undefined ? (
             <p role="status" data-current={check.startAllowed}>

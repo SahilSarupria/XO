@@ -164,6 +164,23 @@ export const openApiDocument = {
       },
     },
 
+    '/invitations/accept': {
+      post: {
+        summary: 'Join a workspace with an invitation link',
+        description:
+          'Body { token }. The caller must be signed in. Every way a link can fail (unknown, another workspace, expired, used, taken back) answers the same 404. A caller who already has access gets 409 and the link is not used up. Accepting never changes the role of an existing member. Single use is kept inside one API process.',
+        requestBody: {
+          required: true,
+          content: { 'application/json': { schema: { type: 'object', required: ['token'], properties: { token: { type: 'string' } } } } },
+        },
+        responses: {
+          '200': { description: '{ workspaceId, role }' },
+          '400': { description: 'Invalid request' },
+          '404': { description: 'No such invitation' },
+          '409': { description: 'You already have access' },
+        },
+      },
+    },
     '/workspaces': {
       post: {
         summary: 'Create a workspace owned by the authenticated identity',
@@ -2190,6 +2207,42 @@ export const openApiDocument = {
           '401': { description: 'Not signed in' },
           '404': { description: 'Unknown workspace or workflow (an outsider sees the same)' },
           '200': { description: '{ workflows: WorkflowSummary[], nextCursor?, changesCursor }' },
+          '400': { description: 'Invalid query' },
+        },
+      },
+    },
+    '/version': {
+      get: {
+        summary: "The API's version and which optional parts this instance offers (S1-3)",
+        description:
+          'No credential needed, like /health. `{ version, features: { connect, googleSignIn, oidc, passwordSignIn } }`: booleans only, nothing about configuration values. Studio reads it at start to say "Studio needs XO x.y" when the versions do not fit, and to leave out parts this instance does not offer.',
+        responses: { '200': { description: '{ version, features }' } },
+      },
+    },
+    '/client-errors': {
+      post: {
+        summary: 'Report an error in Studio, without content (S1-3)',
+        description:
+          'Body `{ kind: uncaught | render | unhandled-rejection, message, component?, route?, build?, count? }`; unknown fields are a 400. The server reduces the message to a template (quoted text, numbers, addresses, ids and links become placeholders; at most 160 characters) and the route to its shape, then writes the report to the instance log. It is not an audit event. Rate-limited per person (20 a minute, then 429). `XO_CLIENT_ERRORS=off` removes the route.',
+        responses: {
+          '202': { description: '{ recorded: true }' },
+          '400': { description: 'Invalid body' },
+          '401': { description: 'Not signed in' },
+          '429': { description: 'Too many reports' },
+        },
+      },
+    },
+    '/workspaces/{workspaceId}/runs': {
+      get: {
+        summary: 'List every run in the workspace, across workflows, newest first, paginated (S1-0, Activity)',
+        description:
+          "Query `limit` (1-200, default 50) and `cursor` (the `nextCursor` of the previous page). Each run: `{ runId, definitionId, compilationId, candidateWorkflowId (the compiled workflow the definition was generated from), workflowId? and version? (when started on a Workflow entity), name (the workflow's name, or the definition's for a run started on it directly), state, pendingApprovals, startedAt, startedBy?, cancelled?, batchOutcome? }`. Item runs of a batch are not listed; their batch is. Reading only; nothing is audited.",
+        'x-xo-permission': 'read',
+        parameters: [{ name: 'workspaceId', in: 'path', required: true, schema: { type: 'string' } }],
+        responses: {
+          '401': { description: 'Not signed in' },
+          '404': { description: 'Unknown workspace (an outsider sees the same)' },
+          '200': { description: '{ runs: WorkspaceRun[], nextCursor? }' },
           '400': { description: 'Invalid query' },
         },
       },

@@ -148,6 +148,28 @@ export class StudioFake {
   chatResult: Record<string, unknown> | undefined;
   ratings: Array<{ messageId: string; rating: string }> = [];
   turnBodies: Array<{ message: string; attach?: string[] }> = [];
+  /** S1-3b: when set, `/ask` returns this answer (any kind) instead of a saved chat reply. */
+  askAnswer: Record<string, unknown> | undefined;
+  /** S1-5: named workflows (wire shape of the detail), served by the workflow-entities routes. */
+  entities: Record<string, unknown>[] = [];
+  /** S1-9: invitation links. `joinWith` is the one token that opens (answers 200, or 409 when `joinAlready`); any other answers 404. */
+  invitations: Record<string, unknown>[] = [];
+  joinWith = 'ws_x.secret-secret-secret-secret';
+  joinAlready = false;
+  joinCalls: string[] = [];
+  entityRenames: string[] = [];
+  versionsAdded = 0;
+  /** S1-5: email accounts (credentials with message.send), connector bindings and the confirmed sources' fields. */
+  emailCredentials: Record<string, unknown>[] = [];
+  bindings: Record<string, unknown>[] = [];
+  /** Serve bindings from here (otherwise the base fake's read-only tiers answer). */
+  bindingsOn = false;
+  bindingsRevision = 0;
+  bindingsPuts: Record<string, unknown>[][] = [];
+  itemFields: string[] = [];
+  /** When set, saving bindings is refused the way the platform asks for a recent sign-in. */
+  stepUpRequired = false;
+  askBodies: Array<Record<string, unknown>> = [];
   drafts: FakeDraft[] = [];
   /** definitionIds a run was actually started for (a test asserts none was started when the platform refused). */
   runsStarted: string[] = [];
@@ -232,6 +254,41 @@ export class StudioFake {
   importResult: { originalFilename: string } | { fail: number; code: string; message: string } = { originalFilename: 'terms.txt' };
   /** Result of a capability preview, keyed by capability id; a default "resolved, not approved" preview otherwise. */
   previews = new Map<string, Record<string, unknown>>();
+
+  /** One question and its reply, saved in the conversation (what a chat turn does). */
+  private appendTurn(c: FakeChat, message: string, attach: string[] | undefined) {
+    const at = new Date().toISOString();
+    const user = { messageId: `msg_${++this.n}`, role: 'user' as const, content: message, at };
+    const bot = {
+      messageId: `msg_${++this.n}`,
+      role: 'assistant' as const,
+      content: typeof this.chatReply === 'string' ? this.chatReply : '',
+      at,
+      result: this.chatResult ?? {
+        route: 'ask',
+        confidence: 'high',
+        grounded: true,
+        citations: [
+          {
+            index: 1,
+            evidenceId: 'e1',
+            sourceName: 'burglary_policy',
+            asOf: '2026-10-30T00:00:00Z',
+            excerpt: 'Cover needs visible forced entry.',
+          },
+        ],
+        notices: [],
+        ask: { followUps: [] },
+        usage: { calls: [{ task: 'conversation.answer', provider: 'anthropic', model: 'test-model' }] },
+      },
+    };
+    this.turnBodies.push({ message: user.content, ...(attach !== undefined ? { attach } : {}) });
+    if (c.messages.length === 0 && c.title === 'New conversation') c.title = user.content.slice(0, 60);
+    c.messages.push(user, bot);
+    c.updatedAt = at;
+    return { user, bot };
+  }
+
   private n = 100;
 
   /** Added to every workspace the base fake returns, so the UI knows the caller's role. */
@@ -281,6 +338,13 @@ export class StudioFake {
           { id: 'eu-frankfurt', label: 'EU (Frankfurt)' },
         ],
       });
+    if (method === 'POST' && path === '/invitations/accept') {
+      const t = String(body['token']);
+      this.joinCalls.push(t);
+      if (t !== this.joinWith) return err(404, 'XO_NOT_FOUND', 'invitation not found');
+      if (this.joinAlready) return err(409, 'XO_ALREADY_EXISTS', 'you already have access to this workspace');
+      return reply(200, { workspaceId: 'ws_x', role: 'reviewer' });
+    }
     if (!base.test(path)) return undefined;
     const rest = path.replace(base, '');
     let m: RegExpMatchArray | null;
@@ -617,39 +681,126 @@ export class StudioFake {
       const c = this.chats.find((x) => x.threadId === m![1]);
       if (c === undefined) return err(404, 'XO_NOT_FOUND', 'conversation not found');
       if (typeof this.chatReply !== 'string') return err(this.chatReply.fail, this.chatReply.code, this.chatReply.message);
-      const at = new Date().toISOString();
-      const attach = Array.isArray(body['attach']) ? (body['attach'] as string[]) : undefined;
-      const user = { messageId: `msg_${++this.n}`, role: 'user' as const, content: String(body['message']), at };
-      const bot = {
-        messageId: `msg_${++this.n}`,
-        role: 'assistant' as const,
-        content: this.chatReply,
-        at,
-        result: this.chatResult ?? {
-          route: 'ask',
-          confidence: 'high',
-          grounded: true,
-          citations: [
-            {
-              index: 1,
-              evidenceId: 'e1',
-              sourceName: 'burglary_policy',
-              asOf: '2026-10-30T00:00:00Z',
-              excerpt: 'Cover needs visible forced entry.',
-            },
-          ],
-          notices: [],
-          ask: { followUps: [] },
-          usage: { calls: [{ task: 'conversation.answer', provider: 'anthropic', model: 'test-model' }] },
-        },
-      };
-      this.turnBodies.push({ message: user.content, ...(attach !== undefined ? { attach } : {}) });
-      if (c.messages.length === 0 && c.title === 'New conversation') c.title = user.content.slice(0, 60);
-      c.messages.push(user, bot);
-      c.updatedAt = at;
+      const { user, bot } = this.appendTurn(
+        c,
+        String(body['message']),
+        Array.isArray(body['attach']) ? (body['attach'] as string[]) : undefined,
+      );
       return reply(201, { conversationId: c.threadId, title: c.title, userMessage: user, assistantMessage: bot });
     }
 
+    // ---- S1-3b: the Ask box. By default every question is a chat reply saved in the conversation (as a turn); a test sets
+    // `askAnswer` to get any other kind of answer.
+    if (method === 'POST' && rest === '/ask') {
+      this.askBodies.push(body);
+      if (this.askAnswer !== undefined) return reply(200, { answer: this.askAnswer });
+      const c = this.chats.find((x) => x.threadId === body['conversationId']);
+      if (c === undefined) return err(404, 'XO_NOT_FOUND', 'conversation not found');
+      if (typeof this.chatReply !== 'string') return err(this.chatReply.fail, this.chatReply.code, this.chatReply.message);
+      const { bot } = this.appendTurn(c, String(body['text']), Array.isArray(body['attach']) ? (body['attach'] as string[]) : undefined);
+      const r = bot.result as { grounded: boolean; confidence: string; citations: unknown[] };
+      return reply(200, {
+        answer: { kind: 'answer', text: bot.content, grounded: r.grounded, confidence: r.confidence, citations: r.citations, notices: [] },
+      });
+    }
+
+    // ---- S1-5: email accounts and connector bindings
+    if (method === 'GET' && rest === '/credentials') return reply(200, { credentials: this.emailCredentials });
+    if (method === 'POST' && rest === '/credentials/basic') {
+      const d = deny('manage', 'connect an account');
+      if (d) return d;
+      const c = {
+        credentialId: `crd_${this.emailCredentials.length + 1}`,
+        provider: 'smtp',
+        state: 'active',
+        capabilities: ['message.send'],
+        accountLabel: typeof body['label'] === 'string' ? body['label'] : String(body['username']),
+      };
+      this.emailCredentials.push(c);
+      return reply(201, { credential: c });
+    }
+    if (this.bindingsOn && method === 'GET' && rest === '/connector-bindings')
+      return reply(200, { revision: this.bindingsRevision, bindings: this.bindings });
+    if (method === 'PUT' && rest === '/connector-bindings') {
+      const d = deny('manage', 'bind connectors');
+      if (d) return d;
+      if (this.stepUpRequired) return err(401, 'XO_AUTH_STEP_UP_REQUIRED', 'a recent sign-in is required');
+      if (body['expectedRevision'] !== this.bindingsRevision)
+        return err(412, 'XO_PRECONDITION_FAILED', 'the bindings changed; reload and try again');
+      this.bindings = body['bindings'] as Record<string, unknown>[];
+      this.bindingsPuts.push(this.bindings);
+      this.bindingsRevision += 1;
+      return reply(200, { revision: this.bindingsRevision, bindings: this.bindings });
+    }
+    if (this.itemFields.length > 0 && method === 'GET' && (m = rest.match(/^\/generated-workflows\/([^/]+)\/item-sources$/)))
+      return reply(200, { forEach: true, fieldsUsed: this.itemFields, sources: [] });
+    if (method === 'POST' && (m = rest.match(/^\/workflow-entities\/([^/]+)\/versions$/))) {
+      const e = this.entities.find((x) => x['workflowId'] === m![1]);
+      if (e === undefined) return err(404, 'XO_NOT_FOUND', 'workflow not found');
+      this.versionsAdded += 1;
+      e['revision'] = Number(e['revision']) + 1;
+      return reply(201, { workflow: e });
+    }
+    // ---- S1-9: invitation links
+    if (rest === '/invitations' && method === 'GET') {
+      const d = deny('manage', 'see invitations');
+      return d ?? reply(200, { invitations: this.invitations });
+    }
+    if (rest === '/invitations' && method === 'POST') {
+      const d = deny('manage', 'invite someone');
+      if (d) return d;
+      if (body['role'] === 'admin') return err(400, 'XO_INVALID_ARGUMENT', 'role must be one of: publisher, reviewer, viewer');
+      const inv = {
+        invitationId: `inv_${this.invitations.length + 1}`,
+        role: body['role'],
+        state: 'pending',
+        createdBy: 'me',
+        createdAt: '2026-11-26T10:00:00.000Z',
+        expiresAt: '2026-12-03T10:00:00.000Z',
+      };
+      this.invitations.push(inv);
+      return reply(201, { invitation: inv, token: this.joinWith });
+    }
+    if (method === 'DELETE' && (m = rest.match(/^\/invitations\/([^/]+)$/))) {
+      const d = deny('manage', 'take back an invitation');
+      if (d) return d;
+      const inv = this.invitations.find((i) => i['invitationId'] === m![1]);
+      if (inv === undefined) return err(404, 'XO_NOT_FOUND', 'invitation not found');
+      inv['state'] = 'revoked';
+      return reply(200, { invitation: inv });
+    }
+    // ---- S1-5: named workflows
+    if (method === 'GET' && rest === '/workflow-entities')
+      return reply(200, {
+        workflows: this.entities.map((e) => ({
+          workflowId: e['workflowId'],
+          name: e['name'],
+          lifecycle: e['lifecycle'],
+          revision: e['revision'],
+          currentVersion: 1,
+          pendingApprovals: Array.isArray(e['pendingApprovals']) ? e['pendingApprovals'].length : 0,
+          paused: e['paused'],
+          archived: e['archived'],
+          updatedAt: e['updatedAt'],
+        })),
+        changesCursor: '1',
+      });
+    if (method === 'GET' && (m = rest.match(/^\/workflow-entities\/([^/]+)$/))) {
+      const e = this.entities.find((x) => x['workflowId'] === m![1]);
+      return e === undefined ? err(404, 'XO_NOT_FOUND', 'workflow not found') : reply(200, e);
+    }
+    if (method === 'PATCH' && (m = rest.match(/^\/workflow-entities\/([^/]+)$/))) {
+      const d = deny('author', 'rename workflow');
+      if (d) return d;
+      const e = this.entities.find((x) => x['workflowId'] === m![1]);
+      if (e === undefined) return err(404, 'XO_NOT_FOUND', 'workflow not found');
+      if (body['expectedRevision'] !== e['revision'])
+        return err(409, 'XO_PRECONDITION_FAILED', 'the workflow changed; nothing was renamed');
+      e['name'] = String(body['name']);
+      e['revision'] = Number(e['revision']) + 1;
+      this.entityRenames.push(String(body['name']));
+      return reply(200, { workflow: e });
+    }
     // ---- workflow drafts
     if (method === 'GET' && rest === '/workflow-definitions')
       return reply(200, {

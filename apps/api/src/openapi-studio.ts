@@ -623,6 +623,68 @@ export const studioPaths = {
     },
   },
 
+  // ---- S1-3b: the Ask box. One request, one typed answer; it starts, approves and changes nothing.
+  '/workspaces/{workspaceId}/ask': {
+    post: {
+      summary: 'Ask XO from any screen: one typed answer (answer, analyse, start, navigate or cannot)',
+      description:
+        'The request is free text plus where the person is (place, and the workflow, run or document on screen). A model chooses the kind of request; the server checks every id and permission it names and builds the answer. A "start" answer is a prepared start for a person to confirm through the normal gated routes (readiness certificate, approvals, effect authorisation): nothing is started here. "analyse" reads one uploaded document (the same compilation as …/sources/{sourceId}/compile) and needs the author permission. The audit entry records the kind of answer and counts, never the text typed or the reply. A reviewer or viewer is never offered what they could not do.',
+      'x-xo-permission': 'read',
+      parameters: [WS],
+      requestBody: body(
+        obj(
+          {
+            text: { type: 'string', maxLength: 2000 },
+            conversationId: { type: 'string', description: "One of the caller's own saved conversations: an answer is saved in it." },
+            attach: { ...arr(str), maxItems: 5, description: 'Names of installed XOs to focus an answer on' },
+            context: obj(
+              {
+                place: { type: 'string', enum: ['home', 'inbox', 'work', 'sources', 'knowledge', 'activity', 'settings'] },
+                workflowId: str,
+                runId: str,
+                documentId: str,
+              },
+              ['place'],
+            ),
+          },
+          ['context'],
+        ),
+      ),
+      responses: {
+        '200': ok('{ answer } where answer.kind is answer, analyse, start, navigate or cannot'),
+        '400': R_400,
+        ...standard(['404', ok('No such workspace, or no such document in this workspace')]),
+      },
+    },
+  },
+
+  // ---- S1-9: invitation links. A secret shown once, works once, grants at most the role it was made for (never admin).
+  '/workspaces/{workspaceId}/invitations': {
+    post: {
+      summary: 'Make an invitation link for a role',
+      description:
+        "Body { role } where role is publisher, reviewer or viewer (an admin is added by identity). Needs the manage permission and a recent sign-in. The answer carries the link's token ONCE; only a hash of its secret is kept, inside this workspace's own state. It expires after 7 days and works once. No address is stored or sent: delivery is the inviter handing the link over. Audit records the invitation id and the role, never the token.",
+      'x-xo-permission': 'manage',
+      parameters: [WS],
+      requestBody: body(obj({ role: str }, ['role'])),
+      responses: { '201': ok('{ invitation, token }'), '400': R_400, '403': R_403, '412': R_412, ...standard() },
+    },
+    get: {
+      summary: 'List invitations (pending, used, taken back, expired). Never the token.',
+      'x-xo-permission': 'manage',
+      parameters: [WS],
+      responses: { '200': ok('{ invitations }'), '403': R_403, ...standard() },
+    },
+  },
+  '/workspaces/{workspaceId}/invitations/{invitationId}': {
+    delete: {
+      summary: 'Take back an open invitation',
+      'x-xo-permission': 'manage',
+      parameters: [WS, pathParam('invitationId')],
+      responses: { '200': ok('{ invitation }'), '403': R_403, '412': R_412, ...standard() },
+    },
+  },
+
   // ---- XO Customer Chat (intelligence): one conversation, no modes — ASK, DECIDE, DO and LEARN are inferred per message.
   '/workspaces/{workspaceId}/intelligence/conversations': {
     get: {

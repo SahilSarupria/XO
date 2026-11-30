@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { App } from '../../src/ui/App';
 import { withShell } from '../shell';
 import { FakeXo } from '../fakeXo';
+import { workspaceReady } from './nav';
 
 const EXE = 'exe_pending_1';
 
@@ -33,7 +34,7 @@ async function openInbox(api: FakeXo) {
   await user.click(screen.getByRole('button', { name: 'Continue' }));
   await user.type(await screen.findByLabelText(/workspace name/i), 'Ops');
   await user.click(screen.getByRole('button', { name: /create workspace/i }));
-  await screen.findByRole('heading', { name: 'Ops', level: 1 });
+  await workspaceReady('Ops');
   await user.click(screen.getByRole('button', { name: /^Inbox/ }));
   await screen.findByRole('region', { name: 'Inbox' });
   return user;
@@ -164,7 +165,7 @@ describe('Inbox: Done and notifications', () => {
     expect(await within(panel).findByText('Something needs a person to decide')).toBeInTheDocument();
     expect(within(panel).getByText('A run failed')).toBeInTheDocument();
     expect(within(panel).getByText('1 new', { exact: false })).toBeInTheDocument();
-    expect(within(panel).getByText(/does not send email or push notifications/)).toBeInTheDocument();
+    expect(within(panel).getByText(/does not email or push these to you yet/)).toBeInTheDocument();
     await user.click(within(panel).getByRole('button', { name: 'Mark all read' }));
     await waitFor(() => expect(within(panel).queryByRole('button', { name: 'Mark all read' })).not.toBeInTheDocument());
     expect(api.calls.find((c) => c.path.endsWith('/notifications/read'))?.body).toEqual({ throughSeq: 7 });

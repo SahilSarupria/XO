@@ -1,8 +1,14 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { XoClient, type ApiProblem, type FetchLike } from '../platform/client';
-import { Button, ProblemNotice, Spinner } from './primitives';
+import { Banner, Button, Field, TextField } from './kit';
+import { ProblemNotice, Spinner } from './primitives';
 import { SessionProvider, useSession } from './session';
+import { JoinGate } from './JoinPage';
 import { WorkspaceHome } from './WorkspaceHome';
+import { ErrorBoundary } from './ErrorBoundary';
+import { PlatformGate } from './platformInfo';
+import { ErrorReporter } from '../platform/errorReport';
+import { ReporterContext } from './reporter';
 import { useShell } from '../shell/services';
 import { decodeCredential, encodeCredential, type StoredCredential } from '../auth/envelope';
 import type { AuthFailure, OidcConfig } from '../auth/oidc';
@@ -280,6 +286,9 @@ export function App(props: AppProps) {
     <SessionProvider
       {...(auth.kind === 'dev-key' ? { apiKey: auth.key } : { bearer: auth.session.getAccessToken })}
       onSignOut={signOut}
+      {...(oidcCfg !== undefined && shell.capabilities.systemBrowserLogin
+        ? { onReauthenticate: async () => (await signInExternal())?.message }
+        : {})}
       {...(props.fetchImpl !== undefined ? { fetchImpl: props.fetchImpl } : {})}
       {...(props.baseUrl !== undefined ? { baseUrl: props.baseUrl } : {})}
     >
@@ -360,7 +369,9 @@ function ConnectScreen(props: ConnectProps) {
             <rect x="400" y="120" width="60" height="40" rx="9" stroke="var(--accent)" />
           </g>
         </svg>
-        <p className="connect-hero-foot">Every XO is signed and its benchmarks are independently verifiable.</p>
+        <p className="connect-hero-foot">
+          XO turns how your team already works into steps it can carry out, with a person approving anything that matters.
+        </p>
       </div>
       <div className="connect-main">
         <div className="connect-card">
@@ -370,14 +381,15 @@ function ConnectScreen(props: ConnectProps) {
           </p>
           <h1>Sign in</h1>
           <p className="lede">Welcome back. Sign in to continue.</p>
-          {props.notice !== undefined ? (
-            <div className={`notice notice-${props.notice.tone}`} role={props.notice.tone === 'danger' ? 'alert' : 'status'}>
-              <p>{props.notice.text}</p>
-            </div>
-          ) : null}
+          {props.notice !== undefined ? <Banner tone={props.notice.tone} title={props.notice.text} /> : null}
           {hasSso || (props.oidcConfiguredButUnavailable && showDev) ? (
             <div className="stack connect-sso">
-              <Button variant="secondary" onClick={() => void sso()} disabled={ssoBusy || !hasSso}>
+              <Button
+                variant="secondary"
+                onClick={() => void sso()}
+                loading={ssoBusy}
+                disabledReason={hasSso ? undefined : 'Available in the XO Studio desktop app.'}
+              >
                 {ssoBusy ? 'Waiting for your browser…' : 'Continue with Google'}
               </Button>
               {hasSso ? (
@@ -385,11 +397,7 @@ function ConnectScreen(props: ConnectProps) {
               ) : (
                 <p className="muted small connect-note">Google sign-in is available in the XO Studio desktop app.</p>
               )}
-              {ssoFailure !== undefined ? (
-                <div className="notice notice-danger" role="alert">
-                  <p>{ssoFailure.message}</p>
-                </div>
-              ) : null}
+              {ssoFailure !== undefined ? <Banner tone="danger" title={ssoFailure.message} /> : null}
             </div>
           ) : null}
           {showDev && (hasSso || props.oidcConfiguredButUnavailable) ? (
@@ -402,34 +410,38 @@ function ConnectScreen(props: ConnectProps) {
               <p className="muted small">
                 <strong>Development sign-in</strong> (access key). Not for production use.
               </p>
-              <label htmlFor="api-key">Access key</label>
-              <input
+              <Field
+                label="Access key"
                 id="api-key"
-                type="password"
-                autoComplete="off"
-                spellCheck={false}
-                value={key}
-                onChange={(e) => setKey(e.target.value)}
-                placeholder="xoak_…"
-                aria-describedby="key-help"
-              />
-              <p id="key-help" className="muted small">
-                Provided by your XO administrator.{' '}
-                {shell.capabilities.persistentCredentials
-                  ? 'It is stored in this device\u2019s secure credential store until you sign out.'
-                  : 'It is kept in this tab only and is forgotten when you close it or sign out.'}
-              </p>
+                hint={`Provided by your XO administrator. ${
+                  shell.capabilities.persistentCredentials
+                    ? 'It is stored in this device\u2019s secure credential store until you sign out.'
+                    : 'It is kept in this tab only and is forgotten when you close it or sign out.'
+                }`}
+              >
+                <TextField
+                  type="password"
+                  autoComplete="off"
+                  spellCheck={false}
+                  value={key}
+                  onChange={(e) => setKey(e.target.value)}
+                  placeholder="xoak_…"
+                />
+              </Field>
               {problem !== undefined ? <ProblemNotice problem={problem} /> : null}
-              <Button type="submit" variant="primary" disabled={busy || key.trim().length === 0}>
+              <Button
+                type="submit"
+                variant="primary"
+                loading={busy}
+                disabledReason={key.trim().length === 0 ? 'Enter your access key to continue.' : undefined}
+              >
                 {busy ? 'Checking…' : 'Continue'}
               </Button>
               {busy ? <Spinner label="Checking your access key" /> : null}
             </form>
           ) : null}
           {props.oidcConfiguredButUnavailable && !showDev ? (
-            <div className="notice notice-danger" role="alert">
-              <p>Google sign-in is not yet available in the browser version of Studio. Use the desktop app.</p>
-            </div>
+            <Banner tone="danger" title="Google sign-in is not yet available in the browser version of Studio. Use the desktop app." />
           ) : null}
           <p className="muted small connect-legal">Your documents stay yours. XO only acts on what you approve.</p>
         </div>
@@ -439,12 +451,25 @@ function ConnectScreen(props: ConnectProps) {
 }
 
 function Shell() {
-  const { signOut } = useSession();
+  const { signOut, client } = useSession();
+  // S1-3: uncaught errors and failed renders are reported without content, once each per page load.
+  const reporter = useMemo(() => new ErrorReporter((r) => client.reportClientError(r)), [client]);
+  useEffect(() => reporter.install(), [reporter]);
   // Before a workspace is open there is no workspace menu, so Sign out stays reachable here. Inside a workspace it is in the menu.
   const account = (
     <Button variant="quiet" onClick={signOut}>
       Sign out
     </Button>
   );
-  return <WorkspaceHome account={account} />;
+  return (
+    <ErrorBoundary onError={(e, c) => reporter.report('render', e, c)}>
+      <ReporterContext.Provider value={reporter}>
+        <PlatformGate>
+          <JoinGate account={account}>
+            <WorkspaceHome account={account} />
+          </JoinGate>
+        </PlatformGate>
+      </ReporterContext.Provider>
+    </ErrorBoundary>
+  );
 }
