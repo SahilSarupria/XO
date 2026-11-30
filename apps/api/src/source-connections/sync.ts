@@ -242,8 +242,8 @@ async function syncOnce(deps: SyncDeps, connectionId: string, now: Date, given: 
   let removed = 0;
   for (const prev of c.items) {
     if (listing.items.some((f) => f.key === prev.key)) continue;
-    if (listing.truncated !== undefined) {
-      items.push(prev); // the listing stopped early: absence proves nothing
+    if (listing.truncated !== undefined || listing.window === true) {
+      items.push(prev); // the listing stopped early, or shows only a window (a mailbox): absence proves nothing
       continue;
     }
     removed++;
@@ -263,7 +263,9 @@ async function syncOnce(deps: SyncDeps, connectionId: string, now: Date, given: 
     });
   }
   items.sort((a, b) => a.key.localeCompare(b.key));
-  const outcome: SyncReport['outcome'] = failedKeys.size > 0 || listing.truncated !== undefined ? 'partial' : 'complete';
+  // A mailbox walks forward a batch at a time (oldest first): reaching the per-sync limit is progress, not a partial sync.
+  const outcome: SyncReport['outcome'] =
+    failedKeys.size > 0 || (listing.truncated !== undefined && listing.window !== true) ? 'partial' : 'complete';
   const report: SyncReport = {
     at,
     outcome,

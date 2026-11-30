@@ -7,14 +7,16 @@ agent and name matching in [ADR 0039](adr/0039-cloud-drives-agent-and-name-match
 
 **Where the folder can be:**
 
-| Kind              | The folder is                                            | XO reads it through                                         |
-| ----------------- | -------------------------------------------------------- | ----------------------------------------------------------- |
-| `local_folder`    | On the instance's own machine                            | The file system, inside `XO_SOURCE_FOLDER_ROOTS`            |
-| `microsoft_drive` | In OneDrive or SharePoint                                | Microsoft Graph, with a workspace credential (`files.read`) |
-| `google_drive`    | In Google Drive (My Drive or a shared drive)             | The Drive API, with a workspace credential (`files.read`)   |
-| `agent_folder`    | On a person's own computer, while XO runs somewhere else | The XO agent on that computer, which sends it to XO         |
+| Kind              | The folder is                                            | XO reads it through                                                                                                       |
+| ----------------- | -------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| `local_folder`    | On the instance's own machine                            | The file system, inside `XO_SOURCE_FOLDER_ROOTS`                                                                          |
+| `microsoft_drive` | In OneDrive or SharePoint                                | Microsoft Graph, with a workspace credential (`files.read`)                                                               |
+| `google_drive`    | In Google Drive (My Drive or a shared drive)             | The Drive API, with a workspace credential (`files.read`)                                                                 |
+| `agent_folder`    | On a person's own computer, while XO runs somewhere else | The XO agent on that computer, which sends it to XO                                                                       |
+| `mailbox`         | A mailbox: its messages and their attachments            | IMAP or POP3 with a password, or Microsoft Graph / the Gmail API with a `mail.read` sign-in (see [Mailboxes](#mailboxes)) |
 
-Every kind is synced, retired, discovered and decided the same way. Only how the files are listed and read differs.
+Every kind is synced, retired, discovered and decided the same way. Only how the files are listed and read differs. Every outside
+system XO talks to, these included, is listed in the [XO Connect directory](#the-xo-connect-directory).
 
 ## Set up (operator)
 
@@ -265,3 +267,49 @@ Checked on 2026-11-17:
   to 10 MB. Source: Google, "Download and export files".
 - **Google Drive, scope:** `drive.readonly` is a _restricted_ scope. An app using it in production needs Google's verification and a
   yearly security assessment. Source: Google, "Choose Google Drive API scopes".
+
+## Mailboxes
+
+Phase 1.1, [ADR 0068](adr/0068-mailboxes-and-the-connect-directory.md). Statements, payment advices and replies often arrive by
+email. A mailbox connection brings them in like any other document: each message becomes one `.eml` source (the message exactly as
+received, attachments included), which the door checks and UW-3 opens, nested attachments and all.
+
+**Four ways in, one result:**
+
+| `protocol`        | For                                                                  | Credential                                                        |
+| ----------------- | -------------------------------------------------------------------- | ----------------------------------------------------------------- |
+| `imap`            | Any mailbox with IMAP: Rediffmail Pro, a company domain, Zoho, Yahoo | A password credential, provider `imap`, capability `message.read` |
+| `pop3`            | A mailbox that offers only POP3, for example free Rediffmail         | A password credential, provider `pop3`, capability `message.read` |
+| `microsoft_graph` | Outlook.com, Hotmail and Microsoft 365                               | A Microsoft sign-in with `mail.read` (`Mail.Read`)                |
+| `gmail_api`       | Gmail and Google Workspace                                           | A Google sign-in with `mail.read` (`gmail.readonly`)              |
+
+```http
+POST /workspaces/{ws}/credentials/basic
+{ "provider": "pop3", "capabilities": ["message.read"], "username": "accounts@rediffmail.com", "host": "pop.rediffmail.com", "password": "…" }
+
+POST /workspaces/{ws}/source-connections
+{ "kind": "mailbox",
+  "mailbox": { "protocol": "pop3", "credentialId": "crd_…", "address": "accounts@rediffmail.com", "folders": [], "since": "2026-10-01" },
+  "sync": { "mode": "interval", "everyMinutes": 30 } }
+```
+
+- **Read-only, always.** IMAP opens folders with `EXAMINE` and fetches with `BODY.PEEK`, so nothing is marked as read. POP3 never
+  sends `DELE`: every message stays on the server. Graph and Gmail use read-only permissions.
+- **Folders.** IMAP folder names (`GET …/source-connections/mail-folders?credentialId=…` lists them), Graph folder ids or `inbox`,
+  Gmail label ids or `INBOX`. Empty means the inbox. POP3 has no folders.
+- **A window that walks forward.** Each sync reads messages received since the later of `since` and three days before the newest
+  message already held, oldest first, at most 500 a sync. A large mailbox is read over several syncs without a cursor. A message
+  outside the window is not "removed": mail is append-only to XO, so what it holds stays.
+- **Secure connections only.** IMAP and POP3 use implicit TLS (993 and 995 unless `port` says otherwise). The host is resolved once
+  and pinned; a private, loopback or link-local address is refused.
+- **Never in audit.** The address, folders and subjects are shown to the workspace's members only. Audit events carry ids and counts.
+- **Forwarding.** A mailbox XO cannot sign in to can forward to one it can: the forwarded message arrives with its attachments.
+
+## The XO Connect directory
+
+`GET /workspaces/{ws}/connect/directory` lists every outside system XO talks to — documents it reads, mailboxes it reads, the ways it
+sends mail, and the systems a workflow step can act on — with what XO does there, what it never does, whether this instance can use
+it, and how many this workspace has connected. Counts only. Studio shows it under Connect, as "Everything XO can connect to".
+
+The list is `CONNECTOR_DIRECTORY` in `@xo/connect`. A test fails when a new connection kind, mailbox protocol, sign-in capability,
+password provider or workflow connector is added without an entry, so the directory stays complete.

@@ -5,6 +5,12 @@ import {
   parseConsent,
   parseDriveAccounts,
   parseDriveFolders,
+  parseDirectory,
+  parseMailAccounts,
+  parseMailFolders,
+  type DirectoryEntry,
+  type MailAccount,
+  type MailProtocol,
   type DriveAccount,
   type DriveFolder,
   type DriveProvider,
@@ -1311,7 +1317,18 @@ export class XoClient {
     body:
       | { readonly kind: 'local_folder'; readonly root: string }
       | { readonly kind: 'microsoft_drive' | 'google_drive'; readonly credentialId: string; readonly folder: string }
-      | { readonly kind: 'agent_folder' },
+      | { readonly kind: 'agent_folder' }
+      | {
+          readonly kind: 'mailbox';
+          readonly mailbox: {
+            readonly protocol: MailProtocol;
+            readonly credentialId: string;
+            readonly address: string;
+            readonly port?: number;
+            readonly folders: readonly string[];
+            readonly since: string;
+          };
+        },
   ): Promise<Result<{ readonly connection: SourceConnectionDetail; readonly pairing?: Pairing }>> {
     return this.call('POST', `/workspaces/${enc(ws)}/source-connections`, parseConnectionAnswer, this.json(body));
   }
@@ -1351,6 +1368,43 @@ export class XoClient {
   driveFolders(ws: string, provider: DriveProvider, credentialId: string, parent?: string): Promise<Result<DriveFolder[]>> {
     const q = new URLSearchParams({ provider, credentialId, ...(parent !== undefined ? { parent } : {}) });
     return this.call('GET', `/workspaces/${enc(ws)}/source-connections/drive-folders?${q.toString()}`, parseDriveFolders);
+  }
+  /** Phase 1.1: the workspace's accounts that can read a mailbox. */
+  mailAccounts(ws: string): Promise<Result<MailAccount[]>> {
+    return this.call('GET', `/workspaces/${enc(ws)}/credentials`, parseMailAccounts);
+  }
+  /** Phase 1.1: saves a mailbox password (IMAP or POP3), sealed on the server, for reading mail only. */
+  addMailPassword(
+    ws: string,
+    body: { readonly provider: 'imap' | 'pop3'; readonly username: string; readonly host: string; readonly password: string },
+  ): Promise<Result<string>> {
+    return this.call(
+      'POST',
+      `/workspaces/${enc(ws)}/credentials/basic`,
+      (b) => str(obj(obj(b, 'body')['credential'], 'credential')['credentialId'], 'credential.credentialId'),
+      this.json({ ...body, capabilities: ['message.read'] }),
+    );
+  }
+  /** Phase 1.1: an IMAP mailbox's folders, to choose which XO reads. */
+  mailFolders(ws: string, credentialId: string, port?: number): Promise<Result<string[]>> {
+    const q = new URLSearchParams({ credentialId, ...(port !== undefined ? { port: String(port) } : {}) });
+    return this.call('GET', `/workspaces/${enc(ws)}/source-connections/mail-folders?${q.toString()}`, parseMailFolders);
+  }
+  /** Phase 1.1: starts consent for reading a mailbox (read-only); the person finishes it at the provider. */
+  startMailConsent(
+    ws: string,
+    provider: DriveProvider,
+  ): Promise<Result<{ readonly authorizationUrl: string; readonly expiresAt: string }>> {
+    return this.call(
+      'POST',
+      `/workspaces/${enc(ws)}/credentials/oauth`,
+      parseConsent,
+      this.json({ provider, capabilities: ['mail.read'] }),
+    );
+  }
+  /** Phase 1.1: the XO Connect directory: every outside system XO talks to. */
+  connectDirectory(ws: string): Promise<Result<DirectoryEntry[]>> {
+    return this.call('GET', `/workspaces/${enc(ws)}/connect/directory`, parseDirectory);
   }
   /** The workspace's accounts that can read files. */
   driveAccounts(ws: string): Promise<Result<DriveAccount[]>> {

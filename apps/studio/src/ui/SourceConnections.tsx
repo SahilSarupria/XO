@@ -1,9 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
 import type { ApiProblem, Result } from '../platform/client';
 import type {
+  DirectoryEntry,
   DriveAccount,
   DriveFolder,
   DriveProvider,
+  MailAccount,
+  MailProtocol,
   Pairing,
   SourceConnectionDetail,
   SourceConnectionOptions,
@@ -12,7 +15,10 @@ import type {
 import type { WorkspaceRole } from '../platform/wire';
 import {
   KIND_LABEL,
+  MAIL_PROTOCOL_LABEL,
   PROVIDER_LABEL,
+  mailServerHint,
+  suggestedMailProtocol,
   agentCommands,
   agentLine,
   driveUnavailableLine,
@@ -30,6 +36,7 @@ type Route =
   | { readonly kind: 'add-server-folder' }
   | { readonly kind: 'add-drive'; readonly provider: DriveProvider }
   | { readonly kind: 'add-computer' }
+  | { readonly kind: 'add-mailbox' }
   | { readonly kind: 'detail'; readonly id: string; readonly pairing?: Pairing };
 
 /** What to OFFER by role; the server decides every action again. An unknown role (older server) offers everything. */
@@ -50,13 +57,16 @@ export function WorkspaceSources(props: { readonly ws: string; readonly role?: W
   const opts = options.state.value;
   const back = () => setRoute({ kind: 'list' });
   return (
-    <div className="sc-panel" aria-label="Folders and drives">
+    <div className="sc-panel" aria-label="Folders, drives and mailboxes">
       {route.kind === 'list' ? <ConnectionList ws={props.ws} role={props.role} options={opts} go={setRoute} /> : null}
       {route.kind === 'add-server-folder' ? (
         <AddServerFolder ws={props.ws} onDone={(id) => setRoute({ kind: 'detail', id })} onCancel={back} />
       ) : null}
       {route.kind === 'add-drive' ? (
         <AddDrive ws={props.ws} provider={route.provider} onDone={(id) => setRoute({ kind: 'detail', id })} onCancel={back} />
+      ) : null}
+      {route.kind === 'add-mailbox' ? (
+        <AddMailbox ws={props.ws} options={opts} onDone={(id) => setRoute({ kind: 'detail', id })} onCancel={back} />
       ) : null}
       {route.kind === 'add-computer' ? (
         <AddComputer ws={props.ws} onDone={(id, pairing) => setRoute({ kind: 'detail', id, pairing })} onCancel={back} />
@@ -83,10 +93,10 @@ function ConnectionList(props: { ws: string; role: WorkspaceRole | undefined; op
   const canAdd = may(props.role, 'manage');
   return (
     <div className="stack">
-      <h3>Folders and drives</h3>
+      <h3>Folders, drives and mailboxes</h3>
       <p className="muted">
-        XO keeps these in step with the workspace: new and changed files arrive as new versions, and nothing is ever changed where they
-        live.
+        XO keeps these in step with the workspace: new and changed files and new mail arrive as new versions, and nothing is ever changed
+        where they live.
       </p>
       {list.state.phase === 'loading' ? <Skeleton label="Loading connected folders" rows={2} /> : null}
       {list.state.phase === 'error' ? <ProblemNotice problem={list.state.problem} onRetry={list.reload} /> : null}
@@ -109,6 +119,16 @@ function ConnectionList(props: { ws: string; role: WorkspaceRole | undefined; op
               Connect a computer's folder
             </Button>
           </div>
+          {props.options.mailboxes.some((m) => m.available) ? (
+            <div className="card connect-add-card">
+              <strong>A mailbox</strong>
+              <p className="muted">
+                Statements, advices and replies that arrive by email, with their attachments. Read-only: XO never sends, marks or deletes
+                mail here.
+              </p>
+              <Button onClick={() => props.go({ kind: 'add-mailbox' })}>Connect a mailbox</Button>
+            </div>
+          ) : null}
           {props.options.drives.map((d) => (
             <div key={d.provider} className="card connect-add-card">
               <strong>{d.displayName}</strong>
@@ -131,7 +151,58 @@ function ConnectionList(props: { ws: string; role: WorkspaceRole | undefined; op
       ) : (
         <p className="muted small">Your role lets you see connected folders, not add them.</p>
       )}
+      <ConnectDirectory ws={props.ws} />
     </div>
+  );
+}
+
+const CATEGORY_TITLE: Readonly<Record<DirectoryEntry['category'], string>> = {
+  documents: 'Documents XO reads',
+  mail_in: 'Mailboxes XO reads',
+  mail_out: 'Sending mail',
+  actions: 'Systems a workflow step can use',
+};
+
+/** Phase 1.1 (ADR 0068): everything XO can connect to, what it does there, what it never does, and what is connected. */
+function ConnectDirectory(props: { ws: string }) {
+  const { client } = useSession();
+  const dir = useLoad(() => client.connectDirectory(props.ws), [props.ws]);
+  if (dir.state.phase === 'error' && dir.state.problem.kind === 'not_found') return null;
+  return (
+    <details className="card sc-directory">
+      <summary>Everything XO can connect to</summary>
+      {dir.state.phase === 'loading' ? <Skeleton label="Loading the list" rows={2} /> : null}
+      {dir.state.phase === 'error' ? <ProblemNotice problem={dir.state.problem} onRetry={dir.reload} /> : null}
+      {dir.state.phase === 'ready'
+        ? (['documents', 'mail_in', 'mail_out', 'actions'] as const).map((cat) => {
+            const entries = (loadedValue(dir.state) ?? []).filter((e) => e.category === cat);
+            return (
+              <section key={cat} className="stack" aria-label={CATEGORY_TITLE[cat]}>
+                <h4>{CATEGORY_TITLE[cat]}</h4>
+                <ul className="connect-list">
+                  {entries.map((e) => (
+                    <li key={e.id} className="connect-row">
+                      <div className="stack">
+                        <strong>{e.name}</strong>
+                        <span className="small">{e.does}</span>
+                        <span className="small muted">Never: {e.never.replace(/^./, (c) => c.toLowerCase())}</span>
+                        {e.examples.length > 0 ? <span className="small muted">For example {e.examples.join(', ')}.</span> : null}
+                        {!e.available ? <span className="small">{e.missingText.join(' ')}</span> : null}
+                      </div>
+                      <div className="connect-row-end">
+                        {e.connected !== undefined && e.connected > 0 ? (
+                          <Badge tone="success">{plural(e.connected, 'connected', 'connected')}</Badge>
+                        ) : null}
+                        {!e.available ? <Badge tone="neutral">Not set up here</Badge> : null}
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            );
+          })
+        : null}
+    </details>
   );
 }
 
@@ -338,6 +409,298 @@ function FolderBrowser(props: { ws: string; provider: DriveProvider; credentialI
       {busy !== undefined ? <Spinner label="Reading the folder" /> : null}
       {problem !== undefined ? <ProblemNotice problem={problem} /> : null}
     </div>
+  );
+}
+
+// -- add: a mailbox (Phase 1.1, ADR 0068) ----------------------------------------------------------------------------------------
+
+const firstOfLastMonth = (): string => {
+  const d = new Date();
+  return new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() - 1, 1)).toISOString().slice(0, 10);
+};
+
+function AddMailbox(props: { ws: string; options: SourceConnectionOptions; onDone: (id: string) => void; onCancel: () => void }) {
+  const { client } = useSession();
+  const offered = props.options.mailboxes.filter((m) => m.available).map((m) => m.protocol);
+  const [address, setAddress] = useState('');
+  const [protocol, setProtocol] = useState<MailProtocol | undefined>(undefined);
+  const [credentialId, setCredentialId] = useState<string | undefined>(undefined);
+  const [since, setSince] = useState(firstOfLastMonth());
+  const [port, setPort] = useState<number | undefined>(undefined);
+  const [folders, setFolders] = useState<readonly string[]>([]);
+  const [busy, setBusy] = useState(false);
+  const [problem, setProblem] = useState<ApiProblem | undefined>(undefined);
+  const valid = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(address.trim());
+  const suggested = valid ? suggestedMailProtocol(address.trim()) : undefined;
+  const chosen = protocol ?? (suggested !== undefined && offered.includes(suggested) ? suggested : offered[0]);
+
+  const connect = async () => {
+    if (chosen === undefined || credentialId === undefined) return;
+    setBusy(true);
+    setProblem(undefined);
+    const r = await client.createSourceConnection(props.ws, {
+      kind: 'mailbox',
+      mailbox: {
+        protocol: chosen,
+        credentialId,
+        address: address.trim(),
+        ...(port !== undefined ? { port } : {}),
+        folders: chosen === 'pop3' ? [] : folders,
+        since,
+      },
+    });
+    setBusy(false);
+    if (!r.ok) return setProblem(r.problem);
+    props.onDone(r.value.connection.connectionId);
+  };
+
+  return (
+    <div className="stack">
+      <h3>Connect a mailbox</h3>
+      <p className="muted">
+        XO reads the messages that arrive here, with their attachments, from the date you choose. It never sends, marks as read, moves or
+        deletes anything in the mailbox.
+      </p>
+      <label className="stack">
+        <span>Email address</span>
+        <input
+          type="email"
+          autoComplete="off"
+          value={address}
+          onChange={(e) => {
+            setAddress(e.target.value);
+            setCredentialId(undefined);
+          }}
+          placeholder="accounts@yourcompany.in"
+        />
+      </label>
+      {valid ? (
+        <fieldset className="stack">
+          <legend>How XO reads it</legend>
+          {offered.map((p) => (
+            <label key={p}>
+              <input
+                type="radio"
+                name="mb-protocol"
+                checked={chosen === p}
+                onChange={() => {
+                  setProtocol(p);
+                  setCredentialId(undefined);
+                }}
+              />{' '}
+              {p === 'imap' || p === 'pop3'
+                ? `With the mailbox password (${MAIL_PROTOCOL_LABEL[p]})`
+                : `Sign in to ${MAIL_PROTOCOL_LABEL[p]}`}
+              {p === suggested ? <span className="muted small"> — usual for this address</span> : null}
+            </label>
+          ))}
+        </fieldset>
+      ) : null}
+      {valid && chosen !== undefined && credentialId === undefined ? (
+        chosen === 'imap' || chosen === 'pop3' ? (
+          <MailPassword
+            key={`${chosen}:${address.trim().toLowerCase()}`}
+            ws={props.ws}
+            address={address.trim()}
+            protocol={chosen}
+            onSaved={(id, p) => {
+              setCredentialId(id);
+              setPort(p);
+            }}
+          />
+        ) : (
+          <MailSignIn ws={props.ws} protocol={chosen} onChosen={setCredentialId} />
+        )
+      ) : null}
+      {credentialId !== undefined && chosen !== undefined ? (
+        <div className="stack">
+          {chosen === 'imap' ? (
+            <ImapFolders ws={props.ws} credentialId={credentialId} {...(port !== undefined ? { port } : {})} onChange={setFolders} />
+          ) : null}
+          {chosen === 'microsoft_graph' || chosen === 'gmail_api' ? (
+            <div className="stack">
+              <label className="stack">
+                <span>{chosen === 'gmail_api' ? 'Labels to read (label ids, comma separated)' : 'Folders to read (comma separated)'}</span>
+                <input
+                  value={folders.join(', ')}
+                  onChange={(e) =>
+                    setFolders(
+                      e.target.value
+                        .split(',')
+                        .map((x) => x.trim())
+                        .filter(Boolean),
+                    )
+                  }
+                  placeholder={chosen === 'gmail_api' ? 'INBOX' : 'inbox'}
+                />
+              </label>
+              <span className="muted small">Leave empty to read the inbox.</span>
+            </div>
+          ) : null}
+          {chosen === 'pop3' ? <p className="muted small">POP3 reads the inbox only, and XO leaves every message on the server.</p> : null}
+          <label className="stack">
+            <span>Read mail received from</span>
+            <input type="date" value={since} onChange={(e) => setSince(e.target.value)} />
+          </label>
+          <Button variant="primary" pending={busy} onClick={() => void connect()}>
+            Connect this mailbox
+          </Button>
+          {busy ? <Spinner label="Reading the mailbox" /> : null}
+        </div>
+      ) : null}
+      {problem !== undefined ? <ProblemNotice problem={problem} /> : null}
+      <div className="row">
+        <Button variant="quiet" onClick={props.onCancel}>
+          Cancel
+        </Button>
+      </div>
+    </div>
+  );
+}
+
+function MailPassword(props: {
+  ws: string;
+  address: string;
+  protocol: 'imap' | 'pop3';
+  onSaved: (credentialId: string, port: number | undefined) => void;
+}) {
+  const { client } = useSession();
+  const accounts = useLoad(() => client.mailAccounts(props.ws), [props.ws]);
+  const hint = mailServerHint(props.address, props.protocol);
+  const [host, setHost] = useState(hint?.host ?? '');
+  const [port, setPort] = useState(String(hint?.port ?? (props.protocol === 'imap' ? 993 : 995)));
+  const [username, setUsername] = useState(props.address);
+  const [password, setPassword] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [problem, setProblem] = useState<ApiProblem | undefined>(undefined);
+  const existing: MailAccount[] =
+    accounts.state.phase === 'ready'
+      ? accounts.state.value.filter((a) => a.protocol === props.protocol && a.state === 'active' && a.username === props.address)
+      : [];
+  const portNumber = /^\d{1,5}$/.test(port) ? Number(port) : undefined;
+  const save = async () => {
+    setBusy(true);
+    setProblem(undefined);
+    const r = await client.addMailPassword(props.ws, { provider: props.protocol, username: username.trim(), host: host.trim(), password });
+    setBusy(false);
+    setPassword('');
+    if (!r.ok) return setProblem(r.problem);
+    props.onSaved(r.value, portNumber === (props.protocol === 'imap' ? 993 : 995) ? undefined : portNumber);
+  };
+  return (
+    <div className="stack">
+      {existing.map((a) => (
+        <Button key={a.credentialId} onClick={() => props.onSaved(a.credentialId, undefined)}>
+          Use the saved password for {a.username}
+        </Button>
+      ))}
+      <label className="stack">
+        <span>Mail server</span>
+        <input
+          value={host}
+          onChange={(e) => setHost(e.target.value)}
+          placeholder={props.protocol === 'imap' ? 'imap.example.com' : 'pop.example.com'}
+        />
+      </label>
+      <span className="muted small">
+        Your mail provider's {MAIL_PROTOCOL_LABEL[props.protocol]} server, as its help pages give it. XO connects over a secure connection
+        only.
+      </span>
+      <label className="stack">
+        <span>Port</span>
+        <input inputMode="numeric" value={port} onChange={(e) => setPort(e.target.value)} />
+      </label>
+      <label className="stack">
+        <span>User name</span>
+        <input autoComplete="off" value={username} onChange={(e) => setUsername(e.target.value)} />
+      </label>
+      <label className="stack">
+        <span>Password (or app password)</span>
+        <input type="password" autoComplete="new-password" value={password} onChange={(e) => setPassword(e.target.value)} />
+      </label>
+      <span className="muted small">Kept sealed on the XO server, used only to read this mailbox, and never shown again.</span>
+      <Button
+        variant="primary"
+        pending={busy}
+        disabled={host.trim() === '' || password === '' || portNumber === undefined}
+        onClick={() => void save()}
+      >
+        Save and continue
+      </Button>
+      {problem !== undefined ? <ProblemNotice problem={problem} /> : null}
+    </div>
+  );
+}
+
+function MailSignIn(props: { ws: string; protocol: 'microsoft_graph' | 'gmail_api'; onChosen: (credentialId: string) => void }) {
+  const { client } = useSession();
+  const provider: DriveProvider = props.protocol === 'microsoft_graph' ? 'microsoft' : 'google';
+  const accounts = useLoad(() => client.mailAccounts(props.ws), [props.ws]);
+  const [consent, setConsent] = useState<{ authorizationUrl: string; expiresAt: string } | undefined>(undefined);
+  const [problem, setProblem] = useState<ApiProblem | undefined>(undefined);
+  const mine: MailAccount[] =
+    accounts.state.phase === 'ready' ? accounts.state.value.filter((a) => a.protocol === props.protocol && a.state === 'active') : [];
+  const reload = useRef(accounts.reload);
+  reload.current = accounts.reload;
+  useEffect(() => {
+    if (consent === undefined || mine.length > 0) return;
+    const t = setInterval(() => reload.current(), CONSENT_POLL_MS);
+    return () => clearInterval(t);
+  }, [consent, mine.length]);
+  const start = async () => {
+    setProblem(undefined);
+    const r = await client.startMailConsent(props.ws, provider);
+    if (!r.ok) return setProblem(r.problem);
+    setConsent(r.value);
+  };
+  return (
+    <div className="stack">
+      {mine.map((a) => (
+        <Button key={a.credentialId} onClick={() => props.onChosen(a.credentialId)}>
+          Use {a.accountLabel ?? a.credentialId}
+        </Button>
+      ))}
+      {consent === undefined ? (
+        <Button variant={mine.length === 0 ? 'primary' : 'quiet'} onClick={() => void start()}>
+          Sign in to {MAIL_PROTOCOL_LABEL[props.protocol]}
+        </Button>
+      ) : (
+        <div className="stack">
+          <a className="btn btn-primary" href={consent.authorizationUrl} target="_blank" rel="noopener noreferrer">
+            Open {PROVIDER_LABEL[provider]} to allow read-only access to mail
+          </a>
+          <p className="muted small" role="status">
+            Waiting for you to allow access. This page carries on by itself once you have; the link works until{' '}
+            {formatWhen(consent.expiresAt)}.
+          </p>
+        </div>
+      )}
+      {problem !== undefined ? <ProblemNotice problem={problem} /> : null}
+    </div>
+  );
+}
+
+function ImapFolders(props: { ws: string; credentialId: string; port?: number; onChange: (folders: readonly string[]) => void }) {
+  const { client } = useSession();
+  const list = useLoad(() => client.mailFolders(props.ws, props.credentialId, props.port), [props.ws, props.credentialId, props.port]);
+  const [picked, setPicked] = useState<readonly string[]>(['INBOX']);
+  const toggle = (f: string) => {
+    const next = picked.includes(f) ? picked.filter((x) => x !== f) : [...picked, f];
+    setPicked(next);
+    props.onChange(next);
+  };
+  useEffect(() => props.onChange(picked), []); // eslint-disable-line react-hooks/exhaustive-deps
+  if (list.state.phase === 'loading') return <Spinner label="Signing in and listing folders" />;
+  if (list.state.phase === 'error') return <ProblemNotice problem={list.state.problem} onRetry={list.reload} />;
+  return (
+    <fieldset className="stack">
+      <legend>Folders to read</legend>
+      {list.state.value.map((f) => (
+        <label key={f}>
+          <input type="checkbox" checked={picked.includes(f)} onChange={() => toggle(f)} /> {f}
+        </label>
+      ))}
+    </fieldset>
   );
 }
 

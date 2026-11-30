@@ -53,6 +53,10 @@ scopes needed to know which account was connected:
 | `message.send` | `openid email https://www.googleapis.com/auth/gmail.send`                  | `openid email offline_access Mail.Send` (delegated)      |
 | `files.read`   | `openid email https://www.googleapis.com/auth/drive.readonly`              | `openid email offline_access Files.Read.All` (delegated) |
 | `mail.lookup`  | `openid email https://www.googleapis.com/auth/gmail.readonly` (restricted) | `openid email offline_access Mail.ReadBasic` (delegated) |
+| `mail.read`    | `openid email https://www.googleapis.com/auth/gmail.readonly` (restricted) | `openid email offline_access Mail.Read` (delegated)      |
+
+`mail.read` (Phase 1.1, ADR 0068) reads a mailbox's messages as sources (`docs/SOURCE_CONNECTIONS.md#mailboxes`). Password
+credentials (`POST …/credentials/basic`) take the providers `smtp`, `imap` and `pop3`; reading mail needs `message.read`.
 
 After consent, XO checks the grant before storing anything. Nothing is stored if either of these is true:
 

@@ -17,7 +17,7 @@ async function open(sources: FakeSources, api: FakeXo) {
   await user.click(screen.getByRole('button', { name: /create workspace/i }));
   await workspaceReady('Renewals Desk');
   await openScreen(user, 'Connect');
-  await screen.findByRole('heading', { name: 'Folders and drives' });
+  await screen.findByRole('heading', { name: 'Folders, drives and mailboxes' });
   return user;
 }
 const setup = () => {
@@ -198,5 +198,67 @@ describe('source connection wording', () => {
     expect(agentCommands(undefined, 'ABCD-EFGH-JKMN-PQRS').pair).toBe(
       'xo agent pair --server <this XO address> --code ABCD-EFGH-JKMN-PQRS --folder "<the folder>"',
     );
+  });
+
+  it('a mailbox (Phase 1.1): a free Rediffmail address is read over POP3 with its password, from a chosen date', async () => {
+    const { api, sources } = setup();
+    const user = await open(sources, api);
+    await user.click(screen.getByRole('button', { name: 'Connect a mailbox' }));
+    await user.type(screen.getByLabelText('Email address'), 'aastha9ins@rediffmail.com');
+    // POP3 is what free Rediffmail offers; Outlook is not set up here, so it is not offered at all.
+    expect(screen.getByRole('radio', { name: /mailbox password \(POP3\)/ })).toBeChecked();
+    expect(screen.queryByRole('radio', { name: /Outlook/ })).toBeNull();
+    expect(screen.getByLabelText('Mail server')).toHaveValue('pop.rediffmail.com');
+    expect(screen.getByLabelText('Port')).toHaveValue('995');
+    await user.type(screen.getByLabelText('Password (or app password)'), 'p0p-secret');
+    await user.click(screen.getByRole('button', { name: 'Save and continue' }));
+    expect(await screen.findByText(/POP3 reads the inbox only/)).toBeInTheDocument();
+    await user.clear(screen.getByLabelText('Read mail received from'));
+    await user.type(screen.getByLabelText('Read mail received from'), '2026-10-01');
+    await user.click(screen.getByRole('button', { name: 'Connect this mailbox' }));
+    expect(await screen.findByRole('heading', { name: 'aastha9ins@rediffmail.com' })).toBeInTheDocument();
+    expect(sources.calls.find((c) => c.path.endsWith('/credentials/basic'))?.body).toEqual({
+      provider: 'pop3',
+      username: 'aastha9ins@rediffmail.com',
+      host: 'pop.rediffmail.com',
+      password: 'p0p-secret',
+      capabilities: ['message.read'],
+    });
+    expect(sources.calls.find((c) => c.method === 'POST' && c.path.endsWith('/source-connections'))?.body).toEqual({
+      kind: 'mailbox',
+      mailbox: {
+        protocol: 'pop3',
+        credentialId: sources.accounts[0]!['credentialId'],
+        address: 'aastha9ins@rediffmail.com',
+        folders: [],
+        since: '2026-10-01',
+      },
+    });
+  });
+
+  it('an IMAP mailbox: choose the folders XO reads', async () => {
+    const { api, sources } = setup();
+    const user = await open(sources, api);
+    await user.click(screen.getByRole('button', { name: 'Connect a mailbox' }));
+    await user.type(screen.getByLabelText('Email address'), 'sukhvinder@instaraksha.example');
+    expect(screen.getByRole('radio', { name: /mailbox password \(IMAP\)/ })).toBeChecked();
+    await user.type(screen.getByLabelText('Mail server'), 'imap.instaraksha.example');
+    await user.type(screen.getByLabelText('Password (or app password)'), 'imap-secret');
+    await user.click(screen.getByRole('button', { name: 'Save and continue' }));
+    await user.click(await screen.findByRole('checkbox', { name: 'Statements' }));
+    expect(screen.getByRole('checkbox', { name: 'INBOX' })).toBeChecked();
+    await user.click(screen.getByRole('button', { name: 'Connect this mailbox' }));
+    expect(await screen.findByRole('heading', { name: 'sukhvinder@instaraksha.example (INBOX, Statements)' })).toBeInTheDocument();
+  });
+
+  it('the directory lists everything XO can connect to, and says what is not set up here', async () => {
+    const { api, sources } = setup();
+    const user = await open(sources, api);
+    await user.click(screen.getByText('Everything XO can connect to'));
+    const mail = screen.getByRole('region', { name: 'Mailboxes XO reads' });
+    expect(within(mail).getByText('Mailbox that offers only POP3')).toBeInTheDocument();
+    expect(within(mail).getByText('For example free Rediffmail.')).toBeInTheDocument();
+    expect(within(mail).getByText('Microsoft sign-in is not set up on this XO yet.')).toBeInTheDocument();
+    expect(screen.getByRole('region', { name: 'Systems a workflow step can use' })).toBeInTheDocument();
   });
 });

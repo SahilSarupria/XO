@@ -51,7 +51,7 @@ import { roleAllows } from '../workspace/permissions.js';
 import { requireOwnedWorkspace, requirePermission, requirePrincipal, type WorkspaceDataConfig } from '../workspace/workspace-context.js';
 import { roleOf, type WorkspaceStore } from '../workspace/workspace.js';
 
-const BASIC_PROVIDERS = ['smtp', 'imap'] as const;
+const BASIC_PROVIDERS = ['smtp', 'imap', 'pop3'] as const;
 const BASIC_CAPABILITIES = ['message.send', 'message.read'] as const;
 
 /** Credentials as the API shows them: never a secret; the account label only to the workspace's own members. */

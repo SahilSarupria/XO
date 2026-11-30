@@ -5,12 +5,19 @@
  */
 import type { FolderListing } from './folder-reader.js';
 import type { RoleProposal } from './discovery.js';
+import type { MailboxLocation } from './mailboxes.js';
 
 export const SOURCE_CONNECTION_ID = /^scn_[0-9a-f]{24}$/;
 export const SOURCE_CONNECTION_SCHEMA = 'xo.source-connection/1' as const;
 
-export type SourceConnectionKind = 'local_folder' | 'agent_folder' | 'microsoft_drive' | 'google_drive';
-export const SOURCE_CONNECTION_KINDS: readonly SourceConnectionKind[] = ['local_folder', 'agent_folder', 'microsoft_drive', 'google_drive'];
+export type SourceConnectionKind = 'local_folder' | 'agent_folder' | 'microsoft_drive' | 'google_drive' | 'mailbox';
+export const SOURCE_CONNECTION_KINDS: readonly SourceConnectionKind[] = [
+  'local_folder',
+  'agent_folder',
+  'microsoft_drive',
+  'google_drive',
+  'mailbox',
+];
 
 /** A cloud drive folder, read through a UW-9 credential of the workspace. */
 export interface RemoteDriveLocation {
@@ -94,6 +101,8 @@ export interface SourceConnection {
   readonly root?: string;
   /** `microsoft_drive` and `google_drive`. */
   readonly remote?: RemoteDriveLocation;
+  /** Phase 1.1: `mailbox` connections — which mailbox, how, and from when. */
+  readonly mailbox?: MailboxLocation;
   /** `agent_folder`. */
   readonly agent?: AgentLink;
   /** `manual`, or sync every N minutes (the scheduler runs it). */
