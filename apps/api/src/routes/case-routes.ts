@@ -288,14 +288,12 @@ export function registerCaseRoutes(
   // Sending: off until a manager (recently signed in) switches it on and names the connection; anyone who works on the ledger can
   // switch it off, at once.
   router.put(`${BASE}/sending`, async (req) => {
+    // permission first, so a person who may not change sending learns nothing from the body's validation
+    const { w, d, store } = await load(req, 'author', 'switch chaser sending off');
     const b = await body(req);
     const state = b['state'];
     if (state !== 'on' && state !== 'off') bad('"state" is on or off');
-    const { w, d, store } = await load(
-      req,
-      state === 'on' ? 'manage' : 'author',
-      state === 'on' ? 'switch chaser sending on' : 'switch chaser sending off',
-    );
+    if (state === 'on') await requirePermission(req, w, 'manage', dataConfig, { action: 'switch chaser sending on' });
     const credentialId = b['credentialId'];
     if (state === 'on') {
       await requireRecentAuthentication(req, w, dataConfig, 'switch chaser sending on');

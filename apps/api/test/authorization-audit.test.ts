@@ -19,6 +19,8 @@ import { TestServer } from './test-helpers.js';
 const MUTATING = new Set(['POST', 'PUT', 'PATCH', 'DELETE']);
 
 const OPEN_TO_ANY_MEMBER: Readonly<Record<string, string>> = {
+  'POST /workspaces/{workspaceId}/ledgers/{ledgerId}/evidence':
+    'a read: the ids travel in a body because a number can carry many; it needs the read role and changes nothing (ledgers.test.ts)',
   'POST /workspaces/{workspaceId}/ask':
     'conversation only: answers read what the caller may read; reading a document and preparing a start each need the author role and otherwise return a plain refusal; nothing starts; verified in ask-routes.test.ts',
   'POST /workspaces/{workspaceId}/chats': 'creates the caller’s own private chat; touches no workspace state',
