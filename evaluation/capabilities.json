@@ -46,6 +46,14 @@
       "limits": "Accuracy on real documents is unmeasured: tests use scripted models. Hosted reading takes at most 20,000 characters."
     },
     {
+      "id": "execute.standing-ledger",
+      "area": "execute",
+      "capability": "Keep a standing reconciliation ledger: expected vs received across months, matches only by a quoted reference, deductions and rate differences explained, ageing, exceptions for people",
+      "level": "tested",
+      "evidence": ["packages/ledger/test", "apps/api/test/ledgers.test.ts", "docs/adr/0070-standing-ledger.md"],
+      "limits": "Matching quality on real remittances is unmeasured; the event log has no snapshots yet."
+    },
+    {
       "id": "understand.computer-agent",
       "area": "understand",
       "capability": "Reach folders on a person's computer through the XO agent",

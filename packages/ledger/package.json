@@ -1,0 +1,25 @@
+{
+  "name": "@xo/ledger",
+  "version": "0.1.0",
+  "private": true,
+  "description": "A standing reconciliation ledger (Phase 1.3, ADR 0070): what is expected and what was received, as an append-only event log; many-to-many matches by reference only, never a guess between equal candidates; tolerances, deductions that explain a difference, statuses and ageing. Generic: no industry words.",
+  "license": "Apache-2.0",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "scripts": {
+    "build": "tsc -b tsconfig.json",
+    "clean": "rm -rf dist *.tsbuildinfo",
+    "test": "node ../../scripts/run-tests.mjs test",
+    "test:coverage": "node ../../scripts/run-tests.mjs --coverage test"
+  },
+  "devDependencies": {
+    "tsx": "^4.16.0"
+  }
+}

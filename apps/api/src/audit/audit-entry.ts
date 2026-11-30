@@ -37,6 +37,12 @@ export const AUDIT_EVENTS = [
   // Phase 1.2 (ADR 0069): a document schema was added; a source was read against one (ids and counts only).
   'document_schema.added',
   'document_fields.read',
+  // Phase 1.3 (ADR 0070): a ledger was created or changed, a document recorded in it, matches applied, a person decided (ids and counts only).
+  'ledger.created',
+  'ledger.changed',
+  'ledger.recorded',
+  'ledger.matched',
+  'ledger.decided',
   'compilation.started',
   'capability.approved',
   'execution.created',
