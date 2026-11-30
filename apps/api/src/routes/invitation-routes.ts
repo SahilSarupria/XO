@@ -6,6 +6,7 @@ import type { ApiRequest, ApiResponse } from '../http/types.js';
 import { json } from '../http/types.js';
 import { errorToResponse } from '../http/error-mapping.js';
 import { recordAudit } from '../audit/record.js';
+import { joinOrganization } from './organization-routes.js';
 import {
   callerIdentityId,
   requireOwnedWorkspace,
@@ -197,6 +198,9 @@ export function registerInvitationRoutes(router: Router, workspaceStore: Workspa
       if (r === undefined || stateOf(r, Date.now()) !== 'pending') throw refused;
       const already = ws.value.identityId === caller || (ws.value.members ?? []).some((m) => m.identityId === caller);
       if (already) throw new XoError(ErrorCode.ALREADY_EXISTS, 'you already have access to this workspace');
+      // P-1: a workspace belongs to an organization, and access needs membership of both. Join the organization first (P-3:
+      // within the plan's members), so a refusal leaves the link unused.
+      if (ws.value.orgId !== undefined) await joinOrganization(dataConfig, ws.value, caller, r.createdBy);
       const member: WorkspaceMember = { identityId: caller, role: r.role, addedBy: r.createdBy, addedAt: new Date().toISOString() };
       // Use the link up first: if adding the person then fails, the link is spent, never reusable.
       await save(ws.value, { ...r, usedAt: new Date().toISOString(), usedBy: caller });

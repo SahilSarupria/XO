@@ -4,7 +4,7 @@
  */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtemp, rm } from 'node:fs/promises';
+import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { TestServer } from './test-helpers.js';
@@ -159,6 +159,62 @@ test('a notification carries ids and kinds only: a canary in the event is never 
       assert.ok(body.notifications.length >= 1, 'the escalation is a notification');
       assert.ok(!res.bodyText.includes('CANARY'), "nothing from the event's detail reaches a notification");
       assert.deepEqual(Object.keys(body.notifications[0]!).sort(), ['actorIdentityId', 'at', 'event', 'kind', 'read', 'seq', 'target']);
+    } finally {
+      await server.stop();
+    }
+  });
+});
+
+test('P-1 with S1-9: accepting a link also joins the workspace’s organization, so the person can open the workspace', async () => {
+  await withDirs(async (dirs) => {
+    const { server, ws } = await setup(dirs);
+    try {
+      const guest = await server.issueAdditionalIdentity('guest-org');
+      assert.equal((await server.request('GET', `/workspaces/${ws}`, undefined, as(guest))).status, 404, 'not before');
+      const { token } = (await server.request('POST', `/workspaces/${ws}/invitations`, { role: 'reviewer' })).json<{ token: string }>();
+      assert.equal((await server.request('POST', '/invitations/accept', { token }, as(guest))).status, 200);
+      const opened = await server.request('GET', `/workspaces/${ws}`, undefined, as(guest));
+      assert.equal(opened.status, 200, opened.bodyText);
+      const orgId = opened.json<{ orgId: string }>().orgId;
+      const orgs = (await server.request('GET', '/organizations', undefined, as(guest))).json<{
+        organizations: { orgId: string; role: string }[];
+      }>();
+      assert.deepEqual(
+        orgs.organizations.filter((o) => o.orgId === orgId).map((o) => o.role),
+        ['member'],
+      );
+    } finally {
+      await server.stop();
+    }
+  });
+});
+
+test('P-3 with S1-9: a plan with no room for another member refuses the link and leaves it unused', async () => {
+  await withDirs(async (dirs) => {
+    const plans = join(dirs.workspaceDataDir, 'plans.json');
+    await writeFile(
+      plans,
+      JSON.stringify({
+        schema: 'xo.plans.v1',
+        default: 'solo',
+        plans: {
+          solo: {
+            name: 'Solo',
+            price: null,
+            limits: { runsPerMonth: null, modelCallsPerMonth: null, storageBytes: null, connectedSources: null, members: 1 },
+          },
+        },
+      }),
+    );
+    const server = await TestServer.start({ ...dirs, env: { XO_PLANS_FILE: plans } });
+    try {
+      const ws = (await server.request('POST', '/workspaces', { name: 'One', kind: 'team' })).json<{ workspaceId: string }>().workspaceId;
+      const guest = await server.issueAdditionalIdentity('guest-full');
+      const { token } = (await server.request('POST', `/workspaces/${ws}/invitations`, { role: 'reviewer' })).json<{ token: string }>();
+      const refused = await server.request('POST', '/invitations/accept', { token }, as(guest));
+      assert.equal(refused.status, 402, refused.bodyText);
+      const listed = (await server.request('GET', `/workspaces/${ws}/invitations`)).json<{ invitations: { state: string }[] }>();
+      assert.equal(listed.invitations[0]?.state, 'pending', 'the link is not used up by a refusal');
     } finally {
       await server.stop();
     }
