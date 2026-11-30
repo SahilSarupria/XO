@@ -1,3 +1,4 @@
+import type { WorkspaceRecord } from '../workspace/workspace.js';
 import { readdir } from 'node:fs/promises';
 import { sweepTokenVaults } from '../protection/data-protection.js';
 import { FsSourceConnectionStore } from '../source-connections/store.js';
@@ -75,12 +76,13 @@ export async function runDueSchedules(deps: SchedulerDeps, now: Date): Promise<{
     if (!ws.ok) continue;
     // UW-12a: source connections that sync on an interval are synced when due (a failure is recorded on the connection).
     try {
+      let arrived = 0;
       for (const c of await new FsSourceConnectionStore(ws.value, deps.dataConfig).list()) {
         // An agent's folder is synced by the agent on that computer, never from here.
         if (c.retiredAt !== undefined || c.paused || c.sync.mode !== 'interval' || c.kind === 'agent_folder') continue;
         const last = c.lastSync !== undefined ? Date.parse(c.lastSync.at) : 0;
         if (now.getTime() - last < c.sync.everyMinutes * 60_000) continue;
-        await syncConnection(
+        const synced = await syncConnection(
           {
             workspace: ws.value,
             dataConfig: deps.dataConfig,
@@ -90,7 +92,11 @@ export async function runDueSchedules(deps: SchedulerDeps, now: Date): Promise<{
           c.connectionId,
           now,
         );
+        arrived += (synced.lastSync?.added ?? 0) + (synced.lastSync?.changed ?? 0);
       }
+      // Phase 2.1 (ADR 0075): new documents arrived, so every installed extension takes them in (route, read, record, match,
+      // follow up). Agent folders arrive through the agent's own route, which does the same.
+      if (arrived > 0) await runExtensionsAfterSync(ws.value, deps, now);
     } catch (cause) {
       deps.log?.(`scheduler: cannot sync source connections in ${id}: ${cause instanceof Error ? cause.message : String(cause)}`);
     }
@@ -464,4 +470,30 @@ export function schedulerDepsFrom(
     audit: enforcement.audit,
     ...(log !== undefined ? { log } : {}),
   };
+}
+
+/** Runs every installed extension of a workspace on what it has not processed yet. A failure is logged, never fatal to the sweep. */
+export async function runExtensionsAfterSync(
+  ws: WorkspaceRecord,
+  deps: Pick<SchedulerDeps, 'dataConfig' | 'env' | 'log'>,
+  now: Date,
+): Promise<number> {
+  const { extensionStore } = await import('../extensions/extensions.js');
+  const { runExtension } = await import('../routes/composition-routes.js');
+  let ran = 0;
+  for (const e of await extensionStore(ws, deps.dataConfig).list()) {
+    try {
+      await runExtension(
+        { workspace: ws, dataConfig: deps.dataConfig, env: deps.env ?? process.env, by: 'extension-runner' },
+        e.extensionId,
+        now.toISOString().slice(0, 10),
+      );
+      ran++;
+    } catch (cause) {
+      deps.log?.(
+        `scheduler: extension ${e.extensionId} in ${ws.workspaceId} did not run: ${cause instanceof Error ? cause.message : String(cause)}`,
+      );
+    }
+  }
+  return ran;
 }

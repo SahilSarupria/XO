@@ -42,14 +42,16 @@
 6. Measures count 10 documents by mail, 10 from the folder and 1 upload, with an automatic share of 1.0. The dashboard shows the
    overdue amount, with the items behind it.
 
+7. With nobody pressing a button, a statement saved later into the folder is synced by the scheduler, and the extension takes it
+   in. A second copy of a statement adds evidence, not a payment.
+
 Run it with `XO_REHEARSAL_REPORT=/tmp/report.json` to write the rehearsal's numbers to a file.
 
 ## Still not covered
 
-The rehearsal stops short of a real run in five places:
+The rehearsal stops short of a real run in four places:
 
 - **No real mail provider.** The servers and Graph are fakes.
 - **No model.** Every document reads deterministically.
 - **Studio screens are not exercised.**
 - **Chasers are recorded as sent rather than sent.** Sending goes through the governed email step.
-- **The extension is run by hand, not after each sync.**

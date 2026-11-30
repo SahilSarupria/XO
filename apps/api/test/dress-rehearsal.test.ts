@@ -20,6 +20,7 @@ import {
   type EgressResponse,
   type VettedRequest,
 } from '@xo/connectors';
+import { runDueSchedules, schedulerDepsFrom } from '../src/workflow-controls/scheduler.js';
 import { madeUpBroker } from './rehearsal/made-up-broker.js';
 import { TestServer, withTempDir } from './test-helpers.js';
 
@@ -85,6 +86,7 @@ test('dress rehearsal: a made-up broker, from three mailboxes and a download fol
       await mkdir(downloads, { recursive: true });
       const server = await TestServer.start({
         workspaceDataDir: join(dir, 'data'),
+        workspacesDir: join(dir, 'workspaces'),
         env: { XO_SOURCE_FOLDER_ROOTS: join(dir, 'files') },
         credentials: {
           masterKey: randomBytes(32),
@@ -161,7 +163,11 @@ test('dress rehearsal: a made-up broker, from three mailboxes and a download fol
           }
         };
         await download('A');
-        const folder = await ok<{ connection: Conn }>('POST', `${base}/source-connections`, { kind: 'local_folder', root: downloads });
+        const folder = await ok<{ connection: Conn }>('POST', `${base}/source-connections`, {
+          kind: 'local_folder',
+          root: downloads,
+          sync: { mode: 'interval', everyMinutes: 60 },
+        });
         const register = await ok<{ sourceId: string }>(
           'POST',
           `${base}/sources?filename=Policy%20register.csv`,
@@ -319,6 +325,28 @@ test('dress rehearsal: a made-up broker, from three mailboxes and a download fol
         assert.equal(measures.matching.automaticShare, 1);
         const dash = await ok<{ view: { tiles: { title: string; value?: number }[] } }>('GET', `${L}/dashboard?role=accounts`);
         assert.ok((dash.view.tiles.find((t) => t.title === 'Overdue')?.value ?? 0) > 0);
+
+        // ---- and with nobody pressing a button: a statement saved later is taken in after the scheduled sync --------------------
+        const late = broker.statements.find((x) => x.month === 'B')!;
+        await writeFile(join(downloads, `Copy of ${late.filename}`), late.content);
+        await runDueSchedules(
+          {
+            ...schedulerDepsFrom(join(dir, 'workspaces'), join(dir, 'data'), {
+              permissionManager: undefined as never,
+              audit: { tryRecord: async () => true } as never,
+              packageTrustPolicy: undefined as never,
+            }),
+            env: { XO_SOURCE_FOLDER_ROOTS: join(dir, 'files') },
+          },
+          new Date(Date.now() + 61 * 60_000),
+        );
+        const ext = (await ok<{ extensions: { extensionId: string; processed: string[] }[] }>('GET', `${base}/extensions`)).extensions[0]!;
+        const copy = (
+          await ok<{ connection: Conn }>('GET', `${base}/source-connections/${folder.connection.connectionId}`)
+        ).connection.items.find((i) => i.name.startsWith('Copy of'))!;
+        assert.ok(ext.processed.includes(copy.sourceId), 'the scheduler ran the extension on the new document');
+        const again = await ok<{ received: { status: string }[] }>('GET', L);
+        assert.equal(again.received.length, 10, 'a second copy of a statement adds evidence, not a payment');
 
         // write the rehearsal's own report, for people to read
         const report = process.env['XO_REHEARSAL_REPORT'];
