@@ -49,6 +49,8 @@ export interface WorkspaceWire {
   readonly identityId: string;
   readonly orgId?: string;
   readonly name?: string;
+  /** P-6: the sample this workspace was opened from; everything in it is made up. */
+  readonly sample?: string;
   readonly kind: WorkspaceKind;
   readonly region?: string;
   readonly regionLabel?: string;
@@ -68,6 +70,7 @@ export function toWireRecord(record: WorkspaceRecord, callerIdentityId?: string)
     identityId: record.identityId,
     ...(record.orgId !== undefined ? { orgId: record.orgId } : {}),
     ...(record.name !== undefined ? { name: record.name } : {}),
+    ...(record.sample !== undefined ? { sample: record.sample } : {}),
     kind: record.kind ?? 'team',
     ...(record.region !== undefined
       ? {

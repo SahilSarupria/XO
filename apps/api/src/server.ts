@@ -62,6 +62,7 @@ import { loadCredentialsConfig, OAUTH_CALLBACK_PATH, type CredentialsConfig } fr
 import { PASSWORD_PUBLIC_PATHS, registerPasswordAuthRoutes, registerSessionLifecycleRoutes } from './routes/auth-password-routes.js';
 import { registerEmailSignupRoutes, SIGNUP_PUBLIC_PATHS } from './lifecycle/email-signup.js';
 import { BILLING_PUBLIC_PATHS, registerPlanRoutes } from './plans/plan-routes.js';
+import { registerSampleRoutes } from './samples/sample-routes.js';
 import type { BillingProvider } from './plans/billing.js';
 import { clientRateLimit, parseClientRateLimit, parseHsts, withSecurityHeaders } from './http/hardening.js';
 import { purgeDueOrganizations } from './lifecycle/organization-lifecycle.js';
@@ -514,6 +515,8 @@ export function buildRouter(deps: ServerDeps = {}): Router {
   });
   // P-3: plans, usage, and the billing provider's webhook
   registerPlanRoutes(router, workspaceDataConfig, deps.billing);
+  // P-6: sample workspaces, the website's "try it with a sample" entry
+  registerSampleRoutes(router, workspaceDataConfig, workspaceStore);
   // P-2: organizations whose deletion grace period has passed are removed, hourly (and at start-up), by the instance
   {
     const purge = () => {

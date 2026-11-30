@@ -43,3 +43,6 @@ examples/host-app-demo/halvorsen.xo
 
 # local run outputs
 out/
+
+# P-6: Lighthouse CI reports
+.lighthouseci/

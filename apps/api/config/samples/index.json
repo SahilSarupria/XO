@@ -1,0 +1,32 @@
+{
+  "schema": "xo.samples.v1",
+  "note": "P-6: the sample workspaces a new organization can open. Every file in them is made up and says so.",
+  "samples": [
+    {
+      "id": "payments",
+      "name": "Sample: Payments desk",
+      "industry": "Accounts receivable",
+      "summary": "Match bank credits to expected payments; hold the ones that differ.",
+      "files": ["Sample - payments procedure.md", "Sample - open invoices.csv", "Sample - bank credits.csv"]
+    },
+    {
+      "id": "freight",
+      "name": "Sample: Freight invoices",
+      "industry": "Logistics",
+      "summary": "Check carrier invoices against the signed rate sheet; route the exceptions.",
+      "files": ["Sample - freight payment policy.md", "Sample - rate sheet.csv", "Sample - carrier invoices.csv"]
+    },
+    {
+      "id": "certificates",
+      "name": "Sample: Client certificates",
+      "industry": "Professional services",
+      "summary": "Send every client their own certificate, and only theirs.",
+      "files": [
+        "Sample - client communications policy.md",
+        "Sample - clients.csv",
+        "Sample - certificate Asha Example.md",
+        "Sample - certificate Ravi Sample.md"
+      ]
+    }
+  ]
+}

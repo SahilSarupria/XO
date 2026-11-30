@@ -198,6 +198,7 @@ export async function storeSourceBytes(
       ...(origin.kind === 'url' ? { from: safeOriginLabel(origin.url) } : {}),
       ...(origin.kind === 'email-attachment' ? { fromEmail: origin.emailSourceId, part: origin.part } : {}),
       ...(origin.kind === 'connection' ? { fromConnection: origin.connectionId } : {}),
+      ...(origin.kind === 'sample' ? { sample: origin.sample } : {}),
       ...(children.length > 0 ? { attachmentsOpened: children.length } : {}),
     },
   });

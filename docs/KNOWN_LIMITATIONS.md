@@ -16,6 +16,12 @@ This is the single list of what is **not** true or **not** verified. What **is**
 - The journal detects tampering, not whole-directory deletion. Anchors cover only entries up to the last anchor, and the sink must be outside an attacker's reach.
 - Rate limits are per process. forEach conformance vectors are not written.
 
+## Public site
+
+- The legal pages (terms, privacy, data processing) are placeholders until counsel writes them, and the prices are placeholders until launch.
+- "Try it with a sample workspace" links to sign-up with `plan=free&sample=<id>`. The API creates the sample workspace (`POST /organizations/{orgId}/sample-workspaces`), but Studio's sign-up still has to pass the sample on (S1).
+- The Lighthouse budgets are checked in CI on the static files, not on the hosted domain behind its CDN.
+
 ## Security
 
 - Neither the API nor `xo serve` has had an independent security review. P-4 added per-credential limits, security headers on every response, certificate renewal without a restart, a signed rotating refusal log, CI scans and a threat model (`docs/security/THREAT_MODEL.md`); still open: limits are per process, bearer tokens replay if TLS is defeated, a holder of the log key can rewrite the whole log, and the ZAP and gitleaks jobs are informational until reviewed.

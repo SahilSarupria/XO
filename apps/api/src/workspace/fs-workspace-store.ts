@@ -60,6 +60,7 @@ export class FsWorkspaceStore implements WorkspaceStore {
       ...(input.name !== undefined ? { name: input.name } : {}),
       ...(input.kind !== undefined ? { kind: input.kind } : {}),
       ...(input.region !== undefined ? { region: input.region } : {}),
+      ...(input.sample !== undefined ? { sample: input.sample } : {}),
       createdAt: new Date().toISOString(),
       storageKeyPrefix: `workspace-data/${workspaceId}/`,
     };

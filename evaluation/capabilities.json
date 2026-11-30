@@ -533,10 +533,20 @@
         "apps/api/test/organization-lifecycle.test.ts",
         "apps/api/test/plans-and-metering.test.ts",
         "docs/adr/0062-signup-and-organization-lifecycle.md",
-        "docs/adr/0063-plans-quotas-and-metering.md"
+        "docs/adr/0063-plans-quotas-and-metering.md",
+        "apps/api/test/sample-workspaces.test.ts"
       ],
       "next": "T",
       "limits": "Sign-up, invites, export and deletion (P-2); plans as configuration, metering and refusals at each point, a billing port with a fake adapter (P-3). The mail and billing providers are wave T; Studio's usage and upgrade screens are S1; model use is metered in calls, not tokens."
+    },
+    {
+      "id": "operate.public-site",
+      "area": "operate",
+      "capability": "A public site that claims only what is tested, with sample workspaces and pricing from the plans",
+      "level": "tested",
+      "evidence": ["packages/evaluation/test/website.test.ts", "apps/api/test/sample-workspaces.test.ts", "docs/adr/0066-public-site.md"],
+      "next": "T",
+      "limits": "Static pages built from website/content.ts; a claim backed by a register row below tested stops the build. Three sample workspaces of made-up documents; Lighthouse budgets in CI. Legal pages are placeholders for counsel, prices are placeholders until launch, and Studio's sign-up has to pass the sample on (S1)."
     },
     {
       "id": "operate.high-availability",

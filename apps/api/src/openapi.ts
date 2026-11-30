@@ -413,6 +413,31 @@ export const openApiDocument = {
         },
       },
     },
+    '/samples': {
+      get: {
+        summary: 'The sample workspaces a new organization can open (made-up documents) (P-6)',
+        responses: {
+          '200': { description: '{ samples: [{ id, name, industry, summary, files }] }' },
+          '401': { description: 'Not signed in' },
+        },
+      },
+    },
+    '/organizations/{orgId}/sample-workspaces': {
+      post: {
+        summary: 'Open a sample as a new workspace of the organization, with its made-up documents as sources (any member) (P-6)',
+        description:
+          'Body { sample }. The workspace is named "Sample: …" and carries sample; its sources have origin { kind: "sample" }. The documents count against the plan\'s storage. Audited as workspace.created with detail.sample.',
+        parameters: [{ name: 'orgId', in: 'path', required: true, schema: { type: 'string' } }],
+        responses: {
+          '201': { description: '{ workspace, sources: [{ sourceId, filename }] }' },
+          '400': { description: 'Not a known sample' },
+          '401': { description: 'Not signed in' },
+          '402': { description: 'The plan has no room for the sample documents' },
+          '404': { description: 'Not a member' },
+          '412': { description: 'The organization is being deleted' },
+        },
+      },
+    },
     '/plans': {
       get: {
         summary: 'The plans, their prices and limits (configuration: XO_PLANS_FILE or config/plans.json) (P-3)',

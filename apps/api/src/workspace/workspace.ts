@@ -45,6 +45,8 @@ export interface WorkspaceRecord {
    */
   readonly orgId?: string;
   readonly name?: string;
+  /** P-6: set when the workspace was opened from a sample (`config/samples`); everything in it is made up. Studio labels it. */
+  readonly sample?: string;
   /** `team` workspaces can have members; `personal` ones are single-identity. Absent on records created before this field existed — treated as `team`. */
   readonly kind?: WorkspaceKind;
   /** Declared data-residency region (a label from `workspace/regions.ts`). Declarative: it is what the workspace is *configured* to require, not proof of where bytes physically are. */
@@ -70,6 +72,8 @@ export interface CreateWorkspaceInput {
   readonly name?: string;
   readonly kind?: WorkspaceKind;
   readonly region?: string;
+  /** P-6: set by the server for a sample workspace; never taken from a request body. */
+  readonly sample?: string;
 }
 
 /** The only fields a workspace record may be changed through after creation. Ownership (`identityId`) is never patchable. */
