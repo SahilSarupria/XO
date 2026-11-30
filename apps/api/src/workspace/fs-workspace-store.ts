@@ -56,6 +56,7 @@ export class FsWorkspaceStore implements WorkspaceStore {
     const record: WorkspaceRecord = {
       workspaceId,
       identityId,
+      ...(input.orgId !== undefined ? { orgId: input.orgId } : {}),
       ...(input.name !== undefined ? { name: input.name } : {}),
       ...(input.kind !== undefined ? { kind: input.kind } : {}),
       ...(input.region !== undefined ? { region: input.region } : {}),
@@ -80,6 +81,27 @@ export class FsWorkspaceStore implements WorkspaceStore {
     const record = decodeRecord(raw.value);
     if (record === undefined) return err(new NotFoundError(`workspace "${workspaceId}" (stored record is corrupt)`));
     return ok(record);
+  }
+
+  async listByOrg(orgId: string): Promise<Result<readonly WorkspaceRecord[], XoError>> {
+    const all = await this.listWhere((r) => r.orgId === orgId);
+    return all;
+  }
+
+  private async listWhere(keep: (r: WorkspaceRecord) => boolean): Promise<Result<readonly WorkspaceRecord[], XoError>> {
+    const listResult = await this.store.list(RECORD_PREFIX);
+    if (!listResult.ok) {
+      if (listResult.error.code === ErrorCode.STORAGE_OBJECT_NOT_FOUND) return ok([]);
+      return err(listResult.error);
+    }
+    const records: WorkspaceRecord[] = [];
+    for (const key of listResult.value) {
+      const raw = await this.store.get(key);
+      if (!raw.ok) continue;
+      const record = decodeRecord(raw.value);
+      if (record !== undefined && keep(record)) records.push(record);
+    }
+    return ok(records);
   }
 
   async listByIdentity(identityId: string): Promise<Result<readonly WorkspaceRecord[], XoError>> {

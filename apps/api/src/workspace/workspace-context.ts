@@ -6,6 +6,7 @@ import type { CompileExtraction } from '../compilations/extraction-tiers.js';
 import { join } from 'node:path';
 import { ErrorCode, NotFoundError, XoError } from '@xo/errors';
 import { LocalFsBlobStore } from '@xo/storage';
+import { organizationAdmits } from '../organizations/organization.js';
 import { isAuthenticatedPrincipal, type AuthenticatedPrincipal } from '@xo/permissions';
 import type { ApiRequest } from '../http/types.js';
 import { roleOf, type WorkspaceRecord, type WorkspaceRole, type WorkspaceStore } from './workspace.js';
@@ -121,7 +122,11 @@ export async function requireOwnedWorkspace(req: ApiRequest, workspaceStore: Wor
   const found = await workspaceStore.get(workspaceId);
   if (!found.ok) throw found.error; // NotFoundError — unknown or malformed id, fails closed as 404
 
-  if (roleOf(found.value, req.identity.identityId) === undefined) {
+  if (
+    roleOf(found.value, req.identity.identityId) === undefined ||
+    // P-1: and a member of the workspace's organization (a person removed from it loses all its workspaces)
+    !(await organizationAdmits(found.value, req.identity.identityId, req.workspaceDataConfig?.dataRootDir))
+  ) {
     // Same workspace exists, but this caller neither owns it nor is a member of it — reported
     // identically to "doesn't exist" (see `requireOwnedWorkspace`'s own
     // doc comment above): never leak that a given workspace id belongs

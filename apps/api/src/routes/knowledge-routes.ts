@@ -1,4 +1,5 @@
 import { ErrorCode, NotFoundError, XoError } from '@xo/errors';
+import { orgDir } from '../organizations/organization.js';
 import { BUILTIN_PACKS } from '../learning/xo-packs.js';
 import { actorFromPrincipal, type AuditEventDraft } from '@xo/audit';
 import {
@@ -129,7 +130,14 @@ async function importLegacyFileKnowledge(root: string, target: KnowledgeStore, k
 export async function workspaceKnowledgeStore(workspace: WorkspaceRecord, config: WorkspaceDataConfig): Promise<KnowledgeStore> {
   const kind = config.knowledgeStore?.kind ?? 'sqlite';
   if (kind === 'file') return FsKnowledgeStore.open(join(config.dataRootDir, workspace.workspaceId, 'knowledge'), workspace.workspaceId);
-  const target = kind === 'postgres' ? (config.knowledgeStore?.url ?? '') : join(config.dataRootDir, 'knowledge.sqlite');
+  // P-1 (ADR 0061): one database per organization; a workspace from before organizations keeps the instance database
+  const target =
+    kind === 'postgres'
+      ? (config.knowledgeStore?.url ?? '')
+      : workspace.orgId !== undefined
+        ? join(orgDir(config.dataRootDir, workspace.orgId), 'knowledge.sqlite')
+        : join(config.dataRootDir, 'knowledge.sqlite');
+  if (kind === 'sqlite' && workspace.orgId !== undefined) await mkdir(orgDir(config.dataRootDir, workspace.orgId), { recursive: true });
   const key = `${kind}:${target}:${workspace.workspaceId}`;
   let s = stores.get(key);
   if (s === undefined) {

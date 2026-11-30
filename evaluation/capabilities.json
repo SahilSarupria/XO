@@ -150,7 +150,7 @@
       "level": "implemented",
       "evidence": ["packages/knowledge-store-postgres/test"],
       "limits": "Its tests run in CI against PostgreSQL 16 (since G-0); the instance itself does not use it yet.",
-      "next": "P-1"
+      "next": "P-5"
     },
     {
       "id": "capabilities.compile",
@@ -503,9 +503,10 @@
       "id": "operate.organizations",
       "area": "operate",
       "capability": "Many organizations on one hosted instance, strictly separated",
-      "level": "absent",
-      "evidence": [],
-      "next": "P-1"
+      "level": "tested",
+      "evidence": ["apps/api/test/organization-isolation.test.ts", "docs/adr/0061-organizations-as-tenants.md"],
+      "next": "P-2",
+      "limits": "Organizations own workspaces and members (owner, admin, member), with their own audit log and knowledge database (SQLite). Cross-organization isolation is tested on every documented workspace and organization route (all 404). Workspaces from before P-1 have no organization; with the PostgreSQL knowledge store there is one database for the instance."
     },
     {
       "id": "operate.signup-and-billing",

@@ -7,6 +7,7 @@ import type { ApiKeyIdentity } from '../auth/identity.js';
 import { roleOf, type WorkspaceKind, type WorkspaceRecord, type WorkspaceRole, type WorkspaceStore } from '../workspace/workspace.js';
 import { isKnownRegion, regionLabel } from '../workspace/regions.js';
 import { recordAudit } from '../audit/record.js';
+import { organizationAdmits, organizationStoreFor, orgRoleOf } from '../organizations/organization.js';
 import type { WorkspaceDataConfig } from '../workspace/workspace-context.js';
 
 /**
@@ -46,6 +47,7 @@ function requireIdentity(req: ApiRequest): ApiKeyIdentity {
 export interface WorkspaceWire {
   readonly workspaceId: string;
   readonly identityId: string;
+  readonly orgId?: string;
   readonly name?: string;
   readonly kind: WorkspaceKind;
   readonly region?: string;
@@ -64,6 +66,7 @@ export function toWireRecord(record: WorkspaceRecord, callerIdentityId?: string)
   return {
     workspaceId: record.workspaceId,
     identityId: record.identityId,
+    ...(record.orgId !== undefined ? { orgId: record.orgId } : {}),
     ...(record.name !== undefined ? { name: record.name } : {}),
     kind: record.kind ?? 'team',
     ...(record.region !== undefined
@@ -80,6 +83,7 @@ export function toWireRecord(record: WorkspaceRecord, callerIdentityId?: string)
 }
 
 interface CreateWorkspaceBody {
+  readonly orgId?: unknown;
   readonly name?: unknown;
   readonly kind?: unknown;
   readonly region?: unknown;
@@ -87,7 +91,15 @@ interface CreateWorkspaceBody {
   // `identityId` override) is inert here. See parseCreateBody below.
 }
 
-function parseCreateBody(body: CreateWorkspaceBody): { readonly name?: string; readonly kind?: WorkspaceKind; readonly region?: string } {
+function parseCreateBody(body: CreateWorkspaceBody): {
+  readonly name?: string;
+  readonly kind?: WorkspaceKind;
+  readonly region?: string;
+  readonly orgId?: string;
+} {
+  if (body.orgId !== undefined && typeof body.orgId !== 'string') {
+    throw new XoError(ErrorCode.INVALID_ARGUMENT, '"orgId", if present, must be a string');
+  }
   if (body.name !== undefined && typeof body.name !== 'string') {
     throw new XoError(ErrorCode.INVALID_ARGUMENT, '"name", if present, must be a string');
   }
@@ -101,6 +113,7 @@ function parseCreateBody(body: CreateWorkspaceBody): { readonly name?: string; r
     ...(body.name !== undefined ? { name: body.name } : {}),
     ...(body.kind !== undefined ? { kind: body.kind } : {}),
     ...(body.region !== undefined ? { region: body.region } : {}),
+    ...(body.orgId !== undefined ? { orgId: body.orgId } : {}),
   };
 }
 
@@ -111,14 +124,28 @@ function makeHandlers(workspaceStore: WorkspaceStore, dataConfig: WorkspaceDataC
     // A missing/empty body is fine (name is optional) — only a
     // present-but-unparseable body is a real 400.
     const raw = await req.rawBody();
-    let parsed: { readonly name?: string; readonly kind?: WorkspaceKind; readonly region?: string } = {};
+    let parsed: { readonly name?: string; readonly kind?: WorkspaceKind; readonly region?: string; readonly orgId?: string } = {};
     if (raw.length > 0) {
       const bodyResult = await req.json<CreateWorkspaceBody>();
       if (!bodyResult.ok) throw bodyResult.error;
       parsed = parseCreateBody(bodyResult.value);
     }
 
-    const created = await workspaceStore.create(identity.identityId, parsed);
+    // P-1: every new workspace belongs to an organization: the one named (the caller must be a member, else 404, never "it exists"),
+    // or the caller's personal organization, made on first need
+    let orgId: string | undefined;
+    if (dataConfig !== undefined) {
+      const orgs = organizationStoreFor(dataConfig.dataRootDir);
+      if (parsed.orgId !== undefined) {
+        const org = await orgs.get(parsed.orgId);
+        if (org === undefined || orgRoleOf(org, identity.identityId) === undefined)
+          throw new NotFoundError(`organization "${parsed.orgId}"`);
+        orgId = org.orgId;
+      } else orgId = (await orgs.personalOf(identity.identityId)).orgId;
+    }
+    const { orgId: _named, ...rest } = parsed;
+    void _named;
+    const created = await workspaceStore.create(identity.identityId, { ...rest, ...(orgId !== undefined ? { orgId } : {}) });
     if (!created.ok) throw created.error;
     if (dataConfig !== undefined) {
       await recordAudit(req, created.value, dataConfig, {
@@ -138,7 +165,9 @@ function makeHandlers(workspaceStore: WorkspaceStore, dataConfig: WorkspaceDataC
     const identity = requireIdentity(req);
     const listed = await workspaceStore.listByIdentity(identity.identityId);
     if (!listed.ok) throw listed.error;
-    return json(200, { workspaces: listed.value.map((w) => toWireRecord(w, identity.identityId)) });
+    const visible: WorkspaceRecord[] = [];
+    for (const w of listed.value) if (await organizationAdmits(w, identity.identityId, dataConfig?.dataRootDir)) visible.push(w);
+    return json(200, { workspaces: visible.map((w) => toWireRecord(w, identity.identityId)) });
   }
 
   async function getWorkspace(req: ApiRequest): Promise<ApiResponse> {
@@ -156,7 +185,10 @@ function makeHandlers(workspaceStore: WorkspaceStore, dataConfig: WorkspaceDataC
     // id belongs to *someone*, which is exactly the kind of
     // cross-identity leak this milestone exists to prevent. This is
     // the one place in this file ownership is actually enforced.
-    if (roleOf(found.value, identity.identityId) === undefined) {
+    if (
+      roleOf(found.value, identity.identityId) === undefined ||
+      !(await organizationAdmits(found.value, identity.identityId, dataConfig?.dataRootDir))
+    ) {
       throw new NotFoundError(`workspace "${workspaceId}"`);
     }
 

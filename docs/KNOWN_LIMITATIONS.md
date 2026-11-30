@@ -237,3 +237,11 @@ Each item names the workstream that owns the fix. None is fixed by UW-0 except w
 - Two runs can agree by chance on one meaning of an ambiguous value. Such an insight can be wrong until a person corrects what it rewrote; then it stops at once (in the benchmark: once, in one batch). The reviewer is the first defence.
 - A contradicted insight stops applying, but its claim stays approved until a reviewer retires it.
 - The improvement is measured on synthetic batches; real batches are a wave T measurement.
+
+## Organizations (P-1)
+
+- Workspaces created before P-1 have no organization and are checked by workspace roles only; moving them into an organization is not built.
+- One database per organization holds for the SQLite knowledge store; with `XO_KNOWLEDGE_STORE=postgres` the instance has one database, separated by tenant id.
+- Adding a person to a workspace makes them a member of its organization (role member); a workspace admin can therefore add people to the organization. Only its owners and admins change or remove organization roles.
+- Instance operators are named in `XO_INSTANCE_OPERATORS`; there is no route to change that list.
+- Organization and workspace listings scan files.

@@ -432,6 +432,14 @@ export const SETTINGS: readonly SettingSpec[] = [
     description: 'Maximum age of an access key issued without an expiry.',
   },
   {
+    name: 'XO_INSTANCE_OPERATORS',
+    group: 'sign-in',
+    kind: STR,
+    defaultText: '(none)',
+    description:
+      "P-1: identity ids (comma-separated) of the instance operators. They see each organization's id and counts only, never its content, and hold no organization role.",
+  },
+  {
     name: 'XO_API_STEP_UP_MAX_AGE_MINUTES',
     group: 'sign-in',
     kind: int(0, 1440),

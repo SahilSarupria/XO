@@ -39,6 +39,11 @@ export interface WorkspaceMember {
 export interface WorkspaceRecord {
   readonly workspaceId: string;
   readonly identityId: string;
+  /**
+   * P-1 (ADR 0061): the organization this workspace belongs to. Every workspace created since P-1 has one; access then needs both
+   * a role in the workspace and membership of the organization. Absent on older records (no organization check).
+   */
+  readonly orgId?: string;
   readonly name?: string;
   /** `team` workspaces can have members; `personal` ones are single-identity. Absent on records created before this field existed — treated as `team`. */
   readonly kind?: WorkspaceKind;
@@ -60,6 +65,8 @@ export interface WorkspaceRecord {
 }
 
 export interface CreateWorkspaceInput {
+  /** P-1: set by the server from the organization the caller may create in; never taken from the body unchecked. */
+  readonly orgId?: string;
   readonly name?: string;
   readonly kind?: WorkspaceKind;
   readonly region?: string;
@@ -98,6 +105,9 @@ export interface WorkspaceStore {
 
   /** Returns the workspaces `identityId` owns or is a member of — an identity with none yet gets `ok([])`, never an error. */
   listByIdentity(identityId: string): Promise<Result<readonly WorkspaceRecord[], XoError>>;
+
+  /** P-1: the workspaces of one organization. */
+  listByOrg?(orgId: string): Promise<Result<readonly WorkspaceRecord[], XoError>>;
 
   /**
    * Applies a patch to a stored record (read-modify-write, serialized per workspace within this process).

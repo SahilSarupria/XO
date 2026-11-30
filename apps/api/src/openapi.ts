@@ -164,6 +164,116 @@ export const openApiDocument = {
       },
     },
 
+    '/organizations': {
+      post: {
+        summary: 'Create an organization (P-1); the caller is its owner',
+        description:
+          'Body `{ name }` (1-120 characters). Organizations are the tenant above workspaces (ADR 0061): one database per organization, its own audit log, members with a role (owner, admin, member).',
+        responses: {
+          '201': { description: '{ orgId, name, role: "owner", personal, memberCount, createdAt }' },
+          '400': { description: 'Bad name' },
+          '401': { description: 'Not signed in' },
+        },
+      },
+      get: {
+        summary: "The caller's organizations, with the caller's role",
+        responses: { '200': { description: '{ organizations: [...] }' }, '401': { description: 'Not signed in' } },
+      },
+    },
+    '/organizations/{orgId}': {
+      get: {
+        summary: 'An organization and its members (any member; anyone else gets 404)',
+        parameters: [{ name: 'orgId', in: 'path', required: true, schema: { type: 'string' } }],
+        responses: {
+          '200': { description: 'Organization with members' },
+          '401': { description: 'Not signed in' },
+          '404': { description: 'Not a member, or no such organization' },
+        },
+      },
+    },
+    '/organizations/{orgId}/members': {
+      post: {
+        summary: 'Add a member (owner or admin; only an owner adds an owner; needs a recent sign-in)',
+        description:
+          'Body `{ identityId, role: "owner"|"admin"|"member" }`. Recorded in the organization audit log. An organization role alone opens no workspace.',
+        parameters: [{ name: 'orgId', in: 'path', required: true, schema: { type: 'string' } }],
+        responses: {
+          '201': { description: '{ member }' },
+          '400': { description: 'Bad body' },
+          '401': { description: 'Not signed in or needs a recent sign-in' },
+          '403': { description: "The caller's role cannot" },
+          '404': { description: 'Not a member' },
+          '409': { description: 'Already a member' },
+        },
+      },
+    },
+    '/organizations/{orgId}/members/{identityId}': {
+      patch: {
+        summary: "Change a member's role (owner or admin; owners only for owner changes; the last owner stays)",
+        parameters: [
+          { name: 'orgId', in: 'path', required: true, schema: { type: 'string' } },
+          { name: 'identityId', in: 'path', required: true, schema: { type: 'string' } },
+        ],
+        responses: {
+          '200': { description: '{ member }' },
+          '401': { description: 'Not signed in' },
+          '403': { description: "The caller's role cannot" },
+          '404': { description: 'Not a member' },
+          '412': { description: 'It would leave no owner' },
+        },
+      },
+      delete: {
+        summary: 'Remove a member, and from every workspace of the organization',
+        description:
+          'Refused (412) while they own a workspace of the organization, or when they are the last owner. Answers `{ removed, fromWorkspaces }`.',
+        parameters: [
+          { name: 'orgId', in: 'path', required: true, schema: { type: 'string' } },
+          { name: 'identityId', in: 'path', required: true, schema: { type: 'string' } },
+        ],
+        responses: {
+          '200': { description: '{ removed, fromWorkspaces }' },
+          '401': { description: 'Not signed in' },
+          '403': { description: "The caller's role cannot" },
+          '404': { description: 'Not a member' },
+          '412': { description: 'Owns a workspace, or the last owner' },
+        },
+      },
+    },
+    '/organizations/{orgId}/workspaces': {
+      get: {
+        summary: "The organization's workspaces: ids, names, owner, member counts (owner, admin). No content.",
+        parameters: [{ name: 'orgId', in: 'path', required: true, schema: { type: 'string' } }],
+        responses: {
+          '200': { description: '{ workspaces }' },
+          '401': { description: 'Not signed in' },
+          '403': { description: 'Members cannot' },
+          '404': { description: 'Not a member' },
+        },
+      },
+    },
+    '/organizations/{orgId}/audit/events': {
+      get: {
+        summary: "The organization's own audit log (owner, admin): creation and membership changes",
+        parameters: [{ name: 'orgId', in: 'path', required: true, schema: { type: 'string' } }],
+        responses: {
+          '200': { description: '{ events }' },
+          '401': { description: 'Not signed in' },
+          '403': { description: 'Members cannot' },
+          '404': { description: 'Not a member' },
+        },
+      },
+    },
+    '/instance/organizations': {
+      get: {
+        summary:
+          "Instance operators only (XO_INSTANCE_OPERATORS): each organization's id, member and workspace counts. No names, no content.",
+        responses: {
+          '200': { description: '{ organizations: [{ orgId, members, workspaces, createdAt }] }' },
+          '401': { description: 'Not signed in' },
+          '404': { description: 'Not an instance operator' },
+        },
+      },
+    },
     '/workspaces': {
       post: {
         summary: 'Create a workspace owned by the authenticated identity',

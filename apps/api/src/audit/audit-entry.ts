@@ -57,6 +57,12 @@ export const AUDIT_EVENTS = [
   'audit.exported',
   /** UW-1: entries older than the declared retention were removed by an operator. The record states exactly what was removed. */
   'audit.purged',
+  // P-1 (ADR 0061): an organization's own audit log
+  'organization.created',
+  'organization.member_added',
+  'organization.member_role_changed',
+  'organization.member_removed',
+  'organization.workspace_created',
 ] as const;
 
 export type AuditEventType = (typeof AUDIT_EVENTS)[number];

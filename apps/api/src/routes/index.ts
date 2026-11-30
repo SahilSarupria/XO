@@ -1,5 +1,6 @@
 import { registerMatchingRoutes } from './matching-routes.js';
 import { registerBusinessMapRoutes } from './business-map-routes.js';
+import { registerOrganizationRoutes } from './organization-routes.js';
 import { registerRuleReadingRoutes } from './rule-reading-routes.js';
 import type { Router } from '../http/router.js';
 import { registerAgentRoutes } from './agent-routes.js';
@@ -197,6 +198,8 @@ export function registerRoutes(router: Router, deps: RegisterRoutesDeps): void {
   registerMatchingRoutes(router, deps.workspaceStore, deps.workspaceDataConfig, deps.audit);
   // G-5: the process map of the workspace, and composing a ranked candidate through the one compose path
   registerBusinessMapRoutes(router, deps.workspaceStore, deps.workspaceDataConfig, deps.audit);
+  // P-1: organizations, the tenant above workspaces
+  registerOrganizationRoutes(router, deps.workspaceStore, deps.workspaceDataConfig, deps.env ?? process.env);
   registerGeneratedRunRoutes(
     router,
     deps.workspaceStore,
