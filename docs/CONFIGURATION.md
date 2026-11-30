@@ -155,6 +155,7 @@ state. A storage setting for a feature that is off stays unset.
 | `XO_EMAIL_PACING_SMTP_IMAP_MS` | integer 0–600000 | 1000 |  | Minimum milliseconds between two sends on an SMTP + IMAP connection (tier 2). |
 | `XO_EMAIL_PACING_SEND_ONLY_MS` | integer 0–600000 | 5000 |  | Minimum milliseconds between two sends on a send-only SMTP connection (tier 3), which has no way to check what was sent. |
 | `XO_SOURCE_FOLDER_ROOTS` | string |  |  | Folders on this server that workspaces may connect as sources (comma-separated absolute paths): a connected folder must be inside one of them, judged by its real path. Unset: no folder can be connected. Connections only read; nothing in a folder is ever written, moved or deleted. |
+| `XO_MAIL_MX_LOOKUP` | string |  |  | Set to "off" to stop XO looking up a domain's mail records when it suggests how to connect a mailbox (Connect a mailbox). Default: looked up, with a three-second limit. |
 | `XO_OAUTH_REDIRECT_URI` | URL | http://127.0.0.1:<PORT>/oauth/callback |  | The OAuth callback address registered with each provider, ending in /oauth/callback. Must be https in production (a loopback http address is accepted in development). |
 | `XO_OAUTH_GOOGLE_CLIENT_ID` | string |  |  | Google OAuth client (web application) used to connect Gmail accounts for sending (scope gmail.send only). |
 | `XO_OAUTH_GOOGLE_CLIENT_SECRET` (secret) | string |  |  | That Google client's secret. |
