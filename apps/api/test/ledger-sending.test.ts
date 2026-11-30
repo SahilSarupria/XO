@@ -143,6 +143,19 @@ test('chasers: shadow until switched on; an approved batch is sent once, a stale
         await ok('POST', `${L}/chasers/send`, { drafts: [{ caseId, draftId: d3 }] }, [412]);
         assert.equal(box.messages.length, 1);
 
+        // the scorecard counts what was sent and what a person said was wrong
+        type Card = { criteria: { n: number; value?: number; met: boolean | null; basis: string }[]; summary: { mustFailed: number } };
+        const card = await ok<Card>('GET', `${L}/scorecard`);
+        assert.equal(card.criteria.length, 14);
+        assert.deepEqual([card.criteria[0]!.value, card.criteria[0]!.met], [0, true]);
+        assert.match(card.criteria[0]!.basis, /1 chasers sent/);
+        assert.equal(card.criteria[5]!.met, null, 'month-end time needs a baseline');
+        await ok('POST', `${L}/cases/${caseId}/decisions`, { kind: 'report_wrong_email', draftId: d1, why: 'wrong amount' });
+        const after = await ok<Card>('GET', `${L}/scorecard?baselineMonthEndMinutes=600`);
+        assert.deepEqual([after.criteria[0]!.value, after.criteria[0]!.met], [1, false]);
+        assert.notEqual(after.criteria[5]!.met, null);
+        assert.ok(after.summary.mustFailed >= 1);
+
         const audit = await server.request('GET', `${base}/audit?limit=200`);
         if (audit.status === 200) assert.ok(!audit.bodyText.includes('payments@alpha'), 'no addresses in the audit');
       } finally {

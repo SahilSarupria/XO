@@ -114,8 +114,13 @@
       "pilotBlocking": true,
       "owner": "owner",
       "status": "in_progress",
-      "evidence": ["evaluation/thresholds.json", "evaluation/REPORT.md", "docs/adr/0030-pre-execution-launch-completion.md"],
-      "next": "Regression floors on the real-document measures are ratified and gate every run (ADR 0030). Launch criterion: a fresh blind set, never used for tuning, meets the 90 / 90 / 0 targets; then ratify the targets themselves. The V1 vertical is measured by the `v1-vertical` suite (ADR 0053); it takes the owner's labelled sample with `--set v1-vertical=<dir>`. Ratify its thresholds (at least wrong-pairings max 0) before measuring."
+      "evidence": [
+        "evaluation/thresholds.json",
+        "evaluation/REPORT.md",
+        "docs/adr/0030-pre-execution-launch-completion.md",
+        "packages/evaluation/suites/reconciliation.ts"
+      ],
+      "next": "Regression floors on the real-document measures are ratified and gate every run (ADR 0030). Launch criterion: a fresh blind set, never used for tuning, meets the 90 / 90 / 0 targets; then ratify the targets themselves. The V1 vertical is measured by the `v1-vertical` suite (ADR 0053); it takes the owner's labelled sample with `--set v1-vertical=<dir>`. Ratify its thresholds (at least wrong-pairings max 0) before measuring. The reconciliation vertical (the Aastha pilot) is measured by the `reconciliation` suite: routing, field accuracy (gate 3, at least 97%), false matches (gate 2, 0) and documents not recorded (gate 5, 0); it takes Aastha's labelled month with `--set reconciliation=<dir>` (format in the suite's header). Ratify its thresholds before measuring."
     },
     {
       "id": "R13",
@@ -161,8 +166,8 @@
       "pilotBlocking": true,
       "owner": "engineering (UW-2 to UW-10) and owner",
       "status": "open",
-      "evidence": ["docs/pilot/AASTHA_BROKERAGE_RECONCILIATION.md"],
-      "next": "The first pilot is brokerage reconciliation at Aastha (owner, 30 Nov 2026; docs/pilot/AASTHA_BROKERAGE_RECONCILIATION.md): its must-pass gates are the system fit. Certificate distribution (V1) stays a measured vertical. Waits for the generic parts listed there and for Aastha's labelled month."
+      "evidence": ["docs/pilot/AASTHA_BROKERAGE_RECONCILIATION.md", "apps/api/src/ledgers/scorecard.ts", "docs/pilot/REAL_MAILBOXES.md"],
+      "next": "The generic parts the pilot lists are built (Phases 1-3, PRs #100-#105): mailboxes, typed extraction with checks, the standing ledger, generated dashboards with evidence, replies into cases, effort and saving measures, real sending with approval and a stop switch, and the scorecard of the 14 criteria (GET \u2026/ledgers/:id/scorecard). Remaining: Aastha's labelled month measured by the `reconciliation` suite, and the shadow weeks."
     },
     {
       "id": "R18",

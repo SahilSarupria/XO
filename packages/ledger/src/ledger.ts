@@ -125,7 +125,7 @@ export function ledgerState(events: readonly LedgerEvent[], policy: LedgerPolicy
       case 'received.recorded': {
         const prev = received.get(e.item.id);
         if (prev !== undefined && prev.amount !== e.item.amount && matchedIds().has(e.item.id)) changedAfterMatch.add(e.item.id);
-        received.set(e.item.id, prev === undefined ? e.item : { ...e.item, evidence: mergeEvidence(prev.evidence, e.item.evidence) });
+        received.set(e.item.id, prev === undefined ? e.item : mergeReceived(prev, e.item));
         break;
       }
       case 'match.made':
@@ -267,6 +267,24 @@ export function ledgerState(events: readonly LedgerEvent[], policy: LedgerPolicy
       byStatus,
       ageing,
     },
+  };
+}
+
+/**
+ * One payment read from two documents (an advice by mail, then the statement; or the other way round): the later reading leads, but
+ * what only the other one says is kept, so the order the documents arrive in never loses a breakdown or a reference.
+ */
+function mergeReceived(prev: ReceivedItem, next: ReceivedItem): ReceivedItem {
+  const lines = next.lines !== undefined && next.lines.length > 0 ? next.lines : prev.lines;
+  const party = next.party ?? prev.party;
+  const text = [prev.text, next.text].filter((t): t is string => t !== undefined && t !== '').join('\n');
+  return {
+    ...next,
+    ...(lines !== undefined ? { lines } : {}),
+    ...(party !== undefined ? { party } : {}),
+    ...(text !== '' ? { text } : {}),
+    references: [...new Set([...prev.references, ...next.references])],
+    evidence: mergeEvidence(prev.evidence, next.evidence),
   };
 }
 

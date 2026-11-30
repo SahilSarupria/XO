@@ -1944,6 +1944,23 @@ export const openApiDocument = {
         responses: { '200': { description: '{ items }' } },
       },
     },
+    '/workspaces/{workspaceId}/ledgers/{ledgerId}/scorecard': {
+      get: {
+        summary: 'The pilot scorecard: the fourteen success criteria from what was recorded (read role)',
+        'x-xo-permission': 'read',
+        description:
+          'Query `from` (default 28 days before `asOf`), `asOf` (default today), and the team’s baseline: `baselineMonthEndMinutes`, `baselineUnexplained`. Answers `{ from, to, criteria: [{ n, measure, target, gate: must | should, value?, met: true | false | null, basis }], summary }`. A criterion the records cannot measure says what would (met null).',
+        parameters: [
+          { name: 'workspaceId', in: 'path', required: true, schema: { type: 'string' } },
+          { name: 'ledgerId', in: 'path', required: true, schema: { type: 'string' } },
+          { name: 'from', in: 'query', required: false, schema: { type: 'string' } },
+          { name: 'asOf', in: 'query', required: false, schema: { type: 'string' } },
+          { name: 'baselineMonthEndMinutes', in: 'query', required: false, schema: { type: 'number' } },
+          { name: 'baselineUnexplained', in: 'query', required: false, schema: { type: 'number' } },
+        ],
+        responses: { '200': { description: '{ from, to, criteria, summary }' } },
+      },
+    },
     '/workspaces/{workspaceId}/document-schemas': {
       get: {
         summary: 'The workspace’s document schemas, latest version of each (Phase 1.2; read role)',

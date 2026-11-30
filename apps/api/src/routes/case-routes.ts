@@ -7,7 +7,7 @@
  *   POST /workspaces/:ws/ledgers/:id/cases/:caseId/chasers     draft a chaser from the templates (author)
  *   POST /workspaces/:ws/ledgers/:id/cases/:caseId/chasers/:draftId/sent   record that it was sent, with its Message-ID (author)
  *   POST /workspaces/:ws/ledgers/:id/replies                   link emails (sources) to their cases and read what they say (author)
- *   POST /workspaces/:ws/ledgers/:id/cases/:caseId/decisions   resolve, reopen, escalate, or link a reply by hand (author)
+ *   POST /workspaces/:ws/ledgers/:id/cases/:caseId/decisions   resolve, reopen, escalate, link a reply by hand, report a wrong email (author)
  *
  * Drafting never sends: a chaser goes out through the workspace's governed email step, with the approval it requires, and the step
  * records the send here. Audit carries ids and counts only: never an address, a subject, a body or a reply's words.
@@ -464,8 +464,15 @@ export function registerCaseRoutes(
             result: undefined,
           };
         }
+        case 'report_wrong_email': {
+          const draftId = b['draftId'];
+          if (typeof draftId !== 'string' || !cases.some((e) => e.type === 'chaser.sent' && e.caseId === caseId && e.draftId === draftId))
+            return bad('"draftId" names a chaser of this case that was sent');
+          if (why === undefined || why.trim() === '') return bad('"why" says what was wrong (recipient, amount or party)');
+          return { events: [{ type: 'chaser.reported_wrong', at, caseId, draftId, by, why }], result: undefined };
+        }
         default:
-          return bad('"kind" is resolve, reopen, escalate or link_reply');
+          return bad('"kind" is resolve, reopen, escalate, link_reply or report_wrong_email');
       }
     });
     await recordAudit(req, w, dataConfig, {

@@ -137,6 +137,15 @@ export type CaseEvent =
       readonly quote?: string;
       readonly promisedDate?: string;
     }
+  | {
+      /** A person says a chaser that went out was wrong (recipient, amount or party): the pilot's first gate counts these. */
+      readonly type: 'chaser.reported_wrong';
+      readonly at: string;
+      readonly caseId: string;
+      readonly draftId: string;
+      readonly by: string;
+      readonly why: string;
+    }
   | { readonly type: 'case.escalated'; readonly at: string; readonly caseId: string; readonly to: string; readonly why: string }
   | { readonly type: 'case.resolved'; readonly at: string; readonly caseId: string; readonly by: string; readonly why: string }
   | { readonly type: 'case.reopened'; readonly at: string; readonly caseId: string; readonly by: string; readonly why: string };

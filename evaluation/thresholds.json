@@ -319,6 +319,66 @@
       "max": 0.2,
       "status": "proposed",
       "rationale": "At most 20% of paired items rest on another spelling, short form or initials, which the preview flags for a look. (applies to a labelled set given at run time)"
+    },
+    {
+      "measure": "reconciliation/false-matches",
+      "max": 0,
+      "status": "proposed",
+      "rationale": "Restates the pilot's must-pass gate 2: a payment matched to something it does not pay is never acceptable. The owner should ratify this first, before Aastha's month is measured."
+    },
+    {
+      "measure": "reconciliation-external/false-matches",
+      "max": 0,
+      "status": "proposed",
+      "rationale": "Restates the pilot's must-pass gate 2: a payment matched to something it does not pay is never acceptable. The owner should ratify this first, before Aastha's month is measured."
+    },
+    {
+      "measure": "reconciliation/field-accuracy",
+      "min": 0.97,
+      "status": "proposed",
+      "rationale": "The pilot's must-pass gate 3: at least 97% of payment-document fields read correctly, every miss reported."
+    },
+    {
+      "measure": "reconciliation-external/field-accuracy",
+      "min": 0.97,
+      "status": "proposed",
+      "rationale": "The pilot's must-pass gate 3: at least 97% of payment-document fields read correctly, every miss reported."
+    },
+    {
+      "measure": "reconciliation/not-recorded",
+      "max": 0,
+      "status": "proposed",
+      "rationale": "The pilot's must-pass gate 5: no payment document seen and not recorded (a held reading waits for a person and counts here until decided)."
+    },
+    {
+      "measure": "reconciliation-external/not-recorded",
+      "max": 0,
+      "status": "proposed",
+      "rationale": "The pilot's must-pass gate 5: no payment document seen and not recorded (a held reading waits for a person and counts here until decided)."
+    },
+    {
+      "measure": "reconciliation/routing",
+      "min": 0.99,
+      "status": "proposed",
+      "rationale": "Engineering proposal: a document routed to the wrong kind is read with the wrong schema; one left unrouted waits for a person."
+    },
+    {
+      "measure": "reconciliation-external/routing",
+      "min": 0.99,
+      "status": "proposed",
+      "rationale": "Engineering proposal: a document routed to the wrong kind is read with the wrong schema; one left unrouted waits for a person."
+    },
+    {
+      "measure": "reconciliation/match-recall",
+      "min": 0.8,
+      "status": "proposed",
+      "rationale": "Toward the pilot's gate 4 (80% of exact cases closed with no person): the rules match at least 80% of labelled payment-to-reference pairs by themselves."
+    },
+    {
+      "measure": "reconciliation-external/match-recall",
+      "min": 0.8,
+      "status": "proposed",
+      "rationale": "Toward the pilot's gate 4 (80% of exact cases closed with no person): the rules match at least 80% of labelled payment-to-reference pairs by themselves."
     }
   ]
 }

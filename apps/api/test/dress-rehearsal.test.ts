@@ -21,7 +21,7 @@ import {
   type VettedRequest,
 } from '@xo/connectors';
 import { runDueSchedules, schedulerDepsFrom } from '../src/workflow-controls/scheduler.js';
-import { madeUpBroker } from './rehearsal/made-up-broker.js';
+import { madeUpBroker } from '../../../packages/evaluation/sets/broker/made-up-broker.js';
 import { TestServer, withTempDir } from './test-helpers.js';
 
 const idToken = (claims: Record<string, unknown>) => `e30.${Buffer.from(JSON.stringify(claims)).toString('base64url')}.sig`;

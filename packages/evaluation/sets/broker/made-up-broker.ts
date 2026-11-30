@@ -17,6 +17,14 @@ export interface MadeUpMail {
   readonly raw: string;
   readonly receivedAt: string;
   readonly subject: string;
+  /** What a payment advice says, and what the payment pays, by construction (for labelled evaluation). */
+  readonly truth?: {
+    readonly insurer: string;
+    readonly amount: number;
+    readonly paymentDate: string;
+    readonly utr: string;
+    readonly pays: readonly string[];
+  };
 }
 export interface MadeUpStatement {
   readonly filename: string;
@@ -26,12 +34,25 @@ export interface MadeUpStatement {
   readonly insurer: string;
   readonly month: 'A' | 'B';
   readonly policies: readonly string[];
+  /** What the statement says, by construction (for labelled evaluation). */
+  readonly truth?: {
+    readonly insurer: string;
+    readonly statementNumber: string;
+    readonly paymentDate: string;
+    readonly utr: string;
+    readonly gross: number;
+    readonly tds: number;
+    readonly net: number;
+    readonly lines: readonly { readonly policy: string; readonly withGst: number }[];
+  };
 }
 export interface MadeUpBroker {
   readonly broker: string;
   readonly addresses: { readonly webmail: string; readonly company: string; readonly hotmail: string };
   readonly insurers: readonly { readonly name: string; readonly mailbox: MadeUpMail['mailbox']; readonly contact: string }[];
   readonly register: string;
+  /** The register's policies, by construction. */
+  readonly policies: readonly { readonly number: string; readonly insurer: string; readonly withGst: number; readonly issued: string }[];
   readonly mail: readonly MadeUpMail[];
   readonly statements: readonly MadeUpStatement[];
   /** Policies left unpaid, and the one paid short, as the ledger should find them. */
@@ -71,6 +92,7 @@ export function madeUpBroker(today = new Date()): MadeUpBroker {
     company: 'accounts@sahyog-brokers.example',
     hotmail: 'sahyog.brokers@hotmail.example',
   };
+  const allPolicies: { number: string; insurer: string; withGst: number; issued: string }[] = [];
   const registerRows: string[] = ['Policy No,Insurer,Insured,Net Premium,Brokerage %,Brokerage incl GST,Issue Date'];
   const mail: MadeUpMail[] = [];
   const statements: MadeUpStatement[] = [];
@@ -91,6 +113,8 @@ export function madeUpBroker(today = new Date()): MadeUpBroker {
         issued: k < 3 ? issuedA : issuedB,
       };
     });
+    for (const p of policies)
+      allPolicies.push({ number: p.number, insurer: ins.name, withGst: p.withGst, issued: p.issued.toISOString().slice(0, 10) });
     for (const p of policies)
       registerRows.push(`${p.number},${ins.name},${p.insured},${p.premium},${p.rate},"${inr(p.withGst)}",${dmy(p.issued)}`);
     for (const [month, start, paidSet] of [
@@ -131,6 +155,7 @@ export function madeUpBroker(today = new Date()): MadeUpBroker {
         mailbox: ins.mailbox,
         subject,
         receivedAt: paidOn.toISOString(),
+        truth: { insurer: ins.name, amount: net, paymentDate: paidOn.toISOString().slice(0, 10), utr, pays: paidSet.map((p) => p.number) },
         raw:
           `From: ${ins.name} Accounts <${contact}>\r\nTo: ${to}\r\nSubject: ${subject}\r\nDate: ${paidOn.toUTCString()}\r\n` +
           `Message-ID: <advice-${ins.code}-${month}@${ins.domain}>\r\nMIME-Version: 1.0\r\nContent-Type: text/plain; charset=utf-8\r\n\r\n${body}\r\n`,
@@ -143,6 +168,16 @@ export function madeUpBroker(today = new Date()): MadeUpBroker {
         month,
         downloadedAt: downloadedAt.toISOString(),
         policies: paidSet.map((p) => p.number),
+        truth: {
+          insurer: ins.name,
+          statementNumber: `BS-${ins.code}-${start.getUTCFullYear()}${String(start.getUTCMonth() + 1).padStart(2, '0')}`,
+          paymentDate: paidOn.toISOString().slice(0, 10),
+          utr,
+          gross,
+          tds,
+          net,
+          lines: lines.map((l) => ({ policy: l.p.number, withGst: l.withGst })),
+        },
         content: xlsx('Statement', [
           ['Insurer', ins.name],
           ['Statement No', `BS-${ins.code}-${start.getUTCFullYear()}${String(start.getUTCMonth() + 1).padStart(2, '0')}`],
@@ -160,8 +195,9 @@ export function madeUpBroker(today = new Date()): MadeUpBroker {
     unpaid.push(policies[5]!.number);
   });
   const bad = statements[0]!;
+  const { truth: _badTruth, ...badRest } = bad;
   const badStatement: MadeUpStatement = {
-    ...bad,
+    ...badRest,
     filename: `${bad.insurer} Brokerage Statement retyped.xlsx`,
     content: xlsx('Statement', [
       ['Insurer', bad.insurer],
@@ -182,6 +218,7 @@ export function madeUpBroker(today = new Date()): MadeUpBroker {
     addresses,
     insurers: INSURERS.map((i) => ({ name: i.name, mailbox: i.mailbox, contact: `payments@${i.domain}` })),
     register: `${registerRows.join('\n')}\n`,
+    policies: allPolicies,
     mail,
     statements,
     unpaid,

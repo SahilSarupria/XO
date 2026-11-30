@@ -7,7 +7,7 @@ Format xo-evaluation/1; Node 22.
 ## Verdict
 
 - Ratified thresholds failed: none.
-- Thresholds awaiting the owner's ratification: 36. A proposal is shown beside its measure and is never a gate (UAC-19).
+- Thresholds awaiting the owner's ratification: 41. A proposal is shown beside its measure and is never a gate (UAC-19).
 - First pilot with real data: **blocked** by R1, R2, R3, R4, R6, R10, R11, R12, R13, R17 (UAC-20).
 
 ## Proposing what kind of document a source is (`document-kinds`)
@@ -175,6 +175,28 @@ Evidence for UAC-19. Mode: deterministic.
 - Matching is by distinctive phrase with OCR tolerance; a reading with the right words in the wrong structure can still match.
 - The blind split was measured twice, never to choose a change: after the dev tuning (items read right 110/143), and after generic fixes made for failures found elsewhere — a benchmark regression on a per-glyph-bullet PDF and one held-out item lost silently (114/143). Both measurements are kept in docs/baseline/uw3c.
 
+## The reconciliation vertical: route, read, record and match, against labels (`reconciliation`)
+
+Evidence for UAC-5, UAC-19. Mode: deterministic.
+
+- Labelled set `reconciliation-made-up-broker` v1: 22 cases, synthetic, sha256 `273e29ac832e9146…`. The made-up broker of the dress rehearsal (packages/evaluation/sets/broker), fixed at 30 November 2026: a policy register, ten brokerage statements, ten payment advices by mail (one paid short) and a newsletter. Labels by construction.
+
+| Measure | Value | Threshold |
+| --- | --- | --- |
+| Documents routed to the labelled kind (or to none, when labelled as not one of the kinds) | 100.0% (22/22) | ≥ 0.99 (proposed) |
+| Labelled fields and table cells read as labelled (gate 3) | 100.0% (250/250) | ≥ 0.97 (proposed) |
+| Automatic matches of a payment to a reference it does not pay (gate 2) | 0 | ≤ 0 (proposed) |
+| Labelled payment-to-reference pairs the matcher made by itself | 100.0% (25/25) | ≥ 0.8 (proposed) |
+| Documents of the blueprint’s kinds that reached nothing in the ledger (gate 5) | 0 | ≤ 0 (proposed) |
+
+**Notes:**
+- 22 documents (21 of the blueprint's kinds), 250 labelled values, 25 allocations made by the rules.
+
+**Limits:**
+- Deterministic reading only: no model is asked here. How the model fallback reads the fields the rules miss is not measured yet: it needs a chosen model and a set whose documents may be sent to it.
+- A synthetic set’s labels follow from how it was built; it shows the path holds together, not accuracy on a customer’s documents (R12, R17 need Aastha’s labelled month).
+- Thresholds are proposals until the owner ratifies them (UAC-19); false-matches max 0 and not-recorded max 0 restate the pilot’s must-pass gates.
+
 ## Reading workbooks and CSV files (`tabular-reading`)
 
 Evidence for UAC-19. Mode: deterministic.
@@ -235,10 +257,10 @@ Evidence for UAC-5, UAC-19. Mode: deterministic.
 | R9 Title not recorded in the plan text (title to confirm) |  | owner | open | Confirm the title and scope from the A1 audit. |
 | R10 Security attestation for hosting customer data | yes | owner | open | Hardening, scans and a STRIDE threat model are in place (P-4, docs/security/THREAT_MODEL.md). Remaining: an independent security review or penetration test before hosting a pilot's data. |
 | R11 Contract terms with the customer | yes | owner with counsel | open | Customer contract and data-processing terms. |
-| R12 Accuracy pass criteria | yes | owner | in progress | Regression floors on the real-document measures are ratified and gate every run (ADR 0030). Launch criterion: a fresh blind set, never used for tuning, meets the 90 / 90 / 0 targets; then ratify the targets themselves. The V1 vertical is measured by the `v1-vertical` suite (ADR 0053); it takes the owner's labelled sample with `--set v1-vertical=<dir>`. Ratify its thresholds (at least wrong-pairings max 0) before measuring. |
+| R12 Accuracy pass criteria | yes | owner | in progress | Regression floors on the real-document measures are ratified and gate every run (ADR 0030). Launch criterion: a fresh blind set, never used for tuning, meets the 90 / 90 / 0 targets; then ratify the targets themselves. The V1 vertical is measured by the `v1-vertical` suite (ADR 0053); it takes the owner's labelled sample with `--set v1-vertical=<dir>`. Ratify its thresholds (at least wrong-pairings max 0) before measuring. The reconciliation vertical (the Aastha pilot) is measured by the `reconciliation` suite: routing, field accuracy (gate 3, at least 97%), false matches (gate 2, 0) and documents not recorded (gate 5, 0); it takes Aastha's labelled month with `--set reconciliation=<dir>` (format in the suite's header). Ratify its thresholds before measuring. |
 | R13 Pilot definition | yes | owner | in progress | Pilot defined by the owner (30 Nov 2026): brokerage reconciliation at Aastha Insurance Brokers, with scope, 14 success criteria, phases and exit. Closes when Aastha signs the pilot letter. |
 | R14 Pricing and metering |  | owner | in progress | Plans, quotas and metering are configuration (P-3, ADR 0063). Remaining: prices set from measured cost per run, and a real billing provider. |
 | R15 Title not recorded in the plan text (title to confirm) |  | owner | open | Confirm the title and scope from the A1 audit. |
 | R16 Title not recorded in the plan text (title to confirm) |  | owner | open | Confirm the title and scope from the A1 audit. |
-| R17 System fit for the first vertical | yes | engineering (UW-2 to UW-10) and owner | open | The first pilot is brokerage reconciliation at Aastha (owner, 30 Nov 2026; docs/pilot/AASTHA_BROKERAGE_RECONCILIATION.md): its must-pass gates are the system fit. Certificate distribution (V1) stays a measured vertical. Waits for the generic parts listed there and for Aastha's labelled month. |
+| R17 System fit for the first vertical | yes | engineering (UW-2 to UW-10) and owner | open | The generic parts the pilot lists are built (Phases 1-3, PRs #100-#105): mailboxes, typed extraction with checks, the standing ledger, generated dashboards with evidence, replies into cases, effort and saving measures, real sending with approval and a stop switch, and the scorecard of the 14 criteria (GET …/ledgers/:id/scorecard). Remaining: Aastha's labelled month measured by the `reconciliation` suite, and the shadow weeks. |
 | R18 Regulatory mapping and accessibility review |  | owner | open | Before scale. |
