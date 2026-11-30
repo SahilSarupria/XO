@@ -27,6 +27,7 @@
     { "path": "packages/compiler" },
     { "path": "packages/ai-core" },
     { "path": "packages/intelligence" },
+    { "path": "packages/document-fields" },
     { "path": "packages/intelligence-eval" },
     { "path": "packages/intelligence-c6" },
     { "path": "packages/package-sdk" },

@@ -38,6 +38,14 @@
       "evidence": ["apps/api/test/source-connections-mailbox.test.ts", "apps/studio/test/ui/source-connections.test.tsx"]
     },
     {
+      "id": "understand.document-fields",
+      "area": "understand",
+      "capability": "Read typed fields and tables out of a document against a schema, deterministic first, model values grounded in checked quotes, every miss reported",
+      "level": "tested",
+      "evidence": ["packages/document-fields/test", "apps/api/test/document-fields.test.ts", "docs/adr/0069-document-field-reading.md"],
+      "limits": "Accuracy on real documents is unmeasured: tests use scripted models. Hosted reading takes at most 20,000 characters."
+    },
+    {
       "id": "understand.computer-agent",
       "area": "understand",
       "capability": "Reach folders on a person's computer through the XO agent",

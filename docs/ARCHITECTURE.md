@@ -33,8 +33,9 @@ A test (`packages/evaluation/test/status.test.ts`) fails if a workspace package 
 
 ## The path from an organization's sources to governed work
 
-1. **Connect sources** (`@xo/connect`, `@xo/environment-intelligence`; ADR 0038, 0039). Local folders, Google Drive,
-   OneDrive and SharePoint, and folders on a person's computer through the XO agent. Read-only toward sources. Sync
+1. **Connect sources** (`@xo/connect`, `@xo/environment-intelligence`; ADR 0038, 0039, 0068). Local folders, Google Drive,
+   OneDrive and SharePoint, folders on a person's computer through the XO agent, and mailboxes (IMAP, POP3, Outlook and
+   Gmail; every message an `.eml` source). XO Connect's directory lists every outside system XO talks to. Read-only toward sources. Sync
    detects changes, retires replaced versions and tracks freshness. Discovery proposes source roles (a list of people, a
    collection of documents) for a person to confirm; observation, inference and authorization are kept apart.
 2. **Read and compile** (`@xo/pre-execution`, `@xo/compiler`, `@xo/xoir`, `@xo/capability-contract`; ADR 0027 to 0031).
@@ -136,6 +137,7 @@ A test (`packages/evaluation/test/status.test.ts`) fails if a workspace package 
 | `@xo/connect`                  | Connecting sources (business logic over Environment Intelligence).                        | Yes                            |
 | `@xo/environment-intelligence` | Discovery of the authorized environment; source-state inventory; read-only connectors.    | Yes                            |
 | `@xo/pre-execution`            | Source checks, compile configuration, completeness, inventory, readiness certificate.     | Yes                            |
+| `@xo/document-fields`          | Reading typed fields and tables out of a document against a schema (ADR 0069).            | Yes                            |
 | `@xo/compiler`                 | The Experience Compiler frontend (document reading to XOIR).                              | Yes                            |
 | `@xo/compiler-core`            | Compiler interfaces (IR stages), implemented by `@xo/compiler`.                           | Yes, as interfaces             |
 | `@xo/xoir`                     | The Experience Object Intermediate Representation.                                        | Yes                            |
