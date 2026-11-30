@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { datesIn, enumOptionIn, findQuote, numbersIn, parseValue, quoteSupports, type FieldDef } from '../src/index.js';
+import { datesFrom, datesIn, enumOptionIn, findQuote, numbersIn, parseValue, quoteSupports, type FieldDef } from '../src/index.js';
 
 const money: FieldDef = { name: 'amount', type: 'money', label: 'Amount' };
 describe('values', () => {
@@ -19,6 +19,9 @@ describe('values', () => {
     assert.deepEqual(datesIn('November 3, 2026'), ['2026-11-03']);
     assert.deepEqual(datesIn('03-Nov-26'), ['2026-11-03']);
     assert.deepEqual(datesIn('31/02/2026'), []);
+    assert.deepEqual(datesFrom('we will pay by 5 December', '2026-11-22'), ['2026-12-05']);
+    assert.deepEqual(datesFrom('by Jan 10th', '2026-11-22'), ['2027-01-10']);
+    assert.deepEqual(datesFrom('on 03/12/2026', '2026-11-22'), ['2026-12-03']);
   });
   it('a value is one value: none or several is a problem, never a guess', () => {
     assert.deepEqual(parseValue(money, 'Rs 1,200'), { value: 1200 });

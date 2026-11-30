@@ -54,6 +54,22 @@
       "limits": "Matching quality on real remittances is unmeasured; the event log has no snapshots yet."
     },
     {
+      "id": "execute.follow-up-cases",
+      "area": "execute",
+      "capability": "Follow up overdue items as cases: drafted chasers (never sent by themselves), replies linked by thread or case token only and read by the pack's phrases, statuses and next steps",
+      "level": "tested",
+      "evidence": ["packages/ledger/test/cases.test.ts", "apps/api/test/ledgers.test.ts", "docs/adr/0071-follow-up-cases-and-replies.md"],
+      "limits": "Reply reading is by phrases (no model yet); escalation is a status, not a notification."
+    },
+    {
+      "id": "operate.ledger-measures",
+      "area": "operate",
+      "capability": "Measure a ledger from its own records: documents by channel, automatic share, people's decisions, model calls, arrival-to-ledger time, effort from stated assumptions",
+      "level": "tested",
+      "evidence": ["apps/api/test/ledger-measures.test.ts", "apps/api/test/ledgers.test.ts", "docs/adr/0072-measures-and-channels.md"],
+      "limits": "Effort minutes are stated assumptions; the month-end baseline must be measured with the customer."
+    },
+    {
       "id": "understand.computer-agent",
       "area": "understand",
       "capability": "Reach folders on a person's computer through the XO agent",

@@ -9,6 +9,7 @@ import { registerAgentRoutes } from './agent-routes.js';
 import { registerSourceConnectionRoutes } from './source-connection-routes.js';
 import { registerDocumentFieldRoutes } from './document-field-routes.js';
 import { registerLedgerRoutes } from './ledger-routes.js';
+import { registerCaseRoutes } from './case-routes.js';
 import { registerDataProtectionRoutes } from './data-protection-routes.js';
 import { DataProtection } from '../protection/data-protection.js';
 import { ErrorCode, XoError } from '@xo/errors';
@@ -197,6 +198,7 @@ export function registerRoutes(router: Router, deps: RegisterRoutesDeps): void {
   registerSourceConnectionRoutes(router, deps.workspaceStore, deps.workspaceDataConfig, deps.env ?? process.env, deps.audit);
   registerDocumentFieldRoutes(router, deps.workspaceStore, deps.workspaceDataConfig, deps.env ?? process.env, deps.audit);
   registerLedgerRoutes(router, deps.workspaceStore, deps.workspaceDataConfig);
+  registerCaseRoutes(router, deps.workspaceStore, deps.workspaceDataConfig);
   registerAgentRoutes(router, deps.workspaceStore, deps.workspaceDataConfig);
   registerDataProtectionRoutes(
     router,

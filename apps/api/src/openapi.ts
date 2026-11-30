@@ -1617,6 +1617,117 @@ export const openApiDocument = {
         responses: { '200': { description: '{ decision, …state }' }, '400': { description: 'an invalid decision' } },
       },
     },
+    '/workspaces/{workspaceId}/ledgers/{ledgerId}/measures': {
+      get: {
+        summary: 'A ledger’s measures over a period (Phase 1.5; read role)',
+        'x-xo-permission': 'read',
+        description:
+          'Query `from` and `asOf` (to). Documents by channel (mailbox, computer_folder, server_folder, cloud_drive, upload, web, sample), items recorded, matches by rule and by a person with the automatic share, undos, follow-up counts, model calls, arrival-to-ledger minutes (median and 95th percentile), people’s decisions, effort (manual minutes the recorded work would take and minutes people spent, from stated assumptions) and arrival dates per channel and connection. Counts only.',
+        parameters: [
+          { name: 'workspaceId', in: 'path', required: true, schema: { type: 'string' } },
+          { name: 'ledgerId', in: 'path', required: true, schema: { type: 'string' } },
+          { name: 'asOf', in: 'query', required: false, schema: { type: 'string' } },
+          { name: 'from', in: 'query', required: false, schema: { type: 'string' } },
+        ],
+        responses: { '200': { description: '{ measures }' } },
+      },
+    },
+    '/workspaces/{workspaceId}/ledgers/{ledgerId}/follow-up': {
+      put: {
+        summary: 'Set how a ledger follows up overdue items (Phase 1.4; author role)',
+        'x-xo-permission': 'author',
+        description:
+          'Body `{ followUp: { contacts: { <party>: [addresses] }, subject, body, chaseAfterDaysOverdue?, rechaseAfterDays?, escalateAfterChasers?, escalateTo?, phrases?: { paid|will_pay|dispute|needs_document|acknowledged: [words] } } }`. Templates use {party}, {count}, {total}, {currency}, {items} and {case}. See docs/LEDGER.md.',
+        parameters: [
+          { name: 'workspaceId', in: 'path', required: true, schema: { type: 'string' } },
+          { name: 'ledgerId', in: 'path', required: true, schema: { type: 'string' } },
+        ],
+        responses: { '200': { description: '{ followUp }' } },
+      },
+    },
+    '/workspaces/{workspaceId}/ledgers/{ledgerId}/cases/open': {
+      post: {
+        summary: 'Open a follow-up case per party with overdue items (Phase 1.4; author role)',
+        'x-xo-permission': 'author',
+        description: 'New overdue items join their party’s open case. Idempotent. Answers the number of changes and every case.',
+        parameters: [
+          { name: 'workspaceId', in: 'path', required: true, schema: { type: 'string' } },
+          { name: 'ledgerId', in: 'path', required: true, schema: { type: 'string' } },
+          { name: 'asOf', in: 'query', required: false, schema: { type: 'string' } },
+        ],
+        responses: { '200': { description: '{ changes, cases }' } },
+      },
+    },
+    '/workspaces/{workspaceId}/ledgers/{ledgerId}/cases': {
+      get: {
+        summary: 'Follow-up cases and what should happen next (Phase 1.4; read role)',
+        'x-xo-permission': 'read',
+        description:
+          'Each case: party, items, outstanding, status (needs_chaser, awaiting_approval, awaiting_reply, chase_again, promised, promise_broken, paid_claimed, disputed, needs_document, needs_person, escalated, resolved), `next` in words, chasers sent, drafts and the last reply with what it said.',
+        parameters: [
+          { name: 'workspaceId', in: 'path', required: true, schema: { type: 'string' } },
+          { name: 'ledgerId', in: 'path', required: true, schema: { type: 'string' } },
+          { name: 'asOf', in: 'query', required: false, schema: { type: 'string' } },
+        ],
+        responses: { '200': { description: '{ asOf, cases }' } },
+      },
+    },
+    '/workspaces/{workspaceId}/ledgers/{ledgerId}/cases/{caseId}/chasers': {
+      post: {
+        summary: 'Draft a chaser for a case (Phase 1.4; author role)',
+        'x-xo-permission': 'author',
+        description:
+          'From the follow-up templates, to the party’s addresses only, with the case token in the subject. Drafting never sends: the workspace’s email step sends it with the approval it requires. 412 when the party has no address or nothing is outstanding.',
+        parameters: [
+          { name: 'workspaceId', in: 'path', required: true, schema: { type: 'string' } },
+          { name: 'ledgerId', in: 'path', required: true, schema: { type: 'string' } },
+          { name: 'caseId', in: 'path', required: true, schema: { type: 'string' } },
+        ],
+        responses: { '200': { description: '{ draft }' } },
+      },
+    },
+    '/workspaces/{workspaceId}/ledgers/{ledgerId}/cases/{caseId}/chasers/{draftId}/sent': {
+      post: {
+        summary: 'Record that a chaser was sent (Phase 1.4; author role)',
+        'x-xo-permission': 'author',
+        description:
+          'Body `{ messageId }`: the sent message’s Message-ID, so replies in its thread find the case. Recording twice changes nothing.',
+        parameters: [
+          { name: 'workspaceId', in: 'path', required: true, schema: { type: 'string' } },
+          { name: 'ledgerId', in: 'path', required: true, schema: { type: 'string' } },
+          { name: 'caseId', in: 'path', required: true, schema: { type: 'string' } },
+          { name: 'draftId', in: 'path', required: true, schema: { type: 'string' } },
+        ],
+        responses: { '200': { description: '{ cases }' } },
+      },
+    },
+    '/workspaces/{workspaceId}/ledgers/{ledgerId}/replies': {
+      post: {
+        summary: 'Link email replies to their cases and read what they say (Phase 1.4; author role)',
+        'x-xo-permission': 'author',
+        description:
+          'Body `{ sourceIds }` (.eml sources, for example from a mailbox connection). A reply is linked by its thread (In-Reply-To or References names a chaser’s Message-ID) or the case token in its subject, never by the sender alone. What it says comes from the follow-up phrases (paid, will_pay with the promised date, dispute, needs_document, acknowledged), with the sentence as the quote; a reply that says several things or none known is `unclear`. Answers `{ linked, unlinked, byIntent, notEmail, cases }`.',
+        parameters: [
+          { name: 'workspaceId', in: 'path', required: true, schema: { type: 'string' } },
+          { name: 'ledgerId', in: 'path', required: true, schema: { type: 'string' } },
+        ],
+        responses: { '200': { description: '{ linked, unlinked, byIntent, notEmail, cases }' } },
+      },
+    },
+    '/workspaces/{workspaceId}/ledgers/{ledgerId}/cases/{caseId}/decisions': {
+      post: {
+        summary: 'A person’s decision on a case (Phase 1.4; author role)',
+        'x-xo-permission': 'author',
+        description:
+          'Body `{ kind: resolve | reopen, why }`, `{ kind: escalate, to?, why? }` or `{ kind: link_reply, sourceId, intent, promisedDate? }`.',
+        parameters: [
+          { name: 'workspaceId', in: 'path', required: true, schema: { type: 'string' } },
+          { name: 'ledgerId', in: 'path', required: true, schema: { type: 'string' } },
+          { name: 'caseId', in: 'path', required: true, schema: { type: 'string' } },
+        ],
+        responses: { '200': { description: '{ cases }' } },
+      },
+    },
     '/workspaces/{workspaceId}/document-schemas': {
       get: {
         summary: 'The workspace’s document schemas, latest version of each (Phase 1.2; read role)',
