@@ -1,0 +1,25 @@
+{
+  "name": "@xo/improvements",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Improvement suggestions found in the work itself (Phase 2.3, ADR 0073): a catalogue of generic patterns (manual intake on a cadence, receipts without references, the same match made by hand again and again, chasers that go unanswered), each detected from evidence, with an estimated saving on stated assumptions, and measured again after it is adopted. Nothing is written for one customer.",
+  "license": "Apache-2.0",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "scripts": {
+    "build": "tsc -b tsconfig.json",
+    "clean": "rm -rf dist *.tsbuildinfo",
+    "test": "node ../../scripts/run-tests.mjs test",
+    "test:coverage": "node ../../scripts/run-tests.mjs --coverage test"
+  },
+  "devDependencies": {
+    "tsx": "^4.16.0"
+  }
+}

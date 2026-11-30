@@ -83,6 +83,80 @@ function validFollowUp(v: unknown): FollowUpPolicy {
   return f as unknown as FollowUpPolicy;
 }
 
+/** Links email sources to their cases by thread or case token, and reads what each says. Used by the route and by extension runs. */
+export async function linkReplies(
+  ctx: { readonly workspace: WorkspaceRecord; readonly dataConfig: WorkspaceDataConfig },
+  d: LedgerDefinition,
+  followUp: FollowUpPolicy,
+  ids: readonly string[],
+): Promise<{ linked: number; unlinked: string[]; byIntent: Partial<Record<ReplyIntent, number>>; notEmail: string[] }> {
+  const w = ctx.workspace;
+  const dataConfig = ctx.dataConfig;
+  const store = ledgerStore(w, dataConfig);
+  const sources = new FsSourceStore(workspaceSourcesStore(w, dataConfig));
+  const replies: {
+    sourceId: string;
+    messageId?: string;
+    inReplyTo?: string;
+    references?: string;
+    subject?: string;
+    text: string;
+    receivedAt: string;
+  }[] = [];
+  const notEmail: string[] = [];
+  for (const sourceId of ids) {
+    const rec = await sources.get(sourceId);
+    const bytes = await sources.getContent(sourceId);
+    if (!rec.ok || !bytes.ok || rec.value.extension !== '.eml') {
+      notEmail.push(sourceId);
+      continue;
+    }
+    const m = parseEmail(bytes.value);
+    const header = (n: string) => m.headers.find((h) => h.name.toLowerCase() === n)?.value;
+    const date = m.date !== undefined && !Number.isNaN(Date.parse(m.date)) ? new Date(m.date).toISOString() : rec.value.createdAt;
+    replies.push({
+      sourceId,
+      ...(m.messageId !== undefined ? { messageId: m.messageId } : {}),
+      ...(header('in-reply-to') !== undefined ? { inReplyTo: header('in-reply-to')! } : {}),
+      ...(header('references') !== undefined ? { references: header('references')! } : {}),
+      ...(m.subject !== undefined ? { subject: m.subject } : {}),
+      text: m.body,
+      receivedAt: date,
+    });
+  }
+  const at = new Date().toISOString();
+  const result = await store.appendCases(d.ledgerId, (ledger, cases) => {
+    const st = ledgerState(ledger, d.policy, at.slice(0, 10));
+    const open = caseViews(cases, st, followUp, at.slice(0, 10));
+    const already = new Set(cases.filter((e) => e.type === 'reply.linked').map((e) => (e as { sourceId: string }).sourceId));
+    const events: CaseEvent[] = [];
+    const unlinked: string[] = [];
+    const byIntent: Partial<Record<ReplyIntent, number>> = {};
+    for (const r of replies) {
+      if (already.has(r.sourceId)) continue;
+      const link = caseForReply(r, open);
+      if (link === undefined) {
+        unlinked.push(r.sourceId);
+        continue;
+      }
+      const said = classifyReply(r.text, followUp, (s) => datesFrom(s, r.receivedAt.slice(0, 10))[0]);
+      byIntent[said.intent] = (byIntent[said.intent] ?? 0) + 1;
+      events.push({
+        type: 'reply.linked',
+        at,
+        caseId: link.caseId,
+        sourceId: r.sourceId,
+        ...(r.messageId !== undefined ? { messageId: r.messageId } : {}),
+        receivedAt: r.receivedAt,
+        linkedBy: link.linkedBy,
+        ...said,
+      });
+    }
+    return { events, result: { linked: events.length, unlinked, byIntent } };
+  });
+  return { ...result, notEmail };
+}
+
 export function registerCaseRoutes(router: Router, workspaceStore: WorkspaceStore, dataConfig: WorkspaceDataConfig): void {
   const BASE = '/workspaces/:workspaceId/ledgers/:ledgerId';
   const body = async (req: ApiRequest): Promise<Record<string, unknown>> => {
@@ -202,73 +276,13 @@ export function registerCaseRoutes(router: Router, workspaceStore: WorkspaceStor
   });
 
   router.post(`${BASE}/replies`, async (req) => {
-    const { w, d, store } = await load(req, 'author', 'link replies to cases');
+    const { w, d } = await load(req, 'author', 'link replies to cases');
     const followUp = followUpOf(d);
     const b = await body(req);
     const ids = b['sourceIds'];
     if (!Array.isArray(ids) || ids.length === 0 || ids.length > 500 || ids.some((x) => typeof x !== 'string'))
       bad('"sourceIds" lists email sources');
-    const sources = new FsSourceStore(workspaceSourcesStore(w, dataConfig));
-    const replies: {
-      sourceId: string;
-      messageId?: string;
-      inReplyTo?: string;
-      references?: string;
-      subject?: string;
-      text: string;
-      receivedAt: string;
-    }[] = [];
-    const notEmail: string[] = [];
-    for (const sourceId of ids as string[]) {
-      const rec = await sources.get(sourceId);
-      const bytes = await sources.getContent(sourceId);
-      if (!rec.ok || !bytes.ok || rec.value.extension !== '.eml') {
-        notEmail.push(sourceId);
-        continue;
-      }
-      const m = parseEmail(bytes.value);
-      const header = (n: string) => m.headers.find((h) => h.name.toLowerCase() === n)?.value;
-      const date = m.date !== undefined && !Number.isNaN(Date.parse(m.date)) ? new Date(m.date).toISOString() : rec.value.createdAt;
-      replies.push({
-        sourceId,
-        ...(m.messageId !== undefined ? { messageId: m.messageId } : {}),
-        ...(header('in-reply-to') !== undefined ? { inReplyTo: header('in-reply-to')! } : {}),
-        ...(header('references') !== undefined ? { references: header('references')! } : {}),
-        ...(m.subject !== undefined ? { subject: m.subject } : {}),
-        text: m.body,
-        receivedAt: date,
-      });
-    }
-    const at = new Date().toISOString();
-    const result = await store.appendCases(d.ledgerId, (ledger, cases) => {
-      const st = ledgerState(ledger, d.policy, at.slice(0, 10));
-      const open = caseViews(cases, st, followUp, at.slice(0, 10));
-      const already = new Set(cases.filter((e) => e.type === 'reply.linked').map((e) => (e as { sourceId: string }).sourceId));
-      const events: CaseEvent[] = [];
-      const unlinked: string[] = [];
-      const byIntent: Partial<Record<ReplyIntent, number>> = {};
-      for (const r of replies) {
-        if (already.has(r.sourceId)) continue;
-        const link = caseForReply(r, open);
-        if (link === undefined) {
-          unlinked.push(r.sourceId);
-          continue;
-        }
-        const said = classifyReply(r.text, followUp, (s) => datesFrom(s, r.receivedAt.slice(0, 10))[0]);
-        byIntent[said.intent] = (byIntent[said.intent] ?? 0) + 1;
-        events.push({
-          type: 'reply.linked',
-          at,
-          caseId: link.caseId,
-          sourceId: r.sourceId,
-          ...(r.messageId !== undefined ? { messageId: r.messageId } : {}),
-          receivedAt: r.receivedAt,
-          linkedBy: link.linkedBy,
-          ...said,
-        });
-      }
-      return { events, result: { linked: events.length, unlinked, byIntent } };
-    });
+    const { notEmail, ...result } = await linkReplies({ workspace: w, dataConfig }, d, followUp, ids as string[]);
     await recordAudit(req, w, dataConfig, {
       event: 'ledger.replies_linked',
       result: 'succeeded',

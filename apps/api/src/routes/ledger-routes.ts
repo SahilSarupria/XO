@@ -21,7 +21,7 @@ import { ErrorCode, NotFoundError, XoError } from '@xo/errors';
 import { recordAudit } from '../audit/record.js';
 import { documentInputOf } from '../document-fields/input.js';
 import { documentFieldsStore } from './document-field-routes.js';
-import { intake, validIntakeRule, type IntakeRule } from '../ledgers/intake.js';
+import { intake, validIntakeRule, type IntakeRule } from '@xo/ledger';
 import { FsLedgerStore, newLedgerId, type LedgerDefinition } from '../ledgers/store.js';
 import { channelOf, DEFAULT_EFFORT, measureLedger, type SourceFacts } from '../ledgers/measures.js';
 import { FsSourceConnectionStore } from '../source-connections/store.js';
@@ -252,7 +252,10 @@ export function registerLedgerRoutes(router: Router, workspaceStore: WorkspaceSt
         ['minutesPerDocument', 'minutesPerMatch', 'minutesPerChaser', 'minutesPerReply'].some((k) => {
           const v = (effort as Record<string, unknown>)[k];
           return typeof v !== 'number' || v < 0 || v > 600;
-        }))
+        }) ||
+        ((effort as Record<string, unknown>)['minutesPerManualDocument'] !== undefined &&
+          (typeof (effort as Record<string, unknown>)['minutesPerManualDocument'] !== 'number' ||
+            ((effort as Record<string, unknown>)['minutesPerManualDocument'] as number) < 0)))
     )
       bad('"effort" gives minutesPerDocument, minutesPerMatch, minutesPerChaser and minutesPerReply (0 to 600)');
     const d: LedgerDefinition = {

@@ -1,0 +1,29 @@
+{
+  "name": "@xo/blueprints",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Composing a workflow extension from a goal (Phase 2.1, ADR 0075): a blueprint is data (document schemas, how to tell each document apart, the ledger's policy, intake and follow-up); candidates come from pack patterns and, when allowed, a model; each is checked, run in shadow on a labelled month and scored; the one a person approves is pinned by digest and becomes a proven pattern.",
+  "license": "Apache-2.0",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "scripts": {
+    "build": "tsc -b tsconfig.json",
+    "clean": "rm -rf dist *.tsbuildinfo",
+    "test": "node ../../scripts/run-tests.mjs test",
+    "test:coverage": "node ../../scripts/run-tests.mjs --coverage test"
+  },
+  "devDependencies": {
+    "tsx": "^4.16.0"
+  },
+  "dependencies": {
+    "@xo/document-fields": "0.1.0",
+    "@xo/ledger": "0.1.0"
+  }
+}

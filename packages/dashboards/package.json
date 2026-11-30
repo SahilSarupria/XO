@@ -1,0 +1,25 @@
+{
+  "name": "@xo/dashboards",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Generated dashboards (Phase 2.2, ADR 0074): a dashboard is a versioned specification drawn from a fixed catalogue of tiles and the fields a workflow's data has; it is resolved against that data with every number carrying the items behind it, has a view per role, and is changed by asking. No industry words.",
+  "license": "Apache-2.0",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "scripts": {
+    "build": "tsc -b tsconfig.json",
+    "clean": "rm -rf dist *.tsbuildinfo",
+    "test": "node ../../scripts/run-tests.mjs test",
+    "test:coverage": "node ../../scripts/run-tests.mjs --coverage test"
+  },
+  "devDependencies": {
+    "tsx": "^4.16.0"
+  }
+}

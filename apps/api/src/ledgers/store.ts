@@ -6,7 +6,7 @@ import { randomBytes } from 'node:crypto';
 import { appendFile, mkdir, readdir, readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import type { CaseEvent, FollowUpPolicy, LedgerEvent, LedgerPolicy } from '@xo/ledger';
-import type { IntakeRule } from './intake.js';
+import type { IntakeRule } from '@xo/ledger';
 import type { EffortAssumptions } from './measures.js';
 
 export interface LedgerDefinition {

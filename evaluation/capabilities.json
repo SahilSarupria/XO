@@ -70,6 +70,30 @@
       "limits": "Effort minutes are stated assumptions; the month-end baseline must be measured with the customer."
     },
     {
+      "id": "operate.improvement-suggestions",
+      "area": "operate",
+      "capability": "Suggest improvements to time and effort found in the work itself (generic patterns, evidence, savings on stated assumptions, re-measured after adoption)",
+      "level": "tested",
+      "evidence": ["packages/improvements/test", "apps/api/test/dress-rehearsal.test.ts", "docs/adr/0073-improvement-suggestions.md"],
+      "limits": "Savings are estimates on assumptions until re-measured; shown only on a made-up broker so far."
+    },
+    {
+      "id": "operate.generated-dashboards",
+      "area": "operate",
+      "capability": "Generate a dashboard from a workflow's own data, per role, every number traceable to its items, changed by asking and checked",
+      "level": "tested",
+      "evidence": ["packages/dashboards/test", "apps/api/test/ledger-dashboard.test.ts", "docs/adr/0074-generated-dashboards.md"],
+      "limits": "Studio does not draw the resolved dashboard yet."
+    },
+    {
+      "id": "execute.model-assisted-composition",
+      "area": "execute",
+      "capability": "Compose a workflow extension from a goal: pack patterns and a governed model's adaptation, fixed checks, shadow scoring on a labelled month, a person's approval pinned by digest, proven patterns kept",
+      "level": "tested",
+      "evidence": ["packages/blueprints/test", "apps/api/test/dress-rehearsal.test.ts", "docs/adr/0075-model-assisted-composition.md"],
+      "limits": "Not yet reachable from Studio's chat; extensions run on request, not after each sync."
+    },
+    {
       "id": "understand.computer-agent",
       "area": "understand",
       "capability": "Reach folders on a person's computer through the XO agent",

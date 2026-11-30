@@ -1,6 +1,7 @@
 export * from './model.js';
 export * from './ledger.js';
 export * from './cases.js';
+export * from './intake.js';
 
 import { createHash } from 'node:crypto';
 import type { MatchProposal } from './ledger.js';

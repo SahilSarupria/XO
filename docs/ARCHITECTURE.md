@@ -127,61 +127,64 @@ A test (`packages/evaluation/test/status.test.ts`) fails if a workspace package 
 
 ## Every workspace package
 
-| Package                        | Role                                                                                      | Used by the product            |
-| ------------------------------ | ----------------------------------------------------------------------------------------- | ------------------------------ |
-| `@xo/api`                      | The HTTP service: every route, the authorization point, audit, OpenAPI.                   | Yes (the hub)                  |
-| `@xo/studio`                   | The customer interface.                                                                   | Yes                            |
-| `@xo/cli`                      | The `xo` command.                                                                         | Yes                            |
-| `@xo/mcp`                      | MCP adapter for approved procedures.                                                      | Yes                            |
-| `@xo/instance`                 | One instance: settings, data directory, secrets, lock, backup, restore, upgrade, erasure. | Yes                            |
-| `@xo/connect`                  | Connecting sources (business logic over Environment Intelligence).                        | Yes                            |
-| `@xo/environment-intelligence` | Discovery of the authorized environment; source-state inventory; read-only connectors.    | Yes                            |
-| `@xo/pre-execution`            | Source checks, compile configuration, completeness, inventory, readiness certificate.     | Yes                            |
-| `@xo/document-fields`          | Reading typed fields and tables out of a document against a schema (ADR 0069).            | Yes                            |
-| `@xo/ledger`                   | Standing reconciliation ledgers: expected vs received, matching, statuses (ADR 0070).     | Yes                            |
-| `@xo/compiler`                 | The Experience Compiler frontend (document reading to XOIR).                              | Yes                            |
-| `@xo/compiler-core`            | Compiler interfaces (IR stages), implemented by `@xo/compiler`.                           | Yes, as interfaces             |
-| `@xo/xoir`                     | The Experience Object Intermediate Representation.                                        | Yes                            |
-| `@xo/capability-contract`      | Capability contracts and binding resolution.                                              | Yes                            |
-| `@xo/knowledge-base`           | The Business Knowledge Base.                                                              | Yes                            |
-| `@xo/knowledge-store-postgres` | PostgreSQL store for a hosted BKB.                                                        | Built, not deployed            |
-| `@xo/workflow-composer`        | Capability-to-workflow composition.                                                       | Yes                            |
-| `@xo/workflow-ir`              | Workflow IR 1.0 types, schema, validator, evaluator.                                      | Yes                            |
-| `@xo/workflow-runtime`         | The canonical engine.                                                                     | Yes                            |
-| `@xo/automation`               | Triggers, schedules, decision trees, run ledger, escalation outbox.                       | Yes                            |
-| `@xo/procedure`                | Procedure definitions and lowering.                                                       | Yes                            |
-| `@xo/connectors`               | Connector framework, grants, vault, egress, built-in connectors.                          | Yes                            |
-| `@xo/adapters`                 | The external-tool adapter contract and fail-closed dispatcher.                            | Yes                            |
-| `@xo/permissions`              | Permission identity, scopes, policy, consent, grants, revocation.                         | Yes                            |
-| `@xo/audit`                    | The durable audit trail.                                                                  | Yes                            |
-| `@xo/intelligence`             | The chat orchestrator (ASK, DECIDE, DO, LEARN).                                           | Yes                            |
-| `@xo/intelligence-c6`          | Adapter from the C6 knowledge agent to the chat's knowledge port.                         | Not wired into the API         |
-| `@xo/ai-core`                  | The only interface to model providers.                                                    | Yes                            |
-| `@xo/evaluation`               | The evaluation harness, thresholds, readiness register, capability status.                | Yes (CI and reports)           |
-| `@xo/intelligence-eval`        | The chat evaluation.                                                                      | Yes (through `@xo/evaluation`) |
-| `@xo/benchmark`                | The per-stage pipeline benchmark.                                                         | Yes (API, CLI)                 |
-| `@xo/ab-eval`                  | Whether an XO makes a model measurably better.                                            | Yes (CLI)                      |
-| `@xo/package-sdk`              | The `.xo` package format.                                                                 | Yes                            |
-| `@xo/registry`                 | Local registry implementation.                                                            | Yes                            |
-| `@xo/registry-core`            | Registry interfaces.                                                                      | Yes, as interfaces             |
-| `@xo/runtime`                  | The package runtime (mount and plan).                                                     | Yes (CLI)                      |
-| `@xo/runtime-core`             | Package runtime interfaces.                                                               | Yes, as interfaces             |
-| `@xo/capability-layer`         | A package as prompts, retrieval, tools and a safety gate.                                 | Yes                            |
-| `@xo/server`                   | The local runner HTTP API.                                                                | Yes (CLI)                      |
-| `@xo/sdk`                      | Client for the local runner API.                                                          | Yes (CLI)                      |
-| `@xo/crypto`                   | Hashing and signing.                                                                      | Yes                            |
-| `@xo/storage`                  | Blob storage interface and local implementation.                                          | Yes                            |
-| `@xo/serialization`            | Versioned serialization envelopes.                                                        | Yes                            |
-| `@xo/types`                    | Shared types.                                                                             | Yes                            |
-| `@xo/errors`                   | Shared errors and codes.                                                                  | Yes                            |
-| `@xo/logger`                   | Structured logging.                                                                       | Yes                            |
-| `@xo/config`                   | Environment-based configuration.                                                          | Yes                            |
-| `@xo/observability`            | Tracing and metrics interfaces.                                                           | Yes                            |
-| `@xo/testing`                  | Shared test doubles.                                                                      | Tests only                     |
-| `@xo/graph-ui`                 | Framework-agnostic graph visualization.                                                   | Not imported by Studio today   |
-| `@xo/graph-engine`             | Knowledge-graph store interface (in memory).                                              | Not used                       |
-| `@xo/di`                       | Dependency-injection container.                                                           | Not used                       |
-| `@xo/atlas`                    | A spatial interaction engine (prototype, no tests).                                       | Not used                       |
-| `@xo/marketplace-world`        | The ecosystem in Atlas's spatial model (prototype, no tests).                             | Not used                       |
+| Package                        | Role                                                                                                | Used by the product            |
+| ------------------------------ | --------------------------------------------------------------------------------------------------- | ------------------------------ |
+| `@xo/api`                      | The HTTP service: every route, the authorization point, audit, OpenAPI.                             | Yes (the hub)                  |
+| `@xo/studio`                   | The customer interface.                                                                             | Yes                            |
+| `@xo/cli`                      | The `xo` command.                                                                                   | Yes                            |
+| `@xo/mcp`                      | MCP adapter for approved procedures.                                                                | Yes                            |
+| `@xo/instance`                 | One instance: settings, data directory, secrets, lock, backup, restore, upgrade, erasure.           | Yes                            |
+| `@xo/connect`                  | Connecting sources (business logic over Environment Intelligence).                                  | Yes                            |
+| `@xo/environment-intelligence` | Discovery of the authorized environment; source-state inventory; read-only connectors.              | Yes                            |
+| `@xo/pre-execution`            | Source checks, compile configuration, completeness, inventory, readiness certificate.               | Yes                            |
+| `@xo/document-fields`          | Reading typed fields and tables out of a document against a schema (ADR 0069).                      | Yes                            |
+| `@xo/ledger`                   | Standing reconciliation ledgers: expected vs received, matching, statuses (ADR 0070).               | Yes                            |
+| `@xo/improvements`             | Improvement suggestions from generic patterns over the facts of the work (ADR 0073).                | Yes                            |
+| `@xo/dashboards`               | Generated dashboards: checked specifications, resolved with evidence, changed by asking (ADR 0074). | Yes                            |
+| `@xo/blueprints`               | Composing workflow extensions from a goal: candidates, checks, shadow scoring, pinning (ADR 0075).  | Yes                            |
+| `@xo/compiler`                 | The Experience Compiler frontend (document reading to XOIR).                                        | Yes                            |
+| `@xo/compiler-core`            | Compiler interfaces (IR stages), implemented by `@xo/compiler`.                                     | Yes, as interfaces             |
+| `@xo/xoir`                     | The Experience Object Intermediate Representation.                                                  | Yes                            |
+| `@xo/capability-contract`      | Capability contracts and binding resolution.                                                        | Yes                            |
+| `@xo/knowledge-base`           | The Business Knowledge Base.                                                                        | Yes                            |
+| `@xo/knowledge-store-postgres` | PostgreSQL store for a hosted BKB.                                                                  | Built, not deployed            |
+| `@xo/workflow-composer`        | Capability-to-workflow composition.                                                                 | Yes                            |
+| `@xo/workflow-ir`              | Workflow IR 1.0 types, schema, validator, evaluator.                                                | Yes                            |
+| `@xo/workflow-runtime`         | The canonical engine.                                                                               | Yes                            |
+| `@xo/automation`               | Triggers, schedules, decision trees, run ledger, escalation outbox.                                 | Yes                            |
+| `@xo/procedure`                | Procedure definitions and lowering.                                                                 | Yes                            |
+| `@xo/connectors`               | Connector framework, grants, vault, egress, built-in connectors.                                    | Yes                            |
+| `@xo/adapters`                 | The external-tool adapter contract and fail-closed dispatcher.                                      | Yes                            |
+| `@xo/permissions`              | Permission identity, scopes, policy, consent, grants, revocation.                                   | Yes                            |
+| `@xo/audit`                    | The durable audit trail.                                                                            | Yes                            |
+| `@xo/intelligence`             | The chat orchestrator (ASK, DECIDE, DO, LEARN).                                                     | Yes                            |
+| `@xo/intelligence-c6`          | Adapter from the C6 knowledge agent to the chat's knowledge port.                                   | Not wired into the API         |
+| `@xo/ai-core`                  | The only interface to model providers.                                                              | Yes                            |
+| `@xo/evaluation`               | The evaluation harness, thresholds, readiness register, capability status.                          | Yes (CI and reports)           |
+| `@xo/intelligence-eval`        | The chat evaluation.                                                                                | Yes (through `@xo/evaluation`) |
+| `@xo/benchmark`                | The per-stage pipeline benchmark.                                                                   | Yes (API, CLI)                 |
+| `@xo/ab-eval`                  | Whether an XO makes a model measurably better.                                                      | Yes (CLI)                      |
+| `@xo/package-sdk`              | The `.xo` package format.                                                                           | Yes                            |
+| `@xo/registry`                 | Local registry implementation.                                                                      | Yes                            |
+| `@xo/registry-core`            | Registry interfaces.                                                                                | Yes, as interfaces             |
+| `@xo/runtime`                  | The package runtime (mount and plan).                                                               | Yes (CLI)                      |
+| `@xo/runtime-core`             | Package runtime interfaces.                                                                         | Yes, as interfaces             |
+| `@xo/capability-layer`         | A package as prompts, retrieval, tools and a safety gate.                                           | Yes                            |
+| `@xo/server`                   | The local runner HTTP API.                                                                          | Yes (CLI)                      |
+| `@xo/sdk`                      | Client for the local runner API.                                                                    | Yes (CLI)                      |
+| `@xo/crypto`                   | Hashing and signing.                                                                                | Yes                            |
+| `@xo/storage`                  | Blob storage interface and local implementation.                                                    | Yes                            |
+| `@xo/serialization`            | Versioned serialization envelopes.                                                                  | Yes                            |
+| `@xo/types`                    | Shared types.                                                                                       | Yes                            |
+| `@xo/errors`                   | Shared errors and codes.                                                                            | Yes                            |
+| `@xo/logger`                   | Structured logging.                                                                                 | Yes                            |
+| `@xo/config`                   | Environment-based configuration.                                                                    | Yes                            |
+| `@xo/observability`            | Tracing and metrics interfaces.                                                                     | Yes                            |
+| `@xo/testing`                  | Shared test doubles.                                                                                | Tests only                     |
+| `@xo/graph-ui`                 | Framework-agnostic graph visualization.                                                             | Not imported by Studio today   |
+| `@xo/graph-engine`             | Knowledge-graph store interface (in memory).                                                        | Not used                       |
+| `@xo/di`                       | Dependency-injection container.                                                                     | Not used                       |
+| `@xo/atlas`                    | A spatial interaction engine (prototype, no tests).                                                 | Not used                       |
+| `@xo/marketplace-world`        | The ecosystem in Atlas's spatial model (prototype, no tests).                                       | Not used                       |
 
 Packages marked "Not used" are kept for later work and carry no product claim in `STATUS.md`.
