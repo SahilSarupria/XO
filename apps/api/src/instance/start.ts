@@ -15,6 +15,7 @@ import { auditAnchorSinkFromEnv } from '../audit/anchor.js';
 import { AuditService } from '../audit/audit-service.js';
 import { schedulerDepsFrom, startScheduler } from '../workflow-controls/scheduler.js';
 import { InstanceMetrics } from './metrics.js';
+import { offsitePlanFromEnv, registerRecoveryGauges, startOffsiteSchedule } from './offsite-schedule.js';
 import { instanceReadiness } from './readiness.js';
 import { StudioStatic } from './studio-static.js';
 
@@ -106,6 +107,12 @@ export async function startInstance(opts: StartInstanceOptions = {}): Promise<Ru
       version: xoVersion,
       ...(opened.meta !== undefined ? { instanceId: opened.meta.instanceId } : {}),
     });
+    // P-5: off-site backups and the restore drill. A configuration that cannot work stops start-up here, before the socket opens.
+    const offsite = offsitePlanFromEnv(env);
+    if (offsite !== undefined && opened.dataDir === undefined)
+      throw new Error('XO_BACKUP_STORE needs XO_DATA_DIR (an instance data folder to back up)');
+    const refreshRecovery = opened.dataDir !== undefined ? registerRecoveryGauges(metrics, opened.dataDir) : undefined;
+    await refreshRecovery?.();
     let apiDataConfig: Parameters<typeof schedulerDepsFrom>[2]['dataConfig'];
     const server = createHttpServer({
       onDataConfig: (c) => (apiDataConfig = c),
@@ -176,6 +183,16 @@ export async function startInstance(opts: StartInstanceOptions = {}): Promise<Ru
       });
       cleanups.push(stopScheduler);
     }
+    if (offsite !== undefined && opened.dataDir !== undefined && refreshRecovery !== undefined) {
+      cleanups.push(startOffsiteSchedule({ plan: offsite, dataDir: opened.dataDir, xoVersion, logger, refresh: refreshRecovery }));
+      logger.info('off-site backups on', {
+        store: offsite.store.describe,
+        encrypted: offsite.encryptionKey !== undefined,
+        everyHours: offsite.backupEveryMs / 3_600_000,
+        drillEveryHours: offsite.drillEveryMs / 3_600_000,
+      });
+    } else if (env['NODE_ENV'] === 'production' && opened.dataDir !== undefined)
+      logger.warn('XO_BACKUP_STORE is not set: backups stay on this machine (see docs/operations/SLO.md)');
     const address = server.address() as AddressInfo;
     const bound = `http://${address.family === 'IPv6' ? `[${address.address}]` : address.address}:${address.port}`;
     const local = host === '0.0.0.0' || host === '::' ? `http://127.0.0.1:${address.port}` : bound;

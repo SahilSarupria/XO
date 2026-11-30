@@ -167,6 +167,16 @@ state. A storage setting for a feature that is off stays unset.
 | Setting | Accepts | Default | In data dir | What it does |
 | --- | --- | --- | --- | --- |
 | `XO_LOG_LEVEL` | debug \| info \| warn \| error | info |  | Least severe log line written to standard output (one JSON object per line). |
+| `XO_BACKUP_STORE` | string |  |  | P-5: where off-site backups go: file:///absolute/folder (a mounted volume; the fake in tests) or s3://bucket[/prefix] (any S3-compatible store). Unset: no off-site backups, no restore drill. |
+| `XO_BACKUP_S3_ENDPOINT` | https URL | https://s3.<region>.amazonaws.com |  | The S3-compatible endpoint (R2, B2, MinIO, …). |
+| `XO_BACKUP_S3_REGION` | string | us-east-1 |  | The bucket region (auto for R2). |
+| `XO_BACKUP_S3_ACCESS_KEY_ID` (secret) | string |  |  | Access key id for the backup bucket. |
+| `XO_BACKUP_S3_SECRET_ACCESS_KEY` (secret) | string |  |  | Secret for the backup bucket. |
+| `XO_BACKUP_S3_SESSION_TOKEN` (secret) | string |  |  | Session token, for temporary credentials. |
+| `XO_BACKUP_ENCRYPTION_KEY` (secret) | string |  |  | P-5: 32 bytes, base64. Off-site backups are encrypted with it (AES-256-GCM in authenticated chunks) before they leave. Required in production for an s3:// store. Keep a copy off the host and out of the bucket: without it a backup cannot be restored. |
+| `XO_BACKUP_INTERVAL_HOURS` | integer 0–720 | 24 |  | Hours between off-site backups; 0 turns the schedule off. |
+| `XO_BACKUP_KEEP` | integer 1–1000 | 14 |  | Off-site backups kept; older ones are deleted. |
+| `XO_RESTORE_DRILL_INTERVAL_HOURS` | integer 0–2160 | 168 |  | Hours between restore drills (the newest off-site backup restored into a scratch folder and checked); 0 turns them off. |
 | `XO_METRICS_TOKEN` (secret) | string |  |  | Bearer token a metrics scraper sends to GET /metrics. Unset: /metrics is off. |
 | `XO_CONFIG_FILE` | path |  |  | A KEY=VALUE settings file read at start-up (environment variables win). Default: xo.env in the data directory. |
 

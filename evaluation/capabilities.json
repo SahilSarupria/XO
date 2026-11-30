@@ -477,9 +477,18 @@
       "area": "operate",
       "capability": "One instance: settings, data directory, backup, restore, upgrade and verified erasure",
       "level": "tested",
-      "evidence": ["apps/api/test/instance.test.ts", "apps/cli/test/instance.test.ts", "scripts/smoke-instance.mjs", "docs/INSTANCE.md"],
-      "limits": "Backups stay on the machine until an operator copies them off.",
-      "next": "P-5"
+      "evidence": [
+        "apps/api/test/instance.test.ts",
+        "apps/cli/test/instance.test.ts",
+        "scripts/smoke-instance.mjs",
+        "docs/INSTANCE.md",
+        "packages/instance/test/offsite.test.ts",
+        "apps/api/test/operations.test.ts",
+        "docs/operations/SLO.md",
+        "docs/adr/0065-operations-backups-off-site-and-slos.md"
+      ],
+      "limits": "Off-site backups (folder or S3-compatible store, encrypted, kept newest-N) and a scheduled restore drill (P-5); the drill runs in CI against a folder store, never yet against a real bucket. Metrics, request-id logs, SLOs and alert rules are defined; the RTO is not measured until a real host (wave T). Backups are full, not incremental, and S3 uploads are single-part (up to 5 GiB).",
+      "next": "T"
     },
     {
       "id": "operate.deploy",
@@ -487,8 +496,8 @@
       "capability": "Deployment templates for a VM and Kubernetes",
       "level": "implemented",
       "evidence": ["apps/cli/test/deploy.test.ts", "docs/adr/0054-cloud-deployment-template.md"],
-      "limits": "Rendered and validated in CI, never started; one instance, no high availability.",
-      "next": "P-5"
+      "limits": "Rendered and validated in CI, never started; one instance, no high availability. Recipes for two free-tier hosts and any VPS (deploy/recipes, P-5), not yet followed on a real account.",
+      "next": "T"
     },
     {
       "id": "operate.public-internet",

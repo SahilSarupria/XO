@@ -1,3 +1,4 @@
+import { randomBytes } from 'node:crypto';
 import { envProviderFactory, guardedFactory } from './chat/model-provider.js';
 import { countUnfinishedComposedExecutions } from '@xo/instance';
 import { createMailAdapter } from './email/mail-adapter.js';
@@ -616,11 +617,22 @@ export function createHttpServer(deps: ServerDeps = {}): Server {
     // UW-17: every request is counted by route template and status class, and logged (probes are counted, not logged).
     const started = process.hrtime.bigint();
     let route = 'unmatched';
+    // P-5: one id per request, in the log line and the X-Request-Id response header; a proxy's own id is kept when it is safe
+    const offered = incoming.headers['x-request-id'];
+    const requestId =
+      typeof offered === 'string' && /^[A-Za-z0-9._:-]{1,64}$/.test(offered) ? offered : `req_${randomBytes(8).toString('hex')}`;
+    res.setHeader('x-request-id', requestId);
     res.on('finish', () => {
       const seconds = Number(process.hrtime.bigint() - started) / 1e9;
       deps.metrics?.observeRequest(incoming.method ?? 'GET', route, res.statusCode, seconds);
       if (!QUIET_ROUTES.has(route))
-        deps.logger?.info('request', { method: incoming.method ?? 'GET', route, status: res.statusCode, ms: Math.round(seconds * 1000) });
+        deps.logger?.info('request', {
+          method: incoming.method ?? 'GET',
+          route,
+          status: res.statusCode,
+          ms: Math.round(seconds * 1000),
+          requestId,
+        });
     });
     void (async () => {
       try {

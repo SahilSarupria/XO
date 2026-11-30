@@ -142,7 +142,7 @@ holds a secret value; user data is readable through many clouds' metadata servic
 ## Backups
 
 \`xo-backup.timer\` takes a live backup every day into \`/srv/xo/backups\` and deletes backups older than ${config.backup?.keepDays ?? 14} days.
-Backups stay on this machine until you copy them elsewhere. The secrets key is not in a backup: copy \`/srv/xo/keys\` separately and keep it safe.
+These backups stay on this machine. For backups off it, and a weekly drill that proves the newest one restores, set \`XO_BACKUP_STORE\` (see \`deploy/recipes/README.md\`). The secrets key is not in a backup: copy \`/srv/xo/keys\` separately and keep it safe.
 `;
 }
 
