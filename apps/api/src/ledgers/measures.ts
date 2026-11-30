@@ -18,6 +18,8 @@ export interface EffortAssumptions {
   readonly minutesPerMatch: number;
   readonly minutesPerChaser: number;
   readonly minutesPerReply: number;
+  /** Phase 2.3: fetching and filing one document by hand (logging in, downloading, saving it in the right place). */
+  readonly minutesPerManualDocument?: number;
 }
 export const DEFAULT_EFFORT: EffortAssumptions = { minutesPerDocument: 4, minutesPerMatch: 3, minutesPerChaser: 6, minutesPerReply: 3 };
 

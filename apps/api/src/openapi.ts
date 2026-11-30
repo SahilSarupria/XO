@@ -1728,6 +1728,155 @@ export const openApiDocument = {
         responses: { '200': { description: '{ cases }' } },
       },
     },
+    '/workspaces/{workspaceId}/ledgers/{ledgerId}/suggestions': {
+      get: {
+        summary: 'Improvement suggestions found in a ledger’s work (Phase 2.3; read role)',
+        'x-xo-permission': 'read',
+        description:
+          'Query `from` (default 90 days before) and `asOf`. Each suggestion comes from a generic pattern (manual_documents_hold_up_matching, manual_intake_could_arrive_by_mail, manual_intake_on_a_cadence, receipts_without_references, repeated_manual_matching, unanswered_chasers) fired by the facts of the work: id, kind, subject, title, action, evidence sentences, sourceIds, saving { minutesPerMonth, basis } on stated assumptions, measure, status (proposed, adopted, dismissed). Adopted ones carry `before` and `after` (measured again from 28 days after adoption).',
+        parameters: [
+          { name: 'workspaceId', in: 'path', required: true, schema: { type: 'string' } },
+          { name: 'ledgerId', in: 'path', required: true, schema: { type: 'string' } },
+          { name: 'from', in: 'query', required: false, schema: { type: 'string' } },
+          { name: 'asOf', in: 'query', required: false, schema: { type: 'string' } },
+        ],
+        responses: { '200': { description: '{ from, asOf, assumptions, suggestions }' } },
+      },
+    },
+    '/workspaces/{workspaceId}/ledgers/{ledgerId}/suggestions/{suggestionId}/decision': {
+      post: {
+        summary: 'Adopt, dismiss or reopen a suggestion (Phase 2.3; author role)',
+        'x-xo-permission': 'author',
+        description: 'Body `{ decision: adopt | dismiss | reopen }`. Audited with ids only.',
+        parameters: [
+          { name: 'workspaceId', in: 'path', required: true, schema: { type: 'string' } },
+          { name: 'ledgerId', in: 'path', required: true, schema: { type: 'string' } },
+          { name: 'suggestionId', in: 'path', required: true, schema: { type: 'string' } },
+        ],
+        responses: { '200': { description: '{ suggestionId, decision }' } },
+      },
+    },
+    '/workspaces/{workspaceId}/ledgers/{ledgerId}/dashboard': {
+      get: {
+        summary: 'A ledger’s dashboard, resolved for a role (Phase 2.2; read role)',
+        'x-xo-permission': 'read',
+        description:
+          'Query `role` and `asOf`. The first version is generated from the ledger. Every tile is resolved against the ledger’s data (items, receipts, exceptions, cases, suggestions); every number carries the ids of the items behind it.',
+        parameters: [
+          { name: 'workspaceId', in: 'path', required: true, schema: { type: 'string' } },
+          { name: 'ledgerId', in: 'path', required: true, schema: { type: 'string' } },
+          { name: 'role', in: 'query', required: false, schema: { type: 'string' } },
+          { name: 'asOf', in: 'query', required: false, schema: { type: 'string' } },
+        ],
+        responses: { '200': { description: '{ version, title, roles, asOf, currency, view }' } },
+      },
+      put: {
+        summary: 'Write a new dashboard version (Phase 2.2; author role)',
+        'x-xo-permission': 'author',
+        description: 'Body `{ spec }`, checked against the catalogue of datasets and fields (400 lists the problems).',
+        parameters: [
+          { name: 'workspaceId', in: 'path', required: true, schema: { type: 'string' } },
+          { name: 'ledgerId', in: 'path', required: true, schema: { type: 'string' } },
+        ],
+        responses: { '200': { description: '{ version }' } },
+      },
+    },
+    '/workspaces/{workspaceId}/ledgers/{ledgerId}/dashboard/versions': {
+      get: {
+        summary: 'Every version of a ledger’s dashboard, and its catalogue (Phase 2.2; read role)',
+        'x-xo-permission': 'read',
+        description: 'Versions record how each was made (generated, written, asked, restored), when and by whom.',
+        parameters: [
+          { name: 'workspaceId', in: 'path', required: true, schema: { type: 'string' } },
+          { name: 'ledgerId', in: 'path', required: true, schema: { type: 'string' } },
+        ],
+        responses: { '200': { description: '{ versions, catalogue }' } },
+      },
+    },
+    '/workspaces/{workspaceId}/ledgers/{ledgerId}/dashboard/ask': {
+      post: {
+        summary: 'Change a dashboard by asking (Phase 2.2; author role)',
+        'x-xo-permission': 'author',
+        description:
+          'Body `{ request }`. The governed model (ADR 0055) receives the catalogue, the current specification and the request, never the data; its proposal is checked like any other. 412 when no model may be used or the proposal does not fit the data.',
+        parameters: [
+          { name: 'workspaceId', in: 'path', required: true, schema: { type: 'string' } },
+          { name: 'ledgerId', in: 'path', required: true, schema: { type: 'string' } },
+        ],
+        responses: { '200': { description: '{ version, spec }' } },
+      },
+    },
+    '/workspaces/{workspaceId}/ledgers/{ledgerId}/dashboard/restore': {
+      post: {
+        summary: 'Make an earlier dashboard version current again (Phase 2.2; author role)',
+        'x-xo-permission': 'author',
+        description: 'Body `{ version }`; saved as a new version.',
+        parameters: [
+          { name: 'workspaceId', in: 'path', required: true, schema: { type: 'string' } },
+          { name: 'ledgerId', in: 'path', required: true, schema: { type: 'string' } },
+        ],
+        responses: { '200': { description: '{ version }' } },
+      },
+    },
+    '/workspaces/{workspaceId}/compositions': {
+      post: {
+        summary: 'Compose a workflow extension from a goal (Phase 2.1; author role)',
+        'x-xo-permission': 'author',
+        description:
+          'Body `{ goal, labelled?: { sourceIds, labels: { matches: [{ sourceId, references }] }, asOf? } }`. Candidates come from the installed packs’ patterns that fit the goal, a variant of each, and, when the workspace allows a model, a model’s adaptation (it sees the patterns and the documents’ names and headers, never values). Each is checked; with a labelled month each is run in shadow and scored (correct, falseMatches, missed, unrouted); one false match makes it ineligible. 412 when no pattern fits.',
+        parameters: [{ name: 'workspaceId', in: 'path', required: true, schema: { type: 'string' } }],
+        responses: { '200': { description: '{ composition }' } },
+      },
+    },
+    '/workspaces/{workspaceId}/compositions/{compositionId}': {
+      get: {
+        summary: 'A composition and its candidates (Phase 2.1; read role)',
+        'x-xo-permission': 'read',
+        description:
+          'Candidates with digest, origin (pattern, variant, model), blueprint, problems and shadow score; and the approval, once made.',
+        parameters: [
+          { name: 'workspaceId', in: 'path', required: true, schema: { type: 'string' } },
+          { name: 'compositionId', in: 'path', required: true, schema: { type: 'string' } },
+        ],
+        responses: { '200': { description: '{ composition }' } },
+      },
+    },
+    '/workspaces/{workspaceId}/compositions/{compositionId}/approve': {
+      post: {
+        summary: 'Approve and install a candidate (Phase 2.1; manage role)',
+        'x-xo-permission': 'manage',
+        description:
+          'Body `{ digest, acceptUnscored? }`. Installs the schemas, a ledger with the policy, intake and follow-up, and an extension pinned by the digest; a scored design is saved as a proven pattern. Refused for a candidate with problems or a false match; one with no shadow score needs acceptUnscored: true, which is recorded.',
+        parameters: [
+          { name: 'workspaceId', in: 'path', required: true, schema: { type: 'string' } },
+          { name: 'compositionId', in: 'path', required: true, schema: { type: 'string' } },
+        ],
+        responses: { '200': { description: '{ extension }' } },
+      },
+    },
+    '/workspaces/{workspaceId}/extensions': {
+      get: {
+        summary: 'The workspace’s workflow extensions (Phase 2.1; read role)',
+        'x-xo-permission': 'read',
+        description: 'Each with its digest, ledger, approval, processed and unrouted sources, and last run.',
+        parameters: [{ name: 'workspaceId', in: 'path', required: true, schema: { type: 'string' } }],
+        responses: { '200': { description: '{ extensions }' } },
+      },
+    },
+    '/workspaces/{workspaceId}/extensions/{extensionId}/run': {
+      post: {
+        summary: 'Run an extension on the documents it has not processed (Phase 2.1; author role)',
+        'x-xo-permission': 'author',
+        description:
+          'Routes each new source by the blueprint, reads it, records it in the ledger, matches, opens follow-up cases and brings replies into them. A document nothing fits is listed as unrouted, never guessed. Query `asOf`.',
+        parameters: [
+          { name: 'workspaceId', in: 'path', required: true, schema: { type: 'string' } },
+          { name: 'extensionId', in: 'path', required: true, schema: { type: 'string' } },
+          { name: 'asOf', in: 'query', required: false, schema: { type: 'string' } },
+        ],
+        responses: { '200': { description: '{ read, recorded, replies, unrouted, matched, casesChanged }' } },
+      },
+    },
     '/workspaces/{workspaceId}/document-schemas': {
       get: {
         summary: 'The workspace’s document schemas, latest version of each (Phase 1.2; read role)',

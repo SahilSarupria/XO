@@ -264,8 +264,8 @@ const isRequired = (s: DocumentSchema, n: NotRead): boolean =>
 function matchTable(t: TableDef, doc: DocumentInput): { columns: [FieldDef, number][]; rows: readonly (readonly string[])[] } | undefined {
   let best: { columns: [FieldDef, number][]; rows: readonly (readonly string[])[] } | undefined;
   for (const table of doc.tables ?? []) {
-    // the header is the first row, among the first five, that names the most columns
-    for (let h = 0; h < Math.min(5, table.rows.length); h++) {
+    // the header is the first row, among the first thirty (a statement often opens with its own details), that names the most columns
+    for (let h = 0; h < Math.min(30, table.rows.length); h++) {
       const header = table.rows[h]!.map(headerKey);
       const columns: [FieldDef, number][] = [];
       for (const c of t.columns) {

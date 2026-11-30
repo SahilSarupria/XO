@@ -5,7 +5,8 @@
  *
  * Only values the reading actually read are used. A row missing a value the rule needs is skipped and reported, never filled in.
  */
-import { keyOf, type Evidence, type ExpectedItem, type ReceivedItem, type ReceivedLine } from '@xo/ledger';
+import { keyOf } from './ledger.js';
+import type { Evidence, ExpectedItem, ReceivedItem, ReceivedLine } from './model.js';
 import type { DocumentReading, ReadValue } from '@xo/document-fields';
 
 /** Where a value comes from: a column of the row, a field of the document, or a constant the rule states. */

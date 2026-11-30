@@ -49,6 +49,14 @@ export const AUDIT_EVENTS = [
   'ledger.chaser_sent',
   'ledger.replies_linked',
   'ledger.case_decided',
+  // Phase 2.3 (ADR 0073): a person adopted, dismissed or reopened an improvement suggestion (ids only).
+  'ledger.suggestion_decided',
+  // Phase 2.2 (ADR 0074): a new version of a ledger's dashboard (how it was made and its number only).
+  'ledger.dashboard_changed',
+  // Phase 2.1 (ADR 0075): candidates composed for a goal, one approved and installed, an extension run (ids and counts only).
+  'composition.proposed',
+  'composition.approved',
+  'extension.ran',
   'compilation.started',
   'capability.approved',
   'execution.created',
