@@ -1,0 +1,438 @@
+/**
+ * Phases 2.1–2.4 — workflow extensions in Studio: set one up from a goal, see each one's dashboard, what waits for a person, the
+ * follow-ups and what XO suggests. Everything shown comes from the API; nothing here knows any industry.
+ */
+import { useState } from 'react';
+import type { ApiProblem } from '../platform/client';
+import type { CaseView, ChaserDraft, CompositionView, DashboardView, ExtensionView, TileView } from '../platform/wire-ledgers';
+import { Badge, Button, ProblemNotice, Skeleton, Spinner, formatWhen, loadedValue, useLoad } from './primitives';
+import { useSession } from './session';
+
+const ORIGIN: Readonly<Record<CompositionView['candidates'][number]['from'], string>> = {
+  pattern: 'From the installed pack',
+  variant: 'A variant of the pack’s design',
+  model: 'Adapted to your documents by a model',
+};
+
+const money = (n: number, currency: string) =>
+  `${currency === 'INR' ? '₹' : `${currency} `}${n.toLocaleString('en-IN', { maximumFractionDigits: 2 })}`;
+const show = (v: unknown, type: string, currency: string): string =>
+  v === undefined || v === null ? '' : type === 'money' && typeof v === 'number' ? money(v, currency) : String(v).replace(/_/g, ' ');
+
+/** The extensions of a workspace, and setting a new one up from a goal. */
+export function ExtensionsPanel(props: { workspaceId: string; canManage: boolean }) {
+  const { client } = useSession();
+  const list = useLoad(() => client.extensions(props.workspaceId), [props.workspaceId]);
+  const [open, setOpen] = useState<string | undefined>(undefined);
+  if (list.state.phase === 'error' && list.state.problem.kind === 'not_found') return null;
+  const extensions = loadedValue(list.state) ?? [];
+  const current = extensions.find((e) => e.extensionId === open);
+  return (
+    <section className="stack" aria-labelledby="ext-h">
+      <h3 id="ext-h">Set up from a goal</h3>
+      <Compose
+        workspaceId={props.workspaceId}
+        canManage={props.canManage}
+        onInstalled={(id) => {
+          list.reload();
+          setOpen(id);
+        }}
+      />
+      {list.state.phase === 'loading' ? <Skeleton label="Loading your extensions" rows={1} /> : null}
+      {extensions.length > 0 ? (
+        <ul className="stack" aria-label="Extensions">
+          {extensions.map((e) => (
+            <li key={e.extensionId} className="card stack">
+              <div className="row">
+                <strong>{e.name}</strong>
+                <span className="muted small">{e.lastRunAt !== undefined ? `last run ${formatWhen(e.lastRunAt)}` : 'not run yet'}</span>
+                {e.unrouted > 0 ? (
+                  <Badge tone="warning">
+                    {e.unrouted === 1 ? '1 document it could not place' : `${e.unrouted} documents it could not place`}
+                  </Badge>
+                ) : null}
+              </div>
+              <RunButton workspaceId={props.workspaceId} extension={e} onRan={list.reload} />
+              <Button variant="quiet" onClick={() => setOpen(open === e.extensionId ? undefined : e.extensionId)}>
+                {open === e.extensionId ? 'Close' : `Open ${e.name}`}
+              </Button>
+            </li>
+          ))}
+        </ul>
+      ) : null}
+      {current !== undefined ? <LedgerView workspaceId={props.workspaceId} extension={current} /> : null}
+    </section>
+  );
+}
+
+function Compose(props: { workspaceId: string; canManage: boolean; onInstalled: (extensionId: string) => void }) {
+  const { client } = useSession();
+  const [goal, setGoal] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [problem, setProblem] = useState<ApiProblem | undefined>(undefined);
+  const [composition, setComposition] = useState<CompositionView | undefined>(undefined);
+  const find = async () => {
+    setBusy(true);
+    setProblem(undefined);
+    const r = await client.compose(props.workspaceId, goal.trim());
+    setBusy(false);
+    if (!r.ok) return setProblem(r.problem);
+    setComposition(r.value);
+  };
+  const approve = async (digest: string, unscored: boolean) => {
+    if (composition === undefined) return;
+    setBusy(true);
+    const r = await client.approveComposition(props.workspaceId, composition.compositionId, digest, unscored);
+    setBusy(false);
+    if (!r.ok) return setProblem(r.problem);
+    setComposition(undefined);
+    setGoal('');
+    props.onInstalled(r.value);
+  };
+  return (
+    <div className="stack">
+      <label className="stack">
+        <span>What do you want XO to do?</span>
+        <textarea
+          rows={2}
+          value={goal}
+          onChange={(e) => setGoal(e.target.value)}
+          placeholder="Create a reconciliation workflow for what our customers owe us"
+        />
+      </label>
+      <div className="row">
+        <Button variant="primary" pending={busy} disabled={goal.trim().length < 3} onClick={() => void find()}>
+          Find a way to do it
+        </Button>
+      </div>
+      {busy && composition === undefined ? <Spinner label="Composing and testing the designs" /> : null}
+      {composition !== undefined ? (
+        <div className="stack" aria-label="Designs XO found">
+          {composition.modelUnavailable !== undefined ? <p className="muted small">{composition.modelUnavailable}.</p> : null}
+          {composition.candidates.map((c) => {
+            const usable = c.problems.length === 0 && (c.shadow === undefined || c.shadow.eligible);
+            return (
+              <div key={c.digest} className="card stack">
+                <div className="row">
+                  <strong>{c.name}</strong>
+                  <span className="muted small">{ORIGIN[c.from]}</span>
+                </div>
+                {c.shadow !== undefined ? (
+                  <p className="small">
+                    On your labelled month: {c.shadow.correct} matched correctly, {c.shadow.falseMatches} wrong, {c.shadow.missed} missed
+                    {c.shadow.unrouted > 0 ? `, ${c.shadow.unrouted} documents it could not place` : ''}.
+                  </p>
+                ) : (
+                  <p className="small muted">Not tested on a labelled month of your documents.</p>
+                )}
+                {c.problems.length > 0 ? <p className="small">It does not hold together: {c.problems.slice(0, 3).join('; ')}.</p> : null}
+                {c.shadow !== undefined && !c.shadow.eligible ? (
+                  <p className="small">It matched something wrongly, so it cannot be used.</p>
+                ) : null}
+                {usable && props.canManage ? (
+                  <Button
+                    variant={c === composition.candidates[0] ? 'primary' : 'secondary'}
+                    pending={busy}
+                    onClick={() => void approve(c.digest, c.shadow === undefined)}
+                  >
+                    {c.shadow === undefined ? 'Use this one without a test month' : 'Use this one'}
+                  </Button>
+                ) : null}
+              </div>
+            );
+          })}
+          {!props.canManage ? <p className="muted small">Someone who manages this workspace approves a design.</p> : null}
+        </div>
+      ) : null}
+      {problem !== undefined ? <ProblemNotice problem={problem} /> : null}
+    </div>
+  );
+}
+
+function RunButton(props: { workspaceId: string; extension: ExtensionView; onRan: () => void }) {
+  const { client } = useSession();
+  const [busy, setBusy] = useState(false);
+  const [said, setSaid] = useState<string | undefined>(undefined);
+  const [problem, setProblem] = useState<ApiProblem | undefined>(undefined);
+  const run = async () => {
+    setBusy(true);
+    setProblem(undefined);
+    const r = await client.runExtension(props.workspaceId, props.extension.extensionId);
+    setBusy(false);
+    if (!r.ok) return setProblem(r.problem);
+    setSaid(
+      `Read ${r.value.read} documents, matched ${r.value.matched} payments${r.value.replies > 0 ? `, brought in ${r.value.replies} replies` : ''}${r.value.unrouted > 0 ? `; ${r.value.unrouted} it could not place` : ''}.`,
+    );
+    props.onRan();
+  };
+  return (
+    <div className="stack">
+      <Button pending={busy} onClick={() => void run()}>
+        Run on new documents
+      </Button>
+      {said !== undefined ? (
+        <p role="status" className="small">
+          {said}
+        </p>
+      ) : null}
+      {problem !== undefined ? <ProblemNotice problem={problem} /> : null}
+    </div>
+  );
+}
+
+function LedgerView(props: { workspaceId: string; extension: ExtensionView }) {
+  const { client } = useSession();
+  const ws = props.workspaceId;
+  const ledgerId = props.extension.ledgerId;
+  const [role, setRole] = useState<string | undefined>(undefined);
+  const dash = useLoad(() => client.ledgerDashboard(ws, ledgerId, role), [ws, ledgerId, role]);
+  const exceptions = useLoad(() => client.ledgerExceptions(ws, ledgerId), [ws, ledgerId]);
+  const cases = useLoad(() => client.ledgerCases(ws, ledgerId), [ws, ledgerId]);
+  const suggestions = useLoad(() => client.ledgerSuggestions(ws, ledgerId), [ws, ledgerId]);
+  const d = loadedValue(dash.state);
+  return (
+    <div className="stack" aria-label={props.extension.name}>
+      {dash.state.phase === 'loading' ? <Skeleton label="Loading the dashboard" rows={2} /> : null}
+      {dash.state.phase === 'error' ? <ProblemNotice problem={dash.state.problem} onRetry={dash.reload} /> : null}
+      {d !== undefined ? (
+        <section className="stack" aria-label="Dashboard">
+          <div className="row" role="tablist" aria-label="Views">
+            {d.roles.map((r) => (
+              <Button
+                key={r.role}
+                variant={r.role === d.role ? 'secondary' : 'quiet'}
+                aria-selected={r.role === d.role}
+                role="tab"
+                onClick={() => setRole(r.role)}
+              >
+                {r.title}
+              </Button>
+            ))}
+          </div>
+          <div className="stack">
+            {d.tiles.map((t, i) => (
+              <Tile key={`${t.title}-${i}`} tile={t} currency={d.currency} />
+            ))}
+          </div>
+          <AskForChange workspaceId={ws} ledgerId={ledgerId} onChanged={dash.reload} />
+        </section>
+      ) : null}
+      <section className="stack" aria-labelledby="exc-h">
+        <h4 id="exc-h">Waiting for a person</h4>
+        {(loadedValue(exceptions.state) ?? []).length === 0 && exceptions.state.phase === 'ready' ? (
+          <p className="muted small">Nothing waits for a person.</p>
+        ) : null}
+        <ul className="stack">
+          {(loadedValue(exceptions.state) ?? []).map((e) => (
+            <li key={e.id} className="card stack">
+              <span>{e.detail}</span>
+              {e.suggestion !== undefined && e.receivedId !== undefined ? (
+                <>
+                  <span className="small muted">XO suggests: {e.suggestion.why}</span>
+                  <Button
+                    onClick={() =>
+                      void client.acceptLedgerMatch(ws, ledgerId, e.receivedId!, e.suggestion!.allocations).then(() => {
+                        exceptions.reload();
+                        dash.reload();
+                      })
+                    }
+                  >
+                    Accept XO’s suggestion
+                  </Button>
+                </>
+              ) : null}
+            </li>
+          ))}
+        </ul>
+      </section>
+      <Cases workspaceId={ws} ledgerId={ledgerId} cases={loadedValue(cases.state) ?? []} currency={d?.currency ?? ''} />
+      <section className="stack" aria-labelledby="sug-h">
+        <h4 id="sug-h">What XO suggests</h4>
+        {(loadedValue(suggestions.state) ?? []).length === 0 && suggestions.state.phase === 'ready' ? (
+          <p className="muted small">No suggestion yet: XO suggests only what the work shows.</p>
+        ) : null}
+        <ul className="stack">
+          {(loadedValue(suggestions.state) ?? []).map((s) => (
+            <li key={s.id} className="card stack">
+              <div className="row">
+                <strong>{s.title}</strong>
+                {s.status !== 'proposed' ? (
+                  <Badge tone={s.status === 'adopted' ? 'success' : 'neutral'}>{s.status === 'adopted' ? 'Adopted' : 'Dismissed'}</Badge>
+                ) : null}
+              </div>
+              <span>{s.action}</span>
+              <ul className="small">
+                {s.evidence.map((x) => (
+                  <li key={x}>{x}</li>
+                ))}
+              </ul>
+              <span className="small muted">
+                About {s.minutesPerMonth} minutes a month: {s.basis}.
+              </span>
+              {s.status === 'proposed' ? (
+                <div className="row">
+                  <Button onClick={() => void client.decideSuggestion(ws, ledgerId, s.id, 'adopt').then(suggestions.reload)}>Adopt</Button>
+                  <Button
+                    variant="quiet"
+                    onClick={() => void client.decideSuggestion(ws, ledgerId, s.id, 'dismiss').then(suggestions.reload)}
+                  >
+                    Dismiss
+                  </Button>
+                </div>
+              ) : null}
+            </li>
+          ))}
+        </ul>
+      </section>
+    </div>
+  );
+}
+
+function Tile(props: { tile: TileView; currency: string }) {
+  const t = props.tile;
+  if (t.kind === 'metric')
+    return (
+      <div className="card stack" aria-label={t.title}>
+        <span className="muted small">{t.title}</span>
+        <strong>{t.format === 'money' ? money(t.value, props.currency) : t.value.toLocaleString('en-IN')}</strong>
+        <span className="muted small">{t.count === 1 ? 'from 1 item' : `from ${t.count} items`}</span>
+      </div>
+    );
+  if (t.kind === 'bars') {
+    const max = Math.max(1, ...t.bars.map((b) => b.value));
+    return (
+      <div className="card stack" aria-label={t.title}>
+        <span className="muted small">{t.title}</span>
+        {t.bars.length === 0 ? <span className="muted small">Nothing to show.</span> : null}
+        <ul className="stack">
+          {t.bars.map((b) => (
+            <li key={b.label} className="row">
+              <span>{b.label.replace(/_/g, ' ')}</span>
+              <span
+                aria-hidden="true"
+                style={{
+                  display: 'inline-block',
+                  height: '0.6em',
+                  width: `${Math.round((b.value / max) * 160)}px`,
+                  background: 'currentColor',
+                  opacity: 0.35,
+                }}
+              />
+              <span>{t.format === 'money' ? money(b.value, props.currency) : b.value}</span>
+            </li>
+          ))}
+        </ul>
+      </div>
+    );
+  }
+  return (
+    <div className="card stack" aria-label={t.title}>
+      <span className="muted small">
+        {t.title}
+        {t.total > t.rows.length ? ` (${t.rows.length} of ${t.total})` : ''}
+      </span>
+      {t.rows.length === 0 ? (
+        <span className="muted small">Nothing here.</span>
+      ) : (
+        <table>
+          <thead>
+            <tr>
+              {t.columns.map((c) => (
+                <th key={c.field} scope="col">
+                  {c.label}
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {t.rows.map((r, i) => (
+              <tr key={String(r['id'] ?? i)}>
+                {t.columns.map((c) => (
+                  <td key={c.field}>{show(r[c.field], c.type, props.currency)}</td>
+                ))}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
+    </div>
+  );
+}
+
+function AskForChange(props: { workspaceId: string; ledgerId: string; onChanged: () => void }) {
+  const { client } = useSession();
+  const [request, setRequest] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [problem, setProblem] = useState<ApiProblem | undefined>(undefined);
+  const ask = async () => {
+    setBusy(true);
+    setProblem(undefined);
+    const r = await client.askDashboard(props.workspaceId, props.ledgerId, request.trim());
+    setBusy(false);
+    if (!r.ok) return setProblem(r.problem);
+    setRequest('');
+    props.onChanged();
+  };
+  return (
+    <div className="stack">
+      <label className="stack">
+        <span>Ask for a change to this dashboard</span>
+        <input value={request} onChange={(e) => setRequest(e.target.value)} placeholder="Show what is overdue by customer" />
+      </label>
+      <div className="row">
+        <Button pending={busy} disabled={request.trim() === ''} onClick={() => void ask()}>
+          Change it
+        </Button>
+      </div>
+      {problem !== undefined ? <ProblemNotice problem={problem} /> : null}
+    </div>
+  );
+}
+
+function Cases(props: { workspaceId: string; ledgerId: string; cases: readonly CaseView[]; currency: string }) {
+  const { client } = useSession();
+  const [draft, setDraft] = useState<ChaserDraft | undefined>(undefined);
+  const [problem, setProblem] = useState<ApiProblem | undefined>(undefined);
+  const open = props.cases.filter((c) => c.status !== 'resolved');
+  return (
+    <section className="stack" aria-labelledby="cases-h">
+      <h4 id="cases-h">Follow-ups</h4>
+      {open.length === 0 ? <p className="muted small">Nothing to follow up.</p> : null}
+      <ul className="stack">
+        {open.map((c) => (
+          <li key={c.caseId} className="card stack">
+            <div className="row">
+              <strong>{c.party}</strong>
+              <span>{money(c.outstanding, props.currency)}</span>
+              <Badge tone="neutral">{c.status.replace(/_/g, ' ')}</Badge>
+            </div>
+            <span className="small">Next: {c.next}</span>
+            {c.status === 'needs_chaser' || c.status === 'chase_again' || c.status === 'promise_broken' ? (
+              <Button
+                onClick={() =>
+                  void client.draftChaser(props.workspaceId, props.ledgerId, c.caseId).then((r) => {
+                    if (r.ok) setDraft(r.value);
+                    else setProblem(r.problem);
+                  })
+                }
+              >
+                Draft a chaser
+              </Button>
+            ) : null}
+          </li>
+        ))}
+      </ul>
+      {draft !== undefined ? (
+        <div className="card stack" aria-label="Drafted chaser">
+          <span className="small muted">To {draft.to.join(', ')}</span>
+          <strong>{draft.subject}</strong>
+          <pre className="small" style={{ whiteSpace: 'pre-wrap' }}>
+            {draft.body}
+          </pre>
+          <p className="small muted">Nothing is sent from here: the workflow’s email step sends it, with the approval it asks for.</p>
+        </div>
+      ) : null}
+      {problem !== undefined ? <ProblemNotice problem={problem} /> : null}
+    </section>
+  );
+}

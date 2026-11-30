@@ -43,6 +43,24 @@ import {
 import { parseInvitation, parseInvitationList, parseInvitationMade, parseJoined, type InvitationView } from './wire-invites';
 import { parseAskReply, type AskAnswer, type AskContext } from './wire-ask';
 import {
+  parseCases,
+  parseComposition,
+  parseChaserDraft,
+  parseDashboard,
+  parseExceptions,
+  parseExtensions,
+  parseRunSummary,
+  parseSuggestions,
+  type CaseView,
+  type ChaserDraft,
+  type CompositionView,
+  type DashboardView,
+  type ExceptionView,
+  type ExtensionView,
+  type RunSummary,
+  type SuggestionView,
+} from './wire-ledgers';
+import {
   parseCertificateCheck,
   parseEmailTiers,
   parseGeneratedRun,
@@ -1369,6 +1387,78 @@ export class XoClient {
     const q = new URLSearchParams({ provider, credentialId, ...(parent !== undefined ? { parent } : {}) });
     return this.call('GET', `/workspaces/${enc(ws)}/source-connections/drive-folders?${q.toString()}`, parseDriveFolders);
   }
+  // ---- Phases 1.3–2.3: workflow extensions, their ledgers, cases, dashboards and suggestions ----
+
+  /** Phase 2.1: candidates for a goal, from the installed packs (and a model, when the workspace allows one). */
+  compose(ws: string, goal: string): Promise<Result<CompositionView>> {
+    return this.call('POST', `/workspaces/${enc(ws)}/compositions`, parseComposition, this.json({ goal }));
+  }
+  /** Phase 2.1: installs one candidate, pinned by its digest. */
+  approveComposition(ws: string, compositionId: string, digest: string, acceptUnscored: boolean): Promise<Result<string>> {
+    return this.call(
+      'POST',
+      `/workspaces/${enc(ws)}/compositions/${enc(compositionId)}/approve`,
+      (b) => str(obj(obj(b, 'body')['extension'], 'extension')['extensionId'], 'extension.extensionId'),
+      this.json({ digest, ...(acceptUnscored ? { acceptUnscored: true } : {}) }),
+    );
+  }
+  extensions(ws: string): Promise<Result<ExtensionView[]>> {
+    return this.call('GET', `/workspaces/${enc(ws)}/extensions`, parseExtensions);
+  }
+  runExtension(ws: string, extensionId: string): Promise<Result<RunSummary>> {
+    return this.call('POST', `/workspaces/${enc(ws)}/extensions/${enc(extensionId)}/run`, parseRunSummary, this.json({}));
+  }
+  ledgerDashboard(ws: string, ledgerId: string, role?: string): Promise<Result<DashboardView>> {
+    const q = role !== undefined ? `?role=${enc(role)}` : '';
+    return this.call('GET', `/workspaces/${enc(ws)}/ledgers/${enc(ledgerId)}/dashboard${q}`, parseDashboard);
+  }
+  askDashboard(ws: string, ledgerId: string, request: string): Promise<Result<number>> {
+    return this.call(
+      'POST',
+      `/workspaces/${enc(ws)}/ledgers/${enc(ledgerId)}/dashboard/ask`,
+      (b) => num(obj(b, 'body')['version'], 'version'),
+      this.json({ request }),
+    );
+  }
+  ledgerExceptions(ws: string, ledgerId: string): Promise<Result<ExceptionView[]>> {
+    return this.call('GET', `/workspaces/${enc(ws)}/ledgers/${enc(ledgerId)}`, parseExceptions);
+  }
+  acceptLedgerMatch(
+    ws: string,
+    ledgerId: string,
+    receivedId: string,
+    allocations: readonly { expectedId: string; amount: number }[],
+  ): Promise<Result<void>> {
+    return this.call(
+      'POST',
+      `/workspaces/${enc(ws)}/ledgers/${enc(ledgerId)}/decisions`,
+      () => undefined,
+      this.json({ kind: 'match', receivedId, allocations, note: 'accepted XO’s suggestion' }),
+    );
+  }
+  ledgerCases(ws: string, ledgerId: string): Promise<Result<CaseView[]>> {
+    return this.call('GET', `/workspaces/${enc(ws)}/ledgers/${enc(ledgerId)}/cases`, parseCases);
+  }
+  draftChaser(ws: string, ledgerId: string, caseId: string): Promise<Result<ChaserDraft>> {
+    return this.call(
+      'POST',
+      `/workspaces/${enc(ws)}/ledgers/${enc(ledgerId)}/cases/${enc(caseId)}/chasers`,
+      parseChaserDraft,
+      this.json({}),
+    );
+  }
+  ledgerSuggestions(ws: string, ledgerId: string): Promise<Result<SuggestionView[]>> {
+    return this.call('GET', `/workspaces/${enc(ws)}/ledgers/${enc(ledgerId)}/suggestions`, parseSuggestions);
+  }
+  decideSuggestion(ws: string, ledgerId: string, suggestionId: string, decision: 'adopt' | 'dismiss' | 'reopen'): Promise<Result<void>> {
+    return this.call(
+      'POST',
+      `/workspaces/${enc(ws)}/ledgers/${enc(ledgerId)}/suggestions/${enc(suggestionId)}/decision`,
+      () => undefined,
+      this.json({ decision }),
+    );
+  }
+
   /** Phase 1.1: the workspace's accounts that can read a mailbox. */
   mailAccounts(ws: string): Promise<Result<MailAccount[]>> {
     return this.call('GET', `/workspaces/${enc(ws)}/credentials`, parseMailAccounts);

@@ -1,0 +1,196 @@
+/**
+ * Phases 2.1–2.4 — workflow extensions in Studio: a goal becomes tested designs; approving one installs it; its dashboard, what waits
+ * for a person, follow-ups and what XO suggests are shown, and a person acts on them.
+ */
+import { render, screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { describe, expect, it } from 'vitest';
+import { ExtensionsPanel } from '../../src/ui/ExtensionsPanel';
+import { SessionProvider } from '../../src/ui/session';
+
+type Call = { method: string; path: string; body?: unknown };
+
+function fakeApi() {
+  const calls: Call[] = [];
+  let installed = false;
+  const reply = (status: number, body: unknown) =>
+    new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } });
+  const fetch = async (input: RequestInfo | URL, init?: RequestInit) => {
+    const url = new URL(String(input), 'http://x');
+    const path = url.pathname.replace(/^\/api/, '');
+    const method = init?.method ?? 'GET';
+    const body = typeof init?.body === 'string' ? JSON.parse(init.body) : undefined;
+    calls.push({ method, path, body });
+    if (path === '/workspaces/w1/extensions' && method === 'GET')
+      return reply(200, {
+        extensions: installed
+          ? [
+              {
+                extensionId: 'ext_1',
+                name: 'Brokerage reconciliation',
+                goal: 'g',
+                ledgerId: 'ldg_1',
+                approvedAt: '2026-11-30T10:00:00Z',
+                processed: [],
+                unrouted: [],
+              },
+            ]
+          : [],
+      });
+    if (path === '/workspaces/w1/compositions' && method === 'POST')
+      return reply(201, {
+        composition: {
+          compositionId: 'cmp_1',
+          goal: body.goal,
+          modelUnavailable: 'model steps are off for this workspace, so only the packs’ patterns were offered',
+          candidates: [
+            {
+              digest: 'sha256:a',
+              from: 'pattern',
+              blueprint: { id: 'p', name: 'Brokerage reconciliation' },
+              problems: [],
+              shadow: { correct: 15, falseMatches: 0, missed: 0, unrouted: [], eligible: true },
+            },
+            {
+              digest: 'sha256:b',
+              from: 'variant',
+              blueprint: { id: 'p.t', name: 'Brokerage reconciliation' },
+              problems: [],
+              shadow: { correct: 15, falseMatches: 1, missed: 0, unrouted: [], eligible: false },
+            },
+          ],
+        },
+      });
+    if (path === '/workspaces/w1/compositions/cmp_1/approve') {
+      installed = true;
+      return reply(201, { extension: { extensionId: 'ext_1' } });
+    }
+    if (path === '/workspaces/w1/ledgers/ldg_1/dashboard')
+      return reply(200, {
+        version: 1,
+        title: 'Brokerage receivable',
+        currency: 'INR',
+        roles: [
+          { role: 'accounts', title: 'Day to day' },
+          { role: 'owner', title: 'Overview' },
+        ],
+        asOf: '2026-11-30',
+        view: {
+          role: 'accounts',
+          title: 'Day to day',
+          tiles: [
+            { kind: 'metric', title: 'Overdue', value: 90894.51, format: 'money', itemIds: ['a', 'b'], dataset: 'items' },
+            {
+              kind: 'table',
+              title: 'Overdue, oldest first',
+              columns: [{ field: 'reference', label: 'Reference', type: 'text' }],
+              rows: [{ id: 'a', reference: 'NSG/2026/1025' }],
+              total: 1,
+              dataset: 'items',
+            },
+          ],
+        },
+      });
+    if (path === '/workspaces/w1/ledgers/ldg_1' && method === 'GET')
+      return reply(200, {
+        exceptions: [
+          {
+            id: 'no_reference:r1',
+            kind: 'no_reference',
+            receivedId: 'r1',
+            detail: 'the receipt quotes no reference; a person decides what it pays',
+            suggestions: [{ why: 'the only combination that adds up', allocations: [{ expectedId: 'exp:X', amount: 900 }] }],
+          },
+        ],
+      });
+    if (path === '/workspaces/w1/ledgers/ldg_1/decisions') return reply(200, {});
+    if (path === '/workspaces/w1/ledgers/ldg_1/cases')
+      return reply(200, {
+        cases: [
+          {
+            caseId: 'case_1',
+            party: 'Northstar General Insurance',
+            status: 'needs_chaser',
+            next: 'draft a chaser',
+            outstanding: 18000,
+            chasersSent: 0,
+          },
+        ],
+      });
+    if (path === '/workspaces/w1/ledgers/ldg_1/cases/case_1/chasers')
+      return reply(201, {
+        draft: { draftId: 'drf_1', to: ['payments@northstar.example'], subject: 'Brokerage outstanding [XO-ABC123]', body: 'Dear team' },
+      });
+    if (path === '/workspaces/w1/ledgers/ldg_1/suggestions')
+      return reply(200, {
+        suggestions: [
+          {
+            id: 'sug_1',
+            kind: 'manual_documents_hold_up_matching',
+            title: 'Fetch each brokerage statement when its payment arrives',
+            action: 'Fetch the statement the day its payment arrives.',
+            evidence: ['10 payments could only be matched once a brokerage statement fetched by hand arrived, on average 3.8 days after.'],
+            saving: { minutesPerMonth: 9, basis: '5 payments a month × 3 minutes' },
+            status: 'proposed',
+          },
+        ],
+      });
+    if (path === '/workspaces/w1/ledgers/ldg_1/suggestions/sug_1/decision') return reply(200, {});
+    return reply(404, { error: { code: 'XO_NOT_FOUND', message: `no route ${method} ${path}` } });
+  };
+  return { fetch, calls };
+}
+
+describe('workflow extensions (Phases 2.1–2.4)', () => {
+  it('a goal becomes tested designs; one with a wrong match cannot be used; approving installs it and opens it', async () => {
+    const api = fakeApi();
+    const user = userEvent.setup();
+    render(
+      <SessionProvider apiKey="k" fetchImpl={api.fetch} onSignOut={() => undefined}>
+        <ExtensionsPanel workspaceId="w1" canManage />
+      </SessionProvider>,
+    );
+    await user.type(await screen.findByLabelText('What do you want XO to do?'), 'now i wanna create a brokerage reconciliation workflow');
+    await user.click(screen.getByRole('button', { name: 'Find a way to do it' }));
+    const designs = within(await screen.findByLabelText('Designs XO found'));
+    expect(designs.getByText(/On your labelled month: 15 matched correctly, 0 wrong, 0 missed/)).toBeInTheDocument();
+    expect(designs.getByText('It matched something wrongly, so it cannot be used.')).toBeInTheDocument();
+    expect(designs.getAllByRole('button', { name: 'Use this one' })).toHaveLength(1);
+    expect(designs.getByText(/model steps are off/)).toBeInTheDocument();
+    await user.click(designs.getByRole('button', { name: 'Use this one' }));
+    await waitFor(() =>
+      expect(api.calls.some((c) => c.path.endsWith('/approve') && (c.body as { digest: string }).digest === 'sha256:a')).toBe(true),
+    );
+
+    // the installed extension opens: dashboard, what waits, follow-ups, suggestions
+    const dash = within(await screen.findByRole('region', { name: 'Dashboard' }));
+    expect(await dash.findByText('₹90,894.51')).toBeInTheDocument();
+    expect(dash.getByText('from 2 items')).toBeInTheDocument();
+    expect(dash.getByText('NSG/2026/1025')).toBeInTheDocument();
+    await user.click(await screen.findByRole('button', { name: 'Accept XO’s suggestion' }));
+    await waitFor(() =>
+      expect(api.calls.find((c) => c.path.endsWith('/decisions'))?.body).toMatchObject({ kind: 'match', receivedId: 'r1' }),
+    );
+    await user.click(screen.getByRole('button', { name: 'Draft a chaser' }));
+    const drafted = within(await screen.findByLabelText('Drafted chaser'));
+    expect(drafted.getByText('To payments@northstar.example')).toBeInTheDocument();
+    expect(drafted.getByText(/Nothing is sent from here/)).toBeInTheDocument();
+    expect(screen.getByText('Fetch each brokerage statement when its payment arrives')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Adopt' }));
+    await waitFor(() => expect(api.calls.find((c) => c.path.endsWith('/sug_1/decision'))?.body).toEqual({ decision: 'adopt' }));
+  });
+
+  it('a person who cannot manage the workspace sees the designs but cannot approve one', async () => {
+    const api = fakeApi();
+    const user = userEvent.setup();
+    render(
+      <SessionProvider apiKey="k" fetchImpl={api.fetch} onSignOut={() => undefined}>
+        <ExtensionsPanel workspaceId="w1" canManage={false} />
+      </SessionProvider>,
+    );
+    await user.type(await screen.findByLabelText('What do you want XO to do?'), 'reconcile brokerage');
+    await user.click(screen.getByRole('button', { name: 'Find a way to do it' }));
+    expect(await screen.findByText('Someone who manages this workspace approves a design.')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Use this one' })).toBeNull();
+  });
+});

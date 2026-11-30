@@ -12,6 +12,7 @@ import { Button, EmptyState, Section } from './primitives';
 import { WorkflowCard } from './WorkflowCards';
 import { WorkflowPanel } from './WorkflowPanel';
 import { WorkspacePause } from './WorkspacePause';
+import { ExtensionsPanel } from './ExtensionsPanel';
 import '../styles/workflows.css';
 
 /**
@@ -140,6 +141,7 @@ export function WorkSection(props: {
       lede="These are the jobs XO found in your documents. Nothing starts until you start it, and a person decides wherever XO is not sure."
       actions={props.compilation !== undefined && here.length > 0 ? header : undefined}
     >
+      <ExtensionsPanel workspaceId={props.workspaceId} canManage={props.role === undefined || props.role === 'admin'} />
       {props.entities !== undefined && props.entities.length > 0 && props.onOpenWorkflowPage !== undefined ? (
         <section className="wf-named" aria-labelledby="wf-named-h">
           <h3 id="wf-named-h">Your workflows</h3>

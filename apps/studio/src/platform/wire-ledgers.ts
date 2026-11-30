@@ -1,0 +1,289 @@
+/**
+ * Phases 1.3–2.3 — what Studio reads about workflow extensions and their ledgers: compositions and their candidates, extensions,
+ * the resolved dashboard, exceptions waiting for a person, follow-up cases and improvement suggestions. Parsed strictly where Studio
+ * relies on a field, leniently where it only shows one.
+ */
+import { arr, num, obj, optStr, str, strArr } from './wire';
+
+type Json = Record<string, unknown>;
+
+export interface CandidateView {
+  readonly digest: string;
+  readonly from: 'pattern' | 'variant' | 'model';
+  readonly name: string;
+  readonly blueprintId: string;
+  readonly problems: readonly string[];
+  readonly shadow?: {
+    readonly correct: number;
+    readonly falseMatches: number;
+    readonly missed: number;
+    readonly unrouted: number;
+    readonly eligible: boolean;
+  };
+}
+export interface CompositionView {
+  readonly compositionId: string;
+  readonly goal: string;
+  readonly candidates: readonly CandidateView[];
+  readonly modelUnavailable?: string;
+  readonly approvedExtensionId?: string;
+}
+export function parseComposition(v: unknown): CompositionView {
+  const c = obj(obj(v, 'body')['composition'], 'composition');
+  const modelUnavailable = optStr(c['modelUnavailable'], 'composition.modelUnavailable');
+  const approved = c['approved'] === undefined ? undefined : obj(c['approved'], 'composition.approved');
+  return {
+    compositionId: str(c['compositionId'], 'composition.compositionId'),
+    goal: str(c['goal'], 'composition.goal'),
+    candidates: arr(c['candidates'], 'composition.candidates').map((x, i) => {
+      const k = obj(x, `candidates[${i}]`);
+      const b = obj(k['blueprint'], `candidates[${i}].blueprint`);
+      const s = k['shadow'] === undefined ? undefined : obj(k['shadow'], `candidates[${i}].shadow`);
+      const from = str(k['from'], `candidates[${i}].from`);
+      return {
+        digest: str(k['digest'], `candidates[${i}].digest`),
+        from: from === 'model' || from === 'variant' ? from : 'pattern',
+        name: str(b['name'], `candidates[${i}].blueprint.name`),
+        blueprintId: str(b['id'], `candidates[${i}].blueprint.id`),
+        problems: strArr(k['problems'], `candidates[${i}].problems`),
+        ...(s !== undefined
+          ? {
+              shadow: {
+                correct: num(s['correct'], 'shadow.correct'),
+                falseMatches: num(s['falseMatches'], 'shadow.falseMatches'),
+                missed: num(s['missed'], 'shadow.missed'),
+                unrouted: arr(s['unrouted'], 'shadow.unrouted').length,
+                eligible: s['eligible'] === true,
+              },
+            }
+          : {}),
+      };
+    }),
+    ...(modelUnavailable !== undefined ? { modelUnavailable } : {}),
+    ...(approved !== undefined ? { approvedExtensionId: str(approved['extensionId'], 'approved.extensionId') } : {}),
+  };
+}
+
+export interface ExtensionView {
+  readonly extensionId: string;
+  readonly name: string;
+  readonly goal: string;
+  readonly ledgerId: string;
+  readonly approvedAt: string;
+  readonly unrouted: number;
+  readonly lastRunAt?: string;
+}
+export function parseExtensions(v: unknown): ExtensionView[] {
+  return arr(obj(v, 'body')['extensions'], 'extensions').map((x, i) => {
+    const e = obj(x, `extensions[${i}]`);
+    const last = optStr(e['lastRunAt'], `extensions[${i}].lastRunAt`);
+    return {
+      extensionId: str(e['extensionId'], `extensions[${i}].extensionId`),
+      name: str(e['name'], `extensions[${i}].name`),
+      goal: typeof e['goal'] === 'string' ? e['goal'] : '',
+      ledgerId: str(e['ledgerId'], `extensions[${i}].ledgerId`),
+      approvedAt: str(e['approvedAt'], `extensions[${i}].approvedAt`),
+      unrouted: Array.isArray(e['unrouted']) ? e['unrouted'].length : 0,
+      ...(last !== undefined ? { lastRunAt: last } : {}),
+    };
+  });
+}
+
+export interface RunSummary {
+  readonly read: number;
+  readonly recorded: number;
+  readonly matched: number;
+  readonly replies: number;
+  readonly unrouted: number;
+  readonly casesChanged: number;
+}
+export function parseRunSummary(v: unknown): RunSummary {
+  const r = obj(v, 'body');
+  return {
+    read: num(r['read'], 'read'),
+    recorded: num(r['recorded'], 'recorded'),
+    matched: num(r['matched'], 'matched'),
+    replies: num(r['replies'], 'replies'),
+    unrouted: arr(r['unrouted'], 'unrouted').length,
+    casesChanged: num(r['casesChanged'], 'casesChanged'),
+  };
+}
+
+export type TileView =
+  | { readonly kind: 'metric'; readonly title: string; readonly value: number; readonly format: string; readonly count: number }
+  | {
+      readonly kind: 'bars';
+      readonly title: string;
+      readonly format: string;
+      readonly bars: readonly { readonly label: string; readonly value: number }[];
+    }
+  | {
+      readonly kind: 'table';
+      readonly title: string;
+      readonly columns: readonly { readonly field: string; readonly label: string; readonly type: string }[];
+      readonly rows: readonly Json[];
+      readonly total: number;
+    };
+export interface DashboardView {
+  readonly version: number;
+  readonly title: string;
+  readonly currency: string;
+  readonly roles: readonly { readonly role: string; readonly title: string }[];
+  readonly role: string;
+  readonly tiles: readonly TileView[];
+}
+export function parseDashboard(v: unknown): DashboardView {
+  const d = obj(v, 'body');
+  const view = obj(d['view'], 'view');
+  return {
+    version: num(d['version'], 'version'),
+    title: str(d['title'], 'title'),
+    currency: str(d['currency'], 'currency'),
+    roles: arr(d['roles'], 'roles').map((x, i) => {
+      const r = obj(x, `roles[${i}]`);
+      return { role: str(r['role'], `roles[${i}].role`), title: str(r['title'], `roles[${i}].title`) };
+    }),
+    role: str(view['role'], 'view.role'),
+    tiles: arr(view['tiles'], 'view.tiles').flatMap((x, i): TileView[] => {
+      const t = obj(x, `tiles[${i}]`);
+      const title = str(t['title'], `tiles[${i}].title`);
+      switch (t['kind']) {
+        case 'metric':
+          return [
+            {
+              kind: 'metric',
+              title,
+              value: num(t['value'], 'value'),
+              format: str(t['format'], 'format'),
+              count: arr(t['itemIds'], 'itemIds').length,
+            },
+          ];
+        case 'bars':
+          return [
+            {
+              kind: 'bars',
+              title,
+              format: str(t['format'], 'format'),
+              bars: arr(t['bars'], 'bars').map((b, j) => {
+                const o = obj(b, `bars[${j}]`);
+                return { label: str(o['label'], 'label'), value: num(o['value'], 'value') };
+              }),
+            },
+          ];
+        case 'table':
+          return [
+            {
+              kind: 'table',
+              title,
+              columns: arr(t['columns'], 'columns').map((c, j) => {
+                const o = obj(c, `columns[${j}]`);
+                return { field: str(o['field'], 'field'), label: str(o['label'], 'label'), type: str(o['type'], 'type') };
+              }),
+              rows: arr(t['rows'], 'rows').map((r, j) => obj(r, `rows[${j}]`)),
+              total: num(t['total'], 'total'),
+            },
+          ];
+        default:
+          return [];
+      }
+    }),
+  };
+}
+
+export interface CaseView {
+  readonly caseId: string;
+  readonly party: string;
+  readonly status: string;
+  readonly next: string;
+  readonly outstanding: number;
+  readonly chasersSent: number;
+}
+export function parseCases(v: unknown): CaseView[] {
+  return arr(obj(v, 'body')['cases'], 'cases').map((x, i) => {
+    const c = obj(x, `cases[${i}]`);
+    return {
+      caseId: str(c['caseId'], 'caseId'),
+      party: str(c['party'], 'party'),
+      status: str(c['status'], 'status'),
+      next: str(c['next'], 'next'),
+      outstanding: num(c['outstanding'], 'outstanding'),
+      chasersSent: num(c['chasersSent'], 'chasersSent'),
+    };
+  });
+}
+
+export interface ChaserDraft {
+  readonly draftId: string;
+  readonly to: readonly string[];
+  readonly subject: string;
+  readonly body: string;
+}
+export function parseChaserDraft(v: unknown): ChaserDraft {
+  const d = obj(obj(v, 'body')['draft'], 'draft');
+  return {
+    draftId: str(d['draftId'], 'draftId'),
+    to: strArr(d['to'], 'to'),
+    subject: str(d['subject'], 'subject'),
+    body: str(d['body'], 'body'),
+  };
+}
+
+export interface SuggestionView {
+  readonly id: string;
+  readonly kind: string;
+  readonly title: string;
+  readonly action: string;
+  readonly evidence: readonly string[];
+  readonly minutesPerMonth: number;
+  readonly basis: string;
+  readonly status: 'proposed' | 'adopted' | 'dismissed';
+}
+export function parseSuggestions(v: unknown): SuggestionView[] {
+  return arr(obj(v, 'body')['suggestions'], 'suggestions').map((x, i) => {
+    const s = obj(x, `suggestions[${i}]`);
+    const saving = obj(s['saving'], 'saving');
+    const status = s['status'];
+    return {
+      id: str(s['id'], 'id'),
+      kind: str(s['kind'], 'kind'),
+      title: str(s['title'], 'title'),
+      action: str(s['action'], 'action'),
+      evidence: strArr(s['evidence'], 'evidence'),
+      minutesPerMonth: num(saving['minutesPerMonth'], 'saving.minutesPerMonth'),
+      basis: str(saving['basis'], 'saving.basis'),
+      status: status === 'adopted' || status === 'dismissed' ? status : 'proposed',
+    };
+  });
+}
+
+export interface ExceptionView {
+  readonly id: string;
+  readonly kind: string;
+  readonly detail: string;
+  readonly receivedId?: string;
+  readonly suggestion?: { readonly why: string; readonly allocations: readonly { readonly expectedId: string; readonly amount: number }[] };
+}
+export function parseExceptions(v: unknown): ExceptionView[] {
+  return arr(obj(v, 'body')['exceptions'], 'exceptions').map((x, i) => {
+    const e = obj(x, `exceptions[${i}]`);
+    const receivedId = optStr(e['receivedId'], 'receivedId');
+    const first = Array.isArray(e['suggestions']) && e['suggestions'].length > 0 ? obj(e['suggestions'][0], 'suggestions[0]') : undefined;
+    return {
+      id: str(e['id'], 'id'),
+      kind: str(e['kind'], 'kind'),
+      detail: str(e['detail'], 'detail'),
+      ...(receivedId !== undefined ? { receivedId } : {}),
+      ...(first !== undefined
+        ? {
+            suggestion: {
+              why: str(first['why'], 'why'),
+              allocations: arr(first['allocations'], 'allocations').map((a, j) => {
+                const o = obj(a, `allocations[${j}]`);
+                return { expectedId: str(o['expectedId'], 'expectedId'), amount: num(o['amount'], 'amount') };
+              }),
+            },
+          }
+        : {}),
+    };
+  });
+}
