@@ -2,14 +2,54 @@
  * UW-12a — how Studio words a workspace source connection. Pure: everything here comes from what the platform said.
  */
 import type { OutcomeTone } from './review';
-import type { DriveProvider, Freshness, SourceConnectionKind, SourceConnectionSummary, SyncReport } from '../platform/wire-sources';
+import type {
+  DriveProvider,
+  Freshness,
+  MailProtocol,
+  SourceConnectionKind,
+  SourceConnectionSummary,
+  SyncReport,
+} from '../platform/wire-sources';
 
 export const KIND_LABEL: Readonly<Record<SourceConnectionKind, string>> = {
   local_folder: 'Folder on the XO server',
   agent_folder: 'Folder on a computer',
   microsoft_drive: 'OneDrive or SharePoint',
   google_drive: 'Google Drive',
+  mailbox: 'Mailbox',
 };
+
+export const MAIL_PROTOCOL_LABEL: Readonly<Record<MailProtocol, string>> = {
+  imap: 'IMAP',
+  pop3: 'POP3',
+  microsoft_graph: 'Outlook, Hotmail or Microsoft 365',
+  gmail_api: 'Gmail',
+};
+
+/** Where the person finds the mail server's name, for the common providers; undefined when XO cannot tell. */
+export function mailServerHint(address: string, protocol: 'imap' | 'pop3'): { readonly host: string; readonly port: number } | undefined {
+  const domain = address.split('@')[1]?.toLowerCase() ?? '';
+  const known: Record<string, { imap?: string; pop3?: string }> = {
+    'rediffmail.com': { pop3: 'pop.rediffmail.com' },
+    'rediffmailpro.com': { imap: 'imap.rediffmailpro.com', pop3: 'pop.rediffmailpro.com' },
+    'yahoo.com': { imap: 'imap.mail.yahoo.com', pop3: 'pop.mail.yahoo.com' },
+    'yahoo.co.in': { imap: 'imap.mail.yahoo.com', pop3: 'pop.mail.yahoo.com' },
+    'zoho.com': { imap: 'imap.zoho.com', pop3: 'pop.zoho.com' },
+    'zohomail.in': { imap: 'imap.zoho.in', pop3: 'pop.zoho.in' },
+    'aol.com': { imap: 'imap.aol.com', pop3: 'pop.aol.com' },
+  };
+  const host = known[domain]?.[protocol];
+  return host === undefined ? undefined : { host, port: protocol === 'imap' ? 993 : 995 };
+}
+
+/** Which way to read a mailbox, guessed from its address: Microsoft and Google addresses sign in; others use a password. */
+export function suggestedMailProtocol(address: string): MailProtocol {
+  const domain = address.split('@')[1]?.toLowerCase() ?? '';
+  if (['hotmail.com', 'outlook.com', 'live.com', 'msn.com', 'hotmail.co.uk', 'outlook.in'].includes(domain)) return 'microsoft_graph';
+  if (domain === 'gmail.com' || domain === 'googlemail.com') return 'gmail_api';
+  if (domain === 'rediffmail.com') return 'pop3';
+  return 'imap';
+}
 
 export const PROVIDER_LABEL: Readonly<Record<DriveProvider, string>> = { microsoft: 'Microsoft', google: 'Google' };
 

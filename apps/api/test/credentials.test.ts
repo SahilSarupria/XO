@@ -89,6 +89,8 @@ test('connect with OAuth: PKCE, least-privilege scopes, tokens sealed, nothing s
       { capability: 'files.read', scopes: ['openid', 'email', 'https://www.googleapis.com/auth/drive.readonly'] },
       // UW-10 (ADR 0041 amended) added a third, optional one: finding an earlier send by its Message-ID. Still asked for separately.
       { capability: 'mail.lookup', scopes: ['openid', 'email', 'https://www.googleapis.com/auth/gmail.readonly'] },
+      // Phase 1.1 (ADR 0068) added a fourth: reading a mailbox's messages as sources. Read-only, asked for separately.
+      { capability: 'mail.read', scopes: ['openid', 'email', 'https://www.googleapis.com/auth/gmail.readonly'] },
     ]);
     assert.equal(providers.oauth.find((p) => p.provider === 'microsoft')?.configured, false);
 

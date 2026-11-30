@@ -18,6 +18,26 @@
       "limits": "Tested against fake provider servers only; Google restricted-scope verification not done; native formats and large exports limited."
     },
     {
+      "id": "understand.mailboxes",
+      "area": "understand",
+      "capability": "Read mailboxes (IMAP, POP3, Outlook/Hotmail/Microsoft 365, Gmail) as sources, read-only, every message an .eml source",
+      "level": "tested",
+      "evidence": [
+        "apps/api/test/source-connections-mailbox.test.ts",
+        "packages/connectors/test/mail-read.test.ts",
+        "packages/connect/test/mailboxes.test.ts",
+        "docs/adr/0068-mailboxes-and-the-connect-directory.md"
+      ],
+      "limits": "Tested against fake IMAP and POP3 servers and fake Graph and Gmail APIs only; no real provider yet. IMAP/POP3 sign in with a password (no XOAUTH2 sign-in flow for them yet)."
+    },
+    {
+      "id": "understand.connect-directory",
+      "area": "understand",
+      "capability": "XO Connect lists every outside system XO talks to, what it does and never does there, and what is connected",
+      "level": "tested",
+      "evidence": ["apps/api/test/source-connections-mailbox.test.ts", "apps/studio/test/ui/source-connections.test.tsx"]
+    },
+    {
       "id": "understand.computer-agent",
       "area": "understand",
       "capability": "Reach folders on a person's computer through the XO agent",

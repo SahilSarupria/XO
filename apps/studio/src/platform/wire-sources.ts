@@ -4,9 +4,26 @@
  */
 import { WireParseError, arr, bool, num, obj, optStr, str, strArr } from './wire';
 
-export type SourceConnectionKind = 'local_folder' | 'agent_folder' | 'microsoft_drive' | 'google_drive';
-export const SOURCE_CONNECTION_KINDS: readonly SourceConnectionKind[] = ['local_folder', 'agent_folder', 'microsoft_drive', 'google_drive'];
+export type SourceConnectionKind = 'local_folder' | 'agent_folder' | 'microsoft_drive' | 'google_drive' | 'mailbox';
+export const SOURCE_CONNECTION_KINDS: readonly SourceConnectionKind[] = [
+  'local_folder',
+  'agent_folder',
+  'microsoft_drive',
+  'google_drive',
+  'mailbox',
+];
 export type DriveProvider = 'microsoft' | 'google';
+/** Phase 1.1 (ADR 0068): how XO reads a mailbox. */
+export type MailProtocol = 'imap' | 'pop3' | 'microsoft_graph' | 'gmail_api';
+export const MAIL_PROTOCOLS: readonly MailProtocol[] = ['imap', 'pop3', 'microsoft_graph', 'gmail_api'];
+
+export interface MailboxView {
+  readonly protocol: MailProtocol;
+  readonly credentialId: string;
+  readonly address: string;
+  readonly folders: readonly string[];
+  readonly since: string;
+}
 
 export type Freshness =
   | { readonly state: 'never_synced' }
@@ -46,6 +63,7 @@ export interface SourceConnectionSummary {
   readonly sync: { readonly mode: 'manual' } | { readonly mode: 'interval'; readonly everyMinutes: number };
   readonly paused: boolean;
   readonly remote?: { readonly provider: DriveProvider; readonly credentialId: string };
+  readonly mailbox?: MailboxView;
   readonly agent?: AgentView;
   readonly retiredAt?: string;
   readonly freshness: Freshness;
@@ -91,6 +109,36 @@ export interface SourceConnectionOptions {
     readonly reason?: string;
   }[];
   readonly agent: { readonly available: boolean; readonly serverAddress?: string };
+  readonly mailboxes: readonly {
+    readonly protocol: MailProtocol;
+    readonly displayName: string;
+    readonly available: boolean;
+    readonly reason?: string;
+  }[];
+}
+
+/** An account that can read a mailbox: a sign-in with mail.read, or an IMAP / POP3 password with message.read. */
+export interface MailAccount {
+  readonly credentialId: string;
+  readonly protocol: MailProtocol;
+  readonly accountLabel?: string;
+  readonly username?: string;
+  readonly host?: string;
+  readonly state: string;
+}
+
+/** One entry of the XO Connect directory: an outside system XO talks to. */
+export interface DirectoryEntry {
+  readonly id: string;
+  readonly name: string;
+  readonly category: 'documents' | 'mail_in' | 'mail_out' | 'actions';
+  readonly direction: 'reads' | 'acts';
+  readonly does: string;
+  readonly never: string;
+  readonly examples: readonly string[];
+  readonly available: boolean;
+  readonly missingText: readonly string[];
+  readonly connected?: number;
 }
 
 export interface DriveFolder {
@@ -175,6 +223,17 @@ function parseAgent(v: unknown, path: string): AgentView {
   return out as unknown as AgentView;
 }
 
+function parseMailbox(v: unknown, path: string): MailboxView {
+  const o = obj(v, path);
+  return {
+    protocol: oneOf(o['protocol'], MAIL_PROTOCOLS, `${path}.protocol`),
+    credentialId: str(o['credentialId'], `${path}.credentialId`),
+    address: str(o['address'], `${path}.address`),
+    folders: strArr(o['folders'], `${path}.folders`),
+    since: str(o['since'], `${path}.since`),
+  };
+}
+
 export function parseConnectionSummary(v: unknown, path = 'connection'): SourceConnectionSummary {
   const o = obj(v, path);
   const remote = o['remote'] === undefined ? undefined : obj(o['remote'], `${path}.remote`);
@@ -193,6 +252,7 @@ export function parseConnectionSummary(v: unknown, path = 'connection'): SourceC
           },
         }
       : {}),
+    ...(o['mailbox'] !== undefined ? { mailbox: parseMailbox(o['mailbox'], `${path}.mailbox`) } : {}),
     ...(o['agent'] !== undefined ? { agent: parseAgent(o['agent'], `${path}.agent`) } : {}),
     ...(retiredAt !== undefined ? { retiredAt } : {}),
     freshness: parseFreshness(o['freshness'], `${path}.freshness`),
@@ -265,7 +325,74 @@ export function parseConnectionOptions(v: unknown): SourceConnectionOptions {
       };
     }),
     agent: { available: bool(agent['available'], 'agent.available'), ...(server !== undefined ? { serverAddress: server } : {}) },
+    // An older server offers no mailboxes.
+    mailboxes: (o['mailboxes'] === undefined ? [] : arr(o['mailboxes'], 'mailboxes')).map((x, i) => {
+      const m = obj(x, `mailboxes[${i}]`);
+      const reason = optStr(m['reason'], `mailboxes[${i}].reason`);
+      return {
+        protocol: oneOf(m['protocol'], MAIL_PROTOCOLS, `mailboxes[${i}].protocol`),
+        displayName: str(m['displayName'], `mailboxes[${i}].displayName`),
+        available: bool(m['available'], `mailboxes[${i}].available`),
+        ...(reason !== undefined ? { reason } : {}),
+      };
+    }),
   };
+}
+
+/** The workspace's accounts that can read a mailbox. Anything else in the list is left out. */
+export function parseMailAccounts(v: unknown): MailAccount[] {
+  return arr(obj(v, 'body')['credentials'], 'credentials').flatMap((x, i) => {
+    const c = obj(x, `credentials[${i}]`);
+    const at = `credentials[${i}]`;
+    const caps = strArr(c['capabilities'], `${at}.capabilities`);
+    const provider = c['provider'];
+    const protocol: MailProtocol | undefined =
+      provider === 'microsoft' && caps.includes('mail.read')
+        ? 'microsoft_graph'
+        : provider === 'google' && caps.includes('mail.read')
+          ? 'gmail_api'
+          : (provider === 'imap' || provider === 'pop3') && caps.includes('message.read')
+            ? provider
+            : undefined;
+    if (protocol === undefined) return [];
+    const opt = (k: string) => optStr(c[k], `${at}.${k}`);
+    const label = opt('accountLabel');
+    const username = opt('username');
+    const host = opt('host');
+    return [
+      {
+        credentialId: str(c['credentialId'], `${at}.credentialId`),
+        protocol,
+        state: str(c['state'], `${at}.state`),
+        ...(label !== undefined ? { accountLabel: label } : {}),
+        ...(username !== undefined ? { username } : {}),
+        ...(host !== undefined ? { host } : {}),
+      },
+    ];
+  });
+}
+
+export function parseMailFolders(v: unknown): string[] {
+  return strArr(obj(v, 'body')['folders'], 'folders');
+}
+
+export function parseDirectory(v: unknown): DirectoryEntry[] {
+  return arr(obj(v, 'body')['entries'], 'entries').map((x, i) => {
+    const d = obj(x, `entries[${i}]`);
+    const at = `entries[${i}]`;
+    return {
+      id: str(d['id'], `${at}.id`),
+      name: str(d['name'], `${at}.name`),
+      category: oneOf(d['category'], ['documents', 'mail_in', 'mail_out', 'actions'] as const, `${at}.category`),
+      direction: oneOf(d['direction'], ['reads', 'acts'] as const, `${at}.direction`),
+      does: str(d['does'], `${at}.does`),
+      never: str(d['never'], `${at}.never`),
+      examples: d['examples'] === undefined ? [] : strArr(d['examples'], `${at}.examples`),
+      available: bool(d['available'], `${at}.available`),
+      missingText: d['missingText'] === undefined ? [] : strArr(d['missingText'], `${at}.missingText`),
+      ...(typeof d['connected'] === 'number' ? { connected: d['connected'] } : {}),
+    };
+  });
 }
 
 export function parseDriveFolders(v: unknown): DriveFolder[] {

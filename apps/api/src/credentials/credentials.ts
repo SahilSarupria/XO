@@ -26,6 +26,8 @@ export interface CredentialsConfig {
   readonly redirectUri: string;
   /** Tests: the pinned transport and resolver the provider calls go through. */
   readonly oauth?: OAuthDeps;
+  /** Tests: mailbox servers on loopback, without TLS (the fake IMAP and POP3 servers). Never set from configuration. */
+  readonly mailTest?: { readonly loopbackPlainText: true };
 }
 
 const production = (env: Readonly<Record<string, string | undefined>>): boolean =>

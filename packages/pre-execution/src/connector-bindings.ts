@@ -4,7 +4,9 @@
  */
 import type { BindingArgument, ConnectorBinding } from './lower-workflow.js';
 
-const KINDS = ['http', 'webhook_out', 'file', 'smtp', 'slack_webhook', 'database', 'mcp'] as const;
+/** Every kind of connector a workflow step can be bound to. Each one is listed in the XO Connect directory (ADR 0068). */
+export const CONNECTOR_BINDING_KINDS = ['http', 'webhook_out', 'file', 'smtp', 'slack_webhook', 'database', 'mcp'] as const;
+const KINDS = CONNECTOR_BINDING_KINDS;
 const EFFECTS = ['read', 'write', 'irreversible'] as const;
 const CONNECTOR_ID = /^[a-z][a-z0-9_]{0,63}$/;
 const OPERATION = /^[A-Za-z_][A-Za-z0-9_.-]{0,63}$/;

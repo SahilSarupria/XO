@@ -1472,7 +1472,7 @@ export const openApiDocument = {
         summary: 'The workspace source connections (UW-12a; read role)',
         'x-xo-permission': 'read',
         description:
-          "Each connection: connectionId, kind (local_folder | agent_folder | microsoft_drive | google_drive), displayName (the folder's last segment: the path is never returned), sync (manual or every N minutes), paused, freshness (never_synced | current | stale | needs_attention | paused | retired), files, lastSync (counts only) and how many role proposals it has. `?retired=true` includes retired connections. See docs/SOURCE_CONNECTIONS.md.",
+          "Each connection: connectionId, kind (local_folder | agent_folder | microsoft_drive | google_drive | mailbox), displayName (the folder's last segment: the path is never returned), sync (manual or every N minutes), paused, freshness (never_synced | current | stale | needs_attention | paused | retired), files, lastSync (counts only) and how many role proposals it has. `?retired=true` includes retired connections. See docs/SOURCE_CONNECTIONS.md.",
         parameters: [{ name: 'workspaceId', in: 'path', required: true, schema: { type: 'string' } }],
         responses: { '200': { description: '{ connections }' } },
       },
@@ -1480,7 +1480,7 @@ export const openApiDocument = {
         summary: 'Connect a folder as a source (UW-12a; manage role, recent sign-in)',
         'x-xo-permission': 'manage',
         description:
-          'Body `{ kind: "local_folder", root, sync? }`, `{ kind: "microsoft_drive" | "google_drive", credentialId, folder, sync? }` (a workspace credential with the files.read capability; folder from …/drive-folders) or `{ kind: "agent_folder", sync? }` (a folder on a person\'s own computer, sent by the XO agent: answers 201 with a one-time pairing code and the command to run there; nothing is synced until it pairs). sync is `{ mode: "manual" }` (default) or `{ mode: "interval", everyMinutes: 15…10080 }`. The folder\'s real path must be inside one of the instance\'s XO_SOURCE_FOLDER_ROOTS (412 otherwise, and always when none is set); links are judged by where they really go. Synced at once: every supported file is stored as a workspace source (origin `connection`) through the same checks as an upload; links, hidden files, secret-looking names and hard-linked files are counted, never read. One active connection per folder (409). Audited.',
+          'Body `{ kind: "local_folder", root, sync? }`, `{ kind: "microsoft_drive" | "google_drive", credentialId, folder, sync? }` (a workspace credential with the files.read capability; folder from …/drive-folders), `{ kind: "mailbox", mailbox: { protocol: imap | pop3 | microsoft_graph | gmail_api, credentialId, address, port?, folders: [], since }, sync? }` (Phase 1.1, ADR 0068: IMAP/POP3 with a password credential holding message.read, Microsoft/Google with a mail.read sign-in; each message becomes one `.eml` source; nothing in the mailbox is changed; POP3 has no folders; one connection per address and protocol) or `{ kind: "agent_folder", sync? }` (a folder on a person\'s own computer, sent by the XO agent: answers 201 with a one-time pairing code and the command to run there; nothing is synced until it pairs). sync is `{ mode: "manual" }` (default) or `{ mode: "interval", everyMinutes: 15…10080 }`. The folder\'s real path must be inside one of the instance\'s XO_SOURCE_FOLDER_ROOTS (412 otherwise, and always when none is set); links are judged by where they really go. Synced at once: every supported file is stored as a workspace source (origin `connection`) through the same checks as an upload; links, hidden files, secret-looking names and hard-linked files are counted, never read. One active connection per folder (409). Audited.',
         parameters: [{ name: 'workspaceId', in: 'path', required: true, schema: { type: 'string' } }],
         responses: {
           '201': { description: '{ connection } (detail)' },
@@ -1494,9 +1494,9 @@ export const openApiDocument = {
         summary: 'What this instance can connect (UW-12a part 2; read role)',
         'x-xo-permission': 'read',
         description:
-          "Answers `{ localFolder: { available }, drives: [{ provider, kind, displayName, available, reason? }], agent: { available, serverAddress? } }`. A local folder needs XO_SOURCE_FOLDER_ROOTS; a drive needs XO_CREDENTIALS_KEY and that provider's OAuth client (reason `connections_not_configured` or `provider_not_configured`). `serverAddress` is XO_PUBLIC_BASE_URL, the address an agent on another computer uses. No path or secret is returned.",
+          "Answers `{ localFolder: { available }, drives: [{ provider, kind, displayName, available, reason? }], agent: { available, serverAddress? } }`. A local folder needs XO_SOURCE_FOLDER_ROOTS; a drive needs XO_CREDENTIALS_KEY and that provider's OAuth client (reason `connections_not_configured` or `provider_not_configured`). `serverAddress` is XO_PUBLIC_BASE_URL, the address an agent on another computer uses. `mailboxes` (Phase 1.1): `[{ protocol, displayName, available, reason? }]` for imap, pop3, microsoft_graph and gmail_api. No path or secret is returned.",
         parameters: [{ name: 'workspaceId', in: 'path', required: true, schema: { type: 'string' } }],
-        responses: { '200': { description: '{ localFolder, drives, agent }' } },
+        responses: { '200': { description: '{ localFolder, drives, agent, mailboxes }' } },
       },
     },
     '/workspaces/{workspaceId}/source-connections/drive-folders': {
@@ -1512,6 +1512,30 @@ export const openApiDocument = {
           { name: 'parent', in: 'query', required: false, schema: { type: 'string' } },
         ],
         responses: { '200': { description: '{ folders }' }, '412': { description: 'the credential cannot be used' } },
+      },
+    },
+    '/workspaces/{workspaceId}/source-connections/mail-folders': {
+      get: {
+        summary: 'List the folders of an IMAP mailbox, to choose which XO reads (Phase 1.1; manage role)',
+        'x-xo-permission': 'manage',
+        description:
+          'Query `credentialId` (an IMAP password credential) and `port` (default 993). Answers `{ folders: [name] }`, selectable folders only. Signs in through the credential broker; reads nothing else. 412 when the credential cannot be used.',
+        parameters: [
+          { name: 'workspaceId', in: 'path', required: true, schema: { type: 'string' } },
+          { name: 'credentialId', in: 'query', required: true, schema: { type: 'string' } },
+          { name: 'port', in: 'query', required: false, schema: { type: 'integer' } },
+        ],
+        responses: { '200': { description: '{ folders }' }, '412': { description: 'the credential cannot be used' } },
+      },
+    },
+    '/workspaces/{workspaceId}/connect/directory': {
+      get: {
+        summary: 'The XO Connect directory: every outside system XO talks to (Phase 1.1; read role)',
+        'x-xo-permission': 'read',
+        description:
+          "Answers `{ entries: [{ id, name, category: documents | mail_in | mail_out | actions, direction: reads | acts, connectWith, does, never, capability?, provider?, setup, requires, examples?, available, missing?, missingText?, connected? }] }`. Every connector XO uses is listed (a test enforces it). `available` says whether this instance can use it; `connected` counts this workspace's active connections or sending accounts of that kind. Counts only: no address, folder or account is returned.",
+        parameters: [{ name: 'workspaceId', in: 'path', required: true, schema: { type: 'string' } }],
+        responses: { '200': { description: '{ entries }' } },
       },
     },
     '/workspaces/{workspaceId}/source-connections/{id}/agent/pair': {

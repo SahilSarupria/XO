@@ -69,6 +69,11 @@ export interface FolderListing {
   readonly skipped: Readonly<Partial<Record<FolderSkipReason, number>>>;
   /** Set when a limit stopped the listing early: what was listed is a prefix, so absence of an item proves nothing. */
   readonly truncated?: 'max_files' | 'max_total_bytes';
+  /**
+   * Phase 1.1: the listing shows a window of an append-only source (a mailbox since a date), so an item it does not show was not
+   * removed. The sync keeps what it holds.
+   */
+  readonly window?: true;
 }
 
 export type FolderErrorCode =

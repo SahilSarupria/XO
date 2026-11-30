@@ -17,8 +17,12 @@ import { ConnectorError } from '../types.js';
  * `mail.lookup` (UW-10, ADR 0041 amended): find an earlier send by its Message-ID before deciding an uncertain outcome. Separate from
  * `message.send` and optional: a connection without it treats an uncertain send like the send-only tier (it waits for a person).
  */
-export type OAuthCapability = 'message.send' | 'files.read' | 'mail.lookup';
-export const OAUTH_CAPABILITIES: readonly OAuthCapability[] = ['message.send', 'files.read', 'mail.lookup'];
+/**
+ * `mail.read` (Phase 1.1, ADR 0068): read the messages of a mailbox, with their attachments, to bring them in as sources. Never
+ * sends, moves, flags or deletes.
+ */
+export type OAuthCapability = 'message.send' | 'files.read' | 'mail.lookup' | 'mail.read';
+export const OAUTH_CAPABILITIES: readonly OAuthCapability[] = ['message.send', 'files.read', 'mail.lookup', 'mail.read'];
 
 export interface OAuthClientConfig {
   readonly clientId: string;
@@ -68,6 +72,8 @@ export const GOOGLE: OAuthProvider = {
     // mail.lookup: messages.list with q=rfc822msgid:<id>. The `q` parameter is not allowed with gmail.metadata, so the narrowest scope
     // that can search is gmail.readonly (checked against the messages.list reference, 2026-11-22). Google classes it as RESTRICTED.
     'mail.lookup': ['https://www.googleapis.com/auth/gmail.readonly'],
+    // mail.read: messages.list and messages.get with format=raw. gmail.readonly is the narrowest scope that returns the raw message.
+    'mail.read': ['https://www.googleapis.com/auth/gmail.readonly'],
   },
   // offline: a refresh token; consent: Google issues the refresh token only on a consent screen. No include_granted_scopes: a
   // grant never silently picks up scopes from an earlier consent.
@@ -95,7 +101,14 @@ export const MICROSOFT: OAuthProvider = {
   // shared folders; no write. (Files.Read reaches only their own OneDrive.) Delegated: never more than the person can see.
   // mail.lookup: GET /me/messages?$filter=internetMessageId eq '…'. Mail.ReadBasic is the least-privileged delegated permission for
   // listing messages and excludes body, preview and attachments (checked against the Graph references, 2026-11-22).
-  capabilityScopes: { 'message.send': ['Mail.Send'], 'files.read': ['Files.Read.All'], 'mail.lookup': ['Mail.ReadBasic'] },
+  // mail.read: /me/mailFolders/{id}/messages and /me/messages/{id}/$value. Mail.Read is the least-privileged permission that returns
+  // bodies and attachments; it works for personal Outlook.com / Hotmail accounts as well as work and school ones.
+  capabilityScopes: {
+    'message.send': ['Mail.Send'],
+    'files.read': ['Files.Read.All'],
+    'mail.lookup': ['Mail.ReadBasic'],
+    'mail.read': ['Mail.Read'],
+  },
   authorizeParams: { prompt: 'select_account' },
   implicitScopes: ['openid', 'email', 'profile', 'offline_access'],
   normalizeScope: (s) => (s.toLowerCase().startsWith('https://graph.microsoft.com/') ? s.slice('https://graph.microsoft.com/'.length) : s),

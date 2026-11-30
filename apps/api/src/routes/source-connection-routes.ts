@@ -4,6 +4,8 @@
  *   GET  /workspaces/:ws/source-connections                       list (read role)
  *   GET  /workspaces/:ws/source-connections/options               what this instance can connect: folders, drives, the agent (read)
  *   POST /workspaces/:ws/source-connections                       connect a folder (manage role, recent sign-in); syncs it at once
+ *   GET  /workspaces/:ws/connect/directory                        every outside system XO talks to: available here, connected (read)
+ *   GET  /workspaces/:ws/source-connections/mail-folders          an IMAP mailbox's folders, to choose which XO reads (manage role)
  *   GET  /workspaces/:ws/source-connections/:id                   detail: files, freshness, last sync, proposed roles (read role)
  *   POST /workspaces/:ws/source-connections/:id/sync              sync now (author role)
  *   PUT  /workspaces/:ws/source-connections/:id/schedule          manual, or every N minutes (manage role)
@@ -16,6 +18,7 @@
  * The approved folder path is never returned: a connection shows the folder's last segment. Every change is audited.
  */
 import { checkConnections } from '../plans/enforce.js';
+import { workspaceBroker } from '../credentials/credentials.js';
 import {
   FolderError,
   approveRoot,
@@ -24,6 +27,10 @@ import {
   driveFolderName,
   listDriveFolders,
   freshnessOf,
+  CONNECTOR_DIRECTORY,
+  REQUIREMENT_TEXT,
+  directoryAvailability,
+  validMailboxLocation,
   proposalDigests,
   proposalViews,
   type ProposalView,
@@ -36,7 +43,7 @@ import type { Router } from '../http/router.js';
 import { json, type ApiRequest } from '../http/types.js';
 import { FsConversationStore, MAX_CONVERSATIONS_PER_IDENTITY } from '../intelligence/conversation-store.js';
 import { discoveryItems, retireConnection, sourceFolderRoots, syncConnection, type SyncDeps } from '../source-connections/sync.js';
-import { driveHttp, readerFor } from '../source-connections/readers.js';
+import { driveHttp, imapFolderChoices, readerFor } from '../source-connections/readers.js';
 import { PAIRING_TTL_MS, agentLastSeen, newPairingCode, revokePairings, savePairing } from '../source-connections/agent-pairing.js';
 import type { AuditService } from '../audit/audit-service.js';
 import { FsSourceConnectionStore, newConnectionId } from '../source-connections/store.js';
@@ -61,6 +68,17 @@ export function connectionView(c: SourceConnection, now = new Date()): Record<st
     sync: c.sync,
     paused: c.paused,
     ...(c.remote !== undefined ? { remote: { provider: c.remote.provider, credentialId: c.remote.credentialId } } : {}),
+    ...(c.mailbox !== undefined
+      ? {
+          mailbox: {
+            protocol: c.mailbox.protocol,
+            credentialId: c.mailbox.credentialId,
+            address: c.mailbox.address,
+            folders: c.mailbox.folders,
+            since: c.mailbox.since,
+          },
+        }
+      : {}),
     ...(c.kind === 'agent_folder'
       ? {
           agent: {
@@ -190,14 +208,42 @@ export function registerSourceConnectionRoutes(
     await requireRecentAuthentication(req, w, dataConfig, action);
     // P-3: the organization's plan has room for another connected source
     await checkConnections(dataConfig, w, audit);
-    const b = await body(req, ['kind', 'root', 'sync', 'credentialId', 'folder']);
+    const b = await body(req, ['kind', 'root', 'sync', 'credentialId', 'folder', 'mailbox']);
     const kind = b['kind'];
-    if (kind !== 'local_folder' && kind !== 'agent_folder' && kind !== 'microsoft_drive' && kind !== 'google_drive')
-      throw new XoError(ErrorCode.INVALID_ARGUMENT, '"kind" is local_folder, agent_folder, microsoft_drive or google_drive');
+    if (kind !== 'local_folder' && kind !== 'agent_folder' && kind !== 'microsoft_drive' && kind !== 'google_drive' && kind !== 'mailbox')
+      throw new XoError(ErrorCode.INVALID_ARGUMENT, '"kind" is local_folder, agent_folder, microsoft_drive, google_drive or mailbox');
     const sync = syncPolicy(b['sync']);
     const active = (await store(w).list()).filter((c) => c.retiredAt === undefined);
-    let place: Pick<SourceConnection, 'displayName' | 'root' | 'remote'>;
-    if (kind === 'local_folder') {
+    let place: Pick<SourceConnection, 'displayName' | 'root' | 'remote' | 'mailbox'>;
+    if (kind === 'mailbox') {
+      // Phase 1.1 (ADR 0068): a mailbox, read through IMAP, POP3, Microsoft Graph or the Gmail API.
+      const m = b['mailbox'];
+      if (!validMailboxLocation(m) || !/^crd_[0-9a-f]{24}$/.test(m.credentialId))
+        throw new XoError(
+          ErrorCode.INVALID_ARGUMENT,
+          '"mailbox" is { protocol: imap | pop3 | microsoft_graph | gmail_api, credentialId: crd_…, address, folders: [], since: date }',
+        );
+      if (m.protocol === 'pop3' && m.folders.length > 0)
+        throw new XoError(ErrorCode.INVALID_ARGUMENT, 'POP3 has no folders: it reads the inbox only');
+      const address = m.address.toLowerCase();
+      const existing = active.find((c) => c.mailbox?.address === address && c.mailbox.protocol === m.protocol);
+      if (existing !== undefined)
+        throw new XoError(ErrorCode.ALREADY_EXISTS, `this mailbox is already connected (${existing.connectionId})`, {
+          context: { connectionId: existing.connectionId },
+        });
+      const folders = [...new Set(m.folders)];
+      place = {
+        displayName: `${address}${folders.length > 0 ? ` (${folders.join(', ')})` : ''}`.slice(0, 120),
+        mailbox: {
+          protocol: m.protocol,
+          credentialId: m.credentialId,
+          address,
+          ...(m.port !== undefined ? { port: m.port } : {}),
+          folders,
+          since: new Date(m.since).toISOString(),
+        },
+      };
+    } else if (kind === 'local_folder') {
       if (typeof b['root'] !== 'string' || b['root'].length > 4096)
         throw new XoError(ErrorCode.INVALID_ARGUMENT, '"root" is the folder’s absolute path');
       let root: string;
@@ -302,7 +348,85 @@ export function registerSourceConnectionRoutes(
       localFolder: { available: sourceFolderRoots(env).length > 0 },
       drives: [drive('microsoft', 'OneDrive or SharePoint'), drive('google', 'Google Drive')],
       agent: { available: true, ...(server !== undefined && server !== '' ? { serverAddress: server } : {}) },
+      // Phase 1.1: mailboxes. IMAP and POP3 work with any host and a password; Graph and Gmail need the instance's sign-in client.
+      mailboxes: [
+        {
+          protocol: 'imap',
+          displayName: 'Any mailbox (IMAP)',
+          available: creds !== undefined,
+          ...(creds === undefined ? { reason: 'connections_not_configured' } : {}),
+        },
+        {
+          protocol: 'pop3',
+          displayName: 'Mailbox that offers only POP3',
+          available: creds !== undefined,
+          ...(creds === undefined ? { reason: 'connections_not_configured' } : {}),
+        },
+        { ...drive('microsoft', 'Outlook, Hotmail or Microsoft 365'), protocol: 'microsoft_graph', kind: 'mailbox' },
+        { ...drive('google', 'Gmail'), protocol: 'gmail_api', kind: 'mailbox' },
+      ],
     });
+  });
+
+  // Phase 1.1 (ADR 0068): the XO Connect directory. Every connector XO uses, whether this instance can use it, and how many this
+  // workspace has connected. Counts only: never an address, a folder or an account.
+  router.get('/workspaces/:workspaceId/connect/directory', async (req) => {
+    const w = await requireOwnedWorkspace(req, workspaceStore);
+    await requirePermission(req, w, 'read', dataConfig);
+    let creds: Awaited<ReturnType<NonNullable<WorkspaceDataConfig['credentials']>>>;
+    try {
+      creds = await dataConfig.credentials?.();
+    } catch {
+      creds = undefined;
+    }
+    const facts = {
+      sourceFolderRoots: sourceFolderRoots(env).length > 0,
+      credentialsKey: creds !== undefined,
+      oauthClients: { microsoft: creds?.clients.microsoft !== undefined, google: creds?.clients.google !== undefined },
+    };
+    const active = (await store(w).list()).filter((c) => c.retiredAt === undefined);
+    let accounts: readonly { provider: string; capabilities: readonly string[]; state: string }[] = [];
+    if (creds !== undefined) {
+      try {
+        accounts = await workspaceBroker(w, dataConfig.dataRootDir, creds).list();
+      } catch {
+        accounts = [];
+      }
+    }
+    const entries = CONNECTOR_DIRECTORY.map((d) => {
+      const a = directoryAvailability(d, facts);
+      let connected: number | undefined;
+      if (d.setup.via === 'source_connection') {
+        const { kind, protocol } = d.setup;
+        connected = active.filter((c) => c.kind === kind && (protocol === undefined || c.mailbox?.protocol === protocol)).length;
+      } else if (d.setup.via === 'email_sending')
+        connected = accounts.filter(
+          (c) => c.state === 'active' && c.provider === d.provider && c.capabilities.includes('message.send'),
+        ).length;
+      return {
+        ...d,
+        available: a.available,
+        ...(a.available ? {} : { missing: a.missing, missingText: a.missing.map((m) => REQUIREMENT_TEXT[m]) }),
+        ...(connected !== undefined ? { connected } : {}),
+      };
+    });
+    return json(200, { entries });
+  });
+
+  // Phase 1.1: the folders of an IMAP mailbox, to choose which ones XO reads. Registered before `/:id`.
+  router.get(`${BASE}/mail-folders`, async (req) => {
+    const w = await requireOwnedWorkspace(req, workspaceStore);
+    await requirePermission(req, w, 'manage', dataConfig, { action: 'list a mailbox’s folders to choose which XO reads' });
+    const credentialId = req.query.get('credentialId') ?? '';
+    if (!/^crd_[0-9a-f]{24}$/.test(credentialId)) throw new XoError(ErrorCode.INVALID_ARGUMENT, '"credentialId" names an IMAP password');
+    try {
+      const port = req.query.get('port');
+      if (port !== null && !/^\d{1,5}$/.test(port)) throw new XoError(ErrorCode.INVALID_ARGUMENT, '"port" is a number');
+      return json(200, { folders: await imapFolderChoices(readerContext(w), credentialId, port === null ? undefined : Number(port)) });
+    } catch (e) {
+      if (e instanceof FolderError) throw driveProblem(e);
+      throw e;
+    }
   });
 
   // Registered before `/:id`, so `drive-folders` is never read as a connection id.

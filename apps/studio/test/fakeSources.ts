@@ -21,7 +21,53 @@ export class FakeSources {
       { provider: 'google', kind: 'google_drive', displayName: 'Google Drive', available: true },
     ],
     agent: { available: true, serverAddress: 'https://xo.acme.example' },
+    mailboxes: [
+      { protocol: 'imap', displayName: 'Any mailbox (IMAP)', available: true },
+      { protocol: 'pop3', displayName: 'Mailbox that offers only POP3', available: true },
+      {
+        protocol: 'microsoft_graph',
+        provider: 'microsoft',
+        kind: 'mailbox',
+        displayName: 'Outlook, Hotmail or Microsoft 365',
+        available: false,
+        reason: 'provider_not_configured',
+      },
+      { protocol: 'gmail_api', provider: 'google', kind: 'mailbox', displayName: 'Gmail', available: true },
+    ],
   };
+  /** Phase 1.1: the XO Connect directory the fake answers. */
+  directory: Json[] = [
+    {
+      id: 'mail_in.pop3',
+      name: 'Mailbox that offers only POP3',
+      category: 'mail_in',
+      direction: 'reads',
+      does: 'Reads the messages and attachments of the inbox, leaving every message on the server.',
+      never: 'Deletes a message.',
+      examples: ['free Rediffmail'],
+      available: true,
+      connected: 0,
+    },
+    {
+      id: 'mail_in.microsoft',
+      name: 'Outlook, Hotmail or Microsoft 365 mailbox',
+      category: 'mail_in',
+      direction: 'reads',
+      does: 'Reads the messages of the folders you choose.',
+      never: 'Sends, flags, moves or deletes a message.',
+      available: false,
+      missingText: ['Microsoft sign-in is not set up on this XO yet.'],
+    },
+    {
+      id: 'actions.webhook',
+      name: 'A webhook',
+      category: 'actions',
+      direction: 'acts',
+      does: 'Posts a signed notice.',
+      never: 'Posts to an address off the allowlist.',
+      available: true,
+    },
+  ];
   /** Set to make every source-connection route answer 404 (a server without source connections). */
   absent = false;
   private n = 0;
@@ -120,6 +166,22 @@ export class FakeSources {
     if ((m = path.match(/^\/workspaces\/[^/]+\/credentials(\/.*)?$/))) {
       this.calls.push({ method, path, ...(method !== 'GET' ? { body } : {}) });
       if (method === 'GET' && m[1] === undefined) return reply(200, { credentials: this.accounts });
+      if (method === 'POST' && m[1] === '/basic') {
+        const credentialId = `crd_${'b'.repeat(23)}${this.accounts.length}`;
+        const cred = {
+          credentialId,
+          kind: 'basic',
+          provider: body['provider'],
+          capabilities: body['capabilities'],
+          scopes: [],
+          username: body['username'],
+          host: body['host'],
+          state: 'active',
+          createdAt: '2026-11-17T09:00:00Z',
+        };
+        this.accounts.push(cred);
+        return reply(201, { credential: cred });
+      }
       if (method === 'POST' && m[1] === '/oauth') {
         const host =
           body['provider'] === 'microsoft'
@@ -132,6 +194,11 @@ export class FakeSources {
           expiresAt: '2026-11-17T09:10:00Z',
         });
       }
+    }
+    if (/^\/workspaces\/[^/]+\/connect\/directory$/.test(path) && method === 'GET') {
+      this.calls.push({ method, path });
+      if (this.absent) return err(404, 'XO_NOT_FOUND', `no route ${method} ${path}`);
+      return reply(200, { entries: this.directory });
     }
     if (!(m = path.match(/^\/workspaces\/[^/]+\/source-connections(\/.*)?$/))) return this.inner(input, init);
     this.calls.push({ method, path, ...(method !== 'GET' ? { body } : {}) });
@@ -147,8 +214,35 @@ export class FakeSources {
       if (parent === 'root') return reply(200, { folders: [{ ref: 'fld1', name: 'Renewals', kind: 'folder' }] });
       return reply(200, { folders: [] });
     }
+    if (method === 'GET' && rest === '/mail-folders') return reply(200, { folders: ['INBOX', 'Sent', 'Statements'] });
     if (method === 'POST' && rest === '') {
       const kind = body['kind'];
+      if (kind === 'mailbox') {
+        const mb = body['mailbox'] as Json;
+        const address = String(mb['address']).toLowerCase();
+        const folders = mb['folders'] as string[];
+        const c = this.create('mailbox', `${address}${folders.length > 0 ? ` (${folders.join(', ')})` : ''}`, {
+          mailbox: {
+            protocol: mb['protocol'],
+            credentialId: mb['credentialId'],
+            address,
+            folders,
+            since: `${String(mb['since'])}T00:00:00.000Z`,
+          },
+          items: [
+            {
+              key: 'mail/uid-7-1',
+              name: '2026-11-03 Commission credited.eml',
+              extension: '.eml',
+              sizeBytes: 900,
+              modifiedAt: '2026-11-03T09:00:00.000Z',
+            },
+          ],
+          lastSync: this.report({ added: 1 }),
+          freshness: { state: 'current', asOf: '2026-11-17T09:00:05Z' },
+        });
+        return reply(201, { connection: this.detail(c) });
+      }
       if (kind === 'agent_folder') {
         const c = this.create('agent_folder', 'Folder on a computer (not paired yet)', {
           freshness: { state: 'needs_attention', problem: 'waiting for the agent on the computer to be paired' },
