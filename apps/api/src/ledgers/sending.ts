@@ -121,7 +121,12 @@ async function sendOne(
         new FsSourceConnectionStore(ctx.workspace, ctx.dataConfig),
       );
       return {
-        confirmed: new Set([...confirmed, ...Object.values(followUp.contacts).flat().map((x) => x.toLowerCase())]),
+        confirmed: new Set([
+          ...confirmed,
+          ...Object.values(followUp.contacts)
+            .flat()
+            .map((x) => x.toLowerCase()),
+        ]),
         rules: { addresses: rules.addresses, domains: rules.domains },
       };
     },
