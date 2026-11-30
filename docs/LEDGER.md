@@ -113,3 +113,54 @@ Workflows chain these on each new document.
 Only values that were read are used. A row missing a value its rule needs is skipped and listed, never filled in.
 
 Audit records ids and counts only. It never records a reference, a party or an amount.
+
+## Following up: cases (Phase 1.4)
+
+[ADR 0071](adr/0071-follow-up-cases-and-replies.md). A case gathers one party's overdue items. It carries the chasers sent and
+the replies received, and says what should happen next.
+
+- **Opened by the ledger.** `POST …/cases/open` opens one case per party with overdue items. New overdue items join that party's
+  open case.
+- **Chasers are drafted, not sent.** They are drafted from the follow-up templates:
+  - `{party}`, `{count}`, `{total}`, `{currency}` and `{items}` fill in the details;
+  - `{case}` puts the case token, for example `XO-1A2B3C`, in the subject;
+  - they go only to the party's addresses in the follow-up policy.
+
+  The workspace's email step sends a chaser, with the approval it requires, then records the send and its Message-ID.
+
+- **A reply finds its case in one of two ways:**
+  - by its thread: `In-Reply-To` or `References` names a chaser's Message-ID;
+  - by the case token in its subject.
+
+  A reply is never linked by its sender alone.
+
+- **What a reply says** comes from phrases by intent: `paid`, `will_pay` (with the promised date), `dispute`, `needs_document` and
+  `acknowledged`. The pack supplies the phrases, in its customers' languages. The sentence that said it is kept as the quote. Quoted
+  earlier messages are ignored. A reply that says more than one thing, or nothing the phrases know, is `unclear` and goes to a
+  person.
+- **A case's status** is one of:
+  - `needs_chaser`, `awaiting_approval`, `awaiting_reply`, `chase_again`;
+  - `promised`, `promise_broken`, `paid_claimed`;
+  - `disputed`, `needs_document`;
+  - `needs_person`, for an unclear reply or a party with no address;
+  - `escalated`;
+  - `resolved`, which happens by itself when everything in the case is settled.
+
+## Measures (Phase 1.5)
+
+[ADR 0072](adr/0072-measures-and-channels.md). `GET …/ledgers/{id}/measures?from=&asOf=` counts, from the ledger's own records:
+
+- documents by **channel**: mailbox, folder on a computer, folder on the server, cloud drive, upload. An email's attachment counts
+  as its email's channel.
+- matches made by the rules and by people, the automatic share, and undos;
+- chasers, replies and people's decisions;
+- model calls;
+- minutes from a document's arrival to its item in the ledger, as the median and the 95th percentile;
+- effort:
+  - the minutes the recorded work would take by hand;
+  - the minutes people spent.
+
+  Both use stated per-step assumptions (`effort` on the ledger). They are shown as assumptions, never as measurements.
+
+`arrivals` lists when documents arrived, per channel and connection. The improvement suggestions read it to spot work done by hand
+on a cadence.

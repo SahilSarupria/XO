@@ -138,6 +138,24 @@ test('a ledger: documents in, rule matches, statuses with reasons, exceptions fo
         400,
       );
 
+      // Phase 1.5: what the ledger measured, from its own records.
+      const ms = await server.request('GET', `${L}/measures`);
+      assert.equal(ms.status, 200, ms.bodyText);
+      const measures = ms.json<{
+        measures: {
+          documents: { total: number; byChannel: Record<string, number> };
+          matching: { byRule: number; byPerson: number; automaticShare: number };
+          personDecisions: number;
+          effort: { manualMinutes: number };
+          arrivals: { channel: string; dates: string[] }[];
+        };
+      }>().measures;
+      assert.deepEqual(measures.documents, { total: 4, byChannel: { upload: 4 } });
+      assert.deepEqual([measures.matching.byRule, measures.matching.byPerson, measures.matching.automaticShare], [1, 1, 0.5]);
+      assert.equal(measures.personDecisions, 1);
+      assert.equal(measures.effort.manualMinutes, 4 * 4 + 2 * 3);
+      assert.equal(measures.arrivals[0]?.channel, 'upload');
+
       const list = (await server.request('GET', `${base}/ledgers?asOf=2026-11-30`)).json<{
         ledgers: { summary: { outstanding: number } }[];
       }>();
@@ -145,6 +163,119 @@ test('a ledger: documents in, rule matches, statuses with reasons, exceptions fo
 
       const audit = await server.request('GET', `${base}/audit?limit=200`);
       if (audit.status === 200) assert.ok(!audit.bodyText.includes('P-1001') && !audit.bodyText.includes('Alpha'), 'ids and counts only');
+    } finally {
+      await server.stop();
+    }
+  });
+});
+
+test('follow-up cases: open per party, draft a chaser, record the send, link the reply by thread and read it', async () => {
+  await withTempDir('xo-cases-', async (dir) => {
+    const server = await TestServer.start({ workspaceDataDir: dir });
+    try {
+      const ws = (await server.request('POST', '/workspaces', {})).json<{ workspaceId: string }>().workspaceId;
+      const base = `/workspaces/${ws}`;
+      assert.equal((await server.request('POST', `${base}/document-schemas`, { schema: REGISTER_SCHEMA })).status, 201);
+      const ledgerId = (
+        await server.request('POST', `${base}/ledgers`, {
+          name: 'Receivable',
+          policy: { currency: 'INR' },
+          intake: {
+            'test.register': {
+              as: 'expected',
+              table: 'items',
+              reference: { column: 'reference' },
+              amount: { column: 'amount' },
+              party: { column: 'party' },
+              dueFrom: { column: 'issued' },
+              dueAfterDays: 30,
+            },
+          },
+        })
+      ).json<{ ledger: { ledgerId: string } }>().ledger.ledgerId;
+      const L = `${base}/ledgers/${ledgerId}`;
+      const s = (await server.request('POST', `${base}/sources?filename=register.csv`, Buffer.from(REGISTER))).json<{ sourceId: string }>();
+      await server.request('POST', `${base}/sources/${s.sourceId}/field-readings`, { schemaId: 'test.register' });
+      await server.request('POST', `${L}/intake`, { sourceId: s.sourceId, schemaId: 'test.register' });
+
+      assert.equal((await server.request('POST', `${L}/cases/open`, {})).status, 412, 'no follow-up set yet');
+      const set = await server.request('PUT', `${L}/follow-up`, {
+        followUp: {
+          contacts: { 'Alpha Assurance': ['accounts@alpha.example'] },
+          subject: '{party}: {count} amounts outstanding',
+          body: 'Dear {party},\n{items}\nTotal {currency} {total}. Please quote {case}.',
+          escalateTo: 'the accounts manager',
+        },
+      });
+      assert.equal(set.status, 200, set.bodyText);
+      const opened = await server.request('POST', `${L}/cases/open`, {});
+      assert.equal(opened.status, 200, opened.bodyText);
+      const cases = opened.json<{ cases: { caseId: string; party: string; status: string; token: string }[] }>().cases;
+      assert.deepEqual(cases.map((c) => [c.party, c.status]).sort(), [
+        ['Alpha Assurance', 'needs_chaser'],
+        ['Beta General', 'needs_person'],
+      ]);
+      const alpha = cases.find((c) => c.party === 'Alpha Assurance')!;
+      const draft = await server.request('POST', `${L}/cases/${alpha.caseId}/chasers`, {});
+      assert.equal(draft.status, 201, draft.bodyText);
+      const d = draft.json<{ draft: { draftId: string; to: string[]; subject: string; body: string } }>().draft;
+      assert.deepEqual(d.to, ['accounts@alpha.example']);
+      assert.match(d.body, /P-1001: 750\.00/);
+      assert.equal(
+        (await server.request('POST', `${L}/cases/${cases.find((c) => c.party === 'Beta General')!.caseId}/chasers`, {})).status,
+        412,
+      );
+
+      const sent = await server.request('POST', `${L}/cases/${alpha.caseId}/chasers/${d.draftId}/sent`, {
+        messageId: '<xo.0001@broker.example>',
+      });
+      assert.equal(sent.status, 200, sent.bodyText);
+
+      // the reply arrives after the chaser, and promises a day ten days on
+      const promised = new Date(Date.now() + 10 * 86_400_000);
+      const promisedIso = promised.toISOString().slice(0, 10);
+      const promisedWords = `${promised.getUTCDate()} ${promised.toLocaleString('en-GB', { month: 'long', timeZone: 'UTC' })}`;
+      const reply =
+        `From: Accounts <accounts@alpha.example>\r\nTo: broker@broker.example\r\nSubject: Re: outstanding\r\nDate: ${new Date(Date.now() + 60_000).toUTCString()}\r\n` +
+        'Message-ID: <r1@alpha.example>\r\nIn-Reply-To: <xo.0001@broker.example>\r\nMIME-Version: 1.0\r\nContent-Type: text/plain\r\n\r\n' +
+        `Dear Sir,\r\nWe will release the payment by ${promisedWords}.\r\nRegards\r\n`;
+      const r = (await server.request('POST', `${base}/sources?filename=reply.eml`, Buffer.from(reply))).json<{ sourceId: string }>();
+      const stray = (
+        await server.request(
+          'POST',
+          `${base}/sources?filename=stray.eml`,
+          Buffer.from(reply.replace('In-Reply-To: <xo.0001@broker.example>\r\n', '').replace('<r1@', '<r2@')),
+        )
+      ).json<{ sourceId: string }>();
+      const linked = await server.request('POST', `${L}/replies`, { sourceIds: [r.sourceId, stray.sourceId] });
+      assert.equal(linked.status, 200, linked.bodyText);
+      const lr = linked.json<{
+        linked: number;
+        unlinked: string[];
+        byIntent: Record<string, number>;
+        cases: { caseId: string; status: string; next: string }[];
+      }>();
+      assert.equal(lr.linked, 1);
+      assert.deepEqual(lr.unlinked, [stray.sourceId], 'never linked by the sender alone');
+      assert.deepEqual(lr.byIntent, { will_pay: 1 });
+      const after = (await server.request('GET', `${L}/cases`)).json<{
+        cases: { caseId: string; status: string; next: string }[];
+      }>();
+      assert.deepEqual(
+        after.cases.find((c) => c.caseId === alpha.caseId),
+        { ...after.cases.find((c) => c.caseId === alpha.caseId)!, status: 'promised', next: `wait until ${promisedIso}` },
+      );
+      assert.equal(
+        (await server.request('POST', `${L}/replies`, { sourceIds: [r.sourceId] })).json<{ linked: number }>().linked,
+        0,
+        'linked once',
+      );
+
+      const resolved = await server.request('POST', `${L}/cases/${alpha.caseId}/decisions`, { kind: 'resolve', why: 'settled by phone' });
+      assert.equal(resolved.status, 200, resolved.bodyText);
+      const audit = await server.request('GET', `${base}/audit?limit=200`);
+      if (audit.status === 200)
+        assert.ok(!audit.bodyText.includes('alpha.example') && !audit.bodyText.includes(promisedWords), 'ids and counts only');
     } finally {
       await server.stop();
     }

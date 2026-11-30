@@ -110,6 +110,33 @@ export function datesIn(s: string, order: 'DMY' | 'MDY' | 'YMD' = 'DMY'): string
   return [...new Set(out)];
 }
 
+/**
+ * Dates in `s`, including ones written without a year (`5 December`, `Dec 5th`), which are read as the first such day on or after
+ * `from` (YYYY-MM-DD). For promises in replies: "we will pay by 5 December".
+ */
+export function datesFrom(s: string, from: string, order: 'DMY' | 'MDY' | 'YMD' = 'DMY'): string[] {
+  const full = datesIn(s, order);
+  if (full.length > 0) return full;
+  const t = normalizeText(s);
+  const out: string[] = [];
+  const year = Number(from.slice(0, 4));
+  const push = (m: number, d: number) => {
+    for (const y of [year, year + 1]) {
+      const x = iso(y, m, d);
+      if (x !== undefined && x >= from) return void out.push(x);
+    }
+  };
+  for (const m of t.matchAll(/(?<![A-Za-z\d])(\d{1,2})(?:st|nd|rd|th)?\s+(?:of\s+)?([A-Za-z]{3,9})\b(?!\s*,?\s*\d{2,4})/g)) {
+    const mo = MONTHS[m[2]!.toLowerCase()];
+    if (mo !== undefined) push(mo, +m[1]!);
+  }
+  for (const m of t.matchAll(/(?<![A-Za-z])([A-Za-z]{3,9})\.?\s+(\d{1,2})(?:st|nd|rd|th)?\b(?!\s*,?\s*\d{2,4})/g)) {
+    const mo = MONTHS[m[1]!.toLowerCase()];
+    if (mo !== undefined) push(mo, +m[2]!);
+  }
+  return [...new Set(out)];
+}
+
 export interface ParseContext {
   readonly dateOrder?: 'DMY' | 'MDY' | 'YMD';
 }

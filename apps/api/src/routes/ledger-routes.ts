@@ -10,6 +10,8 @@
  *   POST /workspaces/:ws/ledgers/:id/match                apply the matches the rules make by themselves (author role)
  *   POST /workspaces/:ws/ledgers/:id/decisions            a person's match, undo or mark (author role)
  *   GET  /workspaces/:ws/ledgers/:id/events               the log (read role)
+ *   GET  /workspaces/:ws/ledgers/:id/measures?from=&to=   Phase 1.5: documents by channel, automatic share, people's decisions, model
+ *                                                          calls, arrival-to-ledger time, effort (read role)
  *
  * Audit carries ids and counts only: never a reference, a party or an amount.
  */
@@ -21,6 +23,9 @@ import { documentInputOf } from '../document-fields/input.js';
 import { documentFieldsStore } from './document-field-routes.js';
 import { intake, validIntakeRule, type IntakeRule } from '../ledgers/intake.js';
 import { FsLedgerStore, newLedgerId, type LedgerDefinition } from '../ledgers/store.js';
+import { channelOf, DEFAULT_EFFORT, measureLedger, type SourceFacts } from '../ledgers/measures.js';
+import { FsSourceConnectionStore } from '../source-connections/store.js';
+import type { SourceRecord } from '../sources/source.js';
 import type { Router } from '../http/router.js';
 import { json, type ApiRequest } from '../http/types.js';
 import { FsSourceStore } from '../sources/fs-source-store.js';
@@ -165,6 +170,47 @@ export async function applyMatches(
   });
 }
 
+/** Phase 1.5: the ledger's measures over a period, from its events, its cases, the readings and the sources' own records. */
+export async function measuresOf(
+  ctx: { readonly workspace: WorkspaceRecord; readonly dataConfig: WorkspaceDataConfig },
+  d: LedgerDefinition,
+  from: string,
+  to: string,
+) {
+  const store = ledgerStore(ctx.workspace, ctx.dataConfig);
+  const events = await store.events(d.ledgerId);
+  const cases = await store.caseEvents(d.ledgerId);
+  const sourceStore = new FsSourceStore(workspaceSourcesStore(ctx.workspace, ctx.dataConfig));
+  const listed = await sourceStore.list();
+  const records = new Map<string, SourceRecord>(listed.ok ? listed.value.map((r) => [r.sourceId, r]) : []);
+  const connections = await new FsSourceConnectionStore(ctx.workspace, ctx.dataConfig).list();
+  const conn = new Map(connections.map((c) => [c.connectionId, c]));
+  const facts = new Map<string, SourceFacts>();
+  const ids = new Set(
+    events.flatMap((e) => (e.type === 'expected.recorded' || e.type === 'received.recorded' ? e.item.evidence.map((x) => x.sourceId) : [])),
+  );
+  const readings = documentFieldsStore(ctx.workspace, ctx.dataConfig);
+  const modelCalls = new Map<string, number>();
+  for (const id of ids) {
+    const r = records.get(id);
+    if (r !== undefined)
+      facts.set(
+        id,
+        channelOf(
+          r,
+          (p) => records.get(p),
+          (c) => conn.get(c)?.kind,
+          (c, key) => conn.get(c)?.items.find((i) => i.key === key)?.modifiedAt,
+        ),
+      );
+    modelCalls.set(
+      id,
+      (await readings.readings(id)).reduce((s, x) => s + x.modelCalls, 0),
+    );
+  }
+  return measureLedger(events, cases, facts, modelCalls, from, to, d.effort ?? DEFAULT_EFFORT);
+}
+
 export function registerLedgerRoutes(router: Router, workspaceStore: WorkspaceStore, dataConfig: WorkspaceDataConfig): void {
   const BASE = '/workspaces/:workspaceId/ledgers';
   const body = async (req: ApiRequest): Promise<Record<string, unknown>> => {
@@ -198,8 +244,20 @@ export function registerLedgerRoutes(router: Router, workspaceStore: WorkspaceSt
       Object.entries(intakeRules).some(([k, r]) => !/^[a-z][a-z0-9_.-]{0,99}$/.test(k) || !validIntakeRule(r))
     )
       bad('"intake" maps document schema ids to intake rules');
+    const effort = b['effort'];
+    if (
+      effort !== undefined &&
+      (typeof effort !== 'object' ||
+        effort === null ||
+        ['minutesPerDocument', 'minutesPerMatch', 'minutesPerChaser', 'minutesPerReply'].some((k) => {
+          const v = (effort as Record<string, unknown>)[k];
+          return typeof v !== 'number' || v < 0 || v > 600;
+        }))
+    )
+      bad('"effort" gives minutesPerDocument, minutesPerMatch, minutesPerChaser and minutesPerReply (0 to 600)');
     const d: LedgerDefinition = {
       ledgerId: newLedgerId(),
+      ...(effort !== undefined ? { effort: effort as LedgerDefinition['effort'] & object } : {}),
       name: (b['name'] as string).trim(),
       policy,
       intake: intakeRules as Record<string, IntakeRule>,
@@ -239,6 +297,18 @@ export function registerLedgerRoutes(router: Router, workspaceStore: WorkspaceSt
     await requirePermission(req, w, 'read', dataConfig);
     const d = await one(req, w);
     return json(200, { events: await ledgerStore(w, dataConfig).events(d.ledgerId) });
+  });
+
+  router.get(`${BASE}/:ledgerId/measures`, async (req) => {
+    const w = await requireOwnedWorkspace(req, workspaceStore);
+    await requirePermission(req, w, 'read', dataConfig);
+    const d = await one(req, w);
+    const to = asOfOf(req);
+    const fromQ = req.query.get('from');
+    if (fromQ !== null && !/^\d{4}-\d{2}-\d{2}$/.test(fromQ)) bad('"from" is a date (YYYY-MM-DD)');
+    const from = fromQ ?? '0000-01-01';
+    const r = await measuresOf({ workspace: w, dataConfig }, d, from, to);
+    return json(200, { measures: r });
   });
 
   router.add('PUT', `${BASE}/:ledgerId/intake/:schemaId`, async (req) => {

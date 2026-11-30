@@ -43,6 +43,12 @@ export const AUDIT_EVENTS = [
   'ledger.recorded',
   'ledger.matched',
   'ledger.decided',
+  // Phase 1.4 (ADR 0071): follow-up cases opened, a chaser drafted or recorded as sent, replies linked, a person's decision on a case.
+  'ledger.cases_opened',
+  'ledger.chaser_drafted',
+  'ledger.chaser_sent',
+  'ledger.replies_linked',
+  'ledger.case_decided',
   'compilation.started',
   'capability.approved',
   'execution.created',
