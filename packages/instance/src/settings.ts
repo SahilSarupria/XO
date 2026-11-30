@@ -62,6 +62,20 @@ export const SETTINGS: readonly SettingSpec[] = [
       'The address people use to reach this instance (https, except on loopback). Printed by xo up, used for links, and its /auth/callback is an allowed sign-in return address.',
   },
   {
+    name: 'XO_API_CLIENT_RATE_LIMIT_PER_MINUTE',
+    group: 'server',
+    kind: int(0, 1000000),
+    defaultText: '1200',
+    description: 'Requests a minute one credential (an API key, or one sign-in session) may make; 0 turns this limit off.',
+  },
+  {
+    name: 'XO_API_HSTS',
+    group: 'server',
+    kind: FLAG_1,
+    defaultText: '0',
+    description: 'Set to 1 when TLS is in front of the instance, so every response tells browsers to use HTTPS only.',
+  },
+  {
     name: 'XO_API_TRUSTED_PROXY_HOPS',
     group: 'server',
     kind: int(0, 5),

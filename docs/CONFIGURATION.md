@@ -16,6 +16,8 @@ state. A storage setting for a feature that is off stays unset.
 | `PORT` | integer 1–65535 | 4000 |  | Port the instance listens on. |
 | `HOST` | string | 127.0.0.1 |  | Address to listen on. Keep loopback unless a proxy you operate sits in front (a container needs 0.0.0.0). |
 | `XO_PUBLIC_BASE_URL` | https URL |  |  | The address people use to reach this instance (https, except on loopback). Printed by xo up, used for links, and its /auth/callback is an allowed sign-in return address. |
+| `XO_API_CLIENT_RATE_LIMIT_PER_MINUTE` | integer 0–1000000 | 1200 |  | Requests a minute one credential (an API key, or one sign-in session) may make; 0 turns this limit off. |
+| `XO_API_HSTS` | 1 \| true \| 0 \| false | 0 |  | Set to 1 when TLS is in front of the instance, so every response tells browsers to use HTTPS only. |
 | `XO_API_TRUSTED_PROXY_HOPS` | integer 0–5 | 0 |  | Reverse proxies you control in front of the instance, so rate limits see the real client address. |
 | `XO_STUDIO_DIR` | path |  |  | A built Studio (apps/studio/dist) to serve at / on the same port, with the API under /api. Unset: API only. |
 | `XO_DEV_SIGN_IN` | 1 \| true \| 0 \| false | 1 |  | Show the access-key sign-in in the served Studio. Set 0 once another sign-in works. |

@@ -153,7 +153,7 @@ test('the packaged bundle carries the workflows component, hashed with the rest'
 });
 
 test('a credential-lookalike inside a rule sentence is withheld from the component AND the report', () => {
-  const secret = 'AKIAABCDEFGHIJKLMNOP';
+  const secret = 'AKIAABCDEFGHIJKLMNOP'; // a made-up look-alike; secret-scan: allow
   const text = [
     '# Key Desk Policy',
     '',

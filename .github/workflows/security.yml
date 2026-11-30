@@ -1,0 +1,79 @@
+name: Security
+
+# P-4 (ADR 0064): the checks a public-internet instance needs on every change, apart from the test suite.
+# - dependencies: known vulnerabilities in what ships (npm audit, high and above) — strict.
+# - secrets: the repo-native scan (scripts/scan-secrets.mjs, high-signal patterns, no download) — strict;
+#   gitleaks over the full history — informational until its first reviewed run.
+# - zap-baseline: OWASP ZAP's passive baseline against a running instance built from this commit — informational until
+#   its first reviewed run; then drop continue-on-error so new FAIL-level alerts stop a merge.
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  schedule:
+    - cron: '17 3 * * 1' # weekly, so a newly published advisory is seen without a code change
+
+concurrency:
+  group: security-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  dependencies:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22.x
+          cache: npm
+      - run: npm ci --ignore-scripts --no-fund
+      - name: Known vulnerabilities in production dependencies (high and above)
+        run: npm audit --omit=dev --audit-level=high
+
+  secrets:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Secret scan self-test
+        run: node scripts/scan-secrets.mjs --self-test
+      - name: Secret scan of the tracked files
+        run: node scripts/scan-secrets.mjs
+
+  gitleaks:
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  zap-baseline:
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build and start one instance (compose defaults)
+        run: |
+          docker compose build xo
+          docker compose up -d --wait --wait-timeout 120 xo
+      - name: ZAP API scan of the served OpenAPI document (passive rules; warnings reported, FAIL-level alerts fail)
+        run: |
+          mkdir -p zap && chmod 777 zap
+          docker run --rm --network host -v "$PWD/zap:/zap/wrk:rw" ghcr.io/zaproxy/zaproxy:stable \
+            zap-api-scan.py -t http://127.0.0.1:4000/openapi.json -f openapi -I -r zap-report.html -J zap-report.json
+      - name: Keep the report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: zap-report
+          path: zap/
+      - name: Stop
+        if: always()
+        run: docker compose down -v

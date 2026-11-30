@@ -62,6 +62,7 @@ import { PASSWORD_PUBLIC_PATHS, registerPasswordAuthRoutes, registerSessionLifec
 import { registerEmailSignupRoutes, SIGNUP_PUBLIC_PATHS } from './lifecycle/email-signup.js';
 import { BILLING_PUBLIC_PATHS, registerPlanRoutes } from './plans/plan-routes.js';
 import type { BillingProvider } from './plans/billing.js';
+import { clientRateLimit, parseClientRateLimit, parseHsts, withSecurityHeaders } from './http/hardening.js';
 import { purgeDueOrganizations } from './lifecycle/organization-lifecycle.js';
 import type { SystemMail } from './lifecycle/system-mail.js';
 import { registerAuthSessionRoutes } from './routes/auth-session-routes.js';
@@ -437,6 +438,8 @@ export function buildRouter(deps: ServerDeps = {}): Router {
   // UW-1 step-up: throws on an invalid value, so a misconfiguration stops startup instead of silently turning the check off.
   const stepUpMaxAgeMinutes =
     deps.stepUpMaxAgeMinutes ?? parseStepUpMaxAgeMinutes((deps.env ?? process.env)['XO_API_STEP_UP_MAX_AGE_MINUTES']);
+  // P-4: one client cannot spend everyone's share: a per-credential limit, after authentication
+  router.use(clientRateLimit(parseClientRateLimit((deps.env ?? process.env)['XO_API_CLIENT_RATE_LIMIT_PER_MINUTE'])));
   router.use(async (req, next) => {
     req.permissionManager = permissionManager;
     req.workspaceDataConfig = workspaceDataConfig;
@@ -607,6 +610,7 @@ export function knowledgeStoreConfig(env: Readonly<Record<string, string | undef
 export function createHttpServer(deps: ServerDeps = {}): Server {
   const router = buildRouter(deps);
   const trustedProxyHops = parseTrustedProxyHops((deps.env ?? process.env)['XO_API_TRUSTED_PROXY_HOPS']); // throws on an invalid value
+  const hsts = parseHsts((deps.env ?? process.env)['XO_API_HSTS']); // P-4: only when the instance says TLS is in front
 
   return createServer((incoming, res) => {
     // UW-17: every request is counted by route template and status class, and logged (probes are counted, not logged).
@@ -639,19 +643,19 @@ export function createHttpServer(deps: ServerDeps = {}): Server {
             status === 405
               ? `method "${incoming.method}" not supported for "${url.pathname}"`
               : `no route for "${incoming.method} ${url.pathname}"`;
-          writeResponse(res, errorToResponse(new XoError(code, message)));
+          writeResponse(res, withSecurityHeaders(errorToResponse(new XoError(code, message)), hsts));
           return;
         }
 
         route = resolved.route;
         const apiRequest = buildApiRequest(incoming, resolved.params, url, trustedProxyHops);
         const response = await runHandler(resolved.handler, apiRequest);
-        writeResponse(res, response);
+        writeResponse(res, withSecurityHeaders(response, hsts));
       } catch (cause) {
         // Anything reaching here happened outside a handler entirely
         // (e.g. malformed request line) — still funnel through the same
         // mapping rather than letting `node:http` write a bare 500.
-        writeResponse(res, errorToResponse(cause));
+        writeResponse(res, withSecurityHeaders(errorToResponse(cause), hsts));
       }
     })();
   });

@@ -494,10 +494,17 @@
       "id": "operate.public-internet",
       "area": "operate",
       "capability": "Safe to expose to the public internet",
-      "level": "implemented",
-      "evidence": ["docs/SERVER_HARDENING.md", "apps/api/test/rate-limits.test.ts"],
-      "limits": "Limits are per address, not per client; no certificate hot-reload, log rotation or signing; no independent review.",
-      "next": "P-4"
+      "level": "tested",
+      "evidence": [
+        "docs/SERVER_HARDENING.md",
+        "docs/security/THREAT_MODEL.md",
+        "docs/adr/0064-public-internet-hardening.md",
+        "apps/api/test/rate-limits.test.ts",
+        "apps/api/test/api-hardening.test.ts",
+        "packages/server/test/public-internet.test.ts"
+      ],
+      "limits": "Per-address and per-credential limits (per process), security headers on every response, certificate renewal without a restart, a signed rotating refusal log, dependency and secret scans in CI, a STRIDE threat model. No independent review; the ZAP and gitleaks jobs are informational until their first reviewed runs.",
+      "next": "P-5"
     },
     {
       "id": "operate.organizations",

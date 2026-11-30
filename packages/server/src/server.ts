@@ -1,5 +1,5 @@
 import { createServer as httpServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
-import { createServer as httpsServer } from 'node:https';
+import { createServer as httpsServer, type Server as HttpsServer } from 'node:https';
 import { timingSafeEqual } from 'node:crypto';
 import { evaluateTree, LayerCache, type createCapabilityLayer, type DecisionTree } from '@xo/capability-layer';
 import type { PackageBundle } from '@xo/package-sdk';
@@ -62,6 +62,8 @@ export interface ServerOptions {
   readonly maxBodyBytes?: number;
   /** Requests per minute per client address, counted before authentication. Default 240. */
   readonly rateLimitPerMinute?: number;
+  /** Requests per minute per authenticated client (token id), counted after authentication, so one client cannot spend everyone's share behind one address. Default 600; 0 turns it off. */
+  readonly clientRateLimitPerMinute?: number;
   /** Failed authentications per minute per address before further failures are answered 429 `AUTH_LOCKED`. Default 10. */
   readonly failedAuthLimitPerMinute?: number;
   /** Receives every refusal (never a credential). */
@@ -165,6 +167,7 @@ export function createXoServer(o: ServerOptions): {
   server: Server;
   listen: () => Promise<{ host: string; port: number }>;
   close: () => Promise<void>;
+  reloadTls: (tls: Pick<TlsOptions, 'key' | 'cert' | 'ca'>) => { ok: true } | { ok: false; reason: string };
 } {
   const host = o.host ?? '127.0.0.1';
   const local = loopback(host);
@@ -192,6 +195,8 @@ export function createXoServer(o: ServerOptions): {
   const now = o.now ?? Date.now;
   const buckets = new Map<string, { windowStart: number; n: number }>();
   const limit = o.rateLimitPerMinute ?? 240;
+  const clientBuckets = new Map<string, { windowStart: number; n: number }>();
+  const clientLimit = o.clientRateLimitPerMinute ?? 600;
   const receipts: unknown[] = [];
 
   const send = (res: ServerResponse, status: number, body: unknown): void => {
@@ -445,6 +450,10 @@ export function createXoServer(o: ServerOptions): {
             }
             throw new HttpError(401, 'UNAUTHORIZED');
           }
+          if (clientLimit > 0 && bump(clientBuckets, client.id, t) > clientLimit) {
+            note({ kind: 'rate_limited', clientId: client.id });
+            throw new HttpError(429, 'CLIENT_RATE_LIMITED', `too many requests with this token: at most ${clientLimit} a minute`);
+          }
           if (!hasScope(client.scopes, need)) {
             note({ kind: 'forbidden', clientId: client.id, need });
             throw new HttpError(
@@ -512,5 +521,26 @@ export function createXoServer(o: ServerOptions): {
         });
       }),
     close: () => new Promise((resolve) => server.close(() => resolve())),
+    /**
+     * P-4: swap in a renewed certificate without a restart. New connections use it at once; open ones keep theirs. A bad key or
+     * certificate is refused and the old one stays in use. Only for a server started with `tls`.
+     */
+    reloadTls: (tls: Pick<TlsOptions, 'key' | 'cert' | 'ca'>): { ok: true } | { ok: false; reason: string } => {
+      const stamp = { ts: new Date(now()).toISOString(), remote: '-', method: '-', path: '-' };
+      if (o.tls === undefined) return { ok: false, reason: 'this server was not started with built-in TLS' };
+      try {
+        (server as HttpsServer).setSecureContext({
+          key: tls.key,
+          cert: tls.cert,
+          ...(tls.ca !== undefined ? { ca: tls.ca } : o.tls.ca !== undefined ? { ca: o.tls.ca } : {}),
+        });
+        audit({ ...stamp, kind: 'tls_reloaded' });
+        return { ok: true };
+      } catch (e) {
+        const reason = clean(String((e as NodeJS.ErrnoException).code ?? (e as Error).message), 80);
+        audit({ ...stamp, kind: 'tls_reload_failed', reason });
+        return { ok: false, reason };
+      }
+    },
   };
 }

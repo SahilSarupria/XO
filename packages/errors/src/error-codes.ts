@@ -239,6 +239,8 @@ export const ErrorCode = {
   AUTH_PROVIDER_UNAVAILABLE: 'XO_AUTH_PROVIDER_UNAVAILABLE',
   AUTH_CHALLENGE_INVALID: 'XO_AUTH_CHALLENGE_INVALID',
   AUTH_RATE_LIMITED: 'XO_AUTH_RATE_LIMITED',
+  /** P-4: one credential (an API key, or one sign-in session) made more requests this minute than the instance allows. */
+  CLIENT_RATE_LIMITED: 'XO_CLIENT_RATE_LIMITED',
 
   // Runtime R6 — production execution semantics (retry, simulation,
   // replay, in-flight dedup). Deliberately its own small, append-only
