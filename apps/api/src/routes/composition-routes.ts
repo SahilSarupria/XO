@@ -41,7 +41,7 @@ import type { Router } from '../http/router.js';
 import { json, type ApiRequest } from '../http/types.js';
 import { newLedgerId } from '../ledgers/store.js';
 import { FsSourceStore } from '../sources/fs-source-store.js';
-import { ledgerState, openCases } from '@xo/ledger';
+import { escalateCases, ledgerState, openCases } from '@xo/ledger';
 import {
   callerIdentityId,
   requireOwnedWorkspace,
@@ -191,7 +191,11 @@ async function runExtensionNow(ctx: Parameters<typeof runExtension>[0], extensio
   if (d?.followUp !== undefined) {
     const followUp = d.followUp;
     casesChanged = await ledgerStore(ctx.workspace, ctx.dataConfig).appendCases(d.ledgerId, (ledger, cases) => {
-      const events = openCases(ledgerState(ledger, d.policy, asOf), cases, followUp, `${asOf}T23:59:00.000Z`);
+      const st = ledgerState(ledger, d.policy, asOf);
+      const opened = openCases(st, cases, followUp, `${asOf}T23:59:00.000Z`);
+      // chasers that ran out go to the named person
+      const escalated = escalateCases(st, [...cases, ...opened], followUp, `${asOf}T23:59:00.000Z`);
+      const events = [...opened, ...escalated];
       return { events, result: events.length };
     });
     if (emails.length > 0) {

@@ -4,7 +4,15 @@
  */
 import { useState } from 'react';
 import type { ApiProblem } from '../platform/client';
-import type { CaseView, ChaserDraft, CompositionView, DashboardView, ExtensionView, TileView } from '../platform/wire-ledgers';
+import type {
+  CaseBoard,
+  ChaserDraft,
+  CompositionView,
+  DashboardView,
+  ExtensionView,
+  SendOutcome,
+  TileView,
+} from '../platform/wire-ledgers';
 import { Badge, Button, ProblemNotice, Skeleton, Spinner, formatWhen, loadedValue, useLoad } from './primitives';
 import { useSession } from './session';
 
@@ -187,7 +195,7 @@ function LedgerView(props: { workspaceId: string; extension: ExtensionView }) {
   const [role, setRole] = useState<string | undefined>(undefined);
   const dash = useLoad(() => client.ledgerDashboard(ws, ledgerId, role), [ws, ledgerId, role]);
   const exceptions = useLoad(() => client.ledgerExceptions(ws, ledgerId), [ws, ledgerId]);
-  const cases = useLoad(() => client.ledgerCases(ws, ledgerId), [ws, ledgerId]);
+  const cases = useLoad(() => client.caseBoard(ws, ledgerId), [ws, ledgerId]);
   const suggestions = useLoad(() => client.ledgerSuggestions(ws, ledgerId), [ws, ledgerId]);
   const d = loadedValue(dash.state);
   return (
@@ -245,7 +253,16 @@ function LedgerView(props: { workspaceId: string; extension: ExtensionView }) {
           ))}
         </ul>
       </section>
-      <Cases workspaceId={ws} ledgerId={ledgerId} cases={loadedValue(cases.state) ?? []} currency={d?.currency ?? ''} />
+      <Cases
+        workspaceId={ws}
+        ledgerId={ledgerId}
+        board={loadedValue(cases.state)}
+        currency={d?.currency ?? ''}
+        onChanged={() => {
+          cases.reload();
+          dash.reload();
+        }}
+      />
       <section className="stack" aria-labelledby="sug-h">
         <h4 id="sug-h">What XO suggests</h4>
         {(loadedValue(suggestions.state) ?? []).length === 0 && suggestions.state.phase === 'ready' ? (
@@ -389,14 +406,88 @@ function AskForChange(props: { workspaceId: string; ledgerId: string; onChanged:
   );
 }
 
-function Cases(props: { workspaceId: string; ledgerId: string; cases: readonly CaseView[]; currency: string }) {
+function Cases(props: { workspaceId: string; ledgerId: string; board: CaseBoard | undefined; currency: string; onChanged: () => void }) {
   const { client } = useSession();
   const [draft, setDraft] = useState<ChaserDraft | undefined>(undefined);
   const [problem, setProblem] = useState<ApiProblem | undefined>(undefined);
-  const open = props.cases.filter((c) => c.status !== 'resolved');
+  const [approved, setApproved] = useState<ReadonlySet<string>>(new Set());
+  const [outcomes, setOutcomes] = useState<readonly SendOutcome[] | undefined>(undefined);
+  const [busy, setBusy] = useState<string | undefined>(undefined);
+  const accounts = useLoad(() => client.emailAccounts(props.workspaceId), [props.workspaceId]);
+  const [sender, setSender] = useState<string | undefined>(undefined);
+  const cases = props.board?.cases ?? [];
+  const sending = props.board?.sending.state ?? 'off';
+  const open = cases.filter((c) => c.status !== 'resolved');
+  const waiting = open.flatMap((c) => (c.awaiting ?? []).map((d) => ({ caseId: c.caseId, party: c.party, draft: d })));
+  const senders = (loadedValue(accounts.state) ?? []).filter((a) => a.state === 'active');
+  const toggle = (id: string) =>
+    setApproved((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  const setSending = async (state: 'on' | 'off') => {
+    setBusy(state);
+    setProblem(undefined);
+    const r = await client.setChaserSending(
+      props.workspaceId,
+      props.ledgerId,
+      state,
+      state === 'on' ? (sender ?? senders[0]?.credentialId) : undefined,
+    );
+    setBusy(undefined);
+    if (!r.ok) return setProblem(r.problem);
+    props.onChanged();
+  };
+  const send = async () => {
+    setBusy('send');
+    setProblem(undefined);
+    const r = await client.sendChasers(
+      props.workspaceId,
+      props.ledgerId,
+      waiting.filter((w) => approved.has(w.draft.draftId)).map((w) => ({ caseId: w.caseId, draftId: w.draft.draftId })),
+    );
+    setBusy(undefined);
+    if (!r.ok) return setProblem(r.problem);
+    setOutcomes(r.value);
+    setApproved(new Set());
+    props.onChanged();
+  };
   return (
     <section className="stack" aria-labelledby="cases-h">
       <h4 id="cases-h">Follow-ups</h4>
+      <div className="row" aria-label="Sending">
+        {sending === 'on' ? (
+          <>
+            <Badge tone="success">Sending approved chasers</Badge>
+            <Button variant="danger" pending={busy === 'off'} onClick={() => void setSending('off')}>
+              Stop sending
+            </Button>
+          </>
+        ) : (
+          <>
+            <Badge tone="neutral">Not sending: chasers stay drafts</Badge>
+            {senders.length > 0 ? (
+              <>
+                <label className="small">
+                  Send from{' '}
+                  <select value={sender ?? senders[0]!.credentialId} onChange={(e) => setSender(e.target.value)}>
+                    {senders.map((a) => (
+                      <option key={a.credentialId} value={a.credentialId}>
+                        {a.accountLabel ?? a.provider}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <Button pending={busy === 'on'} onClick={() => void setSending('on')}>
+                  Start sending
+                </Button>
+              </>
+            ) : null}
+          </>
+        )}
+      </div>
       {open.length === 0 ? <p className="muted small">Nothing to follow up.</p> : null}
       <ul className="stack">
         {open.map((c) => (
@@ -411,8 +502,10 @@ function Cases(props: { workspaceId: string; ledgerId: string; cases: readonly C
               <Button
                 onClick={() =>
                   void client.draftChaser(props.workspaceId, props.ledgerId, c.caseId).then((r) => {
-                    if (r.ok) setDraft(r.value);
-                    else setProblem(r.problem);
+                    if (r.ok) {
+                      setDraft(r.value);
+                      props.onChanged();
+                    } else setProblem(r.problem);
                   })
                 }
               >
@@ -422,15 +515,53 @@ function Cases(props: { workspaceId: string; ledgerId: string; cases: readonly C
           </li>
         ))}
       </ul>
-      {draft !== undefined ? (
+      {waiting.length > 0 ? (
+        <div className="stack" aria-label="Chasers to approve">
+          <h5>Chasers to approve</h5>
+          {waiting.map((w) => (
+            <div key={w.draft.draftId} className="card stack">
+              <label className="row">
+                <input
+                  type="checkbox"
+                  checked={approved.has(w.draft.draftId)}
+                  onChange={() => toggle(w.draft.draftId)}
+                  aria-label={`Approve the chaser to ${w.party}`}
+                />
+                <span className="small muted">To {w.draft.to.join(', ')}</span>
+              </label>
+              <strong>{w.draft.subject}</strong>
+              <pre className="small" style={{ whiteSpace: 'pre-wrap' }}>
+                {w.draft.body}
+              </pre>
+            </div>
+          ))}
+          <Button
+            variant="primary"
+            disabled={approved.size === 0 || sending !== 'on'}
+            pending={busy === 'send'}
+            onClick={() => void send()}
+          >
+            {sending === 'on' ? `Send ${approved.size} approved` : 'Sending is off'}
+          </Button>
+          <p className="small muted">
+            Each chaser is checked against the ledger again just before it goes; one that is out of date is not sent.
+          </p>
+        </div>
+      ) : draft !== undefined ? (
         <div className="card stack" aria-label="Drafted chaser">
           <span className="small muted">To {draft.to.join(', ')}</span>
           <strong>{draft.subject}</strong>
           <pre className="small" style={{ whiteSpace: 'pre-wrap' }}>
             {draft.body}
           </pre>
-          <p className="small muted">Nothing is sent from here: the workflow’s email step sends it, with the approval it asks for.</p>
         </div>
+      ) : null}
+      {outcomes !== undefined ? (
+        <ul className="small" aria-label="What was sent">
+          {outcomes.map((o) => (
+            <li key={o.draftId}>{o.outcome === 'sent' ? 'Sent.' : `Not sent (${o.outcome}): ${o.why ?? ''}`}</li>
+          ))}
+        </ul>
       ) : null}
       {problem !== undefined ? <ProblemNotice problem={problem} /> : null}
     </section>

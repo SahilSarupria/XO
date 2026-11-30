@@ -1891,6 +1891,46 @@ export const openApiDocument = {
         responses: { '200': { description: '{ extension }' }, '404': { description: 'not waiting' } },
       },
     },
+    '/workspaces/{workspaceId}/ledgers/{ledgerId}/sending': {
+      put: {
+        summary: 'Switch chaser sending on or off (on: manage role and a recent sign-in; off: author role)',
+        'x-xo-permission': 'author',
+        description:
+          'Body `{ state: on | off, credentialId? }`. A ledger sends nothing until a manager switches sending on and names the email connection (`credentialId`); until then drafts stay drafts (shadow). Anyone who may work on the ledger can switch it off, and a batch being sent stops at the next draft. Audited with the state only.',
+        parameters: [
+          { name: 'workspaceId', in: 'path', required: true, schema: { type: 'string' } },
+          { name: 'ledgerId', in: 'path', required: true, schema: { type: 'string' } },
+        ],
+        responses: { '200': { description: '{ sending }' } },
+      },
+    },
+    '/workspaces/{workspaceId}/ledgers/{ledgerId}/chasers/send': {
+      post: {
+        summary: 'Send a batch of drafted chasers a person approved (review role)',
+        'x-xo-permission': 'review',
+        description:
+          'Body `{ drafts: [{ caseId, draftId }] }` (up to 100). Each draft is checked against the ledger just before it goes (the same items and amounts, still owed and overdue; recipients only the case’s contacts) and sent through the governed email adapter with a Message-ID fixed by the draft. A send is recorded as started before it happens; a draft whose send is in doubt is never sent again by XO. Answers `{ outcomes: [{ draftId, outcome: sent | skipped | failed | uncertain | stopped, messageId? | why }], cases }`. 412 while sending is off. Audited with counts only.',
+        parameters: [
+          { name: 'workspaceId', in: 'path', required: true, schema: { type: 'string' } },
+          { name: 'ledgerId', in: 'path', required: true, schema: { type: 'string' } },
+        ],
+        responses: { '200': { description: '{ outcomes, cases }' }, '412': { description: 'sending is off' } },
+      },
+    },
+    '/workspaces/{workspaceId}/ledgers/{ledgerId}/cases/{caseId}/chasers/{draftId}/not-sent': {
+      post: {
+        summary: 'Record that a chaser whose send was in doubt was not sent (author role)',
+        'x-xo-permission': 'author',
+        description: 'After a person checked the Sent folder. The draft can then be approved again.',
+        parameters: [
+          { name: 'workspaceId', in: 'path', required: true, schema: { type: 'string' } },
+          { name: 'ledgerId', in: 'path', required: true, schema: { type: 'string' } },
+          { name: 'caseId', in: 'path', required: true, schema: { type: 'string' } },
+          { name: 'draftId', in: 'path', required: true, schema: { type: 'string' } },
+        ],
+        responses: { '200': { description: '{ cases }' } },
+      },
+    },
     '/workspaces/{workspaceId}/document-schemas': {
       get: {
         summary: 'The workspace’s document schemas, latest version of each (Phase 1.2; read role)',

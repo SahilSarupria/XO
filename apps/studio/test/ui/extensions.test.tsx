@@ -13,6 +13,10 @@ type Call = { method: string; path: string; body?: unknown };
 function fakeApi() {
   const calls: Call[] = [];
   let installed = false;
+  let drafted = false;
+  let sent = false;
+  let sending: 'on' | 'off' = 'off';
+  const draft = { draftId: 'drf_1', to: ['payments@northstar.example'], subject: 'Brokerage outstanding [XO-ABC123]', body: 'Dear team' };
   const reply = (status: number, body: unknown) =>
     new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } });
   const fetch = async (input: RequestInfo | URL, init?: RequestInit) => {
@@ -110,17 +114,44 @@ function fakeApi() {
           {
             caseId: 'case_1',
             party: 'Northstar General Insurance',
-            status: 'needs_chaser',
+            status: sent ? 'awaiting_reply' : drafted ? 'awaiting_approval' : 'needs_chaser',
             next: 'draft a chaser',
             outstanding: 18000,
-            chasersSent: 0,
+            chasersSent: sent ? 1 : 0,
+            drafts: drafted ? [draft] : [],
+            awaitingApproval: drafted && !sent ? ['drf_1'] : [],
+            inDoubt: [],
+          },
+        ],
+        sending: { state: sending },
+      });
+    if (path === '/workspaces/w1/ledgers/ldg_1/cases/case_1/chasers') {
+      drafted = true;
+      return reply(201, { draft });
+    }
+    if (path === '/workspaces/w1/credentials' && method === 'GET')
+      return reply(200, {
+        credentials: [
+          {
+            credentialId: 'crd_' + 'a'.repeat(24),
+            kind: 'oauth',
+            provider: 'microsoft',
+            accountLabel: 'accounts@sahyog.example',
+            capabilities: ['message.send'],
+            scopes: [],
+            state: 'active',
           },
         ],
       });
-    if (path === '/workspaces/w1/ledgers/ldg_1/cases/case_1/chasers')
-      return reply(201, {
-        draft: { draftId: 'drf_1', to: ['payments@northstar.example'], subject: 'Brokerage outstanding [XO-ABC123]', body: 'Dear team' },
-      });
+    if (path === '/workspaces/w1/ledgers/ldg_1/sending' && method === 'PUT') {
+      sending = body.state;
+      return reply(200, { sending: { state: sending } });
+    }
+    if (path === '/workspaces/w1/ledgers/ldg_1/chasers/send' && method === 'POST') {
+      if (sending !== 'on') return reply(412, { error: { code: 'XO_PRECONDITION_FAILED', message: 'sending is off' } });
+      sent = true;
+      return reply(200, { outcomes: [{ draftId: 'drf_1', outcome: 'sent', messageId: '<x@sahyog.example>' }], cases: [] });
+    }
     if (path === '/workspaces/w1/ledgers/ldg_1/suggestions')
       return reply(200, {
         suggestions: [
@@ -172,9 +203,18 @@ describe('workflow extensions (Phases 2.1–2.4)', () => {
       expect(api.calls.find((c) => c.path.endsWith('/decisions'))?.body).toMatchObject({ kind: 'match', receivedId: 'r1' }),
     );
     await user.click(screen.getByRole('button', { name: 'Draft a chaser' }));
-    const drafted = within(await screen.findByLabelText('Drafted chaser'));
-    expect(drafted.getByText('To payments@northstar.example')).toBeInTheDocument();
-    expect(drafted.getByText(/Nothing is sent from here/)).toBeInTheDocument();
+    const toApprove = within(await screen.findByLabelText('Chasers to approve'));
+    expect(toApprove.getByText('To payments@northstar.example')).toBeInTheDocument();
+    // shadow: nothing can be sent until someone starts sending
+    expect(toApprove.getByRole('button', { name: 'Sending is off' })).toBeDisabled();
+    await user.click(await screen.findByRole('button', { name: 'Start sending' }));
+    await waitFor(() => expect(api.calls.find((c) => c.path.endsWith('/sending'))?.body).toMatchObject({ state: 'on' }));
+    await user.click(await screen.findByRole('checkbox', { name: 'Approve the chaser to Northstar General Insurance' }));
+    await user.click(await screen.findByRole('button', { name: 'Send 1 approved' }));
+    expect(await screen.findByText('Sent.')).toBeInTheDocument();
+    expect(api.calls.find((c) => c.path.endsWith('/chasers/send'))?.body).toEqual({ drafts: [{ caseId: 'case_1', draftId: 'drf_1' }] });
+    await user.click(await screen.findByRole('button', { name: 'Stop sending' }));
+    await waitFor(() => expect(api.calls.filter((c) => c.path.endsWith('/sending')).at(-1)?.body).toEqual({ state: 'off' }));
     expect(screen.getByText('Fetch each brokerage statement when its payment arrives')).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Adopt' }));
     await waitFor(() => expect(api.calls.find((c) => c.path.endsWith('/sug_1/decision'))?.body).toEqual({ decision: 'adopt' }));

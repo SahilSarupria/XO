@@ -101,6 +101,30 @@ export type CaseEvent =
       readonly by: string;
     }
   | {
+      /** XO is sending this draft now. Written before the send, so a crash after it is never read as "not sent". */
+      readonly type: 'chaser.send_started';
+      readonly at: string;
+      readonly caseId: string;
+      readonly draftId: string;
+      readonly by: string;
+    }
+  | {
+      /** The mail server refused it and nothing was sent: the draft can be approved again. */
+      readonly type: 'chaser.send_failed';
+      readonly at: string;
+      readonly caseId: string;
+      readonly draftId: string;
+      readonly why: string;
+    }
+  | {
+      /** It may or may not have gone: a person checks the Sent folder. XO never sends it again by itself. */
+      readonly type: 'chaser.send_uncertain';
+      readonly at: string;
+      readonly caseId: string;
+      readonly draftId: string;
+      readonly why: string;
+    }
+  | {
       readonly type: 'reply.linked';
       readonly at: string;
       readonly caseId: string;
@@ -146,6 +170,10 @@ export interface CaseView {
   readonly lastChaserAt?: string;
   readonly lastReply?: Extract<CaseEvent, { type: 'reply.linked' }>;
   readonly drafts: readonly Extract<CaseEvent, { type: 'chaser.drafted' }>[];
+  /** Drafts whose send started or is uncertain: never sent again by XO; a person says what happened. */
+  readonly inDoubt: readonly string[];
+  /** Drafts waiting for a person to approve and send (not sent, not in doubt). */
+  readonly awaitingApproval: readonly string[];
   readonly sentMessageIds: readonly string[];
   readonly history: readonly CaseEvent[];
 }
@@ -323,7 +351,15 @@ export function caseViews(events: readonly CaseEvent[], ledger: LedgerState, pol
     const rateQueries = items.filter((x) => x.mark === undefined && x.status === 'rate_difference');
     const sent = h.filter((e): e is Extract<CaseEvent, { type: 'chaser.sent' }> => e.type === 'chaser.sent');
     const drafts = h.filter((e): e is Extract<CaseEvent, { type: 'chaser.drafted' }> => e.type === 'chaser.drafted');
-    const unsent = drafts.filter((d) => !sent.some((s) => s.draftId === d.draftId));
+    const settled = (d: { draftId: string }) => sent.some((x) => x.draftId === d.draftId);
+    // The last thing that happened to each draft's send: started, failed (it can be approved again) or uncertain (a person checks).
+    const sendState = new Map<string, 'started' | 'failed' | 'uncertain'>();
+    for (const e of h)
+      if (e.type === 'chaser.send_started') sendState.set(e.draftId, 'started');
+      else if (e.type === 'chaser.send_failed') sendState.set(e.draftId, 'failed');
+      else if (e.type === 'chaser.send_uncertain') sendState.set(e.draftId, 'uncertain');
+    const unsent = drafts.filter((d) => !settled(d));
+    const inDoubt = unsent.filter((d) => sendState.get(d.draftId) === 'started' || sendState.get(d.draftId) === 'uncertain');
     const replies = h.filter((e): e is Extract<CaseEvent, { type: 'reply.linked' }> => e.type === 'reply.linked');
     const lastReply = replies.at(-1);
     const lastSent = sent.at(-1);
@@ -340,6 +376,8 @@ export function caseViews(events: readonly CaseEvent[], ledger: LedgerState, pol
       ...(lastSent !== undefined ? { lastChaserAt: lastSent.at } : {}),
       ...(lastReply !== undefined ? { lastReply } : {}),
       drafts,
+      inDoubt: inDoubt.map((d) => d.draftId),
+      awaitingApproval: unsent.filter((d) => !inDoubt.includes(d)).map((d) => d.draftId),
       sentMessageIds: sent.map((s) => s.messageId),
       history: h,
     };
@@ -352,6 +390,8 @@ export function caseViews(events: readonly CaseEvent[], ledger: LedgerState, pol
         `paid at a different rate (${rateQueries.map((x) => x.reference).join(', ')}): query the rate, do not chase`,
       );
     if (escalated) return say('escalated', `with ${policy.escalateTo ?? 'the person it was escalated to'}`);
+    if (inDoubt.length > 0)
+      return say('needs_person', 'a chaser may or may not have gone: check the Sent folder, then record it as sent or not sent');
     if (unsent.length > 0) return say('awaiting_approval', 'approve and send the drafted chaser');
     const replyAfterLastChaser = lastReply !== undefined && (lastSent === undefined || lastReply.receivedAt >= lastSent.at);
     if (replyAfterLastChaser && lastReply !== undefined) {
@@ -386,4 +426,16 @@ export function caseViews(events: readonly CaseEvent[], ledger: LedgerState, pol
       `chase again from ${new Date(Date.parse(lastSent.at.slice(0, 10)) + rechase * 86_400_000).toISOString().slice(0, 10)}`,
     );
   });
+}
+
+/**
+ * Escalates every case whose chasers have run out (the policy's number sent, and no settling reply since the last one for the
+ * rechase interval) to the named person. Returns the events; a case already escalated is left alone.
+ */
+export function escalateCases(ledger: LedgerState, events: readonly CaseEvent[], policy: FollowUpPolicy, at: string): CaseEvent[] {
+  if (policy.escalateTo === undefined) return [];
+  const to = policy.escalateTo;
+  return caseViews(events, ledger, policy, ledger.asOf)
+    .filter((c) => c.status === 'needs_person' && /chasers had no settling reply/.test(c.next))
+    .map((c) => ({ type: 'case.escalated', at, caseId: c.caseId, to, why: `${c.chasersSent} chasers had no settling reply` }));
 }

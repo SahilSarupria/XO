@@ -10,6 +10,7 @@ import { registerSourceConnectionRoutes } from './source-connection-routes.js';
 import { registerDocumentFieldRoutes } from './document-field-routes.js';
 import { registerLedgerRoutes } from './ledger-routes.js';
 import { registerCaseRoutes } from './case-routes.js';
+import type { SendContext } from '../ledgers/sending.js';
 import { registerSuggestionRoutes } from './suggestion-routes.js';
 import { registerDashboardRoutes } from './dashboard-routes.js';
 import { registerCompositionRoutes } from './composition-routes.js';
@@ -76,6 +77,8 @@ export interface RegisterRoutesDeps {
   readonly audit: AuditService;
   /** UW-14 (ADR 0037): the workspace data protection the server's protection middleware uses (built here when absent). */
   readonly dataProtection?: DataProtection;
+  /** Tests: where chasers are sent. */
+  readonly emailEndpoints?: SendContext['endpoints'];
   /** The concrete sink; `GET /audit/events` and `POST /audit/purge` need its read/purge capability. */
   readonly auditSink: AuditSink;
   readonly auditAccess: AuditAccessController;
@@ -201,7 +204,7 @@ export function registerRoutes(router: Router, deps: RegisterRoutesDeps): void {
   registerSourceConnectionRoutes(router, deps.workspaceStore, deps.workspaceDataConfig, deps.env ?? process.env, deps.audit);
   registerDocumentFieldRoutes(router, deps.workspaceStore, deps.workspaceDataConfig, deps.env ?? process.env, deps.audit);
   registerLedgerRoutes(router, deps.workspaceStore, deps.workspaceDataConfig);
-  registerCaseRoutes(router, deps.workspaceStore, deps.workspaceDataConfig);
+  registerCaseRoutes(router, deps.workspaceStore, deps.workspaceDataConfig, deps.env ?? process.env, deps.audit, deps.emailEndpoints);
   registerSuggestionRoutes(router, deps.workspaceStore, deps.workspaceDataConfig);
   registerDashboardRoutes(router, deps.workspaceStore, deps.workspaceDataConfig, deps.env ?? process.env, deps.audit);
   registerCompositionRoutes(router, deps.workspaceStore, deps.workspaceDataConfig, deps.env ?? process.env, deps.audit);

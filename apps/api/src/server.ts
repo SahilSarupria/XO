@@ -1,3 +1,4 @@
+import type { SendContext } from './ledgers/sending.js';
 import { randomBytes } from 'node:crypto';
 import { envProviderFactory, guardedFactory } from './chat/model-provider.js';
 import { countUnfinishedComposedExecutions } from '@xo/instance';
@@ -121,6 +122,8 @@ export interface ServerDeps {
   readonly onDataConfig?: (config: WorkspaceDataConfig) => void;
   /** UW-10c: per-workspace adapters. Default: the `email` adapter (message.send). */
   readonly adapterFactories?: ReadonlyMap<string, (workspace: WorkspaceRecord) => ExternalToolAdapter>;
+  /** Tests: where chasers are sent (fake Gmail or Graph servers, with private networks allowed). */
+  readonly emailEndpoints?: SendContext['endpoints'];
   /** ADR 0030 — overrides `XO_READINESS_CERTIFICATE` (tests). */
   readonly readinessCertificate?: 'required' | 'workspace';
   /** UW-8 — overrides `XO_RUN_APPROVAL` and `XO_APPROVAL_SEPARATION` (tests). */
@@ -513,6 +516,7 @@ export function buildRouter(deps: ServerDeps = {}): Router {
     ...(deps.readiness !== undefined ? { readiness: deps.readiness } : {}),
     ...(deps.metrics !== undefined ? { metrics: deps.metrics } : {}),
     ...(deps.metricsToken !== undefined ? { metricsToken: deps.metricsToken } : {}),
+    ...(deps.emailEndpoints !== undefined ? { emailEndpoints: deps.emailEndpoints } : {}),
   });
   // S1-3: the API's version and which optional parts this instance offers (Studio checks both at start), and Studio's error reports.
   registerPlatformRoutes(router, {

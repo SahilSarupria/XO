@@ -47,8 +47,12 @@ import {
 import { parseInvitation, parseInvitationList, parseInvitationMade, parseJoined, type InvitationView } from './wire-invites';
 import { parseAskReply, type AskAnswer, type AskContext } from './wire-ask';
 import {
+  parseCaseBoard,
   parseCases,
   parseComposition,
+  parseSendOutcomes,
+  type CaseBoard,
+  type SendOutcome,
   parseChaserDraft,
   parseDashboard,
   parseExceptions,
@@ -1442,6 +1446,23 @@ export class XoClient {
   }
   ledgerCases(ws: string, ledgerId: string): Promise<Result<CaseView[]>> {
     return this.call('GET', `/workspaces/${enc(ws)}/ledgers/${enc(ledgerId)}/cases`, parseCases);
+  }
+  /** The follow-ups and whether chasers are sent. */
+  caseBoard(ws: string, ledgerId: string): Promise<Result<CaseBoard>> {
+    return this.call('GET', `/workspaces/${enc(ws)}/ledgers/${enc(ledgerId)}/cases`, parseCaseBoard);
+  }
+  /** Sends the drafts a person approved; each is checked against the ledger first. */
+  sendChasers(ws: string, ledgerId: string, drafts: readonly { caseId: string; draftId: string }[]): Promise<Result<SendOutcome[]>> {
+    return this.call('POST', `/workspaces/${enc(ws)}/ledgers/${enc(ledgerId)}/chasers/send`, parseSendOutcomes, this.json({ drafts }));
+  }
+  /** Switches chaser sending on (a manager, through a connection) or off (at once). */
+  setChaserSending(ws: string, ledgerId: string, state: 'on' | 'off', credentialId?: string): Promise<Result<void>> {
+    return this.call(
+      'PUT',
+      `/workspaces/${enc(ws)}/ledgers/${enc(ledgerId)}/sending`,
+      () => undefined,
+      this.json({ state, ...(credentialId !== undefined ? { credentialId } : {}) }),
+    );
   }
   draftChaser(ws: string, ledgerId: string, caseId: string): Promise<Result<ChaserDraft>> {
     return this.call(

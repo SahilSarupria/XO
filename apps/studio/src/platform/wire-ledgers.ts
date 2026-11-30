@@ -197,11 +197,30 @@ export interface CaseView {
   readonly next: string;
   readonly outstanding: number;
   readonly chasersSent: number;
+  /** Drafts waiting for a person to approve and send. */
+  readonly awaiting?: readonly ChaserDraft[];
+  /** Drafts whose send is in doubt: a person checks the Sent folder. */
+  readonly inDoubt?: readonly string[];
 }
 export function parseCases(v: unknown): CaseView[] {
   return arr(obj(v, 'body')['cases'], 'cases').map((x, i) => {
     const c = obj(x, `cases[${i}]`);
+    const waiting = c['awaitingApproval'] === undefined ? undefined : new Set(strArr(c['awaitingApproval'], 'awaitingApproval'));
+    const drafts =
+      c['drafts'] === undefined
+        ? []
+        : arr(c['drafts'], 'drafts').map((y, j) => {
+            const d = obj(y, `drafts[${j}]`);
+            return {
+              draftId: str(d['draftId'], 'draftId'),
+              to: strArr(d['to'], 'to'),
+              subject: str(d['subject'], 'subject'),
+              body: str(d['body'], 'body'),
+            };
+          });
     return {
+      ...(waiting !== undefined ? { awaiting: drafts.filter((d) => waiting.has(d.draftId)) } : {}),
+      ...(c['inDoubt'] !== undefined ? { inDoubt: strArr(c['inDoubt'], 'inDoubt') } : {}),
       caseId: str(c['caseId'], 'caseId'),
       party: str(c['party'], 'party'),
       status: str(c['status'], 'status'),
@@ -284,6 +303,36 @@ export function parseExceptions(v: unknown): ExceptionView[] {
             },
           }
         : {}),
+    };
+  });
+}
+
+/** The follow-ups with whether approved chasers are sent (off: shadow, drafts stay drafts). */
+export interface CaseBoard {
+  readonly cases: readonly CaseView[];
+  readonly sending: { readonly state: 'on' | 'off'; readonly credentialId?: string };
+}
+export function parseCaseBoard(v: unknown): CaseBoard {
+  const s = obj(obj(v, 'body')['sending'] ?? { state: 'off' }, 'sending');
+  const credentialId = s['credentialId'] === undefined ? undefined : str(s['credentialId'], 'sending.credentialId');
+  return {
+    cases: parseCases(v),
+    sending: { state: s['state'] === 'on' ? 'on' : 'off', ...(credentialId !== undefined ? { credentialId } : {}) },
+  };
+}
+
+export interface SendOutcome {
+  readonly draftId: string;
+  readonly outcome: string;
+  readonly why?: string;
+}
+export function parseSendOutcomes(v: unknown): SendOutcome[] {
+  return arr(obj(v, 'body')['outcomes'], 'outcomes').map((x, i) => {
+    const o = obj(x, `outcomes[${i}]`);
+    return {
+      draftId: str(o['draftId'], 'draftId'),
+      outcome: str(o['outcome'], 'outcome'),
+      ...(typeof o['why'] === 'string' ? { why: o['why'] } : {}),
     };
   });
 }
