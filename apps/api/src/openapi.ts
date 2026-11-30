@@ -1806,6 +1806,16 @@ export const openApiDocument = {
         responses: { '200': { description: 'BusinessMap (schema xo.business-map.v1)' } },
       },
     },
+    '/workspaces/{workspaceId}/decision-runs/{decisionRunId}': {
+      get: {
+        summary: 'A decision run: each record of a table decided by reviewed rules, in shadow (G-5b)',
+        parameters: [
+          { name: 'workspaceId', in: 'path', required: true, schema: { type: 'string' } },
+          { name: 'decisionRunId', in: 'path', required: true, schema: { type: 'string' } },
+        ],
+        responses: { '200': { description: 'DecisionRun' }, '404': { description: 'No such run' } },
+      },
+    },
     '/workspaces/{workspaceId}/business-map/candidates/{candidateId}/compose': {
       post: {
         summary: 'Compose a business-map candidate into a workflow definition (G-5)',
@@ -1816,7 +1826,10 @@ export const openApiDocument = {
           { name: 'candidateId', in: 'path', required: true, schema: { type: 'string' } },
         ],
         responses: {
-          '201': { description: '{ candidate, definition, selection }' },
+          '201': {
+            description:
+              'kind workflow: { candidate, definition, selection }. kind decisions (G-5b): { candidate, decisionRun }, a shadow decision run; optional body { columns: { <fact>: <header> | null } } overrides the suggested columns.',
+          },
           '200': { description: '{ candidate, definition: null, selection }: the goal selected no workflow' },
           '404': { description: 'No such candidate' },
           '412': { description: 'Not composable yet; the blockers are named' },

@@ -86,6 +86,8 @@ export const AUDIT_EVENT_TYPES = [
   'matching-run.resolved',
   // G-5: a business-map candidate was composed into a workflow definition (ids and counts only).
   'business-map.composed',
+  // G-5b: a decision run decided a table's records by reviewed rules, in shadow (ids and counts only).
+  'decision-run.completed',
   // UW-10c: the workspace's explicit email recipient rules were replaced (counts only).
   'email.recipient-rules.updated',
   // PX-7: a readiness certificate was issued, or a start was refused at the certificate gate.

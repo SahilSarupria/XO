@@ -227,7 +227,7 @@ Each item names the workstream that owns the fix. None is fixed by UW-0 except w
 
 - The business map reads compiled procedures and connected folders only; it reads no mailbox, calendar or chat.
 - Who does a step is only what the document states; nobody is inferred.
-- A rule manual (decisions such as "escalate to the desk") yields no understood steps, so it is not composable from the map; its rules are used through a rule reading and a matching run instead (G-3b, G-8).
+- A rule manual yields no understood steps, so its workflow candidate is not composable. Once its rules are read and reviewed, it is a decision candidate: a shadow decision run over one table, or, when its facts come from comparing two tables, a matching run (G-8) started by a person with the column roles. Column suggestions are only by shared words; a person can name others.
 - Person actions are a count, not time: XO does not know how long a step takes.
 - Matching a process to data is by shared words; a source can be placed on two processes that share as many words with it.
 

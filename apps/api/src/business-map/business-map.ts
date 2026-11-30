@@ -30,6 +30,8 @@ export interface ProcessInput {
   readonly sourceName: string;
   /** The document's own text, when it is plain text (the customer's words; more of them than its extracted steps). */
   readonly text?: string;
+  /** G-5b: the rules a person finished reviewing for this document (a rule reading with no open sentence), and the facts they read. */
+  readonly rules?: { readonly readingId: string; readonly inputs: readonly { readonly name: string; readonly type: string }[] };
   readonly compilationId: string;
   readonly capabilities: readonly MapCapability[];
 }
@@ -90,9 +92,13 @@ export interface Touch {
   readonly items: number | null;
   readonly itemNoun: string | null;
   readonly cadence: { readonly perDay: number; readonly basis: string } | null;
+  /** The table's column headers, when the source is a table. */
+  readonly columns?: readonly string[];
+  readonly rows?: number;
 }
 
 export interface MappedProcess {
+  readonly rules?: ProcessInput['rules'];
   readonly processId: string;
   readonly title: string;
   readonly sourceId: string;
@@ -108,6 +114,11 @@ export type RiskLevel = 'low' | 'medium' | 'high';
 export interface Candidate {
   readonly candidateId: string;
   readonly processId: string;
+  /**
+   * `workflow`: compose the understood steps into a workflow (the compose path). `decisions` (G-5b): decide each record of a table by
+   * the reviewed rules, in shadow (a decision run: no effect, every decision with its path).
+   */
+  readonly kind: 'workflow' | 'decisions';
   readonly rank: number;
   readonly title: string;
   readonly composable: boolean;
@@ -116,6 +127,12 @@ export interface Candidate {
   readonly actions: { readonly perDay: number | null; readonly perBatch: number; readonly basis: string };
   readonly risk: { readonly level: RiskLevel; readonly reasons: readonly string[] };
   readonly goal: { readonly text: string; readonly forEach?: string };
+  readonly decisions?: {
+    readonly readingId: string;
+    readonly table: { readonly connectionId: string; readonly proposalId: string; readonly label: string } | null;
+    /** Each fact the rules read, and the column suggested for it (its words are all in the fact's name), or null. */
+    readonly columns: readonly { readonly input: string; readonly column: string | null }[];
+  };
 }
 
 export interface BusinessMap {
@@ -273,6 +290,7 @@ export function buildBusinessMap(input: {
         items: itemsOf(x.p),
         itemNoun: noun,
         cadence: x.table !== undefined ? cadenceOf(x.table) : null,
+        ...(x.table !== undefined ? { columns: x.table.columns.map((c) => c.header), rows: x.table.rows } : {}),
       });
       touchesOf.set(i, list);
     });
@@ -310,6 +328,7 @@ export function buildBusinessMap(input: {
           ? { statement: `not stated; one batch is ${sized.items} (${sized.label})`, perDay: null, itemsPerBatch: sized.items }
           : { statement: 'not stated, and no connected data shares its words', perDay: null, itemsPerBatch: null };
     return {
+      ...(p.rules !== undefined ? { rules: p.rules } : {}),
       processId: idFor('prc', [p.sourceId, p.compilationId]),
       title: titleOf(p),
       sourceId: p.sourceId,
@@ -357,6 +376,7 @@ export function buildBusinessMap(input: {
     return {
       candidateId: idFor('cnd', p.processId),
       processId: p.processId,
+      kind: 'workflow' as const,
       title: p.title,
       composable: blockers.length === 0,
       blockers,
@@ -365,7 +385,7 @@ export function buildBusinessMap(input: {
       goal: { text: goalText.slice(0, 500), ...(noun !== undefined && noun !== null ? { forEach: noun } : {}) },
     };
   });
-  const candidates: Candidate[] = unranked
+  const candidates: Candidate[] = [...unranked, ...processes.flatMap(decisionCandidate)]
     .sort(
       (a, b) =>
         Number(b.composable) - Number(a.composable) ||
@@ -376,4 +396,73 @@ export function buildBusinessMap(input: {
     .map((c, i) => ({ ...c, rank: i + 1 }));
 
   return { schema: 'xo.business-map.v1', processes, candidates, unplaced, notScanned: input.notScanned };
+}
+
+/**
+ * G-5b: the column whose words are all in a fact's name (at least two of them, or all of the fact's), the most of them, when exactly
+ * one such column is best; else null. A suggestion only: the person composing can name any column instead.
+ */
+export function suggestColumn(input: string, headers: readonly string[]): string | null {
+  const want = new Set(wordsOf(input));
+  let best: { header: string; n: number } | undefined;
+  let tie = false;
+  for (const h of headers) {
+    const w = wordsOf(h);
+    // all its words in the fact's name, and either two words or more, or exactly the fact's words: one shared word ("amount" in
+    // "amount difference pct") names a different fact, not this one
+    if (w.length === 0 || !w.every((x) => want.has(x)) || (w.length < 2 && w.length !== want.size)) continue;
+    if (best === undefined || w.length > best.n) {
+      best = { header: h, n: w.length };
+      tie = false;
+    } else if (w.length === best.n) tie = true;
+  }
+  return best === undefined || tie ? null : best.header;
+}
+
+/** G-5b: a process with reviewed rules is also a candidate to decide each record of a table it touches, in shadow. */
+function decisionCandidate(p: MappedProcess): Candidate[] {
+  if (p.rules === undefined) return [];
+  const tables = p.touches.filter((t) => t.columns !== undefined);
+  const scored = tables
+    .map((t) => ({ t, columns: p.rules!.inputs.map((i) => ({ input: i.name, column: suggestColumn(i.name, t.columns!) })) }))
+    .map((x) => ({ ...x, mapped: x.columns.filter((c) => c.column !== null).length }))
+    .sort((a, b) => b.mapped - a.mapped || (b.t.rows ?? 0) - (a.t.rows ?? 0) || a.t.proposalId.localeCompare(b.t.proposalId));
+  const top = scored[0];
+  const blockers: string[] = [];
+  if (top === undefined) blockers.push('it touches no table whose records the rules could decide');
+  else if (top.mapped === 0)
+    blockers.push(
+      `none of the ${p.rules.inputs.length} facts its rules read is a column of the tables it touches; they may come from comparing two tables (a matching run with reading ${p.rules.readingId})`,
+    );
+  const unmapped = top?.columns.filter((c) => c.column === null).map((c) => c.input) ?? [];
+  const rows = top?.t.rows ?? 0;
+  return [
+    {
+      candidateId: idFor('cnd', [p.processId, 'decisions', p.rules.readingId]),
+      processId: p.processId,
+      kind: 'decisions',
+      rank: 0,
+      title: p.title,
+      composable: blockers.length === 0,
+      blockers,
+      actions: {
+        perDay: p.howOften.perDay,
+        perBatch: rows,
+        basis: `one decision per record of ${top?.t.label ?? 'no table'} (${rows} records), by the reviewed rules`,
+      },
+      risk: {
+        level: 'low',
+        reasons: [
+          'a decision run has no effect: it decides on paper, each decision with its rule path',
+          ...(unmapped.length > 0 ? [`records that need ${unmapped.length} fact(s) no column gives are escalated, not decided`] : []),
+        ],
+      },
+      goal: { text: `decide each record by the reviewed rules of ${p.title}`.slice(0, 500) },
+      decisions: {
+        readingId: p.rules.readingId,
+        table: top === undefined ? null : { connectionId: top.t.connectionId, proposalId: top.t.proposalId, label: top.t.label },
+        columns: top?.columns ?? p.rules.inputs.map((i) => ({ input: i.name, column: null })),
+      },
+    },
+  ];
 }

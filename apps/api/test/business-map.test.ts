@@ -8,12 +8,25 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import { generateEvalTasks, generateReconDataset, manualMarkdown, RECON_MANUAL_MD, toCsv } from '@xo/ab-eval';
+import type { ModelProvider } from '@xo/ai-core';
+import {
+  answerKeyModel,
+  generateEvalTasks,
+  generateReconDataset,
+  manualMarkdown,
+  MANUAL_VARIANTS,
+  MEMO_KEY,
+  PAYMENTS_KEY,
+  RECON_MANUAL_MD,
+  RECON_SYNTH_PAYER_ALIASES,
+  toCsv,
+  variantManualMarkdown,
+} from '@xo/ab-eval';
 import { TestServer, withTempDir } from './test-helpers.js';
 import { fakeGmail, newMailbox } from '../../../packages/connectors/test/mail-fakes.js';
 import { CLIENTS, certificateWorkspace, type Preview } from './v1-fixtures.js';
 import type { BusinessMap } from '../src/business-map/business-map.js';
-import { cadenceOf, itemNounOf, wordsOf } from '../src/business-map/business-map.js';
+import { cadenceOf, itemNounOf, suggestColumn, wordsOf } from '../src/business-map/business-map.js';
 
 const map = async (server: TestServer, ws: string): Promise<BusinessMap> => {
   const r = await server.request('GET', `/workspaces/${ws}/business-map`);
@@ -84,7 +97,29 @@ test('J9 (certificate distribution): from connected files to a previewed workflo
   );
 });
 
-async function org(dir: string, files: Record<string, string>, folder: string, manuals: Record<string, string>) {
+/** A local model answering each clause prompt from a careful-reader key (stands in for a model; G-3). */
+function reader(key: unknown): ModelProvider {
+  const answer = answerKeyModel(key as Parameters<typeof answerKeyModel>[0]);
+  return {
+    id: 'ollama',
+    describeCapabilities: () => ({
+      providerId: 'ollama',
+      models: ['m'],
+      supportsStreaming: false,
+      supportsStructuredOutput: true,
+      supportsVision: false,
+      maxContextTokens: 10_000,
+    }),
+    complete: async (r) => ({
+      text: await answer(r.messages.map((m) => m.content).join('\n')),
+      usage: { inputTokens: 1, outputTokens: 1 },
+      modelUsed: 'm',
+      finishReason: 'stop',
+    }),
+  };
+}
+
+async function org(dir: string, files: Record<string, string>, folder: string, manuals: Record<string, string>, readWith?: unknown) {
   await mkdir(join(dir, 'files', folder), { recursive: true });
   for (const [name, text] of Object.entries(files)) {
     await mkdir(join(dir, 'files', folder, name, '..'), { recursive: true });
@@ -94,8 +129,14 @@ async function org(dir: string, files: Record<string, string>, folder: string, m
     workspaceDataDir: join(dir, 'd'),
     extraction: { pageTiers: [], ocr: { mode: 'off' } },
     env: { XO_SOURCE_FOLDER_ROOTS: join(dir, 'files') },
+    ...(readWith !== undefined ? { chatProviderFactory: (id: string) => (id === 'ollama' ? reader(readWith) : undefined) } : {}),
   });
   const ws = (await server.request('POST', '/workspaces', {})).json<{ workspaceId: string }>().workspaceId;
+  if (readWith !== undefined)
+    await server.request('PUT', `/workspaces/${ws}/settings`, {
+      model: { primary: { provider: 'ollama', model: 'llama3' } },
+      modelSteps: { mode: 'local' },
+    });
   const conn = await server.request('POST', `/workspaces/${ws}/source-connections`, {
     kind: 'local_folder',
     root: join(dir, 'files', folder),
@@ -104,9 +145,118 @@ async function org(dir: string, files: Record<string, string>, folder: string, m
   for (const [name, md] of Object.entries(manuals)) {
     const src = (await server.request('POST', `/workspaces/${ws}/sources?filename=${name}`, Buffer.from(md))).json<{ sourceId: string }>();
     assert.equal((await server.request('POST', `/workspaces/${ws}/sources/${src.sourceId}/compile`)).status, 201);
+    if (readWith !== undefined) {
+      // the rules are read (model-assisted, here a scripted reader) and a person finishes the review of the open sentences
+      const r = await server.request('POST', `/workspaces/${ws}/rule-readings`, { sourceId: src.sourceId });
+      assert.equal(r.status, 201, r.bodyText);
+      const reading = r.json<{ reading: { readingId: string; open: { sentence: string }[] } }>().reading;
+      const d = await server.request('POST', `/workspaces/${ws}/rule-readings/${reading.readingId}/decisions`, {
+        decisions: reading.open.map((o) => ({ sentence: o.sentence, action: 'reject', note: 'states no rule' })),
+      });
+      assert.equal(d.status, 200, d.bodyText);
+    }
   }
-  return { server, ws };
+  return { server, ws, connectionId: conn.json<{ connection: { connectionId: string } }>().connection.connectionId };
 }
+
+test('J9b (payments desk): the reviewed rules make a decision candidate; their facts come from comparing two tables, so the preview is a shadow matching run', async () => {
+  await withTempDir('xo-j9-d-', async (dir) => {
+    const ds = generateReconDataset(21, 60);
+    const { server, ws, connectionId } = await org(
+      dir,
+      { 'ledger.csv': toCsv(ds.ledger), 'bank.csv': toCsv(ds.bank) },
+      'Payments',
+      { 'payments.md': RECON_MANUAL_MD },
+      PAYMENTS_KEY,
+    );
+    try {
+      const m = await map(server, ws);
+      const p = m.processes[0]!;
+      assert.ok(p.rules !== undefined, 'the reviewed reading is on the process');
+      const dc = m.candidates.find((c) => c.kind === 'decisions')!;
+      assert.equal(dc.composable, false);
+      assert.match(dc.blockers[0]!, /comparing two tables \(a matching run with reading rr_/);
+      assert.equal((await server.request('POST', `/workspaces/${ws}/business-map/candidates/${dc.candidateId}/compose`)).status, 412);
+      // the person starts that matching run, naming the columns; it decides every credit on paper
+      const items = (await server.request('GET', `/workspaces/${ws}/source-connections/${connectionId}`)).json<{
+        connection: { items: { key: string; sourceId: string }[] };
+      }>().connection.items;
+      const src = (k: string) => items.find((i) => i.key.endsWith(k))!.sourceId;
+      const run = await server.request('POST', `/workspaces/${ws}/matching-runs`, {
+        readingId: dc.decisions!.readingId,
+        expected: {
+          sourceId: src('ledger.csv'),
+          columns: { id: 'id', reference: 'reference', party: 'payer', amount: 'expectedAmount', dueDate: 'dueDate' },
+        },
+        received: { sourceId: src('bank.csv'), columns: { id: 'id', date: 'date', amount: 'amount', text: 'narration' } },
+        inputs: {
+          reference_found: 'reference_found',
+          payer_matches_policy: 'counterpart_named',
+          repeats_reconciled_payment: 'repeats_settled',
+          days_after_due: 'days_after_due',
+          amount_difference_pct: 'amount_difference_pct',
+        },
+        aliases: RECON_SYNTH_PAYER_ALIASES,
+      });
+      assert.equal(run.status, 201, run.bodyText);
+      const r = run.json<{ run: { summary: { rows: number; settled: number; exceptions: number } } }>().run;
+      assert.equal(r.summary.rows, ds.bank.length);
+      assert.ok(r.summary.settled > 0 && r.summary.settled + r.summary.exceptions === r.summary.rows);
+    } finally {
+      await server.stop();
+    }
+  });
+});
+
+test('J9b (freight claims desk): the reviewed rules decide each claim in the register, in shadow, with the columns XO suggested', async () => {
+  await withTempDir('xo-j9-e-', async (dir) => {
+    const tasks = generateEvalTasks(3).slice(0, 12) as { id: string; statedFacts: Record<string, unknown> }[];
+    const headers = [...new Set(tasks.flatMap((t) => Object.keys(t.statedFacts)))].sort();
+    const csv =
+      ['claim', ...headers].join(',') +
+      '\n' +
+      tasks
+        .map((t) => [t.id, ...headers.map((h) => (t.statedFacts[h] === undefined ? '' : String(t.statedFacts[h])))].join(','))
+        .join('\n') +
+      '\n';
+    const memo = MANUAL_VARIANTS.find((v) => v.id === 'policy-memo')!;
+    const { server, ws } = await org(dir, { 'register.csv': csv }, 'Desk', { 'claims-memo.md': variantManualMarkdown(memo) }, MEMO_KEY);
+    try {
+      const m = await map(server, ws);
+      const dc = m.candidates.find((c) => c.kind === 'decisions')!;
+      assert.equal(dc.composable, true, JSON.stringify(dc));
+      assert.equal(dc.risk.level, 'low');
+      const suggested = new Map(dc.decisions!.columns.map((c) => [c.input, c.column]));
+      assert.equal(suggested.get('claim_type'), 'claim_type');
+      assert.equal(suggested.get('delay_caused_by_weather_event'), 'weather_event', 'a column whose words are all in the fact');
+      const c = await server.request('POST', `/workspaces/${ws}/business-map/candidates/${dc.candidateId}/compose`, {});
+      assert.equal(c.status, 201, c.bodyText);
+      const run = c.json<{
+        decisionRun: {
+          decisionRunId: string;
+          rows: number;
+          byDecision: Record<string, number>;
+          decisions: { decision: string; rules: string[]; reason: string | null }[];
+        };
+      }>().decisionRun;
+      assert.equal(run.rows, 12);
+      const decided = run.decisions.filter((d) => d.decision !== 'escalate');
+      assert.ok(decided.length > 0, JSON.stringify(run.byDecision));
+      assert.ok(
+        decided.every((d) => d.rules.length > 0),
+        'every decision names its rules',
+      );
+      assert.ok(
+        run.decisions.every((d) => d.decision !== 'escalate' || d.reason !== null),
+        'every escalation says why',
+      );
+      const again = await server.request('GET', `/workspaces/${ws}/decision-runs/${run.decisionRunId}`);
+      assert.equal(again.status, 200);
+    } finally {
+      await server.stop();
+    }
+  });
+});
 
 test('J9 (payments desk): the manual becomes a process touching both exports, with a cadence from their dates; composed and checked', async () => {
   await withTempDir('xo-j9-b-', async (dir) => {
@@ -192,6 +342,10 @@ test("G-5: the map's reading of words, dates and item nouns is generic", () => {
   assert.equal(itemNounOf({ ...p, label: "each tenant's lease" }), 'tenant');
   assert.equal(itemNounOf({ ...p, label: 'a patient list' }), 'patient');
   assert.equal(itemNounOf({ ...p, label: 'a table of 4 records' }), null);
+  assert.equal(suggestColumn('delay_caused_by_weather_event', ['weather_event', 'claim']), 'weather_event');
+  assert.equal(suggestColumn('amount_difference_pct', ['amount', 'id']), null, 'one shared word names a different fact');
+  assert.equal(suggestColumn('amount', ['Amount', 'id']), 'Amount');
+  assert.equal(suggestColumn('weight_lb', ['weight_lb', 'lb_weight']), null, 'a tie suggests nothing');
 });
 
 test("G-5: the business-map code names no industry (a grep of its source for the three organisations' words)", async () => {
