@@ -1,3 +1,4 @@
+import { meterRun } from '../plans/enforce.js';
 import { ErrorCode, NotFoundError, XoError } from '@xo/errors';
 import { SYSTEM_ACTOR, actorFromPrincipal } from '@xo/audit';
 import { ConnectorError, ConnectorHost, CredentialError, MapVault, type Connector, type Json } from '@xo/connectors';
@@ -704,6 +705,8 @@ export async function startGeneratedRun(
     inputDigest: digestOfJson(input),
   };
   // The start is on record before anything about the run is written: when the audit trail cannot record it, nothing starts (503).
+  // P-3: the organization's plan has a run left this month; counted here, next to the audit event it reconciles with
+  await meterRun(dataConfig, workspace, audit);
   await audit?.requireDurable({ ...draft, type: 'generated-workflow.run.requested', outcome: 'attempted', metadata: { runId } });
   const dir = runsDir(dataConfig, workspace.workspaceId, definition.definitionId);
   await mkdir(join(dir, 'meta'), { recursive: true });

@@ -15,6 +15,7 @@
  *
  * The approved folder path is never returned: a connection shows the folder's last segment. Every change is audited.
  */
+import { checkConnections } from '../plans/enforce.js';
 import {
   FolderError,
   approveRoot,
@@ -187,6 +188,8 @@ export function registerSourceConnectionRoutes(
     const action = 'source-connection.create';
     await requirePermission(req, w, 'manage', dataConfig, { action: 'connect a folder' });
     await requireRecentAuthentication(req, w, dataConfig, action);
+    // P-3: the organization's plan has room for another connected source
+    await checkConnections(dataConfig, w, audit);
     const b = await body(req, ['kind', 'root', 'sync', 'credentialId', 'folder']);
     const kind = b['kind'];
     if (kind !== 'local_folder' && kind !== 'agent_folder' && kind !== 'microsoft_drive' && kind !== 'google_drive')

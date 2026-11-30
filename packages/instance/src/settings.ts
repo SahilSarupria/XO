@@ -432,6 +432,14 @@ export const SETTINGS: readonly SettingSpec[] = [
     description: 'Maximum age of an access key issued without an expiry.',
   },
   {
+    name: 'XO_PLANS_FILE',
+    group: 'sign-in',
+    kind: PATH,
+    defaultText: '(none: one plan without limits)',
+    description:
+      "P-3: the plans of a hosted, metered instance (xo.plans.v1): each plan's name, price and limits (runs and model calls a month, storage, connected sources, members); the default plan must be free. apps/api/config/plans.json is the shipped one. Unset: no limits (self-hosted or dedicated); the meters still count.",
+  },
+  {
     name: 'XO_ORG_DELETION_GRACE_DAYS',
     group: 'sign-in',
     kind: int(0, 365),

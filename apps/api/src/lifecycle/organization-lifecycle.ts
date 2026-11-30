@@ -13,6 +13,7 @@
  * cancel. After it, `purgeDueOrganizations` removes the workspaces' records and files and the organization's directory (record,
  * audit log, invites, knowledge database). The instance audit keeps one `organization.deleted` event with ids and counts.
  */
+import { checkMembers } from '../plans/enforce.js';
 import { createHash, randomBytes } from 'node:crypto';
 import { mkdir, mkdtemp, readdir, readFile, rm, stat, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
@@ -396,6 +397,7 @@ export function registerOrganizationLifecycleRoutes(
           if (Date.parse(i.expiresAt) < Date.now()) break;
           if (orgRoleOf(o, who.id) !== undefined)
             throw new XoError(ErrorCode.ALREADY_EXISTS, 'you are already a member of this organization');
+          await checkMembers(dataConfig, o, deps.audit);
           await orgs.update(o.orgId, (x) => ({
             ...x,
             members: [...x.members, { identityId: who.id, role: i.role, addedBy: i.createdBy, addedAt: new Date().toISOString() }],

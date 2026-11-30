@@ -26,6 +26,10 @@ import { fallbackWorkspaceManager, isWorkspaceAllowed } from './authorizer.js';
 import type { ExternalToolAdapter } from '@xo/adapters';
 
 export interface WorkspaceDataConfig {
+  /** P-3: the plans configuration file (`XO_PLANS_FILE`); absent = the shipped `config/plans.json`. */
+  readonly plansFile?: string;
+  /** P-3: an organization's workspaces (the workspace store's `listByOrg`), for its gauges; absent = gauges see none. */
+  readonly listOrgWorkspaces?: (orgId: string) => Promise<readonly WorkspaceRecord[]>;
   readonly dataRootDir: string;
   /**
    * UW-9 — connection credentials (master key, OAuth clients, callback address), resolved once on first use. Absent: loaded from

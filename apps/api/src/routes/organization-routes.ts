@@ -14,6 +14,7 @@
  * A caller who is not a member gets 404 for every route of an organization, the same as for one that does not exist. An
  * organization role never opens a workspace: workspace content still needs a role in that workspace.
  */
+import { checkMembers } from '../plans/enforce.js';
 import { join } from 'node:path';
 import { AuthError, ErrorCode, NotFoundError, XoError } from '@xo/errors';
 import { LocalFsBlobStore } from '@xo/storage';
@@ -82,6 +83,9 @@ export async function joinOrganization(
   by: string,
 ): Promise<void> {
   const orgs = organizationStoreFor(dataConfig.dataRootDir);
+  // P-3: joining through a workspace counts against the plan's members too
+  const current = await orgs.get(workspace.orgId!);
+  if (current !== undefined && orgRoleOf(current, identityId) === undefined) await checkMembers(dataConfig, current);
   let added = false;
   await orgs.update(workspace.orgId!, (o) => {
     if (orgRoleOf(o, identityId) !== undefined) return o;
@@ -207,6 +211,8 @@ export function registerOrganizationRoutes(
       if (!isOrgRole(newRole)) throw new XoError(ErrorCode.INVALID_ARGUMENT, '"role" must be owner, admin or member');
       if (newRole === 'owner') requireRole(role, ['owner'], 'add an owner');
       const me = caller(req);
+      // P-3: the plan has room for another member
+      await checkMembers(dataConfig, org);
       await orgs.update(org.orgId, (o) => {
         if (orgRoleOf(o, identityId) !== undefined)
           throw new XoError(ErrorCode.ALREADY_EXISTS, `identity "${identityId}" is already a member`);

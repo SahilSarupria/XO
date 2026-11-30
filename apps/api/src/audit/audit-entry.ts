@@ -68,6 +68,8 @@ export const AUDIT_EVENTS = [
   'organization.exported',
   'organization.deletion_requested',
   'organization.deletion_cancelled',
+  // P-3: the plan changed (by an owner for a free plan, or by the billing provider's signed event)
+  'organization.plan_changed',
 ] as const;
 
 export type AuditEventType = (typeof AUDIT_EVENTS)[number];

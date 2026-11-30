@@ -1,0 +1,120 @@
+/**
+ * P-3 —
+ *   GET  /plans                              the plans, their prices and limits (any signed-in person; the website reads the same file)
+ *   GET  /organizations/:orgId/usage         the plan, this month's meters, the gauges and the limits (any member)
+ *   POST /organizations/:orgId/plan          { plan } owner: a free plan now; a paid one returns where to pay (202)
+ *   POST /billing/webhook                    the provider's signed event changes the plan (public; refused unless genuine)
+ */
+import { AuthError, ErrorCode, NotFoundError, XoError } from '@xo/errors';
+import { errorToResponse } from '../http/error-mapping.js';
+import type { Router } from '../http/router.js';
+import { json, type ApiRequest, type ApiResponse } from '../http/types.js';
+import { isValidOrgId, organizationStoreFor, orgRoleOf } from '../organizations/organization.js';
+import { organizationAuditLog } from '../routes/organization-routes.js';
+import type { WorkspaceDataConfig } from '../workspace/workspace-context.js';
+import type { BillingProvider } from './billing.js';
+import { organizationGauges } from './enforce.js';
+import { loadPlans, METERS, monthlyUsage, planIdOf } from './plans.js';
+
+export const BILLING_PUBLIC_PATHS: readonly string[] = ['/billing/webhook'];
+
+export function registerPlanRoutes(router: Router, dataConfig: WorkspaceDataConfig, billing: BillingProvider | undefined): void {
+  const orgs = organizationStoreFor(dataConfig.dataRootDir);
+  const guarded =
+    (h: (req: ApiRequest) => Promise<ApiResponse>) =>
+    async (req: ApiRequest): Promise<ApiResponse> => {
+      try {
+        return await h(req);
+      } catch (e) {
+        return errorToResponse(e);
+      }
+    };
+  async function memberOf(req: ApiRequest) {
+    const id = req.params['orgId'] ?? '';
+    const org = isValidOrgId(id) ? await orgs.get(id) : undefined;
+    const role = org === undefined || req.identity === undefined ? undefined : orgRoleOf(org, req.identity.identityId);
+    if (org === undefined || role === undefined) throw new NotFoundError(`organization "${id}"`);
+    return { org, role };
+  }
+
+  router.get(
+    '/plans',
+    guarded(async () => {
+      const plans = await loadPlans(dataConfig);
+      return json(200, { default: plans.default, plans: plans.plans, billing: billing === undefined ? 'not configured' : billing.name });
+    }),
+  );
+
+  router.get(
+    '/organizations/:orgId/usage',
+    guarded(async (req) => {
+      const { org } = await memberOf(req);
+      const plans = await loadPlans(dataConfig);
+      const planId = planIdOf(org, plans);
+      const m = await monthlyUsage(dataConfig.dataRootDir, org.orgId);
+      const g = await organizationGauges(dataConfig, org);
+      const used = { runsPerMonth: m.runsPerMonth, modelCallsPerMonth: m.modelCallsPerMonth, ...g };
+      const limits = plans.plans[planId]!.limits;
+      return json(200, {
+        plan: planId,
+        planName: plans.plans[planId]!.name,
+        month: m.month,
+        meters: METERS.map((k) => ({ limit: k, used: used[k], allowed: limits[k] })),
+      });
+    }),
+  );
+
+  router.post(
+    '/organizations/:orgId/plan',
+    guarded(async (req) => {
+      const { org, role } = await memberOf(req);
+      if (role !== 'owner') throw new XoError(ErrorCode.RUNTIME_PERMISSION_DENIED, 'only an owner can change the plan');
+      const b = await req.json<{ plan?: unknown }>();
+      if (!b.ok) throw b.error;
+      const plans = await loadPlans(dataConfig);
+      const planId = b.value.plan;
+      if (typeof planId !== 'string' || plans.plans[planId] === undefined)
+        throw new XoError(ErrorCode.INVALID_ARGUMENT, `"plan" must be one of: ${Object.keys(plans.plans).join(', ')}`);
+      const plan = plans.plans[planId]!;
+      if (plan.price === null) {
+        await orgs.update(org.orgId, (o) => ({ ...o, plan: planId }));
+        await organizationAuditLog(dataConfig, org.orgId).append({
+          event: 'organization.plan_changed',
+          result: 'succeeded',
+          actor: { identityId: req.identity!.identityId, kind: 'user', role },
+          target: { kind: 'organization', id: org.orgId },
+          detail: { plan: planId, through: 'owner' },
+        });
+        return json(200, { plan: planId });
+      }
+      if (billing === undefined)
+        throw new XoError(ErrorCode.PRECONDITION_FAILED, 'paid plans are not available on this instance: billing is not set up');
+      const c = await billing.checkout({ orgId: org.orgId, planId });
+      // nothing changes until the provider confirms the payment
+      return json(202, { checkoutUrl: c.url, reference: c.reference, plan: planId, current: planIdOf(org, plans) });
+    }),
+  );
+
+  router.post(
+    '/billing/webhook',
+    guarded(async (req) => {
+      if (billing === undefined) throw new NotFoundError('route');
+      const raw = await req.rawBody();
+      const e = await billing.verify(new Uint8Array(raw), req.headers as Readonly<Record<string, string | undefined>>);
+      if (e === undefined) throw new AuthError(ErrorCode.AUTH_TOKEN_INVALID, 'not a genuine billing event');
+      const plans = await loadPlans(dataConfig);
+      const org = isValidOrgId(e.orgId) ? await orgs.get(e.orgId) : undefined;
+      if (org === undefined || plans.plans[e.planId] === undefined) return json(200, { ignored: true });
+      const next = e.status === 'active' ? e.planId : plans.default;
+      await orgs.update(org.orgId, (o) => ({ ...o, plan: next }));
+      await organizationAuditLog(dataConfig, org.orgId).append({
+        event: 'organization.plan_changed',
+        result: 'succeeded',
+        actor: { identityId: `billing:${billing.name}`, kind: 'system' },
+        target: { kind: 'organization', id: org.orgId },
+        detail: { plan: next, through: 'billing', status: e.status },
+      });
+      return json(200, { plan: next });
+    }),
+  );
+}

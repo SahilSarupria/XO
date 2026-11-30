@@ -60,6 +60,8 @@ import type { SessionGate } from './auth/session/gate.js';
 import { loadCredentialsConfig, OAUTH_CALLBACK_PATH, type CredentialsConfig } from './credentials/credentials.js';
 import { PASSWORD_PUBLIC_PATHS, registerPasswordAuthRoutes, registerSessionLifecycleRoutes } from './routes/auth-password-routes.js';
 import { registerEmailSignupRoutes, SIGNUP_PUBLIC_PATHS } from './lifecycle/email-signup.js';
+import { BILLING_PUBLIC_PATHS, registerPlanRoutes } from './plans/plan-routes.js';
+import type { BillingProvider } from './plans/billing.js';
 import { purgeDueOrganizations } from './lifecycle/organization-lifecycle.js';
 import type { SystemMail } from './lifecycle/system-mail.js';
 import { registerAuthSessionRoutes } from './routes/auth-session-routes.js';
@@ -201,6 +203,8 @@ export interface ServerDeps {
   readonly passwordAuthOptions?: PasswordAuthOptions;
   /** P-2: the adapter for mail XO itself sends (sign-up codes, invites). Absent: email sign-up says it is not available; invites return their code to the inviter only. */
   readonly systemMail?: SystemMail;
+  /** P-3: the billing provider's adapter. Absent: paid plans cannot be chosen (the provider is a wave T choice). */
+  readonly billing?: BillingProvider;
   /** Environment OIDC configuration is read from. Defaults to `process.env`. */
   readonly env?: Readonly<Record<string, string | undefined>>;
   /** UW-9 — connection credentials (tests inject a key, clients and a fake provider transport). `null`: unavailable. */
@@ -328,8 +332,14 @@ export function buildRouter(deps: ServerDeps = {}): Router {
     });
   // RX-1c: an invalid connector rate limit stops start-up here, visibly, rather than at the first call.
   parseConnectorRateLimits((deps.env ?? process.env)['XO_CONNECTOR_RATE_LIMITS']);
+  const plansFile = ((deps.env ?? process.env)['XO_PLANS_FILE'] ?? '').trim();
   const workspaceDataConfig: WorkspaceDataConfig = {
     dataRootDir,
+    ...(plansFile !== '' ? { plansFile } : {}),
+    listOrgWorkspaces: async (orgId: string) => {
+      const r = workspaceStore.listByOrg === undefined ? undefined : await workspaceStore.listByOrg(orgId);
+      return r?.ok === true ? r.value : [];
+    },
     // UW-9: injected (tests), or loaded once from the instance environment.
     credentials:
       deps.credentials !== undefined
@@ -406,6 +416,7 @@ export function buildRouter(deps: ServerDeps = {}): Router {
       extraPublicPaths: [
         ...(passwordBundle !== undefined ? PASSWORD_PUBLIC_PATHS : []),
         ...(emailSignup ? SIGNUP_PUBLIC_PATHS : []),
+        ...(deps.billing !== undefined ? BILLING_PUBLIC_PATHS : []),
         OAUTH_CALLBACK_PATH,
         ...AGENT_PATHS,
       ],
@@ -497,6 +508,8 @@ export function buildRouter(deps: ServerDeps = {}): Router {
     ...(deps.metrics !== undefined ? { metrics: deps.metrics } : {}),
     ...(deps.metricsToken !== undefined ? { metricsToken: deps.metricsToken } : {}),
   });
+  // P-3: plans, usage, and the billing provider's webhook
+  registerPlanRoutes(router, workspaceDataConfig, deps.billing);
   // P-2: organizations whose deletion grace period has passed are removed, hourly (and at start-up), by the instance
   {
     const purge = () => {

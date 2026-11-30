@@ -383,6 +383,55 @@ export const openApiDocument = {
         },
       },
     },
+    '/organizations/{orgId}/usage': {
+      get: {
+        summary: "The organization's plan, this month's meters, its gauges and the limits (any member) (P-3)",
+        description:
+          'meters: runsPerMonth and modelCallsPerMonth (counted when they happen, before they happen), storageBytes, connectedSources and members (measured now); each with used and allowed (null = unlimited).',
+        parameters: [{ name: 'orgId', in: 'path', required: true, schema: { type: 'string' } }],
+        responses: {
+          '200': { description: '{ plan, planName, month, meters }' },
+          '401': { description: 'Not signed in' },
+          '404': { description: 'Not a member' },
+        },
+      },
+    },
+    '/organizations/{orgId}/plan': {
+      post: {
+        summary: 'Change the plan (owner) (P-3)',
+        description:
+          "Body `{ plan }`. A free plan applies at once. A paid plan answers 202 with `checkoutUrl`; it applies only when the billing provider's signed event arrives at /billing/webhook. Without a billing provider, paid plans answer 412.",
+        parameters: [{ name: 'orgId', in: 'path', required: true, schema: { type: 'string' } }],
+        responses: {
+          '200': { description: '{ plan }' },
+          '202': { description: '{ checkoutUrl, reference, plan, current }' },
+          '400': { description: 'Unknown plan' },
+          '401': { description: 'Not signed in' },
+          '403': { description: 'Only an owner' },
+          '404': { description: 'Not a member' },
+          '412': { description: 'Billing is not set up' },
+        },
+      },
+    },
+    '/plans': {
+      get: {
+        summary: 'The plans, their prices and limits (configuration: XO_PLANS_FILE or config/plans.json) (P-3)',
+        responses: { '200': { description: '{ default, plans, billing }' }, '401': { description: 'Not signed in' } },
+      },
+    },
+    '/billing/webhook': {
+      post: {
+        summary: "The billing provider's signed event (public; only when a provider is configured) (P-3)",
+        description:
+          'Changes the plan when genuine (active: the paid plan; cancelled: the default plan); 401 otherwise. Recorded in the organization audit log as organization.plan_changed.',
+        security: [],
+        responses: {
+          '200': { description: '{ plan } or { ignored: true }' },
+          '401': { description: 'Not a genuine event' },
+          '404': { description: 'No billing provider on this instance' },
+        },
+      },
+    },
     '/instance/organizations': {
       get: {
         summary:

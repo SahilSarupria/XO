@@ -4,6 +4,7 @@
  * catalogue are tokenised before they leave and restored after; a denied, truncated or filtered answer is "{}" (refused by the
  * checks). The reply is only ever a proposal: `proposeByMeaning` checks it and a person chooses.
  */
+import { meterModelCall } from '../plans/enforce.js';
 import { join } from 'node:path';
 import {
   buildEgressRequest,
@@ -61,6 +62,11 @@ export async function governedNeedModel(deps: {
   let calls = 0;
   let refused = 0;
   const model: NeedModel = async (ask) => {
+    // P-3: the organization's plan has a model call left this month
+    if (!(await meterModelCall(deps.dataConfig, deps.workspace))) {
+      refused++;
+      return NOTHING;
+    }
     if (!(await ledger.reserve(now(), 1, daily))) {
       refused++;
       return NOTHING;

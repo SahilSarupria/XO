@@ -30,6 +30,8 @@ export interface OrganizationRecord {
   /** The organization XO made for a person's first workspace when they named none. */
   readonly personal?: boolean;
   /** P-2: an owner asked for deletion. Until `purgeAfter` nothing is removed, every workspace is closed, and an owner may cancel or export. */
+  /** P-3: the plan id (plans configuration); absent = the default (free) plan. */
+  readonly plan?: string;
   readonly deletion?: { readonly requestedAt: string; readonly requestedBy: string; readonly purgeAfter: string };
   readonly members: readonly OrgMember[];
 }

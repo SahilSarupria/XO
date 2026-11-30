@@ -1,4 +1,5 @@
 import { mkdir, readFile, rename, writeFile } from 'node:fs/promises';
+import { meterModelCall } from '../plans/enforce.js';
 import { randomBytes } from 'node:crypto';
 import { join } from 'node:path';
 import {
@@ -111,6 +112,9 @@ export function modelStepHost(deps: ModelStepHostDeps): ModelStepHost {
         );
       const about = { mode, provider: chosen.choice.provider };
       const daily = settings.modelSteps?.dailyCalls ?? 0;
+      // P-3: the organization's plan has a model call left this month
+      if (!(await meterModelCall(deps.dataConfig, deps.workspace)))
+        return refuse(req, 'MODEL_STEP_QUOTA', "this organization's plan has no model calls left this month", about);
       if (!(await ledger.reserve(now(), 1, daily)))
         return refuse(req, 'MODEL_STEP_BUDGET', `this workspace's model steps reached their ${daily} calls for today`, about);
 

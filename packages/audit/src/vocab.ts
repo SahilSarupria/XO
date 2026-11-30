@@ -88,6 +88,8 @@ export const AUDIT_EVENT_TYPES = [
   'business-map.composed',
   // P-2: an organization was removed after its deletion grace period (ids and counts only).
   'organization.deleted',
+  // P-3: a metered or gauged limit of an organization's plan refused something (ids, the limit and its numbers).
+  'quota.exceeded',
   // G-5b: a decision run decided a table's records by reviewed rules, in shadow (ids and counts only).
   'decision-run.completed',
   // UW-10c: the workspace's explicit email recipient rules were replaced (counts only).

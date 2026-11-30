@@ -99,6 +99,8 @@ export async function certificateWorkspace(
     beforeCertify?: (server: TestServer, ws: string) => Promise<void>;
     /** G-5 (J9): compose from the business map's top candidate instead of a stated goal. */
     compose?: (server: TestServer, ws: string) => Promise<string>;
+    /** P-3: more instance environment (for example XO_PLANS_FILE). */
+    env?: Readonly<Record<string, string>>;
   } = {},
 ) {
   const folder = join(folderRoot, 'Renewals');
@@ -139,7 +141,7 @@ export async function certificateWorkspace(
     residency: resolveResidency({ XO_RESIDENCY: 'strict_local' }),
     runApproval: 'required',
     approvalSeparation: 'required',
-    env: { XO_SOURCE_FOLDER_ROOTS: folderRoot },
+    env: { XO_SOURCE_FOLDER_ROOTS: folderRoot, ...(options.env ?? {}) },
   });
   try {
     const ws = (await server.request('POST', '/workspaces', {})).json<{ workspaceId: string }>().workspaceId;

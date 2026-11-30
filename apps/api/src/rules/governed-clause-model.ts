@@ -1,4 +1,5 @@
 import { join } from 'node:path';
+import { meterModelCall } from '../plans/enforce.js';
 import {
   buildEgressRequest,
   defineTemplate,
@@ -92,6 +93,11 @@ export async function governedClauseModel(deps: GovernedClauseModelDeps): Promis
   const NOT_A_PROPOSAL = '{}';
 
   const model: ClauseModel = async (prompt, request) => {
+    // P-3: the organization's plan has a model call left this month
+    if (!(await meterModelCall(deps.dataConfig, deps.workspace))) {
+      refused++;
+      return NOT_A_PROPOSAL;
+    }
     if (!(await ledger.reserve(now(), 1, daily))) {
       refused++;
       return NOT_A_PROPOSAL;

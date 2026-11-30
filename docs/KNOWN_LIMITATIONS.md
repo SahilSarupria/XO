@@ -253,3 +253,11 @@ Each item names the workstream that owns the fix. None is fixed by UW-0 except w
 - With `XO_KNOWLEDGE_STORE=postgres`, deleting an organization does not remove its knowledge rows.
 - An export is one JSON document, refused over 512 MB; importing one is an operator act (`importOrganization`), with no route.
 - The sign-up journey (J10) in Studio's visual suite is not built (Studio, S1).
+
+## Plans, quotas and metering (P-3)
+
+- No real billing provider: with none configured, paid plans cannot be chosen. Razorpay or Stripe is chosen in wave T; `FakeBilling` is for tests only.
+- Model use is metered in calls, not tokens.
+- Storage is measured by walking the organization's directories at each new source; a large organization pays for that walk on every upload.
+- Workspaces from before organizations are not metered.
+- Studio does not yet show usage or the way to a larger plan (S1).

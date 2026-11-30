@@ -339,6 +339,8 @@ export const ErrorCode = {
   // UW-12a part 2 — source connections (the local agent).
   SOURCE_CONNECTION_RETIRED: 'XO_SOURCE_CONNECTION_RETIRED',
   SOURCE_UPLOAD_TOO_LARGE: 'XO_SOURCE_UPLOAD_TOO_LARGE',
+  /** P-3: the organization's plan has none left of a limit (runs, model calls, storage, sources, members). */
+  QUOTA_EXCEEDED: 'XO_QUOTA_EXCEEDED',
 } as const;
 
 export type ErrorCode = (typeof ErrorCode)[keyof typeof ErrorCode];
