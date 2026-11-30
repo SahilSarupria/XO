@@ -22,8 +22,6 @@ jobs:
   restore-drill:
     runs-on: ubuntu-latest
     env:
-      XO_HOME: ${{ runner.temp }}/xo-home
-      XO_BACKUP_STORE: file://${{ runner.temp }}/backup-store
       XO_OCR: 'off'
       XO_SCHEDULER: 'off'
     steps:
@@ -34,9 +32,13 @@ jobs:
           cache: npm
       - run: npm ci --ignore-scripts --no-audit --no-fund
       - run: npm run build
+      - name: Paths and the backup key (the runner context is only available inside steps)
+        run: |
+          echo "XO_HOME=$RUNNER_TEMP/xo-home" >> "$GITHUB_ENV"
+          echo "XO_BACKUP_STORE=file://$RUNNER_TEMP/backup-store" >> "$GITHUB_ENV"
+          echo "XO_BACKUP_ENCRYPTION_KEY=$(openssl rand -base64 32)" >> "$GITHUB_ENV"
       - name: An instance with data
         run: |
-          echo "XO_BACKUP_ENCRYPTION_KEY=$(openssl rand -base64 32)" >> "$GITHUB_ENV"
           node apps/cli/bin/xo.js instance create --data "$RUNNER_TEMP/data"
           mkdir -p "$RUNNER_TEMP/data/workspaces/ws_drill"
           echo '{"name":"drill"}' > "$RUNNER_TEMP/data/workspaces/ws_drill/workspace.json"
