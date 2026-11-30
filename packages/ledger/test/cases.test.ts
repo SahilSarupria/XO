@@ -5,6 +5,7 @@ import {
   caseViews,
   classifyReply,
   draftChaser,
+  draftStillTrue,
   ledgerState,
   openCases,
   type CaseEvent,
@@ -131,5 +132,137 @@ describe('cases (Phase 1.4)', () => {
     ];
     const st = ledgerState(paid, policy, '2026-11-26');
     assert.equal(caseViews(events, st, follow, '2026-11-26').find((v) => v.party === 'Beta')?.status, 'resolved');
+  });
+
+  it('a chaser never asks for tax the payer was entitled to deduct, and a draft overtaken by a payment is not sent', () => {
+    const tds: LedgerPolicy = { currency: 'INR', deductions: [{ id: 'tds', label: 'TDS', rate: 0.1 }] };
+    const st0 = ledgerState(ledger, tds, '2026-11-20');
+    const events = openCases(st0, [], follow, '2026-11-20T09:00:00Z');
+    const alpha = caseViews(events, st0, follow, '2026-11-20').find((v) => v.party === 'Alpha Assurance')!;
+    const draft = draftChaser(alpha, st0, follow, 'INR', '2026-11-20T09:05:00Z');
+    assert.ok('draftId' in draft);
+    assert.deepEqual(draftStillTrue(draft, st0), { ok: true });
+    // P-1 is paid less 10% TDS after the draft was written
+    const paidNet: LedgerEvent[] = [
+      ...ledger,
+      {
+        type: 'received.recorded',
+        at: '2026-11-21T00:00:00Z',
+        item: { id: 'r1', date: '2026-11-21', amount: 675, references: ['P-1'], evidence: [] },
+      },
+      {
+        type: 'match.made',
+        at: '2026-11-21T00:00:00Z',
+        matchId: 'm1',
+        receivedId: 'r1',
+        allocations: [{ expectedId: 'exp:P-1', amount: 675 }],
+        by: { kind: 'rule', rule: 'single_reference' },
+        explanation: '',
+      },
+    ];
+    const st = ledgerState(paidNet, tds, '2026-11-22');
+    const p1 = st.expected.find((x) => x.reference === 'P-1')!;
+    assert.equal(p1.status, 'short_by_deduction');
+    assert.equal(p1.outstanding, 0, 'the TDS is credited as tax, not owed');
+    assert.equal(p1.deducted, 75);
+    const stale = draftStillTrue(draft, st);
+    assert.equal(stale.ok, false);
+    const again = draftChaser(
+      caseViews(events, st, follow, '2026-11-22').find((v) => v.party === 'Alpha Assurance')!,
+      st,
+      follow,
+      'INR',
+      '2026-11-22T09:00:00Z',
+    );
+    assert.ok('draftId' in again);
+    assert.doesNotMatch(again.body, /P-1/, 'the redrafted chaser asks only for P-2');
+    assert.match(again.body, /- P-2: 600\.00/);
+  });
+
+  it('an item paid at a different rate is a query for a person, never chased', () => {
+    const rated: LedgerEvent[] = [
+      {
+        type: 'expected.recorded',
+        at: '2026-10-01T00:00:00Z',
+        item: {
+          id: 'exp:R-1',
+          reference: 'R-1',
+          party: 'Alpha Assurance',
+          amount: 1000,
+          base: 10000,
+          rate: 10,
+          dueDate: '2026-11-01',
+          evidence: [],
+        },
+      },
+      {
+        type: 'received.recorded',
+        at: '2026-11-05T00:00:00Z',
+        item: {
+          id: 'rr',
+          date: '2026-11-05',
+          amount: 800,
+          references: [],
+          lines: [{ reference: 'R-1', amount: 800, rate: 8 }],
+          evidence: [],
+        },
+      },
+    ];
+    const st0 = ledgerState(rated.slice(0, 1), policy, '2026-11-04');
+    const events = openCases(st0, [], follow, '2026-11-04T09:00:00Z');
+    const withMatch: LedgerEvent[] = [
+      ...rated,
+      {
+        type: 'match.made',
+        at: '2026-11-05T00:00:00Z',
+        matchId: 'm',
+        receivedId: 'rr',
+        allocations: [{ expectedId: 'exp:R-1', amount: 800 }],
+        by: { kind: 'rule', rule: 'line_reference' },
+        explanation: '',
+      },
+    ];
+    const st = ledgerState(withMatch, policy, '2026-11-06');
+    assert.equal(st.expected[0]!.status, 'rate_difference');
+    const c = caseViews(events, st, follow, '2026-11-06')[0]!;
+    assert.equal(c.status, 'needs_person');
+    assert.match(c.next, /query the rate/);
+    assert.ok('problem' in draftChaser(c, st, follow, 'INR', '2026-11-06T09:00:00Z'));
+  });
+
+  it('a promise to transfer is a promise, not a payment', () => {
+    assert.equal(classifyReply('The amount will be transferred by 5 December.', follow, dateOf).intent, 'will_pay');
+    assert.equal(classifyReply('Amount transferred today, UTR 9981.', follow).intent, 'paid');
+  });
+
+  it('money from the party that is not explained yet holds the chaser (found by the dummy shadow run)', () => {
+    const st0 = ledgerState(ledger, policy, '2026-11-20');
+    const events = openCases(st0, [], follow, '2026-11-20T09:00:00Z');
+    const alpha0 = caseViews(events, st0, follow, '2026-11-20').find((v) => v.party === 'Alpha Assurance')!;
+    const draft = draftChaser(alpha0, st0, follow, 'INR', '2026-11-20T09:05:00Z');
+    assert.ok('draftId' in draft);
+    // an advice arrives: Alpha paid 1350, saying only the bank reference
+    const paid: LedgerEvent[] = [
+      ...ledger,
+      {
+        type: 'received.recorded',
+        at: '2026-11-21T00:00:00Z',
+        item: {
+          id: 'rcv:ref:UTR1',
+          date: '2026-11-21',
+          amount: 1350,
+          paymentReference: 'UTR1',
+          party: 'Alpha Assurance',
+          references: [],
+          evidence: [],
+        },
+      },
+    ];
+    const st = ledgerState(paid, policy, '2026-11-22');
+    const alpha = caseViews(events, st, follow, '2026-11-22').find((v) => v.party === 'Alpha Assurance')!;
+    assert.equal(alpha.status, 'needs_person');
+    assert.match(alpha.next, /without saying what for/);
+    assert.ok('problem' in draftChaser(alpha, st, follow, 'INR', '2026-11-22T09:00:00Z'));
+    assert.equal(draftStillTrue(draft, st).ok, false, 'a draft written before the payment is not sent');
   });
 });

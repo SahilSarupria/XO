@@ -8,6 +8,7 @@ import { join } from 'node:path';
 import type { CaseEvent, FollowUpPolicy, LedgerEvent, LedgerPolicy } from '@xo/ledger';
 import type { IntakeRule } from '@xo/ledger';
 import type { EffortAssumptions } from './measures.js';
+import type { SendingSetting } from './sending.js';
 
 export interface LedgerDefinition {
   readonly ledgerId: string;
@@ -19,6 +20,8 @@ export interface LedgerDefinition {
   readonly followUp?: FollowUpPolicy;
   /** Phase 1.5: minutes a person would spend on each step by hand (assumptions the pack or a person states). */
   readonly effort?: EffortAssumptions;
+  /** Whether approved chasers are sent, and through which connection. Absent means off: a ledger starts in shadow. */
+  readonly sending?: SendingSetting;
   readonly createdAt: string;
   readonly createdBy: string;
 }

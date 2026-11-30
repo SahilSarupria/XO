@@ -31,6 +31,7 @@ import {
   REQUIREMENT_TEXT,
   directoryAvailability,
   validMailboxLocation,
+  mailProviderFor,
   proposalDigests,
   proposalViews,
   type ProposalView,
@@ -43,7 +44,8 @@ import type { Router } from '../http/router.js';
 import { json, type ApiRequest } from '../http/types.js';
 import { FsConversationStore, MAX_CONVERSATIONS_PER_IDENTITY } from '../intelligence/conversation-store.js';
 import { discoveryItems, retireConnection, sourceFolderRoots, syncConnection, type SyncDeps } from '../source-connections/sync.js';
-import { driveHttp, imapFolderChoices, readerFor } from '../source-connections/readers.js';
+import { driveHttp, imapFolderChoices, mailboxPort, readerFor } from '../source-connections/readers.js';
+import { probeMailbox, mailHostsOf } from '../source-connections/mail-probe.js';
 import { PAIRING_TTL_MS, agentLastSeen, newPairingCode, revokePairings, savePairing } from '../source-connections/agent-pairing.js';
 import type { AuditService } from '../audit/audit-service.js';
 import { FsSourceConnectionStore, newConnectionId } from '../source-connections/store.js';
@@ -427,6 +429,36 @@ export function registerSourceConnectionRoutes(
       if (e instanceof FolderError) throw driveProblem(e);
       throw e;
     }
+  });
+
+  // How to connect an address: the protocol, the server and the sign-in, worked out from the domain's mail records when it is a
+  // company's own. Registered before `/:id`.
+  router.get(`${BASE}/mail-provider`, async (req) => {
+    const w = await requireOwnedWorkspace(req, workspaceStore);
+    await requirePermission(req, w, 'read', dataConfig);
+    const address = req.query.get('address') ?? '';
+    if (!/^[^\s@]{1,64}@[A-Za-z0-9.-]{1,253}$/.test(address))
+      throw new XoError(ErrorCode.INVALID_ARGUMENT, '"address" is an email address');
+    const domain = address.split('@')[1]!;
+    return json(200, { suggestion: mailProviderFor(address, await mailHostsOf(domain, env)) });
+  });
+
+  // Tests a mailbox connection against the real server: signs in, finds the last week's mail and says how long it took. Reads no
+  // message and changes nothing; the answer has counts and dates only.
+  router.post(`${BASE}/:id/probe`, async (req) => {
+    const w = await requireOwnedWorkspace(req, workspaceStore);
+    await requirePermission(req, w, 'author', dataConfig, { action: 'test a mailbox connection' });
+    const c = await one(req, w);
+    if (c.mailbox === undefined) throw new XoError(ErrorCode.PRECONDITION_FAILED, 'only a mailbox connection can be tested this way');
+    const mailbox = c.mailbox;
+    const result = await probeMailbox(() => mailboxPort(readerContext(w), mailbox), new Date());
+    await recordAudit(req, w, dataConfig, {
+      event: 'source_connection.probed',
+      result: result.ok ? 'succeeded' : 'failed',
+      target: target(c),
+      detail: { ok: result.ok, messages: result.ok ? result.messages : 0, elapsedMs: result.elapsedMs },
+    });
+    return json(200, { probe: result });
   });
 
   // Registered before `/:id`, so `drive-folders` is never read as a connection id.

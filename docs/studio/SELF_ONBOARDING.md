@@ -82,7 +82,7 @@ Open requirement before this is useful: **organisation-shared workspaces**. Toda
 workspace access check (`workspace-context`) to accept "member of the workspace's org with a role that allows it". That touches
 authorization, so it must ship with its own tests and review rather than ride along with this step.
 
-## Step 3 (designed): verified company domains
+## Step 3 (built, ADR 0077): verified company domains
 
 An owner opts in. Auto-join is never inferred from an email address alone.
 

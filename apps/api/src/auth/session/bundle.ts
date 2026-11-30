@@ -8,7 +8,7 @@ import { FsChallengeStore, type ChallengeStoreOptions } from './challenge-store.
 import { FsSessionStore, type SessionStoreOptions } from './session-store.js';
 import { FsUnboundLog } from './unbound-log.js';
 import { createRateLimiter } from './rate-limiter.js';
-import { SessionAuthService, type SelfSignupEvent, type SessionLimits } from './service.js';
+import { SessionAuthService, type DomainJoin, type SelfSignupEvent, type SessionLimits } from './service.js';
 import type { SessionGate } from './gate.js';
 
 /** Everything the server needs for Google sign-in → XO sessions, wired from one config. */
@@ -35,6 +35,8 @@ export interface SessionAuthOptions {
   readonly limits?: SessionLimits;
   /** Method-specific session liveness check (password sessions). Applied on refresh here and on every request by the auth middleware. */
   readonly gate?: SessionGate;
+  /** ADR 0077: verified company domains. */
+  readonly domainJoin?: DomainJoin;
 }
 
 const MINUTE = 60_000;
@@ -80,6 +82,7 @@ export function createSessionAuth(config: SessionAuthConfig, options: SessionAut
     ...(options.now !== undefined ? { now: options.now } : {}),
     ...(codeExchanger !== undefined ? { codeExchanger } : {}),
     ...(config.publicRedirectUri !== undefined ? { publicRedirectUri: config.publicRedirectUri } : {}),
+    ...(options.domainJoin !== undefined ? { domainJoin: options.domainJoin } : {}),
   });
   return { service, sessions, bindings, unbound };
 }

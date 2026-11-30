@@ -45,4 +45,6 @@ hard truth. Studio and the platform stay generic: insurance lives in a pack.
 ## Consequences
 
 - With model steps off, composition still works from the packs. The model only adapts.
-- Studio's chat entry and the scheduler hook that runs an extension after each sync are the remaining wiring.
+- The scheduler runs every installed extension after a sync brings new documents. Studio sets one up from a goal under
+  Workflows, or from the Ask box: a request for new ongoing work ("create a brokerage reconciliation workflow") is recognised by its
+  words or chosen by the model, and opens the composer in the conversation with the goal filled in.

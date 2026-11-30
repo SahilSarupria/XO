@@ -382,6 +382,13 @@ export const SETTINGS: readonly SettingSpec[] = [
       'Folders on this server that workspaces may connect as sources (comma-separated absolute paths): a connected folder must be inside one of them, judged by its real path. Unset: no folder can be connected. Connections only read; nothing in a folder is ever written, moved or deleted.',
   },
   {
+    name: 'XO_MAIL_MX_LOOKUP',
+    group: 'connections',
+    kind: STR,
+    description:
+      'Set to "off" to stop XO looking up a domain\'s mail records when it suggests how to connect a mailbox (Connect a mailbox). Default: looked up, with a three-second limit.',
+  },
+  {
     name: 'XO_OAUTH_REDIRECT_URI',
     group: 'connections',
     kind: { type: 'url' },

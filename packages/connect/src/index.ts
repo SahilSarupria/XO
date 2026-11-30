@@ -24,3 +24,4 @@ export * from './source-connections/cloud-drives.js';
 export * from './source-connections/mailboxes.js';
 export * from './source-connections/agent.js';
 export * from './directory.js';
+export * from './mail-providers.js';

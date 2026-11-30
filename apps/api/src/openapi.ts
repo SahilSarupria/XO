@@ -268,6 +268,43 @@ export const openApiDocument = {
         },
       },
     },
+    '/organizations/{orgId}/domains': {
+      get: {
+        summary: "The organization's company domains, each with its state and the DNS TXT record it needs (owner, admin)",
+        parameters: [{ name: 'orgId', in: 'path', required: true, schema: { type: 'string' } }],
+        responses: { '200': { description: '{ domains }' }, '404': { description: 'Not a member' } },
+      },
+      post: {
+        summary:
+          'Claim a company domain (owner, recent sign-in). Body `{ domain }`. Never a public mail domain; one organization per domain (409). People with a verified address at a verified domain join as members when they sign in (ADR 0077).',
+        parameters: [{ name: 'orgId', in: 'path', required: true, schema: { type: 'string' } }],
+        responses: {
+          '201': { description: '{ domain }' },
+          '400': { description: 'Not claimable' },
+          '409': { description: 'Claimed by another organization' },
+        },
+      },
+    },
+    '/organizations/{orgId}/domains/{domain}/verify': {
+      post: {
+        summary: 'Look for the domain’s DNS TXT record now (owner, admin); a domain is checked again every day by itself',
+        parameters: [
+          { name: 'orgId', in: 'path', required: true, schema: { type: 'string' } },
+          { name: 'domain', in: 'path', required: true, schema: { type: 'string' } },
+        ],
+        responses: { '200': { description: '{ domain, problem? }' }, '404': { description: 'No such claim' } },
+      },
+    },
+    '/organizations/{orgId}/domains/{domain}': {
+      delete: {
+        summary: 'Release a company domain (owner)',
+        parameters: [
+          { name: 'orgId', in: 'path', required: true, schema: { type: 'string' } },
+          { name: 'domain', in: 'path', required: true, schema: { type: 'string' } },
+        ],
+        responses: { '200': { description: '{ released }' }, '404': { description: 'No such claim' } },
+      },
+    },
     '/organizations/{orgId}/audit/events': {
       get: {
         summary: "The organization's own audit log (owner, admin): creation and membership changes",
@@ -1874,7 +1911,91 @@ export const openApiDocument = {
           { name: 'extensionId', in: 'path', required: true, schema: { type: 'string' } },
           { name: 'asOf', in: 'query', required: false, schema: { type: 'string' } },
         ],
-        responses: { '200': { description: '{ read, recorded, replies, unrouted, matched, casesChanged }' } },
+        responses: { '200': { description: '{ read, recorded, replies, unrouted, notRecorded, matched, casesChanged }' } },
+      },
+    },
+    '/workspaces/{workspaceId}/extensions/{extensionId}/waiting/{sourceId}': {
+      post: {
+        summary: 'Decide on a document the extension could not record (author role)',
+        'x-xo-permission': 'author',
+        description:
+          'Body `{ decision: accept_reading | not_relevant }`. A document routed and read whose reading failed a check or missed a value, or that could not be read, waits in `notRecorded`; one nothing fitted waits in `unrouted`. `accept_reading` records the reading as it is and matches; `not_relevant` sets it aside as not belonging to this work. Audited with ids only.',
+        parameters: [
+          { name: 'workspaceId', in: 'path', required: true, schema: { type: 'string' } },
+          { name: 'extensionId', in: 'path', required: true, schema: { type: 'string' } },
+          { name: 'sourceId', in: 'path', required: true, schema: { type: 'string' } },
+        ],
+        responses: { '200': { description: '{ extension }' }, '404': { description: 'not waiting' } },
+      },
+    },
+    '/workspaces/{workspaceId}/ledgers/{ledgerId}/sending': {
+      put: {
+        summary: 'Switch chaser sending on or off (on: manage role and a recent sign-in; off: author role)',
+        'x-xo-permission': 'author',
+        description:
+          'Body `{ state: on | off, credentialId? }`. A ledger sends nothing until a manager switches sending on and names the email connection (`credentialId`); until then drafts stay drafts (shadow). Anyone who may work on the ledger can switch it off, and a batch being sent stops at the next draft. Audited with the state only.',
+        parameters: [
+          { name: 'workspaceId', in: 'path', required: true, schema: { type: 'string' } },
+          { name: 'ledgerId', in: 'path', required: true, schema: { type: 'string' } },
+        ],
+        responses: { '200': { description: '{ sending }' } },
+      },
+    },
+    '/workspaces/{workspaceId}/ledgers/{ledgerId}/chasers/send': {
+      post: {
+        summary: 'Send a batch of drafted chasers a person approved (review role)',
+        'x-xo-permission': 'review',
+        description:
+          'Body `{ drafts: [{ caseId, draftId }] }` (up to 100). Each draft is checked against the ledger just before it goes (the same items and amounts, still owed and overdue; recipients only the case’s contacts) and sent through the governed email adapter with a Message-ID fixed by the draft. A send is recorded as started before it happens; a draft whose send is in doubt is never sent again by XO. Answers `{ outcomes: [{ draftId, outcome: sent | skipped | failed | uncertain | stopped, messageId? | why }], cases }`. 412 while sending is off. Audited with counts only.',
+        parameters: [
+          { name: 'workspaceId', in: 'path', required: true, schema: { type: 'string' } },
+          { name: 'ledgerId', in: 'path', required: true, schema: { type: 'string' } },
+        ],
+        responses: { '200': { description: '{ outcomes, cases }' }, '412': { description: 'sending is off' } },
+      },
+    },
+    '/workspaces/{workspaceId}/ledgers/{ledgerId}/cases/{caseId}/chasers/{draftId}/not-sent': {
+      post: {
+        summary: 'Record that a chaser whose send was in doubt was not sent (author role)',
+        'x-xo-permission': 'author',
+        description: 'After a person checked the Sent folder. The draft can then be approved again.',
+        parameters: [
+          { name: 'workspaceId', in: 'path', required: true, schema: { type: 'string' } },
+          { name: 'ledgerId', in: 'path', required: true, schema: { type: 'string' } },
+          { name: 'caseId', in: 'path', required: true, schema: { type: 'string' } },
+          { name: 'draftId', in: 'path', required: true, schema: { type: 'string' } },
+        ],
+        responses: { '200': { description: '{ cases }' } },
+      },
+    },
+    '/workspaces/{workspaceId}/ledgers/{ledgerId}/evidence': {
+      post: {
+        summary: 'The evidence behind a dashboard number (read role)',
+        'x-xo-permission': 'read',
+        description:
+          'Body `{ ids }`: the item ids a dashboard number carries. Answers `{ items: [{ id, side, reference, party, amount, outstanding, status, because, evidence: [{ sourceId, document, where?, quote? }] }] }`. Query `asOf`.',
+        parameters: [
+          { name: 'workspaceId', in: 'path', required: true, schema: { type: 'string' } },
+          { name: 'ledgerId', in: 'path', required: true, schema: { type: 'string' } },
+        ],
+        responses: { '200': { description: '{ items }' } },
+      },
+    },
+    '/workspaces/{workspaceId}/ledgers/{ledgerId}/scorecard': {
+      get: {
+        summary: 'The pilot scorecard: the fourteen success criteria from what was recorded (read role)',
+        'x-xo-permission': 'read',
+        description:
+          'Query `from` (default 28 days before `asOf`), `asOf` (default today), and the team’s baseline: `baselineMonthEndMinutes`, `baselineUnexplained`. Answers `{ from, to, criteria: [{ n, measure, target, gate: must | should, value?, met: true | false | null, basis }], summary }`. A criterion the records cannot measure says what would (met null).',
+        parameters: [
+          { name: 'workspaceId', in: 'path', required: true, schema: { type: 'string' } },
+          { name: 'ledgerId', in: 'path', required: true, schema: { type: 'string' } },
+          { name: 'from', in: 'query', required: false, schema: { type: 'string' } },
+          { name: 'asOf', in: 'query', required: false, schema: { type: 'string' } },
+          { name: 'baselineMonthEndMinutes', in: 'query', required: false, schema: { type: 'number' } },
+          { name: 'baselineUnexplained', in: 'query', required: false, schema: { type: 'number' } },
+        ],
+        responses: { '200': { description: '{ from, to, criteria, summary }' } },
       },
     },
     '/workspaces/{workspaceId}/document-schemas': {
@@ -1948,6 +2069,32 @@ export const openApiDocument = {
           { name: 'port', in: 'query', required: false, schema: { type: 'integer' } },
         ],
         responses: { '200': { description: '{ folders }' }, '412': { description: 'the credential cannot be used' } },
+      },
+    },
+    '/workspaces/{workspaceId}/source-connections/mail-provider': {
+      get: {
+        summary: 'How to connect a mailbox, from its address (read role)',
+        'x-xo-permission': 'read',
+        description:
+          'Query `address`. Answers `{ suggestion: { provider, protocol, signIn, host?, port?, notes, basis } }`: known services by their domain (Outlook.com and Hotmail through Microsoft Graph, free Rediffmail through POP3), and a company domain by where its mail is delivered (MX records; Google Workspace, Microsoft 365, Zoho, Rediffmail Pro). `XO_MAIL_MX_LOOKUP=off` skips the lookup.',
+        parameters: [
+          { name: 'workspaceId', in: 'path', required: true, schema: { type: 'string' } },
+          { name: 'address', in: 'query', required: true, schema: { type: 'string' } },
+        ],
+        responses: { '200': { description: '{ suggestion }' } },
+      },
+    },
+    '/workspaces/{workspaceId}/source-connections/{id}/probe': {
+      post: {
+        summary: 'Test a mailbox connection against its server (author role)',
+        'x-xo-permission': 'author',
+        description:
+          'Signs in and lists the last seven days of mail, reading no message and changing nothing. Answers `{ probe: { ok: true, messages, more, newest?, elapsedMs } }` or `{ probe: { ok: false, kind: sign_in | not_reachable | timeout | refused | other, problem, elapsedMs } }`. Audited with counts only.',
+        parameters: [
+          { name: 'workspaceId', in: 'path', required: true, schema: { type: 'string' } },
+          { name: 'id', in: 'path', required: true, schema: { type: 'string' } },
+        ],
+        responses: { '200': { description: '{ probe }' }, '412': { description: 'not a mailbox connection' } },
       },
     },
     '/workspaces/{workspaceId}/connect/directory': {

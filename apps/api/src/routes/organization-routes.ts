@@ -9,12 +9,27 @@
  *   DELETE /organizations/:orgId/members/:identityId       remove (and from every workspace of the organization)
  *   GET    /organizations/:orgId/workspaces                its workspaces' ids, names and member counts (owner, admin)
  *   GET    /organizations/:orgId/audit/events              its own audit log (owner, admin)
+ *   GET    /organizations/:orgId/domains                   its company domains and the DNS record each needs (owner, admin)
+ *   POST   /organizations/:orgId/domains                   claim one (owner, recent sign-in; never a public mail domain)
+ *   POST   /organizations/:orgId/domains/:domain/verify    look for the DNS record now (owner, admin)
+ *   DELETE /organizations/:orgId/domains/:domain           release it (owner)
  *   GET    /instance/organizations                         instance operators: ids and counts, nothing else
  *
  * A caller who is not a member gets 404 for every route of an organization, the same as for one that does not exist. An
  * organization role never opens a workspace: workspace content still needs a role in that workspace.
  */
 import { checkMembers } from '../plans/enforce.js';
+import {
+  TXT_PREFIX,
+  dnsTxt,
+  domainClaimsFor,
+  newDomainToken,
+  normalizeDomain,
+  publishes,
+  unclaimable,
+  type DomainClaim,
+  type TxtResolver,
+} from '../organizations/domains.js';
 import { join } from 'node:path';
 import { AuthError, ErrorCode, NotFoundError, XoError } from '@xo/errors';
 import { LocalFsBlobStore } from '@xo/storage';
@@ -106,8 +121,10 @@ export function registerOrganizationRoutes(
   workspaceStore: WorkspaceStore,
   dataConfig: WorkspaceDataConfig,
   env: Readonly<Record<string, string | undefined>>,
+  txtResolver: TxtResolver = dnsTxt,
 ): void {
   const orgs = organizationStoreFor(dataConfig.dataRootDir);
+  const claims = domainClaimsFor(dataConfig.dataRootDir);
 
   const caller = (req: ApiRequest): { id: string; kind: 'user' | 'service' } => {
     if (req.identity === undefined || req.principal === undefined)
@@ -183,6 +200,118 @@ export function registerOrganizationRoutes(
       const me = caller(req);
       const list = await orgs.listByIdentity(me.id);
       return json(200, { organizations: list.map((o) => wire(o, orgRoleOf(o, me.id)!)) });
+    }),
+  );
+
+  // ADR 0077 — verified company domains: people with a verified address at the domain join as members when they sign in.
+  const claimView = (c: DomainClaim) => ({
+    domain: c.domain,
+    state: c.verifiedAt === undefined ? 'waiting_for_dns' : c.lapsed === true ? 'lapsed' : 'verified',
+    record: { name: `${TXT_PREFIX}.${c.domain}`, type: 'TXT', value: c.token },
+    claimedAt: c.claimedAt,
+    ...(c.verifiedAt !== undefined ? { verifiedAt: c.verifiedAt } : {}),
+    ...(c.lastCheckedAt !== undefined ? { lastCheckedAt: c.lastCheckedAt } : {}),
+  });
+
+  router.get(
+    '/organizations/:orgId/domains',
+    guarded(async (req) => {
+      const { org, role } = await memberOf(req);
+      requireRole(role, ['owner', 'admin'], 'see the organization’s company domains');
+      return json(200, { domains: (await claims.list()).filter((c) => c.orgId === org.orgId).map(claimView) });
+    }),
+  );
+
+  router.post(
+    '/organizations/:orgId/domains',
+    guarded(async (req) => {
+      const me = caller(req);
+      const { org, role } = await memberOf(req);
+      requireRole(role, ['owner'], 'claim a company domain');
+      requireRecent(req, 'claim a company domain');
+      if (org.personal === true) throw new XoError(ErrorCode.PRECONDITION_FAILED, 'a personal organization cannot claim a company domain');
+      const raw = (await body(req))['domain'];
+      const domain = typeof raw === 'string' ? normalizeDomain(raw) : '';
+      const why = unclaimable(domain);
+      if (why !== undefined) throw new XoError(ErrorCode.INVALID_ARGUMENT, why);
+      const claim = await claims.change((all) => {
+        const held = all.find((c) => c.domain === domain);
+        if (held !== undefined && held.orgId !== org.orgId)
+          throw new XoError(ErrorCode.ALREADY_EXISTS, 'another organization has claimed this domain; it must release it first');
+        if (held !== undefined) return { claims: all, result: held };
+        const made: DomainClaim = {
+          orgId: org.orgId,
+          domain,
+          token: newDomainToken(),
+          claimedBy: me.id,
+          claimedAt: new Date().toISOString(),
+        };
+        return { claims: [...all, made], result: made };
+      });
+      await orgAudit(dataConfig, org.orgId, me.id, me.kind, role, {
+        event: 'organization.domain_claimed',
+        result: 'succeeded',
+        target: { kind: 'organization', id: org.orgId },
+      });
+      return json(201, { domain: claimView(claim) });
+    }),
+  );
+
+  router.post(
+    '/organizations/:orgId/domains/:domain/verify',
+    guarded(async (req) => {
+      const me = caller(req);
+      const { org, role } = await memberOf(req);
+      requireRole(role, ['owner', 'admin'], 'verify a company domain');
+      const domain = normalizeDomain(req.params['domain'] ?? '');
+      const claim = (await claims.list()).find((c) => c.orgId === org.orgId && c.domain === domain);
+      if (claim === undefined) throw new NotFoundError(`domain "${domain}"`);
+      const found = await publishes(claim, txtResolver);
+      const at = new Date().toISOString();
+      const next = await claims.change((all) => {
+        const updated = all.map((c) =>
+          c.orgId === org.orgId && c.domain === domain
+            ? {
+                ...c,
+                lastCheckedAt: at,
+                ...(found ? { verifiedAt: c.verifiedAt ?? at, lapsed: false } : c.verifiedAt !== undefined ? { lapsed: true } : {}),
+              }
+            : c,
+        );
+        return { claims: updated, result: updated.find((c) => c.orgId === org.orgId && c.domain === domain)! };
+      });
+      await orgAudit(dataConfig, org.orgId, me.id, me.kind, role, {
+        event: 'organization.domain_checked',
+        result: found ? 'succeeded' : 'failed',
+        target: { kind: 'organization', id: org.orgId },
+      });
+      return json(200, {
+        domain: claimView(next),
+        ...(found
+          ? {}
+          : { problem: `the TXT record ${TXT_PREFIX}.${domain} was not found with the value; DNS changes can take an hour to appear` }),
+      });
+    }),
+  );
+
+  router.delete(
+    '/organizations/:orgId/domains/:domain',
+    guarded(async (req) => {
+      const me = caller(req);
+      const { org, role } = await memberOf(req);
+      requireRole(role, ['owner'], 'release a company domain');
+      const domain = normalizeDomain(req.params['domain'] ?? '');
+      const removed = await claims.change((all) => {
+        const keep = all.filter((c) => !(c.orgId === org.orgId && c.domain === domain));
+        return { claims: keep, result: keep.length !== all.length };
+      });
+      if (!removed) throw new NotFoundError(`domain "${domain}"`);
+      await orgAudit(dataConfig, org.orgId, me.id, me.kind, role, {
+        event: 'organization.domain_released',
+        result: 'succeeded',
+        target: { kind: 'organization', id: org.orgId },
+      });
+      return json(200, { released: true });
     }),
   );
 

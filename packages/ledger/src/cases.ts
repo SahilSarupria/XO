@@ -10,7 +10,7 @@
  */
 import { createHash } from 'node:crypto';
 import type { ExpectedView, LedgerState } from './ledger.js';
-import { keyOf } from './ledger.js';
+import { chaseable, keyOf, unexplainedFrom } from './ledger.js';
 
 export type ReplyIntent = 'paid' | 'will_pay' | 'dispute' | 'needs_document' | 'acknowledged' | 'unclear';
 export const REPLY_INTENTS: readonly ReplyIntent[] = ['paid', 'will_pay', 'dispute', 'needs_document', 'acknowledged', 'unclear'];
@@ -45,7 +45,18 @@ export const DEFAULT_PHRASES: Readonly<Record<Exclude<ReplyIntent, 'unclear'>, r
     'paid on',
     'utr',
   ],
-  will_pay: ['will pay', 'will be paid', 'will release', 'will be released', 'will transfer', 'by next week', 'shall pay', 'will remit'],
+  will_pay: [
+    'will pay',
+    'will be paid',
+    'will release',
+    'will be released',
+    'will transfer',
+    'will be transferred',
+    'will be remitted',
+    'by next week',
+    'shall pay',
+    'will remit',
+  ],
   dispute: ['dispute', 'disagree', 'not agree', 'incorrect', 'not payable', 'wrong amount', 'not due', 'already cancelled'],
   needs_document: [
     'please send',
@@ -78,6 +89,8 @@ export type CaseEvent =
       readonly to: readonly string[];
       readonly subject: string;
       readonly body: string;
+      /** What it asks for, so it can be checked against the ledger before it is sent. */
+      readonly items?: readonly { readonly expectedId: string; readonly amount: number }[];
     }
   | {
       readonly type: 'chaser.sent';
@@ -86,6 +99,30 @@ export type CaseEvent =
       readonly draftId: string;
       readonly messageId: string;
       readonly by: string;
+    }
+  | {
+      /** XO is sending this draft now. Written before the send, so a crash after it is never read as "not sent". */
+      readonly type: 'chaser.send_started';
+      readonly at: string;
+      readonly caseId: string;
+      readonly draftId: string;
+      readonly by: string;
+    }
+  | {
+      /** The mail server refused it and nothing was sent: the draft can be approved again. */
+      readonly type: 'chaser.send_failed';
+      readonly at: string;
+      readonly caseId: string;
+      readonly draftId: string;
+      readonly why: string;
+    }
+  | {
+      /** It may or may not have gone: a person checks the Sent folder. XO never sends it again by itself. */
+      readonly type: 'chaser.send_uncertain';
+      readonly at: string;
+      readonly caseId: string;
+      readonly draftId: string;
+      readonly why: string;
     }
   | {
       readonly type: 'reply.linked';
@@ -99,6 +136,15 @@ export type CaseEvent =
       /** The words that say it. */
       readonly quote?: string;
       readonly promisedDate?: string;
+    }
+  | {
+      /** A person says a chaser that went out was wrong (recipient, amount or party): the pilot's first gate counts these. */
+      readonly type: 'chaser.reported_wrong';
+      readonly at: string;
+      readonly caseId: string;
+      readonly draftId: string;
+      readonly by: string;
+      readonly why: string;
     }
   | { readonly type: 'case.escalated'; readonly at: string; readonly caseId: string; readonly to: string; readonly why: string }
   | { readonly type: 'case.resolved'; readonly at: string; readonly caseId: string; readonly by: string; readonly why: string }
@@ -133,6 +179,10 @@ export interface CaseView {
   readonly lastChaserAt?: string;
   readonly lastReply?: Extract<CaseEvent, { type: 'reply.linked' }>;
   readonly drafts: readonly Extract<CaseEvent, { type: 'chaser.drafted' }>[];
+  /** Drafts whose send started or is uncertain: never sent again by XO; a person says what happened. */
+  readonly inDoubt: readonly string[];
+  /** Drafts waiting for a person to approve and send (not sent, not in doubt). */
+  readonly awaitingApproval: readonly string[];
   readonly sentMessageIds: readonly string[];
   readonly history: readonly CaseEvent[];
 }
@@ -147,9 +197,7 @@ export function openCases(ledger: LedgerState, events: readonly CaseEvent[], pol
   const views = caseViews(events, ledger, policy, ledger.asOf);
   const open = views.filter((c) => c.status !== 'resolved');
   const covered = new Set(open.flatMap((c) => c.expectedIds));
-  const due = ledger.expected.filter(
-    (x) => x.mark === undefined && x.outstanding > 0 && (x.daysOverdue ?? 0) > 0 && (x.daysOverdue ?? 0) >= after && !covered.has(x.id),
-  );
+  const due = ledger.expected.filter((x) => chaseable(x) && (x.daysOverdue ?? 0) >= after && !covered.has(x.id));
   const byParty = new Map<string, ExpectedView[]>();
   for (const x of due) byParty.set(keyOf(x.party), [...(byParty.get(keyOf(x.party)) ?? []), x]);
   const out: CaseEvent[] = [];
@@ -185,8 +233,11 @@ export function draftChaser(
 ): Extract<CaseEvent, { type: 'chaser.drafted' }> | { readonly problem: string } {
   const to = Object.entries(policy.contacts).find(([p]) => keyOf(p) === keyOf(c.party))?.[1] ?? [];
   if (to.length === 0) return { problem: `no address is set for ${c.party}; a person has to follow this up` };
-  const items = ledger.expected.filter((x) => c.expectedIds.includes(x.id) && x.outstanding > 0);
-  if (items.length === 0) return { problem: 'nothing in this case is outstanding' };
+  // Only what is owed and overdue today: an item paid, paid less tax, or short at a different rate since the case opened is left out.
+  const items = ledger.expected.filter((x) => c.expectedIds.includes(x.id) && chaseable(x));
+  if (items.length === 0) return { problem: 'nothing in this case is owed and overdue' };
+  if (unexplainedFrom(ledger, c.party).length > 0)
+    return { problem: `${c.party} has paid money that is not explained yet: match it before chasing` };
   const total = r2(items.reduce((s, x) => s + x.outstanding, 0));
   const fill = (t: string) =>
     t
@@ -213,7 +264,29 @@ export function draftChaser(
     to: [...to],
     subject: subject.includes(c.token) ? subject : `${subject} [${c.token}]`,
     body: fill(policy.body),
+    items: items.map((x) => ({ expectedId: x.id, amount: x.outstanding })),
   };
+}
+
+/**
+ * Whether a drafted chaser still says what the ledger says now: the same items, each with the same amount owed and overdue. A draft
+ * that no longer does (a payment arrived, an item was disputed) must not be sent; it is drafted again.
+ */
+export function draftStillTrue(
+  draft: Extract<CaseEvent, { type: 'chaser.drafted' }>,
+  ledger: LedgerState,
+): { readonly ok: true } | { readonly ok: false; readonly why: string } {
+  if (draft.items === undefined) return { ok: false, why: 'the draft does not record what it asks for; draft it again' };
+  const first = ledger.expected.find((e) => e.id === draft.items![0]?.expectedId);
+  if (first?.party !== undefined && unexplainedFrom(ledger, first.party).length > 0)
+    return { ok: false, why: `${first.party} has paid money that is not explained yet` };
+  for (const it of draft.items) {
+    const x = ledger.expected.find((e) => e.id === it.expectedId);
+    if (x === undefined || !chaseable(x)) return { ok: false, why: `${x?.reference ?? it.expectedId} is no longer owed and overdue` };
+    if (Math.abs(x.outstanding - it.amount) > 0.005)
+      return { ok: false, why: `${x.reference} now has ${x.outstanding} outstanding, not ${it.amount}` };
+  }
+  return { ok: true };
 }
 
 /** What a reply says: the one intent whose phrases it uses, with the words as the quote; `unclear` when none or several. */
@@ -240,6 +313,13 @@ export function classifyReply(
       const at = lower.indexOf(p.toLowerCase());
       if (at >= 0 && /[^a-z0-9]/.test(lower[at - 1] ?? ' ')) hits.push({ intent, phrase: p, at });
     }
+  // A phrase inside a longer one that matched is the longer one's ("will be transferred" holds "transferred").
+  const kept = hits.filter(
+    (h) =>
+      !hits.some((o) => o !== h && o.phrase.length > h.phrase.length && o.at <= h.at && h.at + h.phrase.length <= o.at + o.phrase.length),
+  );
+  hits.length = 0;
+  hits.push(...kept);
   // "acknowledged" never outweighs a stronger statement in the same reply
   const strong = new Set(hits.filter((h) => h.intent !== 'acknowledged').map((h) => h.intent));
   const intents = strong.size > 0 ? strong : new Set(hits.map((h) => h.intent));
@@ -280,10 +360,20 @@ export function caseViews(events: readonly CaseEvent[], ledger: LedgerState, pol
     const opened = h.find((e) => e.type === 'case.opened') as Extract<CaseEvent, { type: 'case.opened' }>;
     const expectedIds = [...new Set(h.flatMap((e) => (e.type === 'case.opened' || e.type === 'case.items_added' ? e.expectedIds : [])))];
     const items = ledger.expected.filter((x) => expectedIds.includes(x.id));
-    const outstanding = r2(items.filter((x) => x.mark === undefined || x.mark === 'disputed').reduce((s, x) => s + x.outstanding, 0));
+    const live = items.filter((x) => chaseable(x) || x.mark === 'disputed');
+    const outstanding = r2(live.reduce((s, x) => s + x.outstanding, 0));
+    const rateQueries = items.filter((x) => x.mark === undefined && x.status === 'rate_difference');
     const sent = h.filter((e): e is Extract<CaseEvent, { type: 'chaser.sent' }> => e.type === 'chaser.sent');
     const drafts = h.filter((e): e is Extract<CaseEvent, { type: 'chaser.drafted' }> => e.type === 'chaser.drafted');
-    const unsent = drafts.filter((d) => !sent.some((s) => s.draftId === d.draftId));
+    const settled = (d: { draftId: string }) => sent.some((x) => x.draftId === d.draftId);
+    // The last thing that happened to each draft's send: started, failed (it can be approved again) or uncertain (a person checks).
+    const sendState = new Map<string, 'started' | 'failed' | 'uncertain'>();
+    for (const e of h)
+      if (e.type === 'chaser.send_started') sendState.set(e.draftId, 'started');
+      else if (e.type === 'chaser.send_failed') sendState.set(e.draftId, 'failed');
+      else if (e.type === 'chaser.send_uncertain') sendState.set(e.draftId, 'uncertain');
+    const unsent = drafts.filter((d) => !settled(d));
+    const inDoubt = unsent.filter((d) => sendState.get(d.draftId) === 'started' || sendState.get(d.draftId) === 'uncertain');
     const replies = h.filter((e): e is Extract<CaseEvent, { type: 'reply.linked' }> => e.type === 'reply.linked');
     const lastReply = replies.at(-1);
     const lastSent = sent.at(-1);
@@ -300,14 +390,22 @@ export function caseViews(events: readonly CaseEvent[], ledger: LedgerState, pol
       ...(lastSent !== undefined ? { lastChaserAt: lastSent.at } : {}),
       ...(lastReply !== undefined ? { lastReply } : {}),
       drafts,
+      inDoubt: inDoubt.map((d) => d.draftId),
+      awaitingApproval: unsent.filter((d) => !inDoubt.includes(d)).map((d) => d.draftId),
       sentMessageIds: sent.map((s) => s.messageId),
       history: h,
     };
     const say = (status: CaseStatus, next: string): CaseView => ({ ...base, status, next });
     if (lastClose?.type === 'case.resolved') return say('resolved', lastClose.why);
-    if (items.length > 0 && items.every((x) => x.outstanding === 0 || x.mark === 'written_off' || x.mark === 'reversed'))
-      return say('resolved', 'everything in the case is settled');
+    if (items.length > 0 && live.length === 0 && rateQueries.length === 0) return say('resolved', 'everything in the case is settled');
+    if (items.length > 0 && live.length === 0)
+      return say(
+        'needs_person',
+        `paid at a different rate (${rateQueries.map((x) => x.reference).join(', ')}): query the rate, do not chase`,
+      );
     if (escalated) return say('escalated', `with ${policy.escalateTo ?? 'the person it was escalated to'}`);
+    if (inDoubt.length > 0)
+      return say('needs_person', 'a chaser may or may not have gone: check the Sent folder, then record it as sent or not sent');
     if (unsent.length > 0) return say('awaiting_approval', 'approve and send the drafted chaser');
     const replyAfterLastChaser = lastReply !== undefined && (lastSent === undefined || lastReply.receivedAt >= lastSent.at);
     if (replyAfterLastChaser && lastReply !== undefined) {
@@ -333,6 +431,12 @@ export function caseViews(events: readonly CaseEvent[], ledger: LedgerState, pol
     }
     if (!Object.keys(policy.contacts).some((p) => keyOf(p) === keyOf(opened.party)))
       return say('needs_person', `no address is set for ${opened.party}; follow up by phone or add one`);
+    const unexplained = unexplainedFrom(ledger, opened.party);
+    if (unexplained.length > 0)
+      return say(
+        'needs_person',
+        `${opened.party} paid ${unexplained.map((r) => `${r.unallocated} on ${r.date}`).join(' and ')} without saying what for: match it, or wait for the breakdown, before chasing`,
+      );
     if (lastSent === undefined) return say('needs_chaser', 'draft a chaser');
     if (sent.length >= escalateAfter && days(lastSent.at, asOf) >= rechase)
       return say('needs_person', `${sent.length} chasers had no settling reply; escalate to ${policy.escalateTo ?? 'a person'}`);
@@ -342,4 +446,16 @@ export function caseViews(events: readonly CaseEvent[], ledger: LedgerState, pol
       `chase again from ${new Date(Date.parse(lastSent.at.slice(0, 10)) + rechase * 86_400_000).toISOString().slice(0, 10)}`,
     );
   });
+}
+
+/**
+ * Escalates every case whose chasers have run out (the policy's number sent, and no settling reply since the last one for the
+ * rechase interval) to the named person. Returns the events; a case already escalated is left alone.
+ */
+export function escalateCases(ledger: LedgerState, events: readonly CaseEvent[], policy: FollowUpPolicy, at: string): CaseEvent[] {
+  if (policy.escalateTo === undefined) return [];
+  const to = policy.escalateTo;
+  return caseViews(events, ledger, policy, ledger.asOf)
+    .filter((c) => c.status === 'needs_person' && /chasers had no settling reply/.test(c.next))
+    .map((c) => ({ type: 'case.escalated', at, caseId: c.caseId, to, why: `${c.chasersSent} chasers had no settling reply` }));
 }

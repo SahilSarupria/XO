@@ -52,6 +52,29 @@ describe('the ledger (Phase 1.3)', () => {
     assert.equal(state.received[0]?.status, 'matched');
   });
 
+  it('one payment read from two documents matches the same whichever arrives first (found by the reconciliation evaluation)', () => {
+    const statement = rcv('rcv:ref:UTR9', '2026-11-02', 1350, {
+      paymentReference: 'UTR9',
+      lines: [
+        { reference: 'P-1', amount: 750 },
+        { reference: 'P-2', amount: 600 },
+      ],
+      evidence: [{ sourceId: 'statement' }],
+    });
+    const advice = rcv('rcv:ref:UTR9', '2026-11-02', 1350, { paymentReference: 'UTR9', evidence: [{ sourceId: 'advice' }] });
+    for (const order of [
+      [statement, advice],
+      [advice, statement],
+    ]) {
+      const { state } = settle([exp('P-1', 'Alpha', 750), exp('P-2', 'Alpha', 600), ...order]);
+      assert.deepEqual(
+        state.expected.map((x) => x.status),
+        ['paid', 'paid'],
+      );
+      assert.deepEqual(state.received[0]!.evidence.map((e) => e.sourceId).sort(), ['advice', 'statement']);
+    }
+  });
+
   it('several receipts pay one item: part paid, then paid; nothing is matched twice on a re-run', () => {
     const first = settle([exp('INV-77', 'Beta Ltd', 1000, '2026-11-01'), rcv('rcv:1', '2026-11-02', 400, { references: ['INV-77'] })]);
     assert.equal(first.state.expected[0]?.status, 'part_paid');

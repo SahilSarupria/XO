@@ -14,7 +14,8 @@
     "test": "node ../../scripts/run-tests.mjs test",
     "test:coverage": "node ../../scripts/run-tests.mjs --coverage test",
     "keys": "node --import tsx scripts/manage-keys.ts",
-    "oidc-bindings": "node --import tsx scripts/manage-oidc-bindings.ts"
+    "oidc-bindings": "node --import tsx scripts/manage-oidc-bindings.ts",
+    "mail:probe": "node --import tsx scripts/mail-probe.ts"
   },
   "dependencies": {
     "@node-rs/argon2": "^2.2.2",

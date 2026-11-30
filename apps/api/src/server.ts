@@ -1,3 +1,6 @@
+import type { SendContext } from './ledgers/sending.js';
+import { companyDomainJoin } from './organizations/domain-join.js';
+import type { TxtResolver } from './organizations/domains.js';
 import { randomBytes } from 'node:crypto';
 import { envProviderFactory, guardedFactory } from './chat/model-provider.js';
 import { countUnfinishedComposedExecutions } from '@xo/instance';
@@ -121,6 +124,10 @@ export interface ServerDeps {
   readonly onDataConfig?: (config: WorkspaceDataConfig) => void;
   /** UW-10c: per-workspace adapters. Default: the `email` adapter (message.send). */
   readonly adapterFactories?: ReadonlyMap<string, (workspace: WorkspaceRecord) => ExternalToolAdapter>;
+  /** Tests: DNS TXT lookups for company domains. */
+  readonly domainTxtResolver?: TxtResolver;
+  /** Tests: where chasers are sent (fake Gmail or Graph servers, with private networks allowed). */
+  readonly emailEndpoints?: SendContext['endpoints'];
   /** ADR 0030 — overrides `XO_READINESS_CERTIFICATE` (tests). */
   readonly readinessCertificate?: 'required' | 'workspace';
   /** UW-8 — overrides `XO_RUN_APPROVAL` and `XO_APPROVAL_SEPARATION` (tests). */
@@ -253,7 +260,12 @@ function buildSessionAuthFromEnv(deps: ServerDeps, gate?: SessionGate): SessionA
   const config = loadSessionAuthConfig(deps.env ?? process.env); // throws on invalid/incomplete configuration
   if (config === undefined) return undefined;
   deps.logger?.info(`Google sign-in enabled (issuer ${config.issuer}); XO sessions stored under the configured sessions directory`);
-  return createSessionAuth(config, { ...deps.sessionAuthOptions, ...(gate !== undefined ? { gate } : {}) });
+  const dataRootDir = deps.workspaceDataDir ?? loadConfig().workspaceDataDir;
+  return createSessionAuth(config, {
+    domainJoin: companyDomainJoin(dataRootDir),
+    ...deps.sessionAuthOptions,
+    ...(gate !== undefined ? { gate } : {}),
+  });
 }
 
 function buildOidcFromEnv(deps: ServerDeps): OidcAuthDeps | undefined {
@@ -513,6 +525,8 @@ export function buildRouter(deps: ServerDeps = {}): Router {
     ...(deps.readiness !== undefined ? { readiness: deps.readiness } : {}),
     ...(deps.metrics !== undefined ? { metrics: deps.metrics } : {}),
     ...(deps.metricsToken !== undefined ? { metricsToken: deps.metricsToken } : {}),
+    ...(deps.emailEndpoints !== undefined ? { emailEndpoints: deps.emailEndpoints } : {}),
+    ...(deps.domainTxtResolver !== undefined ? { domainTxtResolver: deps.domainTxtResolver } : {}),
   });
   // S1-3: the API's version and which optional parts this instance offers (Studio checks both at start), and Studio's error reports.
   registerPlatformRoutes(router, {

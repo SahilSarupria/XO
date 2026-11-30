@@ -7,7 +7,7 @@ Format xo-evaluation/1; Node 22.
 ## Verdict
 
 - Ratified thresholds failed: none.
-- Thresholds awaiting the owner's ratification: 36. A proposal is shown beside its measure and is never a gate (UAC-19).
+- Thresholds awaiting the owner's ratification: 41. A proposal is shown beside its measure and is never a gate (UAC-19).
 - First pilot with real data: **blocked** by R1, R2, R3, R4, R6, R10, R11, R12, R13, R17 (UAC-20).
 
 ## Proposing what kind of document a source is (`document-kinds`)
@@ -175,6 +175,28 @@ Evidence for UAC-19. Mode: deterministic.
 - Matching is by distinctive phrase with OCR tolerance; a reading with the right words in the wrong structure can still match.
 - The blind split was measured twice, never to choose a change: after the dev tuning (items read right 110/143), and after generic fixes made for failures found elsewhere — a benchmark regression on a per-glyph-bullet PDF and one held-out item lost silently (114/143). Both measurements are kept in docs/baseline/uw3c.
 
+## The reconciliation vertical: route, read, record and match, against labels (`reconciliation`)
+
+Evidence for UAC-5, UAC-19. Mode: deterministic.
+
+- Labelled set `reconciliation-made-up-broker` v1: 22 cases, synthetic, sha256 `273e29ac832e9146…`. The made-up broker of the dress rehearsal (packages/evaluation/sets/broker), fixed at 30 November 2026: a policy register, ten brokerage statements, ten payment advices by mail (one paid short) and a newsletter. Labels by construction.
+
+| Measure | Value | Threshold |
+| --- | --- | --- |
+| Documents routed to the labelled kind (or to none, when labelled as not one of the kinds) | 100.0% (22/22) | ≥ 0.99 (proposed) |
+| Labelled fields and table cells read as labelled (gate 3) | 100.0% (250/250) | ≥ 0.97 (proposed) |
+| Automatic matches of a payment to a reference it does not pay (gate 2) | 0 | ≤ 0 (proposed) |
+| Labelled payment-to-reference pairs the matcher made by itself | 100.0% (25/25) | ≥ 0.8 (proposed) |
+| Documents of the blueprint’s kinds that reached nothing in the ledger (gate 5) | 0 | ≤ 0 (proposed) |
+
+**Notes:**
+- 22 documents (21 of the blueprint's kinds), 250 labelled values, 25 allocations made by the rules.
+
+**Limits:**
+- Deterministic reading only: no model is asked here. How the model fallback reads the fields the rules miss is not measured yet: it needs a chosen model and a set whose documents may be sent to it.
+- A synthetic set’s labels follow from how it was built; it shows the path holds together, not accuracy on a customer’s documents (R12, R17 need Aastha’s labelled month).
+- Thresholds are proposals until the owner ratifies them (UAC-19); false-matches max 0 and not-recorded max 0 restate the pilot’s must-pass gates.
+
 ## Reading workbooks and CSV files (`tabular-reading`)
 
 Evidence for UAC-19. Mode: deterministic.
@@ -224,10 +246,10 @@ Evidence for UAC-5, UAC-19. Mode: deterministic.
 
 | Item | Pilot-blocking | Owner | Status | Next |
 | --- | --- | --- | --- | --- |
-| R1 Model egress: what customer data reaches which model provider | yes | engineering (UW-14) and owner with counsel (D-J) | in progress | UW-14c to 14e (known-value masking, tokens, leak guard, canary test) in wave W2; provider terms review and processing agreement by owner and counsel (14f). |
+| R1 Model egress: what customer data reaches which model provider | yes | engineering (UW-14) and owner with counsel (D-J) | in progress | Built: known-value masking, reversible tokens, the leak guard and its canary (UW-14c to 14e, ADR 0037; measured by `pii-detection`). Remaining: the owner and counsel review the model provider's terms and sign a processing agreement (14f); the free-text detector (14c-3) stays deferred until a model must read free text from a customer's documents. |
 | R2 Isolation between customers | yes | engineering (UW-17) and owner (D-G) | in progress | Organizations are tenants with their own database and audit log; isolation is probed on every documented route (P-1, ADR 0061). One instance per customer is packaged, with deploy recipes (P-5). Remaining: verify on the pilot's hosted instance. |
-| R3 Single sign-on for the customer's people | yes | engineering (UW-1, UW-12) | in progress | OIDC bearer tokens and Google sign-in exist; the customer's own identity provider (Microsoft, generic OIDC/SAML) for people is not done. |
-| R4 Retention and erasure | yes | engineering (UW-1, UW-14, UW-17) and owner | in progress | Audit purge and verified instance erasure exist; token-map erasure with the workflow is UW-14d; a written retention procedure is the owner's (14f). |
+| R3 Single sign-on for the customer's people | yes | engineering (UW-1, UW-12) | in progress | Built: Google sign-in, generic OIDC (Microsoft Entra ID included: issuer https://login.microsoftonline.com/<tenant>/v2.0, v2 access tokens), and verified company domains so colleagues join their organization by signing in (ADR 0077). Remaining: SAML (not built; most identity providers also speak OIDC), and a run against the customer's real identity provider. |
+| R4 Retention and erasure | yes | engineering (UW-1, UW-14, UW-17) and owner | in progress | Built: audit purge, verified instance erasure, and token vaults erased after XO_TOKEN_VAULT_RETENTION_DAYS and when their workflow is archived (14d). Remaining: the owner's written retention procedure (14f). |
 | R5 Audit integrity |  | engineering (UW-1) | in progress | Workspace logs are chained and anchored; the instance-level platform log is still unchained (accepted P1.0 limitation). |
 | R6 Deployment | yes | engineering (UW-17) | in progress | Production image, compose file, cloud template, deploy recipes, off-site backups and the restore drill exist (UW-17, P-5). Remaining: a real host followed from a recipe, with the drill on a real bucket and the recovery time measured. |
 | R7 Backup, restore and upgrade guide |  | engineering (UW-17) | closed | Off-site encrypted backups and a weekly restore drill (P-5, ADR 0065); the drill also runs in CI. |
@@ -235,10 +257,10 @@ Evidence for UAC-5, UAC-19. Mode: deterministic.
 | R9 Title not recorded in the plan text (title to confirm) |  | owner | open | Confirm the title and scope from the A1 audit. |
 | R10 Security attestation for hosting customer data | yes | owner | open | Hardening, scans and a STRIDE threat model are in place (P-4, docs/security/THREAT_MODEL.md). Remaining: an independent security review or penetration test before hosting a pilot's data. |
 | R11 Contract terms with the customer | yes | owner with counsel | open | Customer contract and data-processing terms. |
-| R12 Accuracy pass criteria | yes | owner | in progress | Regression floors on the real-document measures are ratified and gate every run (ADR 0030). Launch criterion: a fresh blind set, never used for tuning, meets the 90 / 90 / 0 targets; then ratify the targets themselves. The V1 vertical is measured by the `v1-vertical` suite (ADR 0053); it takes the owner's labelled sample with `--set v1-vertical=<dir>`. Ratify its thresholds (at least wrong-pairings max 0) before measuring. |
+| R12 Accuracy pass criteria | yes | owner | in progress | Regression floors on the real-document measures are ratified and gate every run (ADR 0030). Launch criterion: a fresh blind set, never used for tuning, meets the 90 / 90 / 0 targets; then ratify the targets themselves. The V1 vertical is measured by the `v1-vertical` suite (ADR 0053); it takes the owner's labelled sample with `--set v1-vertical=<dir>`. Ratify its thresholds (at least wrong-pairings max 0) before measuring. The reconciliation vertical (the Aastha pilot) is measured by the `reconciliation` suite: routing, field accuracy (gate 3, at least 97%), false matches (gate 2, 0) and documents not recorded (gate 5, 0); it takes Aastha's labelled month with `--set reconciliation=<dir>` (format in the suite's header). Ratify its thresholds before measuring. |
 | R13 Pilot definition | yes | owner | in progress | Pilot defined by the owner (30 Nov 2026): brokerage reconciliation at Aastha Insurance Brokers, with scope, 14 success criteria, phases and exit. Closes when Aastha signs the pilot letter. |
 | R14 Pricing and metering |  | owner | in progress | Plans, quotas and metering are configuration (P-3, ADR 0063). Remaining: prices set from measured cost per run, and a real billing provider. |
 | R15 Title not recorded in the plan text (title to confirm) |  | owner | open | Confirm the title and scope from the A1 audit. |
 | R16 Title not recorded in the plan text (title to confirm) |  | owner | open | Confirm the title and scope from the A1 audit. |
-| R17 System fit for the first vertical | yes | engineering (UW-2 to UW-10) and owner | open | The first pilot is brokerage reconciliation at Aastha (owner, 30 Nov 2026; docs/pilot/AASTHA_BROKERAGE_RECONCILIATION.md): its must-pass gates are the system fit. Certificate distribution (V1) stays a measured vertical. Waits for the generic parts listed there and for Aastha's labelled month. |
+| R17 System fit for the first vertical | yes | engineering (UW-2 to UW-10) and owner | open | The generic parts the pilot lists are built (Phases 1-3, PRs #100-#105): mailboxes, typed extraction with checks, the standing ledger, generated dashboards with evidence, replies into cases, effort and saving measures, real sending with approval and a stop switch, and the scorecard of the 14 criteria (GET …/ledgers/:id/scorecard). Remaining: Aastha's labelled month measured by the `reconciliation` suite, and the shadow weeks. |
 | R18 Regulatory mapping and accessibility review |  | owner | open | Before scale. |

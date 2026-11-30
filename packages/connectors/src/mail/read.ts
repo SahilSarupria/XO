@@ -377,16 +377,47 @@ async function popOpen(server: MailboxServer, o: MailReadOptions): Promise<{ s: 
 }
 
 /**
- * A POP3 mailbox (for example free Rediffmail). POP3 has no folders and no search: XO lists the server's message ids, reads each
- * one's headers (TOP n 0) to know when it arrived, and keeps those on or after `since`. Nothing is ever deleted.
+ * A POP3 mailbox (for example free Rediffmail). POP3 has no folders and no search: XO lists the server's message ids, finds where
+ * `since` falls by reading a few messages' headers (TOP n 0), and pages forward from there, oldest first. Nothing is ever deleted.
  */
+/**
+ * Signed-in POP3 sessions kept for a few seconds between reads, by server and account. Only the open connection is kept, never the
+ * password: a reader made for the next read (with the password revealed again) finds the session and uses it.
+ */
+const popSessions = new Map<
+  string,
+  {
+    open?: { s: Pop3Session; wire: Wire; ids: ReadonlyMap<string, string> } | undefined;
+    idle?: ReturnType<typeof setTimeout> | undefined;
+    queue: Promise<unknown>;
+  }
+>();
+
 export function pop3MailboxReader(server: MailboxServer, o: MailReadOptions = {}): MailboxReader {
   const max = o.maxMessageBytes ?? 30 * 1024 * 1024;
+  const key = `${server.host}:${server.port}:${server.user}`;
+  const slot = popSessions.get(key) ?? { queue: Promise.resolve() };
+  popSessions.set(key, slot);
+  const close = () => {
+    if (slot.idle !== undefined) clearTimeout(slot.idle);
+    const open = slot.open;
+    if (open === undefined) return;
+    slot.open = undefined;
+    void open.s
+      .cmd('QUIT')
+      .catch(() => undefined)
+      .finally(() => open.wire.destroy());
+  };
   return {
     async list(since, limit) {
       const { s, wire } = await popOpen(server, o);
       try {
-        const uidl = (await s.multi('UIDL', 4 * 1024 * 1024)).toString('latin1').split('\r\n').filter(Boolean);
+        const uidl = (await s.multi('UIDL', 4 * 1024 * 1024))
+          .toString('latin1')
+          .split('\r\n')
+          .filter(Boolean)
+          .map((l) => l.split(' '))
+          .filter((p): p is [string, string] => p[1] !== undefined && /^[\x21-\x7e]{1,70}$/.test(p[1]));
         const sizes = new Map(
           (await s.multi('LIST', 4 * 1024 * 1024))
             .toString('latin1')
@@ -394,48 +425,77 @@ export function pop3MailboxReader(server: MailboxServer, o: MailReadOptions = {}
             .filter(Boolean)
             .map((l) => l.split(' ').map(Number) as [number, number]),
         );
-        // Newest are last on the server: walk back from the end until the messages are older than `since` (mail arrives in order,
-        // give or take, so twenty older in a row means we are past it), then keep the oldest `limit`.
+        const head = new Map<number, { receivedAt: string; subject: string }>();
+        const headerAt = async (i: number) => {
+          let h = head.get(i);
+          if (h === undefined) {
+            const headers = (await s.multi(`TOP ${uidl[i]![0]} 0`, 256 * 1024)).toString('latin1');
+            h = { receivedAt: isoOr(headerValue(headers, 'Date'), new Date(0).toISOString()), subject: headerValue(headers, 'Subject') };
+            head.set(i, h);
+          }
+          return h;
+        };
+        // The server keeps messages in arrival order, give or take. Find where `since` falls by halving (a few round trips, not one
+        // per message), step back over a margin for mail dated out of order, then page forward, oldest first. Paging forward from
+        // `since` means a mailbox with more new mail than one sync takes is read in full over the next syncs: nothing is skipped.
+        let lo = 0;
+        let hi = uidl.length;
+        while (lo < hi) {
+          const mid = (lo + hi) >> 1;
+          if ((await headerAt(mid)).receivedAt < since) lo = mid + 1;
+          else hi = mid;
+        }
+        const from = Math.max(0, lo - 20);
         const found: ListedMessage[] = [];
-        let olderInARow = 0;
-        let capped = false;
-        for (let i = uidl.length - 1; i >= 0; i--) {
-          const [num, id] = uidl[i]!.split(' ');
-          if (id === undefined || !/^[\x21-\x7e]{1,70}$/.test(id)) continue;
-          if (found.length >= limit * 4) {
-            capped = true;
+        let truncated = false;
+        for (let i = from; i < uidl.length; i++) {
+          const h = await headerAt(i);
+          if (h.receivedAt < since) continue;
+          if (found.length >= limit) {
+            truncated = true;
             break;
           }
-          const headers = (await s.multi(`TOP ${num} 0`, 256 * 1024)).toString('latin1');
-          const receivedAt = isoOr(headerValue(headers, 'Date'), new Date(0).toISOString());
-          if (receivedAt < since) {
-            if (++olderInARow >= 20) break;
-            continue;
-          }
-          olderInARow = 0;
-          found.push({ id, folder: 'INBOX', sizeBytes: sizes.get(Number(num)) ?? 0, receivedAt, subject: headerValue(headers, 'Subject') });
+          const num = Number(uidl[i]![0]);
+          found.push({ id: uidl[i]![1], folder: 'INBOX', sizeBytes: sizes.get(num) ?? 0, receivedAt: h.receivedAt, subject: h.subject });
         }
         found.sort((a, b) => a.receivedAt.localeCompare(b.receivedAt));
-        const out = found.slice(0, limit);
-        const truncated = capped || found.length > limit;
         await s.cmd('QUIT').catch(() => undefined);
-        return { messages: out, truncated };
+        return { messages: found, truncated };
       } finally {
         wire.destroy();
       }
     },
-    async read(m) {
-      const { s, wire } = await popOpen(server, o);
-      try {
-        const uidl = (await s.multi('UIDL', 4 * 1024 * 1024)).toString('latin1').split('\r\n');
-        const num = uidl.map((l) => l.split(' ')).find((p) => p[1] === m.id)?.[0];
-        if (num === undefined) throw new ConnectorError('FAILED', 'the message is no longer on the server');
-        const body = await s.multi(`RETR ${num}`, max);
-        await s.cmd('QUIT').catch(() => undefined);
-        return new Uint8Array(body);
-      } finally {
-        wire.destroy();
-      }
+    read(m) {
+      // Reads in one sync share one signed-in session (closed after a short pause), not a sign-in per message: mail servers limit
+      // how often an account may sign in.
+      const run = slot.queue.then(async () => {
+        if (slot.idle !== undefined) clearTimeout(slot.idle);
+        if (slot.open === undefined) {
+          const { s, wire } = await popOpen(server, o);
+          const ids = new Map(
+            (await s.multi('UIDL', 4 * 1024 * 1024))
+              .toString('latin1')
+              .split('\r\n')
+              .map((l) => l.split(' '))
+              .filter((p) => p[1] !== undefined)
+              .map((p) => [p[1]!, p[0]!] as const),
+          );
+          slot.open = { s, wire, ids };
+        }
+        const session = slot.open;
+        try {
+          const num = session.ids.get(m.id);
+          if (num === undefined) throw new ConnectorError('FAILED', 'the message is no longer on the server');
+          return new Uint8Array(await session.s.multi(`RETR ${num}`, max));
+        } catch (e) {
+          close();
+          throw e;
+        } finally {
+          if (slot.open !== undefined) slot.idle = setTimeout(close, 3000).unref();
+        }
+      });
+      slot.queue = run.catch(() => undefined);
+      return run;
     },
   };
 }

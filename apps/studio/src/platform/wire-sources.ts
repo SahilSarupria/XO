@@ -441,3 +441,96 @@ export function parseConsent(v: unknown): { readonly authorizationUrl: string; r
     throw new WireParseError('authorizationUrl', "the provider's sign-in page");
   return { authorizationUrl: url, expiresAt: str(o['expiresAt'], 'expiresAt') };
 }
+
+/** How to connect an address, as the instance suggests it. */
+export interface MailProviderSuggestion {
+  readonly provider: string;
+  readonly protocol: string;
+  readonly signIn: string;
+  readonly host?: string;
+  readonly port?: number;
+  readonly notes: readonly string[];
+  readonly basis: string;
+}
+
+export function parseMailProvider(v: unknown): MailProviderSuggestion {
+  const s = obj(obj(v, 'body')['suggestion'], 'suggestion');
+  const host = optStr(s['host'], 'suggestion.host');
+  return {
+    provider: str(s['provider'], 'suggestion.provider'),
+    protocol: str(s['protocol'], 'suggestion.protocol'),
+    signIn: str(s['signIn'], 'suggestion.signIn'),
+    ...(host !== undefined ? { host } : {}),
+    ...(s['port'] !== undefined ? { port: num(s['port'], 'suggestion.port') } : {}),
+    notes: strArr(s['notes'], 'suggestion.notes'),
+    basis: str(s['basis'], 'suggestion.basis'),
+  };
+}
+
+/** What testing a mailbox connection found. */
+export type MailboxProbe =
+  | { readonly ok: true; readonly messages: number; readonly more: boolean; readonly newest?: string; readonly elapsedMs: number }
+  | { readonly ok: false; readonly kind: string; readonly problem: string; readonly elapsedMs: number };
+
+export function parseMailboxProbe(v: unknown): MailboxProbe {
+  const p = obj(obj(v, 'body')['probe'], 'probe');
+  const elapsedMs = num(p['elapsedMs'], 'probe.elapsedMs');
+  if (bool(p['ok'], 'probe.ok')) {
+    const newest = optStr(p['newest'], 'probe.newest');
+    return {
+      ok: true,
+      messages: num(p['messages'], 'probe.messages'),
+      more: bool(p['more'], 'probe.more'),
+      ...(newest !== undefined ? { newest } : {}),
+      elapsedMs,
+    };
+  }
+  return { ok: false, kind: str(p['kind'], 'probe.kind'), problem: str(p['problem'], 'probe.problem'), elapsedMs };
+}
+
+/** An organization the person belongs to. */
+export interface OrganizationSummary {
+  readonly orgId: string;
+  readonly name: string;
+  readonly role: string;
+  readonly personal: boolean;
+  readonly memberCount: number;
+}
+export function parseOrganizations(v: unknown): OrganizationSummary[] {
+  return arr(obj(v, 'body')['organizations'], 'organizations').map((x, i) => {
+    const o = obj(x, `organizations[${i}]`);
+    return {
+      orgId: str(o['orgId'], 'orgId'),
+      name: str(o['name'], 'name'),
+      role: str(o['role'], 'role'),
+      personal: o['personal'] === true,
+      memberCount: num(o['memberCount'], 'memberCount'),
+    };
+  });
+}
+
+/** A company domain an organization claimed, and the DNS record that proves it. */
+export interface CompanyDomain {
+  readonly domain: string;
+  readonly state: 'waiting_for_dns' | 'verified' | 'lapsed';
+  readonly record: { readonly name: string; readonly value: string };
+  readonly problem?: string;
+}
+function parseDomain(v: unknown, where: string): CompanyDomain {
+  const d = obj(v, where);
+  const r = obj(d['record'], `${where}.record`);
+  const state = str(d['state'], `${where}.state`);
+  return {
+    domain: str(d['domain'], `${where}.domain`),
+    state: state === 'verified' || state === 'lapsed' ? state : 'waiting_for_dns',
+    record: { name: str(r['name'], 'record.name'), value: str(r['value'], 'record.value') },
+  };
+}
+export function parseDomains(v: unknown): CompanyDomain[] {
+  return arr(obj(v, 'body')['domains'], 'domains').map((x, i) => parseDomain(x, `domains[${i}]`));
+}
+export function parseDomainResult(v: unknown): CompanyDomain {
+  const b = obj(v, 'body');
+  const d = parseDomain(b['domain'], 'domain');
+  return typeof b['problem'] === 'string' ? { ...d, problem: b['problem'] } : d;
+}

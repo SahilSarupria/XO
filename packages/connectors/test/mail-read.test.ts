@@ -76,6 +76,37 @@ describe('mailbox reading (Phase 1.1)', () => {
     await assert.rejects(pop3MailboxReader(server(pop.port, { password: 'x' }), o).list('2026-01-01T00:00:00Z', 5), { code: 'DENIED' });
   });
 
+  it('POP3 finds a date in a large mailbox in a few round trips, and pages forward so nothing is skipped', async () => {
+    const big = fakeMailStore('busy@example.com', 'pw');
+    for (let d = 0; d < 400; d++) {
+      const at = new Date(Date.UTC(2026, 0, 1) + d * 6 * 3_600_000).toISOString();
+      deliver(big, msg(`Mail ${d}`, at), at);
+    }
+    const server2 = await fakePop3Server(big);
+    try {
+      const r = pop3MailboxReader({ host: '127.0.0.1', port: server2.port, security: 'none', user: big.user, password: 'pw' }, o);
+      const since = new Date(Date.UTC(2026, 0, 1) + 150 * 6 * 3_600_000).toISOString();
+      const first = await r.list(since, 40);
+      assert.equal(first.truncated, true);
+      assert.deepEqual(
+        [first.messages[0]!.subject, first.messages.at(-1)!.subject],
+        ['Mail 150', 'Mail 189'],
+        'the oldest on or after the date come first',
+      );
+      const tops = server2.commands.filter((c) => c.startsWith('TOP')).length;
+      assert.ok(tops < 80, `${tops} header reads for 400 messages`);
+      const next = await r.list(first.messages.at(-1)!.receivedAt, 500);
+      assert.equal(next.truncated, false);
+      assert.equal(next.messages.length, 400 - 189, 'the rest, from where the last page ended');
+      const before = server2.commands.filter((c) => c.startsWith('PASS')).length;
+      for (const m of next.messages.slice(0, 5))
+        await pop3MailboxReader({ host: '127.0.0.1', port: server2.port, security: 'none', user: big.user, password: 'pw' }, o).read(m);
+      assert.equal(server2.commands.filter((c) => c.startsWith('PASS')).length - before, 1, 'five reads, one sign-in');
+    } finally {
+      await server2.close();
+    }
+  });
+
   it('refuses this machine, private addresses and plain text off loopback', async () => {
     await assert.rejects(imapFolders(server(imap.port, { password: 'x' })), /this machine/);
     await assert.rejects(imapFolders({ host: '10.0.0.5', port: 993, security: 'tls', user: 'u', password: 'p' }), /private/);

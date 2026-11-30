@@ -217,6 +217,9 @@ describe('source connection wording', () => {
     await user.type(screen.getByLabelText('Read mail received from'), '2026-10-01');
     await user.click(screen.getByRole('button', { name: 'Connect this mailbox' }));
     expect(await screen.findByRole('heading', { name: 'aastha9ins@rediffmail.com' })).toBeInTheDocument();
+    // Testing it against the server says what it found, in counts and dates only.
+    await user.click(screen.getByRole('button', { name: 'Test the connection' }));
+    expect(await screen.findByText(/Connected\. 12 messages in the last seven days/)).toBeInTheDocument();
     expect(sources.calls.find((c) => c.path.endsWith('/credentials/basic'))?.body).toEqual({
       provider: 'pop3',
       username: 'aastha9ins@rediffmail.com',
@@ -249,6 +252,16 @@ describe('source connection wording', () => {
     expect(screen.getByRole('checkbox', { name: 'INBOX' })).toBeChecked();
     await user.click(screen.getByRole('button', { name: 'Connect this mailbox' }));
     expect(await screen.findByRole('heading', { name: 'sukhvinder@instaraksha.example (INBOX, Statements)' })).toBeInTheDocument();
+  });
+
+  it('a company domain whose mail is delivered to Google is read with a Google sign-in, and says what an administrator may need', async () => {
+    const { api, sources } = setup();
+    const user = await open(sources, api);
+    await user.click(screen.getByRole('button', { name: 'Connect a mailbox' }));
+    await user.type(screen.getByLabelText('Email address'), 'accounts@workspace-mail.example');
+    expect(await screen.findByText('This looks like Google Workspace.')).toBeInTheDocument();
+    expect(screen.getByText('Sign in with the company Google account.')).toBeInTheDocument();
+    await waitFor(() => expect(screen.getByRole('radio', { name: /Sign in to Gmail/ })).toBeChecked());
   });
 
   it('the directory lists everything XO can connect to, and says what is not set up here', async () => {

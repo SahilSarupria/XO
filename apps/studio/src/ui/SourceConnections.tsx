@@ -6,12 +6,15 @@ import type {
   DriveFolder,
   DriveProvider,
   MailAccount,
+  MailboxProbe,
+  MailProviderSuggestion,
   MailProtocol,
   Pairing,
   SourceConnectionDetail,
   SourceConnectionOptions,
   SourceConnectionSummary,
 } from '../platform/wire-sources';
+import { MAIL_PROTOCOLS } from '../platform/wire-sources';
 import type { WorkspaceRole } from '../platform/wire';
 import {
   KIND_LABEL,
@@ -431,7 +434,15 @@ function AddMailbox(props: { ws: string; options: SourceConnectionOptions; onDon
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<ApiProblem | undefined>(undefined);
   const valid = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(address.trim());
-  const suggested = valid ? suggestedMailProtocol(address.trim()) : undefined;
+  // The instance knows more than the address (where a company domain's mail is delivered); until it answers, the address decides.
+  const domain = valid ? (address.trim().split('@')[1] ?? '').toLowerCase() : '';
+  const server = useLoad<MailProviderSuggestion | undefined>(
+    async () => (domain === '' ? { ok: true as const, value: undefined } : client.mailProvider(props.ws, address.trim())),
+    [props.ws, domain],
+  );
+  const serverSuggestion = server.state.phase === 'ready' ? server.state.value : undefined;
+  const fromServer = serverSuggestion?.basis === 'unknown' ? undefined : MAIL_PROTOCOLS.find((p) => p === serverSuggestion?.protocol);
+  const suggested = valid ? (fromServer ?? suggestedMailProtocol(address.trim())) : undefined;
   const chosen = protocol ?? (suggested !== undefined && offered.includes(suggested) ? suggested : offered[0]);
 
   const connect = async () => {
@@ -474,6 +485,20 @@ function AddMailbox(props: { ws: string; options: SourceConnectionOptions; onDon
           placeholder="accounts@yourcompany.in"
         />
       </label>
+      {valid && serverSuggestion !== undefined ? (
+        <div className="stack" aria-label="About this mailbox">
+          <p className="small">
+            {serverSuggestion.basis === 'unknown'
+              ? 'XO could not tell who runs this mailbox.'
+              : `This looks like ${serverSuggestion.provider}.`}
+          </p>
+          <ul className="small">
+            {serverSuggestion.notes.map((n) => (
+              <li key={n}>{n}</li>
+            ))}
+          </ul>
+        </div>
+      ) : null}
       {valid ? (
         <fieldset className="stack">
           <legend>How XO reads it</legend>
@@ -503,6 +528,9 @@ function AddMailbox(props: { ws: string; options: SourceConnectionOptions; onDon
             ws={props.ws}
             address={address.trim()}
             protocol={chosen}
+            {...(serverSuggestion?.protocol === chosen && serverSuggestion.host !== undefined
+              ? { serverHint: { host: serverSuggestion.host, port: serverSuggestion.port ?? (chosen === 'imap' ? 993 : 995) } }
+              : {})}
             onSaved={(id, p) => {
               setCredentialId(id);
               setPort(p);
@@ -562,11 +590,12 @@ function MailPassword(props: {
   ws: string;
   address: string;
   protocol: 'imap' | 'pop3';
+  serverHint?: { readonly host: string; readonly port: number };
   onSaved: (credentialId: string, port: number | undefined) => void;
 }) {
   const { client } = useSession();
   const accounts = useLoad(() => client.mailAccounts(props.ws), [props.ws]);
-  const hint = mailServerHint(props.address, props.protocol);
+  const hint = props.serverHint ?? mailServerHint(props.address, props.protocol);
   const [host, setHost] = useState(hint?.host ?? '');
   const [port, setPort] = useState(String(hint?.port ?? (props.protocol === 'imap' ? 993 : 995)));
   const [username, setUsername] = useState(props.address);
@@ -798,6 +827,7 @@ function ConnectionDetail(props: {
   const [busy, setBusy] = useState<string | undefined>(undefined);
   const [problem, setProblem] = useState<ApiProblem | undefined>(undefined);
   const [confirmRetire, setConfirmRetire] = useState(false);
+  const [probe, setProbe] = useState<MailboxProbe | undefined>(undefined);
   // The newest of what was loaded and what the last action answered.
   const loaded = loadedValue(load.state);
   const c = current === undefined ? loaded : loaded === undefined || current.revision > loaded.revision ? current : loaded;
@@ -875,6 +905,15 @@ function ConnectionDetail(props: {
         </div>
       ) : null}
 
+      {probe !== undefined ? (
+        <p role="status" className="small">
+          {probe.ok
+            ? `Connected. ${probe.messages}${probe.more ? '+' : ''} ${probe.messages === 1 ? 'message' : 'messages'} in the last seven days${
+                probe.newest !== undefined ? `, the newest on ${new Date(probe.newest).toLocaleDateString()}` : ''
+              }. Took ${(probe.elapsedMs / 1000).toFixed(1)} s.`
+            : `Not connected: ${probe.problem}`}
+        </p>
+      ) : null}
       <div className="row" role="group" aria-label="Actions">
         {author && !c.paused && !unpaired ? (
           <Button
@@ -883,6 +922,23 @@ function ConnectionDetail(props: {
             onClick={() => void act('sync', () => client.syncSourceConnection(props.ws, c.connectionId))}
           >
             Sync now
+          </Button>
+        ) : null}
+        {author && c.kind === 'mailbox' ? (
+          <Button
+            pending={busy === 'probe'}
+            onClick={() =>
+              void (async () => {
+                setBusy('probe');
+                setProbe(undefined);
+                const r = await client.probeMailbox(props.ws, c.connectionId);
+                setBusy(undefined);
+                if (!r.ok) return setProblem(r.problem);
+                setProbe(r.value);
+              })()
+            }
+          >
+            Test the connection
           </Button>
         ) : null}
         {manage ? (

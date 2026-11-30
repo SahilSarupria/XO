@@ -138,6 +138,16 @@ test('a ledger: documents in, rule matches, statuses with reasons, exceptions fo
         400,
       );
 
+      // every number opens its evidence: the item, why, and the document it came from
+      const anItem = (await server.request('GET', `${L}?asOf=2026-11-30`)).json<{ expected: { id: string; reference: string }[] }>()
+        .expected[0]!;
+      const ev = await server.request('POST', `${L}/evidence?asOf=2026-11-30`, { ids: [anItem.id, 'nope'] });
+      assert.equal(ev.status, 200, ev.bodyText);
+      const evItems = ev.json<{ items: { reference: string; because: string; evidence: { document: string }[] }[] }>().items;
+      assert.equal(evItems.length, 1, 'an unknown id is left out');
+      assert.equal(evItems[0]!.reference, anItem.reference);
+      assert.ok(evItems[0]!.evidence.length > 0 && evItems[0]!.evidence[0]!.document.length > 0);
+
       // Phase 1.5: what the ledger measured, from its own records.
       const ms = await server.request('GET', `${L}/measures`);
       assert.equal(ms.status, 200, ms.bodyText);
@@ -159,7 +169,9 @@ test('a ledger: documents in, rule matches, statuses with reasons, exceptions fo
       const list = (await server.request('GET', `${base}/ledgers?asOf=2026-11-30`)).json<{
         ledgers: { summary: { outstanding: number } }[];
       }>();
-      assert.equal(list.ledgers[0]?.summary.outstanding, 100);
+      // P-2001 was paid less its 10% TDS (100). The deduction is credited as tax, not owed by the payer, so nothing is outstanding
+      // (it was 100 before the stack review: a chaser could then have asked the payer for tax it was entitled to deduct).
+      assert.equal(list.ledgers[0]?.summary.outstanding, 0);
 
       const audit = await server.request('GET', `${base}/audit?limit=200`);
       if (audit.status === 200) assert.ok(!audit.bodyText.includes('P-1001') && !audit.bodyText.includes('Alpha'), 'ids and counts only');

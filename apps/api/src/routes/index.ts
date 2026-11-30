@@ -10,6 +10,9 @@ import { registerSourceConnectionRoutes } from './source-connection-routes.js';
 import { registerDocumentFieldRoutes } from './document-field-routes.js';
 import { registerLedgerRoutes } from './ledger-routes.js';
 import { registerCaseRoutes } from './case-routes.js';
+import { registerScorecardRoutes } from './scorecard-routes.js';
+import type { SendContext } from '../ledgers/sending.js';
+import type { TxtResolver } from '../organizations/domains.js';
 import { registerSuggestionRoutes } from './suggestion-routes.js';
 import { registerDashboardRoutes } from './dashboard-routes.js';
 import { registerCompositionRoutes } from './composition-routes.js';
@@ -76,6 +79,10 @@ export interface RegisterRoutesDeps {
   readonly audit: AuditService;
   /** UW-14 (ADR 0037): the workspace data protection the server's protection middleware uses (built here when absent). */
   readonly dataProtection?: DataProtection;
+  /** Tests: where chasers are sent. */
+  readonly emailEndpoints?: SendContext['endpoints'];
+  /** Tests: DNS TXT lookups for company domains. */
+  readonly domainTxtResolver?: TxtResolver;
   /** The concrete sink; `GET /audit/events` and `POST /audit/purge` need its read/purge capability. */
   readonly auditSink: AuditSink;
   readonly auditAccess: AuditAccessController;
@@ -201,8 +208,9 @@ export function registerRoutes(router: Router, deps: RegisterRoutesDeps): void {
   registerSourceConnectionRoutes(router, deps.workspaceStore, deps.workspaceDataConfig, deps.env ?? process.env, deps.audit);
   registerDocumentFieldRoutes(router, deps.workspaceStore, deps.workspaceDataConfig, deps.env ?? process.env, deps.audit);
   registerLedgerRoutes(router, deps.workspaceStore, deps.workspaceDataConfig);
-  registerCaseRoutes(router, deps.workspaceStore, deps.workspaceDataConfig);
+  registerCaseRoutes(router, deps.workspaceStore, deps.workspaceDataConfig, deps.env ?? process.env, deps.audit, deps.emailEndpoints);
   registerSuggestionRoutes(router, deps.workspaceStore, deps.workspaceDataConfig);
+  registerScorecardRoutes(router, deps.workspaceStore, deps.workspaceDataConfig);
   registerDashboardRoutes(router, deps.workspaceStore, deps.workspaceDataConfig, deps.env ?? process.env, deps.audit);
   registerCompositionRoutes(router, deps.workspaceStore, deps.workspaceDataConfig, deps.env ?? process.env, deps.audit);
   registerAgentRoutes(router, deps.workspaceStore, deps.workspaceDataConfig);
@@ -231,7 +239,13 @@ export function registerRoutes(router: Router, deps: RegisterRoutesDeps): void {
   // G-5: the process map of the workspace, and composing a ranked candidate through the one compose path
   registerBusinessMapRoutes(router, deps.workspaceStore, deps.workspaceDataConfig, deps.audit);
   // P-1: organizations, the tenant above workspaces
-  registerOrganizationRoutes(router, deps.workspaceStore, deps.workspaceDataConfig, deps.env ?? process.env);
+  registerOrganizationRoutes(
+    router,
+    deps.workspaceStore,
+    deps.workspaceDataConfig,
+    deps.env ?? process.env,
+    ...(deps.domainTxtResolver !== undefined ? [deps.domainTxtResolver] : []),
+  );
   // P-2: invites, export, deletion with a grace period
   registerOrganizationLifecycleRoutes(router, {
     workspaceStore: deps.workspaceStore,

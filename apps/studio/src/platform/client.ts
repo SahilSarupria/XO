@@ -8,6 +8,15 @@ import {
   parseDirectory,
   parseMailAccounts,
   parseMailFolders,
+  parseMailProvider,
+  parseOrganizations,
+  parseDomains,
+  parseDomainResult,
+  type OrganizationSummary,
+  type CompanyDomain,
+  parseMailboxProbe,
+  type MailProviderSuggestion,
+  type MailboxProbe,
   type DirectoryEntry,
   type MailAccount,
   type MailProtocol,
@@ -42,6 +51,30 @@ import {
 } from './wire-send';
 import { parseInvitation, parseInvitationList, parseInvitationMade, parseJoined, type InvitationView } from './wire-invites';
 import { parseAskReply, type AskAnswer, type AskContext } from './wire-ask';
+import {
+  parseEvidence,
+  type EvidenceItem,
+  parseCaseBoard,
+  parseCases,
+  parseComposition,
+  parseSendOutcomes,
+  type CaseBoard,
+  type SendOutcome,
+  parseChaserDraft,
+  parseDashboard,
+  parseExceptions,
+  parseExtensions,
+  parseRunSummary,
+  parseSuggestions,
+  type CaseView,
+  type ChaserDraft,
+  type CompositionView,
+  type DashboardView,
+  type ExceptionView,
+  type ExtensionView,
+  type RunSummary,
+  type SuggestionView,
+} from './wire-ledgers';
 import {
   parseCertificateCheck,
   parseEmailTiers,
@@ -1369,6 +1402,104 @@ export class XoClient {
     const q = new URLSearchParams({ provider, credentialId, ...(parent !== undefined ? { parent } : {}) });
     return this.call('GET', `/workspaces/${enc(ws)}/source-connections/drive-folders?${q.toString()}`, parseDriveFolders);
   }
+  // ---- Phases 1.3–2.3: workflow extensions, their ledgers, cases, dashboards and suggestions ----
+
+  /** Phase 2.1: candidates for a goal, from the installed packs (and a model, when the workspace allows one). */
+  compose(ws: string, goal: string): Promise<Result<CompositionView>> {
+    return this.call('POST', `/workspaces/${enc(ws)}/compositions`, parseComposition, this.json({ goal }));
+  }
+  /** Phase 2.1: installs one candidate, pinned by its digest. */
+  approveComposition(ws: string, compositionId: string, digest: string, acceptUnscored: boolean): Promise<Result<string>> {
+    return this.call(
+      'POST',
+      `/workspaces/${enc(ws)}/compositions/${enc(compositionId)}/approve`,
+      (b) => str(obj(obj(b, 'body')['extension'], 'extension')['extensionId'], 'extension.extensionId'),
+      this.json({ digest, ...(acceptUnscored ? { acceptUnscored: true } : {}) }),
+    );
+  }
+  extensions(ws: string): Promise<Result<ExtensionView[]>> {
+    return this.call('GET', `/workspaces/${enc(ws)}/extensions`, parseExtensions);
+  }
+  runExtension(ws: string, extensionId: string): Promise<Result<RunSummary>> {
+    return this.call('POST', `/workspaces/${enc(ws)}/extensions/${enc(extensionId)}/run`, parseRunSummary, this.json({}));
+  }
+  ledgerDashboard(ws: string, ledgerId: string, role?: string): Promise<Result<DashboardView>> {
+    const q = role !== undefined ? `?role=${enc(role)}` : '';
+    return this.call('GET', `/workspaces/${enc(ws)}/ledgers/${enc(ledgerId)}/dashboard${q}`, parseDashboard);
+  }
+  askDashboard(ws: string, ledgerId: string, request: string): Promise<Result<number>> {
+    return this.call(
+      'POST',
+      `/workspaces/${enc(ws)}/ledgers/${enc(ledgerId)}/dashboard/ask`,
+      (b) => num(obj(b, 'body')['version'], 'version'),
+      this.json({ request }),
+    );
+  }
+  ledgerExceptions(ws: string, ledgerId: string): Promise<Result<ExceptionView[]>> {
+    return this.call('GET', `/workspaces/${enc(ws)}/ledgers/${enc(ledgerId)}`, parseExceptions);
+  }
+  acceptLedgerMatch(
+    ws: string,
+    ledgerId: string,
+    receivedId: string,
+    allocations: readonly { expectedId: string; amount: number }[],
+  ): Promise<Result<void>> {
+    return this.call(
+      'POST',
+      `/workspaces/${enc(ws)}/ledgers/${enc(ledgerId)}/decisions`,
+      () => undefined,
+      this.json({ kind: 'match', receivedId, allocations, note: 'accepted XO’s suggestion' }),
+    );
+  }
+  ledgerCases(ws: string, ledgerId: string): Promise<Result<CaseView[]>> {
+    return this.call('GET', `/workspaces/${enc(ws)}/ledgers/${enc(ledgerId)}/cases`, parseCases);
+  }
+  /** The items behind a dashboard number, with their documents and words. */
+  ledgerEvidence(ws: string, ledgerId: string, ids: readonly string[]): Promise<Result<EvidenceItem[]>> {
+    return this.call(
+      'POST',
+      `/workspaces/${enc(ws)}/ledgers/${enc(ledgerId)}/evidence`,
+      parseEvidence,
+      this.json({ ids: ids.slice(0, 200) }),
+    );
+  }
+  /** The follow-ups and whether chasers are sent. */
+  caseBoard(ws: string, ledgerId: string): Promise<Result<CaseBoard>> {
+    return this.call('GET', `/workspaces/${enc(ws)}/ledgers/${enc(ledgerId)}/cases`, parseCaseBoard);
+  }
+  /** Sends the drafts a person approved; each is checked against the ledger first. */
+  sendChasers(ws: string, ledgerId: string, drafts: readonly { caseId: string; draftId: string }[]): Promise<Result<SendOutcome[]>> {
+    return this.call('POST', `/workspaces/${enc(ws)}/ledgers/${enc(ledgerId)}/chasers/send`, parseSendOutcomes, this.json({ drafts }));
+  }
+  /** Switches chaser sending on (a manager, through a connection) or off (at once). */
+  setChaserSending(ws: string, ledgerId: string, state: 'on' | 'off', credentialId?: string): Promise<Result<void>> {
+    return this.call(
+      'PUT',
+      `/workspaces/${enc(ws)}/ledgers/${enc(ledgerId)}/sending`,
+      () => undefined,
+      this.json({ state, ...(credentialId !== undefined ? { credentialId } : {}) }),
+    );
+  }
+  draftChaser(ws: string, ledgerId: string, caseId: string): Promise<Result<ChaserDraft>> {
+    return this.call(
+      'POST',
+      `/workspaces/${enc(ws)}/ledgers/${enc(ledgerId)}/cases/${enc(caseId)}/chasers`,
+      parseChaserDraft,
+      this.json({}),
+    );
+  }
+  ledgerSuggestions(ws: string, ledgerId: string): Promise<Result<SuggestionView[]>> {
+    return this.call('GET', `/workspaces/${enc(ws)}/ledgers/${enc(ledgerId)}/suggestions`, parseSuggestions);
+  }
+  decideSuggestion(ws: string, ledgerId: string, suggestionId: string, decision: 'adopt' | 'dismiss' | 'reopen'): Promise<Result<void>> {
+    return this.call(
+      'POST',
+      `/workspaces/${enc(ws)}/ledgers/${enc(ledgerId)}/suggestions/${enc(suggestionId)}/decision`,
+      () => undefined,
+      this.json({ decision }),
+    );
+  }
+
   /** Phase 1.1: the workspace's accounts that can read a mailbox. */
   mailAccounts(ws: string): Promise<Result<MailAccount[]>> {
     return this.call('GET', `/workspaces/${enc(ws)}/credentials`, parseMailAccounts);
@@ -1386,6 +1517,31 @@ export class XoClient {
     );
   }
   /** Phase 1.1: an IMAP mailbox's folders, to choose which XO reads. */
+  /** The organizations the person belongs to, with their role. */
+  organizations(): Promise<Result<OrganizationSummary[]>> {
+    return this.call('GET', '/organizations', parseOrganizations);
+  }
+  /** An organization's company domains (owners and admins). */
+  companyDomains(orgId: string): Promise<Result<CompanyDomain[]>> {
+    return this.call('GET', `/organizations/${enc(orgId)}/domains`, parseDomains);
+  }
+  claimCompanyDomain(orgId: string, domain: string): Promise<Result<CompanyDomain>> {
+    return this.call('POST', `/organizations/${enc(orgId)}/domains`, parseDomainResult, this.json({ domain }));
+  }
+  verifyCompanyDomain(orgId: string, domain: string): Promise<Result<CompanyDomain>> {
+    return this.call('POST', `/organizations/${enc(orgId)}/domains/${enc(domain)}/verify`, parseDomainResult, this.json({}));
+  }
+  releaseCompanyDomain(orgId: string, domain: string): Promise<Result<void>> {
+    return this.call('DELETE', `/organizations/${enc(orgId)}/domains/${enc(domain)}`, () => undefined);
+  }
+  /** How to connect an address: the instance looks at the domain (and where its mail is delivered). */
+  mailProvider(ws: string, address: string): Promise<Result<MailProviderSuggestion>> {
+    return this.call('GET', `/workspaces/${enc(ws)}/source-connections/mail-provider?address=${enc(address)}`, parseMailProvider);
+  }
+  /** Tests a mailbox connection against its server: signs in and counts the last week's mail. */
+  probeMailbox(ws: string, id: string): Promise<Result<MailboxProbe>> {
+    return this.call('POST', `/workspaces/${enc(ws)}/source-connections/${enc(id)}/probe`, parseMailboxProbe, this.json({}));
+  }
   mailFolders(ws: string, credentialId: string, port?: number): Promise<Result<string[]>> {
     const q = new URLSearchParams({ credentialId, ...(port !== undefined ? { port: String(port) } : {}) });
     return this.call('GET', `/workspaces/${enc(ws)}/source-connections/mail-folders?${q.toString()}`, parseMailFolders);

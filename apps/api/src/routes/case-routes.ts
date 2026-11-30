@@ -7,7 +7,7 @@
  *   POST /workspaces/:ws/ledgers/:id/cases/:caseId/chasers     draft a chaser from the templates (author)
  *   POST /workspaces/:ws/ledgers/:id/cases/:caseId/chasers/:draftId/sent   record that it was sent, with its Message-ID (author)
  *   POST /workspaces/:ws/ledgers/:id/replies                   link emails (sources) to their cases and read what they say (author)
- *   POST /workspaces/:ws/ledgers/:id/cases/:caseId/decisions   resolve, reopen, escalate, or link a reply by hand (author)
+ *   POST /workspaces/:ws/ledgers/:id/cases/:caseId/decisions   resolve, reopen, escalate, link a reply by hand, report a wrong email (author)
  *
  * Drafting never sends: a chaser goes out through the workspace's governed email step, with the approval it requires, and the step
  * records the send here. Audit carries ids and counts only: never an address, a subject, a body or a reply's words.
@@ -28,6 +28,9 @@ import {
 } from '@xo/ledger';
 import { ErrorCode, NotFoundError, XoError } from '@xo/errors';
 import { recordAudit } from '../audit/record.js';
+import type { AuditService } from '../audit/audit-service.js';
+import { requireRecentAuthentication } from '../auth/step-up.js';
+import { sendChasers, type SendContext, type SendingSetting } from '../ledgers/sending.js';
 import type { Router } from '../http/router.js';
 import { json, type ApiRequest } from '../http/types.js';
 import type { LedgerDefinition } from '../ledgers/store.js';
@@ -157,7 +160,14 @@ export async function linkReplies(
   return { ...result, notEmail };
 }
 
-export function registerCaseRoutes(router: Router, workspaceStore: WorkspaceStore, dataConfig: WorkspaceDataConfig): void {
+export function registerCaseRoutes(
+  router: Router,
+  workspaceStore: WorkspaceStore,
+  dataConfig: WorkspaceDataConfig,
+  env: Readonly<Record<string, string | undefined>> = process.env,
+  audit?: AuditService,
+  endpoints?: SendContext['endpoints'],
+): void {
   const BASE = '/workspaces/:workspaceId/ledgers/:ledgerId';
   const body = async (req: ApiRequest): Promise<Record<string, unknown>> => {
     if ((await req.rawBody()).length === 0) return {};
@@ -172,7 +182,7 @@ export function registerCaseRoutes(router: Router, workspaceStore: WorkspaceStor
     if (!/^\d{4}-\d{2}-\d{2}$/.test(a) || Number.isNaN(Date.parse(a))) bad('"asOf" is a date (YYYY-MM-DD)');
     return a as string;
   };
-  const load = async (req: ApiRequest, need: 'read' | 'author', action: string) => {
+  const load = async (req: ApiRequest, need: 'read' | 'author' | 'manage', action: string) => {
     const w = await requireOwnedWorkspace(req, workspaceStore);
     await requirePermission(req, w, need, dataConfig, { action });
     const d = await ledgerStore(w, dataConfig).get(req.params['ledgerId'] ?? '');
@@ -224,7 +234,7 @@ export function registerCaseRoutes(router: Router, workspaceStore: WorkspaceStor
   router.get(`${BASE}/cases`, async (req) => {
     const { w, d } = await load(req, 'read', 'see follow-up cases');
     const asOf = asOfOf(req);
-    return json(200, { asOf, cases: await views(w, d, asOf) });
+    return json(200, { asOf, cases: await views(w, d, asOf), sending: d.sending ?? { state: 'off' } });
   });
 
   router.post(`${BASE}/cases/:caseId/chasers`, async (req) => {
@@ -268,6 +278,113 @@ export function registerCaseRoutes(router: Router, workspaceStore: WorkspaceStor
     });
     await recordAudit(req, w, dataConfig, {
       event: 'ledger.chaser_sent',
+      result: 'succeeded',
+      target: target(d),
+      detail: { caseId, draftId },
+    });
+    return json(200, { cases: await views(w, d, today()) });
+  });
+
+  // Sending: off until a manager (recently signed in) switches it on and names the connection; anyone who works on the ledger can
+  // switch it off, at once.
+  router.put(`${BASE}/sending`, async (req) => {
+    // permission first, so a person who may not change sending learns nothing from the body's validation
+    const { w, d, store } = await load(req, 'author', 'switch chaser sending off');
+    const b = await body(req);
+    const state = b['state'];
+    if (state !== 'on' && state !== 'off') bad('"state" is on or off');
+    if (state === 'on') await requirePermission(req, w, 'manage', dataConfig, { action: 'switch chaser sending on' });
+    const credentialId = b['credentialId'];
+    if (state === 'on') {
+      await requireRecentAuthentication(req, w, dataConfig, 'switch chaser sending on');
+      if (typeof credentialId !== 'string' || !/^crd_[0-9a-f]{24}$/.test(credentialId))
+        bad('"credentialId" names the email connection chasers are sent through');
+      if (d.followUp === undefined) throw new XoError(ErrorCode.PRECONDITION_FAILED, 'set the follow-up policy first');
+    }
+    const sending: SendingSetting = {
+      state: state as 'on' | 'off',
+      ...(state === 'on'
+        ? { credentialId: credentialId as string }
+        : d.sending?.credentialId !== undefined
+          ? { credentialId: d.sending.credentialId }
+          : {}),
+      changedBy: callerIdentityId(req),
+      changedAt: new Date().toISOString(),
+    };
+    await store.update({ ...d, sending });
+    await recordAudit(req, w, dataConfig, {
+      event: 'ledger.sending_changed',
+      result: 'succeeded',
+      target: target(d),
+      detail: { state: state as string },
+    });
+    return json(200, { sending });
+  });
+
+  // A batch of drafts a person approved: each is checked against the ledger again and sent, or skipped with the reason.
+  router.post(`${BASE}/chasers/send`, async (req) => {
+    const w = await requireOwnedWorkspace(req, workspaceStore);
+    await requirePermission(req, w, 'review', dataConfig, { action: 'approve and send chasers' });
+    const { d, store } = await load(req, 'read', 'send chasers');
+    const b = await body(req);
+    const drafts = b['drafts'];
+    if (
+      !Array.isArray(drafts) ||
+      drafts.length === 0 ||
+      drafts.length > 100 ||
+      !drafts.every((x) => typeof x === 'object' && x !== null && typeof x.caseId === 'string' && typeof x.draftId === 'string')
+    )
+      bad('"drafts" lists up to 100 { caseId, draftId } a person approved');
+    if (d.sending?.state !== 'on')
+      throw new XoError(ErrorCode.PRECONDITION_FAILED, 'sending is switched off for this ledger: drafts stay drafts (shadow)');
+    const outcomes = await sendChasers(
+      {
+        workspace: w,
+        dataConfig,
+        env,
+        ...(audit !== undefined ? { audit } : {}),
+        by: callerIdentityId(req),
+        ...(endpoints !== undefined ? { endpoints } : {}),
+      },
+      store,
+      d.ledgerId,
+      drafts as { caseId: string; draftId: string }[],
+    );
+    const count = (o: string) => outcomes.filter((x) => x.outcome === o).length;
+    await recordAudit(req, w, dataConfig, {
+      event: 'ledger.chasers_sent',
+      result: count('sent') === outcomes.length ? 'succeeded' : 'failed',
+      target: target(d),
+      detail: {
+        approved: outcomes.length,
+        sent: count('sent'),
+        skipped: count('skipped'),
+        failed: count('failed'),
+        uncertain: count('uncertain'),
+        stopped: count('stopped'),
+      },
+    });
+    return json(200, { outcomes, cases: await views(w, d, today()) });
+  });
+
+  // A chaser whose send is in doubt, after a person looked in the Sent folder and found it was not sent: it can be approved again.
+  router.post(`${BASE}/cases/:caseId/chasers/:draftId/not-sent`, async (req) => {
+    const { w, d, store } = await load(req, 'author', 'record that a chaser was not sent');
+    const caseId = req.params['caseId'] ?? '';
+    const draftId = req.params['draftId'] ?? '';
+    const at = new Date().toISOString();
+    await store.appendCases(d.ledgerId, (_ledger, cases) => {
+      if (!cases.some((e) => e.type === 'chaser.drafted' && e.caseId === caseId && e.draftId === draftId))
+        throw new NotFoundError('no such draft');
+      if (cases.some((e) => e.type === 'chaser.sent' && e.draftId === draftId))
+        throw new XoError(ErrorCode.PRECONDITION_FAILED, 'this chaser is recorded as sent');
+      return {
+        events: [{ type: 'chaser.send_failed', at, caseId, draftId, why: `a person checked: not sent (${callerIdentityId(req)})` }],
+        result: undefined,
+      };
+    });
+    await recordAudit(req, w, dataConfig, {
+      event: 'ledger.chaser_not_sent',
       result: 'succeeded',
       target: target(d),
       detail: { caseId, draftId },
@@ -345,8 +462,15 @@ export function registerCaseRoutes(router: Router, workspaceStore: WorkspaceStor
             result: undefined,
           };
         }
+        case 'report_wrong_email': {
+          const draftId = b['draftId'];
+          if (typeof draftId !== 'string' || !cases.some((e) => e.type === 'chaser.sent' && e.caseId === caseId && e.draftId === draftId))
+            return bad('"draftId" names a chaser of this case that was sent');
+          if (why === undefined || why.trim() === '') return bad('"why" says what was wrong (recipient, amount or party)');
+          return { events: [{ type: 'chaser.reported_wrong', at, caseId, draftId, by, why }], result: undefined };
+        }
         default:
-          return bad('"kind" is resolve, reopen, escalate or link_reply');
+          return bad('"kind" is resolve, reopen, escalate, link_reply or report_wrong_email');
       }
     });
     await recordAudit(req, w, dataConfig, {

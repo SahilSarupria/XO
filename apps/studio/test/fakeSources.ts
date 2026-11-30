@@ -215,6 +215,37 @@ export class FakeSources {
       return reply(200, { folders: [] });
     }
     if (method === 'GET' && rest === '/mail-folders') return reply(200, { folders: ['INBOX', 'Sent', 'Statements'] });
+    if (method === 'GET' && rest === '/mail-provider') {
+      const domain = (query.get('address') ?? '').split('@')[1] ?? '';
+      if (domain === 'workspace-mail.example')
+        return reply(200, {
+          suggestion: {
+            provider: 'Google Workspace',
+            protocol: 'gmail_api',
+            signIn: 'google',
+            notes: ['Sign in with the company Google account.'],
+            basis: 'mail_records',
+          },
+        });
+      if (domain === 'rediffmail.com')
+        return reply(200, {
+          suggestion: {
+            provider: 'Rediffmail',
+            protocol: 'pop3',
+            signIn: 'password',
+            host: 'pop.rediffmail.com',
+            port: 995,
+            notes: ['Free Rediffmail allows POP3 only.'],
+            basis: 'known',
+          },
+        });
+      return reply(200, {
+        suggestion: { provider: 'Your mail provider', protocol: 'imap', signIn: 'password', port: 993, notes: [], basis: 'unknown' },
+      });
+    }
+    const probe = rest.match(/^\/([^/]+)\/probe$/);
+    if (method === 'POST' && probe !== null)
+      return reply(200, { probe: { ok: true, messages: 12, more: false, newest: '2026-11-29T10:00:00Z', elapsedMs: 840 } });
     if (method === 'POST' && rest === '') {
       const kind = body['kind'];
       if (kind === 'mailbox') {

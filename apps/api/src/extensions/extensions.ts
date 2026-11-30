@@ -68,7 +68,32 @@ export interface ExtensionRecord {
   readonly processed: readonly string[];
   /** Sources no schema fitted, listed for a person. */
   readonly unrouted: readonly string[];
+  /**
+   * Documents routed and read whose contents did not reach the ledger: a check failed, a value was not read, or reading failed.
+   * Nothing is lost silently: each waits here until a person accepts it, fixes it or says it does not belong.
+   */
+  readonly notRecorded?: readonly NotRecorded[];
+  /** Sources a person said do not belong to this work (an unrouted newsletter, a document not about payments). */
+  readonly dismissed?: readonly { readonly sourceId: string; readonly by: string; readonly at: string }[];
   readonly lastRunAt?: string;
+}
+
+export interface NotRecorded {
+  readonly sourceId: string;
+  readonly schemaId?: string;
+  readonly why: string;
+  readonly at: string;
+}
+
+const locks = new Map<string, Promise<unknown>>();
+/** One run or change at a time per extension in this process, so two runs never process a document twice or lose progress. */
+export function withExtensionLock<T>(extensionId: string, fn: () => Promise<T>): Promise<T> {
+  const run = (locks.get(extensionId) ?? Promise.resolve()).then(fn);
+  locks.set(
+    extensionId,
+    run.catch(() => undefined),
+  );
+  return run;
 }
 
 export class FsExtensionStore {
