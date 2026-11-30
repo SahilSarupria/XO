@@ -191,18 +191,26 @@
       "area": "capabilities",
       "capability": "Match a loosely named need to a capability by its words, ask when two capabilities tie, and never name one outside the catalogue",
       "level": "tested",
-      "evidence": ["apps/api/test/need-matching.test.ts", "packages/pre-execution/test/capability-inventory.test.ts"],
-      "limits": "Word stems only (a few English endings): \"run tests\" meets \"Run the full test suite\"; a synonym does not. Not measured on a labelled set.",
+      "evidence": [
+        "apps/api/test/need-matching.test.ts",
+        "packages/pre-execution/test/capability-inventory.test.ts",
+        "packages/pre-execution/test/need-meaning.test.ts"
+      ],
+      "limits": "Word stems only (a few English endings): \"run tests\" meets \"Run the full test suite\"; a synonym does not. On the labelled set (not blind): precision 1.0, recall 0.4 in each of three domains.",
       "next": "G-2"
     },
     {
       "id": "capabilities.semantic-matching",
       "area": "capabilities",
       "capability": "Match a need to a capability by meaning, not by name",
-      "level": "absent",
-      "evidence": [],
-      "limits": "Needs are matched by name, then by their words (capabilities.word-matching); a need named with different words than the capability (a synonym) is still a gap. The meaning tier (a governed model proposing catalogue members for a person) and the blind labelled set are not built.",
-      "next": "G-2"
+      "level": "tested",
+      "evidence": [
+        "packages/pre-execution/test/need-meaning.test.ts",
+        "apps/api/test/need-meaning-routes.test.ts",
+        "docs/adr/0060-need-matching-meaning-tier.md"
+      ],
+      "limits": "A governed model proposes catalogue members for needs the free tiers leave; deterministic checks decide what is shown and a person chooses (goal.needChoices). Tested with scripted and adversarial models; precision and recall with a real model, and a blind labelled set, are wave T.",
+      "next": "T"
     },
     {
       "id": "compose.intent",

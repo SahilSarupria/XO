@@ -149,8 +149,8 @@ Each item names the workstream that owns the fix. None is fixed by UW-0 except w
   - A bare instruction line planted in a source document compiles into a task for a person (or, if it sounds automated, an unbound capability that stops
     composition). It cannot act; each compiled capability must still be approved. Text alone cannot tell it from a genuine step.
   - Needs are matched by name, then by their words (G-2: every content word of the need, stemmed, in exactly one capability's
-    name; a tie asks which). A need named with other words than the capability (a synonym) is still a gap; matching by meaning
-    is not built.
+    name; a tie asks which). A need named with other words gets a meaning proposal only when the workspace has model steps on
+    (G-2b, ADR 0060), and a person must choose it; its live precision and recall are not measured yet, and the labelled set is not blind.
   - Free text needs a selected model that may take a typed request (in `strict_local`, a local one); otherwise 501. It goes only through the UW-14 guard and the typed boundary. Model behaviour was tested only with stand-in providers.
   - Governed model steps (ADR 0055) are authored in Workflow IR; composition does not emit them yet, and Studio has no control for the
     `modelSteps` setting (set it with `PUT /workspaces/{id}/settings`). They were tested only with scripted providers.

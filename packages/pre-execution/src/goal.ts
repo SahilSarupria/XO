@@ -25,6 +25,8 @@ export interface GoalSpecification {
   readonly intake?: 'structured' | 'text';
   /** The work is done once per item of this kind ("invoice"): the workflow fans out over `<item>_items`. */
   readonly forEach?: string;
+  /** G-2b: for a need, the capability (by id) a person chose, often from a meaning proposal. */
+  readonly needChoices?: Readonly<Record<string, string>>;
 }
 
 export function goalSpecification(input: Omit<GoalSpecification, 'schema'>): GoalSpecification {
@@ -38,6 +40,9 @@ export function goalSpecification(input: Omit<GoalSpecification, 'schema'>): Goa
     ...(input.statedBy !== undefined ? { statedBy: input.statedBy } : {}),
     ...(input.intake === 'text' ? { intake: 'text' as const } : {}),
     ...(input.forEach !== undefined && input.forEach.trim() !== '' ? { forEach: input.forEach.trim() } : {}),
+    ...(input.needChoices !== undefined && Object.keys(input.needChoices).length > 0
+      ? { needChoices: Object.fromEntries(Object.entries(input.needChoices).sort(([a], [b]) => a.localeCompare(b))) }
+      : {}),
   };
 }
 

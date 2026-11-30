@@ -1,4 +1,7 @@
 import { ErrorCode, NotFoundError, XoError } from '@xo/errors';
+import { governedNeedModel } from '../needs/governed-need-model.js';
+import { proposeByMeaning } from '@xo/pre-execution';
+import { newCorrelationId } from '../audit/audit-service.js';
 import {
   catalogueVersion,
   composeIntent,
@@ -108,6 +111,16 @@ export function parseGoal(v: unknown, statedBy: string): GoalSpecification {
     throw new XoError(ErrorCode.INVALID_ARGUMENT, 'goal.needs must be an array of strings');
   if (g['section'] !== undefined && typeof g['section'] !== 'string')
     throw new XoError(ErrorCode.INVALID_ARGUMENT, 'goal.section must be a string');
+  const nc = g['needChoices'];
+  if (
+    nc !== undefined &&
+    (typeof nc !== 'object' ||
+      nc === null ||
+      Array.isArray(nc) ||
+      Object.keys(nc).length > 50 ||
+      !Object.values(nc).every((x) => typeof x === 'string' && x.length <= 200))
+  )
+    throw new XoError(ErrorCode.INVALID_ARGUMENT, 'goal.needChoices maps a need to the capability id a person chose for it');
   try {
     return goalSpecification({
       text: g['text'],
@@ -115,6 +128,7 @@ export function parseGoal(v: unknown, statedBy: string): GoalSpecification {
       ...(g['section'] !== undefined ? { section: g['section'] as string } : {}),
       ...(g['intake'] === 'text' ? { intake: 'text' as const } : {}),
       ...(typeof g['forEach'] === 'string' ? { forEach: g['forEach'] } : {}),
+      ...(nc !== undefined ? { needChoices: nc as Record<string, string> } : {}),
       statedBy,
     });
   } catch (cause) {
@@ -146,7 +160,7 @@ export async function generateDefinition(
   /** UW-15: this definition was composed earlier for the same goal, schema, catalogue and bindings; nothing was recomposed. */
   readonly reused?: boolean;
 }> {
-  const ctx = await loadPreExecutionContext(workspace, dataConfig, compilationId, goal.needs ?? []);
+  const ctx = await loadPreExecutionContext(workspace, dataConfig, compilationId, goal.needs ?? [], goal.needChoices);
   // UW-15: the same goal over the same schema with the same catalogue reuses the definition composed before instead of recomposing.
   const key = reuseKey({
     goalDigest: goalDigest(goal),
@@ -280,6 +294,31 @@ export function registerPreExecutionRoutes(
       [],
       await resolveDataReads(workspace, dataConfig, body.value.reads),
     );
+    // G-2b: a need neither the name nor the word tier could place gets a meaning proposal, when the workspace allows a model; a
+    // proposal is a question for a person (choose it with goal.needChoices), never a match
+    if (generated.definition === null && (generated.gaps ?? []).some((g) => g.kind === 'missing_capability')) {
+      const governed = await governedNeedModel({ workspace, dataConfig, env: process.env, scope: `needs-${compilationId}` });
+      if (governed !== undefined) {
+        const ctx = await loadPreExecutionContext(workspace, dataConfig, compilationId, goal.needs ?? [], goal.needChoices);
+        const meaning = await proposeByMeaning(ctx.inventory, governed.model);
+        await audit.tryRecord({
+          action: 'needs.meaning-tier',
+          actor: actorFromPrincipal(actor),
+          correlationId: newCorrelationId(),
+          target: { kind: 'workspace', id: workspace.workspaceId, workspaceId: workspace.workspaceId },
+          type: 'model-step.completed',
+          outcome: 'completed',
+          metadata: {
+            compilationId,
+            proposals: meaning.proposals.length,
+            notShown: meaning.refused.length,
+            calls: governed.stats().calls,
+            callsRefused: governed.stats().refused,
+          },
+        });
+        return json(200, { ...generated, needProposals: meaning.proposals, needRefusals: meaning.refused });
+      }
+    }
     return json(generated.definition === null ? 200 : 201, generated);
   }
 

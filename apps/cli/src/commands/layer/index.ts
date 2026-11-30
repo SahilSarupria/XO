@@ -2,6 +2,7 @@ import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } fr
 import { mkdir, writeFile } from 'node:fs/promises';
 import { isAbsolute, join, relative, resolve } from 'node:path';
 import { createServer } from 'node:http';
+import { needMatchingMarkdown, needMatchingPrompt, scoreNeedMatching, type NeedMatchingSet, type NeedModel } from '@xo/pre-execution';
 import { clarify, measureCompile, proposeEvidenceVocabulary } from '@xo/compiler';
 import {
   AutomationEngine,
@@ -346,6 +347,43 @@ export function registerCommands(registry: CommandRegistry): void {
       if (args.flags['json'] === true) out(JSON.stringify(rows, null, 2));
       else out(robustnessMarkdown(rows));
       return rows.every((r) => r.agreement.pass === r.agreement.total) ? 0 : 2;
+    },
+  });
+
+  registry.register({
+    name: 'need-matching',
+    subsystem: SUBSYSTEM,
+    usage:
+      'xo need-matching --set <file> [--mode words|meaning] [--rpm n] [--json]\n' +
+      "                                         G-2b: how well needs, in a person's words, are matched to a catalogue. Scores a labelled set (packages/evaluation/sets/\n" +
+      '                                         need-matching.json, or a blind set in its schema). words (default) runs the free tiers only; meaning also asks the model\n' +
+      '                                         from the environment for what they leave, and shows only the proposals the deterministic checks pass.',
+    run: async (args) => {
+      const file = flag(args.flags, 'set');
+      if (file === undefined) return fail('give --set <file>: a labelled set (xo.need-matching-set.v1)');
+      const mode = flag(args.flags, 'mode') ?? 'words';
+      if (mode !== 'words' && mode !== 'meaning') return fail('--mode must be "words" or "meaning"');
+      let model: NeedModel | undefined;
+      if (mode === 'meaning') {
+        const op = resolveOperatorProvider();
+        if (!op.ok) return fail(op.error);
+        const rpmFlag = flag(args.flags, 'rpm');
+        const rpm = rpmFlag !== undefined ? Number(rpmFlag) : op.value.providerId === 'gemini' ? 4 : 0;
+        const provider = rpm > 0 ? new PacedProvider(op.value.provider, rpm) : op.value.provider;
+        model = async (ask) =>
+          (
+            await provider.complete({
+              model: op.value.model,
+              messages: [{ role: 'user', content: needMatchingPrompt(ask) }],
+              maxOutputTokens: 300,
+              temperature: 0,
+            })
+          ).text;
+      }
+      const rows = await scoreNeedMatching(JSON.parse(readFileSync(file, 'utf8')) as NeedMatchingSet, model);
+      if (args.flags['json'] === true) out(JSON.stringify(rows, null, 2));
+      else out(needMatchingMarkdown(rows));
+      return 0;
     },
   });
 

@@ -124,7 +124,8 @@ export interface NeedMatch {
   readonly need: string;
   readonly capabilityId: string;
   readonly name: string;
-  readonly tier: 'name' | 'words';
+  /** G-2b: `confirmed`: a person chose this capability for the need (often from a meaning proposal). */
+  readonly tier: 'name' | 'words' | 'confirmed';
   readonly why: string;
 }
 
@@ -156,6 +157,8 @@ export interface InventoryContext {
   readonly decisions?: ReadonlyMap<string, 'accepted' | 'rejected'>;
   /** Capability names a goal needs; each one no usable capability provides is a gap. */
   readonly needs?: readonly string[];
+  /** G-2b: a person's choice of capability (by id) for a need, which no other tier then overrides. */
+  readonly needChoices?: Readonly<Record<string, string>>;
   /** The workspace's connector bindings by capability name: the binding for `external_tool` (ADR 0030). */
   readonly externalBindings?: ReadonlyMap<string, ConnectorBinding>;
   /** Host adapters that can carry out a binding; a binding whose adapter is absent is bound but not runtime-supported. */
@@ -405,10 +408,57 @@ export function buildCapabilityInventory(graph: XoirGraph, ctx: InventoryContext
     });
   }
 
+  const { gaps, needMatches } = matchNeeds(capabilities, ctx.needs ?? [], ctx.needChoices);
+
+  const counts = Object.fromEntries(CAPABILITY_STATUSES.map((s) => [s, capabilities.filter((c) => c.status === s).length])) as Record<
+    CapabilityStatus,
+    number
+  >;
+  const body = {
+    schema: CAPABILITY_INVENTORY_SCHEMA as typeof CAPABILITY_INVENTORY_SCHEMA,
+    ...(ctx.artifactDigest !== undefined ? { artifactDigest: ctx.artifactDigest } : {}),
+    counts: { ...counts, total: capabilities.length, runnable: capabilities.filter((c) => c.readiness.runnable).length },
+    capabilities,
+    duplicateGroups,
+    gaps,
+    ...((ctx.needs ?? []).length > 0 ? { needMatches } : {}),
+  };
+  return { ...body, digest: digestOf(body) };
+}
+
+/** The catalogue fields need matching reads. */
+export type MatchableCapability = Pick<CapabilityReport, 'capabilityId' | 'name' | 'status'>;
+
+/**
+ * G-2 — needs matched against the catalogue by the free tiers: a person's choice (G-2b), the name, then the words. What is left is
+ * a gap (and a tie asks which one). Exported so the labelled set measures the same code the inventory runs.
+ */
+export function matchNeeds(
+  capabilities: readonly MatchableCapability[],
+  needs: readonly string[],
+  needChoices?: Readonly<Record<string, string>>,
+): { readonly gaps: CapabilityGap[]; readonly needMatches: NeedMatch[] } {
   const gaps: CapabilityGap[] = [];
   const needMatches: NeedMatch[] = [];
-  const isUsable = (c: CapabilityReport): boolean => c.status !== 'rejected' && c.status !== 'duplicate' && c.status !== 'unsupported';
-  for (const need of ctx.needs ?? []) {
+  const isUsable = (c: MatchableCapability): boolean => c.status !== 'rejected' && c.status !== 'duplicate' && c.status !== 'unsupported';
+  for (const need of needs) {
+    const chosenId = needChoices?.[need];
+    if (chosenId !== undefined) {
+      const c = capabilities.find((x) => x.capabilityId === chosenId);
+      if (c !== undefined && isUsable(c)) {
+        needMatches.push({ need, capabilityId: c.capabilityId, name: c.name, tier: 'confirmed', why: 'a person chose it for this need' });
+      } else {
+        gaps.push({
+          need,
+          reason:
+            c === undefined
+              ? 'the capability chosen for it is not in the catalogue'
+              : 'the capability chosen for it is rejected, a duplicate or unsupported',
+          unusableCandidates: c === undefined ? [] : [c.capabilityId],
+        });
+      }
+      continue;
+    }
     const n = norm(need);
     const matches = capabilities.filter((c) => norm(c.name) === n || norm(c.name).includes(n) || n.includes(norm(c.name)));
     const usable = matches.filter(isUsable);
@@ -458,18 +508,5 @@ export function buildCapabilityInventory(graph: XoirGraph, ctx: InventoryContext
     }
   }
 
-  const counts = Object.fromEntries(CAPABILITY_STATUSES.map((s) => [s, capabilities.filter((c) => c.status === s).length])) as Record<
-    CapabilityStatus,
-    number
-  >;
-  const body = {
-    schema: CAPABILITY_INVENTORY_SCHEMA as typeof CAPABILITY_INVENTORY_SCHEMA,
-    ...(ctx.artifactDigest !== undefined ? { artifactDigest: ctx.artifactDigest } : {}),
-    counts: { ...counts, total: capabilities.length, runnable: capabilities.filter((c) => c.readiness.runnable).length },
-    capabilities,
-    duplicateGroups,
-    gaps,
-    ...((ctx.needs ?? []).length > 0 ? { needMatches } : {}),
-  };
-  return { ...body, digest: digestOf(body) };
+  return { gaps, needMatches };
 }
