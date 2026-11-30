@@ -1,0 +1,353 @@
+{
+  "pack": "insurance-broking",
+  "label": "Insurance broking (India)",
+  "note": "Made for an Indian insurance broker. Rates and wording are assumptions to check with the broker: TDS on brokerage (section 194D) is taken as 10% of brokerage before 18% GST, so 8.4746% of the GST-inclusive amount. Change the policy to the rates that apply.",
+  "blueprints": [
+    {
+      "id": "insurance_broking.brokerage_reconciliation",
+      "name": "Brokerage reconciliation",
+      "goal": "reconcile the brokerage insurers owe against what they pay, and follow up what is overdue",
+      "goalWords": ["brokerage", "reconcil"],
+      "schemas": [
+        {
+          "id": "insurance_broking.policy_register",
+          "version": 1,
+          "label": "Policy register",
+          "description": "The broker's own register of policies placed, with the brokerage (including GST) each insurer owes on each policy.",
+          "dateOrder": "DMY",
+          "currency": "INR",
+          "fields": [],
+          "tables": [
+            {
+              "name": "policies",
+              "label": "Policies",
+              "minRows": 1,
+              "columns": [
+                {
+                  "name": "policy_number",
+                  "type": "identifier",
+                  "label": "Policy number",
+                  "aliases": ["Policy No", "Policy No.", "Pol No", "Policy Number"],
+                  "required": true
+                },
+                {
+                  "name": "insurer",
+                  "type": "text",
+                  "label": "Insurer",
+                  "aliases": ["Insurance Company", "Insurer Name", "Company"],
+                  "required": true
+                },
+                {
+                  "name": "insured",
+                  "type": "text",
+                  "label": "Insured",
+                  "aliases": ["Client", "Insured Name", "Customer"]
+                },
+                {
+                  "name": "premium",
+                  "type": "money",
+                  "label": "Premium",
+                  "aliases": ["Net Premium", "Premium (excl GST)"]
+                },
+                {
+                  "name": "brokerage_rate",
+                  "type": "percent",
+                  "label": "Brokerage rate",
+                  "aliases": ["Brokerage %", "Rate %", "Rate"]
+                },
+                {
+                  "name": "brokerage_with_gst",
+                  "type": "money",
+                  "label": "Brokerage receivable",
+                  "aliases": ["Brokerage incl GST", "Invoice Amount", "Amount Receivable", "Brokerage (incl. GST)"],
+                  "required": true
+                },
+                {
+                  "name": "issued",
+                  "type": "date",
+                  "label": "Issued",
+                  "aliases": ["Policy Date", "Issue Date", "Invoice Date"]
+                }
+              ]
+            }
+          ],
+          "checks": []
+        },
+        {
+          "id": "insurance_broking.brokerage_statement",
+          "version": 1,
+          "label": "Brokerage statement",
+          "description": "An insurer's statement of brokerage paid to the broker: the policies, the brokerage on each including GST, tax deducted at source, and the net amount paid with its bank reference.",
+          "dateOrder": "DMY",
+          "currency": "INR",
+          "fields": [
+            {
+              "name": "insurer",
+              "type": "text",
+              "label": "Insurer",
+              "aliases": ["Insurance Company", "Company", "Paid by"],
+              "required": true
+            },
+            {
+              "name": "statement_number",
+              "type": "identifier",
+              "label": "Statement number",
+              "aliases": ["Statement No", "Statement No.", "Ref No"]
+            },
+            {
+              "name": "payment_date",
+              "type": "date",
+              "label": "Payment date",
+              "aliases": ["Paid on", "Date of payment", "Value date", "Payment Date"],
+              "required": true
+            },
+            {
+              "name": "utr",
+              "type": "identifier",
+              "label": "UTR",
+              "aliases": ["UTR No", "UTR Number", "NEFT Ref", "Payment Reference", "Bank Reference"]
+            },
+            {
+              "name": "gross",
+              "type": "money",
+              "label": "Gross brokerage",
+              "aliases": ["Total Brokerage", "Gross Amount", "Total brokerage incl GST"]
+            },
+            {
+              "name": "tds",
+              "type": "money",
+              "label": "TDS",
+              "aliases": ["TDS deducted", "Tax deducted"]
+            },
+            {
+              "name": "net_paid",
+              "type": "money",
+              "label": "Net amount paid",
+              "aliases": ["Net Paid", "Net Payable", "Amount Paid", "Net Amount"],
+              "required": true
+            }
+          ],
+          "tables": [
+            {
+              "name": "lines",
+              "label": "Policies paid",
+              "columns": [
+                {
+                  "name": "policy_number",
+                  "type": "identifier",
+                  "label": "Policy number",
+                  "aliases": ["Policy No", "Policy No.", "Pol No", "Policy Number"],
+                  "required": true
+                },
+                {
+                  "name": "brokerage_with_gst",
+                  "type": "money",
+                  "label": "Brokerage incl GST",
+                  "aliases": ["Brokerage (incl. GST)", "Gross", "Amount"],
+                  "required": true
+                }
+              ]
+            }
+          ],
+          "checks": [
+            {
+              "id": "lines_make_the_gross",
+              "kind": "sum",
+              "table": "lines",
+              "column": "brokerage_with_gst",
+              "equals": "gross"
+            }
+          ]
+        },
+        {
+          "id": "insurance_broking.payment_advice",
+          "version": 1,
+          "label": "Payment advice",
+          "description": "An insurer's notice that it has paid the broker: the amount credited, the date and the bank reference, sometimes the policies.",
+          "dateOrder": "DMY",
+          "currency": "INR",
+          "fields": [
+            {
+              "name": "insurer",
+              "type": "text",
+              "label": "Insurer",
+              "aliases": ["Insurance Company", "Paid by"]
+            },
+            {
+              "name": "amount",
+              "type": "money",
+              "label": "Amount credited",
+              "aliases": ["Amount", "Amount Paid", "Net Amount", "Credited Amount"],
+              "required": true
+            },
+            {
+              "name": "payment_date",
+              "type": "date",
+              "label": "Payment date",
+              "aliases": ["Value date", "Paid on", "Date of payment", "Date"],
+              "required": true
+            },
+            {
+              "name": "utr",
+              "type": "identifier",
+              "label": "UTR",
+              "aliases": ["UTR No", "UTR Number", "NEFT Ref", "Payment Reference"]
+            },
+            {
+              "name": "policies",
+              "type": "text",
+              "label": "Policies",
+              "aliases": ["Policy Nos", "Policy Numbers", "Towards"]
+            }
+          ],
+          "tables": [],
+          "checks": []
+        }
+      ],
+      "routing": {
+        "insurance_broking.policy_register": {
+          "filename": ["register", "debit note", "policy list"]
+        },
+        "insurance_broking.brokerage_statement": {
+          "filename": ["statement"],
+          "words": ["brokerage", "net amount paid"]
+        },
+        "insurance_broking.payment_advice": {
+          "subject": ["payment advice", "remittance", "credit advice", "payment intimation"],
+          "filename": ["advice", "remittance"]
+        }
+      },
+      "ledger": {
+        "name": "Brokerage receivable",
+        "policy": {
+          "currency": "INR",
+          "tolerance": 1,
+          "deductions": [
+            {
+              "id": "tds_on_brokerage",
+              "label": "TDS at 10% of brokerage before 18% GST",
+              "rate": 0.08474576
+            }
+          ],
+          "dueSoonDays": 3,
+          "ageing": [30, 60, 90]
+        },
+        "intake": {
+          "insurance_broking.policy_register": {
+            "as": "expected",
+            "table": "policies",
+            "reference": {
+              "column": "policy_number"
+            },
+            "amount": {
+              "column": "brokerage_with_gst"
+            },
+            "party": {
+              "column": "insurer"
+            },
+            "dueFrom": {
+              "column": "issued"
+            },
+            "dueAfterDays": 30
+          },
+          "insurance_broking.brokerage_statement": {
+            "as": "received",
+            "amount": {
+              "field": "net_paid"
+            },
+            "date": {
+              "field": "payment_date"
+            },
+            "party": {
+              "field": "insurer"
+            },
+            "paymentReference": {
+              "field": "utr"
+            },
+            "lines": {
+              "table": "lines",
+              "reference": "policy_number",
+              "amount": "brokerage_with_gst"
+            }
+          },
+          "insurance_broking.payment_advice": {
+            "as": "received",
+            "amount": {
+              "field": "amount"
+            },
+            "date": {
+              "field": "payment_date"
+            },
+            "party": {
+              "field": "insurer"
+            },
+            "paymentReference": {
+              "field": "utr"
+            },
+            "references": {
+              "field": "policies"
+            },
+            "searchText": true
+          }
+        },
+        "followUp": {
+          "contacts": {},
+          "subject": "Brokerage outstanding: {count} policies, {currency} {total}",
+          "body": "Dear {party} team,\n\nThe brokerage on these policies is still outstanding with us:\n{items}\n\nTotal: {currency} {total}.\n\nPlease arrange payment, or tell us if any of these is held up, and quote {case} in your reply.\n\nRegards,\nAccounts",
+          "chaseAfterDaysOverdue": 0,
+          "rechaseAfterDays": 7,
+          "escalateAfterChasers": 2,
+          "escalateTo": "the principal officer",
+          "phrases": {
+            "paid": [
+              "already paid",
+              "has been paid",
+              "payment made",
+              "payment has been released",
+              "released the payment",
+              "credited",
+              "utr",
+              "payment kar diya",
+              "paid kar diya",
+              "bhej diya"
+            ],
+            "will_pay": [
+              "will be paid",
+              "will release",
+              "will be released",
+              "under process",
+              "in process",
+              "processing",
+              "next week",
+              "by month end",
+              "kar denge",
+              "ho jayega"
+            ],
+            "dispute": [
+              "not payable",
+              "dispute",
+              "incorrect",
+              "wrong rate",
+              "rate mismatch",
+              "cancelled policy",
+              "not due",
+              "endorsement pending"
+            ],
+            "needs_document": [
+              "please send",
+              "please share",
+              "kindly share",
+              "kindly send",
+              "share the invoice",
+              "send the invoice",
+              "gst invoice",
+              "debit note copy",
+              "bhej dijiye"
+            ],
+            "acknowledged": ["noted", "will check", "checking", "looking into", "received your mail"]
+          }
+        }
+      }
+    }
+  ]
+}
