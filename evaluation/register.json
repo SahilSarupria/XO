@@ -9,7 +9,7 @@
       "owner": "engineering (UW-14) and owner with counsel (D-J)",
       "status": "in_progress",
       "evidence": ["docs/adr/0019-hosted-model-terms.md", "docs/adr/0020-path-level-model-policy.md", "docs/RESIDENCY.md"],
-      "next": "UW-14c to 14e (known-value masking, tokens, leak guard, canary test) in wave W2; provider terms review and processing agreement by owner and counsel (14f)."
+      "next": "Built: known-value masking, reversible tokens, the leak guard and its canary (UW-14c to 14e, ADR 0037; measured by `pii-detection`). Remaining: the owner and counsel review the model provider's terms and sign a processing agreement (14f); the free-text detector (14c-3) stays deferred until a model must read free text from a customer's documents."
     },
     {
       "id": "R2",
@@ -31,8 +31,13 @@
       "pilotBlocking": true,
       "owner": "engineering (UW-1, UW-12)",
       "status": "in_progress",
-      "evidence": ["apps/api/src/auth/oidc", "docs/studio/GOOGLE_SIGNIN_RUNBOOK.md"],
-      "next": "OIDC bearer tokens and Google sign-in exist; the customer's own identity provider (Microsoft, generic OIDC/SAML) for people is not done."
+      "evidence": [
+        "apps/api/src/auth/oidc",
+        "docs/studio/GOOGLE_SIGNIN_RUNBOOK.md",
+        "docs/adr/0077-company-domains-and-customer-sign-in.md",
+        "apps/api/test/company-domains.test.ts"
+      ],
+      "next": "Built: Google sign-in, generic OIDC (Microsoft Entra ID included: issuer https://login.microsoftonline.com/<tenant>/v2.0, v2 access tokens), and verified company domains so colleagues join their organization by signing in (ADR 0077). Remaining: SAML (not built; most identity providers also speak OIDC), and a run against the customer's real identity provider."
     },
     {
       "id": "R4",
@@ -41,7 +46,7 @@
       "owner": "engineering (UW-1, UW-14, UW-17) and owner",
       "status": "in_progress",
       "evidence": ["docs/audit-operations.md", "docs/INSTANCE.md"],
-      "next": "Audit purge and verified instance erasure exist; token-map erasure with the workflow is UW-14d; a written retention procedure is the owner's (14f)."
+      "next": "Built: audit purge, verified instance erasure, and token vaults erased after XO_TOKEN_VAULT_RETENTION_DAYS and when their workflow is archived (14d). Remaining: the owner's written retention procedure (14f)."
     },
     {
       "id": "R5",

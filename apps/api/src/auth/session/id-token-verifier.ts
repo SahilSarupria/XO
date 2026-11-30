@@ -17,14 +17,17 @@ import type { SessionAuthConfig } from './config.js';
  * there are several audiences); `exp` and `iat` present and valid within a bounded skew; `sub` present and
  * bounded; `nonce` equal to the server-issued one for THIS sign-in attempt (constant-time compare).
  *
- * Returns only `(canonical issuer, sub)`. `email`, `name`, `hd` and every other claim are ignored, never
- * returned and never logged. Failures are `AuthError`s with fixed messages: AUTH_TOKEN_INVALID,
+ * Returns `(canonical issuer, sub)`, and the address claims (`email`, `email_verified`, `hd`) for one decision only: whether
+ * the person joins an organization by its verified company domain (ADR 0077). They are never stored or logged; `name` and
+ * every other claim are ignored. Failures are `AuthError`s with fixed messages: AUTH_TOKEN_INVALID,
  * AUTH_TOKEN_EXPIRED, or AUTH_PROVIDER_UNAVAILABLE when the signing keys cannot be obtained (fail closed).
  */
 export interface VerifiedLogin {
   /** Canonical issuer (the configured one), regardless of which accepted `iss` spelling the token used. */
   readonly issuer: string;
   readonly subject: string;
+  /** For the company-domain decision only (never stored or logged). */
+  readonly address?: { readonly email?: string; readonly emailVerified?: boolean; readonly hostedDomain?: string };
 }
 
 export interface IdTokenVerifier {
@@ -98,7 +101,14 @@ export function createIdTokenVerifier(config: SessionAuthConfig, tuning: Verifie
       if (multiAudience && azp === undefined) throw invalid();
       if (typeof payload.iat !== 'number' || payload.iat > now() / 1000 + SKEW_SECONDS) throw invalid();
 
-      return { issuer: config.issuer, subject };
+      const email = typeof payload['email'] === 'string' && payload['email'].length <= 320 ? payload['email'] : undefined;
+      const hd = typeof payload['hd'] === 'string' && payload['hd'].length <= 253 ? payload['hd'] : undefined;
+      const verified = payload['email_verified'] === true || payload['email_verified'] === 'true';
+      return {
+        issuer: config.issuer,
+        subject,
+        ...(email !== undefined ? { address: { email, emailVerified: verified, ...(hd !== undefined ? { hostedDomain: hd } : {}) } } : {}),
+      };
     },
   };
 }

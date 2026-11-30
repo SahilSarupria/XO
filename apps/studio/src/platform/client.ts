@@ -9,6 +9,11 @@ import {
   parseMailAccounts,
   parseMailFolders,
   parseMailProvider,
+  parseOrganizations,
+  parseDomains,
+  parseDomainResult,
+  type OrganizationSummary,
+  type CompanyDomain,
   parseMailboxProbe,
   type MailProviderSuggestion,
   type MailboxProbe,
@@ -1512,6 +1517,23 @@ export class XoClient {
     );
   }
   /** Phase 1.1: an IMAP mailbox's folders, to choose which XO reads. */
+  /** The organizations the person belongs to, with their role. */
+  organizations(): Promise<Result<OrganizationSummary[]>> {
+    return this.call('GET', '/organizations', parseOrganizations);
+  }
+  /** An organization's company domains (owners and admins). */
+  companyDomains(orgId: string): Promise<Result<CompanyDomain[]>> {
+    return this.call('GET', `/organizations/${enc(orgId)}/domains`, parseDomains);
+  }
+  claimCompanyDomain(orgId: string, domain: string): Promise<Result<CompanyDomain>> {
+    return this.call('POST', `/organizations/${enc(orgId)}/domains`, parseDomainResult, this.json({ domain }));
+  }
+  verifyCompanyDomain(orgId: string, domain: string): Promise<Result<CompanyDomain>> {
+    return this.call('POST', `/organizations/${enc(orgId)}/domains/${enc(domain)}/verify`, parseDomainResult, this.json({}));
+  }
+  releaseCompanyDomain(orgId: string, domain: string): Promise<Result<void>> {
+    return this.call('DELETE', `/organizations/${enc(orgId)}/domains/${enc(domain)}`, () => undefined);
+  }
   /** How to connect an address: the instance looks at the domain (and where its mail is delivered). */
   mailProvider(ws: string, address: string): Promise<Result<MailProviderSuggestion>> {
     return this.call('GET', `/workspaces/${enc(ws)}/source-connections/mail-provider?address=${enc(address)}`, parseMailProvider);

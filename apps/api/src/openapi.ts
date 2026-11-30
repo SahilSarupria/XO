@@ -268,6 +268,43 @@ export const openApiDocument = {
         },
       },
     },
+    '/organizations/{orgId}/domains': {
+      get: {
+        summary: "The organization's company domains, each with its state and the DNS TXT record it needs (owner, admin)",
+        parameters: [{ name: 'orgId', in: 'path', required: true, schema: { type: 'string' } }],
+        responses: { '200': { description: '{ domains }' }, '404': { description: 'Not a member' } },
+      },
+      post: {
+        summary:
+          'Claim a company domain (owner, recent sign-in). Body `{ domain }`. Never a public mail domain; one organization per domain (409). People with a verified address at a verified domain join as members when they sign in (ADR 0077).',
+        parameters: [{ name: 'orgId', in: 'path', required: true, schema: { type: 'string' } }],
+        responses: {
+          '201': { description: '{ domain }' },
+          '400': { description: 'Not claimable' },
+          '409': { description: 'Claimed by another organization' },
+        },
+      },
+    },
+    '/organizations/{orgId}/domains/{domain}/verify': {
+      post: {
+        summary: 'Look for the domain’s DNS TXT record now (owner, admin); a domain is checked again every day by itself',
+        parameters: [
+          { name: 'orgId', in: 'path', required: true, schema: { type: 'string' } },
+          { name: 'domain', in: 'path', required: true, schema: { type: 'string' } },
+        ],
+        responses: { '200': { description: '{ domain, problem? }' }, '404': { description: 'No such claim' } },
+      },
+    },
+    '/organizations/{orgId}/domains/{domain}': {
+      delete: {
+        summary: 'Release a company domain (owner)',
+        parameters: [
+          { name: 'orgId', in: 'path', required: true, schema: { type: 'string' } },
+          { name: 'domain', in: 'path', required: true, schema: { type: 'string' } },
+        ],
+        responses: { '200': { description: '{ released }' }, '404': { description: 'No such claim' } },
+      },
+    },
     '/organizations/{orgId}/audit/events': {
       get: {
         summary: "The organization's own audit log (owner, admin): creation and membership changes",

@@ -487,3 +487,50 @@ export function parseMailboxProbe(v: unknown): MailboxProbe {
   }
   return { ok: false, kind: str(p['kind'], 'probe.kind'), problem: str(p['problem'], 'probe.problem'), elapsedMs };
 }
+
+/** An organization the person belongs to. */
+export interface OrganizationSummary {
+  readonly orgId: string;
+  readonly name: string;
+  readonly role: string;
+  readonly personal: boolean;
+  readonly memberCount: number;
+}
+export function parseOrganizations(v: unknown): OrganizationSummary[] {
+  return arr(obj(v, 'body')['organizations'], 'organizations').map((x, i) => {
+    const o = obj(x, `organizations[${i}]`);
+    return {
+      orgId: str(o['orgId'], 'orgId'),
+      name: str(o['name'], 'name'),
+      role: str(o['role'], 'role'),
+      personal: o['personal'] === true,
+      memberCount: num(o['memberCount'], 'memberCount'),
+    };
+  });
+}
+
+/** A company domain an organization claimed, and the DNS record that proves it. */
+export interface CompanyDomain {
+  readonly domain: string;
+  readonly state: 'waiting_for_dns' | 'verified' | 'lapsed';
+  readonly record: { readonly name: string; readonly value: string };
+  readonly problem?: string;
+}
+function parseDomain(v: unknown, where: string): CompanyDomain {
+  const d = obj(v, where);
+  const r = obj(d['record'], `${where}.record`);
+  const state = str(d['state'], `${where}.state`);
+  return {
+    domain: str(d['domain'], `${where}.domain`),
+    state: state === 'verified' || state === 'lapsed' ? state : 'waiting_for_dns',
+    record: { name: str(r['name'], 'record.name'), value: str(r['value'], 'record.value') },
+  };
+}
+export function parseDomains(v: unknown): CompanyDomain[] {
+  return arr(obj(v, 'body')['domains'], 'domains').map((x, i) => parseDomain(x, `domains[${i}]`));
+}
+export function parseDomainResult(v: unknown): CompanyDomain {
+  const b = obj(v, 'body');
+  const d = parseDomain(b['domain'], 'domain');
+  return typeof b['problem'] === 'string' ? { ...d, problem: b['problem'] } : d;
+}

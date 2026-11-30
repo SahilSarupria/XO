@@ -93,6 +93,9 @@ export const AUDIT_EVENTS = [
   'audit.purged',
   // P-1 (ADR 0061): an organization's own audit log
   'organization.created',
+  'organization.domain_released',
+  'organization.domain_checked',
+  'organization.domain_claimed',
   'organization.member_added',
   'organization.member_role_changed',
   'organization.member_removed',

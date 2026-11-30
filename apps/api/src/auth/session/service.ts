@@ -72,6 +72,18 @@ function challengeInvalid(): AuthError {
   return new AuthError(ErrorCode.AUTH_CHALLENGE_INVALID, 'the sign-in attempt is invalid or has expired; start again');
 }
 
+/** ADR 0077: company domains, as the session layer sees them. */
+export interface DomainJoin {
+  orgFor(a: {
+    readonly issuer: string;
+    readonly email?: string;
+    readonly emailVerified?: boolean;
+    readonly hostedDomain?: string;
+  }): Promise<{ readonly orgId: string } | undefined>;
+  /** Adds the identity as a member when it is not one already; never changes an existing role. */
+  join(identityId: string, orgId: string): Promise<void>;
+}
+
 export interface SelfSignupEvent {
   readonly kind: 'cap_reached' | 'near_cap';
   /** New self-signed-up accounts in the last 24 hours, and the configured limit. */
@@ -103,6 +115,8 @@ export class SessionAuthService {
       readonly codeExchanger?: CodeExchanger;
       /** UW-17 — the instance's public callback (`XO_PUBLIC_BASE_URL` + `/auth/callback`), accepted besides loopback. */
       readonly publicRedirectUri?: string;
+      /** ADR 0077: the organization a verified company address joins, and joining it. Absent = no company domains. */
+      readonly domainJoin?: DomainJoin;
     },
   ) {}
 
@@ -148,6 +162,27 @@ export class SessionAuthService {
 
     const found = await this.deps.bindings.find(login.issuer, login.subject);
     if (!found.ok) throw new AuthError(ErrorCode.AUTH_PROVIDER_UNAVAILABLE, 'sign-in cannot be completed right now; try again shortly');
+    // ADR 0077: a verified address at a domain an organization proved it owns joins that organization as a member, whether the
+    // person is new here or already signed in before. A revoked binding is never brought back this way.
+    const join =
+      this.deps.domainJoin === undefined || login.address === undefined
+        ? undefined
+        : await this.deps.domainJoin.orgFor({ issuer: login.issuer, ...login.address });
+    if (join !== undefined && found.value === undefined) {
+      const room = await this.signupRoom();
+      if (room === 'unavailable')
+        throw new AuthError(ErrorCode.AUTH_PROVIDER_UNAVAILABLE, 'sign-in cannot be completed right now; try again shortly');
+      if (room === 'full') throw new AuthError(ErrorCode.AUTH_RATE_LIMITED, 'new sign-ups are paused for the moment; try again later');
+      const outcome = await this.provision(login.issuer, login.subject);
+      if (outcome === 'unavailable')
+        throw new AuthError(ErrorCode.AUTH_PROVIDER_UNAVAILABLE, 'sign-in cannot be completed right now; try again shortly');
+      if (outcome === 'revoked') throw new AuthError(ErrorCode.AUTH_IDENTITY_UNBOUND, UNBOUND_MESSAGE);
+      const made = await this.deps.bindings.find(login.issuer, login.subject);
+      if (made.ok && made.value !== undefined) await this.deps.domainJoin!.join(made.value.identityId, join.orgId);
+      return toResponse(await this.deps.sessions.create(login.issuer, login.subject));
+    }
+    if (join !== undefined && found.value !== undefined && found.value.revokedAt === undefined)
+      await this.deps.domainJoin!.join(found.value.identityId, join.orgId);
     if (found.value === undefined && this.deps.selfSignup === true) {
       // Self sign-up: the identity is already verified (signature, issuer, audience, nonce). It gets its OWN
       // personal identity, derived from (issuer, sub), and NO organisation: organisations are created or joined

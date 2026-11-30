@@ -247,6 +247,7 @@ Each item names the workstream that owns the fix. None is fixed by UW-0 except w
 ## Organizations (P-1)
 
 - Workspaces created before P-1 have no organization and are checked by workspace roles only; moving them into an organization is not built.
+- Company domains (ADR 0077) join people as members only; joining does not check a plan's member limit, and SAML sign-in is not built (OIDC providers, Microsoft Entra ID included, are).
 - One database per organization holds for the SQLite knowledge store; with `XO_KNOWLEDGE_STORE=postgres` the instance has one database, separated by tenant id.
 - Adding a person to a workspace makes them a member of its organization (role member); a workspace admin can therefore add people to the organization. Only its owners and admins change or remove organization roles.
 - Instance operators are named in `XO_INSTANCE_OPERATORS`; there is no route to change that list.

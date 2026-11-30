@@ -1,4 +1,5 @@
 import type { WorkspaceRecord } from '../workspace/workspace.js';
+import { recheckDomainClaims } from '../organizations/domains.js';
 import { readdir } from 'node:fs/promises';
 import { sweepTokenVaults } from '../protection/data-protection.js';
 import { FsSourceConnectionStore } from '../source-connections/store.js';
@@ -69,6 +70,10 @@ export async function runDueSchedules(deps: SchedulerDeps, now: Date): Promise<{
   } catch {
     return { started, skipped }; // no data yet
   }
+  // ADR 0077: company domains are checked again once a day; a missing DNS record pauses joining until it is back.
+  await recheckDomainClaims(deps.dataConfig.dataRootDir, now).catch((cause: unknown) =>
+    deps.log?.(`scheduler: cannot check company domains: ${cause instanceof Error ? cause.message : String(cause)}`),
+  );
   const principalResult = establishAuthenticatedPrincipal({ kind: 'service', id: 'trigger-schedule' });
   if (!principalResult.ok) throw principalResult.error;
   for (const id of dirs.filter(isValidWorkspaceId)) {

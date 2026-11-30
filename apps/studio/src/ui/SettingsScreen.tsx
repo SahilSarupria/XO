@@ -6,6 +6,7 @@ import type { ApiProblem } from '../platform/client';
 import type { Workspace } from '../platform/wire';
 import type { RuntimeStatus, SettingsView } from '../platform/wire-studio';
 import { MembersPanel } from './MembersPanel';
+import { OrganizationPanel } from './OrganizationPanel';
 import { Banner, Button, Checkbox, Field, RadioGroup, Select, TextField, Tabs, tabPanelProps } from './kit';
 import { Badge, formatWhen, loadedValue, ProblemNotice, Skeleton, useLoad } from './primitives';
 import { useSession, type Mode } from './session';
@@ -14,6 +15,7 @@ import { useTheme, type Theme } from './theme';
 export const SETTINGS_TABS = [
   'General',
   'Members',
+  'Organization',
   'Models and runtime',
   'Data and residency',
   'Trust and signing',
@@ -63,6 +65,7 @@ export function SettingsScreen(props: { workspace: Workspace; initialTab?: Tab }
               personal={props.workspace.kind === 'personal'}
             />
           ) : null}
+          {tab === 'Organization' ? <OrganizationPanel /> : null}
           {tab === 'Models and runtime' ? <ModelsTab workspace={props.workspace} /> : null}
           {tab === 'Data and residency' ? <ResidencyTab workspace={props.workspace} /> : null}
           {tab === 'Trust and signing' ? <TrustTab workspace={props.workspace} /> : null}
