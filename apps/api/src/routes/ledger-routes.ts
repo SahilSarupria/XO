@@ -115,7 +115,15 @@ export async function intakeSource(
   sourceId: string,
   schemaId: string,
   at = new Date().toISOString(),
-): Promise<{ expected: number; received: number; unchanged: number; skipped: readonly { row: number; why: string }[] }> {
+  options: { readonly acceptReview?: boolean } = {},
+): Promise<{
+  expected: number;
+  received: number;
+  unchanged: number;
+  skipped: readonly { row: number; why: string }[];
+  /** Set when nothing was recorded because the reading failed a check or missed a field: a person looks first. */
+  held?: string;
+}> {
   const store = ledgerStore(ctx.workspace, ctx.dataConfig);
   const d = await store.get(ledgerId);
   if (d === undefined) throw new NotFoundError('no such ledger');
@@ -123,6 +131,18 @@ export async function intakeSource(
   if (rule === undefined) throw new XoError(ErrorCode.PRECONDITION_FAILED, `the ledger has no intake rule for ${schemaId}`);
   const reading = (await documentFieldsStore(ctx.workspace, ctx.dataConfig).readings(sourceId)).find((r) => r.schemaId === schemaId);
   if (reading === undefined) throw new XoError(ErrorCode.PRECONDITION_FAILED, `the source has no reading for ${schemaId}; read it first`);
+  // A reading whose arithmetic does not hold, or that missed a field, is never recorded by itself: an amount read wrong could be
+  // matched. A person accepts it (acceptReview) or corrects the document.
+  if (reading.status === 'needs_review' && options.acceptReview !== true) {
+    const failed = reading.checks.filter((c) => c.outcome === 'failed').map((c) => c.detail ?? c.id);
+    return {
+      expected: 0,
+      received: 0,
+      unchanged: 0,
+      skipped: [],
+      held: failed.length > 0 ? `a check failed: ${failed.join('; ')}` : 'a field the document should have was not read',
+    };
+  }
   let text = '';
   if (rule.as === 'received' && rule.searchText === true) {
     const sources = new FsSourceStore(workspaceSourcesStore(ctx.workspace, ctx.dataConfig));
@@ -340,7 +360,10 @@ export function registerLedgerRoutes(router: Router, workspaceStore: WorkspaceSt
     const b = await body(req);
     if (typeof b['sourceId'] !== 'string' || typeof b['schemaId'] !== 'string')
       bad('"sourceId" and "schemaId" name a source and its reading');
-    const r = await intakeSource({ workspace: w, dataConfig }, d.ledgerId, b['sourceId'] as string, b['schemaId'] as string);
+    if (b['acceptReview'] !== undefined && typeof b['acceptReview'] !== 'boolean') bad('"acceptReview" is true or false');
+    const r = await intakeSource({ workspace: w, dataConfig }, d.ledgerId, b['sourceId'] as string, b['schemaId'] as string, undefined, {
+      acceptReview: b['acceptReview'] === true,
+    });
     await recordAudit(req, w, dataConfig, {
       event: 'ledger.recorded',
       result: 'succeeded',
@@ -351,6 +374,8 @@ export function registerLedgerRoutes(router: Router, workspaceStore: WorkspaceSt
         received: r.received,
         unchanged: r.unchanged,
         skipped: r.skipped.length,
+        held: r.held !== undefined,
+        acceptedReview: b['acceptReview'] === true,
       },
     });
     return json(200, r);

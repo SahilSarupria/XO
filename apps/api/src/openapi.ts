@@ -1874,7 +1874,21 @@ export const openApiDocument = {
           { name: 'extensionId', in: 'path', required: true, schema: { type: 'string' } },
           { name: 'asOf', in: 'query', required: false, schema: { type: 'string' } },
         ],
-        responses: { '200': { description: '{ read, recorded, replies, unrouted, matched, casesChanged }' } },
+        responses: { '200': { description: '{ read, recorded, replies, unrouted, notRecorded, matched, casesChanged }' } },
+      },
+    },
+    '/workspaces/{workspaceId}/extensions/{extensionId}/waiting/{sourceId}': {
+      post: {
+        summary: 'Decide on a document the extension could not record (author role)',
+        'x-xo-permission': 'author',
+        description:
+          'Body `{ decision: accept_reading | not_relevant }`. A document routed and read whose reading failed a check or missed a value, or that could not be read, waits in `notRecorded`; one nothing fitted waits in `unrouted`. `accept_reading` records the reading as it is and matches; `not_relevant` sets it aside as not belonging to this work. Audited with ids only.',
+        parameters: [
+          { name: 'workspaceId', in: 'path', required: true, schema: { type: 'string' } },
+          { name: 'extensionId', in: 'path', required: true, schema: { type: 'string' } },
+          { name: 'sourceId', in: 'path', required: true, schema: { type: 'string' } },
+        ],
+        responses: { '200': { description: '{ extension }' }, '404': { description: 'not waiting' } },
       },
     },
     '/workspaces/{workspaceId}/document-schemas': {

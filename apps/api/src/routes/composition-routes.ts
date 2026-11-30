@@ -28,7 +28,15 @@ import {
 import { ErrorCode, NotFoundError, XoError } from '@xo/errors';
 import type { AuditService } from '../audit/audit-service.js';
 import { recordAudit } from '../audit/record.js';
-import { availablePatterns, extensionStore, saveProvenPattern, shapeOf, type ExtensionRecord } from '../extensions/extensions.js';
+import {
+  availablePatterns,
+  extensionStore,
+  saveProvenPattern,
+  shapeOf,
+  withExtensionLock,
+  type ExtensionRecord,
+  type NotRecorded,
+} from '../extensions/extensions.js';
 import type { Router } from '../http/router.js';
 import { json, type ApiRequest } from '../http/types.js';
 import { newLedgerId } from '../ledgers/store.js';
@@ -102,14 +110,21 @@ export async function runExtension(
   },
   extensionId: string,
   asOf = today(),
-): Promise<{
+): Promise<RunResult> {
+  return withExtensionLock(extensionId, () => runExtensionNow(ctx, extensionId, asOf));
+}
+
+export interface RunResult {
   readonly read: number;
   readonly recorded: number;
   readonly replies: number;
   readonly unrouted: readonly string[];
+  readonly notRecorded: readonly NotRecorded[];
   readonly matched: number;
   readonly casesChanged: number;
-}> {
+}
+
+async function runExtensionNow(ctx: Parameters<typeof runExtension>[0], extensionId: string, asOf: string): Promise<RunResult> {
   const exts = extensionStore(ctx.workspace, ctx.dataConfig);
   const ext = await exts.get(extensionId);
   if (ext === undefined) throw new NotFoundError('no such extension');
@@ -125,28 +140,49 @@ export async function runExtension(
   let recorded = 0;
   const unrouted: string[] = [];
   const emails: string[] = [];
+  const notRecorded: NotRecorded[] = [];
+  const now = new Date().toISOString();
   for (const r of pending) {
-    const shaped = await shapeOf(ctx.workspace, ctx.dataConfig, r);
-    const schemaId = shaped === undefined ? undefined : routeDocument(shaped.shape, b.routing);
-    if (schemaId === undefined) {
-      if (r.extension === '.eml') emails.push(r.sourceId);
-      else unrouted.push(r.sourceId);
-      continue;
+    let schemaId: string | undefined;
+    try {
+      const shaped = await shapeOf(ctx.workspace, ctx.dataConfig, r);
+      schemaId = shaped === undefined ? undefined : routeDocument(shaped.shape, b.routing);
+      if (schemaId === undefined) {
+        if (r.extension === '.eml') emails.push(r.sourceId);
+        else unrouted.push(r.sourceId);
+        continue;
+      }
+      await readSourceFields(
+        {
+          workspace: ctx.workspace,
+          dataConfig: ctx.dataConfig,
+          env: ctx.env,
+          ...(ctx.audit !== undefined ? { audit: ctx.audit } : {}),
+          readBy: ctx.by,
+        },
+        r.sourceId,
+        schemaId,
+      );
+      read++;
+      const got = await intakeSource(ctx, ext.ledgerId, r.sourceId, schemaId);
+      recorded += got.expected + got.received;
+      if (got.held !== undefined) notRecorded.push({ sourceId: r.sourceId, schemaId, why: got.held, at: now });
+      else if (got.expected + got.received + got.unchanged === 0)
+        notRecorded.push({
+          sourceId: r.sourceId,
+          schemaId,
+          why: got.skipped.length > 0 ? got.skipped.map((x) => x.why).join('; ') : 'nothing in it could be recorded',
+          at: now,
+        });
+    } catch (cause) {
+      // One document that cannot be read never stops the others; it waits for a person, with the reason.
+      notRecorded.push({
+        sourceId: r.sourceId,
+        ...(schemaId !== undefined ? { schemaId } : {}),
+        why: `could not be read: ${cause instanceof Error ? cause.message : String(cause)}`.slice(0, 300),
+        at: now,
+      });
     }
-    await readSourceFields(
-      {
-        workspace: ctx.workspace,
-        dataConfig: ctx.dataConfig,
-        env: ctx.env,
-        ...(ctx.audit !== undefined ? { audit: ctx.audit } : {}),
-        readBy: ctx.by,
-      },
-      r.sourceId,
-      schemaId,
-    );
-    read++;
-    const got = await intakeSource(ctx, ext.ledgerId, r.sourceId, schemaId);
-    recorded += got.expected + got.received;
   }
   const { matched } = await applyMatches(ctx, ext.ledgerId, asOf);
   let casesChanged = 0;
@@ -166,13 +202,15 @@ export async function runExtension(
   } else unrouted.push(...emails);
   // replies not yet linked stay pending: a chaser may still be recorded as sent; everything else is processed
   const stillPending = new Set(emails.filter((id) => unrouted.includes(id)));
+  const touched = new Set(pending.map((r) => r.sourceId));
   await exts.put({
     ...ext,
     processed: [...ext.processed, ...pending.map((r) => r.sourceId).filter((id) => !stillPending.has(id))],
-    unrouted: [...new Set([...ext.unrouted.filter((id) => !pending.some((r) => r.sourceId === id)), ...unrouted])],
+    unrouted: [...new Set([...ext.unrouted.filter((id) => !touched.has(id)), ...unrouted])],
+    notRecorded: [...(ext.notRecorded ?? []).filter((n) => !touched.has(n.sourceId)), ...notRecorded],
     lastRunAt: new Date().toISOString(),
   });
-  return { read, recorded, replies, unrouted, matched, casesChanged };
+  return { read, recorded, replies, unrouted, notRecorded, matched, casesChanged };
 }
 
 export function registerCompositionRoutes(
@@ -396,10 +434,54 @@ export function registerCompositionRoutes(
         recorded: r.recorded,
         replies: r.replies,
         unrouted: r.unrouted.length,
+        notRecorded: r.notRecorded.length,
         matched: r.matched,
         casesChanged: r.casesChanged,
       },
     });
     return json(200, r);
+  });
+
+  // A document waiting for a person: accept its reading as it is (it is recorded and matched), or say it does not belong here.
+  router.post('/workspaces/:workspaceId/extensions/:extensionId/waiting/:sourceId', async (req) => {
+    const w = await requireOwnedWorkspace(req, workspaceStore);
+    await requirePermission(req, w, 'author', dataConfig, { action: 'decide on a document a workflow could not record' });
+    const b = await body(req);
+    const decision = b['decision'];
+    if (decision !== 'accept_reading' && decision !== 'not_relevant') bad('"decision" is accept_reading or not_relevant');
+    const extensionId = req.params['extensionId'] ?? '';
+    const sourceId = req.params['sourceId'] ?? '';
+    const by = callerIdentityId(req);
+    const at = new Date().toISOString();
+    const updated = await withExtensionLock(extensionId, async () => {
+      const exts = extensionStore(w, dataConfig);
+      const ext = await exts.get(extensionId);
+      if (ext === undefined) throw new NotFoundError('no such extension');
+      const held = (ext.notRecorded ?? []).find((n) => n.sourceId === sourceId);
+      const isUnrouted = ext.unrouted.includes(sourceId);
+      if (held === undefined && !isUnrouted) throw new NotFoundError('that document is not waiting for a decision');
+      if (decision === 'accept_reading') {
+        if (held?.schemaId === undefined)
+          throw new XoError(ErrorCode.PRECONDITION_FAILED, 'only a document that was read can have its reading accepted');
+        await intakeSource({ workspace: w, dataConfig }, ext.ledgerId, sourceId, held.schemaId, at, { acceptReview: true });
+        await applyMatches({ workspace: w, dataConfig }, ext.ledgerId);
+      }
+      const next: ExtensionRecord = {
+        ...ext,
+        unrouted: ext.unrouted.filter((id) => id !== sourceId),
+        notRecorded: (ext.notRecorded ?? []).filter((n) => n.sourceId !== sourceId),
+        ...(decision === 'not_relevant' ? { dismissed: [...(ext.dismissed ?? []), { sourceId, by, at }] } : {}),
+      };
+      await exts.put(next);
+      return next;
+    });
+    await recordAudit(req, w, dataConfig, {
+      event: 'extension.document_decided',
+      result: 'succeeded',
+      target: { kind: 'extension', id: extensionId },
+      detail: { sourceId, decision: decision as string },
+    });
+    const { blueprint, ...rest } = updated;
+    return json(200, { extension: { ...rest, goal: blueprint.goal } });
   });
 }

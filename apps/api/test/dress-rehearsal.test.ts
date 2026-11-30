@@ -348,6 +348,26 @@ test('dress rehearsal: a made-up broker, from three mailboxes and a download fol
         const again = await ok<{ received: { status: string }[] }>('GET', L);
         assert.equal(again.received.length, 10, 'a second copy of a statement adds evidence, not a payment');
 
+        // ---- a retyped statement that does not add up waits for a person; nothing of it reaches the ledger -----------------
+        const beforeBad = (await ok<{ events: unknown[] }>('GET', `${L}/events`)).events.length;
+        await writeFile(join(downloads, broker.badStatement.filename), broker.badStatement.content);
+        await ok('POST', `${base}/source-connections/${folder.connection.connectionId}/sync`, {});
+        const ran = await ok<{ notRecorded: { sourceId: string; why: string }[] }>('POST', `${base}/extensions/${ext.extensionId}/run`, {});
+        assert.equal(ran.notRecorded.length, 1, 'the retyped statement is held');
+        assert.match(ran.notRecorded[0]!.why, /a check failed/);
+        assert.equal(
+          (await ok<{ events: unknown[] }>('GET', `${L}/events`)).events.length,
+          beforeBad,
+          'nothing of it was recorded or matched',
+        );
+        const decided = await ok<{ extension: { notRecorded: unknown[]; dismissed: unknown[] } }>(
+          'POST',
+          `${base}/extensions/${ext.extensionId}/waiting/${ran.notRecorded[0]!.sourceId}`,
+          { decision: 'not_relevant' },
+        );
+        assert.equal(decided.extension.notRecorded.length, 0);
+        assert.equal(decided.extension.dismissed.length, 1);
+
         // write the rehearsal's own report, for people to read
         const report = process.env['XO_REHEARSAL_REPORT'];
         if (report !== undefined)

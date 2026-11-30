@@ -38,8 +38,9 @@ export interface ExpectedView extends ExpectedItem {
   readonly ageingBucket?: string;
   /** Why the status is what it is, in words. */
   readonly because: string;
-  /** The deduction that explains a short payment. */
+  /** The deduction that explains a short payment, and how much it took off (not outstanding: it is not chased). */
   readonly deduction?: string;
+  readonly deducted?: number;
   /** The evidence changed after it was matched: a person should look again. */
   readonly changedAfterMatch?: boolean;
 }
@@ -181,11 +182,14 @@ export function ledgerState(events: readonly LedgerEvent[], policy: LedgerPolicy
         };
       if (got > 0) {
         const d = deductions.find((dd) => Math.abs(got - x.amount * (1 - dd.rate)) <= tol);
+        // Settled: what is missing is the deduction the payer was entitled to take (credited as tax, never chased).
         if (d !== undefined)
           return {
             ...base,
             ...changed,
             status: 'short_by_deduction' as const,
+            outstanding: 0,
+            deducted: r2(x.amount - got),
             deduction: d.id,
             because: `received ${got}: the expected ${x.amount} less ${d.label} at ${r2(d.rate * 100)}%`,
           };
@@ -511,7 +515,10 @@ function combinationFor(
   tol: number,
   deductions: readonly Deduction[],
 ): { allocations: Allocation[]; why: string } | undefined {
-  const pool = open.filter((x) => r.party === undefined || sameName(x.item.party, r.party)).slice(0, 30);
+  const candidates = open.filter((x) => r.party === undefined || sameName(x.item.party, r.party));
+  // Too many to try every combination: "the only one" could not be claimed honestly, so nothing is suggested.
+  if (candidates.length > 30) return undefined;
+  const pool = candidates;
   const found: { set: typeof pool; net?: Deduction }[] = [];
   const consider = (set: typeof pool) => {
     const sum = set.reduce((s, x) => s + x.left, 0);
@@ -531,4 +538,12 @@ function combinationFor(
     allocations: f.set.map((x) => ({ expectedId: x.item.id, amount: r2(x.left * (1 - (f.net?.rate ?? 0))) })),
     why: `the only combination of ${r.party ?? 'open'} items that adds up to ${r.unallocated}${f.net !== undefined ? ` less ${f.net.label}` : ''}: ${f.set.map((x) => x.item.reference).join(', ')}`,
   };
+}
+
+/**
+ * Whether an item is one a chaser may ask for: owed, overdue, and not explained by a deduction or a rate. A rate difference is a
+ * query for a person, never a payment demand; a disputed or marked item is never chased.
+ */
+export function chaseable(x: ExpectedView): boolean {
+  return x.mark === undefined && x.outstanding > 0 && (x.daysOverdue ?? 0) > 0 && (x.status === 'overdue' || x.status === 'part_paid');
 }

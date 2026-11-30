@@ -37,6 +37,8 @@ export interface MadeUpBroker {
   /** Policies left unpaid, and the one paid short, as the ledger should find them. */
   readonly unpaid: readonly string[];
   readonly shortPaid: string;
+  /** A statement someone retyped, whose lines do not add up to its total: it must wait for a person, never reach the ledger. */
+  readonly badStatement: MadeUpStatement;
   readonly months: { readonly A: string; readonly B: string };
 }
 
@@ -157,8 +159,26 @@ export function madeUpBroker(today = new Date()): MadeUpBroker {
     }
     unpaid.push(policies[5]!.number);
   });
+  const bad = statements[0]!;
+  const badStatement: MadeUpStatement = {
+    ...bad,
+    filename: `${bad.insurer} Brokerage Statement retyped.xlsx`,
+    content: xlsx('Statement', [
+      ['Insurer', bad.insurer],
+      ['Statement No', 'BS-RETYPED-1'],
+      ['Payment Date', '02/01/2026'],
+      ['UTR No', 'UTRRETYPED0001'],
+      ['Total Brokerage', 99999],
+      ['TDS', 0],
+      ['Net Amount Paid', 99999],
+      [],
+      ['Policy No', 'Insured', 'Brokerage incl GST'],
+      [bad.policies[0]!, 'Mehta Textiles', 1180],
+    ]),
+  };
   return {
     broker: 'Sahyog Insurance Brokers Pvt. Ltd. (made up)',
+    badStatement,
     addresses,
     insurers: INSURERS.map((i) => ({ name: i.name, mailbox: i.mailbox, contact: `payments@${i.domain}` })),
     register: `${registerRows.join('\n')}\n`,

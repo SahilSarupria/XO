@@ -57,6 +57,7 @@ export const AUDIT_EVENTS = [
   'composition.proposed',
   'composition.approved',
   'extension.ran',
+  'extension.document_decided',
   'compilation.started',
   'capability.approved',
   'execution.created',
