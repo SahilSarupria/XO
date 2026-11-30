@@ -202,6 +202,9 @@ export function WorkSection(props: {
             </section>
           ) : null}
 
+          {props.entities !== undefined && props.entities.length > 0 ? (
+            <h3 className="wf-suggested-h">Suggested from your documents</h3>
+          ) : null}
           <div className="wf-filters">
             <div className="wf-pills" role="group" aria-label="Filter workflows">
               {FILTERS.filter((f) => f.key === 'all' || counts[f.key] > 0).map((f) => (
@@ -268,6 +271,14 @@ export function WorkSection(props: {
           goToTasks={props.goToTasks}
           goToActivity={props.goToActivity}
           onOpenGraph={props.onOpenGraph}
+          onAdopted={
+            props.onOpenWorkflowPage !== undefined
+              ? (id) => {
+                  close();
+                  props.onOpenWorkflowPage?.(id);
+                }
+              : undefined
+          }
         />
       ) : null}
     </Section>

@@ -1139,8 +1139,8 @@
       "R17"
     ],
     "byStatus": {
-      "open": 10,
-      "in_progress": 7,
+      "open": 8,
+      "in_progress": 9,
       "closed": 1,
       "accepted": 0
     },
@@ -1165,10 +1165,12 @@
         "owner": "engineering (UW-17) and owner (D-G)",
         "status": "in_progress",
         "evidence": [
+          "apps/api/test/organization-isolation.test.ts",
+          "docs/INSTANCE.md",
           "docs/adr/0016-one-instance-per-customer.md",
-          "docs/INSTANCE.md"
+          "docs/adr/0061-organizations-as-tenants.md"
         ],
-        "next": "One instance per customer is packaged (UW-17 W1); the per-customer deployment template is W5; isolation test matrix."
+        "next": "Organizations are tenants with their own database and audit log; isolation is probed on every documented route (P-1, ADR 0061). One instance per customer is packaged, with deploy recipes (P-5). Remaining: verify on the pilot's hosted instance."
       },
       {
         "id": "R3",
@@ -1213,11 +1215,13 @@
         "owner": "engineering (UW-17)",
         "status": "in_progress",
         "evidence": [
-          "docs/INSTANCE.md",
           "Dockerfile",
-          "compose.yaml"
+          "compose.yaml",
+          "deploy/recipes/README.md",
+          "docs/INSTANCE.md",
+          "docs/operations/SLO.md"
         ],
-        "next": "Production image, compose file and smoke test exist (W1); provider-neutral deployment template is W5."
+        "next": "Production image, compose file, cloud template, deploy recipes, off-site backups and the restore drill exist (UW-17, P-5). Remaining: a real host followed from a recipe, with the drill on a real bucket and the recovery time measured."
       },
       {
         "id": "R7",
@@ -1229,7 +1233,7 @@
           "docs/INSTANCE.md",
           "packages/instance"
         ],
-        "next": "Revisit with the cloud template (W5)."
+        "next": "Off-site encrypted backups and a weekly restore drill (P-5, ADR 0065); the drill also runs in CI."
       },
       {
         "id": "R8",
@@ -1257,8 +1261,10 @@
         "pilotBlocking": true,
         "owner": "owner",
         "status": "open",
-        "evidence": [],
-        "next": "Security posture work before hosting a pilot's data (plan RK20); SOC 2/ISO material is before-scale."
+        "evidence": [
+          "docs/security/THREAT_MODEL.md"
+        ],
+        "next": "Hardening, scans and a STRIDE threat model are in place (P-4, docs/security/THREAT_MODEL.md). Remaining: an independent security review or penetration test before hosting a pilot's data."
       },
       {
         "id": "R11",
@@ -1287,18 +1293,22 @@
         "title": "Pilot definition",
         "pilotBlocking": true,
         "owner": "owner",
-        "status": "open",
-        "evidence": [],
-        "next": "Scope, success criteria and exit of the first pilot."
+        "status": "in_progress",
+        "evidence": [
+          "docs/pilot/AASTHA_BROKERAGE_RECONCILIATION.md"
+        ],
+        "next": "Pilot defined by the owner (30 Nov 2026): brokerage reconciliation at Aastha Insurance Brokers, with scope, 14 success criteria, phases and exit. Closes when Aastha signs the pilot letter."
       },
       {
         "id": "R14",
         "title": "Pricing and metering",
         "pilotBlocking": false,
         "owner": "owner",
-        "status": "open",
-        "evidence": [],
-        "next": "Before scale, not before a pilot."
+        "status": "in_progress",
+        "evidence": [
+          "docs/adr/0063-plans-quotas-and-metering.md"
+        ],
+        "next": "Plans, quotas and metering are configuration (P-3, ADR 0063). Remaining: prices set from measured cost per run, and a real billing provider."
       },
       {
         "id": "R15",
@@ -1326,8 +1336,10 @@
         "pilotBlocking": true,
         "owner": "engineering (UW-2 to UW-10) and owner",
         "status": "open",
-        "evidence": [],
-        "next": "Certificate-distribution acceptance (V1 exit): see docs/runtime/V1_READINESS_REPORT.md. Waits for the owner's labelled sample, ratified thresholds, a sandbox mailbox run and a green CI run."
+        "evidence": [
+          "docs/pilot/AASTHA_BROKERAGE_RECONCILIATION.md"
+        ],
+        "next": "The first pilot is brokerage reconciliation at Aastha (owner, 30 Nov 2026; docs/pilot/AASTHA_BROKERAGE_RECONCILIATION.md): its must-pass gates are the system fit. Certificate distribution (V1) stays a measured vertical. Waits for the generic parts listed there and for Aastha's labelled month."
       },
       {
         "id": "R18",

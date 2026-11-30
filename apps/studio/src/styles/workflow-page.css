@@ -55,3 +55,7 @@
   padding: var(--s-3) 0;
   border-bottom: 1px solid var(--border);
 }
+/* ADR 0067: the workflows XO suggests from documents sit under the person's own, with their own heading */
+.wf-suggested-h {
+  margin: var(--s-4) 0 var(--s-2);
+}

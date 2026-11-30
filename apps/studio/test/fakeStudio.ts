@@ -152,6 +152,8 @@ export class StudioFake {
   askAnswer: Record<string, unknown> | undefined;
   /** S1-5: named workflows (wire shape of the detail), served by the workflow-entities routes. */
   entities: Record<string, unknown>[] = [];
+  /** ADR 0067: bodies of POST …/workflow-entities (a suggestion made into a named workflow). */
+  entityCreates: Record<string, unknown>[] = [];
   /** S1-9: invitation links. `joinWith` is the one token that opens (answers 200, or 409 when `joinAlready`); any other answers 404. */
   invitations: Record<string, unknown>[] = [];
   joinWith = 'ws_x.secret-secret-secret-secret';
@@ -768,6 +770,36 @@ export class StudioFake {
       if (inv === undefined) return err(404, 'XO_NOT_FOUND', 'invitation not found');
       inv['state'] = 'revoked';
       return reply(200, { invitation: inv });
+    }
+    // ---- ADR 0067: a suggested workflow becomes a named one
+    if (method === 'POST' && rest === '/workflow-entities') {
+      const d = deny('author', 'create workflow');
+      if (d) return d;
+      this.entityCreates.push(body);
+      const id = `wfl_${String(this.entities.length + 1).padStart(32, '0')}`;
+      const e: Record<string, unknown> = {
+        workflowId: id,
+        name: String(body['name'] ?? 'New workflow'),
+        lifecycle: 'draft',
+        revision: 1,
+        paused: false,
+        archived: false,
+        workspacePaused: false,
+        updatedAt: '2026-11-30T10:00:00.000Z',
+        origin: { via: 'api', createdBy: { id: 'me', kind: 'human' }, createdAt: '2026-11-30T10:00:00.000Z' },
+        currentVersion: {
+          version: 1,
+          definition: { definitionId: 'wfd_new', candidateWorkflowId: String(body['workflowId'] ?? '') },
+          goalText: String(body['name'] ?? ''),
+        },
+        versions: [{}],
+        pendingApprovals: [],
+        runs: [],
+        runsTotal: 0,
+        history: [{ revision: 1, kind: 'created', at: '2026-11-30T10:00:00.000Z' }],
+      };
+      this.entities.push(e);
+      return reply(201, { workflow: e });
     }
     // ---- S1-5: named workflows
     if (method === 'GET' && rest === '/workflow-entities')

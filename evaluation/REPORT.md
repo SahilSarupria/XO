@@ -225,20 +225,20 @@ Evidence for UAC-5, UAC-19. Mode: deterministic.
 | Item | Pilot-blocking | Owner | Status | Next |
 | --- | --- | --- | --- | --- |
 | R1 Model egress: what customer data reaches which model provider | yes | engineering (UW-14) and owner with counsel (D-J) | in progress | UW-14c to 14e (known-value masking, tokens, leak guard, canary test) in wave W2; provider terms review and processing agreement by owner and counsel (14f). |
-| R2 Isolation between customers | yes | engineering (UW-17) and owner (D-G) | in progress | One instance per customer is packaged (UW-17 W1); the per-customer deployment template is W5; isolation test matrix. |
+| R2 Isolation between customers | yes | engineering (UW-17) and owner (D-G) | in progress | Organizations are tenants with their own database and audit log; isolation is probed on every documented route (P-1, ADR 0061). One instance per customer is packaged, with deploy recipes (P-5). Remaining: verify on the pilot's hosted instance. |
 | R3 Single sign-on for the customer's people | yes | engineering (UW-1, UW-12) | in progress | OIDC bearer tokens and Google sign-in exist; the customer's own identity provider (Microsoft, generic OIDC/SAML) for people is not done. |
 | R4 Retention and erasure | yes | engineering (UW-1, UW-14, UW-17) and owner | in progress | Audit purge and verified instance erasure exist; token-map erasure with the workflow is UW-14d; a written retention procedure is the owner's (14f). |
 | R5 Audit integrity |  | engineering (UW-1) | in progress | Workspace logs are chained and anchored; the instance-level platform log is still unchained (accepted P1.0 limitation). |
-| R6 Deployment | yes | engineering (UW-17) | in progress | Production image, compose file and smoke test exist (W1); provider-neutral deployment template is W5. |
-| R7 Backup, restore and upgrade guide |  | engineering (UW-17) | closed | Revisit with the cloud template (W5). |
+| R6 Deployment | yes | engineering (UW-17) | in progress | Production image, compose file, cloud template, deploy recipes, off-site backups and the restore drill exist (UW-17, P-5). Remaining: a real host followed from a recipe, with the drill on a real bucket and the recovery time measured. |
+| R7 Backup, restore and upgrade guide |  | engineering (UW-17) | closed | Off-site encrypted backups and a weekly restore drill (P-5, ADR 0065); the drill also runs in CI. |
 | R8 Title not recorded in the plan text (title to confirm) |  | owner | open | Confirm the title and scope from the A1 audit. |
 | R9 Title not recorded in the plan text (title to confirm) |  | owner | open | Confirm the title and scope from the A1 audit. |
-| R10 Security attestation for hosting customer data | yes | owner | open | Security posture work before hosting a pilot's data (plan RK20); SOC 2/ISO material is before-scale. |
+| R10 Security attestation for hosting customer data | yes | owner | open | Hardening, scans and a STRIDE threat model are in place (P-4, docs/security/THREAT_MODEL.md). Remaining: an independent security review or penetration test before hosting a pilot's data. |
 | R11 Contract terms with the customer | yes | owner with counsel | open | Customer contract and data-processing terms. |
 | R12 Accuracy pass criteria | yes | owner | in progress | Regression floors on the real-document measures are ratified and gate every run (ADR 0030). Launch criterion: a fresh blind set, never used for tuning, meets the 90 / 90 / 0 targets; then ratify the targets themselves. The V1 vertical is measured by the `v1-vertical` suite (ADR 0053); it takes the owner's labelled sample with `--set v1-vertical=<dir>`. Ratify its thresholds (at least wrong-pairings max 0) before measuring. |
-| R13 Pilot definition | yes | owner | open | Scope, success criteria and exit of the first pilot. |
-| R14 Pricing and metering |  | owner | open | Before scale, not before a pilot. |
+| R13 Pilot definition | yes | owner | in progress | Pilot defined by the owner (30 Nov 2026): brokerage reconciliation at Aastha Insurance Brokers, with scope, 14 success criteria, phases and exit. Closes when Aastha signs the pilot letter. |
+| R14 Pricing and metering |  | owner | in progress | Plans, quotas and metering are configuration (P-3, ADR 0063). Remaining: prices set from measured cost per run, and a real billing provider. |
 | R15 Title not recorded in the plan text (title to confirm) |  | owner | open | Confirm the title and scope from the A1 audit. |
 | R16 Title not recorded in the plan text (title to confirm) |  | owner | open | Confirm the title and scope from the A1 audit. |
-| R17 System fit for the first vertical | yes | engineering (UW-2 to UW-10) and owner | open | Certificate-distribution acceptance (V1 exit): see docs/runtime/V1_READINESS_REPORT.md. Waits for the owner's labelled sample, ratified thresholds, a sandbox mailbox run and a green CI run. |
+| R17 System fit for the first vertical | yes | engineering (UW-2 to UW-10) and owner | open | The first pilot is brokerage reconciliation at Aastha (owner, 30 Nov 2026; docs/pilot/AASTHA_BROKERAGE_RECONCILIATION.md): its must-pass gates are the system fit. Certificate distribution (V1) stays a measured vertical. Waits for the generic parts listed there and for Aastha's labelled month. |
 | R18 Regulatory mapping and accessibility review |  | owner | open | Before scale. |

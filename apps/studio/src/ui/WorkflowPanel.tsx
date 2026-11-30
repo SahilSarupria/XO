@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useQuery, wsKey } from '../platform/query';
 import { describeRun, runtimeRunBucket, runtimeRunWords, tidyName } from '../domain/work';
 import type { WorkflowSummary } from '../domain/workflowSummary';
@@ -31,8 +31,15 @@ export function WorkflowPanel(props: {
   goToTasks: () => void;
   goToActivity: () => void;
   onOpenGraph: (workflowId: string) => void;
+  /**
+   * ADR 0067: when given, this panel shows a suggestion, and its main action makes it one of the person's workflows (its own page,
+   * where runs, schedules and approvals live). Called with the new workflow's id. Starting once from here stays as a second action.
+   */
+  onAdopted?: ((entityWorkflowId: string) => void) | undefined;
 }) {
   const { mode, client } = useSession();
+  const [adopting, setAdopting] = useState(false);
+  const [adoptProblem, setAdoptProblem] = useState<string | undefined>(undefined);
   const { s } = props;
   const w = s.workflow;
   // S1-0 (F2): this workflow's runs on the workflow runtime, read from the platform and re-read after every start, so a start
@@ -350,17 +357,56 @@ export function WorkflowPanel(props: {
                 {active.status === 'waiting_for_human' || active.status === 'interrupted' ? 'Continue in Tasks' : 'See progress'}
               </Button>
             ) : (
-              <Button
-                variant="primary"
-                className="btn-lg"
-                disabled={busy || !ready.canStart || blocked !== undefined}
-                onClick={start}
-                aria-describedby={`why-${w.workflowId}`}
-              >
-                {busy ? 'Starting…' : 'Start this workflow'}
-              </Button>
+              <>
+                {props.onAdopted !== undefined ? (
+                  <Button
+                    variant="primary"
+                    className="btn-lg"
+                    disabled={adopting || props.role === 'viewer'}
+                    onClick={() => {
+                      const onAdopted = props.onAdopted;
+                      if (onAdopted === undefined) return;
+                      setAdopting(true);
+                      setAdoptProblem(undefined);
+                      void client
+                        .useSuggestedWorkflow(props.workspaceId, {
+                          compilationId: w.compilationId,
+                          workflowId: w.workflowId,
+                          name: s.title,
+                        })
+                        .then((r) => {
+                          setAdopting(false);
+                          if (!r.ok) setAdoptProblem(r.problem.message);
+                          else if (r.value === null)
+                            setAdoptProblem('XO could not make a workflow from this suggestion. Try again from Sources.');
+                          else {
+                            props.onChanged();
+                            onAdopted(r.value.workflowId);
+                          }
+                        });
+                    }}
+                  >
+                    {adopting ? 'Adding…' : 'Use this workflow'}
+                  </Button>
+                ) : null}
+                <Button
+                  variant={props.onAdopted !== undefined ? 'secondary' : 'primary'}
+                  className={props.onAdopted !== undefined ? undefined : 'btn-lg'}
+                  disabled={busy || !ready.canStart || blocked !== undefined}
+                  onClick={start}
+                  aria-describedby={`why-${w.workflowId}`}
+                >
+                  {busy ? 'Starting…' : props.onAdopted !== undefined ? 'Start this workflow once' : 'Start this workflow'}
+                </Button>
+              </>
             )}
           </div>
+          {props.onAdopted !== undefined ? (
+            <p className="wp-hint">
+              {adoptProblem ??
+                'This is a suggestion from your documents. Use it to make it one of your workflows, with its own page for runs, schedules and approvals.'}
+            </p>
+          ) : null}
           {latestActive === undefined && active === undefined && ready.canStart && blocked !== undefined ? (
             <p id={`why-${w.workflowId}`} className="wp-hint">
               {blocked}

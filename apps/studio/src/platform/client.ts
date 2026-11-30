@@ -1387,6 +1387,16 @@ export class XoClient {
       this.json({ compilationId: input.compilationId, goal: { text: input.goal } }),
     );
   }
+  /**
+   * ADR 0067: a workflow XO suggested from a document becomes one of the person's workflows (a Workflow entity with its own page),
+   * from exactly that suggestion: the compilation and the compiled workflow it was suggested as.
+   */
+  useSuggestedWorkflow(
+    ws: string,
+    input: { readonly compilationId: string; readonly workflowId: string; readonly name: string },
+  ): Promise<Result<WorkflowDetailView | null>> {
+    return this.call('POST', `/workspaces/${enc(ws)}/workflow-entities`, parseWorkflowReply, this.json(input));
+  }
   /** Creates a workflow from a message the person wrote in a conversation; `null` when the platform asks a question instead. */
   createWorkflowFromConversation(
     ws: string,
