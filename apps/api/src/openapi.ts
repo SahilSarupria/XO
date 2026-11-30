@@ -1514,6 +1514,109 @@ export const openApiDocument = {
         responses: { '200': { description: '{ folders }' }, '412': { description: 'the credential cannot be used' } },
       },
     },
+    '/workspaces/{workspaceId}/ledgers': {
+      get: {
+        summary: 'The workspace’s ledgers, with their summaries (Phase 1.3; read role)',
+        'x-xo-permission': 'read',
+        parameters: [
+          { name: 'workspaceId', in: 'path', required: true, schema: { type: 'string' } },
+          { name: 'asOf', in: 'query', required: false, schema: { type: 'string' } },
+        ],
+        responses: { '200': { description: '{ asOf, ledgers: [{ ledgerId, name, summary }] }' } },
+      },
+      post: {
+        summary: 'Create a standing reconciliation ledger (Phase 1.3; author role)',
+        'x-xo-permission': 'author',
+        description:
+          'Body `{ name, policy: { currency, tolerance?, deductions?: [{ id, label, rate }], dueSoonDays?, ageing? }, intake?: { <schemaId>: rule } }`. An intake rule says, in a document schema’s own names, which values are an expected item (`as: expected`: table, reference, amount, party, dueDate or dueFrom + dueAfterDays, period, base, rate) or a receipt (`as: received`: amount, date, party, paymentReference, references, lines, searchText). See docs/LEDGER.md. Audited with ids and counts.',
+        parameters: [{ name: 'workspaceId', in: 'path', required: true, schema: { type: 'string' } }],
+        responses: { '201': { description: 'the ledger and its (empty) state' }, '400': { description: 'an invalid policy or rule' } },
+      },
+    },
+    '/workspaces/{workspaceId}/ledgers/{ledgerId}': {
+      get: {
+        summary: 'A ledger’s state on a day (Phase 1.3; read role)',
+        'x-xo-permission': 'read',
+        description:
+          'Every expected item with its status (paid, part_paid, overpaid, unpaid_not_due, overdue, short_by_deduction, rate_difference, disputed, written_off, reversed) and `because`, its evidence, matches, days overdue or to due, ageing bucket; every receipt with its status (matched, part_allocated, unmatched, duplicate, reversed, not_ours); the summary and ageing; and the exceptions waiting for a person, with suggestions where exactly one exists. `asOf` (default today) shows any past day again.',
+        parameters: [
+          { name: 'workspaceId', in: 'path', required: true, schema: { type: 'string' } },
+          { name: 'ledgerId', in: 'path', required: true, schema: { type: 'string' } },
+          { name: 'asOf', in: 'query', required: false, schema: { type: 'string' } },
+        ],
+        responses: {
+          '200': { description: '{ ledger, asOf, summary, expected, received, matches, exceptions }' },
+          '404': { description: 'no such ledger' },
+        },
+      },
+    },
+    '/workspaces/{workspaceId}/ledgers/{ledgerId}/events': {
+      get: {
+        summary: 'A ledger’s event log (Phase 1.3; read role)',
+        'x-xo-permission': 'read',
+        parameters: [
+          { name: 'workspaceId', in: 'path', required: true, schema: { type: 'string' } },
+          { name: 'ledgerId', in: 'path', required: true, schema: { type: 'string' } },
+        ],
+        responses: { '200': { description: '{ events }' } },
+      },
+    },
+    '/workspaces/{workspaceId}/ledgers/{ledgerId}/intake/{schemaId}': {
+      put: {
+        summary: 'Set how one kind of document feeds a ledger (Phase 1.3; author role)',
+        'x-xo-permission': 'author',
+        description: 'Body `{ rule }` (an intake rule). Audited.',
+        parameters: [
+          { name: 'workspaceId', in: 'path', required: true, schema: { type: 'string' } },
+          { name: 'ledgerId', in: 'path', required: true, schema: { type: 'string' } },
+          { name: 'schemaId', in: 'path', required: true, schema: { type: 'string' } },
+        ],
+        responses: { '200': { description: '{ ledger }' } },
+      },
+    },
+    '/workspaces/{workspaceId}/ledgers/{ledgerId}/intake': {
+      post: {
+        summary: 'Record a source’s field reading in a ledger (Phase 1.3; author role)',
+        'x-xo-permission': 'author',
+        description:
+          'Body `{ sourceId, schemaId }`: the source’s latest reading for that schema becomes items, by the ledger’s rule for it. An item already recorded with the same values adds only new evidence. A row missing a value the rule needs is skipped and listed. Answers `{ expected, received, unchanged, skipped }`. 412 when there is no rule or no reading.',
+        parameters: [
+          { name: 'workspaceId', in: 'path', required: true, schema: { type: 'string' } },
+          { name: 'ledgerId', in: 'path', required: true, schema: { type: 'string' } },
+        ],
+        responses: {
+          '200': { description: '{ expected, received, unchanged, skipped }' },
+          '412': { description: 'no rule or no reading' },
+        },
+      },
+    },
+    '/workspaces/{workspaceId}/ledgers/{ledgerId}/match': {
+      post: {
+        summary: 'Apply the matches the rules make by themselves (Phase 1.3; author role)',
+        'x-xo-permission': 'author',
+        description:
+          'Only by a quoted reference that names exactly one open item: per line, a single reference, or several whose amounts (or amounts net of a named deduction) add up to the receipt. Never by amount alone, never between equal candidates. Re-running adds nothing. Answers `{ matched, exceptions }` and the state.',
+        parameters: [
+          { name: 'workspaceId', in: 'path', required: true, schema: { type: 'string' } },
+          { name: 'ledgerId', in: 'path', required: true, schema: { type: 'string' } },
+          { name: 'asOf', in: 'query', required: false, schema: { type: 'string' } },
+        ],
+        responses: { '200': { description: '{ matched, exceptions, …state }' } },
+      },
+    },
+    '/workspaces/{workspaceId}/ledgers/{ledgerId}/decisions': {
+      post: {
+        summary: 'A person’s decision on a ledger (Phase 1.3; author role)',
+        'x-xo-permission': 'author',
+        description:
+          'Body `{ kind: match, receivedId, allocations: [{ expectedId, amount }], note? }`, `{ kind: undo, matchId, reason }`, `{ kind: mark_expected, expectedId, mark: disputed | written_off | reversed | open, note? }` or `{ kind: mark_received, receivedId, mark: reversed | not_ours | open, note? }`. Recorded as events with who decided. Audited.',
+        parameters: [
+          { name: 'workspaceId', in: 'path', required: true, schema: { type: 'string' } },
+          { name: 'ledgerId', in: 'path', required: true, schema: { type: 'string' } },
+        ],
+        responses: { '200': { description: '{ decision, …state }' }, '400': { description: 'an invalid decision' } },
+      },
+    },
     '/workspaces/{workspaceId}/document-schemas': {
       get: {
         summary: 'The workspace’s document schemas, latest version of each (Phase 1.2; read role)',

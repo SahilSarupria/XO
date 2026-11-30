@@ -8,6 +8,7 @@
   "references": [
     { "path": "../../packages/types" },
     { "path": "../../packages/document-fields" },
+    { "path": "../../packages/ledger" },
     { "path": "../../packages/automation" },
     { "path": "../../packages/errors" },
     { "path": "../../packages/logger" },

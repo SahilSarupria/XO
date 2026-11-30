@@ -138,6 +138,7 @@ A test (`packages/evaluation/test/status.test.ts`) fails if a workspace package 
 | `@xo/environment-intelligence` | Discovery of the authorized environment; source-state inventory; read-only connectors.    | Yes                            |
 | `@xo/pre-execution`            | Source checks, compile configuration, completeness, inventory, readiness certificate.     | Yes                            |
 | `@xo/document-fields`          | Reading typed fields and tables out of a document against a schema (ADR 0069).            | Yes                            |
+| `@xo/ledger`                   | Standing reconciliation ledgers: expected vs received, matching, statuses (ADR 0070).     | Yes                            |
 | `@xo/compiler`                 | The Experience Compiler frontend (document reading to XOIR).                              | Yes                            |
 | `@xo/compiler-core`            | Compiler interfaces (IR stages), implemented by `@xo/compiler`.                           | Yes, as interfaces             |
 | `@xo/xoir`                     | The Experience Object Intermediate Representation.                                        | Yes                            |
