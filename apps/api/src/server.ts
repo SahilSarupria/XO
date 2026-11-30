@@ -59,6 +59,9 @@ import { createRateLimiter } from './auth/session/rate-limiter.js';
 import type { SessionGate } from './auth/session/gate.js';
 import { loadCredentialsConfig, OAUTH_CALLBACK_PATH, type CredentialsConfig } from './credentials/credentials.js';
 import { PASSWORD_PUBLIC_PATHS, registerPasswordAuthRoutes, registerSessionLifecycleRoutes } from './routes/auth-password-routes.js';
+import { registerEmailSignupRoutes, SIGNUP_PUBLIC_PATHS } from './lifecycle/email-signup.js';
+import { purgeDueOrganizations } from './lifecycle/organization-lifecycle.js';
+import type { SystemMail } from './lifecycle/system-mail.js';
 import { registerAuthSessionRoutes } from './routes/auth-session-routes.js';
 import { FsIdentityBindingStore } from './auth/oidc/fs-binding-store.js';
 import type { IdentityBindingStore } from './auth/oidc/binding-store.interface.js';
@@ -196,6 +199,8 @@ export interface ServerDeps {
   readonly sessionAuthOptions?: SessionAuthOptions;
   /** Test-only tuning for password sign-in (injected clock / limiter). Password sign-in itself is enabled by `XO_API_PASSWORD_AUTH=1` in `env`. */
   readonly passwordAuthOptions?: PasswordAuthOptions;
+  /** P-2: the adapter for mail XO itself sends (sign-up codes, invites). Absent: email sign-up says it is not available; invites return their code to the inviter only. */
+  readonly systemMail?: SystemMail;
   /** Environment OIDC configuration is read from. Defaults to `process.env`. */
   readonly env?: Readonly<Record<string, string | undefined>>;
   /** UW-9 — connection credentials (tests inject a key, clients and a fake provider transport). `null`: unavailable. */
@@ -387,6 +392,8 @@ export function buildRouter(deps: ServerDeps = {}): Router {
     );
   }
   const sessionsForAuth = sessionAuth ?? passwordSessions;
+  // P-2: self-serve email sign-up, only with password sign-in and XO_API_SELF_SIGNUP=1
+  const emailSignup = passwordBundle !== undefined && /^(1|true)$/i.test(((deps.env ?? process.env)['XO_API_SELF_SIGNUP'] ?? '').trim());
   router.use(
     createAuthMiddleware({
       apiKeyStore,
@@ -396,7 +403,12 @@ export function buildRouter(deps: ServerDeps = {}): Router {
         ? { sessions: { store: sessionsForAuth.sessions, bindings: sessionsForAuth.bindings, ...(gate !== undefined ? { gate } : {}) } }
         : {}),
       // UW-9: the OAuth callback carries no API key (the provider's redirect); its state parameter is the binding.
-      extraPublicPaths: [...(passwordBundle !== undefined ? PASSWORD_PUBLIC_PATHS : []), OAUTH_CALLBACK_PATH, ...AGENT_PATHS],
+      extraPublicPaths: [
+        ...(passwordBundle !== undefined ? PASSWORD_PUBLIC_PATHS : []),
+        ...(emailSignup ? SIGNUP_PUBLIC_PATHS : []),
+        OAUTH_CALLBACK_PATH,
+        ...AGENT_PATHS,
+      ],
     }),
   );
   // UW-1 (ADR 0010): the instance's single authorization point (see auth/authorization-point.ts). A host that also runs the scheduler
@@ -466,6 +478,7 @@ export function buildRouter(deps: ServerDeps = {}): Router {
     residency,
     dataProtection,
     env: deps.env ?? process.env,
+    ...(deps.systemMail !== undefined ? { systemMail: deps.systemMail } : {}),
     workspaceStore,
     workspaceDataConfig,
     permissionManager,
@@ -484,9 +497,32 @@ export function buildRouter(deps: ServerDeps = {}): Router {
     ...(deps.metrics !== undefined ? { metrics: deps.metrics } : {}),
     ...(deps.metricsToken !== undefined ? { metricsToken: deps.metricsToken } : {}),
   });
+  // P-2: organizations whose deletion grace period has passed are removed, hourly (and at start-up), by the instance
+  {
+    const purge = () => {
+      void purgeDueOrganizations(workspaceDataConfig, workspaceStore, audit).then(
+        (done) => {
+          if (done.length > 0) deps.logger?.info(`organizations_purged ${JSON.stringify({ count: done.length })}`);
+        },
+        (e: unknown) => deps.logger?.warn(`organizations_purge_failed ${String((e as Error)?.message ?? e).slice(0, 200)}`),
+      );
+    };
+    purge();
+    setInterval(purge, 3_600_000).unref();
+  }
   if (sessionAuth !== undefined) registerAuthSessionRoutes(router, sessionAuth.service);
   if (passwordBundle !== undefined) {
     registerPasswordAuthRoutes(router, passwordBundle.service);
+    if (emailSignup && passwordSessions !== undefined) {
+      const max = (deps.env ?? process.env)['XO_API_SELF_SIGNUP_MAX_PER_DAY'];
+      registerEmailSignupRoutes(router, {
+        dataConfig: workspaceDataConfig,
+        password: passwordBundle.service,
+        bindings: passwordSessions.bindings,
+        mail: deps.systemMail,
+        ...(max !== undefined && max.trim() !== '' ? { maxPerDay: Number(max) } : {}),
+      });
+    }
     if (sessionAuth === undefined && passwordSessions !== undefined) {
       // No Google sign-in, so no SessionAuthService: refresh and logout still need to exist for password sessions.
       registerSessionLifecycleRoutes(

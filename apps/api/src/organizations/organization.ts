@@ -29,6 +29,8 @@ export interface OrganizationRecord {
   readonly createdBy: string;
   /** The organization XO made for a person's first workspace when they named none. */
   readonly personal?: boolean;
+  /** P-2: an owner asked for deletion. Until `purgeAfter` nothing is removed, every workspace is closed, and an owner may cancel or export. */
+  readonly deletion?: { readonly requestedAt: string; readonly requestedBy: string; readonly purgeAfter: string };
   readonly members: readonly OrgMember[];
 }
 
@@ -81,6 +83,13 @@ export class FsOrganizationStore {
     }
   }
 
+  /** P-2: removes everything under the organization's directory (its record, audit log, invites and database). */
+  async destroy(orgId: string): Promise<void> {
+    if (!isValidOrgId(orgId)) return;
+    const { rm } = await import('node:fs/promises');
+    await this.serial(orgId, () => rm(orgDir(this.dataRootDir, orgId), { recursive: true, force: true }));
+  }
+
   async list(): Promise<OrganizationRecord[]> {
     const ids = (await readdir(orgsRoot(this.dataRootDir)).catch(() => [] as string[])).filter(isValidOrgId).sort();
     const out: OrganizationRecord[] = [];
@@ -98,7 +107,7 @@ export class FsOrganizationStore {
   /** The person's personal organization, made on first need. */
   async personalOf(identityId: string): Promise<OrganizationRecord> {
     return this.serial(`personal:${identityId}`, async () => {
-      const found = (await this.list()).find((o) => o.personal === true && o.createdBy === identityId);
+      const found = (await this.list()).find((o) => o.personal === true && o.createdBy === identityId && o.deletion === undefined);
       return found ?? this.create({ name: 'Personal', createdBy: identityId, personal: true });
     });
   }
@@ -161,5 +170,6 @@ export async function organizationAdmits(
   if (record.orgId === undefined) return true;
   if (dataRootDir === undefined) return false;
   const org = await organizationStoreFor(dataRootDir).get(record.orgId);
-  return org !== undefined && orgRoleOf(org, identityId) !== undefined;
+  // P-2: during a deletion's grace period every workspace of the organization is closed
+  return org !== undefined && org.deletion === undefined && orgRoleOf(org, identityId) !== undefined;
 }

@@ -245,3 +245,11 @@ Each item names the workstream that owns the fix. None is fixed by UW-0 except w
 - Adding a person to a workspace makes them a member of its organization (role member); a workspace admin can therefore add people to the organization. Only its owners and admins change or remove organization roles.
 - Instance operators are named in `XO_INSTANCE_OPERATORS`; there is no route to change that list.
 - Organization and workspace listings scan files.
+
+## Sign-up and an organization's lifecycle (P-2)
+
+- No production mail adapter: without one, email sign-up is unavailable and invites return their code to the inviter only. The provider is chosen in wave T.
+- Invite codes are bearer codes: whoever holds one (and is signed in) can accept it within 7 days.
+- With `XO_KNOWLEDGE_STORE=postgres`, deleting an organization does not remove its knowledge rows.
+- An export is one JSON document, refused over 512 MB; importing one is an operator act (`importOrganization`), with no route.
+- The sign-up journey (J10) in Studio's visual suite is not built (Studio, S1).

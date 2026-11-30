@@ -89,6 +89,11 @@ const drivers = new Map<string, Promise<SqlDriver>>();
 /** Opened stores by database and tenant: opening runs the schema check once, not on every request. */
 const stores = new Map<string, Promise<KnowledgeStore>>();
 
+/** P-2: drops this process's open handles on a workspace's knowledge store (after its organization was deleted). */
+export function forgetKnowledgeStore(workspaceId: string): void {
+  for (const k of [...stores.keys()]) if (k.endsWith(`:${workspaceId}`)) stores.delete(k);
+}
+
 function driverFor(kind: 'sqlite' | 'postgres', target: string): Promise<SqlDriver> {
   const key = `${kind}:${target}`;
   let d = drivers.get(key);

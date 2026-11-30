@@ -86,6 +86,8 @@ export const AUDIT_EVENT_TYPES = [
   'matching-run.resolved',
   // G-5: a business-map candidate was composed into a workflow definition (ids and counts only).
   'business-map.composed',
+  // P-2: an organization was removed after its deletion grace period (ids and counts only).
+  'organization.deleted',
   // G-5b: a decision run decided a table's records by reviewed rules, in shadow (ids and counts only).
   'decision-run.completed',
   // UW-10c: the workspace's explicit email recipient rules were replaced (counts only).
@@ -186,6 +188,8 @@ export const AUDIT_TARGET_KINDS = [
   'credential',
   // UW-16 (ADR 0051): a standing approval (`sap_…`).
   'standing-approval',
+  // P-2: an organization (`org_…`).
+  'organization',
 ] as const;
 
 export const AUDIT_LIFECYCLE_PHASES = ['attempt', 'terminal', 'standalone'] as const;

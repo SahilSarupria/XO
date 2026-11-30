@@ -140,6 +140,8 @@ function makeHandlers(workspaceStore: WorkspaceStore, dataConfig: WorkspaceDataC
         const org = await orgs.get(parsed.orgId);
         if (org === undefined || orgRoleOf(org, identity.identityId) === undefined)
           throw new NotFoundError(`organization "${parsed.orgId}"`);
+        if (org.deletion !== undefined)
+          throw new XoError(ErrorCode.PRECONDITION_FAILED, 'this organization is being deleted; an owner can cancel the deletion');
         orgId = org.orgId;
       } else orgId = (await orgs.personalOf(identity.identityId)).orgId;
     }

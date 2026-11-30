@@ -64,6 +64,7 @@ state. A storage setting for a feature that is off stays unset.
 | `XO_API_PASSWORD_ARGON2_TIME_COST` | integer 2–10 | 3 |  | argon2id time cost. |
 | `XO_API_PASSWORD_ARGON2_MEMORY_KIB` | integer 19456–1048576 | 65536 |  | argon2id memory cost. |
 | `XO_API_KEY_MAX_AGE_DAYS` | integer 1–3650 | 365 |  | Maximum age of an access key issued without an expiry. |
+| `XO_ORG_DELETION_GRACE_DAYS` | integer 0–365 | 14 |  | P-2: days between an owner asking to delete an organization and its removal. Until then every workspace of it is closed and an owner may export or cancel. |
 | `XO_INSTANCE_OPERATORS` | string | (none) |  | P-1: identity ids (comma-separated) of the instance operators. They see each organization's id and counts only, never its content, and hold no organization role. |
 | `XO_API_STEP_UP_MAX_AGE_MINUTES` | integer 0–1440 | 15 |  | Approvals and membership changes need a sign-in this recent (0 turns step-up off). |
 

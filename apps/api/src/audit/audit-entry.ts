@@ -63,6 +63,11 @@ export const AUDIT_EVENTS = [
   'organization.member_role_changed',
   'organization.member_removed',
   'organization.workspace_created',
+  // P-2: invites, export, deletion requested and cancelled
+  'organization.invite_created',
+  'organization.exported',
+  'organization.deletion_requested',
+  'organization.deletion_cancelled',
 ] as const;
 
 export type AuditEventType = (typeof AUDIT_EVENTS)[number];

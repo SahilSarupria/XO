@@ -83,6 +83,20 @@ export class FsWorkspaceStore implements WorkspaceStore {
     return ok(record);
   }
 
+  async restore(record: WorkspaceRecord): Promise<Result<WorkspaceRecord, XoError>> {
+    if (!isValidWorkspaceId(record.workspaceId)) return err(new XoError(ErrorCode.INVALID_ARGUMENT, 'not a workspace id'));
+    if (await this.store.has(recordKey(record.workspaceId)))
+      return err(new XoError(ErrorCode.ALREADY_EXISTS, `workspace ${record.workspaceId} already exists here`));
+    const put = await this.store.put(recordKey(record.workspaceId), JSON.stringify(record), { contentType: 'application/json' });
+    return put.ok ? ok(record) : err(put.error);
+  }
+
+  async remove(workspaceId: string): Promise<Result<void, XoError>> {
+    if (!isValidWorkspaceId(workspaceId)) return ok(undefined);
+    const r = await this.store.delete(recordKey(workspaceId));
+    return r.ok || r.error.code === ErrorCode.STORAGE_OBJECT_NOT_FOUND ? ok(undefined) : err(r.error);
+  }
+
   async listByOrg(orgId: string): Promise<Result<readonly WorkspaceRecord[], XoError>> {
     const all = await this.listWhere((r) => r.orgId === orgId);
     return all;

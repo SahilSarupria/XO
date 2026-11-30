@@ -432,6 +432,14 @@ export const SETTINGS: readonly SettingSpec[] = [
     description: 'Maximum age of an access key issued without an expiry.',
   },
   {
+    name: 'XO_ORG_DELETION_GRACE_DAYS',
+    group: 'sign-in',
+    kind: int(0, 365),
+    defaultText: '14',
+    description:
+      'P-2: days between an owner asking to delete an organization and its removal. Until then every workspace of it is closed and an owner may export or cancel.',
+  },
+  {
     name: 'XO_INSTANCE_OPERATORS',
     group: 'sign-in',
     kind: STR,

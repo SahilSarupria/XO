@@ -263,6 +263,126 @@ export const openApiDocument = {
         },
       },
     },
+    '/organizations/{orgId}/invites': {
+      post: {
+        summary: 'Invite someone (owner, admin; only an owner invites an owner; needs a recent sign-in) (P-2)',
+        description:
+          'Body `{ role, email? }`. The code is returned once (only its digest is kept) and mailed when the instance has a mail service and an email is given. Valid 7 days, single use.',
+        parameters: [{ name: 'orgId', in: 'path', required: true, schema: { type: 'string' } }],
+        responses: {
+          '201': { description: '{ inviteId, role, expiresAt, mailed, code }' },
+          '400': { description: 'Bad body' },
+          '401': { description: 'Not signed in' },
+          '403': { description: "The caller's role cannot" },
+          '404': { description: 'Not a member' },
+        },
+      },
+      get: {
+        summary: 'Pending invites, never their codes (owner, admin)',
+        parameters: [{ name: 'orgId', in: 'path', required: true, schema: { type: 'string' } }],
+        responses: {
+          '200': { description: '{ invites }' },
+          '401': { description: 'Not signed in' },
+          '403': { description: 'Members cannot' },
+          '404': { description: 'Not a member' },
+        },
+      },
+    },
+    '/organizations/{orgId}/invites/{inviteId}': {
+      delete: {
+        summary: 'Revoke an invite (owner, admin)',
+        parameters: [
+          { name: 'orgId', in: 'path', required: true, schema: { type: 'string' } },
+          { name: 'inviteId', in: 'path', required: true, schema: { type: 'string' } },
+        ],
+        responses: {
+          '204': { description: 'Revoked' },
+          '401': { description: 'Not signed in' },
+          '403': { description: 'Members cannot' },
+          '404': { description: 'Not a member, or no such invite' },
+        },
+      },
+    },
+    '/organizations/{orgId}/export': {
+      post: {
+        summary: 'Export everything the organization holds, as one archive (owner; recent sign-in) (P-2)',
+        description:
+          "Archive `xo.organization-export.v1`: the organization record and audit log, each workspace's record and files, and its knowledge base copied (and verified) into a file store; each file with its SHA-256. Restored by an operator with `importOrganization`. Refused over 512 MB.",
+        parameters: [{ name: 'orgId', in: 'path', required: true, schema: { type: 'string' } }],
+        responses: {
+          '200': { description: 'OrganizationArchive (attachment)' },
+          '401': { description: 'Not signed in' },
+          '403': { description: 'Only an owner' },
+          '404': { description: 'Not a member' },
+          '412': { description: 'Too large to export' },
+        },
+      },
+    },
+    '/organizations/{orgId}/deletion': {
+      post: {
+        summary: 'Ask to delete the organization (owner; recent sign-in; body { confirmName }) (P-2)',
+        description:
+          "Starts a grace period of XO_ORG_DELETION_GRACE_DAYS (default 14). Meanwhile nothing is removed, every workspace of the organization is closed (404), and an owner may export or cancel. Afterwards the instance removes its workspaces' records and files and the organization's directory (record, audit log, invites, knowledge database); the instance audit keeps one organization.deleted event (ids and counts).",
+        parameters: [{ name: 'orgId', in: 'path', required: true, schema: { type: 'string' } }],
+        responses: {
+          '202': { description: '{ deletion: { requestedAt, requestedBy, purgeAfter }, graceDays }' },
+          '400': { description: 'confirmName does not match' },
+          '401': { description: 'Not signed in' },
+          '403': { description: 'Only an owner' },
+          '404': { description: 'Not a member' },
+        },
+      },
+      delete: {
+        summary: 'Cancel a pending deletion (owner)',
+        parameters: [{ name: 'orgId', in: 'path', required: true, schema: { type: 'string' } }],
+        responses: {
+          '200': { description: '{ cancelled: true }' },
+          '401': { description: 'Not signed in' },
+          '403': { description: 'Only an owner' },
+          '404': { description: 'Not a member' },
+          '412': { description: 'None pending' },
+        },
+      },
+    },
+    '/invites/accept': {
+      post: {
+        summary: 'Accept an organization invite (any signed-in person; body { code }) (P-2)',
+        responses: {
+          '201': { description: '{ orgId, name, role }' },
+          '401': { description: 'Not signed in, or the code is not valid or has expired' },
+          '409': { description: 'Already a member' },
+        },
+      },
+    },
+    '/signup/email': {
+      post: {
+        summary: 'Self-serve sign-up by email: send a code (public; XO_API_SELF_SIGNUP=1 with password sign-in and a mail service) (P-2)',
+        description:
+          'Body `{ email }`. Answers 202 whether or not the address has an account. The code is six digits, valid 15 minutes, five tries, stored only as a digest.',
+        security: [],
+        responses: {
+          '202': { description: '{ sent: true, expiresInMinutes }' },
+          '400': { description: 'Not an email address' },
+          '412': { description: 'No mail service on this instance' },
+          '429': { description: 'Too many attempts' },
+        },
+      },
+    },
+    '/signup/email/verify': {
+      post: {
+        summary: "Finish email sign-up: the code, a password, and optionally the first organization's name (public) (P-2)",
+        description:
+          'Body `{ email, code, password, organizationName? }`. Makes a password account bound to a new personal identity (usr_…), counted against XO_API_SELF_SIGNUP_MAX_PER_DAY, signs in, and makes the organization when named (the person its owner).',
+        security: [],
+        responses: {
+          '201': { description: 'A session { accessCredential, …, identityId, orgId? }' },
+          '400': { description: 'Bad body or a password the policy refuses' },
+          '401': { description: 'The code is not valid or has expired' },
+          '409': { description: 'The address already has an account: sign in instead' },
+          '429': { description: 'Too many attempts, or sign-ups paused' },
+        },
+      },
+    },
     '/instance/organizations': {
       get: {
         summary:
