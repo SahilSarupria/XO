@@ -1,4 +1,5 @@
 import { ErrorCode, NotFoundError, XoError } from '@xo/errors';
+import { joinOrganization } from './organization-routes.js';
 import { requireRecentAuthentication } from '../auth/step-up.js';
 import { openWorkspaceAuditLog } from '../audit/workspace-audit-log.js';
 import type { Router } from '../http/router.js';
@@ -138,6 +139,9 @@ export function registerWorkspaceAdminRoutes(router: Router, workspaceStore: Wor
       addedBy: req.identity?.identityId ?? 'unknown',
       addedAt: new Date().toISOString(),
     };
+    // P-1 (ADR 0061): a person in a workspace is a member of its organization; adding them here makes them one (role member),
+    // recorded in the organization's audit log. Organization roles above member are changed only by its owners and admins.
+    if (workspace.orgId !== undefined) await joinOrganization(dataConfig, workspace, identityId, req.identity?.identityId ?? 'unknown');
     const updated = await workspaceStore.update(workspace.workspaceId, { members: [...(workspace.members ?? []), member] });
     if (!updated.ok) throw updated.error;
     await recordAudit(req, updated.value, dataConfig, {

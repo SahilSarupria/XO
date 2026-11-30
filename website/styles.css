@@ -1,0 +1,327 @@
+/* XO public site (P-6). No web fonts, no scripts, no third-party requests: the page is the HTML and this sheet, inlined. */
+:root {
+  --paper: #f5f6f8;
+  --sheet: #ffffff;
+  --ink: #172033;
+  --graphite: #4b5466;
+  --rule: #d5dae2;
+  --mark: #ffe27a;
+  --approve: #1c6b4c;
+  --held: #8f3a12;
+  --serif: Charter, 'Bitstream Charter', 'Sitka Text', Cambria, Georgia, serif;
+  --sans: system-ui, -apple-system, 'Segoe UI', Roboto, 'Noto Sans', 'Helvetica Neue', Arial, sans-serif;
+  --measure: 38rem;
+  color-scheme: light;
+}
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+html {
+  -webkit-text-size-adjust: 100%;
+}
+body {
+  margin: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font: 400 1rem/1.6 var(--sans);
+}
+a {
+  color: var(--ink);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.18em;
+}
+a:hover {
+  text-decoration-thickness: 2px;
+}
+:focus-visible {
+  outline: 3px solid var(--ink);
+  outline-offset: 3px;
+  border-radius: 2px;
+}
+.skip {
+  position: absolute;
+  left: -999px;
+}
+.skip:focus {
+  left: 1rem;
+  top: 1rem;
+  background: var(--sheet);
+  padding: 0.5rem 0.75rem;
+}
+.wrap {
+  max-width: 70rem;
+  margin: 0 auto;
+  padding: 0 1.25rem;
+}
+header.site {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 1.25rem 0;
+}
+.wordmark {
+  font: 700 1.25rem/1 var(--serif);
+  letter-spacing: 0.02em;
+  text-decoration: none;
+}
+nav.site a {
+  margin-left: 1.25rem;
+  font-size: 0.95rem;
+}
+h1,
+h2,
+h3 {
+  font-family: var(--serif);
+  font-weight: 700;
+  line-height: 1.15;
+  margin: 0 0 0.75rem;
+  text-wrap: balance;
+}
+h1 {
+  font-size: clamp(1.85rem, 4vw, 2.7rem);
+  max-width: 27ch;
+  letter-spacing: -0.01em;
+}
+h2 {
+  font-size: clamp(1.5rem, 3vw, 1.95rem);
+}
+h3 {
+  font-size: 1.25rem;
+}
+p {
+  margin: 0 0 1rem;
+  max-width: var(--measure);
+}
+.lede {
+  font-size: 1.15rem;
+  color: var(--graphite);
+}
+.hero {
+  padding: 2.5rem 0 3rem;
+}
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem 1.5rem;
+  align-items: center;
+  margin: 1.5rem 0 0;
+}
+.button {
+  display: inline-block;
+  background: var(--ink);
+  color: var(--sheet);
+  padding: 0.7rem 1.1rem;
+  border-radius: 6px;
+  text-decoration: none;
+  font-weight: 600;
+}
+.button:hover {
+  background: #26324a;
+}
+.button.quiet {
+  background: transparent;
+  color: var(--ink);
+  border: 1px solid var(--ink);
+}
+
+/* The one memorable thing: a passage of a real-looking procedure, the phrases that became checks marked as with a highlighter. */
+.compile {
+  display: grid;
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+  gap: 1.5rem 2.5rem;
+  align-items: start;
+  margin-top: 2.5rem;
+}
+.sheet {
+  background: var(--sheet);
+  border: 1px solid var(--rule);
+  border-radius: 4px;
+  padding: 1.5rem 1.5rem 1.25rem;
+  font: 400 1.1rem/1.75 var(--serif);
+}
+.sheet,
+.sheet blockquote {
+  margin: 0;
+}
+.sheet .source {
+  display: block;
+  margin-top: 1rem;
+  font: 400 0.85rem/1.4 var(--sans);
+  color: var(--graphite);
+}
+mark {
+  color: inherit;
+  background: linear-gradient(var(--mark), var(--mark)) no-repeat 0 78% / 100% 70%;
+  padding: 0 0.1em;
+  border-radius: 2px;
+}
+mark sup,
+.checks .n {
+  font: 700 0.7rem/1 var(--sans);
+  color: var(--ink);
+}
+mark sup {
+  margin-left: 0.15em;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .hero mark {
+    animation: highlight 700ms ease-out both;
+  }
+  .hero mark:nth-of-type(2) {
+    animation-delay: 350ms;
+  }
+  .hero mark:nth-of-type(3) {
+    animation-delay: 700ms;
+  }
+  @keyframes highlight {
+    from {
+      background-size: 0% 70%;
+    }
+  }
+}
+.checks {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.checks li {
+  display: grid;
+  grid-template-columns: 1.75rem 1fr;
+  gap: 0.5rem;
+  padding: 0.65rem 0;
+  border-bottom: 1px solid var(--rule);
+}
+.checks li:first-child {
+  padding-top: 0.25rem;
+}
+.checks .n {
+  padding-top: 0.35rem;
+}
+.note {
+  font-size: 0.95rem;
+  color: var(--graphite);
+}
+
+section.band {
+  padding: 3rem 0;
+  border-top: 1px solid var(--rule);
+}
+.how {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 2rem 3rem;
+  margin-top: 1.5rem;
+}
+.how h3 {
+  font-size: 1.15rem;
+}
+
+.example {
+  padding: 2.25rem 0;
+}
+.example + .example {
+  border-top: 1px dashed var(--rule);
+}
+.industry {
+  color: var(--graphite);
+  font-size: 0.95rem;
+  margin: 0 0 0.25rem;
+}
+.steps {
+  margin: 0;
+  padding-left: 1.4rem;
+}
+.steps li {
+  padding: 0.3rem 0;
+}
+.sample {
+  margin-top: 1.5rem;
+  border: 1px dashed var(--graphite);
+  border-radius: 4px;
+  background: var(--sheet);
+  overflow-x: auto;
+}
+table {
+  border-collapse: collapse;
+  width: 100%;
+  font-size: 0.95rem;
+}
+caption {
+  text-align: left;
+  padding: 0.75rem 1rem 0.25rem;
+  font-weight: 600;
+}
+th,
+td {
+  text-align: left;
+  padding: 0.55rem 1rem;
+  border-bottom: 1px solid var(--rule);
+  vertical-align: top;
+}
+tr:last-child td {
+  border-bottom: 0;
+}
+th {
+  font-weight: 600;
+}
+.ok {
+  color: var(--approve);
+  font-weight: 600;
+}
+.held {
+  color: var(--held);
+  font-weight: 600;
+}
+.samples {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin-top: 1.25rem;
+}
+
+/* pricing */
+.plans th[scope='col'] {
+  font: 700 1.15rem/1.2 var(--serif);
+}
+.plans td.price {
+  font: 700 1.5rem/1.2 var(--serif);
+}
+.plans {
+  background: var(--sheet);
+  border: 1px solid var(--rule);
+  border-radius: 4px;
+}
+
+.placeholder {
+  border-left: 4px solid var(--mark);
+  background: var(--sheet);
+  padding: 1rem 1.25rem;
+  max-width: var(--measure);
+}
+
+footer.site {
+  border-top: 1px solid var(--rule);
+  padding: 2rem 0 3rem;
+  color: var(--graphite);
+  font-size: 0.95rem;
+}
+footer.site a {
+  color: var(--graphite);
+  margin-right: 1.25rem;
+}
+
+@media (max-width: 760px) {
+  .compile,
+  .how {
+    grid-template-columns: 1fr;
+  }
+  nav.site a {
+    margin-left: 0.9rem;
+  }
+  .hero {
+    padding-top: 1.5rem;
+  }
+}

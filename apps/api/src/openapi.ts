@@ -181,6 +181,310 @@ export const openApiDocument = {
         },
       },
     },
+    '/organizations': {
+      post: {
+        summary: 'Create an organization (P-1); the caller is its owner',
+        description:
+          'Body `{ name }` (1-120 characters). Organizations are the tenant above workspaces (ADR 0061): one database per organization, its own audit log, members with a role (owner, admin, member).',
+        responses: {
+          '201': { description: '{ orgId, name, role: "owner", personal, memberCount, createdAt }' },
+          '400': { description: 'Bad name' },
+          '401': { description: 'Not signed in' },
+        },
+      },
+      get: {
+        summary: "The caller's organizations, with the caller's role",
+        responses: { '200': { description: '{ organizations: [...] }' }, '401': { description: 'Not signed in' } },
+      },
+    },
+    '/organizations/{orgId}': {
+      get: {
+        summary: 'An organization and its members (any member; anyone else gets 404)',
+        parameters: [{ name: 'orgId', in: 'path', required: true, schema: { type: 'string' } }],
+        responses: {
+          '200': { description: 'Organization with members' },
+          '401': { description: 'Not signed in' },
+          '404': { description: 'Not a member, or no such organization' },
+        },
+      },
+    },
+    '/organizations/{orgId}/members': {
+      post: {
+        summary: 'Add a member (owner or admin; only an owner adds an owner; needs a recent sign-in)',
+        description:
+          'Body `{ identityId, role: "owner"|"admin"|"member" }`. Recorded in the organization audit log. An organization role alone opens no workspace.',
+        parameters: [{ name: 'orgId', in: 'path', required: true, schema: { type: 'string' } }],
+        responses: {
+          '201': { description: '{ member }' },
+          '400': { description: 'Bad body' },
+          '401': { description: 'Not signed in or needs a recent sign-in' },
+          '403': { description: "The caller's role cannot" },
+          '404': { description: 'Not a member' },
+          '409': { description: 'Already a member' },
+        },
+      },
+    },
+    '/organizations/{orgId}/members/{identityId}': {
+      patch: {
+        summary: "Change a member's role (owner or admin; owners only for owner changes; the last owner stays)",
+        parameters: [
+          { name: 'orgId', in: 'path', required: true, schema: { type: 'string' } },
+          { name: 'identityId', in: 'path', required: true, schema: { type: 'string' } },
+        ],
+        responses: {
+          '200': { description: '{ member }' },
+          '401': { description: 'Not signed in' },
+          '403': { description: "The caller's role cannot" },
+          '404': { description: 'Not a member' },
+          '412': { description: 'It would leave no owner' },
+        },
+      },
+      delete: {
+        summary: 'Remove a member, and from every workspace of the organization',
+        description:
+          'Refused (412) while they own a workspace of the organization, or when they are the last owner. Answers `{ removed, fromWorkspaces }`.',
+        parameters: [
+          { name: 'orgId', in: 'path', required: true, schema: { type: 'string' } },
+          { name: 'identityId', in: 'path', required: true, schema: { type: 'string' } },
+        ],
+        responses: {
+          '200': { description: '{ removed, fromWorkspaces }' },
+          '401': { description: 'Not signed in' },
+          '403': { description: "The caller's role cannot" },
+          '404': { description: 'Not a member' },
+          '412': { description: 'Owns a workspace, or the last owner' },
+        },
+      },
+    },
+    '/organizations/{orgId}/workspaces': {
+      get: {
+        summary: "The organization's workspaces: ids, names, owner, member counts (owner, admin). No content.",
+        parameters: [{ name: 'orgId', in: 'path', required: true, schema: { type: 'string' } }],
+        responses: {
+          '200': { description: '{ workspaces }' },
+          '401': { description: 'Not signed in' },
+          '403': { description: 'Members cannot' },
+          '404': { description: 'Not a member' },
+        },
+      },
+    },
+    '/organizations/{orgId}/audit/events': {
+      get: {
+        summary: "The organization's own audit log (owner, admin): creation and membership changes",
+        parameters: [{ name: 'orgId', in: 'path', required: true, schema: { type: 'string' } }],
+        responses: {
+          '200': { description: '{ events }' },
+          '401': { description: 'Not signed in' },
+          '403': { description: 'Members cannot' },
+          '404': { description: 'Not a member' },
+        },
+      },
+    },
+    '/organizations/{orgId}/invites': {
+      post: {
+        summary: 'Invite someone (owner, admin; only an owner invites an owner; needs a recent sign-in) (P-2)',
+        description:
+          'Body `{ role, email? }`. The code is returned once (only its digest is kept) and mailed when the instance has a mail service and an email is given. Valid 7 days, single use.',
+        parameters: [{ name: 'orgId', in: 'path', required: true, schema: { type: 'string' } }],
+        responses: {
+          '201': { description: '{ inviteId, role, expiresAt, mailed, code }' },
+          '400': { description: 'Bad body' },
+          '401': { description: 'Not signed in' },
+          '403': { description: "The caller's role cannot" },
+          '404': { description: 'Not a member' },
+        },
+      },
+      get: {
+        summary: 'Pending invites, never their codes (owner, admin)',
+        parameters: [{ name: 'orgId', in: 'path', required: true, schema: { type: 'string' } }],
+        responses: {
+          '200': { description: '{ invites }' },
+          '401': { description: 'Not signed in' },
+          '403': { description: 'Members cannot' },
+          '404': { description: 'Not a member' },
+        },
+      },
+    },
+    '/organizations/{orgId}/invites/{inviteId}': {
+      delete: {
+        summary: 'Revoke an invite (owner, admin)',
+        parameters: [
+          { name: 'orgId', in: 'path', required: true, schema: { type: 'string' } },
+          { name: 'inviteId', in: 'path', required: true, schema: { type: 'string' } },
+        ],
+        responses: {
+          '204': { description: 'Revoked' },
+          '401': { description: 'Not signed in' },
+          '403': { description: 'Members cannot' },
+          '404': { description: 'Not a member, or no such invite' },
+        },
+      },
+    },
+    '/organizations/{orgId}/export': {
+      post: {
+        summary: 'Export everything the organization holds, as one archive (owner; recent sign-in) (P-2)',
+        description:
+          "Archive `xo.organization-export.v1`: the organization record and audit log, each workspace's record and files, and its knowledge base copied (and verified) into a file store; each file with its SHA-256. Restored by an operator with `importOrganization`. Refused over 512 MB.",
+        parameters: [{ name: 'orgId', in: 'path', required: true, schema: { type: 'string' } }],
+        responses: {
+          '200': { description: 'OrganizationArchive (attachment)' },
+          '401': { description: 'Not signed in' },
+          '403': { description: 'Only an owner' },
+          '404': { description: 'Not a member' },
+          '412': { description: 'Too large to export' },
+        },
+      },
+    },
+    '/organizations/{orgId}/deletion': {
+      post: {
+        summary: 'Ask to delete the organization (owner; recent sign-in; body { confirmName }) (P-2)',
+        description:
+          "Starts a grace period of XO_ORG_DELETION_GRACE_DAYS (default 14). Meanwhile nothing is removed, every workspace of the organization is closed (404), and an owner may export or cancel. Afterwards the instance removes its workspaces' records and files and the organization's directory (record, audit log, invites, knowledge database); the instance audit keeps one organization.deleted event (ids and counts).",
+        parameters: [{ name: 'orgId', in: 'path', required: true, schema: { type: 'string' } }],
+        responses: {
+          '202': { description: '{ deletion: { requestedAt, requestedBy, purgeAfter }, graceDays }' },
+          '400': { description: 'confirmName does not match' },
+          '401': { description: 'Not signed in' },
+          '403': { description: 'Only an owner' },
+          '404': { description: 'Not a member' },
+        },
+      },
+      delete: {
+        summary: 'Cancel a pending deletion (owner)',
+        parameters: [{ name: 'orgId', in: 'path', required: true, schema: { type: 'string' } }],
+        responses: {
+          '200': { description: '{ cancelled: true }' },
+          '401': { description: 'Not signed in' },
+          '403': { description: 'Only an owner' },
+          '404': { description: 'Not a member' },
+          '412': { description: 'None pending' },
+        },
+      },
+    },
+    '/invites/accept': {
+      post: {
+        summary: 'Accept an organization invite (any signed-in person; body { code }) (P-2)',
+        responses: {
+          '201': { description: '{ orgId, name, role }' },
+          '401': { description: 'Not signed in, or the code is not valid or has expired' },
+          '409': { description: 'Already a member' },
+        },
+      },
+    },
+    '/signup/email': {
+      post: {
+        summary: 'Self-serve sign-up by email: send a code (public; XO_API_SELF_SIGNUP=1 with password sign-in and a mail service) (P-2)',
+        description:
+          'Body `{ email }`. Answers 202 whether or not the address has an account. The code is six digits, valid 15 minutes, five tries, stored only as a digest.',
+        security: [],
+        responses: {
+          '202': { description: '{ sent: true, expiresInMinutes }' },
+          '400': { description: 'Not an email address' },
+          '412': { description: 'No mail service on this instance' },
+          '429': { description: 'Too many attempts' },
+        },
+      },
+    },
+    '/signup/email/verify': {
+      post: {
+        summary: "Finish email sign-up: the code, a password, and optionally the first organization's name (public) (P-2)",
+        description:
+          'Body `{ email, code, password, organizationName? }`. Makes a password account bound to a new personal identity (usr_…), counted against XO_API_SELF_SIGNUP_MAX_PER_DAY, signs in, and makes the organization when named (the person its owner).',
+        security: [],
+        responses: {
+          '201': { description: 'A session { accessCredential, …, identityId, orgId? }' },
+          '400': { description: 'Bad body or a password the policy refuses' },
+          '401': { description: 'The code is not valid or has expired' },
+          '409': { description: 'The address already has an account: sign in instead' },
+          '429': { description: 'Too many attempts, or sign-ups paused' },
+        },
+      },
+    },
+    '/organizations/{orgId}/usage': {
+      get: {
+        summary: "The organization's plan, this month's meters, its gauges and the limits (any member) (P-3)",
+        description:
+          'meters: runsPerMonth and modelCallsPerMonth (counted when they happen, before they happen), storageBytes, connectedSources and members (measured now); each with used and allowed (null = unlimited).',
+        parameters: [{ name: 'orgId', in: 'path', required: true, schema: { type: 'string' } }],
+        responses: {
+          '200': { description: '{ plan, planName, month, meters }' },
+          '401': { description: 'Not signed in' },
+          '404': { description: 'Not a member' },
+        },
+      },
+    },
+    '/organizations/{orgId}/plan': {
+      post: {
+        summary: 'Change the plan (owner) (P-3)',
+        description:
+          "Body `{ plan }`. A free plan applies at once. A paid plan answers 202 with `checkoutUrl`; it applies only when the billing provider's signed event arrives at /billing/webhook. Without a billing provider, paid plans answer 412.",
+        parameters: [{ name: 'orgId', in: 'path', required: true, schema: { type: 'string' } }],
+        responses: {
+          '200': { description: '{ plan }' },
+          '202': { description: '{ checkoutUrl, reference, plan, current }' },
+          '400': { description: 'Unknown plan' },
+          '401': { description: 'Not signed in' },
+          '403': { description: 'Only an owner' },
+          '404': { description: 'Not a member' },
+          '412': { description: 'Billing is not set up' },
+        },
+      },
+    },
+    '/samples': {
+      get: {
+        summary: 'The sample workspaces a new organization can open (made-up documents) (P-6)',
+        responses: {
+          '200': { description: '{ samples: [{ id, name, industry, summary, files }] }' },
+          '401': { description: 'Not signed in' },
+        },
+      },
+    },
+    '/organizations/{orgId}/sample-workspaces': {
+      post: {
+        summary: 'Open a sample as a new workspace of the organization, with its made-up documents as sources (any member) (P-6)',
+        description:
+          'Body { sample }. The workspace is named "Sample: …" and carries sample; its sources have origin { kind: "sample" }. The documents count against the plan\'s storage. Audited as workspace.created with detail.sample.',
+        parameters: [{ name: 'orgId', in: 'path', required: true, schema: { type: 'string' } }],
+        responses: {
+          '201': { description: '{ workspace, sources: [{ sourceId, filename }] }' },
+          '400': { description: 'Not a known sample' },
+          '401': { description: 'Not signed in' },
+          '402': { description: 'The plan has no room for the sample documents' },
+          '404': { description: 'Not a member' },
+          '412': { description: 'The organization is being deleted' },
+        },
+      },
+    },
+    '/plans': {
+      get: {
+        summary: 'The plans, their prices and limits (configuration: XO_PLANS_FILE or config/plans.json) (P-3)',
+        responses: { '200': { description: '{ default, plans, billing }' }, '401': { description: 'Not signed in' } },
+      },
+    },
+    '/billing/webhook': {
+      post: {
+        summary: "The billing provider's signed event (public; only when a provider is configured) (P-3)",
+        description:
+          'Changes the plan when genuine (active: the paid plan; cancelled: the default plan); 401 otherwise. Recorded in the organization audit log as organization.plan_changed.',
+        security: [],
+        responses: {
+          '200': { description: '{ plan } or { ignored: true }' },
+          '401': { description: 'Not a genuine event' },
+          '404': { description: 'No billing provider on this instance' },
+        },
+      },
+    },
+    '/instance/organizations': {
+      get: {
+        summary:
+          "Instance operators only (XO_INSTANCE_OPERATORS): each organization's id, member and workspace counts. No names, no content.",
+        responses: {
+          '200': { description: '{ organizations: [{ orgId, members, workspaces, createdAt }] }' },
+          '401': { description: 'Not signed in' },
+          '404': { description: 'Not an instance operator' },
+        },
+      },
+    },
     '/workspaces': {
       post: {
         summary: 'Create a workspace owned by the authenticated identity',
@@ -1544,6 +1848,116 @@ export const openApiDocument = {
         },
       },
     },
+    '/workspaces/{workspaceId}/rule-readings': {
+      post: {
+        summary: "Read a manual's rules with the workspace's governed model, as proposals for a person (G-3b)",
+        description:
+          'Body `{ sourceId }` (a Markdown, text or Word source). The pattern extractor reads what it can; the workspace model proposes rules for the other decision sentences, only under the `modelSteps` setting (412 while it is off), through residency, and for a hosted model as tokenised text. Every proposal passes the compiler checks (verbatim quote, numbers in the quote, declared names, escalation target in the quote) or is listed with its reasons. Nothing is applied by the model: approvals stay held while a decision sentence is open. Needs the author role; audited as rule-reading.completed with counts only.',
+        'x-xo-permission': 'author',
+        parameters: [{ name: 'workspaceId', in: 'path', required: true, schema: { type: 'string' } }],
+        responses: {
+          '201': {
+            description:
+              'The reading: rules with their origin, open sentences with reasons, whether a tree was built and approvals are held',
+          },
+          '400': { description: 'No source, or a format rule reading does not take' },
+          '412': { description: 'Model steps are off, no model is allowed, or a hosted reading has no vault key' },
+        },
+      },
+    },
+    '/workspaces/{workspaceId}/matching-runs': {
+      post: {
+        summary: "A shadow matching run decided by a reviewed rule reading's tree (G-8)",
+        description:
+          'Body `{ readingId, expected: { sourceId, columns: { id, reference, party, amount, dueDate } }, received: { sourceId, columns: { id, date, amount, text } }, inputs, labels?, aliases? }` (CSV sources). Each received row is matched by the reference it quotes (never guessed; none or several is reported), the matcher computes facts with their evidence, and the tree decides; `inputs` maps every tree input to a matcher fact (`reference_found`, `counterpart_named`, `repeats_settled`, `days_after_due`, `amount_difference_pct`), or the run is refused. Refused (412) while the reading has an open sentence. Shadow only: nothing is settled or sent. With labels, false matches and missed matches are reported. Needs the author role; audited as matching-run.completed with counts only.',
+        'x-xo-permission': 'author',
+        parameters: [{ name: 'workspaceId', in: 'path', required: true, schema: { type: 'string' } }],
+        responses: {
+          '201': { description: 'The run: each decision with its evidence, a summary, and the score when labels were given' },
+          '400': { description: 'A table, column or input mapping is missing or unreadable' },
+          '412': { description: 'The reading has no tree, or still has open sentences' },
+        },
+      },
+    },
+    '/workspaces/{workspaceId}/matching-runs/{runId}': {
+      get: {
+        summary: 'A stored shadow matching run, with the resolutions a person has made (G-8b)',
+        'x-xo-permission': 'read',
+        parameters: [
+          { name: 'workspaceId', in: 'path', required: true, schema: { type: 'string' } },
+          { name: 'runId', in: 'path', required: true, schema: { type: 'string' } },
+        ],
+        responses: {
+          '200': { description: 'The run, its resolutions and the number of open exceptions' },
+          '404': { description: 'No such run' },
+        },
+      },
+    },
+    '/workspaces/{workspaceId}/matching-runs/{runId}/exceptions/{receivedId}/resolution': {
+      post: {
+        summary: 'A person resolves one exception: settle it, return it, or leave it open (G-8b)',
+        description:
+          'Body `{ action: settle|return|leave, expectedId?, note? }`. `settle` needs one of the run’s expected rows (the candidate by default). Recorded with who decided; shadow mode settles and sends nothing elsewhere. A row the tree settled is not an exception (412). Audited as matching-run.resolved with counts only.',
+        'x-xo-permission': 'author',
+        parameters: [
+          { name: 'workspaceId', in: 'path', required: true, schema: { type: 'string' } },
+          { name: 'runId', in: 'path', required: true, schema: { type: 'string' } },
+          { name: 'receivedId', in: 'path', required: true, schema: { type: 'string' } },
+        ],
+        responses: {
+          '200': { description: 'The resolution and the open exceptions left' },
+          '400': { description: 'Unknown action or expected row' },
+          '404': { description: 'No such run or row' },
+          '412': { description: 'The tree settled this row' },
+        },
+      },
+    },
+    '/workspaces/{workspaceId}/matching-runs/{runId}/exceptions/{receivedId}/return-draft': {
+      post: {
+        summary: 'A draft of the message returning an exception to its sender, for a person to send themselves (G-8b)',
+        description:
+          'Built from the run’s own record by a fixed template; no model, nothing sent. Sending through XO with payload approval is not built.',
+        'x-xo-permission': 'author',
+        parameters: [
+          { name: 'workspaceId', in: 'path', required: true, schema: { type: 'string' } },
+          { name: 'runId', in: 'path', required: true, schema: { type: 'string' } },
+          { name: 'receivedId', in: 'path', required: true, schema: { type: 'string' } },
+        ],
+        responses: {
+          '200': { description: 'The draft (to, subject, body, sent: false)' },
+          '404': { description: 'No such run or row' },
+          '412': { description: 'The tree settled this row' },
+        },
+      },
+    },
+    '/workspaces/{workspaceId}/rule-readings/{readingId}': {
+      get: {
+        summary: 'A stored rule reading, with the decisions made on it replayed (G-3b)',
+        description: 'Recomputed from the source, the accepted model proposals and the decisions, without asking the model again.',
+        'x-xo-permission': 'read',
+        parameters: [
+          { name: 'workspaceId', in: 'path', required: true, schema: { type: 'string' } },
+          { name: 'readingId', in: 'path', required: true, schema: { type: 'string' } },
+        ],
+        responses: { '200': { description: 'The reading' }, '404': { description: 'No such reading' } },
+      },
+    },
+    '/workspaces/{workspaceId}/rule-readings/{readingId}/decisions': {
+      post: {
+        summary: "Accept, edit or reject a reading's open sentences (G-3b)",
+        description:
+          'Body `{ decisions: [{ sentence, action: accept|edit|reject, proposal?, note? }] }`. An edit passes the same checks as a model proposal; a refused one is returned with its reasons. Audited as rule-reading.decided with counts only.',
+        'x-xo-permission': 'author',
+        parameters: [
+          { name: 'workspaceId', in: 'path', required: true, schema: { type: 'string' } },
+          { name: 'readingId', in: 'path', required: true, schema: { type: 'string' } },
+        ],
+        responses: {
+          '200': { description: 'The reading after the decisions, and any refused decisions' },
+          '404': { description: 'No such reading' },
+        },
+      },
+    },
     '/workspaces/{workspaceId}/compilations/{compilationId}/data-drift': {
       get: {
         summary: 'Has the data this compilation read changed shape? (UW-15, UAC-34)',
@@ -1598,7 +2012,7 @@ export const openApiDocument = {
       post: {
         summary: 'Propose RESOLVED matches as claims in a knowledge change set (UW-5)',
         description:
-          'Same body as entity-resolutions plus evidence: { <ref>: { sourceDigestSha256, sourceName, locator } }. Only resolved results with evidence on both sides become claims (status proposed); nothing is applied. A reviewer with a recent sign-in approves or rejects through the knowledge change-set routes. Needs the author role; audited as knowledge.change-set.proposed.',
+          'Same body as entity-resolutions plus evidence: { <ref>: { sourceDigestSha256, sourceName, locator } }. Only resolved results with evidence on both sides become claims (status proposed); nothing is applied. G-4b: optional confirmations [{ subject, candidate }] record a pick by a person for a subject left ambiguous, between the candidates offered (else 400 confirmation_not_offered). Once approved and with the xo.entity-resolution pack installed, reviewed identities settle later resolutions of the relationship (basis reviewed, reviewedBy), and a subject the evidence resolves elsewhere becomes ambiguous (review_disagrees). A reviewer with a recent sign-in approves or rejects through the knowledge change-set routes. Needs the author role; audited as knowledge.change-set.proposed.',
         'x-xo-permission': 'author',
         parameters: [{ name: 'workspaceId', in: 'path', required: true, schema: { type: 'string' } }],
         responses: {
@@ -1675,6 +2089,74 @@ export const openApiDocument = {
         responses: { '200': { description: '{ stateId, conflicts: Conflict[] }' } },
       },
     },
+    '/workspaces/{workspaceId}/generated-workflows/{definitionId}/insights': {
+      get: {
+        summary: "What corrections across this workflow's runs suggest (G-7)",
+        description:
+          'Each insight: "when field reads from, it should read to", with counts of corrections, runs, records and people, whether it is independent (at least 2 records in at least 2 runs, no disagreeing correction), and why not. A correction of a value an insight rewrote counts against it (`contradicted`): it then no longer applies. Read role.',
+        parameters: [
+          { name: 'workspaceId', in: 'path', required: true, schema: { type: 'string' } },
+          { name: 'definitionId', in: 'path', required: true, schema: { type: 'string' } },
+        ],
+        responses: { '200': { description: '{ definitionId, minimum: { runs, records }, insights }' } },
+      },
+    },
+    '/workspaces/{workspaceId}/generated-workflows/{definitionId}/insights/{insightId}/propose': {
+      post: {
+        summary: 'Propose an independent insight for review (G-7)',
+        description:
+          "Proposes one claim (xo-run:rewrites-field) with each run it came from as evidence. It applies only after a reviewer other than the proposer approves it and XO's xo-run pack is installed. Author role.",
+        parameters: [
+          { name: 'workspaceId', in: 'path', required: true, schema: { type: 'string' } },
+          { name: 'definitionId', in: 'path', required: true, schema: { type: 'string' } },
+          { name: 'insightId', in: 'path', required: true, schema: { type: 'string' } },
+        ],
+        responses: {
+          '201': { description: '{ changeSet, insight }' },
+          '404': { description: 'No such insight' },
+          '412': { description: 'not_independent (with why), or already_proposed' },
+        },
+      },
+    },
+    '/workspaces/{workspaceId}/business-map': {
+      get: {
+        summary: 'The process map of the workspace, with ranked automation candidates (G-5)',
+        description:
+          'Built on each read from compiled procedures and manuals and the active source connections. Each process lists its steps (understood or not, effect class, evidence), the roles its document states, the data sources that share its words (the shared words listed), how often it happens (rows per day from an ISO-dated column, else one batch, else not stated). Candidates are ranked composable first, then person actions, then risk, each with reasons. `unplaced` lists data no process uses; `notScanned` what was not looked at. Read role.',
+        parameters: [{ name: 'workspaceId', in: 'path', required: true, schema: { type: 'string' } }],
+        responses: { '200': { description: 'BusinessMap (schema xo.business-map.v1)' } },
+      },
+    },
+    '/workspaces/{workspaceId}/decision-runs/{decisionRunId}': {
+      get: {
+        summary: 'A decision run: each record of a table decided by reviewed rules, in shadow (G-5b)',
+        parameters: [
+          { name: 'workspaceId', in: 'path', required: true, schema: { type: 'string' } },
+          { name: 'decisionRunId', in: 'path', required: true, schema: { type: 'string' } },
+        ],
+        responses: { '200': { description: 'DecisionRun' }, '404': { description: 'No such run' } },
+      },
+    },
+    '/workspaces/{workspaceId}/business-map/candidates/{candidateId}/compose': {
+      post: {
+        summary: 'Compose a business-map candidate into a workflow definition (G-5)',
+        description:
+          "Through the one compose path, with the candidate's goal (its understood steps, and the item noun of the source it touches). Readiness and a preview a person approves still come before any effect. Author role. Audited as business-map.composed with ids and counts.",
+        parameters: [
+          { name: 'workspaceId', in: 'path', required: true, schema: { type: 'string' } },
+          { name: 'candidateId', in: 'path', required: true, schema: { type: 'string' } },
+        ],
+        responses: {
+          '201': {
+            description:
+              'kind workflow: { candidate, definition, selection }. kind decisions (G-5b): { candidate, decisionRun }, a shadow decision run; optional body { columns: { <fact>: <header> | null } } overrides the suggested columns.',
+          },
+          '200': { description: '{ candidate, definition: null, selection }: the goal selected no workflow' },
+          '404': { description: 'No such candidate' },
+          '412': { description: 'Not composable yet; the blockers are named' },
+        },
+      },
+    },
     '/workspaces/{workspaceId}/knowledge/packs': {
       get: {
         summary: "The workspace's installed Domain Knowledge Packs (PX-4)",
@@ -1684,7 +2166,7 @@ export const openApiDocument = {
       post: {
         summary: 'Install a Domain Knowledge Pack (PX-4)',
         description:
-          'Body: a pack artifact `{ manifest, digest }` (schema xo.domain-pack.v1). The digest must match the manifest; one pack per namespace (a second is refused, never settled by install order). Needs the manage role and a recent sign-in. A pack adds semantics (types and their schemas), never authority.',
+          'Body: a pack artifact `{ manifest, digest }` (schema xo.domain-pack.v1), or `{ builtin: "xo.run-learning" | "xo.entity-resolution" }` for one of XO\'s own packs (G-4: the xo-run pack, which lets a reviewed correction from a run change the next run). The digest must match the manifest; one pack per namespace (a second is refused, never settled by install order). Needs the manage role and a recent sign-in. A pack adds semantics (types and their schemas), never authority.',
         parameters: [{ name: 'workspaceId', in: 'path', required: true, schema: { type: 'string' } }],
         responses: {
           '201': { description: '{ packs }' },
@@ -1726,7 +2208,7 @@ export const openApiDocument = {
       post: {
         summary: 'Generate Workflow IR from a goal (PX-6)',
         description:
-          'Body `{ goal: { text, needs?, section?, intake?: "structured"|"text", forEach? }, workflowId?, reads? }` (any other goal field is a 400). `reads` (UW-15, at most 20 `{ sourceId, recordSetId }`) names the tables the workflow reads besides its compilation\'s own sources; their schema is recorded on the definition and a renamed, removed, retyped or reformatted column there stops a start with 409 XO_DATA_SCHEMA_DRIFT. The goal selects the candidate workflow (scored on needed steps, section and words, with the reasons) unless `workflowId` names one; when two fit equally the response is `{ definition: null, selection: { status: "needs_clarification", question, options } }` and nothing is generated, and `no_match` likewise. The candidate is lowered by the one lowering function (ADR 0030: human-task steps → approve, with a timeout when the source states a deadline; rule-bound steps → decide with rules rendered from the stated conditions, plus a branch on its outcome when a later step names one; a stated delay → wait; a declared operation with a workspace connector binding → act with a server-derived idempotency key, and compensate when the binding names an undo; `intake: "text"` → a leading extract step; `forEach` → for_each over a bounded list input; anything without its evidence reported, never invented), validated with the package validator, and persisted with its digest. Distinct from the Studio\'s authored `workflow-definitions`.',
+          'Body `{ goal: { text, needs?, needChoices?, section?, intake?: "structured"|"text", forEach? }, workflowId?, reads? }`. G-2b: when a need is still a gap and the workspace has model steps on, the response also carries `needProposals` (a catalogue capability a governed model proposed, checked: membership, usable, a grounded why, sureness) and `needRefusals` (counts by reason); nothing is composed until a person chooses with `needChoices: { <need>: <capabilityId> }` (any other goal field is a 400). `reads` (UW-15, at most 20 `{ sourceId, recordSetId }`) names the tables the workflow reads besides its compilation\'s own sources; their schema is recorded on the definition and a renamed, removed, retyped or reformatted column there stops a start with 409 XO_DATA_SCHEMA_DRIFT. The goal selects the candidate workflow (scored on needed steps, section and words, with the reasons) unless `workflowId` names one; when two fit equally the response is `{ definition: null, selection: { status: "needs_clarification", question, options } }` and nothing is generated, and `no_match` likewise. The candidate is lowered by the one lowering function (ADR 0030: human-task steps → approve, with a timeout when the source states a deadline; rule-bound steps → decide with rules rendered from the stated conditions, plus a branch on its outcome when a later step names one; a stated delay → wait; a declared operation with a workspace connector binding → act with a server-derived idempotency key, and compensate when the binding names an undo; `intake: "text"` → a leading extract step; `forEach` → for_each over a bounded list input; anything without its evidence reported, never invented), validated with the package validator, and persisted with its digest. Distinct from the Studio\'s authored `workflow-definitions`.',
         parameters: [
           { name: 'workspaceId', in: 'path', required: true, schema: { type: 'string' } },
           { name: 'compilationId', in: 'path', required: true, schema: { type: 'string' } },

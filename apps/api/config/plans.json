@@ -1,0 +1,28 @@
+{
+  "schema": "xo.plans.v1",
+  "default": "free",
+  "note": "P-3: the plans and their limits are configuration. A null limit is unlimited; a null price is free. Replace this file with XO_PLANS_FILE.",
+  "plans": {
+    "free": {
+      "name": "Free",
+      "price": null,
+      "limits": { "runsPerMonth": 100, "modelCallsPerMonth": 200, "storageBytes": 524288000, "connectedSources": 2, "members": 3 }
+    },
+    "team": {
+      "name": "Team",
+      "price": { "amount": 1900, "currency": "USD", "per": "month" },
+      "limits": { "runsPerMonth": 2000, "modelCallsPerMonth": 5000, "storageBytes": 10737418240, "connectedSources": 20, "members": 25 }
+    },
+    "business": {
+      "name": "Business",
+      "price": { "amount": 9900, "currency": "USD", "per": "month" },
+      "limits": {
+        "runsPerMonth": 20000,
+        "modelCallsPerMonth": 50000,
+        "storageBytes": 107374182400,
+        "connectedSources": null,
+        "members": null
+      }
+    }
+  }
+}

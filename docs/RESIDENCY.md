@@ -49,7 +49,7 @@ server policy and run restriction (`ServerInferencePolicy.residency`). It applie
 
 ## The typed egress boundary (`packages/ai-core/src/egress/boundary.ts`)
 
-In `masked_hosted`, a hosted model receives only requests made by `buildEgressRequest`. Their parts come from four closed kinds,
+In `masked_hosted`, a hosted model receives only requests made by `buildEgressRequest`. Their parts come from five closed kinds,
 each minted by a constructor in that module:
 
 - **Schema descriptor** (`describeSchema`, or `describeRecordSet` for a UW-3 record set):
@@ -63,6 +63,11 @@ each minted by a constructor in that module:
 - **Intent text** (`filterIntent`): the person's request after an intent filter. The W1 filter masks credentials, emails, links and
   runs of five or more digits. `protectedIntentFilter(scanner)` adds the workspace's known values and the pattern packs (a client's
   name typed into a goal becomes `[PERSON]`); a planner (UW-6) uses that one.
+- **Tokenised records** (`tokeniseRecord`, ADR 0055): a record of plain values (text, numbers, true/false) in which every string has
+  been masked with the workspace's scanner, each hit replaced by the workflow vault's reversible placeholder (`EMAIL_0001`). Only the
+  real scanner and a real vault are accepted. The scanner masks what it knows: the workspace's known values and the pattern packs. A
+  name in no list and no setting is not masked, and the leak guard cannot catch what it was never told. This is the only part kind
+  that carries workspace data, and only governed model steps build it.
 - **Fixed templates** (`defineTemplate`, `defineResponseSchema`): text and response schemas written in XO's code as module-level
   constants with literal text (a test checks every call site). The instance seals the registry at start-up, after which nothing can
   become a template.
@@ -75,6 +80,28 @@ each minted by a constructor in that module:
 - Images and tools: they are never part of a typed request.
 
 The control is _not sending_ rather than _detecting_: there is no way to put a cell value into a descriptor.
+
+## Governed model steps (ADR 0055)
+
+A workflow's `model` step reaches a model only through the API's model-step host (`apps/api/src/model-steps/host.ts`), and only as the
+workspace setting `modelSteps` allows:
+
+| `modelSteps.mode`  | Which model                                                                    | What it is sent                                                   |
+| ------------------ | ------------------------------------------------------------------------------ | ----------------------------------------------------------------- |
+| `off` (default)    | none: the step escalates (MODEL_STEPS_OFF)                                     | nothing                                                           |
+| `local`            | the workspace's selected model, only if it runs on this instance's own network | the step's real inputs                                            |
+| `hosted_tokenised` | the workspace's selected model, only if residency allows it typed requests     | a typed request: fixed template, filtered brief, tokenised record |
+
+- **Placeholders back.** A hosted answer's placeholders become values again only in outputs the step lists under `restore`. A
+  placeholder in any other output, or one the vault never issued, refuses the whole answer (MODEL_OUTPUT_PLACEHOLDER).
+- **Vaults.** The vault is the run's Workflow's (archiving the Workflow erases it), and hosted mode needs `XO_CREDENTIALS_KEY`
+  (MODEL_STEP_NO_VAULT otherwise).
+- **Budget.** `modelSteps.dailyCalls` (default 200) caps the calls all of a workspace's model steps make in a UTC day. A call counts when
+  it is reserved, before it is made (MODEL_STEP_BUDGET).
+- **Refusals.** Air-gapped mode refuses `hosted_tokenised`. Exactly one call is made per step, at temperature 0; nothing is retried or
+  repaired, and every refusal escalates to a person.
+- **Audit.** `model-step.completed` and `model-step.refused` record the run, step, task, mode, provider id and counts. They never record
+  an input, the instruction, an output or a placeholder.
 
 ## Configure
 

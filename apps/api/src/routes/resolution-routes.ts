@@ -1,8 +1,13 @@
 import { ErrorCode, XoError } from '@xo/errors';
 import { actorFromPrincipal } from '@xo/audit';
 import {
+  applyReviewedLinks,
+  confirmationChangeOperations,
+  RESOLUTION_PREDICATE,
+  type ChangeOperation,
   resolutionChangeOperations,
   resolveEntities,
+  type ReviewedLink,
   type Cardinality,
   type EvidenceRef,
   type ResolutionItem,
@@ -13,7 +18,8 @@ import type { ApiRequest, ApiResponse } from '../http/types.js';
 import { json } from '../http/types.js';
 import { errorToResponse } from '../http/error-mapping.js';
 import { requirePermission, requirePrincipal, type WorkspaceDataConfig } from '../workspace/workspace-context.js';
-import type { WorkspaceStore } from '../workspace/workspace.js';
+import type { WorkspaceRecord, WorkspaceStore } from '../workspace/workspace.js';
+import { executableClaims } from '../learning/learned-corrections.js';
 import type { AuditService } from '../audit/audit-service.js';
 import { auditedOwnedWorkspace, newCorrelationId } from '../audit/audit-service.js';
 import { workspaceKnowledgeBase } from './knowledge-routes.js';
@@ -97,6 +103,19 @@ export function registerResolutionRoutes(
 ): void {
   const auditCtx = { audit, workspaceStore };
 
+  async function reviewedLinks(workspace: WorkspaceRecord, relationship: string): Promise<ReviewedLink[]> {
+    const claims = await executableClaims(
+      workspace,
+      dataConfig,
+      (c) => c.predicate === RESOLUTION_PREDICATE && c.scope === relationship && 'literal' in c.subject,
+    );
+    return claims.flatMap((c) =>
+      'value' in c.object && typeof c.object.value === 'string' && 'literal' in c.subject
+        ? [{ subject: c.subject.literal, candidate: c.object.value, claimId: c.id }]
+        : [],
+    );
+  }
+
   async function run(req: ApiRequest, propose: boolean): Promise<ApiResponse> {
     try {
       const correlationId = newCorrelationId();
@@ -111,11 +130,22 @@ export function registerResolutionRoutes(
       if (!parsed.ok) throw parsed.error;
       const b = parsed.value;
       if (!isObj(b)) return bad('body must be a JSON object');
-      onlyKeys(b, propose ? ['schema', 'subjects', 'candidates', 'evidence'] : ['schema', 'subjects', 'candidates'], 'body');
+      onlyKeys(
+        b,
+        propose ? ['schema', 'subjects', 'candidates', 'evidence', 'confirmations'] : ['schema', 'subjects', 'candidates'],
+        'body',
+      );
       const schema = parseSchema(b['schema']);
       const subjects = parseItems(b['subjects'], 'subjects');
       const candidates = parseItems(b['candidates'], 'candidates');
-      const report = resolveEntities(schema, subjects, candidates);
+      // G-9: identities a reviewer approved before, and that the knowledge base may execute, settle this resolution too
+      const reviewed = await reviewedLinks(workspace, schema.relationship);
+      const report = applyReviewedLinks(
+        schema,
+        resolveEntities(schema, subjects, candidates),
+        candidates.map((c) => c.ref),
+        reviewed,
+      );
       const actor = requirePrincipal(req);
       const count = (o: string) => report.results.filter((r) => r.outcome === o).length;
       const metadata = {
@@ -126,6 +156,7 @@ export function registerResolutionRoutes(
         ambiguous: count('ambiguous'),
         unmatched: count('unmatched'),
         violations: report.violations.length,
+        reviewed: report.results.filter((r) => r.outcome === 'resolved' && r.reviewedBy !== undefined).length,
         itemsHash: hash({ subjects, candidates }),
       };
       if (!propose) {
@@ -161,12 +192,33 @@ export function registerResolutionRoutes(
           method: { kind: 'system', name: 'xo-entity-resolver', version: '1' },
         };
       }
-      const operations = resolutionChangeOperations(report, {
+      const ctx = {
         tenantId: workspace.workspaceId,
         relationship: schema.relationship,
         recordedAt: new Date().toISOString(),
         evidenceByRef,
-      });
+      };
+      // G-9: a person's picks for subjects left ambiguous, between the candidates the evidence offered
+      const cf = b['confirmations'];
+      if (
+        cf !== undefined &&
+        (!Array.isArray(cf) ||
+          cf.length > MAX_ITEMS ||
+          !cf.every(
+            (x) => isObj(x) && typeof x['subject'] === 'string' && typeof x['candidate'] === 'string' && Object.keys(x).length === 2,
+          ))
+      )
+        return bad('confirmations must be [{ subject, candidate }]');
+      let confirmed: readonly ChangeOperation[] = [];
+      try {
+        confirmed = confirmationChangeOperations(report, (cf ?? []) as { subject: string; candidate: string }[], {
+          ...ctx,
+          confirmedBy: actor.id,
+        });
+      } catch (e) {
+        return bad((e as Error).message);
+      }
+      const operations = [...resolutionChangeOperations(report, ctx), ...confirmed];
       const kb = await workspaceKnowledgeBase(workspace, dataConfig);
       const changeSet = await kb.propose({
         operations,
@@ -181,7 +233,7 @@ export function registerResolutionRoutes(
           target: { kind: 'knowledge-change-set', id: changeSet.changeSetId, workspaceId: workspace.workspaceId },
           type: 'knowledge.change-set.proposed',
           outcome: 'completed',
-          metadata: { ...metadata, operations: operations.length },
+          metadata: { ...metadata, operations: operations.length, confirmed: confirmed.length },
         });
       return json(changeSet === undefined ? 200 : 201, { changeSet: changeSet ?? null, report, proposed: operations.length });
     } catch (cause) {

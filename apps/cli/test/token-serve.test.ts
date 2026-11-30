@@ -251,3 +251,80 @@ test('xo serve over TLS with mutual TLS: a client without a certificate cannot c
     }
   });
 });
+
+test('P-4: xo serve --audit-key-file signs the refusal log, `xo audit-log verify` checks it and finds an edit; --client-rate-limit applies per token', async () => {
+  await withTempDir('xo-serve-p4-', async (tmp) => {
+    const pkg = await bundle(tmp);
+    const file = join(tmp, 'tokens.json');
+    const reader = tokenOf((await token(['create', 'reader'], { tokens: file, scopes: 'read', ttl: '1d' })).text);
+    const key = join(tmp, 'audit.key');
+    await writeFile(key, Buffer.alloc(32, 7));
+    const log = join(tmp, 'audit.jsonl');
+    const s = await serve([
+      '--bundle',
+      pkg,
+      '--runs',
+      join(tmp, 'runs'),
+      '--tokens',
+      file,
+      '--audit-log',
+      log,
+      '--audit-key-file',
+      key,
+      '--client-rate-limit',
+      '3',
+    ]);
+    try {
+      assert.equal((await get(s.port, '/v1/receipts')).status, 401);
+      for (let i = 0; i < 3; i++) assert.equal((await get(s.port, '/v1/receipts', reader)).status, 200);
+      assert.equal((await get(s.port, '/v1/receipts', reader)).status, 429);
+    } finally {
+      s.stop();
+    }
+    const verify = () => spawnSync(process.execPath, [BIN, 'audit-log', 'verify', log, '--key-file', key], { encoding: 'utf8' });
+    const ok = verify();
+    assert.equal(ok.status, 0, ok.stdout + ok.stderr);
+    assert.match(ok.stdout, /intact: 2 lines/);
+    const text = await readFile(log, 'utf8');
+    assert.equal(text.includes(reader), false);
+    await writeFile(log, text.replace('"missing"', '"unknown"'));
+    const bad = verify();
+    assert.equal(bad.status, 1);
+    assert.match(bad.stdout, /NOT intact: .* line 1/);
+  });
+});
+
+test('P-4: a renewed certificate is served after SIGHUP, without a restart', { skip: process.platform === 'win32' }, async () => {
+  await withTempDir('xo-serve-p4-tls-', async (tmp) => {
+    const pkg = await bundle(tmp);
+    const pki = makePki();
+    const file = join(tmp, 'tokens.json');
+    await token(['create', 'reader'], { tokens: file, scopes: 'read', ttl: '1d' });
+    const cert = join(tmp, 'server.crt');
+    const keyPath = join(tmp, 'server.key');
+    await writeFile(cert, pki.serverCert);
+    await writeFile(keyPath, pki.serverKey);
+    const s = await serve(['--bundle', pkg, '--runs', join(tmp, 'runs'), '--tokens', file, '--tls-cert', cert, '--tls-key', keyPath]);
+    const health = (ca: Buffer) =>
+      new Promise<number>((resolve, reject) => {
+        const req = request({ host: '127.0.0.1', port: s.port, path: '/v1/health', ca, servername: 'localhost', agent: false }, (res) => {
+          res.resume();
+          resolve(res.statusCode ?? 0);
+        });
+        req.on('error', reject);
+        req.end();
+      });
+    try {
+      assert.equal(await health(pki.ca), 200);
+      await writeFile(cert, pki.renewedCert);
+      await writeFile(keyPath, pki.renewedKey);
+      s.child.kill('SIGHUP');
+      for (let i = 0; i < 50 && !/certificate reloaded/.test(s.stderr()); i++) await new Promise((r) => setTimeout(r, 100));
+      assert.match(s.stderr(), /certificate reloaded \(SIGHUP\)/);
+      assert.equal(await health(pki.otherCa), 200);
+      await assert.rejects(health(pki.ca));
+    } finally {
+      s.stop();
+    }
+  });
+});

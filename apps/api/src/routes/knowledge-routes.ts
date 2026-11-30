@@ -1,4 +1,6 @@
 import { ErrorCode, NotFoundError, XoError } from '@xo/errors';
+import { orgDir } from '../organizations/organization.js';
+import { BUILTIN_PACKS } from '../learning/xo-packs.js';
 import { actorFromPrincipal, type AuditEventDraft } from '@xo/audit';
 import {
   FsKnowledgeStore,
@@ -87,6 +89,11 @@ const drivers = new Map<string, Promise<SqlDriver>>();
 /** Opened stores by database and tenant: opening runs the schema check once, not on every request. */
 const stores = new Map<string, Promise<KnowledgeStore>>();
 
+/** P-2: drops this process's open handles on a workspace's knowledge store (after its organization was deleted). */
+export function forgetKnowledgeStore(workspaceId: string): void {
+  for (const k of [...stores.keys()]) if (k.endsWith(`:${workspaceId}`)) stores.delete(k);
+}
+
 function driverFor(kind: 'sqlite' | 'postgres', target: string): Promise<SqlDriver> {
   const key = `${kind}:${target}`;
   let d = drivers.get(key);
@@ -128,7 +135,14 @@ async function importLegacyFileKnowledge(root: string, target: KnowledgeStore, k
 export async function workspaceKnowledgeStore(workspace: WorkspaceRecord, config: WorkspaceDataConfig): Promise<KnowledgeStore> {
   const kind = config.knowledgeStore?.kind ?? 'sqlite';
   if (kind === 'file') return FsKnowledgeStore.open(join(config.dataRootDir, workspace.workspaceId, 'knowledge'), workspace.workspaceId);
-  const target = kind === 'postgres' ? (config.knowledgeStore?.url ?? '') : join(config.dataRootDir, 'knowledge.sqlite');
+  // P-1 (ADR 0061): one database per organization; a workspace from before organizations keeps the instance database
+  const target =
+    kind === 'postgres'
+      ? (config.knowledgeStore?.url ?? '')
+      : workspace.orgId !== undefined
+        ? join(orgDir(config.dataRootDir, workspace.orgId), 'knowledge.sqlite')
+        : join(config.dataRootDir, 'knowledge.sqlite');
+  if (kind === 'sqlite' && workspace.orgId !== undefined) await mkdir(orgDir(config.dataRootDir, workspace.orgId), { recursive: true });
   const key = `${kind}:${target}:${workspace.workspaceId}`;
   let s = stores.get(key);
   if (s === undefined) {
@@ -594,9 +608,13 @@ export function registerKnowledgeRoutes(
     const workspace = await auditedOwnedWorkspace(req, auditCtx, { action: 'knowledge.install-pack', correlationId });
     await requirePermission(req, workspace, 'manage', dataConfig, { action: 'install a knowledge pack' });
     await requireRecentAuthentication(req, workspace, dataConfig, 'install a knowledge pack');
-    const body = await req.json<PackArtifact>();
+    const body = await req.json<PackArtifact | { builtin?: unknown }>();
     if (!body.ok) throw body.error;
-    const pack = body.value;
+    // G-4: one of XO's own packs by id, or a pack artifact
+    const builtin = typeof body.value === 'object' && body.value !== null && 'builtin' in body.value ? body.value.builtin : undefined;
+    if (builtin !== undefined && (typeof builtin !== 'string' || BUILTIN_PACKS[builtin] === undefined))
+      throw new XoError(ErrorCode.INVALID_ARGUMENT, `unknown builtin pack; XO's own packs are: ${Object.keys(BUILTIN_PACKS).join(', ')}`);
+    const pack = (builtin !== undefined ? BUILTIN_PACKS[builtin as string] : body.value) as PackArtifact;
     if (typeof pack !== 'object' || pack === null || typeof pack.manifest !== 'object' || pack.manifest === null)
       throw new XoError(ErrorCode.INVALID_ARGUMENT, 'body must be a pack artifact { manifest, digest }');
     const problems = validatePackArtifact(pack);

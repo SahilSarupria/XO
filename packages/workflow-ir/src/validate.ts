@@ -29,8 +29,11 @@ export interface WorkflowValidation {
 }
 
 const NAME = /^[A-Za-z_][A-Za-z0-9_]{0,63}$/;
+/** ADR 0055: act inputs a model's output may never reach (who receives, what is attached, what is paid). */
+export const MODEL_FORBIDDEN_INPUT = /^(to|cc|bcc|recipients?|attachments?|amount)$|_amount$|Amount$/;
 const DETERMINISM: Readonly<Record<Step['type'], Determinism>> = {
   extract: 'model_assisted',
+  model: 'model_assisted',
   decide: 'deterministic',
   act: 'deterministic',
   approve: 'human',
@@ -38,7 +41,11 @@ const DETERMINISM: Readonly<Record<Step['type'], Determinism>> = {
   wait: 'deterministic',
   compensate: 'deterministic',
   escalate: 'human',
+  // G-6: a call is as deterministic as the workflow it calls; checked against the callee at component level
+  call: 'deterministic',
 };
+
+const DETERMINISM_RANK: Readonly<Record<Determinism, number>> = { deterministic: 0, model_assisted: 1, human: 2 };
 
 /** The determinism class a step of this type MUST declare. A document cannot claim a model-backed or human step is deterministic. */
 export function intrinsicDeterminism(type: Step['type']): Determinism {
@@ -58,6 +65,10 @@ export function usedFeatures(wf: WorkflowDef): WorkflowFeature[] {
     if (s.type === 'approve') f.add('approve');
     if (s.type === 'compensate' || (s.type === 'act' && s.compensatedBy !== undefined)) f.add('compensation');
     if (s.type === 'extract') f.add('model_extract');
+    if (s.type === 'model') f.add('model_step');
+    if (s.type === 'call') f.add('subworkflow');
+    if (s.join === 'any') f.add('join_any');
+    if (s.onError === 'skip') f.add('skip_on_error');
     if (s.type === 'wait') f.add(s.for.kind === 'timer' ? 'wait_timer' : 'wait_event');
     if (s.type === 'decide' && s.method.kind === 'lookup') f.add('lookup');
     if (s.type === 'decide' && s.method.kind === 'rules') f.add('rules');
@@ -148,7 +159,66 @@ export function validateWorkflowComponent(doc: unknown): WorkflowValidation {
     seenWf.add(key);
     validateWorkflow(wf, connectors, ctx);
   });
+  validateCalls(comp, ctx);
   return { valid: !issues.some((i) => i.severity === 'error'), issues };
+}
+
+/** The weakest determinism of a workflow's steps (a call counts as what it declares). */
+function workflowDeterminism(wf: WorkflowDef): Determinism {
+  let d: Determinism = 'deterministic';
+  for (const s of wf.steps) if (DETERMINISM_RANK[s.determinism] > DETERMINISM_RANK[d]) d = s.determinism;
+  return d;
+}
+
+/**
+ * G-6 (ADR 0056): a call names a workflow of this component that runs to completion (no approve, wait or batch of its own); the
+ * call graph is acyclic; the call binds every required input and only declared ones, reads only the callee's result fields, and
+ * declares the callee's determinism. A callee runs under the component's own policy, the caller's, so a call cannot widen what may
+ * be done.
+ */
+function validateCalls(comp: WorkflowComponent, ctx: Ctx): void {
+  const byId = new Map(comp.workflows.map((w) => [w.id, w] as const));
+  const callees = (w: WorkflowDef): string[] => w.steps.flatMap((s) => (s.type === 'call' ? [s.workflow] : []));
+  for (const wf of comp.workflows)
+    for (const s of wf.steps) {
+      if (s.type !== 'call') continue;
+      const sp = `workflow:${wf.id}/step:${s.id}`;
+      const callee = byId.get(s.workflow);
+      if (callee === undefined) {
+        ctx.err('CALL_UNKNOWN_WORKFLOW', sp, `calls workflow "${s.workflow}", which this component does not declare`);
+        continue;
+      }
+      // a cycle through this call: the callee reaches the caller
+      const seen = new Set<string>();
+      const stack = [callee.id];
+      let cycle = false;
+      while (stack.length > 0) {
+        const id = stack.pop()!;
+        if (id === wf.id) cycle = true;
+        if (seen.has(id)) continue;
+        seen.add(id);
+        const w = byId.get(id);
+        if (w !== undefined) stack.push(...callees(w));
+      }
+      if (cycle) ctx.err('CALL_CYCLE', sp, `calling "${callee.id}" leads back to "${wf.id}"; calls must not form a cycle`);
+      const waits = callee.steps.find((x) => x.type === 'approve' || x.type === 'wait');
+      if (waits !== undefined || callee.forEach !== undefined)
+        ctx.err(
+          'CALL_CALLEE_WAITS',
+          sp,
+          `"${callee.id}" ${callee.forEach !== undefined ? 'runs a batch' : `can wait (step "${waits!.id}")`}; a called workflow must run to completion`,
+        );
+      for (const [k, spec] of Object.entries(callee.inputs))
+        if (spec.required === true && !(k in (s.inputs ?? {})))
+          ctx.err('CALL_INPUT_MISSING', sp, `"${callee.id}" requires input "${k}", which this call does not bind`);
+      for (const k of Object.keys(s.inputs ?? {}))
+        if (!(k in callee.inputs)) ctx.err('CALL_INPUT_UNKNOWN', sp, `"${callee.id}" has no input "${k}"`);
+      for (const k of Object.keys(s.outputs ?? {}))
+        if (!(k in (callee.result ?? {}))) ctx.err('CALL_OUTPUT_UNKNOWN', sp, `"${callee.id}" has no result "${k}"`);
+      const expected = cycle ? s.determinism : workflowDeterminism(callee);
+      if (s.determinism !== expected)
+        ctx.err('DETERMINISM_MISMATCH', sp, `a call to "${callee.id}" is "${expected}" (its steps) but declares "${s.determinism}"`);
+    }
 }
 
 function validateWorkflow(wf: WorkflowDef, connectors: ReadonlyMap<string, ConnectorDecl>, ctx: Ctx): void {
@@ -213,6 +283,35 @@ function validateWorkflow(wf: WorkflowDef, connectors: ReadonlyMap<string, Conne
 
   // --- per-step
   for (const s of wf.steps) validateStep(wf, s, stepsById, closure, connectors, ctx);
+
+  // --- ADR 0055: what a model produced reaches an effect only through a person, and never names who receives or what is paid
+  for (const s of wf.steps) {
+    if (!hasSideEffects(s)) continue;
+    const sp = `${wp}/step:${s.id}`;
+    const deps = closure.get(s.id) ?? new Set<string>();
+    for (const m of deps) {
+      // a model step, or a call into a workflow that uses one (G-6)
+      const ms = stepsById.get(m);
+      if (ms?.type !== 'model' && !(ms?.type === 'call' && ms.determinism === 'model_assisted')) continue;
+      const gated = [...deps].some((a) => stepsById.get(a)?.type === 'approve' && (closure.get(a) ?? new Set()).has(m));
+      if (!gated)
+        ctx.err(
+          'MODEL_OUTPUT_UNAPPROVED',
+          sp,
+          `"${s.id}" has a side effect and depends on model step "${m}", but no approve step between them: a person must see and decide what a model produced before it causes an effect`,
+        );
+    }
+    for (const [name, b] of Object.entries(s.inputs ?? {})) {
+      if (!('from' in b) || !MODEL_FORBIDDEN_INPUT.test(name)) continue;
+      const ref = parseRef(b.from);
+      if (ref?.kind === 'step' && stepsById.get(ref.step)?.type === 'model')
+        ctx.err(
+          'MODEL_OUTPUT_FORBIDDEN_INPUT',
+          `${sp}/input:${name}`,
+          `input "${name}" names who receives something, what is attached or an amount; it may never come from a model step`,
+        );
+    }
+  }
 
   // --- workflow-level refs
   const refCtx = { wf, stepsById, closure, ctx } as const;
@@ -325,8 +424,13 @@ function validateStep(
   const sp = `workflow:${wf.id}/step:${s.id}`;
   const rc: RefCtx = { wf, stepsById, closure, ctx };
   const expected = DETERMINISM[s.type];
-  if (s.determinism !== expected)
+  if (s.type !== 'call' && s.determinism !== expected)
     ctx.err('DETERMINISM_MISMATCH', sp, `a ${s.type} step is "${expected}" by definition but declares "${s.determinism}"`);
+  // G-6 (ADR 0056)
+  if (s.onError === 'skip' && hasSideEffects(s))
+    ctx.err('SKIP_ON_EFFECT', sp, 'a step with a side effect cannot skip on error: an unknown outcome must escalate');
+  if (s.join === 'any' && (s.needs ?? []).length < 2)
+    ctx.warn('JOIN_ANY_SINGLE', sp, 'join "any" needs at least two needs to mean anything');
   for (const k of Object.keys(s.inputs ?? {})) if (!NAME.test(k)) ctx.err('BAD_NAME', sp, `input name "${k}" is not a valid identifier`);
   for (const k of Object.keys(s.outputs ?? {})) if (!NAME.test(k)) ctx.err('BAD_NAME', sp, `output name "${k}" is not a valid identifier`);
   for (const [name, b] of Object.entries(s.inputs ?? {})) checkBinding(b, `${sp}/input:${name}`, rc, new Set(), s);
@@ -393,6 +497,20 @@ function validateStep(
       if (s.grounding === 'quote_required' && !inputNames.has('text'))
         ctx.err('GROUNDING_NEEDS_TEXT', sp, 'quote_required grounding needs the source "text" input to check quotes against');
       break;
+    case 'model': {
+      const outs = s.outputs ?? {};
+      if (Object.keys(outs).length === 0) ctx.err('NO_OUTPUTS', sp, 'a model step must declare the outputs it produces');
+      for (const [name, f] of Object.entries(outs)) {
+        if (f.type === 'json')
+          ctx.err('MODEL_JSON_OUTPUT', `${sp}/output:${name}`, 'a model step output cannot be json; declare typed fields');
+        if (f.type === 'string' && (f.maxBytes === undefined || f.maxBytes > 8000))
+          ctx.err('MODEL_STRING_UNBOUNDED', `${sp}/output:${name}`, 'a string output of a model step needs maxBytes, at most 8000');
+      }
+      for (const r of s.restore ?? [])
+        if (outs[r]?.type !== 'string')
+          ctx.err('MODEL_RESTORE_NOT_STRING', sp, `restore names "${r}", which is not a string output of this step`);
+      break;
+    }
     case 'decide': {
       const outs = Object.keys(s.outputs ?? {});
       if (outs.length === 0) ctx.err('NO_OUTPUTS', sp, 'a decide step must declare its outputs');

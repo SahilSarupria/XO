@@ -1,0 +1,6 @@
+{
+  "name": "xo-website",
+  "private": true,
+  "type": "module",
+  "description": "P-6: the public site, built to static pages by build.ts (not an npm workspace)."
+}

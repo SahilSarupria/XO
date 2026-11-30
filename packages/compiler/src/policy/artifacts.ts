@@ -8,6 +8,7 @@ import type { PolicyTable } from './from-document.js';
 import { segmentPolicyText, type PolicyEntry } from './segment.js';
 import { buildClassificationSpec, type ClassificationGlossaryInput, type ClassificationReport } from './classification.js';
 import { applyLedger, type ReviewLedger } from './review.js';
+import { addProposal, scopeByKind, type ClauseProposal } from './model-extract.js';
 import { emitPolicyWorkflows, type WorkflowEmission, type WorkflowEmitOptions } from './workflow-emit.js';
 
 /**
@@ -74,6 +75,8 @@ export interface PolicySource {
 }
 
 export interface PolicyOptions {
+  /** Reviewer-supplied evidence-cue words per tree input name (synonyms the document never uses), merged with the derived cues. */
+  readonly cueHints?: Readonly<Record<string, readonly string[]>>;
   /** Customer-supplied glossary for closed-set inputs the document does not define (labelled `operator` in provenance). */
   readonly glossary?: ClassificationGlossaryInput;
   /**
@@ -86,6 +89,12 @@ export interface PolicyOptions {
    * human can resolve review items from a file. Ignored when `extraction` is given (the caller already applied them).
    */
   readonly ledger?: ReviewLedger;
+  /**
+   * G-3c: model readings a rule reading accepted (each passed checkProposal against its sentence), by sentence, in order. They
+   * are replayed over the pattern extraction with the same checks (one that no longer passes, because the text changed, is
+   * dropped and its sentence stays open), then the ledger is applied. Ignored when `extraction` is given.
+   */
+  readonly modelAccepted?: readonly { readonly sentence: string; readonly proposal: ClauseProposal }[];
   /** Workflow emission runs by default when a tree was synthesized; `false` skips it. */
   readonly workflows?: false | WorkflowEmitOptions;
 }
@@ -121,11 +130,15 @@ export function synthesizePolicyArtifacts(sources: readonly PolicySource[], opti
         title,
         sources.flatMap((s) => s.tables ?? []),
       );
-      return options.ledger !== undefined ? applyLedger(patterns, options.ledger) : patterns;
+      const read = options.modelAccepted !== undefined ? replayModelReadings(patterns, entries, options.modelAccepted) : patterns;
+      return options.ledger !== undefined ? applyLedger(read, options.ledger) : read;
     })();
   const program = extraction.program;
   // An approval must not silently ignore a rule the compiler did not understand: while any decision sentence is open, approvals are held.
-  const synth = synthesizeTree(program, { holdApprovals: extraction.unrecognized.length > 0 });
+  const synth = synthesizeTree(program, {
+    holdApprovals: extraction.unrecognized.length > 0,
+    ...(options.cueHints !== undefined ? { cueHints: options.cueHints } : {}),
+  });
   let tree = synth.tree !== undefined && synth.treeProblems.length === 0 ? synth.tree : undefined;
 
   let classificationReport: ClassificationReport | undefined;
@@ -178,4 +191,29 @@ export function synthesizePolicyArtifacts(sources: readonly PolicySource[], opti
   if (tree === undefined || options.workflows === false) return base;
   const emitted = emitPolicyWorkflows(base, options.workflows ?? {});
   return emitted.emission !== undefined ? { ...base, workflows: emitted.emission } : { ...base, workflowProblems: emitted.problems };
+}
+
+/**
+ * G-3c: replays accepted model readings over a fresh pattern extraction, re-running every check against the sentence as it now
+ * stands. Deterministic: no model call.
+ */
+export function replayModelReadings(
+  patterns: Extraction,
+  entries: readonly PolicyEntry[],
+  accepted: readonly { readonly sentence: string; readonly proposal: ClauseProposal }[],
+): Extraction {
+  const documentText = entries.flatMap((e) => e.sentences).join(' ');
+  let program = patterns.program;
+  const open = [...patterns.unrecognized];
+  let i = 0;
+  for (const a of accepted) {
+    const c = open.find((u) => u.sentence === a.sentence);
+    if (c === undefined) continue;
+    const res = addProposal(program, a.proposal, c, 'model', ++i, documentText);
+    if ('program' in res) {
+      program = res.program;
+      open.splice(open.indexOf(c), 1);
+    }
+  }
+  return { ...patterns, program: scopeByKind(program), unrecognized: open };
 }

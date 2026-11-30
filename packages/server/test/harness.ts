@@ -38,6 +38,7 @@ export interface Fixture {
   readonly reached: string[];
   readonly tokens: Record<string, string>;
   readonly close: () => Promise<void>;
+  readonly reloadTls: ReturnType<typeof createXoServer>['reloadTls'];
 }
 
 export const CLIENTS: { id: string; scopes: Scope[] }[] = [
@@ -66,7 +67,7 @@ export async function start(over: Partial<ServerOptions> = {}, clients = CLIENTS
     ...over,
   });
   const a = await api.listen();
-  return { port: a.port, audit, reached: s.reached, tokens, close: api.close };
+  return { port: a.port, audit, reached: s.reached, tokens, close: api.close, reloadTls: api.reloadTls };
 }
 
 export function call(
@@ -96,6 +97,7 @@ export function call(
               ca: opts.tls.ca,
               ...(opts.tls.cert !== undefined ? { cert: opts.tls.cert, key: opts.tls.key } : {}),
               servername: opts.tls.servername ?? 'localhost',
+              agent: false, // a new connection (and handshake) every call, so a renewed certificate is seen
             },
             onRes,
           )
@@ -160,6 +162,7 @@ export function makePki() {
   leaf('server', 'ca', 'serverAuth', 'DNS:localhost,IP:127.0.0.1');
   leaf('client', 'ca', 'clientAuth', 'DNS:client');
   leaf('stranger', 'other-ca', 'clientAuth', 'DNS:stranger');
+  leaf('renewed', 'other-ca', 'serverAuth', 'DNS:localhost,IP:127.0.0.1');
   const read = (f: string) => execFileSync('cat', [join(dir, f)]);
   return {
     ca: read('ca.crt'),
@@ -169,5 +172,8 @@ export function makePki() {
     clientKey: read('client.key'),
     strangerCert: read('stranger.crt'),
     strangerKey: read('stranger.key'),
+    otherCa: read('other-ca.crt'),
+    renewedCert: read('renewed.crt'),
+    renewedKey: read('renewed.key'),
   };
 }

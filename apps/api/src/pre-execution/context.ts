@@ -70,6 +70,7 @@ export async function loadPreExecutionContext(
   dataConfig: WorkspaceDataConfig,
   compilationId: string,
   needs: readonly string[] = [],
+  needChoices?: Readonly<Record<string, string>>,
 ): Promise<PreExecutionContext> {
   const store = new FsCompilationStore(workspaceCompilationsStore(workspace, dataConfig));
   const record = await store.get(compilationId);
@@ -108,6 +109,7 @@ export async function loadPreExecutionContext(
         ? { value: 'yes', reason: 'approved for its current contract; permission is rechecked when a workflow starts' }
         : { value: 'no', reason: 'not approved for its current contract' },
     needs,
+    ...(needChoices !== undefined ? { needChoices } : {}),
   });
 
   const digests = new Set(artifact.value.sourceSet.entries.map((e) => e.digestSha256));

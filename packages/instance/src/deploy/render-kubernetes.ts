@@ -160,6 +160,6 @@ storage class). There is no high availability and no second replica: the data di
 ## Backups
 
 Take volume snapshots of the three volumes with your storage class, or run \`kubectl -n ${ns} exec ${config.name}-0 -- xo instance backup --data /data --live --out /tmp/xo.tar.gz\`
-and copy the file out. Backups stay where you put them. The secrets key (the \`keys\` volume) is not in a backup.
+and copy the file out, or set \`XO_BACKUP_STORE\` for off-site backups and a weekly restore drill (\`deploy/recipes/README.md\`). The secrets key (the \`keys\` volume) is not in a backup.
 `;
 }

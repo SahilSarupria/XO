@@ -153,13 +153,13 @@ test('the packaged bundle carries the workflows component, hashed with the rest'
 });
 
 test('a credential-lookalike inside a rule sentence is withheld from the component AND the report', () => {
-  const secret = 'AKIAABCDEFGHIJKLMNOP';
+  const secret = 'AKIAABCDEFGHIJKLMNOP'; // a made-up look-alike; secret-scan: allow; gitleaks:allow
   const text = [
     '# Key Desk Policy',
     '',
     '## Rules',
     '',
-    `**K1 Escalation.** A request over $500 is referred to the Security Lead (account ${secret}).`,
+    `**K1 Escalation.** A request for a master key is referred to the Security Lead (account ${secret}).`,
   ].join('\n');
   const art = synthesizePolicyArtifacts([{ text, title: 'Key Desk Policy' }], {});
   assert.ok(art.workflows, `no workflows: ${art.workflowProblems?.join('; ')}`);

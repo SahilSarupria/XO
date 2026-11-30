@@ -152,7 +152,32 @@ reconciled, steps a person rejected, tasks marked not done, escalations, rows th
 corrections. Summaries are plain words built from codes and hold no cell values. `POST …/corrections` (author) records what a field of
 an item should have been (field name, a string, number or boolean, and a reason). `POST …/learning-proposals` (author) turns chosen
 observations into a proposed knowledge change set of origin `run-outcome`; the knowledge head moves only when a reviewer other than the
-proposer approves it, and claims in `xo-run` are never executable. A correction does not change the source file or the run.
+proposer approves it. A correction does not change the source file or the run.
+
+G-4 (ADR 0057): once an owner installs XO's own pack (`POST …/knowledge/packs { "builtin": "xo.run-learning" }`), an approved
+correction is used the next time the exact same record is read: the preview shows the corrected value and lists it under
+`itemsSource.learnedCorrections` with the claim id, before anyone approves. It passes the executable-use gate like any knowledge;
+a proposed correction, or one approved before the pack was installed, changes nothing.
+
+### Decision runs from reviewed rules (G-5b)
+
+A process whose document has a finished rule reading (G-3b, no sentence open) is also a candidate of kind `decisions`: decide each record of a table it touches by those rules. For each fact the rules read, the candidate suggests a column, when exactly one column's words are all in the fact's name (at least two words, or all of the fact's). Composing it (`POST …/compose`, optional body `{ columns: { <fact>: <header> | null } }` to choose others) runs a **decision run** in shadow: every record gets the rules' decision, the rules that decided it, or why it was escalated (a fact no column gives, or a value of the wrong kind). Nothing is done with the decisions. `GET /workspaces/{ws}/decision-runs/{id}` reads one back; audited as `decision-run.completed` (ids and counts). When no column gives any fact the rules read (their facts come from comparing two tables), the candidate is not composable and names the reading for a matching run (G-8).
+
+## Insights from repeated corrections (G-7)
+
+`GET /workspaces/{ws}/generated-workflows/{id}/insights` lists what the corrections across this workflow's runs suggest: "when a field reads this, it should read that", with the number of corrections, runs, records and people behind it. An insight is independent when it is seen on at least 2 different records in at least 2 different runs and no correction of the same reading disagrees. Only an independent insight can be proposed (`POST …/insights/{insightId}/propose`; otherwise 412 `not_independent`). Once a reviewer approves it and XO's `xo-run` pack is installed, the next preview rewrites every field that reads exactly that value, lists it under `itemsSource.learnedRewrites`, and never overrides an exact-record correction. If a person corrects a value an insight rewrote, that insight stops applying at once (ADR 0058).
+
+## Understanding the business (G-5)
+
+`GET /workspaces/{ws}/business-map` (read) builds a process map from what the workspace holds, on each read:
+
+- **Processes**: one per compiled procedure or manual, with its steps (understood or not, effect class), the roles the document states for them, and its evidence (source, section, page).
+- **What it touches**: the connected data sources that share the customer's own words with it (the shared words are listed; XO's own label words do not count). A source no process shares words with is listed under `unplaced`.
+- **How often**: rows per day from an ISO-dated column of a touched table, else the size of one batch (a confirmed source first), else "not stated".
+- **Candidates**, ranked: composable first, then person actions (understood steps × items, per day or per batch; a relative measure), then risk (effect classes, steps not understood, unconfirmed sources), each with its reasons.
+- **`notScanned`**: what was not looked at (mailboxes, calendars, chat).
+
+`POST …/business-map/candidates/{candidateId}/compose` (author) composes a candidate through the one compose path, with the goal shown in the candidate (its understood steps, and the item noun of the source it touches). A candidate with no understood step is refused (412) with its blockers. Readiness and a preview a person approves still come before any effect. Audited as `business-map.composed` (ids and counts).
 
 ## Privacy
 

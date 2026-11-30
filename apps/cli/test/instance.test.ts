@@ -283,3 +283,35 @@ test('UW-16b: xo instance standing-approvals lists and revokes without the API r
     );
   });
 });
+
+test('P-5: xo instance offsite push, list and drill; restore --from-store latest brings the instance back on an empty folder', async () => {
+  await withHome(async (home, env) => {
+    const data = join(home, 'data');
+    const created = await xo(['instance', 'create', '--data', data], env);
+    const id = /created (xoi_[0-9a-f]{32})/.exec(created.out)?.[1];
+    assert.ok(id !== undefined, created.out);
+    await writeFile(join(data, 'marker.txt'), 'still here');
+    const key = Buffer.alloc(32, 9).toString('base64');
+    const off = { ...env, XO_BACKUP_STORE: `file://${join(home, 'store')}`, XO_BACKUP_ENCRYPTION_KEY: key };
+    assert.match((await xo(['instance', 'offsite', 'list'], off)).out, /no backups in folder/);
+    const push = await xo(['instance', 'offsite', 'push', '--data', data], off);
+    assert.equal(push.code, 0, push.out);
+    assert.match(push.out, new RegExp(`stored backups/${id}/\\d{8}T\\d{6}Z\\.tar\\.gz\\.xoenc in folder .*, encrypted\\)`));
+    assert.match((await xo(['instance', 'offsite', 'list'], off)).out, /\.tar\.gz\.xoenc/);
+    const drill = await xo(['instance', 'offsite', 'drill', '--data', data], off);
+    assert.equal(drill.code, 0, drill.out);
+    assert.match(drill.out, /drill passed: .* restored and checked/);
+    const wrongKey = await xo(['instance', 'offsite', 'drill'], {
+      ...off,
+      XO_BACKUP_ENCRYPTION_KEY: Buffer.alloc(32, 1).toString('base64'),
+    });
+    assert.equal(wrongKey.code, 1);
+    assert.match(wrongKey.out, /does not decrypt with this key/);
+    const fresh = join(home, 'new-host');
+    const r = await xo(['instance', 'restore', '--from-store', 'latest', '--data', fresh], off);
+    assert.equal(r.code, 0, r.out);
+    assert.match(r.out, new RegExp(`restored ${id} from backups/${id}/`));
+    assert.equal(await readFile(join(fresh, 'marker.txt'), 'utf8'), 'still here');
+    assert.match((await xo(['instance', 'offsite', 'push'], env)).out, /set XO_BACKUP_STORE/);
+  });
+});

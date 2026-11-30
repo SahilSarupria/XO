@@ -25,3 +25,18 @@ export class ExtractionRefused extends Error {
 export function isExtractionRefusal(e: unknown): e is ExtractionRefused {
   return e instanceof Error && (e as { escalates?: unknown }).escalates === true && typeof (e as { code?: unknown }).code === 'string';
 }
+
+/**
+ * ADR 0055 — a model step host refused to return values it cannot stand behind (model steps off, over budget, no model allowed,
+ * a leak-guard block, an answer with a placeholder it did not issue). The run escalates with `code`; nothing is retried or guessed.
+ */
+export class ModelStepRefused extends Error {
+  readonly escalates = true as const;
+  constructor(
+    readonly code: string,
+    message: string,
+  ) {
+    super(message);
+    this.name = 'ModelStepRefused';
+  }
+}

@@ -56,9 +56,11 @@ export class FsWorkspaceStore implements WorkspaceStore {
     const record: WorkspaceRecord = {
       workspaceId,
       identityId,
+      ...(input.orgId !== undefined ? { orgId: input.orgId } : {}),
       ...(input.name !== undefined ? { name: input.name } : {}),
       ...(input.kind !== undefined ? { kind: input.kind } : {}),
       ...(input.region !== undefined ? { region: input.region } : {}),
+      ...(input.sample !== undefined ? { sample: input.sample } : {}),
       createdAt: new Date().toISOString(),
       storageKeyPrefix: `workspace-data/${workspaceId}/`,
     };
@@ -80,6 +82,41 @@ export class FsWorkspaceStore implements WorkspaceStore {
     const record = decodeRecord(raw.value);
     if (record === undefined) return err(new NotFoundError(`workspace "${workspaceId}" (stored record is corrupt)`));
     return ok(record);
+  }
+
+  async restore(record: WorkspaceRecord): Promise<Result<WorkspaceRecord, XoError>> {
+    if (!isValidWorkspaceId(record.workspaceId)) return err(new XoError(ErrorCode.INVALID_ARGUMENT, 'not a workspace id'));
+    if (await this.store.has(recordKey(record.workspaceId)))
+      return err(new XoError(ErrorCode.ALREADY_EXISTS, `workspace ${record.workspaceId} already exists here`));
+    const put = await this.store.put(recordKey(record.workspaceId), JSON.stringify(record), { contentType: 'application/json' });
+    return put.ok ? ok(record) : err(put.error);
+  }
+
+  async remove(workspaceId: string): Promise<Result<void, XoError>> {
+    if (!isValidWorkspaceId(workspaceId)) return ok(undefined);
+    const r = await this.store.delete(recordKey(workspaceId));
+    return r.ok || r.error.code === ErrorCode.STORAGE_OBJECT_NOT_FOUND ? ok(undefined) : err(r.error);
+  }
+
+  async listByOrg(orgId: string): Promise<Result<readonly WorkspaceRecord[], XoError>> {
+    const all = await this.listWhere((r) => r.orgId === orgId);
+    return all;
+  }
+
+  private async listWhere(keep: (r: WorkspaceRecord) => boolean): Promise<Result<readonly WorkspaceRecord[], XoError>> {
+    const listResult = await this.store.list(RECORD_PREFIX);
+    if (!listResult.ok) {
+      if (listResult.error.code === ErrorCode.STORAGE_OBJECT_NOT_FOUND) return ok([]);
+      return err(listResult.error);
+    }
+    const records: WorkspaceRecord[] = [];
+    for (const key of listResult.value) {
+      const raw = await this.store.get(key);
+      if (!raw.ok) continue;
+      const record = decodeRecord(raw.value);
+      if (record !== undefined && keep(record)) records.push(record);
+    }
+    return ok(records);
   }
 
   async listByIdentity(identityId: string): Promise<Result<readonly WorkspaceRecord[], XoError>> {

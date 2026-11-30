@@ -58,3 +58,38 @@ test('a fully covered document produces no coverage diagnostics', async () => {
       false,
     );
 });
+
+test('G-3: every sentence no output accounts for is listed as not read, whatever the classifier makes of it', async () => {
+  const { unreadSentences } = await import('../../src/reasoning/coverage.js');
+  const units = [
+    'Use dashes. Specify code owners in each repository. The team was founded in 2019 to help agencies.',
+    'Why does this matter?',
+  ];
+  const nodes = [{ texts: ['Specify code owners in each repository'] }];
+  const out = unreadSentences(units, nodes);
+  assert.deepEqual(
+    out.map((u) => u.sentence),
+    ['Use dashes.', 'The team was founded in 2019 to help agencies.'],
+    'a short imperative and a descriptive sentence are both reported; the read one and the question are not',
+  );
+  // a short output that shares a word with a long sentence does not count as reading it
+  assert.equal(unreadSentences(['Use uppercase for abbreviations in every heading of the guide.'], [{ texts: ['use guide'] }]).length, 1);
+});
+
+test('G-3: a compilation carries its not-read list', async () => {
+  const { compileSources } = await import('../../src/pipeline/compile-sources.js');
+  const r = await compileSources(
+    [
+      {
+        kind: 'document',
+        text: '# Guide\n\nUse dashes.\n\nThe desk opened in 2019 to serve agencies.\n',
+        title: 'Guide',
+        sourcePath: 'g.md',
+      },
+    ],
+    {},
+  );
+  assert.ok(r.ok);
+  const notRead = (r.value.notRead ?? []).map((u) => u.sentence);
+  assert.ok(notRead.includes('The desk opened in 2019 to serve agencies.'), JSON.stringify(notRead));
+});

@@ -1,3 +1,9 @@
+import { registerMatchingRoutes } from './matching-routes.js';
+import { registerBusinessMapRoutes } from './business-map-routes.js';
+import { registerOrganizationRoutes } from './organization-routes.js';
+import { registerOrganizationLifecycleRoutes } from '../lifecycle/organization-lifecycle.js';
+import type { SystemMail } from '../lifecycle/system-mail.js';
+import { registerRuleReadingRoutes } from './rule-reading-routes.js';
 import type { Router } from '../http/router.js';
 import { registerAgentRoutes } from './agent-routes.js';
 import { registerSourceConnectionRoutes } from './source-connection-routes.js';
@@ -75,6 +81,8 @@ export interface RegisterRoutesDeps {
   readonly inferenceEnv?: Readonly<Record<string, string | undefined>>;
   /** The instance environment (approval signing key). Defaults to `process.env`. */
   readonly env?: Readonly<Record<string, string | undefined>>;
+  /** P-2: mail XO itself sends (invites). */
+  readonly systemMail?: SystemMail;
   /** C7 — optional. When absent the `/connect/*` routes are not registered (404), never half-working. */
   readonly connect?: ConnectService;
   /** Injection seam for the URL importer (tests only) — see `SourceRouteOptions`. */
@@ -204,6 +212,22 @@ export function registerRoutes(router: Router, deps: RegisterRoutesDeps): void {
     ...(deps.residency !== undefined ? { residency: deps.residency } : {}),
   });
   registerReadinessRoutes(router, deps.workspaceStore, deps.workspaceDataConfig, deps.audit);
+  // G-3b: reading a manual's rules with the workspace's governed model; proposals for a person
+  registerRuleReadingRoutes(router, deps.workspaceStore, deps.workspaceDataConfig, deps.audit, deps.env ?? process.env);
+  // G-8: shadow matching runs decided by a reviewed rule reading's tree
+  registerMatchingRoutes(router, deps.workspaceStore, deps.workspaceDataConfig, deps.audit);
+  // G-5: the process map of the workspace, and composing a ranked candidate through the one compose path
+  registerBusinessMapRoutes(router, deps.workspaceStore, deps.workspaceDataConfig, deps.audit);
+  // P-1: organizations, the tenant above workspaces
+  registerOrganizationRoutes(router, deps.workspaceStore, deps.workspaceDataConfig, deps.env ?? process.env);
+  // P-2: invites, export, deletion with a grace period
+  registerOrganizationLifecycleRoutes(router, {
+    workspaceStore: deps.workspaceStore,
+    dataConfig: deps.workspaceDataConfig,
+    audit: deps.audit,
+    env: deps.env ?? process.env,
+    mail: deps.systemMail,
+  });
   registerGeneratedRunRoutes(
     router,
     deps.workspaceStore,

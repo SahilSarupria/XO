@@ -1,3 +1,4 @@
+import { meterRun } from '../plans/enforce.js';
 import { ErrorCode, NotFoundError, XoError } from '@xo/errors';
 import { SYSTEM_ACTOR, actorFromPrincipal } from '@xo/audit';
 import { ConnectorError, ConnectorHost, CredentialError, MapVault, type Connector, type Json } from '@xo/connectors';
@@ -69,9 +70,12 @@ import {
 } from '../approvals/batch-approval.js';
 import { adapterFor, installedAdapterIds, workspaceStateStore } from '../workspace/workspace-context.js';
 import { workspaceWorkflowEntitiesStore } from '../workflow-entities/entity-store.js';
+import { modelStepHost } from '../model-steps/host.js';
 import { EmergencyStops, describeHit, enforceNoEmergencyStop } from '../workflow-controls/emergency-stops.js';
 import { StartRefusedError } from '../workflow-controls/service.js';
 import { componentSha256, writeManifest } from '../runs/run-manifest.js';
+import { applyCorrections, approvedCorrections, approvedRewrites } from '../learning/learned-corrections.js';
+import { applyRewrites, insightsOf, MIN_RECORDS, MIN_RUNS, proposeInsight } from '../learning/insights.js';
 import { workspaceRateLimiters } from '../workflow-controls/connector-rate-limits.js';
 import {
   itemsFromConfirmedSource,
@@ -357,12 +361,28 @@ export async function runnerFor(
     grants[decl.id] = { grant: decl.operations.map((o) => o.name) };
   }
   const host = new ConnectorHost({ component, policy: { connectors: grants }, implementations, vault: new MapVault({}) });
+  // ADR 0055: governed model steps, run through the workspace's model-step setting, the residency guard and the run's token vault.
+  const modelSteps = modelStepHost({
+    workspace,
+    dataConfig,
+    env: deps.env,
+    ...(deps.audit !== undefined ? { audit: deps.audit } : {}),
+    definitionId: definition.definitionId,
+    ...(definition.candidateWorkflowId !== undefined ? { candidateWorkflowId: definition.candidateWorkflowId } : {}),
+    scopeOf: async (runId) => {
+      const root = await rootRunId(store, runId);
+      const meta = options.starting?.runId === root ? options.starting.meta : await readMeta(dir, root);
+      const scope = meta?.workflow?.workflowId ?? definition.definitionId;
+      return /^[A-Za-z0-9_.:-]{1,128}$/.test(scope) ? scope : `def-${createHash('sha256').update(scope).digest('hex').slice(0, 32)}`;
+    },
+  });
   if (options.preview !== undefined)
     return new WorkflowRunner({
       component,
       workflowId: component.workflows[0]!.id,
       store: options.preview.store,
       connectors: host,
+      modelSteps,
       preview: true,
       // Approval steps pass as approved in a preview; the runner still needs the approvals configuration to accept them.
       approvals: { reviewers: new StaticReviewerRegistry([]) },
@@ -379,6 +399,7 @@ export async function runnerFor(
       detach: (id) => leased.detach(id),
     },
     connectors: host,
+    modelSteps,
     // RX-1c (ADR 0048): per-connector pace from XO_CONNECTOR_RATE_LIMITS, shared by every runner of this workspace, and the pauses
     // providers asked for.
     rateLimits: workspaceRateLimiters(workspace.workspaceId, deps.env),
@@ -684,6 +705,8 @@ export async function startGeneratedRun(
     inputDigest: digestOfJson(input),
   };
   // The start is on record before anything about the run is written: when the audit trail cannot record it, nothing starts (503).
+  // P-3: the organization's plan has a run left this month; counted here, next to the audit event it reconciles with
+  await meterRun(dataConfig, workspace, audit);
   await audit?.requireDurable({ ...draft, type: 'generated-workflow.run.requested', outcome: 'attempted', metadata: { runId } });
   const dir = runsDir(dataConfig, workspace.workspaceId, definition.definitionId);
   await mkdir(join(dir, 'meta'), { recursive: true });
@@ -941,11 +964,28 @@ export async function inputFromSource(
         context: { excludedRows: built.excludedRows.slice(0, SHOWN_EXCLUSIONS) },
       },
     );
+  // G-4: what a reviewer approved from earlier corrections is applied to the exact records it was made on, and listed
+  const learned = applyCorrections(built.items as Record<string, unknown>[], await approvedCorrections(workspace, deps.dataConfig));
+  // G-7: reviewed insights of this workflow, applied where the field reads exactly what people corrected, never over a correction
+  const exact = new Set(learned.applied.map((a) => `${a.item}\u0000${a.field}`));
+  // A person who corrected what an insight rewrote stops it at once (the safe direction); retiring its claim is a reviewed change.
+  const reviewed = await approvedRewrites(workspace, deps.dataConfig, definition.definitionId);
+  const contradicted =
+    reviewed.length === 0
+      ? new Set<string>()
+      : new Set((await insightsOf(deps, workspace, definition)).filter((x) => x.contradicted > 0).map((x) => x.insightId));
+  const rewritten = applyRewrites(
+    learned.items,
+    reviewed.filter((r) => !contradicted.has(r.insightId)),
+    (i, f) => exact.has(`${i}\u0000${f}`),
+  );
   return {
-    input: { ...input, [over]: built.items },
+    input: { ...input, [over]: rewritten.items },
     itemsSource: {
       ...built.source,
       over,
+      ...(learned.applied.length > 0 ? { learnedCorrections: learned.applied } : {}),
+      ...(rewritten.applied.length > 0 ? { learnedRewrites: rewritten.applied } : {}),
       counts: {
         items: built.items.length,
         excludedRows: built.excludedRows.length,
@@ -2193,6 +2233,32 @@ export function registerGeneratedRunRoutes(
     );
   }
 
+  // G-7: what corrections across runs suggest, and proposing an independent one for review
+  async function listInsights(req: ApiRequest): Promise<ApiResponse> {
+    const workspace = await requireOwnedWorkspace(req, workspaceStore);
+    await requirePermission(req, workspace, 'read', dataConfig);
+    const definition = await workspaceDefinitionsStore(workspace, dataConfig).get(req.params['definitionId'] ?? '');
+    const insights = await insightsOf(deps, workspace, definition);
+    return json(200, { definitionId: definition.definitionId, minimum: { runs: MIN_RUNS, records: MIN_RECORDS }, insights });
+  }
+
+  async function proposeAnInsight(req: ApiRequest): Promise<ApiResponse> {
+    const correlationId = newCorrelationId();
+    const workspace = await auditedOwnedWorkspace(req, auditCtx, { action: 'run-learning.propose-insight', correlationId });
+    await requirePermission(req, workspace, 'author', dataConfig, { action: 'propose what runs taught' });
+    const definition = await workspaceDefinitionsStore(workspace, dataConfig).get(req.params['definitionId'] ?? '');
+    return json(
+      201,
+      await proposeInsight(deps, {
+        workspace,
+        actor: requirePrincipal(req),
+        definition,
+        insightId: req.params['insightId'] ?? '',
+        correlationId,
+      }),
+    );
+  }
+
   async function proposeLearning(req: ApiRequest): Promise<ApiResponse> {
     const correlationId = newCorrelationId();
     const workspace = await auditedOwnedWorkspace(req, auditCtx, { action: 'run-learning.propose', correlationId });
@@ -2311,6 +2377,8 @@ export function registerGeneratedRunRoutes(
   router.get(`${RUN}/observations`, guarded(runObservations));
   router.post(`${RUN}/corrections`, guarded(correctRun));
   router.post(`${RUN}/learning-proposals`, guarded(proposeLearning));
+  router.get('/workspaces/:workspaceId/generated-workflows/:definitionId/insights', guarded(listInsights));
+  router.post('/workspaces/:workspaceId/generated-workflows/:definitionId/insights/:insightId/propose', guarded(proposeAnInsight));
   router.post(
     '/workspaces/:workspaceId/generated-workflows/:definitionId/runs/:runId/effects/:step/reconciliation',
     guarded(reconcileEffect),

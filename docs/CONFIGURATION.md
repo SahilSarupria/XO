@@ -16,6 +16,8 @@ state. A storage setting for a feature that is off stays unset.
 | `PORT` | integer 1–65535 | 4000 |  | Port the instance listens on. |
 | `HOST` | string | 127.0.0.1 |  | Address to listen on. Keep loopback unless a proxy you operate sits in front (a container needs 0.0.0.0). |
 | `XO_PUBLIC_BASE_URL` | https URL |  |  | The address people use to reach this instance (https, except on loopback). Printed by xo up, used for links, and its /auth/callback is an allowed sign-in return address. |
+| `XO_API_CLIENT_RATE_LIMIT_PER_MINUTE` | integer 0–1000000 | 1200 |  | Requests a minute one credential (an API key, or one sign-in session) may make; 0 turns this limit off. |
+| `XO_API_HSTS` | 1 \| true \| 0 \| false | 0 |  | Set to 1 when TLS is in front of the instance, so every response tells browsers to use HTTPS only. |
 | `XO_API_TRUSTED_PROXY_HOPS` | integer 0–5 | 0 |  | Reverse proxies you control in front of the instance, so rate limits see the real client address. |
 | `XO_STUDIO_DIR` | path |  |  | A built Studio (apps/studio/dist) to serve at / on the same port, with the API under /api. Unset: API only. |
 | `XO_DEV_SIGN_IN` | 1 \| true \| 0 \| false | 1 |  | Show the access-key sign-in in the served Studio. Set 0 once another sign-in works. |
@@ -64,6 +66,9 @@ state. A storage setting for a feature that is off stays unset.
 | `XO_API_PASSWORD_ARGON2_TIME_COST` | integer 2–10 | 3 |  | argon2id time cost. |
 | `XO_API_PASSWORD_ARGON2_MEMORY_KIB` | integer 19456–1048576 | 65536 |  | argon2id memory cost. |
 | `XO_API_KEY_MAX_AGE_DAYS` | integer 1–3650 | 365 |  | Maximum age of an access key issued without an expiry. |
+| `XO_PLANS_FILE` | path | (none: one plan without limits) |  | P-3: the plans of a hosted, metered instance (xo.plans.v1): each plan's name, price and limits (runs and model calls a month, storage, connected sources, members); the default plan must be free. apps/api/config/plans.json is the shipped one. Unset: no limits (self-hosted or dedicated); the meters still count. |
+| `XO_ORG_DELETION_GRACE_DAYS` | integer 0–365 | 14 |  | P-2: days between an owner asking to delete an organization and its removal. Until then every workspace of it is closed and an owner may export or cancel. |
+| `XO_INSTANCE_OPERATORS` | string | (none) |  | P-1: identity ids (comma-separated) of the instance operators. They see each organization's id and counts only, never its content, and hold no organization role. |
 | `XO_API_STEP_UP_MAX_AGE_MINUTES` | integer 0–1440 | 15 |  | Approvals and membership changes need a sign-in this recent (0 turns step-up off). |
 
 ## Audit
@@ -162,6 +167,16 @@ state. A storage setting for a feature that is off stays unset.
 | Setting | Accepts | Default | In data dir | What it does |
 | --- | --- | --- | --- | --- |
 | `XO_LOG_LEVEL` | debug \| info \| warn \| error | info |  | Least severe log line written to standard output (one JSON object per line). |
+| `XO_BACKUP_STORE` | string |  |  | P-5: where off-site backups go: file:///absolute/folder (a mounted volume; the fake in tests) or s3://bucket[/prefix] (any S3-compatible store). Unset: no off-site backups, no restore drill. |
+| `XO_BACKUP_S3_ENDPOINT` | https URL | https://s3.<region>.amazonaws.com |  | The S3-compatible endpoint (R2, B2, MinIO, …). |
+| `XO_BACKUP_S3_REGION` | string | us-east-1 |  | The bucket region (auto for R2). |
+| `XO_BACKUP_S3_ACCESS_KEY_ID` (secret) | string |  |  | Access key id for the backup bucket. |
+| `XO_BACKUP_S3_SECRET_ACCESS_KEY` (secret) | string |  |  | Secret for the backup bucket. |
+| `XO_BACKUP_S3_SESSION_TOKEN` (secret) | string |  |  | Session token, for temporary credentials. |
+| `XO_BACKUP_ENCRYPTION_KEY` (secret) | string |  |  | P-5: 32 bytes, base64. Off-site backups are encrypted with it (AES-256-GCM in authenticated chunks) before they leave. Required in production for an s3:// store. Keep a copy off the host and out of the bucket: without it a backup cannot be restored. |
+| `XO_BACKUP_INTERVAL_HOURS` | integer 0–720 | 24 |  | Hours between off-site backups; 0 turns the schedule off. |
+| `XO_BACKUP_KEEP` | integer 1–1000 | 14 |  | Off-site backups kept; older ones are deleted. |
+| `XO_RESTORE_DRILL_INTERVAL_HOURS` | integer 0–2160 | 168 |  | Hours between restore drills (the newest off-site backup restored into a scratch folder and checked); 0 turns them off. |
 | `XO_METRICS_TOKEN` (secret) | string |  |  | Bearer token a metrics scraper sends to GET /metrics. Unset: /metrics is off. |
 | `XO_CLIENT_ERRORS` | on \| off | on |  | Accept error reports from Studio at POST /client-errors (a template of the message, the route shape and the build; no content; instance log only). off removes the route. |
 | `XO_CONFIG_FILE` | path |  |  | A KEY=VALUE settings file read at start-up (environment variables win). Default: xo.env in the data directory. |

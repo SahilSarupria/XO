@@ -140,7 +140,8 @@ export async function insuranceKnowledgeCoverage(
 export const INSURANCE_FIELD_MAP: FieldMapping2 = {
   claim_type: { field: 'claim_type', transform: 'lowercase' },
   claim_in_which_someone_hurt: { field: 'injury_involved', transform: 'yes_no' },
-  policyholder_who_has_made_2_or: { field: 'claims_last_12m', transform: { atLeast: 2 } },
+  // G-3: the count is read as a number now (it was a yes/no fact that dropped the 2)
+  policyholder_claims_last_12m: { field: 'claims_last_12m', transform: 'number' },
   policy_in_force: { field: 'policy_in_force', transform: 'yes_no' },
   days_to_report: { field: 'days_to_report', transform: 'number' },
   police_report_filed: { field: 'police_report_filed', transform: 'yes_no' },

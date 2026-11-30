@@ -231,10 +231,12 @@ test('OIDC enabled: authentication, binding, revocation and every rejection at t
         'POST',
         '/workspaces',
         bearer(alice),
-        { identityId: 'bob', ownerId: 'bob', principal: { kind: 'service', id: 'svc-1' }, orgId: 'evil' },
+        { identityId: 'bob', ownerId: 'bob', principal: { kind: 'service', id: 'svc-1' } },
         { 'x-xo-principal': 'bob' },
       );
       assert.equal(created.status, 201, 'authorized OIDC request creates a workspace');
+      // P-1: orgId is no longer inert: naming an organization the caller is not in is refused, as if it did not exist
+      assert.equal((await call(api, 'POST', '/workspaces', bearer(alice), { orgId: 'evil' })).status, 404);
       assertNoLeak('create', created, [alice, SECRET_CLAIM]);
       const wsId = (JSON.parse(created.text) as WorkspaceRecord).workspaceId;
       assert.equal((await call(api, 'GET', `/workspaces/${wsId}`, bearer(alice))).status, 200, 'owner (alice) sees it');

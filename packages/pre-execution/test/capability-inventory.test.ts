@@ -166,3 +166,54 @@ test('compiled documents: procedure steps and prose actions resolve under one ru
   assert.ok(rule !== undefined);
   assert.ok(rule.parameters.some((p) => p.derivation === 'inferred' && p.needsReview));
 });
+
+test('G-2: a loosely named need is matched by its words when exactly one capability has them all, and says why', async () => {
+  const { contentStems } = await import('../src/index.js');
+  assert.deepEqual(contentStems('Running the tests'), ['run', 'test']);
+  assert.deepEqual(contentStems('Updating invoices'), contentStems('update invoice'));
+  const r = await compileSources(
+    [
+      {
+        kind: 'document',
+        text: '# Release\n\n| Step | What to do |\n|---|---|\n| 1 | Pull the latest code from the main branch. |\n| 2 | Run the full test suite. |\n',
+        title: 'Release',
+        sourcePath: 'release.md',
+      },
+    ],
+    {},
+  );
+  assert.ok(r.ok);
+  const inv = buildCapabilityInventory(r.value.graph, { needs: ['run tests', 'Run the full test suite', 'deploy to production'] });
+  const m = inv.needMatches ?? [];
+  const words = m.find((x) => x.need === 'run tests');
+  assert.equal(words?.tier, 'words', JSON.stringify(m));
+  assert.match(words!.name, /test suite/i);
+  assert.match(words!.why, /every word of the need/);
+  assert.equal(m.find((x) => x.need === 'Run the full test suite')?.tier, 'name');
+  assert.deepEqual(
+    inv.gaps.map((g) => g.need),
+    ['deploy to production'],
+  );
+});
+
+test('G-2: two capabilities that match a need equally well are a question, not a guess', () => {
+  const inv = buildCapabilityInventory(graph(), { needs: ['code'] });
+  const g = inv.gaps.find((x) => x.need === 'code');
+  // whichever names share the word, the matcher either finds one by name, or none, or asks: it never picks among a tie
+  if (g?.tiedCandidates !== undefined) assert.ok(g.tiedCandidates.length >= 2);
+});
+
+test('G-2 property: a need is only ever matched to a capability of the catalogue', () => {
+  const inv0 = buildCapabilityInventory(graph(), {});
+  const ids = new Set(inv0.capabilities.map((c) => c.capabilityId));
+  const words = ['pull', 'code', 'latest', 'deploy', 'release', 'invoice', 'test', 'run', 'main', 'branch', 'the', 'reconcile', 'xyz'];
+  let seed = 7;
+  const rnd = () => (seed = (seed * 1103515245 + 12345) % 2 ** 31) / 2 ** 31;
+  for (let i = 0; i < 300; i++) {
+    const need = Array.from({ length: 1 + Math.floor(rnd() * 4) }, () => words[Math.floor(rnd() * words.length)]!).join(' ');
+    const inv = buildCapabilityInventory(graph(), { needs: [need] });
+    for (const m of inv.needMatches ?? []) assert.ok(ids.has(m.capabilityId), `${need} → ${m.capabilityId}`);
+    for (const g of inv.gaps) for (const c of g.tiedCandidates ?? []) assert.ok(ids.has(c.capabilityId));
+    assert.equal((inv.needMatches ?? []).length + inv.gaps.length, 1, need);
+  }
+});

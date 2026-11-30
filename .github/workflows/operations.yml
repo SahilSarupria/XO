@@ -1,0 +1,59 @@
+name: Operations
+
+# P-5 (ADR 0065): the restore drill, run as an operator would run it, on every change and weekly. An instance is created with
+# some data, backed up off-site (to a folder store: the fake), the drill restores the newest backup into a scratch folder and
+# checks it, and a restore onto an empty folder brings the same data back. The same commands run on a real host.
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  schedule:
+    - cron: '41 4 * * 2'
+
+concurrency:
+  group: operations-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  restore-drill:
+    runs-on: ubuntu-latest
+    env:
+      XO_OCR: 'off'
+      XO_SCHEDULER: 'off'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22.x
+          cache: npm
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - run: npm run build
+      - name: Paths and the backup key (the runner context is only available inside steps)
+        run: |
+          echo "XO_HOME=$RUNNER_TEMP/xo-home" >> "$GITHUB_ENV"
+          echo "XO_BACKUP_STORE=file://$RUNNER_TEMP/backup-store" >> "$GITHUB_ENV"
+          echo "XO_BACKUP_ENCRYPTION_KEY=$(openssl rand -base64 32)" >> "$GITHUB_ENV"
+      - name: An instance with data
+        run: |
+          node apps/cli/bin/xo.js instance create --data "$RUNNER_TEMP/data"
+          mkdir -p "$RUNNER_TEMP/data/workspaces/ws_drill"
+          echo '{"name":"drill"}' > "$RUNNER_TEMP/data/workspaces/ws_drill/workspace.json"
+      - name: Off-site backup (encrypted)
+        run: node apps/cli/bin/xo.js instance offsite push --data "$RUNNER_TEMP/data"
+      - name: The restore drill passes
+        run: node apps/cli/bin/xo.js instance offsite drill --data "$RUNNER_TEMP/data"
+      - name: A damaged backup fails the drill
+        run: |
+          f=$(find "$RUNNER_TEMP/backup-store" -name '*.xoenc' | head -1)
+          cp "$f" "$RUNNER_TEMP/keep.xoenc"
+          printf 'x' | dd of="$f" bs=1 seek=100 conv=notrunc status=none
+          if node apps/cli/bin/xo.js instance offsite drill; then echo "a damaged backup passed the drill"; exit 1; fi
+          cp "$RUNNER_TEMP/keep.xoenc" "$f"
+      - name: Restore onto an empty folder brings the data back
+        run: |
+          node apps/cli/bin/xo.js instance restore --from-store latest --data "$RUNNER_TEMP/new-host"
+          grep -q '"drill"' "$RUNNER_TEMP/new-host/workspaces/ws_drill/workspace.json"

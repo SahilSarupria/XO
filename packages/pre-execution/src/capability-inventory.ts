@@ -110,6 +110,23 @@ export interface CapabilityGap {
   readonly reason: string;
   /** Candidates that match the need but cannot be used (rejected, duplicate or unsupported), if any. */
   readonly unusableCandidates: readonly string[];
+  /** G-2: usable capabilities that match the need equally well by its words: the person says which one is meant. */
+  readonly tiedCandidates?: readonly { readonly capabilityId: string; readonly name: string }[];
+}
+
+/**
+ * G-2 — how a need was matched to a capability of the catalogue, and how sure the match is. `name`: the names are equal or one
+ * contains the other (the first, exact tier). `words`: every content word of the need, reduced to its stem, is in the capability's
+ * name, and no other usable capability matches as well. A need either tier cannot place is a gap; a tie between capabilities is a
+ * gap that asks which one. Nothing here can name a capability that is not in the catalogue.
+ */
+export interface NeedMatch {
+  readonly need: string;
+  readonly capabilityId: string;
+  readonly name: string;
+  /** G-2b: `confirmed`: a person chose this capability for the need (often from a meaning proposal). */
+  readonly tier: 'name' | 'words' | 'confirmed';
+  readonly why: string;
 }
 
 export interface CapabilityInventory {
@@ -121,6 +138,8 @@ export interface CapabilityInventory {
   /** Groups of fully equivalent candidates (decision 8): the first id is kept, the others are `duplicate`. */
   readonly duplicateGroups: readonly (readonly string[])[];
   readonly gaps: readonly CapabilityGap[];
+  /** G-2: the needs that were matched, with how (absent when no needs were given). */
+  readonly needMatches?: readonly NeedMatch[];
   /** `sha256:` over every other field. */
   readonly digest: Digest;
 }
@@ -138,6 +157,8 @@ export interface InventoryContext {
   readonly decisions?: ReadonlyMap<string, 'accepted' | 'rejected'>;
   /** Capability names a goal needs; each one no usable capability provides is a gap. */
   readonly needs?: readonly string[];
+  /** G-2b: a person's choice of capability (by id) for a need, which no other tier then overrides. */
+  readonly needChoices?: Readonly<Record<string, string>>;
   /** The workspace's connector bindings by capability name: the binding for `external_tool` (ADR 0030). */
   readonly externalBindings?: ReadonlyMap<string, ConnectorBinding>;
   /** Host adapters that can carry out a binding; a binding whose adapter is absent is bound but not runtime-supported. */
@@ -156,6 +177,38 @@ const norm = (s: string): string =>
     .normalize('NFKC')
     .replace(/[^\p{L}\p{N}]+/gu, ' ')
     .trim();
+
+/** Words that carry no meaning of their own in a need or a capability name. */
+const FUNCTION_WORDS = new Set(
+  'a an the of to for in on at by with from into onto and or then this that these those each every all any its it be is are was were do does'.split(
+    ' ',
+  ),
+);
+
+/** A word reduced to a stem by dropping a few English endings, so "tests", "testing" and "tested" meet "test". Language-level only. */
+function stem(w: string): string {
+  let s = w;
+  for (const end of ['ations', 'ation', 'ings', 'ing', 'ies', 'ied', 'es', 'ed', 's'])
+    if (s.length > end.length + 2 && s.endsWith(end)) {
+      s = end === 'ies' || end === 'ied' ? `${s.slice(0, -end.length)}y` : s.slice(0, -end.length);
+      break;
+    }
+  // "running" → "run", "shipped" → "ship"; "update" and "updating" meet at "updat"
+  if (/([b-df-hj-np-tv-z])\1$/.test(s) && !/(ll|ss|zz)$/.test(s)) s = s.slice(0, -1);
+  if (s.length > 3 && s.endsWith('e')) s = s.slice(0, -1);
+  return s;
+}
+
+/** The content stems of a name, in order, without duplicates. */
+export function contentStems(name: string): string[] {
+  const out: string[] = [];
+  for (const w of norm(name).split(' ')) {
+    if (w.length < 2 || FUNCTION_WORDS.has(w)) continue;
+    const s = stem(w);
+    if (!out.includes(s)) out.push(s);
+  }
+  return out;
+}
 
 function strategyOf(implementationClass: string): ExecutionStrategy | undefined {
   switch (implementationClass) {
@@ -355,21 +408,7 @@ export function buildCapabilityInventory(graph: XoirGraph, ctx: InventoryContext
     });
   }
 
-  const gaps: CapabilityGap[] = [];
-  for (const need of ctx.needs ?? []) {
-    const n = norm(need);
-    const matches = capabilities.filter((c) => norm(c.name) === n || norm(c.name).includes(n) || n.includes(norm(c.name)));
-    const usable = matches.filter((c) => c.status !== 'rejected' && c.status !== 'duplicate' && c.status !== 'unsupported');
-    if (usable.length === 0)
-      gaps.push({
-        need,
-        reason:
-          matches.length === 0
-            ? 'no discovered capability provides it'
-            : 'every matching capability is rejected, a duplicate or unsupported',
-        unusableCandidates: matches.map((m) => m.capabilityId),
-      });
-  }
+  const { gaps, needMatches } = matchNeeds(capabilities, ctx.needs ?? [], ctx.needChoices);
 
   const counts = Object.fromEntries(CAPABILITY_STATUSES.map((s) => [s, capabilities.filter((c) => c.status === s).length])) as Record<
     CapabilityStatus,
@@ -382,6 +421,92 @@ export function buildCapabilityInventory(graph: XoirGraph, ctx: InventoryContext
     capabilities,
     duplicateGroups,
     gaps,
+    ...((ctx.needs ?? []).length > 0 ? { needMatches } : {}),
   };
   return { ...body, digest: digestOf(body) };
+}
+
+/** The catalogue fields need matching reads. */
+export type MatchableCapability = Pick<CapabilityReport, 'capabilityId' | 'name' | 'status'>;
+
+/**
+ * G-2 — needs matched against the catalogue by the free tiers: a person's choice (G-2b), the name, then the words. What is left is
+ * a gap (and a tie asks which one). Exported so the labelled set measures the same code the inventory runs.
+ */
+export function matchNeeds(
+  capabilities: readonly MatchableCapability[],
+  needs: readonly string[],
+  needChoices?: Readonly<Record<string, string>>,
+): { readonly gaps: CapabilityGap[]; readonly needMatches: NeedMatch[] } {
+  const gaps: CapabilityGap[] = [];
+  const needMatches: NeedMatch[] = [];
+  const isUsable = (c: MatchableCapability): boolean => c.status !== 'rejected' && c.status !== 'duplicate' && c.status !== 'unsupported';
+  for (const need of needs) {
+    const chosenId = needChoices?.[need];
+    if (chosenId !== undefined) {
+      const c = capabilities.find((x) => x.capabilityId === chosenId);
+      if (c !== undefined && isUsable(c)) {
+        needMatches.push({ need, capabilityId: c.capabilityId, name: c.name, tier: 'confirmed', why: 'a person chose it for this need' });
+      } else {
+        gaps.push({
+          need,
+          reason:
+            c === undefined
+              ? 'the capability chosen for it is not in the catalogue'
+              : 'the capability chosen for it is rejected, a duplicate or unsupported',
+          unusableCandidates: c === undefined ? [] : [c.capabilityId],
+        });
+      }
+      continue;
+    }
+    const n = norm(need);
+    const matches = capabilities.filter((c) => norm(c.name) === n || norm(c.name).includes(n) || n.includes(norm(c.name)));
+    const usable = matches.filter(isUsable);
+    if (usable.length > 0) {
+      const best = usable.find((c) => norm(c.name) === n) ?? usable[0]!;
+      needMatches.push({ need, capabilityId: best.capabilityId, name: best.name, tier: 'name', why: 'the names match' });
+      continue;
+    }
+    // G-2, the word tier: every content stem of the need is in the capability's name ("run tests" → "Run the full test suite")
+    const wanted = contentStems(need);
+    const byWords =
+      wanted.length === 0
+        ? []
+        : capabilities.filter(isUsable).filter((c) => {
+            const have = new Set(contentStems(c.name));
+            return wanted.every((w) => have.has(w));
+          });
+    if (byWords.length === 1) {
+      const c = byWords[0]!;
+      needMatches.push({
+        need,
+        capabilityId: c.capabilityId,
+        name: c.name,
+        tier: 'words',
+        why: `every word of the need (${wanted.join(', ')}) is in "${c.name}", and no other capability has them all`,
+      });
+      continue;
+    }
+    if (byWords.length > 1) {
+      gaps.push({
+        need,
+        reason: `${byWords.length} capabilities match its words equally well; say which one is meant`,
+        unusableCandidates: matches.map((m) => m.capabilityId),
+        tiedCandidates: byWords.map((c) => ({ capabilityId: c.capabilityId, name: c.name })),
+      });
+      continue;
+    }
+    {
+      gaps.push({
+        need,
+        reason:
+          matches.length === 0
+            ? 'no discovered capability provides it'
+            : 'every matching capability is rejected, a duplicate or unsupported',
+        unusableCandidates: matches.map((m) => m.capabilityId),
+      });
+    }
+  }
+
+  return { gaps, needMatches };
 }

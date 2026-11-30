@@ -62,6 +62,20 @@ export const SETTINGS: readonly SettingSpec[] = [
       'The address people use to reach this instance (https, except on loopback). Printed by xo up, used for links, and its /auth/callback is an allowed sign-in return address.',
   },
   {
+    name: 'XO_API_CLIENT_RATE_LIMIT_PER_MINUTE',
+    group: 'server',
+    kind: int(0, 1000000),
+    defaultText: '1200',
+    description: 'Requests a minute one credential (an API key, or one sign-in session) may make; 0 turns this limit off.',
+  },
+  {
+    name: 'XO_API_HSTS',
+    group: 'server',
+    kind: FLAG_1,
+    defaultText: '0',
+    description: 'Set to 1 when TLS is in front of the instance, so every response tells browsers to use HTTPS only.',
+  },
+  {
     name: 'XO_API_TRUSTED_PROXY_HOPS',
     group: 'server',
     kind: int(0, 5),
@@ -100,6 +114,65 @@ export const SETTINGS: readonly SettingSpec[] = [
     kind: { type: 'enum', values: ['debug', 'info', 'warn', 'error'] },
     defaultText: 'info',
     description: 'Least severe log line written to standard output (one JSON object per line).',
+  },
+  {
+    name: 'XO_BACKUP_STORE',
+    group: 'operations',
+    kind: STR,
+    description:
+      'P-5: where off-site backups go: file:///absolute/folder (a mounted volume; the fake in tests) or s3://bucket[/prefix] (any S3-compatible store). Unset: no off-site backups, no restore drill.',
+  },
+  {
+    name: 'XO_BACKUP_S3_ENDPOINT',
+    group: 'operations',
+    kind: { type: 'url', httpsUnlessLoopback: true },
+    defaultText: 'https://s3.<region>.amazonaws.com',
+    description: 'The S3-compatible endpoint (R2, B2, MinIO, …).',
+  },
+  {
+    name: 'XO_BACKUP_S3_REGION',
+    group: 'operations',
+    kind: STR,
+    defaultText: 'us-east-1',
+    description: 'The bucket region (auto for R2).',
+  },
+  { name: 'XO_BACKUP_S3_ACCESS_KEY_ID', group: 'operations', kind: STR, secret: true, description: 'Access key id for the backup bucket.' },
+  { name: 'XO_BACKUP_S3_SECRET_ACCESS_KEY', group: 'operations', kind: STR, secret: true, description: 'Secret for the backup bucket.' },
+  {
+    name: 'XO_BACKUP_S3_SESSION_TOKEN',
+    group: 'operations',
+    kind: STR,
+    secret: true,
+    description: 'Session token, for temporary credentials.',
+  },
+  {
+    name: 'XO_BACKUP_ENCRYPTION_KEY',
+    group: 'operations',
+    kind: STR,
+    secret: true,
+    description:
+      'P-5: 32 bytes, base64. Off-site backups are encrypted with it (AES-256-GCM in authenticated chunks) before they leave. Required in production for an s3:// store. Keep a copy off the host and out of the bucket: without it a backup cannot be restored.',
+  },
+  {
+    name: 'XO_BACKUP_INTERVAL_HOURS',
+    group: 'operations',
+    kind: int(0, 720),
+    defaultText: '24',
+    description: 'Hours between off-site backups; 0 turns the schedule off.',
+  },
+  {
+    name: 'XO_BACKUP_KEEP',
+    group: 'operations',
+    kind: int(1, 1000),
+    defaultText: '14',
+    description: 'Off-site backups kept; older ones are deleted.',
+  },
+  {
+    name: 'XO_RESTORE_DRILL_INTERVAL_HOURS',
+    group: 'operations',
+    kind: int(0, 2160),
+    defaultText: '168',
+    description: 'Hours between restore drills (the newest off-site backup restored into a scratch folder and checked); 0 turns them off.',
   },
   {
     name: 'XO_METRICS_TOKEN',
@@ -438,6 +511,30 @@ export const SETTINGS: readonly SettingSpec[] = [
     kind: int(1, 3650),
     defaultText: '365',
     description: 'Maximum age of an access key issued without an expiry.',
+  },
+  {
+    name: 'XO_PLANS_FILE',
+    group: 'sign-in',
+    kind: PATH,
+    defaultText: '(none: one plan without limits)',
+    description:
+      "P-3: the plans of a hosted, metered instance (xo.plans.v1): each plan's name, price and limits (runs and model calls a month, storage, connected sources, members); the default plan must be free. apps/api/config/plans.json is the shipped one. Unset: no limits (self-hosted or dedicated); the meters still count.",
+  },
+  {
+    name: 'XO_ORG_DELETION_GRACE_DAYS',
+    group: 'sign-in',
+    kind: int(0, 365),
+    defaultText: '14',
+    description:
+      'P-2: days between an owner asking to delete an organization and its removal. Until then every workspace of it is closed and an owner may export or cancel.',
+  },
+  {
+    name: 'XO_INSTANCE_OPERATORS',
+    group: 'sign-in',
+    kind: STR,
+    defaultText: '(none)',
+    description:
+      "P-1: identity ids (comma-separated) of the instance operators. They see each organization's id and counts only, never its content, and hold no organization role.",
   },
   {
     name: 'XO_API_STEP_UP_MAX_AGE_MINUTES',

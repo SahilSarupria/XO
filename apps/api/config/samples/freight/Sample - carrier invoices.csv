@@ -1,0 +1,4 @@
+invoice,carrier,lane,rate_inr_per_tonne,fuel_surcharge_pct
+CR-1182,Example Haulage,Pune to Chennai,2400,12
+CR-1190,Sample Roadways,Nagpur to Delhi,3074,10
+CR-1193,Example Haulage,Surat to Kolkata,3600,21

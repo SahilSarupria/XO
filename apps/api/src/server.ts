@@ -1,3 +1,5 @@
+import { randomBytes } from 'node:crypto';
+import { envProviderFactory, guardedFactory } from './chat/model-provider.js';
 import { countUnfinishedComposedExecutions } from '@xo/instance';
 import { createMailAdapter } from './email/mail-adapter.js';
 import { parseConnectorRateLimits } from './workflow-controls/connector-rate-limits.js';
@@ -59,6 +61,13 @@ import { registerPlatformRoutes } from './routes/platform-routes.js';
 import type { SessionGate } from './auth/session/gate.js';
 import { loadCredentialsConfig, OAUTH_CALLBACK_PATH, type CredentialsConfig } from './credentials/credentials.js';
 import { PASSWORD_PUBLIC_PATHS, registerPasswordAuthRoutes, registerSessionLifecycleRoutes } from './routes/auth-password-routes.js';
+import { registerEmailSignupRoutes, SIGNUP_PUBLIC_PATHS } from './lifecycle/email-signup.js';
+import { BILLING_PUBLIC_PATHS, registerPlanRoutes } from './plans/plan-routes.js';
+import { registerSampleRoutes } from './samples/sample-routes.js';
+import type { BillingProvider } from './plans/billing.js';
+import { clientRateLimit, parseClientRateLimit, parseHsts, withSecurityHeaders } from './http/hardening.js';
+import { purgeDueOrganizations } from './lifecycle/organization-lifecycle.js';
+import type { SystemMail } from './lifecycle/system-mail.js';
 import { registerAuthSessionRoutes } from './routes/auth-session-routes.js';
 import { FsIdentityBindingStore } from './auth/oidc/fs-binding-store.js';
 import type { IdentityBindingStore } from './auth/oidc/binding-store.interface.js';
@@ -196,6 +205,10 @@ export interface ServerDeps {
   readonly sessionAuthOptions?: SessionAuthOptions;
   /** Test-only tuning for password sign-in (injected clock / limiter). Password sign-in itself is enabled by `XO_API_PASSWORD_AUTH=1` in `env`. */
   readonly passwordAuthOptions?: PasswordAuthOptions;
+  /** P-2: the adapter for mail XO itself sends (sign-up codes, invites). Absent: email sign-up says it is not available; invites return their code to the inviter only. */
+  readonly systemMail?: SystemMail;
+  /** P-3: the billing provider's adapter. Absent: paid plans cannot be chosen (the provider is a wave T choice). */
+  readonly billing?: BillingProvider;
   /** Environment OIDC configuration is read from. Defaults to `process.env`. */
   readonly env?: Readonly<Record<string, string | undefined>>;
   /** UW-9 — connection credentials (tests inject a key, clients and a fake provider transport). `null`: unavailable. */
@@ -323,8 +336,14 @@ export function buildRouter(deps: ServerDeps = {}): Router {
     });
   // RX-1c: an invalid connector rate limit stops start-up here, visibly, rather than at the first call.
   parseConnectorRateLimits((deps.env ?? process.env)['XO_CONNECTOR_RATE_LIMITS']);
+  const plansFile = ((deps.env ?? process.env)['XO_PLANS_FILE'] ?? '').trim();
   const workspaceDataConfig: WorkspaceDataConfig = {
     dataRootDir,
+    ...(plansFile !== '' ? { plansFile } : {}),
+    listOrgWorkspaces: async (orgId: string) => {
+      const r = workspaceStore.listByOrg === undefined ? undefined : await workspaceStore.listByOrg(orgId);
+      return r?.ok === true ? r.value : [];
+    },
     // UW-9: injected (tests), or loaded once from the instance environment.
     credentials:
       deps.credentials !== undefined
@@ -344,6 +363,10 @@ export function buildRouter(deps: ServerDeps = {}): Router {
         deps.approvalSeparation ?? productionDefault(deps.env ?? process.env, 'XO_APPROVAL_SEPARATION', ['required', 'off'] as const),
     },
     knowledgeStore: knowledgeStoreConfig(deps.env ?? process.env),
+    // ADR 0055: governed model steps reach a model only through the residency guard, like chat and intent proposals.
+    models: {
+      providerFor: guardedFactory(deps.chatProviderFactory ?? envProviderFactory(deps.env ?? process.env, residency), residency),
+    },
   };
   deps.onDataConfig?.(workspaceDataConfig);
   const oidc = deps.oidc ?? buildOidcFromEnv(deps);
@@ -383,6 +406,8 @@ export function buildRouter(deps: ServerDeps = {}): Router {
     );
   }
   const sessionsForAuth = sessionAuth ?? passwordSessions;
+  // P-2: self-serve email sign-up, only with password sign-in and XO_API_SELF_SIGNUP=1
+  const emailSignup = passwordBundle !== undefined && /^(1|true)$/i.test(((deps.env ?? process.env)['XO_API_SELF_SIGNUP'] ?? '').trim());
   router.use(
     createAuthMiddleware({
       apiKeyStore,
@@ -392,7 +417,13 @@ export function buildRouter(deps: ServerDeps = {}): Router {
         ? { sessions: { store: sessionsForAuth.sessions, bindings: sessionsForAuth.bindings, ...(gate !== undefined ? { gate } : {}) } }
         : {}),
       // UW-9: the OAuth callback carries no API key (the provider's redirect); its state parameter is the binding.
-      extraPublicPaths: [...(passwordBundle !== undefined ? PASSWORD_PUBLIC_PATHS : []), OAUTH_CALLBACK_PATH, ...AGENT_PATHS],
+      extraPublicPaths: [
+        ...(passwordBundle !== undefined ? PASSWORD_PUBLIC_PATHS : []),
+        ...(emailSignup ? SIGNUP_PUBLIC_PATHS : []),
+        ...(deps.billing !== undefined ? BILLING_PUBLIC_PATHS : []),
+        OAUTH_CALLBACK_PATH,
+        ...AGENT_PATHS,
+      ],
     }),
   );
   // UW-1 (ADR 0010): the instance's single authorization point (see auth/authorization-point.ts). A host that also runs the scheduler
@@ -410,6 +441,8 @@ export function buildRouter(deps: ServerDeps = {}): Router {
   // UW-1 step-up: throws on an invalid value, so a misconfiguration stops startup instead of silently turning the check off.
   const stepUpMaxAgeMinutes =
     deps.stepUpMaxAgeMinutes ?? parseStepUpMaxAgeMinutes((deps.env ?? process.env)['XO_API_STEP_UP_MAX_AGE_MINUTES']);
+  // P-4: one client cannot spend everyone's share: a per-credential limit, after authentication
+  router.use(clientRateLimit(parseClientRateLimit((deps.env ?? process.env)['XO_API_CLIENT_RATE_LIMIT_PER_MINUTE'])));
   router.use(async (req, next) => {
     req.permissionManager = permissionManager;
     req.workspaceDataConfig = workspaceDataConfig;
@@ -462,6 +495,7 @@ export function buildRouter(deps: ServerDeps = {}): Router {
     residency,
     dataProtection,
     env: deps.env ?? process.env,
+    ...(deps.systemMail !== undefined ? { systemMail: deps.systemMail } : {}),
     workspaceStore,
     workspaceDataConfig,
     permissionManager,
@@ -491,9 +525,36 @@ export function buildRouter(deps: ServerDeps = {}): Router {
       passwordSignIn: passwordBundle !== undefined,
     },
   });
+  // P-3: plans, usage, and the billing provider's webhook
+  registerPlanRoutes(router, workspaceDataConfig, deps.billing);
+  // P-6: sample workspaces, the website's "try it with a sample" entry
+  registerSampleRoutes(router, workspaceDataConfig, workspaceStore);
+  // P-2: organizations whose deletion grace period has passed are removed, hourly (and at start-up), by the instance
+  {
+    const purge = () => {
+      void purgeDueOrganizations(workspaceDataConfig, workspaceStore, audit).then(
+        (done) => {
+          if (done.length > 0) deps.logger?.info(`organizations_purged ${JSON.stringify({ count: done.length })}`);
+        },
+        (e: unknown) => deps.logger?.warn(`organizations_purge_failed ${String((e as Error)?.message ?? e).slice(0, 200)}`),
+      );
+    };
+    purge();
+    setInterval(purge, 3_600_000).unref();
+  }
   if (sessionAuth !== undefined) registerAuthSessionRoutes(router, sessionAuth.service);
   if (passwordBundle !== undefined) {
     registerPasswordAuthRoutes(router, passwordBundle.service);
+    if (emailSignup && passwordSessions !== undefined) {
+      const max = (deps.env ?? process.env)['XO_API_SELF_SIGNUP_MAX_PER_DAY'];
+      registerEmailSignupRoutes(router, {
+        dataConfig: workspaceDataConfig,
+        password: passwordBundle.service,
+        bindings: passwordSessions.bindings,
+        mail: deps.systemMail,
+        ...(max !== undefined && max.trim() !== '' ? { maxPerDay: Number(max) } : {}),
+      });
+    }
     if (sessionAuth === undefined && passwordSessions !== undefined) {
       // No Google sign-in, so no SessionAuthService: refresh and logout still need to exist for password sessions.
       registerSessionLifecycleRoutes(
@@ -565,16 +626,28 @@ export function knowledgeStoreConfig(env: Readonly<Record<string, string | undef
 export function createHttpServer(deps: ServerDeps = {}): Server {
   const router = buildRouter(deps);
   const trustedProxyHops = parseTrustedProxyHops((deps.env ?? process.env)['XO_API_TRUSTED_PROXY_HOPS']); // throws on an invalid value
+  const hsts = parseHsts((deps.env ?? process.env)['XO_API_HSTS']); // P-4: only when the instance says TLS is in front
 
   return createServer((incoming, res) => {
     // UW-17: every request is counted by route template and status class, and logged (probes are counted, not logged).
     const started = process.hrtime.bigint();
     let route = 'unmatched';
+    // P-5: one id per request, in the log line and the X-Request-Id response header; a proxy's own id is kept when it is safe
+    const offered = incoming.headers['x-request-id'];
+    const requestId =
+      typeof offered === 'string' && /^[A-Za-z0-9._:-]{1,64}$/.test(offered) ? offered : `req_${randomBytes(8).toString('hex')}`;
+    res.setHeader('x-request-id', requestId);
     res.on('finish', () => {
       const seconds = Number(process.hrtime.bigint() - started) / 1e9;
       deps.metrics?.observeRequest(incoming.method ?? 'GET', route, res.statusCode, seconds);
       if (!QUIET_ROUTES.has(route))
-        deps.logger?.info('request', { method: incoming.method ?? 'GET', route, status: res.statusCode, ms: Math.round(seconds * 1000) });
+        deps.logger?.info('request', {
+          method: incoming.method ?? 'GET',
+          route,
+          status: res.statusCode,
+          ms: Math.round(seconds * 1000),
+          requestId,
+        });
     });
     void (async () => {
       try {
@@ -597,19 +670,19 @@ export function createHttpServer(deps: ServerDeps = {}): Server {
             status === 405
               ? `method "${incoming.method}" not supported for "${url.pathname}"`
               : `no route for "${incoming.method} ${url.pathname}"`;
-          writeResponse(res, errorToResponse(new XoError(code, message)));
+          writeResponse(res, withSecurityHeaders(errorToResponse(new XoError(code, message)), hsts));
           return;
         }
 
         route = resolved.route;
         const apiRequest = buildApiRequest(incoming, resolved.params, url, trustedProxyHops);
         const response = await runHandler(resolved.handler, apiRequest);
-        writeResponse(res, response);
+        writeResponse(res, withSecurityHeaders(response, hsts));
       } catch (cause) {
         // Anything reaching here happened outside a handler entirely
         // (e.g. malformed request line) — still funnel through the same
         // mapping rather than letting `node:http` write a bare 500.
-        writeResponse(res, errorToResponse(cause));
+        writeResponse(res, withSecurityHeaders(errorToResponse(cause), hsts));
       }
     })();
   });

@@ -231,8 +231,10 @@ async function syncOnce(deps: SyncDeps, connectionId: string, now: Date, given: 
       }
     } catch (e) {
       // The door refused it (a corrupt workbook, content that is not what its name says): counted, never stored.
-      if (!(e instanceof XoError) || e.code !== ErrorCode.INVALID_ARGUMENT) throw e;
-      failed['refused_at_door'] = (failed['refused_at_door'] ?? 0) + 1;
+      // P-3: so is a file the organization's plan has no storage left for.
+      if (!(e instanceof XoError) || (e.code !== ErrorCode.INVALID_ARGUMENT && e.code !== ErrorCode.QUOTA_EXCEEDED)) throw e;
+      const why = e.code === ErrorCode.QUOTA_EXCEEDED ? 'over_plan_storage' : 'refused_at_door';
+      failed[why] = (failed[why] ?? 0) + 1;
       failedKeys.add(f.key);
       if (prev !== undefined) items.push(prev);
     }

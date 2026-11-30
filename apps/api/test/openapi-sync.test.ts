@@ -20,7 +20,7 @@ const operations = (): { method: string; path: string; op: Op }[] =>
     Object.entries(item as Record<string, Op>).map(([method, op]) => ({ method: method.toUpperCase(), path, op })),
   );
 
-test('every served /workspaces/... route (and /regions) is documented in the API document', async () => {
+test('every served /workspaces/..., /organizations/... and /instance/... route (and /regions) is documented in the API document', async () => {
   const dir = await mkdtemp(join(tmpdir(), 'xo-openapi-'));
   try {
     const router = buildRouter({
@@ -32,7 +32,13 @@ test('every served /workspaces/... route (and /regions) is documented in the API
     const paths = openApiDocument.paths as unknown as Record<string, Record<string, unknown>>;
     const missing = router
       .registeredRoutes()
-      .filter((r) => r.path.startsWith('/workspaces/') || r.path === '/regions')
+      .filter(
+        (r) =>
+          r.path.startsWith('/workspaces/') ||
+          r.path === '/regions' ||
+          r.path.startsWith('/organizations') ||
+          r.path.startsWith('/instance/'),
+      )
       .filter((r) => paths[r.path]?.[r.method.toLowerCase()] === undefined)
       .map((r) => `${r.method} ${r.path}`);
     assert.deepEqual(missing, [], 'routes served but not documented');

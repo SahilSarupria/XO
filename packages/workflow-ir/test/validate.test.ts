@@ -84,7 +84,7 @@ describe('Workflow IR validation (fail closed)', () => {
     const d = mutate((x) => (x.workflows[0].steps[0].type = 'run_shell'));
     const v = validateWorkflowComponent(d);
     assert.equal(v.valid, false);
-    assert.match(v.issues[0]?.message ?? '', /unknown type .*run_shell.*allowed: extract, decide, act/);
+    assert.match(v.issues[0]?.message ?? '', /unknown type .*run_shell.*allowed: extract, model, decide, act/);
   });
 
   it('refuses unknown fields everywhere (no extension points in 1.0)', () => {

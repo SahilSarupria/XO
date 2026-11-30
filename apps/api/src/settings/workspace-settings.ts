@@ -21,6 +21,21 @@ export interface ModelChoice {
   readonly model: string;
 }
 
+/**
+ * ADR 0055 — whether workflows in this workspace may use model steps (classify, summarise, draft, read), and how. `off` (the
+ * default): a model step escalates. `local`: only a model on this instance's own network, which may see the step's real inputs.
+ * `hosted_tokenised`: a contracted hosted model the residency policy allows typed requests to, which sees protected values only as
+ * the workflow vault's placeholders. `dailyCalls` caps the model calls all of this workspace's model steps make in a UTC day.
+ */
+export const MODEL_STEP_MODES = ['off', 'local', 'hosted_tokenised'] as const;
+export type ModelStepMode = (typeof MODEL_STEP_MODES)[number];
+export interface ModelStepSettings {
+  readonly mode: ModelStepMode;
+  readonly dailyCalls: number;
+}
+export const DEFAULT_MODEL_STEP_DAILY_CALLS = 200;
+export const MAX_MODEL_STEP_DAILY_CALLS = 100_000;
+
 export interface WorkspaceSettings {
   readonly revision: number;
   readonly runtime: { readonly location: RuntimeLocation };
@@ -33,6 +48,8 @@ export interface WorkspaceSettings {
     /** PX-7: a workflow starts only with a current readiness certificate (READY or READY with declared conditions). */
     readonly requireReadinessCertificate?: boolean;
   };
+  /** ADR 0055: absent means off. */
+  readonly modelSteps?: ModelStepSettings;
   readonly notifications: {
     readonly onEscalation: boolean;
     readonly onRunFailure: boolean;
@@ -94,12 +111,13 @@ export interface SettingsPatch {
   readonly region?: string;
   readonly trust?: { readonly requireSignedPackages?: boolean; readonly requireReadinessCertificate?: boolean };
   readonly notifications?: { readonly onEscalation?: boolean; readonly onRunFailure?: boolean; readonly onWorkflowComplete?: boolean };
+  readonly modelSteps?: { readonly mode?: ModelStepMode; readonly dailyCalls?: number };
 }
 
 /** Parses an untrusted PUT body. Unknown fields anywhere are rejected, not ignored. */
 export function parseSettingsPatch(body: unknown, availableLocations: readonly RuntimeLocation[]): SettingsPatch {
   const o = obj(body, 'body');
-  rejectUnknown(o, ['expectedRevision', 'runtime', 'model', 'airGapped', 'region', 'trust', 'notifications'], 'settings');
+  rejectUnknown(o, ['expectedRevision', 'runtime', 'model', 'airGapped', 'region', 'trust', 'notifications', 'modelSteps'], 'settings');
   const patch: { -readonly [K in keyof SettingsPatch]: SettingsPatch[K] } = {};
 
   if (o['expectedRevision'] !== undefined) {
@@ -159,13 +177,27 @@ export function parseSettingsPatch(body: unknown, availableLocations: readonly R
       ...(c !== undefined ? { onWorkflowComplete: c } : {}),
     };
   }
+  if (o['modelSteps'] !== undefined) {
+    const m = obj(o['modelSteps'], 'modelSteps');
+    rejectUnknown(m, ['mode', 'dailyCalls'], 'modelSteps');
+    const mode = m['mode'];
+    if (mode !== undefined && (typeof mode !== 'string' || !(MODEL_STEP_MODES as readonly string[]).includes(mode)))
+      invalid(`"modelSteps.mode" must be one of: ${MODEL_STEP_MODES.join(', ')}`);
+    const daily = m['dailyCalls'];
+    if (daily !== undefined && (typeof daily !== 'number' || !Number.isInteger(daily) || daily < 1 || daily > MAX_MODEL_STEP_DAILY_CALLS))
+      invalid(`"modelSteps.dailyCalls" must be a whole number from 1 to ${MAX_MODEL_STEP_DAILY_CALLS}`);
+    patch.modelSteps = {
+      ...(mode !== undefined ? { mode: mode as ModelStepMode } : {}),
+      ...(daily !== undefined ? { dailyCalls: daily as number } : {}),
+    };
+  }
   return patch;
 }
 
 /** Applies a validated patch and re-checks the cross-field rules on the RESULT (so order of fields in the body never matters). */
 export function applySettingsPatch(current: WorkspaceSettings, patch: SettingsPatch, updatedBy: string, now: Date): WorkspaceSettings {
   const next: WorkspaceSettings = {
-    ...current,
+    ...withoutModelSteps(current),
     revision: current.revision + 1,
     runtime: patch.runtime ?? current.runtime,
     model: {
@@ -179,6 +211,7 @@ export function applySettingsPatch(current: WorkspaceSettings, patch: SettingsPa
         ? { requireReadinessCertificate: true }
         : {}),
     },
+    ...modelStepsOf(current, patch),
     notifications: {
       onEscalation: patch.notifications?.onEscalation ?? current.notifications.onEscalation,
       onRunFailure: patch.notifications?.onRunFailure ?? current.notifications.onRunFailure,
@@ -187,6 +220,11 @@ export function applySettingsPatch(current: WorkspaceSettings, patch: SettingsPa
     updatedAt: now.toISOString(),
     updatedBy,
   };
+  if (next.airGapped && next.modelSteps?.mode === 'hosted_tokenised')
+    throw new XoError(
+      ErrorCode.PRECONDITION_FAILED,
+      'air-gapped mode forbids hosted model steps; set modelSteps.mode to "local" or "off", or turn air-gapped mode off',
+    );
   if (next.airGapped) {
     for (const [slot, choice] of [
       ['primary', next.model.primary],
@@ -201,4 +239,17 @@ export function applySettingsPatch(current: WorkspaceSettings, patch: SettingsPa
     }
   }
   return next;
+}
+
+/** ADR 0055: the model-step settings after a patch; omitted while they are the default (off), so older settings read unchanged. */
+function modelStepsOf(current: WorkspaceSettings, patch: SettingsPatch): { modelSteps?: ModelStepSettings } {
+  const mode = patch.modelSteps?.mode ?? current.modelSteps?.mode ?? 'off';
+  const dailyCalls = patch.modelSteps?.dailyCalls ?? current.modelSteps?.dailyCalls ?? DEFAULT_MODEL_STEP_DAILY_CALLS;
+  if (mode === 'off' && dailyCalls === DEFAULT_MODEL_STEP_DAILY_CALLS) return {};
+  return { modelSteps: { mode, dailyCalls } };
+}
+
+function withoutModelSteps(s: WorkspaceSettings): Omit<WorkspaceSettings, 'modelSteps'> {
+  const { modelSteps: _dropped, ...rest } = s;
+  return rest;
 }

@@ -378,8 +378,12 @@ export class KnowledgeBase {
 
   /**
    * UW-11a (ADR 0050 decision 1): a digest over the knowledge a certificate depends on: every record whose evidence cites one
-   * of `sourceDigests` (id, record digest, lifecycle, merge target), the conflicts naming those records, and the pack bindings.
-   * A change anywhere else leaves it unchanged.
+   * of `sourceDigests` (id, record digest, lifecycle, merge target) and the conflicts naming those records. A change anywhere
+   * else leaves it unchanged.
+   *
+   * G-4 (v2): the pack bindings are no longer part of it. A state records the packs installed when it was created, so a pack
+   * installed after the head was made entered the root only at the next approval, of anything, and every certificate went stale
+   * then, for a change made earlier. A certificate pins the installed packs directly (RX-1d), checked at every start.
    */
   async dependencyRoot(stateId: string, sourceDigests: ReadonlySet<string>): Promise<string> {
     return this.dependencyRootOf(await this.state(stateId), sourceDigests);
@@ -402,14 +406,13 @@ export class KnowledgeBase {
     const ids = new Set(picked.map((e) => e.id));
     const conflicts = state.conflicts.filter((c) => ids.has(c.claims[0]) || ids.has(c.claims[1]));
     return digestOf({
-      v: 1,
+      v: 2,
       entries: picked
         .map((e) => ({ id: e.id, recordDigest: e.recordDigest, lifecycle: e.lifecycle, mergedInto: e.mergedInto ?? null }))
         .sort((a, b) => a.id.localeCompare(b.id)),
       conflicts: conflicts
         .map((c) => ({ id: c.id, claims: c.claims, status: c.status, prevailing: c.prevailing ?? null }))
         .sort((a, b) => a.id.localeCompare(b.id)),
-      packs: state.packBindings,
     });
   }
 

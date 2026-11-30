@@ -13,3 +13,4 @@ export * from './connector-bindings.js';
 export * from './readiness.js';
 export * from './intent/index.js';
 export * from './drift.js';
+export * from './need-meaning.js';

@@ -15,6 +15,17 @@ jobs:
     strategy:
       matrix:
         node-version: [22.x]
+    # G-0: a real PostgreSQL for @xo/knowledge-store-postgres (ADR 0030); its tests skip without XO_TEST_POSTGRES_URL.
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: xo
+          POSTGRES_PASSWORD: xo
+          POSTGRES_DB: xo_test
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U xo" --health-interval 5s --health-timeout 5s --health-retries 10
     steps:
       - uses: actions/checkout@v4
 
@@ -54,6 +65,8 @@ jobs:
         run: npm run format:check
 
       - name: Test
+        env:
+          XO_TEST_POSTGRES_URL: postgres://xo:xo@127.0.0.1:5432/xo_test
         run: npm test
 
       - name: Build

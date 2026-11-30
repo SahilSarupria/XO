@@ -125,7 +125,12 @@ export async function runCase(doc: LabelledDocument, f: CaseFormat, tiers: reado
     .allEdges()
     .filter((e) => e.kind === 'custom:sequence')
     .map((e) => ({ from: e.fromId, to: e.toId }));
-  const reported = [...v.unclassified.map((u) => u.text), ...(v.reviewQueue?.items ?? []).map((i) => `${i.summary} ${i.detail}`)];
+  // G-3: the "not read" list is a report too (the compilation artifact carries it to the person)
+  const reported = [
+    ...v.unclassified.map((u) => u.text),
+    ...(v.reviewQueue?.items ?? []).map((i) => `${i.summary} ${i.detail}`),
+    ...(v.notRead ?? []).map((u) => u.sentence),
+  ];
   return {
     documentId: doc.id,
     split: doc.split,

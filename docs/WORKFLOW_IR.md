@@ -20,7 +20,7 @@ A workflow has triggers (`webhook, cron, directory, batch_file, mcp_event, api`)
 `result` bindings, `maxConcurrency`, `runTimeoutMs`, a `cancellation` policy, optional `authority.ceilings`, and `requiresFeatures`.
 
 Step types: `extract` (free text to facts; model allowed; `structuredFirst` bypasses the model when structured input is supplied; optional
-`quote_required` grounding), `decide` (`tree | rules | formula | lookup`; never a model), `act` (typed connector call), `approve`
+`quote_required` grounding), `model` (ADR 0055: classify, summarise, draft or read with a model; typed, bounded outputs; see below), `decide` (`tree | rules | formula | lookup`; never a model), `act` (typed connector call), `approve`
 (human gate; no auto-approve value exists), `branch`, `wait` (timer, external event, approval), `compensate` (undo action), `escalate`.
 Every step declares `determinism` (`deterministic|model_assisted|human`), `timeoutMs`, optional `retry`, `onError` (`fail|escalate|compensate`).
 
@@ -35,6 +35,30 @@ features used; secrets, absolute paths, `file://` or endpoint URLs embedded in t
 **Idempotency keys are required exactly for side-effecting steps** (`act`/`compensate` with `write` or `irreversible`). Approval identity is not
 authored: it is derived (`approvalIdentity`, SHA-256 over workflow, version, step, run, item index) so one approval can never satisfy another.
 The loader (`loadWorkflowComponent`, `workflowsFromLayer`) throws `WorkflowLoadError` on any error; a host never gets a partial component.
+
+### Model steps (ADR 0055, [docs/adr/0055-governed-model-steps.md](adr/0055-governed-model-steps.md))
+
+A `model` step (`determinism: model_assisted`, feature `model_step`) gives a model one task (`classify`, `summarise`, `draft` or `read`),
+an authored `instruction` (at most 2000 characters), its bound inputs and its declared `outputs`. The validator refuses:
+
+- a model step with no outputs, a `json` output, or a `string` output without `maxBytes` (at most 8000);
+- a `restore` entry that is not a `string` output (MODEL_RESTORE_NOT_STRING);
+- a step with side effects that depends on a model step unless an `approve` step between them depends on the model step
+  (MODEL_OUTPUT_UNAPPROVED): a person sees what the model wrote before anything is sent;
+- a recipient, attachment or amount input bound from a model step's output (MODEL_OUTPUT_FORBIDDEN_INPUT), even with an approval.
+
+The engine runs a model step only through its host (`modelSteps` in the runner options), re-checks every returned value against the
+declared outputs (MODEL_OUTPUT_INVALID), holds the host to `maxModelCalls` (1 to 3) and escalates a refusal with its code. A preview never
+calls a model: it stops at the step with PREVIEW_NOT_EXACT. A host without model steps refuses a workflow that needs `model_step`. The API's
+host (workspace setting `modelSteps`, residency, token vaults) is described in docs/RESIDENCY.md.
+
+### Joins, branch failure and calls (ADR 0056)
+
+- **`join`.** A step with several `needs` may set `join: 'any'` (feature `join_any`). It runs when at least one need succeeded and the others are finished, and is skipped when every need was skipped. `all` is the default.
+- **`onError: 'skip'`** (feature `skip_on_error`). A failed step is recorded and then skipped. It is refused on a step with a side effect.
+- **`call`** (feature `subworkflow`). Runs another workflow of the same component to completion as a child run, under the same grants. Its outputs are read from the callee's result.
+  - It is refused for an unknown or cyclic callee, a callee that can wait or batch, or mismatched inputs, outputs or determinism.
+  - The callee's escalation escalates the caller.
 
 ## Graph semantics (normative; `semantics.ts` is the executable form)
 

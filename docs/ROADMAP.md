@@ -1,5 +1,11 @@
 # Detachable layer — roadmap and status
 
+> **Historical (2026-11-25).** This is the roadmap of the detachable-intelligence-layer workstream, kept as a record. It is
+> not the current roadmap and some of its figures and limits predate waves W0 to W5. For what works today and how that is
+> known, read [`STATUS.md`](STATUS.md); for what does not, [`KNOWN_LIMITATIONS.md`](KNOWN_LIMITATIONS.md); for how the
+> system is built, [`ARCHITECTURE.md`](ARCHITECTURE.md). Work after S1 is planned in waves G (generality), P (SaaS) and T
+> (final tests with the owner); each wave's pull requests update `STATUS.md`.
+
 Legend: [x] done and tested · [~] done with a stated caveat · [ ] not done
 
 ## A. Prove the value on a real model

@@ -335,6 +335,9 @@
                       "maxItems": 64,
                       "uniqueItems": true
                     },
+                    "join": {
+                      "enum": ["all", "any"]
+                    },
                     "runIf": {
                       "type": "string",
                       "minLength": 1,
@@ -450,7 +453,7 @@
                       "additionalProperties": false
                     },
                     "onError": {
-                      "enum": ["fail", "escalate", "compensate"]
+                      "enum": ["fail", "escalate", "compensate", "skip"]
                     },
                     "idempotencyKey": {
                       "type": "string",
@@ -503,7 +506,7 @@
                   "type": "object",
                   "properties": {
                     "type": {
-                      "const": "decide"
+                      "const": "model"
                     },
                     "id": {
                       "type": "string",
@@ -520,6 +523,9 @@
                       },
                       "maxItems": 64,
                       "uniqueItems": true
+                    },
+                    "join": {
+                      "enum": ["all", "any"]
                     },
                     "runIf": {
                       "type": "string",
@@ -636,7 +642,202 @@
                       "additionalProperties": false
                     },
                     "onError": {
-                      "enum": ["fail", "escalate", "compensate"]
+                      "enum": ["fail", "escalate", "compensate", "skip"]
+                    },
+                    "idempotencyKey": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 500
+                    },
+                    "description": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 500
+                    },
+                    "provenance": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 300
+                      },
+                      "maxItems": 64
+                    },
+                    "task": {
+                      "enum": ["classify", "summarise", "draft", "read"]
+                    },
+                    "instruction": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 2000
+                    },
+                    "restore": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "pattern": "^[a-z][a-z0-9_]{0,63}$"
+                      },
+                      "maxItems": 16,
+                      "uniqueItems": true
+                    },
+                    "requires": {
+                      "type": "array",
+                      "items": {
+                        "enum": ["structured_output", "long_context"]
+                      },
+                      "maxItems": 2,
+                      "uniqueItems": true
+                    },
+                    "maxModelCalls": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 3
+                    }
+                  },
+                  "required": ["id", "type", "determinism", "timeoutMs", "task", "instruction"],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "const": "decide"
+                    },
+                    "id": {
+                      "type": "string",
+                      "pattern": "^[a-z][a-z0-9_]{0,63}$"
+                    },
+                    "determinism": {
+                      "enum": ["deterministic", "model_assisted", "human"]
+                    },
+                    "needs": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "pattern": "^[a-z][a-z0-9_]{0,63}$"
+                      },
+                      "maxItems": 64,
+                      "uniqueItems": true
+                    },
+                    "join": {
+                      "enum": ["all", "any"]
+                    },
+                    "runIf": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 2000
+                    },
+                    "inputs": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "oneOf": [
+                          {
+                            "type": "object",
+                            "properties": {
+                              "from": {
+                                "type": "string",
+                                "pattern": "^(input|run|item|steps)(\\.[A-Za-z_][A-Za-z0-9_]{0,63}){1,2}$"
+                              },
+                              "optional": {
+                                "type": "boolean"
+                              }
+                            },
+                            "required": ["from"],
+                            "additionalProperties": false
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "const": {
+                                "type": ["string", "number", "boolean", "null"]
+                              }
+                            },
+                            "required": ["const"],
+                            "additionalProperties": false
+                          }
+                        ]
+                      },
+                      "maxProperties": 256
+                    },
+                    "outputs": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "object",
+                        "properties": {
+                          "type": {
+                            "enum": ["string", "number", "integer", "boolean", "enum", "json"]
+                          },
+                          "enum": {
+                            "type": "array",
+                            "items": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 128
+                            },
+                            "minItems": 1,
+                            "maxItems": 256
+                          },
+                          "description": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 500
+                          },
+                          "maxBytes": {
+                            "type": "integer",
+                            "minimum": 1,
+                            "maximum": 1048576
+                          },
+                          "nullable": {
+                            "type": "boolean"
+                          }
+                        },
+                        "required": ["type"],
+                        "additionalProperties": false
+                      },
+                      "maxProperties": 256
+                    },
+                    "timeoutMs": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 604800000
+                    },
+                    "retry": {
+                      "type": "object",
+                      "properties": {
+                        "maxAttempts": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 10
+                        },
+                        "backoff": {
+                          "type": "object",
+                          "properties": {
+                            "kind": {
+                              "enum": ["fixed", "exponential"]
+                            },
+                            "baseMs": {
+                              "type": "integer",
+                              "minimum": 1,
+                              "maximum": 3600000
+                            },
+                            "maxMs": {
+                              "type": "integer",
+                              "minimum": 1,
+                              "maximum": 86400000
+                            },
+                            "jitter": {
+                              "enum": ["none", "full"]
+                            }
+                          },
+                          "required": ["kind", "baseMs", "maxMs", "jitter"],
+                          "additionalProperties": false
+                        }
+                      },
+                      "required": ["maxAttempts", "backoff"],
+                      "additionalProperties": false
+                    },
+                    "onError": {
+                      "enum": ["fail", "escalate", "compensate", "skip"]
                     },
                     "idempotencyKey": {
                       "type": "string",
@@ -807,6 +1008,9 @@
                       "maxItems": 64,
                       "uniqueItems": true
                     },
+                    "join": {
+                      "enum": ["all", "any"]
+                    },
                     "runIf": {
                       "type": "string",
                       "minLength": 1,
@@ -922,7 +1126,7 @@
                       "additionalProperties": false
                     },
                     "onError": {
-                      "enum": ["fail", "escalate", "compensate"]
+                      "enum": ["fail", "escalate", "compensate", "skip"]
                     },
                     "idempotencyKey": {
                       "type": "string",
@@ -984,6 +1188,9 @@
                       "maxItems": 64,
                       "uniqueItems": true
                     },
+                    "join": {
+                      "enum": ["all", "any"]
+                    },
                     "runIf": {
                       "type": "string",
                       "minLength": 1,
@@ -1099,7 +1306,7 @@
                       "additionalProperties": false
                     },
                     "onError": {
-                      "enum": ["fail", "escalate", "compensate"]
+                      "enum": ["fail", "escalate", "compensate", "skip"]
                     },
                     "idempotencyKey": {
                       "type": "string",
@@ -1175,6 +1382,9 @@
                       "maxItems": 64,
                       "uniqueItems": true
                     },
+                    "join": {
+                      "enum": ["all", "any"]
+                    },
                     "runIf": {
                       "type": "string",
                       "minLength": 1,
@@ -1290,7 +1500,7 @@
                       "additionalProperties": false
                     },
                     "onError": {
-                      "enum": ["fail", "escalate", "compensate"]
+                      "enum": ["fail", "escalate", "compensate", "skip"]
                     },
                     "idempotencyKey": {
                       "type": "string",
@@ -1362,6 +1572,9 @@
                       "maxItems": 64,
                       "uniqueItems": true
                     },
+                    "join": {
+                      "enum": ["all", "any"]
+                    },
                     "runIf": {
                       "type": "string",
                       "minLength": 1,
@@ -1477,7 +1690,7 @@
                       "additionalProperties": false
                     },
                     "onError": {
-                      "enum": ["fail", "escalate", "compensate"]
+                      "enum": ["fail", "escalate", "compensate", "skip"]
                     },
                     "idempotencyKey": {
                       "type": "string",
@@ -1579,6 +1792,9 @@
                       "maxItems": 64,
                       "uniqueItems": true
                     },
+                    "join": {
+                      "enum": ["all", "any"]
+                    },
                     "runIf": {
                       "type": "string",
                       "minLength": 1,
@@ -1694,7 +1910,7 @@
                       "additionalProperties": false
                     },
                     "onError": {
-                      "enum": ["fail", "escalate", "compensate"]
+                      "enum": ["fail", "escalate", "compensate", "skip"]
                     },
                     "idempotencyKey": {
                       "type": "string",
@@ -1756,6 +1972,9 @@
                       "maxItems": 64,
                       "uniqueItems": true
                     },
+                    "join": {
+                      "enum": ["all", "any"]
+                    },
                     "runIf": {
                       "type": "string",
                       "minLength": 1,
@@ -1871,7 +2090,7 @@
                       "additionalProperties": false
                     },
                     "onError": {
-                      "enum": ["fail", "escalate", "compensate"]
+                      "enum": ["fail", "escalate", "compensate", "skip"]
                     },
                     "idempotencyKey": {
                       "type": "string",
@@ -1909,6 +2128,175 @@
                     }
                   },
                   "required": ["id", "type", "determinism", "timeoutMs", "target", "reason"],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "const": "call"
+                    },
+                    "id": {
+                      "type": "string",
+                      "pattern": "^[a-z][a-z0-9_]{0,63}$"
+                    },
+                    "determinism": {
+                      "enum": ["deterministic", "model_assisted", "human"]
+                    },
+                    "needs": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "pattern": "^[a-z][a-z0-9_]{0,63}$"
+                      },
+                      "maxItems": 64,
+                      "uniqueItems": true
+                    },
+                    "join": {
+                      "enum": ["all", "any"]
+                    },
+                    "runIf": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 2000
+                    },
+                    "inputs": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "oneOf": [
+                          {
+                            "type": "object",
+                            "properties": {
+                              "from": {
+                                "type": "string",
+                                "pattern": "^(input|run|item|steps)(\\.[A-Za-z_][A-Za-z0-9_]{0,63}){1,2}$"
+                              },
+                              "optional": {
+                                "type": "boolean"
+                              }
+                            },
+                            "required": ["from"],
+                            "additionalProperties": false
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "const": {
+                                "type": ["string", "number", "boolean", "null"]
+                              }
+                            },
+                            "required": ["const"],
+                            "additionalProperties": false
+                          }
+                        ]
+                      },
+                      "maxProperties": 256
+                    },
+                    "outputs": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "object",
+                        "properties": {
+                          "type": {
+                            "enum": ["string", "number", "integer", "boolean", "enum", "json"]
+                          },
+                          "enum": {
+                            "type": "array",
+                            "items": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 128
+                            },
+                            "minItems": 1,
+                            "maxItems": 256
+                          },
+                          "description": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 500
+                          },
+                          "maxBytes": {
+                            "type": "integer",
+                            "minimum": 1,
+                            "maximum": 1048576
+                          },
+                          "nullable": {
+                            "type": "boolean"
+                          }
+                        },
+                        "required": ["type"],
+                        "additionalProperties": false
+                      },
+                      "maxProperties": 256
+                    },
+                    "timeoutMs": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 604800000
+                    },
+                    "retry": {
+                      "type": "object",
+                      "properties": {
+                        "maxAttempts": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 10
+                        },
+                        "backoff": {
+                          "type": "object",
+                          "properties": {
+                            "kind": {
+                              "enum": ["fixed", "exponential"]
+                            },
+                            "baseMs": {
+                              "type": "integer",
+                              "minimum": 1,
+                              "maximum": 3600000
+                            },
+                            "maxMs": {
+                              "type": "integer",
+                              "minimum": 1,
+                              "maximum": 86400000
+                            },
+                            "jitter": {
+                              "enum": ["none", "full"]
+                            }
+                          },
+                          "required": ["kind", "baseMs", "maxMs", "jitter"],
+                          "additionalProperties": false
+                        }
+                      },
+                      "required": ["maxAttempts", "backoff"],
+                      "additionalProperties": false
+                    },
+                    "onError": {
+                      "enum": ["fail", "escalate", "compensate", "skip"]
+                    },
+                    "idempotencyKey": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 500
+                    },
+                    "description": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 500
+                    },
+                    "provenance": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 300
+                      },
+                      "maxItems": 64
+                    },
+                    "workflow": {
+                      "type": "string",
+                      "pattern": "^[a-z][a-z0-9_]{0,63}$"
+                    }
+                  },
+                  "required": ["id", "type", "determinism", "timeoutMs", "workflow"],
                   "additionalProperties": false
                 }
               ]
@@ -2052,6 +2440,10 @@
                 "wait_timer",
                 "compensation",
                 "model_extract",
+                "model_step",
+                "join_any",
+                "skip_on_error",
+                "subworkflow",
                 "lookup",
                 "rules",
                 "authority_ceilings"
