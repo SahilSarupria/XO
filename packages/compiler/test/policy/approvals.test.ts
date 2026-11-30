@@ -15,14 +15,14 @@ const decide = (a: PolicyArtifacts, facts: Record<string, unknown>) => {
   assert.ok(r.ok, JSON.stringify(r));
   return r.output;
 };
-const OK = { library_card: true, borrower_with_3_or_more_overdue: false, loan_usd: 100 };
+const OK = { library_card: true, borrower_overdue_loans_last_180d: 0, loan_usd: 100 };
 
 test('a fully recognized policy compiles to a tree that can deny, escalate AND approve', () => {
   const a = art(LOAN);
   assert.equal(a.review.unrecognized.length, 0);
   assert.deepEqual(a.review.heldApprovals, []);
   assert.deepEqual(decide(a, { ...OK, library_card: false })['decision'], 'deny');
-  assert.deepEqual(decide(a, { ...OK, borrower_with_3_or_more_overdue: true })['escalation_target'], 'Circulation Manager');
+  assert.deepEqual(decide(a, { ...OK, borrower_overdue_loans_last_180d: 3 })['escalation_target'], 'Circulation Manager');
   assert.deepEqual(decide(a, { ...OK, loan_usd: 2000 })['escalation_target'], 'Director');
   const ok = decide(a, OK);
   assert.equal(ok['decision'], 'approve');

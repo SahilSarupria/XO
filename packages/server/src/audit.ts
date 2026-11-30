@@ -7,7 +7,15 @@ import type { Scope } from './auth.js';
  * header) and never the query string; every text field is stripped of control characters so a hostile path or address cannot forge a log line.
  */
 export type AuditKind =
-  'auth_failure' | 'auth_lockout' | 'forbidden' | 'rate_limited' | 'tls_error' | 'bad_request' | 'token_store_unavailable';
+  | 'auth_failure'
+  | 'auth_lockout'
+  | 'forbidden'
+  | 'rate_limited'
+  | 'tls_error'
+  | 'bad_request'
+  | 'token_store_unavailable'
+  | 'tls_reloaded'
+  | 'tls_reload_failed';
 
 export interface AuditEvent {
   readonly ts: string;

@@ -1,6 +1,6 @@
 # Known limitations (read before relying on this baseline)
 
-This is the single list of what is **not** true or **not** verified. Detail lives in `docs/ROADMAP.md`, `docs/ACCEPTANCE_CRITERIA.md`, `docs/SERVER_HARDENING.md`, `docs/CONNECTORS.md` and `docs/WORKFLOW_RUNTIME.md`.
+This is the single list of what is **not** true or **not** verified. What **is** known to work, and how, is in `docs/STATUS.md` (generated from `evaluation/capabilities.json`). Detail lives in `docs/ROADMAP.md` (historical), `docs/ACCEPTANCE_CRITERIA.md`, `docs/SERVER_HARDENING.md`, `docs/CONNECTORS.md` and `docs/WORKFLOW_RUNTIME.md`.
 
 ## Measurement
 
@@ -16,9 +16,15 @@ This is the single list of what is **not** true or **not** verified. Detail live
 - The journal detects tampering, not whole-directory deletion. Anchors cover only entries up to the last anchor, and the sink must be outside an attacker's reach.
 - Rate limits are per process. forEach conformance vectors are not written.
 
+## Public site
+
+- The legal pages (terms, privacy, data processing) are placeholders until counsel writes them, and the prices are placeholders until launch.
+- "Try it with a sample workspace" links to sign-up with `plan=free&sample=<id>`. The API creates the sample workspace (`POST /organizations/{orgId}/sample-workspaces`), but Studio's sign-up still has to pass the sample on (S1).
+- The Lighthouse budgets are checked in CI on the static files, not on the hosted domain behind its CDN.
+
 ## Security
 
-- `xo serve` has had no independent security review and is **not** claimed ready for the public internet: per-address (not per-client) limits, no certificate hot-reload, no log rotation or signing, bearer-token replay if TLS is defeated.
+- Neither the API nor `xo serve` has had an independent security review. P-4 added per-credential limits, security headers on every response, certificate renewal without a restart, a signed rotating refusal log, CI scans and a threat model (`docs/security/THREAT_MODEL.md`); still open: limits are per process, bearer tokens replay if TLS is defeated, a holder of the log key can rewrite the whole log, and the ZAP and gitleaks jobs are informational until reviewed.
 - MCP stdio servers are confined by default on Linux. The bubblewrap path has not run on a real host here (its adversarial tests are skipped without bubblewrap). macOS and Windows have no confinement.
 - The older `http` connector resolves DNS and then connects by name (DNS-rebinding race not closed; the webhook connectors close it for themselves). The SQLite driver is synchronous. SMTP is tested only against a fake server.
 - Quoted source sentences are scrubbed only in the workflows component and report.
@@ -85,9 +91,10 @@ Each item names the workstream that owns the fix. None is fixed by UW-0 except w
   - **Hosted chat in `open` mode refuses messages that name the workspace's own clients.** This is deliberate: use test data or a
     local model.
   - **Model work outside an HTTP request has no workspace context.** In `masked_hosted` it is refused; in `open` it is checked
-    against the pattern packs only. No scheduled path calls a model today.
-  - **Token vaults have no consumer yet.** There is no model step on a data path (R-DET). The vault, its sealed store, its erasure on
-    archive and its retention sweep wait for an owner-enabled `needs_model` step (UW-6).
+    against the pattern packs only. Governed model steps (ADR 0055) set their own context from the workspace's scanner, so a run
+    resumed outside a request is still checked.
+  - **Token vaults have one consumer: governed model steps in `hosted_tokenised` mode** (ADR 0055, off by default). Tokenisation masks
+    only what the workspace scanner knows; a name in no list and no setting reaches the hosted model as written.
   - **Detection thresholds are proposals.** The `pii-detection` set was written alongside the detectors, so it is not blind.
   - **The dictionary is bounded at 250,000 values per workspace.** The bound is reported, and workbooks are re-read when they change.
   - **Column names are disclosed in schema descriptors.** Exceptions: a header that looks like a value, and any column the caller
@@ -99,14 +106,14 @@ Each item names the workstream that owns the fix. None is fixed by UW-0 except w
   - **Compliance artefacts (14f) are owner and counsel items.** These are the data-handling statement, processing agreement, provider
     terms review and legal position on masked data. They are not done.
 - **Instance packaging (UW-17):**
-  - **A deployment template exists (ADR 0054), for one instance only.** There is no high availability and one instance per customer. Backups stay on the machine until the operator copies them off. The vm target is written for Ubuntu 24.04 LTS images with cloud-init; Kubernetes needs 1.29 or later and a CSI storage class. CI renders both targets and validates the compose file; it does not start the rendered stack (that needs a pushed image digest and a public DNS name).
+  - **A deployment template exists (ADR 0054), for one instance only.** There is no high availability and one instance per customer. Off-site backups and the restore drill (P-5, `XO_BACKUP_STORE`) are tested against a folder store and a fake S3 server, not against a real bucket; uploads are single-part (up to 5 GiB). The vm target is written for Ubuntu 24.04 LTS images with cloud-init; Kubernetes needs 1.29 or later and a CSI storage class. CI renders both targets and validates the compose file; it does not start the rendered stack (that needs a pushed image digest and a public DNS name).
   - Storage is local only (files in one data directory). Postgres and object-storage adapters are not written yet.
   - The instance lock is a file on one host. Two hosts sharing one network volume would not see each other's lock.
   - Backups are full archives, not incremental. A `--live` backup is taken while files may be changing; the consistent one needs the
     instance stopped.
   - Erasure removes files and verifies they are gone. It cannot erase what the storage medium, snapshots or backups keep; use an
     encrypted volume for that.
-  - Metrics cover HTTP requests, build and process memory only; there are no per-feature metrics (compiles, OCR, workflows) yet.
+  - Metrics cover HTTP requests, build, process memory and backup and drill freshness only; there are no per-feature metrics (compiles, OCR, workflows) yet. The SLOs (`docs/operations/SLO.md`) are targets, not measured on a real host.
   - The served Studio accepts a web sign-in return address (`XO_PUBLIC_BASE_URL/auth/callback`). Studio's own web Google sign-in page
     is not built yet; the desktop app and the access-key sign-in work.
   - The production image was not built in the development environment (its network blocks the Docker registry). The CI `image` job
@@ -128,7 +135,7 @@ Each item names the workstream that owns the fix. None is fixed by UW-0 except w
     wrong-identity count all at their best value). Real name lists are not measured.
   - Names in non-Latin scripts and unusual transliterations are not covered; the nickname table is fixed.
   - A reordered name ("Rao Asha") resolves as a full-name match.
-  - Resolution claims are not executable knowledge until a Domain Knowledge Pack defines the `xo-resolution` namespace.
+  - Resolution claims become executable only once an owner installs XO's `xo.entity-resolution` pack (G-4b); they then settle later resolutions of the same relationship, for the same refs.
   - There are no Studio screens; the API takes the item sets from the caller (batch preview wiring is UW-8).
 - **Email (UW-10 part a, ADR 0041):**
   - Verified only against local fake SMTP, IMAP, Gmail and Graph servers. Real-provider behaviour (TLS/STARTTLS, OAuth, Message-ID
@@ -147,9 +154,12 @@ Each item names the workstream that owns the fix. None is fixed by UW-0 except w
 - **Intent composition (UW-6, ADR 0043):**
   - A bare instruction line planted in a source document compiles into a task for a person (or, if it sounds automated, an unbound capability that stops
     composition). It cannot act; each compiled capability must still be approved. Text alone cannot tell it from a genuine step.
-  - Needs are matched by name (the inventory's normalisation), not by meaning; a loosely named need is reported as a gap.
+  - Needs are matched by name, then by their words (G-2: every content word of the need, stemmed, in exactly one capability's
+    name; a tie asks which). A need named with other words gets a meaning proposal only when the workspace has model steps on
+    (G-2b, ADR 0060), and a person must choose it; its live precision and recall are not measured yet, and the labelled set is not blind.
   - Free text needs a selected model that may take a typed request (in `strict_local`, a local one); otherwise 501. It goes only through the UW-14 guard and the typed boundary. Model behaviour was tested only with stand-in providers.
-  - The `needs_model` step and its use of the reversible-token vault are not built (no such IR step); the vault still has no consumer.
+  - Governed model steps (ADR 0055) are authored in Workflow IR; composition does not emit them yet, and Studio has no control for the
+    `modelSteps` setting (set it with `PUT /workspaces/{id}/settings`). They were tested only with scripted providers.
   - Composition builds on compiled sources only; it does not compose a workflow from nothing.
 - **Automation, drift and reuse (UW-15, ADR 0044):**
   - Schedules run on `@xo/automation`'s engine; webhooks stay on the API route (same policy layer, not the engine's ledger). The engine's schedule ledger is never compacted.
@@ -210,7 +220,7 @@ Each item names the workstream that owns the fix. None is fixed by UW-0 except w
 ## Learning from runs (UW-11b)
 
 - Observations are listed for a person to choose from; none is proposed automatically.
-- Claims learned from a run are in the `xo-run` namespace; no pack covers it, so they are never executable and do not change how a workflow runs.
+- A correction changes the next run only after an owner installs XO's `xo.run-learning` pack, and only on the exact record it was made on (G-4). A correction approved before the pack was installed must be reviewed again. Other observations (rejections, escalations, loose matches) do not change runs.
 - A correction does not change the source file, the run or its output. It is stored in the run folder with the customer's value, never in an audit event.
 - The observations of a run are read from the run folder on each request; the evidence view of a run claim scans the workspace's definitions to find the run.
 
@@ -218,3 +228,42 @@ Each item names the workstream that owns the fix. None is fixed by UW-0 except w
 
 - None on `26f0052` locally (7,145 tests, 0 failures, 4 opt-in skips; by-name list in `docs/baseline/tests-26f0052.tsv`). The earlier `packages/benchmark` `p09c-closure` (#147) and `baseline.test` (#35) failures and the `apps/api` 40 s cap no longer reproduce.
 - GitHub CI on `26f0052` failed on formatting, one flaky `@xo/xoir` test and the Studio visual path filters; all three are fixed on the UW-0 branch.
+
+## Understanding the business (G-5)
+
+- The business map reads compiled procedures and connected folders only; it reads no mailbox, calendar or chat.
+- Who does a step is only what the document states; nobody is inferred.
+- A rule manual yields no understood steps, so its workflow candidate is not composable. Once its rules are read and reviewed, it is a decision candidate: a shadow decision run over one table, or, when its facts come from comparing two tables, a matching run (G-8) started by a person with the column roles. Column suggestions are only by shared words; a person can name others.
+- Person actions are a count, not time: XO does not know how long a step takes.
+- Matching a process to data is by shared words; a source can be placed on two processes that share as many words with it.
+
+## Learning loop (G-7)
+
+- An insight is an exact-value rewrite of one field in one workflow: no patterns, no normalisation, nothing shared across workflows.
+- Two runs can agree by chance on one meaning of an ambiguous value. Such an insight can be wrong until a person corrects what it rewrote; then it stops at once (in the benchmark: once, in one batch). The reviewer is the first defence.
+- A contradicted insight stops applying, but its claim stays approved until a reviewer retires it.
+- The improvement is measured on synthetic batches; real batches are a wave T measurement.
+
+## Organizations (P-1)
+
+- Workspaces created before P-1 have no organization and are checked by workspace roles only; moving them into an organization is not built.
+- One database per organization holds for the SQLite knowledge store; with `XO_KNOWLEDGE_STORE=postgres` the instance has one database, separated by tenant id.
+- Adding a person to a workspace makes them a member of its organization (role member); a workspace admin can therefore add people to the organization. Only its owners and admins change or remove organization roles.
+- Instance operators are named in `XO_INSTANCE_OPERATORS`; there is no route to change that list.
+- Organization and workspace listings scan files.
+
+## Sign-up and an organization's lifecycle (P-2)
+
+- No production mail adapter: without one, email sign-up is unavailable and invites return their code to the inviter only. The provider is chosen in wave T.
+- Invite codes are bearer codes: whoever holds one (and is signed in) can accept it within 7 days.
+- With `XO_KNOWLEDGE_STORE=postgres`, deleting an organization does not remove its knowledge rows.
+- An export is one JSON document, refused over 512 MB; importing one is an operator act (`importOrganization`), with no route.
+- The sign-up journey (J10) in Studio's visual suite is not built (Studio, S1).
+
+## Plans, quotas and metering (P-3)
+
+- No real billing provider: with none configured, paid plans cannot be chosen. Razorpay or Stripe is chosen in wave T; `FakeBilling` is for tests only.
+- Model use is metered in calls, not tokens.
+- Storage is measured by walking the organization's directories at each new source; a large organization pays for that walk on every upload.
+- Workspaces from before organizations are not metered.
+- Studio does not yet show usage or the way to a larger plan (S1).

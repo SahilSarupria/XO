@@ -239,6 +239,8 @@ export const ErrorCode = {
   AUTH_PROVIDER_UNAVAILABLE: 'XO_AUTH_PROVIDER_UNAVAILABLE',
   AUTH_CHALLENGE_INVALID: 'XO_AUTH_CHALLENGE_INVALID',
   AUTH_RATE_LIMITED: 'XO_AUTH_RATE_LIMITED',
+  /** P-4: one credential (an API key, or one sign-in session) made more requests this minute than the instance allows. */
+  CLIENT_RATE_LIMITED: 'XO_CLIENT_RATE_LIMITED',
 
   // Runtime R6 — production execution semantics (retry, simulation,
   // replay, in-flight dedup). Deliberately its own small, append-only
@@ -339,6 +341,8 @@ export const ErrorCode = {
   // UW-12a part 2 — source connections (the local agent).
   SOURCE_CONNECTION_RETIRED: 'XO_SOURCE_CONNECTION_RETIRED',
   SOURCE_UPLOAD_TOO_LARGE: 'XO_SOURCE_UPLOAD_TOO_LARGE',
+  /** P-3: the organization's plan has none left of a limit (runs, model calls, storage, sources, members). */
+  QUOTA_EXCEEDED: 'XO_QUOTA_EXCEEDED',
 } as const;
 
 export type ErrorCode = (typeof ErrorCode)[keyof typeof ErrorCode];

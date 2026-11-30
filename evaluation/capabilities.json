@@ -1,0 +1,612 @@
+{
+  "format": "xo-capability-status/1",
+  "note": "The capability status register (plan G-0). Each row says how far one capability of the XO vision is known to work, and how that is known. Edit this file, then regenerate docs/STATUS.md with `npm run status -w @xo/evaluation -- --write`; packages/evaluation/test/status.test.ts checks the rules and that docs/STATUS.md is current.",
+  "capabilities": [
+    {
+      "id": "understand.local-folders",
+      "area": "understand",
+      "capability": "Connect a local folder, sync it, detect changes, retire replaced versions",
+      "level": "tested",
+      "evidence": ["apps/api/test/source-connections.test.ts", "packages/connect/test", "docs/SOURCE_CONNECTIONS.md"]
+    },
+    {
+      "id": "understand.cloud-drives",
+      "area": "understand",
+      "capability": "Connect Google Drive, OneDrive and SharePoint",
+      "level": "tested",
+      "evidence": ["apps/api/test/source-connections-remote.test.ts", "docs/adr/0039-cloud-drives-agent-and-name-matching.md"],
+      "limits": "Tested against fake provider servers only; Google restricted-scope verification not done; native formats and large exports limited."
+    },
+    {
+      "id": "understand.computer-agent",
+      "area": "understand",
+      "capability": "Reach folders on a person's computer through the XO agent",
+      "level": "tested",
+      "evidence": ["apps/cli/test/agent-service.test.ts", "apps/api/test/connect-host.test.ts"],
+      "limits": "Works only while the agent runs on that computer."
+    },
+    {
+      "id": "understand.source-roles",
+      "area": "understand",
+      "capability": "Propose what each source is (a list of people, a collection of documents) for a person to confirm",
+      "level": "tested",
+      "evidence": ["packages/environment-intelligence/test", "apps/api/test/connect-routes.test.ts"],
+      "limits": "Rule-based: a small set of structural patterns; an unfamiliar structure is not recognised.",
+      "next": "G-3"
+    },
+    {
+      "id": "understand.process-map",
+      "area": "understand",
+      "capability": "Understand the business: map recurring work, who does it and what it touches, and rank what to automate",
+      "level": "tested",
+      "evidence": ["apps/api/test/business-map.test.ts", "docs/WORKFLOWS.md"],
+      "next": "S1",
+      "limits": "From compiled procedures, reviewed rule readings and connected folders only (no mail or calendar reader). Who does a step is only what the document states. J9 reaches a preview on all three organisations: a previewed workflow (certificate distribution), a shadow matching run (payments desk, started by a person with the column roles) and a shadow decision run (freight claims). No Studio view yet. Person actions are a relative measure, not minutes."
+    },
+    {
+      "id": "know.document-reading",
+      "area": "know",
+      "capability": "Read PDF, Word, scans, web pages and Markdown into one block model",
+      "level": "measured",
+      "measure": {
+        "suite": "real-documents",
+        "labels": "curated-public"
+      },
+      "evidence": [
+        "apps/api/test/source-compilation-routes.test.ts",
+        "apps/api/test/source-ingest.test.ts",
+        "docs/INGESTION.md",
+        "docs/adr/0028-spec-compliant-readers-and-one-block-model.md",
+        "packages/compiler/test",
+        "packages/compiler/test/reasoning/coverage.test.ts"
+      ],
+      "limits": "114 of 143 items right on the blind split of 14 public documents (79.7%). Nothing lost without a report since G-3 (was 7): every sentence no output accounts for is listed as not read. The not-read rule was chosen after looking at the 7 blind losses, so that split is no longer blind for this measure. Held-out: 12 lost without a report (was 32). Not a customer's documents.",
+      "next": "G-3"
+    },
+    {
+      "id": "know.tabular-reading",
+      "area": "know",
+      "capability": "Read spreadsheets and lists of people",
+      "level": "measured",
+      "measure": {
+        "suite": "tabular-reading",
+        "labels": "synthetic"
+      },
+      "evidence": ["packages/compiler/test", "apps/api/test/source-ingest.test.ts"]
+    },
+    {
+      "id": "know.document-kinds",
+      "area": "know",
+      "capability": "Recognise what kind of document a file is",
+      "level": "measured",
+      "measure": {
+        "suite": "document-kinds",
+        "labels": "synthetic"
+      },
+      "evidence": [
+        "apps/api/test/source-compilation-routes.test.ts",
+        "packages/compiler/test/sources/kind-proposals.test.ts",
+        "packages/evaluation/sets/document-kinds.json"
+      ],
+      "limits": "The labelled set was written with the cue pack in view.",
+      "next": "G-3"
+    },
+    {
+      "id": "know.bkb",
+      "area": "know",
+      "capability": "Business Knowledge Base: claims, entities, relationships and evidence verified against source bytes, in reproducible states",
+      "level": "tested",
+      "evidence": [
+        "packages/knowledge-base/test",
+        "apps/api/test/knowledge-base-routes.test.ts",
+        "apps/api/test/knowledge-evidence.test.ts"
+      ]
+    },
+    {
+      "id": "know.change-sets",
+      "area": "know",
+      "capability": "Change knowledge only through governed, reviewed change sets",
+      "level": "tested",
+      "evidence": ["apps/api/test/knowledge-change-management.test.ts", "docs/adr/0050-knowledge-change-management-and-learning.md"]
+    },
+    {
+      "id": "know.domain-packs",
+      "area": "know",
+      "capability": "Domain Knowledge Packs give a namespace executable meaning, pinned by digest in certificates",
+      "level": "tested",
+      "evidence": ["apps/api/test/pack-pinning.test.ts", "packages/knowledge-base/test"],
+      "limits": "XO ships packs for xo-run (G-4, G-7) and xo-resolution (G-4b, reviewed identities); no pack revocation.",
+      "next": "G-4"
+    },
+    {
+      "id": "know.evidence-lexicon",
+      "area": "know",
+      "capability": "Domain vocabulary (evidence cues, value patterns) is BKB data, proposed then approved, bound into the signed load receipt",
+      "level": "implemented",
+      "evidence": [
+        "packages/knowledge-base/src/evidence-lexicon.ts",
+        "packages/ab-eval/test/bkb-vocabulary.test.ts",
+        "packages/ab-eval/test/vocabulary-proposal.test.ts"
+      ],
+      "limits": "Used by the detachable layer's grounded tool; the instance's workflows do not read it yet.",
+      "next": "G-4"
+    },
+    {
+      "id": "know.entity-resolution",
+      "area": "know",
+      "capability": "Link the same person or thing across sources",
+      "level": "measured",
+      "measure": {
+        "suite": "entity-resolution",
+        "labels": "synthetic"
+      },
+      "evidence": ["apps/api/test/entity-resolution-routes.test.ts", "docs/ENTITY_RESOLUTION.md"],
+      "limits": "72 synthetic cases written with the matcher in view; unknown nicknames match only as a prefix."
+    },
+    {
+      "id": "know.postgres-store",
+      "area": "know",
+      "capability": "Keep the knowledge base in PostgreSQL for a hosted, multi-node XO",
+      "level": "implemented",
+      "evidence": ["packages/knowledge-store-postgres/test"],
+      "limits": "Its tests run in CI against PostgreSQL 16 (since G-0); the instance itself does not use it yet.",
+      "next": "P-5"
+    },
+    {
+      "id": "capabilities.compile",
+      "area": "capabilities",
+      "capability": "Compile sources into XOIR and portable capability contracts",
+      "level": "tested",
+      "evidence": ["apps/api/test/compiler-routes.test.ts", "apps/api/test/source-compilation-routes.test.ts", "packages/xoir/test"]
+    },
+    {
+      "id": "capabilities.inventory-and-certificate",
+      "area": "capabilities",
+      "capability": "Check completeness, list capabilities and issue a readiness certificate before any start",
+      "level": "tested",
+      "evidence": [
+        "apps/api/test/capability-inventory.test.ts",
+        "apps/api/test/readiness-certificate.test.ts",
+        "packages/pre-execution/test"
+      ]
+    },
+    {
+      "id": "capabilities.rule-extraction",
+      "area": "capabilities",
+      "capability": "Compile a procedure manual's rules into a decision tree, failing closed on sentences it cannot read",
+      "level": "tested",
+      "evidence": [
+        "apps/api/test/rule-readings.test.ts",
+        "docs/ROADMAP_STATUS.md",
+        "packages/ab-eval/test/c7-gate.test.ts",
+        "packages/ab-eval/test/compiler-robustness.test.ts",
+        "packages/ab-eval/test/policy-synthesis.test.ts",
+        "packages/compiler/test/policy/g3-rules.test.ts"
+      ],
+      "limits": "Patterns (no model): 34 of 34 rule sentences in the original freight manual, 2 of 31 and 2 of 24 in two rewordings, 2 of 14 in a payments manual; the rewordings now count routing and computing sentences, and a yes/no condition that hid a figure is no longer read as a rule. Model-assisted (G-3), with careful-reader answer keys standing in for a model and a person confirming the \"no rule here\" sentences: 150/150, 150/150 and 216/216 oracle agreement (C7 offline ceiling, keys not written blind). Product door: POST /workspaces/{id}/rule-readings (governed model, proposals for a person; G-3b), used when the source is compiled once a person has finished reviewing it (G-3c); no Studio screen. No live model measured yet; without the confirmation, approvals stay held.",
+      "next": "T"
+    },
+    {
+      "id": "capabilities.word-matching",
+      "area": "capabilities",
+      "capability": "Match a loosely named need to a capability by its words, ask when two capabilities tie, and never name one outside the catalogue",
+      "level": "tested",
+      "evidence": [
+        "apps/api/test/need-matching.test.ts",
+        "packages/pre-execution/test/capability-inventory.test.ts",
+        "packages/pre-execution/test/need-meaning.test.ts"
+      ],
+      "limits": "Word stems only (a few English endings): \"run tests\" meets \"Run the full test suite\"; a synonym does not. On the labelled set (not blind): precision 1.0, recall 0.4 in each of three domains.",
+      "next": "G-2"
+    },
+    {
+      "id": "capabilities.semantic-matching",
+      "area": "capabilities",
+      "capability": "Match a need to a capability by meaning, not by name",
+      "level": "tested",
+      "evidence": [
+        "packages/pre-execution/test/need-meaning.test.ts",
+        "apps/api/test/need-meaning-routes.test.ts",
+        "docs/adr/0060-need-matching-meaning-tier.md"
+      ],
+      "limits": "A governed model proposes catalogue members for needs the free tiers leave; deterministic checks decide what is shown and a person chooses (goal.needChoices). Tested with scripted and adversarial models; precision and recall with a real model, and a blind labelled set, are wave T.",
+      "next": "T"
+    },
+    {
+      "id": "compose.intent",
+      "area": "compose",
+      "capability": "Turn a goal into a structured intent, constrained to the capability catalogue, with explicit outcomes",
+      "level": "tested",
+      "evidence": ["apps/api/test/intent-proposals.test.ts", "packages/workflow-composer/test", "docs/INTENT.md"],
+      "next": "G-2"
+    },
+    {
+      "id": "compose.workflow-entity",
+      "area": "compose",
+      "capability": "Workflow entities that outlive the conversation, with immutable versions and lifecycle",
+      "level": "tested",
+      "evidence": ["apps/api/test/workflow-entities.test.ts", "docs/WORKFLOWS.md"]
+    },
+    {
+      "id": "compose.automation",
+      "area": "compose",
+      "capability": "Schedules, triggers, data-drift checks and workflow reuse",
+      "level": "tested",
+      "evidence": [
+        "apps/api/test/scheduled-batches.test.ts",
+        "apps/api/test/data-drift.test.ts",
+        "apps/api/test/definition-reuse.test.ts",
+        "packages/automation/test"
+      ]
+    },
+    {
+      "id": "compose.model-step",
+      "area": "compose",
+      "capability": "A governed model-assisted step: typed output, validation, refusal, budgets, tokenised names",
+      "level": "tested",
+      "evidence": [
+        "packages/workflow-ir/test/model-step.test.ts",
+        "packages/workflow-runtime/test/model-step.test.ts",
+        "packages/ai-core/test/tokenised.test.ts",
+        "apps/api/test/model-steps.test.ts"
+      ],
+      "limits": "Scripted providers only: nothing measures how well a live model classifies, summarises, drafts or reads. No composer emits model steps yet (they are authored in Workflow IR), and Studio has no control for the modelSteps setting. Tokenisation masks only what the workspace scanner knows.",
+      "next": "G-3"
+    },
+    {
+      "id": "compose.parallel-and-subflows",
+      "area": "compose",
+      "capability": "Parallel branches and subworkflows",
+      "level": "implemented",
+      "evidence": ["packages/workflow-runtime/test/joins-and-calls.test.ts", "docs/adr/0056-joins-branch-failure-and-calls.md"],
+      "limits": "In Workflow IR and the engine (ADR 0056): join all/any, onError skip for steps without effects, and calls into a workflow of the same component that runs to completion, under the same grants. No race join, no waiting callee, no call across components; no composer emits them yet, so no product door.",
+      "next": "G-5"
+    },
+    {
+      "id": "execute.engine",
+      "area": "execute",
+      "capability": "One canonical engine: journal, at-most-once acceptance, idempotent calls, retries, compensation, cancellation, unknown outcomes",
+      "level": "tested",
+      "evidence": [
+        "packages/workflow-runtime/test",
+        "apps/api/test/run-cancellation.test.ts",
+        "apps/api/test/generated-workflow-runs.test.ts",
+        "docs/WORKFLOW_RUNTIME.md"
+      ],
+      "limits": "Not exactly-once: a duplicate external effect is possible in the documented cases."
+    },
+    {
+      "id": "execute.email",
+      "area": "execute",
+      "capability": "Send email through Gmail, Microsoft or SMTP, with delivery state and attachments",
+      "level": "tested",
+      "evidence": ["apps/api/test/email-send-run.test.ts", "apps/api/test/email-attachments.test.ts", "docs/EMAIL.md"],
+      "limits": "Verified against fake servers only; no real provider sandbox run yet.",
+      "next": "T"
+    },
+    {
+      "id": "execute.batch-approval",
+      "area": "execute",
+      "capability": "Preview a batch and approve exactly what will be sent (payload-bound), with step-up sign-in",
+      "level": "tested",
+      "evidence": ["apps/api/test/batch-approval.test.ts", "apps/api/test/payload-approval-m4.test.ts", "apps/api/test/step-up.test.ts"]
+    },
+    {
+      "id": "execute.standing-approvals",
+      "area": "execute",
+      "capability": "Standing approvals within limits and expiry, with separation of duties",
+      "level": "tested",
+      "evidence": ["apps/api/test/standing-approvals.test.ts", "apps/api/test/standing-approvals-security.test.ts"]
+    },
+    {
+      "id": "execute.emergency-stops",
+      "area": "execute",
+      "capability": "Emergency stops at instance, workspace, workflow, connector and capability level",
+      "level": "tested",
+      "evidence": ["apps/api/test/emergency-stop.test.ts"]
+    },
+    {
+      "id": "execute.evidence",
+      "area": "execute",
+      "capability": "Run manifests, signed audit bundles, replay and explanation",
+      "level": "tested",
+      "evidence": ["apps/api/test/scenario-index.test.ts", "docs/runtime/MANDATORY_SCENARIOS.md", "apps/cli/test/cli-audit.test.ts"]
+    },
+    {
+      "id": "execute.v1-vertical",
+      "area": "execute",
+      "capability": "The first job end to end: send each person on a list their own document",
+      "level": "measured",
+      "measure": {
+        "suite": "v1-vertical",
+        "labels": "synthetic"
+      },
+      "evidence": ["apps/api/test/v1-certificate-flow.test.ts", "docs/runtime/V1_ACCEPTANCE.md"],
+      "limits": "Synthetic set whose labels follow from how it was built; the owner's labelled sample is still needed; thresholds are proposals.",
+      "next": "T"
+    },
+    {
+      "id": "execute.reconciliation",
+      "area": "execute",
+      "capability": "Reconcile bank credits against expected payments without a false match, naming the evidence for each decision",
+      "level": "tested",
+      "evidence": ["apps/api/test/matching-runs.test.ts", "docs/RECONCILIATION_PILOT.md", "packages/ab-eval/test/reconciliation.test.ts"],
+      "limits": "Shadow mode only: POST /workspaces/{id}/matching-runs matches a received table against an expected table by reference (generic column roles) and the tree from a reviewed rule reading of the desk manual decides. On the synthetic month (216 credits, truth from the desk rules): 0 false matches, 0 missed matches, 115 settled, 101 exceptions with their desk; every decision names its evidence. Each exception goes to a person, who settles, returns or leaves it (G-8b); the Inbox reports the open ones (elsewhere.matchingExceptions); a return draft is a fixed template the person sends themselves (sending through XO with payload approval is not built); no real month measured.",
+      "next": "T"
+    },
+    {
+      "id": "trust.authorization",
+      "area": "trust",
+      "capability": "One authorization point for every route; expiring, rotating API keys",
+      "level": "tested",
+      "evidence": ["apps/api/test/single-authorization-point.test.ts", "apps/api/test/api-key-lifecycle.test.ts"]
+    },
+    {
+      "id": "trust.sign-in",
+      "area": "trust",
+      "capability": "Sign-in with OIDC, password or session",
+      "level": "tested",
+      "evidence": [
+        "apps/api/test/oidc-integration.test.ts",
+        "apps/api/test/password-integration.test.ts",
+        "apps/api/test/session-integration.test.ts"
+      ],
+      "limits": "Tested with a test identity provider; no production client configured."
+    },
+    {
+      "id": "trust.audit",
+      "area": "trust",
+      "capability": "A durable audit trail with ids and counts only",
+      "level": "tested",
+      "evidence": ["apps/api/test/audit-durable-e2e.test.ts", "apps/api/test/audit-event-coverage.test.ts", "packages/audit/test"]
+    },
+    {
+      "id": "trust.egress-and-residency",
+      "area": "trust",
+      "capability": "Egress boundary and residency rules for model and connector calls",
+      "level": "measured",
+      "measure": {
+        "suite": "egress-boundary",
+        "labels": "synthetic"
+      },
+      "evidence": ["apps/api/test/residency.test.ts", "docs/RESIDENCY.md"]
+    },
+    {
+      "id": "trust.leak-guard",
+      "area": "trust",
+      "capability": "Detect and tokenise personal data before it leaves",
+      "level": "measured",
+      "measure": {
+        "suite": "pii-detection",
+        "labels": "synthetic"
+      },
+      "evidence": ["apps/api/test/data-protection.test.ts", "docs/adr/0037-data-protection-and-leak-guard.md"],
+      "limits": "Knows only values it was given; names found only in free text or PDFs are not detected (the NER sidecar is deferred)."
+    },
+    {
+      "id": "trust.injection",
+      "area": "trust",
+      "capability": "Resist instructions planted in documents",
+      "level": "measured",
+      "measure": {
+        "suite": "injection-corpus",
+        "labels": "synthetic"
+      },
+      "evidence": ["apps/api/test/pre-execution-security.test.ts", "specs/security/TRUST_BOUNDARY.md"],
+      "limits": "Structural checks only; how often a live model is misled is not measured."
+    },
+    {
+      "id": "learn.observations",
+      "area": "learn",
+      "capability": "Record observations and corrections from runs and propose knowledge change sets",
+      "level": "tested",
+      "evidence": ["apps/api/test/run-learning.test.ts"],
+      "next": "G-4"
+    },
+    {
+      "id": "learn.executable",
+      "area": "learn",
+      "capability": "Reviewed learning changes how the next run behaves",
+      "level": "tested",
+      "evidence": ["apps/api/test/learned-corrections.test.ts", "docs/adr/0057-learned-corrections-and-xo-packs.md"],
+      "limits": "Field corrections on the exact record (G-4) and exact-value rewrites generalised from independent corrections in one workflow (G-7), once an owner installs XO's xo-run pack; other observations do not change runs."
+    },
+    {
+      "id": "learn.measured-improvement",
+      "area": "learn",
+      "capability": "Measured improvement across repeated tasks",
+      "level": "tested",
+      "evidence": ["apps/api/test/learning-loop.test.ts", "docs/adr/0058-learning-loop-insights.md"],
+      "next": "T",
+      "limits": "Measured on synthetic repeated batches in three organisations; real batches are measured in wave T."
+    },
+    {
+      "id": "converse.chat",
+      "area": "converse",
+      "capability": "Customer chat through ASK, DECIDE, DO and LEARN, grounded in permitted knowledge with citations",
+      "level": "measured",
+      "measure": {
+        "suite": "intelligence-oracle",
+        "labels": "synthetic"
+      },
+      "evidence": ["apps/api/test/chat-routes.test.ts", "apps/api/test/intelligence-routes.test.ts", "packages/intelligence/test"]
+    },
+    {
+      "id": "converse.providers",
+      "area": "converse",
+      "capability": "One interface to many model providers, with routing, fallback, caching, limits and cost accounting",
+      "level": "integrated",
+      "evidence": ["packages/ai-core/test", "apps/api/test/provider-factory.test.ts"],
+      "limits": "Live providers are never called in CI; replay and scriptable providers stand in.",
+      "next": "T"
+    },
+    {
+      "id": "converse.xo-uplift",
+      "area": "converse",
+      "capability": "Loading an XO makes a model measurably better",
+      "level": "implemented",
+      "evidence": ["packages/ab-eval/test", "docs/DETACHABLE_INTELLIGENCE_LAYER.md"],
+      "limits": "A 50-task structured benchmark (freight claims) and the pre-registered viability stages in scripts/viability.mjs; not part of the evaluation harness."
+    },
+    {
+      "id": "converse.grounded-tool",
+      "area": "converse",
+      "capability": "A model uses an XO's decision tree as a grounded tool: every fact quotes its evidence, unknown or contradicted facts are withheld, and the tree decides or the case escalates",
+      "level": "implemented",
+      "evidence": [
+        "packages/capability-layer/test",
+        "packages/ab-eval/test/grounding.test.ts",
+        "packages/ab-eval/test/missing-fact.test.ts",
+        "packages/ab-eval/test/hard-set.test.ts",
+        "scripts/viability.mjs"
+      ],
+      "limits": "Stage 1 of scripts/viability.mjs, synthetic freight claims, one free-tier model: 0 of 216 silent non-escalations, 2% false escalation. Not in the evaluation harness; stages 2 and 3 (compiler-built tree, stronger model) wait for reruns.",
+      "next": "T"
+    },
+    {
+      "id": "studio.control-surface",
+      "area": "studio",
+      "capability": "Studio: sources, workflows, check before starting, preview and approval, the Inbox, knowledge, emergency stops",
+      "level": "tested",
+      "evidence": ["apps/studio/test"],
+      "limits": "Production readiness (design system, journeys at two sizes, places, phone) is in the S1 pull requests, not yet on main.",
+      "next": "S1"
+    },
+    {
+      "id": "operate.instance",
+      "area": "operate",
+      "capability": "One instance: settings, data directory, backup, restore, upgrade and verified erasure",
+      "level": "tested",
+      "evidence": [
+        "apps/api/test/instance.test.ts",
+        "apps/cli/test/instance.test.ts",
+        "scripts/smoke-instance.mjs",
+        "docs/INSTANCE.md",
+        "packages/instance/test/offsite.test.ts",
+        "apps/api/test/operations.test.ts",
+        "docs/operations/SLO.md",
+        "docs/adr/0065-operations-backups-off-site-and-slos.md"
+      ],
+      "limits": "Off-site backups (folder or S3-compatible store, encrypted, kept newest-N) and a scheduled restore drill (P-5); the drill runs in CI against a folder store, never yet against a real bucket. Metrics, request-id logs, SLOs and alert rules are defined; the RTO is not measured until a real host (wave T). Backups are full, not incremental, and S3 uploads are single-part (up to 5 GiB).",
+      "next": "T"
+    },
+    {
+      "id": "operate.deploy",
+      "area": "operate",
+      "capability": "Deployment templates for a VM and Kubernetes",
+      "level": "implemented",
+      "evidence": ["apps/cli/test/deploy.test.ts", "docs/adr/0054-cloud-deployment-template.md"],
+      "limits": "Rendered and validated in CI, never started; one instance, no high availability. Recipes for two free-tier hosts and any VPS (deploy/recipes, P-5), not yet followed on a real account.",
+      "next": "T"
+    },
+    {
+      "id": "operate.public-internet",
+      "area": "operate",
+      "capability": "Safe to expose to the public internet",
+      "level": "tested",
+      "evidence": [
+        "docs/SERVER_HARDENING.md",
+        "docs/security/THREAT_MODEL.md",
+        "docs/adr/0064-public-internet-hardening.md",
+        "apps/api/test/rate-limits.test.ts",
+        "apps/api/test/api-hardening.test.ts",
+        "packages/server/test/public-internet.test.ts"
+      ],
+      "limits": "Per-address and per-credential limits (per process), security headers on every response, certificate renewal without a restart, a signed rotating refusal log, dependency and secret scans in CI, a STRIDE threat model. No independent review; the ZAP and gitleaks jobs are informational until their first reviewed runs.",
+      "next": "P-5"
+    },
+    {
+      "id": "operate.organizations",
+      "area": "operate",
+      "capability": "Many organizations on one hosted instance, strictly separated",
+      "level": "tested",
+      "evidence": ["apps/api/test/organization-isolation.test.ts", "docs/adr/0061-organizations-as-tenants.md"],
+      "next": "P-2",
+      "limits": "Organizations own workspaces and members (owner, admin, member), with their own audit log and knowledge database (SQLite). Cross-organization isolation is tested on every documented workspace and organization route (all 404). Workspaces from before P-1 have no organization; with the PostgreSQL knowledge store there is one database for the instance."
+    },
+    {
+      "id": "operate.signup-and-billing",
+      "area": "operate",
+      "capability": "Self-serve sign-up, plans, quotas, metering and billing",
+      "level": "tested",
+      "evidence": [
+        "apps/api/test/organization-lifecycle.test.ts",
+        "apps/api/test/plans-and-metering.test.ts",
+        "docs/adr/0062-signup-and-organization-lifecycle.md",
+        "docs/adr/0063-plans-quotas-and-metering.md",
+        "apps/api/test/sample-workspaces.test.ts"
+      ],
+      "next": "T",
+      "limits": "Sign-up, invites, export and deletion (P-2); plans as configuration, metering and refusals at each point, a billing port with a fake adapter (P-3). The mail and billing providers are wave T; Studio's usage and upgrade screens are S1; model use is metered in calls, not tokens."
+    },
+    {
+      "id": "operate.public-site",
+      "area": "operate",
+      "capability": "A public site that claims only what is tested, with sample workspaces and pricing from the plans",
+      "level": "tested",
+      "evidence": ["packages/evaluation/test/website.test.ts", "apps/api/test/sample-workspaces.test.ts", "docs/adr/0066-public-site.md"],
+      "next": "T",
+      "limits": "Static pages built from website/content.ts; a claim backed by a register row below tested stops the build. Three sample workspaces of made-up documents; Lighthouse budgets in CI. Legal pages are placeholders for counsel, prices are placeholders until launch, and Studio's sign-up has to pass the sample on (S1)."
+    },
+    {
+      "id": "operate.high-availability",
+      "area": "operate",
+      "capability": "High availability across hosts",
+      "level": "absent",
+      "evidence": [],
+      "limits": "Deferred: one instance per customer is the deployment model (ADR 0016)."
+    },
+    {
+      "id": "ecosystem.package-format",
+      "area": "ecosystem",
+      "capability": "The .xo package: build, validate, sign, pack, verify, install",
+      "level": "integrated",
+      "evidence": [
+        "packages/package-sdk/test",
+        "apps/cli/test/pack.test.ts",
+        "apps/cli/test/verify.test.ts",
+        "apps/cli/test/install.test.ts",
+        "apps/api/test/package-routes.test.ts"
+      ]
+    },
+    {
+      "id": "ecosystem.local-registry",
+      "area": "ecosystem",
+      "capability": "A local registry of packages, benchmarks, licenses and a ledger",
+      "level": "integrated",
+      "evidence": ["packages/registry/test", "apps/api/test/registry-routes.test.ts", "apps/cli/test/publish.test.ts"],
+      "limits": "Local filesystem only; no networked registry service."
+    },
+    {
+      "id": "ecosystem.package-runtime",
+      "area": "ecosystem",
+      "capability": "Mount installed packages and use them as prompts, retrieval, tools and a safety gate",
+      "level": "integrated",
+      "evidence": ["packages/runtime/test", "packages/capability-layer/test", "apps/cli/test/run.test.ts"]
+    },
+    {
+      "id": "ecosystem.multi-xo-linking",
+      "area": "ecosystem",
+      "capability": "Link workflows from several XOs with precedence and conflict reporting",
+      "level": "implemented",
+      "evidence": ["apps/cli/test/flow-link-artifacts.test.ts"],
+      "limits": "Workflow component only; knowledge, decision trees and safety are not linked across XOs."
+    },
+    {
+      "id": "ecosystem.multi-xo-composition",
+      "area": "ecosystem",
+      "capability": "Compose independently made XOs into one governed workflow, with knowledge and rule conflicts resolved and no authority gained",
+      "level": "absent",
+      "evidence": [],
+      "limits": "Deferred until three paying customers (plan decision D-C4)."
+    },
+    {
+      "id": "ecosystem.marketplace",
+      "area": "ecosystem",
+      "capability": "A hosted registry, publishing, marketplace, licensing purchases, royalty payouts and independent verification",
+      "level": "absent",
+      "evidence": [],
+      "limits": "Royalty splits are validated locally; Atlas and marketplace-world are untested prototypes. Deferred (D-C4)."
+    }
+  ]
+}

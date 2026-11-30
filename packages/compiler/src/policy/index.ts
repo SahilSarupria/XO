@@ -14,3 +14,4 @@ export * from './input-contract.js';
 export * from './version.js';
 export * from './telemetry.js';
 export * from './workflow-emit.js';
+export * from './vocabulary-proposal.js';

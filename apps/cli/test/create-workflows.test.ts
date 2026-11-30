@@ -59,8 +59,8 @@ async function loadFromPackage(out: string) {
 }
 const structured = (c: WorkflowComponent) => c.workflows.find((w) => w.id.endsWith('_structured'))!;
 
-const WARRANTY_OK = { customer_with_3_or_more_replacement: false, proof_of_purchase_attached: true, request_usd: 10, replacement_usd: 100 };
-const LOAN_OK = { library_card: true, borrower_with_3_or_more_overdue: false, loan_usd: 100 };
+const WARRANTY_OK = { customer_replacement_requests_last_180d: 0, proof_of_purchase_attached: true, request_usd: 10, replacement_usd: 100 };
+const LOAN_OK = { library_card: true, borrower_overdue_loans_last_180d: 0, loan_usd: 100 };
 
 test('xo create emits a signed package whose workflows component loads through the layer (hash-verified, L3)', async () => {
   await withTempDir('xo-wf-create-', async (tmp) => {
@@ -125,7 +125,7 @@ test('end to end, no model and no network: deny, escalate, hold, and the record 
 
       const rep = await runner.start({
         runId: 'r-repeat',
-        inputs: { case_id: 'C-2', ...WARRANTY_OK, customer_with_3_or_more_replacement: true },
+        inputs: { case_id: 'C-2', ...WARRANTY_OK, customer_replacement_requests_last_180d: 3 },
       });
       assert.equal(rep.state, 'escalated');
       assert.equal(escalations.at(-1)?.target, 'Support Manager');

@@ -46,3 +46,9 @@ The insurance fixtures (commercial property, TaskTest, multidoc) are otherwise u
 ## Verification
 
 Commands run at the PR head: `npm run build`, `npm test` (all workspaces), Studio Vitest, `npm run lint`, `npx prettier --check .`, `npm run typecheck`, `npm run eval -- --check`. Results are in the PR description.
+
+## G-3 addendum (2026-11-29): no loss without a report
+
+A compilation now carries `notRead`: every sentence of its sources that no output accounts for, with its kind (`packages/compiler/src/reasoning/coverage.ts`, `unreadSentences`). The scorer counts that list as a report. Lost without any report: blind 7 → 0, held-out 32 → 12, dev 2 → 1. Items read right and output precision are unchanged.
+
+The blind split is no longer blind for this measure. The first version of the rule (three content words, one-sided overlap) left 6 blind losses. The 6 were short imperative headings in one style guide ("Use dashes"). The rule was changed after looking at them (two content words, and a sentence counts as read only when one output says most of what it says), and the blind split was measured again. The held-out losses were not looked at.

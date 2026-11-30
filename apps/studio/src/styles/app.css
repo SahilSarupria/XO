@@ -861,9 +861,18 @@ details summary {
 
 /* ---- App frame: left panel + content --------------------------------- */
 .app {
+  /* The sidebar column's width. The column is painted on the frame itself, so on a page longer than the window the sidebar's
+     background and edge run the full height (the sidebar is sticky and only one window tall). */
+  --rail: 224px;
   display: grid;
-  grid-template-columns: 17rem minmax(0, 1fr);
+  grid-template-columns: var(--rail) minmax(0, 1fr);
   min-height: 100vh;
+  background: linear-gradient(
+    90deg,
+    var(--bg-sunken) calc(var(--rail) - 1px),
+    var(--border) calc(var(--rail) - 1px) var(--rail),
+    transparent var(--rail)
+  );
 }
 .sidebar {
   position: sticky;
@@ -976,6 +985,7 @@ details summary {
 @media (max-width: 52rem) {
   .app {
     display: block;
+    background: none;
   }
   .mobile-bar {
     display: flex;
@@ -1006,7 +1016,8 @@ details summary {
     position: fixed;
     inset: 0 auto 0 0;
     width: min(20rem, 86vw);
-    z-index: 5;
+    /* Above the docked Ask XO bar (60), so an open drawer is never covered by it. */
+    z-index: 65;
     transform: translateX(-100%);
     visibility: hidden;
     transition:
@@ -1021,8 +1032,8 @@ details summary {
     display: block;
     position: fixed;
     inset: 0;
-    z-index: 4;
-    background: rgba(0, 0, 0, 0.55);
+    z-index: 64;
+    background: var(--scrim);
   }
   .page {
     padding: var(--s-5) var(--s-4) var(--s-7);
@@ -1641,38 +1652,20 @@ details summary {
 .firstrun {
   display: flex;
   flex-direction: column;
-  align-items: center;
+  align-items: flex-start;
   gap: var(--s-3);
-  padding: var(--s-5) 0;
-  text-align: center;
+  padding: var(--s-3) 0 0;
+  text-align: left;
 }
 .hero-title {
   margin: 0;
   font-size: 28px;
   font-weight: 600;
 }
-.template-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
-  gap: var(--s-3);
-  width: 100%;
-  max-width: 48rem;
-  margin: var(--s-3) 0 0;
-  padding: 0;
-  text-align: left;
+.firstrun > .muted {
+  max-width: 36rem;
+  margin: 0;
 }
-.template {
-  padding: var(--s-4);
-  background: var(--surface-1);
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  opacity: 0.8;
-}
-.template-title {
-  margin: 10px 0 4px;
-  font-size: 14px;
-}
-
 /* ---- design: library, audit, settings ---- */
 .searchbox {
   width: 100%;
@@ -1756,31 +1749,9 @@ details summary {
   margin: 0;
 }
 .settings {
-  display: grid;
-  grid-template-columns: 14rem minmax(0, 1fr);
-  gap: var(--s-5);
-}
-@media (max-width: 56rem) {
-  .settings {
-    grid-template-columns: minmax(0, 1fr);
-  }
-}
-.settings-nav {
   display: flex;
   flex-direction: column;
-  gap: 2px;
-}
-.settings-nav button {
-  padding: 8px 10px;
-  border: 0;
-  border-radius: 8px;
-  background: none;
-  color: var(--text-muted);
-  text-align: left;
-}
-.settings-nav button[aria-selected='true'] {
-  background: var(--surface-3);
-  color: var(--text);
+  gap: var(--s-4);
 }
 .settings-body {
   display: flex;
@@ -1826,10 +1797,11 @@ details summary {
 
 /* immersive frames: the chat rail and the bare workflow screens */
 .app[data-layout='rail'] {
-  grid-template-columns: 4rem minmax(0, 1fr);
+  --rail: 4rem;
 }
 .app[data-layout='bare'] {
   grid-template-columns: minmax(0, 1fr);
+  background: none;
 }
 .rail {
   position: sticky;
@@ -1963,7 +1935,7 @@ details summary {
   background: var(--surface-1);
   border: 1px solid var(--border-strong);
   border-radius: var(--radius);
-  box-shadow: 0 14px 40px rgba(0, 0, 0, 0.35);
+  box-shadow: var(--shadow-2);
   display: flex;
   flex-direction: column;
 }
@@ -2007,7 +1979,7 @@ details summary {
 
 @media (min-width: 52.01rem) {
   .app[data-collapsed='true'] {
-    grid-template-columns: 4.5rem minmax(0, 1fr);
+    --rail: 4.5rem;
   }
   /* The icon rail and its hover-expanded panel must sit above the global Ask XO bar (z 30, floating 45) so the bar never
      covers the expanded items. Stay below the full-screen chat layer and the command palette (z 50) and the workspace menu (z 60). */
@@ -2022,7 +1994,7 @@ details summary {
   .app[data-collapsed='true'] .sidebar:hover,
   .app[data-collapsed='true'] .sidebar:has(:focus-visible) {
     width: 224px;
-    box-shadow: 14px 0 40px rgba(0, 0, 0, 0.35);
+    box-shadow: var(--shadow-2);
   }
   .app[data-collapsed='true'] .sidebar:not(:hover):not(:has(:focus-visible)) .brand-text,
   .app[data-collapsed='true'] .sidebar:not(:hover):not(:has(:focus-visible)) .nav-text,
@@ -2065,8 +2037,8 @@ details summary {
 .pill {
   padding: 3px 10px;
   border-radius: 999px;
-  font-family: var(--font-mono);
   font-size: var(--text-xs);
+  font-weight: 600;
 }
 .pill-run {
   background: var(--success-wash);
@@ -2143,4 +2115,253 @@ details summary {
 
 .audit-roles {
   margin: var(--s-3) 0;
+}
+
+/* S1-0 (F10): keyboard hints mean nothing on a phone or a touch screen. */
+@media (max-width: 40rem), (hover: none) and (pointer: coarse) {
+  kbd,
+  .cmdbar-kbd {
+    display: none;
+  }
+}
+
+/* ---- Home (S1-3): one next step, what needs you, running now, recent results ---- */
+.home .home-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--s-5);
+  margin-top: var(--s-5);
+}
+@media (min-width: 1100px) {
+  .home .home-grid {
+    grid-template-columns: minmax(0, 1fr) 20rem;
+    align-items: start;
+  }
+}
+.home-main {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-5);
+  min-width: 0;
+}
+.home-side {
+  position: sticky;
+  top: var(--s-4);
+}
+.home-block {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-3);
+}
+.home-block-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s-3);
+  border-bottom: 1px solid var(--border);
+  padding-bottom: var(--s-2);
+}
+.home-block-head h3 {
+  font-size: var(--fs-16);
+  font-weight: var(--fw-strong);
+  letter-spacing: var(--tracking-heading);
+}
+.home-count {
+  min-width: 1.5rem;
+  padding: 0 var(--s-2);
+  border-radius: var(--radius-pill);
+  background: var(--person-wash);
+  color: var(--person);
+  font-size: var(--fs-13);
+  font-weight: var(--fw-strong);
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+.home-calm {
+  padding: var(--s-3) 0;
+}
+.home-needs {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr));
+  gap: var(--s-3);
+}
+.home-need {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-3);
+  border-left: 3px solid var(--border-strong);
+}
+.home-need[data-status='waiting'],
+.home-need[data-status='paused'],
+.home-need[data-status='attention'] {
+  border-left-color: var(--person);
+}
+.home-need[data-status='failed'] {
+  border-left-color: var(--danger);
+}
+.home-need > .btn {
+  align-self: flex-start;
+}
+.home-need-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s-2);
+}
+.home-need-head h4 {
+  font-size: var(--fs-14);
+  font-weight: var(--fw-strong);
+}
+.home-list {
+  display: flex;
+  flex-direction: column;
+}
+.home-list > li {
+  display: flex;
+  align-items: center;
+  gap: var(--s-3);
+  padding: var(--s-3) 0;
+  border-bottom: 1px solid var(--border);
+  flex-wrap: wrap;
+}
+.home-list > li:last-child {
+  border-bottom: 0;
+}
+.home-list-title {
+  flex: 1 1 14rem;
+  min-width: 0;
+  font-size: var(--fs-14);
+  text-align: left;
+}
+.home-list-when {
+  font-variant-numeric: tabular-nums;
+}
+.home-need.k-card {
+  padding: var(--s-4);
+}
+
+/* ---- Phone bottom bar (S1-3, under 600 px): Home, Inbox, Work, Activity, More; the ask bar sits just above it ---- */
+:root {
+  --bottom-bar-h: 4rem;
+}
+.bottom-bar {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: var(--z-dock);
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  height: calc(var(--bottom-bar-h) + env(safe-area-inset-bottom, 0px));
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+  background: var(--surface-1);
+  border-top: 1px solid var(--border);
+}
+.bottom-item {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  min-height: var(--target);
+  padding: var(--s-1) 0;
+  font: inherit;
+  font-size: var(--fs-12);
+  font-weight: var(--fw-medium);
+  color: var(--text-2);
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+.bottom-item[aria-current='page'],
+.bottom-item[aria-expanded='true'] {
+  color: var(--accent);
+}
+.bottom-item[aria-current='page']::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 30%;
+  right: 30%;
+  height: 2px;
+  border-radius: 0 0 2px 2px;
+  background: var(--accent);
+}
+.bottom-item:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: -4px;
+  border-radius: var(--radius-sm);
+}
+.bottom-count {
+  position: absolute;
+  top: 6px;
+  left: calc(50% + 6px);
+  min-width: 1.125rem;
+  padding: 0 4px;
+  border-radius: var(--radius-pill);
+  background: var(--person);
+  color: var(--bg);
+  font-size: 0.6875rem;
+  font-weight: var(--fw-strong);
+  line-height: 1.125rem;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+.app[data-bottom-bar='true'] .content {
+  padding-bottom: calc(var(--bottom-bar-h) + 4.5rem + env(safe-area-inset-bottom, 0px));
+}
+/* The page's ask bar floats above the bottom bar, full width; opening it docks it at the top as everywhere else. */
+html[data-bottom-bar='on'] .page-head .askdock-bar:not(.is-docked) {
+  position: fixed;
+  left: var(--s-3);
+  right: var(--s-3);
+  bottom: calc(var(--bottom-bar-h) + var(--s-2) + env(safe-area-inset-bottom, 0px));
+  z-index: var(--z-dock);
+  box-shadow: var(--shadow-2);
+}
+html[data-bottom-bar='on'] .askdock-launch {
+  bottom: calc(var(--bottom-bar-h) + var(--s-3) + env(safe-area-inset-bottom, 0px));
+}
+html[data-bottom-bar='on'] .cmdbar-kbd {
+  display: none;
+}
+
+/* ---- Recovery and version screens (S1-3) ---- */
+.recover {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-3);
+  max-width: 34rem;
+  padding: var(--s-6) 0;
+}
+.recover h1,
+.recover h2 {
+  font-size: var(--fs-24);
+  font-weight: var(--fw-strong);
+  letter-spacing: var(--tracking-heading);
+}
+.recover-full {
+  min-height: 100vh;
+  justify-content: center;
+  margin: 0 auto;
+  padding: var(--s-6) var(--s-5);
+}
+
+/* Members: four columns that fit; on a phone each person is one stacked block instead of a row that overflows. */
+.members-table {
+  min-width: 0;
+}
+.members-table .table-head,
+.members-table .table-row {
+  grid-template-columns: minmax(8rem, 1.6fr) minmax(8rem, 1fr) minmax(7rem, 1fr) auto;
+}
+@media (max-width: 40rem) {
+  .members-table .table-head {
+    display: none;
+  }
+  .members-table .table-row {
+    grid-template-columns: 1fr;
+    gap: var(--s-2);
+  }
 }

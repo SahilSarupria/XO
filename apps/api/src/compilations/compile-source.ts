@@ -1,5 +1,5 @@
 import { discoverAndResolveCapabilities, type ConfirmedRule } from '@xo/compiler';
-import { compileSourceSet, defaultCompileConfiguration, type SourceSetEntry } from '@xo/pre-execution';
+import { compileSourceSet, defaultCompileConfiguration, type CompileConfiguration, type SourceSetEntry } from '@xo/pre-execution';
 import { nodesOfKind, toJson, type XoirNode, type CapabilityNodeProps } from '@xo/xoir';
 import { XoError, ErrorCode } from '@xo/errors';
 import type { CompilationStore, CapabilityProjection, CompilationSourceReport } from './compilation.js';
@@ -48,6 +48,8 @@ export async function compileSourceRecord(
   extraction?: CompileExtraction,
   /** PX-3: rules a reviewer confirmed for this source set (`confirm-rule` rulings). */
   confirmedRules: readonly ConfirmedRule[] = [],
+  /** G-3c: a reviewed rule reading of this source, compiled into its policy tree. */
+  ruleReading?: CompileConfiguration['ruleReading'],
 ): Promise<void> {
   try {
     const input = buildCompilerSourceInput(source.extension, bytes, source.originalFilename);
@@ -57,6 +59,7 @@ export async function compileSourceRecord(
     const configuration = defaultCompileConfiguration({
       ocr: extraction?.ocr ?? (extraction !== undefined && extraction.pageTiers.length > 0 ? { mode: 'local' } : { mode: 'off' }),
       ...(confirmedRules.length > 0 ? { confirmedRules } : {}),
+      ...(ruleReading !== undefined ? { ruleReading } : {}),
     });
     const set = await compileSourceSet([{ entry: sourceSetEntryOf(source), input }], configuration, {
       ...(extraction !== undefined && extraction.pageTiers.length > 0 ? { pageTiers: extraction.pageTiers } : {}),

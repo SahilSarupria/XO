@@ -1,4 +1,5 @@
 import { evaluateTree, validateTree, type DecisionTree, type TreeInput, type TreeNode } from '@xo/capability-layer';
+import { deriveEvidenceCues } from './cues.js';
 import type { PolicyPromptStrategies, PolicySafetyRule } from './artifacts.js';
 import {
   identifiersIn,
@@ -33,6 +34,8 @@ export interface SynthesisResult {
 }
 
 export interface SynthesisOptions {
+  /** Reviewer-supplied evidence-cue words per input name, merged with the derived ones (see cues.ts). */
+  readonly cueHints?: Readonly<Record<string, readonly string[]>>;
   /** Turn every approving outcome into an escalation (see {@link SynthesisResult.heldApprovals}). */
   readonly holdApprovals?: boolean;
 }
@@ -240,7 +243,7 @@ export function synthesizeTree(p: PolicyProgram, options: SynthesisOptions = {})
       neededFor.set(r, set);
     }
   }
-  const inputs: TreeInput[] = p.facts
+  const inputsPlain: TreeInput[] = p.facts
     .filter((f) => used.has(f.name))
     .map((f: PolicyFact) => {
       const need = neededFor.get(f.name);
@@ -254,8 +257,10 @@ export function synthesizeTree(p: PolicyProgram, options: SynthesisOptions = {})
         description: only !== undefined ? `${f.description} (needed only for ${only} cases)` : f.description,
         ...(f.enum !== undefined ? { enum: f.name === kindVar ? p.kinds : f.enum } : {}),
         ...(f.derivable === true ? { derivable: true } : {}),
+        ...(f.derivable === true && /calendar days?/i.test(f.description) ? { derivation: { kind: 'days_between' as const } } : {}),
       };
     });
+  const inputs: TreeInput[] = deriveEvidenceCues(inputsPlain, options.cueHints);
 
   // ── per-kind completeness: a kind with no unconditional finishing step cannot be decided ────────────────────
   for (const k of kinds) {
@@ -265,6 +270,7 @@ export function synthesizeTree(p: PolicyProgram, options: SynthesisOptions = {})
 
   const tree: DecisionTree = {
     id: 'compiled_policy',
+    grounding: 'required',
     description: `Executable form of "${p.title}" compiled from its text: the stated gates, time limits, kind-specific conditions, calculations and escalation thresholds in document order. Paths whose clauses were not recognized escalate for human review.`,
     inputs,
     start,

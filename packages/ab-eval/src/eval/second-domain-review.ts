@@ -106,6 +106,10 @@ const REJECT = new Set([
   'A claim is payable only if the policy was in force on the date of loss.',
   'A claim reported after its deadline is denied.',
   'If there is no police report, the claim is denied.',
+  // G-3: listed now that routing and computing sentences count as decision sentences. The closed set of claim types already
+  // escalates anything else, and the deductible table is read as a table.
+  'Anything else goes to a human adjuster at intake.',
+  'The deductible depends on the type of claim, as shown below.',
 ]);
 
 export interface ReviewedRun {

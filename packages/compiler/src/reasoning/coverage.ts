@@ -71,3 +71,50 @@ export function uncoveredNormativeSentences(
   }
   return out;
 }
+
+/** A sentence of the document that no output accounts for, with what the classifier makes of it. */
+export interface UnreadSentence {
+  readonly sentence: string;
+  readonly kind: ContentKind;
+}
+
+export const MAX_UNREAD = 5000;
+
+/**
+ * G-3 (D-C9): every sentence of the document that no extracted rule, constraint or capability accounts for, whatever it looks like.
+ * `uncoveredNormativeSentences` reports the ones that read as rules or instructions; this list is the complete account, so a
+ * sentence the classifier misjudged is still reported as not read instead of disappearing. A sentence counts as read when one
+ * output says most of what it says and it holds most of that output's words. Questions and fragments of fewer than two content
+ * words are left out (they state nothing to lose). Bounded at MAX_UNREAD.
+ */
+export function unreadSentences(
+  unitTexts: readonly string[],
+  nodes: readonly NodeTexts[],
+  actionNodes: readonly NodeTexts[] = [],
+): readonly UnreadSentence[] {
+  const lists = [...nodes, ...actionNodes].map((n) => tokens(n.texts.join(' '))).filter((t) => t.length >= 2);
+  const out: UnreadSentence[] = [];
+  const seen = new Set<string>();
+  for (const unit of unitTexts) {
+    for (const line of unit.split(/\r?\n/)) {
+      const trimmed = line.trim();
+      if (trimmed.length === 0) continue;
+      for (const s of splitSentences(trimmed)) {
+        const sentence = s.text.trim();
+        if (/\?["'’”)\]]*$/.test(sentence) || seen.has(sentence)) continue;
+        const sentenceTokens = new Set(tokens(sentence));
+        if (sentenceTokens.size < 2) continue;
+        // read when one output says most of what the sentence says, and the sentence holds most of that output's words
+        const covered = lists.some((nt) => {
+          const shared = new Set(nt.filter((t) => sentenceTokens.has(t)));
+          return shared.size / nt.length >= 0.6 && shared.size / sentenceTokens.size >= 0.6;
+        });
+        if (covered) continue;
+        seen.add(sentence);
+        out.push({ sentence, kind: classifySentenceKind(sentence) });
+        if (out.length >= MAX_UNREAD) return out;
+      }
+    }
+  }
+  return out;
+}

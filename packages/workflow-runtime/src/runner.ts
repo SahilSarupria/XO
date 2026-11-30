@@ -17,6 +17,7 @@ import {
   type ActStep,
   type CompensateStep,
   type FieldSpec,
+  type ModelTask,
   type RunState,
   type ReviewerRole,
   type Scalar,
@@ -55,6 +56,10 @@ export const RUNNER_FEATURES = [
   'for_each',
   'compensation',
   'model_extract',
+  'model_step',
+  'join_any',
+  'skip_on_error',
+  'subworkflow',
   'lookup',
   'rules',
   'authority_ceilings',
@@ -69,6 +74,27 @@ export interface Extractor {
     /** The step's model-call budget; an extractor must never make more calls than this (and must report the true count). */
     readonly maxModelCalls?: number;
   }): Promise<{ readonly facts: Readonly<Record<string, Scalar>>; readonly modelCalls: number }>;
+}
+
+/**
+ * ADR 0055 — the host that runs a governed model step. It chooses the model, applies the workspace's residency, leak guard,
+ * tokenisation and budgets, and returns typed values. It never acts. A refusal is thrown as `ModelStepRefused` (the run
+ * escalates with its code); the runner re-checks every value against the declared outputs whatever the host returns.
+ */
+export interface ModelStepHost {
+  run(req: {
+    readonly runId: string;
+    readonly workflowId: string;
+    readonly step: string;
+    readonly task: ModelTask;
+    readonly instruction: string;
+    readonly inputs: Readonly<Record<string, unknown>>;
+    readonly outputs: Readonly<Record<string, FieldSpec>>;
+    readonly restore: readonly string[];
+    /** The step's model-call budget; the host must never make more calls and must report the true count. */
+    readonly maxModelCalls: number;
+    /** Untrusted until the engine checks each value against the step's declared outputs. */
+  }): Promise<{ readonly values: Readonly<Record<string, unknown>>; readonly modelCalls: number }>;
 }
 
 export interface Escalation {
@@ -107,6 +133,8 @@ export interface RunnerOptions {
   readonly maxItemConcurrency?: number;
   readonly trees?: ReadonlyMap<string, DecisionTree>;
   readonly extractor?: Extractor;
+  /** ADR 0055: runs `model` steps. Without it, a workflow with a model step is refused at construction. */
+  readonly modelSteps?: ModelStepHost;
   readonly dryRun?: boolean;
   /** Checked before every step start; true escalates the run without executing anything further. */
   readonly killSwitch?: () => boolean;
@@ -218,6 +246,11 @@ interface RunRec {
 }
 
 /** Identity of a forEach item run. Deterministic, so a parent that crashed mid-fan-out finds the same children again; long enough that two parents never collide. */
+/** G-6: the child run of a call step; derived, so a replayed or resumed parent finds the same child. */
+export function callRunId(parentRunId: string, stepId: string): string {
+  return `call_${sha256Hex(`${parentRunId}:${stepId}`).slice(0, 40)}`;
+}
+
 export function itemRunId(parentRunId: string, index: number): string {
   return `fe_${sha256Hex(`${parentRunId}:${index}`).slice(0, 40)}`;
 }
@@ -400,10 +433,11 @@ export class WorkflowRunner {
       features: [...RUNNER_FEATURES].filter(
         (f) =>
           (f !== 'model_extract' || o.extractor !== undefined) &&
+          (f !== 'model_step' || o.modelSteps !== undefined) &&
           (f !== 'approve' || o.approvals !== undefined) &&
           (f !== 'wait_event' || o.events !== undefined),
       ),
-      modelCapabilities: o.extractor !== undefined ? ['structured_output'] : [],
+      modelCapabilities: o.extractor !== undefined || o.modelSteps !== undefined ? ['structured_output'] : [],
     };
     const neg = negotiateWorkflows({ ...o.component, workflows: [wf] }, support);
     if (neg.refused.length > 0) throw new Error(`workflow "${wf.id}" cannot run on this runner: ${neg.refused[0]?.reasons.join('; ')}`);
@@ -1055,6 +1089,12 @@ export class WorkflowRunner {
         const toRun: Step[] = [];
         for (const id of ready) {
           const step = this.wf.steps.find((s) => s.id === id) as Step;
+          // G-6 (ADR 0056): a join over branches none of which ran is skipped with them
+          if (step.join === 'any' && (step.needs ?? []).length > 0 && (step.needs ?? []).every((n) => states.get(n) === 'skipped')) {
+            await store.append(runId, 'step_skipped', { step: id });
+            progressed = true;
+            continue;
+          }
           const { values, missing } = this.resolveInputs(step, rec);
           if (step.runIf !== undefined) {
             let truthy: boolean;
@@ -1321,6 +1361,41 @@ export class WorkflowRunner {
     });
   }
 
+  /**
+   * G-6 (ADR 0056): runs the called workflow of this component as a child run under the same options (store, connectors and the
+   * component's policy, so no grant is added), with an id derived from this run and step so a replay finds the same child. The
+   * child's result fills the step's declared outputs; its escalation escalates this run; its failure fails this step.
+   */
+  private async callStep(runId: string, step: Extract<Step, { type: 'call' }>, values: Record<string, unknown>): Promise<StepOutcome> {
+    const childId = callRunId(runId, step.id);
+    const child = new WorkflowRunner({ ...this.o, workflowId: step.workflow });
+    let r: RunResult;
+    try {
+      r = await child.start({ inputs: values, runId: childId });
+      if (!r.accepted && (r.state === 'running' || r.state === 'created')) r = await child.resume(childId);
+    } catch (e) {
+      return { kind: 'fail', code: 'CALL_REFUSED', message: `"${step.workflow}" refused the call: ${(e as Error).message}` };
+    }
+    if (r.state === 'completed') {
+      const outputs: Record<string, unknown> = {};
+      for (const [k, spec] of Object.entries(step.outputs ?? {})) {
+        const v = r.outputs?.[k];
+        const p = typeProblem(k, spec, v);
+        if (p !== undefined) return { kind: 'escalate', code: 'CALL_OUTPUT_INVALID', message: `"${step.workflow}" result: ${p}` };
+        outputs[k] = v;
+      }
+      return { kind: 'ok', outputs };
+    }
+    if (r.state === 'escalated')
+      return {
+        kind: 'escalate',
+        code: 'CALLEE_ESCALATED',
+        message: `"${step.workflow}" (run ${childId}) needs a person: ${r.escalation?.code ?? 'escalated'}${r.escalation?.reason !== undefined ? ` (${r.escalation.reason})` : ''}`,
+      };
+    if (r.state === 'failed') return { kind: 'fail', code: 'CALLEE_FAILED', message: `"${step.workflow}" (run ${childId}) failed` };
+    return { kind: 'escalate', code: 'CALLEE_NOT_FINISHED', message: `"${step.workflow}" (run ${childId}) ended ${r.state}` };
+  }
+
   private async failStep(runId: string, step: Step, code: string, message: string): Promise<Omit<RunResult, 'accepted'>> {
     // A connector call whose outcome is unknown (sent, no answer) may have taken effect. Compensating would undo the
     // steps before it and leave this one possibly done; failing would report nothing happened. Neither is true, so the
@@ -1347,6 +1422,11 @@ export class WorkflowRunner {
     );
     const policy = step.type === 'decide' ? 'escalate' : (step.onError ?? 'fail');
     if (policy === 'escalate') return this.escalate(runId, step.id, code, message);
+    // G-6 (ADR 0056): a step without side effects may fail on its own branch: recorded as failed, then skipped, and the run goes on
+    if (policy === 'skip') {
+      await this.o.store.append(runId, 'step_skipped', { step: step.id, afterFailure: code });
+      return this.drive(runId);
+    }
     if (policy === 'compensate') return this.compensate(runId, step, code, message);
     const rec0 = replayRun(await this.o.store.read(runId), this.wf, runId) as RunRec;
     for (const [id, s] of rec0.steps)
@@ -1464,6 +1544,8 @@ export class WorkflowRunner {
 
   private async execute(runId: string, step: Step, values: Record<string, unknown>, rec: RunRec, sr: StepRec): Promise<StepOutcome> {
     switch (step.type) {
+      case 'call':
+        return this.callStep(runId, step, values);
       case 'decide': {
         const r = evaluateDecide(step, values, this.o.trees !== undefined ? { trees: this.o.trees } : {});
         return r.ok
@@ -1488,6 +1570,14 @@ export class WorkflowRunner {
             message: `step "${step.id}" needs a model, so what follows cannot be previewed exactly`,
           };
         return this.extract(step, values);
+      case 'model':
+        if (rec.preview)
+          return {
+            kind: 'escalate',
+            code: 'PREVIEW_NOT_EXACT',
+            message: `step "${step.id}" needs a model, so what follows cannot be previewed exactly`,
+          };
+        return this.modelStep(runId, step, values);
       case 'wait': {
         if (step.for.kind === 'approval') {
           // the validator requires this step to (transitively) need the approve step, so reaching here means that step finished; verify rather than assume
@@ -1595,6 +1685,54 @@ export class WorkflowRunner {
         }
         return { kind: 'ok', outputs: outs };
       }
+    }
+  }
+
+  /** ADR 0055: a governed model step. The host decides how the model is reached; this re-checks what comes back. */
+  private async modelStep(runId: string, step: Extract<Step, { type: 'model' }>, values: Record<string, unknown>): Promise<StepOutcome> {
+    const host = this.o.modelSteps;
+    if (host === undefined) return { kind: 'escalate', code: 'MODEL_STEP_UNAVAILABLE', message: 'no model step host is configured' };
+    const fields = step.outputs ?? {};
+    const budget = step.maxModelCalls ?? 1;
+    if (this.o.caps !== undefined) {
+      try {
+        if (!(await this.o.caps.consume('modelCalls')))
+          return { kind: 'escalate', code: 'DAILY_CAP', message: 'the daily limit on model calls is reached' };
+      } catch (e) {
+        return { kind: 'escalate', code: 'CAPS_UNAVAILABLE', message: (e as Error).message };
+      }
+    }
+    try {
+      const r = await withTimeout(
+        host.run({
+          runId,
+          workflowId: this.wf.id,
+          step: step.id,
+          task: step.task,
+          instruction: step.instruction,
+          inputs: values,
+          outputs: fields,
+          restore: step.restore ?? [],
+          maxModelCalls: budget,
+        }),
+        step.timeoutMs,
+        `the model step exceeded its timeout (${step.timeoutMs} ms)`,
+      );
+      if (r.modelCalls > budget)
+        return { kind: 'escalate', code: 'MODEL_CALL_BUDGET', message: 'the host exceeded the step model-call budget' };
+      const problems = Object.entries(fields)
+        .map(([k, spec]) => (k in r.values ? typeProblem(k, spec, r.values[k]) : spec.nullable === true ? undefined : `${k} missing`))
+        .filter((p) => p !== undefined);
+      if (problems.length > 0) return { kind: 'escalate', code: 'MODEL_OUTPUT_INVALID', message: problems.join('; ').slice(0, 500) };
+      return {
+        kind: 'ok',
+        outputs: Object.fromEntries(Object.keys(fields).map((k) => [k, (r.values[k] ?? null) as Scalar])),
+        modelCalls: r.modelCalls,
+      };
+    } catch (e) {
+      // an answer that cannot be trusted is a case for a person, not a retry and not a guess
+      if (isExtractionRefusal(e)) return { kind: 'escalate', code: e.code, message: e.message };
+      return { kind: 'fail', code: 'FAILED', message: (e as Error).message };
     }
   }
 

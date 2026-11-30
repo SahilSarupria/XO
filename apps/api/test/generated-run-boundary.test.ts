@@ -515,7 +515,11 @@ test('the file-store transition: knowledge kept in files is moved into SQL on fi
     const marker = JSON.parse(await readFile(join(root, ws, 'MIGRATED.json'), 'utf8')) as { migratedTo: string; states: number };
     assert.equal(marker.migratedTo, 'sqlite');
     assert.equal(marker.states, 1);
-    assert.ok((await readdir(join(e.dir, 'd'))).includes('knowledge.sqlite'));
+    // P-1: the workspace's organization has its own knowledge database
+    const orgs = await readdir(join(e.dir, 'd', '_orgs'));
+    assert.ok(
+      (await Promise.all(orgs.map(async (o) => (await readdir(join(e.dir, 'd', '_orgs', o))).includes('knowledge.sqlite')))).some(Boolean),
+    );
     await e.restart();
     assert.equal((await e.server.request('GET', `/workspaces/${ws}/knowledge/state`)).json<{ stateId: string }>().stateId, state.stateId);
   });

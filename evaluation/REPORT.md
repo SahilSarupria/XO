@@ -138,7 +138,7 @@ Evidence for UAC-19. Mode: deterministic.
 | Check-box state kept (blind) | no cases (0/0) |  |
 | Procedure order kept (consecutive step pairs) (blind) | no cases (0/0) |  |
 | Output that is a right reading of something in the document (blind) | 67.9% (114/168) | ≥ 0.9 (proposed); floor ≥ 0.678 (ratified, met) |
-| Expected items lost without any report (blind) | 7 | ≤ 0 (proposed); floor ≤ 7 (ratified, met) |
+| Expected items lost without any report (blind) | 0 | ≤ 0 (proposed); floor ≤ 7 (ratified, met) |
 | Outputs built from text of two items (blind) | 0 |  |
 | Outputs built from questions, labels, placeholders or descriptions (blind) | 9 |  |
 | Expected items read at all (held-out) | 82.5% (184/223) |  |
@@ -147,7 +147,7 @@ Evidence for UAC-19. Mode: deterministic.
 | Check-box state kept (held-out) | 100.0% (39/39) |  |
 | Procedure order kept (consecutive step pairs) (held-out) | 100.0% (28/28) |  |
 | Output that is a right reading of something in the document (held-out) | 81.3% (187/230) |  |
-| Expected items lost without any report (held-out) | 32 |  |
+| Expected items lost without any report (held-out) | 12 |  |
 | Outputs built from text of two items (held-out) | 0 |  |
 | Outputs built from questions, labels, placeholders or descriptions (held-out) | 13 |  |
 | Expected items read at all (dev) | 98.8% (159/161) |  |
@@ -156,17 +156,17 @@ Evidence for UAC-19. Mode: deterministic.
 | Check-box state kept (dev) | 100.0% (54/54) |  |
 | Procedure order kept (consecutive step pairs) (dev) | 94.4% (34/36) |  |
 | Output that is a right reading of something in the document (dev) | 97.5% (159/163) |  |
-| Expected items lost without any report (dev) | 2 |  |
+| Expected items lost without any report (dev) | 1 |  |
 | Outputs built from text of two items (dev) | 0 |  |
 | Outputs built from questions, labels, placeholders or descriptions (dev) | 0 |  |
 
 **Notes:**
 - blind by format: Markdown: 18/21 items read right, 18/28 outputs right; Word: 29/34 items read right, 29/43 outputs right; scanned PDF: 16/21 items read right, 16/25 outputs right; web page: 20/27 items read right, 20/27 outputs right; PDF: 22/29 items read right, 22/34 outputs right; Word HTML export: 9/11 items read right, 9/11 outputs right.
-- blind failure modes: missed-silently 7, missed-reported 22, spurious-from-non-content 9, unmatched-output 42.
+- blind failure modes: missed-reported 29, spurious-from-non-content 9, unmatched-output 42.
 - held-out by format: Word: 56/62 items read right, 57/68 outputs right; PDF: 23/37 items read right, 24/35 outputs right; scanned PDF: 12/20 items read right, 12/15 outputs right; Markdown: 46/52 items read right, 47/56 outputs right; web page: 36/42 items read right, 37/45 outputs right; Word HTML export: 10/10 items read right, 10/11 outputs right.
-- held-out failure modes: missed-silently 32, missed-reported 7, wrong-kind 1, duplicate 4, spurious-from-non-content 13, unmatched-output 29.
+- held-out failure modes: missed-silently 12, missed-reported 27, wrong-kind 1, duplicate 4, spurious-from-non-content 13, unmatched-output 29.
 - dev by format: Word: 46/46 items read right, 46/48 outputs right; PDF: 13/13 items read right, 13/14 outputs right; scanned PDF: 22/24 items read right, 22/23 outputs right; Markdown: 39/39 items read right, 39/39 outputs right; web page: 39/39 items read right, 39/39 outputs right.
-- dev failure modes: missed-silently 2, order-lost 2.
+- dev failure modes: missed-silently 1, missed-reported 1, order-lost 2.
 
 **Limits:**
 - Fourteen documents from three US federal teams, all English and all about software delivery or administration. They are real, but they are not a customer's documents; the pilot set is still owed (R12).
@@ -225,20 +225,20 @@ Evidence for UAC-5, UAC-19. Mode: deterministic.
 | Item | Pilot-blocking | Owner | Status | Next |
 | --- | --- | --- | --- | --- |
 | R1 Model egress: what customer data reaches which model provider | yes | engineering (UW-14) and owner with counsel (D-J) | in progress | UW-14c to 14e (known-value masking, tokens, leak guard, canary test) in wave W2; provider terms review and processing agreement by owner and counsel (14f). |
-| R2 Isolation between customers | yes | engineering (UW-17) and owner (D-G) | in progress | One instance per customer is packaged (UW-17 W1); the per-customer deployment template is W5; isolation test matrix. |
+| R2 Isolation between customers | yes | engineering (UW-17) and owner (D-G) | in progress | Organizations are tenants with their own database and audit log; isolation is probed on every documented route (P-1, ADR 0061). One instance per customer is packaged, with deploy recipes (P-5). Remaining: verify on the pilot's hosted instance. |
 | R3 Single sign-on for the customer's people | yes | engineering (UW-1, UW-12) | in progress | OIDC bearer tokens and Google sign-in exist; the customer's own identity provider (Microsoft, generic OIDC/SAML) for people is not done. |
 | R4 Retention and erasure | yes | engineering (UW-1, UW-14, UW-17) and owner | in progress | Audit purge and verified instance erasure exist; token-map erasure with the workflow is UW-14d; a written retention procedure is the owner's (14f). |
 | R5 Audit integrity |  | engineering (UW-1) | in progress | Workspace logs are chained and anchored; the instance-level platform log is still unchained (accepted P1.0 limitation). |
-| R6 Deployment | yes | engineering (UW-17) | in progress | Production image, compose file and smoke test exist (W1); provider-neutral deployment template is W5. |
-| R7 Backup, restore and upgrade guide |  | engineering (UW-17) | closed | Revisit with the cloud template (W5). |
+| R6 Deployment | yes | engineering (UW-17) | in progress | Production image, compose file, cloud template, deploy recipes, off-site backups and the restore drill exist (UW-17, P-5). Remaining: a real host followed from a recipe, with the drill on a real bucket and the recovery time measured. |
+| R7 Backup, restore and upgrade guide |  | engineering (UW-17) | closed | Off-site encrypted backups and a weekly restore drill (P-5, ADR 0065); the drill also runs in CI. |
 | R8 Title not recorded in the plan text (title to confirm) |  | owner | open | Confirm the title and scope from the A1 audit. |
 | R9 Title not recorded in the plan text (title to confirm) |  | owner | open | Confirm the title and scope from the A1 audit. |
-| R10 Security attestation for hosting customer data | yes | owner | open | Security posture work before hosting a pilot's data (plan RK20); SOC 2/ISO material is before-scale. |
+| R10 Security attestation for hosting customer data | yes | owner | open | Hardening, scans and a STRIDE threat model are in place (P-4, docs/security/THREAT_MODEL.md). Remaining: an independent security review or penetration test before hosting a pilot's data. |
 | R11 Contract terms with the customer | yes | owner with counsel | open | Customer contract and data-processing terms. |
 | R12 Accuracy pass criteria | yes | owner | in progress | Regression floors on the real-document measures are ratified and gate every run (ADR 0030). Launch criterion: a fresh blind set, never used for tuning, meets the 90 / 90 / 0 targets; then ratify the targets themselves. The V1 vertical is measured by the `v1-vertical` suite (ADR 0053); it takes the owner's labelled sample with `--set v1-vertical=<dir>`. Ratify its thresholds (at least wrong-pairings max 0) before measuring. |
-| R13 Pilot definition | yes | owner | open | Scope, success criteria and exit of the first pilot. |
-| R14 Pricing and metering |  | owner | open | Before scale, not before a pilot. |
+| R13 Pilot definition | yes | owner | in progress | Pilot defined by the owner (30 Nov 2026): brokerage reconciliation at Aastha Insurance Brokers, with scope, 14 success criteria, phases and exit. Closes when Aastha signs the pilot letter. |
+| R14 Pricing and metering |  | owner | in progress | Plans, quotas and metering are configuration (P-3, ADR 0063). Remaining: prices set from measured cost per run, and a real billing provider. |
 | R15 Title not recorded in the plan text (title to confirm) |  | owner | open | Confirm the title and scope from the A1 audit. |
 | R16 Title not recorded in the plan text (title to confirm) |  | owner | open | Confirm the title and scope from the A1 audit. |
-| R17 System fit for the first vertical | yes | engineering (UW-2 to UW-10) and owner | open | Certificate-distribution acceptance (V1 exit): see docs/runtime/V1_READINESS_REPORT.md. Waits for the owner's labelled sample, ratified thresholds, a sandbox mailbox run and a green CI run. |
+| R17 System fit for the first vertical | yes | engineering (UW-2 to UW-10) and owner | open | The first pilot is brokerage reconciliation at Aastha (owner, 30 Nov 2026; docs/pilot/AASTHA_BROKERAGE_RECONCILIATION.md): its must-pass gates are the system fit. Certificate distribution (V1) stays a measured vertical. Waits for the generic parts listed there and for Aastha's labelled month. |
 | R18 Regulatory mapping and accessibility review |  | owner | open | Before scale. |

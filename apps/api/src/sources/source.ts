@@ -47,7 +47,9 @@ export interface SourceRecord {
         readonly part: string;
       }
     /** UW-12a: read from a workspace source connection (a connected folder): which connection, and the file's path in it. */
-    | { readonly kind: 'connection'; readonly connectionId: string; readonly itemKey: string };
+    | { readonly kind: 'connection'; readonly connectionId: string; readonly itemKey: string }
+    /** P-6: one of the made-up documents of a sample workspace (`config/samples/<sample>`). */
+    | { readonly kind: 'sample'; readonly sample: string };
   /**
    * UW-12a: this version is no longer current. The file changed (`replacedBy` holds the newer version), left the connected folder,
    * or its connection was retired. The record and its bytes are kept, so what was learned from it can still be checked, but

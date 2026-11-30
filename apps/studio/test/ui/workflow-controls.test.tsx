@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { App } from '../../src/ui/App';
 import { withShell } from '../shell';
 import { FakeXo } from '../fakeXo';
-import { openScreen, openWorkflow } from './nav';
+import { openScreen, openWorkflow, workspaceReady } from './nav';
 
 type U = ReturnType<typeof userEvent.setup>;
 
@@ -16,8 +16,8 @@ async function analysed(api: FakeXo): Promise<U> {
   await user.click(screen.getByRole('button', { name: 'Continue' }));
   await user.type(await screen.findByLabelText(/workspace name/i), 'Ops');
   await user.click(screen.getByRole('button', { name: /create workspace/i }));
-  await screen.findByRole('heading', { name: 'Ops' });
-  await user.click(screen.getByRole('button', { name: /^my xos/i }));
+  await workspaceReady('Ops');
+  await user.click(screen.getByRole('button', { name: /^sources/i }));
   await user.upload(
     document.getElementById('file-upload') as HTMLInputElement,
     new File(['%PDF'], 'procedure.pdf', { type: 'application/pdf' }),
@@ -55,7 +55,7 @@ describe('the workspace pause', () => {
     expect(api.controls.paused).toBe(true);
 
     await openWorkflow(user);
-    const start = within(dialog()).getByRole('button', { name: /start this process/i });
+    const start = within(dialog()).getByRole('button', { name: /start this workflow/i });
     expect(start).toBeDisabled();
     expect(within(dialog()).getByText(/everything is paused for this workspace/i)).toBeInTheDocument();
 
@@ -81,7 +81,7 @@ describe('the workspace pause', () => {
     expect(screen.queryByText(/everything is running normally/i)).not.toBeInTheDocument();
     await openWorkflow(user);
     expect(within(dialog()).queryByRole('region', { name: 'Workflow controls' })).not.toBeInTheDocument();
-    expect(within(dialog()).getByRole('button', { name: /start this process/i })).toBeEnabled();
+    expect(within(dialog()).getByRole('button', { name: /start this workflow/i })).toBeEnabled();
   });
 });
 
@@ -121,7 +121,7 @@ describe('mode: draft, live, paused', () => {
     await openWorkflow(user);
     await user.click(within(dialog()).getByRole('button', { name: 'Pause' }));
     expect(await within(dialog()).findByText(/paused: nothing can start it/i)).toBeInTheDocument();
-    expect(within(dialog()).getByRole('button', { name: /start this process/i })).toBeDisabled();
+    expect(within(dialog()).getByRole('button', { name: /start this workflow/i })).toBeDisabled();
     expect(within(dialog()).getByText(/this workflow is paused\. resume it above first/i)).toBeInTheDocument();
     // There is no "resume practising": a paused workflow returns by going live (which needs its sign-off and limit) or to draft.
     expect(within(dialog()).queryByRole('button', { name: /practis/i })).toBeNull();
@@ -193,7 +193,7 @@ describe('daily limit', () => {
     const user = await analysed(api);
     expect(within(cards()).getByText('Daily limit reached')).toBeInTheDocument();
     await openWorkflow(user);
-    expect(within(dialog()).getByRole('button', { name: /start this process/i })).toBeDisabled();
+    expect(within(dialog()).getByRole('button', { name: /start this workflow/i })).toBeDisabled();
     expect(within(dialog()).getByText(/it has reached its limit of 1 run today/i)).toBeInTheDocument();
   });
 });

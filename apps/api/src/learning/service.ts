@@ -6,6 +6,7 @@ import { actorFromPrincipal } from '@xo/audit';
 import { idOf, type ChangeSet, type ClaimRecord, type EvidenceRef } from '@xo/knowledge-base';
 import { RunStore } from '@xo/workflow-runtime';
 import { readManifest } from '../runs/run-manifest.js';
+import { itemScope } from './learned-corrections.js';
 import { workspaceKnowledgeBase } from '../routes/knowledge-routes.js';
 import { runsDir, type RunnerDeps } from '../routes/generated-run-routes.js';
 import type { WorkflowDefinitionRecord } from '../routes/pre-execution-routes.js';
@@ -109,7 +110,8 @@ export async function recordCorrection(deps: RunnerDeps, r: RecordCorrection): P
 }
 
 const CLAIMS: Readonly<Record<Observation['kind'], readonly [string, string]>> = {
-  correction: ['xo-run:correction', 'xo-run:field.'],
+  // G-4: one predicate the xo-run pack declares; the field is in the object, with the value
+  correction: ['xo-run:correction', 'xo-run:corrected-field'],
   effect_reconciled: ['xo-run:effect', 'xo-run:outcome'],
   approval_rejected: ['xo-run:decision', 'xo-run:rejected'],
   task_not_done: ['xo-run:exception', 'xo-run:task-not-done'],
@@ -156,10 +158,20 @@ export async function proposeFromObservations(
   const label = preview?.itemsSource;
   const now = new Date().toISOString();
   const claims: ClaimRecord[] = [];
+  // G-4: a correction is tied to the exact record it was made on, so an approved one can be applied when that record comes again
+  const runStore = new RunStore(dir);
+  const firstEntry = (await runStore.read(runId).catch(() => []))[0]?.data as
+    { inputs?: Record<string, unknown>; fanout?: { over: string } } | undefined;
+  const itemOf = (index: number | undefined): Record<string, unknown> | undefined => {
+    const over = firstEntry?.fanout?.over;
+    const list = over !== undefined ? firstEntry?.inputs?.[over] : undefined;
+    return index !== undefined && Array.isArray(list) ? (list[index] as Record<string, unknown> | undefined) : undefined;
+  };
   for (const id of chosen) {
     const o = byId.get(id)!;
+    const original = o.kind === 'correction' ? itemOf(o.item) : undefined;
     const [type, base] = CLAIMS[o.kind];
-    const predicate = o.kind === 'correction' ? `${base}${o.correction!.field}` : base;
+    const predicate = base;
     const subject =
       o.row !== undefined && label !== undefined
         ? `${label.connectionName} / ${label.label}, row ${o.row}`
@@ -179,9 +191,10 @@ export async function proposeFromObservations(
       type,
       subject: { literal: subject },
       predicate,
-      object: { value: o.kind === 'correction' ? o.correction!.value : (o.code ?? o.kind) },
+      object: { value: o.kind === 'correction' ? { field: o.correction!.field, value: o.correction!.value } : (o.code ?? o.kind) },
       polarity: 'positive',
       modality: 'fact',
+      ...(original !== undefined ? { scope: itemScope(original) } : {}),
       authority: { level: 'source', basis: `observed in run ${runId}` },
       text: o.kind === 'correction' ? `${o.summary} ${o.correction!.reason}` : o.summary,
       origin: o.kind === 'correction' ? 'stated' : 'observed',

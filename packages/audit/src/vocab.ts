@@ -75,6 +75,23 @@ export const AUDIT_EVENT_TYPES = [
   'generated-workflow.audit-bundle.exported',
   // UW-6: free text was turned into a structured proposal by a model and composed (counts and digests only).
   'intent.proposed',
+  // ADR 0055: a governed model step ran or was refused (ids, task, mode, provider id and counts only; never inputs or outputs).
+  'model-step.completed',
+  'model-step.refused',
+  // G-3b: a manual's rules were read with a model, and a person decided on the proposals (ids and counts only).
+  'rule-reading.completed',
+  'rule-reading.decided',
+  // G-8: a shadow matching run (ids and counts only; never a reference, a party, an amount or a narration).
+  'matching-run.completed',
+  'matching-run.resolved',
+  // G-5: a business-map candidate was composed into a workflow definition (ids and counts only).
+  'business-map.composed',
+  // P-2: an organization was removed after its deletion grace period (ids and counts only).
+  'organization.deleted',
+  // P-3: a metered or gauged limit of an organization's plan refused something (ids, the limit and its numbers).
+  'quota.exceeded',
+  // G-5b: a decision run decided a table's records by reviewed rules, in shadow (ids and counts only).
+  'decision-run.completed',
   // UW-10c: the workspace's explicit email recipient rules were replaced (counts only).
   'email.recipient-rules.updated',
   // PX-7: a readiness certificate was issued, or a start was refused at the certificate gate.
@@ -173,6 +190,8 @@ export const AUDIT_TARGET_KINDS = [
   'credential',
   // UW-16 (ADR 0051): a standing approval (`sap_…`).
   'standing-approval',
+  // P-2: an organization (`org_…`).
+  'organization',
 ] as const;
 
 export const AUDIT_LIFECYCLE_PHASES = ['attempt', 'terminal', 'standalone'] as const;

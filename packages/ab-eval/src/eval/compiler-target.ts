@@ -118,13 +118,17 @@ export interface CompileManualOptions {
   /** Run the policy-synthesis stage (default). `false` reproduces the pre-synthesis compiler for before/after comparison. */
   readonly policy?: boolean;
   readonly handbook?: number;
+  /** Reviewer-supplied evidence-cue words per compiled input name (see compiler cues.ts). */
+  readonly cueHints?: Readonly<Record<string, readonly string[]>>;
+  /** Compile this manual text instead of the original (used by the rewritten-manual robustness test). */
+  readonly manual?: string;
 }
 
 export async function compileManual(
   handbookOrOptions?: number | CompileManualOptions,
 ): Promise<{ bundle: PackageBundle; diagnostics: number; policy?: ReturnType<typeof synthesizePolicyArtifacts> }> {
   const opts: CompileManualOptions = typeof handbookOrOptions === 'number' ? { handbook: handbookOrOptions } : (handbookOrOptions ?? {});
-  const text = manualMarkdown(opts.handbook);
+  const text = opts.manual ?? manualMarkdown(opts.handbook);
   const compiled = await compileSources([
     {
       kind: 'document',
@@ -139,7 +143,10 @@ export async function compileManual(
       ? undefined
       : synthesizePolicyArtifacts(
           [{ text, title: 'Halvorsen Freight — Claims Desk Manual (Rev 7)', sourcePath: 'halvorsen-claims-manual.md' }],
-          opts.glossary !== undefined ? { glossary: opts.glossary } : {},
+          {
+            ...(opts.glossary !== undefined ? { glossary: opts.glossary } : {}),
+            ...(opts.cueHints !== undefined ? { cueHints: opts.cueHints } : {}),
+          },
         );
   const packaged = packageXoirGraph(compiled.value.graph, {
     identity: { name: 'halvorsen-freight-claims-desk-compiled', version: '0.1.0', creatorDid: 'did:xo:compiler' },

@@ -15,6 +15,7 @@ const L = (decision: string, payout: string | number, target: string | null, cod
 
 export const FREIGHT_TREE: DecisionTree = {
   id: 'claim_adjudication',
+  grounding: 'required',
   description: 'Halvorsen claims-desk adjudication: applies rules R1–R6 in order and returns decision, payout and escalation target.',
   inputs: [
     { name: 'claim_type', type: 'string', enum: ['damage', 'loss', 'delay', 'temperature'], description: 'kind of claim' },
@@ -27,11 +28,13 @@ export const FREIGHT_TREE: DecisionTree = {
     {
       name: 'claimant_claims_last_90d',
       type: 'number',
-      description: 'number of earlier claims by this claimant in the previous 90 days (0 if none)',
+      description:
+        'number of earlier claims or cases from this claimant or customer (any prior contact) in the previous 90 days (give 0 only if the case says there were none; if it is not stated, leave this out)',
     },
     {
       derivable: true,
       name: 'days_to_file',
+      derivation: { kind: 'days_between' },
       type: 'number',
       description:
         'calendar days from the event date to the filing date; event date = delivery date (damage, delay, temperature) or the scheduled delivery date (loss)',
@@ -48,13 +51,24 @@ export const FREIGHT_TREE: DecisionTree = {
       description: 'damage claims: who packed the freight and whether the packaging was adequate',
     },
     { name: 'weight_lb', type: 'number', description: 'weight in pounds of the affected goods' },
-    { name: 'declared_value_usd', type: 'number', description: 'declared value of the affected goods in USD; 0 if no value was declared' },
+    {
+      name: 'declared_value_usd',
+      type: 'number',
+      description:
+        'declared value (stated worth) of the affected goods in USD; give 0 only if the case says no value was declared; if not stated, leave this out',
+    },
     { name: 'full_value_coverage', type: 'boolean', description: 'true if a Full Value Coverage endorsement is on the bill of lading' },
     { name: 'damage_pct', type: 'number', description: 'damage claims: percent of the affected goods that are damaged (0–100)' },
-    { name: 'salvage_value_usd', type: 'number', description: 'damage claims: salvage offer in USD; 0 if none' },
+    {
+      name: 'salvage_value_usd',
+      type: 'number',
+      description:
+        'damage claims: salvage offer or resale worth of what is left, in USD; give 0 only if the case says there is none; if not stated, leave this out',
+    },
     {
       derivable: true,
       name: 'days_late',
+      derivation: { kind: 'days_between' },
       type: 'number',
       description: 'delay claims: days between the scheduled and the actual delivery date',
     },

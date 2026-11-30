@@ -37,6 +37,8 @@ export function splitPolicySentences(text: string): string[] {
   return out.map((s) => s.replace(/\u0001/g, '.').trim()).filter((s) => s.length > 0);
 }
 
+const LIST_ITEM = /^\s*(?:[-*+]|\d{1,3}[.)])\s+/;
+
 /** Splits a Markdown policy document into entries. Heading lines (#, ##, ###) set the section; blank lines separate paragraphs. */
 export function segmentPolicyText(markdown: string): PolicyEntry[] {
   const entries: PolicyEntry[] = [];
@@ -83,7 +85,11 @@ export function segmentPolicyText(markdown: string): PolicyEntry[] {
       continue;
     }
     if (line.trim() === '') flush();
-    else para.push(line.trim().replace(/^[-*]\s+/, ''));
+    else if (LIST_ITEM.test(line)) {
+      // A list item is its own passage: its marker is not a sentence ("1."), and an item without a full stop does not run into the next.
+      flush();
+      para.push(line.trim().replace(LIST_ITEM, ''));
+    } else para.push(line.trim());
   }
   flush();
   return entries;

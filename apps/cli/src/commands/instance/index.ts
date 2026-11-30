@@ -1,6 +1,7 @@
 import { generateKeyPairSync } from 'node:crypto';
 import { existsSync } from 'node:fs';
-import { mkdir, readFile, readdir, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, readFile, readdir, rm, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
@@ -26,6 +27,12 @@ import {
   readLockHolder,
   restoreBackup,
   verifyBackup,
+  listOffsiteBackups,
+  objectStoreFromEnv,
+  openSealedFile,
+  parseBackupKey,
+  pushBackup,
+  restoreDrill,
   type InstanceMetadata,
 } from '@xo/instance';
 import type { CommandRegistry } from '../../command-registry.js';
@@ -383,6 +390,8 @@ export function registerCommands(registry: CommandRegistry): void {
       'xo instance backup [--data <dir>] [--out <file.tar.gz>] [--live]     A stopped instance by default; --live while it runs\n' +
       'xo instance verify-backup <file.tar.gz>\n' +
       'xo instance restore <file.tar.gz> [--data <dir>] [--force]           Verified before anything is written; --force moves the old folder aside\n' +
+      'xo instance restore --from-store <key|latest> [--data <dir>] [--force]   The same, from XO_BACKUP_STORE (decrypted with XO_BACKUP_ENCRYPTION_KEY)\n' +
+      'xo instance offsite push|list|drill [--data <dir>] [--json]            Off-site backups (XO_BACKUP_STORE): take one now, list them, or prove the newest restores\n' +
       'xo instance init-keys [--data <dir>]                              Creates the secrets key and the approval signing key if missing (idempotent; never printed)\n' +
       'xo instance upgrade [--data <dir>] [--backup-dir <dir>] [--accept-unfinished-composed]              Backs up, then migrates the data to this version\n' +
       'xo instance access-key [--data <dir>] [--identity owner] [--days 90] [--service]   Issue a sign-in key (shown once)\n' +
@@ -416,7 +425,11 @@ export function registerCommands(registry: CommandRegistry): void {
             else for (const p of v.problems) out(`✘ ${p}`);
             return v.ok ? 0 : 1;
           }
+          case 'offsite':
+            return await offsite(args);
           case 'restore': {
+            const fromStore = str(args.flags, 'from-store');
+            if (fromStore !== undefined) return await restoreFromStore(args, fromStore);
             const file = args.positionals[1];
             if (file === undefined) return fail('usage: xo instance restore <file.tar.gz> [--data <dir>] [--force]');
             const dataDir = dataDirFrom(args);
@@ -575,4 +588,86 @@ export function registerCommands(registry: CommandRegistry): void {
       }
     },
   });
+}
+
+function offsiteSetup(): { store: NonNullable<ReturnType<typeof objectStoreFromEnv>>; key?: Buffer } {
+  const store = objectStoreFromEnv(process.env);
+  if (store === undefined) throw new Error('set XO_BACKUP_STORE (file:///folder or s3://bucket/prefix) first');
+  const key = parseBackupKey(process.env['XO_BACKUP_ENCRYPTION_KEY']);
+  return { store, ...(key !== undefined ? { key } : {}) };
+}
+
+/** P-5: `xo instance offsite push|list|drill`. */
+async function offsite(args: ParsedArgs): Promise<number> {
+  const verb = args.positionals[1];
+  const { store, key } = offsiteSetup();
+  const json = flag(args.flags, 'json');
+  if (verb === 'push') {
+    const dataDir = dataDirFrom(args);
+    const r = await pushBackup({ dataDir, store, xoVersion: XO_VERSION, ...(key !== undefined ? { encryptionKey: key } : {}) });
+    if (json) out(JSON.stringify(r));
+    else {
+      out(
+        `stored ${r.key} in ${store.describe} (${r.files} files, ${human(r.archiveBytes)}${r.encrypted ? ', encrypted' : ', NOT encrypted'})`,
+      );
+      if (r.pruned.length > 0) out(`  removed ${r.pruned.length} older backup${r.pruned.length === 1 ? '' : 's'}`);
+    }
+    return 0;
+  }
+  if (verb === 'list') {
+    const all = await listOffsiteBackups(store);
+    if (json) out(JSON.stringify(all));
+    else if (all.length === 0) out(`no backups in ${store.describe}`);
+    else for (const b of all) out(`${b.key}  ${human(b.size)}`);
+    return 0;
+  }
+  if (verb === 'drill') {
+    const dataDir = str(args.flags, 'data') ?? process.env['XO_DATA_DIR'];
+    const meta = dataDir !== undefined ? await readInstance(resolve(dataDir)) : undefined;
+    const r = await restoreDrill({
+      store,
+      ...(key !== undefined ? { encryptionKey: key } : {}),
+      ...(meta !== undefined ? { instanceId: meta.instanceId, recordIn: resolve(dataDir!) } : {}),
+    });
+    if (json) out(JSON.stringify(r));
+    else if (r.ok)
+      out(
+        `drill passed: ${r.key} restored and checked (${r.files} files, ${human(r.bytes ?? 0)}, ${r.ageHours} h old, ${r.durationMs} ms)`,
+      );
+    else {
+      out(`drill FAILED${r.key !== undefined ? ` for ${r.key}` : ''}:`);
+      for (const p of r.problems) out(`  ✘ ${p}`);
+    }
+    return r.ok ? 0 : 1;
+  }
+  return fail('usage: xo instance offsite push|list|drill [--data <dir>] [--json]');
+}
+
+/** P-5: `xo instance restore --from-store <key|latest>`: download (and decrypt) into a scratch folder, then the usual verified restore. */
+async function restoreFromStore(args: ParsedArgs, which: string): Promise<number> {
+  const { store, key } = offsiteSetup();
+  const all = await listOffsiteBackups(store);
+  const chosen = which === 'latest' ? all.at(-1) : all.find((b) => b.key === which);
+  if (chosen === undefined)
+    return fail(which === 'latest' ? `no backups in ${store.describe}` : `no complete backup "${which}" in ${store.describe}`);
+  const scratch = await mkdtemp(join(tmpdir(), 'xo-restore-'));
+  try {
+    const downloaded = join(scratch, 'download');
+    await store.get(chosen.key, downloaded);
+    let file = downloaded;
+    if (chosen.key.endsWith('.xoenc')) {
+      if (key === undefined) return fail('this backup is encrypted: set XO_BACKUP_ENCRYPTION_KEY');
+      file = join(scratch, 'backup.tar.gz');
+      await openSealedFile(downloaded, file, key);
+    }
+    const dataDir = dataDirFrom(args);
+    const r = await restoreBackup({ file, dataDir, force: flag(args.flags, 'force') });
+    const m = await migrateInstance(dataDir, { xoVersion: XO_VERSION });
+    out(`restored ${r.header.instanceId} from ${chosen.key} into ${dataDir} (${r.files} files, ${human(r.bytes)})`);
+    if (m.applied.length > 0) out(`  migrated schema ${m.from} → ${m.to}`);
+    if (r.replacedDirMovedTo !== undefined) out(`  the folder that was there is now ${r.replacedDirMovedTo}`);
+    return 0;
+  } finally {
+    await rm(scratch, { recursive: true, force: true });
+  }
 }

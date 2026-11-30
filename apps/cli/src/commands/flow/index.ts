@@ -1,4 +1,4 @@
-import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, unwatchFile, watchFile, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import type { DecisionTree } from '@xo/capability-layer';
 import { LOW_RESOURCE, parseTrees } from '@xo/capability-layer';
@@ -35,7 +35,7 @@ import {
   type AuditBundle,
   type EventScalar,
 } from '@xo/workflow-runtime';
-import { FileTokenStore, createXoServer, fileAuditSink, resolveForHost } from '@xo/server';
+import { FileTokenStore, auditLogFiles, createXoServer, fileAuditSink, resolveForHost, signedAuditSink, verifyAuditLog } from '@xo/server';
 import { join } from 'node:path';
 import type { CommandRegistry } from '../../command-registry.js';
 import { buildImplementations, type OperatorPolicyFile } from './bindings.js';
@@ -562,7 +562,8 @@ export function registerCommands(registry: CommandRegistry): void {
       '                        [--tls-cert <pem> --tls-key <pem>] [--tls-ca <pem> --require-client-cert] [--behind-tls-proxy] [--audit-log <file>]: built-in TLS (1.2+), optional mutual TLS, an explicit statement that a proxy you run terminates TLS, and an append-only record of every refusal (no credentials).\n' +
       '                        Free-text workflows use the operator model (XO_PROVIDER/XO_MODEL/<vendor>_API_KEY, optional XO_EXTRACTOR_*); workflows that need none never read it. [--memo-dir <dir>] reuses validated facts for identical cases. [--daily-model-calls <n>] [--daily-effects <n>] persisted daily caps (exceeding one escalates, never drops).\n' +
       '                        [--rate-limit bank=2:5,slack=1] per-connector call limits (calls/second[:burst], per process). Dead letters (<runs>/dead-letters) and inbound events (<runs>/events, POST /v1/events, scope `event`) live under --runs.\n' +
-      '                        Binds to loopback by default. A non-loopback --host needs --allow-remote AND (--tls-cert/--tls-key or --behind-tls-proxy) AND --tokens; it is not claimed public-internet-ready (docs/SERVER_HARDENING.md).',
+      '                        [--audit-key-file <file> [--audit-max-bytes <n>]] signs every refusal line (HMAC chain; check with `xo audit-log verify`) and rotates the log. [--client-rate-limit <n>] requests a minute per token (default 600). A renewed --tls-cert/--tls-key is picked up on SIGHUP or when the files change, without a restart.\n' +
+      '                        Binds to loopback by default. A non-loopback --host needs --allow-remote AND (--tls-cert/--tls-key or --behind-tls-proxy) AND --tokens (docs/SERVER_HARDENING.md, docs/security/THREAT_MODEL.md).',
     run: async (args) => {
       // authentication: per-client scoped tokens (--tokens <file>), or the legacy shared secret from the environment (loopback only; the server refuses it elsewhere)
       const tokensPath = flag(args.flags, 'tokens') ?? process.env['XO_TOKEN_FILE'];
@@ -587,6 +588,24 @@ export function registerCommands(registry: CommandRegistry): void {
       if (tlsCert === undefined && (tlsCa !== undefined || args.flags['require-client-cert'] === true))
         return fail('--tls-ca / --require-client-cert need --tls-cert and --tls-key');
       const auditPath = flag(args.flags, 'audit-log');
+      const auditKeyFile = flag(args.flags, 'audit-key-file');
+      if (auditKeyFile !== undefined && auditPath === undefined) return fail('--audit-key-file needs --audit-log');
+      const auditMax = flag(args.flags, 'audit-max-bytes');
+      if (auditMax !== undefined && (auditKeyFile === undefined || !/^\d+$/.test(auditMax) || Number(auditMax) < 4096))
+        return fail('--audit-max-bytes needs --audit-key-file and a whole number of at least 4096');
+      const clientRate = flag(args.flags, 'client-rate-limit');
+      if (clientRate !== undefined && !/^\d+$/.test(clientRate))
+        return fail('--client-rate-limit is a whole number of requests a minute (0 turns it off)');
+      let auditKey: Buffer | undefined;
+      if (auditKeyFile !== undefined) {
+        try {
+          auditKey = readFileSync(resolve(auditKeyFile));
+        } catch (e) {
+          return fail(`cannot read --audit-key-file: ${(e as Error).message}`);
+        }
+        if (auditKey.length < 32)
+          return fail('--audit-key-file must hold at least 32 bytes (for example: head -c 32 /dev/urandom > audit.key)');
+      }
       const file = flag(args.flags, 'workflows');
       const runs = flag(args.flags, 'runs');
       if (runs === undefined || (file === undefined && flag(args.flags, 'bundle') === undefined))
@@ -676,7 +695,18 @@ export function registerCommands(registry: CommandRegistry): void {
               }
             : {}),
           ...(args.flags['behind-tls-proxy'] === true ? { behindTlsProxy: true } : {}),
-          ...(auditPath !== undefined ? { audit: fileAuditSink(resolve(auditPath)) } : {}),
+          ...(auditPath !== undefined
+            ? {
+                audit:
+                  auditKey !== undefined
+                    ? signedAuditSink(resolve(auditPath), {
+                        key: auditKey,
+                        ...(auditMax !== undefined ? { maxBytes: Number(auditMax) } : {}),
+                      })
+                    : fileAuditSink(resolve(auditPath)),
+              }
+            : {}),
+          ...(clientRate !== undefined ? { clientRateLimitPerMinute: Number(clientRate) } : {}),
           host,
           port: Number(flag(args.flags, 'port') ?? '7433'),
           allowRemote: args.flags['allow-remote'] === true,
@@ -694,15 +724,74 @@ export function registerCommands(registry: CommandRegistry): void {
           `xo serve listening on ${tlsCert !== undefined ? 'https' : 'http'}://${a.host}:${a.port} (workflows: ${Object.keys(runners).join(', ')})`,
         );
         for (const s of skipped) out(`  skipped ${s}`);
+        // P-4: a renewed certificate is picked up without a restart, on SIGHUP or when the files change
+        const stopReload: (() => void)[] = [];
+        if (tlsCert !== undefined && tlsKey !== undefined) {
+          const reload = (why: string) => {
+            try {
+              const r = api.reloadTls({ cert: readFileSync(resolve(tlsCert)), key: readFileSync(resolve(tlsKey)) });
+              process.stderr.write(
+                r.ok ? `xo serve: certificate reloaded (${why})\n` : `xo serve: kept the old certificate: ${r.reason}\n`,
+              );
+            } catch (e) {
+              process.stderr.write(`xo serve: kept the old certificate: ${(e as Error).message}\n`);
+            }
+          };
+          const onHup = () => reload('SIGHUP');
+          process.on('SIGHUP', onHup);
+          stopReload.push(() => process.off('SIGHUP', onHup));
+          for (const f of [tlsCert, tlsKey]) {
+            let timer: NodeJS.Timeout | undefined;
+            const onChange = () => {
+              clearTimeout(timer);
+              timer = setTimeout(() => reload('the files changed'), 2_000); // a renewal writes two files; wait for both
+            };
+            watchFile(resolve(f), { interval: 30_000 }, onChange);
+            stopReload.push(() => {
+              clearTimeout(timer);
+              unwatchFile(resolve(f), onChange);
+            });
+          }
+        }
         await new Promise<void>((done) => {
           process.once('SIGINT', done);
           process.once('SIGTERM', done);
         });
+        for (const stop of stopReload) stop();
         await api.close();
         return 0;
       } catch (e) {
         return fail((e as Error).message);
       }
+    },
+  });
+
+  registry.register({
+    name: 'audit-log',
+    subsystem: SUBSYSTEM,
+    usage:
+      'xo audit-log verify <file> --key-file <file>\n' +
+      '                        Checks a signed `xo serve --audit-log` (and its rotated files) as one chain: every line signed with the key, none changed, removed or reordered.',
+    run: async (args) => {
+      const [verb, path] = args.positionals;
+      const keyFile = flag(args.flags, 'key-file');
+      if (verb !== 'verify' || path === undefined || keyFile === undefined)
+        return fail('usage: xo audit-log verify <file> --key-file <file>');
+      let key: Buffer;
+      try {
+        key = readFileSync(resolve(keyFile));
+      } catch (e) {
+        return fail(`cannot read --key-file: ${(e as Error).message}`);
+      }
+      const files = auditLogFiles(resolve(path));
+      if (files.length === 0) return fail(`no audit log at ${path}`);
+      const r = verifyAuditLog(files, key);
+      if (r.ok) {
+        out(`intact: ${r.lines} lines in ${files.length} file${files.length === 1 ? '' : 's'}, up to line ${r.lastSeq}`);
+        return 0;
+      }
+      out(`NOT intact: ${r.file} line ${r.line}: ${r.problem} (${r.lines} lines before it check out)`);
+      return 1;
     },
   });
 }

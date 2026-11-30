@@ -30,7 +30,7 @@ import { Bm25Retriever, HybridRetriever, StructuredLookupRetriever } from '../kn
 import { identifyDomain } from '../knowledge-layer/identify.js';
 import type { DomainKnowledgePack } from '../knowledge-layer/types.js';
 import { classifyContent, classifySentenceKind } from '../document/content-classification.js';
-import { uncoveredNormativeSentences } from '../reasoning/coverage.js';
+import { uncoveredNormativeSentences, unreadSentences, type UnreadSentence } from '../reasoning/coverage.js';
 import { interpretPrompt, type PromptInterpretation } from '../prompt/interpret.js';
 import { mintRuleLevelCapabilities, nonMandatoryRuleDiagnostics } from '../capabilities/rule-capability-minter.js';
 import { extractReasoningGraph, type ReasoningExtractionOptions } from '../reasoning/reasoning-extractor.js';
@@ -151,6 +151,12 @@ export interface CompileSourcesResult extends CompiledXoirResult {
    * guarantee that no rule was missed.
    */
   readonly unclassified: readonly UnclassifiedSentence[];
+  /**
+   * G-3 (D-C9): every sentence of the sources that no output accounts for (rules, constraints, capabilities), with its kind: the
+   * complete account of what was not read, so nothing is lost without a report. Bounded (5000). A structured record (OpenAPI,
+   * JSON, CSV) is accounted for whole and is not listed.
+   */
+  readonly notRead?: readonly UnreadSentence[];
   /** One entry per prompt source, so a caller can show the author the interpretation and its open questions before confirming. Absent when no prompt source was supplied. */
   readonly promptInterpretations?: readonly PromptInterpretationReport[];
   /** Per-rule compiler state vs execution state (what was understood vs how it can run), with explicit blockers. */
@@ -647,6 +653,11 @@ export async function compileSources(
     reasoning.nodes.map((n) => ({ texts: [n.canonicalLabel, n.condition ?? '', n.action ?? '', n.outcome ?? ''] })),
     capability.capabilities.map((c) => ({ texts: [c.canonicalName] })),
   );
+  const notRead = unreadSentences(
+    merged.units.filter((u) => u.preformatted !== true && u.structuredFields === undefined).map((u) => u.content),
+    reasoning.nodes.map((n) => ({ texts: [n.canonicalLabel, n.condition ?? '', n.action ?? '', n.outcome ?? ''] })),
+    capability.capabilities.map((c) => ({ texts: [c.canonicalName] })),
+  );
   for (const u of uncovered.slice(0, 50)) {
     qualityDiagnostics.push({
       severity: 'info',
@@ -862,6 +873,7 @@ export async function compileSources(
       parserVersion: parserVersionOf(r.sourceType),
     })),
     unclassified,
+    ...(notRead.length > 0 ? { notRead } : {}),
     executionReadiness,
     crossDocument,
     ...(aiCandidates !== undefined ? { aiCandidates } : {}),

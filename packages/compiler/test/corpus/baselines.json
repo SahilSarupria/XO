@@ -26,12 +26,12 @@
     "inputs": 15
   },
   "insurance-triage.md": {
-    "decisionSentences": 18,
+    "decisionSentences": 20,
     "understood": 5,
-    "understoodRatio": 0.278,
-    "unrecognized": 13,
-    "openQuestions": 16,
-    "blockingQuestions": 14,
+    "understoodRatio": 0.25,
+    "unrecognized": 15,
+    "openQuestions": 17,
+    "blockingQuestions": 16,
     "failClosedPaths": 1,
     "treeProblems": 0,
     "hasTree": true,

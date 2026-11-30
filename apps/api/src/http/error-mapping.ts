@@ -171,6 +171,8 @@ const STATUS_BY_CODE: Readonly<Record<string, number>> = {
   [ErrorCode.SOURCE_CONNECTION_RETIRED]: 410,
   [ErrorCode.COMPOSED_RUNNER_REMOVED]: 410,
   [ErrorCode.SOURCE_UPLOAD_TOO_LARGE]: 413,
+  // P-3: 402, so a client can show the plan and the way to a larger one
+  [ErrorCode.QUOTA_EXCEEDED]: 402,
 
   // Capability contract (@xo/capability-contract) — semantic discovery
   // and binding resolution, first reachable over HTTP via P0.5.
@@ -254,6 +256,7 @@ const STATUS_BY_CODE: Readonly<Record<string, number>> = {
   [ErrorCode.AUTH_PROVIDER_UNAVAILABLE]: 503,
   [ErrorCode.AUTH_CHALLENGE_INVALID]: 401,
   [ErrorCode.AUTH_RATE_LIMITED]: 429,
+  [ErrorCode.CLIENT_RATE_LIMITED]: 429,
 };
 
 const DEFAULT_STATUS = 500;

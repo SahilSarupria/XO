@@ -1,0 +1,90 @@
+# P-5: alert rules for one XO instance (Prometheus rule file; load with `rule_files:`). The SLOs they protect are in
+# docs/operations/SLO.md. Every xo_* series named here is one the instance exports at GET /metrics (a test checks this).
+# Scrape job name assumed: "xo". Thresholds are starting points; record a change to one in docs/operations/SLO.md.
+groups:
+  - name: xo-availability
+    rules:
+      - alert: XoInstanceDown
+        expr: up{job="xo"} == 0
+        for: 5m
+        labels: { severity: page }
+        annotations:
+          summary: The XO instance is not answering its metrics scrape.
+          runbook: docs/operations/SLO.md#instance-down
+      # Availability SLO 99.5 % over 30 days: the error budget is 0.5 % of requests. Fast burn (14.4x) spends 2 % of the
+      # month's budget in an hour; slow burn (6x) spends 5 % in six hours. Both windows must agree, so a blip does not page.
+      - alert: XoErrorBudgetFastBurn
+        expr: |
+          (sum(rate(xo_http_requests_total{job="xo",status="5xx",route!~"unmatched|studio"}[1h]))
+            / sum(rate(xo_http_requests_total{job="xo",route!~"unmatched|studio"}[1h]))) > (14.4 * 0.005)
+          and
+          (sum(rate(xo_http_requests_total{job="xo",status="5xx",route!~"unmatched|studio"}[5m]))
+            / sum(rate(xo_http_requests_total{job="xo",route!~"unmatched|studio"}[5m]))) > (14.4 * 0.005)
+        for: 2m
+        labels: { severity: page }
+        annotations:
+          summary: Server errors are spending the availability budget fast.
+          runbook: docs/operations/SLO.md#availability
+      - alert: XoErrorBudgetSlowBurn
+        expr: |
+          (sum(rate(xo_http_requests_total{job="xo",status="5xx",route!~"unmatched|studio"}[6h]))
+            / sum(rate(xo_http_requests_total{job="xo",route!~"unmatched|studio"}[6h]))) > (6 * 0.005)
+          and
+          (sum(rate(xo_http_requests_total{job="xo",status="5xx",route!~"unmatched|studio"}[30m]))
+            / sum(rate(xo_http_requests_total{job="xo",route!~"unmatched|studio"}[30m]))) > (6 * 0.005)
+        for: 15m
+        labels: { severity: ticket }
+        annotations:
+          summary: Server errors are spending the availability budget steadily.
+          runbook: docs/operations/SLO.md#availability
+  - name: xo-latency
+    rules:
+      - alert: XoSlowAnswers
+        expr: |
+          histogram_quantile(0.95,
+            sum by (le) (rate(xo_http_request_duration_seconds_bucket{job="xo",route!~"unmatched|studio|/health|/readyz|/metrics"}[10m]))
+          ) > 1
+        for: 15m
+        labels: { severity: ticket }
+        annotations:
+          summary: 95 % of API answers take longer than 1 s.
+          runbook: docs/operations/SLO.md#latency
+  - name: xo-recovery
+    rules:
+      - alert: XoBackupStale
+        expr: time() - xo_backup_last_success_timestamp_seconds{job="xo"} > 26 * 3600
+        for: 10m
+        labels: { severity: page }
+        annotations:
+          summary: No off-site backup has succeeded for more than 26 hours.
+          runbook: docs/operations/SLO.md#backups
+      - alert: XoBackupFailing
+        expr: xo_backup_last_attempt_ok{job="xo"} == 0
+        for: 1h
+        labels: { severity: ticket }
+        annotations:
+          summary: The last off-site backup attempt failed.
+          runbook: docs/operations/SLO.md#backups
+      - alert: XoRestoreDrillStale
+        expr: time() - xo_restore_drill_last_success_timestamp_seconds{job="xo"} > 8 * 24 * 3600
+        for: 1h
+        labels: { severity: ticket }
+        annotations:
+          summary: No restore drill has succeeded for more than eight days.
+          runbook: docs/operations/SLO.md#restore-drill
+      - alert: XoRestoreDrillFailed
+        expr: xo_restore_drill_last_attempt_ok{job="xo"} == 0
+        for: 5m
+        labels: { severity: page }
+        annotations:
+          summary: The last restore drill failed; the newest backup may not restore.
+          runbook: docs/operations/SLO.md#restore-drill
+  - name: xo-resources
+    rules:
+      - alert: XoMemoryHigh
+        expr: process_resident_memory_bytes{job="xo"} > 1.5e9
+        for: 15m
+        labels: { severity: ticket }
+        annotations:
+          summary: The instance uses more than 1.5 GB of memory.
+          runbook: docs/operations/SLO.md#resources

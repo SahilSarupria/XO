@@ -91,10 +91,11 @@ Parallel branches are not a Workflow IR construct; unknown step types are reject
 
 ## 18. Post-run correction proposes, never activates — Done
 
-A person's correction to a run is stored with the run, listed as an observation, and may be proposed as a knowledge change set (UW-11b). The knowledge head moves only when a reviewer other than the proposer approves it, and nothing learned from a run is executable.
+A person's correction to a run is stored with the run, listed as an observation, and may be proposed as a knowledge change set (UW-11b). The knowledge head moves only when a reviewer other than the proposer approves it. Nothing learned from a run is executable until an owner installs XO's own `xo-run` pack; then an approved correction is applied only on the exact record it was made on, shown in the preview before approval (G-4, ADR 0057).
 
 - `apps/api/test/run-learning.test.ts` › Scenario 18: a person's correction to a run becomes a proposed change set; the knowledge head moves only when a reviewer approves it
-- `apps/api/test/run-learning.test.ts` › UW-11b: run-outcome claims are never executable: no pack covers xo-run
+- `apps/api/test/run-learning.test.ts` › UW-11b/G-4: run-outcome claims are not executable until XO's own xo-run pack is installed to interpret them
+- `apps/api/test/learned-corrections.test.ts` › G-4: an approved correction, interpreted by the xo-run pack, changes the next preview on the exact record it was made on
 
 ## 19. Accepted but delivery unknown is not "delivered" — Done
 

@@ -1,0 +1,145 @@
+{
+  "schema": "xo.need-matching-set.v1",
+  "provenance": "G-2b. Written by the implementer before the matcher was run on it, so NOT blind (D-C7): it measures the tiers against needs phrased the way the three synthetic organisations would phrase them. A blind set, labelled by someone who has not seen XO's output, is a wave T item (same schema). label: the capability a careful person would say the need means, or null when nothing in the catalogue does it.",
+  "domains": [
+    {
+      "name": "certificate distribution",
+      "catalogue": [
+        {
+          "id": "c1",
+          "name": "Email the client their certificate",
+          "description": "Send each client the certificate issued for them, as an attachment."
+        },
+        {
+          "id": "c2",
+          "name": "Check the certificate is signed",
+          "description": "Confirm the certificate file carries the issuer's signature before it is sent."
+        },
+        {
+          "id": "c3",
+          "name": "Record the certificate as sent",
+          "description": "Mark the client's row in the register with the date the certificate went out."
+        },
+        {
+          "id": "c4",
+          "name": "Ask the client for a missing email address",
+          "description": "When a client has no email on file, a person asks them for one."
+        },
+        {
+          "id": "c5",
+          "name": "Archive last year's certificates",
+          "description": "Move certificates older than a year to the archive folder."
+        },
+        {
+          "id": "c6",
+          "name": "Send a renewal reminder",
+          "description": "Remind a client whose certificate expires within 30 days to renew it."
+        }
+      ],
+      "needs": [
+        { "need": "Email the client their certificate", "label": "c1" },
+        { "need": "email certificate", "label": "c1" },
+        { "need": "mail out the certs", "label": "c1" },
+        { "need": "make sure the issuer signed it", "label": "c2" },
+        { "need": "check signed", "label": "c2" },
+        { "need": "log that it went out", "label": "c3" },
+        { "need": "chase people with no email", "label": "c4" },
+        { "need": "tidy up old certificates", "label": "c5" },
+        { "need": "nudge clients before they expire", "label": "c6" },
+        { "need": "send a reminder", "label": "c6" },
+        { "need": "invoice the client", "label": null },
+        { "need": "print the certificate", "label": null }
+      ]
+    },
+    {
+      "name": "payments desk",
+      "catalogue": [
+        {
+          "id": "p1",
+          "name": "Match a credit to an expected receivable",
+          "description": "Find the ledger row a bank credit pays, by reference, payer and amount."
+        },
+        {
+          "id": "p2",
+          "name": "Escalate a short payment to the collections desk",
+          "description": "A credit more than 2% below the amount due goes to collections."
+        },
+        {
+          "id": "p3",
+          "name": "Return an unidentified credit to the payer",
+          "description": "A credit no receivable explains is sent back after 14 days."
+        },
+        {
+          "id": "p4",
+          "name": "Post the settled receivable",
+          "description": "Mark the receivable paid in the ledger once its credit is matched."
+        },
+        {
+          "id": "p5",
+          "name": "Send a reminder to an overdue account",
+          "description": "An account more than 30 days past due gets a payment reminder."
+        },
+        {
+          "id": "p6",
+          "name": "Export the day's settlements",
+          "description": "Write the settled credits of the day to the finance export folder."
+        }
+      ],
+      "needs": [
+        { "need": "Post the settled receivable", "label": "p4" },
+        { "need": "match credit", "label": "p1" },
+        { "need": "work out which invoice a deposit pays", "label": "p1" },
+        { "need": "underpayments go to collections", "label": "p2" },
+        { "need": "escalate short payment", "label": "p2" },
+        { "need": "send back money we can't place", "label": "p3" },
+        { "need": "mark it paid in the books", "label": "p4" },
+        { "need": "chase late payers", "label": "p5" },
+        { "need": "daily settlement file for finance", "label": "p6" },
+        { "need": "export settlements", "label": "p6" },
+        { "need": "approve a refund", "label": null },
+        { "need": "change a customer's bank details", "label": null }
+      ]
+    },
+    {
+      "name": "freight claims desk",
+      "catalogue": [
+        {
+          "id": "f1",
+          "name": "Decide a damage claim",
+          "description": "Pay, part-pay or deny a claim for damaged freight by the desk rules."
+        },
+        {
+          "id": "f2",
+          "name": "Send a hazmat claim to compliance",
+          "description": "Any claim on hazardous materials goes to the hazmat compliance team."
+        },
+        {
+          "id": "f3",
+          "name": "Refer a repeat claimant to the investigations unit",
+          "description": "A claimant with more than 3 claims in 90 days goes to the special investigations unit."
+        },
+        { "id": "f4", "name": "Deny a claim filed too late", "description": "A claim filed more than 60 days after delivery is denied." },
+        {
+          "id": "f5",
+          "name": "Request the proof of delivery",
+          "description": "Ask the carrier for the signed proof of delivery for the shipment."
+        },
+        { "id": "f6", "name": "Pay an approved claim", "description": "Issue the payment for a claim the desk approved." }
+      ],
+      "needs": [
+        { "need": "Decide a damage claim", "label": "f1" },
+        { "need": "damage claim", "label": "f1" },
+        { "need": "work out what we owe for broken goods", "label": "f1" },
+        { "need": "hazmat to compliance", "label": "f2" },
+        { "need": "dangerous goods go to the safety people", "label": "f2" },
+        { "need": "flag frequent claimants for fraud review", "label": "f3" },
+        { "need": "reject late claims", "label": "f4" },
+        { "need": "get the signed delivery receipt", "label": "f5" },
+        { "need": "pay claim", "label": "f6" },
+        { "need": "cut the cheque for approved claims", "label": "f6" },
+        { "need": "book a replacement shipment", "label": null },
+        { "need": "renegotiate the carrier contract", "label": null }
+      ]
+    }
+  ]
+}

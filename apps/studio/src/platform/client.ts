@@ -17,6 +17,8 @@ import {
   parseWorkflowChanges,
   parseWorkflowDetail,
   parseWorkflowPage,
+  parseWorkspaceRunPage,
+  type WorkspaceRunPage,
   parseWorkflowReply,
   type WorkflowChangeView,
   type WorkflowDetailView,
@@ -24,6 +26,16 @@ import {
   type WorkflowPage,
 } from './wire-workflows';
 import type { AuthResult } from '../auth/oidc';
+import {
+  bindingBody,
+  parseBindings,
+  parseEmailAccounts,
+  type BindingsView,
+  type ConnectorBindingView,
+  type EmailAccount,
+} from './wire-send';
+import { parseInvitation, parseInvitationList, parseInvitationMade, parseJoined, type InvitationView } from './wire-invites';
+import { parseAskReply, type AskAnswer, type AskContext } from './wire-ask';
 import {
   parseCertificateCheck,
   parseEmailTiers,
@@ -306,16 +318,20 @@ export class XoClient {
     method: string,
     path: string,
     parse: (body: unknown) => T,
-    init?: { body?: BodyInit; contentType?: string; headers?: Readonly<Record<string, string>>; raw?: boolean },
+    init?: { body?: BodyInit; contentType?: string; headers?: Readonly<Record<string, string>>; raw?: boolean; anonymous?: boolean },
   ): Promise<Result<T>> {
-    const token = await this.bearer();
-    if (!token.ok) {
-      return fail({
-        kind: token.failure.kind === 'network' ? 'network' : 'unauthenticated',
-        message: token.failure.kind === 'network' ? 'Could not reach the sign-in service to refresh your session.' : token.failure.message,
-      });
+    const headers: Record<string, string> = { Accept: 'application/json' };
+    if (init?.anonymous !== true) {
+      const token = await this.bearer();
+      if (!token.ok) {
+        return fail({
+          kind: token.failure.kind === 'network' ? 'network' : 'unauthenticated',
+          message:
+            token.failure.kind === 'network' ? 'Could not reach the sign-in service to refresh your session.' : token.failure.message,
+        });
+      }
+      headers['Authorization'] = `Bearer ${token.value}`;
     }
-    const headers: Record<string, string> = { Authorization: `Bearer ${token.value}`, Accept: 'application/json' };
     if (init?.contentType !== undefined) headers['Content-Type'] = init.contentType;
     if (init?.headers !== undefined) Object.assign(headers, init.headers);
 
@@ -366,12 +382,20 @@ export class XoClient {
     return { body: JSON.stringify(body), contentType: 'application/json' };
   }
 
-  // ---- platform description (read-only; both are public routes on the platform)
+  // ---- platform description (read-only; public routes on the platform)
   getHealth(): Promise<Result<{ readonly status: string }>> {
     return this.call('GET', '/health', parseHealth);
   }
   getApiDescription(): Promise<Result<ApiDescription>> {
     return this.call('GET', '/openapi.json', parseApiDescription);
+  }
+  /** S1-3: the API's version and which optional parts it offers. No credential is sent (the route needs none). */
+  getVersion(): Promise<Result<PlatformVersion>> {
+    return this.call('GET', '/version', parsePlatformVersion, { anonymous: true });
+  }
+  /** S1-3: an error report with no content in it (see platform/errorReport.ts; the server strips it again). */
+  reportClientError(report: ClientErrorReport): Promise<Result<void>> {
+    return this.call('POST', '/client-errors', () => undefined, this.json(report));
   }
 
   // ---- Connect (C7). Contract: packages/connect/docs/HTTP_CONTRACT.md. Every action is decided again by the server; these only call it.
@@ -484,6 +508,19 @@ export class XoClient {
   }
 
   // ---- members and roles
+  /** S1-9: invitation links. The token comes back once, from `createInvitation`, and is never listed. */
+  listInvitations(ws: string): Promise<Result<InvitationView[]>> {
+    return this.call('GET', `/workspaces/${enc(ws)}/invitations`, parseInvitationList);
+  }
+  createInvitation(ws: string, role: 'publisher' | 'reviewer' | 'viewer'): Promise<Result<{ invitation: InvitationView; token: string }>> {
+    return this.call('POST', `/workspaces/${enc(ws)}/invitations`, parseInvitationMade, this.json({ role }));
+  }
+  revokeInvitation(ws: string, invitationId: string): Promise<Result<InvitationView>> {
+    return this.call('DELETE', `/workspaces/${enc(ws)}/invitations/${enc(invitationId)}`, parseInvitation);
+  }
+  acceptInvitation(token: string): Promise<Result<{ workspaceId: string; role: string }>> {
+    return this.call('POST', '/invitations/accept', parseJoined, this.json({ token }));
+  }
   listMembers(ws: string): Promise<Result<MemberList>> {
     return this.call('GET', `/workspaces/${enc(ws)}/members`, parseMemberList);
   }
@@ -625,6 +662,29 @@ export class XoClient {
       `/workspaces/${enc(ws)}/intelligence/conversations/${enc(threadId)}/turns`,
       parseChatReply,
       this.json({ message: content, ...(attach.length > 0 ? { attach } : {}) }),
+    );
+  }
+  /**
+   * S1-3b — the Ask box: free text plus where the person is, one typed answer back. It starts, approves and changes nothing; a
+   * "start" answer is a prepared start that Studio confirms through the normal gated routes. With `conversationId` (the caller's own),
+   * an answer is saved in that conversation exactly like a chat turn.
+   */
+  ask(
+    ws: string,
+    text: string,
+    context: AskContext,
+    options: { readonly conversationId?: string; readonly attach?: readonly string[] } = {},
+  ): Promise<Result<AskAnswer>> {
+    return this.call(
+      'POST',
+      `/workspaces/${enc(ws)}/ask`,
+      parseAskReply,
+      this.json({
+        text,
+        context,
+        ...(options.conversationId !== undefined ? { conversationId: options.conversationId } : {}),
+        ...(options.attach !== undefined && options.attach.length > 0 ? { attach: options.attach } : {}),
+      }),
     );
   }
   /** Rate an answer. Filed for review; it does not change any answer. */
@@ -1198,6 +1258,14 @@ export class XoClient {
       this.json(input),
     );
   }
+  /** S1-0: every run in the workspace, across workflows, newest first (Activity, and a workflow's latest run). */
+  listWorkspaceRuns(ws: string, q: { readonly cursor?: string; readonly limit?: number } = {}): Promise<Result<WorkspaceRunPage>> {
+    const params = new URLSearchParams();
+    if (q.cursor !== undefined) params.set('cursor', q.cursor);
+    if (q.limit !== undefined) params.set('limit', String(q.limit));
+    const qs = params.toString();
+    return this.call('GET', `/workspaces/${enc(ws)}/runs${qs.length > 0 ? `?${qs}` : ''}`, parseWorkspaceRunPage);
+  }
   // ---- UW-2: Workflow entities (durable work items, linked to the conversation they were asked in) ----
   listWorkflowEntities(
     ws: string,
@@ -1307,6 +1375,28 @@ export class XoClient {
   getWorkflowEntity(ws: string, workflowId: string): Promise<Result<WorkflowDetailView>> {
     return this.call('GET', `/workspaces/${enc(ws)}/workflow-entities/${enc(workflowId)}`, (b) => parseWorkflowDetail(b));
   }
+  /** S1-3b: creates a workflow from a goal and a source XO has read (a proposal from the Ask box). Creating is not starting; `null` when the platform asks a question instead. */
+  createWorkflowFromGoal(
+    ws: string,
+    input: { readonly compilationId: string; readonly goal: string },
+  ): Promise<Result<WorkflowDetailView | null>> {
+    return this.call(
+      'POST',
+      `/workspaces/${enc(ws)}/workflow-entities`,
+      parseWorkflowReply,
+      this.json({ compilationId: input.compilationId, goal: { text: input.goal } }),
+    );
+  }
+  /**
+   * ADR 0067: a workflow XO suggested from a document becomes one of the person's workflows (a Workflow entity with its own page),
+   * from exactly that suggestion: the compilation and the compiled workflow it was suggested as.
+   */
+  useSuggestedWorkflow(
+    ws: string,
+    input: { readonly compilationId: string; readonly workflowId: string; readonly name: string },
+  ): Promise<Result<WorkflowDetailView | null>> {
+    return this.call('POST', `/workspaces/${enc(ws)}/workflow-entities`, parseWorkflowReply, this.json(input));
+  }
   /** Creates a workflow from a message the person wrote in a conversation; `null` when the platform asks a question instead. */
   createWorkflowFromConversation(
     ws: string,
@@ -1383,6 +1473,15 @@ export class XoClient {
       this.json(input),
     );
   }
+  /** S1-5: rename a workflow. `expectedRevision` makes a change made elsewhere in the meantime a refusal, not an overwrite. */
+  renameWorkflowEntity(ws: string, workflowId: string, name: string, expectedRevision: number): Promise<Result<WorkflowDetailView | null>> {
+    return this.call(
+      'PATCH',
+      `/workspaces/${enc(ws)}/workflow-entities/${enc(workflowId)}`,
+      parseWorkflowReply,
+      this.json({ name, expectedRevision }),
+    );
+  }
   setWorkflowEntityFlag(
     ws: string,
     workflowId: string,
@@ -1403,6 +1502,66 @@ export class XoClient {
     );
   }
   /** Whether a certificate still allows a start: the same check the start gate makes. */
+  /** S1-5: the workspace's accounts that can send email. */
+  emailAccounts(ws: string): Promise<Result<EmailAccount[]>> {
+    return this.call('GET', `/workspaces/${enc(ws)}/credentials`, parseEmailAccounts);
+  }
+  /** S1-5: starts consent to send email as the person's own account; they finish it at the provider. */
+  startEmailConsent(
+    ws: string,
+    provider: 'google' | 'microsoft',
+  ): Promise<Result<{ readonly authorizationUrl: string; readonly expiresAt: string }>> {
+    return this.call(
+      'POST',
+      `/workspaces/${enc(ws)}/credentials/oauth`,
+      parseConsent,
+      this.json({ provider, capabilities: ['message.send'] }),
+    );
+  }
+  /** S1-5: stores an email account that signs in with an app password (the platform seals it; it is never shown again). */
+  addEmailPassword(
+    ws: string,
+    input: {
+      readonly provider: 'smtp';
+      readonly host: string;
+      readonly username: string;
+      readonly password: string;
+      readonly label?: string;
+    },
+  ): Promise<Result<EmailAccount | undefined>> {
+    return this.call(
+      'POST',
+      `/workspaces/${enc(ws)}/credentials/basic`,
+      (b) =>
+        parseEmailAccounts({ credentials: [{ ...obj(obj(b, 'body')['credential'], 'credential'), capabilities: ['message.send'] }] })[0],
+      this.json({ ...input, capabilities: ['message.send'] }),
+    );
+  }
+  /** S1-5: a new version of a workflow from the same goal and compilation, so a saved send set-up is used (the old version is kept). */
+  addWorkflowVersion(ws: string, workflowId: string, expectedRevision: number): Promise<Result<WorkflowDetailView | undefined>> {
+    return this.call(
+      'POST',
+      `/workspaces/${enc(ws)}/workflow-entities/${enc(workflowId)}/versions`,
+      (b) => {
+        const w = obj(b, 'body')['workflow'];
+        return w === null || w === undefined ? undefined : parseWorkflowDetail(w);
+      },
+      this.json({ expectedRevision }),
+    );
+  }
+  /** S1-5: every connector binding of the workspace and its revision. */
+  getBindings(ws: string): Promise<Result<BindingsView>> {
+    return this.call('GET', `/workspaces/${enc(ws)}/connector-bindings`, parseBindings);
+  }
+  /** S1-5: replaces the bindings (manage role and a recent sign-in; the revision guards against a change in between). */
+  putBindings(ws: string, bindings: readonly ConnectorBindingView[], expectedRevision: number): Promise<Result<BindingsView>> {
+    return this.call(
+      'PUT',
+      `/workspaces/${enc(ws)}/connector-bindings`,
+      parseBindings,
+      this.json({ bindings: bindings.map(bindingBody), expectedRevision }),
+    );
+  }
   /** UW-10: how each email binding of the workspace sends (tier, lookup, plain words). */
   emailTiers(ws: string): Promise<Result<EmailTierLine[]>> {
     return this.call('GET', `/workspaces/${enc(ws)}/connector-bindings`, parseEmailTiers);
@@ -1504,4 +1663,35 @@ function parseUploadSession(v: unknown): UploadSessionWire {
     size: num(o['size'], 'size'),
     maxChunkBytes: num(o['maxChunkBytes'], 'maxChunkBytes'),
   };
+}
+
+/** S1-3: what `GET /version` reports. */
+export interface PlatformVersion {
+  readonly version: string;
+  readonly features: {
+    readonly connect: boolean;
+    readonly googleSignIn: boolean;
+    readonly oidc: boolean;
+    readonly passwordSignIn: boolean;
+  };
+}
+export function parsePlatformVersion(v: unknown): PlatformVersion {
+  if (typeof v !== 'object' || v === null) throw new WireParseError('body', 'an object');
+  const o = v as Record<string, unknown>;
+  const f = o['features'];
+  if (typeof o['version'] !== 'string' || !/^\d+\.\d+\.\d+/.test(o['version'])) throw new WireParseError('version', 'a version string');
+  if (typeof f !== 'object' || f === null) throw new WireParseError('features', 'an object');
+  const b = (k: string) => (f as Record<string, unknown>)[k] === true;
+  return {
+    version: o['version'],
+    features: { connect: b('connect'), googleSignIn: b('googleSignIn'), oidc: b('oidc'), passwordSignIn: b('passwordSignIn') },
+  };
+}
+export interface ClientErrorReport {
+  readonly kind: 'uncaught' | 'render' | 'unhandled-rejection';
+  readonly message: string;
+  readonly component?: string;
+  readonly route?: string;
+  readonly build?: string;
+  readonly count: number;
 }

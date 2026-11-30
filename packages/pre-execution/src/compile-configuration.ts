@@ -13,11 +13,13 @@
 import {
   resolveDomainProfile,
   type CompileSourcesOptions,
+  type ClauseProposal,
   type ConfirmedRule,
   type ConnectorDeclaration,
   type PageTier,
   type ExtractionBudget,
   type RecoveryCache,
+  type ReviewLedger,
 } from '@xo/compiler';
 import { digestOf, type Digest } from './canonical.js';
 
@@ -40,6 +42,15 @@ export interface CompileConfiguration {
   readonly confirmedRules?: readonly ConfirmedRule[];
   /** Whether policy synthesis (decision trees, workflow emission) runs. */
   readonly policy: 'default' | 'off';
+  /**
+   * G-3c: a reviewed rule reading to compile the policy with: the model readings its checks accepted and the person's decisions.
+   * Part of the configuration, so the compilation's digest names exactly which reading it used; replayed deterministically.
+   */
+  readonly ruleReading?: {
+    readonly readingId: string;
+    readonly modelAccepted: readonly { readonly sentence: string; readonly proposal: ClauseProposal }[];
+    readonly ledger: ReviewLedger;
+  };
 }
 
 /** Not data: engines and caches a run uses. Kept out of the digest; `ocr.mode` states what was intended. */
@@ -76,7 +87,11 @@ export function toCompileSourcesOptions(config: CompileConfiguration, runtime: C
     ...(config.precedence !== undefined && config.precedence.length > 0 ? { precedence: { order: config.precedence } } : {}),
     ...(config.connectors !== undefined && config.connectors.length > 0 ? { connectors: config.connectors } : {}),
     ...(config.confirmedRules !== undefined && config.confirmedRules.length > 0 ? { confirmedRules: config.confirmedRules } : {}),
-    ...(config.policy === 'off' ? { policy: false as const } : {}),
+    ...(config.policy === 'off'
+      ? { policy: false as const }
+      : config.ruleReading !== undefined
+        ? { policy: { modelAccepted: config.ruleReading.modelAccepted, ledger: config.ruleReading.ledger } }
+        : {}),
     ...(ocrOn ? { pageTiers: runtime.pageTiers! } : {}),
     ...(ocrOn && runtime.extractionBudget !== undefined ? { extractionBudget: runtime.extractionBudget } : {}),
     ...(runtime.recoveryCache !== undefined ? { recoveryCache: runtime.recoveryCache } : {}),

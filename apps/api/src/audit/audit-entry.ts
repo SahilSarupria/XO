@@ -15,6 +15,10 @@ export const AUDIT_EVENTS = [
   'member.added',
   'member.role_changed',
   'member.removed',
+  /** S1-9: an invitation link was made, taken back, or used. The record names the invitation and the role, never the link or any address. */
+  'invitation.created',
+  'invitation.revoked',
+  'invitation.accepted',
   'settings.updated',
   'source.uploaded',
   'source.imported',
@@ -53,10 +57,25 @@ export const AUDIT_EVENTS = [
   'chat.message',
   'intelligence.turn',
   'intelligence.feedback',
+  /** S1-3b: one question to the Ask box. The record carries the kind of answer and counts, never the text typed or the reply. */
+  'ask.answered',
   'access.denied',
   'audit.exported',
   /** UW-1: entries older than the declared retention were removed by an operator. The record states exactly what was removed. */
   'audit.purged',
+  // P-1 (ADR 0061): an organization's own audit log
+  'organization.created',
+  'organization.member_added',
+  'organization.member_role_changed',
+  'organization.member_removed',
+  'organization.workspace_created',
+  // P-2: invites, export, deletion requested and cancelled
+  'organization.invite_created',
+  'organization.exported',
+  'organization.deletion_requested',
+  'organization.deletion_cancelled',
+  // P-3: the plan changed (by an owner for a free plan, or by the billing provider's signed event)
+  'organization.plan_changed',
 ] as const;
 
 export type AuditEventType = (typeof AUDIT_EVENTS)[number];

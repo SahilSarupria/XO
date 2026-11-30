@@ -49,12 +49,24 @@ export interface RetryPolicy {
   };
 }
 
-export type OnError = 'fail' | 'escalate' | 'compensate';
+/**
+ * `skip` (G-6, ADR 0056): a failed step is recorded and then skipped, so one branch can fail without failing the run. Only for a
+ * step with no side effect: an effect whose outcome is unknown must still escalate.
+ */
+export type OnError = 'fail' | 'escalate' | 'compensate' | 'skip';
+
+/**
+ * G-6 (ADR 0056): how a step with several `needs` joins them. `all` (the default): every need succeeded or was skipped. `any`: at
+ * least one need succeeded and every other is finished; when every need was skipped, this step is skipped too.
+ */
+export type Join = 'all' | 'any';
 
 export interface StepCommon {
   readonly id: string;
   readonly determinism: Determinism;
   readonly needs?: readonly string[];
+  /** G-6: how several `needs` join; `all` when absent. */
+  readonly join?: Join;
   /** Closed expression over this step's own input names. Falsy => the step is `skipped`. */
   readonly runIf?: string;
   readonly inputs?: Readonly<Record<string, Binding>>;
@@ -77,6 +89,28 @@ export interface ExtractStep extends StepCommon {
   /** If the `structured` input already carries every output field as valid data, the model is not called. */
   readonly structuredFirst?: boolean;
   readonly grounding?: 'none' | 'quote_required';
+  readonly maxModelCalls?: number;
+}
+
+/**
+ * ADR 0055 — a governed model step (the `needs_model` step of UW-6). A model classifies, summarises, drafts or reads, into typed
+ * outputs the runtime re-checks. It never acts: an effect that depends on its output must wait for a person's approval that
+ * itself depends on the model step (validator rule MODEL_OUTPUT_UNAPPROVED), and its output may never name a recipient, an
+ * attachment or an amount (MODEL_OUTPUT_FORBIDDEN_INPUT). The host maps `task` to fixed instructions of its own.
+ */
+export type ModelTask = 'classify' | 'summarise' | 'draft' | 'read';
+export const MODEL_TASKS: readonly ModelTask[] = ['classify', 'summarise', 'draft', 'read'];
+
+export interface ModelStep extends StepCommon {
+  readonly type: 'model';
+  readonly task: ModelTask;
+  /** What this step asks, in plain words (untrusted text to the host: filtered like a person's request). */
+  readonly instruction: string;
+  /** String outputs in which the host may turn placeholders back into real values. Every other output must contain none. */
+  readonly restore?: readonly string[];
+  /** Abstract capability the host must offer; never a provider or model name. */
+  readonly requires?: readonly ('structured_output' | 'long_context')[];
+  /** 1 to 3, default 1. */
   readonly maxModelCalls?: number;
 }
 
@@ -163,7 +197,18 @@ export interface EscalateStep extends StepCommon {
   readonly lane?: string;
 }
 
-export type Step = ExtractStep | DecideStep | ActStep | ApproveStep | BranchStep | WaitStep | CompensateStep | EscalateStep;
+/**
+ * G-6 (ADR 0056): runs another workflow of the same component as one step: its inputs are bound like any step's, its declared
+ * `outputs` are read from the callee's result. The callee runs under the caller's grants (the component's own policy), so a call can
+ * never widen authority. In this version a callee may not wait (no approve, wait or wait-event step), and the call graph is acyclic.
+ */
+export interface CallStep extends StepCommon {
+  readonly type: 'call';
+  readonly workflow: string;
+}
+
+export type Step =
+  ExtractStep | ModelStep | DecideStep | ActStep | ApproveStep | BranchStep | WaitStep | CompensateStep | EscalateStep | CallStep;
 export type StepType = Step['type'];
 
 /** Bounded fan-out over an array input. The only iteration construct; the step graph itself must be acyclic. */
@@ -206,6 +251,10 @@ export const WORKFLOW_FEATURES = [
   'wait_timer',
   'compensation',
   'model_extract',
+  'model_step',
+  'join_any',
+  'skip_on_error',
+  'subworkflow',
   'lookup',
   'rules',
   'authority_ceilings',

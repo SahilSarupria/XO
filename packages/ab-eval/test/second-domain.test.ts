@@ -56,7 +56,7 @@ test('held-out domain: measure the untuned compiler (written to scratch, asserts
 test('held-out domain after operator review (checks still enforced)', async () => {
   const { compileInsuranceReviewed, scoreSecondDomain } = await import('../src/index.js');
   const run = await compileInsuranceReviewed();
-  const s = await scoreSecondDomain(undefined, run.artifacts, { policyholder_who_has_made_2_or: (f) => Number(f['claims_last_12m']) >= 2 });
+  const s = await scoreSecondDomain(undefined, run.artifacts, { policyholder_claims_last_12m: (f) => Number(f['claims_last_12m']) });
   writeFileSync(
     (process.env['XO_SECOND_DOMAIN_OUT'] ?? '/tmp/second-domain.json').replace('.json', '-reviewed.json'),
     JSON.stringify(

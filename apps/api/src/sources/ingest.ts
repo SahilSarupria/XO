@@ -3,6 +3,7 @@
  * (source-connections/sync.ts) all come through here, so every file gets the same checks at the door, the same ingest-time
  * measurements and the same audit entry, however it arrived.
  */
+import { checkStorage } from '../plans/enforce.js';
 import { createHash } from 'node:crypto';
 import { MimeError, parseEmail, tabularFromCsv, tabularFromXlsx } from '@xo/compiler';
 import { ErrorCode, XoError } from '@xo/errors';
@@ -51,6 +52,8 @@ export async function storeSourceBytes(
 ): Promise<SourceRecord> {
   // PX-1 (ADR 0029 decision 3): what the bytes are is decided from the bytes. Content that contradicts the extension, an
   // empty body or an unsupported type is refused with a structured code before anything is stored or parsed.
+  // P-3: the organization's plan has room for these bytes, or nothing is stored
+  await checkStorage(ctx.dataConfig, ctx.workspace, bytes.length);
   const content = classifySourceContent(bytes, extension);
   if (!content.ok)
     throw new XoError(ErrorCode.INVALID_ARGUMENT, `cannot accept "${filename}": ${content.message}`, {
@@ -195,6 +198,7 @@ export async function storeSourceBytes(
       ...(origin.kind === 'url' ? { from: safeOriginLabel(origin.url) } : {}),
       ...(origin.kind === 'email-attachment' ? { fromEmail: origin.emailSourceId, part: origin.part } : {}),
       ...(origin.kind === 'connection' ? { fromConnection: origin.connectionId } : {}),
+      ...(origin.kind === 'sample' ? { sample: origin.sample } : {}),
       ...(children.length > 0 ? { attachmentsOpened: children.length } : {}),
     },
   });

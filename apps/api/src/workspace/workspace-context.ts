@@ -1,3 +1,4 @@
+import type { ModelProvider } from '@xo/ai-core';
 import type { CredentialsConfig } from '../credentials/credentials.js';
 import { PackageValidator, type PackageTrustPolicy } from '@xo/package-sdk';
 import type { AuditAnchorSink } from '../audit/anchor.js';
@@ -5,6 +6,7 @@ import type { CompileExtraction } from '../compilations/extraction-tiers.js';
 import { join } from 'node:path';
 import { ErrorCode, NotFoundError, XoError } from '@xo/errors';
 import { LocalFsBlobStore } from '@xo/storage';
+import { organizationAdmits } from '../organizations/organization.js';
 import { isAuthenticatedPrincipal, type AuthenticatedPrincipal } from '@xo/permissions';
 import type { ApiRequest } from '../http/types.js';
 import { roleOf, type WorkspaceRecord, type WorkspaceRole, type WorkspaceStore } from './workspace.js';
@@ -24,6 +26,10 @@ import { fallbackWorkspaceManager, isWorkspaceAllowed } from './authorizer.js';
 import type { ExternalToolAdapter } from '@xo/adapters';
 
 export interface WorkspaceDataConfig {
+  /** P-3: the plans configuration file (`XO_PLANS_FILE`); absent = the shipped `config/plans.json`. */
+  readonly plansFile?: string;
+  /** P-3: an organization's workspaces (the workspace store's `listByOrg`), for its gauges; absent = gauges see none. */
+  readonly listOrgWorkspaces?: (orgId: string) => Promise<readonly WorkspaceRecord[]>;
   readonly dataRootDir: string;
   /**
    * UW-9 — connection credentials (master key, OAuth clients, callback address), resolved once on first use. Absent: loaded from
@@ -63,6 +69,11 @@ export interface WorkspaceDataConfig {
    * `postgres` (`XO_KNOWLEDGE_DATABASE_URL`, several API instances) or `file` (development).
    */
   readonly knowledgeStore?: { readonly kind: 'sqlite' | 'postgres' | 'file'; readonly url?: string };
+  /**
+   * ADR 0055 — the residency-guarded provider factory governed model steps use (the same one chat and intent proposals use).
+   * Absent: a model step escalates (MODEL_STEPS_UNAVAILABLE), whatever the workspace setting says.
+   */
+  readonly models?: { readonly providerFor: (providerId: string) => ModelProvider | undefined };
 }
 
 /** Validator carrying the effective trust policy — the only way API routes verify packages. A config without a policy (possible only from untyped callers) yields an unconfigured validator, which fails closed. */
@@ -115,7 +126,11 @@ export async function requireOwnedWorkspace(req: ApiRequest, workspaceStore: Wor
   const found = await workspaceStore.get(workspaceId);
   if (!found.ok) throw found.error; // NotFoundError — unknown or malformed id, fails closed as 404
 
-  if (roleOf(found.value, req.identity.identityId) === undefined) {
+  if (
+    roleOf(found.value, req.identity.identityId) === undefined ||
+    // P-1: and a member of the workspace's organization (a person removed from it loses all its workspaces)
+    !(await organizationAdmits(found.value, req.identity.identityId, req.workspaceDataConfig?.dataRootDir))
+  ) {
     // Same workspace exists, but this caller neither owns it nor is a member of it — reported
     // identically to "doesn't exist" (see `requireOwnedWorkspace`'s own
     // doc comment above): never leak that a given workspace id belongs

@@ -163,6 +163,28 @@ export class TokenVault {
     return walk(output, '') as T;
   }
 
+  /**
+   * ADR 0055: puts real values back for every placeholder in free text (a drafted message), after checking that each one is a
+   * placeholder this vault issued. Throws on an unknown or mangled one; the caller must then discard the whole output.
+   */
+  restoreText(text: string, where: string): { readonly text: string; readonly restored: number } {
+    this.checkText(text, where);
+    let restored = 0;
+    const out = text.replace(PLACEHOLDER, (m) => {
+      const hit = this.resolve(m);
+      if (hit === undefined) return m;
+      restored++;
+      return hit.value;
+    });
+    return { text: out, restored };
+  }
+
+  /** Whether a text holds any placeholder this vault issued (an output not allowed to carry one must not). */
+  hasPlaceholder(text: string): boolean {
+    for (const m of text.matchAll(PLACEHOLDER)) if (this.resolve(m[0]) !== undefined) return true;
+    return false;
+  }
+
   toJSON(): never {
     throw new TokenVaultError('malformed', 'a token vault is never serialised in the clear; use sealVault');
   }

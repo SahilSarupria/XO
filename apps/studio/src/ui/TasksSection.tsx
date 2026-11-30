@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
   currentStep,
   describeResumeProblem,
@@ -14,7 +14,8 @@ import type { Capability, Execution, WorkflowRun } from '../platform/wire';
 import { ActionNoticeView, Confirmation, useGuardedAction, type ActionNotice } from './actions';
 import { can, whyNot } from '../domain/access';
 import type { WorkspaceRole } from '../platform/wire';
-import { Badge, Button, EmptyState, formatWhen, loadedValue, useLoad } from './primitives';
+import { Badge, Button, EmptyState, formatWhen, loadedValue } from './primitives';
+import { useQuery, wsKey } from '../platform/query';
 import { DoneList, InfoThread, NotificationsPanel } from './InboxExtras';
 import { NoteField } from './NoteField';
 import { RunSummary, runTitle } from './RunCard';
@@ -45,61 +46,32 @@ export function TasksSection(props: {
   /** The caller's role, used only to decide what to offer; the platform enforces every action. */
   role?: WorkspaceRole;
 }) {
-  const { client } = useSession();
+  const { client, mode } = useSession();
+  const builder = mode === 'builder';
+  // Names the platform gives as ids are shown only in Builder mode; everyone else reads "a colleague".
+  const who = (id: string | undefined, fallback: string): string => (builder && id !== undefined ? id : fallback);
+  // Phone: the list first, then one item's detail with a way back. Wide screens show both and ignore this.
+  const [view, setView] = useState<'list' | 'detail'>('list');
   const [tab, setTab] = useState<'needs' | 'done'>('needs');
   const [pickedDone, setPickedDone] = useState<string | undefined>();
   // The platform's view of the same human tasks: open questions per item and the Done list. If it cannot be loaded (an older
   // platform, or a failure) the screen simply works without those extras rather than claiming anything about them.
-  const inbox = useLoad(() => client.listInbox(props.workspaceId), [client, props.workspaceId, props.runs, props.executions]);
+  const inbox = useQuery(wsKey(props.workspaceId, 'inbox'), () => client.listInbox(props.workspaceId));
   const meta = loadedValue(inbox.state);
   // UW-12b: work on the workflow runtime that waits for a person (batches, steps, unknown outcomes). An older platform without
-  // this read, or a failure, leaves these out; the rest of the inbox still works.
-  const control = useLoad(() => client.controlInbox(props.workspaceId), [client, props.workspaceId, props.runs]);
+  // this read, or a failure, leaves these out; the rest of the inbox still works. S1-3: the same cache entry as the sidebar's
+  // count, kept live by the workspace's one inbox watcher (useInboxWatch), and refreshed by any change (refreshAll).
+  const control = useQuery(wsKey(props.workspaceId, 'control-inbox'), () => client.controlInbox(props.workspaceId));
   const runtime = loadedValue(control.state);
-  // UW-12b (ADR 0052): keep the inbox live. A long request waits on the platform until the inbox differs from what is shown, then the
-  // list reloads. It stops when the inbox closes (the loop ends and a late answer is ignored) and backs off after a failure.
-  const etagRef = useRef<string | undefined>(undefined);
-  etagRef.current = runtime?.etag;
-  const reloadControl = useRef(control.reload);
-  reloadControl.current = control.reload;
-  const live = runtime?.etag !== undefined;
-  useEffect(() => {
-    if (!live) return;
-    let stopped = false;
-    let timer: ReturnType<typeof setTimeout> | undefined;
-    const sleep = (ms: number) =>
-      new Promise<void>((resolve) => {
-        timer = setTimeout(resolve, ms);
-      });
-    void (async () => {
-      while (!stopped) {
-        const tag = etagRef.current;
-        if (tag === undefined) {
-          await sleep(200);
-          continue;
-        }
-        const r = await client.inboxChanges(props.workspaceId, tag, 25);
-        if (stopped) return;
-        if (!r.ok) {
-          await sleep(5000);
-          continue;
-        }
-        if (r.value.changed && r.value.etag !== etagRef.current) {
-          etagRef.current = r.value.etag;
-          reloadControl.current();
-        }
-      }
-    })();
-    return () => {
-      stopped = true;
-      if (timer !== undefined) clearTimeout(timer);
-    };
-  }, [client, props.workspaceId, live]);
   // What the person just did on a runtime item; the item itself may leave the list on the reload, so the outcome is kept here.
   const [outcome, setOutcome] = useState<string | undefined>();
   const changed = (message?: string) => {
-    if (message !== undefined) setOutcome(message);
+    if (message !== undefined) {
+      setOutcome(message);
+      setView('list');
+    }
     control.reload();
+    inbox.reload();
     props.onChanged();
   };
   const openQuestions = new Map((meta?.items ?? []).map((i) => [i.executionId, i.openInfoRequests]));
@@ -136,10 +108,10 @@ export function TasksSection(props: {
       title: `${tidyName(b.workflowName)}: ${b.total} ${b.total === 1 ? 'item' : 'items'}`,
       sub:
         b.state === 'ready_to_start'
-          ? `Approved by ${b.approval?.reviewerId ?? 'a reviewer'} \u00b7 ready to start`
+          ? `Approved by ${who(b.approval?.reviewerId, 'a reviewer')} \u00b7 ready to start`
           : b.preparedByYou
             ? 'Prepared by you \u00b7 waiting for a reviewer'
-            : `Prepared by ${b.createdBy} \u00b7 waiting for your approval`,
+            : `Prepared by ${who(b.createdBy, 'a colleague')} \u00b7 waiting for your approval`,
       badge: b.state === 'ready_to_start' ? 'Ready to start' : 'Approve the batch',
       batch: b,
     })),
@@ -147,13 +119,13 @@ export function TasksSection(props: {
       key: `rstep:${st.runId}:${st.approvalId}`,
       title: tidyName(st.workflowName),
       sub: `${st.summary}${st.item !== undefined ? ` \u00b7 item ${st.item + 1}` : ''}`,
-      badge: 'Needs a decision',
+      badge: st.proposedActions.length === 0 ? 'A task for you' : 'Needs a decision',
       runtimeStep: st,
     })),
     ...(runtime?.attention ?? []).map((a): InboxItem => ({
       key: `effect:${a.runId}:${a.step}`,
       title: tidyName(a.workflowName),
-      sub: `Outcome unknown \u00b7 ${a.connector}${a.item !== undefined ? ` \u00b7 item ${a.item + 1}` : ''}`,
+      sub: `Not sure what happened${a.item !== undefined ? ` \u00b7 item ${a.item + 1}` : ''}`,
       badge: 'Check what happened',
       attention: a,
     })),
@@ -188,7 +160,7 @@ export function TasksSection(props: {
   const justDecided = finished.filter((f) => !tasks.some((t) => t.workflowExecutionId === f.workflowExecutionId));
 
   return (
-    <div className="ib" role="region" aria-label="Inbox">
+    <div className="ib" role="region" aria-label="Inbox" data-view={view}>
       <div className="ib-list">
         <p className="ib-title">Inbox</p>
         <div className="ib-chips" role="group" aria-label="Inbox view">
@@ -225,7 +197,10 @@ export function TasksSection(props: {
                   type="button"
                   className="ib-row"
                   aria-current={selected?.key === i.key ? 'true' : undefined}
-                  onClick={() => setPicked(i.key)}
+                  onClick={() => {
+                    setPicked(i.key);
+                    setView('detail');
+                  }}
                 >
                   <span className="ib-row-title">{i.title}</span>
                   <span className="ib-row-sub">
@@ -255,6 +230,9 @@ export function TasksSection(props: {
         <NotificationsPanel workspaceId={props.workspaceId} />
       </div>
       <div className="ib-detail">
+        <button type="button" className="btn btn-quiet ib-back" onClick={() => setView('list')}>
+          Back to the Inbox
+        </button>
         {tab === 'done' ? (
           <DoneDetail
             workspaceId={props.workspaceId}

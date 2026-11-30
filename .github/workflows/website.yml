@@ -1,0 +1,37 @@
+name: Website
+
+# P-6: the public site builds from content.ts, the plans configuration and the capability register (a claim the register does
+# not support at "tested" or above stops the build), then Lighthouse checks its budgets on three pages.
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+concurrency:
+  group: website-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  site:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22.x
+          cache: npm
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Build the site (refuses unsupported claims)
+        run: npm run site
+      - name: Lighthouse budgets
+        run: npx --yes @lhci/cli@0.14.0 autorun --config=website/lighthouserc.json
+      - name: Keep the reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: lighthouse
+          path: website/.lighthouseci/
