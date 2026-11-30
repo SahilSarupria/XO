@@ -31,6 +31,7 @@ export const AUDIT_EVENTS = [
   'source_connection.created',
   'source_connection.synced',
   'source_connection.changed',
+  'source_connection.probed',
   'source_connection.retired',
   'source_connection.role_decided',
   'source_connection.agent_paired',

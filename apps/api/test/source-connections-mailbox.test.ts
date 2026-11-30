@@ -47,6 +47,7 @@ async function withMailServer(
         mailTest: { loopbackPlainText: true },
         ...credentials,
       },
+      env: { XO_MAIL_MX_LOOKUP: 'off' },
     });
     try {
       const ws = (await server.request('POST', '/workspaces', {})).json<{ workspaceId: string }>().workspaceId;
@@ -201,6 +202,25 @@ test('POP3 mailbox (for example free Rediffmail): inbox only, never deletes; a w
       const b = bad.json<{ connection: Conn }>().connection;
       assert.equal(b.lastSync.outcome, 'failed');
       assert.equal(b.freshness.state, 'needs_attention');
+
+      // Testing a connection: the good one finds the week's mail; the stale password says what to check.
+      const probe = (id: string) =>
+        server
+          .request('POST', `${base}/source-connections/${id}/probe`, {})
+          .then((r) => r.json<{ probe: { ok: boolean; messages?: number; kind?: string; problem?: string } }>().probe);
+      const good = await probe(c.connectionId);
+      assert.equal(good.ok, true);
+      assert.equal(typeof good.messages, 'number');
+      const stale = await probe(b.connectionId);
+      assert.equal(stale.ok, false);
+      assert.equal(stale.kind, 'sign_in', stale.problem);
+      assert.match(stale.problem!, /switched on/);
+
+      // How to connect an address, without the person knowing the server
+      const suggestion = (
+        await server.request('GET', `${base}/source-connections/mail-provider?address=${encodeURIComponent('accounts@rediffmail.com')}`)
+      ).json<{ suggestion: { protocol: string; host: string; port: number } }>().suggestion;
+      assert.deepEqual([suggestion.protocol, suggestion.host, suggestion.port], ['pop3', 'pop.rediffmail.com', 995]);
 
       // An IMAP password is not a POP3 one: the connection says so instead of trying it.
       const imapCred = await password(server, base, 'imap', 'pop.rediffmail.example', store.user, store.password);

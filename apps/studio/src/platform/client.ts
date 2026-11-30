@@ -8,6 +8,10 @@ import {
   parseDirectory,
   parseMailAccounts,
   parseMailFolders,
+  parseMailProvider,
+  parseMailboxProbe,
+  type MailProviderSuggestion,
+  type MailboxProbe,
   type DirectoryEntry,
   type MailAccount,
   type MailProtocol,
@@ -1476,6 +1480,14 @@ export class XoClient {
     );
   }
   /** Phase 1.1: an IMAP mailbox's folders, to choose which XO reads. */
+  /** How to connect an address: the instance looks at the domain (and where its mail is delivered). */
+  mailProvider(ws: string, address: string): Promise<Result<MailProviderSuggestion>> {
+    return this.call('GET', `/workspaces/${enc(ws)}/source-connections/mail-provider?address=${enc(address)}`, parseMailProvider);
+  }
+  /** Tests a mailbox connection against its server: signs in and counts the last week's mail. */
+  probeMailbox(ws: string, id: string): Promise<Result<MailboxProbe>> {
+    return this.call('POST', `/workspaces/${enc(ws)}/source-connections/${enc(id)}/probe`, parseMailboxProbe, this.json({}));
+  }
   mailFolders(ws: string, credentialId: string, port?: number): Promise<Result<string[]>> {
     const q = new URLSearchParams({ credentialId, ...(port !== undefined ? { port: String(port) } : {}) });
     return this.call('GET', `/workspaces/${enc(ws)}/source-connections/mail-folders?${q.toString()}`, parseMailFolders);

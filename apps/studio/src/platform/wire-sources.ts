@@ -441,3 +441,49 @@ export function parseConsent(v: unknown): { readonly authorizationUrl: string; r
     throw new WireParseError('authorizationUrl', "the provider's sign-in page");
   return { authorizationUrl: url, expiresAt: str(o['expiresAt'], 'expiresAt') };
 }
+
+/** How to connect an address, as the instance suggests it. */
+export interface MailProviderSuggestion {
+  readonly provider: string;
+  readonly protocol: string;
+  readonly signIn: string;
+  readonly host?: string;
+  readonly port?: number;
+  readonly notes: readonly string[];
+  readonly basis: string;
+}
+
+export function parseMailProvider(v: unknown): MailProviderSuggestion {
+  const s = obj(obj(v, 'body')['suggestion'], 'suggestion');
+  const host = optStr(s['host'], 'suggestion.host');
+  return {
+    provider: str(s['provider'], 'suggestion.provider'),
+    protocol: str(s['protocol'], 'suggestion.protocol'),
+    signIn: str(s['signIn'], 'suggestion.signIn'),
+    ...(host !== undefined ? { host } : {}),
+    ...(s['port'] !== undefined ? { port: num(s['port'], 'suggestion.port') } : {}),
+    notes: strArr(s['notes'], 'suggestion.notes'),
+    basis: str(s['basis'], 'suggestion.basis'),
+  };
+}
+
+/** What testing a mailbox connection found. */
+export type MailboxProbe =
+  | { readonly ok: true; readonly messages: number; readonly more: boolean; readonly newest?: string; readonly elapsedMs: number }
+  | { readonly ok: false; readonly kind: string; readonly problem: string; readonly elapsedMs: number };
+
+export function parseMailboxProbe(v: unknown): MailboxProbe {
+  const p = obj(obj(v, 'body')['probe'], 'probe');
+  const elapsedMs = num(p['elapsedMs'], 'probe.elapsedMs');
+  if (bool(p['ok'], 'probe.ok')) {
+    const newest = optStr(p['newest'], 'probe.newest');
+    return {
+      ok: true,
+      messages: num(p['messages'], 'probe.messages'),
+      more: bool(p['more'], 'probe.more'),
+      ...(newest !== undefined ? { newest } : {}),
+      elapsedMs,
+    };
+  }
+  return { ok: false, kind: str(p['kind'], 'probe.kind'), problem: str(p['problem'], 'probe.problem'), elapsedMs };
+}

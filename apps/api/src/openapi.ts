@@ -1964,6 +1964,32 @@ export const openApiDocument = {
         responses: { '200': { description: '{ folders }' }, '412': { description: 'the credential cannot be used' } },
       },
     },
+    '/workspaces/{workspaceId}/source-connections/mail-provider': {
+      get: {
+        summary: 'How to connect a mailbox, from its address (read role)',
+        'x-xo-permission': 'read',
+        description:
+          'Query `address`. Answers `{ suggestion: { provider, protocol, signIn, host?, port?, notes, basis } }`: known services by their domain (Outlook.com and Hotmail through Microsoft Graph, free Rediffmail through POP3), and a company domain by where its mail is delivered (MX records; Google Workspace, Microsoft 365, Zoho, Rediffmail Pro). `XO_MAIL_MX_LOOKUP=off` skips the lookup.',
+        parameters: [
+          { name: 'workspaceId', in: 'path', required: true, schema: { type: 'string' } },
+          { name: 'address', in: 'query', required: true, schema: { type: 'string' } },
+        ],
+        responses: { '200': { description: '{ suggestion }' } },
+      },
+    },
+    '/workspaces/{workspaceId}/source-connections/{id}/probe': {
+      post: {
+        summary: 'Test a mailbox connection against its server (author role)',
+        'x-xo-permission': 'author',
+        description:
+          'Signs in and lists the last seven days of mail, reading no message and changing nothing. Answers `{ probe: { ok: true, messages, more, newest?, elapsedMs } }` or `{ probe: { ok: false, kind: sign_in | not_reachable | timeout | refused | other, problem, elapsedMs } }`. Audited with counts only.',
+        parameters: [
+          { name: 'workspaceId', in: 'path', required: true, schema: { type: 'string' } },
+          { name: 'id', in: 'path', required: true, schema: { type: 'string' } },
+        ],
+        responses: { '200': { description: '{ probe }' }, '412': { description: 'not a mailbox connection' } },
+      },
+    },
     '/workspaces/{workspaceId}/connect/directory': {
       get: {
         summary: 'The XO Connect directory: every outside system XO talks to (Phase 1.1; read role)',
