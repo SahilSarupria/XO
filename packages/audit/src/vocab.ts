@@ -78,6 +78,9 @@ export const AUDIT_EVENT_TYPES = [
   // ADR 0055: a governed model step ran or was refused (ids, task, mode, provider id and counts only; never inputs or outputs).
   'model-step.completed',
   'model-step.refused',
+  // Phase 1.2 (ADR 0069): a model read fields out of a document, or was refused (ids, schema, mode, provider and counts only).
+  'document-fields.read',
+  'document-fields.refused',
   // G-3b: a manual's rules were read with a model, and a person decided on the proposals (ids and counts only).
   'rule-reading.completed',
   'rule-reading.decided',

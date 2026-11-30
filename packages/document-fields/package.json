@@ -1,0 +1,25 @@
+{
+  "name": "@xo/document-fields",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Reading typed fields and tables out of one document (Phase 1.2, ADR 0069): deterministic table and label reading first, a model only for what is left, every value grounded in a quote and re-checked, every miss reported. Generic: the fields come from a schema, never from code.",
+  "license": "Apache-2.0",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "scripts": {
+    "build": "tsc -b tsconfig.json",
+    "clean": "rm -rf dist *.tsbuildinfo",
+    "test": "node ../../scripts/run-tests.mjs test",
+    "test:coverage": "node ../../scripts/run-tests.mjs --coverage test"
+  },
+  "devDependencies": {
+    "tsx": "^4.16.0"
+  }
+}

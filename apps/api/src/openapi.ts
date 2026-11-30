@@ -1514,6 +1514,65 @@ export const openApiDocument = {
         responses: { '200': { description: '{ folders }' }, '412': { description: 'the credential cannot be used' } },
       },
     },
+    '/workspaces/{workspaceId}/document-schemas': {
+      get: {
+        summary: 'The workspace’s document schemas, latest version of each (Phase 1.2; read role)',
+        'x-xo-permission': 'read',
+        description:
+          'A document schema says what to read out of a kind of document: typed fields (text, identifier, number, money, percent, date, enum), tables of typed columns, and checks (sum, row_product, row_sum, date_order). Domain packs supply them. See docs/DOCUMENT_FIELDS.md.',
+        parameters: [{ name: 'workspaceId', in: 'path', required: true, schema: { type: 'string' } }],
+        responses: { '200': { description: '{ schemas }' } },
+      },
+      post: {
+        summary: 'Add a document schema, or its next version (Phase 1.2; author role)',
+        'x-xo-permission': 'author',
+        description:
+          'Body `{ schema }`. The version must be the next one (1 for a new id): past versions never change (409 otherwise). 400 names the first problem in the schema. Audited with ids and counts.',
+        parameters: [{ name: 'workspaceId', in: 'path', required: true, schema: { type: 'string' } }],
+        responses: {
+          '201': { description: '{ schema }' },
+          '400': { description: 'the schema does not hold together' },
+          '409': { description: 'not the next version' },
+        },
+      },
+    },
+    '/workspaces/{workspaceId}/document-schemas/{schemaId}': {
+      get: {
+        summary: 'Every version of one document schema (Phase 1.2; read role)',
+        'x-xo-permission': 'read',
+        parameters: [
+          { name: 'workspaceId', in: 'path', required: true, schema: { type: 'string' } },
+          { name: 'schemaId', in: 'path', required: true, schema: { type: 'string' } },
+        ],
+        responses: { '200': { description: '{ versions }' }, '404': { description: 'no such schema' } },
+      },
+    },
+    '/workspaces/{workspaceId}/sources/{sourceId}/field-readings': {
+      get: {
+        summary: 'The field readings of a source, the latest per schema (Phase 1.2; read role)',
+        'x-xo-permission': 'read',
+        parameters: [
+          { name: 'workspaceId', in: 'path', required: true, schema: { type: 'string' } },
+          { name: 'sourceId', in: 'path', required: true, schema: { type: 'string' } },
+        ],
+        responses: { '200': { description: '{ readings }' } },
+      },
+      post: {
+        summary: 'Read a source against a document schema (Phase 1.2; author role)',
+        'x-xo-permission': 'author',
+        description:
+          'Body `{ schemaId, schemaVersion? }`. Tables and `Label: value` lines are read without a model; what is left goes to the workspace’s governed model only when model steps allow it (ADR 0055: off, local, or hosted with every recognised value tokenised). Every model value is kept only if its quote is in the document and says it. Answers `{ reading: { fields, tables, notRead, checks, status: read | needs_review, modelCalls, sourceDigestSha256, modelUnavailable? } }`; every value carries its quote and how it was read. 412 when the source cannot be opened or its bytes no longer match its digest. Audited with ids and counts only.',
+        parameters: [
+          { name: 'workspaceId', in: 'path', required: true, schema: { type: 'string' } },
+          { name: 'sourceId', in: 'path', required: true, schema: { type: 'string' } },
+        ],
+        responses: {
+          '201': { description: '{ reading }' },
+          '404': { description: 'no such source or schema' },
+          '412': { description: 'the source cannot be read' },
+        },
+      },
+    },
     '/workspaces/{workspaceId}/source-connections/mail-folders': {
       get: {
         summary: 'List the folders of an IMAP mailbox, to choose which XO reads (Phase 1.1; manage role)',

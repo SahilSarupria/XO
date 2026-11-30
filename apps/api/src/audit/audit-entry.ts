@@ -34,6 +34,9 @@ export const AUDIT_EVENTS = [
   'source_connection.retired',
   'source_connection.role_decided',
   'source_connection.agent_paired',
+  // Phase 1.2 (ADR 0069): a document schema was added; a source was read against one (ids and counts only).
+  'document_schema.added',
+  'document_fields.read',
   'compilation.started',
   'capability.approved',
   'execution.created',
