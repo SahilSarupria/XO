@@ -159,10 +159,13 @@ describe('lease and fencing', () => {
     let release!: () => void;
     const frozen = new Promise<void>((res) => (release = res));
     let first = true;
+    let reached!: () => void;
+    const atPay = new Promise<void>((res) => (reached = res));
     const slow = external(async (op) => {
       if (op === 'pay' && first) {
         first = false;
         r.clock.advance(11_000);
+        reached();
         await frozen;
       }
     });
@@ -170,7 +173,9 @@ describe('lease and fencing', () => {
     const shared = { conn: slow.conn, effects: slow.effects, calls: slow.calls };
     const local = r.runnerFor('local', shared);
     const localRun = local.start({ inputs: { claim: 'c1' }, runId: 'run_fo' });
-    await new Promise((res) => setTimeout(res, 20));
+    // wait for the local runner to be frozen inside the call (not a fixed delay: a slow machine took longer than 20 ms, and the
+    // server then found the lease still live)
+    await atPay;
     // the server notices the dead heartbeat and takes over from the last durable journal entry
     const server = r.runnerFor('server', shared);
     const taken = await server.resume('run_fo');
