@@ -97,7 +97,8 @@ export function measureLedger(
   const latencies = [...firstRecorded]
     .map(([id, at]) => {
       const f = sources.get(id);
-      return f === undefined ? undefined : (Date.parse(at) - Date.parse(f.arrivedAt)) / 60_000;
+      // a document that arrived before the period (a backlog taken in when a workflow was installed) is not a latency of the period
+      return f === undefined || f.arrivedAt.slice(0, 10) < from ? undefined : (Date.parse(at) - Date.parse(f.arrivedAt)) / 60_000;
     })
     .filter((x): x is number => x !== undefined && Number.isFinite(x) && x >= 0);
   const made = ev.filter((e): e is Extract<LedgerEvent, { type: 'match.made' }> => e.type === 'match.made');

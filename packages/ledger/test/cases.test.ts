@@ -234,4 +234,35 @@ describe('cases (Phase 1.4)', () => {
     assert.equal(classifyReply('The amount will be transferred by 5 December.', follow, dateOf).intent, 'will_pay');
     assert.equal(classifyReply('Amount transferred today, UTR 9981.', follow).intent, 'paid');
   });
+
+  it('money from the party that is not explained yet holds the chaser (found by the dummy shadow run)', () => {
+    const st0 = ledgerState(ledger, policy, '2026-11-20');
+    const events = openCases(st0, [], follow, '2026-11-20T09:00:00Z');
+    const alpha0 = caseViews(events, st0, follow, '2026-11-20').find((v) => v.party === 'Alpha Assurance')!;
+    const draft = draftChaser(alpha0, st0, follow, 'INR', '2026-11-20T09:05:00Z');
+    assert.ok('draftId' in draft);
+    // an advice arrives: Alpha paid 1350, saying only the bank reference
+    const paid: LedgerEvent[] = [
+      ...ledger,
+      {
+        type: 'received.recorded',
+        at: '2026-11-21T00:00:00Z',
+        item: {
+          id: 'rcv:ref:UTR1',
+          date: '2026-11-21',
+          amount: 1350,
+          paymentReference: 'UTR1',
+          party: 'Alpha Assurance',
+          references: [],
+          evidence: [],
+        },
+      },
+    ];
+    const st = ledgerState(paid, policy, '2026-11-22');
+    const alpha = caseViews(events, st, follow, '2026-11-22').find((v) => v.party === 'Alpha Assurance')!;
+    assert.equal(alpha.status, 'needs_person');
+    assert.match(alpha.next, /without saying what for/);
+    assert.ok('problem' in draftChaser(alpha, st, follow, 'INR', '2026-11-22T09:00:00Z'));
+    assert.equal(draftStillTrue(draft, st).ok, false, 'a draft written before the payment is not sent');
+  });
 });

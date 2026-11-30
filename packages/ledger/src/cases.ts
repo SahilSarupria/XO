@@ -10,7 +10,7 @@
  */
 import { createHash } from 'node:crypto';
 import type { ExpectedView, LedgerState } from './ledger.js';
-import { chaseable, keyOf } from './ledger.js';
+import { chaseable, keyOf, unexplainedFrom } from './ledger.js';
 
 export type ReplyIntent = 'paid' | 'will_pay' | 'dispute' | 'needs_document' | 'acknowledged' | 'unclear';
 export const REPLY_INTENTS: readonly ReplyIntent[] = ['paid', 'will_pay', 'dispute', 'needs_document', 'acknowledged', 'unclear'];
@@ -236,6 +236,8 @@ export function draftChaser(
   // Only what is owed and overdue today: an item paid, paid less tax, or short at a different rate since the case opened is left out.
   const items = ledger.expected.filter((x) => c.expectedIds.includes(x.id) && chaseable(x));
   if (items.length === 0) return { problem: 'nothing in this case is owed and overdue' };
+  if (unexplainedFrom(ledger, c.party).length > 0)
+    return { problem: `${c.party} has paid money that is not explained yet: match it before chasing` };
   const total = r2(items.reduce((s, x) => s + x.outstanding, 0));
   const fill = (t: string) =>
     t
@@ -275,6 +277,9 @@ export function draftStillTrue(
   ledger: LedgerState,
 ): { readonly ok: true } | { readonly ok: false; readonly why: string } {
   if (draft.items === undefined) return { ok: false, why: 'the draft does not record what it asks for; draft it again' };
+  const first = ledger.expected.find((e) => e.id === draft.items![0]?.expectedId);
+  if (first?.party !== undefined && unexplainedFrom(ledger, first.party).length > 0)
+    return { ok: false, why: `${first.party} has paid money that is not explained yet` };
   for (const it of draft.items) {
     const x = ledger.expected.find((e) => e.id === it.expectedId);
     if (x === undefined || !chaseable(x)) return { ok: false, why: `${x?.reference ?? it.expectedId} is no longer owed and overdue` };
@@ -426,6 +431,12 @@ export function caseViews(events: readonly CaseEvent[], ledger: LedgerState, pol
     }
     if (!Object.keys(policy.contacts).some((p) => keyOf(p) === keyOf(opened.party)))
       return say('needs_person', `no address is set for ${opened.party}; follow up by phone or add one`);
+    const unexplained = unexplainedFrom(ledger, opened.party);
+    if (unexplained.length > 0)
+      return say(
+        'needs_person',
+        `${opened.party} paid ${unexplained.map((r) => `${r.unallocated} on ${r.date}`).join(' and ')} without saying what for: match it, or wait for the breakdown, before chasing`,
+      );
     if (lastSent === undefined) return say('needs_chaser', 'draft a chaser');
     if (sent.length >= escalateAfter && days(lastSent.at, asOf) >= rechase)
       return say('needs_person', `${sent.length} chasers had no settling reply; escalate to ${policy.escalateTo ?? 'a person'}`);

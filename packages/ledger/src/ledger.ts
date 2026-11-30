@@ -565,3 +565,18 @@ function combinationFor(
 export function chaseable(x: ExpectedView): boolean {
   return x.mark === undefined && x.outstanding > 0 && (x.daysOverdue ?? 0) > 0 && (x.status === 'overdue' || x.status === 'part_paid');
 }
+
+/**
+ * Money from this party that is not explained yet: a payment received and not (fully) matched, such as an advice that came before
+ * its breakdown. While there is some, a chaser to the party could ask for what it has just paid, so none is drafted or sent.
+ */
+export function unexplainedFrom(ledger: LedgerState, party: string): readonly ReceivedView[] {
+  return ledger.received.filter(
+    (r) =>
+      r.mark === undefined &&
+      r.unallocated > 0.005 &&
+      (r.status === 'unmatched' || r.status === 'part_allocated') &&
+      r.party !== undefined &&
+      sameName(r.party, party),
+  );
+}

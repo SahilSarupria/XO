@@ -78,7 +78,11 @@ const inr = (n: number) => n.toLocaleString('en-IN', { minimumFractionDigits: 2,
 const dmy = (d: Date) => `${String(d.getUTCDate()).padStart(2, '0')}/${String(d.getUTCMonth() + 1).padStart(2, '0')}/${d.getUTCFullYear()}`;
 const day = (y: number, m: number, d: number, h = 9) => new Date(Date.UTC(y, m, d, h, 0, 0));
 
-export function madeUpBroker(today = new Date()): MadeUpBroker {
+/**
+ * `latePayer`: one insurer pays last month late (on the 20th, after the policies fell due), and its statement is downloaded three
+ * days after that, as a real month has. The dress rehearsal leaves it off; the dummy shadow run turns it on.
+ */
+export function madeUpBroker(today = new Date(), options: { readonly latePayer?: boolean } = {}): MadeUpBroker {
   const y = today.getUTCFullYear();
   const m = today.getUTCMonth();
   // A: two months back (paid then for policies issued the month before); B: last month
@@ -131,7 +135,8 @@ export function madeUpBroker(today = new Date()): MadeUpBroker {
       const gross = r2(lines.reduce((s, l) => s + l.withGst, 0));
       const tds = r2(lines.reduce((s, l) => s + l.brokerage, 0) * 0.1);
       const net = r2(gross - tds);
-      const paidOn = day(start.getUTCFullYear(), start.getUTCMonth(), 2, 9);
+      const late = options.latePayer === true && month === 'B' && i === 3;
+      const paidOn = day(start.getUTCFullYear(), start.getUTCMonth(), late ? 20 : 2, 9);
       const utr = `UTR${ins.code}${start.getUTCFullYear()}${String(start.getUTCMonth() + 1).padStart(2, '0')}${String(4000 + i)}`;
       const subject = `Payment advice - brokerage ${label(start)} - ${ins.name}`;
       const contact = `payments@${ins.domain}`;
@@ -161,7 +166,7 @@ export function madeUpBroker(today = new Date()): MadeUpBroker {
           `Message-ID: <advice-${ins.code}-${month}@${ins.domain}>\r\nMIME-Version: 1.0\r\nContent-Type: text/plain; charset=utf-8\r\n\r\n${body}\r\n`,
       });
       // the statement is downloaded by hand, three or four days later
-      const downloadedAt = day(start.getUTCFullYear(), start.getUTCMonth(), 5 + (i % 2), 18);
+      const downloadedAt = day(start.getUTCFullYear(), start.getUTCMonth(), late ? 23 : 5 + (i % 2), 18);
       statements.push({
         filename: `${ins.name} Brokerage Statement ${label(start)}.xlsx`,
         insurer: ins.name,

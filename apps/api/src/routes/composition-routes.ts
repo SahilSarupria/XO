@@ -142,6 +142,9 @@ async function runExtensionNow(ctx: Parameters<typeof runExtension>[0], extensio
   const emails: string[] = [];
   const notRecorded: NotRecorded[] = [];
   const now = new Date().toISOString();
+  // A run for a past day (a backfill, or a replay of a month) records as of that day, so the ledger reads the same as if it had
+  // run then; a run for today records now.
+  const stamp = asOf >= now.slice(0, 10) ? now : `${asOf}T23:00:00.000Z`;
   for (const r of pending) {
     let schemaId: string | undefined;
     try {
@@ -164,7 +167,7 @@ async function runExtensionNow(ctx: Parameters<typeof runExtension>[0], extensio
         schemaId,
       );
       read++;
-      const got = await intakeSource(ctx, ext.ledgerId, r.sourceId, schemaId);
+      const got = await intakeSource(ctx, ext.ledgerId, r.sourceId, schemaId, stamp);
       recorded += got.expected + got.received;
       if (got.held !== undefined) notRecorded.push({ sourceId: r.sourceId, schemaId, why: got.held, at: now });
       else if (got.expected + got.received + got.unchanged === 0)
@@ -184,7 +187,7 @@ async function runExtensionNow(ctx: Parameters<typeof runExtension>[0], extensio
       });
     }
   }
-  const { matched } = await applyMatches(ctx, ext.ledgerId, asOf);
+  const { matched } = await applyMatches(ctx, ext.ledgerId, asOf, stamp);
   let casesChanged = 0;
   let replies = 0;
   const d = await ledgerStore(ctx.workspace, ctx.dataConfig).get(ext.ledgerId);
