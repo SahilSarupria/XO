@@ -1931,6 +1931,19 @@ export const openApiDocument = {
         responses: { '200': { description: '{ cases }' } },
       },
     },
+    '/workspaces/{workspaceId}/ledgers/{ledgerId}/evidence': {
+      post: {
+        summary: 'The evidence behind a dashboard number (read role)',
+        'x-xo-permission': 'read',
+        description:
+          'Body `{ ids }`: the item ids a dashboard number carries. Answers `{ items: [{ id, side, reference, party, amount, outstanding, status, because, evidence: [{ sourceId, document, where?, quote? }] }] }`. Query `asOf`.',
+        parameters: [
+          { name: 'workspaceId', in: 'path', required: true, schema: { type: 'string' } },
+          { name: 'ledgerId', in: 'path', required: true, schema: { type: 'string' } },
+        ],
+        responses: { '200': { description: '{ items }' } },
+      },
+    },
     '/workspaces/{workspaceId}/document-schemas': {
       get: {
         summary: 'The workspace’s document schemas, latest version of each (Phase 1.2; read role)',

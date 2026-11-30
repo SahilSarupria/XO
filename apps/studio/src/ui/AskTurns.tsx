@@ -2,6 +2,7 @@ import { useState } from 'react';
 import type { AskAnswer } from '../platform/wire-ask';
 import { Banner, Button, Card, EvidenceQuote } from './kit';
 import type { AskedTurn } from './useChat';
+import { Compose } from './ExtensionsPanel';
 
 /** What the person can do from an answer card. The Ask route starts nothing: every action here opens a normal screen. */
 export interface AskActions {
@@ -9,6 +10,8 @@ export interface AskActions {
   readonly onGo: (target: { place: string; workflowId?: string; runId?: string }) => void;
   /** Create the proposed workflow from a goal and a read source. Creating is not starting. */
   readonly onCreateWorkflow: (goal: string, compilationId: string) => Promise<boolean>;
+  /** Set up new ongoing work from a goal, right in the card: the workspace, and whether this person may approve a design. */
+  readonly compose?: { readonly workspaceId: string; readonly canManage: boolean; readonly onInstalled: (extensionId: string) => void };
 }
 
 /**
@@ -36,6 +39,21 @@ function AnswerCard(props: { answer: Exclude<AskAnswer, { kind: 'answer' }>; act
   const a = props.answer;
   const [refused, setRefused] = useState(false);
   switch (a.kind) {
+    case 'compose':
+      return (
+        <Card title="Set up new work">
+          {props.actions.compose !== undefined ? (
+            <Compose
+              workspaceId={props.actions.compose.workspaceId}
+              canManage={props.actions.compose.canManage}
+              initialGoal={a.goal}
+              onInstalled={props.actions.compose.onInstalled}
+            />
+          ) : (
+            <p>Open Work, then Workflow extensions, to set this up.</p>
+          )}
+        </Card>
+      );
     case 'cannot':
       return (
         <Banner tone="attention" title={a.reason}>

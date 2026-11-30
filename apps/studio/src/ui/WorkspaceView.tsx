@@ -401,6 +401,14 @@ export function WorkspaceView(props: {
         setView(target.runId !== undefined ? 'executions' : 'graph');
       } else setView(PLACE_SECTION[target.place as AskPlace] ?? 'home');
     },
+    compose: {
+      workspaceId: ws,
+      canManage: props.workspace.role === undefined || props.workspace.role === 'admin',
+      onInstalled: () => {
+        setDrawerOpen(false);
+        setView('work');
+      },
+    },
     onCreateWorkflow: async (goal, compilationId) => {
       const made = await client.createWorkflowFromGoal(ws, { goal, compilationId });
       if (!made.ok || made.value === null) return false;

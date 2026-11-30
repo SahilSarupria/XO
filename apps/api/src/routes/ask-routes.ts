@@ -37,7 +37,7 @@ import { compileSourceById } from './source-compilation-routes.js';
 import { defaultKnowledgePort } from './intelligence-routes.js';
 import type { RunnerDeps } from './generated-run-routes.js';
 import { ASK_PLACES, PLACE_LABEL, type AskAnswer, type AskContext, type AskPlace, type Interpretation } from '../ask/ask-types.js';
-import { interpret, navigateByWords, runLookupByWords } from '../ask/interpret.js';
+import { composeByWords, interpret, navigateByWords, runLookupByWords } from '../ask/interpret.js';
 
 /**
  * S1-3b — `POST /workspaces/{ws}/ask`: the Ask box that works on every screen.
@@ -416,10 +416,13 @@ export function registerAskRoutes(
     let usedModel = false;
     const place = navigateByWords(text);
     const runLookup = place === undefined ? runLookupByWords(text) : undefined;
+    const composeGoal = place === undefined && runLookup === undefined ? composeByWords(text) : undefined;
     if (place !== undefined) {
       answer = { kind: 'navigate', place, label: PLACE_LABEL[place] };
     } else if (runLookup !== undefined) {
       answer = await findRun(workspace, entities, runLookup.failedOnly);
+    } else if (composeGoal !== undefined) {
+      answer = { kind: 'compose', goal: composeGoal };
     } else if (text.length === 0 && context.documentId !== undefined) {
       answer = await analyse(req, workspace, context.documentId);
     } else {
@@ -499,6 +502,8 @@ export function registerAskRoutes(
           return cannot('XO could not find that workflow.', 'Open Work to find it, or name it again.');
         return prepareStart(req, workspace, entities, named ?? (choice.goal.length === 0 ? here : undefined), choice.goal || text);
       }
+      case 'compose':
+        return { kind: 'compose', goal: (choice.goal || text).slice(0, 500) };
       case 'navigate': {
         const target = entities.find((e) => e.workflowId === choice.workflowId);
         if (target !== undefined) return { kind: 'navigate', place: 'work', label: target.name, workflowId: target.workflowId };

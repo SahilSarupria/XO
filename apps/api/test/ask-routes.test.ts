@@ -252,6 +252,22 @@ test('navigate: "open the Inbox" needs no model; with no failed run there is not
   });
 });
 
+test('compose: asking for new ongoing work gives a card to compose it; by words with no model, or chosen by the model', async () => {
+  await withApp(
+    [],
+    async (e) => {
+      const r = await ask(e, 'now i wanna create a brokerage reconciliation workflow');
+      assert.deepEqual(r.answer, { kind: 'compose', goal: 'now i wanna create a brokerage reconciliation workflow' });
+      assert.equal(e.provider.callLog.length, 0, 'no model was asked');
+    },
+    false,
+  );
+  await withApp([pick({ kind: 'compose', goal: 'reconcile supplier invoices against payments' })], async (e) => {
+    const r = await ask(e, 'Every month I match supplier invoices to what we paid; can XO take that over?');
+    assert.deepEqual(r.answer, { kind: 'compose', goal: 'reconcile supplier invoices against payments' });
+  });
+});
+
 test('cannot: what the Ask box does not do is said with why; with no model chosen it says so in words, not an error', async () => {
   await withApp([pick({ kind: 'cannot', reason: 'Changing settings is done in Settings.' })], async (e) => {
     const r = await ask(e, 'Turn on dark mode and delete everything');

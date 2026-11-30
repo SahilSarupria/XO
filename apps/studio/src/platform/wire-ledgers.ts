@@ -110,12 +110,20 @@ export function parseRunSummary(v: unknown): RunSummary {
 }
 
 export type TileView =
-  | { readonly kind: 'metric'; readonly title: string; readonly value: number; readonly format: string; readonly count: number }
+  | {
+      readonly kind: 'metric';
+      readonly title: string;
+      readonly value: number;
+      readonly format: string;
+      readonly count: number;
+      /** The items behind the number, to open their evidence. */
+      readonly itemIds: readonly string[];
+    }
   | {
       readonly kind: 'bars';
       readonly title: string;
       readonly format: string;
-      readonly bars: readonly { readonly label: string; readonly value: number }[];
+      readonly bars: readonly { readonly label: string; readonly value: number; readonly itemIds: readonly string[] }[];
     }
   | {
       readonly kind: 'table';
@@ -156,6 +164,7 @@ export function parseDashboard(v: unknown): DashboardView {
               value: num(t['value'], 'value'),
               format: str(t['format'], 'format'),
               count: arr(t['itemIds'], 'itemIds').length,
+              itemIds: strArr(t['itemIds'], 'itemIds'),
             },
           ];
         case 'bars':
@@ -166,7 +175,11 @@ export function parseDashboard(v: unknown): DashboardView {
               format: str(t['format'], 'format'),
               bars: arr(t['bars'], 'bars').map((b, j) => {
                 const o = obj(b, `bars[${j}]`);
-                return { label: str(o['label'], 'label'), value: num(o['value'], 'value') };
+                return {
+                  label: str(o['label'], 'label'),
+                  value: num(o['value'], 'value'),
+                  itemIds: o['itemIds'] === undefined ? [] : strArr(o['itemIds'], 'itemIds'),
+                };
               }),
             },
           ];
@@ -333,6 +346,42 @@ export function parseSendOutcomes(v: unknown): SendOutcome[] {
       draftId: str(o['draftId'], 'draftId'),
       outcome: str(o['outcome'], 'outcome'),
       ...(typeof o['why'] === 'string' ? { why: o['why'] } : {}),
+    };
+  });
+}
+
+/** One item behind a dashboard number, with why it stands as it does and the documents it came from. */
+export interface EvidenceItem {
+  readonly id: string;
+  readonly side: string;
+  readonly reference: string;
+  readonly party: string;
+  readonly amount: number;
+  readonly outstanding: number;
+  readonly status: string;
+  readonly because: string;
+  readonly evidence: readonly { readonly document: string; readonly where?: string; readonly quote?: string }[];
+}
+export function parseEvidence(v: unknown): EvidenceItem[] {
+  return arr(obj(v, 'body')['items'], 'items').map((x, i) => {
+    const o = obj(x, `items[${i}]`);
+    return {
+      id: str(o['id'], 'id'),
+      side: str(o['side'], 'side'),
+      reference: str(o['reference'], 'reference'),
+      party: str(o['party'], 'party'),
+      amount: num(o['amount'], 'amount'),
+      outstanding: num(o['outstanding'], 'outstanding'),
+      status: str(o['status'], 'status'),
+      because: str(o['because'], 'because'),
+      evidence: arr(o['evidence'], 'evidence').map((e, j) => {
+        const ev = obj(e, `evidence[${j}]`);
+        return {
+          document: str(ev['document'], 'document'),
+          ...(typeof ev['where'] === 'string' ? { where: ev['where'] } : {}),
+          ...(typeof ev['quote'] === 'string' ? { quote: ev['quote'] } : {}),
+        };
+      }),
     };
   });
 }

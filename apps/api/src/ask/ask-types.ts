@@ -90,9 +90,15 @@ export type AskAnswer =
       readonly workflowId?: string;
       readonly runId?: string;
     }
+  | {
+      /** New ongoing work to set up from a goal ("create a brokerage reconciliation workflow"): Studio composes it right there,
+       * shows the designs XO found with how each scored, and installs the one a manager approves as an extension. */
+      readonly kind: 'compose';
+      readonly goal: string;
+    }
   | { readonly kind: 'cannot'; readonly reason: string; readonly whatWouldHelp: string };
 
-export type InterpretedKind = 'answer' | 'analyse' | 'start' | 'navigate' | 'cannot';
+export type InterpretedKind = 'answer' | 'analyse' | 'start' | 'compose' | 'navigate' | 'cannot';
 
 /** What the model chose. Every id in it is checked by the server before it is used. */
 export interface Interpretation {

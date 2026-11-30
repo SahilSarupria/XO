@@ -61,6 +61,7 @@ export type AskAnswer =
       readonly why?: string;
       readonly proposal?: { readonly goal: string; readonly compilationId: string };
     }
+  | { readonly kind: 'compose'; readonly goal: string }
   | {
       readonly kind: 'navigate';
       readonly place: AskPlace;
@@ -148,9 +149,11 @@ export function parseAskReply(body: unknown): AskAnswer {
         ...(optStr(a.workflowId, 'answer.workflowId') !== undefined ? { workflowId: str(a.workflowId, 'answer.workflowId') } : {}),
         ...(optStr(a.runId, 'answer.runId') !== undefined ? { runId: str(a.runId, 'answer.runId') } : {}),
       };
+    case 'compose':
+      return { kind, goal: str(a.goal, 'answer.goal') };
     case 'cannot':
       return { kind, reason: str(a.reason, 'answer.reason'), whatWouldHelp: str(a.whatWouldHelp, 'answer.whatWouldHelp') };
     default:
-      throw new WireParseError('answer.kind', 'answer, analyse, start, navigate or cannot');
+      throw new WireParseError('answer.kind', 'answer, analyse, start, compose, navigate or cannot');
   }
 }

@@ -47,6 +47,8 @@ import {
 import { parseInvitation, parseInvitationList, parseInvitationMade, parseJoined, type InvitationView } from './wire-invites';
 import { parseAskReply, type AskAnswer, type AskContext } from './wire-ask';
 import {
+  parseEvidence,
+  type EvidenceItem,
   parseCaseBoard,
   parseCases,
   parseComposition,
@@ -1446,6 +1448,15 @@ export class XoClient {
   }
   ledgerCases(ws: string, ledgerId: string): Promise<Result<CaseView[]>> {
     return this.call('GET', `/workspaces/${enc(ws)}/ledgers/${enc(ledgerId)}/cases`, parseCases);
+  }
+  /** The items behind a dashboard number, with their documents and words. */
+  ledgerEvidence(ws: string, ledgerId: string, ids: readonly string[]): Promise<Result<EvidenceItem[]>> {
+    return this.call(
+      'POST',
+      `/workspaces/${enc(ws)}/ledgers/${enc(ledgerId)}/evidence`,
+      parseEvidence,
+      this.json({ ids: ids.slice(0, 200) }),
+    );
   }
   /** The follow-ups and whether chasers are sent. */
   caseBoard(ws: string, ledgerId: string): Promise<Result<CaseBoard>> {

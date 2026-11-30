@@ -22,6 +22,17 @@ export function navigateByWords(text: string): AskPlace | undefined {
   return m?.[1] === undefined ? undefined : (m[1].toLowerCase() as AskPlace);
 }
 
+const BUILD =
+  /^\s*(?:(?:now\s+)?(?:i|we)\s+(?:want|wanna|would\s+like|need)\s+(?:to\s+)?|please\s+|can\s+you\s+|could\s+you\s+)?(?:create|build|set\s*up|make|automate|design)\s+(?:me\s+|us\s+)?(?:a|an|the|my|our)?\s*(.{3,300}?)\s*(?:workflow|process|automation|extension)\b/i;
+
+/**
+ * "Create a brokerage reconciliation workflow": a goal for new ongoing work, decided by words alone (it works with no model chosen).
+ * The goal is the whole request, in the person's words.
+ */
+export function composeByWords(text: string): string | undefined {
+  return BUILD.test(text) ? text.trim().slice(0, 500) : undefined;
+}
+
 const RUN_LOOKUP = /\b(?:the\s+)?(last|latest|most\s+recent|newest)?\s*(failed|did\s+not\s+complete|didn'?t\s+complete)?\s*runs?\b/i;
 
 /** "Show the run that failed", "open the latest run": which runs to look at, decided by words alone. */
@@ -37,7 +48,7 @@ const str: JsonSchema = { type: 'string' };
 export const INTERPRET_SCHEMA: JsonSchema = {
   type: 'object',
   properties: {
-    kind: { type: 'string', enum: ['answer', 'analyse', 'start', 'navigate', 'cannot'] },
+    kind: { type: 'string', enum: ['answer', 'analyse', 'start', 'compose', 'navigate', 'cannot'] },
     workflowId: str,
     place: str,
     goal: str,
@@ -51,6 +62,7 @@ export const INTERPRET_PROMPT = [
   '- answer: a question about what is in the workspace (sources, knowledge, workflows, runs, who or what or why).',
   '- analyse: they want a document they attached looked at ("what is in this", "analyse this document"). Only choose it when a document is attached.',
   '- start: they want a workflow to run, send or start. Put the matching workflow id in workflowId when one of the listed workflows is clearly the one. If none matches, leave workflowId empty and write the goal in plain words.',
+  '- compose: they want XO to set up new ongoing work for a goal: create, build, set up or automate a workflow or process that does not exist yet (for example "create a brokerage reconciliation workflow"). Write the goal in plain words in goal.',
   '- navigate: they want to go somewhere in Studio. Put one of the listed places in place.',
   '- cannot: they ask for something Studio does not do from here (changing settings, approving, deleting, anything else). Say why in reason.',
   'You never act. You only choose. When unsure between answer and start, choose answer.',
@@ -104,7 +116,7 @@ export async function interpret(
   });
   if (!res.ok) return { ok: false };
   const v = res.value.output;
-  const kinds = ['answer', 'analyse', 'start', 'navigate', 'cannot'];
+  const kinds = ['answer', 'analyse', 'start', 'compose', 'navigate', 'cannot'];
   if (typeof v !== 'object' || v === null || !kinds.includes(v.kind)) return { ok: false };
   const text = (x: unknown, max: number) => (typeof x === 'string' ? x.trim().slice(0, max) : '');
   return {

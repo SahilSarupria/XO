@@ -381,6 +381,68 @@ export function registerLedgerRoutes(router: Router, workspaceStore: WorkspaceSt
     return json(200, r);
   });
 
+  // The evidence behind a number: each item, why it has its status, and the documents (and their words) it came from.
+  router.post(`${BASE}/:ledgerId/evidence`, async (req) => {
+    const w = await requireOwnedWorkspace(req, workspaceStore);
+    await requirePermission(req, w, 'read', dataConfig);
+    const d = await one(req, w);
+    const b = await body(req);
+    const ids = b['ids'];
+    if (!Array.isArray(ids) || ids.length === 0 || ids.length > 200 || ids.some((x) => typeof x !== 'string'))
+      bad('"ids" lists up to 200 item ids, as a dashboard number carries them');
+    const st = ledgerState(await ledgerStore(w, dataConfig).events(d.ledgerId), d.policy, asOfOf(req));
+    const sources = new FsSourceStore(workspaceSourcesStore(w, dataConfig));
+    const names = new Map<string, string>();
+    const nameOf = async (sourceId: string): Promise<string> => {
+      if (!names.has(sourceId)) {
+        const r = await sources.get(sourceId);
+        names.set(sourceId, r.ok ? (r.value.originalFilename ?? sourceId) : sourceId);
+      }
+      return names.get(sourceId)!;
+    };
+    const items = [];
+    for (const id of ids as string[]) {
+      const x = st.expected.find((e) => e.id === id);
+      const r = x === undefined ? st.received.find((e) => e.id === id) : undefined;
+      const item = x ?? r;
+      if (item === undefined) continue;
+      const evidence = [];
+      for (const e of item.evidence)
+        evidence.push({
+          sourceId: e.sourceId,
+          document: await nameOf(e.sourceId),
+          ...(e.locator !== undefined ? { where: e.locator } : {}),
+          ...(e.quote !== undefined ? { quote: e.quote } : {}),
+        });
+      items.push(
+        x !== undefined
+          ? {
+              id: x.id,
+              side: 'expected',
+              reference: x.reference,
+              party: x.party,
+              amount: x.amount,
+              outstanding: x.outstanding,
+              status: x.status,
+              because: x.because,
+              evidence,
+            }
+          : {
+              id: r!.id,
+              side: 'received',
+              reference: r!.paymentReference ?? r!.references.join(', '),
+              party: r!.party ?? '',
+              amount: r!.amount,
+              outstanding: r!.unallocated,
+              status: r!.status,
+              because: r!.status === 'duplicate' ? `a copy of ${r!.duplicateOf}` : `${r!.allocated} of it is matched`,
+              evidence,
+            },
+      );
+    }
+    return json(200, { items });
+  });
+
   router.post(`${BASE}/:ledgerId/match`, async (req) => {
     const w = await requireOwnedWorkspace(req, workspaceStore);
     await requirePermission(req, w, 'author', dataConfig, { action: 'match a ledger' });

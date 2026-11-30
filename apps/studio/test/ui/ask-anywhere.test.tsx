@@ -33,6 +33,15 @@ describe('Ask XO answers, one kind at a time', () => {
     expect(within(panel).getByText('Open Settings.')).toBeInTheDocument();
   });
 
+  it('compose: asking for new work opens the composer with the goal filled in, in the conversation', async () => {
+    const api = new FakeXo();
+    api.studio.askAnswer = { kind: 'compose', goal: 'create a brokerage reconciliation workflow' };
+    const user = await home(api);
+    const panel = await ask(user, 'create a brokerage reconciliation workflow');
+    expect(await within(panel).findByLabelText('What do you want XO to do?')).toHaveValue('create a brokerage reconciliation workflow');
+    expect(within(panel).getByRole('button', { name: 'Find a way to do it' })).toBeEnabled();
+  });
+
   it('navigate: offers a button; choosing it opens the place and closes the conversation', async () => {
     const api = new FakeXo();
     api.studio.askAnswer = { kind: 'navigate', place: 'inbox', label: 'Inbox' };

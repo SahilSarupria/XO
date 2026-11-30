@@ -138,6 +138,16 @@ test('a ledger: documents in, rule matches, statuses with reasons, exceptions fo
         400,
       );
 
+      // every number opens its evidence: the item, why, and the document it came from
+      const anItem = (await server.request('GET', `${L}?asOf=2026-11-30`)).json<{ expected: { id: string; reference: string }[] }>()
+        .expected[0]!;
+      const ev = await server.request('POST', `${L}/evidence?asOf=2026-11-30`, { ids: [anItem.id, 'nope'] });
+      assert.equal(ev.status, 200, ev.bodyText);
+      const evItems = ev.json<{ items: { reference: string; because: string; evidence: { document: string }[] }[] }>().items;
+      assert.equal(evItems.length, 1, 'an unknown id is left out');
+      assert.equal(evItems[0]!.reference, anItem.reference);
+      assert.ok(evItems[0]!.evidence.length > 0 && evItems[0]!.evidence[0]!.document.length > 0);
+
       // Phase 1.5: what the ledger measured, from its own records.
       const ms = await server.request('GET', `${L}/measures`);
       assert.equal(ms.status, 200, ms.bodyText);

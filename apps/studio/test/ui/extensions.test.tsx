@@ -108,6 +108,22 @@ function fakeApi() {
         ],
       });
     if (path === '/workspaces/w1/ledgers/ldg_1/decisions') return reply(200, {});
+    if (path === '/workspaces/w1/ledgers/ldg_1/evidence')
+      return reply(200, {
+        items: [
+          {
+            id: 'a',
+            side: 'expected',
+            reference: 'NSG/2026/1025',
+            party: 'Northstar General Insurance',
+            amount: 45000,
+            outstanding: 45000,
+            status: 'overdue',
+            because: 'nothing received; due 2026-11-01, 29 days ago',
+            evidence: [{ sourceId: 's1', document: 'Policy register.csv', where: 'table:policies:4', quote: 'NSG/2026/1025' }],
+          },
+        ],
+      });
     if (path === '/workspaces/w1/ledgers/ldg_1/cases')
       return reply(200, {
         cases: [
@@ -196,7 +212,13 @@ describe('workflow extensions (Phases 2.1–2.4)', () => {
     // the installed extension opens: dashboard, what waits, follow-ups, suggestions
     const dash = within(await screen.findByRole('region', { name: 'Dashboard' }));
     expect(await dash.findByText('₹90,894.51')).toBeInTheDocument();
-    expect(dash.getByText('from 2 items')).toBeInTheDocument();
+    // every number opens the items and documents behind it
+    await user.click(dash.getByRole('button', { name: 'from 2 items' }));
+    const ev = within(await screen.findByRole('region', { name: 'Evidence: Overdue' }));
+    expect(await ev.findByText('nothing received; due 2026-11-01, 29 days ago')).toBeInTheDocument();
+    expect(ev.getByText(/Policy register\.csv \(table:policies:4\)/)).toBeInTheDocument();
+    expect(api.calls.find((c) => c.path.endsWith('/evidence'))?.body).toEqual({ ids: ['a', 'b'] });
+    await user.click(ev.getByRole('button', { name: 'Close' }));
     expect(dash.getByText('NSG/2026/1025')).toBeInTheDocument();
     await user.click(await screen.findByRole('button', { name: 'Accept XO’s suggestion' }));
     await waitFor(() =>

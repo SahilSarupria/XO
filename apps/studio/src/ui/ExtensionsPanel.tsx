@@ -73,9 +73,15 @@ export function ExtensionsPanel(props: { workspaceId: string; canManage: boolean
   );
 }
 
-function Compose(props: { workspaceId: string; canManage: boolean; onInstalled: (extensionId: string) => void }) {
+/** A goal becomes designs XO tested; the one a manager approves is installed. Also opened from the Ask box with the goal filled in. */
+export function Compose(props: {
+  workspaceId: string;
+  canManage: boolean;
+  initialGoal?: string;
+  onInstalled: (extensionId: string) => void;
+}) {
   const { client } = useSession();
-  const [goal, setGoal] = useState('');
+  const [goal, setGoal] = useState(props.initialGoal ?? '');
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<ApiProblem | undefined>(undefined);
   const [composition, setComposition] = useState<CompositionView | undefined>(undefined);
@@ -193,6 +199,7 @@ function LedgerView(props: { workspaceId: string; extension: ExtensionView }) {
   const ws = props.workspaceId;
   const ledgerId = props.extension.ledgerId;
   const [role, setRole] = useState<string | undefined>(undefined);
+  const [evidence, setEvidence] = useState<{ title: string; ids: readonly string[] } | undefined>(undefined);
   const dash = useLoad(() => client.ledgerDashboard(ws, ledgerId, role), [ws, ledgerId, role]);
   const exceptions = useLoad(() => client.ledgerExceptions(ws, ledgerId), [ws, ledgerId]);
   const cases = useLoad(() => client.caseBoard(ws, ledgerId), [ws, ledgerId]);
@@ -219,9 +226,19 @@ function LedgerView(props: { workspaceId: string; extension: ExtensionView }) {
           </div>
           <div className="stack">
             {d.tiles.map((t, i) => (
-              <Tile key={`${t.title}-${i}`} tile={t} currency={d.currency} />
+              <Tile key={`${t.title}-${i}`} tile={t} currency={d.currency} onOpen={(title, ids) => setEvidence({ title, ids })} />
             ))}
           </div>
+          {evidence !== undefined ? (
+            <Evidence
+              workspaceId={ws}
+              ledgerId={ledgerId}
+              title={evidence.title}
+              ids={evidence.ids}
+              currency={d.currency}
+              onClose={() => setEvidence(undefined)}
+            />
+          ) : null}
           <AskForChange workspaceId={ws} ledgerId={ledgerId} onChanged={dash.reload} />
         </section>
       ) : null}
@@ -305,14 +322,65 @@ function LedgerView(props: { workspaceId: string; extension: ExtensionView }) {
   );
 }
 
-function Tile(props: { tile: TileView; currency: string }) {
+function Evidence(props: {
+  workspaceId: string;
+  ledgerId: string;
+  title: string;
+  ids: readonly string[];
+  currency: string;
+  onClose: () => void;
+}) {
+  const { client } = useSession();
+  const load = useLoad(
+    () => client.ledgerEvidence(props.workspaceId, props.ledgerId, props.ids),
+    [props.workspaceId, props.ledgerId, props.ids.join(',')],
+  );
+  const items = loadedValue(load.state) ?? [];
+  return (
+    <section className="card stack" aria-label={`Evidence: ${props.title}`}>
+      <div className="row">
+        <strong>{props.title}</strong>
+        <Button variant="quiet" onClick={props.onClose}>
+          Close
+        </Button>
+      </div>
+      {load.state.phase === 'loading' ? <Skeleton label="Loading the evidence" rows={2} /> : null}
+      {load.state.phase === 'error' ? <ProblemNotice problem={load.state.problem} onRetry={load.reload} /> : null}
+      <ul className="stack">
+        {items.map((x) => (
+          <li key={x.id} className="stack">
+            <span>
+              <strong>{x.reference}</strong> {x.party} · {money(x.amount, props.currency)} · {x.status.replace(/_/g, ' ')}
+            </span>
+            <span className="small">{x.because}</span>
+            {x.evidence.map((e, i) => (
+              <span key={i} className="small muted">
+                {e.document}
+                {e.where !== undefined ? ` (${e.where})` : ''}
+                {e.quote !== undefined ? `: “${e.quote}”` : ''}
+              </span>
+            ))}
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+function Tile(props: { tile: TileView; currency: string; onOpen: (title: string, ids: readonly string[]) => void }) {
   const t = props.tile;
   if (t.kind === 'metric')
     return (
       <div className="card stack" aria-label={t.title}>
         <span className="muted small">{t.title}</span>
         <strong>{t.format === 'money' ? money(t.value, props.currency) : t.value.toLocaleString('en-IN')}</strong>
-        <span className="muted small">{t.count === 1 ? 'from 1 item' : `from ${t.count} items`}</span>
+        {t.itemIds.length > 0 ? (
+          <Button variant="quiet" onClick={() => props.onOpen(t.title, t.itemIds)}>
+            {t.count === 1 ? 'from 1 item' : `from ${t.count} items`}
+          </Button>
+        ) : (
+          <span className="muted small">from no items</span>
+        )}
       </div>
     );
   if (t.kind === 'bars') {
@@ -335,7 +403,17 @@ function Tile(props: { tile: TileView; currency: string }) {
                   opacity: 0.35,
                 }}
               />
-              <span>{t.format === 'money' ? money(b.value, props.currency) : b.value}</span>
+              {b.itemIds.length > 0 ? (
+                <Button
+                  variant="quiet"
+                  aria-label={`${b.label.replace(/_/g, ' ')}: show the items`}
+                  onClick={() => props.onOpen(`${t.title}: ${b.label.replace(/_/g, ' ')}`, b.itemIds)}
+                >
+                  {t.format === 'money' ? money(b.value, props.currency) : b.value}
+                </Button>
+              ) : (
+                <span>{t.format === 'money' ? money(b.value, props.currency) : b.value}</span>
+              )}
             </li>
           ))}
         </ul>
