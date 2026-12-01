@@ -5,6 +5,7 @@ import { ProblemNotice, Spinner } from './primitives';
 import { SessionProvider, useSession } from './session';
 import { JoinGate } from './JoinPage';
 import { WorkspaceHome } from './WorkspaceHome';
+import { BrandMark, ConnectHero } from './ConnectHero';
 import { ErrorBoundary } from './ErrorBoundary';
 import { PlatformGate } from './platformInfo';
 import { ErrorReporter } from '../platform/errorReport';
@@ -342,83 +343,55 @@ function ConnectScreen(props: ConnectProps) {
   }
 
   const hasSso = props.onExternalSignIn !== undefined;
+  // A sign-in option appears only when this instance is configured for it (Google: XO_OIDC_* in .env; the access key: unless
+  // XO_DEV_SIGN_IN=0). Nothing is shown for a provider that is not set up, so nobody meets a button that cannot work.
+  const showGoogle = hasSso || (props.oidcConfiguredButUnavailable && showDev);
   return (
     <main className="connect">
-      <div className="connect-hero" aria-hidden="true">
-        <p className="brand">
-          <span className="brand-mark" />
-          XO Studio
-        </p>
-        <p className="connect-headline">Turn your documents into rules you can trust.</p>
-        <p className="connect-sub">Compile policies into XOs, review what XO found, and run it with a person in the loop.</p>
-        <svg className="connect-graph" viewBox="0 0 460 190" fill="none">
-          <g stroke="var(--border-strong)" strokeWidth="1.6">
-            <path d="M60 95C100 95 100 50 140 50" />
-            <path d="M60 95C100 95 100 140 140 140" />
-            <path d="M200 50C240 50 240 95 280 95" />
-            <path d="M200 140C240 140 240 95 280 95" />
-            <path d="M340 95C370 95 370 50 400 50" />
-            <path d="M340 95C370 95 370 140 400 140" stroke="var(--accent)" />
-          </g>
-          <g fill="var(--surface-1)" strokeWidth="1">
-            <rect x="0" y="75" width="60" height="40" rx="9" stroke="var(--border-strong)" />
-            <rect x="140" y="30" width="60" height="40" rx="9" stroke="var(--accent)" />
-            <rect x="140" y="120" width="60" height="40" rx="9" stroke="var(--border-strong)" />
-            <rect x="280" y="75" width="60" height="40" rx="9" stroke="var(--warning)" />
-            <rect x="400" y="30" width="60" height="40" rx="9" stroke="var(--border-strong)" />
-            <rect x="400" y="120" width="60" height="40" rx="9" stroke="var(--accent)" />
-          </g>
-        </svg>
-        <p className="connect-hero-foot">
-          XO turns how your team already works into steps it can carry out, with a person approving anything that matters.
-        </p>
-      </div>
+      <ConnectHero />
       <div className="connect-main">
+        <div className="connect-spacer" aria-hidden="true" />
         <div className="connect-card">
           <p className="brand brand-large">
-            <span className="brand-mark" aria-hidden="true" />
+            <BrandMark />
             XO Studio
           </p>
-          <h1>Sign in</h1>
-          <p className="lede">Welcome back. Sign in to continue.</p>
+          <div className="connect-intro">
+            <h1>Sign in to XO Studio</h1>
+            <p className="lede">Compile, verify and publish professional capability as signed Experience Objects.</p>
+          </div>
           {props.notice !== undefined ? <Banner tone={props.notice.tone} title={props.notice.text} /> : null}
-          {hasSso || (props.oidcConfiguredButUnavailable && showDev) ? (
-            <div className="stack connect-sso">
+          {showGoogle ? (
+            <div className="connect-sso">
               <Button
                 variant="secondary"
                 onClick={() => void sso()}
                 loading={ssoBusy}
+                icon={
+                  <span className="connect-g" aria-hidden="true">
+                    G
+                  </span>
+                }
                 disabledReason={hasSso ? undefined : 'Available in the XO Studio desktop app.'}
               >
                 {ssoBusy ? 'Waiting for your browser…' : 'Continue with Google'}
               </Button>
               {hasSso ? (
-                <p className="muted small connect-note">Opens your browser to sign in. Studio never sees your password.</p>
+                <p className="connect-note">Opens your browser to sign in. Studio never sees your password.</p>
               ) : (
-                <p className="muted small connect-note">Google sign-in is available in the XO Studio desktop app.</p>
+                <p className="connect-note">Google sign-in is available in the XO Studio desktop app.</p>
               )}
               {ssoFailure !== undefined ? <Banner tone="danger" title={ssoFailure.message} /> : null}
             </div>
           ) : null}
           {showDev && (hasSso || props.oidcConfiguredButUnavailable) ? (
             <p className="connect-or" role="separator">
-              <span>or</span>
+              <span>or use your access key</span>
             </p>
           ) : null}
           {showDev ? (
-            <form onSubmit={(e) => void submit(e)} className="stack connect-dev" aria-label="Development sign-in">
-              <p className="muted small">
-                <strong>Development sign-in</strong> (access key). Not for production use.
-              </p>
-              <Field
-                label="Access key"
-                id="api-key"
-                hint={`Provided by your XO administrator. ${
-                  shell.capabilities.persistentCredentials
-                    ? 'It is stored in this device\u2019s secure credential store until you sign out.'
-                    : 'It is kept in this tab only and is forgotten when you close it or sign out.'
-                }`}
-              >
+            <form onSubmit={(e) => void submit(e)} className="connect-dev" aria-label="Development sign-in">
+              <Field label="Access key" id="api-key" hint="Development sign-in, provided by your XO administrator. Not for production use.">
                 <TextField
                   type="password"
                   autoComplete="off"
@@ -438,13 +411,18 @@ function ConnectScreen(props: ConnectProps) {
                 {busy ? 'Checking…' : 'Continue'}
               </Button>
               {busy ? <Spinner label="Checking your access key" /> : null}
+              <p className="connect-note">
+                {shell.capabilities.persistentCredentials
+                  ? 'Your key is stored in this device\u2019s secure credential store until you sign out.'
+                  : 'Your key is kept in this tab only and is forgotten when you close it or sign out.'}
+              </p>
             </form>
           ) : null}
           {props.oidcConfiguredButUnavailable && !showDev ? (
             <Banner tone="danger" title="Google sign-in is not yet available in the browser version of Studio. Use the desktop app." />
           ) : null}
-          <p className="muted small connect-legal">Your documents stay yours. XO only acts on what you approve.</p>
         </div>
+        <p className="connect-legal">Your documents stay yours. XO only acts on what you approve.</p>
       </div>
     </main>
   );

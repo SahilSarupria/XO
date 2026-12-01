@@ -189,3 +189,37 @@
   --text-2xl: var(--fs-32);
   --focus-ring: 0 0 0 2px var(--bg), 0 0 0 4px var(--focus);
 }
+
+/*
+ * Sign-in screen palette (warm dark grey with teal and clay). Scoped to .connect so the screen keeps its look in both themes;
+ * the rest of Studio keeps the semantic tokens above. Like every other colour, these are named only here.
+ */
+.connect {
+  --si-bg: #1f1e1d;
+  --si-panel: #262624;
+  --si-dot: #34332f;
+  --si-text: #ece9e1;
+  --si-text-2: #b7b3a8;
+  --si-text-3: #a8a49a;
+  --si-card: #2e2d2a;
+  --si-card-border: #403e39;
+  --si-card-2: #34322e;
+  --si-card-2-border: #55524b;
+  --si-rule: #46443e;
+  --si-item-text: #ddd9cf;
+  --si-pill-text: #c2beb3;
+  --si-field: #2a2926;
+  --si-button-border: #55524b;
+  --si-input-border: #7a766c;
+  --si-graph-line: #55524b;
+  --si-accent: #4fd1c0;
+  --si-accent-hover: #8be6da;
+  --si-accent-ink: #0f1f1d;
+  --si-warm: #e58a5c;
+  --si-chip-accent-bg: #1e3a36;
+  --si-chip-accent-text: #7fe3d6;
+  --si-chip-warm-bg: #43301f;
+  --si-chip-warm-text: #f2a57f;
+  --si-font-body: 'Inter Variable', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  --si-font-display: 'Space Grotesk Variable', 'Inter Variable', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+}

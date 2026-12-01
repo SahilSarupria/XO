@@ -10,7 +10,7 @@ describe('sign-in screen (design: split layout)', () => {
   it('shows the sign-in heading and the access-key form beside a decorative hero', () => {
     const api = new FakeXo();
     const { container } = render(withShell(<App fetchImpl={api.fetch} />));
-    expect(screen.getByRole('heading', { name: 'Sign in' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Sign in to XO Studio' })).toBeInTheDocument();
     expect(screen.getByLabelText(/access key/i)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Continue' })).toBeInTheDocument();
     const hero = container.querySelector('.connect-hero');

@@ -6,9 +6,12 @@ import { resolveAuthConfig, resolveFromEnvironment } from './shell/config';
 import { ShellProvider, createWebShellServices } from './shell/services';
 import '@fontsource-variable/instrument-sans';
 import '@fontsource-variable/jetbrains-mono';
+import '@fontsource-variable/inter';
+import '@fontsource-variable/space-grotesk';
 import './styles/tokens.css';
 import './styles/app.css';
 import './styles/kit.css';
+import './styles/signin.css';
 import { initTheme } from './ui/theme';
 
 initTheme();
