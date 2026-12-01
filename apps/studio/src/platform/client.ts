@@ -381,8 +381,12 @@ export class XoClient {
         headers,
         ...(init?.body !== undefined ? { body: init.body } : {}),
       });
-    } catch {
-      return fail({ kind: 'network', message: 'Could not reach the XO service.' });
+    } catch (error) {
+      // The request never produced an HTTP response. Keep the cause: in the desktop app this is where a Tauri HTTP plugin
+      // failure (a refused scope, a JS/Rust plugin mismatch) lands, and without it every such failure looks like "XO is down".
+      const cause = error instanceof Error ? error.message : String(error);
+      if (typeof console !== 'undefined') console.warn(`XO request ${method} ${path} got no response:`, error);
+      return fail({ kind: 'network', message: 'Could not reach the XO service.', ...(cause ? { reason: cause } : {}) });
     }
 
     let body: unknown;

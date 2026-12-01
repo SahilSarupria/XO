@@ -288,7 +288,12 @@ export function describeProblem(p: ApiProblem): ProblemView {
     case 'network':
       return {
         title: 'Cannot reach XO',
-        body: 'Studio could not connect to the XO service.',
+        // `reason` is the transport's own words (no HTTP response came back). Showing it is what separates "the service is down"
+        // from "this app refused the request" — e.g. a desktop HTTP plugin error.
+        body:
+          p.reason !== undefined
+            ? `Studio could not connect to the XO service. Detail: ${p.reason}`
+            : 'Studio could not connect to the XO service.',
         next: 'Check that the service is running and your connection is working.',
       };
     case 'malformed':
