@@ -79,6 +79,8 @@ export interface SyncReport {
   readonly truncated?: FolderListing['truncated'];
   /** Why the whole sync failed, in plain words (no path). */
   readonly problem?: string;
+  /** Up to a few distinct reasons files could not be read (file names replaced by "a file"; no path). */
+  readonly problems?: readonly string[];
 }
 
 export interface RoleDecision {

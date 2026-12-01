@@ -1,4 +1,4 @@
-import { appendFile, mkdir, open, readFile } from 'node:fs/promises';
+import { mkdir, open, readFile } from 'node:fs/promises';
 import { isAbsolute, join } from 'node:path';
 
 /**
@@ -43,9 +43,11 @@ export class FileAuditAnchorSink implements AuditAnchorSink {
   async publish(anchor: AuditAnchor): Promise<void> {
     await mkdir(this.dir, { recursive: true, mode: 0o700 });
     const path = fileFor(this.dir, anchor.scope);
-    await appendFile(path, `${JSON.stringify(anchor)}\n`, { mode: 0o600 });
-    const handle = await open(path, 'r');
+    // Append and flush through ONE handle opened for writing. Flushing a handle opened read-only fails on Windows
+    // (`EPERM: operation not permitted, fsync`), because the flush needs write access; POSIX allows either.
+    const handle = await open(path, 'a', 0o600);
     try {
+      await handle.appendFile(`${JSON.stringify(anchor)}\n`);
       await handle.sync();
     } finally {
       await handle.close();
