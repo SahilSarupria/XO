@@ -14,7 +14,7 @@ tauri-build = { version = "2", features = [] }
 
 [dependencies]
 tauri = { version = "2", features = [] }
-tauri-plugin-http = "2"
+tauri-plugin-http = "=2.8.3"  # must equal @tauri-apps/plugin-http in package.json (test/desktop-versions.test.ts)
 keyring = "3"
 serde = { version = "1", features = ["derive"] }
 url = "2"
