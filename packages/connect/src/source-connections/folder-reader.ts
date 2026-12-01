@@ -10,6 +10,11 @@
  *     its open descriptor is proven to point inside the root, so a file swapped for a link between listing and reading is refused;
  *   - listing is bounded in files, depth and bytes, and says when it stopped early.
  *
+ * Windows has no O_NOFOLLOW. There, a file is read with a path-checked fallback (`readFolderItemPathChecked`): every path component is
+ * checked not to be a link, the file is opened, its identity (volume and file index) must equal what was found just before opening,
+ * and its real path is checked to lie inside the root again after the read. That is weaker than O_NOFOLLOW (a swap between the last
+ * check and the open is narrowed, not closed), so it is used only where the flag does not exist.
+ *
  * Nothing is ever written, moved or deleted in the folder.
  */
 import { constants } from 'node:fs';
@@ -269,7 +274,11 @@ export async function readFolderItem(
   item: FolderItem,
   limits: FolderLimits = DEFAULT_FOLDER_LIMITS,
 ): Promise<Uint8Array> {
-  if (FILE_FLAGS === undefined) throw new FolderError('outside_scope', 'this platform cannot open files without following links');
+  if (FILE_FLAGS === undefined) {
+    // Windows has no O_NOFOLLOW: use the path-checked fallback there. Any other platform without it stays refused.
+    if (process.platform === 'win32') return readFolderItemPathChecked(realRoot, item, limits);
+    throw new FolderError('outside_scope', 'this platform cannot open files without following links');
+  }
   const inside = await resolveInside(realRoot, item.key);
   if (!inside.ok)
     throw new FolderError(
@@ -294,6 +303,64 @@ export async function readFolderItem(
       throw new FolderError('outside_scope', `${basename(item.key)} resolves outside the folder`);
     const bytes = await fh.readFile();
     if (bytes.length > limits.maxFileBytes) throw new FolderError('item_changed', `${basename(item.key)} grew past the size limit`);
+    return new Uint8Array(bytes.buffer, bytes.byteOffset, bytes.length);
+  } finally {
+    await fh.close();
+  }
+}
+
+/**
+ * Reads one listed file on a platform without O_NOFOLLOW (Windows). Same refusals as `readFolderItem`, by different means: no path
+ * component may be a link (`resolveInside`), the file found by `lstat` must be the very file that is opened (volume and file index,
+ * compared as bigints because Windows file indexes exceed 2^53), and its real path must still lie inside the root after the read.
+ * A file swapped for a link in the instant between the last check and the open is narrowed, not closed; use a Linux host where that
+ * matters. Exported so the fallback is testable on any platform.
+ */
+export async function readFolderItemPathChecked(
+  realRoot: string,
+  item: FolderItem,
+  limits: FolderLimits = DEFAULT_FOLDER_LIMITS,
+): Promise<Uint8Array> {
+  const name = basename(item.key);
+  const inside = await resolveInside(realRoot, item.key);
+  if (!inside.ok)
+    throw new FolderError(
+      inside.error.code === 'EI_SOURCE_UNAVAILABLE' ? 'item_missing' : 'outside_scope',
+      `${name} cannot be read: ${inside.error.message}`,
+    );
+  const path = inside.value;
+  let before;
+  try {
+    before = await lstat(path, { bigint: true });
+  } catch (e) {
+    const code = (e as NodeJS.ErrnoException).code;
+    if (code === 'ENOENT') throw new FolderError('item_missing', `${name} is no longer in the folder`);
+    throw new FolderError('outside_scope', `${name} cannot be inspected (${code ?? 'error'})`);
+  }
+  if (before.isSymbolicLink() || !before.isFile() || before.nlink > 1n)
+    throw new FolderError('outside_scope', `${name} is not a plain file any more`);
+  let fh;
+  try {
+    fh = await open(path, constants.O_RDONLY);
+  } catch (e) {
+    const code = (e as NodeJS.ErrnoException).code;
+    if (code === 'ENOENT') throw new FolderError('item_missing', `${name} is no longer in the folder`);
+    throw new FolderError('outside_scope', `${name} cannot be opened (${code ?? 'error'})`);
+  }
+  try {
+    const st = await fh.stat({ bigint: true });
+    if (!st.isFile() || st.nlink > 1n) throw new FolderError('outside_scope', `${name} is not a plain file any more`);
+    if (st.dev !== before.dev || st.ino !== before.ino) throw new FolderError('item_changed', `${name} was replaced while it was being read`);
+    if (st.size > BigInt(limits.maxFileBytes)) throw new FolderError('item_changed', `${name} grew past the size limit`);
+    const bytes = await fh.readFile();
+    if (bytes.length > limits.maxFileBytes) throw new FolderError('item_changed', `${name} grew past the size limit`);
+    let after: string;
+    try {
+      after = await realpath(path);
+    } catch {
+      throw new FolderError('item_changed', `${name} was moved while it was being read`);
+    }
+    if (!isInside(realRoot, after)) throw new FolderError('outside_scope', `${name} resolves outside the folder`);
     return new Uint8Array(bytes.buffer, bytes.byteOffset, bytes.length);
   } finally {
     await fh.close();

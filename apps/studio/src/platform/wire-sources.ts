@@ -44,6 +44,8 @@ export interface SyncReport {
   readonly skipped: Readonly<Record<string, number>>;
   readonly truncated?: string;
   readonly problem?: string;
+  /** Distinct reasons files could not be read (no file names, no paths). */
+  readonly problems?: readonly string[];
 }
 
 export interface AgentView {

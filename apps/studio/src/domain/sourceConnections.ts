@@ -127,6 +127,7 @@ export function syncReportLines(r: SyncReport): string[] {
     lines.push(`Left out, never read: ${skipped.map(([k, n]) => `${n} ${SKIPPED[k] ?? k.replace(/_/g, ' ')}`).join('; ')}.`);
   const failed = Object.values(r.failed).reduce((a, b) => a + b, 0);
   if (failed > 0) lines.push(`${plural(failed, 'file')} could not be read or stored.`);
+  for (const p of r.problems ?? []) lines.push(`Why: ${p}.`);
   return lines;
 }
 

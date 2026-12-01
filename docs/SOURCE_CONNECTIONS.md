@@ -31,6 +31,10 @@ XO_SOURCE_FOLDER_ROOTS=/srv/xo/shared,/home/office/Documents/XO
 - **Checked every time.** The check is repeated at every sync: narrowing the setting stops connections outside it.
 - **Unset.** No folder can be connected.
 - **Read-only.** Connections only read. Nothing in a folder is ever written, moved or deleted.
+- **Windows.** Windows has no way to open a file while refusing links, so there XO reads each file with a path-checked fallback:
+  no folder on the path may be a link, the file opened must be the one just found, and its real path must still be inside the folder
+  after reading. That narrows, but does not close, a swap in the instant between the last check and the open. Where that matters, run
+  the XO server on Linux. A file XO cannot read is counted and the reason is shown with the last sync (and written to the server log).
 
 ## Connect a folder (manage role, recent sign-in)
 

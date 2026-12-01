@@ -37,6 +37,9 @@ import { FsSourceConnectionStore } from './store.js';
 const MAX_RETIRED_KEPT = 500;
 /** Values per column handed to discovery. */
 const MAX_DISCOVERY_ROWS = 5000;
+/** Distinct read problems kept on a sync report, and read failures written to the operator log per sync. */
+const MAX_PROBLEMS = 3;
+const MAX_LOGGED_READ_FAILURES = 20;
 
 /** The folders this instance lets a workspace connect (`XO_SOURCE_FOLDER_ROOTS`, comma- or newline-separated absolute paths). */
 export function sourceFolderRoots(env: Readonly<Record<string, string | undefined>>): string[] {
@@ -169,6 +172,8 @@ async function syncOnce(deps: SyncDeps, connectionId: string, now: Date, given: 
   const retired: RetiredItem[] = [];
   const failed: Record<string, number> = {};
   const failedKeys = new Set<string>();
+  const problems: string[] = [];
+  let readFailures = 0;
   let added = 0;
   let changed = 0;
   let unchanged = 0;
@@ -192,6 +197,11 @@ async function syncOnce(deps: SyncDeps, connectionId: string, now: Date, given: 
       if (!(e instanceof FolderError)) throw e;
       failed[e.code] = (failed[e.code] ?? 0) + 1;
       failedKeys.add(f.key);
+      // The reason is kept (a code alone hides why every file failed): on the report without the file's name, in the operator log with it.
+      const reason = e.message.split(f.name).join('a file');
+      if (problems.length < MAX_PROBLEMS && !problems.includes(reason)) problems.push(reason);
+      if (readFailures++ < MAX_LOGGED_READ_FAILURES)
+        process.stderr.write(`[xo-api] source connection ${connectionId} could not read ${f.key} (${e.code}): ${e.message}\n`);
       if (prev !== undefined) items.push(prev); // the version already held stays current until a newer one is read
       continue;
     }
@@ -276,6 +286,7 @@ async function syncOnce(deps: SyncDeps, connectionId: string, now: Date, given: 
     failed,
     skipped: listing.skipped,
     ...(listing.truncated !== undefined ? { truncated: listing.truncated } : {}),
+    ...(problems.length > 0 ? { problems } : {}),
   };
   const proposals = proposeRoles(await discoveryItems(deps, { ...c, items }));
   const next = await store.update(connectionId, undefined, now, (cur) => ({

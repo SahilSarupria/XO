@@ -194,6 +194,21 @@ describe('source connection wording', () => {
       '1 file could not be read or stored.',
     ]);
   });
+  it('says why files could not be read when the server gives a reason', () => {
+    const lines = syncReportLines({
+      at: '2026-11-17T09:00:00Z',
+      outcome: 'partial',
+      added: 0,
+      changed: 0,
+      unchanged: 0,
+      removed: 0,
+      failed: { outside_scope: 16 },
+      skipped: {},
+      problems: ['a file cannot be opened (EACCES)'],
+    });
+    expect(lines).toContain('16 files could not be read or stored.');
+    expect(lines).toContain('Why: a file cannot be opened (EACCES).');
+  });
   it('fills in the address when the instance has one, and says what to put otherwise', () => {
     expect(agentCommands(undefined, 'ABCD-EFGH-JKMN-PQRS').pair).toBe(
       'xo agent pair --server <this XO address> --code ABCD-EFGH-JKMN-PQRS --folder "<the folder>"',
