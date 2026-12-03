@@ -5,7 +5,7 @@ import { App } from '../../src/ui/App';
 import { parseSection, sectionOf } from '../../src/ui/sectionRoute';
 import { withShell } from '../shell';
 import { FakeXo } from '../fakeXo';
-import { workspaceReady } from './nav';
+import { workspaceReady, openCreated } from './nav';
 
 async function connectToWorkspace(api: FakeXo) {
   const user = userEvent.setup();
@@ -14,6 +14,7 @@ async function connectToWorkspace(api: FakeXo) {
   await user.click(screen.getByRole('button', { name: 'Continue' }));
   await user.type(await screen.findByLabelText(/workspace name/i), 'Claims Ops');
   await user.click(screen.getByRole('button', { name: /create workspace/i }));
+  await openCreated(user);
   await workspaceReady('Claims Ops');
   return user;
 }

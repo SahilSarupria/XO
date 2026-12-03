@@ -66,6 +66,12 @@ export interface Workspace {
   readonly memberCount?: number;
   /** The caller's own role here. Used to decide what to OFFER; the server still enforces every action. */
   readonly role?: WorkspaceRole;
+  /** The caller made this workspace, so cannot leave it. */
+  readonly isOwner?: boolean;
+  /** When the caller was added (members only). */
+  readonly joinedAt?: string;
+  /** When the caller last opened it. */
+  readonly lastOpenedAt?: string;
 }
 export function parseWorkspace(v: unknown, path = 'workspace'): Workspace {
   const o = obj(v, path);
@@ -74,7 +80,12 @@ export function parseWorkspace(v: unknown, path = 'workspace'): Workspace {
   const region = optStr(o['region'], `${path}.region`);
   const regionLabel = optStr(o['regionLabel'], `${path}.regionLabel`);
   const role = optStr(o['role'], `${path}.role`);
+  const joinedAt = optStr(o['joinedAt'], `${path}.joinedAt`);
+  const lastOpenedAt = optStr(o['lastOpenedAt'], `${path}.lastOpenedAt`);
   return {
+    ...(typeof o['isOwner'] === 'boolean' ? { isOwner: o['isOwner'] } : {}),
+    ...(joinedAt !== undefined ? { joinedAt } : {}),
+    ...(lastOpenedAt !== undefined ? { lastOpenedAt } : {}),
     workspaceId: str(o['workspaceId'], `${path}.workspaceId`),
     ...(name !== undefined ? { name } : {}),
     createdAt: str(o['createdAt'], `${path}.createdAt`),

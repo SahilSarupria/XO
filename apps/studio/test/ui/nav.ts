@@ -84,3 +84,8 @@ export async function findViewGraph(user: U): Promise<HTMLElement> {
 const cardName = (name: string) => new RegExp(`^${name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')} Connected`);
 export const workspaceReady = (name = 'Ops'): Promise<HTMLElement> => screen.findByRole('button', { name: cardName(name) });
 export const workspaceCard = (name = 'Ops'): HTMLElement => screen.getByRole('button', { name: cardName(name) });
+
+/** Creating a workspace returns to the list with the new one on top; this opens that one. */
+export async function openCreated(user: U): Promise<void> {
+  await user.click(await screen.findByRole('button', { name: /^Open .+, (last|not) opened/ }));
+}

@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { App } from '../../src/ui/App';
 import { withShell } from '../shell';
-import { openMenu, openScreen, setDetailLevel, workspaceReady, workspaceCard } from './nav';
+import { openMenu, openScreen, setDetailLevel, workspaceReady, workspaceCard, openCreated } from './nav';
 import { FakeXo } from '../fakeXo';
 import { sectionOf } from '../../src/ui/sectionRoute';
 
@@ -28,6 +28,7 @@ async function open(api: FakeXo): Promise<U> {
   const user = await connect(api);
   await user.type(await screen.findByLabelText(/workspace name/i), 'Ops');
   await user.click(screen.getByRole('button', { name: /create workspace/i }));
+  await openCreated(user);
   await workspaceReady('Ops');
   return user;
 }
@@ -282,6 +283,7 @@ describe('Builder: Platform requests', () => {
     await user.click(screen.getByRole('button', { name: 'Continue' }));
     await user.type(await screen.findByLabelText(/workspace name/i), 'Ops');
     await user.click(screen.getByRole('button', { name: /create workspace/i }));
+    await openCreated(user);
     await workspaceReady('Ops');
     await toBuilder(user);
     await goNav(user, /^platform/i);

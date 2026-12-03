@@ -37,6 +37,8 @@ export interface SessionAuthOptions {
   readonly gate?: SessionGate;
   /** ADR 0077: verified company domains. */
   readonly domainJoin?: DomainJoin;
+  /** Told the verified address behind a new session. */
+  readonly onVerifiedAddress?: (identityId: string, email: string) => Promise<void>;
 }
 
 const MINUTE = 60_000;
@@ -83,6 +85,7 @@ export function createSessionAuth(config: SessionAuthConfig, options: SessionAut
     ...(codeExchanger !== undefined ? { codeExchanger } : {}),
     ...(config.publicRedirectUri !== undefined ? { publicRedirectUri: config.publicRedirectUri } : {}),
     ...(options.domainJoin !== undefined ? { domainJoin: options.domainJoin } : {}),
+    ...(options.onVerifiedAddress !== undefined ? { onVerifiedAddress: options.onVerifiedAddress } : {}),
   });
   return { service, sessions, bindings, unbound };
 }

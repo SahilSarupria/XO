@@ -21,6 +21,8 @@ export function WorkspaceMenu(props: {
   onSelectWorkspace: (id: string) => void;
   onManage: () => void;
   onNew: () => void;
+  /** Back to the full-screen list of workspaces. */
+  onChooser?: (() => void) | undefined;
   onSettings: () => void;
   onMode: (m: Mode) => void;
   onSignOut: () => void;
@@ -127,6 +129,11 @@ export function WorkspaceMenu(props: {
           <button type="button" role="menuitem" className="ws-menu-item" onClick={run(props.onManage)}>
             All workspaces
           </button>
+          {props.onChooser !== undefined ? (
+            <button type="button" role="menuitem" className="ws-menu-item" onClick={run(props.onChooser)}>
+              Switch workspace
+            </button>
+          ) : null}
           <hr />
           <button type="button" role="menuitem" className="ws-menu-item" onClick={run(props.onSettings)}>
             Settings

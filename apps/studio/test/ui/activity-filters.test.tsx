@@ -5,7 +5,7 @@ import { App } from '../../src/ui/App';
 import { runPath, runRouteOf, sectionOf } from '../../src/ui/sectionRoute';
 import { withShell } from '../shell';
 import { FakeXo } from '../fakeXo';
-import { openScreen, workspaceReady } from './nav';
+import { openScreen, workspaceReady, openCreated } from './nav';
 
 type U = ReturnType<typeof userEvent.setup>;
 
@@ -23,6 +23,7 @@ async function withRun(): Promise<{ user: U; api: FakeXo }> {
   let user = await connect(api);
   await user.type(await screen.findByLabelText(/workspace name/i), 'Ops');
   await user.click(screen.getByRole('button', { name: /create workspace/i }));
+  await openCreated(user);
   await workspaceReady('Ops');
   await openScreen(user, /^setup/i);
   await user.upload(document.getElementById('file-upload') as HTMLInputElement, new File(['%PDF'], 'p.pdf', { type: 'application/pdf' }));

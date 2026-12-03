@@ -661,13 +661,13 @@ export const studioPaths = {
   // ---- S1-9: invitation links. A secret shown once, works once, grants at most the role it was made for (never admin).
   '/workspaces/{workspaceId}/invitations': {
     post: {
-      summary: 'Make an invitation link for a role',
+      summary: 'Make an invitation: a link for a role, or one addressed to an email',
       description:
-        "Body { role } where role is publisher, reviewer or viewer (an admin is added by identity). Needs the manage permission and a recent sign-in. The answer carries the link's token ONCE; only a hash of its secret is kept, inside this workspace's own state. It expires after 7 days and works once. No address is stored or sent: delivery is the inviter handing the link over. Audit records the invitation id and the role, never the token.",
+        "Body { role } where role is publisher, reviewer or viewer (an admin is added by identity). Needs the manage permission and a recent sign-in. The answer carries the link's token ONCE; only a hash of its secret is kept, inside this workspace's own state. It expires after 7 days and works once. Without email, no address is stored or sent: delivery is the inviter handing the link over. With { email }, no token is returned; a person whose sign-in verified that address accepts or declines at /me/invitations, and the answer is { invitation, emailed } (emailed is false when this instance cannot send mail). Audit records the invitation id and the role, never the token.",
       'x-xo-permission': 'manage',
       parameters: [WS],
-      requestBody: body(obj({ role: str }, ['role'])),
-      responses: { '201': ok('{ invitation, token }'), '400': R_400, '403': R_403, '412': R_412, ...standard() },
+      requestBody: body(obj({ role: str, email: str }, ['role'])),
+      responses: { '201': ok('{ invitation, token } or { invitation, emailed }'), '400': R_400, '403': R_403, '412': R_412, ...standard() },
     },
     get: {
       summary: 'List invitations (pending, used, taken back, expired). Never the token.',

@@ -57,7 +57,7 @@ describe('the app uses injected shell services', () => {
     await user.type(await screen.findByLabelText(/access key/i), api.validKey);
     await user.click(screen.getByRole('button', { name: 'Continue' }));
     await waitFor(() => expect(decodeCredential(store.get('k') ?? '')).toEqual({ kind: 'dev-key', key: api.validKey }));
-    await user.click(await screen.findByRole('button', { name: /sign out/i }));
+    await user.click(await screen.findByRole('button', { name: /^(switch account|sign out)$/i }));
     await waitFor(() => expect(store.has('k')).toBe(false));
   });
 
@@ -65,7 +65,7 @@ describe('the app uses injected shell services', () => {
     const api = new FakeXo();
     const shell = fakeDesktop(new Map([['k', api.validKey]]));
     render(withShell(<App fetchImpl={api.fetch} />, shell));
-    expect(await screen.findByRole('button', { name: /sign out/i })).toBeInTheDocument();
+    await waitFor(() => expect(screen.getByRole('button', { name: /^(switch account|sign out)$/i })).toBeInTheDocument());
   });
 
   it('discards a stored credential the server rejects and says why', async () => {

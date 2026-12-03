@@ -74,12 +74,12 @@ describe('production sign-in (OIDC) through the app', () => {
     const user = userEvent.setup();
     renderApp(h);
     await user.click(await screen.findByRole('button', { name: /continue with google/i }));
-    expect(await screen.findByRole('button', { name: /sign out/i })).toBeInTheDocument();
+    await waitFor(() => expect(screen.getByRole('button', { name: /^(switch account|sign out)$/i })).toBeInTheDocument());
     const stored = decodeCredential(h.store.get('k') ?? '');
     expect(stored?.kind).toBe('oidc-refresh');
     expect(h.store.get('k')).not.toContain('xoak_good'); // the access token is never persisted
     expect(h.browserOpened[0]).toContain('code_challenge_method=S256');
-    await user.click(screen.getByRole('button', { name: /sign out/i }));
+    await user.click(screen.getByRole('button', { name: /^(switch account|sign out)$/i }));
     await waitFor(() => expect(h.store.has('k')).toBe(false));
     await waitFor(() => expect(h.idp.revoked.length).toBe(1));
   });
@@ -91,7 +91,7 @@ describe('production sign-in (OIDC) through the app', () => {
     renderApp(h);
     await user.click(await screen.findByRole('button', { name: /continue with google/i }));
     expect(await screen.findByText(/XO did not accept this sign-in/i)).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: /sign out/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /^(switch account|sign out)$/i })).not.toBeInTheDocument();
     expect(h.store.has('k')).toBe(false);
     expect(h.idp.revoked.length).toBe(1); // the useless grant is revoked, not left behind
   });
@@ -114,7 +114,7 @@ describe('production sign-in (OIDC) through the app', () => {
       encodeCredential({ kind: 'oidc-refresh', refreshToken: h.idp.seedRefresh(), issuer: oidc.issuer, clientId: oidc.clientId }),
     );
     renderApp(h);
-    expect(await screen.findByRole('button', { name: /sign out/i })).toBeInTheDocument();
+    await waitFor(() => expect(screen.getByRole('button', { name: /^(switch account|sign out)$/i })).toBeInTheDocument());
   });
 
   it('a revoked stored refresh token is discarded and the user told', async () => {
@@ -163,7 +163,7 @@ describe('production sign-in (OIDC) through the app', () => {
     const user = userEvent.setup();
     renderApp(h);
     await user.click(await screen.findByRole('button', { name: /continue with google/i }));
-    expect(await screen.findByRole('button', { name: /sign out/i })).toBeInTheDocument();
+    await waitFor(() => expect(screen.getByRole('button', { name: /^(switch account|sign out)$/i })).toBeInTheDocument());
     expect(h.store.has('k')).toBe(false);
   });
 });

@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { App } from '../../src/ui/App';
 import { withShell } from '../shell';
 import { FakeXo } from '../fakeXo';
-import { chooseFromMenu, openScreen, workspaceReady } from './nav';
+import { chooseFromMenu, openScreen, workspaceReady, openCreated } from './nav';
 
 async function open(api: FakeXo) {
   const user = userEvent.setup();
@@ -13,6 +13,7 @@ async function open(api: FakeXo) {
   await user.click(screen.getByRole('button', { name: 'Continue' }));
   await user.type(await screen.findByLabelText(/workspace name/i), 'Ops');
   await user.click(screen.getByRole('button', { name: /create workspace/i }));
+  await openCreated(user);
   await workspaceReady('Ops');
   return user;
 }

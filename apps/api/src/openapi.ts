@@ -164,6 +164,55 @@ export const openApiDocument = {
       },
     },
 
+    '/me': {
+      get: {
+        summary: 'Who is signed in, and whether this instance emails invitations',
+        responses: { '200': { description: '{ identityId, email?, emailsInvitations }' }, '401': { description: 'Not signed in' } },
+      },
+    },
+    '/me/invitations': {
+      get: {
+        summary: "Open invitations addressed to the caller's verified email",
+        responses: { '200': { description: '{ invitations }' }, '401': { description: 'Not signed in' } },
+      },
+    },
+    '/me/invitations/{invitationId}/accept': {
+      post: {
+        summary: 'Accept an invitation addressed to you',
+        responses: {
+          '200': { description: '{ workspaceId, role }' },
+          '401': { description: 'Not signed in' },
+          '404': { description: 'Not found' },
+        },
+      },
+    },
+    '/me/invitations/{invitationId}/decline': {
+      post: {
+        summary: 'Decline an invitation addressed to you',
+        responses: { '200': { description: '{ declined }' }, '401': { description: 'Not signed in' }, '404': { description: 'Not found' } },
+      },
+    },
+    '/workspaces/{workspaceId}/opened': {
+      post: {
+        summary: 'Remember that you opened this workspace',
+        responses: {
+          '200': { description: '{ lastOpenedAt }' },
+          '401': { description: 'Not signed in' },
+          '404': { description: 'Not found' },
+        },
+      },
+    },
+    '/workspaces/{workspaceId}/leave': {
+      post: {
+        summary: 'Remove your own access (not for the owner)',
+        responses: {
+          '200': { description: '{ left }' },
+          '401': { description: 'Not signed in' },
+          '404': { description: 'Not found' },
+          '412': { description: 'The owner cannot leave' },
+        },
+      },
+    },
     '/invitations/accept': {
       post: {
         summary: 'Join a workspace with an invitation link',

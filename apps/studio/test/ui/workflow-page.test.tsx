@@ -5,7 +5,7 @@ import { App } from '../../src/ui/App';
 import { workflowRouteOf, workflowPath } from '../../src/ui/sectionRoute';
 import { withShell } from '../shell';
 import { FakeXo } from '../fakeXo';
-import { openScreen, workspaceReady } from './nav';
+import { openScreen, workspaceReady, openCreated } from './nav';
 
 const ID = `wfl_${'a'.repeat(32)}`;
 const detail = (over: Record<string, unknown> = {}): Record<string, unknown> => ({
@@ -52,6 +52,7 @@ async function open(api: FakeXo, path: string) {
   await user.click(screen.getByRole('button', { name: 'Continue' }));
   await user.type(await screen.findByLabelText(/workspace name/i), 'Ops');
   await user.click(screen.getByRole('button', { name: /create workspace/i }));
+  await openCreated(user);
   await workspaceReady('Ops');
   if (path !== '') {
     const ws = window.location.pathname.split('/')[2]!;

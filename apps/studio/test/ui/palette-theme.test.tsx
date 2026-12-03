@@ -8,7 +8,7 @@ import { isPaletteShortcut, matchCommands } from '../../src/ui/CommandPalette';
 import { withShell } from '../shell';
 import { FakeXo } from '../fakeXo';
 import { sectionOf } from '../../src/ui/sectionRoute';
-import { workspaceReady } from './nav';
+import { workspaceReady, openCreated } from './nav';
 
 async function signedIn(api: FakeXo) {
   const user = userEvent.setup();
@@ -17,6 +17,7 @@ async function signedIn(api: FakeXo) {
   await user.click(screen.getByRole('button', { name: 'Continue' }));
   await user.type(await screen.findByLabelText(/workspace name/i), 'Ops');
   await user.click(screen.getByRole('button', { name: /create workspace/i }));
+  await openCreated(user);
   await workspaceReady('Ops');
   return user;
 }

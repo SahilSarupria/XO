@@ -11,3 +11,4 @@ import './tokens.css';
 import './app.css';
 import './kit.css';
 import './signin.css';
+import './workspaces.css';

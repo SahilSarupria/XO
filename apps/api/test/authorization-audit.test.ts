@@ -43,6 +43,9 @@ const OPEN_TO_ANY_MEMBER: Readonly<Record<string, string>> = {
     'RX-1b: pure verification of a bundle the caller supplies against the public keyring; stores nothing, reads no workspace data',
   'POST /workspaces/{workspaceId}/packages/resolve':
     'pure dependency resolution against the installed set; writes nothing (the sibling /packages/lock, which writes, is gated)',
+  'POST /workspaces/{workspaceId}/opened': 'moves the caller’s own last-opened marker',
+  'POST /workspaces/{workspaceId}/leave':
+    'removes only the caller’s own access (never the owner’s); audited; verified in me-routes.test.ts',
 };
 
 const fill = (path: string, ws: string): string =>
@@ -92,6 +95,9 @@ test('every mutating workspace route refuses a Viewer with 403 unless it is on t
       if (OPEN_TO_ANY_MEMBER[key] !== undefined) {
         open.push(key);
         assert.notEqual(res.status, 403, `${key} is listed as open to any member but refused a viewer`);
+        // Leaving worked, so put the viewer back for the routes still to be tried.
+        if (key === 'POST /workspaces/{workspaceId}/leave')
+          await server.request('POST', `/workspaces/${ws}/members`, { identityId: 'viewer-az', role: 'viewer' });
         continue;
       }
       if (res.status !== 403) failures.push(`${key} -> ${res.status} (a Viewer was not refused)`);

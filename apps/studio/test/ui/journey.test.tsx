@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { App } from '../../src/ui/App';
 import { withShell } from '../shell';
 import { FakeXo } from '../fakeXo';
-import { setDetailLevel, workspaceReady, openScreen } from './nav';
+import { setDetailLevel, workspaceReady, openScreen, openCreated } from './nav';
 
 async function connect(api: FakeXo, key = api.validKey) {
   const user = userEvent.setup();
@@ -17,6 +17,7 @@ async function connect(api: FakeXo, key = api.validKey) {
 async function createWorkspaceAndUpload(user: ReturnType<typeof userEvent.setup>, filename = 'policy.pdf') {
   await user.type(await screen.findByLabelText(/workspace name/i), 'Claims Ops');
   await user.click(screen.getByRole('button', { name: /create workspace/i }));
+  await openCreated(user);
   await workspaceReady('Claims Ops');
   await user.click(screen.getByRole('button', { name: /^sources/i }));
   const input = document.getElementById('file-upload') as HTMLInputElement;
@@ -175,6 +176,7 @@ describe('honest handling of things that cannot proceed', () => {
     const user = await connect(api);
     await user.type(await screen.findByLabelText(/workspace name/i), 'W');
     await user.click(screen.getByRole('button', { name: /create workspace/i }));
+    await openCreated(user);
     await workspaceReady('W');
     await user.click(screen.getByRole('button', { name: /^sources/i }));
     const input = document.getElementById('file-upload') as HTMLInputElement;

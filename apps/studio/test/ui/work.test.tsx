@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { App } from '../../src/ui/App';
 import { withShell } from '../shell';
 import { FakeXo } from '../fakeXo';
-import { openScreen, setDetailLevel, findStart, openWorkflow, workspaceReady } from './nav';
+import { openScreen, setDetailLevel, findStart, openWorkflow, workspaceReady, openCreated } from './nav';
 
 type U = ReturnType<typeof userEvent.setup>;
 
@@ -15,6 +15,7 @@ async function open(api: FakeXo): Promise<U> {
   await user.click(screen.getByRole('button', { name: 'Continue' }));
   await user.type(await screen.findByLabelText(/workspace name/i), 'Ops');
   await user.click(screen.getByRole('button', { name: /create workspace/i }));
+  await openCreated(user);
   await workspaceReady('Ops');
   return user;
 }

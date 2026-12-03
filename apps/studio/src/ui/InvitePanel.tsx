@@ -13,6 +13,7 @@ const STATE_WORDS: Readonly<Record<InvitationView['state'], string>> = {
   pending: 'Waiting to be used',
   used: 'Used',
   revoked: 'Taken back',
+  declined: 'Declined',
   expired: 'Expired',
 };
 
@@ -102,6 +103,7 @@ export function InvitePanel(props: { workspaceId: string; role: WorkspaceRole | 
           {invitations.map((i) => (
             <li key={i.invitationId} className="row between">
               <span>
+                {i.email !== undefined ? `${i.email} · ` : ''}
                 {roleLabel(i.role as WorkspaceRole)}: {STATE_WORDS[i.state]}
                 <span className="muted small">
                   {' '}
@@ -113,7 +115,7 @@ export function InvitePanel(props: { workspaceId: string; role: WorkspaceRole | 
                   variant="quiet"
                   loading={busy}
                   disabledReason={manage ? undefined : whyNot(props.role, 'manage', 'taking back an invitation')}
-                  aria-label={`Take back the ${roleLabel(i.role as WorkspaceRole)} link`}
+                  aria-label={`Take back the ${roleLabel(i.role as WorkspaceRole)} ${i.email !== undefined ? `invitation to ${i.email}` : 'link'}`}
                   onClick={() => void takeBack(i.invitationId)}
                 >
                   Take back

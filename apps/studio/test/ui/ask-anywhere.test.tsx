@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { App } from '../../src/ui/App';
 import { withShell } from '../shell';
 import { FakeXo } from '../fakeXo';
-import { openScreen, workspaceReady } from './nav';
+import { openScreen, workspaceReady, openCreated } from './nav';
 
 /** S1-3b: the Ask box on every screen, one typed answer per question. */
 async function home(api: FakeXo) {
@@ -14,6 +14,7 @@ async function home(api: FakeXo) {
   await user.click(screen.getByRole('button', { name: 'Continue' }));
   await user.type(await screen.findByLabelText(/workspace name/i), 'Ops');
   await user.click(screen.getByRole('button', { name: /create workspace/i }));
+  await openCreated(user);
   await workspaceReady('Ops');
   return user;
 }

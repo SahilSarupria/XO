@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { App } from '../../src/ui/App';
 import { withShell } from '../shell';
 import { FakeXo } from '../fakeXo';
-import { chooseFromMenu, openScreen, findStart, workspaceReady } from './nav';
+import { chooseFromMenu, openScreen, findStart, workspaceReady, openCreated } from './nav';
 import { sectionOf } from '../../src/ui/sectionRoute';
 
 type U = ReturnType<typeof userEvent.setup>;
@@ -23,6 +23,7 @@ async function open(api: FakeXo): Promise<U> {
   const user = await connect(api);
   await user.type(await screen.findByLabelText(/workspace name/i), 'Ops');
   await user.click(screen.getByRole('button', { name: /create workspace/i }));
+  await openCreated(user);
   await workspaceReady('Ops');
   return user;
 }
@@ -128,6 +129,7 @@ describe('Workspaces: switching keeps every request inside the chosen workspace'
     await user.click(within(screen.getByRole('main')).getByRole('button', { name: 'New workspace' }));
     await user.type(await screen.findByLabelText(/workspace name/i), 'Second');
     await user.click(screen.getByRole('button', { name: /create workspace/i }));
+    await openCreated(user);
     await workspaceReady('Second');
     const [first, second] = api.workspaces;
     expect(second?.name).toBe('Second');

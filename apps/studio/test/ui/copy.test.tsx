@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { App } from '../../src/ui/App';
 import { withShell } from '../shell';
 import { FakeXo } from '../fakeXo';
-import { openScreen, workspaceReady } from './nav';
+import { openScreen, workspaceReady, openCreated } from './nav';
 
 /**
  * S1-12 copy test. In User mode the words on every place (headings, buttons, tabs, field labels and the sentences between them) use
@@ -32,6 +32,7 @@ async function open(): Promise<ReturnType<typeof userEvent.setup>> {
   await user.click(screen.getByRole('button', { name: 'Continue' }));
   await user.type(await screen.findByLabelText(/workspace name/i), 'Ops');
   await user.click(screen.getByRole('button', { name: /create workspace/i }));
+  await openCreated(user);
   await workspaceReady('Ops');
   return user;
 }

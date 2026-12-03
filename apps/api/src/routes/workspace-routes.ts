@@ -7,6 +7,7 @@ import type { ApiKeyIdentity } from '../auth/identity.js';
 import { roleOf, type WorkspaceKind, type WorkspaceRecord, type WorkspaceRole, type WorkspaceStore } from '../workspace/workspace.js';
 import { isKnownRegion, regionLabel } from '../workspace/regions.js';
 import { recordAudit } from '../audit/record.js';
+import { peopleStoreFor } from '../people/people-store.js';
 import { organizationAdmits, organizationStoreFor, orgRoleOf } from '../organizations/organization.js';
 import type { WorkspaceDataConfig } from '../workspace/workspace-context.js';
 
@@ -58,12 +59,19 @@ export interface WorkspaceWire {
   readonly memberCount: number;
   /** The caller's own role in this workspace. */
   readonly role?: WorkspaceRole;
+  /** The caller made this workspace; an owner cannot leave it. */
+  readonly isOwner?: boolean;
+  /** When the caller was added (members only). */
+  readonly joinedAt?: string;
+  /** When the caller last opened it (`POST …/opened`). */
+  readonly lastOpenedAt?: string;
   readonly createdAt: string;
   readonly storageKeyPrefix: string;
 }
 
 /** The member list itself is served by `GET /workspaces/:id/members`; the workspace wire carries only the count and the caller's role. */
-export function toWireRecord(record: WorkspaceRecord, callerIdentityId?: string): WorkspaceWire {
+export function toWireRecord(record: WorkspaceRecord, callerIdentityId?: string, lastOpenedAt?: string): WorkspaceWire {
+  const joinedAt = record.members?.find((m) => m.identityId === callerIdentityId)?.addedAt;
   const role = callerIdentityId !== undefined ? roleOf(record, callerIdentityId) : undefined;
   return {
     workspaceId: record.workspaceId,
@@ -79,7 +87,9 @@ export function toWireRecord(record: WorkspaceRecord, callerIdentityId?: string)
         }
       : {}),
     memberCount: 1 + (record.members?.length ?? 0),
-    ...(role !== undefined ? { role } : {}),
+    ...(role !== undefined ? { role, isOwner: record.identityId === callerIdentityId } : {}),
+    ...(joinedAt !== undefined ? { joinedAt } : {}),
+    ...(lastOpenedAt !== undefined ? { lastOpenedAt } : {}),
     createdAt: record.createdAt,
     storageKeyPrefix: record.storageKeyPrefix,
   };
@@ -172,7 +182,8 @@ function makeHandlers(workspaceStore: WorkspaceStore, dataConfig: WorkspaceDataC
     if (!listed.ok) throw listed.error;
     const visible: WorkspaceRecord[] = [];
     for (const w of listed.value) if (await organizationAdmits(w, identity.identityId, dataConfig?.dataRootDir)) visible.push(w);
-    return json(200, { workspaces: visible.map((w) => toWireRecord(w, identity.identityId)) });
+    const opened = dataConfig === undefined ? {} : ((await peopleStoreFor(dataConfig.dataRootDir).get(identity.identityId)).opened ?? {});
+    return json(200, { workspaces: visible.map((w) => toWireRecord(w, identity.identityId, opened[w.workspaceId])) });
   }
 
   async function getWorkspace(req: ApiRequest): Promise<ApiResponse> {

@@ -16,7 +16,7 @@ import { STUDIO_VERSION, supportsApi } from '../../src/platform/build';
 import { withShell } from '../shell';
 import { FakeXo } from '../fakeXo';
 import { FakeConnect } from '../fakeConnect';
-import { openScreen, workspaceReady } from './nav';
+import { openScreen, workspaceReady, openCreated } from './nav';
 
 type FetchLike = FakeXo['fetch'];
 
@@ -31,6 +31,7 @@ async function open(api: FakeXo, fetchImpl: FetchLike = api.fetch) {
   const user = await signIn(api, fetchImpl);
   await user.type(await screen.findByLabelText(/workspace name/i), 'Ops');
   await user.click(screen.getByRole('button', { name: /create workspace/i }));
+  await openCreated(user);
   await workspaceReady('Ops');
   return user;
 }

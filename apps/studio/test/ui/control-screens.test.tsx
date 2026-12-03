@@ -13,7 +13,7 @@ import type { RunEvidence } from '../../src/platform/wire-control';
 import { App } from '../../src/ui/App';
 import { withShell } from '../shell';
 import { FakeXo } from '../fakeXo';
-import { findStart, openScreen, openWorkflow, workspaceReady } from './nav';
+import { findStart, openScreen, openWorkflow, workspaceReady, openCreated } from './nav';
 
 async function signedIn(api: FakeXo) {
   window.history.replaceState(null, '', '#/home');
@@ -23,6 +23,7 @@ async function signedIn(api: FakeXo) {
   await user.click(screen.getByRole('button', { name: 'Continue' }));
   await user.type(await screen.findByLabelText(/workspace name/i), 'Ops');
   await user.click(screen.getByRole('button', { name: /create workspace/i }));
+  await openCreated(user);
   await workspaceReady('Ops');
   return user;
 }

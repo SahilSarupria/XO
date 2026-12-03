@@ -56,7 +56,30 @@ export class FakeXo {
   /** The Studio-backend routes (members, audit, settings, library, chat, drafts, preview, link import). Admin caller by default. */
   studio = new StudioFake();
   validKey = 'xoak_good';
-  workspaces: Array<{ workspaceId: string; name: string; createdAt: string }> = [];
+  /** The workspace screen: the signed-in person's verified address (none by default), invitations to them, and what was done. */
+  me: { email?: string } = {};
+  emailsInvitations = false;
+  myInvitations: Array<{
+    invitationId: string;
+    workspaceId: string;
+    workspaceName: string;
+    role: string;
+    inviterEmail?: string;
+  }> = [];
+  opened: string[] = [];
+  answered: string[] = [];
+  workspaces: Array<{
+    workspaceId: string;
+    name: string;
+    createdAt: string;
+    kind?: string;
+    role?: string;
+    isOwner?: boolean;
+    joinedAt?: string;
+    lastOpenedAt?: string;
+    region?: string;
+    memberCount?: number;
+  }> = [];
   sources: Array<{ sourceId: string; originalFilename: string; byteSize: number }> = [];
   compilations: Array<{
     compilationId: string;
@@ -702,6 +725,32 @@ export class FakeXo {
           '/workspaces/{workspaceId}/sources': { get: { summary: 'List sources' }, post: { summary: 'Upload a source' } },
         },
       });
+    // The workspace screen: who is signed in, what they are invited to, opening and leaving.
+    if (method === 'GET' && path === '/me')
+      return reply(200, { identityId: 'sally', ...this.me, emailsInvitations: this.emailsInvitations });
+    if (method === 'GET' && path === '/me/invitations') return reply(200, { invitations: this.myInvitations });
+    if (method === 'POST' && (m = path.match(/^\/me\/invitations\/([^/]+)\/(accept|decline)$/))) {
+      const found = this.myInvitations.find((i) => i.invitationId === m![1]);
+      if (found === undefined) return reply(404, { error: { code: 'not_found', message: 'No such invitation' } });
+      this.myInvitations = this.myInvitations.filter((i) => i !== found);
+      this.answered.push(`${m[2]} ${found.invitationId}`);
+      if (m[2] === 'decline') return reply(200, { declined: true });
+      this.workspaces.push({
+        workspaceId: found.workspaceId,
+        name: found.workspaceName,
+        createdAt: '2026-11-01T00:00:00Z',
+      });
+      return reply(200, { workspaceId: found.workspaceId, role: found.role });
+    }
+    if (method === 'POST' && (m = path.match(/^\/workspaces\/([^/]+)\/opened$/))) {
+      this.opened.push(m[1]!);
+      return reply(200, { lastOpenedAt: new Date().toISOString() });
+    }
+    if (method === 'POST' && (m = path.match(/^\/workspaces\/([^/]+)\/leave$/))) {
+      this.workspaces = this.workspaces.filter((w) => w.workspaceId !== m![1]);
+      this.answered.push(`left ${m[1]}`);
+      return reply(200, { left: true });
+    }
     if (method === 'GET' && path === '/workspaces')
       return reply(200, { workspaces: this.workspaces.map((w) => ({ ...w, ...this.studio.workspaceMeta() })) });
     if (method === 'POST' && path === '/workspaces') {

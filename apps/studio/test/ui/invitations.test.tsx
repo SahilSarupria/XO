@@ -9,7 +9,7 @@ import { describe, expect, it } from 'vitest';
 import { App } from '../../src/ui/App';
 import { withShell } from '../shell';
 import { FakeXo } from '../fakeXo';
-import { chooseFromMenu, workspaceReady } from './nav';
+import { chooseFromMenu, workspaceReady, openCreated } from './nav';
 
 async function signedIn(api: FakeXo, path = '#/home') {
   window.history.replaceState(null, '', path);
@@ -23,6 +23,7 @@ async function openMembers(api: FakeXo) {
   const user = await signedIn(api);
   await user.type(await screen.findByLabelText(/workspace name/i), 'Ops');
   await user.click(screen.getByRole('button', { name: /create workspace/i }));
+  await openCreated(user);
   await workspaceReady('Ops');
   await chooseFromMenu(user, 'Settings');
   await user.click(await screen.findByRole('tab', { name: 'Members' }));

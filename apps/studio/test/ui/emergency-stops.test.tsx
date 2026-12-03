@@ -8,7 +8,7 @@ import { describe, expect, it } from 'vitest';
 import { App } from '../../src/ui/App';
 import { withShell } from '../shell';
 import { FakeXo } from '../fakeXo';
-import { chooseFromMenu, workspaceReady } from './nav';
+import { chooseFromMenu, workspaceReady, openCreated } from './nav';
 
 async function openOperations(api: FakeXo) {
   window.history.replaceState(null, '', '#/home');
@@ -18,6 +18,7 @@ async function openOperations(api: FakeXo) {
   await user.click(screen.getByRole('button', { name: 'Continue' }));
   await user.type(await screen.findByLabelText(/workspace name/i), 'Ops');
   await user.click(screen.getByRole('button', { name: /create workspace/i }));
+  await openCreated(user);
   await workspaceReady('Ops');
   await chooseFromMenu(user, 'Settings');
   await user.click(await screen.findByRole('tab', { name: 'Operations' }));
@@ -99,6 +100,7 @@ describe('the stop banner', () => {
     await user.click(screen.getByRole('button', { name: 'Continue' }));
     await user.type(await screen.findByLabelText(/workspace name/i), 'Ops');
     await user.click(screen.getByRole('button', { name: /create workspace/i }));
+    await openCreated(user);
     await workspaceReady('Ops');
     expect(screen.queryByText('Some work is stopped')).toBeNull();
     first.unmount();
@@ -110,6 +112,7 @@ describe('the stop banner', () => {
     await user.click(screen.getByRole('button', { name: 'Continue' }));
     await user.type(await screen.findByLabelText(/workspace name/i), 'Ops');
     await user.click(screen.getByRole('button', { name: /create workspace/i }));
+    await openCreated(user);
     await workspaceReady('Ops');
     expect(await screen.findByText('Some work is stopped')).toBeInTheDocument();
     expect(screen.getByText(/Stopped: mail\./)).toBeInTheDocument();

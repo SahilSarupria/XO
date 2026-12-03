@@ -305,11 +305,11 @@ describe('Google sign-in through the app', () => {
     const user = userEvent.setup();
     render(withShell(<App fetchImpl={h.fetchImpl} oidc={cfg} />, h.shell));
     await user.click(await screen.findByRole('button', { name: /continue with google/i }));
-    expect(await screen.findByRole('button', { name: /sign out/i })).toBeInTheDocument();
+    await waitFor(() => expect(screen.getByRole('button', { name: /^(switch account|sign out)$/i })).toBeInTheDocument());
     const raw = h.store.get('k') ?? '';
     expect(decodeCredential(raw)?.kind).toBe('xo-session');
     for (const secret of ['ya29', '1//google', 'idtok', 'xoas_']) expect(raw).not.toContain(secret);
-    await user.click(screen.getByRole('button', { name: /sign out/i }));
+    await user.click(screen.getByRole('button', { name: /^(switch account|sign out)$/i }));
     await waitFor(() => expect(h.store.has('k')).toBe(false));
     await waitFor(() => expect(h.xo.logouts).toHaveLength(1));
   });
@@ -319,9 +319,9 @@ describe('Google sign-in through the app', () => {
     const user = userEvent.setup();
     render(withShell(<App fetchImpl={h.fetchImpl} oidc={cfg} />, h.shell));
     await user.click(await screen.findByRole('button', { name: /continue with google/i }));
-    await screen.findByRole('button', { name: /sign out/i });
+    await screen.findByRole('button', { name: /^(switch account|sign out)$/i });
     h.xo.logoutDown = true;
-    await user.click(screen.getByRole('button', { name: /sign out/i }));
+    await user.click(screen.getByRole('button', { name: /^(switch account|sign out)$/i }));
     await waitFor(() => expect(h.store.has('k')).toBe(false));
     expect(await screen.findByRole('button', { name: /continue with google/i })).toBeInTheDocument();
   });
@@ -334,7 +334,7 @@ describe('Google sign-in through the app', () => {
     await user.click(await screen.findByRole('button', { name: /continue with google/i }));
     expect(await screen.findByText(/administrator may not have enabled XO/i)).toBeInTheDocument();
     expect(h.store.has('k')).toBe(false);
-    expect(screen.queryByRole('button', { name: /sign out/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /^(switch account|sign out)$/i })).not.toBeInTheDocument();
   });
 
   it('restores from a stored XO credential, discards a rejected one, and keeps one on a transient failure', async () => {
@@ -342,7 +342,7 @@ describe('Google sign-in through the app', () => {
     const user = userEvent.setup();
     const a = render(withShell(<App fetchImpl={first.fetchImpl} oidc={cfg} />, first.shell));
     await user.click(await screen.findByRole('button', { name: /continue with google/i }));
-    await screen.findByRole('button', { name: /sign out/i });
+    await screen.findByRole('button', { name: /^(switch account|sign out)$/i });
     const saved = first.store.get('k') ?? '';
     a.unmount();
 
@@ -357,7 +357,7 @@ describe('Google sign-in through the app', () => {
       },
     };
     const b = render(withShell(<App fetchImpl={first.fetchImpl} oidc={cfg} />, second.shell));
-    expect(await screen.findByRole('button', { name: /sign out/i })).toBeInTheDocument();
+    await waitFor(() => expect(screen.getByRole('button', { name: /^(switch account|sign out)$/i })).toBeInTheDocument());
     expect(second.store.get('k')).not.toBe(saved);
     b.unmount();
 

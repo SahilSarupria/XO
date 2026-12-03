@@ -49,7 +49,18 @@ import {
   type ConnectorBindingView,
   type EmailAccount,
 } from './wire-send';
-import { parseInvitation, parseInvitationList, parseInvitationMade, parseJoined, type InvitationView } from './wire-invites';
+import {
+  parseInvitation,
+  parseInvitationList,
+  parseInvitationMade,
+  parseInvitationSent,
+  parseJoined,
+  parseMe,
+  parseMyInvitations,
+  type InvitationView,
+  type Me,
+  type MyInvitation,
+} from './wire-invites';
 import { parseAskReply, type AskAnswer, type AskContext } from './wire-ask';
 import {
   parseEvidence,
@@ -548,6 +559,33 @@ export class XoClient {
   }
   listRegions(): Promise<Result<Region[]>> {
     return this.call('GET', '/regions', parseRegions);
+  }
+
+  // ---- the workspace screen
+  me(): Promise<Result<Me>> {
+    return this.call('GET', '/me', parseMe);
+  }
+  listMyInvitations(): Promise<Result<MyInvitation[]>> {
+    return this.call('GET', '/me/invitations', parseMyInvitations);
+  }
+  acceptMyInvitation(invitationId: string): Promise<Result<{ workspaceId: string; role: string }>> {
+    return this.call('POST', `/me/invitations/${enc(invitationId)}/accept`, parseJoined, this.json({}));
+  }
+  declineMyInvitation(invitationId: string): Promise<Result<void>> {
+    return this.call('POST', `/me/invitations/${enc(invitationId)}/decline`, () => undefined, this.json({}));
+  }
+  markOpened(ws: string): Promise<Result<void>> {
+    return this.call('POST', `/workspaces/${enc(ws)}/opened`, () => undefined, this.json({}));
+  }
+  leaveWorkspace(ws: string): Promise<Result<void>> {
+    return this.call('POST', `/workspaces/${enc(ws)}/leave`, () => undefined, this.json({}));
+  }
+  inviteByEmail(
+    ws: string,
+    email: string,
+    role: 'publisher' | 'reviewer' | 'viewer',
+  ): Promise<Result<{ invitation: InvitationView; emailed: boolean }>> {
+    return this.call('POST', `/workspaces/${enc(ws)}/invitations`, parseInvitationSent, this.json({ email, role }));
   }
 
   // ---- members and roles

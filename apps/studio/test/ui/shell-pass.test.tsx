@@ -5,7 +5,7 @@ import { App } from '../../src/ui/App';
 import { greeting } from '../../src/ui/HomeSection';
 import { withShell } from '../shell';
 import { FakeXo } from '../fakeXo';
-import { chooseFromMenu, openMenu, openScreen, workspaceReady } from './nav';
+import { chooseFromMenu, openMenu, openScreen, workspaceReady, openCreated } from './nav';
 import { sectionOf } from '../../src/ui/sectionRoute';
 
 async function open(): Promise<ReturnType<typeof userEvent.setup>> {
@@ -16,6 +16,7 @@ async function open(): Promise<ReturnType<typeof userEvent.setup>> {
   await user.click(screen.getByRole('button', { name: 'Continue' }));
   await user.type(await screen.findByLabelText(/workspace name/i), 'Ops');
   await user.click(screen.getByRole('button', { name: /create workspace/i }));
+  await openCreated(user);
   await workspaceReady('Ops');
   return user;
 }

@@ -97,6 +97,9 @@ export function WorkspaceView(props: {
   workspaces: readonly Workspace[];
   onSelectWorkspace: (workspaceId: string) => void;
   onNewWorkspace: () => void;
+  onShowChooser?: () => void;
+  /** The Settings tab to start on (the workspace screen's Members and Settings choices). */
+  initialSettingsTab?: SettingsTab | undefined;
   frame: (parts: {
     nav: ReactNode;
     rail: ReactNode;
@@ -109,7 +112,7 @@ export function WorkspaceView(props: {
   const ws = props.workspace.workspaceId;
   const [view, setView, replaceView, openWorkflow, openRun] = useSectionRoute(ws);
   const [setupView, setSetupView] = useState<SetupView>('documents');
-  const [settingsTab, setSettingsTab] = useState<SettingsTab>('General');
+  const [settingsTab, setSettingsTab] = useState<SettingsTab>(props.initialSettingsTab ?? 'General');
   const [pickedCompilation, setPickedCompilation] = useState<string | undefined>();
   /** A Builder-only screen that was asked for in User mode: explained on Home instead of silently dropped. */
   const [blocked, setBlocked] = useState<Section | undefined>();
@@ -313,6 +316,7 @@ export function WorkspaceView(props: {
         }}
         onManage={() => setView('workspaces')}
         onNew={props.onNewWorkspace}
+        onChooser={props.onShowChooser}
         onSettings={() => setView('settings')}
         onMode={setMode}
         onSignOut={signOut}

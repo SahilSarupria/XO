@@ -38,7 +38,7 @@ describe('sign-in page (design: "XO Forge" split layout)', () => {
     expect(screen.getByLabelText(/access key/i)).toBeInTheDocument();
   });
 
-  it('an address without a domain gets the design\'s sentence and nothing is sent', async () => {
+  it("an address without a domain gets the design's sentence and nothing is sent", async () => {
     window.history.replaceState(null, '', '/');
     const { fetchImpl, calls } = signinFetch({});
     const user = userEvent.setup();

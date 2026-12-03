@@ -1,5 +1,6 @@
 import type { SendContext } from './ledgers/sending.js';
 import { companyDomainJoin } from './organizations/domain-join.js';
+import { peopleStoreFor } from './people/people-store.js';
 import type { TxtResolver } from './organizations/domains.js';
 import { randomBytes } from 'node:crypto';
 import { envProviderFactory, guardedFactory } from './chat/model-provider.js';
@@ -268,6 +269,7 @@ function buildSessionAuthFromEnv(deps: ServerDeps, gate?: SessionGate): SessionA
   const dataRootDir = deps.workspaceDataDir ?? loadConfig().workspaceDataDir;
   return createSessionAuth(config, {
     domainJoin: companyDomainJoin(dataRootDir),
+    onVerifiedAddress: (identityId, email) => peopleStoreFor(dataRootDir).setVerifiedEmail(identityId, email),
     ...deps.sessionAuthOptions,
     ...(gate !== undefined ? { gate } : {}),
   });
@@ -439,13 +441,16 @@ export function buildRouter(deps: ServerDeps = {}): Router {
           challengesDir: googleConfig?.sessionsDir ?? passwordConfig?.sessionsDir ?? signinConfig.sessionsDir,
           mail: deps.systemMail,
           domainJoin: companyDomainJoin(deps.workspaceDataDir ?? loadConfig().workspaceDataDir),
+          onVerifiedAddress: (identityId, email) =>
+            peopleStoreFor(deps.workspaceDataDir ?? loadConfig().workspaceDataDir).setVerifiedEmail(identityId, email),
           ...(gate !== undefined ? { gate } : {}),
           google: googleConfig,
           oidc: { exchanger: (c) => createCodeExchanger(c), verifier: (c) => createIdTokenVerifier(c) },
           env: deps.env ?? process.env,
         })
       : undefined;
-  if (signinBundle !== undefined) deps.logger?.info('Sign-in page methods enabled (email link, GitHub, single sign-on, signing key); each works only once it is set up');
+  if (signinBundle !== undefined)
+    deps.logger?.info('Sign-in page methods enabled (email link, GitHub, single sign-on, signing key); each works only once it is set up');
   // P-2: self-serve email sign-up, only with password sign-in and XO_API_SELF_SIGNUP=1
   const emailSignup = passwordBundle !== undefined && /^(1|true)$/i.test(((deps.env ?? process.env)['XO_API_SELF_SIGNUP'] ?? '').trim());
   router.use(

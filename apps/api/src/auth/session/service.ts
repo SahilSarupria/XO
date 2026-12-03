@@ -117,6 +117,8 @@ export class SessionAuthService {
       readonly publicRedirectUri?: string;
       /** ADR 0077: the organization a verified company address joins, and joining it. Absent = no company domains. */
       readonly domainJoin?: DomainJoin;
+      /** Told the address a method VERIFIED, once a session is issued for it (who is signed in; invitations by email). */
+      readonly onVerifiedAddress?: (identityId: string, email: string) => Promise<void>;
     },
   ) {}
 
@@ -188,7 +190,7 @@ export class SessionAuthService {
       if (outcome === 'revoked') throw new AuthError(ErrorCode.AUTH_IDENTITY_UNBOUND, UNBOUND_MESSAGE);
       const made = await this.deps.bindings.find(login.issuer, login.subject);
       if (made.ok && made.value !== undefined) await this.deps.domainJoin!.join(made.value.identityId, join.orgId);
-      return toResponse(await this.deps.sessions.create(login.issuer, login.subject));
+      return this.issue(login);
     }
     if (join !== undefined && found.value !== undefined && found.value.revokedAt === undefined)
       await this.deps.domainJoin!.join(found.value.identityId, join.orgId);
@@ -204,14 +206,25 @@ export class SessionAuthService {
       if (outcome === 'unavailable')
         throw new AuthError(ErrorCode.AUTH_PROVIDER_UNAVAILABLE, 'sign-in cannot be completed right now; try again shortly');
       if (outcome === 'revoked') throw new AuthError(ErrorCode.AUTH_IDENTITY_UNBOUND, UNBOUND_MESSAGE);
-      return toResponse(await this.deps.sessions.create(login.issuer, login.subject));
+      return this.issue(login);
     }
     if (found.value === undefined || found.value.revokedAt !== undefined) {
       // Verified at the provider but not authorized here. Remember only (issuer, sub) so an operator can bind it.
       await this.deps.unbound.record(login.issuer, login.subject).catch(() => undefined);
       throw new AuthError(ErrorCode.AUTH_IDENTITY_UNBOUND, UNBOUND_MESSAGE);
     }
-    return toResponse(await this.deps.sessions.create(login.issuer, login.subject));
+    return this.issue(login);
+  }
+
+  private async issue(login: VerifiedLogin): Promise<SessionResponse> {
+    const response = toResponse(await this.deps.sessions.create(login.issuer, login.subject));
+    const email = login.address?.emailVerified === true ? login.address.email : undefined;
+    if (email !== undefined && this.deps.onVerifiedAddress !== undefined) {
+      const bound = await this.deps.bindings.find(login.issuer, login.subject);
+      // Never a reason to refuse a sign-in: without it the person simply sees no address and no emailed invitations.
+      if (bound.ok && bound.value !== undefined) await this.deps.onVerifiedAddress(bound.value.identityId, email).catch(() => undefined);
+    }
+    return response;
   }
 
   /**

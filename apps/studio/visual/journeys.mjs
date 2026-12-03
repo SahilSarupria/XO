@@ -56,16 +56,14 @@ async function signIn(page, baseUrl, key, workspaceName) {
   await field.fill(key); // tracing is never enabled, so this value is not recorded anywhere
   await page.getByRole('button', { name: 'Continue', exact: true }).click();
   if (workspaceName === undefined) return;
-  const chooser = page.getByRole('button', { name: 'Open workspace' });
+  // The workspace list names each button "Open <name>"; the one opened last also says when.
+  const chooser = page.getByRole('button', { name: new RegExp(`^Open ${workspaceName.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(,|$)`) });
   // S1-3: a page's h1 is its place ("Home"); the workspace's name is on the sidebar card (in the drawer on a phone).
   const heading = page.getByRole('heading', { level: 1, name: 'Home' });
   await Promise.race([chooser.waitFor({ state: 'visible', ...wait }), heading.waitFor({ state: 'visible', ...wait })]).catch(() => {
     throw new InfraError(`Sign-in did not lead to the workspace "${workspaceName}".`);
   });
-  if (await chooser.isVisible()) {
-    await page.getByText(workspaceName, { exact: true }).first().click();
-    await chooser.click();
-  }
+  if (await chooser.isVisible()) await chooser.click();
   await expectVisible(page, heading, `The workspace "${workspaceName}"`);
   if ((await page.locator('.ws-name', { hasText: workspaceName }).count()) === 0)
     throw new FunctionalFailure(`The open workspace is not "${workspaceName}".`);
@@ -215,6 +213,7 @@ async function j1(browser, ctx, viewport, rec) {
       await j.step('j1-03-home-next-step', async () => {
         await page.getByLabel('Workspace name').fill(SYNTHETIC.emptyWorkspaceName);
         await page.getByRole('button', { name: 'Create workspace' }).click();
+        await page.getByRole('button', { name: /^Open .+, (last|not) opened/ }).click();
         await expectVisible(page, page.getByRole('heading', { level: 1, name: 'Home' }), 'The new workspace');
         await expectVisible(page, page.getByRole('region', { name: 'Start work' }), 'The one next step on Home');
       });

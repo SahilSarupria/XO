@@ -47,6 +47,7 @@ export interface SigninDeps {
   readonly challengesDir: string;
   readonly mail?: SystemMail | undefined;
   readonly domainJoin?: DomainJoin;
+  readonly onVerifiedAddress?: (identityId: string, email: string) => Promise<void>;
   readonly gate?: SessionGate;
   readonly google?: SessionAuthConfig | undefined;
   readonly oidc: OidcFactory;
@@ -85,6 +86,7 @@ export function createSigninAuth(config: SigninConfig, d: SigninDeps): SigninBun
     now,
     ...(d.gate !== undefined ? { gate: d.gate } : {}),
     ...(d.domainJoin !== undefined ? { domainJoin: d.domainJoin } : {}),
+    ...(d.onVerifiedAddress !== undefined ? { onVerifiedAddress: d.onVerifiedAddress } : {}),
   });
 
   const callback = publicCallback(config);
@@ -103,7 +105,10 @@ export function createSigninAuth(config: SigninConfig, d: SigninDeps): SigninBun
     if (exchanger !== undefined)
       google = oidcProvider({
         id: 'google',
-        authorizationEndpoint: d.google.issuer === GOOGLE_ISSUER ? 'https://accounts.google.com/o/oauth2/v2/auth' : new URL('/authorize', d.google.issuer).toString(),
+        authorizationEndpoint:
+          d.google.issuer === GOOGLE_ISSUER
+            ? 'https://accounts.google.com/o/oauth2/v2/auth'
+            : new URL('/authorize', d.google.issuer).toString(),
         clientId: d.google.clientId,
         scope: 'openid email profile',
         extraParams: { prompt: 'select_account' },
