@@ -229,11 +229,6 @@ export function SignInPage(props: SignInPageProps) {
             </>
           )}
         </div>
-        <div className="si-mpitch">
-          <hr className="si-mrule" />
-          <h2 className="si-h2">Plug your business knowledge into any AI.</h2>
-          <CartridgeAnimation compact />
-        </div>
       </section>
 
       <aside className="si-hero">

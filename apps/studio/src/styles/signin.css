@@ -559,8 +559,7 @@
   right: 64px;
   font-size: 14px;
 }
-.si-mbrand,
-.si-mpitch {
+.si-mbrand {
   display: none;
 }
 .si-card {
@@ -855,17 +854,6 @@
   }
   .si-card {
     max-width: 400px;
-  }
-  .si-mpitch {
-    display: flex;
-    flex-direction: column;
-    gap: 24px;
-  }
-  .si-mrule {
-    height: 1px;
-    border: 0;
-    margin: 8px 0 0;
-    background: var(--si-rule);
   }
 }
 
