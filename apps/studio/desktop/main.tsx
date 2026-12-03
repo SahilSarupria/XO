@@ -10,8 +10,7 @@ import { isSecureOrLoopbackUrl } from '../src/auth/oidc';
 import { resolveApiBaseUrl, resolveAuthConfig } from '../src/shell/config';
 import { CredentialStoreError, ShellProvider, type ShellServices } from '../src/shell/services';
 import type { SystemBrowserLogin } from '../src/auth/oidcSession';
-import '../src/styles/tokens.css';
-import '../src/styles/app.css';
+import '../src/styles/entry';
 
 /** Native errors are fixed codes ("unavailable" | "invalid"); anything else is treated as unavailable. */
 async function native<T>(cmd: string, args?: Record<string, unknown>): Promise<T> {
