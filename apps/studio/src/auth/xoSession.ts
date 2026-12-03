@@ -48,7 +48,7 @@ const ACCESS = /^xoas_[A-Za-z0-9_-]{43}$/;
 const REFRESH = /^xoar_[A-Za-z0-9_-]{43}$/;
 const SKEW_MS = 60_000;
 
-function parseSession(body: unknown): AuthResult<XoSessionTokens> {
+export function parseSession(body: unknown): AuthResult<XoSessionTokens> {
   const o = (typeof body === 'object' && body !== null ? body : {}) as WireSession;
   const expires = typeof o.accessExpiresAt === 'string' ? Date.parse(o.accessExpiresAt) : NaN;
   if (

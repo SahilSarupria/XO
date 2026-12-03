@@ -1,9 +1,14 @@
 import '@testing-library/jest-dom/vitest';
-import { afterEach, beforeAll } from 'vitest';
+import { afterEach, beforeAll, beforeEach } from 'vitest';
 import { cleanup } from '@testing-library/react';
 import { initTheme } from '../src/ui/theme';
 import { preloadScreens } from '../src/ui/lazyScreen';
 import '../src/ui/screens';
+
+// The development access-key form is not part of the sign-in design; it appears only at `/?dev=1`. Most suites sign in through it.
+beforeEach(() => {
+  if (typeof window !== 'undefined') window.history.replaceState(null, '', '/?dev=1');
+});
 
 afterEach(() => {
   // Contract tests run in a plain Node environment (no DOM) against the real API; there is nothing to reset there.

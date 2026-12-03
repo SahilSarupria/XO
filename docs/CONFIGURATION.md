@@ -33,6 +33,7 @@ state. A storage setting for a feature that is off stays unset.
 | `WORKSPACES_DIR` | path | .xo-data/workspaces | `workspaces` | Workspace records (who owns which workspace). |
 | `WORKSPACE_DATA_DIR` | path | .xo-data/workspace-data | `workspace-data` | Everything inside workspaces: sources, compilations, packages, runs, workspace audit logs. |
 | `XO_API_SESSIONS_DIR` | path |  | `sessions` | Google sign-in sessions. |
+| `XO_API_SIGNIN_DIR` | path |  | `signin` | Email-link, signing-key and single sign-on state (hashed tokens, public keys, connections). |
 | `XO_API_ACCOUNTS_DIR` | path |  | `accounts` | Password sign-in accounts (argon2id hashes). |
 | `XO_API_PASSWORD_BINDINGS_DIR` | path |  | `oidc-bindings` | Password identity bindings (shared with Google sign-in, which requires the same folder). |
 | `XO_API_PASSWORD_SESSIONS_DIR` | path |  | `sessions` | Password sign-in sessions (shared with Google sign-in, which requires the same folder). |
@@ -55,6 +56,9 @@ state. A storage setting for a feature that is off stays unset.
 | `XO_API_OIDC_CLOCK_SKEW_SECONDS` | integer 0–120 | 30 |  | Allowed clock skew. |
 | `XO_API_GOOGLE_CLIENT_ID` | string |  |  | Google sign-in OAuth client id (public). |
 | `XO_API_GOOGLE_CLIENT_SECRET` (secret) | string |  |  | That client secret. Read by the instance only, to redeem sign-in codes. |
+| `XO_API_SIGNIN` | 1 \| true \| 0 \| false | 0 |  | Offer the Studio sign-in methods: email link, GitHub, Google in the browser, single sign-on, signing key. |
+| `XO_API_GITHUB_CLIENT_ID` | string |  |  | GitHub sign-in OAuth client id (public). |
+| `XO_API_GITHUB_CLIENT_SECRET` (secret) | string |  |  | That client secret. Read by the instance only, to redeem sign-in codes. |
 | `XO_API_GOOGLE_ISSUER` | URL |  |  | Override of the Google issuer (tests). |
 | `XO_API_GOOGLE_JWKS_URI` | URL |  |  | Override of the Google signing keys (tests). |
 | `XO_API_GOOGLE_TOKEN_URI` | URL |  |  | Override of the Google token endpoint (tests). |

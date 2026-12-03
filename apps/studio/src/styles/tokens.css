@@ -194,7 +194,8 @@
  * Sign-in screen palette (warm dark grey with teal and clay). Scoped to .connect so the screen keeps its look in both themes;
  * the rest of Studio keeps the semantic tokens above. Like every other colour, these are named only here.
  */
-.connect {
+.connect,
+.signin {
   --si-bg: #1f1e1d;
   --si-panel: #262624;
   --si-dot: #34332f;
@@ -209,17 +210,40 @@
   --si-item-text: #ddd9cf;
   --si-pill-text: #c2beb3;
   --si-field: #2a2926;
-  --si-button-border: #55524b;
-  --si-input-border: #7a766c;
+  --si-button-border: #6b675e;
+  --si-ghost-border: #55524b;
+  --si-input-border: #8a867b;
   --si-graph-line: #55524b;
   --si-accent: #4fd1c0;
   --si-accent-hover: #8be6da;
   --si-accent-ink: #0f1f1d;
   --si-warm: #e58a5c;
+  --si-ember: #f0853f;
+  --si-ember-light: #ffd9a8;
+  --si-spark: #f7b267;
+  --si-cart: #ece9e1;
+  --si-cart-ink: #1f1e1d;
+  --si-cart-sub: #5e5b53;
+  --si-console: #2e2d2a;
+  --si-notch: #1a1918;
+  --si-step-lit: #34322e;
+  --si-step-lit-border: #55524b;
+  --si-num: #403e39;
+  --si-arrow: #8a867b;
+  --si-pill-off: #a8a49a;
+  --si-error: #f08a7e;
+  --si-error-text: #f4a39a;
+  --si-placeholder: #8f8b80;
+  --si-focus: #8be6da;
+  --si-brand-google-blue: #4285f4;
+  --si-brand-google-green: #34a853;
+  --si-brand-google-yellow: #fbbc05;
+  --si-brand-google-red: #ea4335;
+  --si-scrim: rgb(15 14 13 / 0.72);
   --si-chip-accent-bg: #1e3a36;
   --si-chip-accent-text: #7fe3d6;
   --si-chip-warm-bg: #43301f;
   --si-chip-warm-text: #f2a57f;
-  --si-font-body: 'Inter Variable', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
-  --si-font-display: 'Space Grotesk Variable', 'Inter Variable', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --si-font-body: 'Inter Variable', Inter, ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  --si-font-display: 'Space Grotesk Variable', 'Space Grotesk', 'Inter Variable', Inter, ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
 }

@@ -45,7 +45,8 @@ async function signIn(page, baseUrl, key, workspaceName) {
     quietInbox.add(page);
     await page.route('**/api/workspaces/*/control/inbox/changes*', (route) => route.abort('failed'));
   }
-  await page.goto(`${baseUrl}/`, { waitUntil: 'load', timeout: TIMEOUTS.uiMs });
+  // The development access-key form is not part of the sign-in design; Studio shows it only at ?dev=1.
+  await page.goto(`${baseUrl}/?dev=1`, { waitUntil: 'load', timeout: TIMEOUTS.uiMs });
   const field = page.locator('#api-key');
   try {
     await field.waitFor({ state: 'visible', ...wait });
@@ -197,10 +198,16 @@ async function j1(browser, ctx, viewport, rec) {
     try {
       await j.step('j1-01-sign-in', async () => {
         await page.goto(`${ctx.baseUrl}/`, { waitUntil: 'load' });
-        await expectVisible(page, page.locator('#api-key'), 'The sign-in form');
-        await expectVisible(page, page.getByText('Development sign-in', { exact: false }), 'The development sign-in label');
+        await expectVisible(page, page.getByRole('heading', { level: 1, name: 'Sign in' }), 'The sign-in page');
+        await expectVisible(page, page.getByRole('button', { name: 'Email me a sign-in link' }), 'The email-link button');
+        await expectVisible(page, page.getByRole('button', { name: 'Continue with GitHub' }), 'The GitHub button');
+        await expectVisible(page, page.getByRole('button', { name: 'Continue with Google' }), 'The Google button');
+        await expectVisible(page, page.getByRole('button', { name: 'Single sign-on' }), 'The single sign-on button');
+        await expectVisible(page, page.getByRole('button', { name: 'Signing key' }), 'The signing key button');
       });
       await j.step('j1-02-first-workspace', async () => {
+        // The development access-key form is not part of the design; the journeys reach it at ?dev=1.
+        await page.goto(`${ctx.baseUrl}/?dev=1`, { waitUntil: 'load' });
         await page.locator('#api-key').fill(ctx.keys.newcomer[viewport]);
         await page.getByRole('button', { name: 'Continue', exact: true }).click();
         await expectVisible(page, page.getByLabel('Workspace name'), 'The first-workspace form');

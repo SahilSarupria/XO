@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
 import { AuthError, ErrorCode, XoError } from '@xo/errors';
 import type { IdentityBindingStore } from '../oidc/binding-store.interface.js';
-import type { IdTokenVerifier } from './id-token-verifier.js';
+import type { IdTokenVerifier, VerifiedLogin } from './id-token-verifier.js';
 import type { CodeExchanger } from './code-exchanger.js';
 import { ChallengeCapReached, type FsChallengeStore } from './challenge-store.js';
 import type { FsSessionStore, IssuedSession } from './session-store.js';
@@ -158,8 +158,17 @@ export class SessionAuthService {
 
   /** Shared tail: verify the ID token against THIS attempt's nonce, resolve the binding, mint the session. */
   private async complete(idToken: string, nonce: string): Promise<SessionResponse> {
-    const login = await this.deps.verifier.verify(idToken, nonce); // throws AuthError
+    return this.completeLogin(await this.deps.verifier.verify(idToken, nonce)); // verify throws AuthError
+  }
 
+  /**
+   * Turns an identity some method has ALREADY verified (a Google or single sign-on ID token, a GitHub account, a mailbox that
+   * opened its link, a signing key that signed a challenge) into an XO session: the binding, company-domain join, first
+   * sign-in provisioning and the sign-up cap are decided here, once, for every method. `provision` overrides self sign-up for
+   * this one call (a signing key never creates an account; a single sign-on connection decides for itself).
+   */
+  async completeLogin(login: VerifiedLogin, options: { readonly provision?: boolean } = {}): Promise<SessionResponse> {
+    const selfSignup = options.provision ?? this.deps.selfSignup === true;
     const found = await this.deps.bindings.find(login.issuer, login.subject);
     if (!found.ok) throw new AuthError(ErrorCode.AUTH_PROVIDER_UNAVAILABLE, 'sign-in cannot be completed right now; try again shortly');
     // ADR 0077: a verified address at a domain an organization proved it owns joins that organization as a member, whether the
@@ -183,7 +192,7 @@ export class SessionAuthService {
     }
     if (join !== undefined && found.value !== undefined && found.value.revokedAt === undefined)
       await this.deps.domainJoin!.join(found.value.identityId, join.orgId);
-    if (found.value === undefined && this.deps.selfSignup === true) {
+    if (found.value === undefined && selfSignup) {
       // Self sign-up: the identity is already verified (signature, issuer, audience, nonce). It gets its OWN
       // personal identity, derived from (issuer, sub), and NO organisation: organisations are created or joined
       // later by an explicit act, never implied by signing in.

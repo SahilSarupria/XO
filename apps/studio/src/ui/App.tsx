@@ -1,11 +1,11 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { XoClient, type ApiProblem, type FetchLike } from '../platform/client';
-import { Banner, Button, Field, TextField } from './kit';
+import { Button, Field, TextField } from './kit';
 import { ProblemNotice, Spinner } from './primitives';
 import { SessionProvider, useSession } from './session';
 import { JoinGate } from './JoinPage';
 import { WorkspaceHome } from './WorkspaceHome';
-import { BrandMark, ConnectHero } from './ConnectHero';
+import { SignInPage } from './signin/SignInPage';
 import { ErrorBoundary } from './ErrorBoundary';
 import { PlatformGate } from './platformInfo';
 import { ErrorReporter } from '../platform/errorReport';
@@ -14,7 +14,19 @@ import { useShell } from '../shell/services';
 import { decodeCredential, encodeCredential, type StoredCredential } from '../auth/envelope';
 import type { AuthFailure, OidcConfig } from '../auth/oidc';
 import { OidcSession, restoreFromRefreshToken, signInWithSystemBrowser } from '../auth/oidcSession';
-import { XoAuthApi, XoSession, restoreXoSession, signInWithGoogle } from '../auth/xoSession';
+import { XoAuthApi, XoSession, restoreXoSession, signInWithGoogle, type XoSessionTokens } from '../auth/xoSession';
+import { SigninApi, type EmailLinkSent, type OAuthProvider, type ProviderSupport } from '../auth/signinApi';
+import {
+  XO_SESSION_CLIENT,
+  XO_SESSION_ISSUER,
+  finishCallback,
+  finishEmailLink,
+  readSignInRoute,
+  signInThroughSystemBrowser,
+  startInThisTab,
+} from '../auth/signinFlow';
+import { signInWithSigningKey } from '../auth/signingKey';
+import type { AuthResult } from '../auth/oidc';
 
 export interface AppProps {
   /** Test seam: lets tests inject a fake transport. Production uses the browser's fetch. */
@@ -50,6 +62,9 @@ export function App(props: AppProps) {
   const now = props.now ?? Date.now;
   const [auth, setAuth] = useState<Auth | null>(null);
   const [restoring, setRestoring] = useState(shell.capabilities.persistentCredentials);
+  // A provider or an emailed link has just sent the browser back here: finish that before showing any form.
+  const [finishing, setFinishing] = useState(() => typeof window !== 'undefined' && readSignInRoute(window.location) !== undefined);
+  const [support, setSupport] = useState<ProviderSupport | undefined>();
   const [notice, setNotice] = useState<Notice | undefined>();
   const [problem, setProblem] = useState<ApiProblem | undefined>();
   const oidcCfg = props.oidc;
@@ -111,12 +126,15 @@ export function App(props: AppProps) {
           return;
         }
         if (stored.kind === 'xo-session') {
-          // An XO session is only valid for the Google sign-in it came from; any change of settings discards it.
+          // An XO session made by the unified sign-in (email link, GitHub, Google, single sign-on, signing key) carries the fixed
+          // constants below; an older Google session is only valid for the Google settings it came from. Any other credential is discarded.
+          const unified = stored.issuer === XO_SESSION_ISSUER && stored.clientId === XO_SESSION_CLIENT;
           if (
-            oidcCfg === undefined ||
-            oidcCfg.provider !== 'google' ||
-            stored.issuer !== oidcCfg.issuer ||
-            stored.clientId !== oidcCfg.clientId
+            !unified &&
+            (oidcCfg === undefined ||
+              oidcCfg.provider !== 'google' ||
+              stored.issuer !== oidcCfg.issuer ||
+              stored.clientId !== oidcCfg.clientId)
           ) {
             await forget();
             setNotice({ tone: 'info', text: 'Sign-in settings have changed, so you need to sign in again.' });
@@ -270,18 +288,116 @@ export function App(props: AppProps) {
     return undefined;
   }, [oidcCfg, shell, fetchFn, now, persist, endSession, props.baseUrl]);
 
-  if (restoring) return <Spinner label="Reconnecting to XO" />;
+  const authApi = useMemo(() => new XoAuthApi(props.baseUrl, fetchFn), [props.baseUrl, fetchFn]);
+  const signinApi = useMemo(() => new SigninApi(props.baseUrl, fetchFn), [props.baseUrl, fetchFn]);
+
+  useEffect(() => {
+    let live = true;
+    void signinApi.providers().then((r) => {
+      if (live && r.ok) setSupport(r.value);
+    });
+    return () => {
+      live = false;
+    };
+  }, [signinApi]);
+
+  /** Turns tokens from any sign-in method into the signed-in app, after one real authorized call (the API, not Studio, decides). */
+  const acceptTokens = useCallback(
+    async (tokens: XoSessionTokens): Promise<string | undefined> => {
+      let latest = tokens.refreshCredential;
+      const keep = (t: string) => persist({ kind: 'xo-session', refreshCredential: t, issuer: XO_SESSION_ISSUER, clientId: XO_SESSION_CLIENT });
+      const xo = new XoSession(
+        {
+          api: authApi,
+          now,
+          onRefreshCredential: (t) => {
+            latest = t;
+            keep(t);
+          },
+          onEnded: () => endSession(),
+        },
+        tokens,
+      );
+      const check = await new XoClient({
+        bearer: xo.getAccessToken,
+        fetch: fetchFn,
+        ...(props.baseUrl !== undefined ? { baseUrl: props.baseUrl } : {}),
+      }).listWorkspaces();
+      if (!check.ok) {
+        void xo.signOut();
+        return check.problem.kind === 'unauthenticated'
+          ? 'XO did not accept this sign-in. Your administrator may not have enabled XO for this account yet.'
+          : check.problem.message;
+      }
+      keep(latest);
+      setNotice(undefined);
+      setAuth({ kind: 'xo', session: xo });
+      return undefined;
+    },
+    [authApi, now, persist, endSession, fetchFn, props.baseUrl],
+  );
+
+  // Return trips: /auth/callback?code&state (GitHub, Google, single sign-on) and /auth/email#token (the emailed link).
+  const finishedRef = useRef(false);
+  useEffect(() => {
+    if (finishedRef.current || typeof window === 'undefined') return;
+    const route = readSignInRoute(window.location);
+    if (route === undefined) return;
+    finishedRef.current = true;
+    void (async () => {
+      const result = route.kind === 'callback' ? await finishCallback(signinApi, route.query) : await finishEmailLink(signinApi, route.token);
+      try {
+        window.history.replaceState(null, '', '/');
+      } catch {
+        /* the address bar keeps the old path; nothing secret is in it any more */
+      }
+      if (result.ok) {
+        const message = await acceptTokens(result.value);
+        if (message !== undefined) setNotice({ tone: 'danger', text: message });
+      } else setNotice(failureNotice(result.failure));
+      setFinishing(false);
+    })();
+  }, [signinApi, acceptTokens]);
+
+  const onEmail = useCallback((email: string): Promise<AuthResult<EmailLinkSent>> => signinApi.requestEmailLink(email), [signinApi]);
+
+  const onProvider = useCallback(
+    async (provider: OAuthProvider, email?: string): Promise<string | undefined> => {
+      const extra = email !== undefined ? { email } : {};
+      // A desktop app already set up for Google keeps its tested loopback sign-in; every other method uses the unified flow.
+      if (provider === 'google' && oidcCfg?.provider === 'google' && shell.capabilities.systemBrowserLogin && shell.login !== undefined)
+        return (await signInExternal())?.message;
+      if (shell.capabilities.systemBrowserLogin && shell.login !== undefined) {
+        const r = await signInThroughSystemBrowser({ api: signinApi, provider, login: shell.login, ...extra });
+        return r.ok ? acceptTokens(r.value) : r.failure.message;
+      }
+      const failure = await startInThisTab({
+        api: signinApi,
+        provider,
+        origin: window.location.origin,
+        navigate: (url) => window.location.assign(url),
+        ...extra,
+      });
+      return failure?.message;
+    },
+    [shell, signinApi, acceptTokens, oidcCfg, signInExternal],
+  );
+
+  const onSigningKey = useCallback(
+    async (pem: string): Promise<string | undefined> => {
+      const r = await signInWithSigningKey({ api: signinApi, pem });
+      return r.ok ? acceptTokens(r.value) : r.failure.message;
+    },
+    [signinApi, acceptTokens],
+  );
+
+  if (restoring || finishing) return <Spinner label={finishing ? 'Signing you in' : 'Reconnecting to XO'} />;
   if (auth === null) {
-    return (
-      <ConnectScreen
-        {...props}
-        notice={notice}
-        initialProblem={problem}
-        onConnected={connectedDev}
-        onExternalSignIn={oidcCfg !== undefined && shell.capabilities.systemBrowserLogin ? signInExternal : undefined}
-        oidcConfiguredButUnavailable={oidcCfg !== undefined && !shell.capabilities.systemBrowserLogin}
-      />
-    );
+    const devForm =
+      props.devSignIn !== false && typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('dev') === '1' ? (
+        <DevKeyForm {...props} initialProblem={problem} onConnected={connectedDev} />
+      ) : undefined;
+    return <SignInPage notice={notice} support={support} onEmail={onEmail} onProvider={onProvider} onSigningKey={onSigningKey} devForm={devForm} />;
   }
   return (
     <SessionProvider
@@ -298,31 +414,20 @@ export function App(props: AppProps) {
   );
 }
 
-interface ConnectProps extends AppProps {
+interface DevKeyProps extends AppProps {
   readonly onConnected: (key: string) => void;
-  readonly notice: Notice | undefined;
   readonly initialProblem: ApiProblem | undefined;
-  readonly onExternalSignIn: (() => Promise<AuthFailure | undefined>) | undefined;
-  readonly oidcConfiguredButUnavailable: boolean;
 }
 
-function ConnectScreen(props: ConnectProps) {
+/**
+ * The development access-key sign-in. The approved sign-in design has no such control, so it is not part of the page: it appears
+ * only at `/?dev=1`, and only when the instance allows it (`XO_DEV_SIGN_IN` not 0).
+ */
+function DevKeyForm(props: DevKeyProps) {
   const shell = useShell();
   const [key, setKey] = useState('');
   const [busy, setBusy] = useState(false);
-  const [ssoBusy, setSsoBusy] = useState(false);
   const [problem, setProblem] = useState<ApiProblem | undefined>(props.initialProblem);
-  const [ssoFailure, setSsoFailure] = useState<AuthFailure | undefined>();
-  const showDev = props.devSignIn !== false;
-
-  async function sso() {
-    if (props.onExternalSignIn === undefined || ssoBusy) return;
-    setSsoBusy(true);
-    setSsoFailure(undefined);
-    const f = await props.onExternalSignIn();
-    setSsoBusy(false);
-    if (f !== undefined) setSsoFailure(f);
-  }
 
   async function submit(e: FormEvent) {
     e.preventDefault();
@@ -342,89 +447,21 @@ function ConnectScreen(props: ConnectProps) {
     else setProblem(r.problem);
   }
 
-  const hasSso = props.onExternalSignIn !== undefined;
-  // A sign-in option appears only when this instance is configured for it (Google: XO_OIDC_* in .env; the access key: unless
-  // XO_DEV_SIGN_IN=0). Nothing is shown for a provider that is not set up, so nobody meets a button that cannot work.
-  const showGoogle = hasSso || (props.oidcConfiguredButUnavailable && showDev);
   return (
-    <main className="connect">
-      <ConnectHero />
-      <div className="connect-main">
-        <div className="connect-spacer" aria-hidden="true" />
-        <div className="connect-card">
-          <p className="brand brand-large">
-            <BrandMark />
-            XO Studio
-          </p>
-          <div className="connect-intro">
-            <h1>Sign in to XO Studio</h1>
-            <p className="lede">Compile, verify and publish professional capability as signed Experience Objects.</p>
-          </div>
-          {props.notice !== undefined ? <Banner tone={props.notice.tone} title={props.notice.text} /> : null}
-          {showGoogle ? (
-            <div className="connect-sso">
-              <Button
-                variant="secondary"
-                onClick={() => void sso()}
-                loading={ssoBusy}
-                icon={
-                  <span className="connect-g" aria-hidden="true">
-                    G
-                  </span>
-                }
-                disabledReason={hasSso ? undefined : 'Available in the XO Studio desktop app.'}
-              >
-                {ssoBusy ? 'Waiting for your browser…' : 'Continue with Google'}
-              </Button>
-              {hasSso ? (
-                <p className="connect-note">Opens your browser to sign in. Studio never sees your password.</p>
-              ) : (
-                <p className="connect-note">Google sign-in is available in the XO Studio desktop app.</p>
-              )}
-              {ssoFailure !== undefined ? <Banner tone="danger" title={ssoFailure.message} /> : null}
-            </div>
-          ) : null}
-          {showDev && (hasSso || props.oidcConfiguredButUnavailable) ? (
-            <p className="connect-or" role="separator">
-              <span>or use your access key</span>
-            </p>
-          ) : null}
-          {showDev ? (
-            <form onSubmit={(e) => void submit(e)} className="connect-dev" aria-label="Development sign-in">
-              <Field label="Access key" id="api-key" hint="Development sign-in, provided by your XO administrator. Not for production use.">
-                <TextField
-                  type="password"
-                  autoComplete="off"
-                  spellCheck={false}
-                  value={key}
-                  onChange={(e) => setKey(e.target.value)}
-                  placeholder="xoak_…"
-                />
-              </Field>
-              {problem !== undefined ? <ProblemNotice problem={problem} /> : null}
-              <Button
-                type="submit"
-                variant="primary"
-                loading={busy}
-                disabledReason={key.trim().length === 0 ? 'Enter your access key to continue.' : undefined}
-              >
-                {busy ? 'Checking…' : 'Continue'}
-              </Button>
-              {busy ? <Spinner label="Checking your access key" /> : null}
-              <p className="connect-note">
-                {shell.capabilities.persistentCredentials
-                  ? 'Your key is stored in this device\u2019s secure credential store until you sign out.'
-                  : 'Your key is kept in this tab only and is forgotten when you close it or sign out.'}
-              </p>
-            </form>
-          ) : null}
-          {props.oidcConfiguredButUnavailable && !showDev ? (
-            <Banner tone="danger" title="Google sign-in is not yet available in the browser version of Studio. Use the desktop app." />
-          ) : null}
-        </div>
-        <p className="connect-legal">Your documents stay yours. XO only acts on what you approve.</p>
-      </div>
-    </main>
+    <form onSubmit={(e) => void submit(e)} className="si-dev" aria-label="Development sign-in">
+      <Field label="Access key" id="api-key" hint="Development sign-in, provided by your XO administrator. Not for production use.">
+        <TextField type="password" autoComplete="off" spellCheck={false} value={key} onChange={(e) => setKey(e.target.value)} placeholder="xoak_…" />
+      </Field>
+      {problem !== undefined ? <ProblemNotice problem={problem} /> : null}
+      <Button type="submit" variant="primary" loading={busy} disabledReason={key.trim().length === 0 ? 'Enter your access key to continue.' : undefined}>
+        {busy ? 'Checking…' : 'Continue'}
+      </Button>
+      <p className="connect-note">
+        {shell.capabilities.persistentCredentials
+          ? 'Your key is stored in this device\u2019s secure credential store until you sign out.'
+          : 'Your key is kept in this tab only and is forgotten when you close it or sign out.'}
+      </p>
+    </form>
   );
 }
 

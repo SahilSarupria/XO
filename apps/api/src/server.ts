@@ -72,9 +72,14 @@ import { clientRateLimit, parseClientRateLimit, parseHsts, withSecurityHeaders }
 import { purgeDueOrganizations } from './lifecycle/organization-lifecycle.js';
 import type { SystemMail } from './lifecycle/system-mail.js';
 import { registerAuthSessionRoutes } from './routes/auth-session-routes.js';
+import { SIGNIN_PUBLIC_PATHS, registerSigninRoutes } from './routes/auth-signin-routes.js';
+import { loadSigninConfig } from './auth/signin/config.js';
+import { createSigninAuth } from './auth/signin/bundle.js';
+import { createCodeExchanger } from './auth/session/code-exchanger.js';
+import { createIdTokenVerifier } from './auth/session/id-token-verifier.js';
 import { FsIdentityBindingStore } from './auth/oidc/fs-binding-store.js';
 import type { IdentityBindingStore } from './auth/oidc/binding-store.interface.js';
-import type { FsSessionStore } from './auth/session/session-store.js';
+import { FsSessionStore } from './auth/session/session-store.js';
 import { registerRoutes, type RegisterRoutesDeps } from './routes/index.js';
 import type { StudioStatic } from './instance/studio-static.js';
 import type { InstanceMetrics } from './instance/metrics.js';
@@ -417,7 +422,30 @@ export function buildRouter(deps: ServerDeps = {}): Router {
       'Password sign-in enabled: accounts are operator-created, there is no self-registration, and recovery is operator-assisted',
     );
   }
-  const sessionsForAuth = sessionAuth ?? passwordSessions;
+  // The sign-in page's methods (email link, GitHub, single sign-on, signing key; Google through the browser). Off unless XO_API_SIGNIN=1.
+  // They share ONE session store and ONE binding store with Google and password sign-in; with neither on, they get their own.
+  const signinConfig = loadSigninConfig(deps.env ?? process.env); // throws on invalid configuration
+  const googleConfig = signinConfig !== undefined ? loadSessionAuthConfig(deps.env ?? process.env) : undefined;
+  const signinOwnStores =
+    signinConfig !== undefined && sessionAuth === undefined && passwordSessions === undefined
+      ? { sessions: new FsSessionStore(signinConfig.sessionsDir), bindings: new FsIdentityBindingStore(signinConfig.bindingsDir) }
+      : undefined;
+  const sessionsForAuth = sessionAuth ?? passwordSessions ?? signinOwnStores;
+  const signinBundle =
+    signinConfig !== undefined && sessionsForAuth !== undefined
+      ? createSigninAuth(signinConfig, {
+          sessions: sessionsForAuth.sessions,
+          bindings: sessionsForAuth.bindings,
+          challengesDir: googleConfig?.sessionsDir ?? passwordConfig?.sessionsDir ?? signinConfig.sessionsDir,
+          mail: deps.systemMail,
+          domainJoin: companyDomainJoin(deps.workspaceDataDir ?? loadConfig().workspaceDataDir),
+          ...(gate !== undefined ? { gate } : {}),
+          google: googleConfig,
+          oidc: { exchanger: (c) => createCodeExchanger(c), verifier: (c) => createIdTokenVerifier(c) },
+          env: deps.env ?? process.env,
+        })
+      : undefined;
+  if (signinBundle !== undefined) deps.logger?.info('Sign-in page methods enabled (email link, GitHub, single sign-on, signing key); each works only once it is set up');
   // P-2: self-serve email sign-up, only with password sign-in and XO_API_SELF_SIGNUP=1
   const emailSignup = passwordBundle !== undefined && /^(1|true)$/i.test(((deps.env ?? process.env)['XO_API_SELF_SIGNUP'] ?? '').trim());
   router.use(
@@ -432,6 +460,7 @@ export function buildRouter(deps: ServerDeps = {}): Router {
       extraPublicPaths: [
         ...(passwordBundle !== undefined ? PASSWORD_PUBLIC_PATHS : []),
         ...(emailSignup ? SIGNUP_PUBLIC_PATHS : []),
+        ...(signinBundle !== undefined ? SIGNIN_PUBLIC_PATHS : []),
         ...(deps.billing !== undefined ? BILLING_PUBLIC_PATHS : []),
         OAUTH_CALLBACK_PATH,
         ...AGENT_PATHS,
@@ -557,6 +586,21 @@ export function buildRouter(deps: ServerDeps = {}): Router {
     setInterval(purge, 3_600_000).unref();
   }
   if (sessionAuth !== undefined) registerAuthSessionRoutes(router, sessionAuth.service);
+  if (signinBundle !== undefined && sessionsForAuth !== undefined) {
+    registerSigninRoutes(router, signinBundle, { registerChallengeRoute: sessionAuth === undefined });
+    if (sessionAuth === undefined && passwordBundle === undefined) {
+      // No Google or password sign-in, so nothing else offers refresh and logout.
+      registerSessionLifecycleRoutes(
+        router,
+        new SessionLifecycle({
+          sessions: sessionsForAuth.sessions,
+          bindings: sessionsForAuth.bindings,
+          limiter: createRateLimiter({ windowMs: 60_000, max: 30 }),
+          ...(gate !== undefined ? { gate } : {}),
+        }),
+      );
+    }
+  }
   if (passwordBundle !== undefined) {
     registerPasswordAuthRoutes(router, passwordBundle.service);
     if (emailSignup && passwordSessions !== undefined) {

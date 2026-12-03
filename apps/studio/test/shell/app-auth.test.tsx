@@ -188,10 +188,11 @@ describe('development sign-in is explicit and can be switched off', () => {
     await screen.findByRole('button', { name: /continue with google/i });
     expect(h.store.has('k')).toBe(false);
   });
-  it('web shell with OIDC configured and no dev sign-in explains it is not yet available (no dead end, no fake button)', async () => {
+  it('web shell with OIDC configured still shows every sign-in option; Google uses the unified redirect flow, not the desktop listener', async () => {
     const h = harness();
     render(withShell(<App fetchImpl={h.fetchImpl} oidc={oidc} devSignIn={false} />, createWebShellServices()));
-    expect(await screen.findByText(/not yet available in the browser/i)).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: /continue with google/i })).not.toBeInTheDocument();
+    expect(await screen.findByRole('button', { name: /continue with google/i })).toBeInTheDocument();
+    expect(screen.queryByText(/not yet available in the browser/i)).not.toBeInTheDocument();
+    expect(screen.queryByLabelText(/access key/i)).not.toBeInTheDocument();
   });
 });
