@@ -80,7 +80,7 @@ export async function storeSourceBytes(
       if (cause instanceof DocxError) throw new XoError(ErrorCode.INVALID_ARGUMENT, `cannot read this .docx: ${cause.message}`);
       throw cause;
     }
-  } else if (extension === '.csv' || extension === '.xlsx') {
+  } else if (extension === '.csv' || extension === '.xlsx' || extension === '.xlsb') {
     // UW-3: tabular files are read into record sets here, so a broken or hostile file is refused at the door with the reason, and
     // what the reader could not settle (no header, merged cells, ambiguous dates, ...) is shown to the person who uploaded it.
     const tables = extension === '.csv' ? tabularFromCsv(new TextDecoder().decode(bytes)) : tabularFromXlsx(bytes);
@@ -92,7 +92,7 @@ export async function storeSourceBytes(
     const sets = tables.value.recordSets;
     stats = {
       rows: sets.reduce((n, r) => n + r.records.length, 0),
-      ...(extension === '.xlsx' ? { sheets: tables.value.sheets.length, tables: sets.length } : {}),
+      ...(extension !== '.csv' ? { sheets: tables.value.sheets.length, tables: sets.length } : {}),
     };
     const notes = [...tables.value.findings, ...sets.flatMap((r) => r.findings)].map((f) =>
       f.ref !== undefined ? `${f.ref}: ${f.message}` : f.message,

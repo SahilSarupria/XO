@@ -10,7 +10,8 @@ import type { TabularCell, TabularSource } from './types.js';
 export * from './types.js';
 export { TABULAR_LIMITS, type TabularLimits } from './limits.js';
 export { readCsv, detectDelimiter, type CsvDelimiter, type CsvReadOptions } from './csv.js';
-export { readXlsxWorkbook, isDateFormatCode, serialToIso, type XlsxWorkbook } from './xlsx.js';
+export { readXlsxWorkbook, isBinaryWorkbook, isDateFormatCode, serialToIso, type XlsxWorkbook } from './xlsx.js';
+export { readXlsbParts, rkValue } from './xlsb.js';
 export { recordSetsFromGrid, classify as classifyTabularValue } from './records.js';
 export { columnLetter, cellRef, parseA1 } from './refs.js';
 

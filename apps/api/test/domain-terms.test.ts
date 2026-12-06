@@ -1,0 +1,42 @@
+/**
+ * Understanding workstream (ADR 0078), cross-phase gate: generic code carries no domain words. The list of words comes from the
+ * packs themselves (`domainTerms` in each blueprint pack), so a new pack extends the guard by adding its own. The guarded code is
+ * what this workstream added; older generic code that still holds domain words is listed in ADR 0078 as known debt.
+ */
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readdirSync, readFileSync, statSync } from 'node:fs';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const ROOT = fileURLToPath(new URL('../../../', import.meta.url));
+const GUARDED = [
+  'packages/understanding/src',
+  'apps/api/src/understanding',
+  'apps/api/src/routes/understanding-routes.ts',
+  'apps/studio/src/ui/Understanding.tsx',
+  'apps/studio/src/platform/wire-understanding.ts',
+  'packages/compiler/src/tabular/xlsb.ts',
+];
+
+const files = (p: string): string[] => {
+  const full = join(ROOT, p);
+  if (!statSync(full).isDirectory()) return [full];
+  return readdirSync(full).flatMap((f) => files(join(p, f)));
+};
+
+test('no pack’s domain words in the generic code this workstream added', () => {
+  const packs = readdirSync(join(ROOT, 'apps/api/config/blueprint-packs')).filter((f) => f.endsWith('.json'));
+  const terms = packs.flatMap(
+    (f) =>
+      (JSON.parse(readFileSync(join(ROOT, 'apps/api/config/blueprint-packs', f), 'utf8')) as { domainTerms?: string[] }).domainTerms ?? [],
+  );
+  assert.ok(terms.length >= 10, 'the packs declare their domain words');
+  const found: string[] = [];
+  for (const f of GUARDED.flatMap(files)) {
+    const text = readFileSync(f, 'utf8');
+    for (const t of terms)
+      if (new RegExp(`\\b${t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\b`, 'i').test(text)) found.push(`${f.slice(ROOT.length)}: “${t}”`);
+  }
+  assert.deepEqual(found, []);
+});

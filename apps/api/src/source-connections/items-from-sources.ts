@@ -78,7 +78,7 @@ async function readTable(deps: Deps, c: SourceConnection, itemKey: string, recor
   const t =
     item.extension === '.csv'
       ? tabularFromCsv(new TextDecoder().decode(bytes.value))
-      : item.extension === '.xlsx'
+      : item.extension === '.xlsx' || item.extension === '.xlsb'
         ? tabularFromXlsx(bytes.value)
         : undefined;
   const rs = t?.ok === true ? t.value.recordSets.find((r) => r.id === recordSetId) : undefined;

@@ -81,7 +81,7 @@ export const DOCUMENT_EXTENSIONS: ReadonlySet<string> = new Set([
   '.txt',
   '.md',
 ]);
-const TABLE_EXTENSIONS = new Set(['.xlsx', '.csv']);
+const TABLE_EXTENSIONS = new Set(['.xlsx', '.xlsb', '.csv']);
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const NAME_HEADER = /\b(?:name|client|customer|insured|member|employee|contact|person|party|holder|policyholder|student|patient)\b/;
 const NOT_NAME_HEADER = /\b(?:e-?mail|phone|mobile|id|no|number|code|date|amount|address|city|status|type)\b/;

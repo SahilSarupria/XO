@@ -1,5 +1,5 @@
 /**
- * Brokerage reconciliation vertical, Phases 7 and 8 (ADR 0078) — relating a reported dataset to its reference, asking for what is
+ * Understanding workstream, Phases 7 and 8 (ADR 0078) — relating a reported dataset to its reference, asking for what is
  * missing, and reconciling record by record.
  *
  * - **Relationship.** Which reference column and which reported column carry the same identifiers is proposed from their overlap,
@@ -77,7 +77,7 @@ export interface ReconciliationRecord {
   /** One sentence a person reads first: what this covers. */
   readonly coverageLabel: string;
   readonly requests: readonly ReferenceRequest[];
-  /** The single request sentence ("Supply the policy register covering: …"), when any reference is missing. */
+  /** The single request sentence ("Supply the reference covering: …"), when any reference is missing. */
   readonly request?: string;
   readonly result?: Reconciliation & { readonly toleranceUsed: number };
 }

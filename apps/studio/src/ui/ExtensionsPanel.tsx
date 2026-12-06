@@ -15,6 +15,7 @@ import type {
 } from '../platform/wire-ledgers';
 import { Badge, Button, ProblemNotice, Skeleton, Spinner, formatWhen, loadedValue, useLoad } from './primitives';
 import { useSession } from './session';
+import { CoverageBanner, UnderstandingView } from './Understanding';
 
 const ORIGIN: Readonly<Record<CompositionView['candidates'][number]['from'], string>> = {
   pattern: 'From the installed pack',
@@ -54,12 +55,19 @@ export function ExtensionsPanel(props: { workspaceId: string; canManage: boolean
               <div className="row">
                 <strong>{e.name}</strong>
                 <span className="muted small">{e.lastRunAt !== undefined ? `last run ${formatWhen(e.lastRunAt)}` : 'not run yet'}</span>
-                {e.unrouted > 0 ? (
+                {e.coverage !== undefined ? (
+                  e.coverage.status === 'incomplete' ? (
+                    <Badge tone="warning">Incomplete</Badge>
+                  ) : e.coverage.status === 'complete' ? (
+                    <Badge tone="success">Complete</Badge>
+                  ) : null
+                ) : e.unrouted > 0 ? (
                   <Badge tone="warning">
                     {e.unrouted === 1 ? '1 document it could not place' : `${e.unrouted} documents it could not place`}
                   </Badge>
                 ) : null}
               </div>
+              {e.coverage !== undefined && e.coverage.status === 'incomplete' ? <p className="small">{e.coverage.headline}</p> : null}
               <RunButton workspaceId={props.workspaceId} extension={e} onRan={list.reload} />
               <Button variant="quiet" onClick={() => setOpen(open === e.extensionId ? undefined : e.extensionId)}>
                 {open === e.extensionId ? 'Close' : `Open ${e.name}`}
@@ -174,8 +182,11 @@ function RunButton(props: { workspaceId: string; extension: ExtensionView; onRan
     const r = await client.runExtension(props.workspaceId, props.extension.extensionId);
     setBusy(false);
     if (!r.ok) return setProblem(r.problem);
+    // what the run understood comes first, so a run that read nothing is never mistaken for a clean one (ADR 0078)
     setSaid(
-      `Read ${r.value.read} documents, matched ${r.value.matched} payments${r.value.replies > 0 ? `, brought in ${r.value.replies} replies` : ''}${r.value.unrouted > 0 ? `; ${r.value.unrouted} it could not place` : ''}.`,
+      r.value.coverage !== undefined && r.value.coverage.status !== 'complete'
+        ? `Read ${r.value.read} documents. ${r.value.coverage.headline}`
+        : `Read ${r.value.read} documents, made ${r.value.matched} matches${r.value.replies > 0 ? `, brought in ${r.value.replies} replies` : ''}${r.value.unrouted > 0 ? `; ${r.value.unrouted} it could not place` : ''}.`,
     );
     props.onRan();
   };
@@ -205,8 +216,12 @@ function LedgerView(props: { workspaceId: string; extension: ExtensionView }) {
   const cases = useLoad(() => client.caseBoard(ws, ledgerId), [ws, ledgerId]);
   const suggestions = useLoad(() => client.ledgerSuggestions(ws, ledgerId), [ws, ledgerId]);
   const d = loadedValue(dash.state);
+  // never false-green: while what arrived is not all understood, the numbers below are partial and are said to be
+  const partial = d?.coverage !== undefined && d.coverage.status !== 'complete';
   return (
     <div className="stack" aria-label={props.extension.name}>
+      <UnderstandingView workspaceId={ws} extensionId={props.extension.extensionId} onChanged={dash.reload} />
+      {d?.coverage !== undefined && partial ? <CoverageBanner coverage={d.coverage} /> : null}
       {dash.state.phase === 'loading' ? <Skeleton label="Loading the dashboard" rows={2} /> : null}
       {dash.state.phase === 'error' ? <ProblemNotice problem={dash.state.problem} onRetry={dash.reload} /> : null}
       {d !== undefined ? (
@@ -226,7 +241,13 @@ function LedgerView(props: { workspaceId: string; extension: ExtensionView }) {
           </div>
           <div className="stack">
             {d.tiles.map((t, i) => (
-              <Tile key={`${t.title}-${i}`} tile={t} currency={d.currency} onOpen={(title, ids) => setEvidence({ title, ids })} />
+              <Tile
+                key={`${t.title}-${i}`}
+                tile={t}
+                currency={d.currency}
+                partial={partial}
+                onOpen={(title, ids) => setEvidence({ title, ids })}
+              />
             ))}
           </div>
           {evidence !== undefined ? (
@@ -367,13 +388,21 @@ function Evidence(props: {
   );
 }
 
-function Tile(props: { tile: TileView; currency: string; onOpen: (title: string, ids: readonly string[]) => void }) {
+function Tile(props: { tile: TileView; currency: string; partial?: boolean; onOpen: (title: string, ids: readonly string[]) => void }) {
   const t = props.tile;
   if (t.kind === 'metric')
     return (
       <div className="card stack" aria-label={t.title}>
         <span className="muted small">{t.title}</span>
-        <strong>{t.format === 'money' ? money(t.value, props.currency) : t.value.toLocaleString('en-IN')}</strong>
+        {/* a zero over a partial intake is not a result: it says nothing was recorded yet, never "0" */}
+        {props.partial === true && t.value === 0 && t.count === 0 ? (
+          <strong>— nothing recorded yet</strong>
+        ) : (
+          <strong>
+            {t.format === 'money' ? money(t.value, props.currency) : t.value.toLocaleString('en-IN')}
+            {props.partial === true ? ' (so far)' : ''}
+          </strong>
+        )}
         {t.itemIds.length > 0 ? (
           <Button variant="quiet" onClick={() => props.onOpen(t.title, t.itemIds)}>
             {t.count === 1 ? 'from 1 item' : `from ${t.count} items`}

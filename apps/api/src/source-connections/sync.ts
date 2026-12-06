@@ -82,7 +82,11 @@ async function audit(deps: SyncDeps, entry: Omit<AuditEventInput, 'actor'>): Pro
 /** The tables of a stored workbook or CSV, as discovery reads them (bounded). */
 export function tablesOf(extension: string, bytes: Uint8Array): DiscoveryTable[] | undefined {
   const t =
-    extension === '.csv' ? tabularFromCsv(new TextDecoder().decode(bytes)) : extension === '.xlsx' ? tabularFromXlsx(bytes) : undefined;
+    extension === '.csv'
+      ? tabularFromCsv(new TextDecoder().decode(bytes))
+      : extension === '.xlsx' || extension === '.xlsb'
+        ? tabularFromXlsx(bytes)
+        : undefined;
   if (t === undefined || !t.ok) return undefined;
   return t.value.recordSets.map((rs) => ({
     recordSetId: rs.id,
@@ -101,7 +105,7 @@ export async function discoveryItems(deps: Pick<SyncDeps, 'workspace' | 'dataCon
   const out: DiscoveryItem[] = [];
   for (const i of c.items) {
     let tables: DiscoveryTable[] | undefined;
-    if (i.extension === '.csv' || i.extension === '.xlsx') {
+    if (i.extension === '.csv' || i.extension === '.xlsx' || i.extension === '.xlsb') {
       const bytes = await sources.getContent(i.sourceId);
       if (bytes.ok) tables = tablesOf(i.extension, bytes.value);
     }

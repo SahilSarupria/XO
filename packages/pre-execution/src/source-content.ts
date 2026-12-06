@@ -36,6 +36,7 @@ export const EXPECTED_CONTENT: Readonly<Record<string, readonly DetectedFormat[]
   '.pdf': ['pdf'],
   '.docx': ['zip'],
   '.xlsx': ['zip'],
+  '.xlsb': ['zip'],
   '.zip': ['zip'],
   '.png': IMAGES,
   '.jpg': IMAGES,

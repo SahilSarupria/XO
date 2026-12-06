@@ -59,7 +59,7 @@ export interface Blueprint {
   /** Proven: how it scored when a person approved it. */
   readonly proven?: { readonly at: string; readonly documents: number; readonly correct: number; readonly missed: number };
   /**
-   * Brokerage reconciliation vertical (ADR 0078): the domain's synonyms, so a header that says the same thing in other words is
+   * Understanding workstream (ADR 0078): the domain's synonyms, so a header that says the same thing in other words is
    * proposed for a column ("commission" for "brokerage"). Data: the engine has no domain words.
    */
   readonly vocabulary?: Readonly<Record<string, readonly string[]>>;

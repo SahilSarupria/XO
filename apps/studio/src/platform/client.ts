@@ -86,6 +86,7 @@ import {
   type RunSummary,
   type SuggestionView,
 } from './wire-ledgers';
+import { parseExtensionDetail, type ExtensionDetail } from './wire-understanding';
 import {
   parseCertificateCheck,
   parseEmailTiers,
@@ -334,6 +335,7 @@ export const SUPPORTED_UPLOAD_EXTENSIONS: readonly string[] = [
   '.pdf',
   '.docx',
   '.xlsx',
+  '.xlsb',
   '.eml',
   '.html',
   '.htm',
@@ -1461,6 +1463,39 @@ export class XoClient {
   }
   extensions(ws: string): Promise<Result<ExtensionView[]>> {
     return this.call('GET', `/workspaces/${enc(ws)}/extensions`, parseExtensions);
+  }
+  /** One extension: what it understood, its questions and its reconciliation (ADR 0078). */
+  extensionDetail(ws: string, extensionId: string): Promise<Result<ExtensionDetail>> {
+    return this.call('GET', `/workspaces/${enc(ws)}/extensions/${enc(extensionId)}`, parseExtensionDetail);
+  }
+  answerQuestion(
+    ws: string,
+    extensionId: string,
+    sourceId: string,
+    answer: { readonly decision: 'confirm'; readonly schemaId: string } | { readonly decision: 'set_aside' },
+  ): Promise<Result<ExtensionDetail>> {
+    return this.call(
+      'POST',
+      `/workspaces/${enc(ws)}/extensions/${enc(extensionId)}/questions/${enc(sourceId)}`,
+      parseExtensionDetail,
+      this.json(answer),
+    );
+  }
+  confirmRelationship(ws: string, extensionId: string, referenceColumn: string, reportedColumn: string): Promise<Result<ExtensionDetail>> {
+    return this.call(
+      'POST',
+      `/workspaces/${enc(ws)}/extensions/${enc(extensionId)}/relationship`,
+      parseExtensionDetail,
+      this.json({ decision: 'confirm', referenceColumn, reportedColumn }),
+    );
+  }
+  acceptTolerance(ws: string, extensionId: string, tolerance: number): Promise<Result<ExtensionDetail>> {
+    return this.call(
+      'POST',
+      `/workspaces/${enc(ws)}/extensions/${enc(extensionId)}/tolerance`,
+      parseExtensionDetail,
+      this.json({ decision: 'accept', tolerance }),
+    );
   }
   runExtension(ws: string, extensionId: string): Promise<Result<RunSummary>> {
     return this.call('POST', `/workspaces/${enc(ws)}/extensions/${enc(extensionId)}/run`, parseRunSummary, this.json({}));

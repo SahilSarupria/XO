@@ -13,6 +13,7 @@ import { readCentralDirectory, readZipEntry, ZipFormatError, type ZipEntry } fro
 import { TABULAR_LIMITS, type TabularLimits } from './limits.js';
 import { cellRef, parseA1 } from './refs.js';
 import type { SheetGrid, TabularCell, TabularFinding } from './types.js';
+import { readXlsbParts, XlsbRefusal } from './xlsb.js';
 
 export interface XlsxWorkbook {
   readonly sheets: readonly SheetGrid[];
@@ -102,10 +103,25 @@ export function readXlsxWorkbook(
 ): Result<XlsxWorkbook, SourceError> {
   const limits: TabularLimits = { ...TABULAR_LIMITS, ...options.limits };
   try {
+    // an Excel binary workbook (.xlsb) has the same container and xl/workbook.bin instead of xl/workbook.xml (ADR 0078)
+    if (isBinaryWorkbook(bytes)) return ok(readXlsbParts(bytes, limits));
     return ok(read(bytes, limits));
   } catch (cause) {
-    const message = cause instanceof Refusal || cause instanceof ZipFormatError ? cause.message : (cause as Error).message;
+    const message =
+      cause instanceof Refusal || cause instanceof ZipFormatError || cause instanceof XlsbRefusal
+        ? cause.message
+        : (cause as Error).message;
     return err(new SourceError(ErrorCode.PRECONDITION_FAILED, `cannot read this workbook: ${message}`));
+  }
+}
+
+/** True when the archive is an Excel binary workbook (it has xl/workbook.bin and no xl/workbook.xml). */
+export function isBinaryWorkbook(bytes: Uint8Array): boolean {
+  try {
+    const entries = readCentralDirectory(Buffer.from(bytes.buffer, bytes.byteOffset, bytes.byteLength));
+    return entries.has('xl/workbook.bin') && !entries.has('xl/workbook.xml');
+  } catch {
+    return false;
   }
 }
 

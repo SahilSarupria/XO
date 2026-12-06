@@ -30,8 +30,16 @@ const BUILD =
  * The goal is the whole request, in the person's words.
  */
 export function composeByWords(text: string): string | undefined {
-  return BUILD.test(text) ? text.trim().slice(0, 500) : undefined;
+  // "I'm an insurance broker and I want to …": who is asking is context; the request follows it (brokerage vertical, ADR 0078)
+  const request = text.replace(PREFACE, '');
+  return BUILD.test(request) || AUTOMATE.test(request) ? text.trim().slice(0, 500) : undefined;
 }
+
+/** "I'm a <role> and", "We are a <business>," before the request itself. */
+const PREFACE = /^\s*(?:i'?m|i\s+am|we'?re|we\s+are)\b[^.;!?]{1,100}?(?:\s+and\b|[,.;])\s*/i;
+/** "I want to automate my brokerage reconciliation", "Reconcile April brokerage": a whole task to take over, with no "workflow" word. */
+const AUTOMATE =
+  /^\s*(?:(?:now\s+)?(?:i|we)\s+(?:want|wanna|would\s+like|need)\s+(?:to\s+)?|please\s+|can\s+you\s+|could\s+you\s+|help\s+(?:me|us)\s+)?(?:automate|reconcile)\s+(?:my\s+|our\s+|the\s+)?\S.{2,300}?\s*[.!?]?\s*$/i;
 
 const RUN_LOOKUP = /\b(?:the\s+)?(last|latest|most\s+recent|newest)?\s*(failed|did\s+not\s+complete|didn'?t\s+complete)?\s*runs?\b/i;
 

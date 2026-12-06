@@ -57,7 +57,7 @@ import { readableSource } from '../document-fields/input.js';
 import type { StoredReading } from '../document-fields/store.js';
 import type { SourceRecord } from '../sources/source.js';
 import type { DocumentSchema } from '@xo/document-fields';
-import { proposeRoles, type CoverageSummary } from '@xo/understanding';
+import { applyModelAnswer, modelMappingRequest, proposeRoles, type CoverageSummary, type DocumentProfile } from '@xo/understanding';
 import { confirmedLayouts } from '../understanding/layouts.js';
 import { decidePlacement, hintsFor, roleQuestion, structuralMiss, type Question, type Unreadable } from '../understanding/understand.js';
 import { getReconciliation, putReconciliation, reconcileDocuments, type ReconciliationRecord } from '../understanding/reconciliation.js';
@@ -130,7 +130,7 @@ export interface RunResult {
   readonly notRecorded: readonly NotRecorded[];
   readonly matched: number;
   readonly casesChanged: number;
-  // brokerage reconciliation vertical (ADR 0078)
+  // understanding workstream (ADR 0078)
   /** Documents XO asks about (also in `unrouted`), each with ranked proposals. */
   readonly questions: readonly Question[];
   readonly unreadable: readonly Unreadable[];
@@ -138,7 +138,12 @@ export interface RunResult {
   readonly appliedLayouts: readonly { readonly sourceId: string; readonly claimId: string; readonly similarity: number }[];
   readonly coverage: CoverageSummary;
   readonly reconciliation?: ReconciliationRecord;
+  /** Model calls made to propose column mappings (0 unless the instance allows them). */
+  readonly modelMappingCalls: number;
 }
+
+const MAPPING_SYSTEM =
+  'You map the headers of a business document to the columns of a schema. You see only headers and the shape of their values, never a value. Answer with one JSON object: for each column name in the brief, the header that holds it, exactly as written in the brief, or null when none does. Use each header at most once. Reply with JSON only.';
 
 /** The installed version of each schema a blueprint reads (the version a reading and a layout name). */
 async function installedSchemas(
@@ -179,6 +184,53 @@ async function runExtensionNow(ctx: Parameters<typeof runExtension>[0], extensio
   const schemas = await installedSchemas(ctx, b);
   const reconciled = new Set([b.reconcile?.reference.schema, b.reconcile?.reported.schema].filter((x): x is string => x !== undefined));
   const layouts = pending.length > 0 ? await confirmedLayouts(ctx.workspace, ctx.dataConfig) : [];
+  // Phase 6, tier 4: a governed model may propose headers for the columns no other tier mapped, for the best role only, from
+  // headers and value shapes (never a value), within a per-run cap that is off unless the instance sets one. Always a proposal.
+  const modelCap = Math.max(0, Math.min(50, Number(ctx.env['XO_MAPPING_MODEL_CALLS_PER_RUN'] ?? '0') || 0));
+  let modelCalls = 0;
+  let mappingModel: Awaited<ReturnType<typeof governedBlueprintModel>> | undefined;
+  const withModelTier = async (q: Question, profile: DocumentProfile): Promise<Question> => {
+    if (modelCap === 0) return q;
+    const proposals = [...q.proposals];
+    let changed = false;
+    // best role first: each proposal still missing a required column gets at most one call per table, until the cap
+    for (const [pi, prop] of proposals.entries()) {
+      const schema = schemas.find((x) => x.id === prop.schemaId);
+      if (schema === undefined || modelCalls >= modelCap) continue;
+      const tables = [...prop.tables];
+      for (const [i, m] of tables.entries()) {
+        const t = schema.tables.find((x) => x.name === m.table);
+        const p = profile.tables.find((x) => x.table === m.documentTable);
+        if (t === undefined || p === undefined || m.complete || modelCalls >= modelCap) continue;
+        const req = modelMappingRequest(t, p, m);
+        if (req === undefined) continue;
+        mappingModel ??= await governedBlueprintModel({
+          workspace: ctx.workspace,
+          dataConfig: ctx.dataConfig,
+          env: ctx.env,
+          ...(ctx.audit !== undefined ? { audit: ctx.audit } : {}),
+        });
+        if (!('model' in mappingModel)) return q;
+        modelCalls++;
+        try {
+          const a = await mappingModel.model.propose({
+            system: MAPPING_SYSTEM,
+            brief: JSON.stringify(req),
+            goal: `map the columns of a ${schema.label}`,
+          });
+          const parsed = a.truncated ? undefined : (JSON.parse(a.answer.replace(/^```(?:json)?|```$/g, '').trim()) as unknown);
+          if (typeof parsed === 'object' && parsed !== null && !Array.isArray(parsed)) {
+            tables[i] = applyModelAnswer(t, p, m, parsed as Record<string, unknown>);
+            changed = true;
+          }
+        } catch {
+          // a model that fails leaves the deterministic proposal as it is
+        }
+      }
+      proposals[pi] = { ...prop, tables };
+    }
+    return changed ? { ...q, proposals } : q;
+  };
   for (const r of pending) {
     let schemaId: string | undefined;
     try {
@@ -208,7 +260,7 @@ async function runExtensionNow(ctx: Parameters<typeof runExtension>[0], extensio
         // an email nothing fits may be a reply to a follow-up: linked below, as before
         if (r.extension === '.eml') emails.push(r.sourceId);
         else {
-          questions.push(decided.question);
+          questions.push(await withModelTier(decided.question, decided.profile));
           unrouted.push(r.sourceId);
         }
         continue;
@@ -335,6 +387,7 @@ async function runExtensionNow(ctx: Parameters<typeof runExtension>[0], extensio
     unreadable,
     appliedLayouts,
     coverage: coverageOf(next, reconciliation, current),
+    modelMappingCalls: modelCalls,
     ...(reconciliation !== undefined ? { reconciliation } : {}),
   };
 }
@@ -444,11 +497,18 @@ export function registerCompositionRoutes(
       if (m.blueprint !== undefined) candidates.push({ from: 'model', blueprint: m.blueprint });
       else modelUnavailable = `the model's candidate did not pass the checks: ${m.problems.slice(0, 3).join('; ')}`;
     } else if ('unavailable' in governed) modelUnavailable = governed.unavailable;
-    if (candidates.length === 0)
+    if (candidates.length === 0) {
+      // say why and what would help (ADR 0078): which work the installed packs can set up, and the words that select each
+      const covers = [...new Map(patterns.map((p) => [p.id.split('.')[0], p])).values()]
+        .slice(0, 6)
+        .map((p) => `“${p.goal}” (words: ${p.goalWords.join(', ')})`);
       throw new XoError(
         ErrorCode.PRECONDITION_FAILED,
-        'no pattern in the installed packs fits this goal; describe it in other words, or install a pack that covers it',
+        `no pattern in the installed packs fits this goal: XO selects a pattern when the goal has at least half of its words, and builds nothing from scratch. ${
+          covers.length > 0 ? `The installed packs can set up: ${covers.join('; ')}. ` : 'No pack is installed. '
+        }Describe the goal with those words, or install a pack that covers it.`,
       );
+    }
 
     let labelled: Composition['labelled'];
     if (b['labelled'] !== undefined) {
@@ -620,6 +680,11 @@ export function registerCompositionRoutes(
         notRecorded: r.notRecorded.length,
         matched: r.matched,
         casesChanged: r.casesChanged,
+        questions: r.questions.length,
+        unreadable: r.unreadable.length,
+        appliedLayouts: r.appliedLayouts.length,
+        modelMappingCalls: r.modelMappingCalls,
+        coverage: r.coverage.status,
       },
     });
     return json(200, r);

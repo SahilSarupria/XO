@@ -206,7 +206,8 @@ export function applyModelAnswer(
     if (typeof h !== 'string') return c;
     const col = profile.columns.find((x) => x.key === headerKey(h) && !used.has(x.index));
     const f = t.columns.find((x) => x.name === c.column)!;
-    if (col === undefined || col.dominant === 'mixed' || col.dominant === 'empty' || shapeFit(f.type, col.dominant) < 0.6) return c;
+    // the model's word is kept only where the values do not contradict the type (text is never an amount, an amount never a date)
+    if (col === undefined || col.dominant === 'mixed' || col.dominant === 'empty' || shapeFit(f.type, col.dominant) === 0) return c;
     used.add(col.index);
     return {
       ...c,
@@ -215,7 +216,7 @@ export function applyModelAnswer(
         index: col.index,
         tier: 'model' as const,
         confidence: 0.5,
-        evidence: [`a model proposed “${col.header}”; its values fit a ${f.type}`],
+        evidence: [`a model proposed “${col.header}”; its values do not contradict a ${f.type}`],
       },
     };
   });

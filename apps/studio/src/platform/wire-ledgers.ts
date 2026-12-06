@@ -4,6 +4,7 @@
  * relies on a field, leniently where it only shows one.
  */
 import { arr, num, obj, optStr, str, strArr } from './wire';
+import { parseCoverage, type CoverageView } from './wire-understanding';
 
 type Json = Record<string, unknown>;
 
@@ -72,6 +73,8 @@ export interface ExtensionView {
   readonly approvedAt: string;
   readonly unrouted: number;
   readonly lastRunAt?: string;
+  /** How much of what arrived XO understood (ADR 0078); absent from an older API. */
+  readonly coverage?: CoverageView;
 }
 export function parseExtensions(v: unknown): ExtensionView[] {
   return arr(obj(v, 'body')['extensions'], 'extensions').map((x, i) => {
@@ -85,6 +88,7 @@ export function parseExtensions(v: unknown): ExtensionView[] {
       approvedAt: str(e['approvedAt'], `extensions[${i}].approvedAt`),
       unrouted: Array.isArray(e['unrouted']) ? e['unrouted'].length : 0,
       ...(last !== undefined ? { lastRunAt: last } : {}),
+      ...(e['coverage'] !== undefined ? { coverage: parseCoverage(e['coverage'], `extensions[${i}].coverage`) } : {}),
     };
   });
 }
@@ -96,10 +100,12 @@ export interface RunSummary {
   readonly replies: number;
   readonly unrouted: number;
   readonly casesChanged: number;
+  readonly coverage?: CoverageView;
 }
 export function parseRunSummary(v: unknown): RunSummary {
   const r = obj(v, 'body');
   return {
+    ...(r['coverage'] !== undefined ? { coverage: parseCoverage(r['coverage'], 'coverage') } : {}),
     read: num(r['read'], 'read'),
     recorded: num(r['recorded'], 'recorded'),
     matched: num(r['matched'], 'matched'),
@@ -139,11 +145,14 @@ export interface DashboardView {
   readonly roles: readonly { readonly role: string; readonly title: string }[];
   readonly role: string;
   readonly tiles: readonly TileView[];
+  /** Set when a workflow feeds the ledger: how much of what arrived it understood (ADR 0078). */
+  readonly coverage?: CoverageView;
 }
 export function parseDashboard(v: unknown): DashboardView {
   const d = obj(v, 'body');
   const view = obj(d['view'], 'view');
   return {
+    ...(d['coverage'] !== undefined ? { coverage: parseCoverage(d['coverage'], 'coverage') } : {}),
     version: num(d['version'], 'version'),
     title: str(d['title'], 'title'),
     currency: str(d['currency'], 'currency'),

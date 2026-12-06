@@ -84,13 +84,23 @@ function acceptedFilename(raw: string | null | undefined): { filename: string; e
   }
   const extension = extname(raw).toLowerCase();
   if (!SUPPORTED_EXTENSIONS.has(extension)) {
+    // a format XO could read once converted says how, rather than only that it is refused (ADR 0078)
+    const how = CONVERT[extension];
     throw new XoError(
       ErrorCode.INVALID_ARGUMENT,
-      `unsupported file extension "${extension || '(none)'}" — supported: ${[...SUPPORTED_EXTENSIONS].join(', ')}`,
+      `unsupported file extension "${extension || '(none)'}"${how !== undefined ? ` — ${how}` : ''} — supported: ${[...SUPPORTED_EXTENSIONS].join(', ')}`,
     );
   }
   return { filename: raw, extension };
 }
+
+/** Formats XO does not read, with the one step that makes them readable. */
+const CONVERT: Readonly<Record<string, string>> = {
+  '.xls': 'an Excel 97–2003 workbook: open it in Excel or LibreOffice and save it as .xlsx (or .xlsb), then upload that',
+  '.xlsm': 'a macro-enabled workbook: save a copy as .xlsx (macros are never run), then upload that',
+  '.doc': 'a Word 97–2003 document: save it as .docx or PDF, then upload that',
+  '.ods': 'an OpenDocument spreadsheet: save it as .xlsx, then upload that',
+};
 
 export function registerSourceRoutes(
   router: Router,

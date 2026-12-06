@@ -26,7 +26,7 @@ export async function confirmedContactEmails(
       if (p.role !== 'contact_list' || p.status !== 'confirmed' || p.changedSinceDecision === true || p.target.kind !== 'table') continue;
       const target = p.target;
       const item = c.items.find((i) => i.key === target.itemKey);
-      if (item === undefined || (item.extension !== '.csv' && item.extension !== '.xlsx')) continue;
+      if (item === undefined || (item.extension !== '.csv' && item.extension !== '.xlsx' && item.extension !== '.xlsb')) continue;
       const bytes = await sources.getContent(item.sourceId);
       if (!bytes.ok) continue;
       const t = item.extension === '.csv' ? tabularFromCsv(new TextDecoder().decode(bytes.value)) : tabularFromXlsx(bytes.value);
