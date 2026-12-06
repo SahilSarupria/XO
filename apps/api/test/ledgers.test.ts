@@ -140,8 +140,7 @@ test('a ledger: documents in, rule matches, statuses with reasons, exceptions fo
       );
 
       // every number opens its evidence: the item, why, and the document it came from
-      const anItem = (await server.request('GET', `${L}`)).json<{ expected: { id: string; reference: string }[] }>()
-        .expected[0]!;
+      const anItem = (await server.request('GET', `${L}`)).json<{ expected: { id: string; reference: string }[] }>().expected[0]!;
       const ev = await server.request('POST', `${L}/evidence`, { ids: [anItem.id, 'nope'] });
       assert.equal(ev.status, 200, ev.bodyText);
       const evItems = ev.json<{ items: { reference: string; because: string; evidence: { document: string }[] }[] }>().items;

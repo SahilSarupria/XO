@@ -174,7 +174,7 @@ Each item names the workstream that owns the fix. None is fixed by UW-0 except w
   - One approver; no delegation or quorum. A preview is held whole (bounded by the `forEach` limit) and kept 24 hours; previews and approvals are not swept.
   - The sending account is bound by the connection's `accountRef` (or user@host); a reconnected account with the same id is caught, an account change the provider does not report is not.
 - **Control surface, minimal (UW-12b, ADR 0047):**
-  - The control inbox is computed on each read by walking the workspace's runs (no index); each list is capped at 200 entries. Fine for the first vertical's volumes; an index comes with the rest of UW-12b.
+  - The control inbox is computed on each read by walking the workspace's runs (no index); each list is capped at 200 entries. Fine for the first vertical's volumes; an index comes with the rest of UW-12b. A 25-second inbox request in the browser's network panel is the long-poll below waiting for a change, not a slow read; while it waits, the server recomputes the inbox about once a second.
   - The Inbox is live: it long-polls `GET …/control/inbox/changes` (at most 25 seconds a wait) and reloads when the tag differs. The loop ends when the Inbox closes, but a request already in flight is not aborted (its late answer is ignored), and a failed wait backs off for 5 seconds. The change feed of Workflow entities is not used for runtime items.
   - Studio shows evidence, outputs and observations for runs on the workflow runtime that the Pre-start check lists (the generated-workflow routes). It does not yet start a catalog workflow through its Workflow entity: that swap is made with the composed runner's removal (PR 8, ADR 0052). Practice mode is still offered beside "Preview what it would do" until then.
   - Studio's What XO knows lists at most 50 records (search finds the rest) and proposes going back to an earlier state but cannot compare two states. The mobile experience is the responsive Inbox, not a separate app.
@@ -268,3 +268,43 @@ Each item names the workstream that owns the fix. None is fixed by UW-0 except w
 - Storage is measured by walking the organization's directories at each new source; a large organization pays for that walk on every upload.
 - Workspaces from before organizations are not metered.
 - Studio does not yet show usage or the way to a larger plan (S1).
+
+## From understanding to workflow (understanding workstream; ADR 0078)
+
+- **Composition, at three levels.**
+  1. _Selecting an existing workflow from a goal_: goal words select pack patterns (at least half a pattern's words). A goal that
+     shares a word with another domain's pack offers both, the better fit first; the person picks. Without a model the Ask box
+     recognises "create … workflow", "I want to automate …" and "Reconcile …", with or without "I'm a … and" before it.
+  2. _Adapting a workflow to new data_: delivered. A new layout becomes a confirmed mapping (remembered as knowledge), not a pack
+     edit.
+  3. _Constructing a workflow from discovered knowledge and capabilities_: not delivered; XO builds nothing from scratch.
+- **Measured on synthetic data only.** Every test fixture is anonymized and synthetic, written without looking at the packs'
+  names. The real pilot files are held back as a blind test, not yet run. Nothing here is production-validated.
+- **Role proposals** come from the schemas a pack declares and its vocabulary. A role whose required columns cannot be found by
+  any tier is not proposed (below a score of 0.3), and the question says nothing fits. File names, subjects and kind cues are
+  weak hints only (15% of a score).
+- **Layouts** are scoped to the workspace. The `scope` field can narrow a layout to a source, but nothing sets it yet.
+  - The fingerprint compares header sets (Jaccard ≥ 0.8). Two different layouts with the same headers in a different meaning
+    would match; the mapping is then the confirmed one.
+  - A layout is applied only if every header its mapping reads is present.
+- **Relationship and reconciliation.**
+  - One relationship per workflow, confirmed by a person.
+  - Exact normalised keys only (upper case, letters and digits). A key repeated on either side is ambiguous and held for a
+    person.
+  - A reported document is "awaiting reference" only when none of its keys is in the reference. A document with some keys
+    found is reconciled, and its other keys are "not in the reference".
+  - Results are recomputed in full on each run or decision (fine at the first pilot's volumes).
+- **Mapping model tier**: off unless `XO_MAPPING_MODEL_CALLS_PER_RUN` is set (at most 50).
+  - It runs through the governed blueprint model (plan meter, daily cap, tokenisation) and sees headers and value shapes,
+    never a value.
+  - It is tested with a scripted provider only.
+- **`.xlsb`** is read from its BIFF12 records: typed cells, number formats for dates, hidden sheets, merges. Rich-text runs,
+  phonetic strings and formula text are not read (formula results are). It is tested on files written by a test encoder, not
+  yet on one saved by Excel.
+- **Studio** answers a question with XO's proposal for a role as it is. Choosing different columns is done through the API
+  (`columnMaps`); Studio has no column picker yet.
+- **Generic code still holding domain words** (outside the new guard, which covers this workstream's code):
+  - `@xo/connect` discovery (insured, policyholder, policy, certificate);
+  - `@xo/ledger` comments (UTR, TDS, narration);
+  - `@xo/document-fields` schema comments;
+  - the compiler's default kind cues.

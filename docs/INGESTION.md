@@ -4,16 +4,17 @@ What XO reads, how faithfully, and what it refuses. Everything here runs on the 
 
 ## Formats
 
-| Format         | Frontend                                     | What comes out                                                                                                                                     |
-| -------------- | -------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
-| PDF            | `sources/pdf-frontend.ts`                    | Text with page provenance; every page accounted for (read, recovered, excluded as blank, or left unaccounted). Recovered text is marked per block. |
-| Word (.docx)   | `sources/docx-frontend.ts`                   | Headings, paragraphs, list numbering and nesting, check boxes, bold run-in titles, tables, footnotes (UW-3c, ADR 0028).                            |
-| Excel (.xlsx)  | `sources/xlsx-frontend.ts`, `tabular/`       | Record sets (below), and the same cells as text for rule extraction, from one parse.                                                               |
-| CSV            | `sources/structured-frontend.ts`, `tabular/` | Record sets; one field block per value, naming its cell.                                                                                           |
-| Email (.eml)   | `sources/eml-frontend.ts`, `sources/mime.ts` | Envelope (from, to, cc, date, subject, message id) and the readable body. Attachments are opened as sources of their own at upload (below).        |
-| HTML, Markdown | `sources/structured-blocks/`                 | WHATWG HTML (parse5) and CommonMark + GitHub tables and task lists (markdown-it) into one block model (UW-3c, ADR 0028).                           |
-| JSON, text     | existing frontends                           | Unchanged.                                                                                                                                         |
-| Images         | `sources/image-frontend.ts`                  | A photo or scan is read by the same recovery tiers as a scanned PDF page (below); its text is marked as recovered. Unread, it stays binary.        |
+| Format               | Frontend                                       | What comes out                                                                                                                                     |
+| -------------------- | ---------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| PDF                  | `sources/pdf-frontend.ts`                      | Text with page provenance; every page accounted for (read, recovered, excluded as blank, or left unaccounted). Recovered text is marked per block. |
+| Word (.docx)         | `sources/docx-frontend.ts`                     | Headings, paragraphs, list numbering and nesting, check boxes, bold run-in titles, tables, footnotes (UW-3c, ADR 0028).                            |
+| Excel (.xlsx)        | `sources/xlsx-frontend.ts`, `tabular/`         | Record sets (below), and the same cells as text for rule extraction, from one parse.                                                               |
+| Excel binary (.xlsb) | `tabular/xlsb.ts` (through the .xlsx frontend) | The same typed cells as .xlsx, read from the BIFF12 records (ADR 0078).                                                                            |
+| CSV                  | `sources/structured-frontend.ts`, `tabular/`   | Record sets; one field block per value, naming its cell.                                                                                           |
+| Email (.eml)         | `sources/eml-frontend.ts`, `sources/mime.ts`   | Envelope (from, to, cc, date, subject, message id) and the readable body. Attachments are opened as sources of their own at upload (below).        |
+| HTML, Markdown       | `sources/structured-blocks/`                   | WHATWG HTML (parse5) and CommonMark + GitHub tables and task lists (markdown-it) into one block model (UW-3c, ADR 0028).                           |
+| JSON, text           | existing frontends                             | Unchanged.                                                                                                                                         |
+| Images               | `sources/image-frontend.ts`                    | A photo or scan is read by the same recovery tiers as a scanned PDF page (below); its text is marked as recovered. Unread, it stays binary.        |
 
 ## Tabular data: record sets
 
@@ -142,7 +143,7 @@ cue pack that is data and can be replaced per operator or vertical.
   3. After a dropped connection, ask where the server got to.
   4. Complete. The size and checksum are verified, then the file goes through the same door as a single-request upload.
 - Studio uses the resumable route for files over 4 MB.
-- `.docx`, `.xlsx`, `.csv` and `.eml` are read at the door, so a broken or hostile file is refused with the reason before anything is
+- `.docx`, `.xlsx`, `.xlsb`, `.csv` and `.eml` are read at the door, so a broken or hostile file is refused with the reason before anything is
   stored.
 
 ## Content checks and source versions (PX-1, ADR 0029)
@@ -162,7 +163,7 @@ contradicts the extension is refused with a structured code in the error's `cont
 | Extension                                                                  | Must contain                                                          | Support                                          |
 | -------------------------------------------------------------------------- | --------------------------------------------------------------------- | ------------------------------------------------ |
 | `.pdf`                                                                     | A PDF header in the first 1 KiB                                       | Supported (text layer, layout, OCR when enabled) |
-| `.docx`, `.xlsx`                                                           | A ZIP container (then the Word or workbook reader checks the parts)   | Supported                                        |
+| `.docx`, `.xlsx`, `.xlsb`                                                  | A ZIP container (then the Word or workbook reader checks the parts)   | Supported                                        |
 | `.png`, `.jpg`, `.jpeg`, `.gif`, `.webp`, `.tif`, `.tiff`, `.bmp`, `.heic` | Any image signature; the record takes the detected image's media type | Supported through OCR; HEIC is refused by OCR    |
 | `.eml`                                                                     | Text                                                                  | Supported, with attachments                      |
 | `.html`, `.htm`, `.md`, `.txt`, `.csv`, `.json`                            | Text (UTF-8, Windows-1252 or UTF-16 with a byte-order mark)           | Supported                                        |
