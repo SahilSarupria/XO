@@ -19,7 +19,6 @@ import {
   digestOf,
   modelCandidate,
   patternCandidates,
-  routeDocument,
   shadowScore,
   type Blueprint,
   type Labels,
@@ -51,9 +50,18 @@ import {
 } from '../workspace/workspace-context.js';
 import type { WorkspaceRecord, WorkspaceStore } from '../workspace/workspace.js';
 import { documentFieldsStore, readSourceFields } from './document-field-routes.js';
-import { applyMatches, intakeSource, ledgerStore } from './ledger-routes.js';
+import { applyMatches, intakeSource, ledgerStore, stampFor } from './ledger-routes.js';
 import { linkReplies } from './case-routes.js';
 import { governedBlueprintModel } from '../document-fields/model.js';
+import { readableSource } from '../document-fields/input.js';
+import type { StoredReading } from '../document-fields/store.js';
+import type { SourceRecord } from '../sources/source.js';
+import type { DocumentSchema } from '@xo/document-fields';
+import { proposeRoles, type CoverageSummary } from '@xo/understanding';
+import { confirmedLayouts } from '../understanding/layouts.js';
+import { decidePlacement, hintsFor, roleQuestion, structuralMiss, type Question, type Unreadable } from '../understanding/understand.js';
+import { getReconciliation, putReconciliation, reconcileDocuments, type ReconciliationRecord } from '../understanding/reconciliation.js';
+import { coverageOf } from '../understanding/coverage-of.js';
 
 const bad = (m: string): never => {
   throw new XoError(ErrorCode.INVALID_ARGUMENT, m);
@@ -122,6 +130,25 @@ export interface RunResult {
   readonly notRecorded: readonly NotRecorded[];
   readonly matched: number;
   readonly casesChanged: number;
+  // brokerage reconciliation vertical (ADR 0078)
+  /** Documents XO asks about (also in `unrouted`), each with ranked proposals. */
+  readonly questions: readonly Question[];
+  readonly unreadable: readonly Unreadable[];
+  /** Documents placed by a remembered layout, visibly: which claim, how similar. */
+  readonly appliedLayouts: readonly { readonly sourceId: string; readonly claimId: string; readonly similarity: number }[];
+  readonly coverage: CoverageSummary;
+  readonly reconciliation?: ReconciliationRecord;
+}
+
+/** The installed version of each schema a blueprint reads (the version a reading and a layout name). */
+async function installedSchemas(
+  ctx: { readonly workspace: WorkspaceRecord; readonly dataConfig: WorkspaceDataConfig },
+  b: Blueprint,
+): Promise<DocumentSchema[]> {
+  const store = documentFieldsStore(ctx.workspace, ctx.dataConfig);
+  const out: DocumentSchema[] = [];
+  for (const s of b.schemas) out.push((await store.schema(s.id)) ?? s);
+  return out;
 }
 
 async function runExtensionNow(ctx: Parameters<typeof runExtension>[0], extensionId: string, asOf: string): Promise<RunResult> {
@@ -141,21 +168,55 @@ async function runExtensionNow(ctx: Parameters<typeof runExtension>[0], extensio
   const unrouted: string[] = [];
   const emails: string[] = [];
   const notRecorded: NotRecorded[] = [];
+  const questions: Question[] = [];
+  const unreadable: Unreadable[] = [];
+  const appliedLayouts: { sourceId: string; claimId: string; similarity: number }[] = [];
+  const placedAs: Record<string, NonNullable<ExtensionRecord['placedAs']>[string]> = { ...(ext.placedAs ?? {}) };
   const now = new Date().toISOString();
   // A run for a past day (a backfill, or a replay of a month) records as of that day, so the ledger reads the same as if it had
   // run then; a run for today records now.
-  const stamp = asOf >= now.slice(0, 10) ? now : `${asOf}T23:00:00.000Z`;
+  const stamp = stampFor(asOf, now);
+  const schemas = await installedSchemas(ctx, b);
+  const reconciled = new Set([b.reconcile?.reference.schema, b.reconcile?.reported.schema].filter((x): x is string => x !== undefined));
+  const layouts = pending.length > 0 ? await confirmedLayouts(ctx.workspace, ctx.dataConfig) : [];
   for (const r of pending) {
     let schemaId: string | undefined;
     try {
-      const shaped = await shapeOf(ctx.workspace, ctx.dataConfig, r);
-      schemaId = shaped === undefined ? undefined : routeDocument(shaped.shape, b.routing);
-      if (schemaId === undefined) {
+      const bytes = await sources.getContent(r.sourceId);
+      const opened = bytes.ok ? readableSource(r.extension, bytes.value, r.originalFilename) : { problem: 'its stored content is missing' };
+      if ('problem' in opened) {
         if (r.extension === '.eml') emails.push(r.sourceId);
-        else unrouted.push(r.sourceId);
+        else
+          unreadable.push({ sourceId: r.sourceId, filename: r.originalFilename, why: unreadableWhy(r.extension, opened.problem), at: now });
         continue;
       }
-      await readSourceFields(
+      const shaped = await shapeOf(ctx.workspace, ctx.dataConfig, r);
+      if (shaped === undefined) {
+        unreadable.push({ sourceId: r.sourceId, filename: r.originalFilename, why: 'XO could not open it', at: now });
+        continue;
+      }
+      const decided = decidePlacement({
+        blueprint: b,
+        schemas,
+        sourceId: r.sourceId,
+        opened: { shape: shaped.shape, input: opened.input, canonical: opened.canonical },
+        placements: ext.placements ?? [],
+        layouts,
+        at: now,
+      });
+      if ('question' in decided) {
+        // an email nothing fits may be a reply to a follow-up: linked below, as before
+        if (r.extension === '.eml') emails.push(r.sourceId);
+        else {
+          questions.push(decided.question);
+          unrouted.push(r.sourceId);
+        }
+        continue;
+      }
+      const placed = decided.placed;
+      schemaId = placed.schemaId;
+      const schema = schemas.find((x) => x.id === schemaId)!;
+      const reading = await readSourceFields(
         {
           workspace: ctx.workspace,
           dataConfig: ctx.dataConfig,
@@ -165,8 +226,47 @@ async function runExtensionNow(ctx: Parameters<typeof runExtension>[0], extensio
         },
         r.sourceId,
         schemaId,
+        undefined,
+        placed.mapping,
       );
       read++;
+      // placed by name, but it does not have what that schema needs and another role fits better: ask, do not record nothing
+      const miss = placed.how === 'routing' ? structuralMiss(reading, schema) : undefined;
+      if (miss !== undefined) {
+        const proposals = proposeRoles(decided.profile, schemas, {
+          ...(b.vocabulary !== undefined ? { vocabulary: b.vocabulary } : {}),
+          hints: hintsFor(b, { shape: shaped.shape, input: opened.input, canonical: opened.canonical }),
+        });
+        // another role fits, or this one does once its columns are confirmed: either way, a question with the evidence
+        const answerable = proposals[0] !== undefined && proposals[0].score >= 0.5;
+        if (answerable) {
+          questions.push(
+            roleQuestion(r.sourceId, r.originalFilename, decided.profile, proposals, now, { schemaId, label: schema.label, missing: miss }),
+          );
+          unrouted.push(r.sourceId);
+          continue;
+        }
+      }
+      placedAs[r.sourceId] = {
+        schemaId,
+        how: placed.how,
+        ...(placed.mapping !== undefined ? { mappingId: placed.mapping.id } : {}),
+        ...(placed.layout !== undefined ? { layout: placed.layout } : {}),
+      };
+      if (placed.layout !== undefined)
+        appliedLayouts.push({ sourceId: r.sourceId, claimId: placed.layout.claimId, similarity: placed.layout.similarity });
+      if (reconciled.has(schemaId) && b.ledger.intake[schemaId] === undefined) {
+        // a reconciled dataset is compared, not booked: it counts as recorded once read
+        if (reading.status === 'read') recorded += Object.values(reading.tables).reduce((n, t) => n + t.length, 0);
+        else
+          notRecorded.push({
+            sourceId: r.sourceId,
+            schemaId,
+            why: miss ?? 'a value it should have could not be read; accept the reading as it is, or correct the document',
+            at: now,
+          });
+        continue;
+      }
       const got = await intakeSource(ctx, ext.ledgerId, r.sourceId, schemaId, stamp);
       recorded += got.expected + got.received;
       if (got.held !== undefined) notRecorded.push({ sourceId: r.sourceId, schemaId, why: got.held, at: now });
@@ -210,14 +310,83 @@ async function runExtensionNow(ctx: Parameters<typeof runExtension>[0], extensio
   // replies not yet linked stay pending: a chaser may still be recorded as sent; everything else is processed
   const stillPending = new Set(emails.filter((id) => unrouted.includes(id)));
   const touched = new Set(pending.map((r) => r.sourceId));
-  await exts.put({
+  const next: ExtensionRecord = {
     ...ext,
     processed: [...ext.processed, ...pending.map((r) => r.sourceId).filter((id) => !stillPending.has(id))],
     unrouted: [...new Set([...ext.unrouted.filter((id) => !touched.has(id)), ...unrouted])],
     notRecorded: [...(ext.notRecorded ?? []).filter((n) => !touched.has(n.sourceId)), ...notRecorded],
+    questions: [...(ext.questions ?? []).filter((q) => !touched.has(q.sourceId)), ...questions],
+    unreadable: [...(ext.unreadable ?? []).filter((u) => !touched.has(u.sourceId)), ...unreadable],
+    placedAs,
     lastRunAt: new Date().toISOString(),
+  };
+  const reconciliation = await reconcileExtension(ctx, next, listed.value);
+  await exts.put(next);
+  const current = new Set(listed.value.filter((x) => x.retired === undefined).map((x) => x.sourceId));
+  return {
+    read,
+    recorded,
+    replies,
+    unrouted,
+    notRecorded,
+    matched,
+    casesChanged,
+    questions,
+    unreadable,
+    appliedLayouts,
+    coverage: coverageOf(next, reconciliation, current),
+    ...(reconciliation !== undefined ? { reconciliation } : {}),
+  };
+}
+
+/** Why a file could not be opened, in words a person can act on. */
+function unreadableWhy(extension: string, problem: string): string {
+  if (extension === '.xls')
+    return 'It is an old Excel 97–2003 workbook (.xls), which XO does not read. Save it as .xlsx and supply it again.';
+  return `${problem}. Supply it in a format XO reads (PDF, Word, Excel .xlsx or .xlsb, CSV, email or an image), or set it aside.`;
+}
+
+/** Reconciles an extension's placed reference and reported documents, and stores the result. Undefined when it reconciles nothing. */
+export async function reconcileExtension(
+  ctx: { readonly workspace: WorkspaceRecord; readonly dataConfig: WorkspaceDataConfig },
+  ext: ExtensionRecord,
+  listed?: readonly SourceRecord[],
+): Promise<ReconciliationRecord | undefined> {
+  const spec = ext.blueprint.reconcile;
+  if (spec === undefined) return undefined;
+  const all =
+    listed ??
+    (await (async () => {
+      const l = await new FsSourceStore(workspaceSourcesStore(ctx.workspace, ctx.dataConfig)).list();
+      return l.ok ? l.value : [];
+    })());
+  const byId = new Map(all.filter((x) => x.retired === undefined).map((x) => [x.sourceId, x]));
+  const dismissed = new Set((ext.dismissed ?? []).map((x) => x.sourceId));
+  const accepted = new Set(ext.accepted ?? []);
+  const store = documentFieldsStore(ctx.workspace, ctx.dataConfig);
+  const docs = async (schemaId: string) => {
+    const out: { sourceId: string; filename: string; reading: StoredReading }[] = [];
+    for (const [sourceId, p] of Object.entries(ext.placedAs ?? {})) {
+      const rec = byId.get(sourceId);
+      if (p.schemaId !== schemaId || rec === undefined || dismissed.has(sourceId)) continue;
+      const reading = (await store.readings(sourceId)).find((x) => x.schemaId === schemaId);
+      if (reading === undefined || (reading.status !== 'read' && !accepted.has(sourceId))) continue;
+      out.push({ sourceId, filename: rec.originalFilename, reading });
+    }
+    return out.sort((a, b) => a.filename.localeCompare(b.filename) || a.sourceId.localeCompare(b.sourceId));
+  };
+  const rec = reconcileDocuments({
+    extensionId: ext.extensionId,
+    blueprint: ext.blueprint,
+    schemas: await installedSchemas(ctx, ext.blueprint),
+    reference: await docs(spec.reference.schema),
+    reported: await docs(spec.reported.schema),
+    ...(ext.relationship !== undefined ? { relationship: ext.relationship } : {}),
+    ...(ext.tolerance !== undefined ? { toleranceMinor: ext.tolerance.minor } : {}),
+    at: new Date().toISOString(),
   });
-  return { read, recorded, replies, unrouted, notRecorded, matched, casesChanged };
+  if (rec !== undefined) await putReconciliation(ctx.workspace, ctx.dataConfig, rec);
+  return rec;
 }
 
 export function registerCompositionRoutes(
@@ -417,9 +586,16 @@ export function registerCompositionRoutes(
   router.get('/workspaces/:workspaceId/extensions', async (req) => {
     const w = await requireOwnedWorkspace(req, workspaceStore);
     await requirePermission(req, w, 'read', dataConfig);
-    return json(200, {
-      extensions: (await extensionStore(w, dataConfig).list()).map(({ blueprint, ...rest }) => ({ ...rest, goal: blueprint.goal })),
-    });
+    const exts = await extensionStore(w, dataConfig).list();
+    const listed = await new FsSourceStore(workspaceSourcesStore(w, dataConfig)).list();
+    const current = new Set((listed.ok ? listed.value : []).filter((x) => x.retired === undefined).map((x) => x.sourceId));
+    const out = [];
+    for (const { blueprint, ...rest } of exts) {
+      const recon = blueprint.reconcile !== undefined ? await getReconciliation(w, dataConfig, rest.extensionId) : undefined;
+      // every extension says how much it understood, so no surface can show an empty result as a result
+      out.push({ ...rest, goal: blueprint.goal, coverage: coverageOf({ blueprint, ...rest }, recon, current) });
+    }
+    return json(200, { extensions: out });
   });
 
   router.post('/workspaces/:workspaceId/extensions/:extensionId/run', async (req) => {
@@ -465,21 +641,30 @@ export function registerCompositionRoutes(
       const ext = await exts.get(extensionId);
       if (ext === undefined) throw new NotFoundError('no such extension');
       const held = (ext.notRecorded ?? []).find((n) => n.sourceId === sourceId);
-      const isUnrouted = ext.unrouted.includes(sourceId);
+      const isUnrouted = ext.unrouted.includes(sourceId) || (ext.unreadable ?? []).some((u) => u.sourceId === sourceId);
       if (held === undefined && !isUnrouted) throw new NotFoundError('that document is not waiting for a decision');
+      let accepted = ext.accepted ?? [];
       if (decision === 'accept_reading') {
         if (held?.schemaId === undefined)
           throw new XoError(ErrorCode.PRECONDITION_FAILED, 'only a document that was read can have its reading accepted');
-        await intakeSource({ workspace: w, dataConfig }, ext.ledgerId, sourceId, held.schemaId, at, { acceptReview: true });
-        await applyMatches({ workspace: w, dataConfig }, ext.ledgerId);
+        // a reconciled dataset has no ledger rule: accepting its reading lets the reconciliation use it as it is
+        if (ext.blueprint.ledger.intake[held.schemaId] === undefined) accepted = [...new Set([...accepted, sourceId])];
+        else {
+          await intakeSource({ workspace: w, dataConfig }, ext.ledgerId, sourceId, held.schemaId, at, { acceptReview: true });
+          await applyMatches({ workspace: w, dataConfig }, ext.ledgerId);
+        }
       }
       const next: ExtensionRecord = {
         ...ext,
         unrouted: ext.unrouted.filter((id) => id !== sourceId),
         notRecorded: (ext.notRecorded ?? []).filter((n) => n.sourceId !== sourceId),
+        ...(ext.questions !== undefined ? { questions: ext.questions.filter((q) => q.sourceId !== sourceId) } : {}),
+        ...(ext.unreadable !== undefined ? { unreadable: ext.unreadable.filter((u) => u.sourceId !== sourceId) } : {}),
+        ...(accepted.length > 0 ? { accepted } : {}),
         ...(decision === 'not_relevant' ? { dismissed: [...(ext.dismissed ?? []), { sourceId, by, at }] } : {}),
       };
       await exts.put(next);
+      if (next.blueprint.reconcile !== undefined) await reconcileExtension({ workspace: w, dataConfig }, next);
       return next;
     });
     await recordAudit(req, w, dataConfig, {

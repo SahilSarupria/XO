@@ -21,11 +21,21 @@ import type { Router } from '../http/router.js';
 import { json, type ApiRequest } from '../http/types.js';
 import { generateLedgerDashboard, ledgerCatalogue, ledgerData, partyWordOf } from '../ledgers/dashboard.js';
 import type { LedgerDefinition } from '../ledgers/store.js';
-import { requireOwnedWorkspace, requirePermission, type WorkspaceDataConfig } from '../workspace/workspace-context.js';
+import {
+  requireOwnedWorkspace,
+  requirePermission,
+  workspaceSourcesStore,
+  type WorkspaceDataConfig,
+} from '../workspace/workspace-context.js';
 import type { WorkspaceRecord, WorkspaceStore } from '../workspace/workspace.js';
 import { documentFieldsStore } from './document-field-routes.js';
 import { ledgerStore } from './ledger-routes.js';
 import { suggestionsFor } from './suggestion-routes.js';
+import { extensionStore } from '../extensions/extensions.js';
+import { coverageOf } from '../understanding/coverage-of.js';
+import { getReconciliation } from '../understanding/reconciliation.js';
+import { FsSourceStore } from '../sources/fs-source-store.js';
+import type { CoverageSummary } from '@xo/understanding';
 
 const today = (): string => new Date().toISOString().slice(0, 10);
 const bad = (m: string): never => {
@@ -103,6 +113,19 @@ export function registerDashboardRoutes(
       asOf,
     );
     const data = ledgerData(state, proposeMatches(events, d.policy, asOf).exceptions, cases, suggestions);
+    // never false-green (ADR 0078): a ledger fed by a workflow says how much of what arrived it understood, so a total over an
+    // incomplete intake is never read as the whole
+    const ext = (await extensionStore(w, dataConfig).list()).find((e) => e.ledgerId === d.ledgerId);
+    let coverage: CoverageSummary | undefined;
+    if (ext !== undefined) {
+      const listed = await new FsSourceStore(workspaceSourcesStore(w, dataConfig)).list();
+      const current = new Set((listed.ok ? listed.value : []).filter((x) => x.retired === undefined).map((x) => x.sourceId));
+      coverage = coverageOf(
+        ext,
+        ext.blueprint.reconcile !== undefined ? await getReconciliation(w, dataConfig, ext.extensionId) : undefined,
+        current,
+      );
+    }
     return json(200, {
       version: spec.version,
       title: spec.title,
@@ -110,6 +133,7 @@ export function registerDashboardRoutes(
       asOf,
       currency: d.policy.currency,
       view: resolveView(spec, req.query.get('role') ?? spec.views[0]!.role, data, catalogue),
+      ...(coverage !== undefined ? { coverage, extensionId: ext!.extensionId } : {}),
     });
   });
 

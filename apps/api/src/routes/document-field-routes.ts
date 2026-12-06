@@ -48,6 +48,12 @@ export async function readSourceFields(
   sourceId: string,
   schemaId: string,
   schemaVersion?: number,
+  mapped?: {
+    readonly id: string;
+    readonly how: 'person' | 'layout';
+    readonly columnMaps?: Readonly<Record<string, Readonly<Record<string, string>>>>;
+    readonly fieldLabels?: Readonly<Record<string, string>>;
+  },
 ): Promise<StoredReading> {
   const store = documentFieldsStore(ctx.workspace, ctx.dataConfig);
   const schema = await store.schema(schemaId, schemaVersion);
@@ -71,11 +77,11 @@ export async function readSourceFields(
     sourceId,
     schemaId: schema.id,
   });
-  const reading = await readDocumentFields(
-    doc,
-    schema,
-    'model' in governed ? { model: governed.model, maxModelChars: governed.maxChars } : {},
-  );
+  const reading = await readDocumentFields(doc, schema, {
+    ...('model' in governed ? { model: governed.model, maxModelChars: governed.maxChars } : {}),
+    ...(mapped?.columnMaps !== undefined ? { columnMaps: mapped.columnMaps } : {}),
+    ...(mapped?.fieldLabels !== undefined ? { fieldLabels: mapped.fieldLabels } : {}),
+  });
   const stored: StoredReading = {
     ...reading,
     sourceId,
@@ -83,6 +89,7 @@ export async function readSourceFields(
     readAt: new Date().toISOString(),
     readBy: ctx.readBy,
     ...('unavailable' in governed && reading.notRead.length > 0 ? { modelUnavailable: governed.unavailable } : {}),
+    ...(mapped !== undefined ? { mapping: { id: mapped.id, how: mapped.how } } : {}),
   };
   await store.putReading(stored);
   return stored;

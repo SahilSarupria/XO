@@ -32,6 +32,7 @@
     { "path": "packages/improvements" },
     { "path": "packages/dashboards" },
     { "path": "packages/blueprints" },
+    { "path": "packages/understanding" },
     { "path": "packages/intelligence-eval" },
     { "path": "packages/intelligence-c6" },
     { "path": "packages/package-sdk" },

@@ -1,0 +1,201 @@
+/**
+ * Phase 8 — reconciling what a reference says is due, record by record, against what a reported dataset says (an entitlement
+ * reconciliation: per record, not per payment). Decimal-safe: amounts are compared in whole minor units (paise, cents). The
+ * default tolerance is zero after rounding to the minor unit; a wider one is only ever a proposal with its evidence, used once a
+ * person accepts it. Every result points back at the rows it came from.
+ *
+ *   matched                 both say the same amount (within the accepted tolerance)
+ *   underpaid / overpaid    the reported amount is less / more than the reference
+ *   missing_from_reported   in the reference (for a party the reported data covers) but in no reported row
+ *   unexpected_in_reported  in a reported row but not in the reference
+ *   ambiguous               the key appears more than once on a side: held for a person, never matched by itself
+ */
+
+export type ResultCategory = 'matched' | 'underpaid' | 'overpaid' | 'missing_from_reported' | 'unexpected_in_reported' | 'ambiguous';
+export const RESULT_CATEGORIES: readonly ResultCategory[] = [
+  'matched',
+  'underpaid',
+  'overpaid',
+  'missing_from_reported',
+  'unexpected_in_reported',
+  'ambiguous',
+];
+
+export interface RowRef {
+  /** Where the row came from: a document, its table row, and the mapping that read it. */
+  readonly sourceId: string;
+  readonly row: number;
+  readonly mapping?: string;
+}
+
+export interface CompareRow {
+  readonly key: string;
+  /** In minor units (see `toMinor`). */
+  readonly amount?: number;
+  readonly party?: string;
+  readonly ref: RowRef;
+}
+
+export interface ReconResult {
+  readonly key: string;
+  readonly category: ResultCategory;
+  readonly expected?: number;
+  readonly reported?: number;
+  /** reported − expected, in minor units. */
+  readonly difference?: number;
+  readonly party?: string;
+  readonly reference: readonly RowRef[];
+  readonly reportedRows: readonly RowRef[];
+}
+
+export interface ToleranceProposal {
+  /** In minor units. */
+  readonly tolerance: number;
+  /** How many records it would turn into `matched`, of how many differing. */
+  readonly wouldMatch: number;
+  readonly differing: number;
+  readonly evidence: string;
+}
+
+export interface Reconciliation {
+  readonly results: readonly ReconResult[];
+  readonly counts: Readonly<Record<ResultCategory, number>>;
+  /** Totals in minor units. */
+  readonly totals: { readonly expected: number; readonly reported: number; readonly difference: number };
+  readonly toleranceProposal?: ToleranceProposal;
+}
+
+/** A money value in whole minor units, rounded half away from zero at the second decimal. */
+export function toMinor(v: number | string, decimals = 2): number {
+  const s = typeof v === 'number' ? v.toFixed(decimals + 2) : v.replace(/[^0-9.\-]/g, '');
+  const neg = s.startsWith('-');
+  const [whole = '0', frac = ''] = s.replace('-', '').split('.');
+  const digits = (frac + '0'.repeat(decimals + 1)).slice(0, decimals + 1);
+  const scaled = BigInt(whole === '' ? '0' : whole) * BigInt(10 ** decimals) + BigInt(digits.slice(0, decimals) || '0');
+  const rounded = Number(digits[decimals]) >= 5 ? scaled + 1n : scaled;
+  const n = Number(rounded);
+  return neg && n !== 0 ? -n : n;
+}
+
+/** A minor-unit amount back as a decimal string ("1234.50"). */
+export function fromMinor(n: number, decimals = 2): string {
+  const neg = n < 0;
+  const s = String(Math.abs(n)).padStart(decimals + 1, '0');
+  return `${neg ? '-' : ''}${s.slice(0, -decimals)}.${s.slice(-decimals)}`;
+}
+
+function byKey(rows: readonly CompareRow[]): Map<string, CompareRow[]> {
+  const m = new Map<string, CompareRow[]>();
+  for (const r of rows) m.set(r.key, [...(m.get(r.key) ?? []), r]);
+  return m;
+}
+
+/**
+ * Reconciles reported rows against reference rows. `scope` limits which reference rows can be "missing": by default those whose
+ * party also appears among the matched reference rows (a reference for one party says nothing about another's statements).
+ */
+export function reconcile(
+  reference: readonly CompareRow[],
+  reported: readonly CompareRow[],
+  o: { readonly tolerance?: number; readonly scopeAllReference?: boolean } = {},
+): Reconciliation {
+  const tol = Math.max(0, Math.trunc(o.tolerance ?? 0));
+  const ref = byKey(reference);
+  const rep = byKey(reported);
+  const results: ReconResult[] = [];
+  const coveredParties = new Set<string>();
+  for (const [key, rows] of rep) {
+    const r = ref.get(key);
+    if (r === undefined) {
+      if (rows.length > 1) results.push({ key, category: 'ambiguous', reference: [], reportedRows: rows.map((x) => x.ref) });
+      else
+        results.push({
+          key,
+          category: 'unexpected_in_reported',
+          ...(rows[0]!.amount !== undefined ? { reported: rows[0]!.amount } : {}),
+          reference: [],
+          reportedRows: [rows[0]!.ref],
+        });
+      continue;
+    }
+    for (const x of r) if (x.party !== undefined) coveredParties.add(x.party);
+    if (r.length > 1 || rows.length > 1) {
+      results.push({
+        key,
+        category: 'ambiguous',
+        reference: r.map((x) => x.ref),
+        reportedRows: rows.map((x) => x.ref),
+        ...(r[0]!.party !== undefined ? { party: r[0]!.party } : {}),
+      });
+      continue;
+    }
+    const e = r[0]!.amount;
+    const p = rows[0]!.amount;
+    if (e === undefined || p === undefined) {
+      results.push({ key, category: 'ambiguous', reference: [r[0]!.ref], reportedRows: [rows[0]!.ref] });
+      continue;
+    }
+    const d = p - e;
+    results.push({
+      key,
+      category: Math.abs(d) <= tol ? 'matched' : d < 0 ? 'underpaid' : 'overpaid',
+      expected: e,
+      reported: p,
+      difference: d,
+      ...(r[0]!.party !== undefined ? { party: r[0]!.party } : {}),
+      reference: [r[0]!.ref],
+      reportedRows: [rows[0]!.ref],
+    });
+  }
+  for (const [key, rows] of ref) {
+    if (rep.has(key)) continue;
+    const party = rows[0]!.party;
+    const inScope =
+      o.scopeAllReference === true ||
+      (party !== undefined && coveredParties.has(party)) ||
+      (party === undefined && coveredParties.size === 0 && reported.length > 0);
+    if (!inScope) continue;
+    results.push(
+      rows.length > 1
+        ? { key, category: 'ambiguous', reference: rows.map((x) => x.ref), reportedRows: [], ...(party !== undefined ? { party } : {}) }
+        : {
+            key,
+            category: 'missing_from_reported',
+            ...(rows[0]!.amount !== undefined ? { expected: rows[0]!.amount } : {}),
+            ...(party !== undefined ? { party } : {}),
+            reference: [rows[0]!.ref],
+            reportedRows: [],
+          },
+    );
+  }
+  results.sort((a, b) => RESULT_CATEGORIES.indexOf(a.category) - RESULT_CATEGORIES.indexOf(b.category) || a.key.localeCompare(b.key));
+  const counts = Object.fromEntries(RESULT_CATEGORIES.map((c) => [c, results.filter((x) => x.category === c).length])) as Record<
+    ResultCategory,
+    number
+  >;
+  const compared = results.filter((x) => x.expected !== undefined && x.reported !== undefined);
+  const totals = {
+    expected: compared.reduce((s, x) => s + x.expected!, 0),
+    reported: compared.reduce((s, x) => s + x.reported!, 0),
+    difference: compared.reduce((s, x) => s + x.difference!, 0),
+  };
+  const proposal = proposeTolerance(compared, tol);
+  return { results, counts, totals, ...(proposal !== undefined ? { toleranceProposal: proposal } : {}) };
+}
+
+/**
+ * When most differences are tiny (rounding), a tolerance that would absorb them, with the evidence. Never applied here: proposed
+ * only when at least three records and at least half of the differing ones differ by at most one major unit.
+ */
+function proposeTolerance(compared: readonly ReconResult[], current: number): ToleranceProposal | undefined {
+  const differing = compared.filter((x) => Math.abs(x.difference!) > current);
+  const tiny = differing.filter((x) => Math.abs(x.difference!) <= 100);
+  if (tiny.length < 3 || tiny.length < differing.length / 2) return undefined;
+  const tolerance = Math.max(...tiny.map((x) => Math.abs(x.difference!)));
+  return {
+    tolerance,
+    wouldMatch: tiny.length,
+    differing: differing.length,
+    evidence: `${tiny.length} of ${differing.length} differing records differ by at most ${fromMinor(tolerance)}, which looks like rounding`,
+  };
+}

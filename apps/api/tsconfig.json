@@ -12,6 +12,7 @@
     { "path": "../../packages/improvements" },
     { "path": "../../packages/dashboards" },
     { "path": "../../packages/blueprints" },
+    { "path": "../../packages/understanding" },
     { "path": "../../packages/automation" },
     { "path": "../../packages/errors" },
     { "path": "../../packages/logger" },

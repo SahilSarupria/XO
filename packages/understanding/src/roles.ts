@@ -1,0 +1,102 @@
+/**
+ * Phase 4 — what a document is, by its structure: each candidate role (a schema from pack data) is scored by how well the
+ * document's tables and details can be mapped onto it (Phase 6), and by the weak hints a host may add (file-name words, an email's
+ * subject, the compiler's kind proposals). The result is a ranked list of PROPOSALS with their evidence. Nothing here places a
+ * document: a person confirms a first-time role; only a remembered, confirmed layout is applied without asking (Phase 5).
+ */
+import type { DocumentSchema } from '@xo/document-fields';
+import { mapFields, mapTable, type FieldMapping, type TableMapping } from './mapping.js';
+import type { DocumentProfile } from './profile.js';
+import type { Vocabulary } from './text.js';
+
+export interface RoleHint {
+  /** 0..1: how strongly the hints point at this role. */
+  readonly score: number;
+  readonly evidence: readonly string[];
+}
+
+export interface RoleProposal {
+  readonly schemaId: string;
+  readonly label: string;
+  /** 0..1: a ranking aid, not a probability. */
+  readonly score: number;
+  /** `strong`: every required column and field found by name and well ahead of the next role. Still a proposal. */
+  readonly strength: 'strong' | 'weak';
+  readonly tables: readonly TableMapping[];
+  readonly fields: readonly FieldMapping[];
+  /** In plain words: what the document has and lacks for this role. */
+  readonly evidence: readonly string[];
+  /** What it would still need (required columns or fields with no proposal). */
+  readonly missing: readonly string[];
+}
+
+export interface RoleOptions {
+  readonly vocabulary?: Vocabulary;
+  readonly hints?: Readonly<Record<string, RoleHint>>;
+  /** Below this score a role is not proposed (default 0.3). */
+  readonly minScore?: number;
+}
+
+/** Every role the document could be, best first; empty when none reaches the minimum (the caller says why). */
+export function proposeRoles(doc: DocumentProfile, schemas: readonly DocumentSchema[], o: RoleOptions = {}): RoleProposal[] {
+  const scored: (Omit<RoleProposal, 'strength'> & { readonly structural: number })[] = [];
+  for (const s of schemas) {
+    const tables: TableMapping[] = [];
+    for (const t of s.tables) {
+      let best: TableMapping | undefined;
+      for (const p of doc.tables) {
+        const m = mapTable(t, p, o.vocabulary);
+        if (best === undefined || m.score > best.score) best = m;
+      }
+      if (best !== undefined) tables.push(best);
+    }
+    const fields = mapFields(s.fields, doc, o.vocabulary);
+    const parts: number[] = [];
+    const missing: string[] = [];
+    for (const t of s.tables) {
+      const m = tables.find((x) => x.table === t.name);
+      if (m === undefined) {
+        parts.push(0);
+        missing.push(`a table of ${t.label.toLowerCase()}`);
+        continue;
+      }
+      for (const c of m.columns.filter((x) => x.required)) {
+        parts.push(c.proposed?.confidence ?? 0);
+        if (c.proposed === undefined) missing.push(c.label);
+      }
+    }
+    for (const f of fields.filter((x) => x.required)) {
+      parts.push(f.proposed?.confidence ?? 0);
+      if (f.proposed === undefined) missing.push(f.label);
+    }
+    const structural = parts.length === 0 ? 0 : parts.reduce((a, b) => a + b, 0) / parts.length;
+    const hint = o.hints?.[s.id];
+    const score = round(0.85 * structural + 0.15 * (hint?.score ?? 0));
+    const evidence: string[] = [];
+    for (const m of tables) {
+      const found = m.columns.filter((c) => c.proposed !== undefined);
+      if (found.length > 0)
+        evidence.push(
+          `a table with ${found.map((c) => `${c.label.toLowerCase()} (“${c.proposed!.header}”, by ${c.proposed!.tier})`).join(', ')}`,
+        );
+    }
+    for (const f of fields) if (f.proposed !== undefined) evidence.push(`${f.label.toLowerCase()} in “${f.proposed.label}”`);
+    if (missing.length > 0) evidence.push(`no ${missing.map((x) => x.toLowerCase()).join(', no ')}`);
+    evidence.push(...(hint?.evidence ?? []));
+    scored.push({ schemaId: s.id, label: s.label, score, structural: round(structural), tables, fields, evidence, missing });
+  }
+  const ranked = scored
+    .filter((r) => r.score >= (o.minScore ?? 0.3))
+    .sort((a, b) => b.score - a.score || a.schemaId.localeCompare(b.schemaId));
+  return ranked.map((r, i) => {
+    const next = ranked[i + 1]?.score ?? 0;
+    const named =
+      r.missing.length === 0 &&
+      r.tables.every((m) => m.columns.every((c) => !c.required || (c.proposed !== undefined && c.proposed.tier !== 'shape'))) &&
+      r.fields.every((f) => !f.required || f.proposed !== undefined);
+    const { structural, ...rest } = r;
+    return { ...rest, strength: i === 0 && named && structural >= 0.7 && r.score - next >= 0.15 ? 'strong' : 'weak' };
+  });
+}
+
+const round = (n: number): number => Math.round(n * 1000) / 1000;

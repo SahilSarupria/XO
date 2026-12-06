@@ -9,6 +9,18 @@ import { buildCompilerSourceInput } from '../compilations/source-input-adapter.j
 
 const registry = createDefaultSourceFrontendRegistry();
 
+/** The compiler's reading of the bytes (for its kind proposals) and the document's text and tables, or why it cannot be read. */
+export function readableSource(
+  extension: string,
+  bytes: Uint8Array,
+  name: string,
+): { readonly canonical: CanonicalSource; readonly input: DocumentInput } | { readonly problem: string } {
+  const ingested = registry.ingest(buildCompilerSourceInput(extension, bytes, name));
+  if (!ingested.ok) return { problem: `XO cannot open this ${extension === '' ? 'file' : `${extension} file`}` };
+  const input = documentInputFromCanonical(ingested.value);
+  return 'problem' in input ? input : { canonical: ingested.value, input };
+}
+
 /** The document's text and tables, or why it cannot be read. */
 export function documentInputOf(extension: string, bytes: Uint8Array, name: string): DocumentInput | { readonly problem: string } {
   const ingested = registry.ingest(buildCompilerSourceInput(extension, bytes, name));
