@@ -25,6 +25,8 @@ export interface ReadValue {
   /** The words in the document that say it. */
   readonly quote: string;
   readonly via: 'table' | 'label' | 'model';
+  /** For a value read from a table: which table of the document (0-based) and which row of it (1-based), for provenance. */
+  readonly at?: { readonly table: number; readonly row: number };
 }
 
 export type NotReadReason =
@@ -81,6 +83,14 @@ export interface ReadOptions {
   readonly model?: FieldModel;
   /** Longest document text sent to a model (default 60 000 characters). Longer is not sent: the rest is reported, never cut. */
   readonly maxModelChars?: number;
+  /**
+   * A confirmed mapping (brokerage reconciliation vertical, Phase 6): for a table of the schema, which of the document's headers
+   * holds each column. Used before the schema's own names; a table whose mapped headers are not all in one header row is read by
+   * the names as before.
+   */
+  readonly columnMaps?: Readonly<Record<string, Readonly<Record<string, string>>>>;
+  /** A confirmed mapping for single fields: the label the document uses for each. */
+  readonly fieldLabels?: Readonly<Record<string, string>>;
 }
 
 const SYSTEM = [
@@ -92,7 +102,8 @@ const SYSTEM = [
   'For a table, answer every row the document lists, in order. Reply with JSON only.',
 ].join('\n');
 
-const headerKey = (s: string): string =>
+/** A header or label as XO compares it: normalised, lower case, every run of other characters one space. */
+export const headerKey = (s: string): string =>
   normalizeText(s)
     .toLowerCase()
     .replace(/[^a-z0-9%]+/g, ' ')
@@ -109,7 +120,8 @@ export async function readDocumentFields(doc: DocumentInput, schema: DocumentSch
 
   // 1. tables the document already has
   for (const t of schema.tables) {
-    const found = matchTable(t, doc);
+    const mapped = o.columnMaps?.[t.name];
+    const found = (mapped !== undefined ? matchMappedTable(t, doc, mapped) : undefined) ?? matchTable(t, doc);
     if (found === undefined) continue;
     const rows: Record<string, ReadValue>[] = [];
     found.rows.forEach((cells, i) => {
@@ -119,7 +131,13 @@ export async function readDocumentFields(doc: DocumentInput, schema: DocumentSch
         const cell = cells[at] ?? '';
         if (normalizeText(cell) === '') continue;
         const p = parseValue(col, cell, ctx);
-        if ('value' in p) row[col.name] = { value: p.value, quote: normalizeText(cell), via: 'table' };
+        if ('value' in p)
+          row[col.name] = {
+            value: p.value,
+            quote: normalizeText(cell),
+            via: 'table',
+            at: { table: found.table, row: found.firstRow + i + 1 },
+          };
         else tableNotRead.push({ field: col.name, table: t.name, row: rows.length + 1, reason: 'unreadable_cell', detail: p.problem });
       }
       if (Object.keys(row).length > 0) rows.push(row);
@@ -131,7 +149,8 @@ export async function readDocumentFields(doc: DocumentInput, schema: DocumentSch
   // 2. `Label: value` lines
   const lines = doc.text.split(/\r?\n/);
   for (const f of schema.fields) {
-    const names = new Set(namesOf(f));
+    const label = o.fieldLabels?.[f.name];
+    const names = new Set(label !== undefined ? [headerKey(label), ...namesOf(f)] : namesOf(f));
     const hits: ReadValue[] = [];
     for (const line of lines) {
       const m = /^\s*([^:]{1,80}?)\s*[:\-–]\s+(.+?)\s*$/.exec(line);
@@ -261,9 +280,34 @@ const isRequired = (s: DocumentSchema, n: NotRead): boolean =>
       : s.tables.find((t) => t.name === n.table)?.columns.find((c) => c.name === n.field)?.required === true;
 
 /** A document table whose header row names every required column (and at least two columns) of `t`. */
-function matchTable(t: TableDef, doc: DocumentInput): { columns: [FieldDef, number][]; rows: readonly (readonly string[])[] } | undefined {
-  let best: { columns: [FieldDef, number][]; rows: readonly (readonly string[])[] } | undefined;
-  for (const table of doc.tables ?? []) {
+interface FoundTable {
+  readonly columns: [FieldDef, number][];
+  readonly rows: readonly (readonly string[])[];
+  /** Which table of the document, and the 0-based row of its first data row. */
+  readonly table: number;
+  readonly firstRow: number;
+}
+
+/** A table read by a confirmed mapping: the first header row (of the first thirty) that has every mapped header. */
+function matchMappedTable(t: TableDef, doc: DocumentInput, mapped: Readonly<Record<string, string>>): FoundTable | undefined {
+  const wanted = t.columns.filter((c) => mapped[c.name] !== undefined).map((c) => [c, headerKey(mapped[c.name]!)] as const);
+  if (wanted.length === 0) return undefined;
+  for (const [ti, table] of (doc.tables ?? []).entries())
+    for (let h = 0; h < Math.min(30, table.rows.length); h++) {
+      const header = table.rows[h]!.map(headerKey);
+      const columns: [FieldDef, number][] = [];
+      for (const [c, key] of wanted) {
+        const at = header.indexOf(key);
+        if (at >= 0 && !columns.some(([, i]) => i === at)) columns.push([c, at]);
+      }
+      if (columns.length === wanted.length) return { columns, rows: table.rows.slice(h + 1), table: ti, firstRow: h + 1 };
+    }
+  return undefined;
+}
+
+function matchTable(t: TableDef, doc: DocumentInput): FoundTable | undefined {
+  let best: FoundTable | undefined;
+  for (const [ti, table] of (doc.tables ?? []).entries()) {
     // the header is the first row, among the first thirty (a statement often opens with its own details), that names the most columns
     for (let h = 0; h < Math.min(30, table.rows.length); h++) {
       const header = table.rows[h]!.map(headerKey);
@@ -274,7 +318,8 @@ function matchTable(t: TableDef, doc: DocumentInput): { columns: [FieldDef, numb
       }
       const required = t.columns.filter((c) => c.required === true);
       if (columns.length < Math.min(2, t.columns.length) || required.some((r) => !columns.some(([c]) => c.name === r.name))) continue;
-      if (best === undefined || columns.length > best.columns.length) best = { columns, rows: table.rows.slice(h + 1) };
+      if (best === undefined || columns.length > best.columns.length)
+        best = { columns, rows: table.rows.slice(h + 1), table: ti, firstRow: h + 1 };
     }
   }
   return best;

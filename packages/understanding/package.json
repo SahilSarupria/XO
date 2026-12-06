@@ -1,0 +1,28 @@
+{
+  "name": "@xo/understanding",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Brokerage reconciliation vertical, generic engine: profiles a document's tables, proposes which schema (role) a document is and how its columns map, fingerprints layouts so a confirmed one can be recognised again, proposes join keys between a reference and a reported dataset with counts, and reconciles them decimal-safely. Proposals only: nothing here decides, records or executes. No domain words: domains come in as schema and pack data.",
+  "license": "Apache-2.0",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "scripts": {
+    "build": "tsc -b tsconfig.json",
+    "clean": "rm -rf dist *.tsbuildinfo",
+    "test": "node ../../scripts/run-tests.mjs test",
+    "test:coverage": "node ../../scripts/run-tests.mjs --coverage test"
+  },
+  "devDependencies": {
+    "tsx": "^4.16.0"
+  },
+  "dependencies": {
+    "@xo/document-fields": "0.1.0"
+  }
+}

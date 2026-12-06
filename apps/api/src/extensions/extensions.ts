@@ -27,6 +27,8 @@ import type { SourceRecord } from '../sources/source.js';
 import { workspaceSourcesStore, type WorkspaceDataConfig } from '../workspace/workspace-context.js';
 import type { WorkspaceRecord } from '../workspace/workspace.js';
 import { documentInputOf } from '../document-fields/input.js';
+import type { Placed, Placement, Question, Unreadable } from '../understanding/understand.js';
+import type { RelationshipDecision } from '../understanding/reconciliation.js';
 
 export const PACKS_DIR = fileURLToPath(new URL('../../config/blueprint-packs/', import.meta.url));
 
@@ -76,6 +78,26 @@ export interface ExtensionRecord {
   /** Sources a person said do not belong to this work (an unrouted newsletter, a document not about payments). */
   readonly dismissed?: readonly { readonly sourceId: string; readonly by: string; readonly at: string }[];
   readonly lastRunAt?: string;
+  // --- brokerage reconciliation vertical (ADR 0078): what XO understood, and what it asks ---
+  /** Documents a person said what they are (and how their columns map): operational bindings of this workflow (ADR 0038). */
+  readonly placements?: readonly Placement[];
+  /** Documents XO could not place by itself: the question, with ranked proposals and their evidence. Also listed in `unrouted`. */
+  readonly questions?: readonly Question[];
+  /** Documents XO could not open, with why. Not "could not place": nothing was read. */
+  readonly unreadable?: readonly Unreadable[];
+  /** Which schema each placed document was read as, and how it was placed. */
+  readonly placedAs?: Readonly<
+    Record<
+      string,
+      { readonly schemaId: string; readonly how: Placed['how']; readonly mappingId?: string; readonly layout?: Placed['layout'] }
+    >
+  >;
+  /** Readings of reconciled schemas a person accepted as they are (they had no ledger rule to record them through). */
+  readonly accepted?: readonly string[];
+  /** The confirmed relationship between the reference and the reported dataset. */
+  readonly relationship?: RelationshipDecision;
+  /** A tolerance a person accepted (minor units), from XO's proposal. */
+  readonly tolerance?: { readonly minor: number; readonly by: string; readonly at: string };
 }
 
 export interface NotRecorded {

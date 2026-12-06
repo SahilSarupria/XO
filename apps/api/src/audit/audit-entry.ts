@@ -62,6 +62,12 @@ export const AUDIT_EVENTS = [
   'ledger.chasers_sent',
   'ledger.sending_changed',
   'extension.document_decided',
+  // brokerage reconciliation vertical (ADR 0078)
+  'extension.question_decided',
+  'extension.relationship_decided',
+  'extension.tolerance_decided',
+  'understanding.layout_remembered',
+  'understanding.layout_forgotten',
   'compilation.started',
   'capability.approved',
   'execution.created',

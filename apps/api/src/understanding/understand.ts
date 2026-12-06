@@ -1,0 +1,230 @@
+/**
+ * Brokerage reconciliation vertical (ADR 0078) — the seam between what XO understands about a document and the workflow that uses
+ * it. For each document a workflow extension receives, in order:
+ *
+ *   1. a person's placement for it (they said what it is and how its columns map);
+ *   2. a remembered layout (Phase 5) that fits it: applied visibly, by the knowledge claim that holds it; drift is a question;
+ *   3. the pack's routing (by name, subject, sender or words), as before;
+ *   4. otherwise a QUESTION (Phase 3): the roles it could be, ranked, each with its evidence and proposed column mapping (Phase 4/6),
+ *      or "no proposal" with why. Never a guess, never a dead end.
+ *
+ * A document routed by name that turns out not to have what its schema needs is a question too, not an empty reading. Nothing here
+ * decides by itself what a first-time document is: a person confirms, and the confirmation is remembered.
+ */
+import { proposeDocumentKinds, type CanonicalSource } from '@xo/compiler';
+import { routeDocument, type Blueprint, type DocumentShape } from '@xo/blueprints';
+import type { DocumentInput, DocumentReading, DocumentSchema } from '@xo/document-fields';
+import {
+  DEFAULT_LAYOUT_THRESHOLD,
+  matchLayout,
+  profileDocument,
+  proposeRoles,
+  type DocumentProfile,
+  type RoleHint,
+  type RoleProposal,
+} from '@xo/understanding';
+import type { StoredLayout } from './layouts.js';
+
+export interface Placement {
+  readonly sourceId: string;
+  readonly schemaId: string;
+  readonly columnMaps?: Readonly<Record<string, Readonly<Record<string, string>>>>;
+  readonly fieldLabels?: Readonly<Record<string, string>>;
+  readonly by: string;
+  readonly at: string;
+  /** The knowledge claim that remembers this layout, when one was recorded. */
+  readonly layoutClaimId?: string;
+}
+
+export interface Question {
+  readonly sourceId: string;
+  readonly filename: string;
+  /** `role`: what is this document? `drift`: a remembered layout changed; confirm again. */
+  readonly kind: 'role' | 'drift';
+  readonly why: string;
+  /** Best first; empty when nothing fits (then `why` says so). */
+  readonly proposals: readonly RoleProposal[];
+  /** When the pack's routing placed it by name and its contents did not fit. */
+  readonly routedAs?: string;
+  readonly layoutClaimId?: string;
+  readonly at: string;
+}
+
+export interface Unreadable {
+  readonly sourceId: string;
+  readonly filename: string;
+  readonly why: string;
+  readonly at: string;
+}
+
+export interface Placed {
+  readonly schemaId: string;
+  readonly how: 'person' | 'layout' | 'routing';
+  readonly mapping?: {
+    readonly id: string;
+    readonly how: 'person' | 'layout';
+    readonly columnMaps?: Readonly<Record<string, Readonly<Record<string, string>>>>;
+    readonly fieldLabels?: Readonly<Record<string, string>>;
+  };
+  readonly layout?: {
+    readonly claimId: string;
+    readonly similarity: number;
+    readonly added: readonly string[];
+    readonly dropped: readonly string[];
+  };
+}
+
+export interface Opened {
+  readonly shape: DocumentShape;
+  readonly input: DocumentInput;
+  readonly canonical: CanonicalSource;
+}
+
+/** The weak hints for each schema: the pack's routing words and the compiler's kind proposals. */
+export function hintsFor(b: Blueprint, opened: Opened): Record<string, RoleHint> {
+  const low = (s: string) => s.toLowerCase();
+  const kinds = proposeDocumentKinds(opened.canonical);
+  const out: Record<string, RoleHint> = {};
+  for (const [schemaId, r] of Object.entries(b.routing)) {
+    const evidence: string[] = [];
+    let score = 0;
+    const name = low(opened.shape.filename);
+    const w = r.filename?.find((x) => name.includes(low(x)));
+    if (w !== undefined) {
+      score += 0.4;
+      evidence.push(`its file name has “${w}”`);
+    }
+    const subject = opened.shape.email?.subject;
+    const sw = subject === undefined ? undefined : r.subject?.find((x) => low(subject).includes(low(x)));
+    if (sw !== undefined) {
+      score += 0.4;
+      evidence.push(`its email subject has “${sw}”`);
+    }
+    for (const k of kinds)
+      if (r.kinds?.includes(k.kind)) {
+        score += 0.4 * k.score;
+        evidence.push(
+          `XO's document-kind cues propose “${k.label.toLowerCase()}” (${k.evidence
+            .map((e) => e.where)
+            .slice(0, 2)
+            .join(', ')})`,
+        );
+        break;
+      }
+    if (score > 0) out[schemaId] = { score: Math.min(1, score), evidence };
+  }
+  return out;
+}
+
+/** What a document is, and how to read it; or the question to ask. */
+export function decidePlacement(i: {
+  readonly blueprint: Blueprint;
+  readonly schemas: readonly DocumentSchema[];
+  readonly sourceId: string;
+  readonly opened: Opened;
+  readonly placements: readonly Placement[];
+  readonly layouts: readonly StoredLayout[];
+  readonly at: string;
+}): { readonly placed: Placed; readonly profile: DocumentProfile } | { readonly question: Question; readonly profile: DocumentProfile } {
+  const profile = profileDocument(i.opened.input);
+  const p = i.placements.find((x) => x.sourceId === i.sourceId && i.schemas.some((s) => s.id === x.schemaId));
+  if (p !== undefined)
+    return {
+      profile,
+      placed: {
+        schemaId: p.schemaId,
+        how: 'person',
+        mapping: {
+          id: p.layoutClaimId ?? `placement:${p.sourceId}:${p.at}`,
+          how: 'person',
+          ...(p.columnMaps !== undefined ? { columnMaps: p.columnMaps } : {}),
+          ...(p.fieldLabels !== undefined ? { fieldLabels: p.fieldLabels } : {}),
+        },
+      },
+    };
+  // a remembered layout, for one of this blueprint's schemas
+  let apply: Placed | undefined;
+  let drift: { why: string; claimId: string; similarity: number } | undefined;
+  for (const l of i.layouts) {
+    if (!i.schemas.some((s) => s.id === l.layout.schemaId)) continue;
+    const m = matchLayout(l.layout, profile, l.threshold ?? DEFAULT_LAYOUT_THRESHOLD);
+    if (m.decision === 'apply' && (apply?.layout === undefined || m.similarity > apply.layout.similarity))
+      apply = {
+        schemaId: l.layout.schemaId,
+        how: 'layout',
+        mapping: {
+          id: l.claimId,
+          how: 'layout',
+          columnMaps: l.layout.columnMaps,
+          ...(l.layout.fieldLabels !== undefined ? { fieldLabels: l.layout.fieldLabels } : {}),
+        },
+        layout: { claimId: l.claimId, similarity: m.similarity, added: m.added, dropped: m.dropped },
+      };
+    else if (m.decision === 'drift' && (drift === undefined || m.similarity > drift.similarity))
+      drift = { why: m.why, claimId: l.claimId, similarity: m.similarity };
+  }
+  if (apply !== undefined) return { profile, placed: apply };
+  const proposals = () =>
+    proposeRoles(profile, i.schemas, {
+      ...(i.blueprint.vocabulary !== undefined ? { vocabulary: i.blueprint.vocabulary } : {}),
+      hints: hintsFor(i.blueprint, i.opened),
+    });
+  if (drift !== undefined)
+    return {
+      profile,
+      question: {
+        sourceId: i.sourceId,
+        filename: i.opened.shape.filename,
+        kind: 'drift',
+        why: `It looks like a layout a person confirmed before, but ${drift.why}. XO does not apply a mapping that may be stale.`,
+        proposals: proposals(),
+        layoutClaimId: drift.claimId,
+        at: i.at,
+      },
+    };
+  const routed = routeDocument(i.opened.shape, i.blueprint.routing);
+  if (routed !== undefined && i.schemas.some((s) => s.id === routed)) return { profile, placed: { schemaId: routed, how: 'routing' } };
+  return { profile, question: roleQuestion(i.sourceId, i.opened.shape.filename, profile, proposals(), i.at) };
+}
+
+/** The question for a document no rule placed. */
+export function roleQuestion(
+  sourceId: string,
+  filename: string,
+  profile: DocumentProfile,
+  proposals: readonly RoleProposal[],
+  at: string,
+  routedAs?: { readonly schemaId: string; readonly label: string; readonly missing: string },
+): Question {
+  const tables = profile.tables.length;
+  const records = profile.tables.reduce((s, t) => s + t.records, 0);
+  const shape =
+    tables === 0
+      ? 'it has no table XO could find a header for'
+      : `it has ${tables === 1 ? 'a table' : `${tables} tables`} with ${records} record${records === 1 ? '' : 's'}`;
+  const why =
+    routedAs !== undefined
+      ? `Its name or subject suggested a ${routedAs.label.toLowerCase()}, but ${routedAs.missing} by the names XO knows. ${
+          proposals[0]?.schemaId === routedAs.schemaId
+            ? 'Confirm the columns XO proposes for it, or say it is something else.'
+            : proposals.length > 0
+              ? 'Here is what it could be instead.'
+              : 'Nothing else fits either.'
+        }`
+      : proposals.length > 0
+        ? `No rule placed it: ${shape}. Here is what it could be, best first. Confirm one (and its columns), or set it aside.`
+        : `No rule placed it and nothing this workflow reads fits it: ${shape}. Set it aside, or supply it in another form.`;
+  return { sourceId, filename, kind: 'role', why, proposals, ...(routedAs !== undefined ? { routedAs: routedAs.schemaId } : {}), at };
+}
+
+/** What a reading lacks that its schema needs by structure (a whole table, a required field): undefined when it has it all. */
+export function structuralMiss(reading: DocumentReading, schema: DocumentSchema): string | undefined {
+  const missing: string[] = [];
+  for (const t of schema.tables) {
+    const needed = (t.minRows ?? 0) > 0 || t.columns.some((c) => c.required === true);
+    if (needed && reading.tables[t.name] === undefined) missing.push(`no table of ${t.label.toLowerCase()} could be read`);
+  }
+  for (const f of schema.fields)
+    if (f.required === true && reading.fields[f.name] === undefined) missing.push(`no ${f.label.toLowerCase()} could be read`);
+  return missing.length === 0 ? undefined : missing.join(', ');
+}

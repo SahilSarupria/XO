@@ -1,0 +1,415 @@
+/**
+ * Brokerage reconciliation vertical (ADR 0078) — what XO understood about a workflow's documents, and a person's answers.
+ *
+ *   GET  /workspaces/:ws/extensions/:id                         one extension: coverage (every gap, why, what next), its questions
+ *                                                               with ranked proposals and evidence, documents placed by a remembered
+ *                                                               layout, and the reconciliation summary (read role)
+ *   POST /workspaces/:ws/extensions/:id/questions/:sourceId     answer a question: confirm a role (and its columns) or set it aside
+ *                                                               (author role). A confirmation is remembered as a layout (knowledge)
+ *                                                               unless `remember: false`; documents waiting with the same layout are
+ *                                                               then placed by it, visibly
+ *   POST /workspaces/:ws/extensions/:id/relationship            confirm or reject how the reference and reported datasets relate
+ *                                                               (author role)
+ *   POST /workspaces/:ws/extensions/:id/tolerance               accept XO's proposed tolerance, or go back to exact (author role)
+ *   GET  /workspaces/:ws/extensions/:id/results                 the reconciliation: categories, totals with their coverage, every
+ *                                                               result with the rows and mapping behind it (read role)
+ *   GET  /workspaces/:ws/understanding/layouts                  the remembered layouts (read role)
+ *   POST /workspaces/:ws/understanding/layouts/:claimId/forget  retire one (a rollback): later documents with it are asked about
+ *                                                               again (manage role)
+ *
+ * Audit carries ids and counts only: never a header's values, a key or an amount.
+ */
+import { ErrorCode, NotFoundError, XoError } from '@xo/errors';
+import type { DocumentSchema } from '@xo/document-fields';
+import { fingerprintOf, headerKey, profileDocument, type ConfirmedLayout } from '@xo/understanding';
+import type { AuditService } from '../audit/audit-service.js';
+import { recordAudit } from '../audit/record.js';
+import { readableSource } from '../document-fields/input.js';
+import { extensionStore, withExtensionLock, type ExtensionRecord } from '../extensions/extensions.js';
+import type { Router } from '../http/router.js';
+import { json, type ApiRequest } from '../http/types.js';
+import { FsSourceStore } from '../sources/fs-source-store.js';
+import { coverageOf } from '../understanding/coverage-of.js';
+import { confirmedLayouts, forgetLayout, rememberLayout } from '../understanding/layouts.js';
+import { getReconciliation } from '../understanding/reconciliation.js';
+import type { Placement } from '../understanding/understand.js';
+import {
+  callerIdentityId,
+  requireOwnedWorkspace,
+  requirePermission,
+  requirePrincipal,
+  workspaceSourcesStore,
+  type WorkspaceDataConfig,
+} from '../workspace/workspace-context.js';
+import type { WorkspaceRecord, WorkspaceStore } from '../workspace/workspace.js';
+import { documentFieldsStore } from './document-field-routes.js';
+import { reconcileExtension, runExtension } from './composition-routes.js';
+
+const bad = (m: string): never => {
+  throw new XoError(ErrorCode.INVALID_ARGUMENT, m);
+};
+const isObj = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
+const today = (): string => new Date().toISOString().slice(0, 10);
+
+/** A `{ table: { column: header } }` map, validated against a schema and the headers a document has. */
+function validMaps(
+  v: unknown,
+  schema: DocumentSchema,
+  headers: ReadonlySet<string>,
+  key: (h: string) => string,
+): Record<string, Record<string, string>> {
+  if (!isObj(v)) return bad('"columnMaps" is { table: { column: header } }');
+  const out: Record<string, Record<string, string>> = {};
+  for (const [table, m] of Object.entries(v)) {
+    const t = schema.tables.find((x) => x.name === table);
+    if (t === undefined || !isObj(m)) return bad(`"columnMaps.${table}" is not a table of ${schema.label}`);
+    const used = new Set<string>();
+    out[table] = {};
+    for (const [col, header] of Object.entries(m)) {
+      if (t.columns.every((c) => c.name !== col)) bad(`${schema.label} has no column ${col}`);
+      if (typeof header !== 'string' || !headers.has(key(header))) bad(`the document has no header “${String(header)}”`);
+      if (used.has(key(header as string))) bad(`“${String(header)}” is mapped to two columns`);
+      used.add(key(header as string));
+      out[table]![col] = header as string;
+    }
+    for (const c of t.columns)
+      if (c.required === true && out[table]![c.name] === undefined) bad(`${c.label} needs a header: it is required`);
+  }
+  return out;
+}
+
+export function registerUnderstandingRoutes(
+  router: Router,
+  workspaceStore: WorkspaceStore,
+  dataConfig: WorkspaceDataConfig,
+  env: Readonly<Record<string, string | undefined>>,
+  audit?: AuditService,
+): void {
+  const body = async (req: ApiRequest): Promise<Record<string, unknown>> => {
+    const b = await req.json<Record<string, unknown>>();
+    if (!b.ok) throw b.error;
+    if (!isObj(b.value)) bad('the body must be an object');
+    return b.value;
+  };
+  const extension = async (w: WorkspaceRecord, id: string): Promise<ExtensionRecord> => {
+    const e = await extensionStore(w, dataConfig).get(id);
+    if (e === undefined) throw new NotFoundError('no such extension');
+    return e;
+  };
+  const current = async (w: WorkspaceRecord): Promise<Set<string>> => {
+    const l = await new FsSourceStore(workspaceSourcesStore(w, dataConfig)).list();
+    return new Set((l.ok ? l.value : []).filter((x) => x.retired === undefined).map((x) => x.sourceId));
+  };
+  const view = async (w: WorkspaceRecord, e: ExtensionRecord) => {
+    const recon = await getReconciliation(w, dataConfig, e.extensionId);
+    const { blueprint, ...rest } = e;
+    return {
+      ...rest,
+      goal: blueprint.goal,
+      schemas: blueprint.schemas.map((s) => ({
+        id: s.id,
+        label: s.label,
+        tables: s.tables.map((t) => ({
+          name: t.name,
+          label: t.label,
+          columns: t.columns.map((c) => ({ name: c.name, label: c.label, type: c.type, required: c.required === true })),
+        })),
+      })),
+      coverage: coverageOf(e, recon, await current(w)),
+      ...(recon !== undefined
+        ? {
+            reconciliation: {
+              ...recon,
+              result: undefined,
+              counts: recon.result?.counts,
+              totals: recon.result?.totals,
+              toleranceProposal: recon.result?.toleranceProposal,
+            },
+          }
+        : {}),
+    };
+  };
+  const ctxOf = (w: WorkspaceRecord, req: ApiRequest) => ({
+    workspace: w,
+    dataConfig,
+    env,
+    ...(audit !== undefined ? { audit } : {}),
+    by: callerIdentityId(req),
+  });
+
+  router.get('/workspaces/:workspaceId/extensions/:extensionId', async (req) => {
+    const w = await requireOwnedWorkspace(req, workspaceStore);
+    await requirePermission(req, w, 'read', dataConfig);
+    return json(200, { extension: await view(w, await extension(w, req.params['extensionId'] ?? '')) });
+  });
+
+  router.post('/workspaces/:workspaceId/extensions/:extensionId/questions/:sourceId', async (req) => {
+    const w = await requireOwnedWorkspace(req, workspaceStore);
+    await requirePermission(req, w, 'author', dataConfig, { action: 'say what a document is' });
+    const b = await body(req);
+    const extensionId = req.params['extensionId'] ?? '';
+    const sourceId = req.params['sourceId'] ?? '';
+    const decision = b['decision'];
+    if (decision !== 'confirm' && decision !== 'set_aside') bad('"decision" is confirm or set_aside');
+    if (b['remember'] !== undefined && typeof b['remember'] !== 'boolean') bad('"remember" is true or false');
+    const by = callerIdentityId(req);
+    const at = new Date().toISOString();
+    let remembered: string | undefined;
+    await withExtensionLock(extensionId, async () => {
+      const exts = extensionStore(w, dataConfig);
+      const e = await extension(w, extensionId);
+      const q = (e.questions ?? []).find((x) => x.sourceId === sourceId);
+      if (q === undefined) throw new NotFoundError('XO is not asking about that document');
+      if (decision === 'set_aside') {
+        await exts.put({
+          ...e,
+          questions: (e.questions ?? []).filter((x) => x.sourceId !== sourceId),
+          unrouted: e.unrouted.filter((x) => x !== sourceId),
+          dismissed: [...(e.dismissed ?? []), { sourceId, by, at }],
+        });
+        return;
+      }
+      const schemaId = b['schemaId'];
+      const schema =
+        (await documentFieldsStore(w, dataConfig).schema(String(schemaId))) ?? e.blueprint.schemas.find((s) => s.id === schemaId);
+      if (typeof schemaId !== 'string' || schema === undefined || !e.blueprint.schemas.some((s) => s.id === schemaId))
+        bad('"schemaId" names one of the documents this workflow reads');
+      const sources = new FsSourceStore(workspaceSourcesStore(w, dataConfig));
+      const rec = await sources.get(sourceId);
+      const bytes = await sources.getContent(sourceId);
+      if (!rec.ok || !bytes.ok) throw new NotFoundError('the document is no longer available');
+      const opened = readableSource(rec.value.extension, bytes.value, rec.value.originalFilename);
+      if ('problem' in opened) throw new XoError(ErrorCode.PRECONDITION_FAILED, opened.problem);
+      const profile = profileDocument(opened.input);
+      const proposal = q.proposals.find((p) => p.schemaId === schemaId);
+      // the columns: the person's, or XO's proposal for that role taken as it is
+      let columnMaps: Record<string, Record<string, string>> = {};
+      if (b['columnMaps'] !== undefined) {
+        const headers = new Set(profile.tables.flatMap((t) => t.columns.map((c) => c.key)));
+        columnMaps = validMaps(b['columnMaps'], schema!, headers, headerKey);
+      } else
+        for (const t of schema!.tables) {
+          const m = proposal?.tables.find((x) => x.table === t.name);
+          const map: Record<string, string> = {};
+          for (const c of m?.columns ?? []) if (c.proposed !== undefined) map[c.column] = c.proposed.header;
+          for (const c of t.columns)
+            if (c.required === true && map[c.name] === undefined)
+              bad(`${c.label} has no proposed header; send "columnMaps" to say which column holds it`);
+          if (Object.keys(map).length > 0) columnMaps[t.name] = map;
+        }
+      const fieldLabels: Record<string, string> = {};
+      if (b['fieldLabels'] !== undefined) {
+        if (!isObj(b['fieldLabels'])) bad('"fieldLabels" is { field: label }');
+        for (const [f, l] of Object.entries(b['fieldLabels'] as Record<string, unknown>)) {
+          if (schema!.fields.every((x) => x.name !== f) || typeof l !== 'string' || l.length > 200)
+            bad(`"fieldLabels.${f}" is not a field label`);
+          fieldLabels[f] = l as string;
+        }
+      } else for (const f of proposal?.fields ?? []) if (f.proposed !== undefined) fieldLabels[f.field] = f.proposed.label;
+      // remember the layout as knowledge: the table the mapping reads, its header row as evidence
+      let layoutClaimId: string | undefined;
+      const tableIndex = Object.keys(columnMaps).length > 0 ? bestTable(schema!, profile, columnMaps) : undefined;
+      if (b['remember'] !== false && tableIndex !== undefined) {
+        const t = profile.tables.find((x) => x.table === tableIndex)!;
+        const layout: ConfirmedLayout = {
+          fingerprint: fingerprintOf(t),
+          schemaId: schema!.id,
+          schemaVersion: schema!.version,
+          columnMaps,
+          ...(Object.keys(fieldLabels).length > 0 ? { fieldLabels } : {}),
+        };
+        const actor = requirePrincipal(req);
+        const r = await rememberLayout(
+          w,
+          dataConfig,
+          { id: actor.id, kind: actor.kind },
+          {
+            layout,
+            scope: 'workspace',
+            schemaLabel: schema!.label.toLowerCase(),
+            evidence: {
+              sourceDigestSha256: rec.value.digestSha256,
+              sourceName: rec.value.originalFilename,
+              locator: { ...(t.name !== undefined ? { sheet: t.name } : {}), row: t.headerRow + 1 },
+            },
+          },
+        );
+        layoutClaimId = r.claimId;
+        remembered = r.claimId;
+      }
+      const placement: Placement = {
+        sourceId,
+        schemaId: schema!.id,
+        ...(Object.keys(columnMaps).length > 0 ? { columnMaps } : {}),
+        ...(Object.keys(fieldLabels).length > 0 ? { fieldLabels } : {}),
+        by,
+        at,
+        ...(layoutClaimId !== undefined ? { layoutClaimId } : {}),
+      };
+      // every document still waiting is looked at again: one with the same layout is now placed by it
+      const waiting = new Set((e.questions ?? []).map((x) => x.sourceId));
+      await exts.put({
+        ...e,
+        placements: [...(e.placements ?? []).filter((p) => p.sourceId !== sourceId), placement],
+        questions: [],
+        processed: e.processed.filter((id) => !waiting.has(id)),
+        unrouted: e.unrouted.filter((id) => !waiting.has(id)),
+      });
+    });
+    await recordAudit(req, w, dataConfig, {
+      event: 'extension.question_decided',
+      result: 'succeeded',
+      target: { kind: 'extension', id: extensionId },
+      detail: { sourceId, decision: decision as string, ...(remembered !== undefined ? { layoutClaimId: remembered } : {}) },
+    });
+    if (remembered !== undefined)
+      await recordAudit(req, w, dataConfig, {
+        event: 'understanding.layout_remembered',
+        result: 'succeeded',
+        target: { kind: 'knowledge-claim', id: remembered },
+        detail: { extensionId, sourceId },
+      });
+    const run = decision === 'confirm' ? await runExtension(ctxOf(w, req), extensionId, today()) : undefined;
+    if (decision === 'set_aside') await reconcileExtension({ workspace: w, dataConfig }, await extension(w, extensionId));
+    return json(200, {
+      extension: await view(w, await extension(w, extensionId)),
+      ...(run !== undefined
+        ? { run: { read: run.read, recorded: run.recorded, appliedLayouts: run.appliedLayouts, questions: run.questions.length } }
+        : {}),
+    });
+  });
+
+  router.post('/workspaces/:workspaceId/extensions/:extensionId/relationship', async (req) => {
+    const w = await requireOwnedWorkspace(req, workspaceStore);
+    await requirePermission(req, w, 'author', dataConfig, { action: 'confirm how two datasets relate' });
+    const b = await body(req);
+    const extensionId = req.params['extensionId'] ?? '';
+    const decision = b['decision'];
+    if (decision !== 'confirm' && decision !== 'clear') bad('"decision" is confirm or clear');
+    await withExtensionLock(extensionId, async () => {
+      const e = await extension(w, extensionId);
+      const spec = e.blueprint.reconcile;
+      if (spec === undefined) throw new XoError(ErrorCode.PRECONDITION_FAILED, 'this workflow does not reconcile two datasets');
+      if (decision === 'clear') {
+        const { relationship: _r, ...rest } = e;
+        await extensionStore(w, dataConfig).put(rest);
+        return;
+      }
+      const col = (side: 'reference' | 'reported', name: unknown) => {
+        const s = e.blueprint.schemas.find((x) => x.id === spec[side].schema);
+        const c = s?.tables.find((t) => t.name === spec[side].table)?.columns.find((x) => x.name === name);
+        if (c === undefined || (c.type !== 'identifier' && c.type !== 'text'))
+          bad(`"${side}Column" names an identifier column of the ${side} dataset`);
+        return name as string;
+      };
+      await extensionStore(w, dataConfig).put({
+        ...e,
+        relationship: {
+          referenceColumn: col('reference', b['referenceColumn']),
+          reportedColumn: col('reported', b['reportedColumn']),
+          by: callerIdentityId(req),
+          at: new Date().toISOString(),
+        },
+      });
+    });
+    const rec = await reconcileExtension({ workspace: w, dataConfig }, await extension(w, extensionId));
+    await recordAudit(req, w, dataConfig, {
+      event: 'extension.relationship_decided',
+      result: 'succeeded',
+      target: { kind: 'extension', id: extensionId },
+      detail: {
+        decision: decision as string,
+        reconciled: rec?.records.reconciled ?? 0,
+        awaitingReference: rec?.documents.awaitingReference ?? 0,
+      },
+    });
+    return json(200, { extension: await view(w, await extension(w, extensionId)) });
+  });
+
+  router.post('/workspaces/:workspaceId/extensions/:extensionId/tolerance', async (req) => {
+    const w = await requireOwnedWorkspace(req, workspaceStore);
+    await requirePermission(req, w, 'author', dataConfig, { action: 'change how closely amounts must agree' });
+    const b = await body(req);
+    const extensionId = req.params['extensionId'] ?? '';
+    const decision = b['decision'];
+    if (decision !== 'accept' && decision !== 'exact') bad('"decision" is accept or exact');
+    await withExtensionLock(extensionId, async () => {
+      const e = await extension(w, extensionId);
+      if (decision === 'exact') {
+        const { tolerance: _t, ...rest } = e;
+        await extensionStore(w, dataConfig).put(rest);
+        return;
+      }
+      // only the tolerance XO proposed, with its evidence, can be accepted: a person never widens it to make records match
+      const proposed = (await getReconciliation(w, dataConfig, extensionId))?.result?.toleranceProposal;
+      if (proposed === undefined || b['tolerance'] !== proposed.tolerance)
+        throw new XoError(ErrorCode.PRECONDITION_FAILED, 'accept only the tolerance XO currently proposes, as "tolerance" (minor units)');
+      await extensionStore(w, dataConfig).put({
+        ...e,
+        tolerance: { minor: proposed.tolerance, by: callerIdentityId(req), at: new Date().toISOString() },
+      });
+    });
+    await reconcileExtension({ workspace: w, dataConfig }, await extension(w, extensionId));
+    await recordAudit(req, w, dataConfig, {
+      event: 'extension.tolerance_decided',
+      result: 'succeeded',
+      target: { kind: 'extension', id: extensionId },
+      detail: { decision: decision as string },
+    });
+    return json(200, { extension: await view(w, await extension(w, extensionId)) });
+  });
+
+  router.get('/workspaces/:workspaceId/extensions/:extensionId/results', async (req) => {
+    const w = await requireOwnedWorkspace(req, workspaceStore);
+    await requirePermission(req, w, 'read', dataConfig);
+    const e = await extension(w, req.params['extensionId'] ?? '');
+    const recon = await getReconciliation(w, dataConfig, e.extensionId);
+    const coverage = coverageOf(e, recon, await current(w));
+    return json(200, { coverage, reconciliation: recon ?? null });
+  });
+
+  router.get('/workspaces/:workspaceId/understanding/layouts', async (req) => {
+    const w = await requireOwnedWorkspace(req, workspaceStore);
+    await requirePermission(req, w, 'read', dataConfig);
+    return json(200, { layouts: await confirmedLayouts(w, dataConfig) });
+  });
+
+  router.post('/workspaces/:workspaceId/understanding/layouts/:claimId/forget', async (req) => {
+    const w = await requireOwnedWorkspace(req, workspaceStore);
+    await requirePermission(req, w, 'manage', dataConfig, { action: 'forget a remembered layout' });
+    const b = await body(req);
+    const reason =
+      typeof b['reason'] === 'string' && b['reason'].trim() !== ''
+        ? b['reason'].trim().slice(0, 300)
+        : bad('"reason" says why it is forgotten');
+    const actor = requirePrincipal(req);
+    const claimId = req.params['claimId'] ?? '';
+    const r = await forgetLayout(w, dataConfig, { id: actor.id, kind: actor.kind }, claimId, reason);
+    if (r === undefined) throw new NotFoundError('no remembered layout with that id');
+    await recordAudit(req, w, dataConfig, {
+      event: 'understanding.layout_forgotten',
+      result: 'succeeded',
+      target: { kind: 'knowledge-claim', id: claimId },
+      detail: { changeSetId: r.changeSetId },
+    });
+    return json(200, { forgotten: claimId, changeSetId: r.changeSetId });
+  });
+}
+
+/** The document table a column map reads: the one whose header has every mapped header. */
+function bestTable(
+  schema: DocumentSchema,
+  profile: ReturnType<typeof profileDocument>,
+  maps: Readonly<Record<string, Readonly<Record<string, string>>>>,
+): number | undefined {
+  for (const [table, m] of Object.entries(maps)) {
+    if (schema.tables.every((x) => x.name !== table)) continue;
+    const want = Object.values(m).map(headerKey);
+    const found = profile.tables.find((p) => {
+      const keys = new Set(p.columns.map((c) => c.key));
+      return want.every((h) => keys.has(h));
+    });
+    if (found !== undefined) return found.table;
+  }
+  return undefined;
+}

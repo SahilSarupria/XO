@@ -74,8 +74,49 @@ export const XO_RESOLUTION_PACK: PackArtifact = makePackArtifact({
   },
 });
 
+/**
+ * Brokerage reconciliation vertical, Phase 5 (ADR 0078) — XO's own pack for what a person confirmed about a document layout
+ * (namespace `xo-understanding`): `layout` says that documents with this header (a tolerant fingerprint) are of one schema, and
+ * which header holds each of its columns and fields. Scoped to the workspace (the organization) and, when known, to the source it
+ * came from. Confirming is the review: the change set is proposed and approved by the person who confirmed. Not signed: part of XO.
+ */
+export const XO_UNDERSTANDING_PACK: PackArtifact = makePackArtifact({
+  schema: PACK_SCHEMA,
+  packId: 'xo.understanding',
+  namespace: 'xo-understanding',
+  version: '1.0.0',
+  compatibility: { core: '1' },
+  dependencies: [],
+  publisher: { id: 'xo', name: 'XO' },
+  contributions: {
+    entityTypes: [],
+    relationshipTypes: [],
+    predicates: [
+      {
+        name: 'layout',
+        description: 'documents with this header layout are of this schema, read with this column and field mapping',
+        schema: {
+          type: 'object',
+          additionalProperties: false,
+          required: ['fingerprint', 'keys', 'schemaId', 'schemaVersion', 'columnMaps'],
+          properties: {
+            fingerprint: { type: 'string', pattern: '^lay_[0-9a-f]{24}$' },
+            keys: { type: 'array', items: { type: 'string', maxLength: 200 } },
+            schemaId: { type: 'string', maxLength: 200 },
+            schemaVersion: { type: 'number' },
+            columnMaps: { type: 'object' },
+            fieldLabels: { type: 'object' },
+            threshold: { type: 'number' },
+          },
+        },
+      },
+    ],
+  },
+});
+
 /** XO's own packs, installable by id (`POST /workspaces/:ws/knowledge/packs { "builtin": "<packId>" }`). */
 export const BUILTIN_PACKS: Readonly<Record<string, PackArtifact>> = {
   [XO_RUN_PACK.manifest.packId]: XO_RUN_PACK,
   [XO_RESOLUTION_PACK.manifest.packId]: XO_RESOLUTION_PACK,
+  [XO_UNDERSTANDING_PACK.manifest.packId]: XO_UNDERSTANDING_PACK,
 };

@@ -202,19 +202,76 @@
           ],
           "tables": [],
           "checks": []
+        },
+        {
+          "id": "insurance_broking.brokerage_lines",
+          "version": 1,
+          "label": "Brokerage statement (per policy)",
+          "description": "An insurer's statement of the brokerage it computed, one row per policy or endorsement, with no payment event: what the insurer says it owes on each policy.",
+          "dateOrder": "DMY",
+          "currency": "INR",
+          "fields": [],
+          "tables": [
+            {
+              "name": "lines",
+              "label": "Policies",
+              "minRows": 1,
+              "columns": [
+                {
+                  "name": "policy_number",
+                  "type": "identifier",
+                  "label": "Policy number",
+                  "aliases": ["Policy No", "Policy No.", "Pol No", "Policy Number", "Policy/Endorsement No", "Endorsement No"],
+                  "required": true
+                },
+                {
+                  "name": "brokerage",
+                  "type": "money",
+                  "label": "Brokerage",
+                  "aliases": ["Brokerage Amount", "Brokerage incl GST", "Brokerage (incl. GST)", "Total Brokerage"],
+                  "required": true
+                },
+                {
+                  "name": "premium",
+                  "type": "money",
+                  "label": "Premium",
+                  "aliases": ["Net Premium", "Premium Amount", "OD Premium"]
+                },
+                {
+                  "name": "insured",
+                  "type": "text",
+                  "label": "Insured",
+                  "aliases": ["Insured Name", "Client", "Customer", "Proposer"]
+                },
+                {
+                  "name": "insurer",
+                  "type": "text",
+                  "label": "Insurer",
+                  "aliases": ["Insurance Company", "Insurer Name", "Company"]
+                }
+              ]
+            }
+          ],
+          "checks": []
         }
       ],
       "routing": {
         "insurance_broking.policy_register": {
-          "filename": ["register", "debit note", "policy list"]
+          "filename": ["register", "debit note", "policy list"],
+          "kinds": ["register"]
         },
         "insurance_broking.brokerage_statement": {
           "filename": ["statement"],
-          "words": ["brokerage", "net amount paid"]
+          "words": ["brokerage", "net amount paid"],
+          "kinds": ["statement"]
         },
         "insurance_broking.payment_advice": {
           "subject": ["payment advice", "remittance", "credit advice", "payment intimation"],
           "filename": ["advice", "remittance"]
+        },
+        "insurance_broking.brokerage_lines": {
+          "subject": ["brokerage statement", "commission statement"],
+          "kinds": ["statement"]
         }
       },
       "ledger": {
@@ -347,7 +404,31 @@
             "acknowledged": ["noted", "will check", "checking", "looking into", "received your mail"]
           }
         }
+      },
+      "vocabulary": {
+        "brokerage": ["commission", "comm", "brkg", "brokerge"],
+        "policy": ["pol", "endorsement", "endt"],
+        "insured": ["client", "customer", "proposer"],
+        "premium": ["prem"],
+        "insurer": ["insurance company", "company", "insco"]
+      },
+      "reconcile": {
+        "reference": {
+          "schema": "insurance_broking.policy_register",
+          "table": "policies",
+          "key": "policy_number",
+          "amount": "brokerage_with_gst",
+          "party": "insurer"
+        },
+        "reported": {
+          "schema": "insurance_broking.brokerage_lines",
+          "table": "lines",
+          "key": "policy_number",
+          "amount": "brokerage"
+        },
+        "referenceName": "the policy register"
       }
     }
-  ]
+  ],
+  "domainTerms": ["aastha", "brokerage", "insurer", "insured", "premium", "endorsement", "policy register", "utr", "tds", "gst"]
 }

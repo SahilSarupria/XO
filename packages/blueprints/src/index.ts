@@ -35,6 +35,11 @@ export interface Routing {
   readonly from?: readonly string[];
   /** Words that must all appear in the document's text or a table header (case-insensitive). */
   readonly words?: readonly string[];
+  /**
+   * Kinds of document the compiler's kind proposals may name for this schema (`statement`, `register`). Not used by
+   * `routeDocument`: a weak hint for the structural role proposals (ADR 0078), never enough to place a document by itself.
+   */
+  readonly kinds?: readonly string[];
 }
 
 export interface Blueprint {
@@ -53,6 +58,31 @@ export interface Blueprint {
   };
   /** Proven: how it scored when a person approved it. */
   readonly proven?: { readonly at: string; readonly documents: number; readonly correct: number; readonly missed: number };
+  /**
+   * Brokerage reconciliation vertical (ADR 0078): the domain's synonyms, so a header that says the same thing in other words is
+   * proposed for a column ("commission" for "brokerage"). Data: the engine has no domain words.
+   */
+  readonly vocabulary?: Readonly<Record<string, readonly string[]>>;
+  /**
+   * A record-by-record reconciliation of a reported dataset against a reference one (an entitlement reconciliation, beside the
+   * ledger's payment matching). Each side names a schema, its table, and the columns that carry the key and the amount; the
+   * reference may name a party column, so a reference for one party never makes another's records "missing".
+   */
+  readonly reconcile?: ReconcileSpec;
+}
+
+export interface ReconcileSide {
+  readonly schema: string;
+  readonly table: string;
+  readonly key: string;
+  readonly amount: string;
+  readonly party?: string;
+}
+export interface ReconcileSpec {
+  readonly reference: ReconcileSide;
+  readonly reported: ReconcileSide;
+  /** What the reference is called when XO asks for it ("the policy register"). Defaults to the reference schema's label. */
+  readonly referenceName?: string;
 }
 
 export const digestOf = (b: Blueprint): string => {
@@ -91,12 +121,24 @@ export function checkBlueprint(b: unknown): string[] {
   const routing = (x['routing'] ?? {}) as Record<string, Routing>;
   const ledger = (x['ledger'] ?? {}) as Record<string, unknown>;
   const intakeRules = (ledger['intake'] ?? {}) as Record<string, unknown>;
+  const rec = x['reconcile'] as Record<string, unknown> | undefined;
+  const reconciled = new Set<string>();
+  if (rec !== undefined) out.push(...reconcileProblems(rec, schemas, reconciled));
   for (const s of schemas) {
     const r = routing[s.id];
     if (r === undefined || ![r.filename, r.subject, r.from, r.words].some((l) => Array.isArray(l) && l.length > 0))
       out.push(`routing for ${s.id} says how to tell its documents`);
-    if (intakeRules[s.id] === undefined) out.push(`ledger.intake has no rule for ${s.id}`);
+    // a schema the reconciliation reads needs no ledger rule: its records are compared, not booked
+    if (intakeRules[s.id] === undefined && !reconciled.has(s.id)) out.push(`ledger.intake has no rule for ${s.id}`);
   }
+  const vocab = x['vocabulary'];
+  if (
+    vocab !== undefined &&
+    (typeof vocab !== 'object' ||
+      vocab === null ||
+      Object.values(vocab).some((v) => !Array.isArray(v) || v.some((w) => typeof w !== 'string')))
+  )
+    out.push('vocabulary maps a word to the words that mean it');
   for (const [schemaId, rule] of Object.entries(intakeRules)) {
     const s = schemas.find((y) => y.id === schemaId);
     if (s === undefined) {
@@ -121,6 +163,29 @@ export function checkBlueprint(b: unknown): string[] {
         );
         if (unknown.length > 0) out.push(`ledger.followUp.${k} uses ${unknown.join(', ')}, which XO cannot fill`);
       }
+  }
+  return out;
+}
+
+function reconcileProblems(rec: Record<string, unknown>, schemas: readonly DocumentSchema[], reconciled: Set<string>): string[] {
+  const out: string[] = [];
+  for (const side of ['reference', 'reported'] as const) {
+    const r = rec[side] as Record<string, unknown> | undefined;
+    if (typeof r !== 'object' || r === null) {
+      out.push(`reconcile.${side} names a schema, a table, a key and an amount`);
+      continue;
+    }
+    const s = schemas.find((y) => y.id === r['schema']);
+    const t = s?.tables.find((y) => y.name === r['table']);
+    if (s === undefined || t === undefined) {
+      out.push(`reconcile.${side} names a schema and table the blueprint does not have`);
+      continue;
+    }
+    reconciled.add(s.id);
+    const type = (c: unknown) => t.columns.find((y) => y.name === c)?.type;
+    if (!['identifier', 'text'].includes(type(r['key']) ?? '')) out.push(`reconcile.${side}.key is not an identifier column`);
+    if (!['money', 'number'].includes(type(r['amount']) ?? '')) out.push(`reconcile.${side}.amount is not an amount column`);
+    if (r['party'] !== undefined && type(r['party']) === undefined) out.push(`reconcile.${side}.party is not a column`);
   }
   return out;
 }

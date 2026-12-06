@@ -1,0 +1,151 @@
+{
+  "pack": "accounts-receivable",
+  "label": "Accounts receivable",
+  "note": "Brokerage reconciliation vertical, genericity proof (ADR 0078): the same engine, a different domain, data only. Checks a bank statement's credits against the invoices a business raised.",
+  "domainTerms": ["invoice", "receivable", "bank statement", "narration"],
+  "blueprints": [
+    {
+      "id": "accounts_receivable.bank_reconciliation",
+      "name": "Bank credits against invoices",
+      "goal": "Reconcile the bank statement's credits against our invoices",
+      "goalWords": ["invoice", "bank", "reconcil"],
+      "vocabulary": {
+        "invoice": ["bill", "inv"],
+        "reference": ["utr", "cheque", "chq", "instrument"],
+        "amount": ["credit", "deposit"],
+        "customer": ["client", "party", "buyer"]
+      },
+      "schemas": [
+        {
+          "id": "accounts_receivable.invoice_register",
+          "version": 1,
+          "label": "Invoice register",
+          "description": "The business's own list of invoices raised: the number, the customer, the amount and the dates.",
+          "dateOrder": "DMY",
+          "currency": "INR",
+          "fields": [],
+          "tables": [
+            {
+              "name": "invoices",
+              "label": "Invoices",
+              "minRows": 1,
+              "columns": [
+                {
+                  "name": "invoice_number",
+                  "type": "identifier",
+                  "label": "Invoice number",
+                  "aliases": ["Invoice No", "Invoice No.", "Bill No"],
+                  "required": true
+                },
+                {
+                  "name": "customer",
+                  "type": "text",
+                  "label": "Customer",
+                  "aliases": ["Bill To", "Customer Name"]
+                },
+                {
+                  "name": "amount",
+                  "type": "money",
+                  "label": "Invoice amount",
+                  "aliases": ["Amount", "Total", "Invoice Total"],
+                  "required": true
+                },
+                {
+                  "name": "invoice_date",
+                  "type": "date",
+                  "label": "Invoice date",
+                  "aliases": ["Date"]
+                },
+                {
+                  "name": "due_date",
+                  "type": "date",
+                  "label": "Due date",
+                  "aliases": ["Due"]
+                }
+              ]
+            }
+          ],
+          "checks": []
+        },
+        {
+          "id": "accounts_receivable.bank_lines",
+          "version": 1,
+          "label": "Bank statement lines",
+          "description": "A bank statement, one row per transaction: the date, the reference the payer quoted, and the amount credited.",
+          "dateOrder": "DMY",
+          "currency": "INR",
+          "fields": [],
+          "tables": [
+            {
+              "name": "lines",
+              "label": "Transactions",
+              "minRows": 1,
+              "columns": [
+                {
+                  "name": "reference",
+                  "type": "identifier",
+                  "label": "Reference",
+                  "aliases": ["Ref No", "Reference No", "Cheque/Ref No"],
+                  "required": true
+                },
+                {
+                  "name": "amount",
+                  "type": "money",
+                  "label": "Amount credited",
+                  "aliases": ["Credit", "Deposit", "Credit Amount"],
+                  "required": true
+                },
+                {
+                  "name": "date",
+                  "type": "date",
+                  "label": "Date",
+                  "aliases": ["Value Date", "Txn Date", "Transaction Date"]
+                },
+                {
+                  "name": "narration",
+                  "type": "text",
+                  "label": "Description",
+                  "aliases": ["Narration", "Particulars", "Remarks"]
+                }
+              ]
+            }
+          ],
+          "checks": []
+        }
+      ],
+      "routing": {
+        "accounts_receivable.invoice_register": {
+          "subject": ["invoice register"],
+          "kinds": ["register", "invoice"]
+        },
+        "accounts_receivable.bank_lines": {
+          "subject": ["account statement"],
+          "kinds": ["statement"]
+        }
+      },
+      "reconcile": {
+        "reference": {
+          "schema": "accounts_receivable.invoice_register",
+          "table": "invoices",
+          "key": "invoice_number",
+          "amount": "amount",
+          "party": "customer"
+        },
+        "reported": {
+          "schema": "accounts_receivable.bank_lines",
+          "table": "lines",
+          "key": "reference",
+          "amount": "amount"
+        },
+        "referenceName": "the invoice register"
+      },
+      "ledger": {
+        "name": "Bank credits against invoices",
+        "policy": {
+          "currency": "INR"
+        },
+        "intake": {}
+      }
+    }
+  ]
+}

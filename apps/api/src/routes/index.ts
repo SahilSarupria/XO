@@ -16,6 +16,7 @@ import type { TxtResolver } from '../organizations/domains.js';
 import { registerSuggestionRoutes } from './suggestion-routes.js';
 import { registerDashboardRoutes } from './dashboard-routes.js';
 import { registerCompositionRoutes } from './composition-routes.js';
+import { registerUnderstandingRoutes } from './understanding-routes.js';
 import { registerDataProtectionRoutes } from './data-protection-routes.js';
 import { DataProtection } from '../protection/data-protection.js';
 import { ErrorCode, XoError } from '@xo/errors';
@@ -220,6 +221,7 @@ export function registerRoutes(router: Router, deps: RegisterRoutesDeps): void {
   registerScorecardRoutes(router, deps.workspaceStore, deps.workspaceDataConfig);
   registerDashboardRoutes(router, deps.workspaceStore, deps.workspaceDataConfig, deps.env ?? process.env, deps.audit);
   registerCompositionRoutes(router, deps.workspaceStore, deps.workspaceDataConfig, deps.env ?? process.env, deps.audit);
+  registerUnderstandingRoutes(router, deps.workspaceStore, deps.workspaceDataConfig, deps.env ?? process.env, deps.audit);
   registerAgentRoutes(router, deps.workspaceStore, deps.workspaceDataConfig);
   registerDataProtectionRoutes(
     router,
