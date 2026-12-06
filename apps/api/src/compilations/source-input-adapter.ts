@@ -26,7 +26,7 @@ export function buildCompilerSourceInput(extension: string, bytes: Uint8Array, s
       return { kind: 'docx', bytes, sourcePath };
     case '.xlsx':
     case '.xlsb':
-      // the workbook reader tells the binary form (xl/workbook.bin) from the XML one by its parts (ADR 0078)
+      // the workbook reader tells the binary form (xl/workbook.bin) from the XML one by its parts (ADR 0079)
       return { kind: 'xlsx', bytes, sourcePath };
     case '.eml':
       return { kind: 'eml', bytes, sourcePath };

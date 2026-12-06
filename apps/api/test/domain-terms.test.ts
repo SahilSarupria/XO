@@ -1,7 +1,7 @@
 /**
- * Understanding workstream (ADR 0078), cross-phase gate: generic code carries no domain words. The list of words comes from the
+ * Understanding workstream (ADR 0079), cross-phase gate: generic code carries no domain words. The list of words comes from the
  * packs themselves (`domainTerms` in each blueprint pack), so a new pack extends the guard by adding its own. The guarded code is
- * what this workstream added; older generic code that still holds domain words is listed in ADR 0078 as known debt.
+ * what this workstream added; older generic code that still holds domain words is listed in ADR 0079 as known debt.
  */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';

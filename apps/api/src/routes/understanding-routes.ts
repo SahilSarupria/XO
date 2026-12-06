@@ -1,5 +1,5 @@
 /**
- * Understanding workstream (ADR 0078) — what XO understood about a workflow's documents, and a person's answers.
+ * Understanding workstream (ADR 0079) — what XO understood about a workflow's documents, and a person's answers.
  *
  *   GET  /workspaces/:ws/extensions/:id                         one extension: coverage (every gap, why, what next), its questions
  *                                                               with ranked proposals and evidence, documents placed by a remembered

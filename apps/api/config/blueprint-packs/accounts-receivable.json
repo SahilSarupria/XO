@@ -1,7 +1,7 @@
 {
   "pack": "accounts-receivable",
   "label": "Accounts receivable",
-  "note": "Brokerage reconciliation vertical, genericity proof (ADR 0078): the same engine, a different domain, data only. Checks a bank statement's credits against the invoices a business raised.",
+  "note": "Brokerage reconciliation vertical, genericity proof (ADR 0079): the same engine, a different domain, data only. Checks a bank statement's credits against the invoices a business raised.",
   "domainTerms": ["invoice", "receivable", "bank statement", "narration"],
   "blueprints": [
     {

@@ -113,7 +113,7 @@ export function registerDashboardRoutes(
       asOf,
     );
     const data = ledgerData(state, proposeMatches(events, d.policy, asOf).exceptions, cases, suggestions);
-    // never false-green (ADR 0078): a ledger fed by a workflow says how much of what arrived it understood, so a total over an
+    // never false-green (ADR 0079): a ledger fed by a workflow says how much of what arrived it understood, so a total over an
     // incomplete intake is never read as the whole
     const ext = (await extensionStore(w, dataConfig).list()).find((e) => e.ledgerId === d.ledgerId);
     let coverage: CoverageSummary | undefined;

@@ -37,7 +37,7 @@ export interface Routing {
   readonly words?: readonly string[];
   /**
    * Kinds of document the compiler's kind proposals may name for this schema (`statement`, `register`). Not used by
-   * `routeDocument`: a weak hint for the structural role proposals (ADR 0078), never enough to place a document by itself.
+   * `routeDocument`: a weak hint for the structural role proposals (ADR 0079), never enough to place a document by itself.
    */
   readonly kinds?: readonly string[];
 }
@@ -59,7 +59,7 @@ export interface Blueprint {
   /** Proven: how it scored when a person approved it. */
   readonly proven?: { readonly at: string; readonly documents: number; readonly correct: number; readonly missed: number };
   /**
-   * Understanding workstream (ADR 0078): the domain's synonyms, so a header that says the same thing in other words is
+   * Understanding workstream (ADR 0079): the domain's synonyms, so a header that says the same thing in other words is
    * proposed for a column ("commission" for "brokerage"). Data: the engine has no domain words.
    */
   readonly vocabulary?: Readonly<Record<string, readonly string[]>>;

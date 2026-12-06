@@ -1980,7 +1980,7 @@ export const openApiDocument = {
     },
     '/workspaces/{workspaceId}/extensions/{extensionId}': {
       get: {
-        summary: 'One extension: what it understood, what it asks, and its reconciliation (read role; ADR 0078)',
+        summary: 'One extension: what it understood, what it asks, and its reconciliation (read role; ADR 0079)',
         'x-xo-permission': 'read',
         description:
           'The extension with `coverage` (status complete | incomplete | empty, a headline, and every gap: unreadable, unplaced, awaiting_confirmation, not_recorded, awaiting_reference, each with why and what to do next), `questions` (documents XO could not place by itself, each with ranked role proposals, their evidence and proposed column mapping), `placedAs` (how each document was placed: person, layout or routing, and the layout claim and similarity when a remembered layout was applied), and `reconciliation` (relationship, counts, totals with their coverage label, missing-reference requests). Never a zero shown as a result while coverage is incomplete.',
@@ -1993,7 +1993,7 @@ export const openApiDocument = {
     },
     '/workspaces/{workspaceId}/extensions/{extensionId}/questions/{sourceId}': {
       post: {
-        summary: 'Answer XO’s question about a document: confirm what it is, or set it aside (author role; ADR 0078)',
+        summary: 'Answer XO’s question about a document: confirm what it is, or set it aside (author role; ADR 0079)',
         'x-xo-permission': 'author',
         description:
           'Body `{ decision: confirm | set_aside, schemaId?, columnMaps?: { table: { column: header } }, fieldLabels?: { field: label }, remember?: boolean }`. `confirm` places the document as `schemaId`, read with the given mapping or, when none is given, XO’s proposal for that role taken as it is (every required column needs a header). Unless `remember: false`, the layout and mapping become an approved knowledge claim (`xo-understanding:layout`, evidence: the document’s header row), and every document still waiting is looked at again, so one with the same layout is placed by it, visibly. 400 when a header is not in the document or a required column has none. Audited with ids only.',
@@ -2011,7 +2011,7 @@ export const openApiDocument = {
     },
     '/workspaces/{workspaceId}/extensions/{extensionId}/relationship': {
       post: {
-        summary: 'Confirm how the reference and the reported dataset relate (author role; ADR 0078)',
+        summary: 'Confirm how the reference and the reported dataset relate (author role; ADR 0079)',
         'x-xo-permission': 'author',
         description:
           'Body `{ decision: confirm | clear, referenceColumn?, reportedColumn? }`. XO proposes the join from the overlap of normalised identifiers, with counts (matched, only in the reference, only in the reported, ambiguous); nothing is reconciled until a person confirms it. Exact normalised identifiers only; duplicates are held as ambiguous. Audited with counts only.',
@@ -2024,7 +2024,7 @@ export const openApiDocument = {
     },
     '/workspaces/{workspaceId}/extensions/{extensionId}/tolerance': {
       post: {
-        summary: 'Accept XO’s proposed amount tolerance, or go back to exact (author role; ADR 0078)',
+        summary: 'Accept XO’s proposed amount tolerance, or go back to exact (author role; ADR 0079)',
         'x-xo-permission': 'author',
         description:
           'Body `{ decision: accept | exact, tolerance? }`. Amounts agree exactly after rounding to the minor unit by default. XO may propose a tolerance from the data (most differences are rounding), with its evidence; only that proposed value can be accepted (`tolerance`, minor units), never a wider one. Audited.',
@@ -2037,7 +2037,7 @@ export const openApiDocument = {
     },
     '/workspaces/{workspaceId}/extensions/{extensionId}/results': {
       get: {
-        summary: 'The reconciliation, record by record, with its coverage (read role; ADR 0078)',
+        summary: 'The reconciliation, record by record, with its coverage (read role; ADR 0079)',
         'x-xo-permission': 'read',
         description:
           'Answers `{ coverage, reconciliation }`: every result (matched, underpaid, overpaid, missing_from_reported, unexpected_in_reported, ambiguous) with expected and reported amounts in minor units and the source rows and mapping behind it; totals labelled with their coverage ("Reconciled N of M reported records; K documents not reconciled: no reference"); and the specific reference input still needed.',
@@ -2050,7 +2050,7 @@ export const openApiDocument = {
     },
     '/workspaces/{workspaceId}/understanding/layouts': {
       get: {
-        summary: 'The document layouts people confirmed (read role; ADR 0078)',
+        summary: 'The document layouts people confirmed (read role; ADR 0079)',
         'x-xo-permission': 'read',
         description:
           'Each remembered layout: its knowledge claim id, the header fingerprint, the schema and the column mapping, the scope (the workspace), who confirmed it and when. Only approved claims whose evidence still resolves are listed (the knowledge base’s executable-use gate).',
@@ -2060,7 +2060,7 @@ export const openApiDocument = {
     },
     '/workspaces/{workspaceId}/understanding/layouts/{claimId}/forget': {
       post: {
-        summary: 'Forget a remembered layout (manage role; ADR 0078)',
+        summary: 'Forget a remembered layout (manage role; ADR 0079)',
         'x-xo-permission': 'manage',
         description:
           'Body `{ reason }`. Retires the layout claim in a new knowledge change set (a rollback with history); later documents with that layout are asked about again. Audited.',

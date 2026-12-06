@@ -182,7 +182,7 @@ function RunButton(props: { workspaceId: string; extension: ExtensionView; onRan
     const r = await client.runExtension(props.workspaceId, props.extension.extensionId);
     setBusy(false);
     if (!r.ok) return setProblem(r.problem);
-    // what the run understood comes first, so a run that read nothing is never mistaken for a clean one (ADR 0078)
+    // what the run understood comes first, so a run that read nothing is never mistaken for a clean one (ADR 0079)
     setSaid(
       r.value.coverage !== undefined && r.value.coverage.status !== 'complete'
         ? `Read ${r.value.read} documents. ${r.value.coverage.headline}`

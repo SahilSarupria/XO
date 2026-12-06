@@ -75,7 +75,7 @@ export const XO_RESOLUTION_PACK: PackArtifact = makePackArtifact({
 });
 
 /**
- * Understanding workstream, Phase 5 (ADR 0078) — XO's own pack for what a person confirmed about a document layout
+ * Understanding workstream, Phase 5 (ADR 0079) — XO's own pack for what a person confirmed about a document layout
  * (namespace `xo-understanding`): `layout` says that documents with this header (a tolerant fingerprint) are of one schema, and
  * which header holds each of its columns and fields. Scoped to the workspace (the organization) and, when known, to the source it
  * came from. Confirming is the review: the change set is proposed and approved by the person who confirmed. Not signed: part of XO.

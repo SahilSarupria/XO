@@ -103,7 +103,7 @@ export function readXlsxWorkbook(
 ): Result<XlsxWorkbook, SourceError> {
   const limits: TabularLimits = { ...TABULAR_LIMITS, ...options.limits };
   try {
-    // an Excel binary workbook (.xlsb) has the same container and xl/workbook.bin instead of xl/workbook.xml (ADR 0078)
+    // an Excel binary workbook (.xlsb) has the same container and xl/workbook.bin instead of xl/workbook.xml (ADR 0079)
     if (isBinaryWorkbook(bytes)) return ok(readXlsbParts(bytes, limits));
     return ok(read(bytes, limits));
   } catch (cause) {

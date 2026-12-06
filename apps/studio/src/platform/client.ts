@@ -1464,7 +1464,7 @@ export class XoClient {
   extensions(ws: string): Promise<Result<ExtensionView[]>> {
     return this.call('GET', `/workspaces/${enc(ws)}/extensions`, parseExtensions);
   }
-  /** One extension: what it understood, its questions and its reconciliation (ADR 0078). */
+  /** One extension: what it understood, its questions and its reconciliation (ADR 0079). */
   extensionDetail(ws: string, extensionId: string): Promise<Result<ExtensionDetail>> {
     return this.call('GET', `/workspaces/${enc(ws)}/extensions/${enc(extensionId)}`, parseExtensionDetail);
   }

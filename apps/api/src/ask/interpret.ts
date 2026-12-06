@@ -30,7 +30,7 @@ const BUILD =
  * The goal is the whole request, in the person's words.
  */
 export function composeByWords(text: string): string | undefined {
-  // "I'm an insurance broker and I want to …": who is asking is context; the request follows it (brokerage vertical, ADR 0078)
+  // "I'm an insurance broker and I want to …": who is asking is context; the request follows it (brokerage vertical, ADR 0079)
   const request = text.replace(PREFACE, '');
   return BUILD.test(request) || AUTOMATE.test(request) ? text.trim().slice(0, 500) : undefined;
 }

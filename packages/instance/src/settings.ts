@@ -226,7 +226,7 @@ export const SETTINGS: readonly SettingSpec[] = [
     kind: num(0, 50),
     defaultText: '0: off',
     description:
-      'How many model calls one workflow-extension run may make to propose column mappings that no deterministic tier found (ADR 0078). The model sees headers and value shapes only, never a value; it goes through the governed model (plan meter, daily cap, tokenisation); its answer is a proposal a person confirms. 0 leaves mapping to names, words and value shapes.',
+      'How many model calls one workflow-extension run may make to propose column mappings that no deterministic tier found (ADR 0079). The model sees headers and value shapes only, never a value; it goes through the governed model (plan meter, daily cap, tokenisation); its answer is a proposal a person confirms. 0 leaves mapping to names, words and value shapes.',
   },
   {
     name: 'XO_APPROVAL_SEPARATION',
