@@ -221,6 +221,14 @@ export const SETTINGS: readonly SettingSpec[] = [
       "Whether a generated workflow run that can write or do something irreversible needs a person's batch approval before it starts (UW-8, ADR 0046). required: the run starts only with a batchApprovalId whose preview still matches exactly; optional: approval is up to the workflow's own approval steps.",
   },
   {
+    name: 'XO_MAPPING_MODEL_CALLS_PER_RUN',
+    group: 'workflows',
+    kind: num(0, 50),
+    defaultText: '0: off',
+    description:
+      'How many model calls one workflow-extension run may make to propose column mappings that no deterministic tier found (ADR 0078). The model sees headers and value shapes only, never a value; it goes through the governed model (plan meter, daily cap, tokenisation); its answer is a proposal a person confirms. 0 leaves mapping to names, words and value shapes.',
+  },
+  {
     name: 'XO_APPROVAL_SEPARATION',
     group: 'workflows',
     kind: { type: 'enum', values: ['required', 'off'] },

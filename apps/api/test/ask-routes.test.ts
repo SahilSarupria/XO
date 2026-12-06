@@ -258,6 +258,10 @@ test('compose: asking for new ongoing work gives a card to compose it; by words 
     async (e) => {
       const r = await ask(e, 'now i wanna create a brokerage reconciliation workflow');
       assert.deepEqual(r.answer, { kind: 'compose', goal: 'now i wanna create a brokerage reconciliation workflow' });
+      // ADR 0078: who is asking, then a whole task to take over, with no "workflow" word, still needs no model
+      const said = "I'm an insurance broker and I want to automate my brokerage reconciliation.";
+      assert.deepEqual((await ask(e, said)).answer, { kind: 'compose', goal: said });
+      assert.deepEqual((await ask(e, 'Reconcile April brokerage')).answer, { kind: 'compose', goal: 'Reconcile April brokerage' });
       assert.equal(e.provider.callLog.length, 0, 'no model was asked');
     },
     false,

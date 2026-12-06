@@ -478,3 +478,21 @@ test('model tier: off by default; when allowed, a capped call fills a column no 
     });
   }
 });
+
+test('a failure says why and what would help: no pattern for a goal, a format XO reads once converted', async () => {
+  await withTempDir('xo-brv-why-', async (dir) => {
+    const server = await TestServer.start({ workspaceDataDir: dir });
+    try {
+      const ws = (await server.request('POST', '/workspaces', {})).json<{ workspaceId: string }>().workspaceId;
+      const none = await server.request('POST', `/workspaces/${ws}/compositions`, { goal: 'Plan the office party' });
+      assert.equal(none.status, 412);
+      assert.match(none.bodyText, /builds nothing from scratch/);
+      assert.match(none.bodyText, /The installed packs can set up: .*\(words: /);
+      const xls = await server.request('POST', `/workspaces/${ws}/sources?filename=old.xls`, Buffer.from('x'));
+      assert.equal(xls.status, 400);
+      assert.match(xls.bodyText, /save it as \.xlsx \(or \.xlsb\)/);
+    } finally {
+      await server.stop();
+    }
+  });
+});
