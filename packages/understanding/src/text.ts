@@ -1,6 +1,6 @@
 /**
  * Words in headers and labels, as the engine compares them. Generic only: common English abbreviations of business words
- * (no → number, amt → amount). Words of a domain ("commission" is a kind of "brokerage") come from pack data as a vocabulary.
+ * (no → number, amt → amount). A domain's own words (one word that means another in that trade) come from pack data as a vocabulary.
  */
 import { headerKey } from '@xo/document-fields';
 
@@ -31,7 +31,6 @@ const ABBREVIATIONS: Readonly<Record<string, string>> = {
   acct: 'account',
   addr: 'address',
   tel: 'phone',
-  inv: 'invoice',
   id: 'identifier',
 };
 

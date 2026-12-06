@@ -56,7 +56,7 @@ const parse = (name: string, bytes: Uint8Array): TabularSource | undefined => {
     const r = tabularFromCsv(new TextDecoder().decode(bytes));
     return r.ok ? r.value : undefined;
   }
-  if (lower.endsWith('.xlsx')) {
+  if (lower.endsWith('.xlsx') || lower.endsWith('.xlsb')) {
     const r = tabularFromXlsx(bytes);
     return r.ok ? r.value : undefined;
   }

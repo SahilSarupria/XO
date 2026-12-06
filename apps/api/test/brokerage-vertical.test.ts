@@ -8,6 +8,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { xlsx } from '../../../packages/evaluation/sets/broker/xlsx.js';
+import { xlsb } from '../../../packages/compiler/test/tabular/xlsb-builder.js';
 import { TestServer, withTempDir } from './test-helpers.js';
 
 type Ext = {
@@ -70,10 +71,16 @@ const HDFC = xlsx('Data', [
   ['HE-77001', 50, 9, 59, 'Insured H'],
   ['HE-77002', 80, 14.4, 94.4, 'Insured I'],
 ]);
-const DIGIT = xlsx('Sheet1', [
-  ['Pol. No.', 'Comm Amt (Rs.)', 'Proposer'],
-  ['D2026000101', 45, 'Insured J'],
-  ['D2026000102', 55, 'Insured K'],
+// the pilot's one "unsupported format": an Excel binary workbook
+const DIGIT = xlsb([
+  {
+    name: 'Sheet1',
+    rows: [
+      ['Pol. No.', 'Comm Amt (Rs.)', 'Proposer'],
+      ['D2026000101', 45, 'Insured J'],
+      ['D2026000102', 55, 'Insured K'],
+    ],
+  },
 ]);
 
 test('brokerage vertical: questions, confirmations, relationship, results, missing reference; never a false zero', async () => {
@@ -103,7 +110,7 @@ test('brokerage vertical: questions, confirmations, relationship, results, missi
       const reg = await upload('NIC APR-Premium Register-Report.xlsx', REGISTER);
       const st = await upload('FY26-27_APR2026_NIC_BROKERAGE.xlsx', NIC_APRIL);
       const hd = await upload('HDFC_ERGO_Apr26.xlsx', HDFC);
-      const dg = await upload('Digit_brokerage_Apr.xlsx', DIGIT);
+      const dg = await upload('Digit_brokerage_Apr.xlsb', DIGIT);
       // a scanned statement: an image XO stores but cannot read without a model
       const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==', 'base64');
       const broken = await upload('Reliance_Apr26_scan.png', PNG);
@@ -185,7 +192,7 @@ test('brokerage vertical: questions, confirmations, relationship, results, missi
       assert.deepEqual([ext.reconciliation!.documents.reconciled, ext.reconciliation!.documents.awaitingReference], [1, 2]);
       assert.match(
         ext.reconciliation!.request!,
-        /2 of 3 reported documents have no reference data\. Supply the policy register covering: Digit_brokerage_Apr\.xlsx, HDFC_ERGO_Apr26\.xlsx\./,
+        /2 of 3 reported documents have no reference data\. Supply the policy register covering: Digit_brokerage_Apr\.xlsb, HDFC_ERGO_Apr26\.xlsx\./,
       );
       assert.equal(ext.coverage.byKind['awaiting_reference'], 2);
       assert.equal(ext.coverage.status, 'incomplete', 'partial coverage is never presented as complete');
@@ -382,4 +389,92 @@ test('genericity: bank credits against invoices, by the same code with only pack
       await server.stop();
     }
   });
+});
+
+/** Phase 6, tier 4: a governed model proposes a header no other tier could, only when the instance allows it, within its cap. */
+test('model tier: off by default; when allowed, a capped call fills a column no other tier mapped, as a proposal', async () => {
+  const { xlsx: make } = await import('../../../packages/evaluation/sets/broker/xlsx.js');
+  const seen: string[] = [];
+  const provider = {
+    id: 'ollama',
+    describeCapabilities: () => ({
+      providerId: 'ollama',
+      models: ['m'],
+      supportsStreaming: false,
+      supportsStructuredOutput: true,
+      supportsVision: false,
+      maxContextTokens: 10_000,
+    }),
+    complete: async (r: { messages?: { content: string }[] }) => {
+      seen.push(JSON.stringify(r));
+      return {
+        text: JSON.stringify({ invoice_number: 'Doc Ref' }),
+        usage: { inputTokens: 1, outputTokens: 1 },
+        modelUsed: 'm',
+        finishReason: 'stop' as const,
+      };
+    },
+  };
+  for (const cap of ['0', '1']) {
+    await withTempDir('xo-brv-model-', async (dir) => {
+      const server = await TestServer.start({
+        workspaceDataDir: dir,
+        env: { ...process.env, XO_MAPPING_MODEL_CALLS_PER_RUN: cap },
+        chatProviderFactory: (id: string) => (id === 'ollama' ? (provider as never) : undefined),
+      });
+      try {
+        const ws = (await server.request('POST', '/workspaces', {})).json<{ workspaceId: string }>().workspaceId;
+        const base = `/workspaces/${ws}`;
+        await server.request('PUT', `${base}/settings`, {
+          model: { primary: { provider: 'ollama', model: 'llama3' } },
+          modelSteps: { mode: 'local' },
+        });
+        const c = (
+          await server.request('POST', `${base}/compositions`, { goal: 'Reconcile the bank statement against our invoices' })
+        ).json<{
+          composition: { compositionId: string; candidates: { digest: string; blueprint: { id: string } }[] };
+        }>().composition;
+        const pick = c.candidates.find((x) => x.blueprint.id === 'accounts_receivable.bank_reconciliation')!;
+        const extId = (
+          await server.request('POST', `${base}/compositions/${c.compositionId}/approve`, { digest: pick.digest, acceptUnscored: true })
+        ).json<{ extension: { extensionId: string } }>().extension.extensionId;
+        // invoice numbers written with a space read as text, under a header no name fits: only a model could propose it
+        const id = (
+          await server.request(
+            'POST',
+            `${base}/sources?filename=book.xlsx`,
+            Buffer.from(
+              make('S', [
+                ['Doc Ref', 'Bill To', 'Total'],
+                ['SO 24001', 'Customer A', 100],
+                ['SO 24002', 'Customer B', 200],
+              ]),
+            ),
+          )
+        ).json<{ sourceId: string }>().sourceId;
+        seen.length = 0;
+        const r = (await server.request('POST', `${base}/extensions/${extId}/run`, {})).json<{
+          modelMappingCalls: number;
+          questions: {
+            sourceId: string;
+            proposals: { schemaId: string; tables: { columns: { column: string; proposed?: { header: string; tier: string } }[] }[] }[];
+          }[];
+        }>();
+        const top = r.questions
+          .find((q) => q.sourceId === id)
+          ?.proposals.find((p) => p.schemaId === 'accounts_receivable.invoice_register');
+        const col = top?.tables[0]?.columns.find((x) => x.column === 'invoice_number');
+        if (cap === '0') {
+          assert.equal(r.modelMappingCalls, 0);
+          assert.equal(col?.proposed, undefined, 'no tier maps it without a model');
+        } else {
+          assert.equal(r.modelMappingCalls, 1);
+          assert.deepEqual([col?.proposed?.header, col?.proposed?.tier], ['Doc Ref', 'model']);
+          assert.ok(!seen.join('').includes('SO 24001'), 'the model saw headers and shapes, never a value');
+        }
+      } finally {
+        await server.stop();
+      }
+    });
+  }
 });

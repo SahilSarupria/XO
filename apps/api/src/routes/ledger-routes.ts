@@ -370,9 +370,16 @@ export function registerLedgerRoutes(router: Router, workspaceStore: WorkspaceSt
       bad('"sourceId" and "schemaId" name a source and its reading');
     if (b['acceptReview'] !== undefined && typeof b['acceptReview'] !== 'boolean') bad('"acceptReview" is true or false');
     // A backfill (`asOf` a past day) records as of that day, the way an extension run for a past day does; today records now.
-    const r = await intakeSource({ workspace: w, dataConfig }, d.ledgerId, b['sourceId'] as string, b['schemaId'] as string, stampFor(asOfOf(req)), {
-      acceptReview: b['acceptReview'] === true,
-    });
+    const r = await intakeSource(
+      { workspace: w, dataConfig },
+      d.ledgerId,
+      b['sourceId'] as string,
+      b['schemaId'] as string,
+      stampFor(asOfOf(req)),
+      {
+        acceptReview: b['acceptReview'] === true,
+      },
+    );
     await recordAudit(req, w, dataConfig, {
       event: 'ledger.recorded',
       result: 'succeeded',

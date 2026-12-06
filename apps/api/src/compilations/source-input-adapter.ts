@@ -25,6 +25,8 @@ export function buildCompilerSourceInput(extension: string, bytes: Uint8Array, s
       // text conversion loses. The upload-time check (`sources/docx-text.ts`) ran the same reader on these bytes.
       return { kind: 'docx', bytes, sourcePath };
     case '.xlsx':
+    case '.xlsb':
+      // the workbook reader tells the binary form (xl/workbook.bin) from the XML one by its parts (ADR 0078)
       return { kind: 'xlsx', bytes, sourcePath };
     case '.eml':
       return { kind: 'eml', bytes, sourcePath };

@@ -84,7 +84,7 @@ export interface ReadOptions {
   /** Longest document text sent to a model (default 60 000 characters). Longer is not sent: the rest is reported, never cut. */
   readonly maxModelChars?: number;
   /**
-   * A confirmed mapping (brokerage reconciliation vertical, Phase 6): for a table of the schema, which of the document's headers
+   * A confirmed mapping (understanding workstream, Phase 6): for a table of the schema, which of the document's headers
    * holds each column. Used before the schema's own names; a table whose mapped headers are not all in one header row is read by
    * the names as before.
    */

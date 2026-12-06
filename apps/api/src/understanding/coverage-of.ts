@@ -1,5 +1,5 @@
 /**
- * Brokerage reconciliation vertical, Phase 2 (ADR 0078) — never false-green. An extension's coverage: what it received, placed,
+ * Understanding workstream, Phase 2 (ADR 0078) — never false-green. An extension's coverage: what it received, placed,
  * recorded, and every gap with why and what to do next. A workflow with any gap is `incomplete`, and every surface (API, Studio,
  * dashboard) says so before it shows a number.
  */

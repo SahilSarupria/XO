@@ -78,7 +78,7 @@ export interface ExtensionRecord {
   /** Sources a person said do not belong to this work (an unrouted newsletter, a document not about payments). */
   readonly dismissed?: readonly { readonly sourceId: string; readonly by: string; readonly at: string }[];
   readonly lastRunAt?: string;
-  // --- brokerage reconciliation vertical (ADR 0078): what XO understood, and what it asks ---
+  // --- understanding workstream (ADR 0078): what XO understood, and what it asks ---
   /** Documents a person said what they are (and how their columns map): operational bindings of this workflow (ADR 0038). */
   readonly placements?: readonly Placement[];
   /** Documents XO could not place by itself: the question, with ranked proposals and their evidence. Also listed in `unrouted`. */

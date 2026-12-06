@@ -1,5 +1,5 @@
 /**
- * Brokerage reconciliation vertical, Phase 5 (ADR 0078) — remembered layouts, kept as knowledge.
+ * Understanding workstream, Phase 5 (ADR 0078) — remembered layouts, kept as knowledge.
  *
  * When a person confirms what a document is and how its columns map, the layout (a tolerant fingerprint of its header) and the
  * mapping become a claim in the workspace knowledge base (predicate `xo-understanding:layout`), with the document as evidence. The

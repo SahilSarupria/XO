@@ -13,7 +13,7 @@ export interface StoredReading extends DocumentReading {
   /** Why no model read the rest, when none did. */
   readonly modelUnavailable?: string;
   /**
-   * The confirmed mapping it was read with (brokerage reconciliation vertical, ADR 0078): a person's placement, or a remembered
+   * The confirmed mapping it was read with (understanding workstream, ADR 0078): a person's placement, or a remembered
    * layout (its knowledge claim). Absent when the schema's own names were enough.
    */
   readonly mapping?: { readonly id: string; readonly how: 'person' | 'layout' };

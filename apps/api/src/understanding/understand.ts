@@ -1,5 +1,5 @@
 /**
- * Brokerage reconciliation vertical (ADR 0078) — the seam between what XO understands about a document and the workflow that uses
+ * Understanding workstream (ADR 0078) — the seam between what XO understands about a document and the workflow that uses
  * it. For each document a workflow extension receives, in order:
  *
  *   1. a person's placement for it (they said what it is and how its columns map);
