@@ -6,7 +6,7 @@
  *   GET  /workspaces/:ws/ledgers/:id?asOf=YYYY-MM-DD      the state: every item with its status and why, receipts, summary, ageing,
  *                                                          and the exceptions waiting for a person (read role)
  *   PUT  /workspaces/:ws/ledgers/:id/intake/:schemaId     set how one kind of document feeds the ledger (author role)
- *   POST /workspaces/:ws/ledgers/:id/intake               record a source's field reading as items (author role)
+ *   POST /workspaces/:ws/ledgers/:id/intake?asOf=         record a source's field reading as items, as of a day (author role)
  *   POST /workspaces/:ws/ledgers/:id/match                apply the matches the rules make by themselves (author role)
  *   POST /workspaces/:ws/ledgers/:id/decisions            a person's match, undo or mark (author role)
  *   GET  /workspaces/:ws/ledgers/:id/events               the log (read role)
@@ -170,6 +170,14 @@ export async function intakeSource(
       },
     };
   });
+}
+
+/**
+ * When something recorded for a day is stamped: a past day (a backfill, or a replay of a month) records as of that day, so the
+ * ledger reads the same as if it had run then; today or later records now. Extension runs use the same rule.
+ */
+export function stampFor(asOf: string, now = new Date().toISOString()): string {
+  return asOf >= now.slice(0, 10) ? now : `${asOf}T23:00:00.000Z`;
 }
 
 /** Applies the matches the rules make by themselves, as of a day. Re-running adds nothing new. */
@@ -361,7 +369,8 @@ export function registerLedgerRoutes(router: Router, workspaceStore: WorkspaceSt
     if (typeof b['sourceId'] !== 'string' || typeof b['schemaId'] !== 'string')
       bad('"sourceId" and "schemaId" name a source and its reading');
     if (b['acceptReview'] !== undefined && typeof b['acceptReview'] !== 'boolean') bad('"acceptReview" is true or false');
-    const r = await intakeSource({ workspace: w, dataConfig }, d.ledgerId, b['sourceId'] as string, b['schemaId'] as string, undefined, {
+    // A backfill (`asOf` a past day) records as of that day, the way an extension run for a past day does; today records now.
+    const r = await intakeSource({ workspace: w, dataConfig }, d.ledgerId, b['sourceId'] as string, b['schemaId'] as string, stampFor(asOfOf(req)), {
       acceptReview: b['acceptReview'] === true,
     });
     await recordAudit(req, w, dataConfig, {
@@ -448,7 +457,8 @@ export function registerLedgerRoutes(router: Router, workspaceStore: WorkspaceSt
     await requirePermission(req, w, 'author', dataConfig, { action: 'match a ledger' });
     const d = await one(req, w);
     const asOf = asOfOf(req);
-    const r = await applyMatches({ workspace: w, dataConfig }, d.ledgerId, asOf);
+    // matches made for a past day are recorded as of that day, so the ledger as of that day shows them
+    const r = await applyMatches({ workspace: w, dataConfig }, d.ledgerId, asOf, stampFor(asOf));
     await recordAudit(req, w, dataConfig, {
       event: 'ledger.matched',
       result: 'succeeded',
