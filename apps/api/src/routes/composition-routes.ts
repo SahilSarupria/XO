@@ -130,7 +130,7 @@ export interface RunResult {
   readonly notRecorded: readonly NotRecorded[];
   readonly matched: number;
   readonly casesChanged: number;
-  // understanding workstream (ADR 0078)
+  // understanding workstream (ADR 0079)
   /** Documents XO asks about (also in `unrouted`), each with ranked proposals. */
   readonly questions: readonly Question[];
   readonly unreadable: readonly Unreadable[];
@@ -498,7 +498,7 @@ export function registerCompositionRoutes(
       else modelUnavailable = `the model's candidate did not pass the checks: ${m.problems.slice(0, 3).join('; ')}`;
     } else if ('unavailable' in governed) modelUnavailable = governed.unavailable;
     if (candidates.length === 0) {
-      // say why and what would help (ADR 0078): which work the installed packs can set up, and the words that select each
+      // say why and what would help (ADR 0079): which work the installed packs can set up, and the words that select each
       const covers = [...new Map(patterns.map((p) => [p.id.split('.')[0], p])).values()]
         .slice(0, 6)
         .map((p) => `“${p.goal}” (words: ${p.goalWords.join(', ')})`);

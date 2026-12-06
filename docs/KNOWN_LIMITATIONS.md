@@ -269,7 +269,7 @@ Each item names the workstream that owns the fix. None is fixed by UW-0 except w
 - Workspaces from before organizations are not metered.
 - Studio does not yet show usage or the way to a larger plan (S1).
 
-## From understanding to workflow (understanding workstream; ADR 0078)
+## From understanding to workflow (understanding workstream; ADR 0079)
 
 - **Composition, at three levels.**
   1. _Selecting an existing workflow from a goal_: goal words select pack patterns (at least half a pattern's words). A goal that

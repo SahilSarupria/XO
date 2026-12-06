@@ -689,7 +689,7 @@
       "area": "understand",
       "capability": "Tell what a document is by its structure: ranked role proposals from a pack's schemas and vocabulary, each with its evidence; a document no rule places becomes a question, never a dead end",
       "level": "tested",
-      "evidence": ["packages/understanding/test", "apps/api/test/brokerage-vertical.test.ts", "docs/adr/0078-understanding-to-workflow.md"],
+      "evidence": ["packages/understanding/test", "apps/api/test/brokerage-vertical.test.ts", "docs/adr/0079-understanding-to-workflow.md"],
       "limits": "Measured on synthetic, anonymized fixtures only (written blind to the pack's names); the real pilot files are a blind test not yet run. Deterministic tiers only by default."
     },
     {
@@ -701,7 +701,7 @@
         "packages/understanding/test",
         "packages/document-fields/test/column-maps.test.ts",
         "apps/api/test/brokerage-vertical.test.ts",
-        "docs/adr/0078-understanding-to-workflow.md"
+        "docs/adr/0079-understanding-to-workflow.md"
       ],
       "limits": "The model tier is off unless XO_MAPPING_MODEL_CALLS_PER_RUN is set, and is tested with a scripted provider only."
     },
@@ -710,7 +710,7 @@
       "area": "learn",
       "capability": "Remember a confirmed layout and mapping as approved knowledge; apply it visibly to a later file whose header matches, ask again on drift, forget it with history",
       "level": "tested",
-      "evidence": ["apps/api/test/brokerage-vertical.test.ts", "packages/understanding/test", "docs/adr/0078-understanding-to-workflow.md"],
+      "evidence": ["apps/api/test/brokerage-vertical.test.ts", "packages/understanding/test", "docs/adr/0079-understanding-to-workflow.md"],
       "limits": "Scoped to the workspace; per-source narrowing is recorded but not yet used."
     },
     {
@@ -718,7 +718,7 @@
       "area": "execute",
       "capability": "Reconcile a reported dataset against its reference record by record, decimal-safe, after a person confirms how they relate; name the reference still missing; label totals with their coverage",
       "level": "tested",
-      "evidence": ["apps/api/test/brokerage-vertical.test.ts", "packages/understanding/test", "docs/adr/0078-understanding-to-workflow.md"],
+      "evidence": ["apps/api/test/brokerage-vertical.test.ts", "packages/understanding/test", "docs/adr/0079-understanding-to-workflow.md"],
       "limits": "No labelled real month: categories are checked on synthetic fixtures. A tolerance is only ever XO's proposal accepted by a person."
     },
     {
@@ -729,7 +729,7 @@
       "evidence": [
         "apps/api/test/brokerage-vertical.test.ts",
         "apps/studio/test/ui/understanding.test.tsx",
-        "docs/adr/0078-understanding-to-workflow.md"
+        "docs/adr/0079-understanding-to-workflow.md"
       ]
     },
     {
@@ -740,7 +740,7 @@
       "evidence": [
         "packages/compiler/test/tabular/xlsb.test.ts",
         "apps/api/test/brokerage-vertical.test.ts",
-        "docs/adr/0078-understanding-to-workflow.md"
+        "docs/adr/0079-understanding-to-workflow.md"
       ],
       "limits": "Tested on workbooks written by a test encoder from the MS-XLSB layout; not yet on a file saved by Excel."
     }

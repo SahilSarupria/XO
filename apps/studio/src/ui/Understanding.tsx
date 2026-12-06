@@ -1,5 +1,5 @@
 /**
- * Understanding workstream (ADR 0078) — what XO understood about a workflow's documents, in Studio:
+ * Understanding workstream (ADR 0079) — what XO understood about a workflow's documents, in Studio:
  *
  * - a coverage banner before any number: complete, or incomplete with every gap, why, and what to do next (never a zero shown as a
  *   result when something was not understood);

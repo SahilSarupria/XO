@@ -1,5 +1,5 @@
 /**
- * Understanding workstream (ADR 0078) — what Studio reads about what XO understood: coverage (never a result shown as
+ * Understanding workstream (ADR 0079) — what Studio reads about what XO understood: coverage (never a result shown as
  * whole when it is not), the questions XO asks with their proposals and evidence, how two datasets relate, and the reconciliation.
  * Strict where Studio relies on a field, lenient where it only shows one. Nothing here knows any industry.
  */

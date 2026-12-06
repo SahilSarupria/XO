@@ -84,7 +84,7 @@ function acceptedFilename(raw: string | null | undefined): { filename: string; e
   }
   const extension = extname(raw).toLowerCase();
   if (!SUPPORTED_EXTENSIONS.has(extension)) {
-    // a format XO could read once converted says how, rather than only that it is refused (ADR 0078)
+    // a format XO could read once converted says how, rather than only that it is refused (ADR 0079)
     const how = CONVERT[extension];
     throw new XoError(
       ErrorCode.INVALID_ARGUMENT,

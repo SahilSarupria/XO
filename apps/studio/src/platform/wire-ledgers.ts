@@ -73,7 +73,7 @@ export interface ExtensionView {
   readonly approvedAt: string;
   readonly unrouted: number;
   readonly lastRunAt?: string;
-  /** How much of what arrived XO understood (ADR 0078); absent from an older API. */
+  /** How much of what arrived XO understood (ADR 0079); absent from an older API. */
   readonly coverage?: CoverageView;
 }
 export function parseExtensions(v: unknown): ExtensionView[] {
@@ -145,7 +145,7 @@ export interface DashboardView {
   readonly roles: readonly { readonly role: string; readonly title: string }[];
   readonly role: string;
   readonly tiles: readonly TileView[];
-  /** Set when a workflow feeds the ledger: how much of what arrived it understood (ADR 0078). */
+  /** Set when a workflow feeds the ledger: how much of what arrived it understood (ADR 0079). */
   readonly coverage?: CoverageView;
 }
 export function parseDashboard(v: unknown): DashboardView {

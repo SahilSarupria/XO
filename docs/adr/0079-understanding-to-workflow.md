@@ -1,4 +1,4 @@
-# ADR 0078 — From understanding to workflow: roles, remembered layouts, relationships and record reconciliation
+# ADR 0079 — From understanding to workflow: roles, remembered layouts, relationships and record reconciliation
 
 - Status: accepted (owner delegated the decisions, 6 Dec 2026)
 - Workstream: the understanding workstream, tracked separately from the frozen master and runtime roadmaps (D6). Its first test case
