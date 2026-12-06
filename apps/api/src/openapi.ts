@@ -1665,10 +1665,11 @@ export const openApiDocument = {
         summary: 'Record a source’s field reading in a ledger (Phase 1.3; author role)',
         'x-xo-permission': 'author',
         description:
-          'Body `{ sourceId, schemaId }`: the source’s latest reading for that schema becomes items, by the ledger’s rule for it. An item already recorded with the same values adds only new evidence. A row missing a value the rule needs is skipped and listed. Answers `{ expected, received, unchanged, skipped }`. 412 when there is no rule or no reading.',
+          'Body `{ sourceId, schemaId }`: the source’s latest reading for that schema becomes items, by the ledger’s rule for it. An item already recorded with the same values adds only new evidence. A row missing a value the rule needs is skipped and listed. Query `asOf` (YYYY-MM-DD, optional): a past day records as of that day (a backfill), today or later records now. Answers `{ expected, received, unchanged, skipped }`. 412 when there is no rule or no reading.',
         parameters: [
           { name: 'workspaceId', in: 'path', required: true, schema: { type: 'string' } },
           { name: 'ledgerId', in: 'path', required: true, schema: { type: 'string' } },
+          { name: 'asOf', in: 'query', required: false, schema: { type: 'string', format: 'date' } },
         ],
         responses: {
           '200': { description: '{ expected, received, unchanged, skipped }' },

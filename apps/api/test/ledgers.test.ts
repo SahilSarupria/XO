@@ -91,7 +91,7 @@ test('a ledger: documents in, rule matches, statuses with reasons, exceptions fo
         const s = (await server.request('POST', `${base}/sources?filename=${name}`, Buffer.from(text))).json<{ sourceId: string }>();
         const read = await server.request('POST', `${base}/sources/${s.sourceId}/field-readings`, { schemaId });
         assert.equal(read.status, 201, read.bodyText);
-        const r = await server.request('POST', `${L}/intake`, { sourceId: s.sourceId, schemaId });
+        const r = await server.request('POST', `${L}/intake?asOf=2026-11-30`, { sourceId: s.sourceId, schemaId });
         assert.equal(r.status, 200, r.bodyText);
         return r.json<{ expected: number; received: number; unchanged: number; skipped: unknown[] }>();
       };
@@ -127,7 +127,8 @@ test('a ledger: documents in, rule matches, statuses with reasons, exceptions fo
         note: 'confirmed with Beta by phone',
       });
       assert.equal(d.status, 200, d.bodyText);
-      const after = (await server.request('GET', `${L}?asOf=2026-11-30`)).json<{
+      // a person's decision is recorded now, so the ledger is read as of today from here on
+      const after = (await server.request('GET', `${L}`)).json<{
         expected: { reference: string; status: string }[];
         exceptions: unknown[];
       }>();
@@ -139,9 +140,9 @@ test('a ledger: documents in, rule matches, statuses with reasons, exceptions fo
       );
 
       // every number opens its evidence: the item, why, and the document it came from
-      const anItem = (await server.request('GET', `${L}?asOf=2026-11-30`)).json<{ expected: { id: string; reference: string }[] }>()
+      const anItem = (await server.request('GET', `${L}`)).json<{ expected: { id: string; reference: string }[] }>()
         .expected[0]!;
-      const ev = await server.request('POST', `${L}/evidence?asOf=2026-11-30`, { ids: [anItem.id, 'nope'] });
+      const ev = await server.request('POST', `${L}/evidence`, { ids: [anItem.id, 'nope'] });
       assert.equal(ev.status, 200, ev.bodyText);
       const evItems = ev.json<{ items: { reference: string; because: string; evidence: { document: string }[] }[] }>().items;
       assert.equal(evItems.length, 1, 'an unknown id is left out');
@@ -166,7 +167,7 @@ test('a ledger: documents in, rule matches, statuses with reasons, exceptions fo
       assert.equal(measures.effort.manualMinutes, 4 * 4 + 2 * 3);
       assert.equal(measures.arrivals[0]?.channel, 'upload');
 
-      const list = (await server.request('GET', `${base}/ledgers?asOf=2026-11-30`)).json<{
+      const list = (await server.request('GET', `${base}/ledgers`)).json<{
         ledgers: { summary: { outstanding: number } }[];
       }>();
       // P-2001 was paid less its 10% TDS (100). The deduction is credited as tax, not owed by the payer, so nothing is outstanding
@@ -208,7 +209,7 @@ test('follow-up cases: open per party, draft a chaser, record the send, link the
       const L = `${base}/ledgers/${ledgerId}`;
       const s = (await server.request('POST', `${base}/sources?filename=register.csv`, Buffer.from(REGISTER))).json<{ sourceId: string }>();
       await server.request('POST', `${base}/sources/${s.sourceId}/field-readings`, { schemaId: 'test.register' });
-      await server.request('POST', `${L}/intake`, { sourceId: s.sourceId, schemaId: 'test.register' });
+      await server.request('POST', `${L}/intake?asOf=2026-11-30`, { sourceId: s.sourceId, schemaId: 'test.register' });
 
       assert.equal((await server.request('POST', `${L}/cases/open`, {})).status, 412, 'no follow-up set yet');
       const set = await server.request('PUT', `${L}/follow-up`, {

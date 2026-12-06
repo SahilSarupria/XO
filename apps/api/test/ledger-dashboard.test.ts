@@ -74,7 +74,7 @@ test('a ledger’s dashboard: generated from the ledger in its own words, every 
       const L = `${base}/ledgers/${ledgerId}`;
       const s = (await server.request('POST', `${base}/sources?filename=reg.csv`, Buffer.from(CSV))).json<{ sourceId: string }>();
       await server.request('POST', `${base}/sources/${s.sourceId}/field-readings`, { schemaId: 'test.register' });
-      await server.request('POST', `${L}/intake`, { sourceId: s.sourceId, schemaId: 'test.register' });
+      await server.request('POST', `${L}/intake?asOf=2026-11-30`, { sourceId: s.sourceId, schemaId: 'test.register' });
 
       const dash = await server.request('GET', `${L}/dashboard?role=owner&asOf=2026-11-30`);
       assert.equal(dash.status, 200, dash.bodyText);
