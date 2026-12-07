@@ -1580,9 +1580,22 @@ export const openApiDocument = {
         summary: 'What this instance can connect (UW-12a part 2; read role)',
         'x-xo-permission': 'read',
         description:
-          "Answers `{ localFolder: { available }, drives: [{ provider, kind, displayName, available, reason? }], agent: { available, serverAddress? } }`. A local folder needs XO_SOURCE_FOLDER_ROOTS; a drive needs XO_CREDENTIALS_KEY and that provider's OAuth client (reason `connections_not_configured` or `provider_not_configured`). `serverAddress` is XO_PUBLIC_BASE_URL, the address an agent on another computer uses. `mailboxes` (Phase 1.1): `[{ protocol, displayName, available, reason? }]` for imap, pop3, microsoft_graph and gmail_api. No path or secret is returned.",
+          "Answers `{ localFolder: { available, reason? }, drives: [{ provider, kind, displayName, available, reason? }], agent: { available, serverAddress? } }`. A local folder needs XO_SOURCE_FOLDER_ROOTS (reason `no_folders_allowed` without it; `npm run dev` allows the home folder on a local-only server); a drive needs XO_CREDENTIALS_KEY and that provider's OAuth client (reason `connections_not_configured` or `provider_not_configured`). `serverAddress` is XO_PUBLIC_BASE_URL, the address an agent on another computer uses. `mailboxes` (Phase 1.1): `[{ protocol, displayName, available, reason? }]` for imap, pop3, microsoft_graph and gmail_api. No path or secret is returned.",
         parameters: [{ name: 'workspaceId', in: 'path', required: true, schema: { type: 'string' } }],
         responses: { '200': { description: '{ localFolder, drives, agent, mailboxes }' } },
+      },
+    },
+    '/workspaces/{workspaceId}/source-connections/local-folders': {
+      get: {
+        summary: 'Choose a folder on the computer XO runs on (manage role)',
+        'x-xo-permission': 'manage',
+        description:
+          'Without `path`: the allowed folders (XO_SOURCE_FOLDER_ROOTS). With `path` (inside one of them, judged by its real path): `{ path, parent?, folders: [{ name, path }], readableFiles }` — its subfolders (hidden and excluded ones are not offered; links are not followed), how many files there XO could read, and its parent while that is still allowed. Never a file’s content. 412 when no folder is allowed or the path is outside them.',
+        parameters: [
+          { name: 'workspaceId', in: 'path', required: true, schema: { type: 'string' } },
+          { name: 'path', in: 'query', required: false, schema: { type: 'string' } },
+        ],
+        responses: { '200': { description: '{ path?, parent?, folders, readableFiles }' } },
       },
     },
     '/workspaces/{workspaceId}/source-connections/drive-folders': {
@@ -1750,7 +1763,7 @@ export const openApiDocument = {
         summary: 'Follow-up cases and what should happen next (Phase 1.4; read role)',
         'x-xo-permission': 'read',
         description:
-          'Each case: party, items, outstanding, status (needs_chaser, awaiting_approval, awaiting_reply, chase_again, promised, promise_broken, paid_claimed, disputed, needs_document, needs_person, escalated, resolved), `next` in words, chasers sent, drafts and the last reply with what it said.',
+          'Each case: party, items, outstanding, status (needs_chaser, awaiting_approval, awaiting_reply, chase_again, promised, promise_broken, paid_claimed, disputed, needs_document, needs_person, escalated, resolved), `next` in words, chasers sent, drafts and the last reply with what it said. Also `sending` and `followUp` (the policy: contacts by party, templates, timings), or `followUp: null` with no cases when none is set yet.',
         parameters: [
           { name: 'workspaceId', in: 'path', required: true, schema: { type: 'string' } },
           { name: 'ledgerId', in: 'path', required: true, schema: { type: 'string' } },
@@ -2065,7 +2078,7 @@ export const openApiDocument = {
         summary: 'One extension: what it understood, what it asks, and its reconciliation (read role; ADR 0079)',
         'x-xo-permission': 'read',
         description:
-          'The extension with `coverage` (status complete | incomplete | empty, a headline, and every gap: unreadable, unplaced, awaiting_confirmation, not_recorded, awaiting_reference, each with why and what to do next), `questions` (documents XO could not place by itself, each with ranked role proposals, their evidence and proposed column mapping), `placedAs` (how each document was placed: person, layout or routing, and the layout claim and similarity when a remembered layout was applied), and `reconciliation` (relationship, counts, totals with their coverage label, missing-reference requests). Never a zero shown as a result while coverage is incomplete.',
+          'The extension with `coverage` (status complete | incomplete | empty, a headline, and every gap: unreadable, unplaced, awaiting_confirmation, not_recorded, awaiting_reference, each with why and what to do next), `questions` (documents XO could not place by itself, each with ranked role proposals, their evidence and proposed column mapping, and `documentTables`: the document’s tables by their headers, never a value, so a person can choose columns), `placedAs` (how each document was placed: person, layout or routing, and the layout claim and similarity when a remembered layout was applied), and `reconciliation` (relationship, counts, totals with their coverage label, missing-reference requests). Never a zero shown as a result while coverage is incomplete.',
         parameters: [
           { name: 'workspaceId', in: 'path', required: true, schema: { type: 'string' } },
           { name: 'extensionId', in: 'path', required: true, schema: { type: 'string' } },

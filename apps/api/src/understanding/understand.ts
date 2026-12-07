@@ -49,8 +49,14 @@ export interface Question {
   /** When the pack's routing placed it by name and its contents did not fit. */
   readonly routedAs?: string;
   readonly layoutClaimId?: string;
+  /** The document's tables, by their headers (structure, never a value): what a person can choose a column from. */
+  readonly documentTables?: readonly { readonly headers: readonly string[]; readonly records: number }[];
   readonly at: string;
 }
+
+/** The headers of each of a document's tables, for a person choosing columns (structure only). */
+export const documentTablesOf = (profile: DocumentProfile): NonNullable<Question['documentTables']> =>
+  profile.tables.slice(0, 10).map((t) => ({ headers: t.columns.slice(0, 80).map((c) => c.header), records: t.records }));
 
 export interface Unreadable {
   readonly sourceId: string;
@@ -181,6 +187,7 @@ export function decidePlacement(i: {
         why: `It looks like a layout a person confirmed before, but ${drift.why}. XO does not apply a mapping that may be stale.`,
         proposals: proposals(),
         layoutClaimId: drift.claimId,
+        documentTables: documentTablesOf(profile),
         at: i.at,
       },
     };
@@ -221,7 +228,16 @@ export function roleQuestion(
       : proposals.length > 0
         ? `No rule placed it: ${shape}. Here is what it could be, best first. Confirm one (and its columns), or set it aside.`
         : `No rule placed it and nothing this workflow reads fits it: ${shape}. Set it aside, or supply it in another form.`;
-  return { sourceId, filename, kind: 'role', why, proposals, ...(routedAs !== undefined ? { routedAs: routedAs.schemaId } : {}), at };
+  return {
+    sourceId,
+    filename,
+    kind: 'role',
+    why,
+    proposals,
+    ...(routedAs !== undefined ? { routedAs: routedAs.schemaId } : {}),
+    documentTables: documentTablesOf(profile),
+    at,
+  };
 }
 
 /** What a reading lacks that its schema needs by structure (a whole table, a required field): undefined when it has it all. */

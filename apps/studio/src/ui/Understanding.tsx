@@ -12,8 +12,15 @@
  */
 import { useState } from 'react';
 import type { ApiProblem } from '../platform/client';
-import { CATEGORY_LABEL, type CoverageView, type ExtensionDetail, type QuestionView } from '../platform/wire-understanding';
-import { Badge, Button, ProblemNotice, Skeleton, loadedValue, useLoad } from './primitives';
+import {
+  CATEGORY_LABEL,
+  type CoverageView,
+  type ExtensionDetail,
+  type ProposalView,
+  type QuestionView,
+  type ResultView,
+} from '../platform/wire-understanding';
+import { Badge, Button, ProblemNotice, Skeleton, formatWhen, loadedValue, useLoad } from './primitives';
 import { useSession } from './session';
 
 const GAP_LABEL: Readonly<Record<string, string>> = {
@@ -86,9 +93,13 @@ export function UnderstandingView(props: { workspaceId: string; extensionId: str
               key={q.sourceId}
               question={q}
               busy={busy}
-              onConfirm={(schemaId) =>
+              onConfirm={(schemaId, columnMaps) =>
                 void act(`${q.sourceId}:${schemaId}`, () =>
-                  client.answerQuestion(props.workspaceId, d.extensionId, q.sourceId, { decision: 'confirm', schemaId }),
+                  client.answerQuestion(props.workspaceId, d.extensionId, q.sourceId, {
+                    decision: 'confirm',
+                    schemaId,
+                    ...(columnMaps !== undefined ? { columnMaps } : {}),
+                  }),
                 )
               }
               onSetAside={() =>
@@ -145,6 +156,7 @@ export function UnderstandingView(props: { workspaceId: string; extensionId: str
               ))}
             </ul>
           ) : null}
+          {rec.counts !== undefined ? <ResultsList workspaceId={props.workspaceId} extensionId={d.extensionId} /> : null}
           {rec.tolerance !== undefined ? (
             <div className="row small">
               <span>{rec.tolerance.evidence}.</span>
@@ -159,14 +171,17 @@ export function UnderstandingView(props: { workspaceId: string; extensionId: str
           ) : null}
         </section>
       ) : null}
+      <RememberedLayouts workspaceId={props.workspaceId} />
     </div>
   );
 }
 
+type ColumnMaps = Record<string, Record<string, string>>;
+
 function Question(props: {
   question: QuestionView;
   busy: string | undefined;
-  onConfirm: (schemaId: string) => void;
+  onConfirm: (schemaId: string, columnMaps?: ColumnMaps) => void;
   onSetAside: () => void;
 }) {
   const q = props.question;
@@ -178,53 +193,286 @@ function Question(props: {
       </div>
       <p className="small">{q.why}</p>
       {q.proposals.slice(0, 3).map((p, i) => (
-        <div key={p.schemaId} className="stack">
-          <div className="row">
-            <span>
-              {i === 0 ? 'Most likely' : 'Or'}: <strong>{p.label}</strong>
-            </span>
-            {p.strength === 'strong' ? <Badge tone="success">Strong match</Badge> : null}
-            <Button
-              pending={props.busy === `${q.sourceId}:${p.schemaId}`}
-              disabled={p.missing.length > 0}
-              onClick={() => props.onConfirm(p.schemaId)}
-            >
-              Yes, it is this: {p.label}
-            </Button>
-          </div>
-          <ul className="small muted">
-            {p.evidence.slice(0, 4).map((e) => (
-              <li key={e}>{e}</li>
-            ))}
-          </ul>
-          {p.missing.length > 0 ? <p className="small">It would still need: {p.missing.join(', ')}.</p> : null}
-          <table className="small">
-            <thead>
-              <tr>
-                <th>Reads</th>
-                <th>From the column</th>
-              </tr>
-            </thead>
-            <tbody>
-              {p.columns
-                .filter((c) => c.required || c.header !== undefined)
-                .map((c) => (
-                  <tr key={`${c.table}.${c.column}`}>
-                    <td>{c.label}</td>
-                    <td>
-                      {c.header !== undefined
-                        ? `“${c.header}” (${c.tier === 'alias' ? 'by name' : c.tier === 'words' ? 'similar words' : c.tier === 'shape' ? 'by its values' : c.tier})`
-                        : '—'}
-                    </td>
-                  </tr>
-                ))}
-            </tbody>
-          </table>
-        </div>
+        <Proposal key={p.schemaId} question={q} proposal={p} first={i === 0} busy={props.busy} onConfirm={props.onConfirm} />
       ))}
       <Button variant="quiet" pending={props.busy === `${q.sourceId}:aside`} onClick={props.onSetAside}>
         It does not belong here
       </Button>
     </article>
+  );
+}
+
+const TIER_WORDS: Readonly<Record<string, string>> = {
+  alias: 'by name',
+  words: 'similar words',
+  shape: 'by its values',
+  model: 'suggested by a model',
+};
+
+/** One role XO proposes, the columns it would read, and (when a person chooses) their own choice of column for each. */
+function Proposal(props: {
+  question: QuestionView;
+  proposal: ProposalView;
+  first: boolean;
+  busy: string | undefined;
+  onConfirm: (schemaId: string, columnMaps?: ColumnMaps) => void;
+}) {
+  const q = props.question;
+  const p = props.proposal;
+  const [choosing, setChoosing] = useState(false);
+  const shown = p.columns.filter((c) => c.required || c.header !== undefined || choosing);
+  const [chosen, setChosen] = useState<Record<string, string>>(() =>
+    Object.fromEntries(p.columns.filter((c) => c.header !== undefined).map((c) => [`${c.table}.${c.column}`, c.header!])),
+  );
+  const canChoose = q.documentTables.length > 0;
+  const missingRequired = p.columns.filter((c) => c.required && (chosen[`${c.table}.${c.column}`] ?? '') === '');
+  const maps = (): ColumnMaps => {
+    const out: ColumnMaps = {};
+    for (const c of p.columns) {
+      const h = chosen[`${c.table}.${c.column}`];
+      if (h === undefined || h === '') continue;
+      (out[c.table] ??= {})[c.column] = h;
+    }
+    return out;
+  };
+  return (
+    <div className="stack">
+      <div className="row">
+        <span>
+          {props.first ? 'Most likely' : 'Or'}: <strong>{p.label}</strong>
+        </span>
+        {p.strength === 'strong' ? <Badge tone="success">Strong match</Badge> : null}
+        {!choosing ? (
+          <Button
+            pending={props.busy === `${q.sourceId}:${p.schemaId}`}
+            disabled={p.missing.length > 0}
+            onClick={() => props.onConfirm(p.schemaId)}
+          >
+            Yes, it is this: {p.label}
+          </Button>
+        ) : null}
+        {canChoose && !choosing ? (
+          <Button variant="quiet" onClick={() => setChoosing(true)}>
+            Choose the columns myself
+          </Button>
+        ) : null}
+      </div>
+      <ul className="small muted">
+        {p.evidence.slice(0, 4).map((e) => (
+          <li key={e}>{e}</li>
+        ))}
+      </ul>
+      {p.missing.length > 0 && !choosing ? (
+        <p className="small">
+          It would still need: {p.missing.join(', ')}.{canChoose ? ' Choose the columns yourself to say where they are.' : ''}
+        </p>
+      ) : null}
+      <table className="small" aria-label={choosing ? `Columns for ${p.label}` : undefined}>
+        <thead>
+          <tr>
+            <th>Reads</th>
+            <th>From the column</th>
+          </tr>
+        </thead>
+        <tbody>
+          {shown.map((c) => {
+            const k = `${c.table}.${c.column}`;
+            const headers = q.documentTables[c.documentTable]?.headers ?? [];
+            return (
+              <tr key={k}>
+                <td>
+                  {c.label}
+                  {c.required ? '' : ' (if there is one)'}
+                </td>
+                <td>
+                  {choosing ? (
+                    <select
+                      aria-label={`Column for ${c.label}`}
+                      value={chosen[k] ?? ''}
+                      onChange={(e) => setChosen((x) => ({ ...x, [k]: e.target.value }))}
+                    >
+                      <option value="">{c.required ? 'Choose a column' : 'None'}</option>
+                      {headers.map((h) => (
+                        <option key={h} value={h}>
+                          {h}
+                        </option>
+                      ))}
+                    </select>
+                  ) : c.header !== undefined ? (
+                    `“${c.header}” (${TIER_WORDS[c.tier ?? ''] ?? c.tier})`
+                  ) : (
+                    '—'
+                  )}
+                </td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+      {choosing ? (
+        <div className="row">
+          <Button
+            variant="primary"
+            pending={props.busy === `${q.sourceId}:${p.schemaId}`}
+            disabled={missingRequired.length > 0}
+            onClick={() => props.onConfirm(p.schemaId, maps())}
+          >
+            Use these columns: {p.label}
+          </Button>
+          <Button variant="quiet" onClick={() => setChoosing(false)}>
+            Cancel
+          </Button>
+          {missingRequired.length > 0 ? (
+            <span className="small muted">Still to choose: {missingRequired.map((c) => c.label).join(', ')}.</span>
+          ) : null}
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+const money = (minor: number | undefined): string =>
+  minor === undefined ? '—' : (minor / 100).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+/** Each reconciled record, to check by hand against the documents: which document and row each side came from. */
+function ResultsList(props: { workspaceId: string; extensionId: string }) {
+  const { client } = useSession();
+  const [open, setOpen] = useState(false);
+  const [category, setCategory] = useState('');
+  const results = useLoad(
+    () =>
+      open
+        ? client.extensionResults(props.workspaceId, props.extensionId)
+        : Promise.resolve({ ok: true as const, value: [] as ResultView[] }),
+    [props.workspaceId, props.extensionId, open],
+  );
+  const sources = useLoad(
+    () => (open ? client.listSources(props.workspaceId) : Promise.resolve({ ok: true as const, value: [] })),
+    [props.workspaceId, open],
+  );
+  const names = new Map((loadedValue(sources.state) ?? []).map((x) => [x.sourceId, x.originalFilename]));
+  const where = (rows: ResultView['reference']) =>
+    rows.length === 0 ? '—' : rows.map((r) => `${names.get(r.sourceId) ?? r.sourceId}, row ${r.row}`).join('; ');
+  if (!open)
+    return (
+      <div className="row">
+        <Button variant="secondary" onClick={() => setOpen(true)}>
+          Check each result
+        </Button>
+      </div>
+    );
+  const all = loadedValue(results.state) ?? [];
+  const list = category === '' ? all : all.filter((r) => r.category === category);
+  return (
+    <div className="stack" aria-label="Each result">
+      <div className="row">
+        <label className="small">
+          Show{' '}
+          <select value={category} onChange={(e) => setCategory(e.target.value)} aria-label="Which results">
+            <option value="">All ({all.length})</option>
+            {Object.entries(CATEGORY_LABEL).map(([k, label]) => (
+              <option key={k} value={k}>
+                {label} ({all.filter((r) => r.category === k).length})
+              </option>
+            ))}
+          </select>
+        </label>
+        <Button variant="quiet" onClick={() => setOpen(false)}>
+          Hide
+        </Button>
+      </div>
+      {results.state.phase === 'loading' ? <Skeleton label="Loading the results" rows={2} /> : null}
+      {results.state.phase === 'error' ? <ProblemNotice problem={results.state.problem} onRetry={results.reload} /> : null}
+      <div className="table-scroll">
+        <table className="small">
+          <thead>
+            <tr>
+              <th>Identifier</th>
+              <th>Result</th>
+              <th>Expected</th>
+              <th>Reported</th>
+              <th>Difference</th>
+              <th>In the reference</th>
+              <th>In the reported data</th>
+            </tr>
+          </thead>
+          <tbody>
+            {list.slice(0, 500).map((r, i) => (
+              <tr key={`${r.key}:${i}`}>
+                <td>
+                  {r.key}
+                  {r.party !== undefined ? <span className="muted"> · {r.party}</span> : null}
+                </td>
+                <td>{CATEGORY_LABEL[r.category] ?? r.category}</td>
+                <td>{money(r.expected)}</td>
+                <td>{money(r.reported)}</td>
+                <td>{money(r.difference)}</td>
+                <td>{where(r.reference)}</td>
+                <td>{where(r.reportedRows)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      {list.length > 500 ? <p className="small muted">Showing the first 500 of {list.length}.</p> : null}
+    </div>
+  );
+}
+
+/** The layouts a person confirmed: XO applies each to documents that look like it, until someone tells it to forget. */
+function RememberedLayouts(props: { workspaceId: string }) {
+  const { client } = useSession();
+  const layouts = useLoad(() => client.rememberedLayouts(props.workspaceId), [props.workspaceId]);
+  const [forgetting, setForgetting] = useState<string | undefined>(undefined);
+  const [reason, setReason] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [problem, setProblem] = useState<ApiProblem | undefined>(undefined);
+  const list = loadedValue(layouts.state) ?? [];
+  if (list.length === 0) return null;
+  const forget = async (claimId: string) => {
+    setBusy(true);
+    const r = await client.forgetLayout(props.workspaceId, claimId, reason.trim());
+    setBusy(false);
+    if (!r.ok) return setProblem(r.problem);
+    setForgetting(undefined);
+    setReason('');
+    layouts.reload();
+  };
+  return (
+    <section className="stack" aria-label="Layouts XO remembers">
+      <h4>Layouts XO remembers</h4>
+      <p className="small muted">
+        A layout a person confirmed is applied to documents that look like it. Forget one and its documents are asked about again.
+      </p>
+      <ul className="stack">
+        {list.map((l) => (
+          <li key={l.claimId} className="card stack">
+            <span className="small">{l.text}</span>
+            <span className="small muted">
+              {l.headers} column{l.headers === 1 ? '' : 's'} · confirmed {formatWhen(l.recordedAt)}
+            </span>
+            {forgetting === l.claimId ? (
+              <div className="row">
+                <label className="small">
+                  Why forget it?{' '}
+                  <input className="input" value={reason} onChange={(e) => setReason(e.target.value)} aria-label="Why forget it?" />
+                </label>
+                <Button variant="danger" pending={busy} disabled={reason.trim() === ''} onClick={() => void forget(l.claimId)}>
+                  Forget this layout
+                </Button>
+                <Button variant="quiet" onClick={() => setForgetting(undefined)}>
+                  Cancel
+                </Button>
+              </div>
+            ) : (
+              <Button variant="quiet" onClick={() => setForgetting(l.claimId)}>
+                Forget…
+              </Button>
+            )}
+          </li>
+        ))}
+      </ul>
+      {problem !== undefined ? <ProblemNotice problem={problem} /> : null}
+    </section>
   );
 }

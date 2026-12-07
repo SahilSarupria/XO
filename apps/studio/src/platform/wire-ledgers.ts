@@ -395,16 +395,45 @@ export function parseExceptions(v: unknown): ExceptionView[] {
 }
 
 /** The follow-ups with whether approved chasers are sent (off: shadow, drafts stay drafts). */
+/** How a ledger follows up: who chasers go to for each party, what they say, and when. Null until a person sets it. */
+export interface FollowUpPolicy {
+  readonly contacts: Readonly<Record<string, readonly string[]>>;
+  readonly subject: string;
+  readonly body: string;
+  readonly chaseAfterDaysOverdue?: number;
+  readonly rechaseAfterDays?: number;
+  readonly escalateAfterChasers?: number;
+  readonly escalateTo?: string;
+}
 export interface CaseBoard {
   readonly cases: readonly CaseView[];
   readonly sending: { readonly state: 'on' | 'off'; readonly credentialId?: string };
+  /** Undefined when the server did not say; null when no follow-up is set yet. */
+  readonly followUp?: FollowUpPolicy | null;
+}
+export function parseFollowUp(v: unknown): FollowUpPolicy {
+  const f = obj(v, 'followUp');
+  const contacts: Record<string, readonly string[]> = {};
+  for (const [k, x] of Object.entries(obj(f['contacts'] ?? {}, 'followUp.contacts'))) contacts[k] = strArr(x, `followUp.contacts.${k}`);
+  const n = (k: string) => (typeof f[k] === 'number' ? { [k]: f[k] as number } : {});
+  return {
+    contacts,
+    subject: str(f['subject'], 'followUp.subject'),
+    body: str(f['body'], 'followUp.body'),
+    ...n('chaseAfterDaysOverdue'),
+    ...n('rechaseAfterDays'),
+    ...n('escalateAfterChasers'),
+    ...(typeof f['escalateTo'] === 'string' ? { escalateTo: f['escalateTo'] } : {}),
+  };
 }
 export function parseCaseBoard(v: unknown): CaseBoard {
   const s = obj(obj(v, 'body')['sending'] ?? { state: 'off' }, 'sending');
   const credentialId = s['credentialId'] === undefined ? undefined : str(s['credentialId'], 'sending.credentialId');
+  const f = obj(v, 'body')['followUp'];
   return {
     cases: parseCases(v),
     sending: { state: s['state'] === 'on' ? 'on' : 'off', ...(credentialId !== undefined ? { credentialId } : {}) },
+    ...(f === null ? { followUp: null } : f !== undefined ? { followUp: parseFollowUp(f) } : {}),
   };
 }
 

@@ -16,8 +16,19 @@ const TARGET_HINT = {
 } as const;
 
 /** What a stop is on, in words: a workflow by its name, a connection or one of its actions as the platform names it. */
+/** XO's own operations (ADR 0082): what a workflow on the engine does itself. */
+const XO_STEPS: readonly { value: string; label: string }[] = [
+  { value: 'xo.run_extension', label: 'XO: bring a workflow up to date' },
+  { value: 'xo.draft_chasers', label: 'XO: draft chasers' },
+  { value: 'xo.send_chasers', label: 'XO: send chasers' },
+  { value: 'xo.record_decision', label: 'XO: record an approval’s outcome' },
+];
+
 const labelOf = (s: { scope: EmergencyStopView['scope']; target: string }, names: ReadonlyMap<string, string>): string =>
-  s.scope === 'workflow' ? (names.get(s.target) ?? 'A workflow') : s.target.replace('.', ': ').replace(/_/g, ' ');
+  s.scope === 'workflow'
+    ? (names.get(s.target) ?? 'A workflow')
+    : (XO_STEPS.find((x) => x.value === s.target)?.label ??
+      (s.target === 'xo' ? 'XO itself (its own steps)' : s.target.replace('.', ': ').replace(/_/g, ' ')));
 
 const whatItStops = (s: EmergencyStopView, label: string): string =>
   s.scope === 'workflow'
@@ -41,16 +52,30 @@ export function EmergencyStops(props: { workspaceId: string; role?: WorkspaceRol
   // What can be stopped is picked from lists the platform gives, never typed: workflows by name, connections and what they do.
   const entities = useQuery(wsKey(ws, 'workflow-entities'), () => client.listWorkflowEntities(ws, { limit: 50 }));
   const bindings = useQuery(wsKey(ws, 'connector-bindings'), () => client.getBindings(ws));
-  const workflowList = (loadedValue(entities.state)?.workflows ?? []).filter((w) => !w.archived);
+  // ADR 0082: workflows set up from a goal (extensions) and workflows XO built (approvals, procedures) run on the same engine and
+  // stop the same way; so does XO's own connector, whatever is bound
+  const extensions = useQuery(wsKey(ws, 'extensions'), () => client.extensions(ws));
+  const constructed = useQuery(wsKey(ws, 'constructed-workflows'), () => client.constructedWorkflows(ws));
+  const workflowList = [
+    ...(loadedValue(entities.state)?.workflows ?? []).filter((w) => !w.archived).map((w) => ({ workflowId: w.workflowId, name: w.name })),
+    ...(loadedValue(extensions.state) ?? []).map((e) => ({ workflowId: e.extensionId, name: e.name })),
+    ...(loadedValue(constructed.state) ?? []).map((w) => ({ workflowId: w.workflowId, name: w.name })),
+  ];
   const names = new Map(workflowList.map((w) => [w.workflowId, w.name]));
   const bound = loadedValue(bindings.state)?.bindings ?? [];
   const options: Record<EmergencyStopView['scope'], readonly { value: string; label: string }[]> = {
     workflow: workflowList.map((w) => ({ value: w.workflowId, label: w.name })),
-    connector: [...new Set(bound.map((b) => b.connector))].map((c) => ({ value: c, label: c })),
-    capability: [...new Set(bound.map((b) => `${b.connector}.${b.operation}`))].map((c) => ({
-      value: c,
-      label: labelOf({ scope: 'capability', target: c }, names),
-    })),
+    connector: [
+      ...[...new Set(bound.map((b) => b.connector))].map((c) => ({ value: c, label: c })),
+      { value: 'xo', label: 'XO itself (its own steps)' },
+    ],
+    capability: [
+      ...[...new Set(bound.map((b) => `${b.connector}.${b.operation}`))].map((c) => ({
+        value: c,
+        label: labelOf({ scope: 'capability', target: c }, names),
+      })),
+      ...XO_STEPS.map((x) => ({ value: x.value, label: x.label })),
+    ],
   };
   const manage = can(props.role, 'manage');
   const [scope, setScope] = useState<EmergencyStopView['scope']>('workflow');

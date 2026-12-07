@@ -179,6 +179,55 @@ export function folderSkipReason(name: string, depth: number, limits: FolderLimi
   return undefined;
 }
 
+/**
+ * What a person sees when choosing a folder on the instance's machine: the subfolders of an approved folder (names only, never a
+ * file's content), how many files in it XO could read, and its parent while that is still inside an allowed root. With no path,
+ * the allowed roots themselves. Links are not followed; hidden and excluded folders are not shown.
+ */
+export async function browseFolders(
+  path: string | undefined,
+  allowedRoots: readonly string[],
+  extensions: ReadonlySet<string>,
+  limit = 300,
+): Promise<{
+  readonly path?: string;
+  readonly parent?: string;
+  readonly folders: readonly { readonly name: string; readonly path: string }[];
+  readonly readableFiles: number;
+}> {
+  if (path === undefined || path.trim() === '') {
+    const roots: { name: string; path: string }[] = [];
+    for (const r of allowedRoots) {
+      try {
+        const real = await realpath(r);
+        roots.push({ name: basename(real) || real, path: real });
+      } catch {
+        // an allowed root that does not exist is not offered
+      }
+    }
+    return { folders: roots, readableFiles: 0 };
+  }
+  const real = await approveRoot(path.trim(), allowedRoots);
+  const entries = await readdir(real, { withFileTypes: true });
+  const folders = entries
+    .filter((e) => e.isDirectory() && !e.isSymbolicLink() && folderSkipReason(e.name, 0, DEFAULT_FOLDER_LIMITS) === undefined)
+    .map((e) => ({ name: e.name, path: join(real, e.name) }))
+    .sort((a, b) => a.name.localeCompare(b.name))
+    .slice(0, limit);
+  const readableFiles = entries.filter(
+    (e) => e.isFile() && fileSkipReason(e.name, 0, extensions, DEFAULT_FOLDER_LIMITS) === undefined,
+  ).length;
+  const up = join(real, '..');
+  let parent: string | undefined;
+  if (up !== real)
+    try {
+      parent = await approveRoot(up, allowedRoots);
+    } catch {
+      parent = undefined; // above the allowed root: not offered
+    }
+  return { path: real, ...(parent !== undefined ? { parent } : {}), folders, readableFiles };
+}
+
 /** Lists the folder (bounded; never follows a link). `extensions` are the formats the workspace can read. */
 export async function listFolder(
   realRoot: string,
@@ -350,7 +399,8 @@ export async function readFolderItemPathChecked(
   try {
     const st = await fh.stat({ bigint: true });
     if (!st.isFile() || st.nlink > 1n) throw new FolderError('outside_scope', `${name} is not a plain file any more`);
-    if (st.dev !== before.dev || st.ino !== before.ino) throw new FolderError('item_changed', `${name} was replaced while it was being read`);
+    if (st.dev !== before.dev || st.ino !== before.ino)
+      throw new FolderError('item_changed', `${name} was replaced while it was being read`);
     if (st.size > BigInt(limits.maxFileBytes)) throw new FolderError('item_changed', `${name} grew past the size limit`);
     const bytes = await fh.readFile();
     if (bytes.length > limits.maxFileBytes) throw new FolderError('item_changed', `${name} grew past the size limit`);

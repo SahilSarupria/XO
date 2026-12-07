@@ -234,7 +234,9 @@ export function registerCaseRoutes(
   router.get(`${BASE}/cases`, async (req) => {
     const { w, d } = await load(req, 'read', 'see follow-up cases');
     const asOf = asOfOf(req);
-    return json(200, { asOf, cases: await views(w, d, asOf), sending: d.sending ?? { state: 'off' } });
+    // with no follow-up set there are no cases yet: say so (followUp null) so a person can set it, rather than refusing
+    if (d.followUp === undefined) return json(200, { asOf, cases: [], sending: d.sending ?? { state: 'off' }, followUp: null });
+    return json(200, { asOf, cases: await views(w, d, asOf), sending: d.sending ?? { state: 'off' }, followUp: d.followUp });
   });
 
   router.post(`${BASE}/cases/:caseId/chasers`, async (req) => {

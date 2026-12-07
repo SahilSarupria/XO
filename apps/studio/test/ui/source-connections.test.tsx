@@ -32,11 +32,13 @@ describe('Connect: the workspace’s folders and drives (UW-12a)', () => {
     await open(sources, api);
     expect(screen.getByText('Nothing is connected to this workspace yet.')).toBeInTheDocument();
     const add = screen.getByRole('group', { name: 'Connect a folder or drive' });
-    expect(within(add).getByRole('button', { name: "Connect a computer's folder" })).toBeInTheDocument();
+    expect(within(add).getByRole('button', { name: "Connect another computer's folder" })).toBeInTheDocument();
     expect(within(add).getByRole('button', { name: 'Connect Google Drive' })).toBeInTheDocument();
     expect(within(add).queryByRole('button', { name: /OneDrive/ })).toBeNull();
     expect(within(add).getByText(/OneDrive or SharePoint is not set up on this XO instance yet/)).toBeInTheDocument();
-    expect(within(add).queryByRole('button', { name: /server folder/ })).toBeNull(); // no XO_SOURCE_FOLDER_ROOTS here
+    // no XO_SOURCE_FOLDER_ROOTS here: the option is still shown, saying how to allow it, never silently missing
+    expect(within(add).queryByRole('button', { name: 'Connect a folder on this computer' })).toBeNull();
+    expect(within(add).getByText(/XO is not allowed to read folders on this computer yet/)).toBeInTheDocument();
     // The personal Connect service is not served by this instance, so its screens (and their errors) do not show.
     expect(screen.queryByText(/connect your first source/i)).toBeNull();
     expect(screen.queryByRole('alert')).toBeNull();
@@ -47,7 +49,7 @@ describe('Connect: the workspace’s folders and drives (UW-12a)', () => {
     try {
       const { api, sources } = setup();
       const user = await open(sources, api);
-      await user.click(screen.getByRole('button', { name: "Connect a computer's folder" }));
+      await user.click(screen.getByRole('button', { name: "Connect another computer's folder" }));
       await user.click(screen.getByRole('button', { name: 'Get a pairing code' }));
       const steps = await screen.findByRole('region', { name: 'Pair the computer' });
       expect(within(steps).getByText('ABCD-EFGH-JKMN-PQ21')).toBeInTheDocument();
@@ -143,19 +145,28 @@ describe('Connect: the workspace’s folders and drives (UW-12a)', () => {
     expect(await screen.findByText('Nothing is connected to this workspace yet.')).toBeInTheDocument();
   });
 
-  it('a folder on the XO server, where allowed; a refusal is shown, not hidden', async () => {
+  it('a folder on this computer: chosen by browsing the allowed folders, or typed; a refusal is shown, not hidden', async () => {
     const { api, sources } = setup();
     sources.options = { ...sources.options, localFolder: { available: true } };
     const user = await open(sources, api);
-    await user.click(screen.getByRole('button', { name: 'Connect a server folder' }));
-    await user.type(screen.getByLabelText('Folder path on the XO server'), '/home/elsewhere');
+    await user.click(screen.getByRole('button', { name: 'Connect a folder on this computer' }));
+    // typed, outside what is allowed: refused, and the reason shown
+    await user.click(await screen.findByText('Or type the folder’s path'));
+    await user.type(screen.getByLabelText('Folder path'), '/home/elsewhere');
     await user.click(screen.getByRole('button', { name: 'Connect folder' }));
     const refused = await screen.findByRole('alert');
     expect(within(refused).getByText('the folder is not inside a folder this instance allows')).toBeInTheDocument();
-    await user.clear(screen.getByLabelText('Folder path on the XO server'));
-    await user.type(screen.getByLabelText('Folder path on the XO server'), '/srv/xo/shared/Claims');
-    await user.click(screen.getByRole('button', { name: 'Connect folder' }));
+    // browsed: the allowed folder, then the subfolder, then connect it
+    const chooser = screen.getByRole('group', { name: 'Choose a folder' });
+    await user.click(within(chooser).getByRole('button', { name: 'shared' }));
+    await user.click(await within(chooser).findByRole('button', { name: 'Claims' }));
+    expect(await within(chooser).findByText('4 files XO can read here')).toBeInTheDocument();
+    await user.click(within(chooser).getByRole('button', { name: 'Connect this folder' }));
     expect(await screen.findByRole('heading', { name: 'Claims' })).toBeInTheDocument();
+    expect(sources.calls.filter((c) => c.method === 'POST' && c.path.endsWith('/source-connections')).at(-1)?.body).toEqual({
+      kind: 'local_folder',
+      root: '/srv/xo/shared/Claims',
+    });
   });
 
   it('a server without source connections shows nothing of them', async () => {

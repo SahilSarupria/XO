@@ -102,7 +102,7 @@ export interface Pairing {
 }
 
 export interface SourceConnectionOptions {
-  readonly localFolder: { readonly available: boolean };
+  readonly localFolder: { readonly available: boolean; readonly reason?: string };
   readonly drives: readonly {
     readonly provider: DriveProvider;
     readonly kind: 'microsoft_drive' | 'google_drive';
@@ -314,7 +314,13 @@ export function parseConnectionOptions(v: unknown): SourceConnectionOptions {
   const agent = obj(o['agent'], 'agent');
   const server = optStr(agent['serverAddress'], 'agent.serverAddress');
   return {
-    localFolder: { available: bool(obj(o['localFolder'], 'localFolder')['available'], 'localFolder.available') },
+    localFolder: (() => {
+      const l = obj(o['localFolder'], 'localFolder');
+      return {
+        available: bool(l['available'], 'localFolder.available'),
+        ...(typeof l['reason'] === 'string' ? { reason: l['reason'] } : {}),
+      };
+    })(),
     drives: arr(o['drives'], 'drives').map((x, i) => {
       const d = obj(x, `drives[${i}]`);
       const reason = optStr(d['reason'], `drives[${i}].reason`);
@@ -535,4 +541,24 @@ export function parseDomainResult(v: unknown): CompanyDomain {
   const b = obj(v, 'body');
   const d = parseDomain(b['domain'], 'domain');
   return typeof b['problem'] === 'string' ? { ...d, problem: b['problem'] } : d;
+}
+
+/** Choosing a folder on the computer XO runs on: subfolders of an allowed folder, the files XO could read there, and its parent. */
+export interface LocalFolderListing {
+  readonly path?: string;
+  readonly parent?: string;
+  readonly folders: readonly { readonly name: string; readonly path: string }[];
+  readonly readableFiles: number;
+}
+export function parseLocalFolders(v: unknown): LocalFolderListing {
+  const o = obj(v, 'body');
+  return {
+    ...(typeof o['path'] === 'string' ? { path: o['path'] } : {}),
+    ...(typeof o['parent'] === 'string' ? { parent: o['parent'] } : {}),
+    folders: arr(o['folders'] ?? [], 'folders').map((x, i) => {
+      const f = obj(x, `folders[${i}]`);
+      return { name: str(f['name'], `folders[${i}].name`), path: str(f['path'], `folders[${i}].path`) };
+    }),
+    readableFiles: typeof o['readableFiles'] === 'number' ? o['readableFiles'] : 0,
+  };
 }

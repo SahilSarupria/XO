@@ -169,7 +169,7 @@ test('Google Drive: choose a folder, sync it through the broker, discover roles;
     const options = await server.request('GET', `${base}/source-connections/options`);
     assert.equal(options.status, 200, options.bodyText);
     assert.deepEqual(options.json(), {
-      localFolder: { available: false },
+      localFolder: { available: false, reason: 'no_folders_allowed' },
       drives: [
         {
           provider: 'microsoft',

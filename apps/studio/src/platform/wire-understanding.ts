@@ -47,6 +47,8 @@ export interface ProposalView {
     readonly required: boolean;
     readonly header?: string;
     readonly tier?: string;
+    /** Which of the document's tables this column is read from (an index into the question's documentTables). */
+    readonly documentTable: number;
   }[];
 }
 export interface QuestionView {
@@ -55,6 +57,8 @@ export interface QuestionView {
   readonly kind: string;
   readonly why: string;
   readonly proposals: readonly ProposalView[];
+  /** The document's tables by their headers (never a value): what a person can choose a column from. */
+  readonly documentTables: readonly { readonly headers: readonly string[]; readonly records: number }[];
 }
 export interface JoinView {
   readonly referenceColumn: string;
@@ -101,6 +105,7 @@ function parseProposal(v: unknown, path: string): ProposalView {
         const pr = cc['proposed'] === undefined ? undefined : obj(cc['proposed'], 'proposed');
         return {
           table: str(tt['table'], 'table'),
+          documentTable: typeof tt['documentTable'] === 'number' ? tt['documentTable'] : 0,
           column: str(cc['column'], 'column'),
           label: str(cc['label'], 'label'),
           required: cc['required'] === true,
@@ -142,6 +147,10 @@ export function parseExtensionDetail(v: unknown): ExtensionDetail {
         kind: str(x['kind'], 'kind'),
         why: str(x['why'], 'why'),
         proposals: arr(x['proposals'] ?? [], 'proposals').map((p, j) => parseProposal(p, `questions[${i}].proposals[${j}]`)),
+        documentTables: arr(x['documentTables'] ?? [], 'documentTables').map((t, j) => {
+          const tt = obj(t, `questions[${i}].documentTables[${j}]`);
+          return { headers: strArr(tt['headers'] ?? [], 'headers'), records: typeof tt['records'] === 'number' ? tt['records'] : 0 };
+        }),
       };
     }),
     layoutsApplied: Object.values(placed).filter((p) => (p as Json)['how'] === 'layout').length,
@@ -175,3 +184,61 @@ export const CATEGORY_LABEL: Readonly<Record<string, string>> = {
   unexpected_in_reported: 'Not in the reference',
   ambiguous: 'Held: appears more than once',
 };
+
+/** One reconciled record, for a person to check by hand: where each side came from (document and row). */
+export interface ResultView {
+  readonly key: string;
+  readonly category: string;
+  readonly expected?: number;
+  readonly reported?: number;
+  readonly difference?: number;
+  readonly party?: string;
+  readonly reference: readonly { readonly sourceId: string; readonly row: number }[];
+  readonly reportedRows: readonly { readonly sourceId: string; readonly row: number }[];
+}
+const refs = (v: unknown, path: string) =>
+  arr(v ?? [], path).map((x, i) => {
+    const r = obj(x, `${path}[${i}]`);
+    return { sourceId: str(r['sourceId'], `${path}[${i}].sourceId`), row: num(r['row'], `${path}[${i}].row`) };
+  });
+export function parseResults(v: unknown): ResultView[] {
+  const b = obj(v, 'body');
+  if (b['reconciliation'] === null || b['reconciliation'] === undefined) return [];
+  return arr(obj(b['reconciliation'], 'reconciliation')['results'] ?? [], 'results').map((x, i) => {
+    const r = obj(x, `results[${i}]`);
+    const n = (k: string) => (typeof r[k] === 'number' ? { [k]: r[k] as number } : {});
+    return {
+      key: str(r['key'], `results[${i}].key`),
+      category: str(r['category'], `results[${i}].category`),
+      ...n('expected'),
+      ...n('reported'),
+      ...n('difference'),
+      ...(typeof r['party'] === 'string' ? { party: r['party'] } : {}),
+      reference: refs(r['reference'], `results[${i}].reference`),
+      reportedRows: refs(r['reportedRows'], `results[${i}].reportedRows`),
+    };
+  });
+}
+
+/** A layout a person confirmed, which XO applies to documents that look like it until someone tells it to forget. */
+export interface RememberedLayoutView {
+  readonly claimId: string;
+  readonly text: string;
+  readonly schemaId: string;
+  readonly headers: number;
+  readonly recordedAt: string;
+}
+export function parseLayouts(v: unknown): RememberedLayoutView[] {
+  return arr(obj(v, 'body')['layouts'] ?? [], 'layouts').map((x, i) => {
+    const l = obj(x, `layouts[${i}]`);
+    const layout = obj(l['layout'], `layouts[${i}].layout`);
+    const fp = obj(layout['fingerprint'], `layouts[${i}].layout.fingerprint`);
+    return {
+      claimId: str(l['claimId'], `layouts[${i}].claimId`),
+      text: str(l['text'], `layouts[${i}].text`),
+      schemaId: str(layout['schemaId'], `layouts[${i}].layout.schemaId`),
+      headers: arr(fp['keys'] ?? [], 'keys').length,
+      recordedAt: str(l['recordedAt'], `layouts[${i}].recordedAt`),
+    };
+  });
+}

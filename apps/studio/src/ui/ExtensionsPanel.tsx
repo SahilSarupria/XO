@@ -6,6 +6,7 @@ import { useState } from 'react';
 import type { ApiProblem } from '../platform/client';
 import type {
   CaseBoard,
+  FollowUpPolicy,
   ChaserDraft,
   CompositionView,
   DashboardView,
@@ -16,6 +17,7 @@ import type {
 import { Badge, Button, ProblemNotice, Skeleton, Spinner, formatWhen, loadedValue, useLoad } from './primitives';
 import { useSession } from './session';
 import { StepsAndApprovals } from './StepsAndApprovals';
+import { Accounts } from './SendSetup';
 import { CoverageBanner, UnderstandingView } from './Understanding';
 
 const ORIGIN: Readonly<Record<CompositionView['candidates'][number]['from'], string>> = {
@@ -572,6 +574,13 @@ function Cases(props: { workspaceId: string; ledgerId: string; board: CaseBoard 
   return (
     <section className="stack" aria-labelledby="cases-h">
       <h4 id="cases-h">Follow-ups</h4>
+      <FollowUpEditor
+        workspaceId={props.workspaceId}
+        ledgerId={props.ledgerId}
+        policy={props.board?.followUp}
+        parties={[...new Set(cases.map((c) => c.party))]}
+        onSaved={props.onChanged}
+      />
       <div className="row" aria-label="Sending">
         {sending === 'on' ? (
           <>
@@ -599,6 +608,18 @@ function Cases(props: { workspaceId: string; ledgerId: string; board: CaseBoard 
                   Start sending
                 </Button>
               </>
+            ) : accounts.state.phase === 'ready' ? (
+              // nothing to send from yet: connect an account here, without leaving the follow-ups
+              <Accounts
+                ws={props.workspaceId}
+                accounts={senders}
+                chosen={undefined}
+                onChoose={setSender}
+                reload={accounts.reload}
+                allowed
+                role={undefined}
+                error={undefined}
+              />
             ) : null}
           </>
         )}
@@ -684,6 +705,185 @@ function Cases(props: { workspaceId: string; ledgerId: string; board: CaseBoard 
 }
 
 /** What a design XO built compares, and the evidence for each choice, so a person approves it knowing why (ADR 0080). */
+const DEFAULT_SUBJECT = 'Outstanding: {count} items, {currency} {total}';
+const DEFAULT_BODY =
+  'Hello {party},\n\nOur records show these items are still outstanding:\n{items}\n\nTotal: {currency} {total}.\n\nPlease arrange payment, or tell us if any of these is held up, and quote {case} in your reply.\n\nThank you.';
+
+/**
+ * Who chasers go to for each party, what they say and when: the ledger's follow-up policy. A party with no address gets no chaser;
+ * its case asks a person instead. Nothing here sends anything.
+ */
+function FollowUpEditor(props: {
+  workspaceId: string;
+  ledgerId: string;
+  policy: FollowUpPolicy | null | undefined;
+  parties: readonly string[];
+  onSaved: () => void;
+}) {
+  const { client } = useSession();
+  const p = props.policy ?? undefined;
+  const [open, setOpen] = useState(false);
+  const known = [...new Set([...props.parties, ...Object.keys(p?.contacts ?? {})])].sort((a, b) => a.localeCompare(b));
+  const [contacts, setContacts] = useState<Record<string, string>>(() =>
+    Object.fromEntries(Object.entries(p?.contacts ?? {}).map(([k, v]) => [k, v.join(', ')])),
+  );
+  const [extra, setExtra] = useState<string[]>([]);
+  const [newParty, setNewParty] = useState('');
+  const [subject, setSubject] = useState(p?.subject ?? DEFAULT_SUBJECT);
+  const [body, setBody] = useState(p?.body ?? DEFAULT_BODY);
+  const [chaseAfter, setChaseAfter] = useState(String(p?.chaseAfterDaysOverdue ?? 0));
+  const [rechase, setRechase] = useState(String(p?.rechaseAfterDays ?? 7));
+  const [escalateAfter, setEscalateAfter] = useState(String(p?.escalateAfterChasers ?? 2));
+  const [escalateTo, setEscalateTo] = useState(p?.escalateTo ?? '');
+  const [busy, setBusy] = useState(false);
+  const [problem, setProblem] = useState<ApiProblem | undefined>(undefined);
+  const [saved, setSaved] = useState(false);
+  const parties = [...known, ...extra.filter((x) => !known.includes(x))];
+  const withAddress = Object.values(p?.contacts ?? {}).filter((a) => a.length > 0).length;
+  const save = async () => {
+    setBusy(true);
+    setProblem(undefined);
+    const addresses = Object.fromEntries(
+      Object.entries(contacts)
+        .map(
+          ([k, v]) =>
+            [
+              k,
+              v
+                .split(/[,;\s]+/)
+                .map((x) => x.trim())
+                .filter((x) => x !== ''),
+            ] as const,
+        )
+        .filter(([, v]) => v.length > 0),
+    );
+    const r = await client.setFollowUp(props.workspaceId, props.ledgerId, {
+      contacts: addresses,
+      subject,
+      body,
+      chaseAfterDaysOverdue: Number(chaseAfter) || 0,
+      rechaseAfterDays: Number(rechase) || 7,
+      escalateAfterChasers: Number(escalateAfter) || 2,
+      ...(escalateTo.trim() !== '' ? { escalateTo: escalateTo.trim() } : {}),
+    });
+    setBusy(false);
+    if (!r.ok) return setProblem(r.problem);
+    setSaved(true);
+    setOpen(false);
+    props.onSaved();
+  };
+  return (
+    <div className="stack" aria-label="Who chasers go to">
+      <div className="row">
+        <span className="small">
+          {props.policy === null
+            ? 'Follow-up is not set up yet: no chasers are drafted until it is.'
+            : p === undefined
+              ? ''
+              : `Chasers go to ${withAddress} part${withAddress === 1 ? 'y' : 'ies'} at the addresses set here; any other party's case asks a person.`}
+          {saved ? ' Saved.' : ''}
+        </span>
+        <Button variant="secondary" onClick={() => setOpen((x) => !x)}>
+          {open ? 'Close' : 'Who chasers go to and what they say'}
+        </Button>
+      </div>
+      {open ? (
+        <div className="card stack">
+          <p className="small muted">
+            Write each party’s name exactly as XO shows it. Separate several addresses with commas. Leave a party empty and its overdue
+            items ask a person instead.
+          </p>
+          <table className="small">
+            <thead>
+              <tr>
+                <th>Party</th>
+                <th>Addresses</th>
+              </tr>
+            </thead>
+            <tbody>
+              {parties.map((party) => (
+                <tr key={party}>
+                  <td>{party}</td>
+                  <td>
+                    <input
+                      className="input"
+                      aria-label={`Addresses for ${party}`}
+                      value={contacts[party] ?? ''}
+                      onChange={(e) => setContacts((c) => ({ ...c, [party]: e.target.value }))}
+                      placeholder="name@company.example"
+                    />
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          <div className="row">
+            <input
+              className="input"
+              aria-label="Another party"
+              value={newParty}
+              onChange={(e) => setNewParty(e.target.value)}
+              placeholder="Another party, as XO names it"
+            />
+            <Button
+              variant="quiet"
+              disabled={newParty.trim() === ''}
+              onClick={() => {
+                setExtra((x) => [...x, newParty.trim()]);
+                setNewParty('');
+              }}
+            >
+              Add party
+            </Button>
+          </div>
+          <label className="stack small">
+            <span>Subject</span>
+            <input className="input" value={subject} onChange={(e) => setSubject(e.target.value)} />
+          </label>
+          <label className="stack small">
+            <span>Message</span>
+            <textarea rows={7} value={body} onChange={(e) => setBody(e.target.value)} />
+          </label>
+          <p className="small muted">
+            These fill themselves in: {'{party}'}, {'{items}'}, {'{count}'}, {'{total}'}, {'{currency}'} and {'{case}'}.
+          </p>
+          <div className="row small">
+            <label>
+              First chaser{' '}
+              <input className="input" style={{ width: '4em' }} value={chaseAfter} onChange={(e) => setChaseAfter(e.target.value)} /> days
+              after an item is overdue
+            </label>
+            <label>
+              again every <input className="input" style={{ width: '4em' }} value={rechase} onChange={(e) => setRechase(e.target.value)} />{' '}
+              days
+            </label>
+            <label>
+              hand to a person after{' '}
+              <input className="input" style={{ width: '4em' }} value={escalateAfter} onChange={(e) => setEscalateAfter(e.target.value)} />{' '}
+              chasers
+            </label>
+          </div>
+          <label className="stack small">
+            <span>Who it is handed to</span>
+            <input
+              className="input"
+              value={escalateTo}
+              onChange={(e) => setEscalateTo(e.target.value)}
+              placeholder="the person who approves follow-ups"
+            />
+          </label>
+          <div className="row">
+            <Button variant="primary" pending={busy} disabled={subject.trim() === '' || body.trim() === ''} onClick={() => void save()}>
+              Save follow-up
+            </Button>
+          </div>
+          {problem !== undefined ? <ProblemNotice problem={problem} /> : null}
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
 function HowBuilt(props: { construction: NonNullable<CompositionView['candidates'][number]['construction']> }) {
   const c = props.construction;
   return (

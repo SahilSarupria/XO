@@ -29,7 +29,12 @@ XO_SOURCE_FOLDER_ROOTS=/srv/xo/shared,/home/office/Documents/XO
 - **Inside a listed folder.** A connected folder must be inside one of these, judged by its real path, so a link inside them that
   points elsewhere is refused.
 - **Checked every time.** The check is repeated at every sync: narrowing the setting stops connections outside it.
-- **Unset.** No folder can be connected.
+- **Unset.** No folder can be connected. Studio still shows **A folder on this computer**, with how to allow it.
+- **Development.** `npm run dev` and `npm run desktop` allow your home folder when the server listens only on this computer
+  (127.0.0.1, localhost or ::1) and `.env` does not set this. A server that listens on the network allows none unless `.env` says so.
+- **Choosing a folder.** Studio lists the allowed folders and their subfolders (`GET …/source-connections/local-folders?path=`, manage
+  role), with how many files in each XO could read; hidden and excluded folders are not offered, links are not followed, and nothing
+  above an allowed folder is shown. A path can also be typed.
 - **Read-only.** Connections only read. Nothing in a folder is ever written, moved or deleted.
 - **Windows.** Windows has no way to open a file while refusing links, so there XO reads each file with a path-checked fallback:
   no folder on the path may be a link, the file opened must be the one just found, and its real path must still be inside the folder

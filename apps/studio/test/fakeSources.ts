@@ -206,6 +206,14 @@ export class FakeSources {
     const rest = m[1] ?? '';
 
     if (method === 'GET' && rest === '/options') return reply(200, this.options);
+    // choosing a folder on XO's own computer: one allowed folder with a subfolder
+    if (method === 'GET' && rest === '/local-folders') {
+      const at = query.get('path');
+      if (at === null) return reply(200, { folders: [{ name: 'shared', path: '/srv/xo/shared' }], readableFiles: 0 });
+      if (at === '/srv/xo/shared')
+        return reply(200, { path: at, folders: [{ name: 'Claims', path: '/srv/xo/shared/Claims' }], readableFiles: 0 });
+      return reply(200, { path: at, parent: '/srv/xo/shared', folders: [], readableFiles: 4 });
+    }
     if (method === 'GET' && rest === '')
       return reply(200, { connections: this.connections.filter((c) => c['retiredAt'] === undefined).map((c) => this.detail(c)) });
     if (method === 'GET' && rest === '/drive-folders') {

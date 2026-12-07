@@ -116,11 +116,28 @@ function ConnectionList(props: { ws: string; role: WorkspaceRole | undefined; op
       {canAdd ? (
         <div className="sc-add" role="group" aria-label="Connect a folder or drive">
           <div className="card connect-add-card">
-            <strong>A folder on a computer</strong>
-            <p className="muted">Someone's own laptop or office PC. The XO agent on that computer sends the folder to XO.</p>
-            <Button variant="primary" onClick={() => props.go({ kind: 'add-computer' })}>
-              Connect a computer's folder
-            </Button>
+            <strong>A folder on this computer</strong>
+            <p className="muted">
+              A folder on the computer XO runs on, such as the one you download statements into. XO reads it now and again each time you
+              sync it.
+            </p>
+            {props.options.localFolder.available ? (
+              <Button variant="primary" onClick={() => props.go({ kind: 'add-server-folder' })}>
+                Connect a folder on this computer
+              </Button>
+            ) : (
+              <p className="small">
+                XO is not allowed to read folders on this computer yet. Start it with <code>npm run dev</code> (which allows your home
+                folder), or set <code>XO_SOURCE_FOLDER_ROOTS</code> in <code>.env</code> to the folders it may read, and restart.
+              </p>
+            )}
+          </div>
+          <div className="card connect-add-card">
+            <strong>A folder on another computer</strong>
+            <p className="muted">
+              Someone's own laptop or office PC, when XO runs elsewhere. The XO agent on that computer sends the folder to XO.
+            </p>
+            <Button onClick={() => props.go({ kind: 'add-computer' })}>Connect another computer's folder</Button>
           </div>
           {props.options.mailboxes.some((m) => m.available) ? (
             <div className="card connect-add-card">
@@ -143,13 +160,6 @@ function ConnectionList(props: { ws: string; role: WorkspaceRole | undefined; op
               )}
             </div>
           ))}
-          {props.options.localFolder.available ? (
-            <div className="card connect-add-card">
-              <strong>A folder on the XO server</strong>
-              <p className="muted">A folder on the machine XO runs on, inside the folders its administrator allowed.</p>
-              <Button onClick={() => props.go({ kind: 'add-server-folder' })}>Connect a server folder</Button>
-            </div>
-          ) : null}
         </div>
       ) : (
         <p className="muted small">Your role lets you see connected folders, not add them.</p>
@@ -229,40 +239,87 @@ function ConnectionRow(props: { c: SourceConnectionSummary; onOpen: () => void }
   );
 }
 
-// -- add: a folder on the XO server ------------------------------------------------------------------------------------------
+// -- add: a folder on this computer (the one XO runs on) ----------------------------------------------------------------------
 
 function AddServerFolder(props: { ws: string; onDone: (id: string) => void; onCancel: () => void }) {
   const { client } = useSession();
   const [root, setRoot] = useState('');
+  const [at, setAt] = useState<string | undefined>(undefined);
+  const listing = useLoad(() => client.browseLocalFolders(props.ws, at), [props.ws, at]);
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<ApiProblem | undefined>(undefined);
-  const connect = async () => {
+  const here = loadedValue(listing.state);
+  const connect = async (path: string) => {
     setBusy(true);
     setProblem(undefined);
-    const r = await client.createSourceConnection(props.ws, { kind: 'local_folder', root: root.trim() });
+    const r = await client.createSourceConnection(props.ws, { kind: 'local_folder', root: path.trim() });
     setBusy(false);
     if (!r.ok) return setProblem(r.problem);
     props.onDone(r.value.connection.connectionId);
   };
   return (
     <div className="stack">
-      <h3>Connect a folder on the XO server</h3>
-      <label htmlFor="sc-root">Folder path on the XO server</label>
-      <input
-        id="sc-root"
-        className="input"
-        value={root}
-        onChange={(e) => setRoot(e.target.value)}
-        placeholder="/srv/xo/shared/Renewals"
-        autoComplete="off"
-      />
-      <p className="muted small">It must be inside a folder your administrator has allowed. XO reads it as soon as you connect it.</p>
+      <h3>Connect a folder on this computer</h3>
+      <p className="muted small">
+        Choose the folder, then connect it. XO only reads it: nothing in it is changed, moved or deleted. It must be inside a folder this XO
+        is allowed to read.
+      </p>
+      <div className="stack" role="group" aria-label="Choose a folder">
+        {here?.path !== undefined ? (
+          <div className="row">
+            <strong className="small">{here.path}</strong>
+            <span className="muted small">
+              {here.readableFiles} file{here.readableFiles === 1 ? '' : 's'} XO can read here
+            </span>
+          </div>
+        ) : (
+          <p className="small">Folders XO may read:</p>
+        )}
+        <div className="row">
+          {here?.parent !== undefined ? (
+            <Button variant="quiet" onClick={() => setAt(here.parent)}>
+              Up one folder
+            </Button>
+          ) : null}
+          {here?.path !== undefined ? (
+            <Button variant="primary" pending={busy} onClick={() => void connect(here.path!)}>
+              Connect this folder
+            </Button>
+          ) : null}
+        </div>
+        {listing.state.phase === 'loading' ? <Spinner label="Listing folders" /> : null}
+        {listing.state.phase === 'error' ? <ProblemNotice problem={listing.state.problem} onRetry={listing.reload} /> : null}
+        {here !== undefined && here.folders.length === 0 ? <p className="muted small">No folders inside this one.</p> : null}
+        {here !== undefined && here.folders.length > 0 ? (
+          <ul className="connect-list" aria-label="Folders">
+            {here.folders.map((f) => (
+              <li key={f.path}>
+                <Button variant="quiet" onClick={() => setAt(f.path)}>
+                  {f.name}
+                </Button>
+              </li>
+            ))}
+          </ul>
+        ) : null}
+      </div>
+      <details>
+        <summary className="small">Or type the folder’s path</summary>
+        <label htmlFor="sc-root">Folder path</label>
+        <input
+          id="sc-root"
+          className="input"
+          value={root}
+          onChange={(e) => setRoot(e.target.value)}
+          placeholder="/Users/you/Documents/Brokerage April"
+          autoComplete="off"
+        />
+        <Button pending={busy} disabled={root.trim().length === 0} onClick={() => void connect(root)}>
+          Connect folder
+        </Button>
+      </details>
       {busy ? <Spinner label="Reading the folder" /> : null}
       {problem !== undefined ? <ProblemNotice problem={problem} /> : null}
       <div className="row">
-        <Button variant="primary" pending={busy} disabled={root.trim().length === 0} onClick={() => void connect()}>
-          Connect folder
-        </Button>
         <Button variant="quiet" onClick={props.onCancel}>
           Cancel
         </Button>

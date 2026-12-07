@@ -185,7 +185,8 @@ export function SendSetup(props: {
   );
 }
 
-function Accounts(props: {
+/** The email accounts a workspace sends from, and how to connect one (Google, Microsoft, or a password). */
+export function Accounts(props: {
   ws: string;
   accounts: readonly EmailAccount[];
   chosen: string | undefined;

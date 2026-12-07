@@ -11,6 +11,7 @@
 import { spawn, spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, writeFileSync, copyFileSync } from 'node:fs';
 import { createServer } from 'node:net';
+import { homedir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -26,6 +27,16 @@ const ok = (s) => console.log(`${c(32, '✔')} ${s}`);
 const bad = (s) => console.log(`${c(31, '✘')} ${s}`);
 const warn = (s) => console.log(`${c(33, '!')} ${s}`);
 const step = (s) => console.log(`\n${c(1, s)}`);
+
+/**
+ * Which folders on this computer a workspace may connect (XO_SOURCE_FOLDER_ROOTS). Set in .env, that wins. Otherwise, on a dev
+ * server that only listens on this computer, your home folder: so "Connect a folder on this computer" works out of the box for the
+ * person sitting at it. A server that listens on the network allows none unless .env says so.
+ */
+function folderRoots(env, host) {
+  if (env.XO_SOURCE_FOLDER_ROOTS !== undefined) return env.XO_SOURCE_FOLDER_ROOTS;
+  return ['127.0.0.1', 'localhost', '::1'].includes(host) ? homedir() : '';
+}
 
 /** Reads .env (KEY=VALUE lines) without overriding variables already set in the shell. */
 function loadEnv() {
@@ -173,7 +184,13 @@ async function dev() {
     // The API now starts through the same path as `xo up` (UW-17), which requires an explicit package-trust decision. Development
     // compiles unsigned local packages, so say so explicitly (never inferred); set XO_TRUST_MODE=enforce in .env to test signed ones.
     XO_TRUST_MODE: env.XO_TRUST_MODE ?? 'development',
+    XO_SOURCE_FOLDER_ROOTS: folderRoots(env, s.host),
   };
+  ok(
+    childEnv.XO_SOURCE_FOLDER_ROOTS === ''
+      ? 'Folders on this computer: none can be connected (set XO_SOURCE_FOLDER_ROOTS in .env)'
+      : `Folders on this computer that workspaces may connect: inside ${childEnv.XO_SOURCE_FOLDER_ROOTS}`,
+  );
   const kids = [];
   const pipe = (tag, color, child) => {
     const out = (stream) => {
@@ -322,6 +339,7 @@ async function desktop() {
         WORKSPACES_DIR: s.workspaces,
         WORKSPACE_DATA_DIR: s.workspaceData,
         XO_TRUST_MODE: env.XO_TRUST_MODE ?? 'development',
+        XO_SOURCE_FOLDER_ROOTS: folderRoots(env, s.host),
       },
       stdio: 'inherit',
     });

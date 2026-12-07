@@ -298,3 +298,48 @@ test('UW-12a schedule: interval connections are synced by the scheduler when due
     assert.equal((await server.request('POST', `${base}/source-connections/${c.connectionId}/sync`, {})).status, 412, 'paused');
   });
 });
+
+test('choosing a folder on XO’s own computer: the allowed folders, their subfolders, what XO can read there; nothing outside', async () => {
+  await withFolder(async ({ server, base, folder, allowed }) => {
+    const { realpath } = await import('node:fs/promises');
+    const realAllowed = await realpath(allowed);
+    await mkdir(join(folder, '.hidden'), { recursive: true });
+    const roots = await server.request('GET', `${base}/source-connections/local-folders`);
+    assert.equal(roots.status, 200, roots.bodyText);
+    assert.deepEqual(
+      roots.json<{ folders: { path: string }[] }>().folders.map((f) => f.path),
+      [realAllowed],
+    );
+    const inside = (
+      await server.request('GET', `${base}/source-connections/local-folders?path=${encodeURIComponent(join(realAllowed, 'Renewals'))}`)
+    ).json<{ path: string; parent?: string; folders: { name: string }[]; readableFiles: number }>();
+    assert.deepEqual(
+      inside.folders.map((f) => f.name),
+      ['Certificates'],
+      'hidden folders are not offered',
+    );
+    assert.equal(inside.readableFiles, 1, 'clients.csv; .env is never counted');
+    assert.equal(inside.parent, realAllowed);
+    const top = (await server.request('GET', `${base}/source-connections/local-folders?path=${encodeURIComponent(realAllowed)}`)).json<{
+      parent?: string;
+    }>();
+    assert.equal(top.parent, undefined, 'nothing above an allowed folder is offered');
+    const outside = await server.request('GET', `${base}/source-connections/local-folders?path=${encodeURIComponent('/etc')}`);
+    assert.equal(outside.status, 412);
+  });
+  await withTempDir('xo-scn-browse-none-', async (dataDir) => {
+    const server = await TestServer.start({ workspaceDataDir: dataDir, env: {} });
+    try {
+      const ws = (await server.request('POST', '/workspaces', {})).json<{ workspaceId: string }>().workspaceId;
+      const opts = (await server.request('GET', `/workspaces/${ws}/source-connections/options`)).json<{
+        localFolder: { available: boolean; reason?: string };
+      }>();
+      assert.deepEqual(opts.localFolder, { available: false, reason: 'no_folders_allowed' });
+      const r = await server.request('GET', `/workspaces/${ws}/source-connections/local-folders`);
+      assert.equal(r.status, 412);
+      assert.match(r.bodyText, /XO_SOURCE_FOLDER_ROOTS/);
+    } finally {
+      await server.stop();
+    }
+  });
+});

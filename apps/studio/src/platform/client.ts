@@ -37,6 +37,8 @@ import {
   type SourceConnectionDetail,
   type SourceConnectionOptions,
   type SourceConnectionSummary,
+  parseLocalFolders,
+  type LocalFolderListing,
 } from './wire-sources';
 import {
   parseWorkflowChanges,
@@ -95,8 +97,17 @@ import {
   type ExtensionView,
   type RunSummary,
   type SuggestionView,
+  parseFollowUp,
+  type FollowUpPolicy,
 } from './wire-ledgers';
-import { parseExtensionDetail, type ExtensionDetail } from './wire-understanding';
+import {
+  parseExtensionDetail,
+  parseLayouts,
+  parseResults,
+  type ExtensionDetail,
+  type RememberedLayoutView,
+  type ResultView,
+} from './wire-understanding';
 import {
   parseCertificateCheck,
   parseEmailTiers,
@@ -1389,6 +1400,10 @@ export class XoClient {
     );
   }
   // ---- UW-12a: the workspace's source connections (docs/SOURCE_CONNECTIONS.md). The server decides every action again.
+  browseLocalFolders(ws: string, path?: string): Promise<Result<LocalFolderListing>> {
+    const q = path !== undefined ? `?path=${encodeURIComponent(path)}` : '';
+    return this.call('GET', `/workspaces/${enc(ws)}/source-connections/local-folders${q}`, parseLocalFolders);
+  }
   sourceConnectionOptions(ws: string): Promise<Result<SourceConnectionOptions>> {
     return this.call('GET', `/workspaces/${enc(ws)}/source-connections/options`, parseConnectionOptions);
   }
@@ -1526,11 +1541,32 @@ export class XoClient {
   extensionDetail(ws: string, extensionId: string): Promise<Result<ExtensionDetail>> {
     return this.call('GET', `/workspaces/${enc(ws)}/extensions/${enc(extensionId)}`, parseExtensionDetail);
   }
+  extensionResults(ws: string, extensionId: string): Promise<Result<ResultView[]>> {
+    return this.call('GET', `/workspaces/${enc(ws)}/extensions/${enc(extensionId)}/results`, parseResults);
+  }
+  rememberedLayouts(ws: string): Promise<Result<RememberedLayoutView[]>> {
+    return this.call('GET', `/workspaces/${enc(ws)}/understanding/layouts`, parseLayouts);
+  }
+  forgetLayout(ws: string, claimId: string, reason: string): Promise<Result<string>> {
+    return this.call(
+      'POST',
+      `/workspaces/${enc(ws)}/understanding/layouts/${enc(claimId)}/forget`,
+      (b) => str(obj(b, 'body')['forgotten'], 'forgotten'),
+      this.json({ reason }),
+    );
+  }
   answerQuestion(
     ws: string,
     extensionId: string,
     sourceId: string,
-    answer: { readonly decision: 'confirm'; readonly schemaId: string } | { readonly decision: 'set_aside' },
+    answer:
+      | {
+          readonly decision: 'confirm';
+          readonly schemaId: string;
+          /** The person's own choice of columns: { table: { column: header } }. */
+          readonly columnMaps?: Readonly<Record<string, Readonly<Record<string, string>>>>;
+        }
+      | { readonly decision: 'set_aside' },
   ): Promise<Result<ExtensionDetail>> {
     return this.call(
       'POST',
@@ -1599,6 +1635,15 @@ export class XoClient {
     );
   }
   /** The follow-ups and whether chasers are sent. */
+  /** Sets how a ledger follows up: who chasers go to for each party, what they say, and when. */
+  setFollowUp(ws: string, ledgerId: string, followUp: FollowUpPolicy): Promise<Result<FollowUpPolicy>> {
+    return this.call(
+      'PUT',
+      `/workspaces/${enc(ws)}/ledgers/${enc(ledgerId)}/follow-up`,
+      (b) => parseFollowUp(obj(b, 'body')['followUp']),
+      this.json({ followUp }),
+    );
+  }
   caseBoard(ws: string, ledgerId: string): Promise<Result<CaseBoard>> {
     return this.call('GET', `/workspaces/${enc(ws)}/ledgers/${enc(ledgerId)}/cases`, parseCaseBoard);
   }

@@ -3,6 +3,7 @@
  *
  *   GET  /workspaces/:ws/source-connections                       list (read role)
  *   GET  /workspaces/:ws/source-connections/options               what this instance can connect: folders, drives, the agent (read)
+ *   GET  /workspaces/:ws/source-connections/local-folders?path=   choose a folder on XO's own computer: subfolders of an allowed one (manage)
  *   POST /workspaces/:ws/source-connections                       connect a folder (manage role, recent sign-in); syncs it at once
  *   GET  /workspaces/:ws/connect/directory                        every outside system XO talks to: available here, connected (read)
  *   GET  /workspaces/:ws/source-connections/mail-folders          an IMAP mailbox's folders, to choose which XO reads (manage role)
@@ -15,13 +16,16 @@
  *   GET  /workspaces/:ws/discovery                                what the active connections hold, as proposals, and the message (read)
  *   POST /workspaces/:ws/discovery/conversation                   start a conversation with that message (any member; it is theirs)
  *
- * The approved folder path is never returned: a connection shows the folder's last segment. Every change is audited.
+ * A connection shows only its folder's last segment; the folder chooser shows paths inside the allowed folders to a person who may
+ * connect one. Every change is audited.
  */
 import { checkConnections } from '../plans/enforce.js';
+import { SUPPORTED_EXTENSIONS } from '../sources/source.js';
 import { workspaceBroker } from '../credentials/credentials.js';
 import {
   FolderError,
   approveRoot,
+  browseFolders,
   discoveryMessage,
   folderDisplayName,
   driveFolderName,
@@ -347,7 +351,10 @@ export function registerSourceConnectionRoutes(
     });
     const server = env['XO_PUBLIC_BASE_URL']?.replace(/\/+$/, '');
     return json(200, {
-      localFolder: { available: sourceFolderRoots(env).length > 0 },
+      localFolder: {
+        available: sourceFolderRoots(env).length > 0,
+        ...(sourceFolderRoots(env).length === 0 ? { reason: 'no_folders_allowed' } : {}),
+      },
       drives: [drive('microsoft', 'OneDrive or SharePoint'), drive('google', 'Google Drive')],
       agent: { available: true, ...(server !== undefined && server !== '' ? { serverAddress: server } : {}) },
       // Phase 1.1: mailboxes. IMAP and POP3 work with any host and a password; Graph and Gmail need the instance's sign-in client.
@@ -368,6 +375,26 @@ export function registerSourceConnectionRoutes(
         { ...drive('google', 'Gmail'), protocol: 'gmail_api', kind: 'mailbox' },
       ],
     });
+  });
+
+  // Choosing a folder on the machine XO runs on: the subfolders of an allowed folder (names and paths, to a person who may connect
+  // one), never a file's content. Without ?path, the allowed folders themselves.
+  router.get(`${BASE}/local-folders`, async (req) => {
+    const w = await requireOwnedWorkspace(req, workspaceStore);
+    await requirePermission(req, w, 'manage', dataConfig, { action: 'choose a folder to connect' });
+    const roots = sourceFolderRoots(env);
+    if (roots.length === 0)
+      throw new XoError(
+        ErrorCode.PRECONDITION_FAILED,
+        'this instance allows no folders on its own computer to be connected: its operator sets XO_SOURCE_FOLDER_ROOTS (npm run dev allows your home folder)',
+      );
+    const path = req.query.get('path') ?? undefined;
+    try {
+      return json(200, await browseFolders(path, roots, SUPPORTED_EXTENSIONS));
+    } catch (e) {
+      if (e instanceof FolderError) throw new XoError(ErrorCode.PRECONDITION_FAILED, e.message);
+      throw e;
+    }
   });
 
   // Phase 1.1 (ADR 0068): the XO Connect directory. Every connector XO uses, whether this instance can use it, and how many this

@@ -120,3 +120,17 @@ describe('the stop banner', () => {
     expect(await screen.findByRole('region', { name: 'Emergency stops' })).toBeInTheDocument();
   });
 });
+
+describe('emergency stops reach every workflow on the engine (ADR 0082)', () => {
+  it('offers XO’s own steps and XO itself, whatever is bound', async () => {
+    const api = new FakeXo();
+    const { user, view } = await openOperations(api);
+    const group = within(await view.findByRole('group', { name: 'Stop something' }));
+    await user.selectOptions(group.getByLabelText('What to stop'), 'capability');
+    const which = group.getByLabelText('Which one');
+    expect(within(which).getByRole('option', { name: 'XO: send chasers' })).toBeInTheDocument();
+    expect(within(which).getByRole('option', { name: 'XO: bring a workflow up to date' })).toBeInTheDocument();
+    await user.selectOptions(group.getByLabelText('What to stop'), 'connector');
+    expect(within(group.getByLabelText('Which connection')).getByRole('option', { name: 'XO itself (its own steps)' })).toBeInTheDocument();
+  });
+});
