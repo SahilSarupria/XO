@@ -686,11 +686,27 @@ function HowBuilt(props: { construction: NonNullable<CompositionView['candidates
   const c = props.construction;
   return (
     <div className="stack small" aria-label="How XO built it">
-      <p>
-        Checks each <strong>{c.reported}</strong> record against the <strong>{c.reference}</strong>: “{c.key.reported}” matched to “
-        {c.key.reference}”, comparing “{c.amount.reported}” with “{c.amount.reference}”
-        {c.party !== undefined ? `, and “${c.party}” says whose each record is` : ''}.
-      </p>
+      {c.ledger !== undefined ? (
+        <>
+          <p>
+            Keeps a ledger of what is owed in <strong>{c.reference}</strong> (“{c.amount.reference}”
+            {c.party !== undefined ? `, by “${c.party}”` : ''}) and what came in from <strong>{c.reported}</strong> (“{c.amount.reported}”
+            on “{c.ledger.receivedDate}”), matched by “{c.key.reported}” to “{c.key.reference}”. Items fall due on {c.ledger.due}.
+          </p>
+          <p>
+            {c.ledger.contacts.length > 0
+              ? `Chasers would go to ${c.ledger.contacts.length} of ${c.ledger.parties} parties, only at these addresses, and only after a person approves each one: `
+              : 'No addresses were found, so overdue items open cases for a person to follow up.'}
+            {c.ledger.contacts.map((x) => `${x.party} (${x.addresses.join(', ')})`).join('; ')}
+          </p>
+        </>
+      ) : (
+        <p>
+          Checks each <strong>{c.reported}</strong> record against the <strong>{c.reference}</strong>: “{c.key.reported}” matched to “
+          {c.key.reference}”, comparing “{c.amount.reported}” with “{c.amount.reference}”
+          {c.party !== undefined ? `, and “${c.party}” says whose each record is` : ''}.
+        </p>
+      )}
       <ul className="muted">
         {c.evidence.map((e) => (
           <li key={e}>{e}</li>

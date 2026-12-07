@@ -283,7 +283,10 @@ Each item names the workstream that owns the fix. None is fixed by UW-0 except w
      approved knowledge, the goal and, if allowed, a model, all checked against the data (ADR 0080).
      - Other kinds of work are composed only from compiled procedure documents and the capability catalogue (ADR 0043), which
        does not invent steps no document describes.
-     - A constructed design does not build a ledger of receipts, due dates or chasers.
+     - A ledger of what is owed and what came in, with due dates and chasers, is also constructed (ADR 0081). Its due dates come
+       only from a due-date column, the later of two dates (a warning), or a payment term stated in the goal or approved knowledge;
+       its addresses only from the documents, shown party by party; chasers are drafted for a person to send. Contacts are read at
+       build time; receipts with lines, deductions and rate differences are not constructed.
      - Blueprint extensions and Workflow IR remain two runtimes.
 - **Construction** reads every distinct table of each document (up to 20 per document, 400 in all), from up to the last 200 sources.
   - Datasets are layouts at least 80% alike. A header variant that adds a few columns stays in its dataset; one that renames the

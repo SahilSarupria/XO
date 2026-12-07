@@ -20,8 +20,12 @@ import type { Blueprint } from '@xo/blueprints';
 import type { FieldDef } from '@xo/document-fields';
 import {
   asksToCompare,
+  asksToTrack,
   constructComparison,
+  constructLedger,
   constructionId,
+  ledgerConstructionId,
+  termsIn,
   fingerprintOf,
   layoutSimilarity,
   profileRows,
@@ -31,7 +35,11 @@ import {
   type ConstructionDoc,
   type ConstructionHint,
   type Dataset,
+  type DueRule,
+  type LedgerPlan,
+  type PaymentTerms,
 } from '@xo/understanding';
+import type { IntakeRule } from '@xo/ledger';
 import { documentInputOf } from '../document-fields/input.js';
 import { executableClaims } from '../learning/learned-corrections.js';
 import { FsSourceStore } from '../sources/fs-source-store.js';
@@ -43,6 +51,8 @@ import { confirmedLayouts } from './layouts.js';
 
 export interface ConstructionTrace {
   readonly version: 'xo.construction.trace.v1';
+  /** What kind of work was built: comparing records (ADR 0080) or a ledger of owed and received items (ADR 0081). */
+  readonly kind?: 'comparison' | 'ledger';
   readonly outcome: 'composed' | 'gap' | 'needs_clarification';
   readonly datasets: readonly {
     readonly id: string;
@@ -66,6 +76,14 @@ export interface ConstructionTrace {
     readonly amountVerified: boolean;
     /** What a person must check before using it; approving needs `acknowledgeWarnings: true` when there are any. */
     readonly warnings: readonly string[];
+  };
+  /** A constructed ledger's reading (ADR 0081): when items fall due, when receipts came in, and who chasers would go to. */
+  readonly ledger?: {
+    readonly due: string;
+    readonly receivedDate: string;
+    readonly receivedParty?: string;
+    readonly parties: number;
+    readonly contacts: readonly { readonly party: string; readonly addresses: readonly string[]; readonly from: string }[];
   };
   readonly unused: readonly string[];
   readonly capabilities: { readonly used: readonly string[]; readonly notConstructed: readonly string[] };
@@ -164,6 +182,188 @@ const words = (goal: string): string[] =>
     ),
   ].slice(0, 4);
 
+const FOLLOW_UP_SUBJECT = 'Outstanding: {count} items, {currency} {total}';
+const FOLLOW_UP_BODY =
+  'Hello {party},\n\nOur records show these items are still outstanding:\n{items}\n\nTotal: {currency} {total}.\n\nPlease arrange payment, or tell us if any of these is held up, and quote {case} in your reply.\n\nThank you.';
+
+const dueInWords = (due: DueRule | undefined, header: (k: string) => string): string =>
+  due === undefined
+    ? 'not known: no item is ever called overdue, and nothing is chased'
+    : 'column' in due
+      ? `the “${header(due.column)}” column${due.how === 'later' ? ' (the later date on every row)' : ''}`
+      : `${due.days} days after “${header(due.from)}”`;
+
+/** Ledger designs (ADR 0081): what is owed, what came in, due dates, parties and their addresses, from the documents. */
+function ledgerDesigns(i: {
+  readonly goal: string;
+  readonly docs: readonly ConstructionDoc[];
+  readonly hints: readonly ConstructionHint[];
+  readonly terms: PaymentTerms | undefined;
+  readonly relabel: (d: Dataset) => Dataset;
+  readonly summary: (d: Dataset) => ConstructionTrace['datasets'][number];
+  readonly currency: string;
+}): { designs: ConstructedDesign[]; trace?: ConstructionTrace } {
+  const r = constructLedger(i.docs, i.hints, i.terms);
+  const capabilities = (p?: LedgerPlan) => ({
+    used: [
+      'read documents and their tables',
+      'keep a ledger of what is owed and what was received, matched by identifier',
+      ...(p?.due !== undefined
+        ? [
+            'open a case for each party with overdue items, and draft a chaser that a person approves before it is sent, only to the addresses shown',
+          ]
+        : []),
+    ],
+    notConstructed: [
+      'sending a chaser without a person: XO drafts each one, and a person sends it',
+      ...(p !== undefined && p.due === undefined ? ['chasing: no due date is known, so nothing is overdue'] : []),
+    ],
+  });
+  if (r.outcome !== 'composed')
+    return {
+      designs: [],
+      trace: {
+        version: 'xo.construction.trace.v1',
+        kind: 'ledger',
+        outcome: r.outcome,
+        datasets: r.datasets.map(i.summary),
+        unused: [],
+        capabilities: capabilities(),
+        why: r.why,
+        next: r.next,
+      },
+    };
+  const designs: ConstructedDesign[] = [];
+  const pairs = new Set<string>();
+  for (const raw of r.plans) {
+    if (designs.length >= 2) break;
+    const undecided = raw.warnings.some((x) => x.startsWith('the data does not say which side is owed'));
+    if (pairs.has(`${raw.expected.id}>${raw.received.id}`)) continue;
+    if (designs.length > 0 && !undecided) break;
+    pairs.add(`${raw.expected.id}>${raw.received.id}`);
+    const plan = { ...raw, expected: i.relabel(raw.expected), received: i.relabel(raw.received) };
+    const cid = ledgerConstructionId(plan);
+    const prefix = `built.${cid}`;
+    const exp0 = schemaOf(plan.expected, prefix, {
+      key: plan.key.expected,
+      amount: plan.amount.expected,
+      ...(plan.party !== undefined ? { party: plan.party } : {}),
+    });
+    const rec0 = schemaOf(plan.received, prefix, { key: plan.key.received, amount: plan.amount.received });
+    if (exp0.schema.id === rec0.schema.id) continue;
+    const exp = { ...exp0, schema: { ...exp0.schema, dateOrder: plan.dateOrder.expected } };
+    // a receipt that names no item is still money in (booked as unmatched), so the received side's identifier is not required
+    const recKey = rec0.columnOf[plan.key.received]!;
+    const rec = {
+      ...rec0,
+      schema: {
+        ...rec0.schema,
+        dateOrder: plan.dateOrder.received,
+        tables: rec0.schema.tables.map((t) => ({
+          ...t,
+          columns: t.columns.map((c): FieldDef => {
+            if (c.name !== recKey) return c;
+            const { required: _required, ...rest } = c;
+            return rest;
+          }),
+        })),
+      },
+    };
+    const ec = (k: string) => exp.columnOf[k]!;
+    const expectedRule: IntakeRule = {
+      as: 'expected',
+      table: 'rows',
+      reference: { column: ec(plan.key.expected) },
+      amount: { column: ec(plan.amount.expected) },
+      party: plan.party !== undefined ? { column: ec(plan.party) } : { value: plan.expected.label },
+      ...(plan.due !== undefined
+        ? 'column' in plan.due
+          ? { dueDate: { column: ec(plan.due.column) } }
+          : { dueFrom: { column: ec(plan.due.from) }, dueAfterDays: plan.due.days }
+        : {}),
+    };
+    const receivedRule: IntakeRule = {
+      as: 'received',
+      table: 'rows',
+      amount: { column: rec.columnOf[plan.amount.received]! },
+      date: { column: rec.columnOf[plan.receivedDate]! },
+      references: { column: recKey },
+      ...(plan.receivedParty !== undefined ? { party: { column: rec.columnOf[plan.receivedParty]! } } : {}),
+    };
+    const header = (d: Dataset, k: string) => d.profile.columns.find((c) => c.key === k)?.header ?? k;
+    const warnings = [
+      ...plan.warnings,
+      ...(i.currency === 'XXX'
+        ? ['no currency symbol was found in the documents, so amounts and chasers show none (XXX): check which currency they are in']
+        : []),
+    ];
+    const name = `What is owed in ${plan.expected.label}, and what came in`;
+    const goalWords = words(`${i.goal} ${plan.expected.label}`);
+    const blueprint: Blueprint = {
+      id: `built.${cid}`,
+      name,
+      goal: i.goal.trim().slice(0, 300),
+      goalWords: goalWords.length > 0 ? goalWords : ['owed'],
+      schemas: [exp.schema, rec.schema],
+      routing: {
+        [exp.schema.id]: { layouts: [{ id: plan.expected.fingerprint.id, keys: [...plan.expected.fingerprint.keys] }] },
+        [rec.schema.id]: { layouts: [{ id: plan.received.fingerprint.id, keys: [...plan.received.fingerprint.keys] }] },
+      },
+      ledger: {
+        name,
+        policy: { currency: i.currency },
+        intake: { [exp.schema.id]: expectedRule, [rec.schema.id]: receivedRule },
+        ...(plan.due !== undefined
+          ? {
+              followUp: {
+                contacts: Object.fromEntries(plan.contacts.map((c) => [c.party, [...c.addresses]])),
+                subject: FOLLOW_UP_SUBJECT,
+                body: FOLLOW_UP_BODY,
+                chaseAfterDaysOverdue: 0,
+                rechaseAfterDays: 7,
+                escalateAfterChasers: 2,
+                escalateTo: 'the person who approved this workflow',
+              },
+            }
+          : {}),
+      },
+    };
+    designs.push({
+      blueprint,
+      trace: {
+        version: 'xo.construction.trace.v1',
+        kind: 'ledger',
+        outcome: 'composed',
+        datasets: r.datasets.map(i.summary),
+        plan: {
+          reference: plan.expected.label,
+          reported: plan.received.label,
+          key: { reference: header(plan.expected, plan.key.expected), reported: header(plan.received, plan.key.received) },
+          amount: { reference: header(plan.expected, plan.amount.expected), reported: header(plan.received, plan.amount.received) },
+          ...(plan.party !== undefined ? { party: header(plan.expected, plan.party) } : {}),
+          counts: plan.counts,
+          score: plan.score,
+          origins: plan.origins,
+          evidence: plan.evidence,
+          overruled: plan.overruled,
+          amountVerified: plan.amount.verified,
+          warnings,
+        },
+        ledger: {
+          due: dueInWords(plan.due, (k) => header(plan.expected, k)),
+          receivedDate: header(plan.received, plan.receivedDate),
+          ...(plan.receivedParty !== undefined ? { receivedParty: header(plan.received, plan.receivedParty) } : {}),
+          parties: plan.parties.length,
+          contacts: plan.contacts,
+        },
+        unused: r.datasets.filter((d) => d.id !== plan.expected.id && d.id !== plan.received.id).map((d) => i.relabel(d).label),
+        capabilities: capabilities(plan),
+      },
+    });
+  }
+  return { designs };
+}
+
 /** The designs XO can construct for a goal from the workspace's documents and knowledge, best first, with their traces. */
 export async function constructDesigns(i: {
   readonly workspace: WorkspaceRecord;
@@ -172,7 +372,9 @@ export async function constructDesigns(i: {
   readonly sources: readonly SourceRecord[];
   readonly model?: ConstructionModel;
 }): Promise<{ readonly designs: readonly ConstructedDesign[]; readonly trace?: ConstructionTrace; readonly modelProblem?: string }> {
-  if (!asksToCompare(i.goal)) return { designs: [] };
+  const compare = asksToCompare(i.goal);
+  const track = asksToTrack(i.goal);
+  if (!compare && !track) return { designs: [] };
   const { docs, text } = await documentsOf(i.workspace, i.dataConfig, i.sources);
   const first = constructComparison(docs);
   // knowledge: a remembered layout names its dataset (a person said what those documents are)
@@ -248,7 +450,6 @@ export async function constructDesigns(i: {
       modelProblem = `the model could not be used: ${e instanceof Error ? e.message : String(e)}`;
     }
   }
-  const r = constructComparison(docs, hints);
   const summary = (d: Dataset) => ({
     id: d.id,
     label: relabel(d).label,
@@ -256,17 +457,41 @@ export async function constructDesigns(i: {
     columns: d.profile.columns.map((c) => c.header),
     ...(named.has(d.id) ? { named: 'a person confirmed this layout' } : {}),
   });
+  const currency = CURRENCY.find(([re]) => re.test(text))?.[1] ?? 'XXX';
+  // a ledger (ADR 0081): when the goal asks to keep track of what is owed and follow it up
+  let ledger: { designs: ConstructedDesign[]; trace?: ConstructionTrace } = { designs: [] };
+  if (track) {
+    // a payment term is stated, never assumed: in the goal, or in approved knowledge
+    let terms = termsIn(i.goal, `the goal says “${i.goal.trim().slice(0, 160)}”`);
+    if (terms === undefined)
+      for (const c of await executableClaims(i.workspace, i.dataConfig, (c) => /\bdays?\b|\bnet\s*\d/i.test(c.text)).catch(() => [])) {
+        for (const sentence of c.text.split(/(?<=[.!?])\s+/)) {
+          terms = termsIn(sentence, `approved knowledge says “${sentence.trim().slice(0, 160)}” (${c.id})`);
+          if (terms !== undefined) break;
+        }
+        if (terms !== undefined) break;
+      }
+    ledger = ledgerDesigns({ goal: i.goal, docs, hints, terms, relabel, summary, currency });
+  }
+  if (!compare)
+    return {
+      designs: ledger.designs,
+      ...(ledger.designs.length === 0 && ledger.trace !== undefined ? { trace: ledger.trace } : {}),
+      ...(modelProblem !== undefined ? { modelProblem } : {}),
+    };
+  const r = constructComparison(docs, hints);
   const capabilities = {
     used: ['read documents and their tables', 'compare records by identifier and amount'],
     notConstructed: [
-      'chasing differences by message: XO’s follow-up works on a ledger of expected and received items, which a record comparison does not create; set it up from a pack, or ask for it once the comparison is running',
+      'chasing differences by message: XO’s follow-up works on a ledger of what is owed and what came in, which a record comparison does not create; ask for it in the goal (“… and chase what is overdue”) and XO builds a ledger design',
     ],
   };
   if (r.outcome !== 'composed')
     return {
-      designs: [],
+      designs: ledger.designs,
       trace: {
         version: 'xo.construction.trace.v1',
+        kind: 'comparison',
         outcome: r.outcome,
         datasets: r.datasets.map(summary),
         unused: [],
@@ -276,7 +501,6 @@ export async function constructDesigns(i: {
       },
       ...(modelProblem !== undefined ? { modelProblem } : {}),
     };
-  const currency = CURRENCY.find(([re]) => re.test(text))?.[1] ?? 'XXX';
   const designs: ConstructedDesign[] = [];
   // the best plan, and a second only when it is a different comparison (not a layout the first already reads) or the other
   // reading of a direction the data does not decide
@@ -369,6 +593,7 @@ export async function constructDesigns(i: {
       blueprint,
       trace: {
         version: 'xo.construction.trace.v1',
+        kind: 'comparison',
         outcome: 'composed',
         datasets: r.datasets.map(summary),
         plan: {
@@ -398,5 +623,6 @@ export async function constructDesigns(i: {
       },
     });
   }
-  return { designs, ...(modelProblem !== undefined ? { modelProblem } : {}) };
+  // asked to keep track and follow up: the ledger first; asked only to compare: the comparison first
+  return { designs: [...ledger.designs, ...designs], ...(modelProblem !== undefined ? { modelProblem } : {}) };
 }

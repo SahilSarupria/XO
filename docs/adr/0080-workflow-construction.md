@@ -79,8 +79,7 @@ truth, and a product that is not limited to the packs it ships.
 - **Not covered: other kinds of work**, such as approvals, distribution of documents and multi-step procedures with actions.
   These are composed from compiled procedure documents and the capability catalogue (ADR 0043), which selects and lowers but does
   not invent steps no document describes.
-- **Not covered: a constructed ledger with receipts, due dates and chasers.** That needs a model of expected and received items
-  that construction does not yet infer.
+- **A constructed ledger with receipts, due dates and chasers** is now ADR 0081.
 - **Not covered: one engine for both workflow families.** Blueprint extensions and Workflow IR remain separate runtimes.
 - **Measurement.** Construction is checked on synthetic data only, like everything in ADR 0079. Real documents are the blind
   test.

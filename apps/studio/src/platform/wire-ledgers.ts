@@ -22,6 +22,13 @@ export interface ConstructionView {
   readonly amountVerified: boolean;
   readonly unused: readonly string[];
   readonly notConstructed: readonly string[];
+  /** A constructed ledger (ADR 0081): when items fall due, when money came in, and who chasers would go to. */
+  readonly ledger?: {
+    readonly due: string;
+    readonly receivedDate: string;
+    readonly parties: number;
+    readonly contacts: readonly { readonly party: string; readonly addresses: readonly string[] }[];
+  };
 }
 export interface CandidateView {
   readonly digest: string;
@@ -67,6 +74,22 @@ function parseConstruction(v: unknown, path: string): ConstructionView | undefin
     amountVerified: p['amountVerified'] === true,
     unused: strArr(t['unused'] ?? [], `${path}.unused`),
     notConstructed: strArr(caps['notConstructed'] ?? [], `${path}.capabilities.notConstructed`),
+    ...(t['kind'] === 'ledger' && t['ledger'] !== undefined ? { ledger: parseLedger(t['ledger'], `${path}.ledger`) } : {}),
+  };
+}
+function parseLedger(v: unknown, path: string): NonNullable<ConstructionView['ledger']> {
+  const l = obj(v, path);
+  return {
+    due: str(l['due'], `${path}.due`),
+    receivedDate: str(l['receivedDate'], `${path}.receivedDate`),
+    parties: typeof l['parties'] === 'number' ? l['parties'] : 0,
+    contacts: arr(l['contacts'] ?? [], `${path}.contacts`).map((x, i) => {
+      const c = obj(x, `${path}.contacts[${i}]`);
+      return {
+        party: str(c['party'], `${path}.contacts[${i}].party`),
+        addresses: strArr(c['addresses'], `${path}.contacts[${i}].addresses`),
+      };
+    }),
   };
 }
 

@@ -135,3 +135,76 @@ describe('a design with points the data could not settle', () => {
     await expect.poll(() => approveBody).toEqual({ digest: 'd2', acceptUnscored: true, acknowledgeWarnings: true });
   });
 });
+
+describe('a ledger XO built itself', () => {
+  it('says what is owed, what came in, when items fall due, and who chasers would go to', async () => {
+    const fetchImpl = async (input: RequestInfo | URL, init?: RequestInit) => {
+      const path = new URL(String(input), 'http://x').pathname.replace(/^\/api/, '');
+      if (path === '/workspaces/w1/compositions' && (init?.method ?? 'GET') === 'POST')
+        return reply(201, {
+          composition: {
+            compositionId: 'cmp_2',
+            goal: 'Keep track of what members owe and chase what is overdue',
+            candidates: [
+              {
+                digest: 'd2',
+                from: 'constructed',
+                problems: [],
+                blueprint: { id: 'built.led', name: 'What is owed in Member fees, and what came in' },
+                construction: {
+                  version: 'xo.construction.trace.v1',
+                  kind: 'ledger',
+                  outcome: 'composed',
+                  plan: {
+                    reference: 'Member fees',
+                    reported: 'Money',
+                    key: { reference: 'Fee Ref', reported: 'Paid For' },
+                    amount: { reference: 'Amount', reported: 'Received' },
+                    party: 'Member',
+                    counts: {},
+                    score: 0.9,
+                    origins: ['structure'],
+                    evidence: [],
+                    overruled: [],
+                    amountVerified: true,
+                    warnings: [
+                      '1 of 3 parties have no address in the documents (Cedar Court): their overdue items open cases that ask a person to chase',
+                    ],
+                  },
+                  ledger: {
+                    due: 'the “Due Date” column',
+                    receivedDate: 'Date Paid',
+                    parties: 3,
+                    contacts: [{ party: 'Avery Club', addresses: ['accounts@avery.example'], from: '“Email” in Member contacts' }],
+                  },
+                  unused: [],
+                  capabilities: {
+                    used: [],
+                    notConstructed: ['sending a chaser without a person: XO drafts each one, and a person sends it'],
+                  },
+                },
+              },
+            ],
+          },
+        });
+      return reply(404, { error: { code: 'XO_NOT_FOUND', message: 'no route' } });
+    };
+    const user = userEvent.setup();
+    render(
+      <SessionProvider apiKey="k" fetchImpl={fetchImpl} onSignOut={() => undefined}>
+        <Compose workspaceId="w1" canManage onInstalled={() => undefined} />
+      </SessionProvider>,
+    );
+    await user.type(screen.getByLabelText('What do you want XO to do?'), 'Keep track of what members owe and chase what is overdue');
+    await user.click(screen.getByRole('button', { name: 'Find a way to do it' }));
+    const how = within(await screen.findByLabelText('How XO built it'));
+    expect(how.getByText(/Keeps a ledger of what is owed in/)).toBeInTheDocument();
+    expect(how.getByText(/Items fall due on the “Due Date” column\./)).toBeInTheDocument();
+    expect(
+      how.getByText(/Chasers would go to 1 of 3 parties, only at these addresses, and only after a person approves each one/),
+    ).toBeInTheDocument();
+    expect(how.getByText(/Avery Club \(accounts@avery\.example\)/)).toBeInTheDocument();
+    expect(within(how.getByRole('alert')).getByText(/1 of 3 parties have no address/)).toBeInTheDocument();
+    expect(how.getByText(/Not built: sending a chaser without a person/)).toBeInTheDocument();
+  });
+});
