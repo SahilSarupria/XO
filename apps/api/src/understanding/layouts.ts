@@ -27,6 +27,8 @@ export interface StoredLayout {
   readonly text: string;
   readonly recordedAt: string;
   readonly basis: string;
+  /** The document a person confirmed it on: how a person recognises the layout. */
+  readonly sourceName?: string;
 }
 
 type Actor = { readonly id: string; readonly kind: string };
@@ -53,6 +55,7 @@ export async function confirmedLayouts(w: WorkspaceRecord, dataConfig: Workspace
       text: c.text,
       recordedAt: c.recordedAt,
       basis: c.authority.basis,
+      ...(c.evidence[0]?.sourceName !== undefined ? { sourceName: c.evidence[0].sourceName } : {}),
     });
   }
   return out.sort((a, b) => b.recordedAt.localeCompare(a.recordedAt) || a.claimId.localeCompare(b.claimId));
@@ -99,7 +102,7 @@ export async function rememberLayout(
     modality: 'fact',
     scope: input.scope,
     authority: { level: 'reviewed', basis: `confirmed by ${actor.id} when placing a document` },
-    text: `Documents with layout ${input.layout.fingerprint.id} (${input.layout.fingerprint.keys.length} columns) are a ${input.schemaLabel}, read with the mapping ${input.layout.fingerprint.id} confirmed.`,
+    text: `Documents laid out like “${input.evidence.sourceName}” (${input.layout.fingerprint.keys.length} columns) are a ${input.schemaLabel}, read with the mapping a person confirmed on it (layout ${input.layout.fingerprint.id}).`,
     origin: 'stated',
   };
   const earlier = (await confirmedLayouts(w, dataConfig)).find(

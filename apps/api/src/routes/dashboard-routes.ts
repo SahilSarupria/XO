@@ -119,7 +119,9 @@ export function registerDashboardRoutes(
     let coverage: CoverageSummary | undefined;
     if (ext !== undefined) {
       const listed = await new FsSourceStore(workspaceSourcesStore(w, dataConfig)).list();
-      const current = new Set((listed.ok ? listed.value : []).filter((x) => x.retired === undefined).map((x) => x.sourceId));
+      const current = new Map(
+        (listed.ok ? listed.value : []).filter((x) => x.retired === undefined).map((x) => [x.sourceId, x.originalFilename]),
+      );
       coverage = coverageOf(
         ext,
         ext.blueprint.reconcile !== undefined ? await getReconciliation(w, dataConfig, ext.extensionId) : undefined,

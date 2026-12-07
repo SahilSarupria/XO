@@ -133,7 +133,9 @@ export async function intakeSource(
   if (reading === undefined) throw new XoError(ErrorCode.PRECONDITION_FAILED, `the source has no reading for ${schemaId}; read it first`);
   // A reading whose arithmetic does not hold, or that missed a field, is never recorded by itself: an amount read wrong could be
   // matched. A person accepts it (acceptReview) or corrects the document.
-  if (reading.status === 'needs_review' && options.acceptReview !== true) {
+  // One that needs review only for some rows is recorded without needing a person: a held row lacks the value a rule needs, so
+  // it is skipped and reported row by row, never recorded.
+  if (reading.status === 'needs_review' && reading.rowsUsable !== true && options.acceptReview !== true) {
     const failed = reading.checks.filter((c) => c.outcome === 'failed').map((c) => c.detail ?? c.id);
     return {
       expected: 0,

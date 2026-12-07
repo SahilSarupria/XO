@@ -12,7 +12,7 @@ import { readCentralDirectory, readZipEntry, type ZipEntry } from '../sources/zi
 import { TABULAR_LIMITS, type TabularLimits } from './limits.js';
 import { cellRef } from './refs.js';
 import type { SheetGrid, TabularCell, TabularFinding } from './types.js';
-import { decodeXmlEntities, isDateFormatCode, serialToIso, type XlsxWorkbook } from './xlsx.js';
+import { decodeXmlEntities, isDateFormatCode, plainNumber, serialToIso, type XlsxWorkbook } from './xlsx.js';
 
 export class XlsbRefusal extends Error {}
 
@@ -107,7 +107,7 @@ export function rkValue(rk: number): number {
   return x100 ? v / 100 : v;
 }
 
-const numberText = (n: number): string => (Number.isFinite(n) ? String(n) : 'NaN');
+const numberText = (n: number): string => (Number.isFinite(n) ? plainNumber(String(n)) : 'NaN');
 
 export function readXlsbParts(bytes: Uint8Array, limits: TabularLimits = TABULAR_LIMITS): XlsxWorkbook {
   const buf = Buffer.from(bytes.buffer, bytes.byteOffset, bytes.byteLength);

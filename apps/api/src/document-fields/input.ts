@@ -28,6 +28,9 @@ export function documentInputOf(extension: string, bytes: Uint8Array, name: stri
   return documentInputFromCanonical(ingested.value);
 }
 
+export const SCANNED =
+  'It has no text in it: its pages are pictures (a scan). XO does not read scans yet. Supply the file the sender exported (a spreadsheet or a PDF with text), or set it aside.';
+
 export function documentInputFromCanonical(src: CanonicalSource): DocumentInput | { readonly problem: string } {
   if (src.content.kind !== 'document') return { problem: 'this source has no text XO can read (an image needs reading first)' };
   const c = src.content;
@@ -63,5 +66,7 @@ export function documentInputFromCanonical(src: CanonicalSource): DocumentInput 
     }
   };
   walk(c.parsed.root);
+  // a scan: pages of pictures with no text and no tables in them. Said as such, so a person supplies the exported file instead
+  if (src.sourceType === 'pdf' && tables.length === 0 && c.plainText.replace(/\s/g, '').length < 40) return { problem: SCANNED };
   return { text: c.plainText, tables };
 }

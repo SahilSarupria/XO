@@ -235,7 +235,7 @@
                   "name": "premium",
                   "type": "money",
                   "label": "Premium",
-                  "aliases": ["Net Premium", "Premium Amount", "OD Premium"]
+                  "aliases": ["Net Premium", "Premium Amount"]
                 },
                 {
                   "name": "insured",
@@ -424,9 +424,16 @@
           "schema": "insurance_broking.brokerage_lines",
           "table": "lines",
           "key": "policy_number",
-          "amount": "brokerage"
+          "amount": "brokerage",
+          "party": "insurer"
         },
-        "referenceName": "the policy register"
+        "referenceName": "the policy register",
+        "reportedName": "the brokerage statement",
+        "factors": [
+          { "name": "18% GST", "factor": 1.18 },
+          { "name": "TDS at 10% of the brokerage before GST", "factor": 0.91525424 }
+        ],
+        "compare": [{ "label": "premium", "reference": "premium", "reported": "premium" }]
       }
     }
   ],

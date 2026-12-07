@@ -7,7 +7,12 @@ import { summarizeCoverage, type CoverageGap, type CoverageSummary } from '@xo/u
 import type { ExtensionRecord } from '../extensions/extensions.js';
 import type { ReconciliationRecord } from './reconciliation.js';
 
-export function coverageOf(ext: ExtensionRecord, recon?: ReconciliationRecord, current?: ReadonlySet<string>): CoverageSummary {
+/** `current`: the sources still live; a map from id to file name also names each gap's document. */
+export function coverageOf(
+  ext: ExtensionRecord,
+  recon?: ReconciliationRecord,
+  current?: ReadonlySet<string> | ReadonlyMap<string, string>,
+): CoverageSummary {
   const live = (id: string) => current === undefined || current.has(id);
   const gaps: Omit<CoverageGap, 'next'>[] = [];
   const asked = new Set<string>();
@@ -31,7 +36,12 @@ export function coverageOf(ext: ExtensionRecord, recon?: ReconciliationRecord, c
   const summary = summarizeCoverage({
     received,
     setAside: (ext.dismissed ?? []).map((d) => d.sourceId),
-    gaps: gaps.filter((g) => live(g.sourceId)),
+    gaps: gaps
+      .filter((g) => live(g.sourceId))
+      .map((g) => {
+        const filename = current instanceof Map ? current.get(g.sourceId) : undefined;
+        return filename !== undefined ? { ...g, filename } : g;
+      }),
   });
   // a relationship not yet confirmed holds back every reported document: the result is incomplete even if all were read
   if (recon?.relationship.status === 'awaiting_confirmation' && summary.status === 'complete')

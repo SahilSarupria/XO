@@ -52,3 +52,94 @@ test('a map whose headers are not all there falls back to the schema names', asy
   });
   assert.equal(r.tables['lines'], undefined);
 });
+
+test('total and subtotal rows are left out and counted; a record missing its identifier is held alone and the rest stay usable', async () => {
+  const doc = {
+    text: '',
+    tables: [
+      {
+        rows: [
+          ['Record number', 'Amount', 'Holder', 'Branch'],
+          ['R-1', '10.50', 'Holder A', 'North'],
+          ['R-2', '20.00', 'Holder B', 'North'],
+          ['', '30.50', 'Sub Total', ''],
+          ['', '5.00', 'Holder C', 'South'],
+          ['R-3', '7.00', 'Holder D', 'South'],
+          ['Grand Total', '42.50', '', ''],
+          ['', '42.50', '', ''],
+        ],
+      },
+    ],
+  };
+  const r = await readDocumentFields(doc, SCHEMA);
+  assert.deepEqual(r.summaryRows, { lines: [4, 7, 8] }, 'the subtotal and both totals are summaries, by document row');
+  const ids = r.tables['lines']!.map((x) => x['record_number']?.value ?? null);
+  assert.deepEqual(ids, ['R-1', 'R-2', null, 'R-3']);
+  assert.equal(r.status, 'needs_review');
+  assert.deepEqual(r.heldRows, { lines: [2] }, 'the record with no number is held on its own');
+  assert.equal(r.rowsUsable, true, 'every other row may be used as read');
+});
+
+test('a reading with a missing required field is not usable row by row', async () => {
+  const schema: DocumentSchema = { ...SCHEMA, fields: [{ name: 'period', type: 'text', label: 'Period', required: true }] };
+  const doc = {
+    text: '',
+    tables: [
+      {
+        rows: [
+          ['Record number', 'Amount'],
+          ['', '5.00', 'x'],
+          ['R-1', '1.00'],
+        ],
+      },
+    ],
+  };
+  const r = await readDocumentFields(doc, schema);
+  assert.equal(r.status, 'needs_review');
+  assert.equal(r.rowsUsable, undefined);
+});
+
+test('a value for the whole document fills a column the document does not have, and never one it has', async () => {
+  const schema: DocumentSchema = {
+    ...SCHEMA,
+    tables: [
+      { ...SCHEMA.tables[0]!, columns: [...SCHEMA.tables[0]!.columns, { name: 'sender', type: 'text', label: 'Sender', required: true }] },
+    ],
+  };
+  const constants = { lines: { sender: { value: 'ALPHA', from: 'the file name “ALPHA_lines.xlsx”' } } };
+  const without = await readDocumentFields(
+    {
+      text: '',
+      tables: [
+        {
+          rows: [
+            ['Record number', 'Amount'],
+            ['R-1', '1.00'],
+          ],
+        },
+      ],
+    },
+    schema,
+    { constants },
+  );
+  assert.equal(without.status, 'read');
+  assert.deepEqual(without.tables['lines']![0]!['sender'], { value: 'ALPHA', quote: 'the file name “ALPHA_lines.xlsx”', via: 'document' });
+  const has = await readDocumentFields(
+    {
+      text: '',
+      tables: [
+        {
+          rows: [
+            ['Record number', 'Amount', 'Sender'],
+            ['R-1', '1.00', ''],
+            ['R-2', '2.00', 'BETA'],
+          ],
+        },
+      ],
+    },
+    schema,
+    { constants },
+  );
+  assert.equal(has.tables['lines']![0]!['sender'], undefined, 'an empty cell of a column it has is not filled');
+  assert.equal(has.tables['lines']![1]!['sender']!.value, 'BETA');
+});

@@ -239,6 +239,8 @@ function read(bytes: Uint8Array, limits: TabularLimits): XlsxWorkbook {
           if (v === undefined || v.trim() === '') continue;
           raw = v.trim();
           if (!Number.isFinite(Number(raw))) throw new Refusal(`cell ${name}!${refAttr} is a number cell holding "${raw.slice(0, 40)}"`);
+          // a number is stored as the writer printed it ("1.23456789E8"): read as a person sees it, without an exponent
+          raw = plainNumber(raw);
           kind = style?.date === true ? 'date' : 'number';
         }
         if (raw.length === 0) continue;
@@ -271,4 +273,25 @@ function read(bytes: Uint8Array, limits: TabularLimits): XlsxWorkbook {
     });
   }
   return { sheets, dateSystem, findings };
+}
+
+/**
+ * A number as a person sees it in the cell: no exponent ("1.23456789E8" is "123456789", "1E-3" is "0.001"). A number too large
+ * or too small to write out (beyond 1e21, or with more than 20 decimals) keeps its exponent.
+ */
+export function plainNumber(raw: string): string {
+  const m = /^([-+]?)(\d+)(?:\.(\d*))?e([-+]?\d+)$/i.exec(raw.trim());
+  if (m === null) return raw;
+  const [, sign, whole, frac = '', exp] = m;
+  const digits = `${whole}${frac}`.replace(/^0+(?=\d)/, '');
+  const point = whole!.replace(/^0+(?=\d)/, '').length + Number(exp);
+  if (point > 21 || point < -20) return raw;
+  const out =
+    point <= 0
+      ? `0.${'0'.repeat(-point)}${digits}`
+      : point >= digits.length
+        ? `${digits}${'0'.repeat(point - digits.length)}`
+        : `${digits.slice(0, point)}.${digits.slice(point)}`;
+  const tidy = out.includes('.') ? out.replace(/0+$/, '').replace(/\.$/, '') : out;
+  return `${sign === '-' ? '-' : ''}${tidy.replace(/^0+(?=\d)/, '')}`;
 }

@@ -54,6 +54,7 @@ export async function readSourceFields(
     readonly columnMaps?: Readonly<Record<string, Readonly<Record<string, string>>>>;
     readonly fieldLabels?: Readonly<Record<string, string>>;
   },
+  constants?: Readonly<Record<string, Readonly<Record<string, { readonly value: string; readonly from: string }>>>>,
 ): Promise<StoredReading> {
   const store = documentFieldsStore(ctx.workspace, ctx.dataConfig);
   const schema = await store.schema(schemaId, schemaVersion);
@@ -81,6 +82,7 @@ export async function readSourceFields(
     ...('model' in governed ? { model: governed.model, maxModelChars: governed.maxChars } : {}),
     ...(mapped?.columnMaps !== undefined ? { columnMaps: mapped.columnMaps } : {}),
     ...(mapped?.fieldLabels !== undefined ? { fieldLabels: mapped.fieldLabels } : {}),
+    ...(constants !== undefined ? { constants } : {}),
   });
   const stored: StoredReading = {
     ...reading,

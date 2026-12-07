@@ -1763,7 +1763,7 @@ export const openApiDocument = {
         summary: 'Follow-up cases and what should happen next (Phase 1.4; read role)',
         'x-xo-permission': 'read',
         description:
-          'Each case: party, items, outstanding, status (needs_chaser, awaiting_approval, awaiting_reply, chase_again, promised, promise_broken, paid_claimed, disputed, needs_document, needs_person, escalated, resolved), `next` in words, chasers sent, drafts and the last reply with what it said. Also `sending` and `followUp` (the policy: contacts by party, templates, timings), or `followUp: null` with no cases when none is set yet.',
+          'Each case: party, items, outstanding, status (needs_chaser, awaiting_approval, awaiting_reply, chase_again, promised, promise_broken, paid_claimed, disputed, needs_document, needs_person, escalated, resolved), `next` in words, chasers sent, drafts and the last reply with what it said. Also `sending` and `followUp` (the policy: contacts by party, templates, timings), or `followUp: null` with no cases when none is set yet. A case with `kind: query` (ADR 0083) asks a party about records a reconciliation found differ: its `lines` (reference, kind short | not_reported | over, both amounts, why) and `pattern`; its formal letter is drafted when the party has an address and is sent only once approved, checked against the latest lines first.',
         parameters: [
           { name: 'workspaceId', in: 'path', required: true, schema: { type: 'string' } },
           { name: 'ledgerId', in: 'path', required: true, schema: { type: 'string' } },
@@ -2135,7 +2135,7 @@ export const openApiDocument = {
         summary: 'The reconciliation, record by record, with its coverage (read role; ADR 0079)',
         'x-xo-permission': 'read',
         description:
-          'Answers `{ coverage, reconciliation }`: every result (matched, underpaid, overpaid, missing_from_reported, unexpected_in_reported, ambiguous) with expected and reported amounts in minor units and the source rows and mapping behind it; totals labelled with their coverage ("Reconciled N of M reported records; K documents not reconciled: no reference"); and the specific reference input still needed.',
+          'Answers `{ coverage, reconciliation }`: every result (matched, underpaid, overpaid, missing_from_reported, unexpected_in_reported, ambiguous) with expected and reported amounts in minor units and the source rows and mapping behind it; totals labelled with their coverage ("Reconciled N of M reported records; K documents from J senders with nothing to check against yet, placed and totalled"); and the specific reference input still needed. `parties` (ADR 0083): every sender, reconciled (matched count, each difference with its explanation, short and over totals, the pattern most differences share) or placed with its record count and total; `held` rows and left-out totals per document; `duplicates` counted once.',
         parameters: [
           { name: 'workspaceId', in: 'path', required: true, schema: { type: 'string' } },
           { name: 'extensionId', in: 'path', required: true, schema: { type: 'string' } },

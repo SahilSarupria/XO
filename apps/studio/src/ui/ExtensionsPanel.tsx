@@ -18,7 +18,7 @@ import { Badge, Button, ProblemNotice, Skeleton, Spinner, formatWhen, loadedValu
 import { useSession } from './session';
 import { StepsAndApprovals } from './StepsAndApprovals';
 import { Accounts } from './SendSetup';
-import { CoverageBanner, UnderstandingView } from './Understanding';
+import { UnderstandingView } from './Understanding';
 
 const ORIGIN: Readonly<Record<CompositionView['candidates'][number]['from'], string>> = {
   pattern: 'From the installed pack',
@@ -37,22 +37,29 @@ export function ExtensionsPanel(props: { workspaceId: string; canManage: boolean
   const { client } = useSession();
   const list = useLoad(() => client.extensions(props.workspaceId), [props.workspaceId]);
   const [open, setOpen] = useState<string | undefined>(undefined);
+  const [another, setAnother] = useState(false);
   if (list.state.phase === 'error' && list.state.problem.kind === 'not_found') return null;
   const extensions = loadedValue(list.state) ?? [];
   const current = extensions.find((e) => e.extensionId === open);
+  const compose = (
+    <Compose
+      workspaceId={props.workspaceId}
+      canManage={props.canManage}
+      onInstalled={(id) => {
+        list.reload();
+        setOpen(id);
+        setAnother(false);
+      }}
+    />
+  );
+  // with workflows set up, they come first; setting up another is one click away rather than in the way
+  const has = extensions.length > 0;
   return (
     <section className="stack" aria-labelledby="ext-h">
-      <h3 id="ext-h">Set up from a goal</h3>
-      <Compose
-        workspaceId={props.workspaceId}
-        canManage={props.canManage}
-        onInstalled={(id) => {
-          list.reload();
-          setOpen(id);
-        }}
-      />
+      <h3 id="ext-h">{has ? 'Your workflows' : 'Set up from a goal'}</h3>
+      {!has ? compose : null}
       {list.state.phase === 'loading' ? <Skeleton label="Loading your extensions" rows={1} /> : null}
-      {extensions.length > 0 ? (
+      {has ? (
         <ul className="stack" aria-label="Extensions">
           {extensions.map((e) => (
             <li key={e.extensionId} className="card stack">
@@ -81,6 +88,18 @@ export function ExtensionsPanel(props: { workspaceId: string; canManage: boolean
         </ul>
       ) : null}
       {current !== undefined ? <LedgerView workspaceId={props.workspaceId} extension={current} /> : null}
+      {has ? (
+        another ? (
+          <div className="stack card">
+            <h4>Set up another workflow from a goal</h4>
+            {compose}
+          </div>
+        ) : (
+          <Button variant="secondary" onClick={() => setAnother(true)}>
+            Set up another workflow
+          </Button>
+        )
+      ) : null}
       <StepsAndApprovals workspaceId={props.workspaceId} canManage={props.canManage} />
     </section>
   );
@@ -231,7 +250,12 @@ function LedgerView(props: { workspaceId: string; extension: ExtensionView }) {
   return (
     <div className="stack" aria-label={props.extension.name}>
       <UnderstandingView workspaceId={ws} extensionId={props.extension.extensionId} onChanged={dash.reload} />
-      {d?.coverage !== undefined && partial ? <CoverageBanner coverage={d.coverage} /> : null}
+      {/* the coverage is shown once, above; the numbers below say they are partial while it is incomplete */}
+      {partial ? (
+        <p role="status" className="small">
+          <Badge tone="warning">Partial</Badge> The numbers below cover only what XO understood: see what is missing above.
+        </p>
+      ) : null}
       {dash.state.phase === 'loading' ? <Skeleton label="Loading the dashboard" rows={2} /> : null}
       {dash.state.phase === 'error' ? <ProblemNotice problem={dash.state.problem} onRetry={dash.reload} /> : null}
       {d !== undefined ? (
@@ -634,6 +658,25 @@ function Cases(props: { workspaceId: string; ledgerId: string; board: CaseBoard 
               <Badge tone="neutral">{c.status.replace(/_/g, ' ')}</Badge>
             </div>
             <span className="small">Next: {c.next}</span>
+            {c.query !== undefined ? (
+              <div className="stack small" aria-label={`What ${c.party} is asked about`}>
+                <span>
+                  A formal letter asks {c.party} about {c.query.lines.length} record{c.query.lines.length === 1 ? '' : 's'} that differ from
+                  your records{c.query.pattern !== undefined ? '. ' + c.query.pattern : '.'}
+                </span>
+                <ul className="stack">
+                  {c.query.lines.map((l) => (
+                    <li key={l.reference}>
+                      <strong>{l.reference}</strong>:{' '}
+                      {l.kind === 'not_reported'
+                        ? `${money(l.expected ?? 0, props.currency)} expected, not on their statement`
+                        : `${money(l.expected ?? 0, props.currency)} expected, ${money(l.stated ?? 0, props.currency)} on their statement`}
+                      {l.why !== undefined ? <span className="muted"> {l.why}</span> : null}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ) : null}
             {c.status === 'needs_chaser' || c.status === 'chase_again' || c.status === 'promise_broken' ? (
               <Button
                 onClick={() =>
@@ -645,7 +688,7 @@ function Cases(props: { workspaceId: string; ledgerId: string; board: CaseBoard 
                   })
                 }
               >
-                Draft a chaser
+                {c.query !== undefined ? 'Draft the letter' : 'Draft a chaser'}
               </Button>
             ) : null}
           </li>
@@ -653,7 +696,7 @@ function Cases(props: { workspaceId: string; ledgerId: string; board: CaseBoard 
       </ul>
       {waiting.length > 0 ? (
         <div className="stack" aria-label="Chasers to approve">
-          <h5>Chasers to approve</h5>
+          <h5>Letters and chasers to approve</h5>
           {waiting.map((w) => (
             <div key={w.draft.draftId} className="card stack">
               <label className="row">

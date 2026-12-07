@@ -288,6 +288,17 @@ export interface CaseView {
   readonly awaiting?: readonly ChaserDraft[];
   /** Drafts whose send is in doubt: a person checks the Sent folder. */
   readonly inDoubt?: readonly string[];
+  /** A query case: records a reconciliation found differ, asked about in a formal letter. */
+  readonly query?: {
+    readonly lines: readonly {
+      readonly reference: string;
+      readonly kind: string;
+      readonly expected?: number;
+      readonly stated?: number;
+      readonly why?: string;
+    }[];
+    readonly pattern?: string;
+  };
 }
 export function parseCases(v: unknown): CaseView[] {
   return arr(obj(v, 'body')['cases'], 'cases').map((x, i) => {
@@ -305,7 +316,25 @@ export function parseCases(v: unknown): CaseView[] {
               body: str(d['body'], 'body'),
             };
           });
+    const query =
+      c['kind'] !== 'query'
+        ? undefined
+        : {
+            lines: arr(c['lines'] ?? [], 'lines').map((y, j) => {
+              const l = obj(y, `lines[${j}]`);
+              const why = optStr(l['why'], 'why');
+              return {
+                reference: str(l['reference'], 'reference'),
+                kind: str(l['kind'], 'kind'),
+                ...(typeof l['expected'] === 'number' ? { expected: l['expected'] } : {}),
+                ...(typeof l['stated'] === 'number' ? { stated: l['stated'] } : {}),
+                ...(why !== undefined ? { why } : {}),
+              };
+            }),
+            ...(typeof c['pattern'] === 'string' ? { pattern: c['pattern'] } : {}),
+          };
     return {
+      ...(query !== undefined ? { query } : {}),
       ...(waiting !== undefined ? { awaiting: drafts.filter((d) => waiting.has(d.draftId)) } : {}),
       ...(c['inDoubt'] !== undefined ? { inDoubt: strArr(c['inDoubt'], 'inDoubt') } : {}),
       caseId: str(c['caseId'], 'caseId'),

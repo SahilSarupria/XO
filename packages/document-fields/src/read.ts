@@ -11,7 +11,7 @@
  *
  * Every field that was not read is in `notRead` with the reason. Nothing is filled in, rounded or guessed.
  */
-import type { CheckDef, DocumentSchema, FieldDef, TableDef } from './schema.js';
+import type { CheckDef, DocumentSchema, FieldDef, FieldType, TableDef } from './schema.js';
 import { findQuote, normalizeText, parseValue, quoteSupports, type Value } from './values.js';
 
 /** One document as the reader sees it: its text, and any tables it holds (header row first). */
@@ -24,7 +24,8 @@ export interface ReadValue {
   readonly value: Value;
   /** The words in the document that say it. */
   readonly quote: string;
-  readonly via: 'table' | 'label' | 'model';
+  /** `document`: not in the document's cells; a value the caller gives for the whole document (its sender, by its file name). */
+  readonly via: 'table' | 'label' | 'model' | 'document';
   /** For a value read from a table: which table of the document (0-based) and which row of it (1-based), for provenance. */
   readonly at?: { readonly table: number; readonly row: number };
 }
@@ -63,6 +64,18 @@ export interface DocumentReading {
   readonly checks: readonly CheckResult[];
   /** `read`: every required value read and every check passed. `needs_review` otherwise. */
   readonly status: 'read' | 'needs_review';
+  /**
+   * Rows left out as totals or subtotals, per table (the document's row numbers): a row with none of the table's identifying
+   * columns and at most one cell of words ("Grand Total", "Sub Total - Motor") is a summary of the rows above it, not a record.
+   */
+  readonly summaryRows?: Readonly<Record<string, readonly number[]>>;
+  /** Rows held for a person, per table: 0-based indexes into `tables[t]` of rows missing a required column or with a cell XO could not read. */
+  readonly heldRows?: Readonly<Record<string, readonly number[]>>;
+  /**
+   * The reading needs review only because of held rows: every other row of every table was read and may be used as it is,
+   * the held ones shown to a person on their own.
+   */
+  readonly rowsUsable?: boolean;
   readonly modelCalls: number;
 }
 
@@ -89,6 +102,11 @@ export interface ReadOptions {
    * the names as before.
    */
   readonly columnMaps?: Readonly<Record<string, Readonly<Record<string, string>>>>;
+  /**
+   * By table and column: a value for every row when the document has no column for it at all (who a statement is from, by its
+   * file name). Never used when the document has the column, even where a cell is empty. Each value says where it came from.
+   */
+  readonly constants?: Readonly<Record<string, Readonly<Record<string, { readonly value: string; readonly from: string }>>>>;
   /** A confirmed mapping for single fields: the label the document uses for each. */
   readonly fieldLabels?: Readonly<Record<string, string>>;
 }
@@ -117,15 +135,28 @@ export async function readDocumentFields(doc: DocumentInput, schema: DocumentSch
   const tables: Record<string, Record<string, ReadValue>[]> = {};
   const notRead: NotRead[] = [];
   const tableNotRead: NotRead[] = [];
+  const summaryRows: Record<string, number[]> = {};
 
   // 1. tables the document already has
   for (const t of schema.tables) {
     const mapped = o.columnMaps?.[t.name];
-    const found = (mapped !== undefined ? matchMappedTable(t, doc, mapped) : undefined) ?? matchTable(t, doc);
+    const found =
+      (mapped !== undefined ? matchMappedTable(t, doc, mapped) : undefined) ??
+      matchTable(t, doc, new Set(Object.keys(o.constants?.[t.name] ?? {})));
     if (found === undefined) continue;
     const rows: Record<string, ReadValue>[] = [];
+    // the columns that say which record a row is: required, and not an amount or a count
+    const identifying = [...found.columns].filter(([c]) => c.required === true && !NUMERIC.has(c.type)).map(([, at]) => at);
     found.rows.forEach((cells, i) => {
       if (cells.every((c) => normalizeText(c) === '')) return;
+      if (
+        identifying.length > 0 &&
+        identifying.every((at) => normalizeText(cells[at] ?? '') === '' || TOTAL_WORDS.test(cells[at]!)) &&
+        cells.filter((c) => normalizeText(c) !== '' && !looksNumeric(c)).length <= 1
+      ) {
+        (summaryRows[t.name] ??= []).push(found.firstRow + i + 1);
+        return;
+      }
       const row: Record<string, ReadValue> = {};
       for (const [col, at] of found.columns) {
         const cell = cells[at] ?? '';
@@ -140,8 +171,11 @@ export async function readDocumentFields(doc: DocumentInput, schema: DocumentSch
           };
         else tableNotRead.push({ field: col.name, table: t.name, row: rows.length + 1, reason: 'unreadable_cell', detail: p.problem });
       }
-      if (Object.keys(row).length > 0) rows.push(row);
-      else void i;
+      for (const [column, c] of Object.entries(o.constants?.[t.name] ?? {}))
+        if (row[column] === undefined && !found.columns.some(([col]) => col.name === column) && Object.keys(row).length > 0)
+          row[column] = { value: c.value, quote: c.from, via: 'document' };
+      // a row with only unreadable cells is kept, empty, so the row numbers of what was not read stay right
+      if (Object.keys(row).length > 0 || tableNotRead.some((n) => n.table === t.name && n.row === rows.length + 1)) rows.push(row);
     });
     tables[t.name] = rows;
   }
@@ -255,11 +289,26 @@ export async function readDocumentFields(doc: DocumentInput, schema: DocumentSch
       });
     }
     const checks = schema.checks.map((c) => runCheck(c, fields, tables));
+    const blocking = (n: NotRead) => n.reason !== 'not_in_document' || isRequired(schema, n);
     const incomplete =
       schema.fields.some((f) => f.required === true && fields[f.name] === undefined) ||
       schema.tables.some((t) => (tables[t.name]?.length ?? 0) < (t.minRows ?? 0)) ||
-      notRead.some((n) => n.reason !== 'not_in_document' || isRequired(schema, n));
+      notRead.some(blocking);
+    const heldRows: Record<string, number[]> = {};
+    for (const n of notRead)
+      if (n.table !== undefined && n.row !== undefined && blocking(n) && !(heldRows[n.table] ??= []).includes(n.row - 1))
+        heldRows[n.table]!.push(n.row - 1);
+    const onlyRows =
+      incomplete &&
+      !checks.some((c) => c.outcome === 'failed') &&
+      !schema.fields.some((f) => f.required === true && fields[f.name] === undefined) &&
+      !schema.tables.some((t) => (tables[t.name]?.length ?? 0) < (t.minRows ?? 0)) &&
+      notRead.filter(blocking).every((n) => n.table !== undefined && n.row !== undefined) &&
+      Object.entries(heldRows).some(([t, held]) => (tables[t]?.length ?? 0) > held.length);
     return {
+      ...(Object.keys(summaryRows).length > 0 ? { summaryRows } : {}),
+      ...(Object.keys(heldRows).length > 0 ? { heldRows } : {}),
+      ...(onlyRows ? { rowsUsable: true } : {}),
       schemaId: schema.id,
       schemaVersion: schema.version,
       fields,
@@ -271,6 +320,12 @@ export async function readDocumentFields(doc: DocumentInput, schema: DocumentSch
     };
   }
 }
+
+const TOTAL_WORDS = /^\s*(?:grand\s*|sub\s*-?\s*|net\s*)?totals?\b/i;
+const NUMERIC: ReadonlySet<FieldType> = new Set<FieldType>(['money', 'number', 'percent']);
+/** A cell holding only a number, as an amount or count is written ("1,23,456.50", "(120)", "-45", "12%"). */
+const looksNumeric = (cell: string): boolean =>
+  /^[-+(]?\s*(?:rs\.?|inr|₹|\$)?\s*[\d,]*\.?\d+(?:e[-+]?\d+)?\s*\)?\s*%?$/i.test(normalizeText(cell));
 
 const isRequired = (s: DocumentSchema, n: NotRead): boolean =>
   n.table === undefined
@@ -305,7 +360,7 @@ function matchMappedTable(t: TableDef, doc: DocumentInput, mapped: Readonly<Reco
   return undefined;
 }
 
-function matchTable(t: TableDef, doc: DocumentInput): FoundTable | undefined {
+function matchTable(t: TableDef, doc: DocumentInput, filled: ReadonlySet<string> = new Set()): FoundTable | undefined {
   let best: FoundTable | undefined;
   for (const [ti, table] of (doc.tables ?? []).entries()) {
     // the header is the first row, among the first thirty (a statement often opens with its own details), that names the most columns
@@ -316,7 +371,7 @@ function matchTable(t: TableDef, doc: DocumentInput): FoundTable | undefined {
         const at = header.findIndex((x) => namesOf(c).includes(x));
         if (at >= 0 && !columns.some(([, i]) => i === at)) columns.push([c, at]);
       }
-      const required = t.columns.filter((c) => c.required === true);
+      const required = t.columns.filter((c) => c.required === true && !filled.has(c.name));
       if (columns.length < Math.min(2, t.columns.length) || required.some((r) => !columns.some(([c]) => c.name === r.name))) continue;
       if (best === undefined || columns.length > best.columns.length)
         best = { columns, rows: table.rows.slice(h + 1), table: ti, firstRow: h + 1 };

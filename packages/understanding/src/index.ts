@@ -11,3 +11,5 @@ export * from './construct.js';
 export * from './ledger-construct.js';
 export * from './approval-construct.js';
 export * from './procedure-construct.js';
+export * from './issuer.js';
+export * from './explain.js';

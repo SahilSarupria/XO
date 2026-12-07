@@ -5,7 +5,7 @@
  * document: a person confirms a first-time role; only a remembered, confirmed layout is applied without asking (Phase 5).
  */
 import type { DocumentSchema } from '@xo/document-fields';
-import { mapFields, mapTable, type FieldMapping, type TableMapping } from './mapping.js';
+import { ISSUER_CONFIDENCE, mapFields, mapTable, type FieldMapping, type TableMapping } from './mapping.js';
 import type { DocumentProfile } from './profile.js';
 import type { Vocabulary } from './text.js';
 
@@ -33,6 +33,13 @@ export interface RoleProposal {
 export interface RoleOptions {
   readonly vocabulary?: Vocabulary;
   readonly hints?: Readonly<Record<string, RoleHint>>;
+  /**
+   * By schema id and table: columns that say who a row is from, filled from the document's sender when no header clearly names
+   * them (see `mapTable`). Only when `issuer` says who the sender is.
+   */
+  readonly issuerColumns?: Readonly<Record<string, Readonly<Record<string, readonly string[]>>>>;
+  /** The document's sender, from its file name (`issuerOf`). */
+  readonly issuer?: string;
   /** Below this score a role is not proposed (default 0.3). */
   readonly minScore?: number;
 }
@@ -45,7 +52,8 @@ export function proposeRoles(doc: DocumentProfile, schemas: readonly DocumentSch
     for (const t of s.tables) {
       let best: TableMapping | undefined;
       for (const p of doc.tables) {
-        const m = mapTable(t, p, o.vocabulary);
+        const issuerColumns = o.issuer !== undefined ? o.issuerColumns?.[s.id]?.[t.name] : undefined;
+        const m = mapTable(t, p, o.vocabulary, issuerColumns !== undefined ? { issuerColumns } : {});
         if (best === undefined || m.score > best.score) best = m;
       }
       if (best !== undefined) tables.push(best);
@@ -61,8 +69,8 @@ export function proposeRoles(doc: DocumentProfile, schemas: readonly DocumentSch
         continue;
       }
       for (const c of m.columns.filter((x) => x.required)) {
-        parts.push(c.proposed?.confidence ?? 0);
-        if (c.proposed === undefined) missing.push(c.label);
+        parts.push(c.proposed?.confidence ?? (c.fromIssuer === true ? ISSUER_CONFIDENCE : 0));
+        if (c.proposed === undefined && c.fromIssuer !== true) missing.push(c.label);
       }
     }
     for (const f of fields.filter((x) => x.required)) {
@@ -80,6 +88,9 @@ export function proposeRoles(doc: DocumentProfile, schemas: readonly DocumentSch
           `a table with ${found.map((c) => `${c.label.toLowerCase()} (“${c.proposed!.header}”, by ${c.proposed!.tier})`).join(', ')}`,
         );
     }
+    for (const m of tables)
+      for (const c of m.columns.filter((x) => x.fromIssuer === true))
+        evidence.push(`${c.label.toLowerCase()} from the file name (“${o.issuer!}”): no column names it`);
     for (const f of fields) if (f.proposed !== undefined) evidence.push(`${f.label.toLowerCase()} in “${f.proposed.label}”`);
     if (missing.length > 0) evidence.push(`no ${missing.map((x) => x.toLowerCase()).join(', no ')}`);
     evidence.push(...(hint?.evidence ?? []));
@@ -92,7 +103,9 @@ export function proposeRoles(doc: DocumentProfile, schemas: readonly DocumentSch
     const next = ranked[i + 1]?.score ?? 0;
     const named =
       r.missing.length === 0 &&
-      r.tables.every((m) => m.columns.every((c) => !c.required || (c.proposed !== undefined && c.proposed.tier !== 'shape'))) &&
+      r.tables.every((m) =>
+        m.columns.every((c) => !c.required || c.fromIssuer === true || (c.proposed !== undefined && c.proposed.tier !== 'shape')),
+      ) &&
       r.fields.every((f) => !f.required || f.proposed !== undefined);
     const { structural, ...rest } = r;
     return { ...rest, strength: i === 0 && named && structural >= 0.7 && r.score - next >= 0.15 ? 'strong' : 'weak' };

@@ -11,7 +11,13 @@ export interface CoverageView {
   readonly status: 'complete' | 'incomplete' | 'empty';
   readonly headline: string;
   readonly received: number;
-  readonly gaps: readonly { readonly sourceId: string; readonly kind: string; readonly why: string; readonly next: string }[];
+  readonly gaps: readonly {
+    readonly sourceId: string;
+    readonly filename?: string;
+    readonly kind: string;
+    readonly why: string;
+    readonly next: string;
+  }[];
 }
 export function parseCoverage(v: unknown, path = 'coverage'): CoverageView {
   const c = obj(v, path);
@@ -28,6 +34,7 @@ export function parseCoverage(v: unknown, path = 'coverage'): CoverageView {
         kind: str(x['kind'], 'gap.kind'),
         why: str(x['why'], 'gap.why'),
         next: str(x['next'], 'gap.next'),
+        ...(typeof x['filename'] === 'string' ? { filename: x['filename'] } : {}),
       };
     }),
   };
@@ -47,6 +54,8 @@ export interface ProposalView {
     readonly required: boolean;
     readonly header?: string;
     readonly tier?: string;
+    /** No column names it: the document's sender, by its file name, fills it. */
+    readonly fromIssuer?: boolean;
     /** Which of the document's tables this column is read from (an index into the question's documentTables). */
     readonly documentTable: number;
   }[];
@@ -85,8 +94,51 @@ export interface ExtensionDetail {
     readonly request?: string;
     readonly counts?: Readonly<Record<string, number>>;
     readonly tolerance?: { readonly tolerance: number; readonly evidence: string };
+    /** By sender: reconciled with every difference explained, or placed and totalled while its reference is missing. */
+    readonly parties: readonly PartyView[];
+    readonly held: readonly { readonly filename: string; readonly what: string }[];
+    readonly duplicates: readonly { readonly filename: string; readonly sameAs: string }[];
   };
 }
+
+export interface PartyView {
+  readonly party: string;
+  readonly reconciled: boolean;
+  readonly documents: readonly string[];
+  readonly records: number;
+  /** Minor units. */
+  readonly reportedTotal: number;
+  readonly matched: number;
+  readonly shortTotal: number;
+  readonly overTotal: number;
+  readonly pattern?: string;
+  readonly differences: readonly { readonly reference: string; readonly category: string; readonly sentence?: string }[];
+}
+
+const parseParty = (v: unknown, path: string): PartyView => {
+  const p = obj(v, path);
+  const pattern = optStr(p['pattern'], `${path}.pattern`);
+  return {
+    party: str(p['party'], `${path}.party`),
+    reconciled: p['reconciled'] === true,
+    documents: arr(p['documents'] ?? [], `${path}.documents`).map((d, i) => str(obj(d, `${path}.documents[${i}]`)['filename'], 'filename')),
+    records: num(p['records'], `${path}.records`),
+    reportedTotal: num(p['reportedTotal'], `${path}.reportedTotal`),
+    matched: num(p['matched'], `${path}.matched`),
+    shortTotal: num(p['shortTotal'], `${path}.shortTotal`),
+    overTotal: num(p['overTotal'], `${path}.overTotal`),
+    ...(pattern !== undefined ? { pattern } : {}),
+    differences: arr(p['differences'] ?? [], `${path}.differences`).map((d, i) => {
+      const x = obj(d, `${path}.differences[${i}]`);
+      const why = x['why'] === undefined ? undefined : obj(x['why'], 'why');
+      return {
+        reference: str(x['reference'], 'reference'),
+        category: str(x['category'], 'category'),
+        ...(why !== undefined ? { sentence: str(why['sentence'], 'why.sentence') } : {}),
+      };
+    }),
+  };
+};
 
 function parseProposal(v: unknown, path: string): ProposalView {
   const p = obj(v, path);
@@ -109,6 +161,7 @@ function parseProposal(v: unknown, path: string): ProposalView {
           column: str(cc['column'], 'column'),
           label: str(cc['label'], 'label'),
           required: cc['required'] === true,
+          ...(cc['fromIssuer'] === true ? { fromIssuer: true } : {}),
           ...(pr !== undefined ? { header: str(pr['header'], 'header'), tier: str(pr['tier'], 'tier') } : {}),
         };
       });
@@ -169,6 +222,15 @@ export function parseExtensionDetail(v: unknown): ExtensionDetail {
             ...(tol !== undefined
               ? { tolerance: { tolerance: num(tol['tolerance'], 'tolerance'), evidence: str(tol['evidence'], 'evidence') } }
               : {}),
+            parties: arr(r['parties'] ?? [], 'reconciliation.parties').map((p, i) => parseParty(p, `parties[${i}]`)),
+            held: arr(r['held'] ?? [], 'reconciliation.held').map((h, i) => {
+              const x = obj(h, `held[${i}]`);
+              return { filename: str(x['filename'], 'filename'), what: str(x['what'], 'what') };
+            }),
+            duplicates: arr(r['duplicates'] ?? [], 'reconciliation.duplicates').map((h, i) => {
+              const x = obj(h, `duplicates[${i}]`);
+              return { filename: str(x['filename'], 'filename'), sameAs: str(x['sameAs'], 'sameAs') };
+            }),
           },
         }
       : {}),
@@ -227,6 +289,7 @@ export interface RememberedLayoutView {
   readonly schemaId: string;
   readonly headers: number;
   readonly recordedAt: string;
+  readonly sourceName?: string;
 }
 export function parseLayouts(v: unknown): RememberedLayoutView[] {
   return arr(obj(v, 'body')['layouts'] ?? [], 'layouts').map((x, i) => {
@@ -239,6 +302,7 @@ export function parseLayouts(v: unknown): RememberedLayoutView[] {
       schemaId: str(layout['schemaId'], `layouts[${i}].layout.schemaId`),
       headers: arr(fp['keys'] ?? [], 'keys').length,
       recordedAt: str(l['recordedAt'], `layouts[${i}].recordedAt`),
+      ...(typeof l['sourceName'] === 'string' ? { sourceName: l['sourceName'] } : {}),
     };
   });
 }

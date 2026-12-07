@@ -300,3 +300,79 @@ test('model tier: the request carries headers and shapes only; an answer is kept
   const refused = applyModelAnswer(t, p, strict, { amount_due: 'Www' });
   assert.equal(refused.columns.find((c) => c.column === 'amount_due')!.proposed, undefined, 'text values cannot be an amount');
 });
+
+test('the sender a file name names, once the period, the batch words and the document words are taken away', async () => {
+  const { issuerOf } = await import('../src/index.js');
+  const batch = [
+    'FY26-27_APR2026_ALPHA_FEES.xlsx',
+    'FY26-27_APR2026_BetaGen_FEES.xlsx',
+    'FY26-27_APR2026_GAMMA1stcycle_FEES.xlsx',
+    'FY26-27_APR2026_Delta_Fees-STATEMENT WISE.xlsx',
+    'FY26-27_APR2026_ALPHA_FEES_STATEMENT.xlsx',
+  ];
+  assert.equal(issuerOf(batch[0]!, batch), 'ALPHA');
+  assert.equal(issuerOf(batch[1]!, batch), 'BetaGen');
+  assert.equal(issuerOf(batch[2]!, batch), 'GAMMA');
+  assert.equal(issuerOf(batch[3]!, batch), 'Delta');
+  assert.equal(issuerOf(batch[4]!, batch), 'ALPHA');
+  assert.equal(issuerOf('ALPHA APR-Charges Register-Report.xlsx', batch, ['charges']), 'ALPHA', 'a pack names its own document words');
+  assert.equal(issuerOf('ALPHA APR-Charges Register-Report.xlsx', batch), 'ALPHA Charges');
+  assert.equal(issuerOf('statement_2026.xlsx', batch), undefined, 'nothing left: no sender');
+});
+
+test('a party column is proposed only on clear evidence; otherwise the sender fills it and the role is still complete', async () => {
+  const { mapTable, profileRows } = await import('../src/index.js');
+  const table = {
+    name: 'lines',
+    label: 'Lines',
+    columns: [
+      { name: 'order_number', type: 'identifier' as const, label: 'Order number', required: true },
+      { name: 'fee', type: 'money' as const, label: 'Fee', required: true },
+      { name: 'supplier', type: 'text' as const, label: 'Supplier', required: true, aliases: ['Supplying Company'] },
+    ],
+  };
+  const p = profileRows([
+    ['Order No', 'Previous Supplier', 'Office Name', 'Total Charge Rate', 'Total Chg Amt'],
+    ['P-1', 'Other Co', 'North', '12.5', '125.00'],
+    ['P-2', 'Other Co', 'South', '10', '90.00'],
+  ])!;
+  const m = mapTable(table, p, { fee: ['charge', 'chg'] }, { issuerColumns: ['supplier'] });
+  const supplier = m.columns.find((c) => c.column === 'supplier')!;
+  assert.equal(supplier.proposed, undefined, 'neither "Previous Supplier" nor "Office Name" says who sent it');
+  assert.equal(supplier.fromIssuer, true);
+  assert.equal(m.columns.find((c) => c.column === 'fee')!.proposed?.header, 'Total Chg Amt', 'a rate is never an amount');
+  assert.equal(m.complete, true);
+});
+
+test('a difference is explained only when the arithmetic is exact: a share, a named factor, a companion amount, or unexplained', async () => {
+  const { explainDifference, patternOf } = await import('../src/index.js');
+  const names = { referenceName: 'the register', reportedName: 'the statement' };
+  const res = (expected: number, reported: number) =>
+    ({
+      key: 'K',
+      category: reported < expected ? 'underpaid' : 'overpaid',
+      expected,
+      reported,
+      difference: reported - expected,
+      reference: [],
+      reportedRows: [],
+    }) as const;
+  assert.equal(explainDifference(res(100_00, 75_00), names)!.kind, 'share');
+  assert.match(explainDifference(res(100_00, 75_00), names)!.sentence, /three quarters/);
+  assert.equal(
+    explainDifference(res(118_00, 100_00), { ...names, factors: [{ name: '18% tax', factor: 1.18 }] })!.applied,
+    '18% tax taken out',
+  );
+  const followed = explainDifference(res(100_00, 137_00), {
+    ...names,
+    companions: [{ label: 'base', expected: 1000_00, reported: 1370_00 }],
+  })!;
+  assert.equal(followed.kind, 'companion');
+  assert.match(followed.sentence, /follows the base/);
+  const odd = explainDifference(res(100_00, 113_70), names)!;
+  assert.equal(odd.kind, 'unexplained');
+  assert.equal(odd.ratio, 1.137);
+  assert.equal(explainDifference(res(100_00, 100_60), names)!.kind, 'rounding');
+  const pattern = patternOf([explainDifference(res(100_00, 75_00), names)!, explainDifference(res(40_00, 30_00), names)!, odd], names);
+  assert.match(pattern!, /^2 of the 3 differing records are exactly three quarters/);
+});

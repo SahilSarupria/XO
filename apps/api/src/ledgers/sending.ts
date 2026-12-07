@@ -15,7 +15,7 @@
  */
 import type { AdapterCredential } from '@xo/adapters';
 import { ConnectorError, CredentialError } from '@xo/connectors';
-import { caseViews, draftStillTrue, ledgerState, type CaseEvent, type FollowUpPolicy } from '@xo/ledger';
+import { caseViews, draftStillTrue, ledgerState, letterStillTrue, type CaseEvent, type FollowUpPolicy } from '@xo/ledger';
 import type { AuditService } from '../audit/audit-service.js';
 import { workspaceBroker, loadCredentialsConfig } from '../credentials/credentials.js';
 import { confirmedContactEmails } from '../email/confirmed-contacts.js';
@@ -97,7 +97,8 @@ async function sendOne(
       return { events: [], result: { why: 'a send of this draft is in doubt: a person checks the Sent folder first' } };
     if (c.status === 'resolved' || c.status === 'disputed' || c.status === 'escalated')
       return { events: [], result: { why: `the case is ${c.status}` } };
-    const still = draftStillTrue(draft, st);
+    // a query letter is checked against the case's latest reconciliation; a chaser against the ledger
+    const still = draft.lines !== undefined ? letterStillTrue(draft, c) : draftStillTrue(draft, st);
     if (!still.ok) return { events: [], result: { why: `the draft is out of date (${still.why}); draft it again` } };
     const contacts = Object.entries(followUp.contacts).find(([p]) => p.toUpperCase() === c.party.toUpperCase())?.[1] ?? [];
     if (draft.to.length === 0 || !draft.to.every((t) => contacts.some((x) => x.toLowerCase() === t.toLowerCase())))

@@ -188,11 +188,12 @@ test('brokerage vertical: questions, confirmations, relationship, results, missi
       assert.equal(rel.status, 200, rel.bodyText);
       ext = rel.json<{ extension: Ext }>().extension;
 
-      // Phase 7: one insurer reconcilable, the other two named as awaiting their reference
+      // Phase 7: one insurer reconcilable, the other two named by their sender (from the file name), placed and totalled
+      // while their reference is missing (ADR 0083)
       assert.deepEqual([ext.reconciliation!.documents.reconciled, ext.reconciliation!.documents.awaitingReference], [1, 2]);
       assert.match(
         ext.reconciliation!.request!,
-        /2 of 3 reported documents have no reference data\. Supply the policy register covering: Digit_brokerage_Apr\.xlsb, HDFC_ERGO_Apr26\.xlsx\./,
+        /2 of 3 reported documents have nothing to check against yet: each is placed under its sender with its totals below\. Add the policy register covering Digit, HDFC ERGO to reconcile them\./,
       );
       assert.equal(ext.coverage.byKind['awaiting_reference'], 2);
       assert.equal(ext.coverage.status, 'incomplete', 'partial coverage is never presented as complete');
@@ -222,8 +223,62 @@ test('brokerage vertical: questions, confirmations, relationship, results, missi
       });
       assert.match(
         res.reconciliation.coverageLabel,
-        /^Reconciled 4 of 10 reported records; 2 documents not reconciled: no reference; 1 ambiguous/,
+        /^Reconciled 4 of 10 reported records; 2 documents from 2 senders with nothing to check against yet, placed and totalled; 1 ambiguous/,
       );
+      // every sender is shown: the reconciled one with each difference explained, the others placed with their totals
+      type Party = {
+        party: string;
+        reconciled: boolean;
+        records: number;
+        reportedTotal: number;
+        differences: { reference: string; category: string; why?: { kind: string; sentence: string } }[];
+      };
+      const parties = res.reconciliation.parties as Party[];
+      assert.deepEqual(
+        parties.map((p) => [p.party, p.reconciled]),
+        [
+          ['NIC', true],
+          ['Digit', false],
+          ['HDFC ERGO', false],
+        ],
+      );
+      assert.ok(
+        parties.filter((p) => !p.reconciled).every((p) => p.records > 0 && p.reportedTotal > 0),
+        'placed, with totals',
+      );
+      const nicParty = parties[0]!;
+      assert.ok(
+        nicParty.differences.every((x) => x.why !== undefined && x.why.sentence.length > 0),
+        'every difference says why, in words',
+      );
+
+      // the differences become a query case for NIC; with no address it waits for a person, and nothing is drafted or sent
+      const noAddress = (await server.request('GET', `${base}/ledgers/${ledgerId}/cases`)).json<{
+        cases: { party: string; kind?: string; status: string; drafts: unknown[] }[];
+        followUp: Record<string, unknown>;
+      }>();
+      const query = noAddress.cases.find((c) => c.kind === 'query')!;
+      assert.deepEqual([query.party, query.status, query.drafts.length], ['NIC', 'needs_person', 0]);
+      // once a person gives NIC's address, the next reconciliation drafts the formal letter; it waits for approval
+      const fu = await server.request('PUT', `${base}/ledgers/${ledgerId}/follow-up`, {
+        followUp: { ...noAddress.followUp, contacts: { NIC: ['accounts@nic.example'] } },
+      });
+      assert.equal(fu.status, 200, fu.bodyText);
+      await server.request('POST', `${E}/relationship`, {
+        decision: 'confirm',
+        referenceColumn: 'policy_number',
+        reportedColumn: 'policy_number',
+      });
+      const withAddress = (await server.request('GET', `${base}/ledgers/${ledgerId}/cases`)).json<{
+        cases: { kind?: string; status: string; drafts: { to: string[]; subject: string; body: string }[] }[];
+      }>();
+      const letterCase = withAddress.cases.find((c) => c.kind === 'query')!;
+      assert.equal(letterCase.status, 'awaiting_approval');
+      const letter = letterCase.drafts[0]!;
+      assert.deepEqual(letter.to, ['accounts@nic.example']);
+      assert.match(letter.body, /Dear NIC team/);
+      assert.match(letter.body, /as per our records/);
+      assert.match(letter.body, /Please quote XO-[0-9A-F]{6} in your reply\./);
       const under = res.reconciliation.result.results.find((x) => x.category === 'underpaid')!;
       assert.deepEqual([under.key, under.difference], ['NIC202600002', -1000]);
       assert.equal(under.reportedRows[0]!.sourceId, st);

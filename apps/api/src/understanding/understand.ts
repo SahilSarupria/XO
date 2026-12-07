@@ -17,6 +17,7 @@ import type { DocumentInput, DocumentReading, DocumentSchema } from '@xo/documen
 import {
   DEFAULT_LAYOUT_THRESHOLD,
   fingerprintOf,
+  issuerOf,
   layoutSimilarity,
   matchLayout,
   profileDocument,
@@ -26,6 +27,50 @@ import {
   type RoleProposal,
 } from '@xo/understanding';
 import type { StoredLayout } from './layouts.js';
+
+/**
+ * The columns of each schema table that say who a row is from or owed by (the party of a ledger rule or of a reconciliation side).
+ * When a document has no column for one, its sender, by its file name, fills it, visibly (`issuerOf`).
+ */
+export function issuerColumnsOf(b: Blueprint): Record<string, Record<string, string[]>> {
+  const out: Record<string, Record<string, string[]>> = {};
+  const add = (schemaId: string, table: string, column: string) => {
+    const t = ((out[schemaId] ??= {})[table] ??= []);
+    if (!t.includes(column)) t.push(column);
+  };
+  for (const [schemaId, rule] of Object.entries(b.ledger?.intake ?? {}))
+    if (rule.party !== undefined && 'column' in rule.party) {
+      const table = rule.as === 'expected' ? rule.table : rule.table;
+      if (table !== undefined) add(schemaId, table, rule.party.column);
+    }
+  for (const side of [b.reconcile?.reference, b.reconcile?.reported])
+    if (side?.party !== undefined) add(side.schema, side.table, side.party);
+  return out;
+}
+
+/** Who a document is from, by its file name among the batch's, the pack's vocabulary words being words about documents. */
+export function issuerFor(b: Blueprint, filename: string, siblings: readonly string[]): string | undefined {
+  const words = Object.entries(b.vocabulary ?? {})
+    .flatMap(([k, v]) => [k, ...v])
+    .flatMap((w) => w.toLowerCase().split(/[^a-z0-9]+/));
+  return issuerOf(filename, siblings, words);
+}
+
+/** The values a reading fills from the document's sender: its issuer columns the mapping does not map. */
+export function issuerConstants(
+  b: Blueprint,
+  schemaId: string,
+  issuer: string | undefined,
+  filename: string,
+  columnMaps?: Readonly<Record<string, Readonly<Record<string, string>>>>,
+): Record<string, Record<string, { value: string; from: string }>> | undefined {
+  if (issuer === undefined) return undefined;
+  const out: Record<string, Record<string, { value: string; from: string }>> = {};
+  for (const [table, columns] of Object.entries(issuerColumnsOf(b)[schemaId] ?? {}))
+    for (const c of columns)
+      if (columnMaps?.[table]?.[c] === undefined) (out[table] ??= {})[c] = { value: issuer, from: `the file name “${filename}”` };
+  return Object.keys(out).length > 0 ? out : undefined;
+}
 
 export interface Placement {
   readonly sourceId: string;
@@ -133,6 +178,8 @@ export function decidePlacement(i: {
   readonly placements: readonly Placement[];
   readonly layouts: readonly StoredLayout[];
   readonly at: string;
+  /** Who the document is from, by its file name, when that says. */
+  readonly issuer?: string;
 }): { readonly placed: Placed; readonly profile: DocumentProfile } | { readonly question: Question; readonly profile: DocumentProfile } {
   const profile = profileDocument(i.opened.input);
   const p = i.placements.find((x) => x.sourceId === i.sourceId && i.schemas.some((s) => s.id === x.schemaId));
@@ -176,6 +223,7 @@ export function decidePlacement(i: {
     proposeRoles(profile, i.schemas, {
       ...(i.blueprint.vocabulary !== undefined ? { vocabulary: i.blueprint.vocabulary } : {}),
       hints: hintsFor(i.blueprint, i.opened),
+      ...(i.issuer !== undefined ? { issuer: i.issuer, issuerColumns: issuerColumnsOf(i.blueprint) } : {}),
     });
   if (drift !== undefined)
     return {

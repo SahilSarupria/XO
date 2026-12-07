@@ -7,7 +7,9 @@ import {
   draftChaser,
   draftStillTrue,
   ledgerState,
+  letterStillTrue,
   openCases,
+  openQueryCases,
   type CaseEvent,
   type FollowUpPolicy,
   type LedgerEvent,
@@ -264,5 +266,53 @@ describe('cases (Phase 1.4)', () => {
     assert.match(alpha.next, /without saying what for/);
     assert.ok('problem' in draftChaser(alpha, st, follow, 'INR', '2026-11-22T09:00:00Z'));
     assert.equal(draftStillTrue(draft, st).ok, false, 'a draft written before the payment is not sent');
+  });
+
+  it('a reconciliation opens a query case per party; its letter explains each record; changed lines stop an old letter; no lines resolve it', () => {
+    const st = ledgerState([], policy, '2026-11-20');
+    const lines = [
+      { reference: 'P-9', kind: 'short' as const, expected: 400, stated: 300, short: 100, why: 'Exactly three quarters of the reference.' },
+      { reference: 'P-10', kind: 'not_reported' as const, expected: 50, short: 50 },
+    ];
+    const opened = openQueryCases(
+      [],
+      st,
+      follow,
+      [{ party: 'Alpha Assurance', lines, pattern: 'Most are three quarters.' }],
+      '2026-11-20T08:00:00Z',
+      '2026-11-20T09:00:00Z',
+    );
+    assert.deepEqual(
+      opened.map((e) => e.type),
+      ['case.opened', 'case.query_lines'],
+    );
+    assert.deepEqual(
+      openCases(ledgerState(ledger, policy, '2026-11-20'), opened, follow, '2026-11-20T09:00:00Z').filter(
+        (e) => e.type === 'case.items_added',
+      ),
+      [],
+      'overdue items never join a query case',
+    );
+    const c = caseViews(opened, st, follow, '2026-11-20')[0]!;
+    assert.equal(c.kind, 'query');
+    assert.equal(c.status, 'needs_chaser');
+    assert.equal(c.outstanding, 150);
+    const letter = draftChaser(c, st, follow, 'INR', '2026-11-20T09:05:00Z');
+    assert.ok('draftId' in letter);
+    assert.match(
+      letter.body,
+      /1\. P-9: INR 400\.00 as per our records, INR 300\.00 on your statement \(less by INR 100\.00\)\.\n {3}Exactly three quarters/,
+    );
+    assert.match(letter.body, /2\. P-10: INR 50\.00 due as per our records; not on your statement\./);
+    assert.match(letter.body, /Most are three quarters\./);
+    assert.match(letter.body, /INR 150\.00/);
+    assert.deepEqual(letterStillTrue(letter, c), { ok: true });
+    const events = [...opened, letter];
+    const changed = openQueryCases(events, st, follow, [{ party: 'Alpha Assurance', lines: lines.slice(1) }], 'b2', '2026-11-21T09:00:00Z');
+    assert.equal(changed.length, 1);
+    const after = caseViews([...events, ...changed], st, follow, '2026-11-21')[0]!;
+    assert.equal(letterStillTrue(letter, after).ok, false, 'a letter about records that changed is not sent');
+    const gone = openQueryCases([...events, ...changed], st, follow, [], 'b3', '2026-11-22T09:00:00Z');
+    assert.equal(caseViews([...events, ...changed, ...gone], st, follow, '2026-11-22')[0]!.status, 'resolved');
   });
 });

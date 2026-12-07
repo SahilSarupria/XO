@@ -29,6 +29,15 @@ export interface FollowUpPolicy {
   readonly escalateAfterChasers?: number;
   /** Who escalations go to, in words (`the accounts manager`). */
   readonly escalateTo?: string;
+  /**
+   * The formal letter for a query case (what a reconciliation found differs): `{party}`, `{count}`, `{total}` (what is short),
+   * `{currency}`, `{case}`, `{lines}` (one paragraph per record, with why it differs), `{pattern}` (what most differences share,
+   * or nothing) and `{summary}` (what is asked: the shortfall paid or explained, the higher records confirmed). A built-in letter
+   * is used when absent.
+   */
+  readonly letter?: { readonly subject: string; readonly body: string };
+  /** Who signs letters and chasers, when the templates say `{signature}`. */
+  readonly signature?: string;
   /** Phrases that say what a reply means, by intent. The pack supplies them, in the languages its customers write. */
   readonly phrases?: Readonly<Partial<Record<Exclude<ReplyIntent, 'unclear'>, readonly string[]>>>;
 }
@@ -71,6 +80,19 @@ export const DEFAULT_PHRASES: Readonly<Record<Exclude<ReplyIntent, 'unclear'>, r
   acknowledged: ['noted', 'received your', 'will check', 'looking into', 'checking with', 'acknowledge'],
 };
 
+/**
+ * One record a query letter asks about, from a reconciliation: as the documents write it, both amounts (in currency units), and why
+ * they differ in words. `short` is what the reference says is due beyond what was reported (0 when reported higher).
+ */
+export interface QueryLine {
+  readonly reference: string;
+  readonly kind: 'short' | 'not_reported' | 'over';
+  readonly expected?: number;
+  readonly stated?: number;
+  readonly short: number;
+  readonly why?: string;
+}
+
 export type CaseEvent =
   | {
       readonly type: 'case.opened';
@@ -79,6 +101,21 @@ export type CaseEvent =
       readonly party: string;
       readonly expectedIds: readonly string[];
       readonly reason: string;
+      /**
+       * `query`: a reconciliation found records that differ from the reference, and the party is asked to explain or pay the
+       * difference in a formal letter. Its records are in `case.query_lines`, not in the ledger.
+       */
+      readonly kind?: 'query';
+    }
+  | {
+      /** What a query case asks about now: replaces the lines before it. No lines: the latest documents agree, and it is resolved. */
+      readonly type: 'case.query_lines';
+      readonly at: string;
+      readonly caseId: string;
+      readonly lines: readonly QueryLine[];
+      readonly pattern?: string;
+      /** When the reconciliation behind these lines ran. */
+      readonly basis: string;
     }
   | { readonly type: 'case.items_added'; readonly at: string; readonly caseId: string; readonly expectedIds: readonly string[] }
   | {
@@ -91,6 +128,8 @@ export type CaseEvent =
       readonly body: string;
       /** What it asks for, so it can be checked against the ledger before it is sent. */
       readonly items?: readonly { readonly expectedId: string; readonly amount: number }[];
+      /** A query letter: the records it asks about, checked against the case's latest lines before it is sent. */
+      readonly lines?: readonly { readonly reference: string; readonly expected?: number; readonly stated?: number }[];
     }
   | {
       readonly type: 'chaser.sent';
@@ -166,6 +205,11 @@ export type CaseStatus =
 
 export interface CaseView {
   readonly caseId: string;
+  /** A query case: what a reconciliation found differs (see `case.opened`). */
+  readonly kind?: 'query';
+  /** A query case's records now, and what most of them share. */
+  readonly lines?: readonly QueryLine[];
+  readonly pattern?: string;
   /** Short and stable, for the subject line: `XO-1A2B3C`. */
   readonly token: string;
   readonly party: string;
@@ -195,7 +239,8 @@ export const caseToken = (caseId: string): string => `XO-${caseId.slice(-6).toUp
 export function openCases(ledger: LedgerState, events: readonly CaseEvent[], policy: FollowUpPolicy, at: string): CaseEvent[] {
   const after = policy.chaseAfterDaysOverdue ?? 0;
   const views = caseViews(events, ledger, policy, ledger.asOf);
-  const open = views.filter((c) => c.status !== 'resolved');
+  // a query case asks about differences, not overdue items: overdue items have cases of their own
+  const open = views.filter((c) => c.status !== 'resolved' && c.kind !== 'query');
   const covered = new Set(open.flatMap((c) => c.expectedIds));
   const due = ledger.expected.filter((x) => chaseable(x) && (x.daysOverdue ?? 0) >= after && !covered.has(x.id));
   const byParty = new Map<string, ExpectedView[]>();
@@ -223,6 +268,149 @@ export function openCases(ledger: LedgerState, events: readonly CaseEvent[], pol
   return out;
 }
 
+const sameLines = (a: readonly QueryLine[], b: readonly QueryLine[]): boolean =>
+  JSON.stringify(a.map((x) => [x.reference, x.kind, x.expected, x.stated])) ===
+  JSON.stringify(b.map((x) => [x.reference, x.kind, x.expected, x.stated]));
+
+/**
+ * Query cases from a reconciliation: for each party whose records differ, a case that asks it to explain or pay, kept in step with
+ * the latest reconciliation. A party whose differences are gone gets empty lines, which resolves its case; one with new or changed
+ * differences gets the new lines (a letter drafted before then no longer says what is true, and is not sent).
+ */
+export function openQueryCases(
+  events: readonly CaseEvent[],
+  ledger: LedgerState,
+  policy: FollowUpPolicy,
+  parties: readonly { readonly party: string; readonly lines: readonly QueryLine[]; readonly pattern?: string }[],
+  basis: string,
+  at: string,
+): CaseEvent[] {
+  const open = caseViews(events, ledger, policy, ledger.asOf).filter((c) => c.kind === 'query' && c.status !== 'resolved');
+  const out: CaseEvent[] = [];
+  const seen = new Set<string>();
+  for (const p of parties) {
+    seen.add(keyOf(p.party));
+    const existing = open.find((c) => keyOf(c.party) === keyOf(p.party));
+    const lines = { lines: p.lines, ...(p.pattern !== undefined ? { pattern: p.pattern } : {}), basis };
+    if (existing !== undefined) {
+      if (!sameLines(existing.lines ?? [], p.lines)) out.push({ type: 'case.query_lines', at, caseId: existing.caseId, ...lines });
+      continue;
+    }
+    if (p.lines.length === 0) continue;
+    const caseId = `case_${createHash('sha256')
+      .update(`query|${keyOf(p.party)}|${basis}`)
+      .digest('hex')
+      .slice(0, 20)}`;
+    out.push({
+      type: 'case.opened',
+      at,
+      caseId,
+      party: p.party,
+      expectedIds: [],
+      kind: 'query',
+      reason: `${p.lines.length} record${p.lines.length === 1 ? '' : 's'} differ from the reference`,
+    });
+    out.push({ type: 'case.query_lines', at, caseId, ...lines });
+  }
+  // a party the reconciliation no longer lists has nothing that differs
+  for (const c of open) if (!seen.has(keyOf(c.party))) out.push({ type: 'case.query_lines', at, caseId: c.caseId, lines: [], basis });
+  return out;
+}
+
+const money = (n: number) => n.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+const LETTER = {
+  subject: 'Reconciliation of your statement: {count} records to settle, {currency} {total} [{case}]',
+  body: [
+    'Dear {party} team,',
+    '',
+    'We have reconciled your statement against our records. The records below do not agree. For each, we give both figures and what the difference is:',
+    '',
+    '{lines}',
+    '{pattern}',
+    '{summary}',
+    '',
+    'Regards,',
+    '{signature}',
+  ].join('\n'),
+};
+
+/** The formal letter for a query case, from the policy's letter template (or the built-in one). Recipients only from its contacts. */
+export function draftLetter(
+  c: CaseView,
+  policy: FollowUpPolicy,
+  currency: string,
+  at: string,
+): Extract<CaseEvent, { type: 'chaser.drafted' }> | { readonly problem: string } {
+  const to = Object.entries(policy.contacts).find(([p]) => keyOf(p) === keyOf(c.party))?.[1] ?? [];
+  if (to.length === 0) return { problem: `no address is set for ${c.party}; a person has to follow this up` };
+  const lines = c.lines ?? [];
+  if (lines.length === 0) return { problem: 'nothing in this case differs any more' };
+  const total = r2(lines.reduce((s, x) => s + x.short, 0));
+  const paragraph = (x: QueryLine, n: number) =>
+    `${n}. ${x.reference}: ${
+      x.kind === 'not_reported'
+        ? `${currency} ${money(x.expected ?? 0)} due as per our records; not on your statement.`
+        : `${currency} ${money(x.expected ?? 0)} as per our records, ${currency} ${money(x.stated ?? 0)} on your statement (${x.kind === 'over' ? 'more' : 'less'} by ${currency} ${money(Math.abs((x.stated ?? 0) - (x.expected ?? 0)))}).`
+    }${x.why !== undefined ? `\n   ${x.why}` : ''}`;
+  const shortLines = lines.filter((x) => x.kind !== 'over');
+  const overLines = lines.filter((x) => x.kind === 'over');
+  const over = r2(overLines.reduce((s, x) => s + ((x.stated ?? 0) - (x.expected ?? 0)), 0));
+  const plural = (n: number) => `${n} record${n === 1 ? '' : 's'}`;
+  const summary = [
+    ...(shortLines.length > 0
+      ? [
+          `On ${plural(shortLines.length)}, ${currency} ${money(total)} in all is short of our records. Please remit the shortfall, or send a corrected statement or the basis on which ${shortLines.length === 1 ? 'it was' : 'they were'} worked out.`,
+        ]
+      : []),
+    ...(overLines.length > 0
+      ? [
+          `On ${plural(overLines.length)}, your statement shows ${currency} ${money(over)} in all more than our records. Please confirm how ${overLines.length === 1 ? 'it was' : 'they were'} worked out, so that our records can be corrected if they are wrong.`,
+        ]
+      : []),
+    `Please quote ${c.token} in your reply.`,
+  ].join('\n\n');
+  const template = policy.letter ?? LETTER;
+  const fill = (t: string) =>
+    t
+      .replaceAll('{party}', c.party)
+      .replaceAll('{count}', String(lines.length))
+      .replaceAll('{total}', money(total))
+      .replaceAll('{currency}', currency)
+      .replaceAll('{case}', c.token)
+      .replaceAll('{lines}', lines.map((x, n) => paragraph(x, n + 1)).join('\n'))
+      .replaceAll('{pattern}', c.pattern !== undefined ? `\n${c.pattern}\n` : '')
+      .replaceAll('{summary}', summary)
+      .replaceAll('{signature}', policy.signature ?? 'Accounts');
+  const subject = fill(template.subject);
+  return {
+    type: 'chaser.drafted',
+    at,
+    caseId: c.caseId,
+    draftId: `drf_${createHash('sha256').update(`${c.caseId}|${c.chasersSent}|${at}`).digest('hex').slice(0, 16)}`,
+    to: [...to],
+    subject: subject.includes(c.token) ? subject : `${subject} [${c.token}]`,
+    body: fill(template.body),
+    lines: lines.map((x) => ({
+      reference: x.reference,
+      ...(x.expected !== undefined ? { expected: x.expected } : {}),
+      ...(x.stated !== undefined ? { stated: x.stated } : {}),
+    })),
+  };
+}
+
+/** Whether a drafted letter still asks about exactly the case's records now, with the same amounts. */
+export function letterStillTrue(
+  draft: Extract<CaseEvent, { type: 'chaser.drafted' }>,
+  c: CaseView,
+): { readonly ok: true } | { readonly ok: false; readonly why: string } {
+  const now = (c.lines ?? []).map((x) => ({ reference: x.reference, expected: x.expected, stated: x.stated }));
+  const then = (draft.lines ?? []).map((x) => ({ reference: x.reference, expected: x.expected, stated: x.stated }));
+  return JSON.stringify(now) === JSON.stringify(then)
+    ? { ok: true }
+    : { ok: false, why: 'the reconciliation has changed since it was drafted' };
+}
+
 /** The chaser for a case, from the policy's templates. Recipients only from the policy's contacts for the party. */
 export function draftChaser(
   c: CaseView,
@@ -231,6 +419,7 @@ export function draftChaser(
   currency: string,
   at: string,
 ): Extract<CaseEvent, { type: 'chaser.drafted' }> | { readonly problem: string } {
+  if (c.kind === 'query') return draftLetter(c, policy, currency, at);
   const to = Object.entries(policy.contacts).find(([p]) => keyOf(p) === keyOf(c.party))?.[1] ?? [];
   if (to.length === 0) return { problem: `no address is set for ${c.party}; a person has to follow this up` };
   // Only what is owed and overdue today: an item paid, paid less tax, or short at a different rate since the case opened is left out.
@@ -359,9 +548,12 @@ export function caseViews(events: readonly CaseEvent[], ledger: LedgerState, pol
     const h = until.filter((e) => e.caseId === caseId);
     const opened = h.find((e) => e.type === 'case.opened') as Extract<CaseEvent, { type: 'case.opened' }>;
     const expectedIds = [...new Set(h.flatMap((e) => (e.type === 'case.opened' || e.type === 'case.items_added' ? e.expectedIds : [])))];
+    const query = opened.kind === 'query';
+    const latest = [...h].reverse().find((e): e is Extract<CaseEvent, { type: 'case.query_lines' }> => e.type === 'case.query_lines');
+    const lines = query ? (latest?.lines ?? []) : undefined;
     const items = ledger.expected.filter((x) => expectedIds.includes(x.id));
     const live = items.filter((x) => chaseable(x) || x.mark === 'disputed');
-    const outstanding = r2(live.reduce((s, x) => s + x.outstanding, 0));
+    const outstanding = r2(lines !== undefined ? lines.reduce((s, x) => s + x.short, 0) : live.reduce((s, x) => s + x.outstanding, 0));
     const rateQueries = items.filter((x) => x.mark === undefined && x.status === 'rate_difference');
     const sent = h.filter((e): e is Extract<CaseEvent, { type: 'chaser.sent' }> => e.type === 'chaser.sent');
     const drafts = h.filter((e): e is Extract<CaseEvent, { type: 'chaser.drafted' }> => e.type === 'chaser.drafted');
@@ -372,7 +564,12 @@ export function caseViews(events: readonly CaseEvent[], ledger: LedgerState, pol
       if (e.type === 'chaser.send_started') sendState.set(e.draftId, 'started');
       else if (e.type === 'chaser.send_failed') sendState.set(e.draftId, 'failed');
       else if (e.type === 'chaser.send_uncertain') sendState.set(e.draftId, 'uncertain');
-    const unsent = drafts.filter((d) => !settled(d));
+    // a query letter drafted before the records changed no longer says what is true: it is set aside and drafted again
+    const asked = (x: readonly { reference: string; expected?: number; stated?: number }[]) =>
+      JSON.stringify(x.map((y) => [y.reference, y.expected, y.stated]));
+    const stale = (d: Extract<CaseEvent, { type: 'chaser.drafted' }>) =>
+      lines !== undefined && d.lines !== undefined && asked(d.lines) !== asked(lines) && sendState.get(d.draftId) === undefined;
+    const unsent = drafts.filter((d) => !settled(d) && !stale(d));
     const inDoubt = unsent.filter((d) => sendState.get(d.draftId) === 'started' || sendState.get(d.draftId) === 'uncertain');
     const replies = h.filter((e): e is Extract<CaseEvent, { type: 'reply.linked' }> => e.type === 'reply.linked');
     const lastReply = replies.at(-1);
@@ -381,6 +578,7 @@ export function caseViews(events: readonly CaseEvent[], ledger: LedgerState, pol
     const escalated = h.some((e) => e.type === 'case.escalated' && (lastClose === undefined || e.at > lastClose.at));
     const base = {
       caseId,
+      ...(query ? { kind: 'query' as const, lines: lines!, ...(latest?.pattern !== undefined ? { pattern: latest.pattern } : {}) } : {}),
       token: caseToken(caseId),
       party: opened.party,
       expectedIds,
@@ -397,6 +595,7 @@ export function caseViews(events: readonly CaseEvent[], ledger: LedgerState, pol
     };
     const say = (status: CaseStatus, next: string): CaseView => ({ ...base, status, next });
     if (lastClose?.type === 'case.resolved') return say('resolved', lastClose.why);
+    if (lines !== undefined && lines.length === 0) return say('resolved', 'the latest documents agree with the reference');
     if (items.length > 0 && live.length === 0 && rateQueries.length === 0) return say('resolved', 'everything in the case is settled');
     if (items.length > 0 && live.length === 0)
       return say(
@@ -431,13 +630,13 @@ export function caseViews(events: readonly CaseEvent[], ledger: LedgerState, pol
     }
     if (!Object.keys(policy.contacts).some((p) => keyOf(p) === keyOf(opened.party)))
       return say('needs_person', `no address is set for ${opened.party}; follow up by phone or add one`);
-    const unexplained = unexplainedFrom(ledger, opened.party);
+    const unexplained = query ? [] : unexplainedFrom(ledger, opened.party);
     if (unexplained.length > 0)
       return say(
         'needs_person',
         `${opened.party} paid ${unexplained.map((r) => `${r.unallocated} on ${r.date}`).join(' and ')} without saying what for: match it, or wait for the breakdown, before chasing`,
       );
-    if (lastSent === undefined) return say('needs_chaser', 'draft a chaser');
+    if (lastSent === undefined) return say('needs_chaser', query ? 'draft the letter asking about the differences' : 'draft a chaser');
     if (sent.length >= escalateAfter && days(lastSent.at, asOf) >= rechase)
       return say('needs_person', `${sent.length} chasers had no settling reply; escalate to ${policy.escalateTo ?? 'a person'}`);
     if (days(lastSent.at, asOf) >= rechase) return say('chase_again', `no reply for ${days(lastSent.at, asOf)} days; draft another chaser`);

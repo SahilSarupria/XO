@@ -54,10 +54,67 @@ export function wordsOf(header: string, canon: ReadonlyMap<string, string> = new
   for (const raw of headerKey(header.replace(/([a-z])([A-Z])/g, '$1 $2')).split(' ')) {
     if (raw === '' || STOP.has(raw)) continue;
     const spelt = ABBREVIATIONS[raw] ?? raw;
-    const word = canon.get(spelt) ?? spelt;
+    // a word one letter off a known word of at least six letters is that word misspelt ("comission", "brokerge")
+    let word = canon.get(spelt);
+    if (word === undefined && spelt.length >= 6) {
+      const near = [...canon.keys()].find((k) => k.length >= 6 && oneEditApart(k, spelt));
+      word = near !== undefined ? canon.get(near) : undefined;
+    }
+    word ??= spelt;
     if (!out.includes(word)) out.push(word);
   }
   return out;
+}
+
+/** Two words one insertion, deletion or substitution apart. */
+export function oneEditApart(a: string, b: string): boolean {
+  if (a === b) return true;
+  if (Math.abs(a.length - b.length) > 1) return false;
+  let i = 0;
+  let j = 0;
+  let edits = 0;
+  while (i < a.length && j < b.length) {
+    if (a[i] === b[j]) {
+      i++;
+      j++;
+      continue;
+    }
+    if (++edits > 1) return false;
+    if (a.length > b.length) i++;
+    else if (b.length > a.length) j++;
+    else {
+      i++;
+      j++;
+    }
+  }
+  return edits + (a.length - i) + (b.length - j) <= 1;
+}
+
+/**
+ * Words that say what kind of value a header holds, not what it is about: two headers sharing only these ("Product Name" and
+ * "Supplier Name", "Client ID" and "Order ID") are not alike.
+ */
+export const GENERIC_WORDS: ReadonlySet<string> = new Set([
+  'name',
+  'amount',
+  'amt',
+  'total',
+  'number',
+  'code',
+  'id',
+  'date',
+  'value',
+  'type',
+  'detail',
+  'details',
+  'description',
+  'desc',
+]);
+
+/** Words two headers share, by the same rule as `wordSimilarity`. */
+export function sharedWords(a: readonly string[], b: readonly string[]): string[] {
+  const same = (x: string, y: string) => x === y || (x.length >= 3 && y.length >= 3 && (x.startsWith(y) || y.startsWith(x)));
+  return a.filter((w) => b.some((v) => same(w, v)));
 }
 
 /** How much two headers say the same thing: Dice similarity of their words (0..1). */

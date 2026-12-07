@@ -32,7 +32,7 @@ import { FsSourceStore } from '../sources/fs-source-store.js';
 import { coverageOf } from '../understanding/coverage-of.js';
 import { confirmedLayouts, forgetLayout, rememberLayout } from '../understanding/layouts.js';
 import { getReconciliation } from '../understanding/reconciliation.js';
-import type { Placement } from '../understanding/understand.js';
+import { issuerColumnsOf, issuerFor, type Placement } from '../understanding/understand.js';
 import {
   callerIdentityId,
   requireOwnedWorkspace,
@@ -43,7 +43,7 @@ import {
 } from '../workspace/workspace-context.js';
 import type { WorkspaceRecord, WorkspaceStore } from '../workspace/workspace.js';
 import { documentFieldsStore } from './document-field-routes.js';
-import { reconcileExtension, runExtension } from './composition-routes.js';
+import { queryCasesFrom, reconcileExtension, runExtension } from './composition-routes.js';
 
 const bad = (m: string): never => {
   throw new XoError(ErrorCode.INVALID_ARGUMENT, m);
@@ -57,6 +57,8 @@ function validMaps(
   schema: DocumentSchema,
   headers: ReadonlySet<string>,
   key: (h: string) => string,
+  /** By table, the columns the document's sender fills when no header is given for them. */
+  fromIssuer: Readonly<Record<string, readonly string[]>> = {},
 ): Record<string, Record<string, string>> {
   if (!isObj(v)) return bad('"columnMaps" is { table: { column: header } }');
   const out: Record<string, Record<string, string>> = {};
@@ -73,7 +75,8 @@ function validMaps(
       out[table]![col] = header as string;
     }
     for (const c of t.columns)
-      if (c.required === true && out[table]![c.name] === undefined) bad(`${c.label} needs a header: it is required`);
+      if (c.required === true && out[table]![c.name] === undefined && !(fromIssuer[table] ?? []).includes(c.name))
+        bad(`${c.label} needs a header: it is required`);
   }
   return out;
 }
@@ -96,9 +99,9 @@ export function registerUnderstandingRoutes(
     if (e === undefined) throw new NotFoundError('no such extension');
     return e;
   };
-  const current = async (w: WorkspaceRecord): Promise<Set<string>> => {
+  const current = async (w: WorkspaceRecord): Promise<Map<string, string>> => {
     const l = await new FsSourceStore(workspaceSourcesStore(w, dataConfig)).list();
-    return new Set((l.ok ? l.value : []).filter((x) => x.retired === undefined).map((x) => x.sourceId));
+    return new Map((l.ok ? l.value : []).filter((x) => x.retired === undefined).map((x) => [x.sourceId, x.originalFilename]));
   };
   const view = async (w: WorkspaceRecord, e: ExtensionRecord) => {
     const recon = await getReconciliation(w, dataConfig, e.extensionId);
@@ -186,14 +189,24 @@ export function registerUnderstandingRoutes(
       let columnMaps: Record<string, Record<string, string>> = {};
       if (b['columnMaps'] !== undefined) {
         const headers = new Set(profile.tables.flatMap((t) => t.columns.map((c) => c.key)));
-        columnMaps = validMaps(b['columnMaps'], schema!, headers, headerKey);
+        const all = await sources.list();
+        const names = all.ok ? all.value.filter((x) => x.retired === undefined).map((x) => x.originalFilename) : [];
+        const issuer = issuerFor(e.blueprint, rec.value.originalFilename, names);
+        columnMaps = validMaps(
+          b['columnMaps'],
+          schema!,
+          headers,
+          headerKey,
+          issuer !== undefined ? (issuerColumnsOf(e.blueprint)[schema!.id] ?? {}) : {},
+        );
       } else
         for (const t of schema!.tables) {
           const m = proposal?.tables.find((x) => x.table === t.name);
           const map: Record<string, string> = {};
           for (const c of m?.columns ?? []) if (c.proposed !== undefined) map[c.column] = c.proposed.header;
+          const fromIssuer = new Set(m?.columns.filter((c) => c.fromIssuer === true).map((c) => c.column));
           for (const c of t.columns)
-            if (c.required === true && map[c.name] === undefined)
+            if (c.required === true && map[c.name] === undefined && !fromIssuer.has(c.name))
               bad(`${c.label} has no proposed header; send "columnMaps" to say which column holds it`);
           if (Object.keys(map).length > 0) columnMaps[t.name] = map;
         }
@@ -312,7 +325,9 @@ export function registerUnderstandingRoutes(
         },
       });
     });
-    const rec = await reconcileExtension({ workspace: w, dataConfig }, await extension(w, extensionId));
+    const decided = await extension(w, extensionId);
+    const rec = await reconcileExtension({ workspace: w, dataConfig }, decided);
+    if (rec !== undefined) await queryCasesFrom({ workspace: w, dataConfig }, decided.ledgerId, rec, today());
     await recordAudit(req, w, dataConfig, {
       event: 'extension.relationship_decided',
       result: 'succeeded',
@@ -349,7 +364,9 @@ export function registerUnderstandingRoutes(
         tolerance: { minor: proposed.tolerance, by: callerIdentityId(req), at: new Date().toISOString() },
       });
     });
-    await reconcileExtension({ workspace: w, dataConfig }, await extension(w, extensionId));
+    const decided = await extension(w, extensionId);
+    const rec = await reconcileExtension({ workspace: w, dataConfig }, decided);
+    if (rec !== undefined) await queryCasesFrom({ workspace: w, dataConfig }, decided.ledgerId, rec, today());
     await recordAudit(req, w, dataConfig, {
       event: 'extension.tolerance_decided',
       result: 'succeeded',

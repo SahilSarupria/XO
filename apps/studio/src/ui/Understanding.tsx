@@ -16,6 +16,7 @@ import {
   CATEGORY_LABEL,
   type CoverageView,
   type ExtensionDetail,
+  type PartyView,
   type ProposalView,
   type QuestionView,
   type ResultView,
@@ -46,7 +47,8 @@ export function CoverageBanner(props: { coverage: CoverageView; files?: Readonly
           {c.gaps.map((g) => (
             <li key={`${g.sourceId}-${g.kind}`}>
               <strong>{GAP_LABEL[g.kind] ?? g.kind}</strong>
-              {props.files?.[g.sourceId] !== undefined ? ` — ${props.files[g.sourceId]}` : ''}: {g.why} <em>{g.next}</em>
+              {(g.filename ?? props.files?.[g.sourceId]) !== undefined ? ` — ${g.filename ?? props.files![g.sourceId]}` : ''}: {g.why}{' '}
+              <em>{g.next}</em>
             </li>
           ))}
         </ul>
@@ -157,6 +159,24 @@ export function UnderstandingView(props: { workspaceId: string; extensionId: str
             </ul>
           ) : null}
           {rec.counts !== undefined ? <ResultsList workspaceId={props.workspaceId} extensionId={d.extensionId} /> : null}
+          {rec.parties.length > 0 ? <BySender parties={rec.parties} /> : null}
+          {rec.held.length > 0 || rec.duplicates.length > 0 ? (
+            <div className="stack" aria-label="Rows and files left out">
+              <h5>Left out, and why</h5>
+              <ul className="stack small">
+                {rec.held.map((h) => (
+                  <li key={`h-${h.filename}`}>
+                    <strong>{h.filename}</strong>: {h.what}.
+                  </li>
+                ))}
+                {rec.duplicates.map((h) => (
+                  <li key={`d-${h.filename}`}>
+                    <strong>{h.filename}</strong> has the same records as {h.sameAs}: counted once.
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ) : null}
           {rec.tolerance !== undefined ? (
             <div className="row small">
               <span>{rec.tolerance.evidence}.</span>
@@ -225,7 +245,7 @@ function Proposal(props: {
     Object.fromEntries(p.columns.filter((c) => c.header !== undefined).map((c) => [`${c.table}.${c.column}`, c.header!])),
   );
   const canChoose = q.documentTables.length > 0;
-  const missingRequired = p.columns.filter((c) => c.required && (chosen[`${c.table}.${c.column}`] ?? '') === '');
+  const missingRequired = p.columns.filter((c) => c.required && c.fromIssuer !== true && (chosen[`${c.table}.${c.column}`] ?? '') === '');
   const maps = (): ColumnMaps => {
     const out: ColumnMaps = {};
     for (const c of p.columns) {
@@ -291,7 +311,7 @@ function Proposal(props: {
                       value={chosen[k] ?? ''}
                       onChange={(e) => setChosen((x) => ({ ...x, [k]: e.target.value }))}
                     >
-                      <option value="">{c.required ? 'Choose a column' : 'None'}</option>
+                      <option value="">{c.fromIssuer === true ? 'From the file name' : c.required ? 'Choose a column' : 'None'}</option>
                       {headers.map((h) => (
                         <option key={h} value={h}>
                           {h}
@@ -300,6 +320,8 @@ function Proposal(props: {
                     </select>
                   ) : c.header !== undefined ? (
                     `“${c.header}” (${TIER_WORDS[c.tier ?? ''] ?? c.tier})`
+                  ) : c.fromIssuer === true ? (
+                    'From the file name: no column names it'
                   ) : (
                     '—'
                   )}
@@ -335,6 +357,65 @@ const money = (minor: number | undefined): string =>
   minor === undefined ? '—' : (minor / 100).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
 /** Each reconciled record, to check by hand against the documents: which document and row each side came from. */
+/**
+ * Every sender, reconciled or not. A sender whose reference is missing is placed with its totals, so nothing it sent is lost; one
+ * that was reconciled shows what agrees, what differs, and why each difference is what it is.
+ */
+function BySender(props: { parties: readonly PartyView[] }) {
+  const [open, setOpen] = useState<string | undefined>(undefined);
+  const reconciled = props.parties.filter((p) => p.reconciled);
+  const placed = props.parties.filter((p) => !p.reconciled);
+  return (
+    <div className="stack" aria-label="By sender">
+      <h5>By sender</h5>
+      <ul className="stack">
+        {reconciled.map((p) => (
+          <li key={p.party} className="card stack">
+            <div className="row">
+              <strong>{p.party}</strong>
+              <Badge tone={p.differences.length === 0 ? 'success' : 'warning'}>Reconciled</Badge>
+              <span className="small">
+                {p.records} records: {p.matched} agree, {p.differences.length} differ
+                {p.shortTotal > 0 ? `; ${money(p.shortTotal)} short` : ''}
+                {p.overTotal > 0 ? `; ${money(p.overTotal)} more than expected` : ''}
+              </span>
+            </div>
+            {p.pattern !== undefined ? <p className="small">{p.pattern}</p> : null}
+            {p.differences.length > 0 ? (
+              <>
+                <Button variant="secondary" onClick={() => setOpen(open === p.party ? undefined : p.party)}>
+                  {open === p.party ? 'Hide the differences' : 'Why each differs'}
+                </Button>
+                {open === p.party ? (
+                  <ul className="stack small" aria-label={`Differences for ${p.party}`}>
+                    {p.differences.map((x) => (
+                      <li key={`${x.reference}-${x.category}`}>
+                        <strong>{x.reference}</strong>: {x.sentence ?? CATEGORY_LABEL[x.category] ?? x.category}
+                      </li>
+                    ))}
+                  </ul>
+                ) : null}
+              </>
+            ) : null}
+          </li>
+        ))}
+        {placed.map((p) => (
+          <li key={p.party} className="card stack">
+            <div className="row">
+              <strong>{p.party}</strong>
+              <Badge tone="neutral">Placed, not yet reconciled</Badge>
+              <span className="small">
+                {p.records} records, {money(p.reportedTotal)} in all, from {p.documents.join(', ')}
+              </span>
+            </div>
+            <span className="small muted">Nothing to check these against yet: add the reference that covers {p.party}.</span>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
 function ResultsList(props: { workspaceId: string; extensionId: string }) {
   const { client } = useSession();
   const [open, setOpen] = useState(false);
@@ -447,6 +528,7 @@ function RememberedLayouts(props: { workspaceId: string }) {
       <ul className="stack">
         {list.map((l) => (
           <li key={l.claimId} className="card stack">
+            {l.sourceName !== undefined ? <strong className="small">Laid out like {l.sourceName}</strong> : null}
             <span className="small">{l.text}</span>
             <span className="small muted">
               {l.headers} column{l.headers === 1 ? '' : 's'} · confirmed {formatWhen(l.recordedAt)}

@@ -88,6 +88,15 @@ export interface ReconcileSpec {
   readonly reported: ReconcileSide;
   /** What the reference is called when XO asks for it ("the policy register"). Defaults to the reference schema's label. */
   readonly referenceName?: string;
+  /** What the reported data is called in a letter or an explanation ("your brokerage statement"). */
+  readonly reportedName?: string;
+  /**
+   * Known factors that turn one side's amount into the other's (a tax added or deducted): a difference that is exactly one of
+   * them, or two together, is explained by name. Simple shares (half, three quarters, double) are always tried.
+   */
+  readonly factors?: readonly { readonly name: string; readonly factor: number }[];
+  /** Other amounts both sides carry (the premium): a difference that follows one of them is explained by it. */
+  readonly compare?: readonly { readonly label: string; readonly reference: string; readonly reported: string }[];
 }
 
 export const digestOf = (b: Blueprint): string => {
@@ -192,6 +201,37 @@ function reconcileProblems(rec: Record<string, unknown>, schemas: readonly Docum
     if (!['money', 'number'].includes(type(r['amount']) ?? '')) out.push(`reconcile.${side}.amount is not an amount column`);
     if (r['party'] !== undefined && type(r['party']) === undefined) out.push(`reconcile.${side}.party is not a column`);
   }
+  const factors = rec['factors'];
+  if (
+    factors !== undefined &&
+    (!Array.isArray(factors) ||
+      factors.length > 10 ||
+      !factors.every(
+        (f) =>
+          typeof f === 'object' &&
+          f !== null &&
+          typeof (f as Record<string, unknown>)['name'] === 'string' &&
+          typeof (f as Record<string, unknown>)['factor'] === 'number' &&
+          ((f as Record<string, unknown>)['factor'] as number) > 0,
+      ))
+  )
+    out.push('reconcile.factors is a list of at most ten { name, factor } with a positive factor');
+  const compare = rec['compare'];
+  const ref = schemas.find((y) => y.id === (rec['reference'] as Record<string, unknown> | undefined)?.['schema']);
+  const rep = schemas.find((y) => y.id === (rec['reported'] as Record<string, unknown> | undefined)?.['schema']);
+  const col = (s: DocumentSchema | undefined, side: 'reference' | 'reported', c: unknown) =>
+    s?.tables.find((t) => t.name === (rec[side] as Record<string, unknown>)['table'])?.columns.find((y) => y.name === c);
+  if (compare !== undefined)
+    if (!Array.isArray(compare) || compare.length > 5)
+      out.push('reconcile.compare is a list of at most five { label, reference, reported }');
+    else
+      for (const c of compare as Record<string, unknown>[])
+        if (
+          typeof c?.['label'] !== 'string' ||
+          col(ref, 'reference', c['reference']) === undefined ||
+          col(rep, 'reported', c['reported']) === undefined
+        )
+          out.push('reconcile.compare names a label and a column of each side');
   return out;
 }
 

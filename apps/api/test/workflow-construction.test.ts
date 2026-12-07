@@ -166,9 +166,9 @@ test('construction: a design no pack describes, built from the documents, approv
       assert.equal(ext.coverage.byKind['awaiting_reference'], 1);
       assert.match(
         ext.reconciliation.request!,
-        /1 of 4 reported documents have no reference data\. Supply the shipment manifest covering: gamma_cargo_bill_apr\.xlsx\./,
+        /1 of 4 reported documents have nothing to check against yet: each is placed under its sender with its totals below\. Add the shipment manifest covering gamma[^.]* to reconcile it\./,
       );
-      assert.match(ext.reconciliation.coverageLabel, /1 document not reconciled: no reference/);
+      assert.match(ext.reconciliation.coverageLabel, /1 document from 1 sender with nothing to check against yet, placed and totalled/);
       void g1;
 
       // the same goal again: the approved design is a pattern now, selected by words; nothing is built twice

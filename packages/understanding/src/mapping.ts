@@ -9,7 +9,7 @@
  * The result is a proposal. A person confirms it; only a confirmed mapping is used to read, and it is remembered (Phase 5).
  */
 import type { FieldDef, TableDef } from '@xo/document-fields';
-import { canonicalWords, headerKey, wordSimilarity, wordsOf, type Vocabulary } from './text.js';
+import { GENERIC_WORDS, canonicalWords, headerKey, sharedWords, wordSimilarity, wordsOf, type Vocabulary } from './text.js';
 import { shapeFit } from './shapes.js';
 import type { ColumnProfile, DocumentProfile, TableProfile } from './profile.js';
 
@@ -34,6 +34,16 @@ export interface ColumnMapping {
   readonly proposed?: ColumnCandidate;
   /** Other headers that could hold it, best first (at most three). */
   readonly alternatives: readonly ColumnCandidate[];
+  /**
+   * No header names it and the document's sender fills it (a statement names no sender: it is the sender's own). Only for
+   * columns the caller says may be filled that way, and only when no header says it clearly.
+   */
+  readonly fromIssuer?: true;
+}
+
+export interface MapTableOptions {
+  /** Columns that say who a row is from or for: proposed only on clear evidence, otherwise left to the document's sender. */
+  readonly issuerColumns?: readonly string[];
 }
 
 export interface TableMapping {
@@ -60,6 +70,26 @@ export interface FieldMapping {
   };
 }
 
+const QUALIFIERS: ReadonlySet<string> = new Set([
+  'previous',
+  'prev',
+  'old',
+  'last',
+  'earlier',
+  'former',
+  'past',
+  'original',
+  'parent',
+  'other',
+]);
+
+/** How much a column filled from the document's sender counts towards a table's fit. */
+export const ISSUER_CONFIDENCE = 0.8;
+
+// judged on the header's words, so "comm_disc_rate" and "TOTAL_COMM" read as "comm disc rate" and "total comm"
+const RATE = { test: (h: string) => h.includes('%') || /\b(?:rate|percent|percentage|pct|perct|percntage|ratio)\b/.test(headerKey(h)) };
+const TOTAL = { test: (h: string) => /\b(?:total|net|gross|overall|final|payable)\b/.test(headerKey(h)) };
+
 const names = (f: FieldDef): string[] => [f.label, f.name.replace(/_/g, ' '), ...(f.aliases ?? [])];
 
 /** How well one header names a field, and how. */
@@ -74,7 +104,12 @@ export function headerFit(
   const hw = wordsOf(header, canon);
   let best: { score: number; name: string } | undefined;
   for (const n of names(f)) {
-    const s = wordSimilarity(hw, wordsOf(n, canon));
+    const nw = wordsOf(n, canon);
+    // sharing only words like "name" or "amount" says what kind of value a header holds, not what it is about
+    if (sharedWords(hw, nw).every((w) => GENERIC_WORDS.has(w))) continue;
+    // "Previous Supplier" is about another supplier than "Supplier": a header that qualifies the name says something else
+    if (hw.some((w) => QUALIFIERS.has(w) && !nw.includes(w))) continue;
+    const s = wordSimilarity(hw, nw);
     if (s > 0 && (best === undefined || s > best.score)) best = { score: s, name: n };
   }
   if (best === undefined || best.score < 0.34) return undefined;
@@ -85,6 +120,8 @@ export function headerFit(
 export function candidatesFor(f: FieldDef, columns: readonly ColumnProfile[], canon: ReadonlyMap<string, string>): ColumnCandidate[] {
   const out: ColumnCandidate[] = [];
   for (const c of columns) {
+    // a rate or a percentage is never an amount of money ("Total Fee Rate", "Tax %")
+    if (f.type === 'money' && RATE.test(c.header)) continue;
     const shapeScore = c.dominant === 'mixed' || c.dominant === 'empty' ? 0 : shapeFit(f.type, c.dominant);
     const share = c.dominant === 'mixed' || c.dominant === 'empty' ? 0 : (c.shapes[c.dominant] ?? 0);
     const shapeWords =
@@ -94,9 +131,19 @@ export function candidatesFor(f: FieldDef, columns: readonly ColumnProfile[], ca
     const h = headerFit(c.header, f, canon);
     if (h !== undefined) {
       // a name that fits with values that do not is held back: a "Date" header over amounts is not the date
-      const conf = h.score * (0.65 + 0.35 * shapeScore) * (shapeScore === 0 && c.filled > 0 && f.type !== 'text' ? 0.4 : 1);
+      // a total of an amount beats its parts ("Total Fee Amt" over "Base Fee"); a column filled in few rows is a weaker fit
+      const total = f.type === 'money' && TOTAL.test(c.header) ? 1.15 : 1;
+      const conf = Math.min(
+        0.99,
+        h.score *
+          (0.65 + 0.35 * shapeScore) *
+          (shapeScore === 0 && c.filled > 0 && f.type !== 'text' ? 0.4 : 1) *
+          total *
+          (0.6 + 0.4 * c.filled),
+      );
       out.push({ header: c.header, index: c.index, tier: h.tier, confidence: round(conf), evidence: [h.evidence, shapeWords] });
-    } else if (shapeScore >= 0.6 && c.filled > 0) {
+    } else if (shapeScore >= 0.6 && c.filled > 0 && f.type !== 'text') {
+      // any column of words looks like text: the shape of its values says nothing about which text it is
       out.push({
         header: c.header,
         index: c.index,
@@ -110,9 +157,16 @@ export function candidatesFor(f: FieldDef, columns: readonly ColumnProfile[], ca
 }
 
 /** The best mapping of one table of a schema onto one table of a document: each document column used at most once. */
-export function mapTable(t: TableDef, profile: TableProfile, vocabulary?: Vocabulary): TableMapping {
+export function mapTable(t: TableDef, profile: TableProfile, vocabulary?: Vocabulary, o: MapTableOptions = {}): TableMapping {
   const canon = canonicalWords(vocabulary);
-  const all = t.columns.map((f) => ({ f, cands: candidatesFor(f, profile.columns, canon) }));
+  const issuer = new Set(o.issuerColumns ?? []);
+  // a column of names shared by many kinds of party ("Office Name", "Previous Supplier") is not who the row is from:
+  // only an alias or close words say that
+  const clear = (c: ColumnCandidate) => c.tier === 'alias' || (c.tier === 'words' && c.confidence >= 0.6);
+  const all = t.columns.map((f) => {
+    const cands = candidatesFor(f, profile.columns, canon);
+    return { f, cands: issuer.has(f.name) ? cands.filter(clear) : cands };
+  });
   // greedy by confidence across the whole table, so the strongest evidence claims its header first
   const pairs = all.flatMap(({ f, cands }) => cands.map((c) => ({ f, c }))).sort((a, b) => b.c.confidence - a.c.confidence);
   const taken = new Set<number>();
@@ -130,17 +184,22 @@ export function mapTable(t: TableDef, profile: TableProfile, vocabulary?: Vocabu
       required: f.required === true,
       ...(proposed !== undefined ? { proposed } : {}),
       alternatives: cands.filter((c) => c.index !== proposed?.index).slice(0, 3),
+      ...(proposed === undefined && issuer.has(f.name) ? { fromIssuer: true as const } : {}),
     };
   });
   const required = columns.filter((c) => c.required);
   const scored = required.length > 0 ? required : columns;
-  const score = scored.length === 0 ? 0 : scored.reduce((s, c) => s + (c.proposed?.confidence ?? 0), 0) / scored.length;
+  // a column the sender fills is as good as a header that names it well
+  const score =
+    scored.length === 0
+      ? 0
+      : scored.reduce((s, c) => s + (c.proposed?.confidence ?? (c.fromIssuer === true ? ISSUER_CONFIDENCE : 0)), 0) / scored.length;
   return {
     table: t.name,
     documentTable: profile.table,
     headerRow: profile.headerRow,
     columns,
-    complete: required.every((c) => c.proposed !== undefined),
+    complete: required.every((c) => c.proposed !== undefined || c.fromIssuer === true),
     score: round(score),
   };
 }
@@ -225,7 +284,7 @@ export function applyModelAnswer(
   return {
     ...m,
     columns,
-    complete: required.every((c) => c.proposed !== undefined),
+    complete: required.every((c) => c.proposed !== undefined || c.fromIssuer === true),
     score: round(scored.reduce((s, c) => s + (c.proposed?.confidence ?? 0), 0) / Math.max(1, scored.length)),
   };
 }

@@ -40,7 +40,7 @@ import type { Router } from '../http/router.js';
 import { json, type ApiRequest } from '../http/types.js';
 import { newLedgerId } from '../ledgers/store.js';
 import { FsSourceStore } from '../sources/fs-source-store.js';
-import { escalateCases, ledgerState, openCases } from '@xo/ledger';
+import { caseViews, draftLetter, escalateCases, ledgerState, openCases, openQueryCases, type CaseEvent } from '@xo/ledger';
 import {
   callerIdentityId,
   requireOwnedWorkspace,
@@ -50,17 +50,34 @@ import {
 } from '../workspace/workspace-context.js';
 import type { WorkspaceRecord, WorkspaceStore } from '../workspace/workspace.js';
 import { documentFieldsStore, readSourceFields } from './document-field-routes.js';
+import { heldInWords, usableReading, usableRows } from '../document-fields/usable.js';
 import { applyMatches, intakeSource, ledgerStore, stampFor } from './ledger-routes.js';
 import { linkReplies } from './case-routes.js';
 import { governedBlueprintModel } from '../document-fields/model.js';
-import { readableSource } from '../document-fields/input.js';
+import { readableSource, SCANNED } from '../document-fields/input.js';
 import type { StoredReading } from '../document-fields/store.js';
 import type { SourceRecord } from '../sources/source.js';
 import type { DocumentSchema } from '@xo/document-fields';
 import { applyModelAnswer, modelMappingRequest, proposeRoles, type CoverageSummary, type DocumentProfile } from '@xo/understanding';
 import { confirmedLayouts } from '../understanding/layouts.js';
-import { decidePlacement, hintsFor, roleQuestion, structuralMiss, type Question, type Unreadable } from '../understanding/understand.js';
-import { getReconciliation, putReconciliation, reconcileDocuments, type ReconciliationRecord } from '../understanding/reconciliation.js';
+import {
+  decidePlacement,
+  hintsFor,
+  issuerColumnsOf,
+  issuerConstants,
+  issuerFor,
+  roleQuestion,
+  structuralMiss,
+  type Question,
+  type Unreadable,
+} from '../understanding/understand.js';
+import {
+  getReconciliation,
+  putReconciliation,
+  queryLinesOf,
+  reconcileDocuments,
+  type ReconciliationRecord,
+} from '../understanding/reconciliation.js';
 import { coverageOf } from '../understanding/coverage-of.js';
 import { constructDesigns, type ConstructionTrace } from '../understanding/construct-design.js';
 import { engineRunner, lowerExtension } from '../constructed/engine.js';
@@ -276,8 +293,11 @@ async function runExtensionNow(ctx: Parameters<typeof runExtension>[0], extensio
     }
     return changed ? { ...q, proposals } : q;
   };
+  // who each document is from, by its file name among the others XO has (a statement names no insurer: it is the insurer's own)
+  const siblings = listed.value.filter((x) => x.retired === undefined).map((x) => x.originalFilename);
   for (const r of pending) {
     let schemaId: string | undefined;
+    const issuer = issuerFor(b, r.originalFilename, siblings);
     try {
       const bytes = await sources.getContent(r.sourceId);
       const opened = bytes.ok ? readableSource(r.extension, bytes.value, r.originalFilename) : { problem: 'its stored content is missing' };
@@ -300,6 +320,7 @@ async function runExtensionNow(ctx: Parameters<typeof runExtension>[0], extensio
         placements: ext.placements ?? [],
         layouts,
         at: now,
+        ...(issuer !== undefined ? { issuer } : {}),
       });
       if ('question' in decided) {
         // an email nothing fits may be a reply to a follow-up: linked below, as before
@@ -325,6 +346,7 @@ async function runExtensionNow(ctx: Parameters<typeof runExtension>[0], extensio
         schemaId,
         undefined,
         placed.mapping,
+        issuerConstants(b, schemaId, issuer, r.originalFilename, placed.mapping?.columnMaps),
       );
       read++;
       // placed by name, but it does not have what that schema needs and another role fits better: ask, do not record nothing
@@ -333,6 +355,7 @@ async function runExtensionNow(ctx: Parameters<typeof runExtension>[0], extensio
         const proposals = proposeRoles(decided.profile, schemas, {
           ...(b.vocabulary !== undefined ? { vocabulary: b.vocabulary } : {}),
           hints: hintsFor(b, { shape: shaped.shape, input: opened.input, canonical: opened.canonical }),
+          ...(issuer !== undefined ? { issuer, issuerColumns: issuerColumnsOf(b) } : {}),
         });
         // another role fits, or this one does once its columns are confirmed: either way, a question with the evidence
         const answerable = proposals[0] !== undefined && proposals[0].score >= 0.5;
@@ -354,8 +377,13 @@ async function runExtensionNow(ctx: Parameters<typeof runExtension>[0], extensio
         appliedLayouts.push({ sourceId: r.sourceId, claimId: placed.layout.claimId, similarity: placed.layout.similarity });
       if (reconciled.has(schemaId) && b.ledger.intake[schemaId] === undefined) {
         // a reconciled dataset is compared, not booked: it counts as recorded once read
-        if (reading.status === 'read') recorded += Object.values(reading.tables).reduce((n, t) => n + t.length, 0);
-        else
+        if (usableReading(reading)) {
+          recorded += Object.keys(reading.tables).reduce((n, t) => n + usableRows(reading, t).length, 0);
+          const held = Object.keys(reading.tables)
+            .map((t) => heldInWords(reading, t))
+            .filter((x): x is string => x !== undefined && x.includes('held'));
+          if (held.length > 0) notRecorded.push({ sourceId: r.sourceId, schemaId, why: held.join('; '), at: now });
+        } else
           notRecorded.push({
             sourceId: r.sourceId,
             schemaId,
@@ -419,7 +447,8 @@ async function runExtensionNow(ctx: Parameters<typeof runExtension>[0], extensio
   };
   const reconciliation = await reconcileExtension(ctx, next, listed.value);
   await exts.put(next);
-  const current = new Set(listed.value.filter((x) => x.retired === undefined).map((x) => x.sourceId));
+  if (reconciliation !== undefined) casesChanged += await queryCasesFrom(ctx, ext.ledgerId, reconciliation, asOf);
+  const current = new Map(listed.value.filter((x) => x.retired === undefined).map((x) => [x.sourceId, x.originalFilename]));
   return {
     read,
     recorded,
@@ -437,8 +466,37 @@ async function runExtensionNow(ctx: Parameters<typeof runExtension>[0], extensio
   };
 }
 
+/**
+ * What a reconciliation found differs becomes a query case per party, and its formal letter is drafted at once for every party
+ * with an address. Nothing is sent: a letter waits for a person to approve it, and is checked again before it goes. Returns how
+ * many case events were written.
+ */
+export async function queryCasesFrom(
+  ctx: { readonly workspace: WorkspaceRecord; readonly dataConfig: WorkspaceDataConfig },
+  ledgerId: string,
+  reconciliation: ReconciliationRecord,
+  asOf: string,
+): Promise<number> {
+  const store = ledgerStore(ctx.workspace, ctx.dataConfig);
+  const d = await store.get(ledgerId);
+  if (reconciliation.parties === undefined || d?.followUp === undefined) return 0;
+  const followUp = d.followUp;
+  return store.appendCases(d.ledgerId, (ledger, cases) => {
+    const st = ledgerState(ledger, d.policy, asOf);
+    const at = `${asOf}T23:59:00.000Z`;
+    const events: CaseEvent[] = openQueryCases(cases, st, followUp, queryLinesOf(reconciliation), reconciliation.at, at);
+    for (const c of caseViews([...cases, ...events], st, followUp, asOf))
+      if (c.kind === 'query' && c.status === 'needs_chaser') {
+        const letter = draftLetter(c, followUp, d.policy.currency, at);
+        if (!('problem' in letter)) events.push(letter);
+      }
+    return { events, result: events.length };
+  });
+}
+
 /** Why a file could not be opened, in words a person can act on. */
 function unreadableWhy(extension: string, problem: string): string {
+  if (problem === SCANNED) return problem;
   if (extension === '.xls')
     return 'It is an old Excel 97–2003 workbook (.xls), which XO does not read. Save it as .xlsx and supply it again.';
   return `${problem}. Supply it in a format XO reads (PDF, Word, Excel .xlsx or .xlsb, CSV, email or an image), or set it aside.`;
@@ -462,14 +520,22 @@ export async function reconcileExtension(
   const dismissed = new Set((ext.dismissed ?? []).map((x) => x.sourceId));
   const accepted = new Set(ext.accepted ?? []);
   const store = documentFieldsStore(ctx.workspace, ctx.dataConfig);
+  const names = [...byId.values()].map((x) => x.originalFilename);
   const docs = async (schemaId: string) => {
-    const out: { sourceId: string; filename: string; reading: StoredReading }[] = [];
+    const out: { sourceId: string; filename: string; reading: StoredReading; accepted?: boolean; issuer?: string }[] = [];
     for (const [sourceId, p] of Object.entries(ext.placedAs ?? {})) {
       const rec = byId.get(sourceId);
       if (p.schemaId !== schemaId || rec === undefined || dismissed.has(sourceId)) continue;
       const reading = (await store.readings(sourceId)).find((x) => x.schemaId === schemaId);
-      if (reading === undefined || (reading.status !== 'read' && !accepted.has(sourceId))) continue;
-      out.push({ sourceId, filename: rec.originalFilename, reading });
+      if (reading === undefined || !usableReading(reading, accepted.has(sourceId))) continue;
+      const issuer = issuerFor(ext.blueprint, rec.originalFilename, names);
+      out.push({
+        sourceId,
+        filename: rec.originalFilename,
+        reading,
+        ...(accepted.has(sourceId) ? { accepted: true } : {}),
+        ...(issuer !== undefined ? { issuer } : {}),
+      });
     }
     return out.sort((a, b) => a.filename.localeCompare(b.filename) || a.sourceId.localeCompare(b.sourceId));
   };
@@ -734,7 +800,9 @@ export function registerCompositionRoutes(
     await requirePermission(req, w, 'read', dataConfig);
     const exts = await extensionStore(w, dataConfig).list();
     const listed = await new FsSourceStore(workspaceSourcesStore(w, dataConfig)).list();
-    const current = new Set((listed.ok ? listed.value : []).filter((x) => x.retired === undefined).map((x) => x.sourceId));
+    const current = new Map(
+      (listed.ok ? listed.value : []).filter((x) => x.retired === undefined).map((x) => [x.sourceId, x.originalFilename]),
+    );
     const out = [];
     for (const { blueprint, ...rest } of exts) {
       const recon = blueprint.reconcile !== undefined ? await getReconciliation(w, dataConfig, rest.extensionId) : undefined;

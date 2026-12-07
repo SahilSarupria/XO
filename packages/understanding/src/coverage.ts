@@ -8,6 +8,8 @@ export type GapKind = 'unreadable' | 'unplaced' | 'not_recorded' | 'awaiting_ref
 
 export interface CoverageGap {
   readonly sourceId: string;
+  /** The document's file name, when the host knows it: how a person finds it. */
+  readonly filename?: string;
   readonly kind: GapKind;
   /** Why, in plain words. */
   readonly why: string;
