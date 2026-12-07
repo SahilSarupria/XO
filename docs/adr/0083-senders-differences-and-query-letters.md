@@ -57,6 +57,16 @@ exactly; and, where an amount is due or differs, have XO prepare a formal letter
    disputed, quoting the reply. A dispute changes no amount: the record stays a difference, marked with who and why, by sender and
    in the counts, until the documents agree. A person's dispute stands over a reply's; only a person clears theirs.
 
+9. **Reading what a person reads (matched against a reconciliation by hand).** The April files were reconciled by hand, independently
+   of XO, and XO was made to produce the same outcome through its normal flow (connect the folders, set the workflow up from the
+   goal, run it, accept its own first proposals). What that took, all generic:
+   - a grouped report ("repeat item labels off") carries a record's identifier down to the rows that continue it;
+   - one table split over sheets with the same header is read as one; a spreadsheet's tables are its sheets only;
+   - an amount column that is, row by row, the total of columns that fit the field is the field's total, whatever its own name;
+   - a key that repeats is told apart by a declared detail column (`reconcile.*.detail`) where that separates every row;
+   - a record the reference shows nothing due on is never put to the party in a letter;
+   - the coverage headline counts documents that wait only for a reference as read, not as needing a person.
+
 ## Consequences
 
 - The real April files now reconcile the one sender with a register, explain each of its differences, draft its letter (once its

@@ -65,7 +65,9 @@ export function documentInputFromCanonical(src: CanonicalSource): DocumentInput 
       walk(sub);
     }
   };
-  walk(c.parsed.root);
+  // a spreadsheet's sheets are its tables; the parsed document holds the same rows again (dates as serial numbers), so it is
+  // walked only for documents with no sheets (PDF, Word)
+  if (tables.length === 0) walk(c.parsed.root);
   // a scan: pages of pictures with no text and no tables in them. Said as such, so a person supplies the exported file instead
   if (src.sourceType === 'pdf' && tables.length === 0 && c.plainText.replace(/\s/g, '').length < 40) return { problem: SCANNED };
   return { text: c.plainText, tables };

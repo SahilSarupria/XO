@@ -82,6 +82,8 @@ export interface ReconcileSide {
   readonly key: string;
   readonly amount: string;
   readonly party?: string;
+  /** A column that tells apart records sharing a key (an endorsement of a policy): used only where a key repeats. */
+  readonly detail?: string;
 }
 export interface ReconcileSpec {
   readonly reference: ReconcileSide;
@@ -200,6 +202,8 @@ function reconcileProblems(rec: Record<string, unknown>, schemas: readonly Docum
     if (!['identifier', 'text'].includes(type(r['key']) ?? '')) out.push(`reconcile.${side}.key is not an identifier column`);
     if (!['money', 'number'].includes(type(r['amount']) ?? '')) out.push(`reconcile.${side}.amount is not an amount column`);
     if (r['party'] !== undefined && type(r['party']) === undefined) out.push(`reconcile.${side}.party is not a column`);
+    if (r['detail'] !== undefined && !['identifier', 'text'].includes(type(r['detail']) ?? ''))
+      out.push(`reconcile.${side}.detail is not an identifier column`);
   }
   const factors = rec['factors'];
   if (

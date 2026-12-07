@@ -274,7 +274,7 @@ test('coverage: never complete while anything is unplaced, unread or without its
   });
   assert.equal(c.status, 'incomplete');
   assert.deepEqual([c.received, c.placed, c.recorded, c.setAside], [3, 2, 2, 1]);
-  assert.match(c.headline, /1 of 3 documents fully understood; 2 need a person/);
+  assert.match(c.headline, /2 of 3 documents read; 1 needs a person; 1 has nothing to check against yet\. Results are incomplete\./);
   assert.ok(c.gaps.every((g) => g.next.length > 0));
   assert.equal(summarizeCoverage({ received: [], setAside: [], gaps: [] }).status, 'empty');
   assert.equal(summarizeCoverage({ received: ['a'], setAside: [], gaps: [] }).status, 'complete');
@@ -421,4 +421,26 @@ test('two complete roles the structure cannot tell apart: the hints decide which
     hints: { 't.list': { score: 0, evidence: [] }, 't.register': { score: 0.4, evidence: ['its file name has “register”'] } },
   });
   assert.equal(near[0]!.schemaId, 't.register');
+});
+
+test('a key that repeats is told apart by its detail on both sides; one the detail cannot tell apart stays ambiguous', async () => {
+  const { reconcile } = await import('../src/index.js');
+  const row = (key: string, amount: number, detail?: string) => ({
+    key,
+    amount,
+    ...(detail !== undefined ? { detail } : {}),
+    ref: { sourceId: 's', row: 1 },
+  });
+  const r = reconcile(
+    [row('P1', 100), row('P1', 0, 'E1'), row('P2', 50, 'E1'), row('P2', 60, 'E2'), row('P3', 10), row('P3', 20)],
+    [row('P1', 100), row('P2', 50, 'E1'), row('P2', 61, 'E2'), row('P3', 10), row('P3', 20)],
+  );
+  const by = Object.fromEntries(r.results.map((x) => [x.key, x.category]));
+  assert.deepEqual(by, {
+    P1: 'matched',
+    'P1/E1': 'missing_from_reported',
+    'P2/E1': 'matched',
+    'P2/E2': 'overpaid',
+    P3: 'ambiguous',
+  });
 });

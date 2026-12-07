@@ -143,3 +143,86 @@ test('a value for the whole document fills a column the document does not have, 
   assert.equal(has.tables['lines']![0]!['sender'], undefined, 'an empty cell of a column it has is not filled');
   assert.equal(has.tables['lines']![1]!['sender']!.value, 'BETA');
 });
+
+test('a grouped report: a row continuing the record above takes its identifier; a flat table never does', async () => {
+  const schema: DocumentSchema = {
+    ...SCHEMA,
+    tables: [
+      {
+        ...SCHEMA.tables[0]!,
+        columns: [
+          { name: 'office', type: 'text', label: 'Office' },
+          ...SCHEMA.tables[0]!.columns,
+          { name: 'detail', type: 'identifier', label: 'Detail' },
+        ],
+      },
+    ],
+  };
+  const grouped = await readDocumentFields(
+    {
+      text: '',
+      tables: [
+        {
+          rows: [
+            ['Office', 'Record number', 'Amount', 'Detail', 'Holder'],
+            ['North', 'R-1', '10.00', '', 'H-A'],
+            ['', 'R-2', '5.00', 'D-1', 'H-B'],
+            ['', '', '6.00', 'D-2', 'H-B'],
+            ['North Total', '', '21.00', ''],
+          ],
+        },
+      ],
+    },
+    schema,
+  );
+  const rows = grouped.tables['lines']!;
+  assert.deepEqual(
+    rows.map((r) => [r['record_number']?.value, r['amount']?.value, r['detail']?.value ?? null]),
+    [
+      ['R-1', 10, null],
+      ['R-2', 5, 'D-1'],
+      ['R-2', 6, 'D-2'],
+    ],
+  );
+  assert.match(rows[2]!['record_number']!.quote, /carried down from document row 3/);
+  assert.equal(grouped.status, 'read');
+  const flat = await readDocumentFields(
+    {
+      text: '',
+      tables: [
+        {
+          rows: [
+            ['Office', 'Record number', 'Amount', 'Detail'],
+            ['North', 'R-1', '10.00', ''],
+            ['South', '', '6.00', 'D-2'],
+          ],
+        },
+      ],
+    },
+    schema,
+  );
+  assert.equal(flat.tables['lines']!.length, 2);
+  assert.equal(flat.tables['lines']![1]!['record_number'], undefined, 'a flat table carries nothing down');
+});
+
+test('one table split over sheets with the same header is read as one', async () => {
+  const head = ['Record number', 'Amount'];
+  const r = await readDocumentFields(
+    {
+      text: '',
+      tables: [
+        { name: 'A', rows: [head, ['R-1', '1.00']] },
+        { name: 'Summary', rows: [['Total', '3.00']] },
+        { name: 'B', rows: [head, ['R-2', '2.00']] },
+      ],
+    },
+    SCHEMA,
+  );
+  assert.deepEqual(
+    r.tables['lines']!.map((x) => [x['record_number']!.value, x['amount']!.at!.table]),
+    [
+      ['R-1', 0],
+      ['R-2', 2],
+    ],
+  );
+});

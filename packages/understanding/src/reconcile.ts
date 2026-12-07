@@ -33,7 +33,40 @@ export interface CompareRow {
   /** In minor units (see `toMinor`). */
   readonly amount?: number;
   readonly party?: string;
+  /**
+   * What tells apart records that share a key (an amendment of an order), as `keyOf` gives it; empty for the record itself.
+   * Used only where a key repeats: there, each record is the key and its detail.
+   */
+  readonly detail?: string;
   readonly ref: RowRef;
+}
+
+/**
+ * Where a key repeats on either side, and its detail tells every row apart on both sides, each row becomes the record
+ * `key/detail` (the key alone for the row with no detail). Elsewhere the key stays as it is; a key whose rows the detail cannot
+ * tell apart stays repeated, and is held as ambiguous.
+ */
+export function refineByDetail(
+  reference: readonly CompareRow[],
+  reported: readonly CompareRow[],
+): { reference: CompareRow[]; reported: CompareRow[] } {
+  const count = (rows: readonly CompareRow[]) => {
+    const m = new Map<string, CompareRow[]>();
+    for (const r of rows) m.set(r.key, [...(m.get(r.key) ?? []), r]);
+    return m;
+  };
+  const a = count(reference);
+  const b = count(reported);
+  const split = new Set<string>();
+  for (const key of new Set([...a.keys(), ...b.keys()])) {
+    const ra = a.get(key) ?? [];
+    const rb = b.get(key) ?? [];
+    if (ra.length <= 1 && rb.length <= 1) continue;
+    const unique = (rows: readonly CompareRow[]) => new Set(rows.map((r) => r.detail ?? '')).size === rows.length;
+    if (unique(ra) && unique(rb)) split.add(key);
+  }
+  const refine = (r: CompareRow): CompareRow => (split.has(r.key) && (r.detail ?? '') !== '' ? { ...r, key: `${r.key}/${r.detail}` } : r);
+  return { reference: reference.map(refine), reported: reported.map(refine) };
 }
 
 export interface ReconResult {
@@ -100,8 +133,9 @@ export function reconcile(
   o: { readonly tolerance?: number; readonly scopeAllReference?: boolean } = {},
 ): Reconciliation {
   const tol = Math.max(0, Math.trunc(o.tolerance ?? 0));
-  const ref = byKey(reference);
-  const rep = byKey(reported);
+  const refined = refineByDetail(reference, reported);
+  const ref = byKey(refined.reference);
+  const rep = byKey(refined.reported);
   const results: ReconResult[] = [];
   const coveredParties = new Set<string>();
   for (const [key, rows] of rep) {

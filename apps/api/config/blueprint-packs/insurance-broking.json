@@ -31,6 +31,13 @@
                   "required": true
                 },
                 {
+                  "name": "endorsement_number",
+                  "type": "identifier",
+                  "label": "Endorsement number",
+                  "description": "The endorsement a row is for, when a policy has more than one row: tells those rows apart.",
+                  "aliases": ["Endorsement No", "Endorsement No.", "Endorsement Number", "Endorsement_Num", "Endt No", "ENDORSEMENT_NO"]
+                },
+                {
                   "name": "insurer",
                   "type": "text",
                   "label": "Insurer",
@@ -221,8 +228,15 @@
                   "name": "policy_number",
                   "type": "identifier",
                   "label": "Policy number",
-                  "aliases": ["Policy No", "Policy No.", "Pol No", "Policy Number", "Policy/Endorsement No", "Endorsement No"],
+                  "aliases": ["Policy No", "Policy No.", "Pol No", "Policy Number", "Policy/Endorsement No"],
                   "required": true
+                },
+                {
+                  "name": "endorsement_number",
+                  "type": "identifier",
+                  "label": "Endorsement number",
+                  "description": "The endorsement a row is for, when a policy has more than one row: tells those rows apart.",
+                  "aliases": ["Endorsement No", "Endorsement No.", "Endorsement Number", "Endorsement_Num", "Endt No", "ENDORSEMENT_NO"]
                 },
                 {
                   "name": "brokerage",
@@ -406,8 +420,9 @@
         }
       },
       "vocabulary": {
-        "brokerage": ["commission", "comm", "brkg", "brokerge"],
-        "policy": ["pol", "endorsement", "endt"],
+        "brokerage": ["commission", "comm", "brkg", "brokerge", "irda", "reward"],
+        "policy": ["pol"],
+        "endorsement": ["endt", "endoresement", "endorsment"],
         "insured": ["client", "customer", "proposer"],
         "premium": ["prem"],
         "insurer": ["insurance company", "company", "insco"]
@@ -418,14 +433,16 @@
           "table": "policies",
           "key": "policy_number",
           "amount": "brokerage_with_gst",
-          "party": "insurer"
+          "party": "insurer",
+          "detail": "endorsement_number"
         },
         "reported": {
           "schema": "insurance_broking.brokerage_lines",
           "table": "lines",
           "key": "policy_number",
           "amount": "brokerage",
-          "party": "insurer"
+          "party": "insurer",
+          "detail": "endorsement_number"
         },
         "referenceName": "the policy register",
         "reportedName": "the brokerage statement",

@@ -147,36 +147,63 @@ export async function readDocumentFields(doc: DocumentInput, schema: DocumentSch
     const rows: Record<string, ReadValue>[] = [];
     // the columns that say which record a row is: required, and not an amount or a count
     const identifying = [...found.columns].filter(([c]) => c.required === true && !NUMERIC.has(c.type)).map(([, at]) => at);
-    found.rows.forEach((cells, i) => {
-      if (cells.every((c) => normalizeText(c) === '')) return;
-      if (
+    const firstId = Math.min(...identifying);
+    const blank = (c: string | undefined) => normalizeText(c ?? '') === '';
+    // A document may split one table over several sheets with the same header (by line of business): read as one.
+    for (const seg of [found, ...sameLayout(found, doc)]) {
+      // A grouped report prints a group's values once and leaves them blank on the rows that follow ("repeat labels off"): a
+      // row whose identifying cells and everything left of them are blank, with values to the right, continues the record
+      // above it. Only in a table that is grouped like that (records whose leading columns are blank), never in a flat one.
+      const grouped =
         identifying.length > 0 &&
-        identifying.every((at) => normalizeText(cells[at] ?? '') === '' || TOTAL_WORDS.test(cells[at]!)) &&
-        cells.filter((c) => normalizeText(c) !== '' && !looksNumeric(c)).length <= 1
-      ) {
-        (summaryRows[t.name] ??= []).push(found.firstRow + i + 1);
-        return;
-      }
-      const row: Record<string, ReadValue> = {};
-      for (const [col, at] of found.columns) {
-        const cell = cells[at] ?? '';
-        if (normalizeText(cell) === '') continue;
-        const p = parseValue(col, cell, ctx);
-        if ('value' in p)
-          row[col.name] = {
-            value: p.value,
-            quote: normalizeText(cell),
-            via: 'table',
-            at: { table: found.table, row: found.firstRow + i + 1 },
-          };
-        else tableNotRead.push({ field: col.name, table: t.name, row: rows.length + 1, reason: 'unreadable_cell', detail: p.problem });
-      }
-      for (const [column, c] of Object.entries(o.constants?.[t.name] ?? {}))
-        if (row[column] === undefined && !found.columns.some(([col]) => col.name === column) && Object.keys(row).length > 0)
-          row[column] = { value: c.value, quote: c.from, via: 'document' };
-      // a row with only unreadable cells is kept, empty, so the row numbers of what was not read stay right
-      if (Object.keys(row).length > 0 || tableNotRead.some((n) => n.table === t.name && n.row === rows.length + 1)) rows.push(row);
-    });
+        firstId > 0 &&
+        seg.rows.some((cells) => !blank(cells[firstId]) && cells.slice(0, firstId).every(blank)) &&
+        seg.rows.some((cells) => cells.slice(0, firstId).some((c) => !blank(c)));
+      let last: { cells: readonly string[]; row: number } | undefined;
+      seg.rows.forEach((raw, i) => {
+        let cells = raw;
+        if (cells.every((c) => normalizeText(c) === '')) return;
+        if (
+          identifying.length > 0 &&
+          identifying.every((at) => normalizeText(cells[at] ?? '') === '' || TOTAL_WORDS.test(cells[at]!)) &&
+          cells.filter((c) => normalizeText(c) !== '' && !looksNumeric(c)).length <= 1
+        ) {
+          (summaryRows[t.name] ??= []).push(seg.firstRow + i + 1);
+          return;
+        }
+        const carried =
+          grouped &&
+          last !== undefined &&
+          identifying.every((at) => blank(cells[at])) &&
+          cells.slice(0, firstId).every(blank) &&
+          cells.slice(firstId + 1).some((c) => !blank(c));
+        if (carried) {
+          const from = last!;
+          cells = cells.map((c, at) => (identifying.includes(at) ? (from.cells[at] ?? '') : c));
+        }
+        const row: Record<string, ReadValue> = {};
+        for (const [col, at] of found.columns) {
+          const cell = cells[at] ?? '';
+          if (normalizeText(cell) === '') continue;
+          const p = parseValue(col, cell, ctx);
+          const fromAbove = carried && identifying.includes(at);
+          if ('value' in p)
+            row[col.name] = {
+              value: p.value,
+              quote: fromAbove ? `${normalizeText(cell)} (carried down from document row ${last!.row})` : normalizeText(cell),
+              via: 'table',
+              at: { table: seg.table, row: seg.firstRow + i + 1 },
+            };
+          else tableNotRead.push({ field: col.name, table: t.name, row: rows.length + 1, reason: 'unreadable_cell', detail: p.problem });
+        }
+        for (const [column, c] of Object.entries(o.constants?.[t.name] ?? {}))
+          if (row[column] === undefined && !found.columns.some(([col]) => col.name === column) && Object.keys(row).length > 0)
+            row[column] = { value: c.value, quote: c.from, via: 'document' };
+        // a row with only unreadable cells is kept, empty, so the row numbers of what was not read stay right
+        if (Object.keys(row).length > 0 || tableNotRead.some((n) => n.table === t.name && n.row === rows.length + 1)) rows.push(row);
+        if (identifying.some((at) => !blank(cells[at]))) last = { cells, row: seg.firstRow + i + 1 };
+      });
+    }
     tables[t.name] = rows;
   }
 
@@ -335,6 +362,37 @@ const isRequired = (s: DocumentSchema, n: NotRead): boolean =>
       : s.tables.find((t) => t.name === n.table)?.columns.find((c) => c.name === n.field)?.required === true;
 
 /** A document table whose header row names every required column (and at least two columns) of `t`. */
+/** The document's other tables with exactly the found table's header row: the same table continued on another sheet. */
+function sameLayout(found: FoundTable, doc: DocumentInput): FoundTable[] {
+  const keyOf = (r: readonly string[]) => r.map(headerKey).join('|').replace(/\|+$/, '');
+  const first = doc.tables?.[found.table]?.rows[found.firstRow - 1];
+  const header = first === undefined ? undefined : keyOf(first);
+  if (header === undefined || header.replace(/\|/g, '') === '') return [];
+  const out: FoundTable[] = [];
+  // the same rows given twice (a sheet as a grid and as the parsed document's table) are one table, not two
+  const contentOf = (rows: readonly (readonly string[])[]) =>
+    rows
+      .map((r) =>
+        r
+          .map((c) => normalizeText(c))
+          .join('|')
+          .replace(/\|+$/, ''),
+      )
+      .join('\n');
+  const seen = new Set([contentOf(found.rows)]);
+  for (const [ti, table] of (doc.tables ?? []).entries()) {
+    if (ti === found.table) continue;
+    const h = table.rows.slice(0, 30).findIndex((r) => keyOf(r) === header);
+    if (h < 0) continue;
+    const rows = table.rows.slice(h + 1);
+    const content = contentOf(rows);
+    if (seen.has(content)) continue;
+    seen.add(content);
+    out.push({ columns: found.columns, rows, table: ti, firstRow: h + 1 });
+  }
+  return out;
+}
+
 interface FoundTable {
   readonly columns: [FieldDef, number][];
   readonly rows: readonly (readonly string[])[];

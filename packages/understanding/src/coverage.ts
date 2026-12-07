@@ -63,12 +63,18 @@ export function summarizeCoverage(i: {
   const recorded = live.filter((id) => !notRecorded.has(id)).length;
   const understood = live.filter((id) => !withGap.has(id)).length;
   const status = live.length === 0 ? 'empty' : withGap.size === 0 ? 'complete' : 'incomplete';
-  const need = live.length - understood;
+  // a document with nothing to check it against is read and placed: it waits for the reference, not for a person
+  const forPerson = new Set(gaps.filter((g) => g.kind !== 'awaiting_reference').map((g) => g.sourceId));
+  const need = live.filter((id) => forPerson.has(id)).length;
+  const waiting = live.filter((id) => withGap.has(id) && !forPerson.has(id)).length;
+  const s = (n: number, one: string, many: string) => (n === 1 ? one : many);
   const headline =
     status === 'empty'
       ? 'No documents have arrived yet, so there is nothing to show.'
       : status === 'complete'
         ? `All ${live.length} document${live.length === 1 ? '' : 's'} understood and recorded.`
-        : `${understood} of ${live.length} document${live.length === 1 ? '' : 's'} fully understood; ${need} need${need === 1 ? 's' : ''} a person. Results are incomplete.`;
+        : waiting === 0
+          ? `${understood} of ${live.length} document${live.length === 1 ? '' : 's'} fully understood; ${need} need${need === 1 ? 's' : ''} a person. Results are incomplete.`
+          : `${live.length - need} of ${live.length} document${live.length === 1 ? '' : 's'} read${need > 0 ? `; ${need} ${s(need, 'needs', 'need')} a person` : ''}; ${waiting} ${s(waiting, 'has', 'have')} nothing to check against yet. Results are incomplete.`;
   return { status, received: live.length, placed, recorded, setAside: i.received.length - live.length, gaps, byKind, headline };
 }

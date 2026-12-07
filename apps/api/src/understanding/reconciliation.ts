@@ -164,10 +164,12 @@ function rowsOf(d: DocRows, table: string, side: ReconcileSide, keyColumn: strin
     if (key === undefined || String(key).trim() === '') return;
     const amount = row[side.amount]?.value;
     const party = (side.party !== undefined ? row[side.party]?.value : undefined) ?? d.issuer;
+    const detail = side.detail !== undefined ? row[side.detail]?.value : undefined;
     out.push({
       key: keyOf(String(key)),
       ...(typeof amount === 'number' ? { amount: toMinor(amount) } : {}),
       ...(party !== undefined ? { party: String(party) } : {}),
+      ...(detail !== undefined && String(detail).trim() !== '' ? { detail: keyOf(String(detail)) } : {}),
       ref: {
         sourceId: d.sourceId,
         row: row[keyColumn]?.at?.row ?? i + 1,
@@ -398,15 +400,20 @@ export function reconcileDocuments(i: {
   /** The reconciled parties, each difference explained: the arithmetic only, and a pattern where most share one. */
   function partyViews(): PartyView[] {
     const written = new Map<string, string>();
-    const note = (docs: readonly DocRows[], table: string, column: string) => {
+    const note = (docs: readonly DocRows[], table: string, column: string, detailColumn?: string) => {
       for (const d of docs)
         for (const { row } of usableRows(d.reading, table, d.accepted)) {
           const k = row[column]?.value;
-          if (k !== undefined && !written.has(keyOf(String(k)))) written.set(keyOf(String(k)), String(k));
+          if (k === undefined) continue;
+          if (!written.has(keyOf(String(k)))) written.set(keyOf(String(k)), String(k));
+          // a record told apart by its detail is written as both ("P-1 / E-2")
+          const dv = detailColumn !== undefined ? row[detailColumn]?.value : undefined;
+          if (dv !== undefined && String(dv).trim() !== '')
+            written.set(`${keyOf(String(k))}/${keyOf(String(dv))}`, `${String(k)} / ${String(dv)}`);
         }
     };
-    note(covered, sp.reported.table, pc);
-    note(i.reference, sp.reference.table, rc);
+    note(covered, sp.reported.table, pc, sp.reported.detail);
+    note(i.reference, sp.reference.table, rc, sp.reference.detail);
     const companions = (sp.compare ?? []).map((c) => ({
       label: c.label,
       expected: amountsByKey(i.reference, sp.reference.table, rc, c.reference),
@@ -517,8 +524,14 @@ export function queryLinesOf(r: ReconciliationRecord): { party: string; lines: Q
     .map((p) => ({
       party: p.party,
       lines: p.differences
-        // a record only on the statement is for our own register to catch up with; a rounding is not worth a letter
-        .filter((x) => x.category !== 'unexpected_in_reported' && x.why?.kind !== 'rounding')
+        // a record only on the statement is for our own register to catch up with; a rounding is not worth a letter, and
+        // neither is a record our own register shows nothing due on
+        .filter(
+          (x) =>
+            x.category !== 'unexpected_in_reported' &&
+            x.why?.kind !== 'rounding' &&
+            !(x.category === 'missing_from_reported' && (x.expected ?? 0) === 0),
+        )
         .map((x): QueryLine => {
           const expected = major(x.expected);
           const stated = major(x.reported);

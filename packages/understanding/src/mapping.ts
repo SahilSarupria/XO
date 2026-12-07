@@ -153,6 +153,27 @@ export function candidatesFor(f: FieldDef, columns: readonly ColumnProfile[], ca
       });
     }
   }
+  // An amount column that is, row by row, the total of columns that fit the field is the field's total: it beats its parts,
+  // whatever its own name says ("TOTAL_AMT" of "BASE_AMT" and "BONUS_AMT", "Fee Value" of its slabs).
+  if (f.type === 'money')
+    for (const c of columns) {
+      if (c.totalOf === undefined || RATE.test(c.header)) continue;
+      const parts = out.filter((x) => c.totalOf!.includes(x.index) && x.tier !== 'shape');
+      if (parts.length === 0) continue;
+      const best = parts.reduce((a, b) => (b.confidence > a.confidence ? b : a));
+      const own = out.find((x) => x.index === c.index);
+      const names = c.totalOf.map((i) => columns.find((x) => x.index === i)?.header ?? '').filter(Boolean);
+      const total: ColumnCandidate = {
+        header: c.header,
+        index: c.index,
+        tier: own !== undefined && own.tier !== 'shape' ? own.tier : best.tier,
+        confidence: round(Math.min(0.99, Math.max(own?.confidence ?? 0, best.confidence) * 1.2)),
+        evidence: [...(own?.evidence ?? []), `the total of ${names.map((n) => `“${n}”`).join(' and ')}, row by row`],
+      };
+      const at = out.findIndex((x) => x.index === c.index);
+      if (at >= 0) out[at] = total;
+      else out.push(total);
+    }
   return out.sort((a, b) => b.confidence - a.confidence || a.index - b.index);
 }
 

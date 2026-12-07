@@ -21,6 +21,11 @@ export interface ColumnProfile {
   readonly dominant: Shape | 'mixed';
   /** Distinct values over filled cells (1 = every value different: a key candidate). */
   readonly distinct: number;
+  /**
+   * The columns (by index) this one is the total of, row by row: two to four other number columns whose sum it is on every row
+   * ("Total Comm Amt" of base, incentive and booster). A relation between columns, not a value.
+   */
+  readonly totalOf?: readonly number[];
 }
 
 export interface TableProfile {
@@ -97,6 +102,7 @@ export function profileRows(rows: readonly (readonly string[])[], table = 0, nam
       distinct: values.length === 0 ? 0 : round(new Set(values.map((v) => v.toUpperCase())).size / values.length),
     });
   });
+  totalsOf(columns, data);
   const details: { label: string; key: string; shape: Shape; row: number }[] = [];
   rows.slice(0, headerRow).forEach((cells, row) =>
     cells.forEach((c, i) => {
@@ -125,3 +131,62 @@ export function profileDocument(doc: DocumentInput): DocumentProfile {
 }
 
 const round = (n: number): number => Math.round(n * 1000) / 1000;
+
+const numberOf = (c: string): number | undefined => {
+  const t = c.replace(/[,\s₹$]/g, '').replace(/^\((.*)\)$/, '-$1');
+  if (t === '') return 0;
+  const n = Number(t);
+  return Number.isFinite(n) ? n : undefined;
+};
+
+/** Marks each number column that is, on every row, the sum of two to four other number columns (smallest such set). */
+function totalsOf(columns: ColumnProfile[], data: readonly (readonly string[])[]): void {
+  const rows = data.slice(0, 200);
+  if (rows.length === 0) return;
+  const nums = new Map<number, number[]>();
+  for (const c of columns) {
+    if (c.dominant !== 'decimal' && c.dominant !== 'integer') continue;
+    const v = rows.map((r) => numberOf(r[c.index] ?? ''));
+    if (v.every((x): x is number => x !== undefined)) nums.set(c.index, v as number[]);
+  }
+  const close = (a: number, b: number) => Math.abs(a - b) <= 0.011;
+  columns.forEach((c, at) => {
+    const total = nums.get(c.index);
+    if (total === undefined || total.every((x) => x === 0)) return;
+    // a part is no larger than the total on any row, is not zero everywhere, and is not the same column again
+    const parts = [...nums.entries()]
+      .filter(
+        ([i, v]) =>
+          i !== c.index &&
+          v.some((x) => x !== 0) &&
+          !v.every((x, r) => close(x, total[r]!)) &&
+          v.every((x, r) => Math.abs(x) <= Math.abs(total[r]!) + 0.011),
+      )
+      .slice(0, 24);
+    const sums = (set: readonly (readonly [number, number[]])[]) =>
+      total.every((t, r) =>
+        close(
+          set.reduce((s, [, v]) => s + v[r]!, 0),
+          t,
+        ),
+      );
+    for (let size = 2; size <= 4; size++) {
+      const found = firstSet(parts, size, sums);
+      if (found !== undefined) {
+        columns[at] = { ...c, totalOf: found.map(([i]) => i) };
+        return;
+      }
+    }
+  });
+}
+
+function firstSet<T>(items: readonly T[], size: number, ok: (set: readonly T[]) => boolean, from = 0, picked: T[] = []): T[] | undefined {
+  if (picked.length === size) return ok(picked) ? [...picked] : undefined;
+  for (let i = from; i <= items.length - (size - picked.length); i++) {
+    picked.push(items[i]!);
+    const r = firstSet(items, size, ok, i + 1, picked);
+    picked.pop();
+    if (r !== undefined) return r;
+  }
+  return undefined;
+}
