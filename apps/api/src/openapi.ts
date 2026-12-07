@@ -2130,12 +2130,29 @@ export const openApiDocument = {
         responses: { '200': { description: '{ extension }' }, '412': { description: 'not the proposed tolerance' } },
       },
     },
+    '/workspaces/{workspaceId}/extensions/{extensionId}/disputes': {
+      post: {
+        summary: 'Mark a reconciled record disputed, or clear the dispute (author role; ADR 0083)',
+        'x-xo-permission': 'author',
+        description:
+          "Body `{ decision: dispute | clear, key, why }`. Only a record the latest reconciliation found differs can be disputed. It stays a difference, marked with who disputed it and why, by sender and in the counts. A party's reply that disputes its letter marks that letter's records disputed too, from the case log. Audited with ids only.",
+        parameters: [
+          { name: 'workspaceId', in: 'path', required: true, schema: { type: 'string' } },
+          { name: 'extensionId', in: 'path', required: true, schema: { type: 'string' } },
+        ],
+        responses: {
+          '200': { description: '{ extension }' },
+          '404': { description: 'clearing a record that is not disputed' },
+          '412': { description: 'the record does not differ in the latest reconciliation' },
+        },
+      },
+    },
     '/workspaces/{workspaceId}/extensions/{extensionId}/results': {
       get: {
         summary: 'The reconciliation, record by record, with its coverage (read role; ADR 0079)',
         'x-xo-permission': 'read',
         description:
-          'Answers `{ coverage, reconciliation }`: every result (matched, underpaid, overpaid, missing_from_reported, unexpected_in_reported, ambiguous) with expected and reported amounts in minor units and the source rows and mapping behind it; totals labelled with their coverage ("Reconciled N of M reported records; K documents from J senders with nothing to check against yet, placed and totalled"); and the specific reference input still needed. `parties` (ADR 0083): every sender, reconciled (matched count, each difference with its explanation, short and over totals, the pattern most differences share) or placed with its record count and total; `held` rows and left-out totals per document; `duplicates` counted once.',
+          'Answers `{ coverage, reconciliation }`: every result (matched, underpaid, overpaid, missing_from_reported, unexpected_in_reported, ambiguous) with expected and reported amounts in minor units and the source rows and mapping behind it; totals labelled with their coverage ("Reconciled N of M reported records; K documents from J senders with nothing to check against yet, placed and totalled"); and the specific reference input still needed. `parties` (ADR 0083): every sender, reconciled (matched count, each difference with its explanation, short and over totals, the pattern most differences share) or placed with its record count and total; `held` rows and left-out totals per document; `duplicates` counted once. A disputed difference carries `disputed` (who, why, from a person or a reply).',
         parameters: [
           { name: 'workspaceId', in: 'path', required: true, schema: { type: 'string' } },
           { name: 'extensionId', in: 'path', required: true, schema: { type: 'string' } },

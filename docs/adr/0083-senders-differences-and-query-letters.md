@@ -47,6 +47,16 @@ exactly; and, where an amount is due or differs, have XO prepare a formal letter
    again. Records only on the statement, and roundings, are not put to the sender. Query cases never take overdue items, which keep
    their own chasers.
 
+7. **Roles the structure cannot tell apart.** A register and a sender's per-record statement are both one row per record with an
+   identifier, a name, a base and an amount; by structure alone they score within a few points. When the two best roles are both
+   complete and within 0.1, the one the pack's name evidence points to (file name, subject, document-kind cues) comes first, says
+   why, and is never "strong"; a person confirms. Each proposal carries what its role means, and Studio says which role the others
+   are checked against. With neutral file names the register stays a question: that is the honest answer.
+8. **Disputed records.** The goal names disputed records beside matched, unmatched, under and over. A person can dispute a record
+   that differs, with why; a party's reply to its letter that the case log classifies as a dispute marks that letter's records
+   disputed, quoting the reply. A dispute changes no amount: the record stays a difference, marked with who and why, by sender and
+   in the counts, until the documents agree. A person's dispute stands over a reply's; only a person clears theirs.
+
 ## Consequences
 
 - The real April files now reconcile the one sender with a register, explain each of its differences, draft its letter (once its

@@ -109,6 +109,16 @@ export function registerUnderstandingRoutes(
     return {
       ...rest,
       goal: blueprint.goal,
+      // which role is the one the others are checked against: shown with each question, so a person can tell them apart
+      ...(blueprint.reconcile !== undefined
+        ? {
+            reconcileRoles: {
+              reference: blueprint.reconcile.reference.schema,
+              reported: blueprint.reconcile.reported.schema,
+              referenceName: blueprint.reconcile.referenceName ?? 'the reference',
+            },
+          }
+        : {}),
       schemas: blueprint.schemas.map((s) => ({
         id: s.id,
         label: s.label,
@@ -337,6 +347,41 @@ export function registerUnderstandingRoutes(
         reconciled: rec?.records.reconciled ?? 0,
         awaitingReference: rec?.documents.awaitingReference ?? 0,
       },
+    });
+    return json(200, { extension: await view(w, await extension(w, extensionId)) });
+  });
+
+  // A record a person disputes (or clears): it stays a difference, marked with who and why, in the results, by sender and in
+  // the counts. Only records the latest reconciliation found differ can be disputed.
+  router.post('/workspaces/:workspaceId/extensions/:extensionId/disputes', async (req) => {
+    const w = await requireOwnedWorkspace(req, workspaceStore);
+    await requirePermission(req, w, 'author', dataConfig, { action: 'dispute a reconciled record' });
+    const b = await body(req);
+    const extensionId = req.params['extensionId'] ?? '';
+    const decision = b['decision'];
+    if (decision !== 'dispute' && decision !== 'clear') bad('"decision" is dispute or clear');
+    const key = typeof b['key'] === 'string' ? b['key'] : bad('"key" is the record’s key, as the results give it');
+    const why = typeof b['why'] === 'string' && b['why'].trim() !== '' ? b['why'].trim().slice(0, 500) : bad('"why" says why, in words');
+    const by = callerIdentityId(req);
+    await withExtensionLock(extensionId, async () => {
+      const e = await extension(w, extensionId);
+      const recon = await getReconciliation(w, dataConfig, extensionId);
+      const differs = (recon?.parties ?? []).some((p) => p.differences.some((x) => x.key === key));
+      if (decision === 'dispute' && !differs)
+        throw new XoError(ErrorCode.PRECONDITION_FAILED, 'only a record the latest reconciliation found differs can be disputed');
+      const rest = (e.disputes ?? []).filter((x) => x.key !== key);
+      if (decision === 'clear' && rest.length === (e.disputes ?? []).length) throw new NotFoundError('that record is not disputed');
+      await extensionStore(w, dataConfig).put({
+        ...e,
+        disputes: decision === 'dispute' ? [...rest, { key, why, by, at: new Date().toISOString() }] : rest,
+      });
+    });
+    await reconcileExtension({ workspace: w, dataConfig }, await extension(w, extensionId));
+    await recordAudit(req, w, dataConfig, {
+      event: decision === 'dispute' ? 'extension.record_disputed' : 'extension.dispute_cleared',
+      result: 'succeeded',
+      target: { kind: 'extension', id: extensionId },
+      detail: {},
     });
     return json(200, { extension: await view(w, await extension(w, extensionId)) });
   });

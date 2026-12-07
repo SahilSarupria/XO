@@ -376,3 +376,49 @@ test('a difference is explained only when the arithmetic is exact: a share, a na
   const pattern = patternOf([explainDifference(res(100_00, 75_00), names)!, explainDifference(res(40_00, 30_00), names)!, odd], names);
   assert.match(pattern!, /^2 of the 3 differing records are exactly three quarters/);
 });
+
+test('two complete roles the structure cannot tell apart: the hints decide which comes first, said, never strong', async () => {
+  const { proposeRoles, profileDocument } = await import('../src/index.js');
+  const cols = (extra: { name: string; label: string }[]) => [
+    { name: 'order_number', type: 'identifier' as const, label: 'Order number', required: true },
+    { name: 'fee', type: 'money' as const, label: 'Fee', required: true },
+    ...extra.map((x) => ({ ...x, type: 'text' as const })),
+  ];
+  const schema = (id: string, extra: { name: string; label: string }[]) => ({
+    id,
+    version: 1,
+    label: id,
+    description: `${id} described`,
+    fields: [],
+    tables: [{ name: 't', label: 'T', columns: cols(extra) }],
+    checks: [],
+  });
+  const list = schema('t.list', []);
+  const register = schema('t.register', [{ name: 'branch', label: 'Branch' }]);
+  const doc = profileDocument({
+    text: '',
+    tables: [
+      {
+        rows: [
+          ['Order No', 'Fee', 'Notes'],
+          ['A-1', '10.00', 'x'],
+          ['A-2', '12.00', 'y'],
+        ],
+      },
+    ],
+  });
+  const plain = proposeRoles(doc, [list, register]);
+  assert.equal(plain[0]!.schemaId, 't.list');
+  const hinted = proposeRoles(doc, [list, register], {
+    hints: { 't.register': { score: 0.4, evidence: ['its file name has “register”'] } },
+  });
+  assert.equal(hinted[0]!.schemaId, 't.register');
+  assert.equal(hinted[0]!.strength, 'weak');
+  assert.equal(hinted[0]!.description, 't.register described');
+  assert.ok(hinted[0]!.evidence.some((e) => /file name has “register”/.test(e)));
+  // a role the structure prefers clearly is not overturned by hints: a near tie only
+  const near = proposeRoles(doc, [list, register], {
+    hints: { 't.list': { score: 0, evidence: [] }, 't.register': { score: 0.4, evidence: ['its file name has “register”'] } },
+  });
+  assert.equal(near[0]!.schemaId, 't.register');
+});

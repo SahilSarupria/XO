@@ -76,6 +76,7 @@ import {
   putReconciliation,
   queryLinesOf,
   reconcileDocuments,
+  type Dispute,
   type ReconciliationRecord,
 } from '../understanding/reconciliation.js';
 import { coverageOf } from '../understanding/coverage-of.js';
@@ -539,8 +540,26 @@ export async function reconcileExtension(
     }
     return out.sort((a, b) => a.filename.localeCompare(b.filename) || a.sourceId.localeCompare(b.sourceId));
   };
+  // disputed records: a person's, and those a party's reply to its letter disputes (read from the case log, never stored twice)
+  const disputes: Dispute[] = (ext.disputes ?? []).map((x) => ({ key: x.key, from: 'person', why: x.why, at: x.at, by: x.by }));
+  const ledgers = ledgerStore(ctx.workspace, ctx.dataConfig);
+  const ledger = await ledgers.get(ext.ledgerId);
+  if (ledger?.followUp !== undefined) {
+    const day = new Date().toISOString().slice(0, 10);
+    const st = ledgerState(await ledgers.events(ledger.ledgerId), ledger.policy, day);
+    for (const c of caseViews(await ledgers.caseEvents(ledger.ledgerId), st, ledger.followUp, day))
+      if (c.kind === 'query' && c.status === 'disputed' && c.lastReply !== undefined)
+        for (const l of c.lines ?? [])
+          disputes.push({
+            key: l.reference,
+            from: 'reply',
+            why: `${c.party} replied${c.lastReply.quote !== undefined ? `: “${c.lastReply.quote}”` : ' disputing it'}`,
+            at: c.lastReply.receivedAt,
+          });
+  }
   const rec = reconcileDocuments({
     extensionId: ext.extensionId,
+    ...(disputes.length > 0 ? { disputes } : {}),
     blueprint: ext.blueprint,
     schemas: await installedSchemas(ctx, ext.blueprint),
     reference: await docs(spec.reference.schema),

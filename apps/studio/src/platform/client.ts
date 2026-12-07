@@ -1583,6 +1583,21 @@ export class XoClient {
       this.json({ decision: 'confirm', referenceColumn, reportedColumn }),
     );
   }
+  /** Marks a record that differs as disputed, with why; or clears a person's dispute (ADR 0083). */
+  disputeRecord(
+    ws: string,
+    extensionId: string,
+    decision: 'dispute' | 'clear',
+    key: string,
+    why: string,
+  ): Promise<Result<ExtensionDetail>> {
+    return this.call(
+      'POST',
+      `/workspaces/${enc(ws)}/extensions/${enc(extensionId)}/disputes`,
+      parseExtensionDetail,
+      this.json({ decision, key, why }),
+    );
+  }
   acceptTolerance(ws: string, extensionId: string, tolerance: number): Promise<Result<ExtensionDetail>> {
     return this.call(
       'POST',

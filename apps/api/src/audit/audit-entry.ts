@@ -70,6 +70,8 @@ export const AUDIT_EVENTS = [
   // brokerage reconciliation vertical (ADR 0079)
   'extension.question_decided',
   'extension.relationship_decided',
+  'extension.record_disputed',
+  'extension.dispute_cleared',
   'extension.tolerance_decided',
   'understanding.layout_remembered',
   'understanding.layout_forgotten',

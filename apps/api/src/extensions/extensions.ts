@@ -98,6 +98,15 @@ export interface ExtensionRecord {
   readonly relationship?: RelationshipDecision;
   /** A tolerance a person accepted (minor units), from XO's proposal. */
   readonly tolerance?: { readonly minor: number; readonly by: string; readonly at: string };
+  /** Records a person marked as disputed, by their key, with why (ADR 0083). Cleared by a person, never by XO. */
+  readonly disputes?: readonly RecordDispute[];
+}
+
+export interface RecordDispute {
+  readonly key: string;
+  readonly why: string;
+  readonly by: string;
+  readonly at: string;
 }
 
 export interface NotRecorded {

@@ -279,6 +279,63 @@ test('brokerage vertical: questions, confirmations, relationship, results, missi
       assert.match(letter.body, /Dear NIC team/);
       assert.match(letter.body, /as per our records/);
       assert.match(letter.body, /Please quote XO-[0-9A-F]{6} in your reply\./);
+
+      // disputed records: a person disputes one; NIC's reply to the letter disputes the letter's records
+      type Diff = { key: string; reference: string; disputed?: { from: string; why: string } };
+      const firstDiff = (parties as unknown as { differences: Diff[] }[])[0]!.differences[0]!;
+      const disputed = await server.request('POST', `${E}/disputes`, {
+        decision: 'dispute',
+        key: firstDiff.key,
+        why: 'our rate is the agreed one',
+      });
+      assert.equal(disputed.status, 200, disputed.bodyText);
+      const after = (await server.request('GET', `${E}/results`)).json<{
+        reconciliation: { coverageLabel: string; parties: { differences: Diff[]; disputed: number }[] };
+      }>().reconciliation;
+      assert.deepEqual(after.parties[0]!.differences.find((x) => x.key === firstDiff.key)!.disputed, {
+        from: 'person',
+        why: 'our rate is the agreed one',
+        at: (after.parties[0]!.differences.find((x) => x.key === firstDiff.key)!.disputed as { at: string }).at,
+        by: (after.parties[0]!.differences.find((x) => x.key === firstDiff.key)!.disputed as { by: string }).by,
+      });
+      assert.match(after.coverageLabel, /; 1 disputed\./);
+      const notDiffering = await server.request('POST', `${E}/disputes`, { decision: 'dispute', key: 'NOPE', why: 'x' });
+      assert.equal(notDiffering.status, 412, 'only a record that differs can be disputed');
+
+      const caseNow = (await server.request('GET', `${base}/ledgers/${ledgerId}/cases`))
+        .json<{
+          cases: { caseId: string; kind?: string; drafts: { draftId: string }[] }[];
+        }>()
+        .cases.find((c) => c.kind === 'query')!;
+      const sentLetter = await server.request(
+        'POST',
+        `${base}/ledgers/${ledgerId}/cases/${caseNow.caseId}/chasers/${caseNow.drafts[0]!.draftId}/sent`,
+        {
+          messageId: '<xo.letter1@broker.example>',
+        },
+      );
+      assert.equal(sentLetter.status, 200, sentLetter.bodyText);
+      const replyText =
+        `From: Accounts <accounts@nic.example>\r\nTo: broker@broker.example\r\nSubject: Re: reconciliation\r\nDate: ${new Date(Date.now() + 60_000).toUTCString()}\r\n` +
+        'Message-ID: <r9@nic.example>\r\nIn-Reply-To: <xo.letter1@broker.example>\r\nMIME-Version: 1.0\r\nContent-Type: text/plain\r\n\r\n' +
+        'Dear Sir,\r\nThe amounts in your letter are incorrect: our statement applies the agreed rate.\r\nRegards\r\n';
+      const replyId = await upload('nic-reply.eml', Buffer.from(replyText));
+      const linkedReply = await server.request('POST', `${base}/ledgers/${ledgerId}/replies`, { sourceIds: [replyId] });
+      assert.equal(linkedReply.status, 200, linkedReply.bodyText);
+      // the next reconciliation reads the reply from the case log: the letter's other records are disputed by NIC's reply
+      await server.request('POST', `${E}/relationship`, {
+        decision: 'confirm',
+        referenceColumn: 'policy_number',
+        reportedColumn: 'policy_number',
+      });
+      const byReply = (await server.request('GET', `${E}/results`)).json<{
+        reconciliation: { parties: { differences: Diff[] }[] };
+      }>().reconciliation.parties[0]!.differences;
+      assert.equal(byReply.find((x) => x.key === firstDiff.key)!.disputed!.from, 'person', 'a person’s dispute stands over a reply’s');
+      assert.ok(
+        byReply.some((x) => x.disputed?.from === 'reply' && /NIC replied: “[^”]*incorrect/.test(x.disputed.why)),
+        JSON.stringify(byReply.map((x) => x.disputed)),
+      );
       const under = res.reconciliation.result.results.find((x) => x.category === 'underpaid')!;
       assert.deepEqual([under.key, under.difference], ['NIC202600002', -1000]);
       assert.equal(under.reportedRows[0]!.sourceId, st);

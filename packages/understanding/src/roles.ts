@@ -18,6 +18,8 @@ export interface RoleHint {
 export interface RoleProposal {
   readonly schemaId: string;
   readonly label: string;
+  /** What a document in this role is, in the pack's words: how a person tells two close roles apart. */
+  readonly description?: string;
   /** 0..1: a ranking aid, not a probability. */
   readonly score: number;
   /** `strong`: every required column and field found by name and well ahead of the next role. Still a proposal. */
@@ -94,11 +96,43 @@ export function proposeRoles(doc: DocumentProfile, schemas: readonly DocumentSch
     for (const f of fields) if (f.proposed !== undefined) evidence.push(`${f.label.toLowerCase()} in “${f.proposed.label}”`);
     if (missing.length > 0) evidence.push(`no ${missing.map((x) => x.toLowerCase()).join(', no ')}`);
     evidence.push(...(hint?.evidence ?? []));
-    scored.push({ schemaId: s.id, label: s.label, score, structural: round(structural), tables, fields, evidence, missing });
+    scored.push({
+      schemaId: s.id,
+      label: s.label,
+      ...(s.description !== undefined ? { description: s.description } : {}),
+      score,
+      structural: round(structural),
+      tables,
+      fields,
+      evidence,
+      missing,
+    });
   }
   const ranked = scored
     .filter((r) => r.score >= (o.minScore ?? 0.3))
     .sort((a, b) => b.score - a.score || a.schemaId.localeCompare(b.schemaId));
+  // Two roles the structure fits almost equally (a register and a per-record statement are both one row per record): the
+  // structure cannot tell them apart, so the hints do. A near tie between complete roles goes to the one the hints name,
+  // and says so; the person still confirms.
+  const [first, second] = ranked;
+  const hint = (r: (typeof ranked)[number] | undefined) => (r === undefined ? 0 : (o.hints?.[r.schemaId]?.score ?? 0));
+  if (
+    first !== undefined &&
+    second !== undefined &&
+    first.missing.length === 0 &&
+    second.missing.length === 0 &&
+    first.score - second.score <= NEAR_TIE &&
+    hint(second) - hint(first) >= 0.3
+  ) {
+    ranked[0] = {
+      ...second,
+      evidence: [
+        ...second.evidence,
+        `its structure fits ${first.label.toLowerCase()} almost as well (${first.score} against ${second.score}); ${o.hints![second.schemaId]!.evidence[0] ?? 'the hints point here'}, so this comes first`,
+      ],
+    };
+    ranked[1] = first;
+  }
   return ranked.map((r, i) => {
     const next = ranked[i + 1]?.score ?? 0;
     const named =
@@ -108,8 +142,13 @@ export function proposeRoles(doc: DocumentProfile, schemas: readonly DocumentSch
       ) &&
       r.fields.every((f) => !f.required || f.proposed !== undefined);
     const { structural, ...rest } = r;
-    return { ...rest, strength: i === 0 && named && structural >= 0.7 && r.score - next >= 0.15 ? 'strong' : 'weak' };
+    // a role that came first only by its hints is never strong
+    const tie = i === 0 && Math.abs(r.score - next) <= NEAR_TIE;
+    return { ...rest, strength: i === 0 && !tie && named && structural >= 0.7 && r.score - next >= 0.15 ? 'strong' : 'weak' };
   });
 }
+
+/** How close two roles' scores are for the structure to count as unable to tell them apart. */
+export const NEAR_TIE = 0.1;
 
 const round = (n: number): number => Math.round(n * 1000) / 1000;

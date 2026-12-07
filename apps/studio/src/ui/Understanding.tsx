@@ -94,6 +94,7 @@ export function UnderstandingView(props: { workspaceId: string; extensionId: str
             <Question
               key={q.sourceId}
               question={q}
+              {...(d.reconcileRoles !== undefined ? { roles: d.reconcileRoles } : {})}
               busy={busy}
               onConfirm={(schemaId, columnMaps) =>
                 void act(`${q.sourceId}:${schemaId}`, () =>
@@ -159,7 +160,15 @@ export function UnderstandingView(props: { workspaceId: string; extensionId: str
             </ul>
           ) : null}
           {rec.counts !== undefined ? <ResultsList workspaceId={props.workspaceId} extensionId={d.extensionId} /> : null}
-          {rec.parties.length > 0 ? <BySender parties={rec.parties} /> : null}
+          {rec.parties.length > 0 ? (
+            <BySender
+              parties={rec.parties}
+              busy={busy}
+              onDispute={(decision, key, why) =>
+                void act(`dispute:${key}`, () => client.disputeRecord(props.workspaceId, d.extensionId, decision, key, why))
+              }
+            />
+          ) : null}
           {rec.held.length > 0 || rec.duplicates.length > 0 ? (
             <div className="stack" aria-label="Rows and files left out">
               <h5>Left out, and why</h5>
@@ -200,6 +209,7 @@ type ColumnMaps = Record<string, Record<string, string>>;
 
 function Question(props: {
   question: QuestionView;
+  roles?: ExtensionDetail['reconcileRoles'];
   busy: string | undefined;
   onConfirm: (schemaId: string, columnMaps?: ColumnMaps) => void;
   onSetAside: () => void;
@@ -213,7 +223,15 @@ function Question(props: {
       </div>
       <p className="small">{q.why}</p>
       {q.proposals.slice(0, 3).map((p, i) => (
-        <Proposal key={p.schemaId} question={q} proposal={p} first={i === 0} busy={props.busy} onConfirm={props.onConfirm} />
+        <Proposal
+          key={p.schemaId}
+          question={q}
+          proposal={p}
+          first={i === 0}
+          busy={props.busy}
+          onConfirm={props.onConfirm}
+          {...(props.roles !== undefined ? { roles: props.roles } : {})}
+        />
       ))}
       <Button variant="quiet" pending={props.busy === `${q.sourceId}:aside`} onClick={props.onSetAside}>
         It does not belong here
@@ -234,6 +252,7 @@ function Proposal(props: {
   question: QuestionView;
   proposal: ProposalView;
   first: boolean;
+  roles?: ExtensionDetail['reconcileRoles'];
   busy: string | undefined;
   onConfirm: (schemaId: string, columnMaps?: ColumnMaps) => void;
 }) {
@@ -262,6 +281,8 @@ function Proposal(props: {
           {props.first ? 'Most likely' : 'Or'}: <strong>{p.label}</strong>
         </span>
         {p.strength === 'strong' ? <Badge tone="success">Strong match</Badge> : null}
+        {props.roles?.reference === p.schemaId ? <Badge tone="accent">What the others are checked against</Badge> : null}
+        {props.roles?.reported === p.schemaId ? <Badge tone="neutral">Checked against {props.roles.referenceName}</Badge> : null}
         {!choosing ? (
           <Button
             pending={props.busy === `${q.sourceId}:${p.schemaId}`}
@@ -277,6 +298,7 @@ function Proposal(props: {
           </Button>
         ) : null}
       </div>
+      {p.description !== undefined ? <p className="small">{p.description}</p> : null}
       <ul className="small muted">
         {p.evidence.slice(0, 4).map((e) => (
           <li key={e}>{e}</li>
@@ -361,8 +383,14 @@ const money = (minor: number | undefined): string =>
  * Every sender, reconciled or not. A sender whose reference is missing is placed with its totals, so nothing it sent is lost; one
  * that was reconciled shows what agrees, what differs, and why each difference is what it is.
  */
-function BySender(props: { parties: readonly PartyView[] }) {
+function BySender(props: {
+  parties: readonly PartyView[];
+  busy: string | undefined;
+  onDispute: (decision: 'dispute' | 'clear', key: string, why: string) => void;
+}) {
   const [open, setOpen] = useState<string | undefined>(undefined);
+  const [disputing, setDisputing] = useState<string | undefined>(undefined);
+  const [why, setWhy] = useState('');
   const reconciled = props.parties.filter((p) => p.reconciled);
   const placed = props.parties.filter((p) => !p.reconciled);
   return (
@@ -378,6 +406,7 @@ function BySender(props: { parties: readonly PartyView[] }) {
                 {p.records} records: {p.matched} agree, {p.differences.length} differ
                 {p.shortTotal > 0 ? `; ${money(p.shortTotal)} short` : ''}
                 {p.overTotal > 0 ? `; ${money(p.overTotal)} more than expected` : ''}
+                {p.disputed > 0 ? `; ${p.disputed} disputed` : ''}
               </span>
             </div>
             {p.pattern !== undefined ? <p className="small">{p.pattern}</p> : null}
@@ -389,8 +418,52 @@ function BySender(props: { parties: readonly PartyView[] }) {
                 {open === p.party ? (
                   <ul className="stack small" aria-label={`Differences for ${p.party}`}>
                     {p.differences.map((x) => (
-                      <li key={`${x.reference}-${x.category}`}>
-                        <strong>{x.reference}</strong>: {x.sentence ?? CATEGORY_LABEL[x.category] ?? x.category}
+                      <li key={`${x.reference}-${x.category}`} className="stack">
+                        <span>
+                          <strong>{x.reference}</strong>: {x.sentence ?? CATEGORY_LABEL[x.category] ?? x.category}
+                        </span>
+                        {x.disputed !== undefined ? (
+                          <span className="row">
+                            <Badge tone="danger">Disputed</Badge>
+                            <span>
+                              {x.disputed.from === 'reply' ? 'By their reply' : 'By you'}: {x.disputed.why}
+                            </span>
+                            {x.disputed.from === 'person' ? (
+                              <Button
+                                variant="quiet"
+                                pending={props.busy === `dispute:${x.key}`}
+                                onClick={() => props.onDispute('clear', x.key, 'cleared')}
+                              >
+                                Clear the dispute
+                              </Button>
+                            ) : null}
+                          </span>
+                        ) : disputing === x.key ? (
+                          <span className="row">
+                            <input
+                              className="input"
+                              aria-label={`Why ${x.reference} is disputed`}
+                              value={why}
+                              onChange={(e) => setWhy(e.target.value)}
+                            />
+                            <Button
+                              variant="danger"
+                              disabled={why.trim() === ''}
+                              pending={props.busy === `dispute:${x.key}`}
+                              onClick={() => {
+                                props.onDispute('dispute', x.key, why.trim());
+                                setDisputing(undefined);
+                                setWhy('');
+                              }}
+                            >
+                              Mark disputed
+                            </Button>
+                          </span>
+                        ) : (
+                          <Button variant="quiet" onClick={() => setDisputing(x.key)}>
+                            Dispute this record
+                          </Button>
+                        )}
                       </li>
                     ))}
                   </ul>

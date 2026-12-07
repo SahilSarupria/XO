@@ -64,6 +64,20 @@ export interface DifferenceLine {
   readonly why?: Explanation;
   /** Why, worded for a letter to the party ("our records", "your statement"), without the figures the letter shows anyway. */
   readonly letterReason?: string;
+  /**
+   * The record is disputed: a person marked it, or the party's reply to the letter about it disputes it. Who and why; it stays a
+   * difference (its amounts do not change) until the documents agree.
+   */
+  readonly disputed?: { readonly from: 'person' | 'reply'; readonly why: string; readonly at: string; readonly by?: string };
+}
+
+/** A dispute on a record, by its key: a person's, or what a party's reply said. */
+export interface Dispute {
+  readonly key: string;
+  readonly from: 'person' | 'reply';
+  readonly why: string;
+  readonly at: string;
+  readonly by?: string;
 }
 
 /** What the reconciliation says about one party: its documents, its totals, and every difference with its explanation. */
@@ -77,6 +91,8 @@ export interface PartyView {
   readonly reportedTotal: number;
   readonly matched: number;
   readonly differences: readonly DifferenceLine[];
+  /** How many of its differences are disputed. */
+  readonly disputed: number;
   /** Minor units: what the reference says is due beyond what was reported (short and missing records). */
   readonly shortTotal: number;
   /** Minor units: what was reported beyond the reference (records reported higher). */
@@ -113,7 +129,7 @@ export interface ReconciliationRecord {
     readonly reconciled: number;
     readonly awaitingReference: number;
   };
-  readonly records: { readonly reported: number; readonly reconciled: number };
+  readonly records: { readonly reported: number; readonly reconciled: number; readonly disputed?: number };
   /** One sentence a person reads first: what this covers. */
   readonly coverageLabel: string;
   readonly requests: readonly ReferenceRequest[];
@@ -205,6 +221,8 @@ export function reconcileDocuments(i: {
   readonly relationship?: RelationshipDecision;
   readonly toleranceMinor?: number;
   readonly at: string;
+  /** Disputed records: a person's take precedence over a reply's for the same key. */
+  readonly disputes?: readonly Dispute[];
 }): ReconciliationRecord | undefined {
   const spec = i.blueprint.reconcile;
   if (spec === undefined) return undefined;
@@ -280,6 +298,7 @@ export function reconcileDocuments(i: {
       ),
       matched: 0,
       differences: [],
+      disputed: 0,
       shortTotal: 0,
       overTotal: 0,
     }));
@@ -356,7 +375,8 @@ export function reconcileDocuments(i: {
     .filter((r) => r.reportedRows.length > 0 && r.category !== 'ambiguous')
     .reduce((s, r) => s + r.reportedRows.length, 0);
   const parties = [...partyViews(), ...placedParties(uncovered)];
-  const label = `Reconciled ${reconciledRecords} of ${reportedRecords} reported records${uncovered.length > 0 ? `; ${uncovered.length} document${uncovered.length === 1 ? '' : 's'} from ${new Set(uncovered.map(forWhat)).size} sender${new Set(uncovered.map(forWhat)).size === 1 ? '' : 's'} with nothing to check against yet, placed and totalled` : ''}${result.counts.ambiguous > 0 ? `; ${result.counts.ambiguous} ambiguous, held for a person` : ''}.${tol > 0 ? ` Amounts within ${fromMinor(tol)} count as matched (accepted by a person).` : ' Amounts must agree exactly after rounding to the paisa/cent.'}`;
+  const disputedCount = parties.reduce((n, p) => n + p.disputed, 0);
+  const label = `Reconciled ${reconciledRecords} of ${reportedRecords} reported records${uncovered.length > 0 ? `; ${uncovered.length} document${uncovered.length === 1 ? '' : 's'} from ${new Set(uncovered.map(forWhat)).size} sender${new Set(uncovered.map(forWhat)).size === 1 ? '' : 's'} with nothing to check against yet, placed and totalled` : ''}${result.counts.ambiguous > 0 ? `; ${result.counts.ambiguous} ambiguous, held for a person` : ''}${disputedCount > 0 ? `; ${disputedCount} disputed` : ''}.${tol > 0 ? ` Amounts within ${fromMinor(tol)} count as matched (accepted by a person).` : ' Amounts must agree exactly after rounding to the paisa/cent.'}`;
   // with no column that says whose each reference row is, "only in the reference" cannot be read as owed (ADR 0080)
   const unscoped =
     spec.reference.party === undefined && result.counts.missing_from_reported > 0
@@ -365,7 +385,7 @@ export function reconcileDocuments(i: {
   return {
     ...base,
     documents: { ...base.documents, reconciled: covered.length, awaitingReference: uncovered.length },
-    records: { reported: reportedRecords, reconciled: reconciledRecords },
+    records: { reported: reportedRecords, reconciled: reconciledRecords, ...(disputedCount > 0 ? { disputed: disputedCount } : {}) },
     relationship: { status: 'confirmed', referenceColumn: rc, reportedColumn: pc, by: i.relationship.by, at: i.relationship.at },
     coverageLabel: label + unscoped,
     requests,
@@ -418,6 +438,7 @@ export function reconcileDocuments(i: {
           reportedTotal: 0,
           matched: 0,
           differences: [],
+          disputed: 0,
           shortTotal: 0,
           overTotal: 0,
         };
@@ -430,6 +451,10 @@ export function reconcileDocuments(i: {
       v.documents.push({ sourceId: d.sourceId, filename: d.filename });
     }
     const letterWhy = new Map<string, Explanation>();
+    // a person's dispute replaces a reply's for the same record: sorted so it is set last
+    const disputeOf = new Map<string, NonNullable<DifferenceLine['disputed']>>();
+    for (const x of [...(i.disputes ?? [])].sort((a, b) => (a.from === b.from ? 0 : a.from === 'reply' ? -1 : 1)))
+      disputeOf.set(keyOf(x.key), { from: x.from, why: x.why, at: x.at, ...(x.by !== undefined ? { by: x.by } : {}) });
     const mutable = (v: PartyView) => v as { -readonly [K in keyof PartyView]: PartyView[K] };
     for (const r of result.results) {
       const party = partyOf(r.key) ?? r.party;
@@ -460,7 +485,9 @@ export function reconcileDocuments(i: {
         ...(r.reported !== undefined ? { reported: r.reported } : {}),
         ...(why !== undefined ? { why } : {}),
         ...(forLetter !== undefined ? { letterReason: forLetter.reason } : {}),
+        ...(disputeOf.has(r.key) ? { disputed: disputeOf.get(r.key)! } : {}),
       });
+      if (disputeOf.has(r.key)) v.disputed++;
       if (r.category === 'underpaid') v.shortTotal += -(r.difference ?? 0);
       if (r.category === 'missing_from_reported') v.shortTotal += r.expected ?? 0;
       if (r.category === 'overpaid') v.overTotal += r.difference ?? 0;

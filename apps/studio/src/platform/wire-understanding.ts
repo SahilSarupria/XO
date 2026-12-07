@@ -43,6 +43,7 @@ export function parseCoverage(v: unknown, path = 'coverage'): CoverageView {
 export interface ProposalView {
   readonly schemaId: string;
   readonly label: string;
+  readonly description?: string;
   readonly score: number;
   readonly strength: 'strong' | 'weak';
   readonly evidence: readonly string[];
@@ -80,6 +81,8 @@ export interface JoinView {
 export interface ExtensionDetail {
   readonly extensionId: string;
   readonly name: string;
+  /** Which role the others are checked against, and which is checked. */
+  readonly reconcileRoles?: { readonly reference: string; readonly reported: string; readonly referenceName: string };
   readonly coverage: CoverageView;
   readonly questions: readonly QuestionView[];
   readonly layoutsApplied: number;
@@ -112,7 +115,15 @@ export interface PartyView {
   readonly shortTotal: number;
   readonly overTotal: number;
   readonly pattern?: string;
-  readonly differences: readonly { readonly reference: string; readonly category: string; readonly sentence?: string }[];
+  readonly disputed: number;
+  readonly differences: readonly {
+    readonly key: string;
+    readonly reference: string;
+    readonly category: string;
+    readonly sentence?: string;
+    /** Who disputes it, and why: a person, or the party's reply to its letter. */
+    readonly disputed?: { readonly from: string; readonly why: string };
+  }[];
 }
 
 const parseParty = (v: unknown, path: string): PartyView => {
@@ -128,10 +139,14 @@ const parseParty = (v: unknown, path: string): PartyView => {
     shortTotal: num(p['shortTotal'], `${path}.shortTotal`),
     overTotal: num(p['overTotal'], `${path}.overTotal`),
     ...(pattern !== undefined ? { pattern } : {}),
+    disputed: typeof p['disputed'] === 'number' ? p['disputed'] : 0,
     differences: arr(p['differences'] ?? [], `${path}.differences`).map((d, i) => {
       const x = obj(d, `${path}.differences[${i}]`);
       const why = x['why'] === undefined ? undefined : obj(x['why'], 'why');
+      const disputed = x['disputed'] === undefined ? undefined : obj(x['disputed'], 'disputed');
       return {
+        key: str(x['key'], 'key'),
+        ...(disputed !== undefined ? { disputed: { from: str(disputed['from'], 'from'), why: str(disputed['why'], 'why') } } : {}),
         reference: str(x['reference'], 'reference'),
         category: str(x['category'], 'category'),
         ...(why !== undefined ? { sentence: str(why['sentence'], 'why.sentence') } : {}),
@@ -146,6 +161,7 @@ function parseProposal(v: unknown, path: string): ProposalView {
   return {
     schemaId: str(p['schemaId'], `${path}.schemaId`),
     label: str(p['label'], `${path}.label`),
+    ...(typeof p['description'] === 'string' ? { description: p['description'] } : {}),
     score: num(p['score'], `${path}.score`),
     strength,
     evidence: strArr(p['evidence'] ?? [], `${path}.evidence`),
@@ -188,9 +204,19 @@ export function parseExtensionDetail(v: unknown): ExtensionDetail {
   const tol = r?.['toleranceProposal'] === undefined ? undefined : obj(r['toleranceProposal'], 'toleranceProposal');
   const placed = e['placedAs'] === undefined ? {} : obj(e['placedAs'], 'placedAs');
   const request = r === undefined ? undefined : optStr(r['request'], 'reconciliation.request');
+  const roles = e['reconcileRoles'] === undefined ? undefined : obj(e['reconcileRoles'], 'reconcileRoles');
   return {
     extensionId: str(e['extensionId'], 'extension.extensionId'),
     name: str(e['name'], 'extension.name'),
+    ...(roles !== undefined
+      ? {
+          reconcileRoles: {
+            reference: str(roles['reference'], 'reconcileRoles.reference'),
+            reported: str(roles['reported'], 'reconcileRoles.reported'),
+            referenceName: str(roles['referenceName'], 'reconcileRoles.referenceName'),
+          },
+        }
+      : {}),
     coverage: parseCoverage(e['coverage'], 'extension.coverage'),
     questions: arr(e['questions'] ?? [], 'extension.questions').map((q, i) => {
       const x = obj(q, `questions[${i}]`);
