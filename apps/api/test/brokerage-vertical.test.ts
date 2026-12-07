@@ -486,7 +486,7 @@ test('a failure says why and what would help: no pattern for a goal, a format XO
       const ws = (await server.request('POST', '/workspaces', {})).json<{ workspaceId: string }>().workspaceId;
       const none = await server.request('POST', `/workspaces/${ws}/compositions`, { goal: 'Plan the office party' });
       assert.equal(none.status, 412);
-      assert.match(none.bodyText, /builds nothing from scratch/);
+      assert.match(none.bodyText, /XO builds a design itself only for comparing records/);
       assert.match(none.bodyText, /The installed packs can set up: .*\(words: /);
       const xls = await server.request('POST', `/workspaces/${ws}/sources?filename=old.xls`, Buffer.from('x'));
       assert.equal(xls.status, 400);
