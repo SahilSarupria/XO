@@ -36,7 +36,7 @@ async function openInbox(api: FakeXo) {
   await user.click(screen.getByRole('button', { name: /create workspace/i }));
   await openCreated(user);
   await workspaceReady('Ops');
-  await user.click(screen.getByRole('button', { name: /^Inbox/ }));
+  await user.click(screen.getByRole('button', { name: /^Approvals/ }));
   await screen.findByRole('region', { name: 'Inbox' });
   return user;
 }

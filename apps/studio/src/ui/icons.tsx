@@ -1,4 +1,7 @@
 export type IconName =
+  | 'database'
+  | 'shield'
+  | 'book'
   | 'home'
   | 'workspaces'
   | 'work'
@@ -78,6 +81,9 @@ const PATHS: Record<IconName, string> = {
   warn: 'M12 4l9 16H3zM12 10v5M12 18h.01',
   dots: 'M5 12h.01M12 12h.01M19 12h.01',
   chevron: 'M9 6l6 6-6 6',
+  database: 'M4 6c0-1.7 3.6-3 8-3s8 1.3 8 3-3.6 3-8 3-8-1.3-8-3zM4 6v6c0 1.7 3.6 3 8 3s8-1.3 8-3V6M4 12v6c0 1.7 3.6 3 8 3s8-1.3 8-3v-6',
+  shield: 'M12 3l8 3v6c0 4.5-3.2 7.8-8 9-4.8-1.2-8-4.5-8-9V6z',
+  book: 'M6 3h12v18H6zM6 17h12M10 7h4',
   key: 'M8 19a4 4 0 1 0 0-8 4 4 0 0 0 0 8M11 12l9-9M16 7l3 3',
 };
 

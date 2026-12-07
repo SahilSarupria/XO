@@ -8,12 +8,11 @@ import { FakeXo } from '../fakeXo';
 import { sectionOf } from '../../src/ui/sectionRoute';
 
 type U = ReturnType<typeof userEvent.setup>;
-const nav = () => screen.getByRole('navigation', { name: /workspace sections/i });
+const nav = () => screen.getByRole('navigation', { name: /^workspace$/i });
 const navLabels = () =>
   within(nav())
     .getAllByRole('button')
-    .filter((b) => b.classList.contains('nav-item'))
-    .map((b) => b.querySelector('.nav-label')?.textContent);
+    .map((b) => b.querySelector('.fx-item-label')?.textContent);
 // S1-3: screens that were sidebar items are tabs inside the seven places; openScreen knows which.
 const goNav = (user: U, name: RegExp | string) => openScreen(user, name);
 
@@ -50,7 +49,7 @@ const modeChoice = async (user: U, name: 'User mode' | 'Builder mode') => {
   await user.keyboard('{Escape}');
   return checked;
 };
-const SEVEN = ['Home', 'Inbox', 'Work', 'Sources', 'Knowledge', 'Activity', 'Settings'];
+const SEVEN = ['Home', 'Workflows', 'Approvals', 'Sources', 'Knowledge', 'XOs', 'Audit log', 'Settings'];
 const writes = (api: FakeXo) => api.calls.filter((c) => c.method !== 'GET');
 
 beforeEach(() => {

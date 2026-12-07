@@ -115,10 +115,10 @@ describe('UW-12b control screens', () => {
     const inboxCount = () =>
       Number(
         /(\d+) need attention/.exec(
-          within(screen.getByRole('navigation', { name: 'Workspace sections' })).getByRole('button', { name: /^Inbox/ }).textContent ?? '',
+          within(screen.getByRole('navigation', { name: 'Workspace' })).getByRole('button', { name: /^Approvals/ }).textContent ?? '',
         )?.[1] ?? 0,
       );
-    await user.click(within(screen.getByRole('navigation', { name: 'Workspace sections' })).getByRole('button', { name: /^Activity/ }));
+    await user.click(within(screen.getByRole('navigation', { name: 'Workspace' })).getByRole('button', { name: /^Audit log/ }));
     await waitFor(() => expect(screen.queryByRole('region', { name: 'Inbox' })).toBeNull());
     const before = inboxCount();
     api.previews.push({ ...batch('bob'), previewId: `pvw_${'0'.repeat(23)}3`, root: 'sha256:rrrrrrrr3' });

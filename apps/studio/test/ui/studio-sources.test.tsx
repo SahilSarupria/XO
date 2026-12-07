@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { App } from '../../src/ui/App';
@@ -16,7 +16,7 @@ async function openCreate(api: FakeXo) {
   await openCreated(user);
   await workspaceReady('Ops');
   await openScreen(user, 'Setup');
-  await user.click(screen.getByRole('button', { name: 'XOs' }));
+  await user.click(within(screen.getByRole('main')).getByRole('button', { name: 'XOs' }));
   await user.click(screen.getByRole('button', { name: '+ Create XO' }));
   return user;
 }

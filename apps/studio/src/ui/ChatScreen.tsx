@@ -590,7 +590,7 @@ export function ThreadList(props: { chat: ChatController; rowClass?: string; gro
 }
 
 /** UW-2: a workflow's lifecycle in plain words. */
-const LIFECYCLE_WORDS: Readonly<Record<WorkflowLifecycle, string>> = {
+export const LIFECYCLE_WORDS: Readonly<Record<WorkflowLifecycle, string>> = {
   draft: 'Not checked yet',
   ready: 'Ready to start',
   awaiting_approval: 'Waiting for approval',

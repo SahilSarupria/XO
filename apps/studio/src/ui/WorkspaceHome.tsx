@@ -327,6 +327,7 @@ export function WorkspaceHome(props: { account: ReactNode }) {
       onSelectWorkspace={(id) => setView({ kind: 'open', id })}
       onNewWorkspace={() => setView({ kind: 'create' })}
       onShowChooser={() => void toChooser()}
+      email={data.me?.email}
       frame={(parts) => (
         <AppChrome
           nav={parts.nav}

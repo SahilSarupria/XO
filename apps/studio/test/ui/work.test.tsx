@@ -40,14 +40,13 @@ describe('shell stays business-neutral', () => {
   it('uses task-oriented navigation with no industry vocabulary', async () => {
     const api = new FakeXo();
     await open(api);
-    const nav = screen.getByRole('navigation', { name: /workspace sections/i });
+    const nav = screen.getByRole('navigation', { name: /^workspace$/i });
     expect(
       within(nav)
         .getAllByRole('button')
-        .filter((b) => b.classList.contains('nav-item'))
-        .map((b) => b.querySelector('.nav-label')?.textContent),
+        .map((b) => b.querySelector('.fx-item-label')?.textContent),
       // S1-3: the seven places.
-    ).toEqual(['Home', 'Inbox', 'Work', 'Sources', 'Knowledge', 'Activity', 'Settings']);
+    ).toEqual(['Home', 'Workflows', 'Approvals', 'Sources', 'Knowledge', 'XOs', 'Audit log', 'Settings']);
     expect(nav.textContent).not.toMatch(/insur|polic|commission|tds|capabilit|xoir|compil/i);
   });
 });
@@ -56,44 +55,38 @@ describe('Home', () => {
   it('with nothing set up, says what to do next and shows no cards or metrics', async () => {
     const api = new FakeXo();
     await open(api);
-    expect(await screen.findByText('Add your first document')).toBeInTheDocument();
+    expect(await screen.findByRole('region', { name: 'Step 1 of 5' })).toBeInTheDocument();
+    expect(screen.getByText('Start by connecting something XO can learn from')).toBeInTheDocument();
     expect(screen.queryByText(/waiting for you/i)).not.toBeInTheDocument();
     expect(screen.queryByText(/ready to start/i)).not.toBeInTheDocument();
   });
 });
 
-describe('Start work', () => {
-  it('offers only real actions: no free-text request box, and no browser-only goal note', async () => {
+describe('Home: first steps', () => {
+  it('offers only real actions: a box to ask in, and starters that fill nothing in on their own', async () => {
     await open(new FakeXo());
-    const start = screen.getByRole('region', { name: 'Start work' });
-    expect(within(start).queryByRole('textbox')).not.toBeInTheDocument();
+    expect(await screen.findByRole('textbox', { name: 'Ask XO' })).toHaveValue('');
     expect(screen.queryByLabelText(/what are you trying to achieve/i)).not.toBeInTheDocument();
-    expect(within(start).getByText(/everything above is a step xo can carry out now/i)).toBeInTheDocument();
+    // The ways to be careful are a choice the person makes, and the default is to ask before acting.
+    expect(screen.getByRole('button', { name: 'Ask before acting' })).toHaveAttribute('aria-pressed', 'true');
   });
 
   it('in an empty workspace the primary action leads to adding a document, and sends no request', async () => {
     const api = new FakeXo();
     const user = await open(api);
     const before = api.calls.length;
-    await user.click(within(screen.getByRole('region', { name: 'Start work' })).getByRole('button', { name: 'Add your first document' }));
+    await user.click(within(await screen.findByRole('region', { name: 'Step 1 of 5' })).getByRole('button', { name: /Connect a source/ }));
     expect(await screen.findByRole('heading', { name: 'Documents' })).toBeInTheDocument();
     expect(document.getElementById('file-upload')).not.toBeNull();
     expect(api.calls.slice(before).filter((c) => c.method !== 'GET')).toEqual([]);
   });
 
-  it('after an analysis it recommends reviewing what XO found, and that opens the rules, not the documents', async () => {
+  it('after an analysis it says XO has rules to learn from, and Review opens the rules, not the documents', async () => {
     const user = await analysed(new FakeXo());
     await goTo(user, 'Home');
-    const start = await screen.findByRole('region', { name: 'Start work' });
-    await user.click(within(start).getByRole('button', { name: 'Review what XO found' }));
+    const learn = await screen.findByRole('region', { name: 'XO wants to learn' });
+    await user.click(within(learn).getByRole('button', { name: 'Review' }));
     expect(await screen.findByRole('heading', { name: 'Review' })).toBeInTheDocument();
-  });
-
-  it('never offers Start a process while nothing can actually be started', async () => {
-    const user = await analysed(new FakeXo());
-    await goTo(user, 'Home');
-    const start = await screen.findByRole('region', { name: 'Start work' });
-    expect(within(start).queryByRole('button', { name: 'Start a process' })).not.toBeInTheDocument();
   });
 });
 

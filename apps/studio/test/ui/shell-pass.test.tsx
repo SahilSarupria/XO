@@ -2,7 +2,7 @@ import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { App } from '../../src/ui/App';
-import { greeting } from '../../src/ui/HomeSection';
+import { greetingFor } from '../../src/ui/home/parts';
 import { withShell } from '../shell';
 import { FakeXo } from '../fakeXo';
 import { chooseFromMenu, openMenu, openScreen, workspaceReady, openCreated } from './nav';
@@ -23,10 +23,10 @@ async function open(): Promise<ReturnType<typeof userEvent.setup>> {
 beforeEach(() => window.localStorage.clear());
 
 describe('greeting', () => {
-  it('names the day and the part of the day, and never a person', () => {
-    expect(greeting(new Date(2026, 9, 19, 9))).toBe('Monday, 19 Oct · Good morning');
-    expect(greeting(new Date(2026, 9, 19, 14))).toMatch(/Good afternoon$/);
-    expect(greeting(new Date(2026, 9, 19, 21))).toMatch(/Good evening$/);
+  it('names the part of the day and the person by their first name', () => {
+    expect(greetingFor(new Date(2026, 9, 19, 9), 'Priya')).toBe('Good morning, Priya');
+    expect(greetingFor(new Date(2026, 9, 19, 14), undefined)).toBe('Good afternoon');
+    expect(greetingFor(new Date(2026, 9, 19, 21), 'Priya')).toMatch(/Good evening/);
   });
 });
 
@@ -56,20 +56,6 @@ describe('workspace menu', () => {
     expect(screen.getByRole('radio', { name: /This computer/ })).toBeEnabled();
     await chooseFromMenu(user, 'Sign out');
     expect(await screen.findByLabelText(/access key/i)).toBeInTheDocument();
-  });
-});
-
-describe('sidebar collapse', () => {
-  it('collapses to icons on request, keeps every item named, and remembers the choice', async () => {
-    const user = await open();
-    const app = () => document.querySelector('.app')!;
-    expect(app()).toHaveAttribute('data-collapsed', 'false');
-    await user.click(screen.getByRole('button', { name: 'Collapse the sidebar to icons' }));
-    expect(app()).toHaveAttribute('data-collapsed', 'true');
-    expect(screen.getByRole('button', { name: 'Knowledge' })).toBeInTheDocument(); // still named for assistive technology
-    expect(window.localStorage.getItem('xo.studio.sidebar')).toBe('collapsed');
-    await user.click(screen.getByRole('button', { name: 'Keep the sidebar expanded' }));
-    expect(app()).toHaveAttribute('data-collapsed', 'false');
   });
 });
 
@@ -103,9 +89,9 @@ describe('Library, Audit log and Home as designed', () => {
     expect(within(side).getByText(/no policy has been declared by the operator/)).toBeInTheDocument();
     expect(within(side).queryByText(/\d+ years/)).not.toBeInTheDocument(); // no invented retention
   });
-  it('Home shows the date line, and pills only for work that really exists', async () => {
+  it('Home greets the person, and shows counts only when there is work to count', async () => {
     await open();
-    expect(screen.getByText(/ · Good (morning|afternoon|evening)$/)).toBeInTheDocument();
-    expect(screen.queryByLabelText('Right now')).not.toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: /^Good (morning|afternoon|evening)/ })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /need you/ })).not.toBeInTheDocument();
   });
 });

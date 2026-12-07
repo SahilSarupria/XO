@@ -164,9 +164,8 @@ describe('Ask XO is backed by the platform', () => {
     expect(within(log).getByText('anthropic · test-model')).toBeInTheDocument();
     expect(posts(api, /\/intelligence\/conversations$/)).toHaveLength(1);
     expect(posts(api, /\/ask$/)).toHaveLength(1);
-    expect(within(panel).getByText('Today')).toBeInTheDocument();
-    expect(within(panel).getAllByText(/private to you/).length).toBeGreaterThan(0);
-    expect(screen.queryByText('Preview')).not.toBeInTheDocument();
+    expect(within(screen.getByRole('navigation', { name: 'Conversations' })).getByText('Today')).toBeInTheDocument();
+    expect(within(panel).getAllByText(/private to you/i).length).toBeGreaterThan(0);
     expect(window.location.hash).not.toBe('#/chat');
   });
 
@@ -180,15 +179,15 @@ describe('Ask XO is backed by the platform', () => {
     await user.type(screen.getByLabelText('Ask XO'), 'second{enter}');
     await waitFor(() => expect(posts(api, /\/ask$/)).toHaveLength(2));
     expect(posts(api, /\/intelligence\/conversations$/)).toHaveLength(1);
-    const side = within(panel).getByRole('navigation', { name: 'Conversations' });
-    await user.click(within(side).getByRole('button', { name: /new chat/i }));
+    const side = screen.getByRole('navigation', { name: 'Conversations' });
+    await user.click(screen.getByRole('button', { name: /new chat/i }));
     await user.type(screen.getByLabelText('Ask XO'), 'other topic{enter}');
     await waitFor(() => expect(posts(api, /\/intelligence\/conversations$/)).toHaveLength(2));
     await waitFor(() =>
       expect(
         within(side)
           .getAllByRole('button')
-          .filter((b) => b.classList.contains('askdock-thread')),
+          .filter((b) => b.classList.contains('fx-chat')),
       ).toHaveLength(2),
     );
     const first = within(side).getByRole('button', { name: 'first' });
@@ -245,7 +244,7 @@ describe('Ask XO is backed by the platform', () => {
     await waitFor(() => expect(sectionOf(window.location)).toBe('chat'));
     const nav = await screen.findByRole('navigation', { name: 'Conversations' });
     expect(await within(nav).findByRole('button', { name: 'hello' })).toBeInTheDocument();
-    expect(screen.getAllByText(/private to you|visible only to you/).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/private to you|visible only to you/i).length).toBeGreaterThan(0);
   });
 
   it('UW-2: reopening a conversation on the full Chat screen shows the workflows it started, in plain words', async () => {

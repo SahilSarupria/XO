@@ -9,10 +9,11 @@ import { sectionOf } from '../../src/ui/sectionRoute';
 
 type U = ReturnType<typeof userEvent.setup>;
 const go = (user: U, name: RegExp | string) => openScreen(user, name);
-const startRegion = () => screen.getByRole('region', { name: 'Start work' });
+const stepOne = () => screen.getByRole('region', { name: 'Step 1 of 5' });
 
 async function connect(api: FakeXo, fetchImpl: typeof api.fetch = api.fetch): Promise<U> {
   const user = userEvent.setup();
+  window.history.replaceState(null, '', '/?dev=1');
   render(withShell(<App fetchImpl={fetchImpl} />));
   await user.type(screen.getByLabelText(/access key/i), api.validKey);
   await user.click(screen.getByRole('button', { name: 'Continue' }));
@@ -77,43 +78,27 @@ describe('Home: loading and partial data are never shown as "nothing here"', () 
     };
     await connect(api, slow);
     expect(await screen.findByRole('status', { name: '' })).toHaveTextContent(/loading your workspace/i);
-    expect(screen.queryByRole('button', { name: 'Add your first document' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('region', { name: 'Step 1 of 5' })).not.toBeInTheDocument();
     release();
     // Once it has answered, the workspace that DOES have a document is not told to add its first one.
-    expect(
-      await within(await screen.findByRole('region', { name: 'Start work' })).findByRole('button', { name: 'Start a process' }),
-    ).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Add your first document' })).not.toBeInTheDocument();
+    expect(await screen.findByRole('region', { name: 'What XO knows' })).toBeInTheDocument();
+    expect(screen.queryByRole('region', { name: 'Step 1 of 5' })).not.toBeInTheDocument();
   });
 
-  it('when runs fail to load, says Home may be incomplete and offers only the step that does not depend on them', async () => {
+  it('when runs fail to load, says Home may be incomplete rather than that nothing needs you', async () => {
     const api = new FakeXo();
     api.failing.add('/workflow-executions');
     await open(api);
-    const start = await screen.findByRole('region', { name: 'Start work' });
-    expect(within(start).getByText(/could not be loaded, so xo is only offering/i)).toBeInTheDocument();
-    expect(within(start).getAllByRole('button')).toHaveLength(1);
-    expect(screen.getByText(/may not show everything that needs you/i)).toBeInTheDocument();
-    expect(within(start).queryByText(/not available right now/i)).not.toBeInTheDocument(); // no guessed reasons
+    expect(await screen.findByText(/may not show everything that needs you/i)).toBeInTheDocument();
+    expect(screen.queryByText(/nothing needs you right now/i)).not.toBeInTheDocument();
+    expect(screen.queryByRole('region', { name: 'Step 1 of 5' })).not.toBeInTheDocument();
   });
 });
 
-describe('Start work: availability is explained from real state', () => {
-  it('lists what is not available and why, and the reasons match what is offered', async () => {
-    const api = new FakeXo();
-    const user = await open(api);
-    await analyse(user);
-    await go(user, 'Home');
-    const start = await screen.findByRole('region', { name: 'Start work' });
-    const reasons = within(start).getByRole('list', { name: 'Not available right now', hidden: true });
-    expect(within(reasons).getByText(/nothing is waiting for a decision/i)).toBeInTheDocument();
-    expect(within(reasons).getByText(/needs its rules approved first|need their rules approved first/i)).toBeInTheDocument();
-    expect(within(start).queryByRole('button', { name: /start a process/i })).not.toBeInTheDocument();
-  });
-
+describe('Home: the first step', () => {
   it('is operable from the keyboard: Enter on the recommended action opens the right screen', async () => {
     const user = await open(new FakeXo());
-    const primary = within(startRegion()).getByRole('button', { name: 'Add your first document' });
+    const primary = within(await screen.findByRole('region', { name: 'Step 1 of 5' })).getByRole('button', { name: /Connect a source/ });
     primary.focus();
     expect(primary).toHaveFocus();
     await user.keyboard('{Enter}');
@@ -146,13 +131,13 @@ describe('Runs & History: failed and interrupted work is described accurately', 
   it('a failed process is shown as failed everywhere, with no retry or continue offered', async () => {
     const api = new FakeXo();
     const user = await returnAfter(api, fail);
-    expect(await screen.findByRole('heading', { name: 'Did not complete' })).toBeInTheDocument();
+    expect(await screen.findByRole('button', { name: /see what happened/i })).toBeInTheDocument();
     expect(screen.queryByText('Stopped — can be continued')).not.toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: /see what happened/i }));
     expect(await screen.findByRole('heading', { name: 'Activity', level: 2 })).toBeInTheDocument();
     expect(screen.getByText(/cannot be retried or continued/i)).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /retry|continue|replay|restart/i })).not.toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /^inbox$/i })).toBeInTheDocument(); // nothing needs attention
+    expect(screen.getByRole('button', { name: /^approvals$/i })).toBeInTheDocument(); // nothing needs attention
   });
 
   it('filters history by what actually happened, and an empty group says so', async () => {
@@ -195,18 +180,12 @@ describe('Runs & History: failed and interrupted work is described accurately', 
 });
 
 describe('visual-acceptance fixes', () => {
-  it('Home offers exactly one primary action: Start work. Cards beneath it are secondary', async () => {
+  it('Home puts what needs a person first, with one action to go and decide', async () => {
     const api = new FakeXo();
     await returnAfter(api, () => {}); // a process is waiting for a decision
-    const start = await screen.findByRole('region', { name: 'Start work' });
-    expect(
-      within(start)
-        .getAllByRole('button')
-        .filter((b) => b.classList.contains('btn-primary')),
-    ).toHaveLength(1);
-    const main = screen.getByRole('main');
-    expect(Array.from(main.querySelectorAll('button.btn-primary'))).toHaveLength(1);
-    expect(within(main).getByRole('button', { name: /review this decision/i })).toHaveClass('btn-secondary');
+    const needs = await screen.findByRole('region', { name: 'Needs you' });
+    expect(within(needs).getAllByRole('button', { name: 'Review' }).length).toBeGreaterThan(0);
+    expect(Array.from(screen.getByRole('main').querySelectorAll('.hm-primary'))).toHaveLength(0);
   });
 
   it('Activity filters look like filters (chips), and there are no page tabs above them', async () => {
@@ -224,13 +203,13 @@ describe('visual-acceptance fixes', () => {
     const user = await open(new FakeXo());
     // S1-3: the place is marked in the sidebar; a view inside it is the selected tab.
     for (const [name, place, tab] of [
-      ['Workflows', 'Work', 'Workflows'],
-      ['Library', 'Work', 'Library'],
-      ['Activity', 'Activity', 'Runs'],
+      ['Workflows', 'Workflows', 'Workflows'],
+      ['Library', 'XOs', 'Library'],
+      ['Activity', 'Audit log', 'Runs'],
     ] as const) {
       await go(user, name);
       expect(screen.queryByRole('navigation', { name: 'Breadcrumb' })).not.toBeInTheDocument();
-      expect(screen.getByRole('button', { name: place })).toHaveAttribute('aria-current', 'page');
+      expect(screen.getByRole('button', { name: new RegExp(`^${place}`) })).toHaveAttribute('aria-current', 'page');
       expect(screen.getByRole('tab', { name: tab })).toHaveAttribute('aria-selected', 'true');
     }
   });

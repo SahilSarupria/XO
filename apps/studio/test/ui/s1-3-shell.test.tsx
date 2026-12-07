@@ -113,7 +113,7 @@ describe('version and features (GET /version)', () => {
     expect(await screen.findByRole('heading', { name: 'XO is being updated', level: 1 })).toBeInTheDocument();
     expect(screen.getByText(/needs XO 0\.1, and the service reports 0\.2\.0/)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Try again' })).toBeInTheDocument();
-    expect(screen.queryByRole('navigation', { name: 'Workspace sections' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('navigation', { name: 'Workspace' })).not.toBeInTheDocument();
   });
 
   it('a supported version opens Studio; an instance without Connect is not asked for it', async () => {
@@ -223,7 +223,7 @@ describe('phone bottom bar (under 600 px)', () => {
     await user.click(more);
     expect(more).toHaveAttribute('aria-expanded', 'true');
     expect(document.getElementById('sidebar')).toHaveAttribute('data-open', 'true');
-    await user.click(within(screen.getByRole('navigation', { name: 'Workspace sections' })).getByRole('button', { name: /^Knowledge/ }));
+    await user.click(within(screen.getByRole('navigation', { name: 'Workspace' })).getByRole('button', { name: /^Knowledge/ }));
     expect(sectionOf(window.location)).toBe('whatxoknows');
     expect(more).toHaveAttribute('aria-expanded', 'false');
     expect(more).toHaveAttribute('aria-current', 'page'); // Knowledge lives behind More

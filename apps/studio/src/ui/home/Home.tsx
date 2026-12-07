@@ -1,0 +1,713 @@
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import type { Progress } from '../../domain/review';
+import {
+  describeRun,
+  isActiveRun,
+  pendingTasks,
+  recoverableRuns,
+  runtimeRunBucket,
+  runtimeRunWords,
+  startReadiness,
+  tidyName,
+  workflowBusy,
+} from '../../domain/work';
+import type { StartTarget } from '../../domain/start';
+import type { Capability, Compilation, Source, Workflow, WorkflowRun } from '../../platform/wire';
+import type { AuditEntry } from '../../platform/wire-studio';
+import type { WorkspaceRunView } from '../../platform/wire-workflows';
+import { formatWhen } from '../primitives';
+import { ChatLog, ChatProblem, LIFECYCLE_WORDS } from '../ChatScreen';
+import { AskTurns, type AskActions } from '../AskTurns';
+import { runTitle } from '../RunCard';
+import type { DockProps } from '../AskDock';
+import { useSession } from '../session';
+import { ForgeLogo } from '../signin/icons';
+import { firstNameOf } from '../workspaces/parts';
+import { Composer, type Mode } from './Composer';
+import { G, Pill, Sparkle, greetingFor, type Tone } from './parts';
+
+export interface HomeProps {
+  readonly workspaceId: string;
+  readonly email: string | undefined;
+  /** The audit log is read only where this person's role may read it. */
+  readonly canAudit: boolean;
+  readonly compilation: Compilation | undefined;
+  readonly workflows: readonly Workflow[];
+  readonly caps: readonly Capability[] | undefined;
+  readonly runs: readonly WorkflowRun[];
+  readonly runtimeRuns: readonly WorkspaceRunView[];
+  readonly standalonePending: number;
+  readonly next: Progress;
+  /** Part of the workspace's activity could not be loaded: Home must not say "nothing to do". */
+  readonly incomplete: boolean;
+  /** First load still in progress: nothing may be claimed. */
+  readonly loading: boolean;
+  readonly sources: readonly Source[];
+  readonly compilations: readonly Compilation[];
+  readonly readyForReview: number;
+  readonly latestDocument: string | undefined;
+  readonly goTo: (target: StartTarget) => void;
+  readonly onOpenRun: (run: WorkflowRun) => void;
+  readonly goToActivity: () => void;
+  /** Ask XO's state, shared with every other screen. */
+  readonly dock: DockProps;
+  /** The thread's closing: also leaves the address `/chat` when the chat was opened from there. */
+  readonly onCloseChat: () => void;
+  /** Problems and notices that belong at the top of the screen (a failed load with Retry, a Builder-only screen asked for). */
+  readonly notices?: ReactNode;
+}
+
+const STARTERS = [
+  'Send this week’s renewal notices',
+  'Check claim CL-4471 against its policy',
+  'Pay the invoices that match their purchase orders',
+] as const;
+
+interface Need {
+  readonly key: string;
+  readonly title: string;
+  readonly sub: string;
+  readonly action: string;
+  readonly go: () => void;
+}
+interface Row {
+  readonly key: string;
+  readonly name: string;
+  readonly tone: Tone;
+  readonly pill: string;
+  readonly sub: string;
+  readonly progress?: number;
+  readonly action: string;
+  readonly go: () => void;
+}
+
+function useAudit(workspaceId: string, enabled: boolean): { events: readonly AuditEntry[]; state: 'loading' | 'ready' | 'error' } {
+  const { client } = useSession();
+  const [s, setS] = useState<{ events: readonly AuditEntry[]; state: 'loading' | 'ready' | 'error' }>({ events: [], state: 'loading' });
+  useEffect(() => {
+    if (!enabled) return;
+    let live = true;
+    void client.listAudit(workspaceId, { limit: 3 }).then((r) => {
+      if (live) setS(r.ok ? { events: r.value.events, state: 'ready' } : { events: [], state: 'error' });
+    });
+    return () => {
+      live = false;
+    };
+  }, [client, workspaceId, enabled]);
+  return s;
+}
+
+const words = (event: string): string => {
+  const t = event.replace(/[._-]+/g, ' ').trim();
+  return t.charAt(0).toUpperCase() + t.slice(1);
+};
+
+/**
+ * Home (design: XO Forge Home). Closed: the greeting, the box you ask XO in, and below it your workspace (what needs you, what
+ * is running, what XO knows, what XO wants to learn, what was recorded). Open: the conversation in the content area, with the
+ * same box docked at the bottom. Everything shown is something the platform reports; nothing is a made-up figure.
+ */
+export function Home(props: HomeProps) {
+  const { dock } = props;
+  const [mode, setMode] = useState<Mode>('ask');
+  const hero = useRef<HTMLElement>(null);
+  const [away, setAway] = useState(false);
+  const audit = useAudit(props.workspaceId, props.canAudit);
+
+  // The top bar and the floating box appear once the greeting has scrolled out of view.
+  useEffect(() => {
+    const el = hero.current;
+    if (el === null || typeof IntersectionObserver === 'undefined') return;
+    const io = new IntersectionObserver(([e]) => setAway(e !== undefined && !e.isIntersecting), {
+      threshold: 0,
+      rootMargin: '-64px 0px 0px 0px',
+    });
+    io.observe(el);
+    return () => io.disconnect();
+  }, [props.loading, dock.open]);
+
+  const name = firstNameOf(props.email);
+  const rt = props.runtimeRuns;
+  const model = useMemo(() => buildModel(props), [props]);
+
+  // What the box may offer from an answer card depends on how careful XO was asked to be. Nothing here runs anything: a chat
+  // answer only ever opens a screen or prepares a proposal, and the person approves on that screen.
+  const actions: AskActions = mode === 'ask' ? dock.actions : { onGo: dock.actions.onGo, onCreateWorkflow: () => Promise.resolve(false) };
+
+  const send = (text: string) => void dock.chat.send(text, []).then(() => undefined);
+  const startWith = (text: string) => {
+    dock.onOpenChange(true);
+    send(text);
+  };
+  const jump = (id: string) => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  const focusAsk = () => {
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+    document.getElementById('hm-ask')?.focus();
+  };
+
+  const composer = (
+    <Composer
+      open={dock.open}
+      onOpenChange={dock.onOpenChange}
+      chat={dock.chat}
+      xos={dock.xos}
+      mode={mode}
+      onMode={setMode}
+      focusTick={dock.focusTick}
+    />
+  );
+
+  if (props.loading) {
+    return (
+      <main className="hm" aria-busy="true">
+        <h1 className="visually-hidden">Home</h1>
+        <section className="hm-hero" aria-label="Loading your workspace">
+          <div className="hm-skel" style={{ width: 52, height: 52, borderRadius: 14 }} />
+          <div className="hm-skel" style={{ width: 340, height: 40, marginTop: 8 }} />
+          <div className="hm-skel" style={{ width: 240, height: 18 }} />
+          <div className="hm-skel" style={{ width: 'min(800px, 100%)', height: 150, borderRadius: 18, marginTop: 12 }} />
+          <p className="visually-hidden" role="status">
+            Loading your workspace
+          </p>
+        </section>
+      </main>
+    );
+  }
+
+  const { needs, rows, running } = model;
+  const resumable = !dock.open && dock.chat.thread !== undefined;
+
+  return (
+    <main className="hm" data-open={dock.open} data-away={away && !dock.open}>
+      <h1 className="visually-hidden">Home</h1>
+      {props.notices !== undefined ? <div className="hm-notices">{props.notices}</div> : null}
+
+      {dock.open ? (
+        <section id="askdock-panel" className="hm-chat" role="dialog" aria-label="Ask XO conversation">
+          <header className="hm-chat-head">
+            <button type="button" className="hm-back" onClick={props.onCloseChat}>
+              <G name="back" size={18} />
+              Home
+            </button>
+            <h2>{dock.chat.thread?.title ?? 'New chat'}</h2>
+            <span className="hm-chat-meta">
+              {needs.length > 0 ? (
+                <span className="hm-need-flag">
+                  <span className="hm-dot hm-pulse" aria-hidden="true" />
+                  {needs.length} need you
+                </span>
+              ) : null}
+              <span className="hm-private">Private to you</span>
+            </span>
+          </header>
+          <div className="hm-chat-body">
+            <div className="hm-col">
+              {dock.chat.problem !== undefined ? <ChatProblem problem={dock.chat.problem} onOpenSettings={dock.onOpenSettings} /> : null}
+              {dock.chat.thread === undefined && !dock.chat.loadingThread && dock.chat.asked.length === 0 ? (
+                <div className="hm-empty">
+                  <Sparkle size={56} />
+                  <h2>What should XO do?</h2>
+                  <p>Describe an outcome, ask a question or check a decision. XO shows its plan and waits for you before it acts.</p>
+                  <ul className="bare-list">
+                    {STARTERS.map((s) => (
+                      <li key={s}>
+                        <button type="button" className="hm-starter" onClick={() => send(s)}>
+                          {s}
+                          <G name="send" size={16} />
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              ) : (
+                <ChatLog
+                  thread={dock.chat.thread}
+                  loading={dock.chat.loadingThread}
+                  sending={dock.chat.sending}
+                  onRate={dock.chat.rate}
+                  onDecideRole={dock.chat.decideRole}
+                  onFollowUp={(t) => void dock.chat.send(t, [])}
+                />
+              )}
+              <AskTurns turns={dock.chat.asked} actions={actions} onDismiss={dock.chat.dismissAsked} />
+              {dock.chat.workflows.length > 0 ? (
+                <section className="hm-cardbox" aria-label="Workflows from this conversation">
+                  <header>
+                    <h3>Workflows from this conversation</h3>
+                  </header>
+                  <ul className="bare-list" aria-label="Workflows from this conversation">
+                    {dock.chat.workflows.map((w) => (
+                      <li key={w.workflowId} className="hm-row">
+                        <div className="hm-row-text">
+                          <p className="hm-row-title">
+                            {w.name} · <span className="hm-row-sub">{LIFECYCLE_WORDS[w.lifecycle]}</span>
+                          </p>
+                        </div>
+                        {w.pendingApprovals > 0 ? <Pill tone="wait">{w.pendingApprovals} to approve</Pill> : null}
+                      </li>
+                    ))}
+                  </ul>
+                </section>
+              ) : null}
+            </div>
+          </div>
+        </section>
+      ) : null}
+
+      {away && !dock.open ? (
+        <div className="hm-top" role="region" aria-label="Where things stand">
+          <span className="hm-top-title">Home</span>
+          <span className="hm-top-sub">{props.workspaceId.length > 0 ? 'Your workspace' : ''}</span>
+          <span className="hm-top-pills">
+            <Counts needs={needs.length} running={running} learn={props.readyForReview} />
+          </span>
+        </div>
+      ) : null}
+
+      <section ref={hero} className="hm-hero" aria-label="Home">
+        <div className="hm-hero-intro" aria-hidden={dock.open || undefined}>
+          <span className="hm-logo">
+            <ForgeLogo size={52} />
+          </span>
+          <h2 className="hm-greet">{greetingFor(new Date(), name)}</h2>
+          <p className="hm-sub">What outcome do you want today?</p>
+        </div>
+        {composer}
+        {dock.open ? null : (
+          <>
+            {model.firstRun ? (
+              <div className="hm-step1" role="region" aria-label="Step 1 of 5">
+                <p className="hm-step-n">Step 1 of 5</p>
+                <h2>Start by connecting something XO can learn from</h2>
+                <p>
+                  A folder of policies, a claims system or a shared drive works well. XO reads it and keeps the evidence for everything it
+                  finds.
+                </p>
+                <button type="button" className="hm-primary" onClick={() => props.goTo('documents')}>
+                  Connect a source
+                  <G name="send" size={16} stroke={2.2} />
+                </button>
+              </div>
+            ) : (
+              <ul className="hm-starters bare-list" aria-label="Ways to start">
+                {STARTERS.map((s) => (
+                  <li key={s}>
+                    <button type="button" className="hm-starter-chip" onClick={() => startWith(s)}>
+                      {s}
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
+            {props.incomplete || model.firstRun ? null : (
+              <div className="hm-glance">
+                <Counts needs={needs.length} running={running} learn={props.readyForReview} onJump={jump} />
+                {resumable ? (
+                  <button type="button" className="hm-resume" onClick={() => dock.onOpenChange(true)}>
+                    Resume: {dock.chat.thread?.title}
+                  </button>
+                ) : null}
+              </div>
+            )}
+            <button type="button" className="hm-nudge" onClick={() => jump('sec-home')}>
+              Your workspace
+              <G name="down" size={18} />
+            </button>
+          </>
+        )}
+      </section>
+
+      {dock.open ? null : (
+        <section id="sec-home" className="hm-dash" aria-labelledby="hm-dash-h">
+          <h2 id="hm-dash-h">Your workspace</h2>
+          <p className="hm-dash-sub">Everything here updates as you work in the chat above.</p>
+          {props.incomplete ? (
+            <p className="hm-warn" role="status">
+              Part of this workspace’s activity could not be loaded. This page may not show everything that needs you: use Retry above, or
+              open Audit log.
+            </p>
+          ) : null}
+          <div className="hm-cols">
+            <div className="hm-left">
+              {model.firstRun ? (
+                <GettingStarted next={props.next} hasRun={rt.length + props.runs.length > 0} onConnect={() => props.goTo('documents')} />
+              ) : null}
+              <Card
+                id="sec-needs"
+                title="Needs you"
+                badge={needs.length}
+                empty={
+                  props.incomplete
+                    ? undefined
+                    : needs.length === 0
+                      ? 'Nothing needs you right now. XO will put anything that does here.'
+                      : undefined
+                }
+              >
+                {needs.slice(0, 5).map((n) => (
+                  <div key={n.key} className="hm-row">
+                    <div className="hm-row-text">
+                      <p className="hm-row-title">{n.title}</p>
+                      <p className="hm-row-sub">{n.sub}</p>
+                    </div>
+                    <button type="button" className="hm-btn" onClick={n.go}>
+                      {n.action}
+                    </button>
+                  </div>
+                ))}
+              </Card>
+              <Card
+                id="sec-work"
+                title="Workflows"
+                empty={
+                  rows.length === 0 && !props.incomplete
+                    ? 'No workflows have run yet. Ask XO for an outcome above and it will show its plan first.'
+                    : undefined
+                }
+                action={
+                  <button type="button" className="hm-link" onClick={() => props.goTo('workflows')}>
+                    See all
+                  </button>
+                }
+              >
+                {rows.slice(0, 5).map((r) => (
+                  <div key={r.key} className="hm-row hm-row-wf">
+                    <div className="hm-row-text">
+                      <p className="hm-row-title">
+                        {r.name} <Pill tone={r.tone}>{r.pill}</Pill>
+                      </p>
+                      <p className="hm-row-sub">{r.sub}</p>
+                      {r.progress !== undefined ? (
+                        <div
+                          className="hm-bar"
+                          role="progressbar"
+                          aria-label={`${r.name} progress`}
+                          aria-valuemin={0}
+                          aria-valuemax={100}
+                          aria-valuenow={Math.round(r.progress * 100)}
+                        >
+                          <span style={{ width: `${Math.round(r.progress * 100)}%` }} />
+                        </div>
+                      ) : null}
+                    </div>
+                    <button type="button" className="hm-btn" onClick={r.go}>
+                      {r.action}
+                    </button>
+                  </div>
+                ))}
+              </Card>
+            </div>
+            <div className="hm-right">
+              <Card
+                id="sec-know"
+                title="What XO knows"
+                action={
+                  <button type="button" className="hm-link" onClick={() => props.goTo('documents')}>
+                    Manage sources
+                  </button>
+                }
+                empty={props.sources.length === 0 ? 'No sources yet' : undefined}
+                emptyTag={props.sources.length === 0 ? 'Empty' : undefined}
+              >
+                {props.sources.slice(0, 5).map((s) => {
+                  const k = knowledgeOf(s, props.compilations);
+                  return (
+                    <div key={s.sourceId} className="hm-row hm-row-src">
+                      <p className="hm-row-title hm-ellipsis" title={s.originalFilename}>
+                        {s.originalFilename}
+                      </p>
+                      <Pill tone={k.tone}>{k.label}</Pill>
+                    </div>
+                  );
+                })}
+              </Card>
+              <Card id="sec-learn" title="XO wants to learn">
+                {props.readyForReview > 0 ? (
+                  <div className="hm-proposal">
+                    <p className="hm-row-title">
+                      {props.readyForReview === 1 ? 'A rule XO found is' : `${props.readyForReview} rules XO found are`} ready for your
+                      review
+                    </p>
+                    <p className="hm-row-sub">
+                      {props.latestDocument !== undefined ? `From ${props.latestDocument}.` : 'From your sources.'} Each one shows where it
+                      came from.
+                    </p>
+                    <button type="button" className="hm-btn" onClick={() => props.goTo('rules')}>
+                      Review
+                    </button>
+                  </div>
+                ) : (
+                  <p className="hm-empty-line">Nothing is waiting for review.</p>
+                )}
+                <p className="hm-foot">Nothing is added until a person approves it.</p>
+              </Card>
+              <Card id="sec-rec" title="Recorded">
+                {!props.canAudit ? <p className="hm-empty-line">The record is not available to your role.</p> : null}
+                {props.canAudit && audit.state === 'loading' ? <p className="hm-empty-line">Loading…</p> : null}
+                {props.canAudit && audit.state === 'error' ? <p className="hm-empty-line">The record could not be loaded.</p> : null}
+                {props.canAudit && audit.state === 'ready' && audit.events.length === 0 ? (
+                  <p className="hm-empty-line">Nothing has been recorded yet.</p>
+                ) : null}
+                {audit.events.map((e) => (
+                  <div key={e.seq} className="hm-rec">
+                    <span className="hm-lock">
+                      <G name="lock" size={14} />
+                    </span>
+                    <div>
+                      <p className="hm-row-title">
+                        {words(e.event)}
+                        {e.target?.label !== undefined ? ` · ${e.target.label}` : ''}
+                      </p>
+                      <p className="hm-mono">
+                        #{e.seq} · {formatWhen(e.at)}
+                      </p>
+                    </div>
+                  </div>
+                ))}
+              </Card>
+            </div>
+          </div>
+        </section>
+      )}
+
+      {away && !dock.open ? (
+        <button type="button" className="hm-float" onClick={focusAsk}>
+          <span>Ask XO anything…</span>
+          <kbd>⌘J</kbd>
+          <span className="hm-float-send" aria-hidden="true">
+            <G name="send" size={16} stroke={2.2} />
+          </span>
+        </button>
+      ) : null}
+    </main>
+  );
+}
+
+function Counts(props: { needs: number; running: number; learn: number; onJump?: (id: string) => void }) {
+  const items: readonly { id: string; n: number; text: string; tone: 'ember' | 'teal' | 'lilac' }[] = [
+    { id: 'sec-needs', n: props.needs, text: 'need you', tone: 'ember' },
+    { id: 'sec-work', n: props.running, text: 'running', tone: 'teal' },
+    { id: 'sec-learn', n: props.learn, text: 'to learn', tone: 'lilac' },
+  ];
+  return (
+    <>
+      {items.map((i) => (
+        <button
+          key={i.id}
+          type="button"
+          className="hm-count"
+          data-tone={i.tone}
+          disabled={props.onJump === undefined}
+          onClick={() => props.onJump?.(i.id)}
+        >
+          <span className={`hm-dot${i.n > 0 ? ' hm-pulse' : ''}`} aria-hidden="true" />
+          {i.n} {i.text}
+        </button>
+      ))}
+    </>
+  );
+}
+
+function Card(props: {
+  id: string;
+  title: string;
+  badge?: number;
+  action?: ReactNode;
+  empty?: string | undefined;
+  emptyTag?: string | undefined;
+  children?: ReactNode;
+}) {
+  const kids = Array.isArray(props.children) ? props.children.flat().filter(Boolean) : props.children;
+  const has = Array.isArray(kids) ? kids.length > 0 : kids !== undefined && kids !== null && kids !== false;
+  return (
+    <section id={props.id} className="hm-cardbox" aria-labelledby={`${props.id}-h`}>
+      <header>
+        <h3 id={`${props.id}-h`}>{props.title}</h3>
+        {props.badge !== undefined && props.badge > 0 ? <span className="hm-badge">{props.badge}</span> : null}
+        <span className="hm-spacer" />
+        {props.emptyTag !== undefined ? <span className="hm-tag">{props.emptyTag}</span> : null}
+        {props.action}
+      </header>
+      {props.empty !== undefined && !has ? <p className="hm-empty-line">{props.empty}</p> : props.children}
+    </section>
+  );
+}
+
+const GS = [
+  'Connect a source',
+  'Review what XO understood',
+  'Approve what it can do',
+  'Ask for an outcome',
+  'Approve its first run',
+] as const;
+
+function GettingStarted(props: { next: Progress; hasRun: boolean; onConnect: () => void }) {
+  const at = { context: 0, analyze: 1, review: 2, run: props.hasRun ? 4 : 3, done: 5 }[props.next.step];
+  const pct = Math.round((at / GS.length) * 100);
+  return (
+    <section className="hm-cardbox" aria-labelledby="gs-h">
+      <header>
+        <h3 id="gs-h">Getting started</h3>
+        <span className="hm-spacer" />
+        <span className="hm-row-sub">
+          {at} of {GS.length}
+        </span>
+      </header>
+      <div className="hm-bar" role="progressbar" aria-label="Getting started" aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct}>
+        <span style={{ width: `${pct}%` }} />
+      </div>
+      <ol className="hm-gs">
+        {GS.map((t, i) => (
+          <li key={t} data-state={i < at ? 'done' : i === at ? 'current' : 'todo'} aria-current={i === at ? 'step' : undefined}>
+            <span className="hm-gs-n" aria-hidden="true">
+              {i < at ? '✓' : i + 1}
+            </span>
+            {t}
+            {i < at ? <span className="visually-hidden"> (done)</span> : null}
+          </li>
+        ))}
+      </ol>
+      {at === 0 ? (
+        <button type="button" className="hm-btn" onClick={props.onConnect}>
+          Connect a source
+        </button>
+      ) : null}
+    </section>
+  );
+}
+
+function knowledgeOf(s: Source, comps: readonly Compilation[]): { tone: Tone; label: string } {
+  const mine = comps.filter((c) => c.sourceId === s.sourceId).sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+  const c = mine[0];
+  if (c === undefined) return { tone: 'off', label: 'Not analysed' };
+  if (c.status === 'succeeded') return { tone: 'ok', label: 'Read and understood' };
+  if (c.status === 'running') return { tone: 'wait', label: 'Reading…' };
+  return { tone: 'bad', label: 'Could not be read' };
+}
+
+function buildModel(p: HomeProps): { needs: Need[]; rows: Row[]; running: number; firstRun: boolean } {
+  const rt = p.runtimeRuns;
+  const rtWaiting = rt.filter((r) => r.pendingApprovals > 0);
+  const rtActive = rt.filter((r) => runtimeRunBucket(r) === 'running');
+  const rtFailed = rt.filter((r) => runtimeRunBucket(r) === 'failed').slice(0, 3);
+  const waiting = pendingTasks(p.runs);
+  const interrupted = recoverableRuns(p.runs);
+  const inProgress = p.runs.filter((r) => isActiveRun(r) && r.status !== 'waiting_for_human' && r.status !== 'interrupted');
+  const recentLegacy = p.runs.filter((r) => !isActiveRun(r)).sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
+  const recentFailed = recentLegacy.slice(0, 3).filter((r) => r.status === 'failed');
+  const here = p.workflows.filter((w) => p.compilation !== undefined && w.compilationId === p.compilation.compilationId);
+  const busy = (w: Workflow) => workflowBusy(w, p.runs, rt);
+  const blocked = here.filter((w) => w.executable && startReadiness(w, p.caps).needApproval.length > 0 && !busy(w));
+
+  const needs: Need[] = [];
+  for (const r of rtWaiting)
+    needs.push({ key: `rt-${r.runId}`, title: tidyName(r.name, 70), sub: runtimeRunWords(r), action: 'Review', go: () => p.goTo('tasks') });
+  for (const r of waiting)
+    needs.push({
+      key: r.workflowExecutionId,
+      title: runTitle(r),
+      sub: describeRun(r).summary,
+      action: 'Review',
+      go: () => p.goTo('tasks'),
+    });
+  if (p.standalonePending > 0)
+    needs.push({
+      key: 'standalone',
+      title: p.standalonePending === 1 ? 'A decision is waiting' : `${p.standalonePending} decisions are waiting`,
+      sub: 'Steps XO will not take until you decide.',
+      action: 'Review',
+      go: () => p.goTo('tasks'),
+    });
+  for (const r of interrupted)
+    needs.push({
+      key: `int-${r.workflowExecutionId}`,
+      title: runTitle(r),
+      sub: `Stopped — can be continued. ${describeRun(r).summary}`,
+      action: 'Review',
+      go: () => p.goTo('tasks'),
+    });
+  for (const r of rtFailed)
+    needs.push({
+      key: `f-${r.runId}`,
+      title: tidyName(r.name, 70),
+      sub: runtimeRunWords(r),
+      action: 'See what happened',
+      go: p.goToActivity,
+    });
+  for (const r of recentFailed)
+    needs.push({
+      key: `lf-${r.workflowExecutionId}`,
+      title: runTitle(r),
+      sub: describeRun(r).summary,
+      action: 'See what happened',
+      go: p.goToActivity,
+    });
+  if (blocked.length > 0)
+    needs.push({
+      key: 'approval',
+      title: blocked.length === 1 ? 'A workflow needs your approval first' : `${blocked.length} workflows need your approval first`,
+      sub: 'XO will not run these steps until you approve them.',
+      action: 'Review rules',
+      go: () => p.goTo('rules'),
+    });
+
+  const rows: Row[] = [
+    ...rtWaiting.map((r): Row => ({
+      key: r.runId,
+      name: tidyName(r.name, 60),
+      tone: 'wait',
+      pill: 'Waiting',
+      sub: runtimeRunWords(r),
+      action: 'Review',
+      go: () => p.goTo('tasks'),
+    })),
+    ...rtActive.map((r): Row => ({
+      key: r.runId,
+      name: tidyName(r.name, 60),
+      tone: 'run',
+      pill: 'Running',
+      sub: runtimeRunWords(r),
+      action: 'Open',
+      go: p.goToActivity,
+    })),
+    ...inProgress.map((r): Row => {
+      const total = r.steps.length;
+      const done = r.steps.filter((s) => s.status === 'succeeded').length;
+      return {
+        key: r.workflowExecutionId,
+        name: runTitle(r),
+        tone: 'run',
+        pill: 'Running',
+        sub: `${done} of ${total} steps finished`,
+        progress: total > 0 ? done / total : 0,
+        action: 'Open',
+        go: () => p.onOpenRun(r),
+      };
+    }),
+    ...waiting.map((r): Row => {
+      const total = r.steps.length;
+      const done = r.steps.filter((s) => s.status === 'succeeded').length;
+      return {
+        key: `w-${r.workflowExecutionId}`,
+        name: runTitle(r),
+        tone: 'wait',
+        pill: 'Waiting',
+        sub: describeRun(r).summary,
+        progress: total > 0 ? done / total : 0,
+        action: 'Review',
+        go: () => p.goTo('tasks'),
+      };
+    }),
+    ...recentLegacy.slice(0, 3).map((r): Row => ({
+      key: `r-${r.workflowExecutionId}`,
+      name: runTitle(r),
+      tone: r.status === 'failed' ? 'bad' : 'ok',
+      pill: r.status === 'failed' ? 'Did not complete' : describeRun(r).label,
+      sub: describeRun(r).summary,
+      action: 'Open',
+      go: () => p.onOpenRun(r),
+    })),
+  ];
+  const firstRun = !p.incomplete && p.runs.length === 0 && rt.length === 0 && p.sources.length === 0;
+  return { needs, rows, running: inProgress.length + rtActive.length, firstRun };
+}

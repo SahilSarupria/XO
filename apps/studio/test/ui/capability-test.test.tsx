@@ -7,7 +7,7 @@ import { FakeXo } from '../fakeXo';
 import { setDetailLevel, openScreen, workspaceReady, openCreated } from './nav';
 
 type U = ReturnType<typeof userEvent.setup>;
-const nav = () => screen.getByRole('navigation', { name: /workspace sections/i });
+const nav = () => screen.getByRole('navigation', { name: /^workspace$/i });
 
 async function contracts(api: FakeXo, publish = true): Promise<{ user: U; card: HTMLElement }> {
   api.publishContract = publish;

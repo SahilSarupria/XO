@@ -3,7 +3,8 @@ import { nextStep, summarize } from '../domain/review';
 import type { StartTarget } from '../domain/start';
 import { recordedNotes, standaloneExecutions } from '../domain/work';
 import type { Compilation, Workspace } from '../platform/wire';
-import { HomeSection } from './HomeSection';
+import { Home } from './home/Home';
+import { ForgeSidebar } from './ForgeSidebar';
 import {
   ActivitySection,
   ConnectSection,
@@ -42,7 +43,7 @@ import { useInboxWatch } from './useInboxWatch';
 import { PLACES, placeOf, viewsOf, type Place } from './places';
 import { Tabs, tabPanelProps } from './kit';
 import type { Tab as SettingsTab } from './SettingsScreen';
-import { roleLabel } from '../domain/access';
+import { can, roleLabel } from '../domain/access';
 import { useChat } from './useChat';
 import { xoItems, type XoSubject } from '../domain/xo';
 import { CommandPalette, isPaletteShortcut, type PaletteCommand } from './CommandPalette';
@@ -98,6 +99,8 @@ export function WorkspaceView(props: {
   onSelectWorkspace: (workspaceId: string) => void;
   onNewWorkspace: () => void;
   onShowChooser?: () => void;
+  /** The signed-in person's address, shown at the foot of the sidebar and used to greet them. */
+  email?: string | undefined;
   /** The Settings tab to start on (the workspace screen's Members and Settings choices). */
   initialSettingsTab?: SettingsTab | undefined;
   frame: (parts: {
@@ -125,7 +128,8 @@ export function WorkspaceView(props: {
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [focusTick, setFocusTick] = useState(0);
   const askFocus = () => {
-    setDrawerOpen(true);
+    // On Home the box is already on screen: ⌘J takes the cursor to it. Elsewhere it opens the conversation.
+    if (view !== 'home' && view !== 'chat') setDrawerOpen(true);
     setFocusTick((n) => n + 1);
   };
   const [theme, setThemeChoice] = useTheme();
@@ -284,46 +288,6 @@ export function WorkspaceView(props: {
       : p === 'sources'
         ? { count: summary?.readyForReview, countLabel: 'ready for review' }
         : {};
-  const nav = (
-    <nav className="nav" aria-label="Workspace sections">
-      {PLACES.map((p) => (
-        <NavItem
-          key={p.id}
-          current={place.id}
-          id={p.id}
-          icon={PLACE_ICON[p.id]}
-          hint={p.hint}
-          onSelect={() => setView(p.views[0]!.section)}
-          {...countFor(p.id)}
-        >
-          {p.label}
-        </NavItem>
-      ))}
-      <div className="nav-spacer" />
-      <WorkspaceMenu
-        name={props.workspace.name ?? 'Untitled workspace'}
-        workspaces={props.workspaces.map((w) => ({
-          id: w.workspaceId,
-          name: w.name ?? 'Untitled workspace',
-          ...(w.role !== undefined ? { role: roleLabel(w.role) } : {}),
-        }))}
-        activeId={ws}
-        mode={mode}
-        settingsCurrent={view === 'settings'}
-        onSelectWorkspace={(id) => {
-          props.onSelectWorkspace(id);
-          setView('home');
-        }}
-        onManage={() => setView('workspaces')}
-        onNew={props.onNewWorkspace}
-        onChooser={props.onShowChooser}
-        onSettings={() => setView('settings')}
-        onMode={setMode}
-        onSignOut={signOut}
-      />
-    </nav>
-  );
-
   // S1-3: on a phone, the four places used most, and More for the rest (the drawer, with Sources, Knowledge, Settings and the
   // workspace menu). Counts come with words, as in the sidebar.
   const BOTTOM: readonly Place[] = ['home', 'inbox', 'work', 'activity'];
@@ -386,7 +350,7 @@ export function WorkspaceView(props: {
         : undefined;
   const chat = useChat(
     ws,
-    view === 'chat' || drawerOpen,
+    true,
     {
       place: place.id,
       ...(askedWorkflow !== undefined ? { workflowId: askedWorkflow.workflowId } : {}),
@@ -427,13 +391,90 @@ export function WorkspaceView(props: {
   const dock: DockProps = {
     placeholder: askPlaceholder(place.id, askedWorkflow?.name),
     actions: askActions,
-    open: drawerOpen && view !== 'chat',
-    onOpenChange: setDrawerOpen,
+    open: drawerOpen || view === 'chat',
+    onOpenChange: (o) => {
+      setDrawerOpen(o);
+      if (!o && view === 'chat') setView('home');
+    },
     focusTick,
     chat,
     xos: chat.attachable,
     onOpenSettings: openModelSettings,
   };
+
+  const chatList = chat.list;
+  const goChat = (id?: string) => {
+    if (id === undefined) chat.startNew();
+    else chat.select(id);
+    setDrawerOpen(true);
+    if (view !== 'home' && view !== 'chat') setView('home');
+  };
+  const NAV: readonly { id: string; label: string; icon: IconName; sections: readonly Section[]; go: Section; tag?: string }[] = [
+    { id: 'home', label: 'Home', icon: 'home', sections: ['home', 'chat'], go: 'home' },
+    {
+      id: 'work',
+      label: 'Workflows',
+      icon: 'work',
+      sections: ['work', 'workflow', 'graph', 'executions', 'processes', 'activity', 'run'],
+      go: 'work',
+    },
+    { id: 'tasks', label: 'Approvals', icon: 'inbox', sections: ['tasks'], go: 'tasks' },
+    { id: 'setup', label: 'Sources', icon: 'database', sections: ['setup', 'connect', 'contracts', 'create', 'xo'], go: 'setup' },
+    { id: 'know', label: 'Knowledge', icon: 'book', sections: ['whatxoknows', 'knowledge'], go: 'whatxoknows' },
+    { id: 'xos', label: 'XOs', icon: 'xos', sections: ['library'], go: 'library' },
+    { id: 'audit', label: 'Audit log', icon: 'shield', sections: ['audit', 'activity', 'run'], go: 'audit', tag: 'Preview' },
+    { id: 'settings', label: 'Settings', icon: 'settings', sections: ['settings', 'workspaces', 'platform'], go: 'settings' },
+  ];
+  const nav = (
+    <ForgeSidebar
+      email={props.email}
+      switcher={
+        <WorkspaceMenu
+          name={props.workspace.name ?? 'Untitled workspace'}
+          workspaces={props.workspaces.map((w) => ({
+            id: w.workspaceId,
+            name: w.name ?? 'Untitled workspace',
+            ...(w.role !== undefined ? { role: roleLabel(w.role) } : {}),
+            ...(w.kind !== undefined ? { kind: w.kind === 'team' ? 'Team' : 'Personal' } : {}),
+          }))}
+          activeId={ws}
+          mode={mode}
+          settingsCurrent={false}
+          onSelectWorkspace={(id) => {
+            props.onSelectWorkspace(id);
+            setView('home');
+          }}
+          onManage={() => setView('workspaces')}
+          onNew={props.onNewWorkspace}
+          onChooser={props.onShowChooser}
+          onSettings={() => setView('settings')}
+          onMode={setMode}
+          onSignOut={signOut}
+        />
+      }
+      chats={{
+        state: chatList.phase,
+        threads: chatList.phase === 'loading' ? [] : (chatList.threads ?? []),
+        activeId: chat.activeId,
+        showing: (view === 'home' || view === 'chat') && drawerOpen,
+        onOpen: (id) => goChat(id),
+        onNew: () => goChat(),
+        onDelete: (id) => void chat.remove(id),
+      }}
+      items={NAV.map((n) => ({
+        id: n.id,
+        label: n.label,
+        icon: n.icon,
+        current: n.sections.includes(view) && !((view === 'home' || view === 'chat') && drawerOpen),
+        ...(n.id === 'tasks' ? { count: taskCount, countLabel: 'need attention' } : {}),
+        ...(n.tag !== undefined ? { tag: n.tag } : {}),
+        onSelect: () => {
+          setDrawerOpen(false);
+          setView(n.go);
+        },
+      }))}
+    />
+  );
 
   // One line on every screen when something is stopped (S1-8). Wraps every frame so no screen can miss it.
   const stoppedNames = new Map((loadedValue(entities.state)?.workflows ?? []).map((w) => [w.workflowId, w.name] as const));
@@ -525,33 +566,8 @@ export function WorkspaceView(props: {
     );
   }
 
-  if (view === 'chat') {
-    return (
-      <>
-        {frame({
-          nav,
-          rail,
-          layout: 'rail',
-          content: (
-            <main className="immersive">
-              <Suspense fallback={<Skeleton label="Loading" />}>
-                <ChatScreen chat={chat} xos={chat.attachable} onOpenSettings={openModelSettings} />
-              </Suspense>
-            </main>
-          ),
-        })}
-      </>
-    );
-  }
-
-  const content = (
-    <main className="page">
-      <header className="page-head">
-        {/* S1-3: the page is named for the place; the workspace's name is on the sidebar card. */}
-        <h1>{place.label}</h1>
-        {view === 'home' ? null : <AskDock variant="bar" {...dock} />}
-      </header>
-
+  const notices = (
+    <>
       {firstError?.phase === 'error' ? (
         <>
           <ProblemNotice problem={firstError.problem} onRetry={refreshAll} />
@@ -583,7 +599,18 @@ export function WorkspaceView(props: {
           </div>
         </div>
       ) : null}
+    </>
+  );
+  const isHome = view === 'home' || view === 'chat';
+  const pageContent = (
+    <main className="page">
+      <header className="page-head">
+        {/* S1-3: the page is named for the place; the workspace's name is on the sidebar card. */}
+        <h1>{place.label}</h1>
+        <AskDock variant="bar" {...dock} />
+      </header>
 
+      {notices}
       {placeTabs.length > 0 ? (
         <Tabs
           label={place.label}
@@ -599,33 +626,6 @@ export function WorkspaceView(props: {
       >
         <ErrorBoundary resetKey={view} onError={(e, c) => reporter?.report('render', e, c)} onHome={() => setView('home')}>
           <Suspense fallback={<Skeleton label="Loading" />}>
-            {view === 'home' ? (
-              <HomeSection
-                compilation={activeCompilation}
-                workflows={workflowList}
-                caps={capList}
-                runs={runList}
-                runtimeRuns={runtimeRunList}
-                analyses={succeeded}
-                standalonePending={standalonePending}
-                next={step}
-                incomplete={homeIncomplete}
-                loading={homeLoading}
-                workspaceName={props.workspace.name ?? 'Untitled workspace'}
-                sourceCount={loadedValue(sources.state)?.length ?? 0}
-                latestDocument={latestDocument}
-                analysisCount={succeeded.length}
-                readyForReview={summary?.readyForReview ?? 0}
-                goTo={goToTarget}
-                dock={dock}
-                onOpenRun={(r) => {
-                  setSelectedWorkflow(r.workflowId);
-                  setSelectedRun(r.workflowExecutionId);
-                  setView('executions');
-                }}
-                goToActivity={() => setView('activity')}
-              />
-            ) : null}
             {view === 'workspaces' ? (
               <WorkspacesSection
                 workspaces={props.workspaces}
@@ -921,6 +921,44 @@ export function WorkspaceView(props: {
       </div>
     </main>
   );
+  const homeContent = (
+    <ErrorBoundary resetKey={view} onError={(e, c) => reporter?.report('render', e, c)} onHome={() => setView('home')}>
+      <Suspense fallback={<Skeleton label="Loading" />}>
+        <Home
+          workspaceId={ws}
+          email={props.email}
+          canAudit={can(props.workspace.role, 'audit')}
+          compilation={activeCompilation}
+          workflows={workflowList}
+          caps={capList}
+          runs={runList}
+          runtimeRuns={runtimeRunList}
+          standalonePending={standalonePending}
+          next={step}
+          incomplete={homeIncomplete}
+          loading={homeLoading}
+          sources={loadedValue(sources.state) ?? []}
+          compilations={loadedValue(compilations.state) ?? []}
+          readyForReview={summary?.readyForReview ?? 0}
+          latestDocument={latestDocument}
+          goTo={goToTarget}
+          dock={dock}
+          notices={notices}
+          onCloseChat={() => {
+            setDrawerOpen(false);
+            if (view === 'chat') setView('home');
+          }}
+          onOpenRun={(r) => {
+            setSelectedWorkflow(r.workflowId);
+            setSelectedRun(r.workflowExecutionId);
+            setView('executions');
+          }}
+          goToActivity={() => setView('activity')}
+        />
+      </Suspense>
+    </ErrorBoundary>
+  );
+  const content = isHome ? homeContent : pageContent;
   const commands: PaletteCommand[] = [
     { id: 'home', label: 'Go to Home', run: () => setView('home') },
     { id: 'ask', label: 'Ask XO', hint: '⌘J', run: askFocus },
@@ -946,44 +984,6 @@ export function WorkspaceView(props: {
       {frame({ nav, rail, content, layout: 'standard', bottomBar })}
       <CommandPalette open={paletteOpen} onClose={() => setPaletteOpen(false)} commands={commands} />
     </>
-  );
-}
-
-function NavItem(props: {
-  current: Place;
-  id: Place;
-  icon: IconName;
-  hint: string;
-  onSelect: () => void;
-  count?: number | undefined;
-  countLabel?: string;
-  children: string;
-}) {
-  const active = props.current === props.id;
-  const counted = props.count !== undefined && props.count > 0;
-  // The name is the visible label, then the count in words (WCAG 2.5.3: the visible text is part of the name); the hint is the description.
-  return (
-    <button
-      type="button"
-      className="nav-item"
-      aria-current={active ? 'page' : undefined}
-      aria-describedby={`nav-hint-${props.id}`}
-      onClick={props.onSelect}
-    >
-      <Icon name={props.icon} />
-      <span className="nav-text">
-        <span className="nav-label">{props.children}</span>
-        <span id={`nav-hint-${props.id}`} className="nav-hint" aria-hidden="true">
-          {props.hint}
-        </span>
-      </span>
-      {counted ? (
-        <span className="nav-count">
-          {props.count}
-          <span className="visually-hidden"> {props.countLabel ?? 'need attention'}</span>
-        </span>
-      ) : null}
-    </button>
   );
 }
 

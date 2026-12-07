@@ -15,22 +15,22 @@
   color-scheme: dark;
 
   /* ---- primitives: dark (the default) ---- */
-  --p-paper: #0f131a;
-  --p-paper-sunken: #0b0e13;
-  --p-sheet: #151a22;
-  --p-sheet-2: #1b212b;
-  --p-sheet-3: #242b37;
-  --p-rule: #283040;
-  --p-rule-strong: #4a5568;
-  --p-control: #7a869b;
-  --p-ink: #e8ecf2;
-  --p-ink-2: #b6bfcc;
-  --p-ink-3: #939dac;
-  --p-cobalt: #93a8ff;
-  --p-cobalt-deep: #b9c6ff;
-  --p-amber: #f0a560;
-  --p-green: #62cc95;
-  --p-ochre: #e9b44f;
+  --p-paper: #262624;
+  --p-paper-sunken: #1f1e1d;
+  --p-sheet: #2a2926;
+  --p-sheet-2: #2e2d2a;
+  --p-sheet-3: #34322e;
+  --p-rule: #46443e;
+  --p-rule-strong: #55524b;
+  --p-control: #8a867b;
+  --p-ink: #ece9e1;
+  --p-ink-2: #b7b3a8;
+  --p-ink-3: #a8a49a;
+  --p-cobalt: #4fd1c0;
+  --p-cobalt-deep: #8be6da;
+  --p-amber: #f0a36f;
+  --p-green: #8fd9a6;
+  --p-ochre: #e8c46a;
   --p-red: #f38a80;
 
   /* ---- semantic ---- */
@@ -50,25 +50,25 @@
 
   --accent: var(--p-cobalt);
   --accent-strong: var(--p-cobalt-deep);
-  --accent-ink: #0f131a;
-  --accent-wash: rgb(147 168 255 / 0.12);
+  --accent-ink: #0f1f1d;
+  --accent-wash: rgb(79 209 192 / 0.12);
 
   /* What XO carries out, and what a person decides: the two marks of the product. */
   --xo: var(--p-cobalt);
   --person: var(--p-amber);
-  --person-wash: rgb(240 165 96 / 0.12);
+  --person-wash: rgb(240 163 111 / 0.12);
 
   --positive: var(--p-green);
-  --positive-wash: rgb(98 204 149 / 0.12);
+  --positive-wash: rgb(143 217 166 / 0.12);
   --attention: var(--p-ochre);
-  --attention-wash: rgb(233 180 79 / 0.12);
+  --attention-wash: rgb(232 196 106 / 0.12);
   --danger: var(--p-red);
   --danger-wash: rgb(243 138 128 / 0.12);
-  --on-danger: #0f131a;
-  --neutral-wash: rgb(232 236 242 / 0.06);
+  --on-danger: #1f1e1d;
+  --neutral-wash: rgb(236 233 225 / 0.06);
 
   --focus: var(--p-cobalt);
-  --scrim: rgb(5 8 12 / 0.6);
+  --scrim: rgb(15 14 13 / 0.6);
   --shadow-1: 0 1px 2px rgb(0 0 0 / 0.3);
   --shadow-2: 0 12px 32px rgb(0 0 0 / 0.45), 0 2px 6px rgb(0 0 0 / 0.3);
 
@@ -124,40 +124,71 @@
   --z-toast: 70;
   /* The opaque colour a CSS mask needs; it is never seen. */
   --mask-solid: #000;
+
+  /* ---- Home and the sidebar (design: XO Forge Home) ---- */
+  --hm-ember: #f0853f;
+  --hm-ember-ink: #1f1e1d;
+  --hm-lilac: #b8a9f0;
+  --hm-lilac-wash: rgb(184 169 240 / 0.14);
+  --hm-spark-bg: #3a2a20;
+  --hm-spark-fg: #f0a36f;
+  --hm-teal-bg: #1e3a36;
+  --hm-teal-fg: #7fe3d6;
+  --hm-sidebar: #1f1e1d;
+  --hm-hover: #34322e;
+  --hm-selected: #3a3935;
+  --hm-composer-border: #6b675e;
+  --hm-dashed: #55524b;
+  --hm-glass: rgb(38 38 36 / 0.86);
 }
 
 /* Light ("paper and ink"): the same names, chosen in Settings or by "Match this device". */
 :root[data-theme='light'] {
   color-scheme: light;
-  --p-paper: #eef1f4;
-  --p-paper-sunken: #e3e7ed;
+  --p-paper: #f5f3ec;
+  --p-paper-sunken: #ece8dc;
   --p-sheet: #ffffff;
-  --p-sheet-2: #f6f8fa;
-  --p-sheet-3: #e9edf2;
-  --p-rule: #dce1e8;
-  --p-rule-strong: #a9b3c1;
-  --p-control: #77839a;
-  --p-ink: #141b26;
-  --p-ink-2: #3b4657;
-  --p-ink-3: #566173;
-  --p-cobalt: #2d4bc8;
-  --p-cobalt-deep: #1f3796;
+  --p-sheet-2: #faf8f2;
+  --p-sheet-3: #efebe0;
+  --p-rule: #dad6ca;
+  --p-rule-strong: #a9a495;
+  --p-control: #86827a;
+  --p-ink: #1f1e1b;
+  --p-ink-2: #46433b;
+  --p-ink-3: #5e5b53;
+  --p-cobalt: #0b6f64;
+  --p-cobalt-deep: #095850;
   --p-amber: #9a4c0a;
   --p-green: #17734a;
   --p-ochre: #85520a;
   --p-red: #b42318;
 
   --accent-ink: #ffffff;
-  --accent-wash: rgb(45 75 200 / 0.09);
+  --accent-wash: rgb(11 111 100 / 0.09);
   --person-wash: rgb(154 76 10 / 0.1);
   --positive-wash: rgb(23 115 74 / 0.1);
   --attention-wash: rgb(196 130 20 / 0.14);
   --danger-wash: rgb(180 35 24 / 0.08);
   --on-danger: #ffffff;
-  --neutral-wash: rgb(20 27 38 / 0.06);
-  --scrim: rgb(20 27 38 / 0.4);
+  --neutral-wash: rgb(31 30 27 / 0.06);
+  --scrim: rgb(31 30 27 / 0.4);
   --shadow-1: 0 1px 2px rgb(20 27 38 / 0.06), 0 1px 1px rgb(20 27 38 / 0.04);
-  --shadow-2: 0 8px 24px rgb(20 27 38 / 0.12), 0 2px 6px rgb(20 27 38 / 0.06);
+  --shadow-2: 0 8px 24px rgb(31 30 27 / 0.12), 0 2px 6px rgb(31 30 27 / 0.06);
+
+  --hm-ember: #c2410c;
+  --hm-ember-ink: #ffffff;
+  --hm-lilac: #5b45b8;
+  --hm-lilac-wash: rgb(91 69 184 / 0.1);
+  --hm-spark-bg: #fbe6d6;
+  --hm-spark-fg: #9a4c0a;
+  --hm-teal-bg: #d9f0ec;
+  --hm-teal-fg: #095850;
+  --hm-sidebar: #ece8dc;
+  --hm-hover: #e2ddcf;
+  --hm-selected: #dcd6c6;
+  --hm-composer-border: #a9a495;
+  --hm-dashed: #a9a495;
+  --hm-glass: rgb(245 243 236 / 0.88);
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -196,7 +227,8 @@
  */
 .connect,
 .signin,
-.wk {
+.wk,
+.hm-logo {
   --si-bg: #1f1e1d;
   --si-panel: #262624;
   --si-dot: #34332f;

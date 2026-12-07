@@ -1,4 +1,5 @@
-import { useEffect, useId, useLayoutEffect, useRef, useState, type FormEvent } from 'react';
+import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
+import { DOCK_MS, useDockFlip } from './dockFlip';
 import { matchXos, mentionQuery, type Attachable } from '../domain/chat';
 import { Button } from './primitives';
 import { FileDrop } from './kit';
@@ -8,8 +9,7 @@ import { ChatLog, ChatProblem, ThreadList } from './ChatScreen';
 import type { ChatController } from './useChat';
 import '../styles/drawer.css';
 
-/** How long the panel's open and close animations run. The stylesheet uses the same number. */
-export const DOCK_MS = 260;
+export { DOCK_MS };
 
 export interface DockProps {
   readonly open: boolean;
@@ -72,34 +72,10 @@ export function AskDock(props: DockProps & { variant: 'home' | 'bar' | 'floating
     return () => document.removeEventListener('keydown', onKey);
   }, [phase, props]);
 
-  // Layout animation: remember where the bar was after the last render, and when it has moved, play it from there.
+  // The closed-to-open movement lives in dockFlip.ts, shared with Home.
   const slot = useRef<HTMLDivElement>(null);
   const form = useRef<HTMLFormElement>(null);
-  const slotHeight = useRef(0);
-  const lastRect = useRef<DOMRect | undefined>(undefined);
-  useLayoutEffect(() => {
-    const el = form.current;
-    const holder = slot.current;
-    if (el === null || holder === null) return;
-    if (!props.open) {
-      holder.style.minHeight = '';
-      slotHeight.current = holder.offsetHeight;
-    } else holder.style.minHeight = `${slotHeight.current}px`;
-    const next = el.getBoundingClientRect();
-    const prev = lastRect.current;
-    lastRect.current = next;
-    if (prev === undefined || typeof el.animate !== 'function') return;
-    const dx = prev.left - next.left;
-    const dy = prev.top - next.top;
-    if (Math.abs(dx) < 1 && Math.abs(dy) < 1 && Math.abs(prev.width - next.width) < 1) return;
-    el.animate(
-      [
-        { transformOrigin: 'top left', transform: `translate(${dx}px, ${dy}px) scale(${prev.width / next.width}, 1)` },
-        { transformOrigin: 'top left', transform: 'none' },
-      ],
-      { duration: DOCK_MS * 1.4, easing: 'cubic-bezier(0.2, 0, 0, 1)' },
-    );
-  }, [props.open]);
+  useDockFlip(form, slot, props.open);
 
   async function send(value: string) {
     props.onOpenChange(true);

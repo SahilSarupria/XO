@@ -224,15 +224,15 @@ describe('Executions', () => {
   it('opening a running process from Home lands on that run, and a decision still goes to the Inbox', async () => {
     const { user } = await withRuns();
     window.location.hash = '#/home';
-    // S1-3: Home lists what is running now; each run opens on its own run page.
-    const runningNow = await screen.findByRole('region', { name: 'Running now' });
-    await user.click(within(runningNow).getAllByRole('button', { name: /Record before payment/ })[0]!);
+    // Home lists the workflows' runs; each opens on its own run page.
+    const workflows = await screen.findByRole('region', { name: 'Workflows' });
+    await user.click(within(workflows).getAllByRole('button', { name: 'Open' })[0]!);
     await screen.findByRole('navigation', { name: 'Runs' });
     expect(screen.getByRole('button', { name: /Run dddd04/ })).toHaveAttribute('aria-pressed', 'true');
     window.location.hash = '#/home';
     // A run waiting for a person is counted on Inbox, where it is decided.
-    const waiting = within(await screen.findByRole('navigation', { name: 'Workspace sections' })).getByRole('button', {
-      name: /^Inbox.*need attention/,
+    const waiting = within(await screen.findByRole('navigation', { name: 'Workspace' })).getByRole('button', {
+      name: /^Approvals.*need attention/,
     });
     await user.click(waiting);
     expect(sectionOf(window.location)).toBe('tasks');

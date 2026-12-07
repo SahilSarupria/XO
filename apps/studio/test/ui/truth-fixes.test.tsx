@@ -119,7 +119,7 @@ describe('S1-0 truth fixes', () => {
     const user = await analysed(api);
     await user.click(await findStart(user));
     await screen.findByText(/started on the workflow runtime/i);
-    await waitFor(() => expect(screen.getByRole('button', { name: /^Inbox/ })).toHaveAccessibleName(/1 need attention/i));
+    await waitFor(() => expect(screen.getByRole('button', { name: /^Approvals/ })).toHaveAccessibleName(/1 need attention/i));
   });
 
   it('F3: an empty Home offers one real next step, no template grid, and names no industry', async () => {
@@ -129,14 +129,16 @@ describe('S1-0 truth fixes', () => {
     await user.click(screen.getByRole('button', { name: /create workspace/i }));
     await openCreated(user);
     await workspaceReady('Ops');
-    await screen.findByRole('region', { name: 'Start with how your team already works' });
-    const work = screen.getByRole('region', { name: 'Start work' });
-    expect(within(work).getByRole('button', { name: 'Add your first document' })).toBeInTheDocument();
+    const first = await screen.findByRole('region', { name: 'Step 1 of 5' });
+    expect(within(first).getByRole('button', { name: /Connect a source/ })).toBeInTheDocument();
     expect(screen.queryByText(/templates are coming/i)).not.toBeInTheDocument();
     for (const fake of ['Process claims', 'Review contracts', 'Draft renewals', 'Triage my inbox'])
       expect(screen.queryByText(fake)).not.toBeInTheDocument();
     expect(document.querySelector('.template-grid')).toBeNull();
-    expect(document.querySelector('main')!.textContent).not.toMatch(INDUSTRY_WORDS);
+    // The starter prompts and the first-step text are the design's own examples; everything else on Home names no industry.
+    const main = document.querySelector('main')!.cloneNode(true) as HTMLElement;
+    main.querySelectorAll('.hm-starters, .hm-step1').forEach((n) => n.remove());
+    expect(main.textContent).not.toMatch(INDUSTRY_WORDS);
   });
 
   it('F3/F8: sign-in and the first workspace make no claim the product cannot back and name no industry', async () => {

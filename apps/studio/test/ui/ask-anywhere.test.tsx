@@ -96,10 +96,9 @@ describe('Ask XO answers, one kind at a time', () => {
       canUseAsSource: true,
     };
     const user = await home(api);
-    await user.click(await screen.findByLabelText('Ask XO'));
-    const panel = await screen.findByRole('dialog', { name: 'Ask XO conversation' });
-    const input = panel.querySelector<HTMLInputElement>('input[type="file"]')!;
+    const input = (await screen.findByLabelText('Document for XO to read')) as HTMLInputElement;
     await user.upload(input, new File(['# Release'], 'release.md', { type: 'text/markdown' }));
+    const panel = await screen.findByRole('dialog', { name: 'Ask XO conversation' });
     expect(await within(panel).findByText(/It found 2 steps to carry out/)).toBeInTheDocument();
     expect(within(panel).getByText('Pull the latest code')).toBeInTheDocument();
     expect(api.studio.askBodies.at(-1)).toMatchObject({ text: '', context: { documentId: expect.any(String) } });

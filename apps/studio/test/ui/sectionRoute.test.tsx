@@ -31,14 +31,14 @@ describe('parseSection', () => {
 describe('section in the URL', () => {
   it('records the section, and Back returns to the previous one', async () => {
     const user = await connectToWorkspace(new FakeXo());
-    await user.click(screen.getByRole('button', { name: /^work$/i }));
+    await user.click(screen.getByRole('button', { name: /^workflows$/i }));
     expect(sectionOf(window.location)).toBe('work');
     expect(window.location.pathname).toMatch(/^\/w\/[^/]+\/work$/);
-    await user.click(screen.getByRole('button', { name: /^inbox/i }));
+    await user.click(screen.getByRole('button', { name: /^approvals/i }));
     expect(sectionOf(window.location)).toBe('tasks');
     window.history.back();
     await screen.findByRole('heading', { name: /^workflows$/i });
-    expect(screen.getByRole('button', { name: /^work$/i })).toHaveAttribute('aria-current', 'page');
+    expect(screen.getByRole('button', { name: /^workflows$/i })).toHaveAttribute('aria-current', 'page');
   });
 
   it('does not expose the builder-only section in Standard mode, even by URL', async () => {

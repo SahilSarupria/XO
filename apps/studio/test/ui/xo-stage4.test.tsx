@@ -104,7 +104,7 @@ describe('Create XO wizard and the inspector for an analysed document', () => {
     const api = new FakeXo();
     const user = await signedIn(api);
     await openScreen(user, 'Setup');
-    await user.click(screen.getByRole('button', { name: 'XOs' }));
+    await user.click(within(screen.getByRole('main')).getByRole('button', { name: 'XOs' }));
     expect(screen.getByText('No XOs yet')).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: '+ Create XO' }));
     expect(sectionOf(window.location)).toBe('create');
@@ -146,7 +146,7 @@ describe('Create XO wizard and the inspector for an analysed document', () => {
   it('refuses an unsupported file and does not move on (Word .docx is supported; legacy .doc is not)', async () => {
     const user = await signedIn(new FakeXo(), false);
     await openScreen(user, 'Setup');
-    await user.click(screen.getByRole('button', { name: 'XOs' }));
+    await user.click(within(screen.getByRole('main')).getByRole('button', { name: 'XOs' }));
     expect(screen.getByText('No XOs yet')).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: '+ Create XO' }));
     await user.upload(screen.getByLabelText('Choose a document to upload'), new File(['x'], 'rules.doc'));

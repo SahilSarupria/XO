@@ -6,10 +6,12 @@ export interface MenuWorkspace {
   readonly name: string;
   /** The caller's role there, shown as a hint beside the name. */
   readonly role?: string;
+  /** `Team` or `Personal`, shown with the role under the name on the switcher. */
+  readonly kind?: string;
 }
 
 /**
- * The workspace card at the foot of the sidebar. It opens a menu with everything about "where and who": switch or add a
+ * The workspace switcher at the top of the sidebar. It opens a menu with everything about "where and who": switch or add a
  * workspace, Settings, the detail level, and Sign out. Nothing here changes what the person is allowed to do.
  */
 export function WorkspaceMenu(props: {
@@ -28,14 +30,15 @@ export function WorkspaceMenu(props: {
   onSignOut: () => void;
 }) {
   const [open, setOpen] = useState(false);
-  const [pos, setPos] = useState<{ left: number; bottom: number }>({ left: 0, bottom: 0 });
+  const [pos, setPos] = useState<{ left: number; top: number; width: number }>({ left: 0, top: 0, width: 0 });
+  const mine = props.workspaces.find((w) => w.id === props.activeId);
   const card = useRef<HTMLButtonElement>(null);
   const menu = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     if (!open) return;
     const r = card.current?.getBoundingClientRect();
-    if (r !== undefined) setPos({ left: r.left, bottom: window.innerHeight - r.top + 8 });
+    if (r !== undefined) setPos({ left: r.left, top: r.bottom + 8, width: r.width });
     menu.current?.querySelector<HTMLElement>('[role^="menuitem"]')?.focus();
     const onDown = (e: MouseEvent) => {
       const t = e.target as Node;
@@ -84,9 +87,23 @@ export function WorkspaceMenu(props: {
         <span className="ws-text">
           <span className="ws-name">{props.name}</span>
           <span className="ws-status">
-            <span className="dot" aria-hidden="true" /> Connected{props.mode === 'builder' ? ' · Builder' : ''}
+            {[mine?.kind, mine?.role].filter(Boolean).join(' · ') + (props.mode === 'builder' ? ' · Builder' : '') || 'Workspace'}
           </span>
         </span>
+        <svg
+          className="ws-chev"
+          width="18"
+          height="18"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="1.8"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          aria-hidden="true"
+        >
+          <path d="M8 9l4-4 4 4M8 15l4 4 4-4" />
+        </svg>
         {/* The visible text comes first in the name (WCAG 2.5.3), then what the button does. */}
         <span className="visually-hidden">, workspace menu</span>
       </button>
@@ -96,7 +113,7 @@ export function WorkspaceMenu(props: {
           className="ws-menu"
           role="menu"
           aria-label="Workspace menu"
-          style={{ left: pos.left, bottom: pos.bottom }}
+          style={{ left: pos.left, top: pos.top, minWidth: pos.width }}
           onKeyDown={onKey}
         >
           <p className="ws-menu-label" aria-hidden="true">

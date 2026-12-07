@@ -1,30 +1,33 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { Icon } from './icons';
+import { ForgeLogo } from './signin/icons';
 import { PHONE_QUERY, useMediaQuery } from './useMediaQuery';
 
 /**
- * The application frame: a left panel (workspace, sections, account) and a content area on the right.
- * On narrow screens the panel becomes a drawer opened from a Menu button; it closes when a section is
- * chosen or Escape is pressed. On a phone (S1-3) a bottom bar replaces the Menu button, and its More item opens the same
- * drawer. Layout only — it holds no data and grants nothing.
+ * The application frame: a left panel (workspace, conversations, places, the person) and a content area on the right.
+ * On narrow screens the panel becomes a drawer opened from a Menu button; it closes when a place is chosen or Escape is
+ * pressed. On a phone (S1-3) a bottom bar replaces the Menu button, and its More item opens the same drawer. Layout
+ * only — it holds no data and grants nothing.
  */
-const COLLAPSE_KEY = 'xo.studio.sidebar';
-function readCollapsed(): boolean {
-  try {
-    return window.localStorage.getItem(COLLAPSE_KEY) === 'collapsed';
-  } catch {
-    return false;
-  }
-}
-
 export type FrameLayout = 'standard' | 'rail' | 'bare';
+
+function Brand(props: { size: number }) {
+  return (
+    <p className="fx-brand">
+      <span className="hm-logo">
+        <ForgeLogo size={props.size} />
+      </span>
+      <span className="fx-brand-name">XO Forge</span>
+    </p>
+  );
+}
 
 export function AppChrome(props: {
   switcher?: ReactNode;
   nav?: ReactNode;
   account?: ReactNode;
   children: ReactNode;
-  /** `rail`: a narrow icon rail (chat). `bare`: no side panel (workflow graph, executions). Default: the full panel. */
+  /** `rail`: a narrow icon rail. `bare`: no side panel (workflow graph, executions). Default: the full panel. */
   layout?: FrameLayout;
   rail?: ReactNode;
   /** The phone's bottom bar; `more` opens the drawer with every other place and the workspace menu. */
@@ -32,8 +35,6 @@ export function AppChrome(props: {
 }) {
   const layout = props.layout ?? 'standard';
   const [open, setOpen] = useState(false);
-  /** Icons only, expanding while hovered or focused. A convenience kept for next time; the page works without storage. */
-  const [collapsed, setCollapsed] = useState(readCollapsed);
   const phone = useMediaQuery(PHONE_QUERY);
   const bottom = phone && layout === 'standard' && props.bottomBar !== undefined;
   // The ask bar sits above the bottom bar on a phone; the stylesheet reads this to make room.
@@ -44,16 +45,6 @@ export function AppChrome(props: {
       delete document.documentElement.dataset['bottomBar'];
     };
   }, [bottom]);
-  function toggleCollapsed() {
-    setCollapsed((c) => {
-      try {
-        window.localStorage.setItem(COLLAPSE_KEY, c ? 'expanded' : 'collapsed');
-      } catch {
-        /* storage unavailable */
-      }
-      return !c;
-    });
-  }
   useEffect(() => {
     if (!open) return;
     const onKey = (e: KeyboardEvent) => {
@@ -67,7 +58,7 @@ export function AppChrome(props: {
     return (
       <div className="app" data-layout={layout}>
         {layout === 'rail' ? (
-          <aside className="rail" aria-label="XO Studio">
+          <aside className="rail" aria-label="XO Forge">
             <span className="brand-mark" aria-hidden="true" />
             {props.rail}
           </aside>
@@ -78,7 +69,7 @@ export function AppChrome(props: {
   }
 
   return (
-    <div className="app" data-collapsed={collapsed} data-bottom-bar={bottom || undefined}>
+    <div className="app" data-bottom-bar={bottom || undefined}>
       <div className="mobile-bar">
         {bottom ? null : (
           <button type="button" className="menu-button" aria-expanded={open} aria-controls="sidebar" onClick={() => setOpen((v) => !v)}>
@@ -86,50 +77,20 @@ export function AppChrome(props: {
             <span>Menu</span>
           </button>
         )}
-        <p className="brand">
-          <span className="brand-mark" aria-hidden="true" />
-          XO Studio
-        </p>
+        <Brand size={26} />
       </div>
       {open ? <div className="scrim" onClick={() => setOpen(false)} aria-hidden="true" /> : null}
       <aside
         id="sidebar"
         className="sidebar"
         data-open={open}
-        aria-label="XO Studio"
+        aria-label="XO Forge"
         onClick={(e) => {
-          // Choosing a place, or an item of the workspace menu (Settings, another workspace), closes the drawer on a phone.
-          if ((e.target as HTMLElement).closest('.nav-item, .ws-menu-item') !== null) setOpen(false);
+          // Choosing a place, a conversation, or an item of the workspace menu closes the drawer on a phone.
+          if ((e.target as HTMLElement).closest('.fx-item, .fx-chat, .fx-new, .ws-menu-item') !== null) setOpen(false);
         }}
       >
-        <div className="sidebar-top">
-          <p className="brand sidebar-brand">
-            <span className="brand-mark" aria-hidden="true" />
-            <span className="brand-text">XO Studio</span>
-          </p>
-          <button
-            type="button"
-            className="sb-toggle"
-            aria-pressed={collapsed}
-            aria-label={collapsed ? 'Keep the sidebar expanded' : 'Collapse the sidebar to icons'}
-            title={collapsed ? 'Keep the sidebar expanded' : 'Collapse to icons. It expands when you point at it.'}
-            onClick={toggleCollapsed}
-          >
-            <svg
-              width="16"
-              height="16"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="1.8"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              aria-hidden="true"
-            >
-              <path d="M4 5h16v14H4zM9 5v14" />
-            </svg>
-          </button>
-        </div>
+        <Brand size={32} />
         {props.switcher !== undefined ? <div className="sidebar-block">{props.switcher}</div> : null}
         {props.nav}
         {props.account !== undefined ? <div className="sidebar-foot">{props.account}</div> : null}
