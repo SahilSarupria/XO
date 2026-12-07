@@ -271,13 +271,26 @@ Each item names the workstream that owns the fix. None is fixed by UW-0 except w
 
 ## From understanding to workflow (understanding workstream; ADR 0079)
 
-- **Composition, at three levels.**
-  1. _Selecting an existing workflow from a goal_: goal words select pack patterns (at least half a pattern's words). A goal that
-     shares a word with another domain's pack offers both, the better fit first; the person picks. Without a model the Ask box
-     recognises "create … workflow", "I want to automate …" and "Reconcile …", with or without "I'm a … and" before it.
+- **Composition, at three levels** (ADR 0079, ADR 0080).
+  1. _Selecting an existing workflow from a goal_: goal words select pack patterns and the workspace's own approved designs (at
+     least half a pattern's words). A goal that shares a word with another domain's pack offers both, the better fit first; the
+     person picks. Without a model the Ask box recognises "create … workflow", "I want to automate …" and "Reconcile …", with
+     or without "I'm a … and" before it.
   2. _Adapting a workflow to new data_: delivered. A new layout becomes a confirmed mapping (remembered as knowledge), not a pack
      edit.
-  3. _Constructing a workflow from discovered knowledge and capabilities_: not delivered; XO builds nothing from scratch.
+  3. _Constructing a workflow from discovered knowledge and capabilities_: delivered for one kind of work, comparing records
+     between datasets (reconcile, match, compare, check … against …). XO builds the design from the workspace's documents,
+     approved knowledge, the goal and, if allowed, a model, all checked against the data (ADR 0080).
+     - Other kinds of work are composed only from compiled procedure documents and the capability catalogue (ADR 0043), which
+       does not invent steps no document describes.
+     - A constructed design does not build a ledger of receipts, due dates or chasers.
+     - Blueprint extensions and Workflow IR remain two runtimes.
+- **Construction** reads each document's largest table, from up to the last 200 sources.
+  - Datasets are layouts at least 80% alike.
+  - It needs two datasets that share at least one identifier (exact, normalised) and a pair of amount columns.
+  - A party column is used only when it holds one value for every reference row each reported document matches.
+  - A constructed design's currency is read from symbols in the documents (₹/Rs, $, €, £), else `XXX` (no currency).
+  - It is offered beside pack designs, never in place of them; a person approves one.
 - **Measured on synthetic data only.** Every test fixture is anonymized and synthetic, written without looking at the packs'
   names. The real pilot files are held back as a blind test, not yet run. Nothing here is production-validated.
 - **Role proposals** come from the schemas a pack declares and its vocabulary. A role whose required columns cannot be found by

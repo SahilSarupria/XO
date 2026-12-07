@@ -62,6 +62,7 @@ import { confirmedLayouts } from '../understanding/layouts.js';
 import { decidePlacement, hintsFor, roleQuestion, structuralMiss, type Question, type Unreadable } from '../understanding/understand.js';
 import { getReconciliation, putReconciliation, reconcileDocuments, type ReconciliationRecord } from '../understanding/reconciliation.js';
 import { coverageOf } from '../understanding/coverage-of.js';
+import { constructDesigns, type ConstructionTrace } from '../understanding/construct-design.js';
 
 const bad = (m: string): never => {
   throw new XoError(ErrorCode.INVALID_ARGUMENT, m);
@@ -70,10 +71,13 @@ const today = (): string => new Date().toISOString().slice(0, 10);
 
 interface Candidate {
   readonly digest: string;
-  readonly from: 'pattern' | 'variant' | 'model';
+  /** `constructed`: built by XO from the workspace's own documents and knowledge, with no pack (ADR 0080). */
+  readonly from: 'pattern' | 'variant' | 'model' | 'constructed';
   readonly blueprint: Blueprint;
   readonly problems: readonly string[];
   readonly shadow?: ShadowScore;
+  /** How a constructed design was built: datasets, the relationship, its evidence, the hints followed and not followed. */
+  readonly construction?: ConstructionTrace;
 }
 interface Composition {
   readonly compositionId: string;
@@ -485,7 +489,10 @@ export function registerCompositionRoutes(
       const s = await shapeOf(w, dataConfig, r);
       if (s !== undefined) shapes.push({ filename: s.shape.filename, headers: s.shape.headers.slice(0, 15) });
     }
-    const candidates: { from: Candidate['from']; blueprint: Blueprint }[] = patternCandidates(goal as string, patterns).map((p) => ({
+    const candidates: { from: Candidate['from']; blueprint: Blueprint; construction?: ConstructionTrace }[] = patternCandidates(
+      goal as string,
+      patterns,
+    ).map((p) => ({
       from: patterns.includes(p) ? 'pattern' : 'variant',
       blueprint: p,
     }));
@@ -497,14 +504,30 @@ export function registerCompositionRoutes(
       if (m.blueprint !== undefined) candidates.push({ from: 'model', blueprint: m.blueprint });
       else modelUnavailable = `the model's candidate did not pass the checks: ${m.problems.slice(0, 3).join('; ')}`;
     } else if ('unavailable' in governed) modelUnavailable = governed.unavailable;
+    // level 3 (ADR 0080): XO also builds a design from the workspace's own documents and knowledge, pack or no pack; a design a
+    // person approved before is a saved pattern by now and was selected above, so it is not built again
+    const built = await constructDesigns({
+      workspace: w,
+      dataConfig,
+      goal: goal as string,
+      sources: current,
+      ...('model' in governed ? { model: governed.model } : {}),
+    });
+    for (const d of built.designs)
+      if (!candidates.some((c) => c.blueprint.id === d.blueprint.id))
+        candidates.push({ from: 'constructed', blueprint: d.blueprint, construction: d.trace });
     if (candidates.length === 0) {
-      // say why and what would help (ADR 0079): which work the installed packs can set up, and the words that select each
+      // say why and what would help (ADR 0079, 0080): what XO tried to build, and which work the installed packs can set up
       const covers = [...new Map(patterns.map((p) => [p.id.split('.')[0], p])).values()]
         .slice(0, 6)
         .map((p) => `“${p.goal}” (words: ${p.goalWords.join(', ')})`);
+      const tried =
+        built.trace !== undefined
+          ? `XO tried to build one from the workspace's documents: ${built.trace.why}. ${built.trace.next} `
+          : 'XO builds a design itself only for comparing records (reconcile, match, compare, check … against …). ';
       throw new XoError(
         ErrorCode.PRECONDITION_FAILED,
-        `no pattern in the installed packs fits this goal: XO selects a pattern when the goal has at least half of its words, and builds nothing from scratch. ${
+        `no pattern in the installed packs fits this goal. ${tried}${
           covers.length > 0 ? `The installed packs can set up: ${covers.join('; ')}. ` : 'No pack is installed. '
         }Describe the goal with those words, or install a pack that covers it.`,
       );
@@ -538,6 +561,7 @@ export function registerCompositionRoutes(
         blueprint: c.blueprint,
         problems,
         ...(shadow !== undefined ? { shadow } : {}),
+        ...(c.construction !== undefined ? { construction: c.construction } : {}),
       });
     }
     scored.sort(
@@ -626,6 +650,17 @@ export function registerCompositionRoutes(
       compositionId: c.compositionId,
       processed: [],
       unrouted: [],
+      // a constructed design's relationship was shown with its counts and approved with the design (ADR 0080)
+      ...(cand!.from === 'constructed' && bp.reconcile !== undefined
+        ? {
+            relationship: {
+              referenceColumn: bp.reconcile.reference.key,
+              reportedColumn: bp.reconcile.reported.key,
+              by,
+              at: new Date().toISOString(),
+            },
+          }
+        : {}),
     };
     await extensionStore(w, dataConfig).put(ext);
     await write(w, { ...c, approved: { digest: cand!.digest, extensionId: ext.extensionId, at, by, unscored } });
@@ -634,11 +669,14 @@ export function registerCompositionRoutes(
         ...bp,
         proven: { at, documents: cand!.shadow.documents, correct: cand!.shadow.correct, missed: cand!.shadow.missed },
       });
+    // a design XO built and a person approved becomes this workspace's own pattern: the same goal selects it next time, by words,
+    // with no construction and no model (ADR 0080)
+    else if (cand!.from === 'constructed') await saveProvenPattern(w, dataConfig, bp);
     await recordAudit(req, w, dataConfig, {
       event: 'composition.approved',
       result: 'succeeded',
       target: { kind: 'composition', id: c.compositionId },
-      detail: { extensionId: ext.extensionId, ledgerId, unscored },
+      detail: { extensionId: ext.extensionId, ledgerId, unscored, from: cand!.from },
     });
     return json(201, { extension: ext });
   });

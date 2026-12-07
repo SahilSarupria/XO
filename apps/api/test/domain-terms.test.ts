@@ -17,6 +17,7 @@ const GUARDED = [
   'apps/studio/src/ui/Understanding.tsx',
   'apps/studio/src/platform/wire-understanding.ts',
   'packages/compiler/src/tabular/xlsb.ts',
+  'apps/studio/src/ui/ExtensionsPanel.tsx',
 ];
 
 const files = (p: string): string[] => {

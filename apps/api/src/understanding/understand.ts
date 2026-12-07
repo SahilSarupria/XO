@@ -16,6 +16,8 @@ import { routeDocument, type Blueprint, type DocumentShape } from '@xo/blueprint
 import type { DocumentInput, DocumentReading, DocumentSchema } from '@xo/document-fields';
 import {
   DEFAULT_LAYOUT_THRESHOLD,
+  fingerprintOf,
+  layoutSimilarity,
   matchLayout,
   profileDocument,
   proposeRoles,
@@ -182,6 +184,11 @@ export function decidePlacement(i: {
         at: i.at,
       },
     };
+  // a constructed design names its documents by layout (ADR 0080): the header of the documents it was built from
+  for (const s of i.schemas)
+    for (const l of i.blueprint.routing[s.id]?.layouts ?? [])
+      if (profile.tables.some((t) => layoutSimilarity(l.keys, fingerprintOf(t).keys) >= DEFAULT_LAYOUT_THRESHOLD))
+        return { profile, placed: { schemaId: s.id, how: 'routing' } };
   const routed = routeDocument(i.opened.shape, i.blueprint.routing);
   if (routed !== undefined && i.schemas.some((s) => s.id === routed)) return { profile, placed: { schemaId: routed, how: 'routing' } };
   return { profile, question: roleQuestion(i.sourceId, i.opened.shape.filename, profile, proposals(), i.at) };

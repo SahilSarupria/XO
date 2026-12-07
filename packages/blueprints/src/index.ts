@@ -40,6 +40,11 @@ export interface Routing {
    * `routeDocument`: a weak hint for the structural role proposals (ADR 0079), never enough to place a document by itself.
    */
   readonly kinds?: readonly string[];
+  /**
+   * Layouts (tolerant header fingerprints, ADR 0080) whose documents are this schema: how a design XO constructed from the
+   * workspace's own documents tells them apart. A document whose header is at least 80% like one is placed by it.
+   */
+  readonly layouts?: readonly { readonly id: string; readonly keys: readonly string[] }[];
 }
 
 export interface Blueprint {
@@ -126,7 +131,7 @@ export function checkBlueprint(b: unknown): string[] {
   if (rec !== undefined) out.push(...reconcileProblems(rec, schemas, reconciled));
   for (const s of schemas) {
     const r = routing[s.id];
-    if (r === undefined || ![r.filename, r.subject, r.from, r.words].some((l) => Array.isArray(l) && l.length > 0))
+    if (r === undefined || ![r.filename, r.subject, r.from, r.words, r.layouts].some((l) => Array.isArray(l) && l.length > 0))
       out.push(`routing for ${s.id} says how to tell its documents`);
     // a schema the reconciliation reads needs no ledger rule: its records are compared, not booked
     if (intakeRules[s.id] === undefined && !reconciled.has(s.id)) out.push(`ledger.intake has no rule for ${s.id}`);

@@ -21,6 +21,7 @@ const ORIGIN: Readonly<Record<CompositionView['candidates'][number]['from'], str
   pattern: 'From the installed pack',
   variant: 'A variant of the pack’s design',
   model: 'Adapted to your documents by a model',
+  constructed: 'Built by XO from your documents',
 };
 
 const money = (n: number, currency: string) =>
@@ -139,6 +140,7 @@ export function Compose(props: {
                   <strong>{c.name}</strong>
                   <span className="muted small">{ORIGIN[c.from]}</span>
                 </div>
+                {c.construction !== undefined ? <HowBuilt construction={c.construction} /> : null}
                 {c.shadow !== undefined ? (
                   <p className="small">
                     On your labelled month: {c.shadow.correct} matched correctly, {c.shadow.falseMatches} wrong, {c.shadow.missed} missed
@@ -672,5 +674,27 @@ function Cases(props: { workspaceId: string; ledgerId: string; board: CaseBoard 
       ) : null}
       {problem !== undefined ? <ProblemNotice problem={problem} /> : null}
     </section>
+  );
+}
+
+/** What a design XO built compares, and the evidence for each choice, so a person approves it knowing why (ADR 0080). */
+function HowBuilt(props: { construction: NonNullable<CompositionView['candidates'][number]['construction']> }) {
+  const c = props.construction;
+  return (
+    <div className="stack small" aria-label="How XO built it">
+      <p>
+        Checks each <strong>{c.reported}</strong> record against the <strong>{c.reference}</strong>: “{c.key.reported}” matched to “
+        {c.key.reference}”, comparing “{c.amount.reported}” with “{c.amount.reference}”
+        {c.party !== undefined ? `, and “${c.party}” says whose each record is` : ''}.
+      </p>
+      <ul className="muted">
+        {c.evidence.map((e) => (
+          <li key={e}>{e}</li>
+        ))}
+      </ul>
+      {c.overruled.length > 0 ? <p>Not followed: {c.overruled.join('; ')}.</p> : null}
+      {c.unused.length > 0 ? <p className="muted">Not used: {c.unused.join(', ')}.</p> : null}
+      {c.notConstructed.length > 0 ? <p className="muted">Not built: {c.notConstructed.join('; ')}.</p> : null}
+    </div>
   );
 }

@@ -743,6 +743,19 @@
         "docs/adr/0079-understanding-to-workflow.md"
       ],
       "limits": "Tested on workbooks written by a test encoder from the MS-XLSB layout; not yet on a file saved by Excel."
+    },
+    {
+      "id": "compose.construct-comparison",
+      "area": "compose",
+      "capability": "Construct a record-comparison workflow with no pack, from the workspace's own documents (datasets, schemas, relationship, amounts, party) and approved knowledge, with a goal or model reading checked against the data; approved, it becomes the workspace's deterministic pattern",
+      "level": "tested",
+      "evidence": [
+        "packages/understanding/test/construct.test.ts",
+        "apps/api/test/workflow-construction.test.ts",
+        "apps/studio/test/ui/construction.test.tsx",
+        "docs/adr/0080-workflow-construction.md"
+      ],
+      "limits": "Builds only comparisons between datasets; other kinds of work are composed from compiled procedure documents (ADR 0043). Synthetic data only; no constructed ledger of receipts or chasers."
     }
   ]
 }

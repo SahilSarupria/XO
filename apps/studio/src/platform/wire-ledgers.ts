@@ -8,9 +8,22 @@ import { parseCoverage, type CoverageView } from './wire-understanding';
 
 type Json = Record<string, unknown>;
 
+/** How XO built a design itself, from the workspace's documents (ADR 0080): what it compares, and why. */
+export interface ConstructionView {
+  readonly reference: string;
+  readonly reported: string;
+  readonly key: { readonly reference: string; readonly reported: string };
+  readonly amount: { readonly reference: string; readonly reported: string };
+  readonly party?: string;
+  readonly evidence: readonly string[];
+  readonly overruled: readonly string[];
+  readonly unused: readonly string[];
+  readonly notConstructed: readonly string[];
+}
 export interface CandidateView {
   readonly digest: string;
-  readonly from: 'pattern' | 'variant' | 'model';
+  readonly from: 'pattern' | 'variant' | 'model' | 'constructed';
+  readonly construction?: ConstructionView;
   readonly name: string;
   readonly blueprintId: string;
   readonly problems: readonly string[];
@@ -29,6 +42,29 @@ export interface CompositionView {
   readonly modelUnavailable?: string;
   readonly approvedExtensionId?: string;
 }
+function parseConstruction(v: unknown, path: string): ConstructionView | undefined {
+  const t = obj(v, path);
+  if (t['plan'] === undefined) return undefined;
+  const p = obj(t['plan'], `${path}.plan`);
+  const pair = (x: unknown, at: string) => {
+    const o = obj(x, at);
+    return { reference: str(o['reference'], `${at}.reference`), reported: str(o['reported'], `${at}.reported`) };
+  };
+  const party = optStr(p['party'], `${path}.plan.party`);
+  const caps = t['capabilities'] === undefined ? {} : obj(t['capabilities'], `${path}.capabilities`);
+  return {
+    reference: str(p['reference'], `${path}.plan.reference`),
+    reported: str(p['reported'], `${path}.plan.reported`),
+    key: pair(p['key'], `${path}.plan.key`),
+    amount: pair(p['amount'], `${path}.plan.amount`),
+    ...(party !== undefined ? { party } : {}),
+    evidence: strArr(p['evidence'] ?? [], `${path}.plan.evidence`),
+    overruled: strArr(p['overruled'] ?? [], `${path}.plan.overruled`),
+    unused: strArr(t['unused'] ?? [], `${path}.unused`),
+    notConstructed: strArr(caps['notConstructed'] ?? [], `${path}.capabilities.notConstructed`),
+  };
+}
+
 export function parseComposition(v: unknown): CompositionView {
   const c = obj(obj(v, 'body')['composition'], 'composition');
   const modelUnavailable = optStr(c['modelUnavailable'], 'composition.modelUnavailable');
@@ -43,7 +79,8 @@ export function parseComposition(v: unknown): CompositionView {
       const from = str(k['from'], `candidates[${i}].from`);
       return {
         digest: str(k['digest'], `candidates[${i}].digest`),
-        from: from === 'model' || from === 'variant' ? from : 'pattern',
+        from: from === 'model' || from === 'variant' || from === 'constructed' ? from : 'pattern',
+        ...(k['construction'] !== undefined ? { construction: parseConstruction(k['construction'], `candidates[${i}].construction`) } : {}),
         name: str(b['name'], `candidates[${i}].blueprint.name`),
         blueprintId: str(b['id'], `candidates[${i}].blueprint.id`),
         problems: strArr(k['problems'], `candidates[${i}].problems`),

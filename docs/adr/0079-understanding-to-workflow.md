@@ -71,7 +71,8 @@ synthetic rehearsal data had been written with the pack's own file names and hea
 - **Selecting an existing workflow from a goal.** Exists: goal words select pack patterns; Ask now also recognises "I'm a … and
   I want to automate …" with no model. "No pattern fits" says why and what the packs cover.
 - **Adapting a workflow to new data.** Delivered by this ADR: new layouts become confirmed mappings, not pack edits.
-- **Constructing a workflow from discovered knowledge and capabilities.** Not delivered.
+- **Constructing a workflow from discovered knowledge and capabilities.** Not delivered by this ADR. ADR 0080 delivers it for
+  comparing records between datasets.
 
 ## Consequences and known debt
 
