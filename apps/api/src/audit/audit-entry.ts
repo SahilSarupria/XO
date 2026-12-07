@@ -57,6 +57,11 @@ export const AUDIT_EVENTS = [
   // Phase 2.1 (ADR 0075): candidates composed for a goal, one approved and installed, an extension run (ids and counts only).
   'composition.proposed',
   'composition.approved',
+  // ADR 0082: workflows XO constructs on the canonical engine (approvals, procedures): proposed, approved, run and decided
+  'workflow_design.proposed',
+  'workflow_design.approved',
+  'constructed_workflow.run_started',
+  'constructed_workflow.decided',
   'extension.ran',
   'ledger.chaser_not_sent',
   'ledger.chasers_sent',

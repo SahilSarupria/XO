@@ -755,7 +755,7 @@
         "apps/studio/test/ui/construction.test.tsx",
         "docs/adr/0080-workflow-construction.md"
       ],
-      "limits": "Builds comparisons (ADR 0080) and ledgers (ADR 0081); approvals and procedures are separate rows. Synthetic data only."
+      "limits": "Builds comparisons (ADR 0080), ledgers (ADR 0081), approvals and procedures (ADR 0082). Synthetic data only."
     },
     {
       "id": "compose.construct-ledger",
@@ -769,6 +769,34 @@
         "docs/adr/0081-constructed-ledgers.md"
       ],
       "limits": "Contacts are read at build time; no receipts with lines, deductions or rate differences; synthetic data only."
+    },
+    {
+      "id": "compose.one-engine",
+      "area": "compose",
+      "capability": "One engine: blueprint extensions and constructed workflows run as Workflow IR on the canonical runtime, journaled, held by emergency stops, with XO's own operations as one internal connector",
+      "level": "tested",
+      "evidence": [
+        "apps/api/test/one-engine.test.ts",
+        "apps/api/test/brokerage-vertical.test.ts",
+        "docs/adr/0082-one-engine-constructed-approvals-and-procedures.md"
+      ],
+      "limits": "Constructed definitions are serialised in one process (no cross-process leases yet); compiled and constructed definitions keep separate records."
+    },
+    {
+      "id": "compose.construct-approval",
+      "area": "compose",
+      "capability": "Construct an approval workflow: who approves what only from sentences in the goal or approved knowledge, applied per request; signed decisions; a request no rule covers goes to a person; every outcome recorded",
+      "level": "tested",
+      "evidence": ["packages/understanding/test/approval-procedure-construct.test.ts", "apps/api/test/one-engine.test.ts"],
+      "limits": "Approvers are shown, and decided by whoever holds the reviewer role; synthetic data only."
+    },
+    {
+      "id": "compose.construct-procedure",
+      "area": "compose",
+      "capability": "Construct a multi-step procedure from the goal's own steps over XO's operations (update, draft chasers, approve, send, escalate); an approval always precedes a send and shows exactly what goes; unknown steps are named, not built",
+      "level": "tested",
+      "evidence": ["packages/understanding/test/approval-procedure-construct.test.ts", "apps/api/test/one-engine.test.ts"],
+      "limits": "Only XO's own operations; actions in other systems need a bound connector (generated workflows). Synthetic data only."
     }
   ]
 }

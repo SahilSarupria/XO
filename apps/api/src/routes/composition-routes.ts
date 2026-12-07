@@ -63,6 +63,7 @@ import { decidePlacement, hintsFor, roleQuestion, structuralMiss, type Question,
 import { getReconciliation, putReconciliation, reconcileDocuments, type ReconciliationRecord } from '../understanding/reconciliation.js';
 import { coverageOf } from '../understanding/coverage-of.js';
 import { constructDesigns, type ConstructionTrace } from '../understanding/construct-design.js';
+import { engineRunner, lowerExtension } from '../constructed/engine.js';
 
 const bad = (m: string): never => {
   throw new XoError(ErrorCode.INVALID_ARGUMENT, m);
@@ -123,7 +124,45 @@ export async function runExtension(
   extensionId: string,
   asOf = today(),
 ): Promise<RunResult> {
-  return withExtensionLock(extensionId, () => runExtensionNow(ctx, extensionId, asOf));
+  return withExtensionLock(extensionId, () =>
+    ctx.env['XO_EXTENSION_ENGINE'] === 'direct' ? runExtensionNow(ctx, extensionId, asOf) : runOnEngine(ctx, extensionId, asOf),
+  );
+}
+
+/**
+ * ADR 0082 — one engine: an extension's run is a Workflow IR run on the canonical runtime, journaled step by step and held by an
+ * emergency stop like any other. Its one step brings the extension up to date; the result is the same as a direct run's, with
+ * the engine run it was. `XO_EXTENSION_ENGINE=direct` runs without the engine (a fallback, not the default).
+ */
+async function runOnEngine(ctx: Parameters<typeof runExtension>[0], extensionId: string, asOf: string): Promise<RunResult> {
+  let result: RunResult | undefined;
+  let failure: unknown;
+  const { runner } = await engineRunner(ctx, {
+    scope: `extensions/${extensionId}`,
+    definitionId: extensionId,
+    component: lowerExtension(extensionId),
+    operations: {
+      run_extension: async (args) => {
+        try {
+          result = await runExtensionNow(ctx, extensionId, typeof args['asOf'] === 'string' ? args['asOf'] : asOf);
+        } catch (e) {
+          failure = e;
+          throw e;
+        }
+        return { read: result.read, recorded: result.recorded, matched: result.matched, status: result.coverage.status };
+      },
+    },
+  });
+  const r = await runner.start({ inputs: { asOf } });
+  if (r.state === 'completed' && result !== undefined) return { ...result, engine: { runId: r.runId, state: r.state } };
+  if (failure !== undefined) throw failure;
+  // a run an emergency stop holds stays where it is, with nothing done
+  if (r.state === 'created' || r.state === 'running')
+    throw new XoError(ErrorCode.PRECONDITION_FAILED, 'an emergency stop holds this workflow: nothing was run');
+  throw new XoError(
+    ErrorCode.PRECONDITION_FAILED,
+    `the run did not complete (${r.state}${r.escalation !== undefined ? `: ${r.escalation.code} ${r.escalation.reason}` : ''})`,
+  );
 }
 
 export interface RunResult {
@@ -144,6 +183,8 @@ export interface RunResult {
   readonly reconciliation?: ReconciliationRecord;
   /** Model calls made to propose column mappings (0 unless the instance allows them). */
   readonly modelMappingCalls: number;
+  /** ADR 0082: the Workflow IR run this was, on the canonical runtime (absent when run without the engine). */
+  readonly engine?: { readonly runId: string; readonly state: string };
 }
 
 const MAPPING_SYSTEM =

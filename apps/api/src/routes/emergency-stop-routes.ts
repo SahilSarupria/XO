@@ -1,3 +1,6 @@
+import { XO_CONNECTOR, XO_OPERATIONS } from '../constructed/engine.js';
+import { extensionStore } from '../extensions/extensions.js';
+import { constructedWorkflowsStore } from './constructed-workflow-routes.js';
 import { ErrorCode, NotFoundError, XoError } from '@xo/errors';
 import { actorFromPrincipal } from '@xo/audit';
 import { readInstanceStop } from '@xo/instance';
@@ -91,8 +94,16 @@ export function registerEmergencyStopRoutes(
         const entity = await workspaceWorkflowEntitiesStore(dataConfig.dataRootDir, workspace.workspaceId).get(target);
         if (entity === undefined) throw new NotFoundError(`workflow "${target}"`);
         definitionIds = [...new Set(entity.versions.map((v) => v.definition.definitionId))];
+      } else if (scope === 'workflow' && target.startsWith('ext_')) {
+        if ((await extensionStore(workspace, dataConfig).get(target)) === undefined) throw new NotFoundError(`extension "${target}"`);
+      } else if (scope === 'workflow' && target.startsWith('cwf_')) {
+        await constructedWorkflowsStore(workspace, dataConfig).get(target);
       } else if (scope === 'workflow') {
         await workspaceDefinitionsStore(workspace, dataConfig).get(target);
+      } else if (target.split('.')[0] === XO_CONNECTOR) {
+        // XO's own operations (ADR 0082) are always there: no binding names them
+        const op = target.slice(XO_CONNECTOR.length + 1);
+        if (scope === 'capability' && !Object.keys(XO_OPERATIONS).includes(op)) throw new NotFoundError(`operation "${target}"`);
       } else {
         const connector = target.split('.')[0]!;
         const bound = (await readConnectorBindings(workspace, dataConfig)).bindings;

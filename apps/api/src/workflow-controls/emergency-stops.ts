@@ -39,7 +39,8 @@ interface StopFile {
 }
 
 const TARGET: Readonly<Record<StopScope, RegExp>> = {
-  workflow: /^(wfl|gwf)_[0-9a-z_]{4,64}$/,
+  // ADR 0082: a constructed workflow (cwf_) and a blueprint extension (ext_) run on the same engine and stop the same way
+  workflow: /^(wfl|gwf|cwf|ext)_[0-9a-z_]{4,64}$/,
   connector: /^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$/,
   capability: /^[A-Za-z0-9][A-Za-z0-9_:-]{0,127}\.[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$/,
 };
@@ -51,7 +52,7 @@ export function validateStop(scope: unknown, target: unknown): { scope: StopScop
     throw new XoError(
       ErrorCode.INVALID_ARGUMENT,
       scope === 'workflow'
-        ? 'target must be a workflow id (wfl_…) or a generated workflow id (gwf_…)'
+        ? 'target must be a workflow id (wfl_…), a generated workflow id (gwf_…), a constructed workflow id (cwf_…) or an extension id (ext_…)'
         : scope === 'connector'
           ? 'target must be a connector id as bound in the workspace'
           : 'target must be <connector>.<operation>',

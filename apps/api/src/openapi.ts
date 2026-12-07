@@ -1905,6 +1905,88 @@ export const openApiDocument = {
         responses: { '200': { description: '{ version }' } },
       },
     },
+    '/workspaces/{workspaceId}/workflow-designs': {
+      post: {
+        summary: 'Design an approval workflow or a multi-step procedure from a goal (ADR 0082; author role)',
+        'x-xo-permission': 'author',
+        description:
+          'Body `{ goal }`. An approval goal gets a design from who-approves-what sentences in the goal or approved knowledge (never from data), applied to the workspace’s table of requests; with no such sentence, 412 says what to state. A goal of several steps (update, draft chasers, approve, send, escalate) gets a procedure over the installed workflow that fits; a send always follows an approval a person decides. Each design carries its steps, evidence, warnings and what was not built, and is checked against the Workflow IR rules.',
+        parameters: [{ name: 'workspaceId', in: 'path', required: true, schema: { type: 'string' } }],
+        responses: { '201': { description: '{ designs }' } },
+      },
+    },
+    '/workspaces/{workspaceId}/workflow-designs/{designId}/approve': {
+      post: {
+        summary: 'Approve and install a constructed workflow (ADR 0082; manage role)',
+        'x-xo-permission': 'manage',
+        description:
+          'Body `{ digest, acknowledgeWarnings? }`. A design with warnings needs acknowledgeWarnings: true (412 otherwise, naming each). Audited.',
+        parameters: [
+          { name: 'workspaceId', in: 'path', required: true, schema: { type: 'string' } },
+          { name: 'designId', in: 'path', required: true, schema: { type: 'string' } },
+        ],
+        responses: { '201': { description: '{ workflow }' } },
+      },
+    },
+    '/workspaces/{workspaceId}/constructed-workflows': {
+      get: {
+        summary: 'The workspace’s constructed workflows (ADR 0082; read role)',
+        'x-xo-permission': 'read',
+        parameters: [{ name: 'workspaceId', in: 'path', required: true, schema: { type: 'string' } }],
+        responses: { '200': { description: '{ workflows }' } },
+      },
+    },
+    '/workspaces/{workspaceId}/constructed-workflows/{workflowId}/runs': {
+      post: {
+        summary: 'Start a run of a constructed workflow on the engine (ADR 0082; author role)',
+        'x-xo-permission': 'author',
+        description:
+          'Body `{ asOf? }`. An approval workflow runs over the requests in the documents of its layout that its register has not decided (200 with run: null when there are none). Answers the run: state, outputs, and the approvals waiting for a person with their summaries.',
+        parameters: [
+          { name: 'workspaceId', in: 'path', required: true, schema: { type: 'string' } },
+          { name: 'workflowId', in: 'path', required: true, schema: { type: 'string' } },
+        ],
+        responses: { '201': { description: '{ run }' } },
+      },
+    },
+    '/workspaces/{workspaceId}/constructed-workflows/{workflowId}/runs/{runId}': {
+      get: {
+        summary: 'Where a constructed workflow’s run stands (ADR 0082; read role)',
+        'x-xo-permission': 'read',
+        parameters: [
+          { name: 'workspaceId', in: 'path', required: true, schema: { type: 'string' } },
+          { name: 'workflowId', in: 'path', required: true, schema: { type: 'string' } },
+          { name: 'runId', in: 'path', required: true, schema: { type: 'string' } },
+        ],
+        responses: { '200': { description: '{ run }' } },
+      },
+    },
+    '/workspaces/{workspaceId}/constructed-workflows/{workflowId}/runs/{runId}/approvals/{approvalId}': {
+      post: {
+        summary: 'Decide an approval step (ADR 0082; review role, recent sign-in)',
+        'x-xo-permission': 'review',
+        description:
+          'Body `{ action: approve | reject, comment? }`. The decision is signed with the workspace’s approval key and verified by the engine; the run goes on. `runId` is the item’s run for an approval workflow (as listed in waitingFor).',
+        parameters: [
+          { name: 'workspaceId', in: 'path', required: true, schema: { type: 'string' } },
+          { name: 'workflowId', in: 'path', required: true, schema: { type: 'string' } },
+          { name: 'runId', in: 'path', required: true, schema: { type: 'string' } },
+          { name: 'approvalId', in: 'path', required: true, schema: { type: 'string' } },
+        ],
+        responses: { '200': { description: '{ run }' } },
+      },
+    },
+    '/workspaces/{workspaceId}/constructed-workflows/{workflowId}/decisions': {
+      get: {
+        summary: 'An approval workflow’s decision register (ADR 0082; read role)',
+        'x-xo-permission': 'read',
+        parameters: [
+          { name: 'workspaceId', in: 'path', required: true, schema: { type: 'string' } },
+          { name: 'workflowId', in: 'path', required: true, schema: { type: 'string' } },
+        ],
+        responses: { '200': { description: '{ decisions }' } },
+      },
+    },
     '/workspaces/{workspaceId}/compositions': {
       post: {
         summary: 'Compose a workflow extension from a goal (Phase 2.1; author role)',
@@ -1955,7 +2037,7 @@ export const openApiDocument = {
         summary: 'Run an extension on the documents it has not processed (Phase 2.1; author role)',
         'x-xo-permission': 'author',
         description:
-          'Routes each new source by the blueprint, reads it, records it in the ledger, matches, opens follow-up cases and brings replies into them. A document nothing fits is listed as unrouted, never guessed. Query `asOf`.',
+          'Routes each new source by the blueprint, reads it, records it in the ledger, matches, opens follow-up cases and brings replies into them. A document nothing fits is listed as unrouted, never guessed. Query `asOf`. ADR 0082: the run is a Workflow IR run on the canonical engine (journaled; `engine.runId` in the answer) and an emergency stop on the extension (`ext_…`) or on `xo.run_extension` holds it (412).',
         parameters: [
           { name: 'workspaceId', in: 'path', required: true, schema: { type: 'string' } },
           { name: 'extensionId', in: 'path', required: true, schema: { type: 'string' } },

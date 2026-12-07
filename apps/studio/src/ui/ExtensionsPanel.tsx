@@ -15,6 +15,7 @@ import type {
 } from '../platform/wire-ledgers';
 import { Badge, Button, ProblemNotice, Skeleton, Spinner, formatWhen, loadedValue, useLoad } from './primitives';
 import { useSession } from './session';
+import { StepsAndApprovals } from './StepsAndApprovals';
 import { CoverageBanner, UnderstandingView } from './Understanding';
 
 const ORIGIN: Readonly<Record<CompositionView['candidates'][number]['from'], string>> = {
@@ -78,6 +79,7 @@ export function ExtensionsPanel(props: { workspaceId: string; canManage: boolean
         </ul>
       ) : null}
       {current !== undefined ? <LedgerView workspaceId={props.workspaceId} extension={current} /> : null}
+      <StepsAndApprovals workspaceId={props.workspaceId} canManage={props.canManage} />
     </section>
   );
 }

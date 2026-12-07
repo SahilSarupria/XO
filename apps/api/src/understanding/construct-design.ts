@@ -115,7 +115,7 @@ const CURRENCY: readonly [RegExp, string][] = [
 ];
 
 /** Reads the documents a construction can use: every distinct table of each current source. */
-async function documentsOf(
+export async function documentsOf(
   w: WorkspaceRecord,
   dc: WorkspaceDataConfig,
   sources: readonly SourceRecord[],

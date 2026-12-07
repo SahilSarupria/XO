@@ -1,0 +1,191 @@
+/**
+ * ADR 0082 in Studio: approvals and procedures XO builds on its engine. A goal becomes a design that says its steps, what it rests
+ * on, what to check and what it did not build; a manager approves it (acknowledging the points to check); a run shows exactly what
+ * waits for a person, who decides it here; an approval workflow's register lists every outcome.
+ */
+import { useState } from 'react';
+import type { ApiProblem } from '../platform/client';
+import type { ConstructedRunView, ConstructedWorkflowView, DecisionView, WorkflowDesignView } from '../platform/wire-constructed';
+import { Badge, Button, ProblemNotice, Spinner, formatWhen, loadedValue, useLoad } from './primitives';
+import { useSession } from './session';
+
+export function StepsAndApprovals(props: { workspaceId: string; canManage: boolean }) {
+  const { client } = useSession();
+  const list = useLoad(() => client.constructedWorkflows(props.workspaceId), [props.workspaceId]);
+  const [goal, setGoal] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [problem, setProblem] = useState<ApiProblem | undefined>(undefined);
+  const [designs, setDesigns] = useState<readonly WorkflowDesignView[] | undefined>(undefined);
+  const design = async () => {
+    setBusy(true);
+    setProblem(undefined);
+    const r = await client.designWorkflow(props.workspaceId, goal.trim());
+    setBusy(false);
+    if (!r.ok) return setProblem(r.problem);
+    setDesigns(r.value);
+  };
+  const approve = async (d: WorkflowDesignView) => {
+    setBusy(true);
+    const r = await client.approveDesign(props.workspaceId, d.designId, d.digest, d.warnings.length > 0);
+    setBusy(false);
+    if (!r.ok) return setProblem(r.problem);
+    setDesigns(undefined);
+    setGoal('');
+    list.reload();
+  };
+  const workflows = loadedValue(list.state) ?? [];
+  return (
+    <section className="stack" aria-labelledby="steps-h">
+      <h3 id="steps-h">Approvals and procedures</h3>
+      <label className="stack">
+        <span>What should happen, step by step?</span>
+        <textarea
+          rows={2}
+          value={goal}
+          onChange={(e) => setGoal(e.target.value)}
+          placeholder="Update what is owed, draft chasers for what is overdue, let me approve them, then send them"
+        />
+      </label>
+      <div className="row">
+        <Button variant="primary" pending={busy} disabled={goal.trim().length < 3} onClick={() => void design()}>
+          Design it
+        </Button>
+      </div>
+      {busy && designs === undefined ? <Spinner label="Designing the workflow" /> : null}
+      {designs?.map((d) => (
+        <div key={d.designId} className="card stack" aria-label="Design XO built">
+          <div className="row">
+            <strong>{d.name}</strong>
+            <span className="muted small">Built by XO from your goal{d.kind === 'approval' ? ', knowledge and documents' : ''}</span>
+          </div>
+          <ol className="stack small" aria-label="Steps">
+            {d.steps.map((s) => (
+              <li key={s}>{s}</li>
+            ))}
+          </ol>
+          {d.evidence.length > 0 ? (
+            <ul className="muted small">
+              {d.evidence.map((e) => (
+                <li key={e}>{e}</li>
+              ))}
+            </ul>
+          ) : null}
+          {d.warnings.length > 0 ? (
+            <div role="alert" className="stack">
+              <strong>Check before using it</strong>
+              <ul>
+                {d.warnings.map((w) => (
+                  <li key={w}>{w.charAt(0).toUpperCase() + w.slice(1)}.</li>
+                ))}
+              </ul>
+            </div>
+          ) : null}
+          {d.notBuilt.length > 0 ? <p className="muted small">Not built: {d.notBuilt.join('; ')}.</p> : null}
+          {props.canManage ? (
+            <Button variant="primary" pending={busy} onClick={() => void approve(d)}>
+              {d.warnings.length > 0 ? 'I checked the points above: use this one' : 'Use this one'}
+            </Button>
+          ) : (
+            <p className="muted small">Someone who manages this workspace approves a design.</p>
+          )}
+        </div>
+      ))}
+      {problem !== undefined ? <ProblemNotice problem={problem} /> : null}
+      {workflows.length > 0 ? (
+        <ul className="stack" aria-label="Approvals and procedures in use">
+          {workflows.map((w) => (
+            <Installed key={w.workflowId} workspaceId={props.workspaceId} workflow={w} />
+          ))}
+        </ul>
+      ) : null}
+    </section>
+  );
+}
+
+function Installed(props: { workspaceId: string; workflow: ConstructedWorkflowView }) {
+  const { client } = useSession();
+  const [run, setRun] = useState<ConstructedRunView | undefined>(undefined);
+  const [note, setNote] = useState<string | undefined>(undefined);
+  const [register, setRegister] = useState<readonly DecisionView[] | undefined>(undefined);
+  const [busy, setBusy] = useState(false);
+  const [problem, setProblem] = useState<ApiProblem | undefined>(undefined);
+  const w = props.workflow;
+  const answer = (r: Awaited<ReturnType<typeof client.runConstructed>>) => {
+    setBusy(false);
+    if (!r.ok) return setProblem(r.problem);
+    setProblem(undefined);
+    setRun(r.value.run);
+    setNote(r.value.why);
+  };
+  const start = async () => {
+    setBusy(true);
+    answer(await client.runConstructed(props.workspaceId, w.workflowId));
+  };
+  const decide = async (a: ConstructedRunView['waitingFor'][number], action: 'approve' | 'reject') => {
+    setBusy(true);
+    const r = await client.decideConstructed(props.workspaceId, w.workflowId, a.runId, a.approvalId, action);
+    if (!r.ok) return answer(r);
+    // the decision was on one item's run: show the whole run again
+    answer(run !== undefined ? await client.constructedRun(props.workspaceId, w.workflowId, run.runId) : r);
+  };
+  const showRegister = async () => {
+    const r = await client.constructedDecisions(props.workspaceId, w.workflowId);
+    if (!r.ok) return setProblem(r.problem);
+    setRegister(r.value);
+  };
+  return (
+    <li className="card stack">
+      <div className="row">
+        <strong>{w.name}</strong>
+        <span className="muted small">approved {formatWhen(w.approvedAt)}</span>
+      </div>
+      <div className="row">
+        <Button variant="secondary" pending={busy} onClick={() => void start()}>
+          Run it now
+        </Button>
+        {w.kind === 'approval' ? (
+          <Button variant="quiet" onClick={() => void showRegister()}>
+            Show decisions
+          </Button>
+        ) : null}
+      </div>
+      {note !== undefined ? <p className="small">{note.charAt(0).toUpperCase() + note.slice(1)}.</p> : null}
+      {run !== undefined ? (
+        <div className="stack" aria-label="This run">
+          <p className="small">
+            {run.state === 'completed' ? (
+              <Badge tone="success">Done</Badge>
+            ) : run.state === 'waiting' ? (
+              <Badge tone="warning">Waiting for you</Badge>
+            ) : (
+              <Badge tone="warning">{run.state}</Badge>
+            )}
+            {run.escalation !== undefined ? ` ${run.escalation}` : ''}
+          </p>
+          {run.waitingFor.map((a) => (
+            <div key={a.approvalId} className="row">
+              <span className="small">{a.summary}</span>
+              <Button variant="primary" pending={busy} onClick={() => void decide(a, 'approve')}>
+                Approve
+              </Button>
+              <Button variant="secondary" pending={busy} onClick={() => void decide(a, 'reject')}>
+                Reject
+              </Button>
+            </div>
+          ))}
+        </div>
+      ) : null}
+      {register !== undefined ? (
+        <ul className="small" aria-label="Decisions">
+          {register.length === 0 ? <li>Nothing decided yet.</li> : null}
+          {register.map((d) => (
+            <li key={d.id}>
+              {d.id}: {d.outcome}
+            </li>
+          ))}
+        </ul>
+      ) : null}
+      {problem !== undefined ? <ProblemNotice problem={problem} /> : null}
+    </li>
+  );
+}

@@ -1,4 +1,14 @@
 import {
+  parseConstructedRun,
+  parseConstructedWorkflows,
+  parseDesigns,
+  parseRegister,
+  type ConstructedRunView,
+  type ConstructedWorkflowView,
+  type DecisionView,
+  type WorkflowDesignView,
+} from './wire-constructed';
+import {
   parseConnectionAnswer,
   parseConnectionList,
   parseConnectionOptions,
@@ -1470,6 +1480,44 @@ export class XoClient {
         ...(acknowledgeWarnings ? { acknowledgeWarnings: true } : {}),
       }),
     );
+  }
+  // ---- ADR 0082: approvals and procedures XO constructs on the engine ----
+  designWorkflow(ws: string, goal: string): Promise<Result<WorkflowDesignView[]>> {
+    return this.call('POST', `/workspaces/${enc(ws)}/workflow-designs`, parseDesigns, this.json({ goal }));
+  }
+  approveDesign(ws: string, designId: string, digest: string, acknowledgeWarnings: boolean): Promise<Result<string>> {
+    return this.call(
+      'POST',
+      `/workspaces/${enc(ws)}/workflow-designs/${enc(designId)}/approve`,
+      (b) => str(obj(obj(b, 'body')['workflow'], 'workflow')['workflowId'], 'workflow.workflowId'),
+      this.json({ digest, ...(acknowledgeWarnings ? { acknowledgeWarnings: true } : {}) }),
+    );
+  }
+  constructedWorkflows(ws: string): Promise<Result<ConstructedWorkflowView[]>> {
+    return this.call('GET', `/workspaces/${enc(ws)}/constructed-workflows`, parseConstructedWorkflows);
+  }
+  runConstructed(ws: string, workflowId: string): Promise<Result<{ run?: ConstructedRunView; why?: string }>> {
+    return this.call('POST', `/workspaces/${enc(ws)}/constructed-workflows/${enc(workflowId)}/runs`, parseConstructedRun, this.json({}));
+  }
+  constructedRun(ws: string, workflowId: string, runId: string): Promise<Result<{ run?: ConstructedRunView; why?: string }>> {
+    return this.call('GET', `/workspaces/${enc(ws)}/constructed-workflows/${enc(workflowId)}/runs/${enc(runId)}`, parseConstructedRun);
+  }
+  decideConstructed(
+    ws: string,
+    workflowId: string,
+    runId: string,
+    approvalId: string,
+    action: 'approve' | 'reject',
+  ): Promise<Result<{ run?: ConstructedRunView; why?: string }>> {
+    return this.call(
+      'POST',
+      `/workspaces/${enc(ws)}/constructed-workflows/${enc(workflowId)}/runs/${enc(runId)}/approvals/${enc(approvalId)}`,
+      parseConstructedRun,
+      this.json({ action }),
+    );
+  }
+  constructedDecisions(ws: string, workflowId: string): Promise<Result<DecisionView[]>> {
+    return this.call('GET', `/workspaces/${enc(ws)}/constructed-workflows/${enc(workflowId)}/decisions`, parseRegister);
   }
   extensions(ws: string): Promise<Result<ExtensionView[]>> {
     return this.call('GET', `/workspaces/${enc(ws)}/extensions`, parseExtensions);

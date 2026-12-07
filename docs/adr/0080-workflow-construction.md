@@ -76,10 +76,10 @@ truth, and a product that is not limited to the packs it ships.
 
 - **Covered: comparing records between datasets** (reconciliation, matching, checking A against B), built from any workspace's
   documents with no pack.
-- **Not covered: other kinds of work**, such as approvals, distribution of documents and multi-step procedures with actions.
-  These are composed from compiled procedure documents and the capability catalogue (ADR 0043), which selects and lowers but does
-  not invent steps no document describes.
+- **Approvals and multi-step procedures** are constructed on the engine (ADR 0082). Other kinds of work, such as distributing
+  documents, are composed from compiled procedure documents and the capability catalogue (ADR 0043), which selects and lowers but
+  does not invent steps no document describes.
 - **A constructed ledger with receipts, due dates and chasers** is now ADR 0081.
-- **Not covered: one engine for both workflow families.** Blueprint extensions and Workflow IR remain separate runtimes.
+- **One engine, approvals and procedures** are ADR 0082.
 - **Measurement.** Construction is checked on synthetic data only, like everything in ADR 0079. Real documents are the blind
   test.
