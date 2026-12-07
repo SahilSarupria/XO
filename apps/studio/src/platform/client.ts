@@ -1453,12 +1453,22 @@ export class XoClient {
     return this.call('POST', `/workspaces/${enc(ws)}/compositions`, parseComposition, this.json({ goal }));
   }
   /** Phase 2.1: installs one candidate, pinned by its digest. */
-  approveComposition(ws: string, compositionId: string, digest: string, acceptUnscored: boolean): Promise<Result<string>> {
+  approveComposition(
+    ws: string,
+    compositionId: string,
+    digest: string,
+    acceptUnscored: boolean,
+    acknowledgeWarnings = false,
+  ): Promise<Result<string>> {
     return this.call(
       'POST',
       `/workspaces/${enc(ws)}/compositions/${enc(compositionId)}/approve`,
       (b) => str(obj(obj(b, 'body')['extension'], 'extension')['extensionId'], 'extension.extensionId'),
-      this.json({ digest, ...(acceptUnscored ? { acceptUnscored: true } : {}) }),
+      this.json({
+        digest,
+        ...(acceptUnscored ? { acceptUnscored: true } : {}),
+        ...(acknowledgeWarnings ? { acknowledgeWarnings: true } : {}),
+      }),
     );
   }
   extensions(ws: string): Promise<Result<ExtensionView[]>> {

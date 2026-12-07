@@ -76,3 +76,62 @@ describe('a design XO built itself', () => {
     expect(calls.find((c) => c.path.endsWith('/approve'))?.body).toEqual({ digest: 'd1', acceptUnscored: true });
   });
 });
+
+describe('a design with points the data could not settle', () => {
+  it('lists them as a warning, and approving acknowledges them', async () => {
+    let approveBody: unknown;
+    const fetchImpl = async (input: RequestInfo | URL, init?: RequestInit) => {
+      const path = new URL(String(input), 'http://x').pathname.replace(/^\/api/, '');
+      if (path === '/workspaces/w1/compositions')
+        return reply(201, {
+          composition: {
+            compositionId: 'cmp_2',
+            goal: 'Reconcile these',
+            candidates: [
+              {
+                digest: 'd2',
+                from: 'constructed',
+                problems: [],
+                blueprint: { id: 'built.def', name: 'Lines against Register' },
+                construction: {
+                  plan: {
+                    reference: 'Register',
+                    reported: 'Lines',
+                    key: { reference: 'No', reported: 'No' },
+                    amount: { reference: 'Value', reported: 'Amount' },
+                    counts: {},
+                    evidence: [],
+                    overruled: [],
+                    amountVerified: false,
+                    warnings: [
+                      'the amount columns were chosen by their names only: they agree on none of the shared records, so check that they hold the same amount before using this',
+                    ],
+                  },
+                  unused: [],
+                  capabilities: { notConstructed: [] },
+                },
+              },
+            ],
+          },
+        });
+      if (path === '/workspaces/w1/compositions/cmp_2/approve') {
+        approveBody = JSON.parse(String(init?.body));
+        return reply(201, { extension: { extensionId: 'ext_2' } });
+      }
+      return reply(404, { error: { code: 'XO_NOT_FOUND', message: 'no route' } });
+    };
+    const user = userEvent.setup();
+    render(
+      <SessionProvider apiKey="k" fetchImpl={fetchImpl} onSignOut={() => undefined}>
+        <Compose workspaceId="w1" canManage onInstalled={() => undefined} />
+      </SessionProvider>,
+    );
+    await user.type(screen.getByLabelText('What do you want XO to do?'), 'Reconcile these');
+    await user.click(screen.getByRole('button', { name: 'Find a way to do it' }));
+    const alert = within(await screen.findByRole('alert'));
+    expect(alert.getByText('Check before using it')).toBeInTheDocument();
+    expect(alert.getByText(/^The amount columns were chosen by their names only/)).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'I checked the points above: use this one' }));
+    await expect.poll(() => approveBody).toEqual({ digest: 'd2', acceptUnscored: true, acknowledgeWarnings: true });
+  });
+});

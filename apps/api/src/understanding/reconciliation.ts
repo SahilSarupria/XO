@@ -228,12 +228,17 @@ export function reconcileDocuments(i: {
     .filter((r) => r.reportedRows.length > 0 && r.category !== 'ambiguous')
     .reduce((s, r) => s + r.reportedRows.length, 0);
   const label = `Reconciled ${reconciledRecords} of ${reportedRecords} reported records${uncovered.length > 0 ? `; ${uncovered.length} document${uncovered.length === 1 ? '' : 's'} not reconciled: no reference` : ''}${result.counts.ambiguous > 0 ? `; ${result.counts.ambiguous} ambiguous, held for a person` : ''}.${tol > 0 ? ` Amounts within ${fromMinor(tol)} count as matched (accepted by a person).` : ' Amounts must agree exactly after rounding to the paisa/cent.'}`;
+  // with no column that says whose each reference row is, "only in the reference" cannot be read as owed (ADR 0080)
+  const unscoped =
+    spec.reference.party === undefined && result.counts.missing_from_reported > 0
+      ? ` ${result.counts.missing_from_reported} record${result.counts.missing_from_reported === 1 ? ' is' : 's are'} only in ${referenceName}; nothing in it says whose they are, so they may belong to parties that sent nothing.`
+      : '';
   return {
     ...base,
     documents: { ...base.documents, reconciled: covered.length, awaitingReference: uncovered.length },
     records: { reported: reportedRecords, reconciled: reconciledRecords },
     relationship: { status: 'confirmed', referenceColumn: rc, reportedColumn: pc, by: i.relationship.by, at: i.relationship.at },
-    coverageLabel: label,
+    coverageLabel: label + unscoped,
     requests,
     ...(sentence(requests) !== undefined ? { request: sentence(requests)! } : {}),
     result: { ...result, toleranceUsed: tol },

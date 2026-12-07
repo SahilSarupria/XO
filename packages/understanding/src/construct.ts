@@ -57,7 +57,15 @@ export interface ComparisonPlan {
   readonly reported: Dataset;
   /** Header keys. */
   readonly key: { readonly reference: string; readonly reported: string };
-  readonly amount?: { readonly reference: string; readonly reported: string };
+  readonly amount?: {
+    readonly reference: string;
+    readonly reported: string;
+    /**
+     * True only when the two columns agree on at least half of the shared identifiers that have both amounts. A pair chosen by
+     * header words alone is never verified, and a design built on it must say so.
+     */
+    readonly verified: boolean;
+  };
   readonly party?: string;
   readonly counts: {
     readonly matched: number;
@@ -72,6 +80,11 @@ export interface ComparisonPlan {
   readonly evidence: readonly string[];
   /** Hints this plan disagrees with, and why they were not followed. */
   readonly overruled: readonly string[];
+  /**
+   * What a person must check before using this plan, because the data could not settle it: amounts chosen by name only, a
+   * direction the data does not decide, no column that says whose each reference row is.
+   */
+  readonly warnings: readonly string[];
 }
 
 export type ConstructionOutcome =
@@ -121,13 +134,23 @@ export function groupDatasets(docs: readonly ConstructionDoc[], threshold = 0.8)
     else groups.push({ profile: p, fp, docs: [{ d, p }] });
   }
   const used = new Set<string>();
+  // a file that holds more than one dataset (sheets of a workbook) names each by its sheet, not by the file
+  const groupsPerSource = new Map<string, number>();
+  for (const g of groups)
+    for (const id of new Set(g.docs.map((x) => x.d.sourceId))) groupsPerSource.set(id, (groupsPerSource.get(id) ?? 0) + 1);
   return groups.map((g, i) => {
+    const sheets = new Set(g.docs.map((x) => x.d.sheet));
+    const bySheet =
+      g.docs.every((x) => (groupsPerSource.get(x.d.sourceId) ?? 0) > 1) && sheets.size === 1 && typeof [...sheets][0] === 'string'
+        ? ([...sheets][0] as string)
+        : undefined;
     const counts = new Map<string, number>();
     for (const { d } of g.docs) for (const w of new Set(nameWords(d.filename))) counts.set(w, (counts.get(w) ?? 0) + 1);
     // a name says what the documents have in common: every one of up to three, most of more
     const need = g.docs.length <= 3 ? g.docs.length : Math.ceil(g.docs.length * 0.6);
     const shared = [...counts.entries()].filter(([, n]) => n >= need).map(([w]) => w);
-    let label = shared.length > 0 ? shared.slice(0, 4).join(' ') : (g.profile.name ?? `table with ${g.profile.columns[0]!.header}`);
+    let label =
+      bySheet ?? (shared.length > 0 ? shared.slice(0, 4).join(' ') : (g.profile.name ?? `table with ${g.profile.columns[0]!.header}`));
     label = label.charAt(0).toUpperCase() + label.slice(1);
     if (used.has(label)) label = `${label} (${i + 1})`;
     used.add(label);
@@ -174,13 +197,18 @@ const minor = (v: string): number | undefined => {
   return n === '' || n === '-' || n === '.' ? undefined : toMinor(n);
 };
 
+type RawPlan = Omit<ComparisonPlan, 'origins' | 'overruled' | 'warnings'>;
+
+/** How much of the other side's identifiers a plan's reference holds: the evidence for which one is the reference. */
+const holds = (p: RawPlan): number => p.counts.matched / Math.max(1, p.counts.matched + p.counts.onlyInReported);
+
 /** Reads a plan from two datasets and a direction; undefined when they share no identifiers. */
 function planFor(
   reference: Dataset,
   reported: Dataset,
   keys?: { reference: string; reported: string },
   amounts?: { reference: string; reported: string },
-): Omit<ComparisonPlan, 'origins' | 'overruled'> | undefined {
+): RawPlan | undefined {
   const evidence: string[] = [];
   const refKeys = reference.profile.columns.filter(keyLike);
   const repKeys = reported.profile.columns.filter(keyLike);
@@ -259,7 +287,9 @@ function planFor(
     reference,
     reported,
     key: { reference: best.r.key, reported: best.p.key },
-    ...(amount !== undefined ? { amount: { reference: amount.r.key, reported: amount.p.key } } : {}),
+    ...(amount !== undefined
+      ? { amount: { reference: amount.r.key, reported: amount.p.key, verified: amount.agree > 0 && amount.agree * 2 >= amount.of } }
+      : {}),
     ...(party !== undefined ? { party } : {}),
     counts: {
       matched: best.o.matched,
@@ -329,14 +359,15 @@ export function constructComparison(docs: readonly ConstructionDoc[], hints: rea
       next: 'Supply both sides of the comparison: the documents to check, and the reference to check them against.',
     };
   const plans = new Map<string, ComparisonPlan>();
-  const add = (p: Omit<ComparisonPlan, 'origins' | 'overruled'> | undefined, origin: ComparisonPlan['origins'][number], why?: string) => {
+  const ambiguous = new Set<string>();
+  const add = (p: RawPlan | undefined, origin: ComparisonPlan['origins'][number], why?: string) => {
     if (p === undefined) return;
     const id = `${p.reference.id}>${p.reported.id}:${p.key.reference}=${p.key.reported}:${p.amount?.reference ?? ''}=${p.amount?.reported ?? ''}`;
     const had = plans.get(id);
     plans.set(
       id,
       had === undefined
-        ? { ...p, origins: [origin], overruled: [], evidence: why !== undefined ? [...p.evidence, why] : p.evidence }
+        ? { ...p, origins: [origin], overruled: [], warnings: [], evidence: why !== undefined ? [...p.evidence, why] : p.evidence }
         : {
             ...had,
             origins: [...new Set([...had.origins, origin])],
@@ -350,15 +381,20 @@ export function constructComparison(docs: readonly ConstructionDoc[], hints: rea
       const ab = planFor(a, b);
       const ba = planFor(b, a);
       if (ab === undefined && ba === undefined) continue;
-      const pick =
-        ab === undefined
-          ? ba!
-          : ba === undefined
-            ? ab
-            : ab.counts.matched / Math.max(1, ab.counts.matched + ab.counts.onlyInReported) >=
-                ba.counts.matched / Math.max(1, ba.counts.matched + ba.counts.onlyInReported)
-              ? ab
-              : ba;
+      // when each side holds about as much of the other as the other holds of it, the data does not say which is the reference:
+      // both readings are offered, and neither is taken without a person (or a hint the data supports) deciding
+      if (ab !== undefined && ba !== undefined && Math.abs(holds(ab) - holds(ba)) < 0.15) {
+        for (const p of [ab, ba]) {
+          add(
+            p,
+            'structure',
+            `${p.reference.label} holds ${p.counts.matched} of the ${p.counts.matched + p.counts.onlyInReported} identifiers ${p.reported.label} reports, about as many as the other way round`,
+          );
+          ambiguous.add(`${p.reference.id}>${p.reported.id}`);
+        }
+        continue;
+      }
+      const pick = ab === undefined ? ba! : ba === undefined ? ab : holds(ab) >= holds(ba) ? ab : ba;
       add(
         pick,
         'structure',
@@ -400,10 +436,36 @@ export function constructComparison(docs: readonly ConstructionDoc[], hints: rea
     };
   // a hint that agrees with the evidence lifts its plan a little; the data still decides
   const ranked = [...plans.values()]
-    .map((p) => ({ ...p, overruled, score: Math.min(1, Math.round((p.score + 0.05 * (p.origins.length - 1)) * 1000) / 1000) }))
+    .map((p) => ({
+      ...p,
+      overruled,
+      warnings: warningsOf(p, ambiguous.has(`${p.reference.id}>${p.reported.id}`)),
+      score: Math.min(1, Math.round((p.score + 0.05 * (p.origins.length - 1)) * 1000) / 1000),
+    }))
     .sort((a, b) => b.score - a.score || b.counts.matched - a.counts.matched || a.reference.label.localeCompare(b.reference.label));
   const usedIds = new Set(ranked.slice(0, 1).flatMap((p) => [p.reference.id, p.reported.id]));
   return { outcome: 'composed', datasets, plans: ranked, unused: datasets.filter((d) => !usedIds.has(d.id)) };
+}
+
+/** What the data could not settle for a plan, in words a person can check. */
+function warningsOf(p: Omit<ComparisonPlan, 'warnings'>, ambiguousDirection: boolean): string[] {
+  const out: string[] = [];
+  if (p.amount !== undefined && !p.amount.verified)
+    out.push(
+      p.counts.amountsAgree === 0
+        ? 'the amount columns were chosen by their names only: they agree on none of the shared records, so check that they hold the same amount before using this'
+        : `the amount columns agree on only ${p.counts.amountsAgree} of the shared records: check that they hold the same amount before using this`,
+    );
+  // a direction a hint chose is a decision with evidence; one the data alone could not make is a question
+  if (ambiguousDirection && p.origins.every((o) => o === 'structure'))
+    out.push(
+      `the data does not say which is the reference: ${p.reference.label} and ${p.reported.label} hold about the same share of each other's records; confirm that ${p.reference.label} is the one to check against`,
+    );
+  if (p.party === undefined && p.counts.onlyInReference > 0)
+    out.push(
+      `no column in ${p.reference.label} says whose each record is, so its ${p.counts.onlyInReference} records with no match may belong to parties that sent nothing; they are reported as "only in the reference", not as owed`,
+    );
+  return out;
 }
 
 /** A column name a schema accepts, from a header. */

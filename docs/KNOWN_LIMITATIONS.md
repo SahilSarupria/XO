@@ -285,8 +285,13 @@ Each item names the workstream that owns the fix. None is fixed by UW-0 except w
        does not invent steps no document describes.
      - A constructed design does not build a ledger of receipts, due dates or chasers.
      - Blueprint extensions and Workflow IR remain two runtimes.
-- **Construction** reads each document's largest table, from up to the last 200 sources.
-  - Datasets are layouts at least 80% alike.
+- **Construction** reads every distinct table of each document (up to 20 per document, 400 in all), from up to the last 200 sources.
+  - Datasets are layouts at least 80% alike. A header variant that adds a few columns stays in its dataset; one that renames the
+    key or amount columns becomes a separate dataset (checked on synthetic layouts only; real header variation is the blind test).
+  - Points the data cannot settle are warnings that must be acknowledged before approval: amounts chosen by name only (columns
+    agreeing on fewer than half the shared records), a direction the data does not decide (both readings are offered), and a
+    reference with no column saying whose each record is (every run's coverage then says unmatched reference records may belong to
+    parties that sent nothing).
   - It needs two datasets that share at least one identifier (exact, normalised) and a pair of amount columns.
   - A party column is used only when it holds one value for every reference row each reported document matches.
   - A constructed design's currency is read from symbols in the documents (₹/Rs, $, €, £), else `XXX` (no currency).

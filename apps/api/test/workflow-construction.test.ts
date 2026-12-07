@@ -262,3 +262,126 @@ test('construction: a model’s reading is a hint verified against the data; one
     });
   }
 });
+
+/**
+ * What the data cannot settle is never passed over: amounts chosen by name only, a direction the data does not decide, and a
+ * reference with no column that says whose each row is. Each is a warning; approving needs it acknowledged; the results say what
+ * "only in the reference" can and cannot mean. The reference sits on one sheet of a workbook with other sheets.
+ */
+test('construction: unverified amounts, an undecided direction and an unknown party are warnings a person must acknowledge', async () => {
+  const { xlsb } = await import('../../../packages/compiler/test/tabular/xlsb-builder.js');
+  await withTempDir('xo-construct-warn-', async (dir) => {
+    const { server, base, upload } = await start(dir);
+    try {
+      // a workbook: a rota on the first sheet, the register (no party column) on the second
+      await upload(
+        'operations.xlsb',
+        xlsb([
+          {
+            name: 'Rota',
+            rows: [
+              ['Name', 'Shift', 'Hours'],
+              ['Person A', 'Early', 8],
+              ['Person B', 'Late', 8],
+            ],
+          },
+          {
+            name: 'Register',
+            rows: [
+              ['Consignment', 'Declared Value'],
+              ['CN-50001', 50000],
+              ['CN-50002', 70000],
+              ['CN-50003', 20000],
+              ['CN-90001', 10000],
+            ],
+          },
+        ]),
+      );
+      // the charges billed have nothing to do with the declared values: no amounts agree
+      await upload('alpha_freight_invoice_apr.xlsx', ALPHA_APR);
+      await upload('alpha_freight_invoice_may.xlsx', ALPHA_MAY);
+      const c = (await server.request('POST', `${base}/compositions`, { goal: 'Check our carrier invoices against the register' })).json<{
+        composition: {
+          compositionId: string;
+          candidates: (Candidate & { construction: { plan: { warnings: string[]; amountVerified: boolean } } })[];
+        };
+      }>().composition;
+      const built = c.candidates.find((x) => x.from === 'constructed')!;
+      const p = built.construction.plan;
+      assert.equal(p.reference, 'Register', 'found on the workbook’s second sheet');
+      assert.equal(p.amountVerified, false);
+      assert.ok(
+        p.warnings.some((w) => w.startsWith('the amount columns were chosen by their names only')),
+        JSON.stringify(p.warnings),
+      );
+      assert.ok(p.warnings.some((w) => w.startsWith('no column in Register says whose each record is')));
+
+      const refused = await server.request('POST', `${base}/compositions/${c.compositionId}/approve`, {
+        digest: built.digest,
+        acceptUnscored: true,
+      });
+      assert.equal(refused.status, 412);
+      assert.match(refused.bodyText, /points the data could not settle: .*acknowledgeWarnings: true/);
+      const ap = await server.request('POST', `${base}/compositions/${c.compositionId}/approve`, {
+        digest: built.digest,
+        acceptUnscored: true,
+        acknowledgeWarnings: true,
+      });
+      assert.equal(ap.status, 201, ap.bodyText);
+      const extId = ap.json<{ extension: { extensionId: string } }>().extension.extensionId;
+      const run = (await server.request('POST', `${base}/extensions/${extId}/run`, {})).json<{
+        reconciliation: { coverageLabel: string };
+      }>();
+      assert.match(
+        run.reconciliation.coverageLabel,
+        /1 record is only in the register; nothing in it says whose they are, so they may belong to parties that sent nothing\./,
+      );
+    } finally {
+      await server.stop();
+    }
+  });
+});
+
+test('construction: when the data does not say which side is the reference, both readings are offered, each with a warning', async () => {
+  await withTempDir('xo-construct-dir-', async (dir) => {
+    const { server, base, upload } = await start(dir);
+    try {
+      await upload(
+        'ledger_export.xlsx',
+        xlsx('L', [
+          ['Doc No', 'Value', 'Owner'],
+          ['DOC-1001', 10, 'X'],
+          ['DOC-1002', 20, 'X'],
+          ['DOC-1003', 30, 'Y'],
+        ]),
+      );
+      await upload(
+        'bank_lines.xlsx',
+        xlsx('B', [
+          ['Reference', 'Amount'],
+          ['DOC-1001', 10],
+          ['DOC-1002', 20],
+          ['DOC-1004', 40],
+        ]),
+      );
+      const c = (await server.request('POST', `${base}/compositions`, { goal: 'Reconcile these for me' })).json<{
+        composition: { candidates: (Candidate & { construction: { plan: { reference: string; warnings: string[] } } })[] };
+      }>().composition;
+      const built = c.candidates.filter((x) => x.from === 'constructed');
+      assert.deepEqual(new Set(built.map((x) => x.construction.plan.reference)), new Set(['Ledger', 'Bank lines']));
+      for (const b of built)
+        assert.ok(b.construction.plan.warnings.some((w) => w.startsWith('the data does not say which is the reference')));
+      // naming the sides settles it: one design, no direction warning
+      const named = (
+        await server.request('POST', `${base}/compositions`, { goal: 'Check the bank lines against the ledger export' })
+      ).json<{
+        composition: { candidates: (Candidate & { construction: { plan: { reference: string; warnings: string[] } } })[] };
+      }>().composition;
+      const top = named.candidates.find((x) => x.from === 'constructed')!;
+      assert.equal(top.construction.plan.reference, 'Ledger');
+      assert.ok(!top.construction.plan.warnings.some((w) => w.startsWith('the data does not say')));
+    } finally {
+      await server.stop();
+    }
+  });
+});

@@ -17,6 +17,9 @@ export interface ConstructionView {
   readonly party?: string;
   readonly evidence: readonly string[];
   readonly overruled: readonly string[];
+  /** What the data could not settle; approving needs them acknowledged. */
+  readonly warnings: readonly string[];
+  readonly amountVerified: boolean;
   readonly unused: readonly string[];
   readonly notConstructed: readonly string[];
 }
@@ -60,6 +63,8 @@ function parseConstruction(v: unknown, path: string): ConstructionView | undefin
     ...(party !== undefined ? { party } : {}),
     evidence: strArr(p['evidence'] ?? [], `${path}.plan.evidence`),
     overruled: strArr(p['overruled'] ?? [], `${path}.plan.overruled`),
+    warnings: strArr(p['warnings'] ?? [], `${path}.plan.warnings`),
+    amountVerified: p['amountVerified'] === true,
     unused: strArr(t['unused'] ?? [], `${path}.unused`),
     notConstructed: strArr(caps['notConstructed'] ?? [], `${path}.capabilities.notConstructed`),
   };

@@ -608,6 +608,13 @@ export function registerCompositionRoutes(
     if (cand!.problems.length > 0) throw new XoError(ErrorCode.PRECONDITION_FAILED, 'this candidate does not pass the checks');
     if (cand!.shadow !== undefined && !cand!.shadow.eligible)
       throw new XoError(ErrorCode.PRECONDITION_FAILED, 'this candidate made a false match in shadow; it cannot be approved');
+    // what the data could not settle in a design XO built is acknowledged by the person who approves it, never passed over (ADR 0080)
+    const warnings = cand!.construction?.plan?.warnings ?? [];
+    if (warnings.length > 0 && b['acknowledgeWarnings'] !== true)
+      throw new XoError(
+        ErrorCode.PRECONDITION_FAILED,
+        `this design has points the data could not settle: ${warnings.join('; ')}. Check them, then approve with acknowledgeWarnings: true`,
+      );
     const unscored = cand!.shadow === undefined;
     if (unscored && b['acceptUnscored'] !== true)
       throw new XoError(
@@ -676,7 +683,7 @@ export function registerCompositionRoutes(
       event: 'composition.approved',
       result: 'succeeded',
       target: { kind: 'composition', id: c.compositionId },
-      detail: { extensionId: ext.extensionId, ledgerId, unscored, from: cand!.from },
+      detail: { extensionId: ext.extensionId, ledgerId, unscored, from: cand!.from, warningsAcknowledged: warnings.length },
     });
     return json(201, { extension: ext });
   });

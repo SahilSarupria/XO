@@ -102,10 +102,10 @@ export function Compose(props: {
     if (!r.ok) return setProblem(r.problem);
     setComposition(r.value);
   };
-  const approve = async (digest: string, unscored: boolean) => {
+  const approve = async (digest: string, unscored: boolean, acknowledgeWarnings = false) => {
     if (composition === undefined) return;
     setBusy(true);
-    const r = await client.approveComposition(props.workspaceId, composition.compositionId, digest, unscored);
+    const r = await client.approveComposition(props.workspaceId, composition.compositionId, digest, unscored, acknowledgeWarnings);
     setBusy(false);
     if (!r.ok) return setProblem(r.problem);
     setComposition(undefined);
@@ -157,9 +157,13 @@ export function Compose(props: {
                   <Button
                     variant={c === composition.candidates[0] ? 'primary' : 'secondary'}
                     pending={busy}
-                    onClick={() => void approve(c.digest, c.shadow === undefined)}
+                    onClick={() => void approve(c.digest, c.shadow === undefined, (c.construction?.warnings.length ?? 0) > 0)}
                   >
-                    {c.shadow === undefined ? 'Use this one without a test month' : 'Use this one'}
+                    {(c.construction?.warnings.length ?? 0) > 0
+                      ? 'I checked the points above: use this one'
+                      : c.shadow === undefined
+                        ? 'Use this one without a test month'
+                        : 'Use this one'}
                   </Button>
                 ) : null}
               </div>
@@ -692,6 +696,16 @@ function HowBuilt(props: { construction: NonNullable<CompositionView['candidates
           <li key={e}>{e}</li>
         ))}
       </ul>
+      {c.warnings.length > 0 ? (
+        <div role="alert" className="stack">
+          <strong>Check before using it</strong>
+          <ul>
+            {c.warnings.map((w) => (
+              <li key={w}>{w.charAt(0).toUpperCase() + w.slice(1)}.</li>
+            ))}
+          </ul>
+        </div>
+      ) : null}
       {c.overruled.length > 0 ? <p>Not followed: {c.overruled.join('; ')}.</p> : null}
       {c.unused.length > 0 ? <p className="muted">Not used: {c.unused.join(', ')}.</p> : null}
       {c.notConstructed.length > 0 ? <p className="muted">Not built: {c.notConstructed.join('; ')}.</p> : null}

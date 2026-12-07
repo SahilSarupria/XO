@@ -22,7 +22,9 @@ import {
   asksToCompare,
   constructComparison,
   constructionId,
+  fingerprintOf,
   layoutSimilarity,
+  profileRows,
   readFrame,
   schemaOf,
   type ComparisonPlan,
@@ -60,6 +62,10 @@ export interface ConstructionTrace {
     readonly origins: readonly string[];
     readonly evidence: readonly string[];
     readonly overruled: readonly string[];
+    /** True only when the amount columns agree on at least half of the shared records. */
+    readonly amountVerified: boolean;
+    /** What a person must check before using it; approving needs `acknowledgeWarnings: true` when there are any. */
+    readonly warnings: readonly string[];
   };
   readonly unused: readonly string[];
   readonly capabilities: { readonly used: readonly string[]; readonly notConstructed: readonly string[] };
@@ -90,7 +96,7 @@ const CURRENCY: readonly [RegExp, string][] = [
   [/£|\bgbp\b/i, 'GBP'],
 ];
 
-/** Reads the documents a construction can use: each current source's largest table. */
+/** Reads the documents a construction can use: every distinct table of each current source. */
 async function documentsOf(
   w: WorkspaceRecord,
   dc: WorkspaceDataConfig,
@@ -105,15 +111,25 @@ async function documentsOf(
     if (!bytes.ok) continue;
     const input = documentInputOf(r.extension, bytes.value, r.originalFilename);
     if ('problem' in input) continue;
-    const table = [...(input.tables ?? [])].sort((a, b) => b.rows.length - a.rows.length)[0];
-    if (table === undefined || table.rows.length < 2) continue;
-    docs.push({
-      sourceId: r.sourceId,
-      filename: r.originalFilename,
-      rows: table.rows,
-      ...(table.name !== undefined ? { sheet: table.name } : {}),
-    });
-    if (text.length < 20_000) text += table.rows.flat().join(' ').slice(0, 2000);
+    // every table of a workbook is a candidate dataset: the related one may be on any sheet. The reader gives a sheet both as its
+    // whole grid and as the table found in it, so one table per layout is kept (the one with the most records)
+    const byLayout = new Map<string, { table: NonNullable<typeof input.tables>[number]; records: number }>();
+    for (const table of (input.tables ?? []).filter((t) => t.rows.length >= 2)) {
+      const p = profileRows(table.rows, 0, table.name);
+      if (p === undefined) continue;
+      const id = fingerprintOf(p).id;
+      if ((byLayout.get(id)?.records ?? -1) < p.records) byLayout.set(id, { table, records: p.records });
+    }
+    for (const { table } of [...byLayout.values()].slice(0, 20)) {
+      if (docs.length >= 400) break;
+      docs.push({
+        sourceId: r.sourceId,
+        filename: r.originalFilename,
+        rows: table.rows,
+        ...(table.name !== undefined ? { sheet: table.name } : {}),
+      });
+      if (text.length < 20_000) text += table.rows.flat().join(' ').slice(0, 2000);
+    }
   }
   return { docs, text };
 }
@@ -262,11 +278,16 @@ export async function constructDesigns(i: {
     };
   const currency = CURRENCY.find(([re]) => re.test(text))?.[1] ?? 'XXX';
   const designs: ConstructedDesign[] = [];
-  // the best plan, and a second only when it is a different comparison (not a layout the first already reads)
+  // the best plan, and a second only when it is a different comparison (not a layout the first already reads) or the other
+  // reading of a direction the data does not decide
   const covered = new Set<string>();
+  const pairs = new Set<string>();
   for (const raw of r.plans) {
     if (designs.length >= 2) break;
-    if (raw.amount === undefined || covered.has(raw.reported.id) || covered.has(raw.reference.id)) continue;
+    const undecided = raw.warnings.some((x) => x.startsWith('the data does not say which is the reference'));
+    if (raw.amount === undefined || pairs.has(`${raw.reference.id}>${raw.reported.id}`)) continue;
+    if (!undecided && (covered.has(raw.reported.id) || covered.has(raw.reference.id))) continue;
+    pairs.add(`${raw.reference.id}>${raw.reported.id}`);
     const plan = { ...raw, reference: relabel(raw.reference), reported: relabel(raw.reported) };
     const cid = constructionId(plan);
     const prefix = `built.${cid}`;
@@ -284,6 +305,7 @@ export async function constructDesigns(i: {
         q.reference.id === raw.reference.id &&
         q.reported.id !== raw.reported.id &&
         q.amount !== undefined &&
+        q.amount.verified &&
         q.reported.id !== raw.reference.id,
     );
     const keyCol = rep0.columnOf[plan.key.reported]!;
@@ -366,6 +388,8 @@ export async function constructDesigns(i: {
             ),
           ],
           overruled: plan.overruled,
+          amountVerified: plan.amount!.verified,
+          warnings: plan.warnings,
         },
         unused: r.datasets
           .filter((d) => d.id !== plan.reference.id && d.id !== plan.reported.id && !also.some((q) => q.reported.id === d.id))

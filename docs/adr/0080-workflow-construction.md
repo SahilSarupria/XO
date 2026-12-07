@@ -54,8 +54,23 @@ truth, and a product that is not limited to the packs it ships.
 8. **When nothing can be built, XO says why and what would help.** This uses the ADR 0043 outcomes: `gap` (fewer than two kinds
    of table) and `needs_clarification` (tables that share no identifiers). A goal that is not a comparison is told what XO builds
    itself and what the packs cover.
-9. **Generic.** The constructor has no domain words. The domain-term guard covers it, and a test builds a design in a domain no
-   pack or test fixture elsewhere describes (carrier invoices against a shipment manifest).
+9. **What the data cannot settle is a warning a person must acknowledge.** A constructed design carries `warnings`, and approving
+   one that has any needs `acknowledgeWarnings: true` (otherwise 412, naming each point). The audit records that they were
+   acknowledged. Three are raised today:
+   - **Amounts chosen by name only.** The amount pair is _verified_ only when the two columns agree on at least half of the shared
+     records. Otherwise the pair was chosen by header similarity, and the design says so: it is never presented as a financially
+     verified mapping. An unverified pair is not used to merge other counterparties' layouts into the design.
+   - **An undecided direction.** When each dataset holds about the same share of the other's identifiers (within 15 points) and
+     neither the goal nor approved knowledge says which is the reference, both readings are offered as separate designs, each with
+     a warning. Naming the sides in the goal ("check A against B") settles it and removes the warning.
+   - **No party column.** When the reference has no column that says whose each record is, records found only in the reference
+     cannot be attributed. The design warns, and every run's coverage label says that such records "may belong to parties that
+     sent nothing", so coverage is never read as complete.
+10. **Every table is read.** Each distinct table of a workbook (one per layout per document; the reader's whole-sheet grid and the
+    table found in it are the same table) is a candidate dataset, up to 20 per document and 400 in all. A dataset that lives on
+    one sheet of a file holding several is named by its sheet.
+11. **Generic.** The constructor has no domain words. The domain-term guard covers it, and a test builds a design in a domain no
+    pack or test fixture elsewhere describes (carrier invoices against a shipment manifest).
 
 ## What level 3 covers now, and what it does not
 
