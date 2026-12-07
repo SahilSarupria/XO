@@ -2,7 +2,7 @@
  * Phases 2.1–2.4 — workflow extensions in Studio: set one up from a goal, see each one's dashboard, what waits for a person, the
  * follow-ups and what XO suggests. Everything shown comes from the API; nothing here knows any industry.
  */
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import type { ApiProblem } from '../platform/client';
 import type {
   CaseBoard,
@@ -19,6 +19,8 @@ import { useSession } from './session';
 import { StepsAndApprovals } from './StepsAndApprovals';
 import { Accounts } from './SendSetup';
 import { UnderstandingView } from './Understanding';
+import { ExtensionPage, WorkflowCard } from './ExtensionPage';
+import { State } from './desk';
 
 const ORIGIN: Readonly<Record<CompositionView['candidates'][number]['from'], string>> = {
   pattern: 'From the installed pack',
@@ -28,18 +30,37 @@ const ORIGIN: Readonly<Record<CompositionView['candidates'][number]['from'], str
 };
 
 const money = (n: number, currency: string) =>
-  `${currency === 'INR' ? '₹' : `${currency} `}${n.toLocaleString('en-IN', { maximumFractionDigits: 2 })}`;
+  `${currency === 'INR' ? '₹' : `${currency} `}${n.toLocaleString('en-IN', { minimumFractionDigits: Number.isInteger(n) ? 0 : 2, maximumFractionDigits: 2 })}`;
 const show = (v: unknown, type: string, currency: string): string =>
   v === undefined || v === null ? '' : type === 'money' && typeof v === 'number' ? money(v, currency) : String(v).replace(/_/g, ' ');
 
 /** The extensions of a workspace, and setting a new one up from a goal. */
-export function ExtensionsPanel(props: { workspaceId: string; canManage: boolean }) {
+export function ExtensionsPanel(props: {
+  workspaceId: string;
+  canManage: boolean;
+  /** The workflow whose page is open, when the screen around it keeps that (it steps aside while one is open). */
+  openId?: string | undefined;
+  onOpenId?: (id: string | undefined) => void;
+  /** Told how many workflows there are, so a first-run guide is not shown under them. */
+  onCount?: (n: number) => void;
+}) {
   const { client } = useSession();
   const list = useLoad(() => client.extensions(props.workspaceId), [props.workspaceId]);
-  const [open, setOpen] = useState<string | undefined>(undefined);
+  const [own, setOwn] = useState<string | undefined>(undefined);
+  const open = props.onOpenId !== undefined ? props.openId : own;
   const [another, setAnother] = useState(false);
-  if (list.state.phase === 'error' && list.state.problem.kind === 'not_found') return null;
   const extensions = loadedValue(list.state) ?? [];
+  const count = extensions.length;
+  const { onCount } = props;
+  useEffect(() => {
+    if (list.state.phase === 'ready') onCount?.(count);
+  }, [count, list.state.phase, onCount]);
+  const setOpen = (id: string | undefined) => {
+    if (props.onOpenId !== undefined) props.onOpenId(id);
+    else setOwn(id);
+    window.scrollTo?.({ top: 0 });
+  };
+  if (list.state.phase === 'error' && list.state.problem.kind === 'not_found') return null;
   const current = extensions.find((e) => e.extensionId === open);
   const compose = (
     <Compose
@@ -52,55 +73,55 @@ export function ExtensionsPanel(props: { workspaceId: string; canManage: boolean
       }}
     />
   );
+  const run = (e: ExtensionView) => <RunButton workspaceId={props.workspaceId} extension={e} onRan={list.reload} />;
+  if (current !== undefined)
+    return (
+      <ExtensionPage
+        workspaceId={props.workspaceId}
+        extension={current}
+        canManage={props.canManage}
+        run={run(current)}
+        onBack={() => setOpen(undefined)}
+      />
+    );
   // with workflows set up, they come first; setting up another is one click away rather than in the way
-  const has = extensions.length > 0;
+  const has = count > 0;
   return (
-    <section className="stack" aria-labelledby="ext-h">
-      <h3 id="ext-h">{has ? 'Your workflows' : 'Set up from a goal'}</h3>
+    <section className="desk" aria-labelledby="ext-h">
+      {has ? (
+        <h3 id="ext-h" className="visually-hidden">
+          Your workflows
+        </h3>
+      ) : (
+        <h3 id="ext-h">Set up from a goal</h3>
+      )}
       {!has ? compose : null}
       {list.state.phase === 'loading' ? <Skeleton label="Loading your extensions" rows={1} /> : null}
       {has ? (
-        <ul className="stack" aria-label="Extensions">
+        <ul className="desk" aria-label="Extensions" style={{ listStyle: 'none', padding: 0, margin: 0, gap: 'var(--s-4)' }}>
           {extensions.map((e) => (
-            <li key={e.extensionId} className="card stack">
-              <div className="row">
-                <strong>{e.name}</strong>
-                <span className="muted small">{e.lastRunAt !== undefined ? `last run ${formatWhen(e.lastRunAt)}` : 'not run yet'}</span>
-                {e.coverage !== undefined ? (
-                  e.coverage.status === 'incomplete' ? (
-                    <Badge tone="warning">Incomplete</Badge>
-                  ) : e.coverage.status === 'complete' ? (
-                    <Badge tone="success">Complete</Badge>
-                  ) : null
-                ) : e.unrouted > 0 ? (
-                  <Badge tone="warning">
-                    {e.unrouted === 1 ? '1 document it could not place' : `${e.unrouted} documents it could not place`}
-                  </Badge>
-                ) : null}
-              </div>
-              {e.coverage !== undefined && e.coverage.status === 'incomplete' ? <p className="small">{e.coverage.headline}</p> : null}
-              <RunButton workspaceId={props.workspaceId} extension={e} onRan={list.reload} />
-              <Button variant="quiet" onClick={() => setOpen(open === e.extensionId ? undefined : e.extensionId)}>
-                {open === e.extensionId ? 'Close' : `Open ${e.name}`}
-              </Button>
+            <li key={e.extensionId}>
+              <WorkflowCard workspaceId={props.workspaceId} extension={e} run={run(e)} onOpen={() => setOpen(e.extensionId)} />
             </li>
           ))}
         </ul>
       ) : null}
-      {current !== undefined ? <LedgerView workspaceId={props.workspaceId} extension={current} /> : null}
       {has ? (
         another ? (
-          <div className="stack card">
-            <h4>Set up another workflow from a goal</h4>
+          <div className="desk-flow">
+            <h3>Set up another workflow from a goal</h3>
             {compose}
           </div>
         ) : (
-          <Button variant="secondary" onClick={() => setAnother(true)}>
-            Set up another workflow
-          </Button>
+          <div>
+            <Button variant="secondary" onClick={() => setAnother(true)}>
+              Set up another workflow
+            </Button>
+          </div>
         )
-      ) : null}
-      <StepsAndApprovals workspaceId={props.workspaceId} canManage={props.canManage} />
+      ) : (
+        <StepsAndApprovals workspaceId={props.workspaceId} canManage={props.canManage} />
+      )}
     </section>
   );
 }
@@ -234,7 +255,14 @@ function RunButton(props: { workspaceId: string; extension: ExtensionView; onRan
   );
 }
 
-function LedgerView(props: { workspaceId: string; extension: ExtensionView }) {
+/** `section`: one part only (a tab of the workflow's page); none: everything, as one page. */
+export function LedgerView(props: {
+  workspaceId: string;
+  extension: ExtensionView;
+  section?: 'payments' | 'waiting' | 'followups' | 'suggestions';
+  onChanged?: () => void;
+}) {
+  const show = (k: NonNullable<typeof props.section>) => props.section === undefined || props.section === k;
   const { client } = useSession();
   const ws = props.workspaceId;
   const ledgerId = props.extension.ledgerId;
@@ -248,17 +276,19 @@ function LedgerView(props: { workspaceId: string; extension: ExtensionView }) {
   // never false-green: while what arrived is not all understood, the numbers below are partial and are said to be
   const partial = d?.coverage !== undefined && d.coverage.status !== 'complete';
   return (
-    <div className="stack" aria-label={props.extension.name}>
-      <UnderstandingView workspaceId={ws} extensionId={props.extension.extensionId} onChanged={dash.reload} />
+    <div className="stack" aria-label={props.section === undefined ? props.extension.name : undefined}>
+      {props.section === undefined ? (
+        <UnderstandingView workspaceId={ws} extensionId={props.extension.extensionId} onChanged={dash.reload} />
+      ) : null}
       {/* the coverage is shown once, above; the numbers below say they are partial while it is incomplete */}
-      {partial ? (
+      {partial && show('payments') ? (
         <p role="status" className="small">
           <Badge tone="warning">Partial</Badge> The numbers below cover only what XO understood: see what is missing above.
         </p>
       ) : null}
-      {dash.state.phase === 'loading' ? <Skeleton label="Loading the dashboard" rows={2} /> : null}
-      {dash.state.phase === 'error' ? <ProblemNotice problem={dash.state.problem} onRetry={dash.reload} /> : null}
-      {d !== undefined ? (
+      {dash.state.phase === 'loading' && show('payments') ? <Skeleton label="Loading the dashboard" rows={2} /> : null}
+      {dash.state.phase === 'error' && show('payments') ? <ProblemNotice problem={dash.state.problem} onRetry={dash.reload} /> : null}
+      {d !== undefined && show('payments') ? (
         <section className="stack" aria-label="Dashboard">
           <div className="row" role="tablist" aria-label="Views">
             {d.roles.map((r) => (
@@ -297,82 +327,91 @@ function LedgerView(props: { workspaceId: string; extension: ExtensionView }) {
           <AskForChange workspaceId={ws} ledgerId={ledgerId} onChanged={dash.reload} />
         </section>
       ) : null}
-      <section className="stack" aria-labelledby="exc-h">
-        <h4 id="exc-h">Waiting for a person</h4>
-        {(loadedValue(exceptions.state) ?? []).length === 0 && exceptions.state.phase === 'ready' ? (
-          <p className="muted small">Nothing waits for a person.</p>
-        ) : null}
-        <ul className="stack">
-          {(loadedValue(exceptions.state) ?? []).map((e) => (
-            <li key={e.id} className="card stack">
-              <span>{e.detail}</span>
-              {e.suggestion !== undefined && e.receivedId !== undefined ? (
-                <>
-                  <span className="small muted">XO suggests: {e.suggestion.why}</span>
-                  <Button
-                    onClick={() =>
-                      void client.acceptLedgerMatch(ws, ledgerId, e.receivedId!, e.suggestion!.allocations).then(() => {
-                        exceptions.reload();
-                        dash.reload();
-                      })
-                    }
-                  >
-                    Accept XO’s suggestion
-                  </Button>
-                </>
-              ) : null}
-            </li>
-          ))}
-        </ul>
-      </section>
-      <Cases
-        workspaceId={ws}
-        ledgerId={ledgerId}
-        board={loadedValue(cases.state)}
-        currency={d?.currency ?? ''}
-        onChanged={() => {
-          cases.reload();
-          dash.reload();
-        }}
-      />
-      <section className="stack" aria-labelledby="sug-h">
-        <h4 id="sug-h">What XO suggests</h4>
-        {(loadedValue(suggestions.state) ?? []).length === 0 && suggestions.state.phase === 'ready' ? (
-          <p className="muted small">No suggestion yet: XO suggests only what the work shows.</p>
-        ) : null}
-        <ul className="stack">
-          {(loadedValue(suggestions.state) ?? []).map((s) => (
-            <li key={s.id} className="card stack">
-              <div className="row">
-                <strong>{s.title}</strong>
-                {s.status !== 'proposed' ? (
-                  <Badge tone={s.status === 'adopted' ? 'success' : 'neutral'}>{s.status === 'adopted' ? 'Adopted' : 'Dismissed'}</Badge>
+      {show('waiting') ? (
+        <section className="stack" aria-labelledby="exc-h">
+          <h4 id="exc-h">{props.section === undefined ? 'Waiting for a person' : 'Payments XO could not match'}</h4>
+          {(loadedValue(exceptions.state) ?? []).length === 0 && exceptions.state.phase === 'ready' ? (
+            <p className="muted small">Nothing waits for a person.</p>
+          ) : null}
+          <ul className="stack">
+            {(loadedValue(exceptions.state) ?? []).map((e) => (
+              <li key={e.id} className="card stack">
+                <span>{e.detail}</span>
+                {e.suggestion !== undefined && e.receivedId !== undefined ? (
+                  <>
+                    <span className="small muted">XO suggests: {e.suggestion.why}</span>
+                    <Button
+                      onClick={() =>
+                        void client.acceptLedgerMatch(ws, ledgerId, e.receivedId!, e.suggestion!.allocations).then(() => {
+                          exceptions.reload();
+                          dash.reload();
+                        })
+                      }
+                    >
+                      Accept XO’s suggestion
+                    </Button>
+                  </>
                 ) : null}
-              </div>
-              <span>{s.action}</span>
-              <ul className="small">
-                {s.evidence.map((x) => (
-                  <li key={x}>{x}</li>
-                ))}
-              </ul>
-              <span className="small muted">
-                About {s.minutesPerMonth} minutes a month: {s.basis}.
-              </span>
-              {s.status === 'proposed' ? (
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
+      {show('followups') ? (
+        <Cases
+          workspaceId={ws}
+          ledgerId={ledgerId}
+          board={loadedValue(cases.state)}
+          currency={d?.currency ?? ''}
+          onChanged={() => {
+            cases.reload();
+            dash.reload();
+            props.onChanged?.();
+          }}
+        />
+      ) : null}
+      {show('suggestions') ? (
+        <section className="stack" aria-labelledby="sug-h">
+          <h4 id="sug-h">What XO suggests</h4>
+          {(loadedValue(suggestions.state) ?? []).length === 0 && suggestions.state.phase === 'ready' ? (
+            <p className="muted small">No suggestion yet: XO suggests only what the work shows.</p>
+          ) : null}
+          <ul className="stack">
+            {(loadedValue(suggestions.state) ?? []).map((s) => (
+              <li key={s.id} className="card stack">
                 <div className="row">
-                  <Button onClick={() => void client.decideSuggestion(ws, ledgerId, s.id, 'adopt').then(suggestions.reload)}>Adopt</Button>
-                  <Button
-                    variant="quiet"
-                    onClick={() => void client.decideSuggestion(ws, ledgerId, s.id, 'dismiss').then(suggestions.reload)}
-                  >
-                    Dismiss
-                  </Button>
+                  <strong>{s.title}</strong>
+                  {s.status !== 'proposed' ? (
+                    <Badge tone={s.status === 'adopted' ? 'success' : 'neutral'}>{s.status === 'adopted' ? 'Adopted' : 'Dismissed'}</Badge>
+                  ) : null}
                 </div>
-              ) : null}
-            </li>
-          ))}
-        </ul>
-      </section>
+                <span>{s.action}</span>
+                <ul className="small">
+                  {s.evidence.map((x) => (
+                    <li key={x}>{x}</li>
+                  ))}
+                </ul>
+                <span className="small muted">
+                  About {s.minutesPerMonth} minutes a month: {s.basis}.
+                </span>
+                {s.status === 'proposed' ? (
+                  <div className="row">
+                    <Button onClick={() => void client.decideSuggestion(ws, ledgerId, s.id, 'adopt').then(suggestions.reload)}>
+                      Adopt
+                    </Button>
+                    <Button
+                      variant="quiet"
+                      onClick={() => void client.decideSuggestion(ws, ledgerId, s.id, 'dismiss').then(suggestions.reload)}
+                    >
+                      Dismiss
+                    </Button>
+                  </div>
+                ) : null}
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
     </div>
   );
 }
@@ -595,9 +634,79 @@ function Cases(props: { workspaceId: string; ledgerId: string; board: CaseBoard 
     setApproved(new Set());
     props.onChanged();
   };
+  const statusWords: Readonly<Record<string, string>> = {
+    needs_chaser: 'Ready to draft',
+    awaiting_approval: 'Waiting for your approval',
+    awaiting_reply: 'Waiting for their reply',
+    chase_again: 'Time to chase again',
+    promised: 'They promised to pay',
+    promise_broken: 'Promise passed',
+    paid_claimed: 'They say it is paid',
+    disputed: 'They dispute it',
+    needs_document: 'They asked for a document',
+    needs_person: 'Needs you',
+    escalated: 'Escalated',
+  };
+  // nothing to send from yet: the sending controls are where an account is connected
+  const connecting = sending !== 'on' && senders.length === 0 && accounts.state.phase === 'ready';
   return (
-    <section className="stack" aria-labelledby="cases-h">
-      <h4 id="cases-h">Follow-ups</h4>
+    <section className="desk-panel" aria-labelledby="cases-h">
+      <div className="desk-head">
+        <div>
+          <h3 id="cases-h">Follow-ups</h3>
+          <p className="desk-lede">
+            Letters about records that differ, and chasers for payments overdue. XO drafts them; nothing goes out until you approve it and
+            sending is on.
+          </p>
+        </div>
+        <div className="desk-actions" {...(connecting ? {} : { role: 'group', 'aria-label': 'Sending' })}>
+          {sending === 'on' ? (
+            <>
+              <State tone="agree">Sending approved chasers</State>
+              <Button variant="danger" pending={busy === 'off'} onClick={() => void setSending('off')}>
+                Stop sending
+              </Button>
+            </>
+          ) : (
+            <>
+              <State tone="neutral">Not sending: chasers stay drafts</State>
+              {senders.length > 0 ? (
+                <>
+                  <label className="small">
+                    Send from{' '}
+                    <select value={sender ?? senders[0]!.credentialId} onChange={(e) => setSender(e.target.value)}>
+                      {senders.map((a) => (
+                        <option key={a.credentialId} value={a.credentialId}>
+                          {a.accountLabel ?? a.provider}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                  <Button pending={busy === 'on'} onClick={() => void setSending('on')}>
+                    Start sending
+                  </Button>
+                </>
+              ) : null}
+            </>
+          )}
+        </div>
+      </div>
+      {connecting ? (
+        // connect an account here, without leaving the follow-ups
+        <div className="desk-flow" role="group" aria-label="Sending">
+          <h3>Connect the mailbox letters go out from</h3>
+          <Accounts
+            ws={props.workspaceId}
+            accounts={senders}
+            chosen={undefined}
+            onChoose={setSender}
+            reload={accounts.reload}
+            allowed
+            role={undefined}
+            error={undefined}
+          />
+        </div>
+      ) : null}
       <FollowUpEditor
         workspaceId={props.workspaceId}
         ledgerId={props.ledgerId}
@@ -605,138 +714,132 @@ function Cases(props: { workspaceId: string; ledgerId: string; board: CaseBoard 
         parties={[...new Set(cases.map((c) => c.party))]}
         onSaved={props.onChanged}
       />
-      <div className="row" aria-label="Sending">
-        {sending === 'on' ? (
-          <>
-            <Badge tone="success">Sending approved chasers</Badge>
-            <Button variant="danger" pending={busy === 'off'} onClick={() => void setSending('off')}>
-              Stop sending
-            </Button>
-          </>
-        ) : (
-          <>
-            <Badge tone="neutral">Not sending: chasers stay drafts</Badge>
-            {senders.length > 0 ? (
-              <>
-                <label className="small">
-                  Send from{' '}
-                  <select value={sender ?? senders[0]!.credentialId} onChange={(e) => setSender(e.target.value)}>
-                    {senders.map((a) => (
-                      <option key={a.credentialId} value={a.credentialId}>
-                        {a.accountLabel ?? a.provider}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-                <Button pending={busy === 'on'} onClick={() => void setSending('on')}>
-                  Start sending
-                </Button>
-              </>
-            ) : accounts.state.phase === 'ready' ? (
-              // nothing to send from yet: connect an account here, without leaving the follow-ups
-              <Accounts
-                ws={props.workspaceId}
-                accounts={senders}
-                chosen={undefined}
-                onChoose={setSender}
-                reload={accounts.reload}
-                allowed
-                role={undefined}
-                error={undefined}
-              />
-            ) : null}
-          </>
-        )}
-      </div>
-      {open.length === 0 ? <p className="muted small">Nothing to follow up.</p> : null}
-      <ul className="stack">
-        {open.map((c) => (
-          <li key={c.caseId} className="card stack">
-            <div className="row">
-              <strong>{c.party}</strong>
-              <span>{money(c.outstanding, props.currency)}</span>
-              <Badge tone="neutral">{c.status.replace(/_/g, ' ')}</Badge>
-            </div>
-            <span className="small">Next: {c.next}</span>
-            {c.query !== undefined ? (
-              <div className="stack small" aria-label={`What ${c.party} is asked about`}>
-                <span>
-                  A formal letter asks {c.party} about {c.query.lines.length} record{c.query.lines.length === 1 ? '' : 's'} that differ from
-                  your records{c.query.pattern !== undefined ? '. ' + c.query.pattern : '.'}
-                </span>
-                <ul className="stack">
-                  {c.query.lines.map((l) => (
-                    <li key={l.reference}>
-                      <strong>{l.reference}</strong>:{' '}
-                      {l.kind === 'not_reported'
-                        ? `${money(l.expected ?? 0, props.currency)} expected, not on their statement`
-                        : `${money(l.expected ?? 0, props.currency)} expected, ${money(l.stated ?? 0, props.currency)} on their statement`}
-                      {l.why !== undefined ? <span className="muted"> {l.why}</span> : null}
-                    </li>
-                  ))}
-                </ul>
+      {open.length === 0 ? <p className="desk-note">Nothing to follow up.</p> : null}
+      {open.length > 0 ? (
+        <ul className="desk-needs" aria-label="Follow-up cases">
+          {open.map((c) => (
+            <li key={c.caseId} className="desk-need">
+              <span className="desk-need-mark" data-tone={c.status === 'awaiting_reply' ? 'open' : undefined} aria-hidden="true" />
+              <div className="desk-case-head">
+                <strong>
+                  {c.party}: {c.query !== undefined ? 'a letter about records that differ' : 'a chaser for a payment overdue'}
+                </strong>
+                <span className="desk-case-amount">{money(c.outstanding, props.currency)}</span>
+                <State tone={c.status === 'awaiting_approval' || c.status === 'needs_person' ? 'person' : 'neutral'}>
+                  {statusWords[c.status] ?? c.status.replace(/_/g, ' ')}
+                </State>
               </div>
-            ) : null}
-            {c.status === 'needs_chaser' || c.status === 'chase_again' || c.status === 'promise_broken' ? (
-              <Button
-                onClick={() =>
-                  void client.draftChaser(props.workspaceId, props.ledgerId, c.caseId).then((r) => {
-                    if (r.ok) {
-                      setDraft(r.value);
-                      props.onChanged();
-                    } else setProblem(r.problem);
-                  })
-                }
-              >
-                {c.query !== undefined ? 'Draft the letter' : 'Draft a chaser'}
-              </Button>
-            ) : null}
-          </li>
-        ))}
-      </ul>
+              <span className="desk-need-why">Next: {c.next}</span>
+              {c.query !== undefined ? (
+                <div className="desk-need-why" aria-label={`What ${c.party} is asked about`}>
+                  <p className="desk-note">
+                    It asks about {c.query.lines.length} record{c.query.lines.length === 1 ? '' : 's'} that differ from your records.
+                    Roundings and records with nothing due are left out, so the amount can differ from the total by a paisa or two.
+                  </p>
+                  <div className="desk-table-wrap">
+                    <table className="desk-table">
+                      <thead>
+                        <tr>
+                          <th scope="col">Record</th>
+                          <th scope="col" className="num">
+                            Ours
+                          </th>
+                          <th scope="col" className="num">
+                            Theirs
+                          </th>
+                          <th scope="col">Why it differs</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {c.query.lines.map((l) => (
+                          <tr key={l.reference}>
+                            <td className="who">{l.reference}</td>
+                            <td className="num">{money(l.expected ?? 0, props.currency)}</td>
+                            <td className="num">{l.kind === 'not_reported' ? 'not on it' : money(l.stated ?? 0, props.currency)}</td>
+                            <td className="quiet">{l.why ?? ''}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              ) : null}
+              {c.status === 'needs_chaser' || c.status === 'chase_again' || c.status === 'promise_broken' ? (
+                <span className="desk-need-next">
+                  <Button
+                    onClick={() =>
+                      void client.draftChaser(props.workspaceId, props.ledgerId, c.caseId).then((r) => {
+                        if (r.ok) {
+                          setDraft(r.value);
+                          props.onChanged();
+                        } else setProblem(r.problem);
+                      })
+                    }
+                  >
+                    {c.query !== undefined ? 'Draft the letter' : 'Draft a chaser'}
+                  </Button>
+                </span>
+              ) : null}
+            </li>
+          ))}
+        </ul>
+      ) : null}
       {waiting.length > 0 ? (
-        <div className="stack" aria-label="Chasers to approve">
-          <h5>Letters and chasers to approve</h5>
+        <section className="desk-panel" aria-label="Chasers to approve">
+          <h3>Letters and chasers to approve</h3>
           {waiting.map((w) => (
-            <div key={w.draft.draftId} className="card stack">
-              <label className="row">
+            <article key={w.draft.draftId} className={`desk-letter${approved.has(w.draft.draftId) ? ' is-approved' : ''}`}>
+              <label className="desk-letter-approve">
                 <input
                   type="checkbox"
                   checked={approved.has(w.draft.draftId)}
                   onChange={() => toggle(w.draft.draftId)}
                   aria-label={`Approve the chaser to ${w.party}`}
                 />
-                <span className="small muted">To {w.draft.to.join(', ')}</span>
+                <span>Approve</span>
               </label>
-              <strong>{w.draft.subject}</strong>
-              <pre className="small" style={{ whiteSpace: 'pre-wrap' }}>
-                {w.draft.body}
-              </pre>
-            </div>
+              <dl className="desk-letter-head">
+                <dt>To</dt>
+                <dd>{w.draft.to.join(', ')}</dd>
+                <dt>Subject</dt>
+                <dd>
+                  <strong>{w.draft.subject}</strong>
+                </dd>
+              </dl>
+              <span className="visually-hidden">To {w.draft.to.join(', ')}</span>
+              <div className="desk-letter-body">{w.draft.body}</div>
+            </article>
           ))}
-          <Button
-            variant="primary"
-            disabled={approved.size === 0 || sending !== 'on'}
-            pending={busy === 'send'}
-            onClick={() => void send()}
-          >
-            {sending === 'on' ? `Send ${approved.size} approved` : 'Sending is off'}
-          </Button>
-          <p className="small muted">
-            Each chaser is checked against the ledger again just before it goes; one that is out of date is not sent.
+          <div className="desk-actions">
+            <Button
+              variant="primary"
+              disabled={approved.size === 0 || sending !== 'on'}
+              pending={busy === 'send'}
+              onClick={() => void send()}
+            >
+              {sending === 'on' ? `Send ${approved.size} approved` : 'Sending is off'}
+            </Button>
+          </div>
+          <p className="desk-note">
+            Each one is checked again just before it goes; one that is out of date is not sent, and is drafted again.
           </p>
-        </div>
+        </section>
       ) : draft !== undefined ? (
-        <div className="card stack" aria-label="Drafted chaser">
-          <span className="small muted">To {draft.to.join(', ')}</span>
-          <strong>{draft.subject}</strong>
-          <pre className="small" style={{ whiteSpace: 'pre-wrap' }}>
-            {draft.body}
-          </pre>
-        </div>
+        <article className="desk-letter" aria-label="Drafted chaser">
+          <dl className="desk-letter-head">
+            <dt>To</dt>
+            <dd>{draft.to.join(', ')}</dd>
+            <dt>Subject</dt>
+            <dd>
+              <strong>{draft.subject}</strong>
+            </dd>
+          </dl>
+          <span className="visually-hidden">To {draft.to.join(', ')}</span>
+          <div className="desk-letter-body">{draft.body}</div>
+        </article>
       ) : null}
       {outcomes !== undefined ? (
-        <ul className="small" aria-label="What was sent">
+        <ul className="desk-note" aria-label="What was sent">
           {outcomes.map((o) => (
             <li key={o.draftId}>{o.outcome === 'sent' ? 'Sent.' : `Not sent (${o.outcome}): ${o.why ?? ''}`}</li>
           ))}

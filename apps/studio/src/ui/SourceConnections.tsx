@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { useEffect, useRef, useState } from 'react';
 import type { ApiProblem, Result } from '../platform/client';
 import type {
@@ -32,6 +33,7 @@ import {
 } from '../domain/sourceConnections';
 import { Badge, Button, ProblemNotice, Skeleton, Spinner, formatBytes, formatWhen, loadedValue, useLoad } from './primitives';
 import { useSession } from './session';
+import { SourcesOverview } from './SourcesOverview';
 import { Card } from './kit';
 
 type Route =
@@ -50,18 +52,19 @@ const may = (role: WorkspaceRole | undefined, need: 'manage' | 'author'): boolea
  * UW-12a — the workspace's folders and drives (docs/SOURCE_CONNECTIONS.md): a folder on the XO server, OneDrive or SharePoint, Google
  * Drive, or a folder on someone's own computer through the XO agent. Hidden entirely on a server that does not offer source connections.
  */
-export function WorkspaceSources(props: { readonly ws: string; readonly role?: WorkspaceRole }) {
+export function WorkspaceSources(props: { readonly ws: string; readonly role?: WorkspaceRole; readonly absent?: ReactNode }) {
   const { client } = useSession();
   const [route, setRoute] = useState<Route>({ kind: 'list' });
   const options = useLoad(() => client.sourceConnectionOptions(props.ws), [props.ws]);
-  if (options.state.phase === 'error' && options.state.problem.kind === 'not_found') return null;
+  if (options.state.phase === 'error' && options.state.problem.kind === 'not_found') return <>{props.absent ?? null}</>;
   if (options.state.phase === 'loading') return <Skeleton label="Loading folders and drives" rows={1} />;
   if (options.state.phase === 'error') return <ProblemNotice problem={options.state.problem} onRetry={options.reload} />;
   const opts = options.state.value;
   const back = () => setRoute({ kind: 'list' });
   return (
     <div className="sc-panel" aria-label="Folders, drives and mailboxes">
-      {route.kind === 'list' ? <ConnectionList ws={props.ws} role={props.role} options={opts} go={setRoute} /> : null}
+      {route.kind === 'list' ? <SourcesOverview ws={props.ws} role={props.role} options={opts} go={setRoute} /> : null}
+      {route.kind === 'list' ? <ConnectDirectory ws={props.ws} /> : null}
       {route.kind === 'add-server-folder' ? (
         <AddServerFolder ws={props.ws} onDone={(id) => setRoute({ kind: 'detail', id })} onCancel={back} />
       ) : null}

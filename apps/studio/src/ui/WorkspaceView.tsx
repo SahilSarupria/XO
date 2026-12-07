@@ -161,6 +161,10 @@ export function WorkspaceView(props: {
   // S1-3: every read goes through the session's cache (platform/query.ts), keyed under `ws/<id>/`, so screens that show the same
   // thing share one request and one answer, and a change anywhere refreshes them all (refreshAll invalidates the prefix).
   const sources = useQuery(wsKey(ws, 'sources'), () => client.listSources(ws));
+  // Sources opens on the connected folders and mailboxes when the workspace has any, otherwise on its uploaded documents
+  const connections = useQuery(wsKey(ws, 'source-connections'), () => client.listSourceConnections(ws));
+  const sourcesHome: Section =
+    (loadedValue(connections.state) ?? []).some((c) => c.retiredAt === undefined) ? 'connect' : 'setup';
   const compilations = useQuery(wsKey(ws, 'compilations'), () => client.listCompilations(ws));
   const executions = useQuery(wsKey(ws, 'executions'), () => client.listExecutions(ws));
   const workflows = useQuery(wsKey(ws, 'workflows'), () => client.listWorkflows(ws));
@@ -302,7 +306,7 @@ export function WorkspaceView(props: {
             type="button"
             className="bottom-item"
             aria-current={place.id === id && !more.open ? 'page' : undefined}
-            onClick={() => setView(p.views[0]!.section)}
+            onClick={() => setView(id === 'sources' ? sourcesHome : p.views[0]!.section)}
           >
             <Icon name={PLACE_ICON[id]} />
             <span className="bottom-label">{p.label}</span>
@@ -333,7 +337,7 @@ export function WorkspaceView(props: {
     <>
       <RailButton current={place.id === 'home'} label="Home" icon="home" onSelect={() => setView('home')} />
       <RailButton current={place.id === 'work'} label="Work" icon="work" onSelect={() => setView('work')} />
-      <RailButton current={place.id === 'sources'} label="Sources" icon="xos" onSelect={() => setView('setup')} />
+      <RailButton current={place.id === 'sources'} label="Sources" icon="xos" onSelect={() => setView(sourcesHome)} />
     </>
   );
 
@@ -419,7 +423,7 @@ export function WorkspaceView(props: {
       go: 'work',
     },
     { id: 'tasks', label: 'Approvals', icon: 'inbox', sections: ['tasks'], go: 'tasks' },
-    { id: 'setup', label: 'Sources', icon: 'database', sections: ['setup', 'connect', 'contracts', 'create', 'xo'], go: 'setup' },
+    { id: 'setup', label: 'Sources', icon: 'database', sections: ['setup', 'connect', 'contracts', 'create', 'xo'], go: sourcesHome },
     { id: 'know', label: 'Knowledge', icon: 'book', sections: ['whatxoknows', 'knowledge'], go: 'whatxoknows' },
     { id: 'xos', label: 'XOs', icon: 'xos', sections: ['library'], go: 'library' },
     { id: 'audit', label: 'Audit log', icon: 'shield', sections: ['audit', 'activity', 'run'], go: 'audit', tag: 'Preview' },
@@ -964,7 +968,7 @@ export function WorkspaceView(props: {
     { id: 'ask', label: 'Ask XO', hint: '⌘J', run: askFocus },
     { id: 'chat', label: 'Open full chat', run: () => setView('chat') },
     { id: 'work', label: 'Go to Workflows', run: () => setView('work') },
-    { id: 'setup', label: 'Go to Sources', run: () => setView('setup') },
+    { id: 'setup', label: 'Go to Sources', run: () => setView(sourcesHome) },
     { id: 'knowledge', label: 'Go to Knowledge', run: () => setView('whatxoknows') },
     { id: 'create', label: 'Create XO', run: () => setView('create') },
     { id: 'tasks', label: 'Go to Inbox', run: () => setView('tasks') },

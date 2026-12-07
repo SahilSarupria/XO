@@ -41,8 +41,8 @@ export const PLACES: readonly PlaceInfo[] = [
     label: 'Sources',
     hint: 'Documents, folders and what XO found in them',
     views: [
-      { section: 'setup', label: 'Documents and rules' },
       { section: 'connect', label: 'Connections' },
+      { section: 'setup', label: 'Documents and rules' },
       { section: 'contracts', label: 'Contracts', builderOnly: true },
     ],
     also: ['create', 'xo'],

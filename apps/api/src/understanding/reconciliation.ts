@@ -108,6 +108,12 @@ export interface ReconciliationRecord {
   readonly at: string;
   readonly mode: string;
   readonly referenceName: string;
+  /** What the reported documents are called ("the monthly statement"). */
+  readonly reportedName?: string;
+  /** What a party is called, from its column's label ("Supplier"); absent when no column names the party. */
+  readonly partyLabel?: string;
+  /** The currency amounts are in (an ISO code), when the schemas say. */
+  readonly currency?: string;
   /** The relationship used, or the proposals waiting for a person. */
   readonly relationship:
     | {
@@ -234,6 +240,10 @@ export function reconcileDocuments(i: {
   if (refSchema === undefined || repSchema === undefined) return undefined;
   const referenceName = spec.referenceName ?? `the ${refSchema.label.toLowerCase()}`;
   const reportedName = spec.reportedName ?? `the ${repSchema.label.toLowerCase()}`;
+  const partyLabel =
+    spec.reported.party === undefined
+      ? undefined
+      : repSchema.tables.find((t) => t.name === spec.reported.table)?.columns.find((c) => c.name === spec.reported.party)?.label;
   const mode = `record by record: each ${repSchema.label.toLowerCase()} row (one per record, no payment event) against ${referenceName}`;
   // one file saved twice is one document: the later copy is counted once, and said
   const duplicates: { sourceId: string; filename: string; sameAs: string }[] = [];
@@ -262,6 +272,9 @@ export function reconcileDocuments(i: {
     at: i.at,
     mode,
     referenceName,
+    reportedName,
+    ...(partyLabel !== undefined ? { partyLabel } : {}),
+    ...((repSchema.currency ?? refSchema.currency) !== undefined ? { currency: (repSchema.currency ?? refSchema.currency)! } : {}),
     documents: { reference: i.reference.length, reported: reported.length, reconciled: 0, awaitingReference: 0 },
     records: { reported: reportedRecords, reconciled: 0 },
   };

@@ -214,9 +214,14 @@ async function openLedger() {
   return { api, user };
 }
 
+/** A workflow's page is in tabs: open one by the start of its name (its count, if any, follows). */
+const openTab = async (user: ReturnType<typeof userEvent.setup>, name: string) =>
+  user.click(await screen.findByRole('tab', { name: new RegExp(`^${name}`) }));
+
 describe('the screens for running the whole workflow from Studio', () => {
   it('a person chooses a document’s columns from its own headers when XO could not find one', async () => {
     const { api, user } = await openLedger();
+    await openTab(user, 'Needs you');
     const q = within(await screen.findByRole('article', { name: 'odd_layout.xlsx' }));
     // XO cannot confirm a role with a required column missing; the person can say where it is
     expect(q.getByRole('button', { name: 'Yes, it is this: Statement lines' })).toBeDisabled();
@@ -246,6 +251,7 @@ describe('the screens for running the whole workflow from Studio', () => {
 
   it('each result can be checked against its document and row, by category', async () => {
     const { user } = await openLedger();
+    await openTab(user, 'Records');
     await user.click(await screen.findByRole('button', { name: 'Check each result' }));
     const list = within(await screen.findByLabelText('Each result'));
     expect(await list.findByText('register.xlsx, row 2')).toBeInTheDocument();
@@ -258,6 +264,7 @@ describe('the screens for running the whole workflow from Studio', () => {
 
   it('a remembered layout is listed and can be forgotten, with a reason', async () => {
     const { api, user } = await openLedger();
+    await openTab(user, 'Setup');
     const layouts = within(await screen.findByRole('region', { name: 'Layouts XO remembers' }));
     expect(layouts.getByText('Documents laid out like register.xlsx are read as Policy register.')).toBeInTheDocument();
     await user.click(layouts.getByRole('button', { name: 'Forget…' }));
@@ -270,6 +277,7 @@ describe('the screens for running the whole workflow from Studio', () => {
 
   it('who chasers go to is set per party, with what they say; nothing is sent', async () => {
     const { api, user } = await openLedger();
+    await openTab(user, 'Letters and chasers');
     const who = within(await screen.findByLabelText('Who chasers go to'));
     expect(await who.findByText(/Follow-up is not set up yet/)).toBeInTheDocument();
     await user.click(who.getByRole('button', { name: 'Who chasers go to and what they say' }));

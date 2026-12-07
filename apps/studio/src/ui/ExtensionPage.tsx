@@ -1,0 +1,316 @@
+/**
+ * A workflow on the Workflows screen: its card in the list, and its own page. The page leads with where things stand (one
+ * sentence, the position bar, the figures), then tabs for who stands where, what needs a person, every record, the letters
+ * and chasers, the payments, and how it is set up. Nothing here decides anything: every action is the platform's own.
+ */
+import { useState } from 'react';
+import type { ApiProblem } from '../platform/client';
+import type { ExtensionView } from '../platform/wire-ledgers';
+import type { ExtensionDetail } from '../platform/wire-understanding';
+import { Button, ProblemNotice, Skeleton, formatWhen, loadedValue, useLoad } from './primitives';
+import { useSession } from './session';
+import { Figure, PositionBar, State, moneyMinor, plural, type BarSegment } from './desk';
+import { PartyTable, NeedsPanel, RecordsPanel, segmentsOf } from './ExtensionSections';
+import { LedgerView } from './ExtensionsPanel';
+import { RememberedLayouts } from './Understanding';
+import { StepsAndApprovals } from './StepsAndApprovals';
+
+/** A goal as written, as a sentence: capital first, full stop last. */
+const sentence = (t: string) => {
+  const s = t.trim();
+  return `${s.charAt(0).toUpperCase()}${s.slice(1)}${/[.!?]$/.test(s) ? '' : '.'}`;
+};
+
+type Tab = 'overview' | 'needs' | 'records' | 'followups' | 'payments' | 'setup';
+
+/** What the figures and the bar say, from the extension's detail and its cases. */
+/** "Supplier" → "suppliers", "Party" → "parties", "Branch" → "branches". */
+function pluralOf(label: string): string {
+  const w = label.toLowerCase();
+  if (/[^aeiou]y$/.test(w)) return `${w.slice(0, -1)}ies`;
+  if (/(s|x|z|ch|sh)$/.test(w)) return `${w}es`;
+  return `${w}s`;
+}
+
+export function standing(d: ExtensionDetail | undefined, lettersWaiting: number) {
+  const rec = d?.reconciliation;
+  const parties = rec?.parties ?? [];
+  const segs: Record<BarSegment['tone'], number> = { agree: 0, short: 0, higher: 0, held: 0, only: 0, open: 0 };
+  for (const p of parties) for (const s of segmentsOf(p)) segs[s.tone] += s.n;
+  const needs =
+    (d?.questions.length ?? 0) +
+    (d?.coverage.gaps.filter((g) => g.kind !== 'awaiting_reference' && g.kind !== 'awaiting_confirmation').length ?? 0) +
+    (rec?.relationship.status === 'awaiting_confirmation' ? 1 : 0);
+  return {
+    segments: [
+      { tone: 'agree', n: segs.agree, label: 'agree' },
+      { tone: 'short', n: segs.short, label: 'short' },
+      { tone: 'higher', n: segs.higher, label: 'higher' },
+      { tone: 'held', n: segs.held, label: 'disputed' },
+      { tone: 'only', n: segs.only, label: 'on one side only, nothing due' },
+      { tone: 'open', n: segs.open, label: 'waiting for a reference' },
+    ] as BarSegment[],
+    short: parties.reduce((a, p) => a + p.shortTotal, 0),
+    higher: parties.reduce((a, p) => a + p.overTotal, 0),
+    shortRecords: segs.short,
+    higherRecords: segs.higher,
+    reconciled: rec?.records.reconciled ?? 0,
+    reported: rec?.records.reported ?? 0,
+    parties: parties.length,
+    partiesReconciled: parties.filter((p) => p.reconciled).length,
+    needs,
+    letters: lettersWaiting,
+  };
+}
+
+const waitingLetters = (board: { cases: readonly { status: string; awaiting?: readonly unknown[] }[] } | undefined) =>
+  (board?.cases ?? []).filter((c) => c.status !== 'resolved').reduce((n, c) => n + (c.awaiting?.length ?? 0), 0);
+
+/** The list's card: what the workflow is for, where it stands, and the way in. */
+export function WorkflowCard(props: { workspaceId: string; extension: ExtensionView; onOpen: () => void; run: React.ReactNode }) {
+  const { client } = useSession();
+  const e = props.extension;
+  const detail = useLoad(() => client.extensionDetail(props.workspaceId, e.extensionId), [props.workspaceId, e.extensionId, e.lastRunAt]);
+  const board = useLoad(() => client.caseBoard(props.workspaceId, e.ledgerId), [props.workspaceId, e.ledgerId, e.lastRunAt]);
+  const d = loadedValue(detail.state);
+  const s = standing(d, waitingLetters(loadedValue(board.state)));
+  return (
+    <article className="desk-flow" aria-labelledby={`flow-${e.extensionId}`}>
+      <div className="desk-flow-top">
+        <div>
+          <h3 id={`flow-${e.extensionId}`}>{e.name}</h3>
+          {e.goal !== '' ? <p className="desk-flow-goal">{sentence(e.goal)}</p> : null}
+        </div>
+        <div className="desk-flow-states">
+          {e.coverage?.status === 'incomplete' ? <State tone="person">Incomplete</State> : null}
+          {e.coverage?.status === 'complete' ? <State tone="agree">Complete</State> : null}
+          {s.needs > 0 ? <State tone="person">Needs you: {s.needs}</State> : <State tone="neutral">Nothing waits for you</State>}
+        </div>
+      </div>
+      {/* incomplete is said before any number */}
+      {d?.reconciliation !== undefined && e.coverage !== undefined ? <p className="desk-flow-status">{e.coverage.headline}</p> : null}
+      {d?.reconciliation !== undefined ? <PositionBar segments={s.segments} legend label="Records" /> : null}
+      {d?.reconciliation !== undefined ? (
+        <dl className="desk-flow-numbers">
+          <div>
+            <dt>records reconciled</dt>
+            <dd>
+              {s.reconciled} of {s.reported}
+            </dd>
+          </div>
+          <div>
+            <dt>short of {d.reconciliation.referenceName}</dt>
+            <dd>{moneyMinor(s.short, d.reconciliation.currency)}</dd>
+          </div>
+          <div>
+            <dt>higher than {d.reconciliation.referenceName}</dt>
+            <dd>{moneyMinor(s.higher, d.reconciliation.currency)}</dd>
+          </div>
+          <div>
+            <dt>{s.letters === 1 ? 'letter to approve' : 'letters to approve'}</dt>
+            <dd>{s.letters}</dd>
+          </div>
+        </dl>
+      ) : (
+        <p className="desk-note">{e.coverage?.headline ?? 'Not run yet.'}</p>
+      )}
+      <div className="desk-flow-foot">
+        <span>{e.lastRunAt !== undefined ? `Last run ${formatWhen(e.lastRunAt)}` : 'Not run yet'}</span>
+        <div className="desk-actions">
+          {props.run}
+          <Button variant="primary" onClick={props.onOpen} data-wf-open={e.extensionId}>
+            Open {e.name}
+          </Button>
+        </div>
+      </div>
+    </article>
+  );
+}
+
+export function ExtensionPage(props: {
+  workspaceId: string;
+  extension: ExtensionView;
+  canManage: boolean;
+  run: React.ReactNode;
+  onBack: () => void;
+}) {
+  const { client } = useSession();
+  const ws = props.workspaceId;
+  const e = props.extension;
+  const [chosen, setTab] = useState<Tab | undefined>(undefined);
+  const [tick, setTick] = useState(0);
+  const detail = useLoad(() => client.extensionDetail(ws, e.extensionId), [ws, e.extensionId, e.lastRunAt, tick]);
+  const board = useLoad(() => client.caseBoard(ws, e.ledgerId), [ws, e.ledgerId, e.lastRunAt, tick]);
+  const [current, setCurrent] = useState<ExtensionDetail | undefined>(undefined);
+  const [busy, setBusy] = useState<string | undefined>(undefined);
+  const [problem, setProblem] = useState<ApiProblem | undefined>(undefined);
+  const d = current ?? loadedValue(detail.state);
+  const s = standing(d, waitingLetters(loadedValue(board.state)));
+  const act = async (key: string, f: () => ReturnType<typeof client.extensionDetail>) => {
+    setBusy(key);
+    setProblem(undefined);
+    const r = await f();
+    setBusy(undefined);
+    if (!r.ok) return setProblem(r.problem);
+    setCurrent(r.value);
+    setTick((t) => t + 1);
+  };
+  const rec = d?.reconciliation;
+  // an XO without document understanding still has the workflow's payments, follow-ups and setup
+  const unread = detail.state.phase === 'error' && detail.state.problem.kind === 'not_found';
+  // a workflow that reconciles opens on where each party stands; one that tracks payments opens on its payments
+  const tab: Tab = chosen ?? (rec !== undefined ? 'overview' : 'payments');
+  const payments = { id: 'payments' as const, label: 'Payments' };
+  const tabs: { id: Tab; label: string; count?: number; tone?: 'xo' }[] = [
+    ...(rec !== undefined ? [{ id: 'overview' as const, label: `By ${rec.partyLabel.toLowerCase()}` }] : [payments]),
+    { id: 'needs', label: 'Needs you', ...(s.needs > 0 ? { count: s.needs } : {}) },
+    ...(rec !== undefined ? [{ id: 'records' as const, label: 'Records' }] : []),
+    { id: 'followups', label: 'Letters and chasers', ...(s.letters > 0 ? { count: s.letters, tone: 'xo' as const } : {}) },
+    ...(rec !== undefined ? [payments] : []),
+    { id: 'setup', label: 'Setup' },
+  ];
+  return (
+    <div className="desk" aria-label={e.name}>
+      <button type="button" className="desk-back" onClick={props.onBack}>
+        Back to workflows
+      </button>
+      <header className="desk-head">
+        <div>
+          <h2>{e.name}</h2>
+          <p className="desk-lede">
+            {e.goal !== '' ? sentence(e.goal) : 'A workflow XO runs on your documents.'}
+            {e.lastRunAt !== undefined ? ` Last run ${formatWhen(e.lastRunAt)}.` : ''}
+          </p>
+        </div>
+        <div className="desk-actions">{props.run}</div>
+      </header>
+      {d === undefined && !unread ? (
+        detail.state.phase === 'error' ? (
+          <ProblemNotice problem={detail.state.problem} onRetry={detail.reload} />
+        ) : (
+          <Skeleton label="Loading where things stand" rows={3} />
+        )
+      ) : (
+        <>
+          {d !== undefined ? (
+            <p className="desk-status" role="status">
+              {d.coverage.headline}
+            </p>
+          ) : null}
+          {rec !== undefined ? (
+            <>
+              <PositionBar segments={s.segments} legend label="Records" />
+              <div className="desk-figures" aria-label="Figures">
+                <Figure
+                  label="records reconciled"
+                  value={`${s.reconciled} of ${s.reported}`}
+                  sub={`${s.partiesReconciled} of ${s.parties} ${pluralOf(rec.partyLabel)}`}
+                />
+                <Figure label="agree" value={s.segments[0]!.n} tone="agree" sub="exactly" />
+                <Figure
+                  label={`short of ${rec.referenceName}`}
+                  value={moneyMinor(s.short, rec?.currency)}
+                  tone="short"
+                  sub={plural(s.shortRecords, 'record', 'records')}
+                />
+                <Figure
+                  label={`higher than ${rec.referenceName}`}
+                  value={moneyMinor(s.higher, rec?.currency)}
+                  tone="higher"
+                  sub={plural(s.higherRecords, 'record', 'records')}
+                />
+                <Figure
+                  label={s.letters === 1 ? 'letter to approve' : 'letters to approve'}
+                  value={s.letters}
+                  tone={s.letters > 0 ? 'person' : undefined}
+                  sub="nothing is sent before you approve"
+                />
+              </div>
+            </>
+          ) : null}
+          <div className="desk-tabs" role="tablist" aria-label="Workflow views">
+            {tabs.map((t) => (
+              <button
+                key={t.id}
+                type="button"
+                role="tab"
+                className="desk-tab"
+                id={`tab-${t.id}`}
+                aria-selected={tab === t.id}
+                aria-controls={`panel-${t.id}`}
+                onClick={() => setTab(t.id)}
+              >
+                {t.label}
+                {t.count !== undefined ? (
+                  <span className="desk-count" data-tone={t.tone}>
+                    {t.count}
+                  </span>
+                ) : null}
+              </button>
+            ))}
+          </div>
+          <div role="tabpanel" id={`panel-${tab}`} aria-labelledby={`tab-${tab}`} className="desk-panel">
+            {problem !== undefined && tab !== 'needs' ? <ProblemNotice problem={problem} /> : null}
+            {tab === 'overview' ? (
+              rec !== undefined && rec.parties.length > 0 ? (
+                <PartyTable
+                  parties={rec.parties}
+                  referenceName={rec.referenceName}
+                  partyLabel={rec.partyLabel}
+                  {...(rec.currency !== undefined ? { currency: rec.currency } : {})}
+                  busy={busy}
+                  onDispute={(decision, key, why) =>
+                    void act(`dispute:${key}`, () => client.disputeRecord(ws, e.extensionId, decision, key, why))
+                  }
+                />
+              ) : (
+                <p className="desk-note">
+                  {rec?.coverageLabel ??
+                    'Nothing is reconciled yet. Run the workflow on your documents, and answer what XO asks under Needs you.'}
+                </p>
+              )
+            ) : null}
+            {tab === 'needs' ? (
+              <>
+                {d !== undefined ? (
+                  <NeedsPanel
+                    d={d}
+                    busy={busy}
+                    problem={problem}
+                    onAnswer={(sourceId, schemaId, columnMaps) =>
+                      void act(`${sourceId}:${schemaId}`, () =>
+                        client.answerQuestion(ws, e.extensionId, sourceId, {
+                          decision: 'confirm',
+                          schemaId,
+                          ...(columnMaps !== undefined ? { columnMaps } : {}),
+                        }),
+                      )
+                    }
+                    onSetAside={(sourceId) =>
+                      void act(`${sourceId}:aside`, () => client.answerQuestion(ws, e.extensionId, sourceId, { decision: 'set_aside' }))
+                    }
+                    onRelationship={(a, b) => void act('rel', () => client.confirmRelationship(ws, e.extensionId, a, b))}
+                    onTolerance={(t) => void act('tol', () => client.acceptTolerance(ws, e.extensionId, t))}
+                  />
+                ) : null}
+                <LedgerView workspaceId={ws} extension={e} section="waiting" onChanged={() => setTick((t) => t + 1)} />
+              </>
+            ) : null}
+            {tab === 'records' && d !== undefined ? <RecordsPanel d={d} workspaceId={ws} /> : null}
+            {tab === 'followups' ? (
+              <LedgerView workspaceId={ws} extension={e} section="followups" onChanged={() => setTick((t) => t + 1)} />
+            ) : null}
+            {tab === 'payments' ? <LedgerView workspaceId={ws} extension={e} section="payments" /> : null}
+            {tab === 'setup' ? (
+              <>
+                <LedgerView workspaceId={ws} extension={e} section="suggestions" />
+                <StepsAndApprovals workspaceId={ws} canManage={props.canManage} />
+                <RememberedLayouts workspaceId={ws} />
+              </>
+            ) : null}
+          </div>
+        </>
+      )}
+    </div>
+  );
+}

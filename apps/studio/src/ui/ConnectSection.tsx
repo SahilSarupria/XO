@@ -89,11 +89,30 @@ function ConnectHome(props: {
   workspaceId?: string;
   role?: WorkspaceRole;
 }) {
+  // in a workspace, its sources lead (with their own heading); the personal Connect service, where offered, follows
+  if (props.workspaceId !== undefined)
+    return (
+      <div className="stack">
+        <WorkspaceSources
+          ws={props.workspaceId}
+          {...(props.role !== undefined ? { role: props.role } : {})}
+          absent={
+            props.personal ? null : (
+              <Section title="Connect" lede="This XO does not connect folders, drives or mailboxes. Upload documents under Documents and rules.">
+                {null}
+              </Section>
+            )
+          }
+        />
+        {props.personal ? (
+          <Section title="Connect" lede="Other services XO can read for this workspace. XO reads only what you choose, and never changes it.">
+            <PersonalConnect capabilities={props.capabilities} capsFailed={props.capsFailed} go={props.go} />
+          </Section>
+        ) : null}
+      </div>
+    );
   return (
     <Section title="Connect" lede="Bring your organization's data into XO. XO reads only what you choose, and never changes it.">
-      {props.workspaceId !== undefined ? (
-        <WorkspaceSources ws={props.workspaceId} {...(props.role !== undefined ? { role: props.role } : {})} />
-      ) : null}
       {props.personal ? <PersonalConnect capabilities={props.capabilities} capsFailed={props.capsFailed} go={props.go} /> : null}
     </Section>
   );

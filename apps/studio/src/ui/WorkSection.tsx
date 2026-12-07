@@ -94,6 +94,8 @@ export function WorkSection(props: {
   const counts = useMemo(() => countFilters(summaries), [summaries]);
   const needs = useMemo(() => needItems(summaries), [summaries]);
 
+  const [extOpen, setExtOpen] = useState<string | undefined>(undefined);
+  const [extCount, setExtCount] = useState(0);
   const [filter, setFilter] = useState<FilterKey>('all');
   const [q, setQ] = useState('');
   const active: FilterKey = counts[filter] === 0 ? 'all' : filter;
@@ -134,14 +136,31 @@ export function WorkSection(props: {
     </Button>
   );
 
+  // a workflow's own page takes the whole screen; with workflows set up, the first-run guide is not shown under them
+  if (extOpen !== undefined)
+    return (
+      <ExtensionsPanel
+        workspaceId={props.workspaceId}
+        canManage={props.role === undefined || props.role === 'admin'}
+        openId={extOpen}
+        onOpenId={setExtOpen}
+        onCount={setExtCount}
+      />
+    );
   return (
     <Section
       id="work-h"
       title="Workflows"
-      lede="These are the jobs XO found in your documents. Nothing starts until you start it, and a person decides wherever XO is not sure."
+      lede="The work XO does on your documents. Nothing starts until you start it, and a person decides wherever XO is not sure."
       actions={props.compilation !== undefined && here.length > 0 ? header : undefined}
     >
-      <ExtensionsPanel workspaceId={props.workspaceId} canManage={props.role === undefined || props.role === 'admin'} />
+      <ExtensionsPanel
+        workspaceId={props.workspaceId}
+        canManage={props.role === undefined || props.role === 'admin'}
+        openId={extOpen}
+        onOpenId={setExtOpen}
+        onCount={setExtCount}
+      />
       {props.entities !== undefined && props.entities.length > 0 && props.onOpenWorkflowPage !== undefined ? (
         <section className="wf-named" aria-labelledby="wf-named-h">
           <h3 id="wf-named-h">Your workflows</h3>
@@ -167,7 +186,7 @@ export function WorkSection(props: {
         </section>
       ) : null}
       {props.compilation === undefined ? (
-        <FirstTime goToSetup={props.goToSetup} />
+        extCount > 0 ? null : <FirstTime goToSetup={props.goToSetup} />
       ) : here.length === 0 ? (
         <EmptyState title="XO did not find a process in this document">
           It found rules, but could not put them in a sequence. You can still review the individual rules in Sources.

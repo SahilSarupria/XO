@@ -18,7 +18,7 @@ async function open(sources: FakeSources, api: FakeXo) {
   await openCreated(user);
   await workspaceReady('Renewals Desk');
   await openScreen(user, 'Connect');
-  await screen.findByRole('heading', { name: 'Folders, drives and mailboxes' });
+  await screen.findByRole('heading', { level: 2, name: 'Sources' });
   return user;
 }
 const setup = () => {

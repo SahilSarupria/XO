@@ -24,7 +24,7 @@ import {
 import { Badge, Button, ProblemNotice, Skeleton, formatWhen, loadedValue, useLoad } from './primitives';
 import { useSession } from './session';
 
-const GAP_LABEL: Readonly<Record<string, string>> = {
+export const GAP_LABEL: Readonly<Record<string, string>> = {
   unreadable: 'Could not be opened',
   unplaced: 'Not recognised',
   awaiting_confirmation: 'Waiting for you to confirm',
@@ -207,7 +207,7 @@ export function UnderstandingView(props: { workspaceId: string; extensionId: str
 
 type ColumnMaps = Record<string, Record<string, string>>;
 
-function Question(props: {
+export function Question(props: {
   question: QuestionView;
   roles?: ExtensionDetail['reconcileRoles'];
   busy: string | undefined;
@@ -489,7 +489,7 @@ function BySender(props: {
   );
 }
 
-function ResultsList(props: { workspaceId: string; extensionId: string }) {
+export function ResultsList(props: { workspaceId: string; extensionId: string }) {
   const { client } = useSession();
   const [open, setOpen] = useState(false);
   const [category, setCategory] = useState('');
@@ -574,7 +574,7 @@ function ResultsList(props: { workspaceId: string; extensionId: string }) {
 }
 
 /** The layouts a person confirmed: XO applies each to documents that look like it, until someone tells it to forget. */
-function RememberedLayouts(props: { workspaceId: string }) {
+export function RememberedLayouts(props: { workspaceId: string }) {
   const { client } = useSession();
   const layouts = useLoad(() => client.rememberedLayouts(props.workspaceId), [props.workspaceId]);
   const [forgetting, setForgetting] = useState<string | undefined>(undefined);

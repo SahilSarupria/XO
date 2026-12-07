@@ -168,11 +168,13 @@ describe('what XO understood', () => {
     await user.click(screen.getByRole('button', { name: 'Open Statements against the register' }));
 
     // the dashboard's zero over a partial intake is not shown as ₹0
+    await user.click(await screen.findByRole('tab', { name: 'Payments' }));
     const dash = within(await screen.findByRole('region', { name: 'Dashboard' }));
     expect(await dash.findByText('— nothing recorded yet')).toBeInTheDocument();
     expect(dash.queryByText('₹0')).not.toBeInTheDocument();
 
     // the gaps, why, and what to do next
+    await user.click(screen.getByRole('tab', { name: /^Needs you/ }));
     const missing = within((await screen.findAllByRole('list', { name: 'What is missing' }))[0]!);
     expect(missing.getByText(/Could not be opened/)).toBeInTheDocument();
     expect(missing.getByText(/Supply it in a format XO can open/)).toBeInTheDocument();
@@ -192,13 +194,11 @@ describe('what XO understood', () => {
 
     // the relationship, with its counts, then results labelled with their coverage
     const rel = within(screen.getByLabelText('How the data relates'));
-    expect(
-      rel.getByText(
-        /record number ↔ record number: 3 shared, 1 only in the reference, 1 only in the reported data, 1 appear more than once/,
-      ),
-    ).toBeInTheDocument();
+    expect(rel.getByText(/record number in both\s*: 3 shared/)).toBeInTheDocument();
+    expect(rel.getByText(/1 only in .+, 1 only in .+, 1 appear more than once/)).toBeInTheDocument();
     expect(screen.getByText(/Needed:/)).toBeInTheDocument();
     await user.click(rel.getByRole('button', { name: 'Confirm this' }));
+    await user.click(screen.getByRole('tab', { name: 'Records' }));
     expect(await screen.findByText('Reconciled 3 of 4 reported records; 1 ambiguous, held for a person.')).toBeInTheDocument();
     const results = within(screen.getByRole('list', { name: 'Results' }));
     expect(results.getByText('Less than expected')).toBeInTheDocument();

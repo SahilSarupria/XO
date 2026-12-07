@@ -81,6 +81,10 @@ export interface JoinView {
 export interface ExtensionDetail {
   readonly extensionId: string;
   readonly name: string;
+  readonly goal: string;
+  readonly lastRunAt?: string;
+  /** What each document became: its role (schema label) and how it was placed. */
+  readonly placed: Readonly<Record<string, { readonly schemaId: string; readonly label: string; readonly how: string }>>;
   /** Which role the others are checked against, and which is checked. */
   readonly reconcileRoles?: { readonly reference: string; readonly reported: string; readonly referenceName: string };
   readonly coverage: CoverageView;
@@ -97,6 +101,14 @@ export interface ExtensionDetail {
     readonly request?: string;
     readonly counts?: Readonly<Record<string, number>>;
     readonly tolerance?: { readonly tolerance: number; readonly evidence: string };
+    readonly records: { readonly reported: number; readonly reconciled: number; readonly disputed: number };
+    readonly referenceName: string;
+    /** What the reported documents are called ("the monthly statement"). */
+    readonly reportedName: string;
+    /** What a party is called ("Supplier"), from the pack; "Sender" when nothing names it. */
+    readonly partyLabel: string;
+    /** The currency amounts are in (an ISO code), when known. */
+    readonly currency?: string;
     /** By sender: reconciled with every difference explained, or placed and totalled while its reference is missing. */
     readonly parties: readonly PartyView[];
     readonly held: readonly { readonly filename: string; readonly what: string }[];
@@ -108,6 +120,7 @@ export interface PartyView {
   readonly party: string;
   readonly reconciled: boolean;
   readonly documents: readonly string[];
+  readonly sourceIds: readonly string[];
   readonly records: number;
   /** Minor units. */
   readonly reportedTotal: number;
@@ -121,6 +134,13 @@ export interface PartyView {
     readonly reference: string;
     readonly category: string;
     readonly sentence?: string;
+    /** Why, without the figures. */
+    readonly reason?: string;
+    /** What kind of difference XO found it to be (rounding, share, factor, companion, unexplained, not_reported...). */
+    readonly kind?: string;
+    /** Minor units. */
+    readonly expected?: number;
+    readonly reported?: number;
     /** Who disputes it, and why: a person, or the party's reply to its letter. */
     readonly disputed?: { readonly from: string; readonly why: string };
   }[];
@@ -133,6 +153,7 @@ const parseParty = (v: unknown, path: string): PartyView => {
     party: str(p['party'], `${path}.party`),
     reconciled: p['reconciled'] === true,
     documents: arr(p['documents'] ?? [], `${path}.documents`).map((d, i) => str(obj(d, `${path}.documents[${i}]`)['filename'], 'filename')),
+    sourceIds: arr(p['documents'] ?? [], `${path}.documents`).map((d, i) => str(obj(d, `${path}.documents[${i}]`)['sourceId'], 'sourceId')),
     records: num(p['records'], `${path}.records`),
     reportedTotal: num(p['reportedTotal'], `${path}.reportedTotal`),
     matched: num(p['matched'], `${path}.matched`),
@@ -149,7 +170,11 @@ const parseParty = (v: unknown, path: string): PartyView => {
         ...(disputed !== undefined ? { disputed: { from: str(disputed['from'], 'from'), why: str(disputed['why'], 'why') } } : {}),
         reference: str(x['reference'], 'reference'),
         category: str(x['category'], 'category'),
+        ...(typeof x['expected'] === 'number' ? { expected: x['expected'] } : {}),
+        ...(typeof x['reported'] === 'number' ? { reported: x['reported'] } : {}),
         ...(why !== undefined ? { sentence: str(why['sentence'], 'why.sentence') } : {}),
+        ...(why !== undefined && typeof why['reason'] === 'string' ? { reason: why['reason'] } : {}),
+        ...(why !== undefined && typeof why['kind'] === 'string' ? { kind: why['kind'] } : {}),
       };
     }),
   };
@@ -205,9 +230,25 @@ export function parseExtensionDetail(v: unknown): ExtensionDetail {
   const placed = e['placedAs'] === undefined ? {} : obj(e['placedAs'], 'placedAs');
   const request = r === undefined ? undefined : optStr(r['request'], 'reconciliation.request');
   const roles = e['reconcileRoles'] === undefined ? undefined : obj(e['reconcileRoles'], 'reconcileRoles');
+  const labels = new Map(
+    arr(e['schemas'] ?? [], 'schemas').map((s, i) => {
+      const x = obj(s, `schemas[${i}]`);
+      return [str(x['id'], 'schema.id'), str(x['label'], 'schema.label')] as const;
+    }),
+  );
+  const lastRunAt = optStr(e['lastRunAt'], 'extension.lastRunAt');
   return {
     extensionId: str(e['extensionId'], 'extension.extensionId'),
     name: str(e['name'], 'extension.name'),
+    goal: typeof e['goal'] === 'string' ? e['goal'] : '',
+    ...(lastRunAt !== undefined ? { lastRunAt } : {}),
+    placed: Object.fromEntries(
+      Object.entries(placed).map(([id, p]) => {
+        const x = p as Json;
+        const schemaId = String(x['schemaId'] ?? '');
+        return [id, { schemaId, label: labels.get(schemaId) ?? schemaId, how: String(x['how'] ?? '') }];
+      }),
+    ),
     ...(roles !== undefined
       ? {
           reconcileRoles: {
@@ -248,6 +289,18 @@ export function parseExtensionDetail(v: unknown): ExtensionDetail {
             ...(tol !== undefined
               ? { tolerance: { tolerance: num(tol['tolerance'], 'tolerance'), evidence: str(tol['evidence'], 'evidence') } }
               : {}),
+            records: (() => {
+              const x = r['records'] === undefined ? {} : obj(r['records'], 'records');
+              return {
+                reported: typeof x['reported'] === 'number' ? x['reported'] : 0,
+                reconciled: typeof x['reconciled'] === 'number' ? x['reconciled'] : 0,
+                disputed: typeof x['disputed'] === 'number' ? x['disputed'] : 0,
+              };
+            })(),
+            referenceName: typeof r['referenceName'] === 'string' ? r['referenceName'] : 'the reference',
+            reportedName: typeof r['reportedName'] === 'string' ? r['reportedName'] : 'the documents',
+            partyLabel: typeof r['partyLabel'] === 'string' && r['partyLabel'] !== '' ? r['partyLabel'] : 'Sender',
+            ...(typeof r['currency'] === 'string' ? { currency: r['currency'] } : {}),
             parties: arr(r['parties'] ?? [], 'reconciliation.parties').map((p, i) => parseParty(p, `parties[${i}]`)),
             held: arr(r['held'] ?? [], 'reconciliation.held').map((h, i) => {
               const x = obj(h, `held[${i}]`);

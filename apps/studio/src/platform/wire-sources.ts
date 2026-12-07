@@ -76,6 +76,8 @@ export interface SourceConnectionSummary {
 
 export interface SourceConnectionItem {
   readonly key: string;
+  /** The workspace source this file is now, when it was read in. */
+  readonly sourceId?: string;
   readonly name: string;
   readonly sizeBytes: number;
   readonly modifiedAt: string;
@@ -276,6 +278,7 @@ export function parseConnectionDetail(v: unknown, path = 'connection'): SourceCo
         name: str(it['name'], `${path}.items[${i}].name`),
         sizeBytes: num(it['sizeBytes'], `${path}.items[${i}].sizeBytes`),
         modifiedAt: str(it['modifiedAt'], `${path}.items[${i}].modifiedAt`),
+        ...(typeof it['sourceId'] === 'string' ? { sourceId: it['sourceId'] } : {}),
       };
     }),
     proposals: arr(o['proposals'], `${path}.proposals`).map((x, i) => {

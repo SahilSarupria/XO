@@ -220,11 +220,14 @@ describe('workflow extensions (Phases 2.1–2.4)', () => {
     expect(api.calls.find((c) => c.path.endsWith('/evidence'))?.body).toEqual({ ids: ['a', 'b'] });
     await user.click(ev.getByRole('button', { name: 'Close' }));
     expect(dash.getByText('NSG/2026/1025')).toBeInTheDocument();
+    // the workflow's page is in tabs: what waits for a person, the follow-ups, and its setup
+    await user.click(screen.getByRole('tab', { name: /^Needs you/ }));
     await user.click(await screen.findByRole('button', { name: 'Accept XO’s suggestion' }));
     await waitFor(() =>
       expect(api.calls.find((c) => c.path.endsWith('/decisions'))?.body).toMatchObject({ kind: 'match', receivedId: 'r1' }),
     );
-    await user.click(screen.getByRole('button', { name: 'Draft a chaser' }));
+    await user.click(screen.getByRole('tab', { name: /^Letters and chasers/ }));
+    await user.click(await screen.findByRole('button', { name: 'Draft a chaser' }));
     const toApprove = within(await screen.findByLabelText('Chasers to approve'));
     expect(toApprove.getByText('To payments@northstar.example')).toBeInTheDocument();
     // shadow: nothing can be sent until someone starts sending
@@ -237,7 +240,8 @@ describe('workflow extensions (Phases 2.1–2.4)', () => {
     expect(api.calls.find((c) => c.path.endsWith('/chasers/send'))?.body).toEqual({ drafts: [{ caseId: 'case_1', draftId: 'drf_1' }] });
     await user.click(await screen.findByRole('button', { name: 'Stop sending' }));
     await waitFor(() => expect(api.calls.filter((c) => c.path.endsWith('/sending')).at(-1)?.body).toEqual({ state: 'off' }));
-    expect(screen.getByText('Fetch each brokerage statement when its payment arrives')).toBeInTheDocument();
+    await user.click(screen.getByRole('tab', { name: 'Setup' }));
+    expect(await screen.findByText('Fetch each brokerage statement when its payment arrives')).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Adopt' }));
     await waitFor(() => expect(api.calls.find((c) => c.path.endsWith('/sug_1/decision'))?.body).toEqual({ decision: 'adopt' }));
   });
