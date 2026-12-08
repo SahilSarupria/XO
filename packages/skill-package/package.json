@@ -1,0 +1,25 @@
+{
+  "name": "@xo/skill-package",
+  "version": "0.1.0",
+  "private": true,
+  "description": "A skill package (.xo skill): what one organisation's XO learned about a kind of work (the workflow design, confirmed document layouts, the relationship and tolerance a person decided, and how each held up in use), with no value from any document. Built, signed, verified and checked to carry structure only.",
+  "license": "Apache-2.0",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "scripts": {
+    "build": "tsc -b tsconfig.json",
+    "clean": "rm -rf dist *.tsbuildinfo",
+    "test": "node ../../scripts/run-tests.mjs test",
+    "test:coverage": "node ../../scripts/run-tests.mjs --coverage test"
+  },
+  "devDependencies": {
+    "tsx": "^4.16.0"
+  }
+}
