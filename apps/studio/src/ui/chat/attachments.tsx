@@ -41,12 +41,13 @@ export function useAttachments(
   const [note, setNote] = useState<string | undefined>();
   const n = useRef(0);
   const live = useRef(true);
-  useEffect(
-    () => () => {
+  useEffect(() => {
+    // set on every mount: a development remount (StrictMode) runs the cleanup once before mounting again
+    live.current = true;
+    return () => {
       live.current = false;
-    },
-    [],
-  );
+    };
+  }, []);
 
   const patch = useCallback((key: string, change: Partial<Attachment>) => {
     if (live.current) setItems((all) => all.map((a) => (a.key === key ? { ...a, ...change } : a)));
@@ -207,10 +208,12 @@ export function AttachmentChips(props: { attachments: Attachments }) {
                 <span className="att-meta">
                   {a.state === 'uploading' ? (
                     <>
-                      Uploading {Math.round(a.progress * 100)}%
-                      <span className="att-bar" aria-hidden="true">
-                        <i style={{ width: `${Math.round(a.progress * 100)}%` }} />
-                      </span>
+                      {a.progress > 0 ? `Uploading ${Math.round(a.progress * 100)}%` : 'Uploading…'}
+                      {a.progress > 0 ? (
+                        <span className="att-bar" aria-hidden="true">
+                          <i style={{ width: `${Math.round(a.progress * 100)}%` }} />
+                        </span>
+                      ) : null}
                     </>
                   ) : a.state === 'failed' ? (
                     <span className="att-why">{a.why ?? 'Upload failed'}</span>

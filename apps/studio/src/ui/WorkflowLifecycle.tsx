@@ -398,7 +398,9 @@ function Change(props: { l: LifecycleDetail; busy: string | undefined; onAct: Ac
               onCancel={() => setEditing(false)}
             />
           ) : (
-            <Button onClick={() => setEditing(true)}>Start a change</Button>
+            <div className="desk-actions">
+              <Button onClick={() => setEditing(true)}>Start a change</Button>
+            </div>
           )
         ) : null}
       </section>
@@ -704,6 +706,7 @@ function Versions(props: {
 function Dependencies(props: { d: DependenciesView | undefined; onOpenWorkflow?: ((id: string) => void) | undefined }) {
   const d = props.d;
   if (d === undefined) return <Skeleton label="Loading dependencies" rows={1} />;
+  const label = (id: string) => d.schemas.find((s) => s.id === id)?.label ?? id;
   return (
     <ul className="lc-deps">
       {d.schemas.map((s) => (
@@ -724,10 +727,10 @@ function Dependencies(props: { d: DependenciesView | undefined; onOpenWorkflow?:
       </li>
       {d.reconcile !== undefined ? (
         <li>
-          Checks <strong>{d.reconcile.reported}</strong> against <strong>{d.reconcile.reference}</strong>
+          Checks <strong>{label(d.reconcile.reported)}</strong> against <strong>{label(d.reconcile.reference)}</strong>
         </li>
       ) : null}
-      {d.followUp !== undefined ? (
+      {d.followUp !== undefined && d.followUp.parties > 0 ? (
         <li>
           Follows up with {d.followUp.parties} {d.followUp.parties === 1 ? 'party' : 'parties'}
           {d.followUp.needsSendingAccount ? ': sending needs a connected email account, and every message waits for your approval' : ''}
