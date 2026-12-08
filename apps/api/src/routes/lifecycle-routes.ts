@@ -90,18 +90,23 @@ export function registerLifecycleRoutes(
   ) => recordAudit(req, w, dataConfig, { event, result: 'succeeded', target: { kind: 'extension', id }, detail });
 
   /** A change to the design: `author`, and the owner, an editor or a manager. */
-  const editor = async (req: ApiRequest, w: WorkspaceRecord, e: ExtensionRecord, action: string) => {
-    await requirePermission(req, w, 'author', dataConfig, { action, target: { kind: 'extension', id: e.extensionId } });
+  const editor = async (req: ApiRequest, w: WorkspaceRecord, action: string): Promise<ExtensionRecord> => {
+    const id = req.params['extensionId'] ?? '';
+    // the permission is checked before the workflow is looked up, so a caller without it learns nothing about what exists
+    await requirePermission(req, w, 'author', dataConfig, { action, target: { kind: 'extension', id } });
+    const e = await extensionOf(w, id);
     if (!mayEdit(lifecycleOf(e), { identityId: callerIdentityId(req), workspace: w }))
       throw new XoError(ErrorCode.RUNTIME_PERMISSION_DENIED, "only this workflow's owner, its editors or a manager may change it");
+    return e;
   };
   /** The owner with `publish`, or a manager. */
-  const ownerOrManager = async (req: ApiRequest, w: WorkspaceRecord, e: ExtensionRecord, action: string) => {
+  const ownerOrManager = async (req: ApiRequest, w: WorkspaceRecord, action: string) => {
     const id = callerIdentityId(req);
+    const extensionId = req.params['extensionId'] ?? '';
     const role = roleOf(w, id);
     if (role !== undefined && roleAllows(role, 'manage')) return;
-    await requirePermission(req, w, 'publish', dataConfig, { action, target: { kind: 'extension', id: e.extensionId } });
-    if (lifecycleOf(e).owner !== id)
+    await requirePermission(req, w, 'publish', dataConfig, { action, target: { kind: 'extension', id: extensionId } });
+    if (lifecycleOf(await extensionOf(w, extensionId)).owner !== id)
       throw new XoError(ErrorCode.RUNTIME_PERMISSION_DENIED, "only this workflow's owner or a manager may do this");
   };
 
@@ -164,8 +169,7 @@ export function registerLifecycleRoutes(
 
   // ---- the draft
   route('put', `${P}/draft`, async (req, w) => {
-    const e = await extensionOf(w, req.params['extensionId'] ?? '');
-    await editor(req, w, e, 'edit a workflow draft');
+    const e = await editor(req, w, 'edit a workflow draft');
     const b = await body(req);
     for (const k of ['name', 'goal', 'note']) if (b[k] !== undefined && typeof b[k] !== 'string') bad(`"${k}" is text`);
     const l = editDraft(lifecycleOf(e), callerIdentityId(req), {
@@ -180,16 +184,14 @@ export function registerLifecycleRoutes(
   });
 
   route('delete', `${P}/draft`, async (req, w) => {
-    const e = await extensionOf(w, req.params['extensionId'] ?? '');
-    await editor(req, w, e, 'discard a workflow draft');
+    const e = await editor(req, w, 'discard a workflow draft');
     const next = await save(e, discardDraft(lifecycleOf(e), callerIdentityId(req)), w);
     await audited(req, w, 'extension.draft.discarded', e.extensionId);
     return view(next);
   });
 
   route('post', `${P}/draft/validate`, async (req, w) => {
-    const e = await extensionOf(w, req.params['extensionId'] ?? '');
-    await editor(req, w, e, 'validate a workflow draft');
+    const e = await editor(req, w, 'validate a workflow draft');
     const l = lifecycleOf(e);
     const d = l.draft ?? bad('there is no draft');
     const r = validated(l, callerIdentityId(req), needsOf(d.blueprint));
@@ -202,8 +204,7 @@ export function registerLifecycleRoutes(
   });
 
   route('post', `${P}/draft/shadow`, async (req, w) => {
-    const e = await extensionOf(w, req.params['extensionId'] ?? '');
-    await editor(req, w, e, 'run a workflow draft in shadow');
+    const e = await editor(req, w, 'run a workflow draft in shadow');
     const l = lifecycleOf(e);
     const d = l.draft ?? bad('there is no draft');
     const live = l.versions.find((v) => v.version === l.liveVersion)?.blueprint;
@@ -218,11 +219,11 @@ export function registerLifecycleRoutes(
   });
 
   route('post', `${P}/draft/approve`, async (req, w) => {
-    const e = await extensionOf(w, req.params['extensionId'] ?? '');
     await requirePermission(req, w, 'review', dataConfig, {
       action: 'approve a workflow draft',
-      target: { kind: 'extension', id: e.extensionId },
+      target: { kind: 'extension', id: req.params['extensionId'] ?? '' },
     });
+    const e = await extensionOf(w, req.params['extensionId'] ?? '');
     const next = await save(e, approved(lifecycleOf(e), callerIdentityId(req), w), w);
     await audited(req, w, 'extension.draft.approved', e.extensionId, { self: next.lifecycle?.draft?.approval?.self === true });
     return view(next);
@@ -269,20 +270,20 @@ export function registerLifecycleRoutes(
     });
 
   route('post', `${P}/draft/publish`, async (req, w) => {
-    const e = await extensionOf(w, req.params['extensionId'] ?? '');
     await requirePermission(req, w, 'publish', dataConfig, {
       action: 'publish a workflow version',
-      target: { kind: 'extension', id: e.extensionId },
+      target: { kind: 'extension', id: req.params['extensionId'] ?? '' },
     });
+    const e = await extensionOf(w, req.params['extensionId'] ?? '');
     return publish(req, w, e.extensionId);
   });
 
   route('post', `${P}/versions/:version/restore`, async (req, w) => {
-    const e = await extensionOf(w, req.params['extensionId'] ?? '');
     await requirePermission(req, w, 'publish', dataConfig, {
       action: 'publish an earlier workflow version',
-      target: { kind: 'extension', id: e.extensionId },
+      target: { kind: 'extension', id: req.params['extensionId'] ?? '' },
     });
+    const e = await extensionOf(w, req.params['extensionId'] ?? '');
     const n = Number(req.params['version']);
     if (!Number.isInteger(n) || n < 1) bad('the version is a whole number');
     return publish(req, w, e.extensionId, n);
@@ -292,8 +293,7 @@ export function registerLifecycleRoutes(
   const stateChange = (action: 'pause' | 'resume' | 'archive' | 'restore', apply: (l: Lifecycle, by: string) => Lifecycle) =>
     route('post', `${P}/${action}`, async (req, w) => {
       const id = req.params['extensionId'] ?? '';
-      const e0 = await extensionOf(w, id);
-      if (action === 'archive' || action === 'restore') await ownerOrManager(req, w, e0, `${action} a workflow`);
+      if (action === 'archive' || action === 'restore') await ownerOrManager(req, w, `${action} a workflow`);
       else await requirePermission(req, w, 'publish', dataConfig, { action: `${action} a workflow`, target: { kind: 'extension', id } });
       // a run in progress finishes first: pausing or archiving never cuts one off half way
       return withExtensionLock(id, async () => {
@@ -313,6 +313,10 @@ export function registerLifecycleRoutes(
   stateChange('restore', restored);
 
   route('put', `${P}/people`, async (req, w) => {
+    await requirePermission(req, w, 'author', dataConfig, {
+      action: 'change who owns and edits a workflow',
+      target: { kind: 'extension', id: req.params['extensionId'] ?? '' },
+    });
     const e = await extensionOf(w, req.params['extensionId'] ?? '');
     const id = callerIdentityId(req);
     const role = roleOf(w, id);
@@ -333,11 +337,11 @@ export function registerLifecycleRoutes(
   });
 
   route('post', `${P}/runs/:runId/cancel`, async (req, w) => {
-    const e = await extensionOf(w, req.params['extensionId'] ?? '');
     await requirePermission(req, w, 'author', dataConfig, {
       action: 'cancel a workflow run',
-      target: { kind: 'extension', id: e.extensionId },
+      target: { kind: 'extension', id: req.params['extensionId'] ?? '' },
     });
+    const e = await extensionOf(w, req.params['extensionId'] ?? '');
     const runId = req.params['runId'] ?? '';
     const runs = await runJournal(w, dataConfig).list(e.extensionId);
     if (!runs.some((r) => r.runId === runId)) throw new NotFoundError('no such run');
@@ -348,8 +352,8 @@ export function registerLifecycleRoutes(
 
   route('post', `${P}/runs/:runId/retry`, async (req, w) => {
     const id = req.params['extensionId'] ?? '';
-    const e = await extensionOf(w, id);
     await requirePermission(req, w, 'author', dataConfig, { action: 'run a workflow extension', target: { kind: 'extension', id } });
+    const e = await extensionOf(w, id);
     const journal = runJournal(w, dataConfig);
     const runs = await recoveredRuns(journal, id);
     const before =
@@ -428,11 +432,11 @@ export function registerLifecycleRoutes(
   };
 
   route('post', `${P}/duplicate`, async (req, w) => {
-    const e = await extensionOf(w, req.params['extensionId'] ?? '');
     await requirePermission(req, w, 'author', dataConfig, {
       action: 'duplicate a workflow',
-      target: { kind: 'extension', id: e.extensionId },
+      target: { kind: 'extension', id: req.params['extensionId'] ?? '' },
     });
+    const e = await extensionOf(w, req.params['extensionId'] ?? '');
     const l = lifecycleOf(e);
     const b = await body(req);
     const source =
@@ -449,11 +453,11 @@ export function registerLifecycleRoutes(
   });
 
   route('post', `${P}/template`, async (req, w) => {
-    const e = await extensionOf(w, req.params['extensionId'] ?? '');
     await requirePermission(req, w, 'author', dataConfig, {
       action: 'save a workflow as a template',
-      target: { kind: 'extension', id: e.extensionId },
+      target: { kind: 'extension', id: req.params['extensionId'] ?? '' },
     });
+    const e = await extensionOf(w, req.params['extensionId'] ?? '');
     const b = await body(req);
     if (b['description'] !== undefined && (typeof b['description'] !== 'string' || b['description'].length > 500))
       bad('"description" is at most 500 characters');

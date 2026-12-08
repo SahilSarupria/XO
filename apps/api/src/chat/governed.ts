@@ -147,7 +147,8 @@ export async function governedText(deps: GovernedDeps, call: GovernedCall): Prom
         if (e instanceof EgressBoundaryError) throw new XoError(ErrorCode.INVALID_ARGUMENT, `this cannot be sent to the model: ${e.message}`);
         throw e;
       }
-      await vaults.save(vault);
+      // the vault is written only when this request put something in it: a request with nothing to protect leaves no state behind
+      if (placeholders > 0) await vaults.save(vault);
       restore = (s) => vault.restoreText(s, call.purpose).text;
     } else {
       request = {

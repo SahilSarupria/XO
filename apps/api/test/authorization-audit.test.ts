@@ -158,7 +158,8 @@ test('a Viewer chatting changes nothing outside the chat and audit stores: no ap
     const after = await snapshot(root);
 
     const changed = [...after.keys()].filter((k) => before.get(k) !== after.get(k)).concat([...before.keys()].filter((k) => !after.has(k)));
-    const outside = changed.filter((k) => !k.startsWith('state/chats/') && !k.startsWith('audit/'));
+    // ADR 0087: a value chat protected from a hosted model is kept in chat's own token vault, so the reply can show it again
+    const outside = changed.filter((k) => !k.startsWith('state/chats/') && !k.startsWith('audit/') && !k.startsWith('token-vaults/chat-'));
     assert.deepEqual(outside, [], 'chat wrote outside its own thread and the audit log');
     assert.equal((await server.request('GET', `${base}/executions`)).json<{ executions: unknown[] }>().executions.length, 0);
     assert.equal((await server.request('GET', `${base}/sources`)).json<{ sources: unknown[] }>().sources.length, 0);
@@ -168,7 +169,7 @@ test('a Viewer chatting changes nothing outside the chat and audit stores: no ap
       'settings were not touched by chat',
     );
     // The model was told it cannot act, and was given no tools.
-    assert.match(provider.callLog[0]!.messages[0]!.content, /CANNOT compile documents, run workflows, approve or reject anything/);
+    assert.match(provider.callLog[0]!.messages[0]!.content, /You cannot run, approve, send, delete or change anything from this chat/);
     assert.equal((provider.callLog[0] as unknown as { tools?: unknown }).tools, undefined, 'no tool access was offered to the model');
   } finally {
     await server.stop();
