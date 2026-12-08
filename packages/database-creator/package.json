@@ -1,0 +1,25 @@
+{
+  "name": "@xo/database-creator",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Creates a new XO-hosted SQLite database from tables XO has read: deterministic schema inference and planning, a transactional write to a NEW file, and a read-back check of every cell. Model-assisted proposals are accepted only after they pass the same checks.",
+  "license": "Apache-2.0",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "scripts": {
+    "build": "tsc -b tsconfig.json",
+    "clean": "rm -rf dist *.tsbuildinfo",
+    "test": "node ../../scripts/run-tests.mjs test",
+    "test:coverage": "node ../../scripts/run-tests.mjs --coverage test"
+  },
+  "devDependencies": {
+    "tsx": "^4.16.0"
+  }
+}
