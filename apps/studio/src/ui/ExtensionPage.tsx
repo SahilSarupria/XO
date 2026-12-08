@@ -9,6 +9,7 @@ import type { ExtensionView } from '../platform/wire-ledgers';
 import type { ExtensionDetail } from '../platform/wire-understanding';
 import { Button, ProblemNotice, Skeleton, formatWhen, loadedValue, useLoad } from './primitives';
 import { useSession } from './session';
+import { LearningPanel } from './LearningPanel';
 import { Figure, PositionBar, State, moneyMinor, plural, type BarSegment } from './desk';
 import { PartyTable, NeedsPanel, RecordsPanel, segmentsOf } from './ExtensionSections';
 import { LedgerView } from './ExtensionsPanel';
@@ -21,7 +22,7 @@ const sentence = (t: string) => {
   return `${s.charAt(0).toUpperCase()}${s.slice(1)}${/[.!?]$/.test(s) ? '' : '.'}`;
 };
 
-type Tab = 'overview' | 'needs' | 'records' | 'followups' | 'payments' | 'setup';
+type Tab = 'overview' | 'needs' | 'records' | 'followups' | 'payments' | 'learning' | 'setup';
 
 /** What the figures and the bar say, from the extension's detail and its cases. */
 /** "Supplier" → "suppliers", "Party" → "parties", "Branch" → "branches". */
@@ -167,6 +168,7 @@ export function ExtensionPage(props: {
     ...(rec !== undefined ? [{ id: 'records' as const, label: 'Records' }] : []),
     { id: 'followups', label: 'Letters and chasers', ...(s.letters > 0 ? { count: s.letters, tone: 'xo' as const } : {}) },
     ...(rec !== undefined ? [payments] : []),
+    { id: 'learning', label: 'What XO learned' },
     { id: 'setup', label: 'Setup' },
   ];
   return (
@@ -275,6 +277,7 @@ export function ExtensionPage(props: {
                 {d !== undefined ? (
                   <NeedsPanel
                     d={d}
+                    replay={{ workspaceId: ws, extensionId: e.extensionId }}
                     busy={busy}
                     problem={problem}
                     onAnswer={(sourceId, schemaId, columnMaps) =>
@@ -301,6 +304,20 @@ export function ExtensionPage(props: {
               <LedgerView workspaceId={ws} extension={e} section="followups" onChanged={() => setTick((t) => t + 1)} />
             ) : null}
             {tab === 'payments' ? <LedgerView workspaceId={ws} extension={e} section="payments" /> : null}
+            {tab === 'learning' ? (
+              <LearningPanel
+                workspaceId={ws}
+                extensionId={e.extensionId}
+                schemaIds={[
+                  ...new Set([
+                    ...Object.values(d?.placed ?? {}).map((x) => x.schemaId),
+                    ...(d?.reconcileRoles !== undefined ? [d.reconcileRoles.reference, d.reconcileRoles.reported] : []),
+                  ]),
+                ]}
+                canManage={props.canManage}
+                refresh={tick}
+              />
+            ) : null}
             {tab === 'setup' ? (
               <>
                 <LedgerView workspaceId={ws} extension={e} section="suggestions" />

@@ -9,6 +9,7 @@ import { Button, ProblemNotice } from './primitives';
 import type { ApiProblem } from '../platform/client';
 import { GAP_LABEL, Question, ResultsList } from './Understanding';
 import { Chevron, PositionBar, State, moneyMinor, plural, type BarSegment } from './desk';
+import { ReplayLine } from './LearningPanel';
 
 type ColumnMaps = Record<string, Record<string, string>>;
 
@@ -268,6 +269,8 @@ function DiffState(props: { x: PartyView['differences'][number] }) {
 /** Everything that waits for a person, first: XO's questions, the relationship, documents XO could not use. */
 export function NeedsPanel(props: {
   d: ExtensionDetail;
+  /** Where to ask what confirming a question would do (ADR 0084). */
+  replay?: { workspaceId: string; extensionId: string };
   busy: string | undefined;
   problem: ApiProblem | undefined;
   onAnswer: (sourceId: string, schemaId: string, columnMaps?: ColumnMaps) => void;
@@ -296,14 +299,23 @@ export function NeedsPanel(props: {
             The first time XO sees a layout, a person confirms what it is. XO remembers the answer for the next one.
           </p>
           {d.questions.map((q) => (
-            <Question
-              key={q.sourceId}
-              question={q}
-              {...(d.reconcileRoles !== undefined ? { roles: d.reconcileRoles } : {})}
-              busy={props.busy}
-              onConfirm={(schemaId, columnMaps) => props.onAnswer(q.sourceId, schemaId, columnMaps)}
-              onSetAside={() => props.onSetAside(q.sourceId)}
-            />
+            <Fragment key={q.sourceId}>
+              <Question
+                question={q}
+                {...(d.reconcileRoles !== undefined ? { roles: d.reconcileRoles } : {})}
+                busy={props.busy}
+                onConfirm={(schemaId, columnMaps) => props.onAnswer(q.sourceId, schemaId, columnMaps)}
+                onSetAside={() => props.onSetAside(q.sourceId)}
+              />
+              {props.replay !== undefined && q.proposals[0] !== undefined ? (
+                <ReplayLine
+                  workspaceId={props.replay.workspaceId}
+                  extensionId={props.replay.extensionId}
+                  sourceId={q.sourceId}
+                  schemaId={q.proposals[0].schemaId}
+                />
+              ) : null}
+            </Fragment>
           ))}
         </section>
       ) : null}

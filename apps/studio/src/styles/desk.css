@@ -805,3 +805,128 @@
   font-variant-numeric: tabular-nums;
   margin-right: 0.25em;
 }
+
+/* ---- what XO learned (ADR 0084): how each document was decided --------------------------------------------------- */
+.desk-bar-seg[data-tone='tier-knowledge'],
+.desk-key[data-tone='tier-knowledge'] {
+  background: var(--xo);
+}
+.desk-bar-seg[data-tone='tier-rule'],
+.desk-key[data-tone='tier-rule'] {
+  background: var(--positive);
+}
+.desk-bar-seg[data-tone='tier-model'],
+.desk-key[data-tone='tier-model'] {
+  background: var(--attention);
+}
+.desk-bar-seg[data-tone='tier-person'],
+.desk-key[data-tone='tier-person'] {
+  background: var(--person);
+}
+.desk-learning {
+  display: grid;
+  gap: var(--s-5);
+}
+.desk-trend {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: var(--s-3);
+}
+.desk-trend li {
+  display: grid;
+  grid-template-columns: 9rem minmax(0, 1fr) 13rem;
+  align-items: center;
+  gap: var(--s-4);
+}
+.desk-trend-when {
+  color: var(--text-2);
+  font-size: var(--fs-13);
+}
+.desk-trend-n {
+  color: var(--text-2);
+  font-size: var(--fs-13);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+.desk-compare-grid {
+  margin: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+  gap: var(--s-4) var(--s-6);
+}
+.desk-compare-grid dt {
+  color: var(--text-3);
+  font-size: var(--fs-13);
+  margin-bottom: var(--s-1);
+}
+.desk-compare-grid dd {
+  margin: 0;
+  color: var(--text-1);
+}
+.desk-compare-grid dd strong {
+  font-size: var(--fs-20);
+  font-variant-numeric: tabular-nums;
+  margin-right: 0.25em;
+}
+.desk-compare-grid dd.quiet {
+  color: var(--text-2);
+  font-size: var(--fs-13);
+  margin-top: var(--s-1);
+}
+.desk-disclosure {
+  margin-top: var(--s-4);
+  color: var(--text-2);
+  font-size: var(--fs-13);
+}
+.desk-disclosure summary {
+  cursor: pointer;
+  color: var(--text-1);
+}
+.desk-disclosure ul {
+  margin: var(--s-2) 0 0;
+  padding-left: var(--s-5);
+}
+.desk-chips {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s-2);
+}
+.desk-chips li {
+  padding: 2px var(--s-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm, 4px);
+  color: var(--text-2);
+  font-size: var(--fs-13);
+}
+.desk-replay {
+  margin: calc(-1 * var(--s-2)) 0 var(--s-4);
+  padding-left: var(--s-4);
+  border-left: 2px solid var(--xo);
+  color: var(--text-2);
+  font-size: var(--fs-13);
+}
+.desk-replay[data-safe='false'] {
+  border-left-color: var(--danger);
+  color: var(--text-1);
+}
+.desk-ack {
+  display: flex;
+  gap: var(--s-2);
+  align-items: flex-start;
+  color: var(--text-1);
+  font-size: var(--fs-14);
+}
+@media (max-width: 720px) {
+  .desk-trend li {
+    grid-template-columns: 1fr;
+    gap: var(--s-1);
+  }
+  .desk-trend-n {
+    text-align: left;
+  }
+}

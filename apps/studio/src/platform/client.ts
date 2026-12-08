@@ -109,6 +109,17 @@ import {
   type ResultView,
 } from './wire-understanding';
 import {
+  parseExportedSkill,
+  parseProposedSkill,
+  parseReplay,
+  parseSkill,
+  parseSkills,
+  parseValue,
+  type ReplayView,
+  type SkillView,
+  type ValueView,
+} from './wire-learning';
+import {
   parseCertificateCheck,
   parseEmailTiers,
   parseGeneratedRun,
@@ -1604,6 +1615,58 @@ export class XoClient {
       `/workspaces/${enc(ws)}/extensions/${enc(extensionId)}/tolerance`,
       parseExtensionDetail,
       this.json({ decision: 'accept', tolerance }),
+    );
+  }
+  /** What a workflow's decisions cost and saved (ADR 0084); without an id, the whole workspace's. */
+  workflowValue(ws: string, extensionId?: string): Promise<Result<ValueView>> {
+    const path = extensionId === undefined ? `/workspaces/${enc(ws)}/value` : `/workspaces/${enc(ws)}/extensions/${enc(extensionId)}/value`;
+    return this.call('GET', path, parseValue);
+  }
+  /** Before confirming: what the layout would decide for documents already placed, and which waiting ones it places (ADR 0084). */
+  questionReplay(ws: string, extensionId: string, sourceId: string, schemaId: string): Promise<Result<ReplayView | undefined>> {
+    return this.call(
+      'GET',
+      `/workspaces/${enc(ws)}/extensions/${enc(extensionId)}/questions/${enc(sourceId)}/replay?schemaId=${enc(schemaId)}`,
+      parseReplay,
+    );
+  }
+  /** Say a document was placed wrongly: XO asks about it again (ADR 0084). */
+  reopenDocument(ws: string, extensionId: string, sourceId: string): Promise<Result<ExtensionDetail>> {
+    return this.call(
+      'POST',
+      `/workspaces/${enc(ws)}/extensions/${enc(extensionId)}/documents/${enc(sourceId)}/reopen`,
+      parseExtensionDetail,
+      this.json({}),
+    );
+  }
+  exportSkill(ws: string, extensionId: string, name?: string): Promise<Result<ReturnType<typeof parseExportedSkill>>> {
+    return this.call(
+      'POST',
+      `/workspaces/${enc(ws)}/extensions/${enc(extensionId)}/skill-package`,
+      parseExportedSkill,
+      this.json(name !== undefined ? { name } : {}),
+    );
+  }
+  skills(ws: string): Promise<Result<SkillView[]>> {
+    return this.call('GET', `/workspaces/${enc(ws)}/skill-packages`, parseSkills);
+  }
+  proposeSkill(ws: string, pkg: unknown): Promise<Result<ReturnType<typeof parseProposedSkill>>> {
+    return this.call('POST', `/workspaces/${enc(ws)}/skill-packages`, parseProposedSkill, this.json({ package: pkg }));
+  }
+  approveSkill(ws: string, skillId: string, acknowledgeConflicts = false): Promise<Result<SkillView>> {
+    return this.call(
+      'POST',
+      `/workspaces/${enc(ws)}/skill-packages/${enc(skillId)}/approve`,
+      (b) => parseSkill(obj(b, 'body')['skill']),
+      this.json(acknowledgeConflicts ? { acknowledgeConflicts: true } : {}),
+    );
+  }
+  retireSkill(ws: string, skillId: string): Promise<Result<SkillView>> {
+    return this.call(
+      'POST',
+      `/workspaces/${enc(ws)}/skill-packages/${enc(skillId)}/retire`,
+      (b) => parseSkill(obj(b, 'body')['skill']),
+      this.json({}),
     );
   }
   runExtension(ws: string, extensionId: string): Promise<Result<RunSummary>> {
