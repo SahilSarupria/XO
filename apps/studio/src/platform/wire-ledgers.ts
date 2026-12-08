@@ -3,6 +3,7 @@
  * the resolved dashboard, exceptions waiting for a person, follow-up cases and improvement suggestions. Parsed strictly where Studio
  * relies on a field, leniently where it only shows one.
  */
+import { parseLifecycleSummary, type LifecycleSummary } from './wire-lifecycle';
 import { arr, num, obj, optStr, str, strArr } from './wire';
 import { parseCoverage, type CoverageView } from './wire-understanding';
 
@@ -140,6 +141,8 @@ export interface ExtensionView {
   readonly lastRunAt?: string;
   /** How much of what arrived XO understood (ADR 0079); absent from an older API. */
   readonly coverage?: CoverageView;
+  /** ADR 0088: where it is in its lifecycle; absent from an older API (read as live). */
+  readonly lifecycle?: LifecycleSummary;
 }
 export function parseExtensions(v: unknown): ExtensionView[] {
   return arr(obj(v, 'body')['extensions'], 'extensions').map((x, i) => {
@@ -154,6 +157,7 @@ export function parseExtensions(v: unknown): ExtensionView[] {
       unrouted: Array.isArray(e['unrouted']) ? e['unrouted'].length : 0,
       ...(last !== undefined ? { lastRunAt: last } : {}),
       ...(e['coverage'] !== undefined ? { coverage: parseCoverage(e['coverage'], `extensions[${i}].coverage`) } : {}),
+      ...(e['lifecycle'] !== undefined ? { lifecycle: parseLifecycleSummary(e['lifecycle'], `extensions[${i}].lifecycle`) } : {}),
     };
   });
 }

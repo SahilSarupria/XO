@@ -15,6 +15,7 @@ import { PartyTable, NeedsPanel, RecordsPanel, segmentsOf } from './ExtensionSec
 import { LedgerView } from './ExtensionsPanel';
 import { RememberedLayouts } from './Understanding';
 import { StepsAndApprovals } from './StepsAndApprovals';
+import { STATE_LABEL, STATE_TONE, WorkflowLifecycle } from './WorkflowLifecycle';
 
 /** A goal as written, as a sentence: capital first, full stop last. */
 const sentence = (t: string) => {
@@ -22,7 +23,7 @@ const sentence = (t: string) => {
   return `${s.charAt(0).toUpperCase()}${s.slice(1)}${/[.!?]$/.test(s) ? '' : '.'}`;
 };
 
-type Tab = 'overview' | 'needs' | 'records' | 'followups' | 'payments' | 'learning' | 'setup';
+type Tab = 'overview' | 'needs' | 'records' | 'followups' | 'payments' | 'learning' | 'lifecycle' | 'setup';
 
 /** What the figures and the bar say, from the extension's detail and its cases. */
 /** "Supplier" → "suppliers", "Party" → "parties", "Branch" → "branches". */
@@ -83,6 +84,10 @@ export function WorkflowCard(props: { workspaceId: string; extension: ExtensionV
           {e.goal !== '' ? <p className="desk-flow-goal">{sentence(e.goal)}</p> : null}
         </div>
         <div className="desk-flow-states">
+          {e.lifecycle !== undefined && e.lifecycle.state !== 'live' ? (
+            <State tone={STATE_TONE[e.lifecycle.state]}>{STATE_LABEL[e.lifecycle.state]}</State>
+          ) : null}
+          {e.lifecycle?.draft !== undefined && e.lifecycle.published !== 'unpublished' ? <State tone="xo">Change in progress</State> : null}
           {e.coverage?.status === 'incomplete' ? <State tone="person">Incomplete</State> : null}
           {e.coverage?.status === 'complete' ? <State tone="agree">Complete</State> : null}
           {s.needs > 0 ? <State tone="person">Needs you: {s.needs}</State> : <State tone="neutral">Nothing waits for you</State>}
@@ -116,7 +121,10 @@ export function WorkflowCard(props: { workspaceId: string; extension: ExtensionV
         <p className="desk-note">{e.coverage?.headline ?? 'Not run yet.'}</p>
       )}
       <div className="desk-flow-foot">
-        <span>{e.lastRunAt !== undefined ? `Last run ${formatWhen(e.lastRunAt)}` : 'Not run yet'}</span>
+        <span>
+          {e.lifecycle?.liveVersion !== undefined ? `Version ${e.lifecycle.liveVersion} · ` : ''}
+          {e.lastRunAt !== undefined ? `Last run ${formatWhen(e.lastRunAt)}` : 'Not run yet'}
+        </span>
         <div className="desk-actions">
           {props.run}
           <Button variant="primary" onClick={props.onOpen} data-wf-open={e.extensionId}>
@@ -134,6 +142,9 @@ export function ExtensionPage(props: {
   canManage: boolean;
   run: React.ReactNode;
   onBack: () => void;
+  /** ADR 0088: something about the workflow changed (a version, its state): the list reloads. */
+  onChanged?: () => void;
+  onOpenWorkflow?: (extensionId: string) => void;
 }) {
   const { client } = useSession();
   const ws = props.workspaceId;
@@ -169,6 +180,11 @@ export function ExtensionPage(props: {
     { id: 'followups', label: 'Letters and chasers', ...(s.letters > 0 ? { count: s.letters, tone: 'xo' as const } : {}) },
     ...(rec !== undefined ? [payments] : []),
     { id: 'learning', label: 'What XO learned' },
+    {
+      id: 'lifecycle',
+      label: 'Versions and runs',
+      ...(e.lifecycle?.draft !== undefined ? { count: 1, tone: 'xo' as const } : {}),
+    },
     { id: 'setup', label: 'Setup' },
   ];
   return (
@@ -178,7 +194,12 @@ export function ExtensionPage(props: {
       </button>
       <header className="desk-head">
         <div>
-          <h2>{e.name}</h2>
+          <h2>
+            {e.name}{' '}
+            {e.lifecycle !== undefined && e.lifecycle.state !== 'live' ? (
+              <State tone={STATE_TONE[e.lifecycle.state]}>{STATE_LABEL[e.lifecycle.state]}</State>
+            ) : null}
+          </h2>
           <p className="desk-lede">
             {e.goal !== '' ? sentence(e.goal) : 'A workflow XO runs on your documents.'}
             {e.lastRunAt !== undefined ? ` Last run ${formatWhen(e.lastRunAt)}.` : ''}
@@ -315,6 +336,17 @@ export function ExtensionPage(props: {
                   ]),
                 ]}
                 refresh={tick}
+              />
+            ) : null}
+            {tab === 'lifecycle' ? (
+              <WorkflowLifecycle
+                workspaceId={ws}
+                extensionId={e.extensionId}
+                onChanged={() => {
+                  setTick((t) => t + 1);
+                  props.onChanged?.();
+                }}
+                {...(props.onOpenWorkflow !== undefined ? { onOpenWorkflow: props.onOpenWorkflow } : {})}
               />
             ) : null}
             {tab === 'setup' ? (

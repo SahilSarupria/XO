@@ -110,6 +110,21 @@ import {
 } from './wire-understanding';
 import { parseReplay, parseValue, type ReplayView, type ValueView } from './wire-learning';
 import {
+  parseDependencies,
+  parseLifecycleChange,
+  parseLifecycleDetail,
+  parseRun,
+  parseRuns,
+  parseTemplates,
+  parseVersions,
+  type DependenciesView,
+  type LifecycleDetail,
+  type LifecycleSummary,
+  type RunView,
+  type TemplateView,
+  type VersionView,
+} from './wire-lifecycle';
+import {
   parseCertificateCheck,
   parseEmailTiers,
   parseGeneratedRun,
@@ -1629,6 +1644,113 @@ export class XoClient {
       parseExtensionDetail,
       this.json({}),
     );
+  }
+  // ---- ADR 0088: the lifecycle of a workflow
+  extensionLifecycle(ws: string, id: string): Promise<Result<LifecycleDetail>> {
+    return this.call('GET', `/workspaces/${enc(ws)}/extensions/${enc(id)}/lifecycle`, parseLifecycleDetail);
+  }
+  extensionVersions(ws: string, id: string): Promise<Result<{ liveVersion: number | null; versions: VersionView[] }>> {
+    return this.call('GET', `/workspaces/${enc(ws)}/extensions/${enc(id)}/versions`, parseVersions);
+  }
+  extensionRuns(ws: string, id: string): Promise<Result<{ runs: RunView[]; running: string | null }>> {
+    return this.call('GET', `/workspaces/${enc(ws)}/extensions/${enc(id)}/runs`, parseRuns);
+  }
+  extensionDependencies(ws: string, id: string): Promise<Result<DependenciesView>> {
+    return this.call('GET', `/workspaces/${enc(ws)}/extensions/${enc(id)}/dependencies`, parseDependencies);
+  }
+  editDraft(
+    ws: string,
+    id: string,
+    change: { name?: string; goal?: string; note?: string },
+  ): Promise<Result<{ extensionId: string; name: string; lifecycle: LifecycleSummary }>> {
+    return this.call('PUT', `/workspaces/${enc(ws)}/extensions/${enc(id)}/draft`, parseLifecycleChange, this.json(change));
+  }
+  discardDraft(ws: string, id: string): Promise<Result<{ extensionId: string; name: string; lifecycle: LifecycleSummary }>> {
+    return this.call('DELETE', `/workspaces/${enc(ws)}/extensions/${enc(id)}/draft`, parseLifecycleChange);
+  }
+  draftStep(
+    ws: string,
+    id: string,
+    step: 'validate' | 'shadow' | 'approve' | 'publish',
+  ): Promise<Result<{ extensionId: string; name: string; lifecycle: LifecycleSummary; version?: number }>> {
+    return this.call('POST', `/workspaces/${enc(ws)}/extensions/${enc(id)}/draft/${step}`, parseLifecycleChange, this.json({}));
+  }
+  restoreVersion(
+    ws: string,
+    id: string,
+    version: number,
+  ): Promise<Result<{ extensionId: string; name: string; lifecycle: LifecycleSummary }>> {
+    return this.call(
+      'POST',
+      `/workspaces/${enc(ws)}/extensions/${enc(id)}/versions/${version}/restore`,
+      parseLifecycleChange,
+      this.json({}),
+    );
+  }
+  setWorkflowState(
+    ws: string,
+    id: string,
+    action: 'pause' | 'resume' | 'archive' | 'restore',
+  ): Promise<Result<{ extensionId: string; name: string; lifecycle: LifecycleSummary }>> {
+    return this.call('POST', `/workspaces/${enc(ws)}/extensions/${enc(id)}/${action}`, parseLifecycleChange, this.json({}));
+  }
+  setWorkflowPeople(
+    ws: string,
+    id: string,
+    people: { owner?: string; editors?: readonly string[] },
+  ): Promise<Result<{ extensionId: string; name: string; lifecycle: LifecycleSummary }>> {
+    return this.call('PUT', `/workspaces/${enc(ws)}/extensions/${enc(id)}/people`, parseLifecycleChange, this.json(people));
+  }
+  cancelRun(ws: string, id: string, runId: string): Promise<Result<{ runId: string }>> {
+    return this.call(
+      'POST',
+      `/workspaces/${enc(ws)}/extensions/${enc(id)}/runs/${enc(runId)}/cancel`,
+      (b) => ({ runId: str(obj(b, 'body')['runId'], 'runId') }),
+      this.json({}),
+    );
+  }
+  retryRun(ws: string, id: string, runId: string): Promise<Result<RunView>> {
+    return this.call(
+      'POST',
+      `/workspaces/${enc(ws)}/extensions/${enc(id)}/runs/${enc(runId)}/retry`,
+      (b) => parseRun(obj(b, 'body')['run']),
+      this.json({}),
+    );
+  }
+  duplicateWorkflow(
+    ws: string,
+    id: string,
+    name: string,
+  ): Promise<Result<{ extensionId: string; name: string; lifecycle: LifecycleSummary }>> {
+    return this.call('POST', `/workspaces/${enc(ws)}/extensions/${enc(id)}/duplicate`, parseLifecycleChange, this.json({ name }));
+  }
+  saveAsTemplate(ws: string, id: string, name: string, description?: string): Promise<Result<{ templateId: string }>> {
+    return this.call(
+      'POST',
+      `/workspaces/${enc(ws)}/extensions/${enc(id)}/template`,
+      (b) => ({ templateId: str(obj(obj(b, 'body')['template'], 'template')['templateId'], 'templateId') }),
+      this.json({ name, ...(description !== undefined && description.trim() !== '' ? { description } : {}) }),
+    );
+  }
+  workflowTemplates(ws: string): Promise<Result<TemplateView[]>> {
+    return this.call('GET', `/workspaces/${enc(ws)}/extension-templates`, parseTemplates);
+  }
+  useTemplate(
+    ws: string,
+    templateId: string,
+    name?: string,
+  ): Promise<Result<{ extensionId: string; name: string; lifecycle: LifecycleSummary }>> {
+    return this.call(
+      'POST',
+      `/workspaces/${enc(ws)}/extension-templates/${enc(templateId)}/use`,
+      parseLifecycleChange,
+      this.json(name !== undefined && name.trim() !== '' ? { name } : {}),
+    );
+  }
+  deleteTemplate(ws: string, templateId: string): Promise<Result<{ deleted: string }>> {
+    return this.call('DELETE', `/workspaces/${enc(ws)}/extension-templates/${enc(templateId)}`, (b) => ({
+      deleted: str(obj(b, 'body')['deleted'], 'deleted'),
+    }));
   }
   runExtension(ws: string, extensionId: string): Promise<Result<RunSummary>> {
     return this.call('POST', `/workspaces/${enc(ws)}/extensions/${enc(extensionId)}/run`, parseRunSummary, this.json({}));

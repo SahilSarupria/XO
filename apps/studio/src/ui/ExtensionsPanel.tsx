@@ -21,6 +21,7 @@ import { Accounts } from './SendSetup';
 import { UnderstandingView } from './Understanding';
 import { ExtensionPage, WorkflowCard } from './ExtensionPage';
 import { State } from './desk';
+import '../styles/lifecycle.css';
 
 const ORIGIN: Readonly<Record<CompositionView['candidates'][number]['from'], string>> = {
   pattern: 'From the installed pack',
@@ -82,6 +83,11 @@ export function ExtensionsPanel(props: {
         canManage={props.canManage}
         run={run(current)}
         onBack={() => setOpen(undefined)}
+        onChanged={list.reload}
+        onOpenWorkflow={(id) => {
+          list.reload();
+          setOpen(id);
+        }}
       />
     );
   // with workflows set up, they come first; setting up another is one click away rather than in the way
@@ -99,12 +105,39 @@ export function ExtensionsPanel(props: {
       {list.state.phase === 'loading' ? <Skeleton label="Loading your extensions" rows={1} /> : null}
       {has ? (
         <ul className="desk" aria-label="Extensions" style={{ listStyle: 'none', padding: 0, margin: 0, gap: 'var(--s-4)' }}>
-          {extensions.map((e) => (
-            <li key={e.extensionId}>
-              <WorkflowCard workspaceId={props.workspaceId} extension={e} run={run(e)} onOpen={() => setOpen(e.extensionId)} />
-            </li>
-          ))}
+          {extensions
+            .filter((e) => e.lifecycle?.state !== 'archived')
+            .map((e) => (
+              <li key={e.extensionId}>
+                <WorkflowCard workspaceId={props.workspaceId} extension={e} run={run(e)} onOpen={() => setOpen(e.extensionId)} />
+              </li>
+            ))}
         </ul>
+      ) : null}
+      {extensions.some((e) => e.lifecycle?.state === 'archived') ? (
+        <details className="desk-flow">
+          <summary>Archived ({extensions.filter((e) => e.lifecycle?.state === 'archived').length})</summary>
+          <ul className="lc-deps">
+            {extensions
+              .filter((e) => e.lifecycle?.state === 'archived')
+              .map((e) => (
+                <li key={e.extensionId}>
+                  <button type="button" className="lc-link" onClick={() => setOpen(e.extensionId)}>
+                    {e.name}
+                  </button>
+                </li>
+              ))}
+          </ul>
+        </details>
+      ) : null}
+      {has ? (
+        <Templates
+          workspaceId={props.workspaceId}
+          onMade={(id) => {
+            list.reload();
+            setOpen(id);
+          }}
+        />
       ) : null}
       {has ? (
         another ? (
@@ -221,6 +254,59 @@ export function Compose(props: {
   );
 }
 
+/** ADR 0088: start a workflow from a template (the workspace's own, or a proven pattern): a new draft that runs once published. */
+function Templates(props: { workspaceId: string; onMade: (extensionId: string) => void }) {
+  const { client } = useSession();
+  const list = useLoad(() => client.workflowTemplates(props.workspaceId), [props.workspaceId]);
+  const [busy, setBusy] = useState<string | undefined>();
+  const [problem, setProblem] = useState<ApiProblem | undefined>();
+  const templates = loadedValue(list.state) ?? [];
+  if (templates.length === 0) return null;
+  const use = async (templateId: string) => {
+    setBusy(templateId);
+    setProblem(undefined);
+    const r = await client.useTemplate(props.workspaceId, templateId);
+    setBusy(undefined);
+    if (!r.ok) return setProblem(r.problem);
+    props.onMade(r.value.extensionId);
+  };
+  const remove = async (templateId: string) => {
+    setBusy(`rm:${templateId}`);
+    const r = await client.deleteTemplate(props.workspaceId, templateId);
+    setBusy(undefined);
+    if (!r.ok) return setProblem(r.problem);
+    list.reload();
+  };
+  return (
+    <details className="desk-flow">
+      <summary>Start from a template ({templates.length})</summary>
+      <p className="desk-note">
+        A new workflow from a design that already works. It starts as a draft and runs once it is checked, tried and published.
+      </p>
+      {problem !== undefined ? <ProblemNotice problem={problem} /> : null}
+      <ul className="lc-templates">
+        {templates.map((t) => (
+          <li key={t.templateId}>
+            <h4>{t.name}</h4>
+            <p>{t.description ?? t.goal}</p>
+            <p className="small muted">{t.builtIn ? 'Proven pattern' : 'Saved in this workspace'}</p>
+            <div className="desk-actions">
+              <Button pending={busy === t.templateId} onClick={() => void use(t.templateId)}>
+                Use this
+              </Button>
+              {!t.builtIn ? (
+                <Button variant="quiet" pending={busy === `rm:${t.templateId}`} onClick={() => void remove(t.templateId)}>
+                  Delete
+                </Button>
+              ) : null}
+            </div>
+          </li>
+        ))}
+      </ul>
+    </details>
+  );
+}
+
 function RunButton(props: { workspaceId: string; extension: ExtensionView; onRan: () => void }) {
   const { client } = useSession();
   const [busy, setBusy] = useState(false);
@@ -240,6 +326,17 @@ function RunButton(props: { workspaceId: string; extension: ExtensionView; onRan
     );
     props.onRan();
   };
+  const lc = props.extension.lifecycle;
+  if (lc !== undefined && lc.published !== 'live')
+    return (
+      <p className="small muted">
+        {lc.published === 'paused'
+          ? 'Paused: resume it to run it.'
+          : lc.published === 'archived'
+            ? 'Archived: it does not run.'
+            : 'Runs once its first version is published.'}
+      </p>
+    );
   return (
     <div className="stack">
       <Button pending={busy} onClick={() => void run()}>
