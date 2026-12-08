@@ -539,6 +539,10 @@ export interface ChatMessage {
   readonly at: string;
   readonly model?: { readonly provider: string; readonly model: string };
   readonly attachedXos?: readonly string[];
+  /** ADR 0087: uploaded documents attached to a person's message (names only; their text stays on the platform). */
+  readonly documents?: readonly { readonly sourceId: string; readonly name: string; readonly truncated: boolean }[];
+  /** ADR 0087: the answer came from a hosted model reached with this many protected values replaced by placeholders. */
+  readonly protectedValues?: number;
   readonly result?: TurnView;
   /** UW-12a: XO opening a conversation with what it found in the workspace's connected folders. */
   readonly discovery?: { readonly proposals: readonly DiscoveryProposalView[] };
@@ -648,6 +652,21 @@ export function parseChatMessage(v: unknown, path = 'message'): ChatMessage {
       ? { model: { provider: lastCall['provider'], model: lastCall['model'] } }
       : {}),
     ...(result !== undefined ? { result } : {}),
+    ...(Array.isArray(o['documents'])
+      ? {
+          documents: list(o['documents'], `${path}.documents`, (d, p) => {
+            const dd = obj(d, p);
+            return {
+              sourceId: str(dd['sourceId'], `${p}.sourceId`),
+              name: str(dd['name'], `${p}.name`),
+              truncated: dd['truncated'] === true,
+            };
+          }),
+        }
+      : {}),
+    ...(o['protected'] !== undefined && typeof obj(o['protected'], `${path}.protected`)['placeholders'] === 'number'
+      ? { protectedValues: num(obj(o['protected'], `${path}.protected`)['placeholders'], `${path}.protected.placeholders`) }
+      : {}),
     ...(o['discovery'] !== undefined ? { discovery: parseDiscovery(o['discovery'], `${path}.discovery`) } : {}),
   };
 }

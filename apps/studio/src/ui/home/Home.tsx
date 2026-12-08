@@ -229,7 +229,7 @@ export function Home(props: HomeProps) {
                   onFollowUp={(t) => void dock.chat.send(t, [])}
                 />
               )}
-              <AskTurns turns={dock.chat.asked} actions={actions} onDismiss={dock.chat.dismissAsked} />
+              <AskTurns turns={dock.chat.asked} actions={actions} onDismiss={dock.chat.dismissAsked} onChoose={(t) => void dock.chat.send(t, [])} />
               {dock.chat.workflows.length > 0 ? (
                 <section className="hm-cardbox" aria-label="Workflows from this conversation">
                   <header>

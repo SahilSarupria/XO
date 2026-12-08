@@ -3,6 +3,8 @@ import { matchXos, mentionQuery, type Attachable } from '../../domain/chat';
 import type { ChatController } from '../useChat';
 import { useDockFlip } from '../dockFlip';
 import { G } from './parts';
+import { AttachButton, AttachmentChips, DropArea, sendFilesOnly, useAttachments } from '../chat/attachments';
+import '../../styles/attachments.css';
 
 export type Mode = 'ask' | 'plan' | 'read';
 export const MODES: readonly { readonly id: Mode; readonly label: string; readonly hint: string }[] = [
@@ -30,7 +32,7 @@ export function Composer(props: {
   const [attached, setAttached] = useState<readonly string[]>([]);
   const [picking, setPicking] = useState(false);
   const area = useRef<HTMLTextAreaElement>(null);
-  const file = useRef<HTMLInputElement>(null);
+  const files = useAttachments(props.chat.upload);
   const slot = useRef<HTMLDivElement>(null);
   const form = useRef<HTMLFormElement>(null);
   const areaId = useId();
@@ -48,11 +50,16 @@ export function Composer(props: {
   async function submit(e?: FormEvent) {
     e?.preventDefault();
     const value = text.trim();
-    if (value === '' || props.chat.sending) return;
+    if ((value === '' && files.ready.length === 0) || props.chat.sending || files.uploading) return;
     props.onOpenChange(true);
-    if (await props.chat.send(value, attached)) {
+    const sent =
+      value === ''
+        ? await sendFilesOnly(files, props.chat, (t, d) => props.chat.send(t, attached, d))
+        : await props.chat.send(value, attached, files.ready);
+    if (sent) {
       setText('');
       setAttached([]);
+      files.clear();
     }
   }
   function onKey(e: KeyboardEvent<HTMLTextAreaElement>) {
@@ -72,7 +79,7 @@ export function Composer(props: {
   return (
     <div ref={slot} className="hm-slot">
       <form ref={form} className={`hm-composer${props.open ? ' is-docked' : ''}`} onSubmit={(e) => void submit(e)}>
-        <div className="hm-card">
+        <DropArea attachments={files} className="hm-card" disabled={props.chat.sending}>
           <div className="hm-chips" role="group" aria-label="Sources to focus on">
             {attached.map((a) => (
               <button
@@ -107,25 +114,12 @@ export function Composer(props: {
               )}
             </ul>
           ) : null}
-          <input
-            ref={file}
-            type="file"
-            className="visually-hidden"
-            tabIndex={-1}
-            aria-label="Document for XO to read"
-            onChange={(e) => {
-              const f = e.target.files?.[0];
-              e.target.value = '';
-              if (f === undefined) return;
-              setPicking(false);
-              props.onOpenChange(true);
-              void props.chat.analyse(f);
-            }}
-          />
+          <AttachmentChips attachments={files} />
           <label htmlFor={areaId} className="visually-hidden">
             Ask XO
           </label>
           <div className="hm-input-row">
+            <AttachButton attachments={files} disabled={props.chat.sending} />
             <textarea
               ref={area}
               id={areaId}
@@ -137,7 +131,12 @@ export function Composer(props: {
               onChange={(e) => setText(e.target.value)}
               onKeyDown={onKey}
             />
-            <button type="submit" className="hm-send" aria-label="Send" disabled={props.chat.sending || text.trim() === ''}>
+            <button
+              type="submit"
+              className="hm-send"
+              aria-label={files.uploading ? 'Send (waiting for files to finish uploading)' : 'Send'}
+              disabled={props.chat.sending || files.uploading || (text.trim() === '' && files.ready.length === 0)}
+            >
               <G name="send" size={20} stroke={2.2} />
             </button>
           </div>
@@ -164,9 +163,10 @@ export function Composer(props: {
               {mode.hint}
             </span>
           </div>
-        </div>
+        </DropArea>
         <p className="hm-caption">
-          Enter to send · Shift+Enter for a new line · XO never acts without the permissions and approvals you set
+          Enter to send · Shift+Enter for a new line · Drop or paste files to attach · XO never acts without the permissions and approvals
+          you set
         </p>
       </form>
     </div>

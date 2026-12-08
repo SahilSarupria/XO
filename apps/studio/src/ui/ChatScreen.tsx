@@ -5,8 +5,10 @@ import { chatHint, groupByDay, matchXos, mentionQuery, type Attachable } from '.
 import type { ApiProblem } from '../platform/client';
 import type { ChatMessage, ChatSummary, ChatThreadFull, DiscoveryProposalView, TurnRoute } from '../platform/wire-studio';
 import { Button, ProblemNotice, Skeleton } from './primitives';
-import type { ChatController } from './useChat';
+import type { ChatController, UploadOutcome } from './useChat';
+import { AttachButton, AttachmentChips, DropArea, ProtectedNote, READ_THESE, SentDocuments, useAttachments } from './chat/attachments';
 import '../styles/chat.css';
+import '../styles/attachments.css';
 
 /** The platform's refusal, verbatim, plus the next step for the chat refusals that have one. */
 export function ChatProblem(props: { problem: ApiProblem; onOpenSettings: () => void }) {
@@ -323,6 +325,7 @@ function AssistantMessage(props: {
           {...(props.onDecideRole !== undefined ? { onDecide: props.onDecideRole } : {})}
         />
       ) : null}
+      <ProtectedNote count={props.message.protectedValues} />
       <AnswerDetails
         message={props.message}
         sourcesOpen={open}
@@ -377,6 +380,7 @@ export function ChatLog(props: {
             ) : (
               <>
                 <p>{m.content}</p>
+                {m.documents !== undefined ? <SentDocuments documents={m.documents} /> : null}
                 {m.attachedXos !== undefined && m.attachedXos.length > 0 ? (
                   <p className="chat-attached">
                     {m.attachedXos.map((a) => (
@@ -414,11 +418,13 @@ export function ChatLog(props: {
 /** The message box with @-mention picker for installed XOs. The text is kept until the platform has saved the message. */
 export function ChatComposer(props: {
   xos: readonly Attachable[];
-  onSend: (text: string, attached: readonly string[]) => Promise<boolean>;
+  onSend: (text: string, attached: readonly string[], documents: readonly string[]) => Promise<boolean>;
+  onUpload: (file: File, onProgress?: (sent: number, total: number) => void) => Promise<UploadOutcome>;
   disabled?: boolean;
   autoFocus?: boolean;
 }) {
   const [text, setText] = useState('');
+  const files = useAttachments(props.onUpload);
   const [attached, setAttached] = useState<readonly string[]>([]);
   const inputId = useId();
   const box = useRef<HTMLTextAreaElement>(null);
@@ -435,82 +441,84 @@ export function ChatComposer(props: {
   }
   async function submit(e: FormEvent) {
     e.preventDefault();
-    const value = text.trim();
-    if (value === '' || props.disabled === true) return;
-    if (await props.onSend(value, attached)) {
+    const value = text.trim() || (files.ready.length > 0 ? READ_THESE(files.ready.length) : '');
+    if (value === '' || props.disabled === true || files.uploading) return;
+    if (await props.onSend(value, attached, files.ready)) {
       setText('');
       setAttached([]);
+      files.clear();
     }
   }
   return (
     <form className="chat-composer" onSubmit={(e) => void submit(e)}>
-      {attached.length > 0 ? (
-        <p className="chat-attached">
-          {attached.map((a) => (
-            <button
-              key={a}
-              type="button"
-              className="chat-tag"
-              aria-label={`Remove ${a}`}
-              onClick={() => setAttached((x) => x.filter((y) => y !== a))}
-            >
-              @{a} ×
-            </button>
-          ))}
-        </p>
-      ) : null}
-      <label htmlFor={inputId} className="visually-hidden">
-        Message
-      </label>
-      <textarea
-        ref={box}
-        id={inputId}
-        rows={2}
-        value={text}
-        placeholder="Ask, decide, request, or correct — or type @ to focus on an installed XO…"
-        onChange={(e) => setText(e.target.value)}
-        onKeyDown={(e) => {
-          if (e.key === 'Enter' && !e.shiftKey) {
-            e.preventDefault();
-            e.currentTarget.form?.requestSubmit();
-          }
-        }}
-      />
-      {suggestions.length > 0 ? (
-        <ul className="chat-suggest" role="listbox" aria-label="XOs you can attach">
-          {suggestions.slice(0, 5).map((x) => (
-            <li key={x.id} role="option" aria-selected="false">
-              <button type="button" onClick={() => attach(x.label)}>
-                @{x.label}
+      <DropArea attachments={files} className="chat-composer-drop" disabled={props.disabled === true}>
+        <AttachmentChips attachments={files} />
+        {attached.length > 0 ? (
+          <p className="chat-attached">
+            {attached.map((a) => (
+              <button
+                key={a}
+                type="button"
+                className="chat-tag"
+                aria-label={`Remove ${a}`}
+                onClick={() => setAttached((x) => x.filter((y) => y !== a))}
+              >
+                @{a} ×
               </button>
-            </li>
-          ))}
-        </ul>
-      ) : null}
-      <div className="chat-foot">
-        <button
-          type="button"
-          className="chat-pill"
-          aria-disabled="true"
-          title="Attaching files here is not available yet. Add documents under My XOs."
-        >
-          Attach
-        </button>
-        <button
-          type="button"
-          className="chat-pill"
-          aria-disabled="true"
-          title="XO works out whether you are asking, deciding, doing or correcting — there is no mode to pick"
-        >
-          Auto ▾
-        </button>
-        <button type="button" className="chat-pill" aria-disabled="true" title="Choose the model under Settings → Models and runtime">
-          Runtime ▾
-        </button>
-        <Button variant="primary" type="submit" className="chat-send" disabled={props.disabled === true}>
-          {props.disabled === true ? 'Sending…' : 'Send'}
-        </Button>
-      </div>
+            ))}
+          </p>
+        ) : null}
+        <label htmlFor={inputId} className="visually-hidden">
+          Message
+        </label>
+        <textarea
+          ref={box}
+          id={inputId}
+          rows={2}
+          value={text}
+          placeholder="Ask, decide, request, or correct — type @ for an installed XO, or attach files…"
+          onChange={(e) => setText(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter' && !e.shiftKey) {
+              e.preventDefault();
+              e.currentTarget.form?.requestSubmit();
+            }
+          }}
+        />
+        {suggestions.length > 0 ? (
+          <ul className="chat-suggest" role="listbox" aria-label="XOs you can attach">
+            {suggestions.slice(0, 5).map((x) => (
+              <li key={x.id} role="option" aria-selected="false">
+                <button type="button" onClick={() => attach(x.label)}>
+                  @{x.label}
+                </button>
+              </li>
+            ))}
+          </ul>
+        ) : null}
+        <div className="chat-foot">
+          <AttachButton attachments={files} className="att-clip att-clip-labelled" label="Attach" disabled={props.disabled === true} />
+          <button
+            type="button"
+            className="chat-pill"
+            aria-disabled="true"
+            title="XO works out whether you are asking, deciding, doing or correcting — there is no mode to pick"
+          >
+            Auto ▾
+          </button>
+          <button type="button" className="chat-pill" aria-disabled="true" title="Choose the model under Settings → Models and runtime">
+            Runtime ▾
+          </button>
+          <Button
+            variant="primary"
+            type="submit"
+            className="chat-send"
+            disabled={props.disabled === true || files.uploading || (text.trim() === '' && files.ready.length === 0)}
+          >
+            {props.disabled === true ? 'Sending…' : files.uploading ? 'Uploading…' : 'Send'}
+          </Button>
+        </div>
+      </DropArea>
     </form>
   );
 }
@@ -633,7 +641,7 @@ export function ChatScreen(props: { chat: ChatController; xos: readonly Attachab
           onDecideRole={chat.decideRole}
           onFollowUp={(t) => void chat.send(t, [])}
         />
-        <ChatComposer xos={props.xos} onSend={chat.send} disabled={chat.sending} />
+        <ChatComposer xos={props.xos} onSend={chat.send} onUpload={chat.upload} disabled={chat.sending} />
       </section>
 
       <aside className="chat-context" aria-label="Context">

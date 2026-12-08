@@ -69,7 +69,9 @@ export type AskAnswer =
       readonly workflowId?: string;
       readonly runId?: string;
     }
-  | { readonly kind: 'cannot'; readonly reason: string; readonly whatWouldHelp: string };
+  | { readonly kind: 'cannot'; readonly reason: string; readonly whatWouldHelp: string }
+  /** ADR 0087: the request could mean different things; one short question and two to four choices that can be sent as they are. */
+  | { readonly kind: 'clarify'; readonly question: string; readonly choices: readonly string[] };
 
 function place(v: unknown, path: string): AskPlace {
   const s = str(v, path);
@@ -153,7 +155,15 @@ export function parseAskReply(body: unknown): AskAnswer {
       return { kind, goal: str(a.goal, 'answer.goal') };
     case 'cannot':
       return { kind, reason: str(a.reason, 'answer.reason'), whatWouldHelp: str(a.whatWouldHelp, 'answer.whatWouldHelp') };
+    case 'clarify':
+      return {
+        kind,
+        question: str(a.question, 'answer.question'),
+        choices: arr(a.choices, 'answer.choices')
+          .map((c) => str(c, 'answer.choices[]'))
+          .slice(0, 4),
+      };
     default:
-      throw new WireParseError('answer.kind', 'answer, analyse, start, compose, navigate or cannot');
+      throw new WireParseError('answer.kind', 'answer, analyse, start, compose, navigate, clarify or cannot');
   }
 }

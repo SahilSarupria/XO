@@ -3,6 +3,7 @@ import type { AskAnswer } from '../platform/wire-ask';
 import { Banner, Button, Card, EvidenceQuote } from './kit';
 import type { AskedTurn } from './useChat';
 import { Compose } from './ExtensionsPanel';
+import '../styles/attachments.css';
 
 /** What the person can do from an answer card. The Ask route starts nothing: every action here opens a normal screen. */
 export interface AskActions {
@@ -18,14 +19,31 @@ export interface AskActions {
  * S1-3b — the answers of the Ask box that are not a chat reply, as cards under the conversation. Each says what happened, then
  * what to do; none claims more than the platform returned.
  */
-export function AskTurns(props: { turns: readonly AskedTurn[]; actions: AskActions; onDismiss: (id: string) => void }) {
+export function AskTurns(props: {
+  turns: readonly AskedTurn[];
+  actions: AskActions;
+  onDismiss: (id: string) => void;
+  /** ADR 0087: send one of the choices a clarify answer offered, as if the person had typed it. */
+  onChoose?: (text: string) => void;
+}) {
   if (props.turns.length === 0) return null;
   return (
     <ol className="ask-turns" aria-label="Answers from the Ask box">
       {props.turns.map((t) => (
         <li key={t.id} className="ask-turn">
           <p className="ask-question">{t.question}</p>
-          <AnswerCard answer={t.answer} actions={props.actions} />
+          <AnswerCard
+            answer={t.answer}
+            actions={props.actions}
+            {...(props.onChoose !== undefined
+              ? {
+                  onChoose: (text: string) => {
+                    props.onDismiss(t.id);
+                    props.onChoose?.(text);
+                  },
+                }
+              : {})}
+          />
           <Button variant="quiet" size="sm" onClick={() => props.onDismiss(t.id)}>
             Dismiss
           </Button>
@@ -35,10 +53,25 @@ export function AskTurns(props: { turns: readonly AskedTurn[]; actions: AskActio
   );
 }
 
-function AnswerCard(props: { answer: Exclude<AskAnswer, { kind: 'answer' }>; actions: AskActions }) {
+function AnswerCard(props: { answer: Exclude<AskAnswer, { kind: 'answer' }>; actions: AskActions; onChoose?: (text: string) => void }) {
   const a = props.answer;
   const [refused, setRefused] = useState(false);
   switch (a.kind) {
+    case 'clarify':
+      return (
+        <div className="ask-clarify">
+          <p>{a.question}</p>
+          <ul className="ask-choices" aria-label="Choose one, or type your own answer">
+            {a.choices.map((c) => (
+              <li key={c}>
+                <button type="button" disabled={props.onChoose === undefined} onClick={() => props.onChoose?.(c)}>
+                  {c}
+                </button>
+              </li>
+            ))}
+          </ul>
+        </div>
+      );
     case 'compose':
       return (
         <Card title="Set up new work">

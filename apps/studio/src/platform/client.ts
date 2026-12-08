@@ -778,7 +778,7 @@ export class XoClient {
     ws: string,
     text: string,
     context: AskContext,
-    options: { readonly conversationId?: string; readonly attach?: readonly string[] } = {},
+    options: { readonly conversationId?: string; readonly attach?: readonly string[]; readonly documents?: readonly string[] } = {},
   ): Promise<Result<AskAnswer>> {
     return this.call(
       'POST',
@@ -789,6 +789,7 @@ export class XoClient {
         context,
         ...(options.conversationId !== undefined ? { conversationId: options.conversationId } : {}),
         ...(options.attach !== undefined && options.attach.length > 0 ? { attach: options.attach } : {}),
+        ...(options.documents !== undefined && options.documents.length > 0 ? { documents: options.documents } : {}),
       }),
     );
   }

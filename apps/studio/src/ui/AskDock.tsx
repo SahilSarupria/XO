@@ -2,7 +2,7 @@ import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
 import { DOCK_MS, useDockFlip } from './dockFlip';
 import { matchXos, mentionQuery, type Attachable } from '../domain/chat';
 import { Button } from './primitives';
-import { FileDrop } from './kit';
+import { AttachButton, AttachmentChips, DropArea, sendFilesOnly, useAttachments } from './chat/attachments';
 import '../styles/ask.css';
 import { AskTurns, type AskActions } from './AskTurns';
 import { ChatLog, ChatProblem, ThreadList } from './ChatScreen';
@@ -37,6 +37,7 @@ type Phase = 'closed' | 'open' | 'closing';
 export function AskDock(props: DockProps & { variant: 'home' | 'bar' | 'floating' }) {
   const [text, setText] = useState('');
   const [attached, setAttached] = useState<readonly string[]>([]);
+  const files = useAttachments(props.chat.upload);
   const [phase, setPhase] = useState<Phase>('closed');
   const inputId = useId();
   const input = useRef<HTMLInputElement>(null);
@@ -77,17 +78,19 @@ export function AskDock(props: DockProps & { variant: 'home' | 'bar' | 'floating
   const form = useRef<HTMLFormElement>(null);
   useDockFlip(form, slot, props.open);
 
-  async function send(value: string) {
-    props.onOpenChange(true);
-    return props.chat.send(value, attached);
-  }
   async function submit(e: FormEvent) {
     e.preventDefault();
     const value = text.trim();
-    if (value === '' || props.chat.sending) return;
-    if (await send(value)) {
+    if ((value === '' && files.ready.length === 0) || props.chat.sending || files.uploading) return;
+    props.onOpenChange(true);
+    const sent =
+      value === ''
+        ? await sendFilesOnly(files, props.chat, (t, d) => props.chat.send(t, attached, d))
+        : await props.chat.send(value, attached, files.ready);
+    if (sent) {
       setText('');
       setAttached([]);
+      files.clear();
     }
   }
   function close() {
@@ -146,8 +149,9 @@ export function AskDock(props: DockProps & { variant: 'home' | 'bar' | 'floating
             </span>
           ) : null}
           <kbd className="cmdbar-kbd">{props.variant === 'home' ? '⌘K' : '⌘J'}</kbd>
-          <Button variant="secondary" type="submit" disabled={props.chat.sending}>
-            Send
+          {props.open ? <AttachButton attachments={files} disabled={props.chat.sending} /> : null}
+          <Button variant="secondary" type="submit" disabled={props.chat.sending || files.uploading}>
+            {files.uploading ? 'Uploading…' : 'Send'}
           </Button>
         </form>
       </div>
@@ -164,7 +168,7 @@ export function AskDock(props: DockProps & { variant: 'home' | 'bar' | 'floating
             <ThreadList chat={props.chat} rowClass="askdock-thread" groupClass="askdock-group" />
             <p className="askdock-note askdock-side-foot">Conversations are saved and private to you.</p>
           </nav>
-          <div className="askdock-main">
+          <DropArea attachments={files} className="askdock-main" disabled={props.chat.sending}>
             <header className="askdock-head">
               <button type="button" className="askdock-close" onClick={close} aria-label="Close chat">
                 <span aria-hidden="true">←</span>
@@ -183,7 +187,8 @@ export function AskDock(props: DockProps & { variant: 'home' | 'bar' | 'floating
                     <h3>What can XO help with?</h3>
                     <p className="muted">
                       Ask a question, weigh a decision, request an action or correct an answer — XO works out which. Answers come from your
-                      uploaded documents and installed XOs, with sources. Type @ to focus on an installed XO.
+                      uploaded documents and installed XOs, with sources. Type @ to focus on an installed XO. Attach up to three files with
+                      the paperclip, or drop or paste them here: XO reads them with your message.
                     </p>
                   </div>
                 ) : (
@@ -196,19 +201,16 @@ export function AskDock(props: DockProps & { variant: 'home' | 'bar' | 'floating
                     onFollowUp={(t) => void props.chat.send(t, [])}
                   />
                 )}
-                <AskTurns turns={props.chat.asked} actions={props.actions} onDismiss={props.chat.dismissAsked} />
+                <AskTurns
+                  turns={props.chat.asked}
+                  actions={props.actions}
+                  onDismiss={props.chat.dismissAsked}
+                  onChoose={(t) => void props.chat.send(t, [])}
+                />
               </div>
             </div>
             <div className="askdock-foot">
-              <FileDrop
-                label="Drop a document here to have XO read it"
-                hint="XO shows what it found. It adds nothing until you use it as a source."
-                disabled={props.chat.sending}
-                onFiles={(files) => {
-                  const f = files[0];
-                  if (f !== undefined) void props.chat.analyse(f);
-                }}
-              />
+              <AttachmentChips attachments={files} />
               {attached.length > 0 ? (
                 <p className="chat-attached askdock-attached">
                   {attached.map((a) => (
@@ -237,7 +239,7 @@ export function AskDock(props: DockProps & { variant: 'home' | 'bar' | 'floating
               ) : null}
             </div>
             <p className="askdock-legal">Replies come from the workspace's selected model and can be wrong. Check anything that matters.</p>
-          </div>
+          </DropArea>
         </section>
       ) : null}
     </div>

@@ -6,6 +6,8 @@ import type { ChatSummary, ChatThreadFull } from '../platform/wire-studio';
 import type { WorkflowSummaryView } from '../platform/wire-workflows';
 import { useSession } from './session';
 
+export type UploadOutcome = { readonly ok: true; readonly sourceId: string } | { readonly ok: false; readonly problem: ApiProblem };
+
 /** A question whose answer was not a chat reply (a card, not a saved message): shown under the conversation until dismissed. */
 export interface AskedTurn {
   readonly id: string;
@@ -19,6 +21,8 @@ export interface ChatController {
   readonly dismissAsked: (id: string) => void;
   /** Read a document through the Ask box: uploads it, then asks about it. Resolves true when it was read (or refused in words). */
   readonly analyse: (file: File) => Promise<boolean>;
+  /** The same for a file already uploaded (attached to the box with no words): what XO found, and whether to use it as a source. */
+  readonly analyseSource: (sourceId: string, fileName: string) => Promise<boolean>;
   readonly list:
     | { readonly phase: 'loading' }
     | { readonly phase: 'ready'; readonly threads: readonly ChatSummary[] }
@@ -35,8 +39,13 @@ export interface ChatController {
   readonly problem: ApiProblem | undefined;
   readonly select: (id: string) => void;
   readonly startNew: () => void;
-  /** Resolves true when the message was saved and answered; false leaves the person's text for them to resend. */
-  readonly send: (text: string, attach: readonly string[]) => Promise<boolean>;
+  /**
+   * Resolves true when the message was saved and answered; false leaves the person's text for them to resend. `documents` are ids of
+   * files already uploaded (ADR 0087): the question is answered from them.
+   */
+  readonly send: (text: string, attach: readonly string[], documents?: readonly string[]) => Promise<boolean>;
+  /** Upload a file to the workspace so it can be attached to a message. */
+  readonly upload: (file: File, onProgress?: (sent: number, total: number) => void) => Promise<UploadOutcome>;
   readonly remove: (id: string) => Promise<void>;
   /** Rate an answer; filed for review, changes no answer. Resolves true when it was recorded. */
   readonly rate: (messageId: string, rating: 'helpful' | 'unhelpful') => Promise<boolean>;
@@ -135,7 +144,7 @@ export function useChat(
   }, []);
 
   const send = useCallback(
-    async (text: string, attach: readonly string[]): Promise<boolean> => {
+    async (text: string, attach: readonly string[], documents: readonly string[] = []): Promise<boolean> => {
       setSending(true);
       setProblem(undefined);
       let id = activeId;
@@ -153,7 +162,7 @@ export function useChat(
       }
       // S1-3b: every question goes through the Ask route with where the person is. An answer that is a chat reply is saved in this
       // conversation by the platform; any other kind comes back as a card.
-      const r = await client.ask(workspaceId, text, ctxRef.current, { conversationId: id, attach });
+      const r = await client.ask(workspaceId, text, ctxRef.current, { conversationId: id, attach, documents });
       if (!r.ok) {
         setSending(false);
         setProblem(r.problem);
@@ -181,6 +190,27 @@ export function useChat(
     [client, workspaceId, activeId, reload],
   );
 
+  const analyseSource = useCallback(
+    async (sourceId: string, fileName: string): Promise<boolean> => {
+      setSending(true);
+      setProblem(undefined);
+      const r = await client.ask(workspaceId, '', { ...ctxRef.current, documentId: sourceId });
+      setSending(false);
+      if (!r.ok) {
+        setProblem(r.problem);
+        return false;
+      }
+      if (r.value.kind !== 'answer') {
+        const answer = r.value;
+        const n = ++askedN.current;
+        setAsked((a) => [...a, { id: `asked-${n}`, question: `Read “${fileName}”`, answer }]);
+      }
+      onAnswerRef.current?.(r.value);
+      return true;
+    },
+    [client, workspaceId],
+  );
+
   const analyse = useCallback(
     async (file: File): Promise<boolean> => {
       setSending(true);
@@ -191,19 +221,15 @@ export function useChat(
         setProblem(up.problem);
         return false;
       }
-      const r = await client.ask(workspaceId, '', { ...ctxRef.current, documentId: up.value.sourceId });
-      setSending(false);
-      if (!r.ok) {
-        setProblem(r.problem);
-        return false;
-      }
-      if (r.value.kind !== 'answer') {
-        const answer = r.value;
-        const n = ++askedN.current;
-        setAsked((a) => [...a, { id: `asked-${n}`, question: `Read “${file.name}”`, answer }]);
-      }
-      onAnswerRef.current?.(r.value);
-      return true;
+      return analyseSource(up.value.sourceId, file.name);
+    },
+    [client, workspaceId, analyseSource],
+  );
+
+  const upload = useCallback(
+    async (file: File, onProgress?: (sent: number, total: number) => void): Promise<UploadOutcome> => {
+      const up = await client.uploadSource(workspaceId, file, onProgress);
+      return up.ok ? { ok: true, sourceId: up.value.sourceId } : { ok: false, problem: up.problem };
     },
     [client, workspaceId],
   );
@@ -262,6 +288,7 @@ export function useChat(
     asked,
     dismissAsked,
     analyse,
+    analyseSource,
     list,
     attachable,
     activeId,
@@ -273,6 +300,7 @@ export function useChat(
     select,
     startNew,
     send,
+    upload,
     remove,
     rate,
     startDiscovery,

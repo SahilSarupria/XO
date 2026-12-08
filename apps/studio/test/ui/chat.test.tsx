@@ -110,12 +110,12 @@ describe('ChatLog and ChatComposer', () => {
   it('sends on Enter, keeps Shift+Enter for a new line, ignores empty messages, and clears only after a successful send', async () => {
     const onSend = vi.fn().mockResolvedValueOnce(false).mockResolvedValue(true);
     const user = userEvent.setup();
-    render(<ChatComposer xos={xos} onSend={onSend} />);
+    render(<ChatComposer xos={xos} onSend={onSend} onUpload={noUpload} />);
     const box = screen.getByLabelText('Message');
     await user.type(box, '{enter}');
     expect(onSend).not.toHaveBeenCalled();
     await user.type(box, 'line one{Shift>}{enter}{/Shift}line two{enter}');
-    expect(onSend).toHaveBeenCalledWith('line one\nline two', []);
+    expect(onSend).toHaveBeenCalledWith('line one\nline two', [], []);
     expect(box).toHaveValue('line one\nline two'); // the platform did not save it: the text stays so it can be resent
     await user.keyboard('{enter}');
     await waitFor(() => expect(box).toHaveValue(''));
@@ -124,21 +124,43 @@ describe('ChatLog and ChatComposer', () => {
   it('attaches an installed XO by typing @, shows it as a removable chip, and sends it with the message', async () => {
     const onSend = vi.fn().mockResolvedValue(true);
     const user = userEvent.setup();
-    render(<ChatComposer xos={xos} onSend={onSend} />);
+    render(<ChatComposer xos={xos} onSend={onSend} onUpload={noUpload} />);
     await user.type(screen.getByLabelText('Message'), 'check this @bur');
     await user.click(within(screen.getByRole('listbox', { name: 'XOs you can attach' })).getByRole('button', { name: '@burglary-policy' }));
     expect(screen.getByRole('button', { name: 'Remove burglary-policy' })).toBeInTheDocument();
     await user.keyboard('{enter}');
-    expect(onSend).toHaveBeenCalledWith('check this', ['burglary-policy']);
+    expect(onSend).toHaveBeenCalledWith('check this', ['burglary-policy'], []);
     await waitFor(() => expect(screen.queryByRole('button', { name: 'Remove burglary-policy' })).not.toBeInTheDocument());
   });
 
   it('controls that do nothing are announced as unavailable', () => {
-    render(<ChatComposer xos={xos} onSend={async () => true} />);
-    for (const name of ['Attach', 'Auto ▾', 'Runtime ▾'])
-      expect(screen.getByRole('button', { name })).toHaveAttribute('aria-disabled', 'true');
+    render(<ChatComposer xos={xos} onSend={async () => true} onUpload={noUpload} />);
+    for (const name of ['Auto ▾', 'Runtime ▾']) expect(screen.getByRole('button', { name })).toHaveAttribute('aria-disabled', 'true');
+  });
+
+  it('ADR 0087: attached files upload at once, show as chips, and go with the message as document ids; a failed one can be retried', async () => {
+    const onSend = vi.fn().mockResolvedValue(true);
+    const onUpload = vi
+      .fn()
+      .mockResolvedValueOnce({ ok: true, sourceId: 'src_a' })
+      .mockResolvedValueOnce({ ok: false, problem: { kind: 'server', message: 'The file type is not supported.' } })
+      .mockResolvedValue({ ok: true, sourceId: 'src_b' });
+    const user = userEvent.setup();
+    const { container } = render(<ChatComposer xos={xos} onSend={onSend} onUpload={onUpload} />);
+    const input = container.querySelector('input[type=file]') as HTMLInputElement;
+    await user.upload(input, [new File(['a,b'], 'clients.csv', { type: 'text/csv' }), new File(['x'], 'notes.txt', { type: 'text/plain' })]);
+    const chips = await screen.findByRole('list', { name: 'Files attached to this message' });
+    await waitFor(() => expect(within(chips).getByText('The file type is not supported.')).toBeInTheDocument());
+    await user.click(within(chips).getByRole('button', { name: 'Retry' }));
+    await waitFor(() => expect(within(chips).queryByText('The file type is not supported.')).not.toBeInTheDocument());
+    // no words: XO is asked to read them
+    await user.click(screen.getByRole('button', { name: 'Send' }));
+    expect(onSend).toHaveBeenCalledWith(expect.stringMatching(/What is in these files/), [], ['src_a', 'src_b']);
+    await waitFor(() => expect(screen.queryByRole('list', { name: 'Files attached to this message' })).not.toBeInTheDocument());
   });
 });
+
+const noUpload = async () => ({ ok: true as const, sourceId: 'src_x' });
 
 async function home(api: FakeXo) {
   const user = userEvent.setup();

@@ -172,6 +172,8 @@ export class StudioFake {
   /** When set, saving bindings is refused the way the platform asks for a recent sign-in. */
   stepUpRequired = false;
   askBodies: Array<Record<string, unknown>> = [];
+  /** ADR 0087: answers come from a hosted model with this many values hidden. */
+  chatProtected: number | undefined;
   drafts: FakeDraft[] = [];
   /** definitionIds a run was actually started for (a test asserts none was started when the platform refused). */
   runsStarted: string[] = [];
@@ -258,14 +260,24 @@ export class StudioFake {
   previews = new Map<string, Record<string, unknown>>();
 
   /** One question and its reply, saved in the conversation (what a chat turn does). */
-  private appendTurn(c: FakeChat, message: string, attach: string[] | undefined) {
+  private appendTurn(c: FakeChat, message: string, attach: string[] | undefined, documents?: readonly string[]) {
     const at = new Date().toISOString();
-    const user = { messageId: `msg_${++this.n}`, role: 'user' as const, content: message, at };
+    const user = {
+      messageId: `msg_${++this.n}`,
+      role: 'user' as const,
+      content: message,
+      at,
+      // ADR 0087: the platform keeps the names of the files sent with a message
+      ...(documents !== undefined && documents.length > 0
+        ? { documents: documents.map((id) => ({ sourceId: id, name: `${id}.csv`, truncated: false })) }
+        : {}),
+    };
     const bot = {
       messageId: `msg_${++this.n}`,
       role: 'assistant' as const,
       content: typeof this.chatReply === 'string' ? this.chatReply : '',
       at,
+      ...(this.chatProtected !== undefined ? { protected: { placeholders: this.chatProtected } } : {}),
       result: this.chatResult ?? {
         route: 'ask',
         confidence: 'high',
@@ -699,7 +711,12 @@ export class StudioFake {
       const c = this.chats.find((x) => x.threadId === body['conversationId']);
       if (c === undefined) return err(404, 'XO_NOT_FOUND', 'conversation not found');
       if (typeof this.chatReply !== 'string') return err(this.chatReply.fail, this.chatReply.code, this.chatReply.message);
-      const { bot } = this.appendTurn(c, String(body['text']), Array.isArray(body['attach']) ? (body['attach'] as string[]) : undefined);
+      const { bot } = this.appendTurn(
+        c,
+        String(body['text']),
+        Array.isArray(body['attach']) ? (body['attach'] as string[]) : undefined,
+        Array.isArray(body['documents']) ? (body['documents'] as string[]) : undefined,
+      );
       const r = bot.result as { grounded: boolean; confidence: string; citations: unknown[] };
       return reply(200, {
         answer: { kind: 'answer', text: bot.content, grounded: r.grounded, confidence: r.confidence, citations: r.citations, notices: [] },

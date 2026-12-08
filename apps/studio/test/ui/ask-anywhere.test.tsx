@@ -96,8 +96,13 @@ describe('Ask XO answers, one kind at a time', () => {
       canUseAsSource: true,
     };
     const user = await home(api);
-    const input = (await screen.findByLabelText('Document for XO to read')) as HTMLInputElement;
+    // ADR 0087: a file attached with no words is read for what it is
+    const clip = await screen.findByRole('button', { name: 'Attach files for XO to read' });
+    const input = clip.parentElement!.querySelector('input[type=file]') as HTMLInputElement;
     await user.upload(input, new File(['# Release'], 'release.md', { type: 'text/markdown' }));
+    await screen.findByText('release.md');
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Send' })).toBeEnabled());
+    await user.click(screen.getByRole('button', { name: 'Send' }));
     const panel = await screen.findByRole('dialog', { name: 'Ask XO conversation' });
     expect(await within(panel).findByText(/It found 2 steps to carry out/)).toBeInTheDocument();
     expect(within(panel).getByText('Pull the latest code')).toBeInTheDocument();
@@ -121,5 +126,44 @@ describe('Ask XO answers, one kind at a time', () => {
     const user = await home(api);
     await ask(user, 'hello');
     expect(await screen.findByText(/No model is configured/)).toBeInTheDocument();
+  });
+
+  it('clarify (ADR 0087): a request that could mean two things is asked back; choosing an answer sends it', async () => {
+    const api = new FakeXo();
+    api.studio.askAnswer = {
+      kind: 'clarify',
+      question: 'Run the release, or set up a new release workflow?',
+      choices: ['Run Ship a release', 'Set up a new workflow'],
+    };
+    const user = await home(api);
+    const panel = await ask(user, 'the release thing');
+    expect(await within(panel).findByText('Run the release, or set up a new release workflow?')).toBeInTheDocument();
+    api.studio.askAnswer = undefined;
+    await user.click(within(panel).getByRole('button', { name: 'Set up a new workflow' }));
+    await waitFor(() => expect(api.studio.askBodies.at(-1)).toMatchObject({ text: 'Set up a new workflow' }));
+    await waitFor(() => expect(within(panel).queryByText('Run the release, or set up a new release workflow?')).not.toBeInTheDocument());
+  });
+
+  it('files (ADR 0087): files attached with a question go with it; the message shows them, and the answer says what the hosted model never saw', async () => {
+    const api = new FakeXo();
+    api.studio.chatProtected = 4;
+    const user = await home(api);
+    const clip = await screen.findByRole('button', { name: 'Attach files for XO to read' });
+    const input = clip.parentElement!.querySelector('input[type=file]') as HTMLInputElement;
+    await user.upload(input, [new File(['a'], 'one.csv', { type: 'text/csv' }), new File(['b'], 'two.csv', { type: 'text/csv' })]);
+    await screen.findByText('one.csv');
+    await user.type(screen.getByLabelText('Ask XO'), 'Which clients appear in both?');
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Send' })).toBeEnabled());
+    await user.click(screen.getByRole('button', { name: 'Send' }));
+    const panel = await screen.findByRole('dialog', { name: 'Ask XO conversation' });
+    await waitFor(() =>
+      expect(api.studio.askBodies.at(-1)).toMatchObject({
+        text: 'Which clients appear in both?',
+        documents: [expect.any(String), expect.any(String)],
+      }),
+    );
+    const sent = await within(panel).findByRole('list', { name: 'Files sent with this message' });
+    expect(within(sent).getAllByRole('listitem')).toHaveLength(2);
+    expect(await within(panel).findByText('4 protected values were hidden from the hosted model and restored here.')).toBeInTheDocument();
   });
 });
