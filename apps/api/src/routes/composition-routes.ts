@@ -71,7 +71,7 @@ import {
 import type { LedgerRecord } from '@xo/decision-ledger';
 import type { ModelCallUsage } from '@xo/blueprints';
 import { applyModelAnswer, modelMappingRequest, proposeRoles, type CoverageSummary, type DocumentProfile } from '@xo/understanding';
-import { usableLayouts } from '../skills/skill-packages.js';
+import { confirmedLayouts } from '../understanding/layouts.js';
 import {
   decidePlacement,
   hintsFor,
@@ -143,64 +143,6 @@ function validLabels(v: unknown): Labels {
 }
 
 /** Applies an installed extension to the documents it has not processed. Used by the route, by syncs and by rehearsals. */
-/**
- * Install an approved design as a workflow: its schemas (a changed one as its next version), a ledger, and the pinned extension
- * record. Used when a person approves a composition, and when a person approves a skill package whose workflow this workspace does
- * not have yet (ADR 0085).
- */
-export async function installBlueprint(
-  w: WorkspaceRecord,
-  dataConfig: WorkspaceDataConfig,
-  bp: Blueprint,
-  o: {
-    readonly by: string;
-    readonly digest: string;
-    readonly compositionId?: string;
-    readonly name?: string;
-    readonly relationship?: { readonly referenceColumn: string; readonly reportedColumn: string };
-    readonly tolerance?: { readonly minor: number };
-  },
-): Promise<ExtensionRecord> {
-  const schemas = documentFieldsStore(w, dataConfig);
-  for (const s of bp.schemas) {
-    const versions = await schemas.schemaVersions(s.id);
-    const last = versions.at(-1);
-    const { version: _v, ...content } = s;
-    if (last !== undefined) {
-      const { version: _lv, ...lastContent } = last;
-      if (JSON.stringify(lastContent) === JSON.stringify(content)) continue;
-    }
-    await schemas.putSchema({ ...s, version: (last?.version ?? 0) + 1 });
-  }
-  const ledgerId = newLedgerId();
-  const at = new Date().toISOString();
-  await ledgerStore(w, dataConfig).create({
-    ledgerId,
-    name: bp.ledger.name,
-    policy: bp.ledger.policy,
-    intake: bp.ledger.intake,
-    ...(bp.ledger.followUp !== undefined ? { followUp: bp.ledger.followUp } : {}),
-    createdAt: at,
-    createdBy: o.by,
-  });
-  const ext: ExtensionRecord = {
-    extensionId: `ext_${randomBytes(10).toString('hex')}`,
-    name: o.name ?? bp.name,
-    digest: o.digest,
-    blueprint: bp,
-    ledgerId,
-    approvedBy: o.by,
-    approvedAt: at,
-    ...(o.compositionId !== undefined ? { compositionId: o.compositionId } : {}),
-    processed: [],
-    unrouted: [],
-    ...(o.relationship !== undefined ? { relationship: { ...o.relationship, by: o.by, at } } : {}),
-    ...(o.tolerance !== undefined ? { tolerance: { minor: o.tolerance.minor, by: o.by, at } } : {}),
-  };
-  await extensionStore(w, dataConfig).put(ext);
-  return ext;
-}
-
 export async function runExtension(
   ctx: {
     readonly workspace: WorkspaceRecord;
@@ -316,7 +258,7 @@ async function runExtensionNow(ctx: Parameters<typeof runExtension>[0], extensio
   const stamp = stampFor(asOf, now);
   const schemas = await installedSchemas(ctx, b);
   const reconciled = new Set([b.reconcile?.reference.schema, b.reconcile?.reported.schema].filter((x): x is string => x !== undefined));
-  const layouts = pending.length > 0 ? await usableLayouts(ctx.workspace, ctx.dataConfig) : [];
+  const layouts = pending.length > 0 ? await confirmedLayouts(ctx.workspace, ctx.dataConfig) : [];
   // Phase 6, tier 4: a governed model may propose headers for the columns no other tier mapped, for the best role only, from
   // headers and value shapes (never a value), within a per-run cap that is off unless the instance sets one. Always a proposal.
   const modelCap = Math.max(0, Math.min(50, Number(ctx.env['XO_MAPPING_MODEL_CALLS_PER_RUN'] ?? '0') || 0));
@@ -873,17 +815,53 @@ export function registerCompositionRoutes(
       );
     const bp = cand!.blueprint;
     const by = callerIdentityId(req);
+    // install: the schemas (a changed one as its next version), a ledger, and the pinned record
+    const schemas = documentFieldsStore(w, dataConfig);
+    for (const s of bp.schemas) {
+      const versions = await schemas.schemaVersions(s.id);
+      const last = versions.at(-1);
+      const { version: _v, ...content } = s;
+      if (last !== undefined) {
+        const { version: _lv, ...lastContent } = last;
+        if (JSON.stringify(lastContent) === JSON.stringify(content)) continue;
+      }
+      await schemas.putSchema({ ...s, version: (last?.version ?? 0) + 1 });
+    }
+    const ledgerId = newLedgerId();
+    await ledgerStore(w, dataConfig).create({
+      ledgerId,
+      name: bp.ledger.name,
+      policy: bp.ledger.policy,
+      intake: bp.ledger.intake,
+      ...(bp.ledger.followUp !== undefined ? { followUp: bp.ledger.followUp } : {}),
+      createdAt: new Date().toISOString(),
+      createdBy: by,
+    });
     const at = new Date().toISOString();
-    const ext = await installBlueprint(w, dataConfig, bp, {
-      by,
+    const ext: ExtensionRecord = {
+      extensionId: `ext_${randomBytes(10).toString('hex')}`,
+      name: bp.name,
       digest: cand!.digest,
+      blueprint: bp,
+      ledgerId,
+      approvedBy: by,
+      approvedAt: at,
       compositionId: c.compositionId,
+      processed: [],
+      unrouted: [],
       // a constructed design's relationship was shown with its counts and approved with the design (ADR 0080)
       ...(cand!.from === 'constructed' && bp.reconcile !== undefined
-        ? { relationship: { referenceColumn: bp.reconcile.reference.key, reportedColumn: bp.reconcile.reported.key } }
+        ? {
+            relationship: {
+              referenceColumn: bp.reconcile.reference.key,
+              reportedColumn: bp.reconcile.reported.key,
+              by,
+              at: new Date().toISOString(),
+            },
+          }
         : {}),
-    });
-    const ledgerId = ext.ledgerId;
+    };
+    await extensionStore(w, dataConfig).put(ext);
     await write(w, { ...c, approved: { digest: cand!.digest, extensionId: ext.extensionId, at, by, unscored } });
     if (cand!.shadow !== undefined)
       await saveProvenPattern(w, dataConfig, {

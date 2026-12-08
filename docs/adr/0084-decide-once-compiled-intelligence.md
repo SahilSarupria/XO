@@ -40,8 +40,8 @@ customer, in numbers, what XO did not have to send, call or spend.
    waiting for a person, what a person compiled, and how checked decisions stood. Beside it, an estimate of a model reading every
    document whole, on stated assumptions returned in words (tokens per byte, tokens written, prices as configured, no money
    without prices). It is labelled an estimate everywhere.
-6. **Organisation learning stays the organisation's.** The ledger and the knowledge it compiles are the workspace's. Moving
-   learned knowledge to another organisation is a separate, explicit export with no values in it (ADR 0085), never a side effect.
+6. **Organisation learning stays the organisation's.** The ledger and the knowledge it compiles are the workspace's. None of it
+   leaves the workspace or becomes a rule for anyone else.
 
 ## Consequences
 

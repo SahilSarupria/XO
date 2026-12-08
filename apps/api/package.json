@@ -32,7 +32,6 @@
     "@xo/crypto": "0.1.0",
     "@xo/dashboards": "0.1.0",
     "@xo/decision-ledger": "0.1.0",
-    "@xo/skill-package": "0.1.0",
     "@xo/document-fields": "0.1.0",
     "@xo/errors": "0.1.0",
     "@xo/improvements": "0.1.0",

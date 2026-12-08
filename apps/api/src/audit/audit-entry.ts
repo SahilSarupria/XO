@@ -71,11 +71,6 @@ export const AUDIT_EVENTS = [
   'extension.question_decided',
   // ADR 0084: a person said XO placed a document wrongly
   'extension.document_reopened',
-  // ADR 0085: skill packages
-  'skill_package.exported',
-  'skill_package.proposed',
-  'skill_package.approved',
-  'skill_package.retired',
   'extension.relationship_decided',
   'extension.record_disputed',
   'extension.dispute_cleared',

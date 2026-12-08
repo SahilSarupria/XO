@@ -314,7 +314,6 @@ export function ExtensionPage(props: {
                     ...(d?.reconcileRoles !== undefined ? [d.reconcileRoles.reference, d.reconcileRoles.reported] : []),
                   ]),
                 ]}
-                canManage={props.canManage}
                 refresh={tick}
               />
             ) : null}

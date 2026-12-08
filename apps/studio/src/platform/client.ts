@@ -108,17 +108,7 @@ import {
   type RememberedLayoutView,
   type ResultView,
 } from './wire-understanding';
-import {
-  parseExportedSkill,
-  parseProposedSkill,
-  parseReplay,
-  parseSkill,
-  parseSkills,
-  parseValue,
-  type ReplayView,
-  type SkillView,
-  type ValueView,
-} from './wire-learning';
+import { parseReplay, parseValue, type ReplayView, type ValueView } from './wire-learning';
 import {
   parseCertificateCheck,
   parseEmailTiers,
@@ -1636,36 +1626,6 @@ export class XoClient {
       'POST',
       `/workspaces/${enc(ws)}/extensions/${enc(extensionId)}/documents/${enc(sourceId)}/reopen`,
       parseExtensionDetail,
-      this.json({}),
-    );
-  }
-  exportSkill(ws: string, extensionId: string, name?: string): Promise<Result<ReturnType<typeof parseExportedSkill>>> {
-    return this.call(
-      'POST',
-      `/workspaces/${enc(ws)}/extensions/${enc(extensionId)}/skill-package`,
-      parseExportedSkill,
-      this.json(name !== undefined ? { name } : {}),
-    );
-  }
-  skills(ws: string): Promise<Result<SkillView[]>> {
-    return this.call('GET', `/workspaces/${enc(ws)}/skill-packages`, parseSkills);
-  }
-  proposeSkill(ws: string, pkg: unknown): Promise<Result<ReturnType<typeof parseProposedSkill>>> {
-    return this.call('POST', `/workspaces/${enc(ws)}/skill-packages`, parseProposedSkill, this.json({ package: pkg }));
-  }
-  approveSkill(ws: string, skillId: string, acknowledgeConflicts = false): Promise<Result<SkillView>> {
-    return this.call(
-      'POST',
-      `/workspaces/${enc(ws)}/skill-packages/${enc(skillId)}/approve`,
-      (b) => parseSkill(obj(b, 'body')['skill']),
-      this.json(acknowledgeConflicts ? { acknowledgeConflicts: true } : {}),
-    );
-  }
-  retireSkill(ws: string, skillId: string): Promise<Result<SkillView>> {
-    return this.call(
-      'POST',
-      `/workspaces/${enc(ws)}/skill-packages/${enc(skillId)}/retire`,
-      (b) => parseSkill(obj(b, 'body')['skill']),
       this.json({}),
     );
   }

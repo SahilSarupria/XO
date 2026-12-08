@@ -1,17 +1,13 @@
 /**
- * ADR 0084–0085 — what XO learned doing a workflow's work, and what that saved. Each document is decided once: a rule, knowledge a
+ * ADR 0084 — what XO learned doing a workflow's work, and what that saved. Each document is decided once: a rule, knowledge a
  * person confirmed before, a model's proposal that rules checked, or a person. A person's answer becomes knowledge, and the next
  * document like it is decided with no question and no model. The comparison with a model reading every document is an estimate,
  * and says so. Nothing here names an industry.
  */
-import { useRef, useState } from 'react';
-import type { parseExportedSkill, ReplayView, SkillView, Tier, TierCounts, ValueView } from '../platform/wire-learning';
-
-type ExportedSkill = ReturnType<typeof parseExportedSkill>;
+import type { ReplayView, Tier, TierCounts, ValueView } from '../platform/wire-learning';
 import { Button, ProblemNotice, Skeleton, formatWhen, loadedValue, useLoad } from './primitives';
 import { useSession } from './session';
 import { Figure, State, plural } from './desk';
-import type { ApiProblem } from '../platform/client';
 
 const TIER_WORDS: Record<Tier, string> = {
   rule: 'a rule',
@@ -82,21 +78,17 @@ export function LearningPanel(props: {
   extensionId: string;
   /** The schemas this workflow reads: its kept layouts are those of these schemas. */
   schemaIds: readonly string[];
-  canManage: boolean;
   refresh: number;
 }) {
   const { client } = useSession();
   const ws = props.workspaceId;
   const value = useLoad(() => client.workflowValue(ws, props.extensionId), [ws, props.extensionId, props.refresh]);
   const layouts = useLoad(() => client.rememberedLayouts(ws), [ws, props.refresh]);
-  const skills = useLoad(() => client.skills(ws), [ws, props.refresh]);
   const v = loadedValue(value.state);
   if (value.state.phase === 'error') return <ProblemNotice problem={value.state.problem} />;
   if (v === undefined) return <Skeleton label="Loading what XO learned" rows={6} />;
   const named = new Map<string, string>();
   for (const l of loadedValue(layouts.state) ?? []) named.set(l.claimId, l.sourceName !== undefined ? `Layout of ${l.sourceName}` : l.text);
-  for (const s of loadedValue(skills.state) ?? [])
-    for (const l of s.layouts) named.set(`skill:${s.id}:${l.id}`, `From the skill package “${s.name}”`);
   // every answer kept for this workflow's documents, used or not yet
   const used = new Map(v.knowledge.map((k) => [k.knowledge, k]));
   const kept = [
@@ -221,8 +213,6 @@ export function LearningPanel(props: {
           </p>
         ) : null}
       </section>
-
-      {props.canManage ? <ExportSkill workspaceId={ws} extensionId={props.extensionId} /> : null}
     </div>
   );
 }
@@ -270,255 +260,6 @@ function Comparison(props: { v: ValueView }) {
         </ul>
       </details>
     </section>
-  );
-}
-
-/** A file's text, through FileReader so every browser (and test DOM) reads it the same way. */
-function readText(file: Blob): Promise<string> {
-  return new Promise((resolve, reject) => {
-    const r = new FileReader();
-    r.onload = () => resolve(String(r.result));
-    r.onerror = () => reject(r.error ?? new Error('the file could not be read'));
-    r.readAsText(file);
-  });
-}
-
-function download(name: string, data: unknown): void {
-  const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = name;
-  a.click();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
-}
-
-function ExportSkill(props: { workspaceId: string; extensionId: string }) {
-  const { client } = useSession();
-  const [busy, setBusy] = useState(false);
-  const [problem, setProblem] = useState<ApiProblem | undefined>();
-  const [made, setMade] = useState<ExportedSkill>();
-  const prepare = async () => {
-    setBusy(true);
-    setProblem(undefined);
-    const r = await client.exportSkill(props.workspaceId, props.extensionId);
-    setBusy(false);
-    if (r.ok) setMade(r.value);
-    else setProblem(r.problem);
-  };
-  return (
-    <section className="desk-panel" aria-labelledby="share-h">
-      <h3 id="share-h">Share what this workflow learned</h3>
-      <p className="desk-note">
-        A skill package holds this workflow’s design and the layouts people confirmed, signed by this XO. It holds no value from any
-        document, no file name and no person. Another organisation installs it and starts where you are now.
-      </p>
-      {problem !== undefined ? <ProblemNotice problem={problem} /> : null}
-      {made === undefined ? (
-        <div className="desk-actions">
-          <Button variant="secondary" onClick={() => void prepare()} pending={busy}>
-            {busy ? 'Preparing the package' : 'Prepare a skill package'}
-          </Button>
-        </div>
-      ) : (
-        <div className="desk-flow">
-          <p>
-            <strong>{plural(made.layouts, 'layout', 'layouts')}</strong> ready
-            {made.leftOut > 0
-              ? `; ${plural(made.leftOut, 'layout', 'layouts')} left out because a person corrected a decision it made`
-              : ''}
-            .
-          </p>
-          <p className="desk-note">These column names leave with it. Nothing else from your documents does.</p>
-          <ul className="desk-chips" aria-label="Column names in the package">
-            {made.headers.map((h) => (
-              <li key={h}>{h}</li>
-            ))}
-          </ul>
-          <div className="desk-actions">
-            <Button
-              onClick={() => download(`${made.name.replace(/[^A-Za-z0-9 _.-]+/g, '').trim() || 'skill'}.xo-skill.json`, made.package)}
-            >
-              Download the package
-            </Button>
-            <Button variant="quiet" onClick={() => setMade(undefined)}>
-              Cancel
-            </Button>
-          </div>
-        </div>
-      )}
-    </section>
-  );
-}
-
-/** Install a package another XO made: read the file, see what it would do here, then install it. */
-export function InstallSkill(props: { workspaceId: string; onInstalled: () => void }) {
-  const { client } = useSession();
-  const ws = props.workspaceId;
-  const [tick, setTick] = useState(0);
-  const list = useLoad(() => client.skills(ws), [ws, tick]);
-  const [problem, setProblem] = useState<ApiProblem | string | undefined>();
-  const [busy, setBusy] = useState(false);
-  const [proposed, setProposed] = useState<{ skill: SkillView; replay: { documents: number; recognised: number; safe: boolean } }>();
-  const [ack, setAck] = useState(false);
-  const input = useRef<HTMLInputElement>(null);
-  const read = async (file: File) => {
-    setProblem(undefined);
-    let pkg: unknown;
-    try {
-      pkg = JSON.parse(await readText(file));
-    } catch {
-      setProblem('That file is not a skill package (it is not JSON).');
-      return;
-    }
-    setBusy(true);
-    const r = await client.proposeSkill(ws, pkg);
-    setBusy(false);
-    if (r.ok) {
-      setProposed(r.value);
-      setTick((t) => t + 1);
-    } else setProblem(r.problem);
-  };
-  const approve = async (id: string, acknowledge: boolean) => {
-    setBusy(true);
-    const r = await client.approveSkill(ws, id, acknowledge);
-    setBusy(false);
-    if (r.ok) {
-      setProposed(undefined);
-      setTick((t) => t + 1);
-      props.onInstalled();
-    } else setProblem(r.problem);
-  };
-  const retire = async (id: string) => {
-    setBusy(true);
-    const r = await client.retireSkill(ws, id);
-    setBusy(false);
-    if (r.ok) setTick((t) => t + 1);
-    else setProblem(r.problem);
-  };
-  const skills = (loadedValue(list.state) ?? []).filter((s) => s.status !== 'retired');
-  const pending = proposed?.skill ?? skills.find((s) => s.status === 'proposed');
-  return (
-    <section className="desk-panel" aria-labelledby="install-h">
-      <h3 id="install-h">Skill packages</h3>
-      <p className="desk-note">
-        Start from what another organisation’s XO learned: its design and the document layouts its people confirmed.
-      </p>
-      {typeof problem === 'string' ? (
-        <p className="desk-unavailable">{problem}</p>
-      ) : problem !== undefined ? (
-        <ProblemNotice problem={problem} />
-      ) : null}
-      {skills.filter((s) => s.status === 'installed').length > 0 ? (
-        <ul className="desk-needs" aria-label="Installed skill packages">
-          {skills
-            .filter((s) => s.status === 'installed')
-            .map((s) => (
-              <li key={s.id} className="desk-need">
-                <div>
-                  <strong>{s.name}</strong>
-                  <p className="desk-need-why">
-                    {plural(s.layouts.length, 'layout', 'layouts')} · installed {s.approvedAt !== undefined ? formatWhen(s.approvedAt) : ''}
-                  </p>
-                </div>
-                <Button variant="quiet" disabled={busy} onClick={() => void retire(s.id)}>
-                  Stop using it
-                </Button>
-              </li>
-            ))}
-        </ul>
-      ) : null}
-      {pending !== undefined ? (
-        <SkillProposal
-          skill={pending}
-          replay={proposed?.replay}
-          busy={busy}
-          ack={ack}
-          onAck={setAck}
-          onApprove={(acknowledge) => void approve(pending.id, acknowledge)}
-          onCancel={() => void retire(pending.id).then(() => setProposed(undefined))}
-        />
-      ) : (
-        <div>
-          <input
-            ref={input}
-            type="file"
-            accept="application/json,.json"
-            className="visually-hidden"
-            aria-label="Skill package file"
-            tabIndex={-1}
-            onChange={(e) => {
-              const f = e.target.files?.[0];
-              if (f !== undefined) void read(f);
-              e.target.value = '';
-            }}
-          />
-          <Button variant="secondary" pending={busy} onClick={() => input.current?.click()}>
-            {busy ? 'Checking the package' : 'Install a skill package'}
-          </Button>
-        </div>
-      )}
-    </section>
-  );
-}
-
-function SkillProposal(props: {
-  skill: SkillView;
-  replay?: { documents: number; recognised: number; safe: boolean } | undefined;
-  busy: boolean;
-  ack: boolean;
-  onAck: (v: boolean) => void;
-  onApprove: (acknowledge: boolean) => void;
-  onCancel: () => void;
-}) {
-  const s = props.skill;
-  const r = props.replay;
-  const unsafe = r !== undefined && !r.safe;
-  return (
-    <article className="desk-flow" aria-label={`The skill package “${s.name}”`}>
-      <div className="desk-flow-top">
-        <div>
-          <h4>{s.name}</h4>
-          <p className="desk-need-why">{s.goal}</p>
-        </div>
-        <State tone="person">Not installed yet</State>
-      </div>
-      <dl className="desk-compare-grid">
-        <div>
-          <dt>Layouts</dt>
-          <dd>
-            <strong>{s.layouts.length}</strong>, confirmed by people {s.layouts.reduce((n, l) => n + l.confirmed, 0)} times and used{' '}
-            {s.layouts.reduce((n, l) => n + l.decisions, 0)} times where they were learned
-          </dd>
-        </div>
-        {r !== undefined ? (
-          <div>
-            <dt>Here</dt>
-            <dd>
-              It recognises <strong>{r.recognised}</strong> of your {plural(r.documents, 'document', 'documents')}
-            </dd>
-          </div>
-        ) : null}
-        <div>
-          <dt>Signed by</dt>
-          <dd className="quiet">key {s.publisherKeyId.slice(0, 12)}</dd>
-        </div>
-      </dl>
-      {unsafe ? (
-        <label className="desk-ack">
-          <input type="checkbox" checked={props.ack} onChange={(e) => props.onAck(e.target.checked)} /> It would place some documents
-          differently from how a person here did. I have checked, and want it anyway.
-        </label>
-      ) : null}
-      <div className="desk-actions">
-        <Button disabled={props.busy || (unsafe && !props.ack)} onClick={() => props.onApprove(unsafe)}>
-          Install it
-        </Button>
-        <Button variant="quiet" disabled={props.busy} onClick={props.onCancel}>
-          Don’t install
-        </Button>
-      </div>
-    </article>
   );
 }
 

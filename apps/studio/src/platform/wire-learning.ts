@@ -1,7 +1,7 @@
 /**
- * ADR 0084–0085 — what Studio reads about what XO learned: how each decision was made (a rule, approved knowledge, a model's
- * checked proposal, a person), what models cost and were sent, the knowledge people compiled and how it held up, a replay of a
- * layout before it is confirmed, and skill packages. Strict where Studio relies on a field. Nothing here knows any industry.
+ * ADR 0084 — what Studio reads about what XO learned: how each decision was made (a rule, approved knowledge, a model's
+ * checked proposal, a person), what models cost and were sent, the knowledge people compiled and how it held up, and a replay of a
+ * layout before it is confirmed. Strict where Studio relies on a field. Nothing here knows any industry.
  */
 import { arr, bool, num, obj, optStr, str, strArr } from './wire';
 
@@ -151,83 +151,5 @@ export function parseReplay(body: unknown): ReplayView | undefined {
     conflicts: arr(r['conflicts'], 'replay.conflicts').length,
     covers: arr(r['covers'], 'replay.covers').length,
     alsoPlaces: strArr(r['alsoPlaces'], 'replay.alsoPlaces'),
-  };
-}
-
-export interface SkillView {
-  readonly id: string;
-  readonly status: 'proposed' | 'installed' | 'retired';
-  readonly name: string;
-  readonly goal: string;
-  readonly publisherKeyId: string;
-  readonly layouts: readonly { readonly id: string; readonly schemaId: string; readonly decisions: number; readonly confirmed: number }[];
-  readonly headers: readonly string[];
-  readonly proposedAt: string;
-  readonly approvedAt?: string;
-  readonly extensionId?: string;
-}
-
-export function parseSkill(v: unknown, path = 'skill'): SkillView {
-  const o = obj(v, path);
-  const status = str(o['status'], `${path}.status`);
-  if (status !== 'proposed' && status !== 'installed' && status !== 'retired') throw new Error(`${path}.status is unknown`);
-  return {
-    id: str(o['id'], `${path}.id`),
-    status,
-    name: str(o['name'], `${path}.name`),
-    goal: str(o['goal'], `${path}.goal`),
-    publisherKeyId: str(obj(o['publisher'], `${path}.publisher`)['keyId'], `${path}.publisher.keyId`),
-    layouts: arr(o['layouts'], `${path}.layouts`).map((l, i) => {
-      const x = obj(l, `${path}.layouts[${i}]`);
-      const rec = obj(x['record'], 'record');
-      return {
-        id: str(x['id'], 'id'),
-        schemaId: str(x['schemaId'], 'schemaId'),
-        decisions: num(rec['decisions'], 'decisions'),
-        confirmed: num(rec['confirmed'], 'confirmed'),
-      };
-    }),
-    headers: strArr(obj(o['discloses'], `${path}.discloses`)['headers'], `${path}.discloses.headers`),
-    proposedAt: str(o['proposedAt'], `${path}.proposedAt`),
-    ...(optStr(o['approvedAt'], `${path}.approvedAt`) !== undefined ? { approvedAt: optStr(o['approvedAt'], `${path}.approvedAt`)! } : {}),
-    ...(optStr(o['extensionId'], `${path}.extensionId`) !== undefined
-      ? { extensionId: optStr(o['extensionId'], `${path}.extensionId`)! }
-      : {}),
-  };
-}
-
-export const parseSkills = (body: unknown): SkillView[] =>
-  arr(obj(body, 'body')['skills'], 'skills').map((s, i) => parseSkill(s, `skills[${i}]`));
-
-export interface SkillReplayView {
-  readonly documents: number;
-  readonly recognised: number;
-  readonly safe: boolean;
-}
-
-export function parseProposedSkill(body: unknown): { skill: SkillView; replay: SkillReplayView } {
-  const b = obj(body, 'body');
-  const r = obj(b['replay'], 'replay');
-  return {
-    skill: parseSkill(b['skill']),
-    replay: {
-      documents: num(r['documents'], 'replay.documents'),
-      recognised: num(r['recognised'], 'replay.recognised'),
-      safe: bool(r['safe'], 'replay.safe'),
-    },
-  };
-}
-
-/** An exported package: kept as it came (it is signed), with what it discloses for the person to read. */
-export function parseExportedSkill(body: unknown): { package: unknown; headers: string[]; leftOut: number; layouts: number; name: string } {
-  const b = obj(body, 'body');
-  const pkg = obj(b['package'], 'package');
-  const content = obj(pkg['content'], 'package.content');
-  return {
-    package: b['package'],
-    headers: strArr(obj(b['discloses'], 'discloses')['headers'], 'discloses.headers'),
-    leftOut: num(b['leftOut'], 'leftOut'),
-    layouts: arr(obj(content['knowledge'], 'knowledge')['layouts'], 'knowledge.layouts').length,
-    name: str(content['name'], 'package.content.name'),
   };
 }

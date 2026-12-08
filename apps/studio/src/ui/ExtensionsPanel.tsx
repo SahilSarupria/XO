@@ -21,7 +21,6 @@ import { Accounts } from './SendSetup';
 import { UnderstandingView } from './Understanding';
 import { ExtensionPage, WorkflowCard } from './ExtensionPage';
 import { State } from './desk';
-import { InstallSkill } from './LearningPanel';
 
 const ORIGIN: Readonly<Record<CompositionView['candidates'][number]['from'], string>> = {
   pattern: 'From the installed pack',
@@ -123,7 +122,6 @@ export function ExtensionsPanel(props: {
       ) : (
         <StepsAndApprovals workspaceId={props.workspaceId} canManage={props.canManage} />
       )}
-      {props.canManage ? <InstallSkill workspaceId={props.workspaceId} onInstalled={list.reload} /> : null}
     </section>
   );
 }

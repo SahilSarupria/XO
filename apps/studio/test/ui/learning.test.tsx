@@ -1,12 +1,11 @@
 /**
- * ADR 0084–0085 — what XO learned, in Studio: how each document was decided, in numbers and in words; every answer kept, used or
+ * ADR 0084 — what XO learned, in Studio: how each document was decided, in numbers and in words; every answer kept, used or
  * not, with knowledge a person corrected marked for review; the estimate beside a model reading every document, labelled; a
- * replay line under a question; and installing a skill package only after seeing what it would do here.
+ * replay line under a question.
  */
 import { render, screen, within } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
-import { InstallSkill, LearningPanel, ReplayLine } from '../../src/ui/LearningPanel';
+import { LearningPanel, ReplayLine } from '../../src/ui/LearningPanel';
 import { SessionProvider } from '../../src/ui/session';
 
 const reply = (status: number, body: unknown) =>
@@ -67,23 +66,8 @@ const LAYOUTS = [
     layout: { schemaId: 'other.schema', fingerprint: { id: 'lay_clm_x', keys: ['a'] } },
   },
 ];
-const SKILL = {
-  id: 'ins_0123456789abcdef0123',
-  status: 'proposed',
-  name: 'Statements',
-  goal: 'Reconcile statements',
-  blueprintId: 'b',
-  digest: 'sha256:x',
-  publisher: { keyId: 'abcdef0123456789abcdef0123456789' },
-  layouts: [{ id: 'lay_1', schemaId: 's.lines', record: { decisions: 12, confirmed: 2, corrected: 0 } }],
-  discloses: { headers: ['Policy No'] },
-  proposedBy: 'u',
-  proposedAt: '2026-12-08T10:00:00Z',
-};
-
 function api() {
   const calls: { method: string; path: string; body?: unknown }[] = [];
-  let skills: Record<string, unknown>[] = [];
   const fetch = async (input: RequestInfo | URL, init?: RequestInit) => {
     const url = new URL(String(input), 'http://x');
     const path = url.pathname.replace(/^\/api/, '');
@@ -92,15 +76,6 @@ function api() {
     calls.push({ method, path, body });
     if (path === '/workspaces/w1/extensions/e1/value') return reply(200, { value: VALUE });
     if (path === '/workspaces/w1/understanding/layouts') return reply(200, { layouts: LAYOUTS });
-    if (path === '/workspaces/w1/skill-packages' && method === 'GET') return reply(200, { skills });
-    if (path === '/workspaces/w1/skill-packages' && method === 'POST') {
-      skills = [SKILL];
-      return reply(201, { skill: SKILL, replay: { documents: 5, recognised: 3, safe: false, workflows: [] } });
-    }
-    if (path.endsWith('/approve')) {
-      skills = [{ ...SKILL, status: 'installed', approvedAt: '2026-12-08T11:00:00Z' }];
-      return reply(200, { skill: skills[0], extensionId: 'e1', run: {} });
-    }
     if (path.includes('/replay'))
       return reply(200, {
         replay: {
@@ -124,7 +99,7 @@ describe('what XO learned', () => {
     const a = api();
     render(
       <SessionProvider apiKey="k" fetchImpl={a.fetch} onSignOut={() => undefined}>
-        <LearningPanel workspaceId="w1" extensionId="e1" schemaIds={['s.lines']} canManage refresh={0} />
+        <LearningPanel workspaceId="w1" extensionId="e1" schemaIds={['s.lines']} refresh={0} />
       </SessionProvider>,
     );
     expect(
@@ -158,25 +133,5 @@ describe('what XO learned', () => {
     expect(
       await screen.findByText(/also places 2 waiting documents, and agrees with all 2 documents of this layout placed before/),
     ).toBeInTheDocument();
-  });
-
-  it('installs a skill package only after showing what it would do here, and a conflict must be acknowledged', async () => {
-    const a = api();
-    const user = userEvent.setup();
-    render(
-      <SessionProvider apiKey="k" fetchImpl={a.fetch} onSignOut={() => undefined}>
-        <InstallSkill workspaceId="w1" onInstalled={() => undefined} />
-      </SessionProvider>,
-    );
-    const file = new File([JSON.stringify({ content: {}, digest: 'x' })], 'pkg.json', { type: 'application/json' });
-    await user.upload(screen.getByLabelText('Skill package file'), file);
-    const card = within(await screen.findByRole('article', { name: 'The skill package “Statements”' }));
-    expect(card.getByText(/It recognises/)).toHaveTextContent('It recognises 3 of your 5 documents');
-    const install = card.getByRole('button', { name: 'Install it' });
-    expect(install).toBeDisabled();
-    await user.click(card.getByRole('checkbox'));
-    await user.click(install);
-    expect(a.calls.find((c) => c.path.endsWith('/approve'))?.body).toEqual({ acknowledgeConflicts: true });
-    expect(await screen.findByRole('list', { name: 'Installed skill packages' })).toHaveTextContent('Statements');
   });
 });
