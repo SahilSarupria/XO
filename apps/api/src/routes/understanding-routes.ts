@@ -19,6 +19,7 @@
  *
  * Audit carries ids and counts only: never a header's values, a key or an amount.
  */
+import { lifecycleOf, lifecycleView } from '../extensions/lifecycle.js';
 import { ErrorCode, NotFoundError, XoError } from '@xo/errors';
 import type { DocumentSchema } from '@xo/document-fields';
 import { fingerprintOf, headerKey, matchLayout, profileDocument, type ConfirmedLayout, type DocumentProfile } from '@xo/understanding';
@@ -106,10 +107,11 @@ export function registerUnderstandingRoutes(
   };
   const view = async (w: WorkspaceRecord, e: ExtensionRecord) => {
     const recon = await getReconciliation(w, dataConfig, e.extensionId);
-    const { blueprint, ...rest } = e;
+    const { blueprint, lifecycle: _l, ...rest } = e;
     return {
       ...rest,
       goal: blueprint.goal,
+      lifecycle: lifecycleView(lifecycleOf(e)),
       // which role is the one the others are checked against: shown with each question, so a person can tell them apart
       ...(blueprint.reconcile !== undefined
         ? {

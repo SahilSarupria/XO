@@ -12,6 +12,7 @@
  * one with no labelled month is allowed only when the person says so, and the extension records it.
  */
 import { randomBytes } from 'node:crypto';
+import { lifecycleOf, lifecycleView, runJournal, trackedRun } from '../extensions/lifecycle.js';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import {
@@ -150,6 +151,8 @@ export async function runExtension(
     readonly env: Readonly<Record<string, string | undefined>>;
     readonly audit?: AuditService;
     readonly by: string;
+    /** ADR 0088: checked between documents; true stops the run there (what it recorded stays recorded). */
+    readonly shouldStop?: () => boolean;
   },
   extensionId: string,
   asOf = today(),
@@ -195,6 +198,19 @@ async function runOnEngine(ctx: Parameters<typeof runExtension>[0], extensionId:
   );
 }
 
+/** A run's counts for the run journal (ADR 0088): numbers only. */
+export const runCounts = (r: RunResult): Record<string, number> => ({
+  read: r.read,
+  recorded: r.recorded,
+  replies: r.replies,
+  matched: r.matched,
+  casesChanged: r.casesChanged,
+  unrouted: r.unrouted.length,
+  notRecorded: r.notRecorded.length,
+  questions: r.questions.length,
+  unreadable: r.unreadable.length,
+});
+
 export interface RunResult {
   readonly read: number;
   readonly recorded: number;
@@ -215,6 +231,8 @@ export interface RunResult {
   readonly modelMappingCalls: number;
   /** ADR 0082: the Workflow IR run this was, on the canonical runtime (absent when run without the engine). */
   readonly engine?: { readonly runId: string; readonly state: string };
+  /** ADR 0088: the run was cancelled between documents; these were left for the next run. */
+  readonly stopped?: { readonly remaining: number };
 }
 
 // The instruction for mapping columns is one of the governed model's literal templates (ADR 0084 fixed it being sent the wrong one).
@@ -326,7 +344,12 @@ async function runExtensionNow(ctx: Parameters<typeof runExtension>[0], extensio
   };
   // who each document is from, by its file name among the others XO has (a statement names no insurer: it is the insurer's own)
   const siblings = listed.value.filter((x) => x.retired === undefined).map((x) => x.originalFilename);
-  for (const r of pending) {
+  let left = 0;
+  for (const [idx, r] of pending.entries()) {
+    if (ctx.shouldStop?.() === true) {
+      left = pending.length - idx;
+      break;
+    }
     let schemaId: string | undefined;
     const issuer = issuerFor(b, r.originalFilename, siblings);
     try {
@@ -499,6 +522,8 @@ async function runExtensionNow(ctx: Parameters<typeof runExtension>[0], extensio
       unrouted.push(...linked.unlinked);
     }
   } else unrouted.push(...emails);
+  // a cancelled run leaves the documents it did not reach for the next run
+  if (left > 0) pending.splice(pending.length - left);
   // replies not yet linked stay pending: a chaser may still be recorded as sent; everything else is processed
   const stillPending = new Set(emails.filter((id) => unrouted.includes(id)));
   const touched = new Set(pending.map((r) => r.sourceId));
@@ -530,6 +555,7 @@ async function runExtensionNow(ctx: Parameters<typeof runExtension>[0], extensio
     coverage: coverageOf(next, reconciliation, current),
     modelMappingCalls: modelCalls,
     ...(reconciliation !== undefined ? { reconciliation } : {}),
+    ...(left > 0 ? { stopped: { remaining: left } } : {}),
   };
 }
 
@@ -889,10 +915,11 @@ export function registerCompositionRoutes(
       (listed.ok ? listed.value : []).filter((x) => x.retired === undefined).map((x) => [x.sourceId, x.originalFilename]),
     );
     const out = [];
-    for (const { blueprint, ...rest } of exts) {
+    for (const e of exts) {
+      const { blueprint, lifecycle: _l, ...rest } = e;
       const recon = blueprint.reconcile !== undefined ? await getReconciliation(w, dataConfig, rest.extensionId) : undefined;
       // every extension says how much it understood, so no surface can show an empty result as a result
-      out.push({ ...rest, goal: blueprint.goal, coverage: coverageOf({ blueprint, ...rest }, recon, current) });
+      out.push({ ...rest, goal: blueprint.goal, lifecycle: lifecycleView(lifecycleOf(e)), coverage: coverageOf(e, recon, current) });
     }
     return json(200, { extensions: out });
   });
@@ -902,10 +929,26 @@ export function registerCompositionRoutes(
     await requirePermission(req, w, 'author', dataConfig, { action: 'run a workflow extension' });
     const asOf = req.query.get('asOf') ?? today();
     if (!/^\d{4}-\d{2}-\d{2}$/.test(asOf)) bad('"asOf" is a date (YYYY-MM-DD)');
-    const r = await runExtension(
-      { workspace: w, dataConfig, env, ...(audit !== undefined ? { audit } : {}), by: callerIdentityId(req) },
-      req.params['extensionId'] ?? '',
-      asOf,
+    const extId = req.params['extensionId'] ?? '';
+    const found = await extensionStore(w, dataConfig).get(extId);
+    if (found === undefined) throw new NotFoundError('no such extension');
+    // ADR 0088: only the live version runs, and every run is journaled with its version, who started it and its outcome
+    const { run, result: r } = await trackedRun(
+      runJournal(w, dataConfig),
+      found,
+      {
+        trigger: req.query.get('retryOf') !== null ? 'retry' : 'person',
+        by: callerIdentityId(req),
+        asOf,
+        ...(req.query.get('retryOf') !== null ? { retryOf: req.query.get('retryOf')! } : {}),
+      },
+      (shouldStop) =>
+        runExtension(
+          { workspace: w, dataConfig, env, ...(audit !== undefined ? { audit } : {}), by: callerIdentityId(req), shouldStop },
+          extId,
+          asOf,
+        ),
+      runCounts,
     );
     await recordAudit(req, w, dataConfig, {
       event: 'extension.ran',
@@ -924,9 +967,11 @@ export function registerCompositionRoutes(
         appliedLayouts: r.appliedLayouts.length,
         modelMappingCalls: r.modelMappingCalls,
         coverage: r.coverage.status,
+        version: run.version,
+        runId: run.runId,
       },
     });
-    return json(200, r);
+    return json(200, { ...r, run });
   });
 
   // A document waiting for a person: accept its reading as it is (it is recorded and matched), or say it does not belong here.

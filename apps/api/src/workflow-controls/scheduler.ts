@@ -484,14 +484,25 @@ export async function runExtensionsAfterSync(
   now: Date,
 ): Promise<number> {
   const { extensionStore } = await import('../extensions/extensions.js');
-  const { runExtension } = await import('../routes/composition-routes.js');
+  const { runExtension, runCounts } = await import('../routes/composition-routes.js');
+  const { lifecycleOf, runJournal, trackedRun, activeRunOf } = await import('../extensions/lifecycle.js');
   let ran = 0;
   for (const e of await extensionStore(ws, deps.dataConfig).list()) {
+    // ADR 0088: a paused, archived or unpublished workflow is not run on the schedule; one already running is left to finish
+    if (lifecycleOf(e).state !== 'live' || activeRunOf(e.extensionId) !== undefined) continue;
     try {
-      await runExtension(
-        { workspace: ws, dataConfig: deps.dataConfig, env: deps.env ?? process.env, by: 'extension-runner' },
-        e.extensionId,
-        now.toISOString().slice(0, 10),
+      const asOf = now.toISOString().slice(0, 10);
+      await trackedRun(
+        runJournal(ws, deps.dataConfig),
+        e,
+        { trigger: 'schedule', by: 'extension-runner', asOf },
+        (shouldStop) =>
+          runExtension(
+            { workspace: ws, dataConfig: deps.dataConfig, env: deps.env ?? process.env, by: 'extension-runner', shouldStop },
+            e.extensionId,
+            asOf,
+          ),
+        runCounts,
       );
       ran++;
     } catch (cause) {

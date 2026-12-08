@@ -12,6 +12,409 @@
  */
 import { passwordAuthPaths, studioPaths } from './openapi-studio.js';
 
+/** ADR 0088 — the lifecycle of a workflow extension. */
+const LIFECYCLE_PATHS: Record<string, Record<string, unknown>> = {
+  '/workspaces/{workspaceId}/extensions/{extensionId}/lifecycle': {
+    get: {
+      summary: 'The lifecycle of a workflow (ADR 0088)',
+      'x-xo-permission': 'read',
+      description:
+        'State (draft, validated, shadow, approved, live, paused, archived), owner and editors, live version, the draft and its checks, shadow report and approval, recent history, whether a run is in progress, and what the caller may do.',
+      parameters: [
+        { name: 'workspaceId', in: 'path', required: true, schema: { type: 'string' } },
+        { name: 'extensionId', in: 'path', required: true, schema: { type: 'string' } },
+      ],
+      responses: {
+        '200': { description: 'OK' },
+        '403': { description: 'Not allowed for this caller' },
+        '404': { description: 'No such workflow' },
+        '412': { description: 'Not in a state that allows this' },
+      },
+    },
+  },
+  '/workspaces/{workspaceId}/extensions/{extensionId}/versions': {
+    get: {
+      summary: 'Published versions (ADR 0088)',
+      'x-xo-permission': 'read',
+      description:
+        'Every published version, immutable: number, name, digest, who published and approved it (and whether the editor approved their own change because no one else may review), and the version it was restored from.',
+      parameters: [
+        { name: 'workspaceId', in: 'path', required: true, schema: { type: 'string' } },
+        { name: 'extensionId', in: 'path', required: true, schema: { type: 'string' } },
+      ],
+      responses: {
+        '200': { description: 'OK' },
+        '403': { description: 'Not allowed for this caller' },
+        '404': { description: 'No such workflow' },
+        '412': { description: 'Not in a state that allows this' },
+      },
+    },
+  },
+  '/workspaces/{workspaceId}/extensions/{extensionId}/dependencies': {
+    get: {
+      summary: 'What a workflow depends on (ADR 0088)',
+      'x-xo-permission': 'read',
+      description:
+        'The kinds of document it reads (installed or not, and which other workflows read the same), its ledger, whether chasers need a sending account, the reconciliation it does, the workflows and templates made from it, and what it was made from. Query `of=draft` for the draft.',
+      parameters: [
+        { name: 'workspaceId', in: 'path', required: true, schema: { type: 'string' } },
+        { name: 'extensionId', in: 'path', required: true, schema: { type: 'string' } },
+        { name: 'of', in: 'query', required: false, schema: { type: 'string' } },
+      ],
+      responses: {
+        '200': { description: 'OK' },
+        '403': { description: 'Not allowed for this caller' },
+        '404': { description: 'No such workflow' },
+        '412': { description: 'Not in a state that allows this' },
+      },
+    },
+  },
+  '/workspaces/{workspaceId}/extensions/{extensionId}/draft': {
+    put: {
+      summary: 'Start or change the draft (ADR 0088)',
+      'x-xo-permission': 'author',
+      description:
+        'Body `{ name?, goal?, note?, blueprint? }`. Owner, editor or manager. The live version is untouched; any change sends the draft back to its first stage. A design that fails the fixed checks is refused (400).',
+      parameters: [
+        { name: 'workspaceId', in: 'path', required: true, schema: { type: 'string' } },
+        { name: 'extensionId', in: 'path', required: true, schema: { type: 'string' } },
+      ],
+      responses: {
+        '200': { description: 'OK' },
+        '403': { description: 'Not allowed for this caller' },
+        '404': { description: 'No such workflow' },
+        '412': { description: 'Not in a state that allows this' },
+      },
+    },
+    delete: {
+      summary: 'Discard the draft (ADR 0088)',
+      'x-xo-permission': 'author',
+      description: 'A workflow never published cannot discard its only design (412): archive it instead.',
+      parameters: [
+        { name: 'workspaceId', in: 'path', required: true, schema: { type: 'string' } },
+        { name: 'extensionId', in: 'path', required: true, schema: { type: 'string' } },
+      ],
+      responses: {
+        '200': { description: 'OK' },
+        '403': { description: 'Not allowed for this caller' },
+        '404': { description: 'No such workflow' },
+        '412': { description: 'Not in a state that allows this' },
+      },
+    },
+  },
+  '/workspaces/{workspaceId}/extensions/{extensionId}/draft/validate': {
+    post: {
+      summary: 'Validate the draft (ADR 0088)',
+      'x-xo-permission': 'author',
+      description: 'The fixed checks and the design’s own dependencies. Answers `passed`; the problems are kept on the draft.',
+      parameters: [
+        { name: 'workspaceId', in: 'path', required: true, schema: { type: 'string' } },
+        { name: 'extensionId', in: 'path', required: true, schema: { type: 'string' } },
+      ],
+      responses: {
+        '200': { description: 'OK' },
+        '403': { description: 'Not allowed for this caller' },
+        '404': { description: 'No such workflow' },
+        '412': { description: 'Not in a state that allows this' },
+      },
+    },
+  },
+  '/workspaces/{workspaceId}/extensions/{extensionId}/draft/shadow': {
+    post: {
+      summary: 'Run the draft in shadow (ADR 0088)',
+      'x-xo-permission': 'author',
+      description:
+        'The validated draft reads the workspace’s current documents beside the live version, writing nothing: how many it places the same, which differently, and what it places that the live version did not.',
+      parameters: [
+        { name: 'workspaceId', in: 'path', required: true, schema: { type: 'string' } },
+        { name: 'extensionId', in: 'path', required: true, schema: { type: 'string' } },
+      ],
+      responses: {
+        '200': { description: 'OK' },
+        '403': { description: 'Not allowed for this caller' },
+        '404': { description: 'No such workflow' },
+        '412': { description: 'Not in a state that allows this' },
+      },
+    },
+  },
+  '/workspaces/{workspaceId}/extensions/{extensionId}/draft/approve': {
+    post: {
+      summary: 'Approve the draft (ADR 0088)',
+      'x-xo-permission': 'review',
+      description:
+        'Needs a shadow run. The person who edited the draft may approve it only when no one else in the workspace may review (recorded as self-approved).',
+      parameters: [
+        { name: 'workspaceId', in: 'path', required: true, schema: { type: 'string' } },
+        { name: 'extensionId', in: 'path', required: true, schema: { type: 'string' } },
+      ],
+      responses: {
+        '200': { description: 'OK' },
+        '403': { description: 'Not allowed for this caller' },
+        '404': { description: 'No such workflow' },
+        '412': { description: 'Not in a state that allows this' },
+      },
+    },
+  },
+  '/workspaces/{workspaceId}/extensions/{extensionId}/draft/publish': {
+    post: {
+      summary: 'Publish the approved draft as the next version (ADR 0088)',
+      'x-xo-permission': 'publish',
+      description:
+        'Installs the schemas it reads (a changed one as its next version) and its ledger policy, and makes it live. Waits for a run in progress, which finishes on the version it started with. Earlier versions are kept as they were.',
+      parameters: [
+        { name: 'workspaceId', in: 'path', required: true, schema: { type: 'string' } },
+        { name: 'extensionId', in: 'path', required: true, schema: { type: 'string' } },
+      ],
+      responses: {
+        '200': { description: 'OK' },
+        '403': { description: 'Not allowed for this caller' },
+        '404': { description: 'No such workflow' },
+        '412': { description: 'Not in a state that allows this' },
+      },
+    },
+  },
+  '/workspaces/{workspaceId}/extensions/{extensionId}/versions/{version}/restore': {
+    post: {
+      summary: 'Publish an earlier version again (ADR 0088)',
+      'x-xo-permission': 'publish',
+      description: 'A rollback: the earlier design becomes the next version.',
+      parameters: [
+        { name: 'workspaceId', in: 'path', required: true, schema: { type: 'string' } },
+        { name: 'extensionId', in: 'path', required: true, schema: { type: 'string' } },
+        { name: 'version', in: 'path', required: true, schema: { type: 'string' } },
+      ],
+      responses: {
+        '200': { description: 'OK' },
+        '403': { description: 'Not allowed for this caller' },
+        '404': { description: 'No such workflow' },
+        '412': { description: 'Not in a state that allows this' },
+      },
+    },
+  },
+  '/workspaces/{workspaceId}/extensions/{extensionId}/pause': {
+    post: {
+      summary: 'Pause a live workflow (ADR 0088)',
+      'x-xo-permission': 'publish',
+      description: 'Neither a person nor the schedule runs it until it is resumed. A run in progress finishes first.',
+      parameters: [
+        { name: 'workspaceId', in: 'path', required: true, schema: { type: 'string' } },
+        { name: 'extensionId', in: 'path', required: true, schema: { type: 'string' } },
+      ],
+      responses: {
+        '200': { description: 'OK' },
+        '403': { description: 'Not allowed for this caller' },
+        '404': { description: 'No such workflow' },
+        '412': { description: 'Not in a state that allows this' },
+      },
+    },
+  },
+  '/workspaces/{workspaceId}/extensions/{extensionId}/resume': {
+    post: {
+      summary: 'Resume a paused workflow (ADR 0088)',
+      'x-xo-permission': 'publish',
+      parameters: [
+        { name: 'workspaceId', in: 'path', required: true, schema: { type: 'string' } },
+        { name: 'extensionId', in: 'path', required: true, schema: { type: 'string' } },
+      ],
+      responses: {
+        '200': { description: 'OK' },
+        '403': { description: 'Not allowed for this caller' },
+        '404': { description: 'No such workflow' },
+        '412': { description: 'Not in a state that allows this' },
+      },
+    },
+  },
+  '/workspaces/{workspaceId}/extensions/{extensionId}/archive': {
+    post: {
+      summary: 'Archive a workflow (ADR 0088)',
+      'x-xo-permission': 'publish',
+      description: 'The owner with `publish`, or a manager. It does not run and is not edited; its versions, runs and ledger are kept.',
+      parameters: [
+        { name: 'workspaceId', in: 'path', required: true, schema: { type: 'string' } },
+        { name: 'extensionId', in: 'path', required: true, schema: { type: 'string' } },
+      ],
+      responses: {
+        '200': { description: 'OK' },
+        '403': { description: 'Not allowed for this caller' },
+        '404': { description: 'No such workflow' },
+        '412': { description: 'Not in a state that allows this' },
+      },
+    },
+  },
+  '/workspaces/{workspaceId}/extensions/{extensionId}/restore': {
+    post: {
+      summary: 'Restore an archived workflow (ADR 0088)',
+      'x-xo-permission': 'publish',
+      description: 'The owner with `publish`, or a manager. It comes back paused, so a person resumes it on purpose.',
+      parameters: [
+        { name: 'workspaceId', in: 'path', required: true, schema: { type: 'string' } },
+        { name: 'extensionId', in: 'path', required: true, schema: { type: 'string' } },
+      ],
+      responses: {
+        '200': { description: 'OK' },
+        '403': { description: 'Not allowed for this caller' },
+        '404': { description: 'No such workflow' },
+        '412': { description: 'Not in a state that allows this' },
+      },
+    },
+  },
+  '/workspaces/{workspaceId}/extensions/{extensionId}/people': {
+    put: {
+      summary: 'Change who owns and edits a workflow (ADR 0088)',
+      'x-xo-permission': 'read',
+      description: 'Body `{ owner?, editors? }`, members of the workspace. The owner or a manager.',
+      parameters: [
+        { name: 'workspaceId', in: 'path', required: true, schema: { type: 'string' } },
+        { name: 'extensionId', in: 'path', required: true, schema: { type: 'string' } },
+      ],
+      responses: {
+        '200': { description: 'OK' },
+        '403': { description: 'Not allowed for this caller' },
+        '404': { description: 'No such workflow' },
+        '412': { description: 'Not in a state that allows this' },
+      },
+    },
+  },
+  '/workspaces/{workspaceId}/extensions/{extensionId}/runs': {
+    get: {
+      summary: 'Run history (ADR 0088)',
+      'x-xo-permission': 'read',
+      description:
+        'Newest first: who or what started each run (person, schedule, retry), the version it ran, its outcome (running, succeeded, failed, cancelled, interrupted) and counts. A run the server stopped in the middle of reads as interrupted.',
+      parameters: [
+        { name: 'workspaceId', in: 'path', required: true, schema: { type: 'string' } },
+        { name: 'extensionId', in: 'path', required: true, schema: { type: 'string' } },
+      ],
+      responses: {
+        '200': { description: 'OK' },
+        '403': { description: 'Not allowed for this caller' },
+        '404': { description: 'No such workflow' },
+        '412': { description: 'Not in a state that allows this' },
+      },
+    },
+  },
+  '/workspaces/{workspaceId}/extensions/{extensionId}/runs/{runId}/cancel': {
+    post: {
+      summary: 'Cancel a run in progress (ADR 0088)',
+      'x-xo-permission': 'author',
+      description:
+        '202: the run stops before its next document; what it recorded stays recorded and the rest waits for the next run. 412 when the run is not in progress.',
+      parameters: [
+        { name: 'workspaceId', in: 'path', required: true, schema: { type: 'string' } },
+        { name: 'extensionId', in: 'path', required: true, schema: { type: 'string' } },
+        { name: 'runId', in: 'path', required: true, schema: { type: 'string' } },
+      ],
+      responses: {
+        '200': { description: 'OK' },
+        '403': { description: 'Not allowed for this caller' },
+        '404': { description: 'No such workflow' },
+        '412': { description: 'Not in a state that allows this' },
+      },
+    },
+  },
+  '/workspaces/{workspaceId}/extensions/{extensionId}/runs/{runId}/retry': {
+    post: {
+      summary: 'Run again after a failed, cancelled or interrupted run (ADR 0088)',
+      'x-xo-permission': 'author',
+      description: 'A run reads only documents not yet processed, so this continues where the earlier one stopped. Runs the live version.',
+      parameters: [
+        { name: 'workspaceId', in: 'path', required: true, schema: { type: 'string' } },
+        { name: 'extensionId', in: 'path', required: true, schema: { type: 'string' } },
+        { name: 'runId', in: 'path', required: true, schema: { type: 'string' } },
+      ],
+      responses: {
+        '200': { description: 'OK' },
+        '403': { description: 'Not allowed for this caller' },
+        '404': { description: 'No such workflow' },
+        '412': { description: 'Not in a state that allows this' },
+      },
+    },
+  },
+  '/workspaces/{workspaceId}/extensions/{extensionId}/duplicate': {
+    post: {
+      summary: 'Duplicate a workflow (ADR 0088)',
+      'x-xo-permission': 'author',
+      description:
+        'Body `{ name?, of? }` (`of: draft` copies the draft). A new, unpublished workflow with its own ledger; it runs only once published.',
+      parameters: [
+        { name: 'workspaceId', in: 'path', required: true, schema: { type: 'string' } },
+        { name: 'extensionId', in: 'path', required: true, schema: { type: 'string' } },
+      ],
+      responses: {
+        '200': { description: 'OK' },
+        '403': { description: 'Not allowed for this caller' },
+        '404': { description: 'No such workflow' },
+        '412': { description: 'Not in a state that allows this' },
+      },
+    },
+  },
+  '/workspaces/{workspaceId}/extensions/{extensionId}/template': {
+    post: {
+      summary: 'Save a workflow as a template (ADR 0088)',
+      'x-xo-permission': 'author',
+      description: 'Body `{ name?, description? }`. The live design (or the draft of one never published).',
+      parameters: [
+        { name: 'workspaceId', in: 'path', required: true, schema: { type: 'string' } },
+        { name: 'extensionId', in: 'path', required: true, schema: { type: 'string' } },
+      ],
+      responses: {
+        '200': { description: 'OK' },
+        '403': { description: 'Not allowed for this caller' },
+        '404': { description: 'No such workflow' },
+        '412': { description: 'Not in a state that allows this' },
+      },
+    },
+  },
+  '/workspaces/{workspaceId}/extension-templates': {
+    get: {
+      summary: 'Templates for new workflows (ADR 0088)',
+      'x-xo-permission': 'read',
+      description: 'The workspace’s own templates and the instance’s proven patterns (`builtIn`).',
+      parameters: [{ name: 'workspaceId', in: 'path', required: true, schema: { type: 'string' } }],
+      responses: {
+        '200': { description: 'OK' },
+        '403': { description: 'Not allowed for this caller' },
+        '404': { description: 'No such workflow' },
+        '412': { description: 'Not in a state that allows this' },
+      },
+    },
+  },
+  '/workspaces/{workspaceId}/extension-templates/{templateId}/use': {
+    post: {
+      summary: 'Create a workflow from a template (ADR 0088)',
+      'x-xo-permission': 'author',
+      description: 'Body `{ name? }`. A new, unpublished workflow; it goes through the same stages to its first version.',
+      parameters: [
+        { name: 'workspaceId', in: 'path', required: true, schema: { type: 'string' } },
+        { name: 'templateId', in: 'path', required: true, schema: { type: 'string' } },
+      ],
+      responses: {
+        '200': { description: 'OK' },
+        '403': { description: 'Not allowed for this caller' },
+        '404': { description: 'No such workflow' },
+        '412': { description: 'Not in a state that allows this' },
+      },
+    },
+  },
+  '/workspaces/{workspaceId}/extension-templates/{templateId}': {
+    delete: {
+      summary: 'Delete a template (ADR 0088)',
+      'x-xo-permission': 'author',
+      description: 'Who saved it, or a manager.',
+      parameters: [
+        { name: 'workspaceId', in: 'path', required: true, schema: { type: 'string' } },
+        { name: 'templateId', in: 'path', required: true, schema: { type: 'string' } },
+      ],
+      responses: {
+        '200': { description: 'OK' },
+        '403': { description: 'Not allowed for this caller' },
+        '404': { description: 'No such workflow' },
+        '412': { description: 'Not in a state that allows this' },
+      },
+    },
+  },
+};
+
 export const openApiDocument = {
   openapi: '3.0.3',
   info: {
@@ -2056,9 +2459,16 @@ export const openApiDocument = {
           { name: 'extensionId', in: 'path', required: true, schema: { type: 'string' } },
           { name: 'asOf', in: 'query', required: false, schema: { type: 'string' } },
         ],
-        responses: { '200': { description: '{ read, recorded, replies, unrouted, notRecorded, matched, casesChanged }' } },
+        responses: {
+          '200': {
+            description:
+              '{ read, recorded, replies, unrouted, notRecorded, matched, casesChanged, run } (ADR 0088: `run` is the journal entry)',
+          },
+          '412': { description: 'Paused, archived or never published (ADR 0088), or held by an emergency stop' },
+        },
       },
     },
+    ...LIFECYCLE_PATHS,
     '/workspaces/{workspaceId}/extensions/{extensionId}/waiting/{sourceId}': {
       post: {
         summary: 'Decide on a document the extension could not record (author role)',

@@ -29,6 +29,7 @@ import type { WorkspaceRecord } from '../workspace/workspace.js';
 import { documentInputOf } from '../document-fields/input.js';
 import type { Placed, Placement, Question, Unreadable } from '../understanding/understand.js';
 import type { RelationshipDecision } from '../understanding/reconciliation.js';
+import type { Lifecycle } from './lifecycle.js';
 
 export const PACKS_DIR = fileURLToPath(new URL('../../config/blueprint-packs/', import.meta.url));
 
@@ -102,6 +103,8 @@ export interface ExtensionRecord {
   readonly disputes?: readonly RecordDispute[];
   /** Documents a person said were placed wrongly (ADR 0084): asked about again, ignoring layouts, names and earlier answers. */
   readonly reopened?: readonly { readonly sourceId: string; readonly by: string; readonly at: string }[];
+  /** ADR 0088: owner, editors, versions, the draft and the state. Absent on an extension published before lifecycles: live, version 1. */
+  readonly lifecycle?: Lifecycle;
 }
 
 export interface RecordDispute {

@@ -18,6 +18,7 @@ import { registerDashboardRoutes } from './dashboard-routes.js';
 import { registerConstructedWorkflowRoutes } from './constructed-workflow-routes.js';
 import { registerCompositionRoutes } from './composition-routes.js';
 import { registerUnderstandingRoutes } from './understanding-routes.js';
+import { registerLifecycleRoutes } from './lifecycle-routes.js';
 import { registerDataProtectionRoutes } from './data-protection-routes.js';
 import { DataProtection } from '../protection/data-protection.js';
 import { ErrorCode, XoError } from '@xo/errors';
@@ -223,6 +224,7 @@ export function registerRoutes(router: Router, deps: RegisterRoutesDeps): void {
   registerDashboardRoutes(router, deps.workspaceStore, deps.workspaceDataConfig, deps.env ?? process.env, deps.audit);
   registerCompositionRoutes(router, deps.workspaceStore, deps.workspaceDataConfig, deps.env ?? process.env, deps.audit);
   registerUnderstandingRoutes(router, deps.workspaceStore, deps.workspaceDataConfig, deps.env ?? process.env, deps.audit);
+  registerLifecycleRoutes(router, deps.workspaceStore, deps.workspaceDataConfig, deps.env ?? process.env, deps.audit);
   registerConstructedWorkflowRoutes(
     router,
     deps.workspaceStore,
