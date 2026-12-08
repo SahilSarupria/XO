@@ -141,7 +141,9 @@ export function reconcile(
   for (const [key, rows] of rep) {
     const r = ref.get(key);
     if (r === undefined) {
-      if (rows.length > 1) results.push({ key, category: 'ambiguous', reference: [], reportedRows: rows.map((x) => x.ref) });
+      // only the reported side has it: it is the reporting party's record
+      const party = rows[0]!.party !== undefined ? { party: rows[0]!.party } : {};
+      if (rows.length > 1) results.push({ key, category: 'ambiguous', reference: [], reportedRows: rows.map((x) => x.ref), ...party });
       else
         results.push({
           key,
@@ -149,6 +151,7 @@ export function reconcile(
           ...(rows[0]!.amount !== undefined ? { reported: rows[0]!.amount } : {}),
           reference: [],
           reportedRows: [rows[0]!.ref],
+          ...party,
         });
       continue;
     }
