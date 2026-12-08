@@ -613,7 +613,11 @@ export const studioPaths = {
           {
             content: { type: 'string', maxLength: 8000 },
             attach: { ...arr(str), maxItems: 5, description: 'Names of installed XOs' },
-            documents: { ...arr(str), maxItems: 3, description: 'ADR 0087: ids of uploaded sources whose text the model reads with this message' },
+            documents: {
+              ...arr(str),
+              maxItems: 3,
+              description: 'ADR 0087: ids of uploaded sources whose text the model reads with this message',
+            },
           },
           ['content'],
         ),
@@ -642,6 +646,7 @@ export const studioPaths = {
             text: { type: 'string', maxLength: 2000 },
             conversationId: { type: 'string', description: "One of the caller's own saved conversations: an answer is saved in it." },
             attach: { ...arr(str), maxItems: 5, description: 'Names of installed XOs to focus an answer on' },
+            documents: { ...arr(str), maxItems: 3, description: 'ADR 0087: ids of uploaded sources the question is about; needs text' },
             context: obj(
               {
                 place: { type: 'string', enum: ['home', 'inbox', 'work', 'sources', 'knowledge', 'activity', 'settings'] },
@@ -732,6 +737,11 @@ export const studioPaths = {
           {
             message: { type: 'string', maxLength: 8000 },
             attach: { ...arr(str), maxItems: 5, description: 'Names of installed XOs to restrict knowledge to' },
+            documents: {
+              ...arr(str),
+              maxItems: 3,
+              description: 'ADR 0087: ids of uploaded sources; the turn is answered from them (not grounded in approved knowledge)',
+            },
           },
           ['message'],
         ),

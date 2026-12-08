@@ -22,7 +22,7 @@ import { FsSettingsStore } from '../settings/fs-settings-store.js';
 import { envProviderFactory, guardedFactory, type ProviderFactory } from '../chat/model-provider.js';
 import { resolveResidency, type ResidencyPolicy } from '@xo/ai-core';
 import { reachableModels } from '../chat/governed.js';
-import { chatReply, parseDocumentIds, readDocuments } from '../chat/governed-chat.js';
+import { chatReply, DOCUMENTS_NOTICE, governedTurnResult, HOSTED_NOTICE, parseDocumentIds, readDocuments } from '../chat/governed-chat.js';
 import type { TurnResult } from '@xo/intelligence';
 import { FsConversationStore, MAX_CONVERSATIONS_PER_IDENTITY, type Conversation } from '../intelligence/conversation-store.js';
 import { FsLearningPort } from '../intelligence/learning-store.js';
@@ -214,39 +214,12 @@ export function registerIntelligenceRoutes(
         { history: conversation.messages, documents, message: message.trim() },
       );
       if (reply.typed) protectedValues = reply.placeholders;
-      result = {
-        route: 'converse',
-        routing: { confidence: 1, reasoning: documents.length > 0 ? 'attached documents' : 'governed model', standaloneQuery: message.trim() },
-        text: reply.text,
-        confidence: 'none',
-        grounded: false,
-        citations: [],
-        notices: [
-          {
-            code: 'ungrounded_answer',
-            message:
-              documents.length > 0
-                ? 'Answered from the documents attached to this message, not from approved knowledge.'
-                : 'Answered without searching approved knowledge: the workspace model is a hosted one, reached with protected values hidden.',
-          },
-        ],
-        evidenceConsidered: 0,
-        usage: {
-          calls: [
-            {
-              task: 'conversation.governed',
-              provider: reply.provider,
-              model: reply.model,
-              inputTokens: reply.inputTokens,
-              outputTokens: reply.outputTokens,
-              costUsd: 0,
-              latencyMs: reply.latencyMs,
-              fellBack: false,
-            },
-          ],
-          totalCostUsd: 0,
-        },
-      };
+      result = governedTurnResult(
+        reply,
+        message.trim(),
+        documents.length > 0 ? DOCUMENTS_NOTICE : HOSTED_NOTICE,
+        documents.length > 0 ? 'attached documents' : 'governed model',
+      );
     } else {
       const orchestrator = new IntelligenceOrchestrator({
         model,

@@ -14,7 +14,6 @@ import {
 } from '../workspace/workspace-context.js';
 import type { WorkspaceRecord, WorkspaceStore } from '../workspace/workspace.js';
 import { recordAudit } from '../audit/record.js';
-import { FsSettingsStore } from '../settings/fs-settings-store.js';
 import { FsChatStore, MAX_THREADS_PER_IDENTITY, type ChatThread } from '../chat/chat-store.js';
 import { envProviderFactory, guardedFactory, type ProviderFactory } from '../chat/model-provider.js';
 import { resolveResidency, type ResidencyPolicy } from '@xo/ai-core';

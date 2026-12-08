@@ -385,7 +385,11 @@ test("a question asked inside a saved conversation is saved in it; someone else'
 test('clarify (ADR 0087): when a request could mean more than one thing, Ask asks back with choices it can send as they are', async () => {
   await withApp(
     [
-      pick({ kind: 'clarify', reason: 'Do you want to run the release, or set up a new workflow for it?', choices: ['Start Ship a release', 'Set up a new release workflow'] }),
+      pick({
+        kind: 'clarify',
+        reason: 'Do you want to run the release, or set up a new workflow for it?',
+        choices: ['Start Ship a release', 'Set up a new release workflow'],
+      }),
       pick({ kind: 'clarify', reason: 'Which one?', choices: ['only one'] }),
     ],
     async (e) => {
@@ -398,4 +402,51 @@ test('clarify (ADR 0087): when a request could mean more than one thing, Ask ask
       assert.equal(b.answer?.kind, 'cannot');
     },
   );
+});
+
+test('documents (ADR 0087): a question about attached files is answered from them and saved in the conversation with their names', async () => {
+  const said = {
+    kind: 'success' as const,
+    response: {
+      text: 'It lists two clients.',
+      usage: { inputTokens: 5, outputTokens: 5 },
+      modelUsed: 'gemini-test',
+      finishReason: 'stop' as const,
+    },
+  };
+  await withApp([said], async (e) => {
+    const up = await e.server.request(
+      'POST',
+      `${e.base}/sources?filename=clients.csv`,
+      Buffer.from('Client,City\nNorthwind Traders,Pune\n'),
+    );
+    const sourceId = up.json<{ sourceId: string }>().sourceId;
+    const id = (await e.server.request('POST', `${e.base}/intelligence/conversations`, {})).json<{ conversationId: string }>()
+      .conversationId;
+    const r = await e.server.request('POST', `${e.base}/ask`, {
+      text: 'What is in this file?',
+      context: { place: 'home' },
+      conversationId: id,
+      documents: [sourceId],
+    });
+    assert.equal(r.status, 200, r.bodyText);
+    const answer = r.json<{ answer: Answer }>().answer;
+    assert.equal(answer.kind, 'answer');
+    assert.equal(answer['grounded'], false);
+    assert.equal(e.provider.callLog.length, 1, 'no interpretation call: a question about attached files is a conversation about them');
+    assert.match(JSON.stringify(e.provider.callLog[0]!.messages), /clients\.csv/);
+    const saved = (await e.server.request('GET', `${e.base}/intelligence/conversations/${id}`)).json<{
+      messages: { role: string; documents?: { name: string }[]; result?: { notices: { code: string }[] } }[];
+    }>();
+    assert.deepEqual(
+      saved.messages[0]!.documents?.map((d) => d.name),
+      ['clients.csv'],
+    );
+    assert.equal(saved.messages[1]!.result?.notices[0]?.code, 'ungrounded_answer');
+
+    const noText = await e.server.request('POST', `${e.base}/ask`, { text: '', context: { place: 'home' }, documents: [sourceId] });
+    assert.equal(noText.status, 400);
+    const unknown = await e.server.request('POST', `${e.base}/ask`, { text: 'x', context: { place: 'home' }, documents: ['src_nope'] });
+    assert.equal(unknown.status, 400);
+  });
 });
