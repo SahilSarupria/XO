@@ -58,6 +58,18 @@ import { readableSource, SCANNED } from '../document-fields/input.js';
 import type { StoredReading } from '../document-fields/store.js';
 import type { SourceRecord } from '../sources/source.js';
 import type { DocumentSchema } from '@xo/document-fields';
+import { MAP_COLUMNS_SYSTEM } from '../document-fields/model.js';
+import {
+  decisionLedger,
+  latestPlacements,
+  modelUseOf,
+  placementRecord,
+  pricesFrom,
+  structureOf,
+  type PlacementDecision,
+} from '../learning/decisions.js';
+import type { LedgerRecord } from '@xo/decision-ledger';
+import type { ModelCallUsage } from '@xo/blueprints';
 import { applyModelAnswer, modelMappingRequest, proposeRoles, type CoverageSummary, type DocumentProfile } from '@xo/understanding';
 import { confirmedLayouts } from '../understanding/layouts.js';
 import {
@@ -205,8 +217,8 @@ export interface RunResult {
   readonly engine?: { readonly runId: string; readonly state: string };
 }
 
-const MAPPING_SYSTEM =
-  'You map the headers of a business document to the columns of a schema. You see only headers and the shape of their values, never a value. Answer with one JSON object: for each column name in the brief, the header that holds it, exactly as written in the brief, or null when none does. Use each header at most once. Reply with JSON only.';
+// The instruction for mapping columns is one of the governed model's literal templates (ADR 0084 fixed it being sent the wrong one).
+const MAPPING_SYSTEM = MAP_COLUMNS_SYSTEM;
 
 /** The installed version of each schema a blueprint reads (the version a reading and a layout name). */
 async function installedSchemas(
@@ -252,7 +264,24 @@ async function runExtensionNow(ctx: Parameters<typeof runExtension>[0], extensio
   const modelCap = Math.max(0, Math.min(50, Number(ctx.env['XO_MAPPING_MODEL_CALLS_PER_RUN'] ?? '0') || 0));
   let modelCalls = 0;
   let mappingModel: Awaited<ReturnType<typeof governedBlueprintModel>> | undefined;
+  // ADR 0084: one decision per document, with how it was made and what any model call cost
+  const ledger = decisionLedger(ctx.workspace, ctx.dataConfig);
+  const before =
+    pending.length > 0 ? latestPlacements((await ledger.read().catch(() => ({ records: [] }))).records, extensionId) : new Map();
+  const prices = pricesFrom(ctx.env);
+  const decisions: LedgerRecord[] = [];
+  const decide = (p: Omit<PlacementDecision, 'scope' | 'at'>): void => {
+    const prev = before.get(p.subject);
+    // the same decision again on a rerun is not a new decision; a person's earlier answer is not decided again
+    if (prev !== undefined && p.model === undefined) {
+      if (p.tier === 'person' && p.decided) return;
+      if (prev.decision.tier === p.tier && prev.decision.answer === p.answer && prev.decision.decided === p.decided) return;
+    }
+    decisions.push(placementRecord({ ...p, scope: extensionId, at: now }));
+  };
+  let lastCalls: ModelCallUsage[] = [];
   const withModelTier = async (q: Question, profile: DocumentProfile): Promise<Question> => {
+    lastCalls = [];
     if (modelCap === 0) return q;
     const proposals = [...q.proposals];
     let changed = false;
@@ -281,6 +310,7 @@ async function runExtensionNow(ctx: Parameters<typeof runExtension>[0], extensio
             brief: JSON.stringify(req),
             goal: `map the columns of a ${schema.label}`,
           });
+          if (a.usage !== undefined) lastCalls.push(a.usage);
           const parsed = a.truncated ? undefined : (JSON.parse(a.answer.replace(/^```(?:json)?|```$/g, '').trim()) as unknown);
           if (typeof parsed === 'object' && parsed !== null && !Array.isArray(parsed)) {
             tables[i] = applyModelAnswer(t, p, m, parsed as Record<string, unknown>);
@@ -322,13 +352,26 @@ async function runExtensionNow(ctx: Parameters<typeof runExtension>[0], extensio
         layouts,
         at: now,
         ...(issuer !== undefined ? { issuer } : {}),
+        ...((ext.reopened ?? []).some((x) => x.sourceId === r.sourceId) ? { reopened: true } : {}),
       });
       if ('question' in decided) {
         // an email nothing fits may be a reply to a follow-up: linked below, as before
         if (r.extension === '.eml') emails.push(r.sourceId);
         else {
-          questions.push(await withModelTier(decided.question, decided.profile));
+          const asked = await withModelTier(decided.question, decided.profile);
+          questions.push(asked);
           unrouted.push(r.sourceId);
+          const model = modelUseOf(lastCalls, prices);
+          const fp = structureOf(decided.profile);
+          decide({
+            subject: r.sourceId,
+            tier: model !== undefined ? 'model' : 'person',
+            decided: false,
+            ...(asked.proposals[0] !== undefined ? { answer: asked.proposals[0].schemaId } : {}),
+            ...(model !== undefined ? { model } : {}),
+            ...(fp !== undefined ? { fingerprint: fp } : {}),
+            subjectBytes: r.byteSize,
+          });
         }
         continue;
       }
@@ -365,6 +408,15 @@ async function runExtensionNow(ctx: Parameters<typeof runExtension>[0], extensio
             roleQuestion(r.sourceId, r.originalFilename, decided.profile, proposals, now, { schemaId, label: schema.label, missing: miss }),
           );
           unrouted.push(r.sourceId);
+          const fp = structureOf(decided.profile);
+          decide({
+            subject: r.sourceId,
+            tier: 'person',
+            decided: false,
+            answer: proposals[0]!.schemaId,
+            ...(fp !== undefined ? { fingerprint: fp } : {}),
+            subjectBytes: r.byteSize,
+          });
           continue;
         }
       }
@@ -376,6 +428,18 @@ async function runExtensionNow(ctx: Parameters<typeof runExtension>[0], extensio
       };
       if (placed.layout !== undefined)
         appliedLayouts.push({ sourceId: r.sourceId, claimId: placed.layout.claimId, similarity: placed.layout.similarity });
+      {
+        const fp = structureOf(decided.profile);
+        decide({
+          subject: r.sourceId,
+          tier: placed.how === 'layout' ? 'knowledge' : placed.how === 'person' ? 'person' : 'rule',
+          decided: true,
+          answer: schemaId,
+          ...(placed.how === 'layout' && placed.layout !== undefined ? { knowledge: [placed.layout.claimId] } : {}),
+          ...(fp !== undefined ? { fingerprint: fp } : {}),
+          subjectBytes: r.byteSize,
+        });
+      }
       if (reconciled.has(schemaId) && b.ledger.intake[schemaId] === undefined) {
         // a reconciled dataset is compared, not booked: it counts as recorded once read
         if (usableReading(reading)) {
@@ -413,6 +477,8 @@ async function runExtensionNow(ctx: Parameters<typeof runExtension>[0], extensio
       });
     }
   }
+  // the ledger is evidence, not a gate: a failure to append never stops the run
+  await ledger.append(decisions).catch(() => undefined);
   const { matched } = await applyMatches(ctx, ext.ledgerId, asOf, stamp);
   let casesChanged = 0;
   let replies = 0;

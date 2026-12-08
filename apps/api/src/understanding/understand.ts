@@ -180,8 +180,24 @@ export function decidePlacement(i: {
   readonly at: string;
   /** Who the document is from, by its file name, when that says. */
   readonly issuer?: string;
+  /** A person said it was placed wrongly: ask again, and use no layout, name or earlier answer to place it (ADR 0084). */
+  readonly reopened?: boolean;
 }): { readonly placed: Placed; readonly profile: DocumentProfile } | { readonly question: Question; readonly profile: DocumentProfile } {
   const profile = profileDocument(i.opened.input);
+  if (i.reopened === true) {
+    const q = roleQuestion(
+      i.sourceId,
+      i.opened.shape.filename,
+      profile,
+      proposeRoles(profile, i.schemas, {
+        ...(i.blueprint.vocabulary !== undefined ? { vocabulary: i.blueprint.vocabulary } : {}),
+        hints: hintsFor(i.blueprint, i.opened),
+        ...(i.issuer !== undefined ? { issuer: i.issuer, issuerColumns: issuerColumnsOf(i.blueprint) } : {}),
+      }),
+      i.at,
+    );
+    return { profile, question: { ...q, why: `A person said XO placed it wrongly. ${q.why}` } };
+  }
   const p = i.placements.find((x) => x.sourceId === i.sourceId && i.schemas.some((s) => s.id === x.schemaId));
   if (p !== undefined)
     return {

@@ -69,6 +69,8 @@ export const AUDIT_EVENTS = [
   'extension.document_decided',
   // brokerage reconciliation vertical (ADR 0079)
   'extension.question_decided',
+  // ADR 0084: a person said XO placed a document wrongly
+  'extension.document_reopened',
   'extension.relationship_decided',
   'extension.record_disputed',
   'extension.dispute_cleared',

@@ -2130,6 +2130,69 @@ export const openApiDocument = {
         responses: { '200': { description: '{ extension }' }, '412': { description: 'not the proposed tolerance' } },
       },
     },
+    '/workspaces/{workspaceId}/extensions/{extensionId}/documents/{sourceId}/reopen': {
+      post: {
+        summary: 'Say a document was placed wrongly: it is asked about again (author role; ADR 0084)',
+        'x-xo-permission': 'author',
+        description:
+          'XO forgets how it placed the document and asks about it again, using no remembered layout, file name or earlier answer. The answer then judges the decision that placed it: a layout whose decision a person corrects is listed for review in the value report. Audited with ids only.',
+        parameters: [
+          { name: 'workspaceId', in: 'path', required: true, schema: { type: 'string' } },
+          { name: 'extensionId', in: 'path', required: true, schema: { type: 'string' } },
+          { name: 'sourceId', in: 'path', required: true, schema: { type: 'string' } },
+        ],
+        responses: { '200': { description: '{ extension, run }' }, '404': { description: 'XO has not placed that document' } },
+      },
+    },
+    '/workspaces/{workspaceId}/extensions/{extensionId}/questions/{sourceId}/replay': {
+      get: {
+        summary: 'Before confirming: what the layout would have decided for every document already placed (read role; ADR 0084)',
+        'x-xo-permission': 'read',
+        description:
+          'The layout a confirmation would remember (XO\u2019s proposed columns for `schemaId`, or its first proposal) is matched against every past document of the workflow the way a run matches it. Each past document it applies to agrees, conflicts with an answer a person stood behind (then `safe` is false), or overrides one only a rule gave; `covers` lists those a person or a model had to answer. `alsoPlaces` lists documents still waiting that it would place. Changes nothing.',
+        parameters: [
+          { name: 'workspaceId', in: 'path', required: true, schema: { type: 'string' } },
+          { name: 'extensionId', in: 'path', required: true, schema: { type: 'string' } },
+          { name: 'sourceId', in: 'path', required: true, schema: { type: 'string' } },
+          { name: 'schemaId', in: 'query', required: false, schema: { type: 'string' } },
+        ],
+        responses: {
+          '200': { description: '{ replay } or { why } when there is no layout to check' },
+          '404': { description: 'no such question' },
+        },
+      },
+    },
+    '/workspaces/{workspaceId}/extensions/{extensionId}/value': {
+      get: {
+        summary: 'What this workflow\u2019s decisions cost and saved, and how that changed (read role; ADR 0084)',
+        'x-xo-permission': 'read',
+        description:
+          'How each decision was made (a rule, approved knowledge, a model proposal checked by rules, or a person), by month or week: decisions waiting for a person, what models cost and were sent (bytes, tokens, cost at the instance\u2019s configured prices, calls without a price counted apart), answers a person compiled into knowledge, decisions a person confirmed or corrected, and each piece of knowledge\u2019s uses and corrections (knowledge corrected even once is listed under `toReview`). Beside it, an ESTIMATE of a model reading every document whole, with its assumptions in words; no money without prices. Ids and counts only.',
+        parameters: [
+          { name: 'workspaceId', in: 'path', required: true, schema: { type: 'string' } },
+          { name: 'extensionId', in: 'path', required: true, schema: { type: 'string' } },
+          { name: 'from', in: 'query', required: false, schema: { type: 'string', format: 'date' } },
+          { name: 'to', in: 'query', required: false, schema: { type: 'string', format: 'date' } },
+          { name: 'bucket', in: 'query', required: false, schema: { type: 'string', enum: ['month', 'week'] } },
+        ],
+        responses: { '200': { description: '{ value }' } },
+      },
+    },
+    '/workspaces/{workspaceId}/value': {
+      get: {
+        summary: 'What every workflow\u2019s decisions in this workspace cost and saved (read role; ADR 0084)',
+        'x-xo-permission': 'read',
+        description:
+          'How each decision was made (a rule, approved knowledge, a model proposal checked by rules, or a person), by month or week: decisions waiting for a person, what models cost and were sent (bytes, tokens, cost at the instance\u2019s configured prices, calls without a price counted apart), answers a person compiled into knowledge, decisions a person confirmed or corrected, and each piece of knowledge\u2019s uses and corrections (knowledge corrected even once is listed under `toReview`). Beside it, an ESTIMATE of a model reading every document whole, with its assumptions in words; no money without prices. Ids and counts only.',
+        parameters: [
+          { name: 'workspaceId', in: 'path', required: true, schema: { type: 'string' } },
+          { name: 'from', in: 'query', required: false, schema: { type: 'string', format: 'date' } },
+          { name: 'to', in: 'query', required: false, schema: { type: 'string', format: 'date' } },
+          { name: 'bucket', in: 'query', required: false, schema: { type: 'string', enum: ['month', 'week'] } },
+        ],
+        responses: { '200': { description: '{ value }' } },
+      },
+    },
     '/workspaces/{workspaceId}/extensions/{extensionId}/disputes': {
       post: {
         summary: 'Mark a reconciled record disputed, or clear the dispute (author role; ADR 0083)',

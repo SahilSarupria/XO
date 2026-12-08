@@ -441,7 +441,20 @@ export interface BlueprintModel {
     readonly system: string;
     readonly brief: string;
     readonly goal: string;
-  }): Promise<{ readonly answer: string; readonly truncated: boolean }>;
+  }): Promise<{ readonly answer: string; readonly truncated: boolean; readonly usage?: ModelCallUsage }>;
+}
+
+/** What one governed model call cost and carried, as the host measured it: for the decision ledger (ADR 0084). */
+export interface ModelCallUsage {
+  readonly provider: string;
+  readonly model: string;
+  readonly inputTokens: number;
+  readonly outputTokens: number;
+  /** False when the provider did not report tokens: the counts are then 0 and mean unknown. */
+  readonly known: boolean;
+  readonly latencyMs: number;
+  /** Bytes of the request that left this instance. */
+  readonly bytesSent: number;
 }
 
 export const PROPOSE_SYSTEM =

@@ -100,6 +100,8 @@ export interface ExtensionRecord {
   readonly tolerance?: { readonly minor: number; readonly by: string; readonly at: string };
   /** Records a person marked as disputed, by their key, with why (ADR 0083). Cleared by a person, never by XO. */
   readonly disputes?: readonly RecordDispute[];
+  /** Documents a person said were placed wrongly (ADR 0084): asked about again, ignoring layouts, names and earlier answers. */
+  readonly reopened?: readonly { readonly sourceId: string; readonly by: string; readonly at: string }[];
 }
 
 export interface RecordDispute {

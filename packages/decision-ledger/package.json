@@ -1,0 +1,25 @@
+{
+  "name": "@xo/decision-ledger",
+  "version": "0.1.0",
+  "private": true,
+  "description": "What XO decided, how (a rule, approved knowledge, a model or a person), what it cost and what it sent, and how the decision turned out. Replays new knowledge against past decisions before it is approved, watches approved knowledge for corrections, and measures what each tier saved. Ids and counts only, never content.",
+  "license": "Apache-2.0",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "scripts": {
+    "build": "tsc -b tsconfig.json",
+    "clean": "rm -rf dist *.tsbuildinfo",
+    "test": "node ../../scripts/run-tests.mjs test",
+    "test:coverage": "node ../../scripts/run-tests.mjs --coverage test"
+  },
+  "devDependencies": {
+    "tsx": "^4.16.0"
+  }
+}

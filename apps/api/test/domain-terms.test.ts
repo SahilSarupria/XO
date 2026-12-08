@@ -12,6 +12,8 @@ import { fileURLToPath } from 'node:url';
 const ROOT = fileURLToPath(new URL('../../../', import.meta.url));
 const GUARDED = [
   'packages/understanding/src',
+  'packages/decision-ledger/src',
+  'packages/database-creator/src',
   'apps/api/src/understanding',
   'apps/api/src/routes/understanding-routes.ts',
   'apps/studio/src/ui/Understanding.tsx',

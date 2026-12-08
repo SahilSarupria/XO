@@ -29,6 +29,7 @@
     { "path": "packages/intelligence" },
     { "path": "packages/document-fields" },
     { "path": "packages/database-creator" },
+    { "path": "packages/decision-ledger" },
     { "path": "packages/ledger" },
     { "path": "packages/improvements" },
     { "path": "packages/dashboards" },

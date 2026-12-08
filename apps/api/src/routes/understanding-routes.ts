@@ -21,7 +21,8 @@
  */
 import { ErrorCode, NotFoundError, XoError } from '@xo/errors';
 import type { DocumentSchema } from '@xo/document-fields';
-import { fingerprintOf, headerKey, profileDocument, type ConfirmedLayout } from '@xo/understanding';
+import { fingerprintOf, headerKey, matchLayout, profileDocument, type ConfirmedLayout, type DocumentProfile } from '@xo/understanding';
+import { answerRecords, decisionLedger, placementCases, replay, SET_ASIDE, structureOf, valueReport } from '../learning/decisions.js';
 import type { AuditService } from '../audit/audit-service.js';
 import { recordAudit } from '../audit/record.js';
 import { readableSource } from '../document-fields/input.js';
@@ -150,6 +151,69 @@ export function registerUnderstandingRoutes(
     by: callerIdentityId(req),
   });
 
+  // ADR 0084: a person's answer is an outcome on the decision that asked them (and on a reopened document's knowledge decision)
+  const settleAnswer = async (
+    w: WorkspaceRecord,
+    scope: string,
+    subject: string,
+    answer: string,
+    changedColumns: boolean,
+    at: string,
+    more: { readonly compiled?: string; readonly fingerprint?: string } = {},
+  ): Promise<void> => {
+    const l = decisionLedger(w, dataConfig);
+    const { records } = await l.read();
+    await l.append(answerRecords(records, { scope, subject, answer, changedColumns, at, ...more })).catch(() => undefined);
+  };
+  const proposedMaps = (
+    schema: DocumentSchema,
+    proposal: { tables: readonly { table: string; columns: readonly { column: string; proposed?: { header: string } }[] }[] } | undefined,
+  ) => {
+    const out: Record<string, Record<string, string>> = {};
+    for (const t of schema.tables) {
+      const map: Record<string, string> = {};
+      for (const c of proposal?.tables.find((x) => x.table === t.name)?.columns ?? [])
+        if (c.proposed !== undefined) map[c.column] = c.proposed.header;
+      if (Object.keys(map).length > 0) out[t.name] = map;
+    }
+    return out;
+  };
+  const sameMaps = (a: Record<string, Record<string, string>>, b: Record<string, Record<string, string>>): boolean => {
+    const norm = (m: Record<string, Record<string, string>>) =>
+      JSON.stringify(
+        Object.keys(m)
+          .sort()
+          .map((t) => [
+            t,
+            Object.entries(m[t]!)
+              .map(([c, h]) => [c, headerKey(h)])
+              .sort(),
+          ]),
+      );
+    return norm(a) === norm(b);
+  };
+  const periodOf = (req: ApiRequest): { from?: string; to?: string; bucket?: 'month' | 'week' } => {
+    const iso = /^\d{4}-\d{2}-\d{2}(T[0-9:.]+Z)?$/;
+    const from = req.query.get('from');
+    const to = req.query.get('to');
+    const bucket = req.query.get('bucket');
+    if (from !== null && !iso.test(from)) bad('"from" is a date');
+    if (to !== null && !iso.test(to)) bad('"to" is a date');
+    if (bucket !== null && bucket !== 'month' && bucket !== 'week') bad('"bucket" is month or week');
+    return {
+      ...(from !== null ? { from } : {}),
+      ...(to !== null ? { to } : {}),
+      ...(bucket !== null ? { bucket: bucket as 'month' | 'week' } : {}),
+    };
+  };
+  const profileOf = async (sources: FsSourceStore, sourceId: string): Promise<DocumentProfile | undefined> => {
+    const rec = await sources.get(sourceId);
+    const bytes = await sources.getContent(sourceId);
+    if (!rec.ok || !bytes.ok) return undefined;
+    const opened = readableSource(rec.value.extension, bytes.value, rec.value.originalFilename);
+    return 'problem' in opened ? undefined : profileDocument(opened.input);
+  };
+
   router.get('/workspaces/:workspaceId/extensions/:extensionId', async (req) => {
     const w = await requireOwnedWorkspace(req, workspaceStore);
     await requirePermission(req, w, 'read', dataConfig);
@@ -179,7 +243,9 @@ export function registerUnderstandingRoutes(
           questions: (e.questions ?? []).filter((x) => x.sourceId !== sourceId),
           unrouted: e.unrouted.filter((x) => x !== sourceId),
           dismissed: [...(e.dismissed ?? []), { sourceId, by, at }],
+          reopened: (e.reopened ?? []).filter((x) => x.sourceId !== sourceId),
         });
+        await settleAnswer(w, extensionId, sourceId, SET_ASIDE, false, at);
         return;
       }
       const schemaId = b['schemaId'];
@@ -260,6 +326,11 @@ export function registerUnderstandingRoutes(
         layoutClaimId = r.claimId;
         remembered = r.claimId;
       }
+      const proposed = proposedMaps(schema!, proposal);
+      await settleAnswer(w, extensionId, sourceId, schema!.id, b['columnMaps'] !== undefined && !sameMaps(columnMaps, proposed), at, {
+        ...(layoutClaimId !== undefined ? { compiled: layoutClaimId } : {}),
+        ...(structureOf(profile) !== undefined ? { fingerprint: structureOf(profile)! } : {}),
+      });
       const placement: Placement = {
         sourceId,
         schemaId: schema!.id,
@@ -274,6 +345,7 @@ export function registerUnderstandingRoutes(
       await exts.put({
         ...e,
         placements: [...(e.placements ?? []).filter((p) => p.sourceId !== sourceId), placement],
+        reopened: (e.reopened ?? []).filter((x) => x.sourceId !== sourceId),
         questions: [],
         processed: e.processed.filter((id) => !waiting.has(id)),
         unrouted: e.unrouted.filter((id) => !waiting.has(id)),
@@ -419,6 +491,120 @@ export function registerUnderstandingRoutes(
       detail: { decision: decision as string },
     });
     return json(200, { extension: await view(w, await extension(w, extensionId)) });
+  });
+
+  // ADR 0084: a person says a document was placed wrongly. It is asked about again, with no layout, name or earlier answer used
+  // to place it, and the person's new answer judges the knowledge that placed it.
+  router.post('/workspaces/:workspaceId/extensions/:extensionId/documents/:sourceId/reopen', async (req) => {
+    const w = await requireOwnedWorkspace(req, workspaceStore);
+    await requirePermission(req, w, 'author', dataConfig, { action: 'say a document was placed wrongly' });
+    const extensionId = req.params['extensionId'] ?? '';
+    const sourceId = req.params['sourceId'] ?? '';
+    const by = callerIdentityId(req);
+    const at = new Date().toISOString();
+    await withExtensionLock(extensionId, async () => {
+      const e = await extension(w, extensionId);
+      if (e.placedAs?.[sourceId] === undefined) throw new NotFoundError('XO has not placed that document');
+      const { [sourceId]: _gone, ...placedAs } = e.placedAs;
+      await extensionStore(w, dataConfig).put({
+        ...e,
+        placedAs,
+        placements: (e.placements ?? []).filter((p) => p.sourceId !== sourceId),
+        processed: e.processed.filter((x) => x !== sourceId),
+        reopened: [...(e.reopened ?? []).filter((x) => x.sourceId !== sourceId), { sourceId, by, at }],
+      });
+    });
+    await recordAudit(req, w, dataConfig, {
+      event: 'extension.document_reopened',
+      result: 'succeeded',
+      target: { kind: 'extension', id: extensionId },
+      detail: { sourceId },
+    });
+    const run = await runExtension(ctxOf(w, req), extensionId, today());
+    return json(200, { extension: await view(w, await extension(w, extensionId)), run: { questions: run.questions.length } });
+  });
+
+  // ADR 0084: before a person confirms a layout, what it would have decided for every document this workflow already placed, and
+  // which documents still waiting it would place. Changes nothing.
+  router.get('/workspaces/:workspaceId/extensions/:extensionId/questions/:sourceId/replay', async (req) => {
+    const w = await requireOwnedWorkspace(req, workspaceStore);
+    await requirePermission(req, w, 'read', dataConfig);
+    const extensionId = req.params['extensionId'] ?? '';
+    const sourceId = req.params['sourceId'] ?? '';
+    const e = await extension(w, extensionId);
+    const q = (e.questions ?? []).find((x) => x.sourceId === sourceId);
+    if (q === undefined) throw new NotFoundError('XO is not asking about that document');
+    const schemaId = req.query.get('schemaId') ?? q.proposals[0]?.schemaId;
+    const schema =
+      schemaId === undefined
+        ? undefined
+        : ((await documentFieldsStore(w, dataConfig).schema(schemaId)) ?? e.blueprint.schemas.find((s) => s.id === schemaId));
+    if (schema === undefined || !e.blueprint.schemas.some((s) => s.id === schema.id))
+      bad('"schemaId" names one of the documents this workflow reads');
+    const sources = new FsSourceStore(workspaceSourcesStore(w, dataConfig));
+    const profile = await profileOf(sources, sourceId);
+    if (profile === undefined) throw new NotFoundError('the document is no longer available');
+    const columnMaps = proposedMaps(
+      schema!,
+      q.proposals.find((p) => p.schemaId === schema!.id),
+    );
+    const tableIndex = Object.keys(columnMaps).length > 0 ? bestTable(schema!, profile, columnMaps) : undefined;
+    if (tableIndex === undefined)
+      return json(200, { replay: undefined, why: 'XO proposed no columns for that role, so there is no layout to check yet' });
+    const layout: ConfirmedLayout = {
+      fingerprint: fingerprintOf(profile.tables.find((x) => x.table === tableIndex)!),
+      schemaId: schema!.id,
+      schemaVersion: schema!.version,
+      columnMaps,
+    };
+    // the past: the ledger's standing answers, and (for documents placed before the ledger) how the workflow placed them
+    const { records } = await decisionLedger(w, dataConfig).read();
+    const cases = placementCases(records, extensionId).filter((c) => c.subject !== sourceId);
+    const known = new Set(cases.map((c) => c.subject));
+    for (const [id, p] of Object.entries(e.placedAs ?? {}))
+      if (!known.has(id) && id !== sourceId)
+        cases.push({
+          subject: id,
+          fingerprint: 'unrecorded',
+          answer: p.schemaId,
+          confirmed: p.how === 'person',
+          tier: p.how === 'person' ? 'person' : p.how === 'layout' ? 'knowledge' : 'rule',
+        });
+    for (const d of e.dismissed ?? [])
+      if (!known.has(d.sourceId) && d.sourceId !== sourceId)
+        cases.push({ subject: d.sourceId, fingerprint: 'unrecorded', answer: SET_ASIDE, confirmed: true, tier: 'person' });
+    const would = new Map<string, string>();
+    let unavailable = 0;
+    for (const c of cases) {
+      const pr = await profileOf(sources, c.subject);
+      if (pr === undefined) {
+        unavailable++;
+        continue;
+      }
+      if (matchLayout(layout, pr).decision === 'apply') would.set(c.subject, layout.schemaId);
+    }
+    const result = replay((c) => would.get(c.subject), cases);
+    const alsoPlaces: string[] = [];
+    for (const other of e.questions ?? []) {
+      if (other.sourceId === sourceId) continue;
+      const pr = await profileOf(sources, other.sourceId);
+      if (pr !== undefined && matchLayout(layout, pr).decision === 'apply') alsoPlaces.push(other.sourceId);
+    }
+    return json(200, { replay: { ...result, schemaId: schema!.id, alsoPlaces, unavailable } });
+  });
+
+  // ADR 0084: what this workflow's decisions cost and saved, and how that changed over time
+  router.get('/workspaces/:workspaceId/extensions/:extensionId/value', async (req) => {
+    const w = await requireOwnedWorkspace(req, workspaceStore);
+    await requirePermission(req, w, 'read', dataConfig);
+    const extensionId = req.params['extensionId'] ?? '';
+    await extension(w, extensionId);
+    return json(200, { value: await valueReport(w, dataConfig, env, { scope: extensionId, ...periodOf(req) }) });
+  });
+  router.get('/workspaces/:workspaceId/value', async (req) => {
+    const w = await requireOwnedWorkspace(req, workspaceStore);
+    await requirePermission(req, w, 'read', dataConfig);
+    return json(200, { value: await valueReport(w, dataConfig, env, periodOf(req)) });
   });
 
   router.get('/workspaces/:workspaceId/extensions/:extensionId/results', async (req) => {
