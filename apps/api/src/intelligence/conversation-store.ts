@@ -16,6 +16,10 @@ export interface ConversationMessage {
   readonly at: string;
   /** Assistant messages: the full structured result (route, citations, confidence, proposal, notices, usage). */
   readonly result?: TurnResult;
+  /** ADR 0087 — user messages: the uploaded documents attached to this message (ids and names, never their text). */
+  readonly documents?: readonly { readonly sourceId: string; readonly name: string; readonly truncated: boolean }[];
+  /** ADR 0087 — assistant messages answered by a hosted model through a typed request: how many values went as placeholders. */
+  readonly protected?: { readonly placeholders: number };
   /**
    * UW-12a: a discovery message (XO opening a conversation with what it found in the workspace's source connections). The proposals
    * are as they stood when the message was written; confirming or rejecting one goes through the source-connection API, never

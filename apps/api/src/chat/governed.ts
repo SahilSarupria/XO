@@ -1,0 +1,191 @@
+/**
+ * ADR 0087 — the one way chat and Ask reach a model.
+ *
+ * A model on this instance's own network gets a plain request. Every hosted model, in any residency that allows one, gets a TYPED
+ * request (`@xo/ai-core` egress boundary): the instruction is one of XO's own literal templates,
+ * and everything a person typed, every earlier turn and every attached document goes as a tokenised record, each protected value
+ * (a name the workspace knows, an account number, a PAN, an email) replaced by a reversible placeholder from the workspace's
+ * token vault. The leak guard scans the whole request again before it leaves. The reply is restored from the vault before anyone
+ * sees it, so the person reads real names while the provider only ever saw placeholders.
+ *
+ * Under `strict_local` (the default) no hosted model is reachable at all: the residency floor no workspace setting can lower.
+ */
+import {
+  buildEgressRequest,
+  egressOf,
+  EgressBoundaryError,
+  runWithProtection,
+  tokeniseRecord,
+  type FixedTemplate,
+  type ProviderRequest,
+  type ResponseSchemaTemplate,
+} from '@xo/ai-core';
+import { ErrorCode, XoError } from '@xo/errors';
+import { loadCredentialsConfig } from '../credentials/credentials.js';
+import { meterModelCall } from '../plans/enforce.js';
+import { buildDictionary, TokenVaultStore, vaultRetentionDays } from '../protection/data-protection.js';
+import { FsSettingsStore } from '../settings/fs-settings-store.js';
+import { LOCAL_PROVIDER_IDS, type ModelChoice } from '../settings/workspace-settings.js';
+import { workspaceStateStore, type WorkspaceDataConfig } from '../workspace/workspace-context.js';
+import type { WorkspaceRecord } from '../workspace/workspace.js';
+import type { ProviderFactory } from './model-provider.js';
+
+export interface GovernedDeps {
+  readonly workspace: WorkspaceRecord;
+  readonly dataConfig: WorkspaceDataConfig;
+  readonly env: Readonly<Record<string, string | undefined>>;
+  readonly providerFor: ProviderFactory;
+}
+
+export interface GovernedCall {
+  /** What the model is told to do: one of XO's literal templates (`defineTemplate` at module top). */
+  readonly template: FixedTemplate;
+  readonly responseSchema?: ResponseSchemaTemplate;
+  /**
+   * Everything else, as named records of text: what the person typed, earlier turns, documents, reference data. Each is
+   * tokenised for a hosted model. Names are plain words (`message`, `conversation`, `document_1`).
+   */
+  readonly records: readonly { readonly name: string; readonly fields: Readonly<Record<string, string>> }[];
+  readonly maxOutputTokens: number;
+  readonly temperature?: number;
+  /** Why the call is made, for the vault scope and the audit: `chat`, `ask`. */
+  readonly purpose: string;
+}
+
+export interface GovernedResult {
+  readonly text: string;
+  readonly provider: string;
+  readonly model: string;
+  /** True when the request went to a hosted model as a typed, tokenised request. */
+  readonly typed: boolean;
+  /** Protected values replaced before it left (0 for a plain request). */
+  readonly placeholders: number;
+  readonly inputTokens: number;
+  readonly outputTokens: number;
+  readonly latencyMs: number;
+}
+
+/** How a model is reached: plainly (a model on this server) or as a typed, tokenised request (every hosted model). */
+export type Reach = 'plain' | 'typed';
+
+/**
+ * The workspace's selected models (primary, then fallback) this instance can reach for chat and Ask, and how. Throws a 412 that
+ * says what to change when none can be.
+ */
+export function reachableModels(
+  settings: { readonly model: { readonly primary: ModelChoice | null; readonly fallback: ModelChoice | null }; readonly airGapped?: boolean },
+  providerFor: ProviderFactory,
+): { readonly choice: ModelChoice; readonly reach: Reach; readonly rawAllowed: boolean }[] {
+  const candidates = [settings.model.primary, settings.model.fallback].filter((c): c is ModelChoice => c !== null);
+  if (candidates.length === 0)
+    throw new XoError(ErrorCode.PRECONDITION_FAILED, 'no model is selected for this workspace; choose one in Settings → Models and runtime');
+  const out: { choice: ModelChoice; reach: Reach; rawAllowed: boolean }[] = [];
+  let refusal: string | undefined;
+  for (const c of candidates) {
+    if (settings.airGapped === true && !LOCAL_PROVIDER_IDS.has(c.provider)) continue;
+    const provider = providerFor(c.provider);
+    if (provider === undefined) continue;
+    const egress = egressOf(provider);
+    // a model on this server sees the workspace's own data plainly; every hosted model gets the tokenised request, whatever the
+    // residency would allow, so a protected value never leaves as itself
+    if (egress === undefined || egress.locality === 'local') out.push({ choice: c, reach: 'plain', rawAllowed: true });
+    else if (egress.typedAllowed) out.push({ choice: c, reach: 'typed', rawAllowed: egress.rawAllowed });
+    else refusal ??= egress.rawRefusal;
+  }
+  if (out.length === 0)
+    throw new XoError(
+      ErrorCode.PRECONDITION_FAILED,
+      refusal !== undefined
+        ? `${refusal} Choose a local model for this workspace, or ask the operator to set XO_RESIDENCY=masked_hosted with the provider listed in XO_HOSTED_MODEL_PROVIDERS.`
+        : settings.airGapped === true
+          ? 'air-gapped mode is on and no selected model runs locally; choose a local model or turn air-gapped mode off'
+          : `the selected model provider (${candidates.map((c) => c.provider).join(', ')}) has no server-side credentials configured`,
+    );
+  return out;
+}
+
+/** A plain request renders records the same way a typed one does, so a model sees the same shape either way. */
+function plainRecord(r: GovernedCall['records'][number]): string {
+  return `Record "${r.name}":\n${JSON.stringify(r.fields)}`;
+}
+
+export async function governedText(deps: GovernedDeps, call: GovernedCall): Promise<GovernedResult> {
+  const settings = await new FsSettingsStore(workspaceStateStore(deps.workspace, deps.dataConfig), deps.workspace.workspaceId).get();
+  const reachable = reachableModels(settings, deps.providerFor);
+  if (!(await meterModelCall(deps.dataConfig, deps.workspace)))
+    throw new XoError(ErrorCode.PRECONDITION_FAILED, "this organization's plan has no model calls left this month");
+  const dictionary = await buildDictionary(deps.workspace, deps.dataConfig);
+  let lastProblem: unknown;
+  for (const { choice, reach } of reachable) {
+    const provider = deps.providerFor(choice.provider)!;
+    let request: ProviderRequest;
+    let restore = (s: string): string => s;
+    let placeholders = 0;
+    if (reach === 'typed') {
+      const credentials = await (deps.dataConfig.credentials ?? (() => loadCredentialsConfig(deps.dataConfig.dataRootDir, deps.env)))();
+      if (credentials === undefined)
+        throw new XoError(
+          ErrorCode.PRECONDITION_FAILED,
+          'a hosted model needs the token vault to hide protected values, and this instance has no XO_CREDENTIALS_KEY; the operator sets it',
+        );
+      const vaults = new TokenVaultStore(deps.workspace, deps.dataConfig, credentials, vaultRetentionDays(deps.env));
+      const vault = await vaults.open(`${call.purpose}-${deps.workspace.workspaceId}`, new Date());
+      try {
+        const parts = call.records.map((r) => tokeniseRecord(r.name, r.fields, dictionary.scanner, vault));
+        placeholders = parts.reduce((n, p) => n + p.placeholders, 0);
+        request = buildEgressRequest({
+          model: choice.model,
+          maxOutputTokens: call.maxOutputTokens,
+          ...(call.temperature !== undefined ? { temperature: call.temperature } : {}),
+          ...(call.responseSchema !== undefined ? { responseSchema: call.responseSchema } : {}),
+          messages: [
+            { role: 'system', parts: [call.template] },
+            { role: 'user', parts },
+          ],
+        });
+      } catch (e) {
+        if (e instanceof EgressBoundaryError) throw new XoError(ErrorCode.INVALID_ARGUMENT, `this cannot be sent to the model: ${e.message}`);
+        throw e;
+      }
+      await vaults.save(vault);
+      restore = (s) => vault.restoreText(s, call.purpose).text;
+    } else {
+      request = {
+        model: choice.model,
+        maxOutputTokens: call.maxOutputTokens,
+        ...(call.temperature !== undefined ? { temperature: call.temperature } : {}),
+        ...(call.responseSchema !== undefined ? { responseSchema: call.responseSchema.schema } : {}),
+        messages: [
+          { role: 'system', content: call.template.text },
+          { role: 'user', content: call.records.map(plainRecord).join('\n\n') },
+        ],
+      };
+    }
+    const started = Date.now();
+    try {
+      const res = await runWithProtection({ scope: deps.workspace.workspaceId, scanner: async () => dictionary.scanner }, () =>
+        provider.complete(request),
+      );
+      const text = res.text.trim();
+      if (text === '') continue;
+      return {
+        text: restore(text),
+        provider: choice.provider,
+        model: res.modelUsed,
+        typed: reach === 'typed',
+        placeholders,
+        inputTokens: res.usage.inputTokens,
+        outputTokens: res.usage.outputTokens,
+        latencyMs: Date.now() - started,
+      };
+    } catch (e) {
+      lastProblem = e;
+    }
+  }
+  throw lastProblem instanceof XoError
+    ? lastProblem
+    : new XoError(
+        ErrorCode.AI_ALL_PROVIDERS_FAILED,
+        `the model request failed (tried: ${reachable.map((r) => r.choice.provider).join(', ')}); nothing was saved`,
+      );
+}

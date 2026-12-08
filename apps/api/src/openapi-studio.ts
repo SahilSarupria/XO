@@ -605,13 +605,18 @@ export const studioPaths = {
         'ADR 0013: cnv_ conversations (…/intelligence/conversations) are canonical; cht_ threads get no new features and no workflow may link to one.',
       summary: 'Send a message and receive the model reply',
       description:
-        'The reply comes from the workspace model (Settings), falling back to the fallback model; credentials are server-side only and never accepted from the client. Chat is a conversation, not an agent: it cannot compile, run or approve anything. Attached installed XOs are given to the model as reference data. Nothing is saved if the model call fails. The audit entry records sizes and provider, never text.',
+        'The reply comes from the workspace model (Settings), falling back to the fallback model; credentials are server-side only and never accepted from the client. Chat is a conversation, not an agent: it cannot compile, run or approve anything. Attached installed XOs and documents are given to the model as reference data. ADR 0087: a hosted model is reached only as a typed request (residency masked_hosted, provider contracted), with every protected value replaced by a placeholder and restored in the reply. Nothing is saved if the model call fails. The audit entry records sizes and provider, never text.',
       'x-xo-permission': 'read',
       parameters: [WS, pathParam('threadId')],
       requestBody: body(
-        obj({ content: { type: 'string', maxLength: 8000 }, attach: { ...arr(str), maxItems: 5, description: 'Names of installed XOs' } }, [
-          'content',
-        ]),
+        obj(
+          {
+            content: { type: 'string', maxLength: 8000 },
+            attach: { ...arr(str), maxItems: 5, description: 'Names of installed XOs' },
+            documents: { ...arr(str), maxItems: 3, description: 'ADR 0087: ids of uploaded sources whose text the model reads with this message' },
+          },
+          ['content'],
+        ),
       ),
       responses: {
         '201': ok('{ threadId, title, userMessage, assistantMessage }'),
@@ -626,9 +631,9 @@ export const studioPaths = {
   // ---- S1-3b: the Ask box. One request, one typed answer; it starts, approves and changes nothing.
   '/workspaces/{workspaceId}/ask': {
     post: {
-      summary: 'Ask XO from any screen: one typed answer (answer, analyse, start, navigate or cannot)',
+      summary: 'Ask XO from any screen: one typed answer (answer, analyse, start, navigate, compose, clarify or cannot)',
       description:
-        'The request is free text plus where the person is (place, and the workflow, run or document on screen). A model chooses the kind of request; the server checks every id and permission it names and builds the answer. A "start" answer is a prepared start for a person to confirm through the normal gated routes (readiness certificate, approvals, effect authorisation): nothing is started here. "analyse" reads one uploaded document (the same compilation as …/sources/{sourceId}/compile) and needs the author permission. The audit entry records the kind of answer and counts, never the text typed or the reply. A reviewer or viewer is never offered what they could not do.',
+        'The request is free text plus where the person is (place, and the workflow, run or document on screen). A model chooses the kind of request; the server checks every id and permission it names and builds the answer. A "start" answer is a prepared start for a person to confirm through the normal gated routes (readiness certificate, approvals, effect authorisation): nothing is started here. "analyse" reads one uploaded document (the same compilation as …/sources/{sourceId}/compile) and needs the author permission. The audit entry records the kind of answer and counts, never the text typed or the reply. A reviewer or viewer is never offered what they could not do. "clarify" (ADR 0087) asks one short question with two to four choices when the request could mean different things.',
       'x-xo-permission': 'read',
       parameters: [WS],
       requestBody: body(
@@ -651,7 +656,7 @@ export const studioPaths = {
         ),
       ),
       responses: {
-        '200': ok('{ answer } where answer.kind is answer, analyse, start, navigate or cannot'),
+        '200': ok('{ answer } where answer.kind is answer, analyse, start, navigate, compose, clarify or cannot'),
         '400': R_400,
         ...standard(['404', ok('No such workspace, or no such document in this workspace')]),
       },

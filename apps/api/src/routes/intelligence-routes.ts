@@ -21,7 +21,9 @@ import { recordAudit } from '../audit/record.js';
 import { FsSettingsStore } from '../settings/fs-settings-store.js';
 import { envProviderFactory, guardedFactory, type ProviderFactory } from '../chat/model-provider.js';
 import { resolveResidency, type ResidencyPolicy } from '@xo/ai-core';
-import { usableModelChoices } from '../chat/usable-models.js';
+import { reachableModels } from '../chat/governed.js';
+import { chatReply, parseDocumentIds, readDocuments } from '../chat/governed-chat.js';
+import type { TurnResult } from '@xo/intelligence';
 import { FsConversationStore, MAX_CONVERSATIONS_PER_IDENTITY, type Conversation } from '../intelligence/conversation-store.js';
 import { FsLearningPort } from '../intelligence/learning-store.js';
 import { InstalledXoKnowledgePort } from '../intelligence/installed-xo-knowledge.js';
@@ -169,10 +171,11 @@ export function registerIntelligenceRoutes(
   const postTurn = async (req: ApiRequest) => {
     const { workspace, principal } = await context(req);
     const conversation = await owned(req, workspace);
-    const body = await req.json<{ message?: unknown; attach?: unknown }>();
+    const body = await req.json<{ message?: unknown; attach?: unknown; documents?: unknown }>();
     if (!body.ok) throw body.error;
     const message = body.value?.message;
     const attach = body.value?.attach;
+    const docIds = parseDocumentIds(body.value?.documents);
     if (typeof message !== 'string' || message.trim().length === 0 || message.length > MAX_MESSAGE_CHARS) {
       throw new XoError(ErrorCode.INVALID_ARGUMENT, `"message" must be a non-empty string of at most ${MAX_MESSAGE_CHARS} characters`);
     }
@@ -196,42 +199,90 @@ export function registerIntelligenceRoutes(
 
     const stateStore = workspaceStateStore(workspace, dataConfig);
     const settings = await new FsSettingsStore(stateStore, workspace.workspaceId).get();
-    const usable = usableModelChoices(settings, providerFor);
+    // ADR 0087: every selected model this deployment may reach; the orchestrator's ordinary requests need the plain ones
+    const reachable = reachableModels(settings, providerFor);
+    const usable = reachable.filter((r) => r.rawAllowed).map((r) => r.choice);
+    const documents = await readDocuments(workspace, dataConfig, docIds);
 
-    const orchestrator = new IntelligenceOrchestrator({
-      model,
-      knowledge: options.knowledge?.(workspace) ?? defaultKnowledgePort(workspace, dataConfig),
-      ...(options.capabilities?.(workspace) !== undefined ? { capabilities: options.capabilities(workspace) as CapabilityPort } : {}),
-      learning: new FsLearningPort(stateStore),
-    });
-
-    const history: HistoryTurn[] = conversation.messages.map((m) =>
-      m.role === 'user'
-        ? { role: 'user', content: m.content }
-        : {
-            role: 'assistant',
-            content: m.content,
-            turnId: m.messageId,
-            citedEvidenceIds: (m.result?.citations ?? []).map((c) => c.evidenceId),
-          },
-    );
-
-    const turn = await orchestrator.handle({
-      principal,
-      message,
-      history,
-      ...(scope.length > 0 ? { scope } : {}),
-      modelCandidates: usable.map((c) => ({ providerId: c.provider, model: c.model })),
-      traceId: `${conversation.conversationId}`,
-    });
-    if (!turn.ok) {
-      // The layer's error text is already free of provider detail; still, only a fixed message is relayed.
-      throw new XoError(
-        ErrorCode.AI_ALL_PROVIDERS_FAILED,
-        `the model request failed (tried: ${usable.map((c) => c.provider).join(', ')}); nothing was saved`,
+    let result: TurnResult;
+    let protectedValues: number | undefined;
+    if (documents.length > 0 || usable.length === 0) {
+      // A turn about attached documents, or a workspace whose only model is a contracted hosted one, is answered through the governed
+      // call: the conversation and documents go as records (tokenised for a hosted model) and nothing is searched or run.
+      const reply = await chatReply(
+        { workspace, dataConfig, env: process.env, providerFor },
+        { history: conversation.messages, documents, message: message.trim() },
       );
+      if (reply.typed) protectedValues = reply.placeholders;
+      result = {
+        route: 'converse',
+        routing: { confidence: 1, reasoning: documents.length > 0 ? 'attached documents' : 'governed model', standaloneQuery: message.trim() },
+        text: reply.text,
+        confidence: 'none',
+        grounded: false,
+        citations: [],
+        notices: [
+          {
+            code: 'ungrounded_answer',
+            message:
+              documents.length > 0
+                ? 'Answered from the documents attached to this message, not from approved knowledge.'
+                : 'Answered without searching approved knowledge: the workspace model is a hosted one, reached with protected values hidden.',
+          },
+        ],
+        evidenceConsidered: 0,
+        usage: {
+          calls: [
+            {
+              task: 'conversation.governed',
+              provider: reply.provider,
+              model: reply.model,
+              inputTokens: reply.inputTokens,
+              outputTokens: reply.outputTokens,
+              costUsd: 0,
+              latencyMs: reply.latencyMs,
+              fellBack: false,
+            },
+          ],
+          totalCostUsd: 0,
+        },
+      };
+    } else {
+      const orchestrator = new IntelligenceOrchestrator({
+        model,
+        knowledge: options.knowledge?.(workspace) ?? defaultKnowledgePort(workspace, dataConfig),
+        ...(options.capabilities?.(workspace) !== undefined ? { capabilities: options.capabilities(workspace) as CapabilityPort } : {}),
+        learning: new FsLearningPort(stateStore),
+      });
+
+      const history: HistoryTurn[] = conversation.messages.map((m) =>
+        m.role === 'user'
+          ? { role: 'user', content: m.content }
+          : {
+              role: 'assistant',
+              content: m.content,
+              turnId: m.messageId,
+              citedEvidenceIds: (m.result?.citations ?? []).map((c) => c.evidenceId),
+            },
+      );
+
+      const turn = await orchestrator.handle({
+        principal,
+        message,
+        history,
+        ...(scope.length > 0 ? { scope } : {}),
+        modelCandidates: usable.map((c) => ({ providerId: c.provider, model: c.model })),
+        traceId: `${conversation.conversationId}`,
+      });
+      if (!turn.ok) {
+        // The layer's error text is already free of provider detail; still, only a fixed message is relayed.
+        throw new XoError(
+          ErrorCode.AI_ALL_PROVIDERS_FAILED,
+          `the model request failed (tried: ${usable.map((c) => c.provider).join(', ')}); nothing was saved`,
+        );
+      }
+      result = turn.value;
     }
-    const result = turn.value;
 
     const retitle =
       conversation.title === DEFAULT_TITLE && conversation.messages.length === 0
@@ -240,8 +291,13 @@ export function registerIntelligenceRoutes(
     const saved = await conversations(workspace).append(
       conversation.conversationId,
       [
-        { role: 'user', content: message.trim() },
-        { role: 'assistant', content: result.text, result },
+        { role: 'user', content: message.trim(), ...(documents.length > 0 ? { documents: documents.map((d) => d.ref) } : {}) },
+        {
+          role: 'assistant',
+          content: result.text,
+          result,
+          ...(protectedValues !== undefined ? { protected: { placeholders: protectedValues } } : {}),
+        },
       ],
       new Date(),
       retitle,
@@ -264,6 +320,8 @@ export function registerIntelligenceRoutes(
         modelCalls: result.usage.calls.length,
         costUsd: Number(result.usage.totalCostUsd.toFixed(6)),
         providers: [...new Set(result.usage.calls.map((c) => c.provider))].join(','),
+        documents: documents.length,
+        placeholders: protectedValues ?? 0,
       },
     });
     const [userMessage, assistantMessage] = saved.messages.slice(-2);

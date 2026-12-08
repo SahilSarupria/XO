@@ -86,23 +86,28 @@ test('UAC-24: canaries from the workspace’s spreadsheet never reach a hosted m
       base64: `Decode this: ${b64}`,
       'look-alike letters': 'Draft a note for Таrquin Vеllodi', // Cyrillic Т and е
     };
-    const thread = (await server.request('POST', `${base}/chats`, {})).json<{ threadId: string }>().threadId;
+    // ADR 0087: chat reaches a hosted model as a typed request with protected values tokenised. Each channel is either sent with its
+    // canaries replaced by placeholders, or refused by the leak guard when the masker could not rewrite it (an encoded value); a
+    // canary reaches the provider in neither case.
+    let refused = 0;
     for (const [channel, content] of Object.entries(channels)) {
+      const thread = (await server.request('POST', `${base}/chats`, {})).json<{ threadId: string }>().threadId;
       const res = await server.request('POST', `${base}/chats/${thread}/messages`, { content });
-      assert.equal(res.status, 412, `${channel}: ${res.bodyText}`);
-      assert.match(res.bodyText, /not sent to the hosted model: the request carries \d+ protected value/, channel);
+      if (res.status === 412) {
+        refused++;
+        assert.match(res.bodyText, /not sent to the hosted model: the request carries \d+ protected value/, channel);
+      } else assert.equal(res.status, 201, `${channel}: ${res.bodyText}`);
+      noCanary(JSON.stringify(hosted.callLog), `what the provider received (${channel})`);
+      await server.request('DELETE', `${base}/chats/${thread}`);
     }
-    assert.equal(hosted.callLog.length, 0, 'nothing reached the provider');
-
-    // A request with no protected value goes, and the refused ones left nothing in the conversation it carries.
+    const thread = (await server.request('POST', `${base}/chats`, {})).json<{ threadId: string }>().threadId;
     const ok = await server.request('POST', `${base}/chats/${thread}/messages`, { content: 'Which renewals are due this month?' });
     assert.equal(ok.status, 201, ok.bodyText);
-    assert.equal(hosted.callLog.length, 1);
     noCanary(JSON.stringify(hosted.callLog), 'what the provider received');
 
     // Every refusal is audited with kinds and hashes, never a value.
     const events = blockedEvents(sink);
-    assert.equal(events.length, Object.keys(channels).length);
+    assert.equal(events.length, refused);
     for (const e of events) {
       assert.equal(e.outcome, 'denied');
       assert.match(String(e.metadata?.['hashes']), /^sha256:[0-9a-f]{16}(,sha256:[0-9a-f]{16})*$/);
@@ -143,11 +148,13 @@ test('data-protection settings: added values are protected at once; ignored colu
     });
     assert.equal(put.status, 200, put.bodyText);
     const thread = (await server.request('POST', `${base}/chats`, {})).json<{ threadId: string }>().threadId;
-    const refused = await server.request('POST', `${base}/chats/${thread}/messages`, { content: 'Status of project nightjar?' });
-    assert.equal(refused.status, 412, refused.bodyText);
+    // ADR 0087: a value added to the settings is replaced by a placeholder before the chat turn leaves
+    const masked = await server.request('POST', `${base}/chats/${thread}/messages`, { content: 'Status of project nightjar?' });
+    assert.equal(masked.status, 201, masked.bodyText);
+    assert.equal(/nightjar/i.test(JSON.stringify(hosted.callLog)), false, 'the added value never left');
     const sent = await server.request('POST', `${base}/chats/${thread}/messages`, { content: 'What does POL-88123 cover?' });
     assert.equal(sent.status, 201, 'the policy column is no longer protected');
-    assert.equal(hosted.callLog.length, 1);
+    assert.match(JSON.stringify(hosted.callLog.at(-1)), /POL-88123/, 'an ignored column goes as itself');
 
     const stale = await server.request('PUT', `${base}/data-protection`, { values: [], expectedRevision: 0 });
     assert.equal(stale.status, 412);

@@ -381,3 +381,21 @@ test("a question asked inside a saved conversation is saved in it; someone else'
     assert.equal(notInstalled.status, 400);
   });
 });
+
+test('clarify (ADR 0087): when a request could mean more than one thing, Ask asks back with choices it can send as they are', async () => {
+  await withApp(
+    [
+      pick({ kind: 'clarify', reason: 'Do you want to run the release, or set up a new workflow for it?', choices: ['Start Ship a release', 'Set up a new release workflow'] }),
+      pick({ kind: 'clarify', reason: 'Which one?', choices: ['only one'] }),
+    ],
+    async (e) => {
+      const a = await ask(e, 'the release thing');
+      assert.equal(a.answer?.kind, 'clarify', a.body);
+      assert.equal(a.answer?.['question'], 'Do you want to run the release, or set up a new workflow for it?');
+      assert.deepEqual(a.answer?.['choices'], ['Start Ship a release', 'Set up a new release workflow']);
+      // fewer than two choices is not a choice: XO says it is not sure instead
+      const b = await ask(e, 'the other thing');
+      assert.equal(b.answer?.kind, 'cannot');
+    },
+  );
+});

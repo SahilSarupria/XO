@@ -96,9 +96,15 @@ export type AskAnswer =
       readonly kind: 'compose';
       readonly goal: string;
     }
+  | {
+      /** ADR 0087: the request could mean more than one thing; XO asks, with choices the person can send as they are. */
+      readonly kind: 'clarify';
+      readonly question: string;
+      readonly choices: readonly string[];
+    }
   | { readonly kind: 'cannot'; readonly reason: string; readonly whatWouldHelp: string };
 
-export type InterpretedKind = 'answer' | 'analyse' | 'start' | 'compose' | 'navigate' | 'cannot';
+export type InterpretedKind = 'answer' | 'analyse' | 'start' | 'compose' | 'navigate' | 'clarify' | 'cannot';
 
 /** What the model chose. Every id in it is checked by the server before it is used. */
 export interface Interpretation {
@@ -107,4 +113,6 @@ export interface Interpretation {
   readonly place: string;
   readonly goal: string;
   readonly reason: string;
+  /** For clarify: two to four complete requests the person could send. */
+  readonly choices: readonly string[];
 }

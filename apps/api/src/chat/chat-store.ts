@@ -16,6 +16,10 @@ export interface ChatMessage {
   readonly model?: { readonly provider: string; readonly model: string };
   /** User messages only: installed XOs the user attached with "@name"; their capability descriptions were given to the model as reference data. */
   readonly attachedXos?: readonly string[];
+  /** User messages only (ADR 0087): workspace documents attached to the message; their text was given to the model as records. */
+  readonly documents?: readonly { readonly sourceId: string; readonly name: string; readonly truncated: boolean }[];
+  /** Assistant messages only (ADR 0087): the reply came from a hosted model that saw placeholders for protected values. */
+  readonly protected?: { readonly placeholders: number };
 }
 
 export interface ChatThread {

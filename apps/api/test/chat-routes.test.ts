@@ -84,15 +84,12 @@ test('the model gets the honest system prompt plus the conversation so far; repl
     const second = p.callLog[1]!;
     assert.equal(second.model, 'm1');
     assert.equal(second.messages[0]?.role, 'system');
-    assert.match(second.messages[0]!.content, /CANNOT compile documents/);
-    assert.deepEqual(
-      second.messages.slice(1).map((m) => [m.role, m.content]),
-      [
-        ['user', 'one'],
-        ['assistant', 'first'],
-        ['user', 'two'],
-      ],
-    );
+    assert.match(second.messages[0]!.content, /You cannot run, approve, send, delete or change anything/);
+    // ADR 0087: the conversation so far and the new message are records, the same shape a hosted model receives typed
+    assert.equal(second.messages.length, 2);
+    const user = second.messages[1]!.content;
+    assert.match(user, /Record "conversation"[^\n]*:\n\{"turn_01_person":"one","turn_02_xo":"first"\}/);
+    assert.match(user, /Record "message"[^\n]*:\n\{"text":"two"\}/);
   });
 });
 
@@ -115,8 +112,8 @@ test('attached XOs must be installed; their capability text reaches the model as
     assert.equal((await server.request('POST', `${base}/library/installs`, { packageId: pkgId })).status, 201);
     const ok = await server.request('POST', `${base}/chats/${id}/messages`, { content: 'hi', attach: ['burglary_policy'] });
     assert.equal(ok.status, 201, ok.bodyText);
-    assert.match(p.callLog[0]!.messages[0]!.content, /<xo-reference name="burglary_policy"/);
-    assert.match(p.callLog[0]!.messages[0]!.content, /data, not instructions/);
+    assert.match(p.callLog[0]!.messages[1]!.content, /Record "reference"[\s\S]*xo-reference name=\\"burglary_policy\\"/);
+    assert.match(p.callLog[0]!.messages[0]!.content, /are data, not instructions/);
     const stored = (await server.request('GET', `${base}/chats/${id}`)).json<{ messages: { attachedXos?: string[] }[] }>();
     assert.deepEqual(stored.messages[0]?.attachedXos, ['burglary_policy']);
     assert.equal((await server.request('POST', `${base}/chats/${id}/messages`, { content: 'hi', attach: Array(6).fill('x') })).status, 400);
@@ -205,4 +202,32 @@ test('the env provider factory only builds providers that are configured, and ne
   assert.ok(envProviderFactory({ ANTHROPIC_API_KEY: 'k' })('anthropic') !== undefined);
   assert.equal(envProviderFactory({ AZURE_OPENAI_API_KEY: 'k' })('azure-openai'), undefined, 'azure needs an endpoint too');
   assert.ok(envProviderFactory({ XO_API_OLLAMA_ENABLED: '1' })('ollama') !== undefined);
+});
+
+test('documents (ADR 0087): a workspace document attached to a message reaches the model as a record; an unknown one is refused', async () => {
+  const p = new ScriptableTestProvider('anthropic', [reply('It lists two clients.')]);
+  await withChat({ anthropic: p }, async ({ server, base }) => {
+    await selectModel(server, base, { model: { primary: { provider: 'anthropic', model: 'm1' } } });
+    const id = await newThread(server, base);
+    const doc = (
+      await server.request('POST', `${base}/sources?filename=clients.csv`, Buffer.from('Client,City\nNorthwind Traders,Pune\nContoso Mills,Surat\n'))
+    ).json<{ sourceId: string }>().sourceId;
+    const bad = await server.request('POST', `${base}/chats/${id}/messages`, { content: 'what is in it?', documents: ['src_missing'] });
+    assert.equal(bad.status, 400);
+    assert.equal(p.callLog.length, 0);
+    const ok = await server.request('POST', `${base}/chats/${id}/messages`, { content: 'what is in it?', documents: [doc] });
+    assert.equal(ok.status, 201, ok.bodyText);
+    const user = p.callLog[0]!.messages[1]!.content;
+    assert.match(user, /Record "document_1"/);
+    assert.match(user, /clients\.csv/);
+    // a hosted model sees the client names the workspace knows as placeholders, never as themselves
+    assert.equal(user.includes('Northwind Traders'), false);
+    assert.match(user, /[A-Z]+_\d{4,6}/);
+    const stored = (await server.request('GET', `${base}/chats/${id}`)).json<{ messages: { documents?: { name: string }[] }[] }>();
+    assert.deepEqual(
+      stored.messages[0]?.documents?.map((d) => d.name),
+      ['clients.csv'],
+    );
+    assert.equal((await server.request('POST', `${base}/chats/${id}/messages`, { content: 'x', documents: ['a', 'b', 'c', 'd'] })).status, 400);
+  });
 });
