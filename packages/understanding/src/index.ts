@@ -13,4 +13,4 @@ export * from './approval-construct.js';
 export * from './procedure-construct.js';
 export * from './issuer.js';
 export * from './explain.js';
-export * from './goal-plan.js';
+export * from './goal-pipeline.js';

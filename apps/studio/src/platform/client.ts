@@ -10,6 +10,12 @@ import {
   parseDesign,
   parsePlanRun,
   type PlanRunView,
+  parsePlanTriggers,
+  parsePlanRuns,
+  parseDestinations,
+  type PlanTriggersView,
+  type PlanRunListItem,
+  type DestinationView,
 } from './wire-constructed';
 import {
   parseConnectionAnswer,
@@ -1526,7 +1532,14 @@ export class XoClient {
   }
   // ---- ADR 0082: approvals and procedures XO constructs on the engine ----
   designWorkflow(ws: string, goal: string): Promise<Result<WorkflowDesignView[]>> {
-    return this.call('POST', `/workspaces/${enc(ws)}/workflow-designs`, parseDesigns, this.json({ goal }));
+    // the person's time zone, for schedules they state ("every Monday at 9")
+    let timezone = 'UTC';
+    try {
+      timezone = Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
+    } catch {
+      timezone = 'UTC';
+    }
+    return this.call('POST', `/workspaces/${enc(ws)}/workflow-designs`, parseDesigns, this.json({ goal, timezone }));
   }
   approveDesign(ws: string, designId: string, digest: string, acknowledgeWarnings: boolean): Promise<Result<string>> {
     return this.call(
@@ -1577,6 +1590,29 @@ export class XoClient {
     return this.call('GET', `/workspaces/${enc(ws)}/constructed-workflows/${enc(workflowId)}/runs/${enc(runId)}/report`, (t) => String(t), {
       raw: true,
     });
+  }
+  planTriggers(ws: string, workflowId: string): Promise<Result<PlanTriggersView>> {
+    return this.call('GET', `/workspaces/${enc(ws)}/constructed-workflows/${enc(workflowId)}/triggers`, parsePlanTriggers);
+  }
+  setPlanPaused(ws: string, workflowId: string, paused: boolean): Promise<Result<void>> {
+    return this.call(
+      'PUT',
+      `/workspaces/${enc(ws)}/constructed-workflows/${enc(workflowId)}/triggers`,
+      () => undefined,
+      this.json({ paused }),
+    );
+  }
+  planRuns(ws: string, workflowId: string): Promise<Result<PlanRunListItem[]>> {
+    return this.call('GET', `/workspaces/${enc(ws)}/constructed-workflows/${enc(workflowId)}/runs`, parsePlanRuns);
+  }
+  destinations(ws: string): Promise<Result<DestinationView[]>> {
+    return this.call('GET', `/workspaces/${enc(ws)}/destinations`, parseDestinations);
+  }
+  addDestination(ws: string, name: string, kind: 'webhook' | 'chat', url: string): Promise<Result<void>> {
+    return this.call('POST', `/workspaces/${enc(ws)}/destinations`, () => undefined, this.json({ name, kind, url }));
+  }
+  removeDestination(ws: string, destinationId: string): Promise<Result<void>> {
+    return this.call('DELETE', `/workspaces/${enc(ws)}/destinations/${enc(destinationId)}`, () => undefined);
   }
   planSending(ws: string, workflowId: string): Promise<Result<'on' | 'off'>> {
     return this.call('GET', `/workspaces/${enc(ws)}/constructed-workflows/${enc(workflowId)}/sending`, (b) =>

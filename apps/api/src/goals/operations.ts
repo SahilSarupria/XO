@@ -1,11 +1,14 @@
 /**
- * ADR 0089 — what XO does itself for a plan it built from a goal, run by run:
+ * ADR 0089, ADR 0090 — what XO does itself for a plan it built from a goal, run by run:
  *
- *   gather_records  read the records again, apply the plan's conditions, find each record's files (a batch, kept per run)
- *   draft_messages  one email per address from the batch; an email already sent before (same recipients, wording and files) is
- *                   not drafted again
- *   send_messages   exactly this run's drafts, only after the approval step said approved, only while sending is switched on for
- *                   the workflow, each only to its own record's addresses; a send in doubt is never repeated by XO
+ *   gather_records  run the plan's steps over the documents (lists, files, conditions, groups, the model's judgments): a batch,
+ *                   kept per run
+ *   draft_messages  prepare what would leave the workspace: one email per address, and each row for a destination; what was
+ *                   sent before (same recipients or destination, same content) is not prepared again
+ *   send_messages   exactly this run's prepared emails and rows, only after the approval step said approved; emails only while
+ *                   sending is switched on for the workflow; a send in doubt is never repeated by XO
+ *   send_alert      the run's digest or alert, to the workspace's own people (while sending is on)
+ *   file_documents  each row's documents filed into the folder the plan names
  *   write_report    the run's table, as CSV, kept with the run
  *
  * Everything a run produced is kept under the workflow's engine folder. Audit carries ids and counts, never a value.
@@ -15,7 +18,22 @@ import { appendFile, mkdir, readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import type { AdapterCredential } from '@xo/adapters';
 import { ConnectorError, CredentialError, type Json } from '@xo/connectors';
-import { executePlan, reportRows, type BoundPlan, type PlanBatch, type PlanMessage } from '@xo/understanding';
+import {
+  asPipeline,
+  executePlan,
+  reportRows,
+  type AnyBoundPlan,
+  type BoundPlan,
+  type PlanBatch,
+  type PlanCall,
+  type PlanMessage,
+} from '@xo/understanding';
+import type { ProviderFactory } from '../chat/model-provider.js';
+import { FsSourceStore } from '../sources/fs-source-store.js';
+import { workspaceSourcesStore } from '../workspace/workspace-context.js';
+import { callDestination } from './destinations.js';
+import { modelJudge } from './judge.js';
+import { planMembers } from './members.js';
 import type { AuditService } from '../audit/audit-service.js';
 import { engineDir, type XoImplementation } from '../constructed/engine.js';
 import { loadCredentialsConfig, workspaceBroker } from '../credentials/credentials.js';
@@ -34,12 +52,21 @@ export interface PlanDraft extends PlanMessage {
   readonly fingerprint: string;
 }
 
+export interface CallDraft extends PlanCall {
+  readonly callId: string;
+  readonly fingerprint: string;
+}
+
 export interface RunBatch {
   readonly runId: string;
   readonly at: string;
   readonly asOf: string;
   readonly batch: PlanBatch;
   readonly drafts?: readonly PlanDraft[];
+  readonly calls?: readonly CallDraft[];
+  readonly alreadyCalled?: number;
+  readonly alert?: { readonly outcome: string };
+  readonly filed?: number;
   /** Emails not drafted because the same email was sent (or may have been sent) before. */
   readonly alreadySent?: readonly { readonly label: string; readonly at: string; readonly inDoubt: boolean }[];
 }
@@ -77,6 +104,8 @@ export interface PlanContext {
   readonly audit?: AuditService;
   readonly by: string;
   readonly endpoints?: Parameters<typeof createMailAdapter>[0]['endpoints'];
+  /** The model a plan's judgment steps use (ADR 0090); absent: those columns stay empty. */
+  readonly providerFor?: ProviderFactory;
 }
 
 const dirOf = (c: PlanContext, workflowId: string) =>
@@ -148,7 +177,22 @@ const csvCell = (v: string) => {
 };
 
 /** What a person approving the send reads: every email that would go, and what would not, and why. */
-function approvalSummary(drafts: readonly PlanDraft[], b: RunBatch): string {
+function approvalSummary(drafts: readonly PlanDraft[], b: RunBatch, plan?: BoundPlan): string {
+  const calls = b.calls ?? [];
+  const callLine =
+    plan?.destination !== undefined && calls.length > 0
+      ? ` ${plural(calls.length, 'row')} to ${plan.destination.name}: ${calls
+          .slice(0, 15)
+          .map((x) => x.label)
+          .join('; ')}${calls.length > 15 ? ` …and ${calls.length - 15} more` : ''}.`
+      : plan?.destination !== undefined
+        ? ` Nothing to send to ${plan.destination.name}${(b.alreadyCalled ?? 0) > 0 ? ` (${plural(b.alreadyCalled!, 'row')} sent before)` : ''}.`
+        : '';
+  return `${emailSummary(drafts, b, plan)}${callLine}`;
+}
+
+function emailSummary(drafts: readonly PlanDraft[], b: RunBatch, plan?: BoundPlan): string {
+  if (plan !== undefined && plan.message === undefined) return '';
   const lines = drafts
     .slice(0, 25)
     .map((d) => `${d.label} → ${d.to.join(', ')}${d.attachments.length > 0 ? ` (${d.attachments.map((a) => a.name).join(', ')})` : ''}`);
@@ -168,7 +212,8 @@ function approvalSummary(drafts: readonly PlanDraft[], b: RunBatch): string {
 }
 
 /** The operations of one approved plan. */
-export function planOperations(c: PlanContext, workflowId: string, plan: BoundPlan): XoImplementation {
+export function planOperations(c: PlanContext, workflowId: string, stored: AnyBoundPlan): XoImplementation {
+  const plan = asPipeline(stored);
   const load = async (runId: string): Promise<RunBatch> => {
     const b = await readBatch(c, workflowId, runId);
     if (b === undefined) throw new Error('this run has no records gathered yet');
@@ -180,9 +225,21 @@ export function planOperations(c: PlanContext, workflowId: string, plan: BoundPl
       if (existing !== undefined) return { records: existing.batch.items.length, summary: gatherSummary(existing.batch) };
       const asOf =
         typeof args['asOf'] === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(args['asOf']) ? args['asOf'] : new Date().toISOString().slice(0, 10);
-      const batch = await executePlan(plan, await planWorkspace(c.workspace, c.dataConfig), asOf);
+      const onlyNew = plan.stages.some((s) => s.op === 'documents' && s.onlyNew);
+      const seen = onlyNew ? await readSeen(c, workflowId) : undefined;
+      const members = await planMembers(c.workspace, c.by);
+      const batch = await executePlan(plan, await planWorkspace(c.workspace, c.dataConfig), {
+        today: asOf,
+        ...(c.providerFor !== undefined && plan.stages.some((s) => s.op === 'judge')
+          ? { judge: modelJudge({ workspace: c.workspace, dataConfig: c.dataConfig, env: c.env, providerFor: c.providerFor }) }
+          : {}),
+        ...(seen !== undefined ? { seen } : {}),
+        members,
+      });
       if ('problem' in batch) throw new Error(batch.problem);
       await writeBatch(c, workflowId, { runId: ctx.runId, at: new Date().toISOString(), asOf, batch });
+      // documents taken in by this run are not taken in again
+      if (onlyNew && batch.documentsSeen.length > 0) await writeSeen(c, workflowId, new Set([...(seen ?? []), ...batch.documentsSeen]));
       return { records: batch.items.length, summary: gatherSummary(batch) };
     },
     draft_messages: async (_args, ctx) => {
@@ -205,33 +262,48 @@ export function planOperations(c: PlanContext, workflowId: string, plan: BoundPl
           if (before !== undefined) alreadySent.push({ label: m.label, ...before });
           else drafts.push({ ...m, draftId: `pd_${randomBytes(10).toString('hex')}`, fingerprint });
         }
-        const next: RunBatch = { ...b, drafts, alreadySent };
+        // rows for a destination: one sent before (same destination, same content) is not prepared again
+        const called = new Set(events.filter((e) => e.type === 'sent' || e.type === 'send_started').map((e) => e.fingerprint));
+        const calls: CallDraft[] = [];
+        let alreadyCalled = 0;
+        for (const x of plan.destination !== undefined ? b.batch.calls : []) {
+          const fingerprint = createHash('sha256')
+            .update(JSON.stringify({ d: plan.destination!.id, e: plan.destination!.event, b: x.body }))
+            .digest('hex');
+          if (called.has(fingerprint)) alreadyCalled++;
+          else calls.push({ ...x, callId: `pc_${randomBytes(10).toString('hex')}`, fingerprint });
+        }
+        const next: RunBatch = { ...b, drafts, alreadySent, calls, alreadyCalled };
         await writeBatch(c, workflowId, next);
         const at = new Date().toISOString();
         for (const d of drafts)
           await appendEvent(c, workflowId, { type: 'drafted', at, runId: ctx.runId, draftId: d.draftId, fingerprint: d.fingerprint });
         return {
-          count: drafts.length,
-          summary: `${approvalSummary(drafts, next)}${await sendingNote(c, workflowId, drafts.length, plan)}`,
+          count: drafts.length + calls.length,
+          summary: `${approvalSummary(drafts, next, plan)}${await sendingNote(c, workflowId, drafts.length, plan)}`,
         };
       }
       return {
-        count: b.drafts.length,
-        summary: `${approvalSummary(b.drafts, b)}${await sendingNote(c, workflowId, b.drafts.length, plan)}`,
+        count: b.drafts.length + (b.calls ?? []).length,
+        summary: `${approvalSummary(b.drafts, b, plan)}${await sendingNote(c, workflowId, b.drafts.length, plan)}`,
       };
     },
     send_messages: async (args, ctx) => {
       // the engine runs this only after the approval step said approved; checked again here, and only this run's drafts
-      if (args['decision'] !== 'approved') return { sent: 0, summary: 'Nothing was sent: the emails were not approved.' };
+      if (args['decision'] !== 'approved') return { sent: 0, summary: 'Nothing was sent: it was not approved.' };
       const b = await load(ctx.runId);
       const drafts = (b.drafts ?? []).slice(0, 500);
       const outcomes: { label: string; outcome: string; why?: string }[] = [];
       for (const d of drafts) outcomes.push({ label: d.label, ...(await sendOne(c, workflowId, ctx.runId, d)) });
+      const callOutcomes: { label: string; outcome: string; why?: string }[] = [];
+      for (const x of (b.calls ?? []).slice(0, 1000))
+        callOutcomes.push({ label: x.label, ...(await callOne(c, workflowId, ctx.runId, plan, x)) });
       const sent = outcomes.filter((o) => o.outcome === 'sent').length;
-      const other = outcomes.filter((o) => o.outcome !== 'sent');
+      const delivered = callOutcomes.filter((o) => o.outcome === 'sent').length;
+      const other = [...outcomes, ...callOutcomes].filter((o) => o.outcome !== 'sent');
       return {
-        sent,
-        summary: `${plural(sent, 'email')} sent.${
+        sent: sent + delivered,
+        summary: `${plan.message?.send === true ? `${plural(sent, 'email')} sent.` : ''}${plan.destination !== undefined ? ` ${plural(delivered, 'row')} sent to ${plan.destination.name}.` : ''}${
           other.length > 0
             ? ` Not sent: ${other
                 .slice(0, 10)
@@ -249,11 +321,119 @@ export function planOperations(c: PlanContext, workflowId: string, plan: BoundPl
       await writeFile(f, `﻿${rows.map((r) => r.map(csvCell).join(',')).join('\r\n')}\r\n`);
       return { rows: rows.length - 1 };
     },
+    send_alert: async (_args, ctx) => {
+      const b = await load(ctx.runId);
+      if (b.alert !== undefined) return { outcome: b.alert.outcome };
+      const a = b.batch.alert;
+      let outcome: string;
+      if (plan.alert === undefined || a === undefined) outcome = 'nothing found: no alert';
+      else if (a.to.length === 0) outcome = 'no one to tell: the people it names are no longer in the workspace';
+      else {
+        const r = await sendOne(c, workflowId, ctx.runId, {
+          draftId: `pa_${createHash('sha256').update(`${workflowId}:${ctx.runId}`).digest('hex').slice(0, 20)}`,
+          fingerprint: createHash('sha256').update(`alert:${workflowId}:${ctx.runId}`).digest('hex'),
+          records: [],
+          label: 'alert',
+          to: a.to,
+          subject: a.subject,
+          body: a.body,
+          attachments: [],
+        });
+        outcome = r.outcome === 'sent' ? `emailed to ${plural(a.to.length, 'person', 'people')}` : `not emailed: ${r.why}`;
+      }
+      await writeBatch(c, workflowId, { ...b, alert: { outcome } });
+      return { outcome };
+    },
+    file_documents: async (_args, ctx) => {
+      const b = await load(ctx.runId);
+      if (b.filed !== undefined) return { filed: b.filed };
+      const store = new FsSourceStore(workspaceSourcesStore(c.workspace, c.dataConfig));
+      let filed = 0;
+      const at = new Date().toISOString();
+      for (const f of b.batch.filings.slice(0, 5000)) {
+        const r = await store.file(f.sourceId, { folder: f.folder, at, by: `workflow:${workflowId}` });
+        if (r.ok) filed++;
+      }
+      await writeBatch(c, workflowId, { ...b, filed });
+      return { filed };
+    },
   };
+}
+
+/** Documents a plan already took in (for plans that take only new documents). */
+async function readSeen(c: PlanContext, workflowId: string): Promise<Set<string>> {
+  try {
+    return new Set(JSON.parse(await readFile(join(dirOf(c, workflowId), 'seen.json'), 'utf8')) as string[]);
+  } catch {
+    return new Set();
+  }
+}
+async function writeSeen(c: PlanContext, workflowId: string, seen: ReadonlySet<string>): Promise<void> {
+  await mkdir(dirOf(c, workflowId), { recursive: true });
+  await writeFile(join(dirOf(c, workflowId), 'seen.json'), JSON.stringify([...seen].slice(-50_000)));
+}
+
+/** One row to the plan's destination: recorded before and after, never repeated when its outcome is in doubt. */
+async function callOne(c: PlanContext, workflowId: string, runId: string, plan: BoundPlan, x: CallDraft): Promise<Outcome> {
+  const d = plan.destination!;
+  const events = await messageEvents(c, workflowId);
+  if (events.some((e) => (e.type === 'sent' || e.type === 'send_started') && e.fingerprint === x.fingerprint && e.draftId !== x.callId))
+    return { outcome: 'skipped', why: 'this row was already sent' };
+  if (events.some((e) => e.draftId === x.callId && e.type !== 'drafted')) return { outcome: 'skipped', why: 'already tried in this run' };
+  await appendEvent(c, workflowId, {
+    type: 'send_started',
+    at: new Date().toISOString(),
+    runId,
+    draftId: x.callId,
+    fingerprint: x.fingerprint,
+    by: c.by,
+  });
+  try {
+    const text = `${d.event}: ${Object.entries(x.body)
+      .map(([k, v]) => `${k}: ${v}`)
+      .join(' · ')}`;
+    const r = await callDestination(
+      c,
+      d.id,
+      { event: d.event, body: x.body, idempotencyKey: x.fingerprint.slice(0, 40), text },
+      c.endpoints?.egress,
+    );
+    const at = new Date().toISOString();
+    if (r.ok) {
+      await appendEvent(c, workflowId, {
+        type: 'sent',
+        at,
+        draftId: x.callId,
+        fingerprint: x.fingerprint,
+        messageId: `status ${r.status}`,
+      });
+      return { outcome: 'sent', messageId: `status ${r.status}` };
+    }
+    // refused by the other side (a 4xx): it was not accepted
+    await appendEvent(c, workflowId, {
+      type: 'failed',
+      at,
+      draftId: x.callId,
+      fingerprint: x.fingerprint,
+      why: `refused (status ${r.status})`,
+    });
+    return { outcome: 'failed', why: `refused (status ${r.status})` };
+  } catch (e) {
+    const why = (e instanceof Error ? e.message : String(e)).slice(0, 200);
+    await appendEvent(c, workflowId, {
+      type: 'uncertain',
+      at: new Date().toISOString(),
+      draftId: x.callId,
+      fingerprint: x.fingerprint,
+      why,
+    });
+    return { outcome: 'uncertain', why };
+  }
 }
 
 /** Said to the person approving when approving would send nothing yet. */
 async function sendingNote(c: PlanContext, workflowId: string, drafts: number, plan: BoundPlan): Promise<string> {
+  // emails need the switch; rows for a destination need only the approval
   if (drafts === 0 || plan.message?.send !== true) return '';
   const s = await readSending(c, workflowId);
   return s?.state === 'on' ? '' : ' Sending is switched off for this workflow: approving sends nothing until a manager switches it on.';
@@ -262,7 +442,15 @@ async function sendingNote(c: PlanContext, workflowId: string, drafts: number, p
 function gatherSummary(b: PlanBatch): string {
   const files =
     b.files !== undefined ? ` Files: ${b.files.withOne} with one, ${b.files.withSeveral} with several, ${b.files.withNone} with none.` : '';
-  return `${plural(b.items.length, 'record')} of ${b.read} meet the plan’s conditions.${files}`;
+  const judged =
+    b.judged !== undefined
+      ? b.judged.noModel
+        ? ' No model was there to fill the columns it fills.'
+        : b.judged.unanswered > 0
+          ? ` The model left ${plural(b.judged.unanswered, 'row')} unanswered.`
+          : ''
+      : '';
+  return `${plural(b.items.length, 'row')} of ${b.read} kept.${files}${judged}`;
 }
 
 type Outcome =
@@ -386,5 +574,20 @@ export async function runMessages(c: PlanContext, workflowId: string, runId: str
     })),
     notDrafted: b.batch.notDrafted,
     alreadySent: b.alreadySent ?? [],
+    table: {
+      headers: b.batch.headers.slice(0, 12),
+      rows: b.batch.items.slice(0, 50).map((it) => b.batch.headers.slice(0, 12).map((h) => (it.values[h] ?? '').slice(0, 200))),
+      total: b.batch.items.length,
+    },
+    calls: (b.calls ?? []).map((x) => {
+      const last = [...events].reverse().find((e) => e.draftId === x.callId && e.type !== 'drafted');
+      return {
+        label: x.label,
+        status: last === undefined ? 'prepared' : last.type === 'send_started' ? 'in_doubt' : last.type,
+        ...(last !== undefined && 'why' in last ? { why: last.why } : {}),
+      };
+    }),
+    ...(b.alert !== undefined ? { alert: b.alert.outcome } : {}),
+    ...(b.filed !== undefined ? { filed: b.filed } : {}),
   };
 }

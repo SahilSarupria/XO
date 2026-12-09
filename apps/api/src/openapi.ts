@@ -52,6 +52,49 @@ const GOAL_PLAN_PATHS: Record<string, Record<string, unknown>> = {
       },
     },
   },
+  '/workspaces/{workspaceId}/constructed-workflows/{workflowId}/triggers': {
+    get: {
+      summary: 'When a plan runs on its own: its schedule, new documents, paused or not (ADR 0090)',
+      'x-xo-permission': 'read',
+      parameters: ['workspaceId', 'workflowId'].map((name) => ({ name, in: 'path', required: true, schema: { type: 'string' } })),
+      responses: { '200': { description: '{ triggers }' } },
+    },
+    put: {
+      summary: 'Pause or resume a plan’s automatic runs (ADR 0090; author role)',
+      'x-xo-permission': 'author',
+      description: 'Body `{ paused: boolean }`. A person can always run it.',
+      parameters: ['workspaceId', 'workflowId'].map((name) => ({ name, in: 'path', required: true, schema: { type: 'string' } })),
+      responses: { '200': { description: '{ paused }' }, '400': { description: 'Bad body' } },
+    },
+  },
+  '/workspaces/{workspaceId}/destinations': {
+    get: {
+      summary: 'Places outside XO a workflow may send rows to (ADR 0090)',
+      'x-xo-permission': 'read',
+      parameters: [{ name: 'workspaceId', in: 'path', required: true, schema: { type: 'string' } }],
+      responses: { '200': { description: '{ destinations: [{ destinationId, name, kind, host }] } (addresses are never shown)' } },
+    },
+    post: {
+      summary: 'Name a destination: a webhook or a chat channel (ADR 0090; manage role, recent sign-in)',
+      'x-xo-permission': 'manage',
+      description:
+        'Body `{ name, kind: webhook|chat, url }`. The https address is kept sealed; calls go through egress (public addresses only).',
+      parameters: [{ name: 'workspaceId', in: 'path', required: true, schema: { type: 'string' } }],
+      responses: {
+        '201': { description: '{ destination }' },
+        '400': { description: 'Bad body' },
+        '412': { description: 'XO_CREDENTIALS_KEY is not set' },
+      },
+    },
+  },
+  '/workspaces/{workspaceId}/destinations/{destinationId}': {
+    delete: {
+      summary: 'Remove a destination (ADR 0090; manage role)',
+      'x-xo-permission': 'manage',
+      parameters: ['workspaceId', 'destinationId'].map((name) => ({ name, in: 'path', required: true, schema: { type: 'string' } })),
+      responses: { '200': { description: '{ removed }' }, '404': { description: 'No such destination' } },
+    },
+  },
   '/workspaces/{workspaceId}/workflow-designs/{designId}/wording': {
     post: {
       summary: 'Other wording for a plan’s emails: the same plan as a new design with its own digest (ADR 0089; author role)',
@@ -2405,6 +2448,13 @@ export const openApiDocument = {
       },
     },
     '/workspaces/{workspaceId}/constructed-workflows/{workflowId}/runs': {
+      get: {
+        summary: 'The recent runs of a plan, with what started each (ADR 0090)',
+        'x-xo-permission': 'read',
+        parameters: ['workspaceId', 'workflowId'].map((name) => ({ name, in: 'path', required: true, schema: { type: 'string' } })),
+        responses: { '200': { description: '{ runs: [{ runId, state, at, trigger, waitingFor, outputs }] }' } },
+      },
+
       post: {
         summary: 'Start a run of a constructed workflow on the engine (ADR 0082; author role)',
         'x-xo-permission': 'author',

@@ -8,7 +8,9 @@ import {
   proposalFromModel,
   readGoal,
   reportRows,
+  type BoundPlan,
   type ConstructionDoc,
+  type Stage,
   type PlanFile,
   type PlanWorkspace,
 } from '../src/index.js';
@@ -63,6 +65,8 @@ const ws: PlanWorkspace = {
   textOf: async (id) => texts[id],
 };
 const TODAY = '2026-04-25';
+const stages = <K extends Stage['op']>(p: BoundPlan, op: K) => p.stages.filter((s): s is Extract<Stage, { op: K }> => s.op === op);
+const stage = <K extends Stage['op']>(p: BoundPlan, op: K) => stages(p, op)[0];
 
 test('goal plan: each record’s own files, an address brought in from another list, approval before every send', async () => {
   const goal = 'Email every pupil’s guardian their own term report';
@@ -76,8 +80,8 @@ test('goal plan: each record’s own files, an address brought in from another l
   assert.equal(b.outcome, 'composed', JSON.stringify(b));
   if (b.outcome !== 'composed') return;
   assert.equal(b.plan.message?.to, 'Write To');
-  assert.deepEqual(b.plan.lookups[0]?.match, { record: 'Pupil No', other: 'Pupil No' });
-  assert.deepEqual(b.plan.files?.columns, ['Pupil No'], 'the pupil number names the files, not the pupil’s name');
+  assert.deepEqual(stage(b.plan, 'lookup')?.match, { record: 'Pupil No', other: 'Pupil No' });
+  assert.deepEqual(stage(b.plan, 'match_files')?.columns, ['Pupil No'], 'the pupil number names the files, not the pupil’s name');
   // MS-1042 and MS1043 by name, MS-1044 by what the scan says; Lior has no file and no address
   const byLabel = Object.fromEntries(b.batch.items.map((i) => [i.label, i.files.map((f) => f.name)]));
   assert.deepEqual(byLabel, {
@@ -96,11 +100,11 @@ test('goal plan: each record’s own files, an address brought in from another l
     b.warnings.join(' | '),
   );
   assert.ok(
-    b.warnings.some((w) => w.includes('1 record has no file')),
+    b.warnings.some((w) => w.includes('1 row has no file')),
     b.warnings.join(' | '),
   );
-  assert.ok(b.warnings.some((w) => w.includes('XO added an approval before sending')));
-  assert.ok(b.steps.some((s) => s.startsWith('A person approves exactly what would be sent')));
+  assert.ok(b.warnings.some((w) => w.includes('XO added an approval before anything leaves')));
+  assert.ok(b.steps.some((s) => s.startsWith('A person approves exactly what would leave the workspace')));
   assert.ok(!b.batch.messages.some((m) => m.attachments.some((a) => a.name === 'timetable.pdf')), 'a file no record names is not attached');
 });
 
@@ -109,11 +113,11 @@ test('goal plan: a date condition and reminders without files', async () => {
   const b = await bindPlan(readGoal(goal, ws), ws, goal, TODAY);
   assert.equal(b.outcome, 'composed');
   if (b.outcome !== 'composed') return;
-  assert.deepEqual(b.plan.filters, [{ column: 'Next Grade Exam', test: 'date_within', days: 30 }]);
-  assert.equal(b.plan.files, undefined);
+  assert.deepEqual(stages(b.plan, 'filter'), [{ op: 'filter', column: 'Next Grade Exam', test: 'date_within', days: 30 }]);
+  assert.equal(stage(b.plan, 'match_files'), undefined);
   // the guardians are the records; their pupils' exam dates are brought in from the pupils' list
   assert.deepEqual(
-    b.plan.lookups.map((l) => l.columns),
+    stages(b.plan, 'lookup').map((l) => l.columns),
     [['Next Grade Exam']],
   );
   assert.deepEqual(
@@ -129,7 +133,7 @@ test('goal plan: an amount condition and a list for me; what XO cannot do is nam
   assert.equal(b.outcome, 'composed');
   if (b.outcome !== 'composed') return;
   assert.equal(b.plan.message, undefined, 'a list for me is not an email to each record');
-  assert.deepEqual(b.plan.filters, [{ column: 'Lesson Fee', test: 'above', value: 1000 }]);
+  assert.deepEqual(stages(b.plan, 'filter'), [{ op: 'filter', column: 'Lesson Fee', test: 'above', value: 1000 }]);
   assert.ok(b.plan.report !== undefined);
   assert.ok(
     b.notBuilt.some((x) => x.includes('payment')),

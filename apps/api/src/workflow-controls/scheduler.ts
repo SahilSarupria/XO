@@ -414,7 +414,88 @@ export async function tickWithLease(
     await releaseEngine(deps); // not the holder: free the engine's directory for the process that is
     return undefined;
   }
-  return runDueSchedules(deps, now);
+  const r = await runDueSchedules(deps, now);
+  // ADR 0090: plans built from a goal that run on a schedule or when new documents arrive
+  const plans = await runDuePlans(deps, now).catch((cause: unknown) => {
+    deps.log?.(`scheduler: plans not checked: ${cause instanceof Error ? cause.message : String(cause)}`);
+    return 0;
+  });
+  return { started: r.started + plans, skipped: r.skipped };
+}
+
+/**
+ * ADR 0090: starts the runs of plans that are due (their schedule's slot, or new documents). A plan whose last run is still waiting
+ * for a person or running does not start another; each start is recorded on the plan and in the workspace's audit log.
+ */
+export async function runDuePlans(deps: SchedulerDeps, now: Date): Promise<number> {
+  const { constructedWorkflowsStore } = await import('../routes/constructed-workflow-routes.js');
+  const { duePlan, planRunner, recentRuns, startPlanRun, writeTriggerState } = await import('../goals/runs.js');
+  const { resolveResidency } = await import('@xo/ai-core');
+  const { envProviderFactory, guardedFactory } = await import('../chat/model-provider.js');
+  const env = deps.env ?? process.env;
+  const residency = resolveResidency(env);
+  const providerFor = guardedFactory(envProviderFactory(env, residency), residency);
+  let started = 0;
+  let dirs: string[];
+  try {
+    dirs = (await readdir(deps.dataConfig.dataRootDir, { withFileTypes: true })).filter((e) => e.isDirectory()).map((e) => e.name);
+  } catch {
+    return 0;
+  }
+  for (const id of dirs.filter(isValidWorkspaceId)) {
+    const ws = await deps.workspaceStore.get(id);
+    if (!ws.ok) continue;
+    let workflows;
+    try {
+      workflows = await constructedWorkflowsStore(ws.value, deps.dataConfig).list();
+    } catch {
+      continue;
+    }
+    for (const wf of workflows) {
+      if (wf.trace.kind !== 'plan' || wf.trace.plan === undefined) continue;
+      const ctx = { workspace: ws.value, dataConfig: deps.dataConfig, env, by: 'trigger-schedule', providerFor };
+      try {
+        const { due, next } = await duePlan(ctx, wf, now);
+        if (due === undefined) {
+          await writeTriggerState(ctx, wf.workflowId, next);
+          continue;
+        }
+        // one run at a time: the last one still waiting for a person (or running) is finished first
+        const last = (await recentRuns(ctx, wf.workflowId))[0];
+        if (last !== undefined) {
+          const st = await (await planRunner(ctx, wf)).status(last.runId).catch(() => undefined);
+          if (
+            st !== undefined &&
+            st.state !== 'completed' &&
+            st.state !== 'failed' &&
+            st.state !== 'cancelled' &&
+            st.state !== 'escalated'
+          ) {
+            await writeTriggerState(ctx, wf.workflowId, { ...next, lastOutcome: 'skipped: the last run is still waiting or running' });
+            continue;
+          }
+        }
+        const r = await startPlanRun(ctx, wf, due, now.toISOString().slice(0, 10));
+        started++;
+        await writeTriggerState(ctx, wf.workflowId, {
+          ...next,
+          lastFiredAt: now.toISOString(),
+          lastRunId: r.runId,
+          lastOutcome: `${due === 'schedule' ? 'on schedule' : 'new documents'}: ${r.state}`,
+        });
+        await openWorkspaceAuditLog(ws.value, deps.dataConfig).append({
+          event: 'constructed_workflow.triggered',
+          actor: { identityId: 'trigger-schedule', kind: 'system' },
+          result: 'succeeded',
+          target: { kind: 'constructed-workflow', id: wf.workflowId },
+          detail: { runId: r.runId, trigger: due, state: r.state },
+        });
+      } catch (cause) {
+        deps.log?.(`scheduler: plan ${wf.workflowId} in ${id} did not start: ${cause instanceof Error ? cause.message : String(cause)}`);
+      }
+    }
+  }
+  return started;
 }
 
 const defaultStores = new Map<string, LeaseStore>();

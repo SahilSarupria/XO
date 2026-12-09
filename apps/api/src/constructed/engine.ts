@@ -40,6 +40,8 @@ export type XoOperation =
   | 'gather_records'
   | 'draft_messages'
   | 'send_messages'
+  | 'send_alert'
+  | 'file_documents'
   | 'write_report';
 export const XO_OPERATIONS: Readonly<Record<XoOperation, 'read' | 'write' | 'irreversible'>> = {
   run_extension: 'write',
@@ -50,6 +52,8 @@ export const XO_OPERATIONS: Readonly<Record<XoOperation, 'read' | 'write' | 'irr
   gather_records: 'read',
   draft_messages: 'write',
   send_messages: 'irreversible',
+  send_alert: 'irreversible',
+  file_documents: 'write',
   write_report: 'write',
 };
 
@@ -483,36 +487,46 @@ export function lowerProcedure(i: { readonly extensionId: string; readonly steps
  * drafts, and, when the plan sends, waits for a person to approve exactly those drafts before anything goes. The plan itself (its
  * lists, conditions, file matching and wording) is data the operations read from the approved workflow, pinned with it by digest.
  */
-export function lowerGoalPlan(i: { readonly drafts: boolean; readonly sends: boolean; readonly report: boolean }): WorkflowComponent {
+export function lowerGoalPlan(i: {
+  /** Something is prepared to leave the workspace (emails, or rows for a destination). */
+  readonly drafts: boolean;
+  /** …and is sent after a person approves it. */
+  readonly sends: boolean;
+  readonly report: boolean;
+  readonly alert?: boolean;
+  readonly filing?: boolean;
+}): WorkflowComponent {
   const ops: XoOperation[] = ['gather_records'];
+  const act = (
+    id: string,
+    operation: XoOperation,
+    sideEffect: 'read' | 'write' | 'irreversible',
+    needs: string[],
+    outputs: Record<string, unknown>,
+    extra: Record<string, unknown> = {},
+  ) => ({
+    id,
+    type: 'act',
+    determinism: 'deterministic',
+    ...(needs.length > 0 ? { needs } : {}),
+    timeoutMs: 30 * 60_000,
+    connector: XO_CONNECTOR,
+    operation,
+    sideEffect,
+    ...(sideEffect !== 'read' ? { idempotencyKey: `${id}:{{run.id}}` } : {}),
+    inputs: { records: { from: 'steps.gather.records' } },
+    outputs,
+    ...extra,
+  });
   const steps: Record<string, unknown>[] = [
     {
-      id: 'gather',
-      type: 'act',
-      determinism: 'deterministic',
-      timeoutMs: 15 * 60_000,
-      connector: XO_CONNECTOR,
-      operation: 'gather_records',
-      sideEffect: 'read',
+      ...act('gather', 'gather_records', 'read', [], { records: { type: 'integer' }, summary: { type: 'string' } }),
       inputs: { asOf: { from: 'input.asOf' } },
-      outputs: { records: { type: 'integer' }, summary: { type: 'string' } },
     },
   ];
   if (i.drafts) {
     ops.push('draft_messages');
-    steps.push({
-      id: 'draft',
-      type: 'act',
-      determinism: 'deterministic',
-      needs: ['gather'],
-      timeoutMs: 5 * 60_000,
-      connector: XO_CONNECTOR,
-      operation: 'draft_messages',
-      sideEffect: 'write',
-      idempotencyKey: 'draft:{{run.id}}',
-      inputs: { records: { from: 'steps.gather.records' } },
-      outputs: { count: { type: 'integer' }, summary: { type: 'string' } },
-    });
+    steps.push(act('draft', 'draft_messages', 'write', ['gather'], { count: { type: 'integer' }, summary: { type: 'string' } }));
   }
   if (i.drafts && i.sends) {
     ops.push('send_messages');
@@ -527,44 +541,39 @@ export function lowerGoalPlan(i: { readonly drafts: boolean; readonly sends: boo
         roles: ['reviewer'],
         onTimeout: 'escalate',
         onError: 'escalate',
-        summary: 'Send these emails? {{steps.draft.summary}}',
+        summary: 'Send these? {{steps.draft.summary}}',
         inputs: { summary: { from: 'steps.draft.summary' }, count: { from: 'steps.draft.count' } },
         evidence: ['summary'],
         outputs: { decision: { type: 'enum', enum: ['approved', 'rejected'] } },
       },
       {
-        id: 'send',
-        type: 'act',
-        determinism: 'deterministic',
-        needs: ['approve'],
-        // a run with nothing to send skips the approval, and the send with it
-        join: 'any',
-        runIf: "decision == 'approved'",
-        timeoutMs: 30 * 60_000,
-        connector: XO_CONNECTOR,
-        operation: 'send_messages',
-        sideEffect: 'irreversible',
-        idempotencyKey: 'send:{{run.id}}',
+        ...act(
+          'send',
+          'send_messages',
+          'irreversible',
+          ['approve'],
+          { sent: { type: 'integer' }, summary: { type: 'string' } },
+          {
+            // a run with nothing to send skips the approval, and the send with it
+            join: 'any',
+            runIf: "decision == 'approved'",
+          },
+        ),
         inputs: { decision: { from: 'steps.approve.decision', optional: true } },
-        outputs: { sent: { type: 'integer' }, summary: { type: 'string' } },
       },
     );
   }
+  if (i.alert === true) {
+    ops.push('send_alert');
+    steps.push(act('alert', 'send_alert', 'irreversible', ['gather'], { outcome: { type: 'string' } }));
+  }
+  if (i.filing === true) {
+    ops.push('file_documents');
+    steps.push(act('file', 'file_documents', 'write', ['gather'], { filed: { type: 'integer' } }));
+  }
   if (i.report) {
     ops.push('write_report');
-    steps.push({
-      id: 'report',
-      type: 'act',
-      determinism: 'deterministic',
-      needs: [i.drafts ? 'draft' : 'gather'],
-      timeoutMs: 5 * 60_000,
-      connector: XO_CONNECTOR,
-      operation: 'write_report',
-      sideEffect: 'write',
-      idempotencyKey: 'report:{{run.id}}',
-      inputs: { records: { from: 'steps.gather.records' } },
-      outputs: { rows: { type: 'integer' } },
-    });
+    steps.push(act('report', 'write_report', 'write', [i.drafts ? 'draft' : 'gather'], { rows: { type: 'integer' } }));
   }
   return checkComponent({
     ...BASE,
@@ -583,6 +592,8 @@ export function lowerGoalPlan(i: { readonly drafts: boolean; readonly sends: boo
           ...(i.drafts && i.sends
             ? { sent: { from: 'steps.send.sent', optional: true }, outcome: { from: 'steps.send.summary', optional: true } }
             : {}),
+          ...(i.alert === true ? { alert: { from: 'steps.alert.outcome' } } : {}),
+          ...(i.filing === true ? { filed: { from: 'steps.file.filed' } } : {}),
         },
         maxConcurrency: 1,
         runTimeoutMs: 7 * DAY,

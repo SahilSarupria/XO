@@ -143,6 +143,15 @@ export class FsSourceStore implements SourceStore {
     return ok(next);
   }
 
+  async file(sourceId: string, filedIn: NonNullable<SourceRecord['filedIn']>): Promise<Result<SourceRecord, NotFoundError | XoError>> {
+    const found = await this.get(sourceId);
+    if (!found.ok) return err(found.error);
+    const next: SourceRecord = { ...found.value, filedIn };
+    const put = await this.store.put(metadataKey(sourceId), JSON.stringify(next), { contentType: 'application/json' });
+    if (!put.ok) return err(put.error);
+    return ok(next);
+  }
+
   async delete(sourceId: string): Promise<Result<void, NotFoundError>> {
     const found = await this.get(sourceId);
     if (!found.ok) return err(found.error);

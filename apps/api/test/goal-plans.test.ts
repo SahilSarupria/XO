@@ -40,7 +40,7 @@ type Design = {
     origin?: string;
     modelNote?: string;
     preview?: { to: string[]; subject: string; body: string; attachments: { name: string }[] }[];
-    plan?: { message?: { to: string; send: boolean }; files?: { columns: string[] }; report?: unknown };
+    plan?: { message?: { to: string; send: boolean }; stages?: { op: string; columns?: string[] }[]; report?: unknown };
   };
 };
 type Run = {
@@ -121,10 +121,10 @@ test('goal plan: each member’s own files by email, approved first, never sent 
         const d = made.json<{ designs: Design[] }>().designs[0]!;
         assert.equal(d.trace.kind, 'plan');
         assert.equal(d.trace.origin, 'goal');
-        assert.deepEqual(d.trace.plan?.files?.columns, ['Member No']);
+        assert.deepEqual(d.trace.plan?.stages?.find((x) => x.op === 'match_files')?.columns, ['Member No']);
         assert.equal(d.trace.plan?.message?.to, 'Email');
         assert.ok(
-          d.trace.steps.some((s) => s.startsWith('A person approves exactly what would be sent')),
+          d.trace.steps.some((s) => s.startsWith('A person approves exactly what would leave the workspace')),
           d.trace.steps.join(' | '),
         );
         const preview = d.trace.preview!;
@@ -139,7 +139,7 @@ test('goal plan: each member’s own files by email, approved first, never sent 
         );
         assert.match(preview[0]!.body, /Noor Achebe/);
         assert.ok(d.trace.warnings.some((w) => w.includes('found only by what the file says')));
-        assert.ok(d.trace.warnings.some((w) => w.includes('XO added an approval before sending')));
+        assert.ok(d.trace.warnings.some((w) => w.includes('XO added an approval before anything leaves')));
 
         // other wording: a new design; a column the list does not have is refused
         const bad = await server.request('POST', `${base}/workflow-designs/${d.designId}/wording`, { subject: 'Hi {Nickname}', body: 'x' });

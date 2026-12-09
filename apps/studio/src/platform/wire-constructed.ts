@@ -31,6 +31,15 @@ export interface WorkflowDesignView {
   readonly modelNote?: string;
   readonly email?: { readonly subject: string; readonly body: string; readonly sends: boolean };
   readonly keepsTable?: boolean;
+  /** ADR 0090: the first rows it would work on today, an alert it would send, where rows would go. */
+  readonly table?: TableView;
+  readonly alertPreview?: { readonly subject: string; readonly body: string };
+  readonly destination?: string;
+}
+export interface TableView {
+  readonly headers: readonly string[];
+  readonly rows: readonly (readonly string[])[];
+  readonly total: number;
 }
 export interface ConstructedWorkflowView {
   readonly workflowId: string;
@@ -39,6 +48,12 @@ export interface ConstructedWorkflowView {
   readonly approvedAt: string;
   readonly sends?: boolean;
   readonly keepsTable?: boolean;
+  /** ADR 0090: emails its own people (needs the sending switch too). */
+  readonly alerts?: boolean;
+  /** ADR 0090: sends rows to a destination (after approval). */
+  readonly destination?: string;
+  /** ADR 0090: runs on its own (in words), when it does. */
+  readonly runsOnItsOwn?: boolean;
 }
 export interface ConstructedRunView {
   readonly runId: string;
@@ -106,6 +121,25 @@ export function parseDesign(x: unknown, at = 'design'): WorkflowDesignView {
         }
       : {}),
     ...(plan !== undefined ? { keepsTable: plan['report'] !== undefined } : {}),
+    ...(t['table'] !== undefined ? { table: tableOf(t['table'], `${at}.trace.table`) } : {}),
+    ...(t['alertPreview'] !== undefined
+      ? (() => {
+          const a = obj(t['alertPreview'], `${at}.trace.alertPreview`);
+          return { alertPreview: { subject: str(a['subject'], 'alertPreview.subject'), body: str(a['body'], 'alertPreview.body') } };
+        })()
+      : {}),
+    ...(plan?.['destination'] !== undefined
+      ? { destination: str(obj(plan['destination'], 'destination')['name'], 'destination.name') }
+      : {}),
+  };
+}
+
+function tableOf(v: unknown, at: string): TableView {
+  const t = obj(v, at);
+  return {
+    headers: strArr(t['headers'] ?? [], `${at}.headers`),
+    rows: arr(t['rows'] ?? [], `${at}.rows`).map((r, i) => strArr(r, `${at}.rows[${i}]`)),
+    total: Number(t['total'] ?? 0),
   };
 }
 
@@ -126,6 +160,11 @@ export function parseConstructedWorkflows(v: unknown): ConstructedWorkflowView[]
       approvedAt: str(w['approvedAt'], `workflows[${i}].approvedAt`),
       ...(message !== undefined ? { sends: message['send'] === true } : {}),
       ...(plan !== undefined ? { keepsTable: plan['report'] !== undefined } : {}),
+      ...(plan?.['alert'] !== undefined ? { alerts: true } : {}),
+      ...(plan?.['destination'] !== undefined
+        ? { destination: str(obj(plan['destination'], 'destination')['name'], 'destination.name') }
+        : {}),
+      ...(plan?.['triggers'] !== undefined ? { runsOnItsOwn: true } : {}),
     };
   });
 }
@@ -184,6 +223,10 @@ export interface PlanRunView {
   readonly notDrafted: readonly { readonly label: string; readonly why: string }[];
   readonly alreadySent: number;
   readonly sending: { readonly state: 'on' | 'off'; readonly credentialId?: string };
+  readonly table?: TableView;
+  readonly calls: readonly { readonly label: string; readonly status: string; readonly why?: string }[];
+  readonly alert?: string;
+  readonly filed?: number;
 }
 
 const STATUSES = ['drafted', 'sent', 'in_doubt', 'failed', 'uncertain'] as const;
@@ -218,6 +261,75 @@ export function parsePlanRun(v: unknown): PlanRunView {
       return { label: str(n['label'], 'label'), why: str(n['why'], 'why') };
     }),
     alreadySent: arr(m['alreadySent'] ?? [], 'messages.alreadySent').length,
+    ...(m['table'] !== undefined ? { table: tableOf(m['table'], 'messages.table') } : {}),
+    calls: arr(m['calls'] ?? [], 'messages.calls').map((x, i) => {
+      const c = obj(x, `calls[${i}]`);
+      const why = optStr(c['why'], `calls[${i}].why`);
+      return { label: str(c['label'], 'label'), status: str(c['status'], 'status'), ...(why !== undefined ? { why } : {}) };
+    }),
+    ...(typeof m['alert'] === 'string' ? { alert: m['alert'] } : {}),
+    ...(typeof m['filed'] === 'number' ? { filed: m['filed'] } : {}),
     sending: { state: s['state'] === 'on' ? 'on' : 'off', ...(credentialId !== undefined ? { credentialId } : {}) },
   };
+}
+
+/** ADR 0090: when a plan runs on its own. */
+export interface PlanTriggersView {
+  readonly words?: string;
+  readonly onNew: boolean;
+  readonly paused: boolean;
+  readonly lastFiredAt?: string;
+  readonly lastOutcome?: string;
+}
+export function parsePlanTriggers(v: unknown): PlanTriggersView {
+  const t = obj(obj(v, 'body')['triggers'], 'triggers');
+  const words = optStr(t['words'], 'triggers.words');
+  const lastFiredAt = optStr(t['lastFiredAt'], 'triggers.lastFiredAt');
+  const lastOutcome = optStr(t['lastOutcome'], 'triggers.lastOutcome');
+  return {
+    ...(words !== undefined ? { words } : {}),
+    onNew: t['onNew'] === true,
+    paused: t['paused'] === true,
+    ...(lastFiredAt !== undefined ? { lastFiredAt } : {}),
+    ...(lastOutcome !== undefined ? { lastOutcome } : {}),
+  };
+}
+
+export interface PlanRunListItem {
+  readonly runId: string;
+  readonly state: string;
+  readonly at: string;
+  readonly trigger: string;
+  readonly waiting: boolean;
+}
+export function parsePlanRuns(v: unknown): PlanRunListItem[] {
+  return arr(obj(v, 'body')['runs'] ?? [], 'runs').map((x, i) => {
+    const r = obj(x, `runs[${i}]`);
+    return {
+      runId: str(r['runId'], 'runId'),
+      state: str(r['state'], 'state'),
+      at: str(r['at'], 'at'),
+      trigger: str(r['trigger'], 'trigger'),
+      waiting: arr(r['waitingFor'] ?? [], 'waitingFor').length > 0,
+    };
+  });
+}
+
+/** ADR 0090: a place outside XO rows may be sent to. */
+export interface DestinationView {
+  readonly destinationId: string;
+  readonly name: string;
+  readonly kind: 'webhook' | 'chat';
+  readonly host: string;
+}
+export function parseDestinations(v: unknown): DestinationView[] {
+  return arr(obj(v, 'body')['destinations'] ?? [], 'destinations').map((x, i) => {
+    const d = obj(x, `destinations[${i}]`);
+    return {
+      destinationId: str(d['destinationId'], 'destinationId'),
+      name: str(d['name'], 'name'),
+      kind: d['kind'] === 'chat' ? 'chat' : 'webhook',
+      host: str(d['host'], 'host'),
+    };
+  });
 }

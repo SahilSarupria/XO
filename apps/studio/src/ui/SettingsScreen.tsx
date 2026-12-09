@@ -6,6 +6,7 @@ import type { ApiProblem } from '../platform/client';
 import type { Workspace } from '../platform/wire';
 import type { RuntimeStatus, SettingsView } from '../platform/wire-studio';
 import { MembersPanel } from './MembersPanel';
+import { Destinations } from './Destinations';
 import { OrganizationPanel } from './OrganizationPanel';
 import { Banner, Button, Checkbox, Field, RadioGroup, Select, TextField, Tabs, tabPanelProps } from './kit';
 import { Badge, formatWhen, loadedValue, ProblemNotice, Skeleton, useLoad } from './primitives';
@@ -20,6 +21,7 @@ export const SETTINGS_TABS = [
   'Data and residency',
   'Trust and signing',
   'Notifications',
+  'Destinations',
   'Standing approvals',
   'Operations',
 ] as const;
@@ -70,6 +72,9 @@ export function SettingsScreen(props: { workspace: Workspace; initialTab?: Tab }
           {tab === 'Data and residency' ? <ResidencyTab workspace={props.workspace} /> : null}
           {tab === 'Trust and signing' ? <TrustTab workspace={props.workspace} /> : null}
           {tab === 'Notifications' ? <NotificationsTab workspace={props.workspace} /> : null}
+          {tab === 'Destinations' ? (
+            <Destinations workspaceId={props.workspace.workspaceId} canManage={can(props.workspace.role, 'manage')} />
+          ) : null}
           {tab === 'Standing approvals' ? (
             <StandingApprovalsList workspaceId={props.workspace.workspaceId} role={props.workspace.role} />
           ) : null}

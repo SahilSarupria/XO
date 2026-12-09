@@ -132,10 +132,92 @@ describe('a workflow XO planned from a goal', () => {
     // in use: a run waits, every email is shown, and nothing goes while sending is off
     const inUse = within(await screen.findByRole('article', { name: 'Workflow in use' }));
     await user.click(inUse.getByRole('button', { name: 'Run it now' }));
-    expect((await inUse.findByText(/Read them before they go\./)).parentElement).toHaveTextContent('while it is off nothing goes');
+    expect((await inUse.findByText(/Read them before they go\./)).parentElement).toHaveTextContent('while it is off none goes');
     expect(inUse.getByRole('button', { name: 'Approve' })).toBeInTheDocument();
     expect(inUse.getByText('noor@climb.example', { exact: false })).toBeInTheDocument();
-    expect(inUse.getByText('Sending is off: approved emails wait.')).toBeInTheDocument();
+    expect(inUse.getByText('Sending is off: no email goes until it is switched on.')).toBeInTheDocument();
     expect(inUse.getByText('Quin Doyle: no address in “Email”')).toBeInTheDocument();
+  });
+});
+
+describe('a workflow XO planned that sends rows elsewhere and runs on its own', () => {
+  it('shows the rows it would work on, says when it runs, and approves rows for the destination', async () => {
+    const calls: { method: string; path: string; body?: unknown }[] = [];
+    const plan = {
+      stages: [{ op: 'documents' }, { op: 'judge' }],
+      destination: { id: 'dst_1', name: 'Order Desk', event: 'xo.record', fields: ['File', 'Category'] },
+      triggers: { onNew: true },
+    };
+    const trace = {
+      kind: 'plan',
+      origin: 'goal',
+      steps: [
+        'Take each new document since the last run',
+        'A person approves exactly what would leave the workspace: each row sent to “Order Desk”',
+      ],
+      evidence: ['3 documents not yet seen today'],
+      warnings: [],
+      notBuilt: [],
+      table: { headers: ['File', 'Category'], rows: [['enquiry_1.txt', 'sales']], total: 3 },
+      plan,
+    };
+    const fetchImpl = async (input: RequestInfo | URL, init?: RequestInit) => {
+      const path = new URL(String(input), 'http://x').pathname.replace(/^\/api/, '');
+      const method = init?.method ?? 'GET';
+      calls.push({ method, path, ...(typeof init?.body === 'string' ? { body: JSON.parse(init.body) } : {}) });
+      if (path === '/workspaces/w1/compositions')
+        return reply(412, { error: { code: 'XO_PRECONDITION_FAILED', message: 'XO cannot build this kind of workflow yet.' } });
+      if (path === '/workspaces/w1/workflow-designs')
+        return reply(201, { designs: [{ designId: 'wd_1', digest: 'd1', name: 'Sort new enquiries', goal: 'g', trace }] });
+      if (path === '/workspaces/w1/workflow-designs/wd_1/approve') return reply(201, { workflow: { workflowId: 'cwf_1' } });
+      if (path === '/workspaces/w1/constructed-workflows')
+        return reply(200, { workflows: [{ workflowId: 'cwf_1', name: 'Sort new enquiries', approvedAt: '2026-12-09T00:00:00Z', trace }] });
+      if (path === '/workspaces/w1/credentials') return reply(200, { credentials: [] });
+      if (path === '/workspaces/w1/constructed-workflows/cwf_1/triggers' && method === 'GET')
+        return reply(200, { triggers: { onNew: true, paused: false } });
+      if (path === '/workspaces/w1/constructed-workflows/cwf_1/triggers') return reply(200, { paused: true });
+      if (path === '/workspaces/w1/constructed-workflows/cwf_1/runs' && method === 'GET') return reply(200, { runs: [] });
+      if (path === '/workspaces/w1/constructed-workflows/cwf_1/runs')
+        return reply(201, {
+          run: { runId: 'run_1', state: 'waiting', waitingFor: [{ runId: 'run_1:0', approvalId: 'ap_1', summary: '3 rows' }] },
+        });
+      if (path === '/workspaces/w1/constructed-workflows/cwf_1/runs/run_1/messages')
+        return reply(200, {
+          messages: {
+            records: 3,
+            read: 3,
+            drafts: [],
+            notDrafted: [],
+            alreadySent: [],
+            calls: [
+              { label: 'enquiry_1.txt', status: 'prepared' },
+              { label: 'enquiry_2.txt', status: 'prepared' },
+              { label: 'enquiry_3.txt', status: 'prepared' },
+            ],
+            table: { headers: ['File', 'Category'], rows: [['enquiry_1.txt', 'sales']], total: 3 },
+          },
+          sending: { state: 'off' },
+        });
+      return reply(404, { error: { code: 'XO_NOT_FOUND', message: `no route ${method} ${path}` } });
+    };
+    const user = userEvent.setup();
+    render(
+      <SessionProvider apiKey="k" fetchImpl={fetchImpl} onSignOut={() => undefined}>
+        <Compose workspaceId="w1" canManage onInstalled={() => undefined} />
+      </SessionProvider>,
+    );
+    await user.type(screen.getByLabelText('What should the workflow do?'), 'Sort each incoming enquiry and post it to the Order Desk');
+    await user.click(screen.getByRole('button', { name: 'Find a way' }));
+    const card = within(await screen.findByRole('article', { name: 'Sort new enquiries' }));
+    expect(card.getByRole('table', { name: 'The rows it would work on today' })).toHaveTextContent('enquiry_1.txt');
+    expect(card.getByText('…and 2 more rows.')).toBeInTheDocument();
+    await user.click(card.getByRole('button', { name: 'Use this workflow' }));
+    const inUse = within(await screen.findByRole('article', { name: 'Workflow in use' }));
+    expect(await inUse.findByText(/Runs when new documents arrive\./)).toBeInTheDocument();
+    await user.click(inUse.getByRole('button', { name: 'Run it now' }));
+    expect(await inUse.findByRole('button', { name: 'Approve and send 3 rows to Order Desk' })).toBeInTheDocument();
+    expect(inUse.getByText('enquiry_2.txt: waiting for approval')).toBeInTheDocument();
+    await user.click(inUse.getByRole('button', { name: 'Pause automatic runs' }));
+    expect(calls.find((c) => c.method === 'PUT' && c.path.endsWith('/triggers'))?.body).toEqual({ paused: true });
   });
 });

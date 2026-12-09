@@ -14,6 +14,7 @@ import type { WorkspaceRecord } from '../workspace/workspace.js';
 const LISTS = new Set(['.xlsx', '.xlsb', '.csv', '.json']);
 
 export function folderOf(r: SourceRecord): string | undefined {
+  if (r.filedIn !== undefined) return r.filedIn.folder;
   const o = r.origin;
   if (o?.kind === 'upload') return o.folder;
   if (o?.kind === 'connection') {
@@ -54,6 +55,7 @@ export async function planWorkspace(
         sha256: r.digestSha256,
         size: r.byteSize,
         mediaType: r.mediaType,
+        receivedAt: r.createdAt,
       };
     });
   const texts = new Map<string, Promise<string | undefined>>();

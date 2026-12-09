@@ -65,6 +65,11 @@ export const AUDIT_EVENTS = [
   // ADR 0089: plans built from a goal
   'workflow_design.revised',
   'constructed_workflow.sending_changed',
+  // ADR 0090
+  'constructed_workflow.triggers_changed',
+  'constructed_workflow.triggered',
+  'destination.added',
+  'destination.removed',
   'extension.ran',
   // ADR 0088: the lifecycle of a workflow extension (ids, versions and counts only)
   'extension.draft.edited',

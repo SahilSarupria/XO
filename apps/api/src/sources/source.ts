@@ -64,6 +64,11 @@ export interface SourceRecord {
     readonly reason: 'changed' | 'removed' | 'connection_retired';
     readonly replacedBy?: string;
   };
+  /**
+   * ADR 0090: the folder a workflow filed this document into (relative, metadata only: never a path on the server). It takes the
+   * place of the folder it arrived in wherever XO shows or matches folders; filing again moves it.
+   */
+  readonly filedIn?: { readonly folder: string; readonly at: string; readonly by: string };
   /** Things the server could not carry over when it read this file (e.g. .docx list numbering). Shown to the user; never silently dropped. */
   readonly ingestNotes?: readonly string[];
   /** Cheap, deterministic counts computed at ingest. Only fields that were actually measured are present. */
@@ -200,6 +205,8 @@ export interface SourceStore {
   delete(sourceId: string): Promise<Result<void, NotFoundError>>;
   /** UW-12a: marks a version as no longer current (idempotent: an already-retired record keeps its first retirement). */
   retire(sourceId: string, retired: NonNullable<SourceRecord['retired']>): Promise<Result<SourceRecord, NotFoundError | XoError>>;
+  /** ADR 0090: files a document into a folder (metadata). */
+  file?(sourceId: string, filedIn: NonNullable<SourceRecord['filedIn']>): Promise<Result<SourceRecord, NotFoundError | XoError>>;
 }
 
 /** The extension a declared media type stands for, among the formats this server reads (link imports, unnamed email attachments). */
