@@ -47,7 +47,7 @@ export function StepsAndApprovals(props: { workspaceId: string; canManage: boole
         />
       </label>
       <div className="row">
-        <Button variant="primary" pending={busy} disabled={goal.trim().length < 3} onClick={() => void design()}>
+        <Button variant="primary" pending={busy} disabled={goal.trim().length < 3} onClick={() => design()}>
           Design it
         </Button>
       </div>
@@ -82,7 +82,7 @@ export function StepsAndApprovals(props: { workspaceId: string; canManage: boole
           ) : null}
           {d.notBuilt.length > 0 ? <p className="muted small">Not built: {d.notBuilt.join('; ')}.</p> : null}
           {props.canManage ? (
-            <Button variant="primary" pending={busy} onClick={() => void approve(d)}>
+            <Button variant="primary" pending={busy} onClick={() => approve(d)}>
               {d.warnings.length > 0 ? 'I checked the points above: use this one' : 'Use this one'}
             </Button>
           ) : (
@@ -140,11 +140,11 @@ function Installed(props: { workspaceId: string; workflow: ConstructedWorkflowVi
         <span className="muted small">approved {formatWhen(w.approvedAt)}</span>
       </div>
       <div className="row">
-        <Button variant="secondary" pending={busy} onClick={() => void start()}>
+        <Button variant="secondary" pending={busy} onClick={() => start()}>
           Run it now
         </Button>
         {w.kind === 'approval' ? (
-          <Button variant="quiet" onClick={() => void showRegister()}>
+          <Button variant="quiet" onClick={() => showRegister()}>
             Show decisions
           </Button>
         ) : null}
@@ -165,10 +165,10 @@ function Installed(props: { workspaceId: string; workflow: ConstructedWorkflowVi
           {run.waitingFor.map((a) => (
             <div key={a.approvalId} className="row">
               <span className="small">{a.summary}</span>
-              <Button variant="primary" pending={busy} onClick={() => void decide(a, 'approve')}>
+              <Button variant="primary" pending={busy} onClick={() => decide(a, 'approve')}>
                 Approve
               </Button>
-              <Button variant="secondary" pending={busy} onClick={() => void decide(a, 'reject')}>
+              <Button variant="secondary" pending={busy} onClick={() => decide(a, 'reject')}>
                 Reject
               </Button>
             </div>

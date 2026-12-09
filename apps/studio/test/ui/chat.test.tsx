@@ -148,7 +148,10 @@ describe('ChatLog and ChatComposer', () => {
     const user = userEvent.setup();
     const { container } = render(<ChatComposer xos={xos} onSend={onSend} onUpload={onUpload} />);
     const input = container.querySelector('input[type=file]') as HTMLInputElement;
-    await user.upload(input, [new File(['a,b'], 'clients.csv', { type: 'text/csv' }), new File(['x'], 'notes.txt', { type: 'text/plain' })]);
+    await user.upload(input, [
+      new File(['a,b'], 'clients.csv', { type: 'text/csv' }),
+      new File(['x'], 'notes.txt', { type: 'text/plain' }),
+    ]);
     const chips = await screen.findByRole('list', { name: 'Files attached to this message' });
     await waitFor(() => expect(within(chips).getByText('The file type is not supported.')).toBeInTheDocument());
     await user.click(within(chips).getByRole('button', { name: 'Retry' }));

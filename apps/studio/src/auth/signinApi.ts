@@ -94,7 +94,8 @@ export class SigninApi {
     const r = await this.call('GET', '/auth/providers');
     if (r === undefined) return failAuth('network', NO_REACH);
     const o = r.json as Partial<Record<keyof ProviderSupport, unknown>> | undefined;
-    if (r.status !== 200 || typeof o !== 'object' || o === null) return failAuth('malformed', 'XO did not say which sign-in methods it offers.');
+    if (r.status !== 200 || typeof o !== 'object' || o === null)
+      return failAuth('malformed', 'XO did not say which sign-in methods it offers.');
     return okAuth({
       emailLink: o.emailLink === true,
       google: o.google === true,
@@ -149,7 +150,8 @@ export class SigninApi {
       if (url.protocol !== 'https:' && !loopback) return failAuth('malformed', 'XO returned a sign-in address Studio will not open.');
       return okAuth({ authorizationUrl: url.toString(), state: o.state });
     }
-    if (r.status === 501) return bad(`${a.provider === 'sso' ? 'Single sign-on' : PROVIDER_LABEL[a.provider]} sign-in isn’t set up on this server.`);
+    if (r.status === 501)
+      return bad(`${a.provider === 'sso' ? 'Single sign-on' : PROVIDER_LABEL[a.provider]} sign-in isn’t set up on this server.`);
     if (r.status === 404 && a.provider === 'sso') return bad('Single sign-on isn’t set up for that email’s company.');
     if (r.status === 400)
       return bad(a.provider === 'sso' ? 'Enter your work email to continue with single sign-on.' : 'That sign-in could not be started.');

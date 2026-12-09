@@ -41,7 +41,13 @@ export interface SignInPageProps {
 
 type View =
   | { readonly kind: 'form' }
-  | { readonly kind: 'sent'; readonly email: string; readonly expiresInMinutes: number; readonly resendAt: number; readonly again: boolean };
+  | {
+      readonly kind: 'sent';
+      readonly email: string;
+      readonly expiresInMinutes: number;
+      readonly resendAt: number;
+      readonly again: boolean;
+    };
 
 function Wordmark(props: { readonly size: number; readonly className: string }) {
   return (
@@ -89,13 +95,25 @@ export function SignInPage(props: SignInPageProps) {
       return;
     }
     setEmail(trimmed);
-    setView({ kind: 'sent', email: trimmed, expiresInMinutes: r.value.expiresInMinutes, resendAt: Date.now() + r.value.resendAfterSeconds * 1000, again: false });
+    setView({
+      kind: 'sent',
+      email: trimmed,
+      expiresInMinutes: r.value.expiresInMinutes,
+      resendAt: Date.now() + r.value.resendAfterSeconds * 1000,
+      again: false,
+    });
   }
 
   async function resend() {
     if (view.kind !== 'sent') return;
     const r = await props.onEmail(view.email);
-    if (r.ok) setView({ ...view, expiresInMinutes: r.value.expiresInMinutes, resendAt: Date.now() + r.value.resendAfterSeconds * 1000, again: true });
+    if (r.ok)
+      setView({
+        ...view,
+        expiresInMinutes: r.value.expiresInMinutes,
+        resendAt: Date.now() + r.value.resendAfterSeconds * 1000,
+        again: true,
+      });
     return r.ok ? undefined : r.failure.message;
   }
 
@@ -103,7 +121,9 @@ export function SignInPage(props: SignInPageProps) {
     if (busyProvider !== undefined) return;
     setProviderError(undefined);
     if (props.support !== undefined && props.support[p] === false) {
-      setProviderError(`${PROVIDER_LABEL[p] === 'Single sign-on' ? 'Single sign-on' : PROVIDER_LABEL[p]} sign-in isn’t set up on this server.`);
+      setProviderError(
+        `${PROVIDER_LABEL[p] === 'Single sign-on' ? 'Single sign-on' : PROVIDER_LABEL[p]} sign-in isn’t set up on this server.`,
+      );
       return;
     }
     if (p === 'sso') {
@@ -197,11 +217,27 @@ export function SignInPage(props: SignInPageProps) {
                   <span />
                 </div>
                 <div className="si-block">
-                  <button type="button" className="si-btn si-btn-social" aria-busy={busyProvider === 'github' || undefined} onClick={() => void provider('github')} tabIndex={dim ? -1 : undefined}>
-                    <GitHubIcon /> Continue with GitHub
+                  <button
+                    type="button"
+                    className="si-btn si-btn-social"
+                    disabled={busyProvider !== undefined}
+                    aria-busy={busyProvider === 'github' || undefined}
+                    onClick={() => void provider('github')}
+                    tabIndex={dim ? -1 : undefined}
+                  >
+                    {busyProvider === 'github' ? <span className="si-spin" aria-hidden="true" /> : <GitHubIcon />}
+                    {busyProvider === 'github' ? 'Opening GitHub…' : 'Continue with GitHub'}
                   </button>
-                  <button type="button" className="si-btn si-btn-social" aria-busy={busyProvider === 'google' || undefined} onClick={() => void provider('google')} tabIndex={dim ? -1 : undefined}>
-                    <GoogleIcon /> Continue with Google
+                  <button
+                    type="button"
+                    className="si-btn si-btn-social"
+                    disabled={busyProvider !== undefined}
+                    aria-busy={busyProvider === 'google' || undefined}
+                    onClick={() => void provider('google')}
+                    tabIndex={dim ? -1 : undefined}
+                  >
+                    {busyProvider === 'google' ? <span className="si-spin" aria-hidden="true" /> : <GoogleIcon />}
+                    {busyProvider === 'google' ? 'Opening Google…' : 'Continue with Google'}
                   </button>
                   {providerError !== undefined ? (
                     <div role="alert" className="si-err">
@@ -213,7 +249,13 @@ export function SignInPage(props: SignInPageProps) {
                 <div className="si-teams">
                   <span className="si-hint">For teams and publishers</span>
                   <div className="si-teams-row">
-                    <button type="button" className="si-btn si-btn-ghost" onClick={() => void provider('sso')} tabIndex={dim ? -1 : undefined}>
+                    <button
+                      type="button"
+                      className="si-btn si-btn-ghost"
+                      disabled={busyProvider !== undefined}
+                      onClick={() => void provider('sso')}
+                      tabIndex={dim ? -1 : undefined}
+                    >
                       <BuildingIcon /> Single sign-on
                     </button>
                     <button type="button" className="si-btn si-btn-ghost" onClick={() => setDialog('key')} tabIndex={dim ? -1 : undefined}>
@@ -302,12 +344,19 @@ function SentScreen(props: {
           Check your email
         </h1>
         <p className="si-lede si-lede-tight">
-          We sent a sign-in link to <span className="si-em">{view.email}</span>. It works once and expires in {view.expiresInMinutes} minutes.
+          We sent a sign-in link to <span className="si-em">{view.email}</span>. It works once and expires in {view.expiresInMinutes}{' '}
+          minutes.
           {view.again ? <span className="si-sr"> A new link was sent.</span> : null}
         </p>
       </div>
       <div className="si-block">
-        <button type="button" className="si-btn si-btn-social" disabled={waiting || resending} aria-busy={resending || undefined} onClick={() => void resend()}>
+        <button
+          type="button"
+          className="si-btn si-btn-social"
+          disabled={waiting || resending}
+          aria-busy={resending || undefined}
+          onClick={() => void resend()}
+        >
           {waiting ? `Resend link in ${formatClock(left)}` : resending ? 'Sending…' : 'Resend link'}
         </button>
         <button type="button" className="si-btn si-btn-social" onClick={props.onDifferent}>

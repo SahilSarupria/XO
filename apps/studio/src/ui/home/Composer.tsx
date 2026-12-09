@@ -5,6 +5,7 @@ import { useDockFlip } from '../dockFlip';
 import { G } from './parts';
 import { AttachButton, AttachmentChips, DropArea, sendFilesOnly, useAttachments } from '../chat/attachments';
 import '../../styles/attachments.css';
+import { useAutoGrow } from '../autogrow';
 
 export type Mode = 'ask' | 'plan' | 'read';
 export const MODES: readonly { readonly id: Mode; readonly label: string; readonly hint: string }[] = [
@@ -33,6 +34,8 @@ export function Composer(props: {
   const [picking, setPicking] = useState(false);
   const area = useRef<HTMLTextAreaElement>(null);
   const files = useAttachments(props.chat.upload);
+  // the box grows with the message, up to about ten lines, then scrolls without a bar
+  useAutoGrow(area, text, 240);
   const slot = useRef<HTMLDivElement>(null);
   const form = useRef<HTMLFormElement>(null);
   const areaId = useId();
@@ -123,8 +126,8 @@ export function Composer(props: {
             <textarea
               ref={area}
               id={areaId}
-              className="hm-input"
-              rows={props.open ? 1 : 2}
+              className="hm-input autogrow"
+              rows={1}
               value={text}
               placeholder={props.open ? 'Reply to XO…' : (props.placeholder ?? 'Describe the outcome you want. Type / for commands.')}
               aria-describedby={hintId}

@@ -666,6 +666,30 @@
   opacity: 0.55;
   cursor: not-allowed;
 }
+/* the one being opened stays bright and says so; the others step back */
+.si-btn-social[aria-busy='true'] {
+  opacity: 1;
+  cursor: progress;
+}
+.si-spin {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  border-radius: 50%;
+  animation: si-spin 0.7s linear infinite;
+}
+@keyframes si-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .si-spin {
+    animation-duration: 2s;
+  }
+}
 .si-btn-ghost {
   flex: 1;
   height: 44px;

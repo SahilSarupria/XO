@@ -24,6 +24,7 @@ import { useSession } from '../session';
 import { ForgeLogo } from '../signin/icons';
 import { firstNameOf } from '../workspaces/parts';
 import { Composer, type Mode } from './Composer';
+import { useHomeSnap } from './snap';
 import { G, Pill, Sparkle, greetingFor, type Tone } from './parts';
 
 export interface HomeProps {
@@ -111,6 +112,9 @@ export function Home(props: HomeProps) {
   const { dock } = props;
   const [mode, setMode] = useState<Mode>('ask');
   const hero = useRef<HTMLElement>(null);
+  const dash = useRef<HTMLElement>(null);
+  // one snapped move between the chat and the dashboard, each way (snap.ts)
+  const snap = useHomeSnap({ enabled: !dock.open && !props.loading, dash, topOffset: 56 });
   const [away, setAway] = useState(false);
   const audit = useAudit(props.workspaceId, props.canAudit);
 
@@ -141,7 +145,7 @@ export function Home(props: HomeProps) {
   };
   const jump = (id: string) => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   const focusAsk = () => {
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    snap.toChat();
     document.getElementById('hm-ask')?.focus();
   };
 
@@ -229,7 +233,12 @@ export function Home(props: HomeProps) {
                   onFollowUp={(t) => void dock.chat.send(t, [])}
                 />
               )}
-              <AskTurns turns={dock.chat.asked} actions={actions} onDismiss={dock.chat.dismissAsked} onChoose={(t) => void dock.chat.send(t, [])} />
+              <AskTurns
+                turns={dock.chat.asked}
+                actions={actions}
+                onDismiss={dock.chat.dismissAsked}
+                onChoose={(t) => void dock.chat.send(t, [])}
+              />
               {dock.chat.workflows.length > 0 ? (
                 <section className="hm-cardbox" aria-label="Workflows from this conversation">
                   <header>
@@ -309,7 +318,7 @@ export function Home(props: HomeProps) {
                 ) : null}
               </div>
             )}
-            <button type="button" className="hm-nudge" onClick={() => jump('sec-home')}>
+            <button type="button" className="hm-nudge" onClick={snap.toDash}>
               Your workspace
               <G name="down" size={18} />
             </button>
@@ -318,7 +327,7 @@ export function Home(props: HomeProps) {
       </section>
 
       {dock.open ? null : (
-        <section id="sec-home" className="hm-dash" aria-labelledby="hm-dash-h">
+        <section ref={dash} id="sec-home" className="hm-dash" aria-labelledby="hm-dash-h">
           <h2 id="hm-dash-h">Your workspace</h2>
           <p className="hm-dash-sub">Everything here updates as you work in the chat above.</p>
           {props.incomplete ? (

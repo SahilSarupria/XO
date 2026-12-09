@@ -21,14 +21,10 @@ import { Accounts } from './SendSetup';
 import { UnderstandingView } from './Understanding';
 import { ExtensionPage, WorkflowCard } from './ExtensionPage';
 import { State } from './desk';
-import '../styles/lifecycle.css';
+import { Compose } from './ComposeDesigns';
 
-const ORIGIN: Readonly<Record<CompositionView['candidates'][number]['from'], string>> = {
-  pattern: 'From the installed pack',
-  variant: 'A variant of the pack’s design',
-  model: 'Adapted to your documents by a model',
-  constructed: 'Built by XO from your documents',
-};
+export { Compose };
+import '../styles/lifecycle.css';
 
 const money = (n: number, currency: string) =>
   `${currency === 'INR' ? '₹' : `${currency} `}${n.toLocaleString('en-IN', { minimumFractionDigits: Number.isInteger(n) ? 0 : 2, maximumFractionDigits: 2 })}`;
@@ -160,100 +156,6 @@ export function ExtensionsPanel(props: {
 }
 
 /** A goal becomes designs XO tested; the one a manager approves is installed. Also opened from the Ask box with the goal filled in. */
-export function Compose(props: {
-  workspaceId: string;
-  canManage: boolean;
-  initialGoal?: string;
-  onInstalled: (extensionId: string) => void;
-}) {
-  const { client } = useSession();
-  const [goal, setGoal] = useState(props.initialGoal ?? '');
-  const [busy, setBusy] = useState(false);
-  const [problem, setProblem] = useState<ApiProblem | undefined>(undefined);
-  const [composition, setComposition] = useState<CompositionView | undefined>(undefined);
-  const find = async () => {
-    setBusy(true);
-    setProblem(undefined);
-    const r = await client.compose(props.workspaceId, goal.trim());
-    setBusy(false);
-    if (!r.ok) return setProblem(r.problem);
-    setComposition(r.value);
-  };
-  const approve = async (digest: string, unscored: boolean, acknowledgeWarnings = false) => {
-    if (composition === undefined) return;
-    setBusy(true);
-    const r = await client.approveComposition(props.workspaceId, composition.compositionId, digest, unscored, acknowledgeWarnings);
-    setBusy(false);
-    if (!r.ok) return setProblem(r.problem);
-    setComposition(undefined);
-    setGoal('');
-    props.onInstalled(r.value);
-  };
-  return (
-    <div className="stack">
-      <label className="stack">
-        <span>What do you want XO to do?</span>
-        <textarea
-          rows={2}
-          value={goal}
-          onChange={(e) => setGoal(e.target.value)}
-          placeholder="Create a reconciliation workflow for what our customers owe us"
-        />
-      </label>
-      <div className="row">
-        <Button variant="primary" pending={busy} disabled={goal.trim().length < 3} onClick={() => void find()}>
-          Find a way to do it
-        </Button>
-      </div>
-      {busy && composition === undefined ? <Spinner label="Composing and testing the designs" /> : null}
-      {composition !== undefined ? (
-        <div className="stack" aria-label="Designs XO found">
-          {composition.modelUnavailable !== undefined ? <p className="muted small">{composition.modelUnavailable}.</p> : null}
-          {composition.candidates.map((c) => {
-            const usable = c.problems.length === 0 && (c.shadow === undefined || c.shadow.eligible);
-            return (
-              <div key={c.digest} className="card stack">
-                <div className="row">
-                  <strong>{c.name}</strong>
-                  <span className="muted small">{ORIGIN[c.from]}</span>
-                </div>
-                {c.construction !== undefined ? <HowBuilt construction={c.construction} /> : null}
-                {c.shadow !== undefined ? (
-                  <p className="small">
-                    On your labelled month: {c.shadow.correct} matched correctly, {c.shadow.falseMatches} wrong, {c.shadow.missed} missed
-                    {c.shadow.unrouted > 0 ? `, ${c.shadow.unrouted} documents it could not place` : ''}.
-                  </p>
-                ) : (
-                  <p className="small muted">Not tested on a labelled month of your documents.</p>
-                )}
-                {c.problems.length > 0 ? <p className="small">It does not hold together: {c.problems.slice(0, 3).join('; ')}.</p> : null}
-                {c.shadow !== undefined && !c.shadow.eligible ? (
-                  <p className="small">It matched something wrongly, so it cannot be used.</p>
-                ) : null}
-                {usable && props.canManage ? (
-                  <Button
-                    variant={c === composition.candidates[0] ? 'primary' : 'secondary'}
-                    pending={busy}
-                    onClick={() => void approve(c.digest, c.shadow === undefined, (c.construction?.warnings.length ?? 0) > 0)}
-                  >
-                    {(c.construction?.warnings.length ?? 0) > 0
-                      ? 'I checked the points above: use this one'
-                      : c.shadow === undefined
-                        ? 'Use this one without a test month'
-                        : 'Use this one'}
-                  </Button>
-                ) : null}
-              </div>
-            );
-          })}
-          {!props.canManage ? <p className="muted small">Someone who manages this workspace approves a design.</p> : null}
-        </div>
-      ) : null}
-      {problem !== undefined ? <ProblemNotice problem={problem} /> : null}
-    </div>
-  );
-}
-
 /** ADR 0088: start a workflow from a template (the workspace's own, or a proven pattern): a new draft that runs once published. */
 function Templates(props: { workspaceId: string; onMade: (extensionId: string) => void }) {
   const { client } = useSession();
@@ -291,11 +193,11 @@ function Templates(props: { workspaceId: string; onMade: (extensionId: string) =
             <p>{t.description ?? t.goal}</p>
             <p className="small muted">{t.builtIn ? 'Proven pattern' : 'Saved in this workspace'}</p>
             <div className="desk-actions">
-              <Button pending={busy === t.templateId} onClick={() => void use(t.templateId)}>
+              <Button pending={busy === t.templateId} onClick={() => use(t.templateId)}>
                 Use this
               </Button>
               {!t.builtIn ? (
-                <Button variant="quiet" pending={busy === `rm:${t.templateId}`} onClick={() => void remove(t.templateId)}>
+                <Button variant="quiet" pending={busy === `rm:${t.templateId}`} onClick={() => remove(t.templateId)}>
                   Delete
                 </Button>
               ) : null}
@@ -339,7 +241,7 @@ function RunButton(props: { workspaceId: string; extension: ExtensionView; onRan
     );
   return (
     <div className="stack">
-      <Button pending={busy} onClick={() => void run()}>
+      <Button pending={busy} onClick={() => run()}>
         Run on new documents
       </Button>
       {said !== undefined ? (
@@ -493,13 +395,8 @@ export function LedgerView(props: {
                 </span>
                 {s.status === 'proposed' ? (
                   <div className="row">
-                    <Button onClick={() => void client.decideSuggestion(ws, ledgerId, s.id, 'adopt').then(suggestions.reload)}>
-                      Adopt
-                    </Button>
-                    <Button
-                      variant="quiet"
-                      onClick={() => void client.decideSuggestion(ws, ledgerId, s.id, 'dismiss').then(suggestions.reload)}
-                    >
+                    <Button onClick={() => client.decideSuggestion(ws, ledgerId, s.id, 'adopt').then(suggestions.reload)}>Adopt</Button>
+                    <Button variant="quiet" onClick={() => client.decideSuggestion(ws, ledgerId, s.id, 'dismiss').then(suggestions.reload)}>
                       Dismiss
                     </Button>
                   </div>
@@ -674,7 +571,7 @@ function AskForChange(props: { workspaceId: string; ledgerId: string; onChanged:
         <input value={request} onChange={(e) => setRequest(e.target.value)} placeholder="Show what is overdue by customer" />
       </label>
       <div className="row">
-        <Button pending={busy} disabled={request.trim() === ''} onClick={() => void ask()}>
+        <Button pending={busy} disabled={request.trim() === ''} onClick={() => ask()}>
           Change it
         </Button>
       </div>
@@ -760,7 +657,7 @@ function Cases(props: { workspaceId: string; ledgerId: string; board: CaseBoard 
           {sending === 'on' ? (
             <>
               <State tone="agree">Sending approved chasers</State>
-              <Button variant="danger" pending={busy === 'off'} onClick={() => void setSending('off')}>
+              <Button variant="danger" pending={busy === 'off'} onClick={() => setSending('off')}>
                 Stop sending
               </Button>
             </>
@@ -779,7 +676,7 @@ function Cases(props: { workspaceId: string; ledgerId: string; board: CaseBoard 
                       ))}
                     </select>
                   </label>
-                  <Button pending={busy === 'on'} onClick={() => void setSending('on')}>
+                  <Button pending={busy === 'on'} onClick={() => setSending('on')}>
                     Start sending
                   </Button>
                 </>
@@ -908,12 +805,7 @@ function Cases(props: { workspaceId: string; ledgerId: string; board: CaseBoard 
             </article>
           ))}
           <div className="desk-actions">
-            <Button
-              variant="primary"
-              disabled={approved.size === 0 || sending !== 'on'}
-              pending={busy === 'send'}
-              onClick={() => void send()}
-            >
+            <Button variant="primary" disabled={approved.size === 0 || sending !== 'on'} pending={busy === 'send'} onClick={() => send()}>
               {sending === 'on' ? `Send ${approved.size} approved` : 'Sending is off'}
             </Button>
           </div>
@@ -1116,60 +1008,13 @@ function FollowUpEditor(props: {
             />
           </label>
           <div className="row">
-            <Button variant="primary" pending={busy} disabled={subject.trim() === '' || body.trim() === ''} onClick={() => void save()}>
+            <Button variant="primary" pending={busy} disabled={subject.trim() === '' || body.trim() === ''} onClick={() => save()}>
               Save follow-up
             </Button>
           </div>
           {problem !== undefined ? <ProblemNotice problem={problem} /> : null}
         </div>
       ) : null}
-    </div>
-  );
-}
-
-function HowBuilt(props: { construction: NonNullable<CompositionView['candidates'][number]['construction']> }) {
-  const c = props.construction;
-  return (
-    <div className="stack small" aria-label="How XO built it">
-      {c.ledger !== undefined ? (
-        <>
-          <p>
-            Keeps a ledger of what is owed in <strong>{c.reference}</strong> (“{c.amount.reference}”
-            {c.party !== undefined ? `, by “${c.party}”` : ''}) and what came in from <strong>{c.reported}</strong> (“{c.amount.reported}”
-            on “{c.ledger.receivedDate}”), matched by “{c.key.reported}” to “{c.key.reference}”. Items fall due on {c.ledger.due}.
-          </p>
-          <p>
-            {c.ledger.contacts.length > 0
-              ? `Chasers would go to ${c.ledger.contacts.length} of ${c.ledger.parties} parties, only at these addresses, and only after a person approves each one: `
-              : 'No addresses were found, so overdue items open cases for a person to follow up.'}
-            {c.ledger.contacts.map((x) => `${x.party} (${x.addresses.join(', ')})`).join('; ')}
-          </p>
-        </>
-      ) : (
-        <p>
-          Checks each <strong>{c.reported}</strong> record against the <strong>{c.reference}</strong>: “{c.key.reported}” matched to “
-          {c.key.reference}”, comparing “{c.amount.reported}” with “{c.amount.reference}”
-          {c.party !== undefined ? `, and “${c.party}” says whose each record is` : ''}.
-        </p>
-      )}
-      <ul className="muted">
-        {c.evidence.map((e) => (
-          <li key={e}>{e}</li>
-        ))}
-      </ul>
-      {c.warnings.length > 0 ? (
-        <div role="alert" className="stack">
-          <strong>Check before using it</strong>
-          <ul>
-            {c.warnings.map((w) => (
-              <li key={w}>{w.charAt(0).toUpperCase() + w.slice(1)}.</li>
-            ))}
-          </ul>
-        </div>
-      ) : null}
-      {c.overruled.length > 0 ? <p>Not followed: {c.overruled.join('; ')}.</p> : null}
-      {c.unused.length > 0 ? <p className="muted">Not used: {c.unused.join(', ')}.</p> : null}
-      {c.notConstructed.length > 0 ? <p className="muted">Not built: {c.notConstructed.join('; ')}.</p> : null}
     </div>
   );
 }

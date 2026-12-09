@@ -174,7 +174,7 @@ export function SendSetup(props: {
           <Button
             variant="primary"
             loading={busy}
-            onClick={() => void save()}
+            onClick={() => save()}
             {...(!allowed ? { disabledReason: whyNot(props.role, 'manage', 'changing how XO sends') } : {})}
           >
             Save send set-up
@@ -243,10 +243,10 @@ export function Accounts(props: {
         </p>
       ) : null}
       <div className="row">
-        <Button variant="secondary" onClick={() => void connect('google')} {...why}>
+        <Button variant="secondary" onClick={() => connect('google')} {...why}>
           Connect Gmail
         </Button>
-        <Button variant="secondary" onClick={() => void connect('microsoft')} {...why}>
+        <Button variant="secondary" onClick={() => connect('microsoft')} {...why}>
           Connect Outlook
         </Button>
         <Button variant="quiet" onClick={() => setPassword((v) => !v)} {...why}>

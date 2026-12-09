@@ -98,14 +98,20 @@ function ConnectHome(props: {
           {...(props.role !== undefined ? { role: props.role } : {})}
           absent={
             props.personal ? null : (
-              <Section title="Connect" lede="This XO does not connect folders, drives or mailboxes. Upload documents under Documents and rules.">
+              <Section
+                title="Connect"
+                lede="This XO does not connect folders, drives or mailboxes. Upload documents under Documents and rules."
+              >
                 {null}
               </Section>
             )
           }
         />
         {props.personal ? (
-          <Section title="Connect" lede="Other services XO can read for this workspace. XO reads only what you choose, and never changes it.">
+          <Section
+            title="Connect"
+            lede="Other services XO can read for this workspace. XO reads only what you choose, and never changes it."
+          >
             <PersonalConnect capabilities={props.capabilities} capsFailed={props.capsFailed} go={props.go} />
           </Section>
         ) : null}
@@ -296,7 +302,7 @@ function FolderWizard(props: { sourceId?: string; onDone: (id: string) => void; 
           {problem !== undefined ? <ProblemNotice problem={problem} /> : null}
           <div className="row">
             {!editing ? (
-              <Button variant="primary" pending={busy === 'listing'} disabled={root.trim().length === 0} onClick={() => void list()}>
+              <Button variant="primary" pending={busy === 'listing'} disabled={root.trim().length === 0} onClick={() => list()}>
                 List folder
               </Button>
             ) : null}
@@ -331,7 +337,7 @@ function FolderWizard(props: { sourceId?: string; onDone: (id: string) => void; 
           {tooMany ? <p className="notice notice-warning">XO can keep up to {MAX_RETAINED_ITEMS} items per source. Choose fewer.</p> : null}
           {problem !== undefined ? <ProblemNotice problem={problem} /> : null}
           <div className="row">
-            <Button variant="primary" pending={busy === 'saving'} disabled={summary.files === 0 || tooMany} onClick={() => void save()}>
+            <Button variant="primary" pending={busy === 'saving'} disabled={summary.files === 0 || tooMany} onClick={() => save()}>
               {editing ? 'Save selection' : 'Confirm selection'}
             </Button>
             <Button variant="quiet" onClick={props.onCancel}>
@@ -453,12 +459,12 @@ function SourceDetail(props: { id: string; capabilities: ConnectCapabilities | u
 
       <div className="row">
         {actions.includes('read') ? (
-          <Button variant="primary" pending={busy === 'read'} onClick={() => void run('read', () => client.connectRead(source.id))}>
+          <Button variant="primary" pending={busy === 'read'} onClick={() => run('read', () => client.connectRead(source.id))}>
             Read now
           </Button>
         ) : null}
         {actions.includes('check') ? (
-          <Button pending={busy === 'check'} onClick={() => void run('check', () => client.connectCheck(source.id))}>
+          <Button pending={busy === 'check'} onClick={() => run('check', () => client.connectCheck(source.id))}>
             Check again
           </Button>
         ) : null}
@@ -466,7 +472,7 @@ function SourceDetail(props: { id: string; capabilities: ConnectCapabilities | u
           <Button onClick={() => props.go({ kind: 'edit', id: source.id })}>Change what XO reads</Button>
         ) : null}
         {actions.includes('disconnect') ? (
-          <Button pending={busy === 'disconnect'} onClick={() => void run('disconnect', () => client.connectDisconnect(source.id))}>
+          <Button pending={busy === 'disconnect'} onClick={() => run('disconnect', () => client.connectDisconnect(source.id))}>
             Disconnect
           </Button>
         ) : null}
@@ -474,7 +480,7 @@ function SourceDetail(props: { id: string; capabilities: ConnectCapabilities | u
           <Button
             variant="primary"
             pending={busy === 'reconnect'}
-            onClick={() => void run('reconnect', () => client.connectReconnect(source.id))}
+            onClick={() => run('reconnect', () => client.connectReconnect(source.id))}
           >
             Reconnect
           </Button>
@@ -560,7 +566,7 @@ function RemoveDialog(props: { id: string; name: string; onCancel: () => void; o
         <Button variant="quiet" onClick={props.onCancel}>
           Cancel
         </Button>
-        <Button variant="danger" pending={busy} disabled={preview.state.phase !== 'ready'} onClick={() => void remove()}>
+        <Button variant="danger" pending={busy} disabled={preview.state.phase !== 'ready'} onClick={() => remove()}>
           Remove source
         </Button>
       </div>
@@ -616,7 +622,7 @@ function RemoveLearnedPanel(props: { id: string; onCancel: () => void; onDone: (
         <Button variant="quiet" onClick={props.onCancel}>
           Cancel
         </Button>
-        <Button variant="danger" pending={busy} disabled={picked.size === 0} onClick={() => void run()}>
+        <Button variant="danger" pending={busy} disabled={picked.size === 0} onClick={() => run()}>
           Remove what XO learned
         </Button>
       </div>

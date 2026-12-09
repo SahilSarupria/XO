@@ -81,7 +81,7 @@ export function InvitePanel(props: { workspaceId: string; role: WorkspaceRole | 
           variant="primary"
           loading={busy}
           disabledReason={manage ? undefined : whyNot(props.role, 'manage', 'inviting people')}
-          onClick={() => void make()}
+          onClick={() => make()}
         >
           Make an invitation link
         </Button>
@@ -93,7 +93,7 @@ export function InvitePanel(props: { workspaceId: string; role: WorkspaceRole | 
           <p className="mono small" data-testid="invite-link">
             {link}
           </p>
-          <Button variant="secondary" onClick={() => void copy()}>
+          <Button variant="secondary" onClick={() => copy()}>
             {copied ? 'Copied' : 'Copy the link'}
           </Button>
         </div>
@@ -116,7 +116,7 @@ export function InvitePanel(props: { workspaceId: string; role: WorkspaceRole | 
                   loading={busy}
                   disabledReason={manage ? undefined : whyNot(props.role, 'manage', 'taking back an invitation')}
                   aria-label={`Take back the ${roleLabel(i.role as WorkspaceRole)} ${i.email !== undefined ? `invitation to ${i.email}` : 'link'}`}
-                  onClick={() => void takeBack(i.invitationId)}
+                  onClick={() => takeBack(i.invitationId)}
                 >
                   Take back
                 </Button>

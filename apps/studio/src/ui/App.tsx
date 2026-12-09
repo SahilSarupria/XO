@@ -305,7 +305,8 @@ export function App(props: AppProps) {
   const acceptTokens = useCallback(
     async (tokens: XoSessionTokens): Promise<string | undefined> => {
       let latest = tokens.refreshCredential;
-      const keep = (t: string) => persist({ kind: 'xo-session', refreshCredential: t, issuer: XO_SESSION_ISSUER, clientId: XO_SESSION_CLIENT });
+      const keep = (t: string) =>
+        persist({ kind: 'xo-session', refreshCredential: t, issuer: XO_SESSION_ISSUER, clientId: XO_SESSION_CLIENT });
       const xo = new XoSession(
         {
           api: authApi,
@@ -345,7 +346,8 @@ export function App(props: AppProps) {
     if (route === undefined) return;
     finishedRef.current = true;
     void (async () => {
-      const result = route.kind === 'callback' ? await finishCallback(signinApi, route.query) : await finishEmailLink(signinApi, route.token);
+      const result =
+        route.kind === 'callback' ? await finishCallback(signinApi, route.query) : await finishEmailLink(signinApi, route.token);
       try {
         window.history.replaceState(null, '', '/');
       } catch {
@@ -397,7 +399,16 @@ export function App(props: AppProps) {
       props.devSignIn !== false && typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('dev') === '1' ? (
         <DevKeyForm {...props} initialProblem={problem} onConnected={connectedDev} />
       ) : undefined;
-    return <SignInPage notice={notice} support={support} onEmail={onEmail} onProvider={onProvider} onSigningKey={onSigningKey} devForm={devForm} />;
+    return (
+      <SignInPage
+        notice={notice}
+        support={support}
+        onEmail={onEmail}
+        onProvider={onProvider}
+        onSigningKey={onSigningKey}
+        devForm={devForm}
+      />
+    );
   }
   return (
     <SessionProvider
@@ -450,10 +461,22 @@ function DevKeyForm(props: DevKeyProps) {
   return (
     <form onSubmit={(e) => void submit(e)} className="si-dev" aria-label="Development sign-in">
       <Field label="Access key" id="api-key" hint="Development sign-in, provided by your XO administrator. Not for production use.">
-        <TextField type="password" autoComplete="off" spellCheck={false} value={key} onChange={(e) => setKey(e.target.value)} placeholder="xoak_…" />
+        <TextField
+          type="password"
+          autoComplete="off"
+          spellCheck={false}
+          value={key}
+          onChange={(e) => setKey(e.target.value)}
+          placeholder="xoak_…"
+        />
       </Field>
       {problem !== undefined ? <ProblemNotice problem={problem} /> : null}
-      <Button type="submit" variant="primary" loading={busy} disabledReason={key.trim().length === 0 ? 'Enter your access key to continue.' : undefined}>
+      <Button
+        type="submit"
+        variant="primary"
+        loading={busy}
+        disabledReason={key.trim().length === 0 ? 'Enter your access key to continue.' : undefined}
+      >
         {busy ? 'Checking…' : 'Continue'}
       </Button>
       <p className="connect-note">

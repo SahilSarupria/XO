@@ -133,7 +133,7 @@ export function SchedulePicker(props: {
         variant="primary"
         loading={busy}
         disabledReason={author ? undefined : whyNot(props.role, 'author', 'changing the schedule')}
-        onClick={() => void save()}
+        onClick={() => save()}
       >
         Save
       </Button>

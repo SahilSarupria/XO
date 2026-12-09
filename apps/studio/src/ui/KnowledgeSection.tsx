@@ -311,7 +311,7 @@ function Decide(props: { conflict: NonNullable<Statement['conflict']>; onDone: (
         <Button variant="quiet" onClick={props.onCancel}>
           Cancel
         </Button>
-        <Button variant="primary" pending={busy} disabled={pick === undefined} onClick={() => void decide()}>
+        <Button variant="primary" pending={busy} disabled={pick === undefined} onClick={() => decide()}>
           Record decision
         </Button>
       </div>
@@ -348,7 +348,7 @@ function DecisionHistory() {
                 By {d.principalId} · {formatWhen(d.decidedAt)}
               </p>
             </div>
-            <Button pending={busy === d.id} onClick={() => void undo(d.id)}>
+            <Button pending={busy === d.id} onClick={() => undo(d.id)}>
               Undo decision
             </Button>
           </li>

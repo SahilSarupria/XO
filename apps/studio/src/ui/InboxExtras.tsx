@@ -36,7 +36,7 @@ export function NotificationsPanel(props: { workspaceId: string; onChanged?: () 
           Notifications{f !== undefined && f.unread > 0 ? <span className="muted small"> · {f.unread} new</span> : null}
         </h2>
         {f !== undefined && f.unread > 0 ? (
-          <Button variant="quiet" onClick={() => void markRead()}>
+          <Button variant="quiet" onClick={() => markRead()}>
             Mark all read
           </Button>
         ) : null}

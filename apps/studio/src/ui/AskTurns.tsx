@@ -31,22 +31,32 @@ export function AskTurns(props: {
     <ol className="ask-turns" aria-label="Answers from the Ask box">
       {props.turns.map((t) => (
         <li key={t.id} className="ask-turn">
-          <p className="ask-question">{t.question}</p>
-          <AnswerCard
-            answer={t.answer}
-            actions={props.actions}
-            {...(props.onChoose !== undefined
-              ? {
-                  onChoose: (text: string) => {
-                    props.onDismiss(t.id);
-                    props.onChoose?.(text);
-                  },
-                }
-              : {})}
-          />
-          <Button variant="quiet" size="sm" onClick={() => props.onDismiss(t.id)}>
-            Dismiss
-          </Button>
+          <div className="chat-msg chat-you ask-you">
+            <span className="visually-hidden">You asked: </span>
+            <p>{t.question}</p>
+          </div>
+          <div className="chat-msg chat-xo ask-xo">
+            <span className="chat-avatar" aria-hidden="true">
+              XO
+            </span>
+            <div className="chat-body ask-body">
+              <AnswerCard
+                answer={t.answer}
+                actions={props.actions}
+                {...(props.onChoose !== undefined
+                  ? {
+                      onChoose: (text: string) => {
+                        props.onDismiss(t.id);
+                        props.onChoose?.(text);
+                      },
+                    }
+                  : {})}
+              />
+              <button type="button" className="ask-dismiss" onClick={() => props.onDismiss(t.id)}>
+                Dismiss
+              </button>
+            </div>
+          </div>
         </li>
       ))}
     </ol>
@@ -74,24 +84,29 @@ function AnswerCard(props: { answer: Exclude<AskAnswer, { kind: 'answer' }>; act
       );
     case 'compose':
       return (
-        <Card title="Set up new work">
+        <div className="ask-compose">
+          <p className="ask-say">
+            Here is how XO could set that up. Pick a design and it starts on your documents; nothing is sent without your approval.
+          </p>
           {props.actions.compose !== undefined ? (
             <Compose
               workspaceId={props.actions.compose.workspaceId}
               canManage={props.actions.compose.canManage}
               initialGoal={a.goal}
+              autoFind
               onInstalled={props.actions.compose.onInstalled}
             />
           ) : (
-            <p>Open Work, then Workflow extensions, to set this up.</p>
+            <p>Open Workflows to set this up.</p>
           )}
-        </Card>
+        </div>
       );
     case 'cannot':
       return (
-        <Banner tone="attention" title={a.reason}>
-          {a.whatWouldHelp}
-        </Banner>
+        <div className="ask-cannot">
+          <p className="ask-say">{a.reason}</p>
+          {a.whatWouldHelp !== '' ? <p className="ask-help">{a.whatWouldHelp}</p> : null}
+        </div>
       );
     case 'navigate':
       return (
@@ -152,7 +167,7 @@ function AnswerCard(props: { answer: Exclude<AskAnswer, { kind: 'answer' }>; act
             ) : p !== undefined ? (
               <Button
                 variant="primary"
-                onClick={() => void props.actions.onCreateWorkflow(p.goal, p.compilationId).then((ok) => setRefused(!ok))}
+                onClick={() => props.actions.onCreateWorkflow(p.goal, p.compilationId).then((ok) => setRefused(!ok))}
               >
                 Create this workflow
               </Button>

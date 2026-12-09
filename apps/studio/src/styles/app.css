@@ -746,6 +746,32 @@ details summary {
   opacity: 0.55;
   cursor: not-allowed;
 }
+/* working on it: the button stays readable, shows a turning ring and takes no second click */
+.btn.is-busy {
+  opacity: 0.85;
+  cursor: progress;
+}
+.btn-spin {
+  display: inline-block;
+  width: 0.9em;
+  height: 0.9em;
+  margin-right: 0.5em;
+  vertical-align: -0.12em;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  border-radius: 50%;
+  animation: btn-spin 0.7s linear infinite;
+}
+@keyframes btn-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .btn-spin {
+    animation-duration: 2s;
+  }
+}
 
 /* ---- App frame: left panel + content --------------------------------- */
 .app {
@@ -2252,4 +2278,13 @@ html[data-bottom-bar='on'] .cmdbar-kbd {
     grid-template-columns: 1fr;
     gap: var(--s-2);
   }
+}
+
+/* A text box that grows with what is typed, then scrolls inside itself without showing a bar (ui/autogrow.ts). */
+.autogrow {
+  scrollbar-width: none;
+  resize: none;
+}
+.autogrow::-webkit-scrollbar {
+  display: none;
 }

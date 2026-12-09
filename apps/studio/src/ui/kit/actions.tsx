@@ -1,3 +1,4 @@
+import { useRunning } from '../primitives';
 import { forwardRef, useEffect, useId, useRef, useState, type ButtonHTMLAttributes, type ReactNode } from 'react';
 
 export type ButtonVariant = 'primary' | 'secondary' | 'quiet' | 'danger';
@@ -21,8 +22,11 @@ export type ButtonProps = NativeButton & {
 };
 
 export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button(props, ref) {
-  const { variant = 'secondary', size = 'md', loading = false, disabledReason, icon, className, onClick, children, ...rest } = props;
+  const { variant = 'secondary', size = 'md', loading: asked = false, disabledReason, icon, className, onClick, children, ...rest } = props;
   const reasonId = useId();
+  // a click handler that returns a promise keeps the button busy until it settles
+  const running = useRunning();
+  const loading = asked || running.on;
   const unavailable = loading || disabledReason !== undefined;
   const button = (
     <button
@@ -33,7 +37,7 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
       aria-disabled={unavailable || undefined}
       aria-busy={loading || undefined}
       aria-describedby={disabledReason !== undefined ? reasonId : rest['aria-describedby']}
-      onClick={unavailable ? (e) => e.preventDefault() : onClick}
+      onClick={unavailable ? (e) => e.preventDefault() : (e) => running.track(onClick?.(e) as unknown)}
     >
       {loading ? <span className="k-spin" aria-hidden="true" /> : icon}
       <span>{children}</span>

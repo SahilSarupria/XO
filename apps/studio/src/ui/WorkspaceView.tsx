@@ -163,8 +163,7 @@ export function WorkspaceView(props: {
   const sources = useQuery(wsKey(ws, 'sources'), () => client.listSources(ws));
   // Sources opens on the connected folders and mailboxes when the workspace has any, otherwise on its uploaded documents
   const connections = useQuery(wsKey(ws, 'source-connections'), () => client.listSourceConnections(ws));
-  const sourcesHome: Section =
-    (loadedValue(connections.state) ?? []).some((c) => c.retiredAt === undefined) ? 'connect' : 'setup';
+  const sourcesHome: Section = (loadedValue(connections.state) ?? []).some((c) => c.retiredAt === undefined) ? 'connect' : 'setup';
   const compilations = useQuery(wsKey(ws, 'compilations'), () => client.listCompilations(ws));
   const executions = useQuery(wsKey(ws, 'executions'), () => client.listExecutions(ws));
   const workflows = useQuery(wsKey(ws, 'workflows'), () => client.listWorkflows(ws));

@@ -255,7 +255,7 @@ function StatusStrip(props: {
           <Button
             variant="primary"
             pending={props.busy === 'resume'}
-            onClick={() => void props.onAct('resume', () => client.setWorkflowState(ws, id, 'resume'), 'Resumed.')}
+            onClick={() => props.onAct('resume', () => client.setWorkflowState(ws, id, 'resume'), 'Resumed.')}
           >
             Resume
           </Button>
@@ -292,7 +292,7 @@ function StatusStrip(props: {
           <Button
             variant="quiet"
             pending={props.busy === 'archive'}
-            onClick={() => void props.onAct('archive', () => client.setWorkflowState(ws, id, 'archive'), 'Archived.')}
+            onClick={() => props.onAct('archive', () => client.setWorkflowState(ws, id, 'archive'), 'Archived.')}
           >
             Archive
           </Button>
@@ -542,7 +542,7 @@ function Change(props: { l: LifecycleDetail; busy: string | undefined; onAct: Ac
             <Button
               variant="quiet"
               pending={props.busy === 'discard'}
-              onClick={() => void props.onAct('discard', () => client.discardDraft(ws, id), 'The change was discarded.')}
+              onClick={() => props.onAct('discard', () => client.discardDraft(ws, id), 'The change was discarded.')}
             >
               Discard the change
             </Button>

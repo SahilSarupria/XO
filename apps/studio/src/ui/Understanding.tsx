@@ -192,7 +192,7 @@ export function UnderstandingView(props: { workspaceId: string; extensionId: str
               <Button
                 variant="secondary"
                 pending={busy === 'tol'}
-                onClick={() => void act('tol', () => client.acceptTolerance(props.workspaceId, d.extensionId, rec.tolerance!.tolerance))}
+                onClick={() => act('tol', () => client.acceptTolerance(props.workspaceId, d.extensionId, rec.tolerance!.tolerance))}
               >
                 Accept this tolerance
               </Button>
@@ -612,7 +612,7 @@ export function RememberedLayouts(props: { workspaceId: string }) {
                   Why forget it?{' '}
                   <input className="input" value={reason} onChange={(e) => setReason(e.target.value)} aria-label="Why forget it?" />
                 </label>
-                <Button variant="danger" pending={busy} disabled={reason.trim() === ''} onClick={() => void forget(l.claimId)}>
+                <Button variant="danger" pending={busy} disabled={reason.trim() === ''} onClick={() => forget(l.claimId)}>
                   Forget this layout
                 </Button>
                 <Button variant="quiet" onClick={() => setForgetting(undefined)}>

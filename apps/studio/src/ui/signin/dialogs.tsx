@@ -22,7 +22,9 @@ function useModal(onClose: () => void) {
       return;
     }
     if (e.key !== 'Tab' || box.current === null) return;
-    const items = Array.from(box.current.querySelectorAll<HTMLElement>('button:not([disabled]), input:not([disabled]), textarea:not([disabled]), a[href]'));
+    const items = Array.from(
+      box.current.querySelectorAll<HTMLElement>('button:not([disabled]), input:not([disabled]), textarea:not([disabled]), a[href]'),
+    );
     const first = items[0];
     const last = items[items.length - 1];
     if (first === undefined || last === undefined) return;
@@ -41,7 +43,15 @@ function Frame(props: { title: string; titleId: string; lede: string; ledeId: st
   const { box, onKeyDown } = useModal(props.onClose);
   return (
     <div className="si-scrim" onMouseDown={(e) => e.target === e.currentTarget && props.onClose()}>
-      <div ref={box} className="si-dialog" role="dialog" aria-modal="true" aria-labelledby={props.titleId} aria-describedby={props.ledeId} onKeyDown={onKeyDown}>
+      <div
+        ref={box}
+        className="si-dialog"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby={props.titleId}
+        aria-describedby={props.ledeId}
+        onKeyDown={onKeyDown}
+      >
         <h2 id={props.titleId} className="si-dialog-title">
           {props.title}
         </h2>

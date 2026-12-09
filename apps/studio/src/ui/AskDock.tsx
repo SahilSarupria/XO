@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
 import { DOCK_MS, useDockFlip } from './dockFlip';
+import { useAutoGrow } from './autogrow';
 import { matchXos, mentionQuery, type Attachable } from '../domain/chat';
 import { Button } from './primitives';
 import { AttachButton, AttachmentChips, DropArea, sendFilesOnly, useAttachments } from './chat/attachments';
@@ -40,7 +41,8 @@ export function AskDock(props: DockProps & { variant: 'home' | 'bar' | 'floating
   const files = useAttachments(props.chat.upload);
   const [phase, setPhase] = useState<Phase>('closed');
   const inputId = useId();
-  const input = useRef<HTMLInputElement>(null);
+  const input = useRef<HTMLTextAreaElement>(null);
+  useAutoGrow(input, text, 200);
   const timer = useRef<number | undefined>(undefined);
   const query = mentionQuery(text);
   const suggestions = query === undefined ? [] : matchXos(props.xos, query).filter((x) => !attached.includes(x.label));
@@ -122,10 +124,11 @@ export function AskDock(props: DockProps & { variant: 'home' | 'bar' | 'floating
           <label htmlFor={inputId} className="visually-hidden">
             Ask XO
           </label>
-          <input
+          <textarea
             ref={input}
             id={inputId}
-            className="cmdbar-input"
+            rows={1}
+            className="cmdbar-input autogrow"
             value={text}
             autoComplete="off"
             placeholder={props.open ? 'Ask XO…' : (props.placeholder ?? 'Ask XO…')}
@@ -137,6 +140,13 @@ export function AskDock(props: DockProps & { variant: 'home' | 'bar' | 'floating
             onChange={(e) => {
               setText(e.target.value);
               if (e.target.value !== '' && !props.open) props.onOpenChange(true);
+            }}
+            onKeyDown={(e) => {
+              // Enter sends; Shift+Enter starts a new line
+              if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {
+                e.preventDefault();
+                e.currentTarget.form?.requestSubmit();
+              }
             }}
           />
           {props.variant === 'home' && !props.open ? (

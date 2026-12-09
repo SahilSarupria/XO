@@ -7,20 +7,50 @@ import { useModeIfAny, useReauthIfAny } from './session';
  * `pending` is for an action that is in flight or just landed: the button is announced as unavailable
  * (`aria-disabled`) and ignores clicks, but stays focusable so keyboard and screen-reader users do not lose
  * their place. Use `disabled` only for something that genuinely cannot be done.
+ *
+ * A click handler that returns a promise makes the button pending by itself until the promise settles, so every action shows it
+ * is working and cannot be started twice, whether or not the caller passed `pending`.
  */
 export function Button(
   props: ButtonHTMLAttributes<HTMLButtonElement> & { variant?: 'primary' | 'secondary' | 'quiet' | 'danger'; pending?: boolean },
 ) {
-  const { variant = 'secondary', className = '', pending = false, onClick, ...rest } = props;
+  const { variant = 'secondary', className = '', pending = false, onClick, children, ...rest } = props;
+  const running = useRunning();
+  const busy = pending || running.on;
   return (
     <button
       type="button"
       {...rest}
-      {...(pending ? { 'aria-disabled': true } : {})}
-      onClick={pending ? undefined : onClick}
-      className={`btn btn-${variant} ${className}`.trim()}
-    />
+      {...(busy ? { 'aria-disabled': true, 'aria-busy': true } : {})}
+      onClick={busy ? undefined : (e) => running.track(onClick?.(e) as unknown)}
+      className={`btn btn-${variant} ${busy ? 'is-busy' : ''} ${className}`.replace(/\s+/g, ' ').trim()}
+    >
+      {busy ? <span className="btn-spin" aria-hidden="true" /> : null}
+      {children}
+    </button>
   );
+}
+
+/** Whether a promise a click returned is still running. */
+export function useRunning(): { on: boolean; track: (r: unknown) => void } {
+  const [on, setOn] = useState(false);
+  const live = useRef(true);
+  useEffect(() => {
+    live.current = true;
+    return () => {
+      live.current = false;
+    };
+  }, []);
+  return {
+    on,
+    track: (r) => {
+      if (r === null || typeof r !== 'object' || typeof (r as { then?: unknown }).then !== 'function') return;
+      setOn(true);
+      void (r as Promise<unknown>).finally(() => {
+        if (live.current) setOn(false);
+      });
+    },
+  };
 }
 
 export function Badge(props: { tone: OutcomeTone | 'accent'; children: ReactNode }) {
@@ -89,7 +119,7 @@ export function ProblemNotice(props: { problem: ApiProblem; onRetry?: () => void
       <p>{v.body}</p>
       <p className="muted">{stepUp ? 'Sign in again here; this screen stays as it is. Then repeat what you were doing.' : v.next}</p>
       {stepUp && again !== 'done' ? (
-        <Button variant="primary" pending={again === 'busy'} onClick={() => void signInAgain()}>
+        <Button variant="primary" pending={again === 'busy'} onClick={() => signInAgain()}>
           Sign in again
         </Button>
       ) : null}

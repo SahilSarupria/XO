@@ -10,8 +10,7 @@ import type { XoSessionTokens } from './xoSession';
  * The private key is read once, imported as a non-persistent CryptoKey, and dropped when this function returns. It is never
  * sent anywhere, never logged, never put in storage, and no error message contains any part of it.
  */
-export const UNSUPPORTED_SENTENCE =
-  'This browser can’t use signing keys yet. Try the desktop app or a current Chrome, Firefox or Safari.';
+export const UNSUPPORTED_SENTENCE = 'This browser can’t use signing keys yet. Try the desktop app or a current Chrome, Firefox or Safari.';
 const NOT_ED25519 = 'That doesn’t look like an Ed25519 private key. Use the PEM file that starts with “BEGIN PRIVATE KEY”.';
 const MAX_PEM = 4096;
 

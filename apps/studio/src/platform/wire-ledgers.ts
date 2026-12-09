@@ -37,6 +37,11 @@ export interface CandidateView {
   readonly construction?: ConstructionView;
   readonly name: string;
   readonly blueprintId: string;
+  /** The goal the design was made for, in a person's words. */
+  readonly goal?: string;
+  /** How far apart two amounts may be and still count as agreeing, in the currency. */
+  readonly tolerance?: number;
+  readonly currency?: string;
   readonly problems: readonly string[];
   readonly shadow?: {
     readonly correct: number;
@@ -52,6 +57,8 @@ export interface CompositionView {
   readonly candidates: readonly CandidateView[];
   readonly modelUnavailable?: string;
   readonly approvedExtensionId?: string;
+  /** Workflows already set up that do the same work. */
+  readonly existing?: readonly { readonly extensionId: string; readonly name: string }[];
 }
 function parseConstruction(v: unknown, path: string): ConstructionView | undefined {
   const t = obj(v, path);
@@ -112,6 +119,16 @@ export function parseComposition(v: unknown): CompositionView {
         ...(k['construction'] !== undefined ? { construction: parseConstruction(k['construction'], `candidates[${i}].construction`) } : {}),
         name: str(b['name'], `candidates[${i}].blueprint.name`),
         blueprintId: str(b['id'], `candidates[${i}].blueprint.id`),
+        ...(typeof b['goal'] === 'string' ? { goal: b['goal'] } : {}),
+        ...((): { tolerance?: number; currency?: string } => {
+          const l = b['ledger'];
+          const pol = typeof l === 'object' && l !== null ? (l as Record<string, unknown>)['policy'] : undefined;
+          const po = typeof pol === 'object' && pol !== null ? (pol as Record<string, unknown>) : {};
+          return {
+            ...(typeof po['tolerance'] === 'number' ? { tolerance: po['tolerance'] } : {}),
+            ...(typeof po['currency'] === 'string' ? { currency: po['currency'] } : {}),
+          };
+        })(),
         problems: strArr(k['problems'], `candidates[${i}].problems`),
         ...(s !== undefined
           ? {
@@ -128,6 +145,14 @@ export function parseComposition(v: unknown): CompositionView {
     }),
     ...(modelUnavailable !== undefined ? { modelUnavailable } : {}),
     ...(approved !== undefined ? { approvedExtensionId: str(approved['extensionId'], 'approved.extensionId') } : {}),
+    ...(Array.isArray(c['existing'])
+      ? {
+          existing: arr(c['existing'], 'composition.existing').map((x, i) => {
+            const e = obj(x, `existing[${i}]`);
+            return { extensionId: str(e['extensionId'], 'extensionId'), name: str(e['name'], 'name') };
+          }),
+        }
+      : {}),
   };
 }
 

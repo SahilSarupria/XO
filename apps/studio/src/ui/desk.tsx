@@ -13,7 +13,9 @@ export function moneyMinor(minor: number, currency?: string): string {
   try {
     // grouped the way the currency's own country writes it (₹1,23,456.00 for rupees)
     const locale = currency === 'INR' ? 'en-IN' : undefined;
-    return new Intl.NumberFormat(locale, { style: 'currency', currency, minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(minor / 100);
+    return new Intl.NumberFormat(locale, { style: 'currency', currency, minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(
+      minor / 100,
+    );
   } catch {
     return `${currency} ${(minor / 100).toFixed(2)}`;
   }

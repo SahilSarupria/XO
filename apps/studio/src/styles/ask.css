@@ -66,3 +66,51 @@
     padding-bottom: 14rem;
   }
 }
+
+/* Answers from the Ask box read as the conversation does: the question as the person's message, the answer as XO's. */
+.ask-turn > .ask-you {
+  justify-self: end;
+}
+.ask-turn > .ask-xo {
+  justify-self: stretch;
+  width: 100%;
+}
+.ask-body {
+  display: grid;
+  gap: var(--s-2);
+  min-width: 0;
+  flex: 1;
+}
+.ask-say {
+  margin: 0;
+  color: var(--text-1);
+  line-height: 1.55;
+}
+.ask-help {
+  margin: 0;
+  color: var(--text-2);
+  line-height: 1.5;
+}
+.ask-cannot,
+.ask-compose {
+  display: grid;
+  gap: var(--s-2);
+}
+.ask-dismiss {
+  justify-self: start;
+  padding: 2px 0;
+  font: inherit;
+  font-size: 12.5px;
+  color: var(--text-3);
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+.ask-dismiss:hover {
+  color: var(--text-1);
+  text-decoration: underline;
+}
+.ask-dismiss:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}

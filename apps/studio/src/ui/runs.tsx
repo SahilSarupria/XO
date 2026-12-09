@@ -57,7 +57,7 @@ export function ExecutionOutcome(props: { workspaceId: string; execution: Execut
               variant="primary"
               disabled={deciding || !canDecide || noteCheck.error !== undefined}
               title={decideHint}
-              onClick={() => void decide('approve')}
+              onClick={() => decide('approve')}
             >
               Approve this step
             </Button>
@@ -65,7 +65,7 @@ export function ExecutionOutcome(props: { workspaceId: string; execution: Execut
               variant="danger"
               disabled={deciding || !canDecide || noteCheck.error !== undefined}
               title={decideHint}
-              onClick={() => void decide('reject')}
+              onClick={() => decide('reject')}
             >
               Reject this step
             </Button>
@@ -166,7 +166,7 @@ function GuidedRunPanel(props: RunPanelProps & { contract: InputContract }) {
         onChange={(name, value) => setValues((v) => ({ ...v, [name]: value }))}
       />
       <div className="row">
-        <Button variant="primary" disabled={busy} onClick={() => void run()}>
+        <Button variant="primary" disabled={busy} onClick={() => run()}>
           {busy ? 'Running…' : 'Run'}
         </Button>
       </div>
@@ -238,7 +238,7 @@ function FreeFormRunPanel(props: RunPanelProps) {
         >
           Add a detail
         </Button>
-        <Button variant="primary" disabled={busy} onClick={() => void run()}>
+        <Button variant="primary" disabled={busy} onClick={() => run()}>
           {busy ? 'Running…' : 'Run'}
         </Button>
       </div>

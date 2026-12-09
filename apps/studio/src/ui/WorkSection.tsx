@@ -186,7 +186,9 @@ export function WorkSection(props: {
         </section>
       ) : null}
       {props.compilation === undefined ? (
-        extCount > 0 ? null : <FirstTime goToSetup={props.goToSetup} />
+        extCount > 0 ? null : (
+          <FirstTime goToSetup={props.goToSetup} />
+        )
       ) : here.length === 0 ? (
         <EmptyState title="XO did not find a process in this document">
           It found rules, but could not put them in a sequence. You can still review the individual rules in Sources.

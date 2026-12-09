@@ -232,7 +232,7 @@ function CapabilityCard(props: {
           <div className="confirm" role="group" aria-label={`Confirm approval of ${c.name}`}>
             <p className="small">Approve “{c.name}”? This records your approval. Nothing is run.</p>
             <div className="row">
-              <Button variant="primary" disabled={approving} onClick={() => void approve()}>
+              <Button variant="primary" disabled={approving} onClick={() => approve()}>
                 {approving ? 'Approving…' : 'Confirm approval'}
               </Button>
               <Button variant="quiet" disabled={approving} onClick={() => setConfirming(false)}>

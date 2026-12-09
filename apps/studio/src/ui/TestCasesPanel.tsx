@@ -180,7 +180,7 @@ export function TestCasesPanel(props: {
                         variant="secondary"
                         disabled={!mayRun || busy !== undefined}
                         pending={busy === `run:${c.caseId}`}
-                        onClick={() => void runOne(c)}
+                        onClick={() => runOne(c)}
                         aria-label={`Run ${c.name}`}
                       >
                         Run
@@ -193,12 +193,12 @@ export function TestCasesPanel(props: {
                       >
                         Edit
                       </Button>
-                      <Button variant="secondary" onClick={() => void showHistory(c)} aria-label={`History of ${c.name}`}>
+                      <Button variant="secondary" onClick={() => showHistory(c)} aria-label={`History of ${c.name}`}>
                         {history?.caseId === c.caseId ? 'Hide history' : 'History'}
                       </Button>
                       {confirming === c.caseId ? (
                         <>
-                          <Button variant="secondary" onClick={() => void remove(c)} aria-label={`Confirm delete ${c.name}`}>
+                          <Button variant="secondary" onClick={() => remove(c)} aria-label={`Confirm delete ${c.name}`}>
                             Confirm delete
                           </Button>
                           <Button variant="quiet" onClick={() => setConfirming(undefined)}>
@@ -245,7 +245,7 @@ export function TestCasesPanel(props: {
               </li>
             ))}
           </ul>
-          <Button variant="secondary" disabled={!mayRun || busy !== undefined} pending={busy === 'all'} onClick={() => void runAll()}>
+          <Button variant="secondary" disabled={!mayRun || busy !== undefined} pending={busy === 'all'} onClick={() => runAll()}>
             Run all test cases
           </Button>
           {lastBatch !== undefined ? (

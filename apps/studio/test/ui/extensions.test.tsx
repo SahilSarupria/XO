@@ -197,14 +197,14 @@ describe('workflow extensions (Phases 2.1–2.4)', () => {
         <ExtensionsPanel workspaceId="w1" canManage />
       </SessionProvider>,
     );
-    await user.type(await screen.findByLabelText('What do you want XO to do?'), 'now i wanna create a brokerage reconciliation workflow');
-    await user.click(screen.getByRole('button', { name: 'Find a way to do it' }));
+    await user.type(await screen.findByLabelText('What should the workflow do?'), 'now i wanna create a brokerage reconciliation workflow');
+    await user.click(screen.getByRole('button', { name: 'Find a way' }));
     const designs = within(await screen.findByLabelText('Designs XO found'));
-    expect(designs.getByText(/On your labelled month: 15 matched correctly, 0 wrong, 0 missed/)).toBeInTheDocument();
+    expect(designs.getByText(/On a month you checked by hand: 15 matched correctly, 0 wrongly, 0 missed/)).toBeInTheDocument();
     expect(designs.getByText('It matched something wrongly, so it cannot be used.')).toBeInTheDocument();
-    expect(designs.getAllByRole('button', { name: 'Use this one' })).toHaveLength(1);
-    expect(designs.getByText(/model steps are off/)).toBeInTheDocument();
-    await user.click(designs.getByRole('button', { name: 'Use this one' }));
+    expect(designs.getAllByRole('button', { name: 'Use this workflow' })).toHaveLength(1);
+    expect(designs.getByText(/model steps are off/i)).toBeInTheDocument();
+    await user.click(designs.getByRole('button', { name: 'Use this workflow' }));
     await waitFor(() =>
       expect(api.calls.some((c) => c.path.endsWith('/approve') && (c.body as { digest: string }).digest === 'sha256:a')).toBe(true),
     );
@@ -254,9 +254,9 @@ describe('workflow extensions (Phases 2.1–2.4)', () => {
         <ExtensionsPanel workspaceId="w1" canManage={false} />
       </SessionProvider>,
     );
-    await user.type(await screen.findByLabelText('What do you want XO to do?'), 'reconcile brokerage');
-    await user.click(screen.getByRole('button', { name: 'Find a way to do it' }));
-    expect(await screen.findByText('Someone who manages this workspace approves a design.')).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Use this one' })).toBeNull();
+    await user.type(await screen.findByLabelText('What should the workflow do?'), 'reconcile brokerage');
+    await user.click(screen.getByRole('button', { name: 'Find a way' }));
+    expect(await screen.findByText('Someone who manages this workspace chooses the design.')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Use this workflow' })).toBeNull();
   });
 });

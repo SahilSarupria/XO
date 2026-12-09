@@ -171,7 +171,7 @@ export function AuditScreen(props: { workspace: Workspace; onManageMembers: () =
               ) : null}
               {moreProblem !== undefined ? <ProblemNotice problem={moreProblem} onRetry={() => void loadMore()} /> : null}
               {next !== undefined ? (
-                <Button variant="secondary" onClick={() => void loadMore()}>
+                <Button variant="secondary" onClick={() => loadMore()}>
                   Load older events
                 </Button>
               ) : null}
@@ -210,7 +210,7 @@ function ExportButtons(props: { workspace: Workspace }) {
             ? 'Evidence for a review. Not a compliance certificate.'
             : whyNot(props.workspace.role, 'manage', 'exporting the audit log')
         }
-        onClick={() => void run('json')}
+        onClick={() => run('json')}
       >
         Export evidence (JSON)
       </Button>
@@ -218,7 +218,7 @@ function ExportButtons(props: { workspace: Workspace }) {
         variant="quiet"
         disabled={!allowed || busy}
         title={allowed ? undefined : whyNot(props.workspace.role, 'manage', 'exporting the audit log')}
-        onClick={() => void run('csv')}
+        onClick={() => run('csv')}
       >
         CSV
       </Button>

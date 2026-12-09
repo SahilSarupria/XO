@@ -8,6 +8,7 @@ import { Button, ProblemNotice, Skeleton } from './primitives';
 import type { ChatController, UploadOutcome } from './useChat';
 import { AttachButton, AttachmentChips, DropArea, ProtectedNote, READ_THESE, SentDocuments, useAttachments } from './chat/attachments';
 import '../styles/chat.css';
+import { useAutoGrow } from './autogrow';
 import '../styles/attachments.css';
 
 /** The platform's refusal, verbatim, plus the next step for the chat refusals that have one. */
@@ -282,10 +283,10 @@ export function DiscoveryCard(props: { proposals: readonly DiscoveryProposalView
             </ul>
             {now === 'proposed' && props.onDecide !== undefined ? (
               <p className="chat-discovery-actions">
-                <Button variant="secondary" disabled={busy === p.proposalId} onClick={() => void decide(p, 'confirmed')}>
+                <Button variant="secondary" disabled={busy === p.proposalId} onClick={() => decide(p, 'confirmed')}>
                   Yes, that's right
                 </Button>{' '}
-                <Button variant="quiet" disabled={busy === p.proposalId} onClick={() => void decide(p, 'rejected')}>
+                <Button variant="quiet" disabled={busy === p.proposalId} onClick={() => decide(p, 'rejected')}>
                   No
                 </Button>
               </p>
@@ -428,6 +429,7 @@ export function ChatComposer(props: {
   const [attached, setAttached] = useState<readonly string[]>([]);
   const inputId = useId();
   const box = useRef<HTMLTextAreaElement>(null);
+  useAutoGrow(box, text, 240);
   const query = mentionQuery(text);
   const suggestions = query === undefined ? [] : matchXos(props.xos, query).filter((x) => !attached.includes(x.label));
   useEffect(() => {
@@ -475,6 +477,7 @@ export function ChatComposer(props: {
           ref={box}
           id={inputId}
           rows={2}
+          className="autogrow"
           value={text}
           placeholder="Ask, decide, request, or correct — type @ for an installed XO, or attach files…"
           onChange={(e) => setText(e.target.value)}
@@ -621,7 +624,7 @@ export function ChatScreen(props: { chat: ChatController; xos: readonly Attachab
         <Button variant="secondary" className="chat-new" onClick={chat.startNew}>
           + New chat
         </Button>
-        <Button variant="quiet" className="chat-new" onClick={() => void chat.startDiscovery()}>
+        <Button variant="quiet" className="chat-new" onClick={() => chat.startDiscovery()}>
           What did XO find?
         </Button>
         <ThreadList chat={chat} />

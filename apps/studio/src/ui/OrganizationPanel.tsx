@@ -80,7 +80,7 @@ function Domains(props: { org: OrganizationSummary }) {
               {props.org.role === 'owner' || props.org.role === 'admin' ? (
                 <Button
                   pending={busy === `v:${d.domain}`}
-                  onClick={() => void run(`v:${d.domain}`, () => client.verifyCompanyDomain(props.org.orgId, d.domain))}
+                  onClick={() => run(`v:${d.domain}`, () => client.verifyCompanyDomain(props.org.orgId, d.domain))}
                 >
                   Check the record
                 </Button>
@@ -89,7 +89,7 @@ function Domains(props: { org: OrganizationSummary }) {
                 <Button
                   variant="quiet"
                   pending={busy === `r:${d.domain}`}
-                  onClick={() => void run(`r:${d.domain}`, () => client.releaseCompanyDomain(props.org.orgId, d.domain))}
+                  onClick={() => run(`r:${d.domain}`, () => client.releaseCompanyDomain(props.org.orgId, d.domain))}
                 >
                   Release
                 </Button>

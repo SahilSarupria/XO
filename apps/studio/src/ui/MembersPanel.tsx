@@ -106,7 +106,7 @@ export function MembersPanel(props: { workspaceId: string; role: WorkspaceRole |
                       disabled={busy || !canManage}
                       title={disabledReason}
                       aria-label={`Remove ${m.displayName ?? m.identityId}`}
-                      onClick={() => void run(() => client.removeMember(props.workspaceId, m.identityId))}
+                      onClick={() => run(() => client.removeMember(props.workspaceId, m.identityId))}
                     >
                       Remove
                     </Button>

@@ -119,7 +119,7 @@ export function WorkflowEditor(props: {
         variant="secondary"
         pending={draft.saving}
         disabled={!can(props.role, 'author') || draft.name.trim() === ''}
-        onClick={() => void draft.save()}
+        onClick={() => draft.save()}
       >
         Save
       </Button>

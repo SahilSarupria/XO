@@ -62,7 +62,16 @@ const stroke = { fill: 'none', strokeLinecap: 'round', strokeLinejoin: 'round' }
 
 export function BuildingIcon() {
   return (
-    <svg width="18" height="18" viewBox="0 0 24 24" stroke="var(--si-pill-text)" strokeWidth="1.8" aria-hidden="true" focusable="false" {...stroke}>
+    <svg
+      width="18"
+      height="18"
+      viewBox="0 0 24 24"
+      stroke="var(--si-pill-text)"
+      strokeWidth="1.8"
+      aria-hidden="true"
+      focusable="false"
+      {...stroke}
+    >
       <path d="M4 21V5a1 1 0 011-1h8a1 1 0 011 1v16M14 10h5a1 1 0 011 1v10M2 21h20M8 8h2M8 12h2M8 16h2" />
     </svg>
   );
@@ -70,7 +79,16 @@ export function BuildingIcon() {
 
 export function KeyIcon() {
   return (
-    <svg width="18" height="18" viewBox="0 0 24 24" stroke="var(--si-accent)" strokeWidth="1.8" aria-hidden="true" focusable="false" {...stroke}>
+    <svg
+      width="18"
+      height="18"
+      viewBox="0 0 24 24"
+      stroke="var(--si-accent)"
+      strokeWidth="1.8"
+      aria-hidden="true"
+      focusable="false"
+      {...stroke}
+    >
       <circle cx="8" cy="15" r="4" />
       <path d="M11 12l9-9M16 7l3 3M14 9l2 2" />
     </svg>
@@ -79,7 +97,16 @@ export function KeyIcon() {
 
 export function MailIcon() {
   return (
-    <svg width="26" height="26" viewBox="0 0 24 24" stroke="var(--si-accent)" strokeWidth="1.8" aria-hidden="true" focusable="false" {...stroke}>
+    <svg
+      width="26"
+      height="26"
+      viewBox="0 0 24 24"
+      stroke="var(--si-accent)"
+      strokeWidth="1.8"
+      aria-hidden="true"
+      focusable="false"
+      {...stroke}
+    >
       <rect x="3" y="5" width="18" height="14" rx="3" />
       <path d="M4 7l8 6 8-6" />
     </svg>
@@ -107,7 +134,18 @@ export function AlertIcon() {
 
 export function SpinnerIcon() {
   return (
-    <svg className="si-spin" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--si-accent-ink)" strokeWidth="3" strokeLinecap="round" aria-hidden="true" focusable="false">
+    <svg
+      className="si-spin"
+      width="18"
+      height="18"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="var(--si-accent-ink)"
+      strokeWidth="3"
+      strokeLinecap="round"
+      aria-hidden="true"
+      focusable="false"
+    >
       <circle cx="12" cy="12" r="9" opacity=".25" />
       <path d="M21 12a9 9 0 00-9-9" />
     </svg>
@@ -117,14 +155,32 @@ export function SpinnerIcon() {
 export function CheckIcon(props: { readonly size: number }) {
   return (
     <svg width={props.size} height={props.size} viewBox="0 0 12 12" aria-hidden="true" focusable="false">
-      <path d="M2 6.5l2.5 2.5L10 3.5" stroke="var(--si-chip-accent-text)" strokeWidth="1.8" fill="none" strokeLinecap="round" strokeLinejoin="round" />
+      <path
+        d="M2 6.5l2.5 2.5L10 3.5"
+        stroke="var(--si-chip-accent-text)"
+        strokeWidth="1.8"
+        fill="none"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
     </svg>
   );
 }
 
 export function LockIcon(props: { readonly size: number }) {
   return (
-    <svg width={props.size} height={props.size} viewBox="0 0 24 24" fill="none" stroke="var(--si-accent)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false">
+    <svg
+      width={props.size}
+      height={props.size}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="var(--si-accent)"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+      focusable="false"
+    >
       <rect x="5" y="11" width="14" height="9" rx="2" />
       <path d="M8 11V8a4 4 0 018 0v3" />
     </svg>

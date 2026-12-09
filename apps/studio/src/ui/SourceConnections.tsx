@@ -285,7 +285,7 @@ function AddServerFolder(props: { ws: string; onDone: (id: string) => void; onCa
             </Button>
           ) : null}
           {here?.path !== undefined ? (
-            <Button variant="primary" pending={busy} onClick={() => void connect(here.path!)}>
+            <Button variant="primary" pending={busy} onClick={() => connect(here.path!)}>
               Connect this folder
             </Button>
           ) : null}
@@ -316,7 +316,7 @@ function AddServerFolder(props: { ws: string; onDone: (id: string) => void; onCa
           placeholder="/Users/you/Documents/Brokerage April"
           autoComplete="off"
         />
-        <Button pending={busy} disabled={root.trim().length === 0} onClick={() => void connect(root)}>
+        <Button pending={busy} disabled={root.trim().length === 0} onClick={() => connect(root)}>
           Connect folder
         </Button>
       </details>
@@ -374,7 +374,7 @@ function AddDrive(props: { ws: string; provider: DriveProvider; onDone: (id: str
             anything.
           </p>
           {consent === undefined ? (
-            <Button variant="primary" onClick={() => void start()}>
+            <Button variant="primary" onClick={() => start()}>
               Connect a {PROVIDER_LABEL[props.provider]} account
             </Button>
           ) : (
@@ -461,7 +461,7 @@ function FolderBrowser(props: { ws: string; provider: DriveProvider; credentialI
                 <Button onClick={() => setTrail([...trail, f])} aria-label={`Look inside ${f.name}`}>
                   Look inside
                 </Button>
-                <Button variant="primary" pending={busy === f.ref} onClick={() => void connect(f)} aria-label={`Connect ${f.name}`}>
+                <Button variant="primary" pending={busy === f.ref} onClick={() => connect(f)} aria-label={`Connect ${f.name}`}>
                   Connect this folder
                 </Button>
               </div>
@@ -630,7 +630,7 @@ function AddMailbox(props: { ws: string; options: SourceConnectionOptions; onDon
             <span>Read mail received from</span>
             <input type="date" value={since} onChange={(e) => setSince(e.target.value)} />
           </label>
-          <Button variant="primary" pending={busy} onClick={() => void connect()}>
+          <Button variant="primary" pending={busy} onClick={() => connect()}>
             Connect this mailbox
           </Button>
           {busy ? <Spinner label="Reading the mailbox" /> : null}
@@ -712,7 +712,7 @@ function MailPassword(props: {
         variant="primary"
         pending={busy}
         disabled={host.trim() === '' || password === '' || portNumber === undefined}
-        onClick={() => void save()}
+        onClick={() => save()}
       >
         Save and continue
       </Button>
@@ -750,7 +750,7 @@ function MailSignIn(props: { ws: string; protocol: 'microsoft_graph' | 'gmail_ap
         </Button>
       ))}
       {consent === undefined ? (
-        <Button variant={mine.length === 0 ? 'primary' : 'quiet'} onClick={() => void start()}>
+        <Button variant={mine.length === 0 ? 'primary' : 'quiet'} onClick={() => start()}>
           Sign in to {MAIL_PROTOCOL_LABEL[props.protocol]}
         </Button>
       ) : (
@@ -818,7 +818,7 @@ function AddComputer(props: { ws: string; onDone: (id: string, pairing: Pairing)
       </p>
       {problem !== undefined ? <ProblemNotice problem={problem} /> : null}
       <div className="row">
-        <Button variant="primary" pending={busy} onClick={() => void create()}>
+        <Button variant="primary" pending={busy} onClick={() => create()}>
           Get a pairing code
         </Button>
         <Button variant="quiet" onClick={props.onCancel}>
@@ -979,7 +979,7 @@ function ConnectionDetail(props: {
           <Button
             variant="primary"
             pending={busy === 'sync'}
-            onClick={() => void act('sync', () => client.syncSourceConnection(props.ws, c.connectionId))}
+            onClick={() => act('sync', () => client.syncSourceConnection(props.ws, c.connectionId))}
           >
             Sync now
           </Button>
@@ -1004,13 +1004,13 @@ function ConnectionDetail(props: {
         {manage ? (
           <Button
             pending={busy === 'pause'}
-            onClick={() => void act('pause', () => client.changeSourceConnection(props.ws, c.connectionId, c.paused ? 'resume' : 'pause'))}
+            onClick={() => act('pause', () => client.changeSourceConnection(props.ws, c.connectionId, c.paused ? 'resume' : 'pause'))}
           >
             {c.paused ? 'Resume' : 'Pause'}
           </Button>
         ) : null}
         {manage && c.kind === 'agent_folder' ? (
-          <Button pending={busy === 'pair'} onClick={() => void act('pair', () => client.pairSourceAgent(props.ws, c.connectionId))}>
+          <Button pending={busy === 'pair'} onClick={() => act('pair', () => client.pairSourceAgent(props.ws, c.connectionId))}>
             {unpaired ? 'Make a new pairing code' : 'Pair a different computer'}
           </Button>
         ) : null}
@@ -1131,10 +1131,10 @@ function Proposals(props: { ws: string; connection: SourceConnectionDetail; canD
                 {p.status === 'rejected' ? <p className="small">You said this is not right. XO will not use it.</p> : null}
                 {p.status === 'proposed' && props.canDecide ? (
                   <div className="row">
-                    <Button variant="primary" pending={busy === p.proposalId} onClick={() => void decide(p.proposalId, 'confirmed')}>
+                    <Button variant="primary" pending={busy === p.proposalId} onClick={() => decide(p.proposalId, 'confirmed')}>
                       Yes, that is right
                     </Button>
-                    <Button disabled={busy !== undefined} onClick={() => void decide(p.proposalId, 'rejected')}>
+                    <Button disabled={busy !== undefined} onClick={() => decide(p.proposalId, 'rejected')}>
                       No, that is not right
                     </Button>
                   </div>

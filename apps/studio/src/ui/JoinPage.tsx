@@ -77,7 +77,7 @@ function JoinPage(props: { account: ReactNode }) {
             <p>
               You have been invited to join a workspace. Joining gives you the access the person who made this link chose. It works once.
             </p>
-            <Button variant="primary" loading={phase.kind === 'busy'} onClick={() => void join()}>
+            <Button variant="primary" loading={phase.kind === 'busy'} onClick={() => join()}>
               Join this workspace
             </Button>
           </>

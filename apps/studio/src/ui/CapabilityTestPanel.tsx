@@ -125,23 +125,18 @@ export function CapabilityTestPanel(props: {
           variant="secondary"
           pending={busy === 'preview'}
           disabled={(contract === undefined && !parsed.ok) || !canAuthor || busy !== undefined}
-          onClick={() => void doPreview()}
+          onClick={() => doPreview()}
         >
           Preview
         </Button>
         {!approved ? (
-          <Button
-            variant="secondary"
-            pending={busy === 'approve'}
-            disabled={!canReview || busy !== undefined}
-            onClick={() => void approve()}
-          >
+          <Button variant="secondary" pending={busy === 'approve'} disabled={!canReview || busy !== undefined} onClick={() => approve()}>
             Approve this rule
           </Button>
         ) : (
           <Badge tone="success">approved</Badge>
         )}
-        <Button variant="primary" pending={busy === 'run'} disabled={!runnable || busy !== undefined} onClick={() => void testRun()}>
+        <Button variant="primary" pending={busy === 'run'} disabled={!runnable || busy !== undefined} onClick={() => testRun()}>
           Test Run
         </Button>
       </div>

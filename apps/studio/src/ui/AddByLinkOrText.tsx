@@ -73,7 +73,7 @@ export function AddByLinkOrText(props: {
       <Button
         variant="secondary"
         disabled={!allowed || busy || (mode === 'link' ? url.trim() === '' : text.trim() === '')}
-        onClick={() => void submit()}
+        onClick={() => submit()}
       >
         {busy ? 'Adding…' : mode === 'link' ? 'Import link' : 'Add text'}
       </Button>

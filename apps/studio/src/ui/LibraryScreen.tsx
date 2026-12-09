@@ -186,7 +186,7 @@ export function LibraryScreen(props: {
                     disabled={!canInstall || busy === item.id}
                     title={installHint}
                     aria-label={`Uninstall ${item.name}`}
-                    onClick={() => void act(item, 'uninstall')}
+                    onClick={() => act(item, 'uninstall')}
                   >
                     {busy === item.id ? 'Removing…' : 'Uninstall'}
                   </Button>
@@ -196,7 +196,7 @@ export function LibraryScreen(props: {
                     disabled={!canInstall || busy === item.id}
                     title={installHint}
                     aria-label={`Install ${item.name}`}
-                    onClick={() => void act(item, 'install')}
+                    onClick={() => act(item, 'install')}
                   >
                     {busy === item.id ? 'Installing…' : 'Install'}
                   </Button>

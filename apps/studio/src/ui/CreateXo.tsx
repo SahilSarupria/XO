@@ -155,7 +155,7 @@ export function CreateXo(props: {
                 <Button
                   variant={built === undefined ? 'primary' : 'secondary'}
                   disabled={docs.analysing !== undefined}
-                  onClick={() => void docs.analyse(source)}
+                  onClick={() => docs.analyse(source)}
                 >
                   {built === undefined ? 'Analyse' : 'Analyse again'}
                 </Button>

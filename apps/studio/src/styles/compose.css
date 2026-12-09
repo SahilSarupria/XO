@@ -1,0 +1,231 @@
+/* Setting up new work from a goal: the question, then the designs XO found, in plain words. */
+
+.cmp {
+  display: grid;
+  gap: var(--s-4);
+}
+.cmp-ask {
+  display: grid;
+  gap: 8px;
+}
+.cmp-label {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text-1);
+}
+.cmp-row {
+  display: flex;
+  align-items: flex-end;
+  gap: var(--s-3);
+}
+.cmp-goal {
+  flex: 1;
+  min-width: 0;
+  padding: 10px 12px;
+  font: inherit;
+  font-size: 15px;
+  line-height: 1.45;
+  color: var(--text-1);
+  background: var(--bg);
+  border: 1px solid var(--border-strong, var(--border));
+  border-radius: var(--radius);
+  resize: none;
+}
+.cmp-goal:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+.cmp-results {
+  display: grid;
+  gap: var(--s-3);
+}
+.cmp-lede {
+  margin: 0;
+  color: var(--text-2);
+}
+.cmp-foot {
+  margin: 0;
+  font-size: 13px;
+  color: var(--text-3);
+}
+
+.cmp-existing {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s-3);
+  padding: var(--s-3) var(--s-4);
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--warning, var(--accent));
+  border-radius: var(--radius);
+  background: var(--surface-1);
+}
+.cmp-existing p {
+  margin: 0;
+}
+
+.cmp-card {
+  display: grid;
+  gap: var(--s-3);
+  padding: var(--s-4) var(--s-5);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--surface-1);
+}
+.cmp-card[data-first='true'] {
+  border-color: var(--accent);
+}
+.cmp-card-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px var(--s-3);
+}
+.cmp-card-head h4 {
+  margin: 0;
+  font-size: 16px;
+  line-height: 1.35;
+}
+.cmp-origin {
+  font-size: 12.5px;
+  color: var(--text-3);
+}
+.cmp-what {
+  margin: 0;
+  color: var(--text-2);
+}
+.cmp-steps {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding-left: 1.2em;
+  color: var(--text-2);
+}
+.cmp-steps em {
+  font-style: normal;
+  color: var(--text-1);
+  font-weight: 600;
+}
+
+.cmp-choice {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: var(--s-3) var(--s-4);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+.cmp-choice legend {
+  padding: 0 4px;
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--text-1);
+}
+.cmp-choice label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+}
+.cmp-choice input {
+  accent-color: var(--accent);
+}
+.cmp-hint {
+  margin: 0;
+  font-size: 12.5px;
+  color: var(--text-3);
+}
+
+.cmp-more summary {
+  cursor: pointer;
+  font-size: 13.5px;
+  color: var(--text-2);
+}
+.cmp-more summary:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.cmp-more ul,
+.cmp-more p {
+  margin: 6px 0 0;
+  font-size: 13px;
+  color: var(--text-2);
+}
+.cmp-more ul {
+  padding-left: 1.2em;
+}
+
+.cmp-cannot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s-2);
+}
+.cmp-cannot p {
+  margin: 0;
+  font-size: 13.5px;
+  color: var(--text-2);
+}
+
+.cmp-check {
+  padding: var(--s-3) var(--s-4);
+  border-radius: var(--radius);
+  background: var(--warning-wash, var(--accent-wash));
+}
+.cmp-check p {
+  margin: 0;
+}
+.cmp-check ul {
+  margin: 4px 0 8px;
+  padding-left: 1.2em;
+}
+.cmp-ack {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13.5px;
+  cursor: pointer;
+}
+
+.cmp-score,
+.cmp-bad {
+  margin: 0;
+  font-size: 13.5px;
+}
+.cmp-bad {
+  color: var(--danger);
+}
+.cmp-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s-3);
+}
+
+@media (max-width: 640px) {
+  .cmp-row {
+    flex-direction: column;
+    align-items: stretch;
+  }
+}
+
+.cmp-cannot-build {
+  display: grid;
+  gap: 6px;
+  padding: var(--s-3) var(--s-4);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface-1);
+}
+.cmp-cannot-build p {
+  margin: 0;
+  color: var(--text-2);
+}
+.cmp-cannot-build p:first-child {
+  color: var(--text-1);
+  font-weight: 600;
+}

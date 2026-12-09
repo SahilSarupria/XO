@@ -173,11 +173,7 @@ export function ContextSection(props: {
                 {analysing === s.sourceId ? (
                   <Spinner label="Analysing" />
                 ) : (
-                  <Button
-                    variant={c === undefined ? 'primary' : 'secondary'}
-                    onClick={() => void analyse(s)}
-                    disabled={analysing !== undefined}
-                  >
+                  <Button variant={c === undefined ? 'primary' : 'secondary'} onClick={() => analyse(s)} disabled={analysing !== undefined}>
                     {c === undefined ? 'Analyse' : 'Analyse again'}
                   </Button>
                 )}

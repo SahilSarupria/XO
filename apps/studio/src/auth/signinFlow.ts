@@ -46,12 +46,14 @@ export function takePending(): PendingOAuth | undefined {
   }
 }
 
-export type SignInRoute =
-  | { readonly kind: 'callback'; readonly query: string }
-  | { readonly kind: 'email'; readonly token: string };
+export type SignInRoute = { readonly kind: 'callback'; readonly query: string } | { readonly kind: 'email'; readonly token: string };
 
 /** Which return trip this address is, if any. Pure. */
-export function readSignInRoute(loc: { readonly pathname: string; readonly search: string; readonly hash: string }): SignInRoute | undefined {
+export function readSignInRoute(loc: {
+  readonly pathname: string;
+  readonly search: string;
+  readonly hash: string;
+}): SignInRoute | undefined {
   if (loc.pathname === CALLBACK_PATH) return { kind: 'callback', query: loc.search };
   if (loc.pathname === EMAIL_PATH) {
     const t = new URLSearchParams(loc.hash.startsWith('#') ? loc.hash.slice(1) : loc.hash).get('token') ?? '';
@@ -96,7 +98,9 @@ export async function startInThisTab(
 }
 
 /** Desktop: the system browser, with a one-shot loopback listener for the return trip. */
-export async function signInThroughSystemBrowser(d: ProviderStart & { readonly login: SystemBrowserLogin }): Promise<AuthResult<XoSessionTokens>> {
+export async function signInThroughSystemBrowser(
+  d: ProviderStart & { readonly login: SystemBrowserLogin },
+): Promise<AuthResult<XoSessionTokens>> {
   let redirectUri: string;
   try {
     redirectUri = (await d.login.begin()).redirectUri;

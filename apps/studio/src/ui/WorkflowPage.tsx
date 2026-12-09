@@ -340,7 +340,7 @@ function PauseButtons(props: { workspaceId: string; w: WorkflowDetailView; role:
         variant="secondary"
         loading={busy}
         {...(!allowed ? { disabledReason: whyNot(props.role, 'author', 'pausing workflows') } : {})}
-        onClick={() => void act()}
+        onClick={() => act()}
       >
         {props.w.paused ? 'Resume this workflow' : 'Pause this workflow'}
       </Button>
