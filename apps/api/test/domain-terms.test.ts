@@ -23,6 +23,8 @@ const GUARDED = [
   'apps/api/src/constructed',
   'apps/api/src/routes/constructed-workflow-routes.ts',
   'apps/studio/src/ui/StepsAndApprovals.tsx',
+  'apps/api/src/goals',
+  'apps/studio/src/ui/PlanDesigns.tsx',
 ];
 
 const files = (p: string): string[] => {

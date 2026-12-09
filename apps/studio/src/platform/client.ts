@@ -7,6 +7,9 @@ import {
   type ConstructedWorkflowView,
   type DecisionView,
   type WorkflowDesignView,
+  parseDesign,
+  parsePlanRun,
+  type PlanRunView,
 } from './wire-constructed';
 import {
   parseConnectionAnswer,
@@ -926,7 +929,9 @@ export class XoClient {
   async uploadSource(ws: string, file: File, onProgress?: (sentBytes: number, totalBytes: number) => void): Promise<Result<Source>> {
     const buf = await readBytes(file);
     if (buf.byteLength > RESUMABLE_UPLOAD_THRESHOLD_BYTES) return this.uploadResumable(ws, file, buf, onProgress);
-    return this.call('POST', `/workspaces/${enc(ws)}/sources?filename=${encodeURIComponent(file.name)}`, (b) => parseSource(b), {
+    const folder = folderOfFile(file);
+    const where = `filename=${encodeURIComponent(file.name)}${folder !== undefined ? `&folder=${encodeURIComponent(folder)}` : ''}`;
+    return this.call('POST', `/workspaces/${enc(ws)}/sources?${where}`, (b) => parseSource(b), {
       body: buf,
       ...(file.type.length > 0 ? { contentType: file.type } : {}),
     });
@@ -948,7 +953,13 @@ export class XoClient {
     const digest = await globalThis.crypto.subtle.digest('SHA-256', buffer);
     const sha256 = [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, '0')).join('');
     const opened = await this.call('POST', base, parseUploadSession, {
-      ...this.json({ filename: file.name, size: bytes.byteLength, sha256, ...(file.type.length > 0 ? { mediaType: file.type } : {}) }),
+      ...this.json({
+        filename: file.name,
+        size: bytes.byteLength,
+        sha256,
+        ...(file.type.length > 0 ? { mediaType: file.type } : {}),
+        ...(folderOfFile(file) !== undefined ? { folder: folderOfFile(file) } : {}),
+      }),
     });
     if (!opened.ok) return opened;
     const session = opened.value;
@@ -1546,6 +1557,38 @@ export class XoClient {
       `/workspaces/${enc(ws)}/constructed-workflows/${enc(workflowId)}/runs/${enc(runId)}/approvals/${enc(approvalId)}`,
       parseConstructedRun,
       this.json({ action }),
+    );
+  }
+  // ---- ADR 0089: plans XO builds from a goal ----
+  /** The same plan with other wording for its emails: a new design to review and approve. */
+  reviseDesignWording(ws: string, designId: string, subject: string, body: string): Promise<Result<WorkflowDesignView>> {
+    return this.call(
+      'POST',
+      `/workspaces/${enc(ws)}/workflow-designs/${enc(designId)}/wording`,
+      (b) => parseDesign(obj(b, 'body')['design']),
+      this.json({ subject, body }),
+    );
+  }
+  planRun(ws: string, workflowId: string, runId: string): Promise<Result<PlanRunView>> {
+    return this.call('GET', `/workspaces/${enc(ws)}/constructed-workflows/${enc(workflowId)}/runs/${enc(runId)}/messages`, parsePlanRun);
+  }
+  /** The run's table as CSV text. */
+  planReport(ws: string, workflowId: string, runId: string): Promise<Result<string>> {
+    return this.call('GET', `/workspaces/${enc(ws)}/constructed-workflows/${enc(workflowId)}/runs/${enc(runId)}/report`, (t) => String(t), {
+      raw: true,
+    });
+  }
+  planSending(ws: string, workflowId: string): Promise<Result<'on' | 'off'>> {
+    return this.call('GET', `/workspaces/${enc(ws)}/constructed-workflows/${enc(workflowId)}/sending`, (b) =>
+      obj(obj(b, 'body')['sending'], 'sending')['state'] === 'on' ? 'on' : 'off',
+    );
+  }
+  setPlanSending(ws: string, workflowId: string, state: 'on' | 'off', credentialId?: string): Promise<Result<void>> {
+    return this.call(
+      'PUT',
+      `/workspaces/${enc(ws)}/constructed-workflows/${enc(workflowId)}/sending`,
+      () => undefined,
+      this.json({ state, ...(credentialId !== undefined ? { credentialId } : {}) }),
     );
   }
   constructedDecisions(ws: string, workflowId: string): Promise<Result<DecisionView[]>> {
@@ -2187,6 +2230,13 @@ export class XoClient {
 }
 
 const enc = encodeURIComponent;
+
+/** ADR 0089: the folder a file was in when a person chose a whole folder (the browser gives its path relative to that folder). */
+export function folderOfFile(file: File): string | undefined {
+  const rel = (file as File & { webkitRelativePath?: string }).webkitRelativePath ?? '';
+  const at = rel.lastIndexOf('/');
+  return at > 0 ? rel.slice(0, at) : undefined;
+}
 
 /** Blob.arrayBuffer() where available, FileReader otherwise (older browsers, jsdom). */
 function readBytes(file: Blob): Promise<ArrayBuffer> {

@@ -33,8 +33,15 @@ const BUILD =
 export function composeByWords(text: string): string | undefined {
   // "I'm an insurance broker and I want to …": who is asking is context; the request follows it (brokerage vertical, ADR 0079)
   const request = text.replace(PREFACE, '');
-  return BUILD.test(request) || AUTOMATE.test(request) ? text.trim().slice(0, 500) : undefined;
+  return BUILD.test(request) || AUTOMATE.test(request) || FOR_EACH.test(request) ? text.trim().slice(0, 500) : undefined;
 }
+
+/**
+ * ADR 0089: "send each person their own file", "remind every member whose … ", "email all our clients …": work to do for each record
+ * of a list is a workflow to plan, said in words a model is not needed to recognise.
+ */
+const FOR_EACH =
+  /^\s*(?:(?:now\s+)?(?:i|we)\s+(?:want|wanna|would\s+like|need)\s+(?:to\s+)?|please\s+|can\s+you\s+|could\s+you\s+|help\s+(?:me|us)\s+)?(?:send|e-?mail|mail|remind|notify|share|forward|distribute|deliver|inform|write\s+to)\b(?!\s+(?:me|us)\b).{0,300}?\b(?:each|every|everyone|everybody|all)\b.{0,300}$/i;
 
 /** "I'm a <role> and", "We are a <business>," before the request itself. */
 const PREFACE = /^\s*(?:i'?m|i\s+am|we'?re|we\s+are)\b[^.;!?]{1,100}?(?:\s+and\b|[,.;])\s*/i;
@@ -143,7 +150,10 @@ function checked(v: unknown): InterpretResult {
   if (typeof o['kind'] !== 'string' || !KINDS.includes(o['kind'])) return { ok: false };
   const text = (x: unknown, max: number) => (typeof x === 'string' ? x.trim().slice(0, max) : '');
   const choices = Array.isArray(o['choices'])
-    ? (o['choices'] as unknown[]).map((c) => text(c, 200)).filter((c) => c.length > 0).slice(0, 4)
+    ? (o['choices'] as unknown[])
+        .map((c) => text(c, 200))
+        .filter((c) => c.length > 0)
+        .slice(0, 4)
     : [];
   return {
     ok: true,

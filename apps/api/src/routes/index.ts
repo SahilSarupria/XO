@@ -232,6 +232,10 @@ export function registerRoutes(router: Router, deps: RegisterRoutesDeps): void {
     deps.env ?? process.env,
     deps.audit,
     deps.emailEndpoints,
+    {
+      ...(deps.chatProviderFactory !== undefined ? { providerFactory: deps.chatProviderFactory } : {}),
+      ...(deps.residency !== undefined ? { residency: deps.residency } : {}),
+    },
   );
   registerAgentRoutes(router, deps.workspaceStore, deps.workspaceDataConfig);
   registerDataProtectionRoutes(

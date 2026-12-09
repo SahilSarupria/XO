@@ -26,6 +26,8 @@ export interface UploadSession {
   readonly size: number;
   /** Lower-case hex SHA-256 the client declared for the whole file; checked on completion. */
   readonly sha256?: string;
+  /** ADR 0089: the folder the file was in, when a person uploaded a folder. */
+  readonly folder?: string;
   /** Bytes received so far; the next chunk must start here. */
   readonly offset: number;
   /** Offsets at which a chunk is stored, ascending. */
@@ -55,6 +57,7 @@ export class UploadSessionStore {
     readonly mediaType: string;
     readonly size: number;
     readonly sha256?: string;
+    readonly folder?: string;
   }): Promise<UploadSession> {
     await this.sweepExpired();
     const mine = (await this.all()).filter((s) => s.identityId === input.identityId);
@@ -73,6 +76,7 @@ export class UploadSessionStore {
       mediaType: input.mediaType,
       size: input.size,
       ...(input.sha256 !== undefined ? { sha256: input.sha256 } : {}),
+      ...(input.folder !== undefined ? { folder: input.folder } : {}),
       offset: 0,
       chunks: [],
       createdAt: at.toISOString(),

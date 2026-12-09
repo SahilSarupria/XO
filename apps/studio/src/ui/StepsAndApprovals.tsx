@@ -8,6 +8,7 @@ import type { ApiProblem } from '../platform/client';
 import type { ConstructedRunView, ConstructedWorkflowView, DecisionView, WorkflowDesignView } from '../platform/wire-constructed';
 import { Badge, Button, ProblemNotice, Spinner, formatWhen, loadedValue, useLoad } from './primitives';
 import { useSession } from './session';
+import { PlanDesignCard, PlanWorkflow } from './PlanDesigns';
 
 export function StepsAndApprovals(props: { workspaceId: string; canManage: boolean }) {
   const { client } = useSession();
@@ -36,9 +37,9 @@ export function StepsAndApprovals(props: { workspaceId: string; canManage: boole
   const workflows = loadedValue(list.state) ?? [];
   return (
     <section className="stack" aria-labelledby="steps-h">
-      <h3 id="steps-h">Approvals and procedures</h3>
+      <h3 id="steps-h">Approvals, procedures and other work</h3>
       <label className="stack">
-        <span>What should happen, step by step?</span>
+        <span>What should happen?</span>
         <textarea
           rows={2}
           value={goal}
@@ -52,50 +53,75 @@ export function StepsAndApprovals(props: { workspaceId: string; canManage: boole
         </Button>
       </div>
       {busy && designs === undefined ? <Spinner label="Designing the workflow" /> : null}
-      {designs?.map((d) => (
-        <div key={d.designId} className="card stack" aria-label="Design XO built">
-          <div className="row">
-            <strong>{d.name}</strong>
-            <span className="muted small">Built by XO from your goal{d.kind === 'approval' ? ', knowledge and documents' : ''}</span>
-          </div>
-          <ol className="stack small" aria-label="Steps">
-            {d.steps.map((s) => (
-              <li key={s}>{s}</li>
-            ))}
-          </ol>
-          {d.evidence.length > 0 ? (
-            <ul className="muted small">
-              {d.evidence.map((e) => (
-                <li key={e}>{e}</li>
+      {designs?.map((d, i) =>
+        d.kind === 'plan' ? (
+          <PlanDesignCard
+            key={d.designId}
+            workspaceId={props.workspaceId}
+            design={d}
+            first={i === 0}
+            canManage={props.canManage}
+            onInstalled={() => {
+              setDesigns(undefined);
+              setGoal('');
+              list.reload();
+            }}
+          />
+        ) : (
+          <div key={d.designId} className="card stack" aria-label="Design XO built">
+            <div className="row">
+              <strong>{d.name}</strong>
+              <span className="muted small">Built by XO from your goal{d.kind === 'approval' ? ', knowledge and documents' : ''}</span>
+            </div>
+            <ol className="stack small" aria-label="Steps">
+              {d.steps.map((s) => (
+                <li key={s}>{s}</li>
               ))}
-            </ul>
-          ) : null}
-          {d.warnings.length > 0 ? (
-            <div role="alert" className="stack">
-              <strong>Check before using it</strong>
-              <ul>
-                {d.warnings.map((w) => (
-                  <li key={w}>{w.charAt(0).toUpperCase() + w.slice(1)}.</li>
+            </ol>
+            {d.evidence.length > 0 ? (
+              <ul className="muted small">
+                {d.evidence.map((e) => (
+                  <li key={e}>{e}</li>
                 ))}
               </ul>
-            </div>
-          ) : null}
-          {d.notBuilt.length > 0 ? <p className="muted small">Not built: {d.notBuilt.join('; ')}.</p> : null}
-          {props.canManage ? (
-            <Button variant="primary" pending={busy} onClick={() => approve(d)}>
-              {d.warnings.length > 0 ? 'I checked the points above: use this one' : 'Use this one'}
-            </Button>
-          ) : (
-            <p className="muted small">Someone who manages this workspace approves a design.</p>
-          )}
-        </div>
-      ))}
+            ) : null}
+            {d.warnings.length > 0 ? (
+              <div role="alert" className="stack">
+                <strong>Check before using it</strong>
+                <ul>
+                  {d.warnings.map((w) => (
+                    <li key={w}>{w.charAt(0).toUpperCase() + w.slice(1)}.</li>
+                  ))}
+                </ul>
+              </div>
+            ) : null}
+            {d.notBuilt.length > 0 ? <p className="muted small">Not built: {d.notBuilt.join('; ')}.</p> : null}
+            {props.canManage ? (
+              <Button variant="primary" pending={busy} onClick={() => approve(d)}>
+                {d.warnings.length > 0 ? 'I checked the points above: use this one' : 'Use this one'}
+              </Button>
+            ) : (
+              <p className="muted small">Someone who manages this workspace approves a design.</p>
+            )}
+          </div>
+        ),
+      )}
       {problem !== undefined ? <ProblemNotice problem={problem} /> : null}
       {workflows.length > 0 ? (
         <ul className="stack" aria-label="Approvals and procedures in use">
-          {workflows.map((w) => (
-            <Installed key={w.workflowId} workspaceId={props.workspaceId} workflow={w} />
-          ))}
+          {workflows.map((w) =>
+            w.kind === 'plan' ? (
+              <li key={w.workflowId} className="card stack">
+                <div className="row">
+                  <strong>{w.name}</strong>
+                  <span className="muted small">approved {formatWhen(w.approvedAt)}</span>
+                </div>
+                <PlanWorkflow workspaceId={props.workspaceId} workflow={w} canManage={props.canManage} />
+              </li>
+            ) : (
+              <Installed key={w.workflowId} workspaceId={props.workspaceId} workflow={w} />
+            ),
+          )}
         </ul>
       ) : null}
     </section>

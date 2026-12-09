@@ -212,8 +212,9 @@ test('start: a ready workflow gets a prepared start; a draft, a paused and an in
 });
 
 test('start: with no matching workflow, one source read gives a proposal (creating is not starting); none read says what would help', async () => {
-  await withApp([pick({ kind: 'start', goal: 'Send each client their document' })], async (e) => {
-    const r = await ask(e, 'Send each client their document');
+  // (per-record work such as "send each client their document" is planned instead: see the compose test, ADR 0089)
+  await withApp([pick({ kind: 'start', goal: 'Onboard a new client' })], async (e) => {
+    const r = await ask(e, 'Onboard a new client');
     assert.equal(r.answer!.kind, 'cannot');
     assert.match(String(r.answer!['whatWouldHelp']), /Sources/);
   });
@@ -262,6 +263,10 @@ test('compose: asking for new ongoing work gives a card to compose it; by words 
       const said = "I'm an insurance broker and I want to automate my brokerage reconciliation.";
       assert.deepEqual((await ask(e, said)).answer, { kind: 'compose', goal: said });
       assert.deepEqual((await ask(e, 'Reconcile April brokerage')).answer, { kind: 'compose', goal: 'Reconcile April brokerage' });
+      // ADR 0089: work for each record of a list is a workflow to plan; "send me …" is not
+      const each = 'Send every member their own training plan';
+      assert.deepEqual((await ask(e, each)).answer, { kind: 'compose', goal: each });
+      assert.notEqual((await ask(e, 'Send me all the runs that failed')).answer!.kind, 'compose');
       assert.equal(e.provider.callLog.length, 0, 'no model was asked');
     },
     false,

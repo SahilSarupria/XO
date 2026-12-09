@@ -32,12 +32,25 @@ import type { WorkspaceDataConfig } from '../workspace/workspace-context.js';
 import type { WorkspaceRecord } from '../workspace/workspace.js';
 
 export const XO_CONNECTOR = 'xo';
-export type XoOperation = 'run_extension' | 'draft_chasers' | 'send_chasers' | 'record_decision';
-export const XO_OPERATIONS: Readonly<Record<XoOperation, 'write' | 'irreversible'>> = {
+export type XoOperation =
+  | 'run_extension'
+  | 'draft_chasers'
+  | 'send_chasers'
+  | 'record_decision'
+  | 'gather_records'
+  | 'draft_messages'
+  | 'send_messages'
+  | 'write_report';
+export const XO_OPERATIONS: Readonly<Record<XoOperation, 'read' | 'write' | 'irreversible'>> = {
   run_extension: 'write',
   draft_chasers: 'write',
   send_chasers: 'irreversible',
   record_decision: 'write',
+  // ADR 0089: the steps of a plan XO built from a goal
+  gather_records: 'read',
+  draft_messages: 'write',
+  send_messages: 'irreversible',
+  write_report: 'write',
 };
 
 export type XoImplementation = Partial<
@@ -59,7 +72,7 @@ export class OperationFailure extends ConnectorError {
 
 function xoConnector(impl: XoImplementation): Connector {
   const operations: Record<string, Connector['operations'][string]> = {};
-  for (const [name, sideEffect] of Object.entries(XO_OPERATIONS) as [XoOperation, 'write' | 'irreversible'][]) {
+  for (const [name, sideEffect] of Object.entries(XO_OPERATIONS) as [XoOperation, 'read' | 'write' | 'irreversible'][]) {
     const f = impl[name];
     if (f === undefined) continue;
     operations[name] = {
@@ -460,6 +473,121 @@ export function lowerProcedure(i: { readonly extensionId: string; readonly steps
         runTimeoutMs: 7 * DAY,
         cancellation: { onCancel: 'abandon' },
         ...(features.length > 0 ? { requiresFeatures: features } : {}),
+      },
+    ],
+  } as unknown as WorkflowComponent);
+}
+
+/**
+ * ADR 0089 — a plan XO built from a goal, as a Workflow IR definition. Each run reads the records again, drafts what the plan
+ * drafts, and, when the plan sends, waits for a person to approve exactly those drafts before anything goes. The plan itself (its
+ * lists, conditions, file matching and wording) is data the operations read from the approved workflow, pinned with it by digest.
+ */
+export function lowerGoalPlan(i: { readonly drafts: boolean; readonly sends: boolean; readonly report: boolean }): WorkflowComponent {
+  const ops: XoOperation[] = ['gather_records'];
+  const steps: Record<string, unknown>[] = [
+    {
+      id: 'gather',
+      type: 'act',
+      determinism: 'deterministic',
+      timeoutMs: 15 * 60_000,
+      connector: XO_CONNECTOR,
+      operation: 'gather_records',
+      sideEffect: 'read',
+      inputs: { asOf: { from: 'input.asOf' } },
+      outputs: { records: { type: 'integer' }, summary: { type: 'string' } },
+    },
+  ];
+  if (i.drafts) {
+    ops.push('draft_messages');
+    steps.push({
+      id: 'draft',
+      type: 'act',
+      determinism: 'deterministic',
+      needs: ['gather'],
+      timeoutMs: 5 * 60_000,
+      connector: XO_CONNECTOR,
+      operation: 'draft_messages',
+      sideEffect: 'write',
+      idempotencyKey: 'draft:{{run.id}}',
+      inputs: { records: { from: 'steps.gather.records' } },
+      outputs: { count: { type: 'integer' }, summary: { type: 'string' } },
+    });
+  }
+  if (i.drafts && i.sends) {
+    ops.push('send_messages');
+    steps.push(
+      {
+        id: 'approve',
+        type: 'approve',
+        determinism: 'human',
+        needs: ['draft'],
+        runIf: 'count > 0',
+        timeoutMs: 7 * DAY,
+        roles: ['reviewer'],
+        onTimeout: 'escalate',
+        onError: 'escalate',
+        summary: 'Send these emails? {{steps.draft.summary}}',
+        inputs: { summary: { from: 'steps.draft.summary' }, count: { from: 'steps.draft.count' } },
+        evidence: ['summary'],
+        outputs: { decision: { type: 'enum', enum: ['approved', 'rejected'] } },
+      },
+      {
+        id: 'send',
+        type: 'act',
+        determinism: 'deterministic',
+        needs: ['approve'],
+        // a run with nothing to send skips the approval, and the send with it
+        join: 'any',
+        runIf: "decision == 'approved'",
+        timeoutMs: 30 * 60_000,
+        connector: XO_CONNECTOR,
+        operation: 'send_messages',
+        sideEffect: 'irreversible',
+        idempotencyKey: 'send:{{run.id}}',
+        inputs: { decision: { from: 'steps.approve.decision', optional: true } },
+        outputs: { sent: { type: 'integer' }, summary: { type: 'string' } },
+      },
+    );
+  }
+  if (i.report) {
+    ops.push('write_report');
+    steps.push({
+      id: 'report',
+      type: 'act',
+      determinism: 'deterministic',
+      needs: [i.drafts ? 'draft' : 'gather'],
+      timeoutMs: 5 * 60_000,
+      connector: XO_CONNECTOR,
+      operation: 'write_report',
+      sideEffect: 'write',
+      idempotencyKey: 'report:{{run.id}}',
+      inputs: { records: { from: 'steps.gather.records' } },
+      outputs: { rows: { type: 'integer' } },
+    });
+  }
+  return checkComponent({
+    ...BASE,
+    connectors: [connectorDecl(ops)],
+    workflows: [
+      {
+        id: 'plan',
+        version: '1.0.0',
+        description: 'A workflow XO built from a goal',
+        triggers: [{ id: 'api', kind: 'api' }],
+        inputs: { asOf: { type: 'string', required: true } },
+        steps,
+        result: {
+          records: { from: 'steps.gather.records' },
+          ...(i.drafts ? { drafted: { from: 'steps.draft.count' } } : {}),
+          ...(i.drafts && i.sends
+            ? { sent: { from: 'steps.send.sent', optional: true }, outcome: { from: 'steps.send.summary', optional: true } }
+            : {}),
+        },
+        maxConcurrency: 1,
+        runTimeoutMs: 7 * DAY,
+        cancellation: { onCancel: 'abandon' },
+        ...(i.drafts && i.sends ? { requiresFeatures: ['approve', 'join_any'] } : {}),
       },
     ],
   } as unknown as WorkflowComponent);

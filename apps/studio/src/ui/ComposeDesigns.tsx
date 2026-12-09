@@ -2,10 +2,15 @@
  * Setting up new work from a goal: the person says what they want, XO offers the designs it found or built, each in plain words, and
  * the person picks one. Designs that differ in one choice are one card with that choice. What XO cannot do yet is said with what
  * would make it possible. Used on the Workflows screen and inside the Ask box.
+ *
+ * A goal that is not a comparison or a ledger is planned from the steps XO runs itself (ADR 0089): the plan's card says what it
+ * does and shows the emails it would write; once used, it runs right here.
  */
 import { useEffect, useRef, useState } from 'react';
 import type { ApiProblem } from '../platform/client';
 import type { CandidateView, CompositionView, ConstructionView } from '../platform/wire-ledgers';
+import type { ConstructedWorkflowView, WorkflowDesignView } from '../platform/wire-constructed';
+import { PlanDesignCard, PlanWorkflow } from './PlanDesigns';
 import { groupDesigns, isDirectionQuestion, leftOut, money, type DesignGroup } from '../domain/designs';
 import { Button, ProblemNotice, Spinner } from './primitives';
 import { useSession } from './session';
@@ -25,6 +30,8 @@ export function Compose(props: {
   const [busy, setBusy] = useState<string | undefined>(undefined);
   const [problem, setProblem] = useState<ApiProblem | undefined>(undefined);
   const [composition, setComposition] = useState<CompositionView | undefined>(undefined);
+  const [plans, setPlans] = useState<readonly WorkflowDesignView[] | undefined>(undefined);
+  const [planned, setPlanned] = useState<ConstructedWorkflowView | undefined>(undefined);
   const box = useRef<HTMLTextAreaElement>(null);
   useAutoGrow(box, goal, 160);
   // from the Ask box the goal was just said: it is not asked again unless the person wants to change it
@@ -34,10 +41,26 @@ export function Compose(props: {
     setBusy('find');
     setProblem(undefined);
     setComposition(undefined);
+    setPlans(undefined);
+    setPlanned(undefined);
     const r = await client.compose(props.workspaceId, g.trim());
+    if (!r.ok && r.problem.status === 412 && /cannot build this kind of workflow/.test(r.problem.message)) {
+      // not a comparison or a ledger: plan it from the steps XO runs itself
+      setBusy('plan');
+      const p = await client.designWorkflow(props.workspaceId, g.trim());
+      setBusy(undefined);
+      if (p.ok && p.value.length > 0) return setPlans(p.value);
+      return setProblem(p.ok ? r.problem : p.problem);
+    }
     setBusy(undefined);
     if (!r.ok) return setProblem(r.problem);
     setComposition(r.value);
+  };
+  const planInstalled = async (workflowId: string) => {
+    setPlans(undefined);
+    const l = await client.constructedWorkflows(props.workspaceId);
+    if (!l.ok) return setProblem(l.problem);
+    setPlanned(l.value.find((x) => x.workflowId === workflowId));
   };
   const approve = async (c: CandidateView) => {
     if (composition === undefined) return;
@@ -66,7 +89,9 @@ export function Compose(props: {
         <p className="cmp-looking">
           {busy === 'find'
             ? 'Looking at your documents and the installed designs…'
-            : 'XO looked at your documents and the installed designs.'}{' '}
+            : busy === 'plan'
+              ? 'Planning it from the steps XO runs, with your documents…'
+              : 'XO looked at your documents and the installed designs.'}{' '}
           <button type="button" className="cmp-link" onClick={() => setEditing(true)}>
             Change what it should do
           </button>
@@ -107,6 +132,34 @@ export function Compose(props: {
       ) : null}
 
       {busy === 'find' && editing ? <Spinner label="Looking at your documents and the installed designs" /> : null}
+      {busy === 'plan' ? <Spinner label="Planning it from the steps XO runs" /> : null}
+      {plans !== undefined ? (
+        <div className="cmp-results" aria-label="Workflows XO planned">
+          <p className="cmp-lede">
+            {plans.length === 1 ? 'XO planned one way to do this' : `XO planned ${plans.length} ways to do this`} from the steps it runs
+            itself, checked against your documents. Read what it would do; nothing is sent without your approval.
+          </p>
+          {plans.map((d, i) => (
+            <PlanDesignCard
+              key={d.designId}
+              workspaceId={props.workspaceId}
+              design={d}
+              first={i === 0}
+              canManage={props.canManage}
+              onInstalled={(id) => void planInstalled(id)}
+            />
+          ))}
+        </div>
+      ) : null}
+      {planned !== undefined ? (
+        <article className="cmp-card" aria-label="Workflow in use">
+          <header className="cmp-card-head">
+            <h4>{planned.name}</h4>
+            <span className="cmp-origin">In use. Find it later under Workflows.</span>
+          </header>
+          <PlanWorkflow workspaceId={props.workspaceId} workflow={planned} canManage={props.canManage} />
+        </article>
+      ) : null}
       {problem !== undefined && problem.status === 412 && /cannot build this kind of workflow/.test(problem.message) ? (
         // what XO cannot build yet is an answer, said plainly, not an error
         <div className="cmp-cannot-build" role="status">

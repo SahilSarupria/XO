@@ -1,0 +1,158 @@
+/* ADR 0089: a workflow XO planned from a goal — its steps, what it found, the emails it would write, and its runs. */
+
+.plan-steps {
+  list-style: decimal;
+}
+
+.plan-found {
+  display: grid;
+  gap: 4px;
+  font-size: 13.5px;
+  color: var(--text-2);
+}
+.plan-found-head {
+  margin: 0;
+  font-weight: 600;
+  color: var(--text-1);
+}
+.plan-found ul {
+  margin: 0;
+  padding-left: 1.2em;
+}
+
+.plan-examples {
+  display: grid;
+  gap: var(--s-3);
+}
+.plan-examples-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s-2) var(--s-3);
+}
+.plan-examples-head p {
+  margin: 0;
+  font-weight: 600;
+}
+
+/* an email as it would go: headers in a quiet grid, the body as written */
+.plan-email {
+  display: grid;
+  gap: var(--s-2);
+  padding: var(--s-3) var(--s-4);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--bg);
+}
+.plan-email-head {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 2px var(--s-3);
+  margin: 0;
+  font-size: 13.5px;
+}
+.plan-email-head dt {
+  color: var(--text-3);
+}
+.plan-email-head dd {
+  margin: 0;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  color: var(--text-1);
+}
+.plan-for {
+  color: var(--text-3);
+}
+.plan-email-body {
+  margin: 0;
+  padding-top: var(--s-2);
+  border-top: 1px solid var(--border);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--text-1);
+}
+.plan-file {
+  display: inline-block;
+  margin: 0 6px 2px 0;
+  padding: 1px 8px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  font-size: 12.5px;
+  background: var(--surface-1);
+}
+.plan-status {
+  margin-left: var(--s-2);
+  font-size: 12px;
+  color: var(--text-3);
+}
+.plan-status-sent {
+  color: var(--success, var(--text-2));
+}
+.plan-status-in_doubt,
+.plan-status-uncertain,
+.plan-status-failed {
+  color: var(--danger, var(--text-1));
+}
+
+.plan-wording {
+  display: grid;
+  gap: var(--s-3);
+}
+.plan-wording label {
+  display: grid;
+  gap: 4px;
+  font-size: 13.5px;
+  font-weight: 600;
+}
+.plan-wording input,
+.plan-wording textarea {
+  padding: 8px 10px;
+  font: inherit;
+  font-weight: 400;
+  font-size: 14px;
+  line-height: 1.45;
+  color: var(--text-1);
+  background: var(--bg);
+  border: 1px solid var(--border-strong, var(--border));
+  border-radius: var(--radius);
+  resize: none;
+}
+
+.plan-run {
+  display: grid;
+  gap: var(--s-3);
+}
+.plan-result {
+  display: grid;
+  gap: var(--s-3);
+}
+.plan-result-head,
+.plan-outcome {
+  margin: 0;
+}
+.plan-approve {
+  display: grid;
+  gap: var(--s-2);
+  padding: var(--s-3) var(--s-4);
+  border: 1px solid var(--accent);
+  border-radius: var(--radius);
+}
+.plan-approve p {
+  margin: 0;
+}
+.plan-emails {
+  display: grid;
+  gap: var(--s-2);
+  margin-top: var(--s-2);
+}
+.plan-sending {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s-2) var(--s-3);
+  font-size: 13.5px;
+  color: var(--text-2);
+}

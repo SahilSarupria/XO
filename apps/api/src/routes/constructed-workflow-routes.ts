@@ -10,6 +10,15 @@
  *   POST /workspaces/:ws/constructed-workflows/:id/runs/:runId/approvals/:approvalId   { action, comment? }   a signed decision
  *   GET  /workspaces/:ws/constructed-workflows/:id/decisions                       the approval workflow's register
  *
+ * ADR 0089 adds plans XO builds from any goal, out of the steps it runs itself (read a list, bring columns in, keep what the goal
+ * says, find each record's files, draft one email each, approve, send, keep a table):
+ *
+ *   GET  /workspaces/:ws/constructed-workflows/:id/runs/:runId/messages        each email of a run and what happened to it
+ *   GET  /workspaces/:ws/constructed-workflows/:id/runs/:runId/report          the run's table (CSV)
+ *   GET  /workspaces/:ws/constructed-workflows/:id/sending                     whether it sends, and through which connection
+ *   PUT  /workspaces/:ws/constructed-workflows/:id/sending       { state, credentialId? }
+ *   POST /workspaces/:ws/workflow-designs/:designId/wording      { subject, body }   the same plan with other wording (a new design)
+ *
  * A design is data, checked against the Workflow IR rules before it is shown. Approving pins it by digest; what the data or the
  * knowledge could not settle must be acknowledged. Nothing is sent without an approval step a person decided, and only what that
  * step showed is sent.
@@ -65,8 +74,15 @@ import {
 import type { WorkspaceRecord, WorkspaceStore } from '../workspace/workspace.js';
 import { runExtension } from './composition-routes.js';
 import { ledgerStore } from './ledger-routes.js';
+import { resolveResidency, type ResidencyPolicy } from '@xo/ai-core';
+import { executePlan, type BoundPlan, type PlanMessage } from '@xo/understanding';
+import { envProviderFactory, guardedFactory, type ProviderFactory } from '../chat/model-provider.js';
+import { lowerGoalPlan } from '../constructed/engine.js';
+import { planGoal } from '../goals/planner.js';
+import { planOperations, readSending, reportFile, runMessages, writeSending, type PlanContext } from '../goals/operations.js';
+import { planWorkspace } from '../goals/workspace-view.js';
 
-export type ConstructedKind = 'approval' | 'procedure';
+export type ConstructedKind = 'approval' | 'procedure' | 'plan';
 
 export interface DesignTrace {
   readonly kind: ConstructedKind;
@@ -83,6 +99,12 @@ export interface DesignTrace {
     readonly requester?: string;
   };
   readonly extensionId?: string;
+  /** Plan (ADR 0089): the bound plan the operations run, who proposed it, what was dropped and examples of what it drafts. */
+  readonly plan?: BoundPlan;
+  readonly origin?: 'goal' | 'model';
+  readonly dropped?: readonly string[];
+  readonly preview?: readonly PlanMessage[];
+  readonly modelNote?: string;
 }
 
 export interface WorkflowDesign {
@@ -110,7 +132,11 @@ export interface ConstructedWorkflow {
   readonly warningsAcknowledged: number;
 }
 
-const digestOf = (c: WorkflowComponent): string => createHash('sha256').update(JSON.stringify(c)).digest('hex');
+/** A design's digest: its component, and for a plan the plan its operations run, so approving pins both. */
+const digestOf = (c: WorkflowComponent, plan?: BoundPlan): string =>
+  createHash('sha256')
+    .update(plan === undefined ? JSON.stringify(c) : JSON.stringify({ component: c, plan }))
+    .digest('hex');
 const designs = (w: WorkspaceRecord, c: WorkspaceDataConfig) =>
   new JsonRecordStore<WorkflowDesign>(
     new LocalFsBlobStore(join(c.dataRootDir, w.workspaceId, 'workflow-designs')),
@@ -128,6 +154,22 @@ const bad = (m: string): never => {
   throw new XoError(ErrorCode.INVALID_ARGUMENT, m);
 };
 const today = () => new Date().toISOString().slice(0, 10);
+
+/** A goal that sends something to people is a plan with an approval in it, not a workflow of who approves what. */
+const MESSAGE_WORDS = /\b(?:send|sends|sending|e-?mail\w*|mail|share|forward|distribute|deliver|notify|remind\w*)\b/i;
+const LEDGER_WORDS = /\b(?:chase\w*|chasers?|overdue|outstanding|owed|owing|dues?|follow[- ]?ups?|reconcil\w*)\b/i;
+const sharesWords = (goal: string, e: ExtensionRecord): boolean => {
+  const words = new Set(
+    goal
+      .toLowerCase()
+      .split(/[^a-z]+/)
+      .filter((x) => x.length >= 4),
+  );
+  return `${e.blueprint.goal} ${e.blueprint.name}`
+    .toLowerCase()
+    .split(/[^a-z]+/)
+    .some((x) => x.length >= 5 && words.has(x));
+};
 
 /** The extension a procedure works on: the installed one whose goal and name share the most words with the procedure's goal. */
 function extensionFor(goal: string, exts: readonly ExtensionRecord[], needsFollowUp: boolean): ExtensionRecord | undefined {
@@ -154,7 +196,19 @@ export function registerConstructedWorkflowRoutes(
   env: Readonly<Record<string, string | undefined>>,
   audit?: AuditService,
   endpoints?: SendContext['endpoints'],
+  options: { readonly providerFactory?: ProviderFactory; readonly residency?: ResidencyPolicy } = {},
 ): void {
+  const residency = options.residency ?? resolveResidency(process.env);
+  // the model that may help plan from a goal (ADR 0089): the same governed access as chat and Ask (ADR 0087)
+  const providerFor = guardedFactory(options.providerFactory ?? envProviderFactory(process.env, residency), residency);
+  const planContext = (w: WorkspaceRecord, by: string): PlanContext => ({
+    workspace: w,
+    dataConfig,
+    env,
+    ...(audit !== undefined ? { audit } : {}),
+    by,
+    ...(endpoints !== undefined ? { endpoints } : {}),
+  });
   const body = async (req: ApiRequest) => {
     const b = await req.json<Record<string, unknown>>();
     if (!b.ok) throw b.error;
@@ -173,7 +227,10 @@ export function registerConstructedWorkflowRoutes(
       if (d === undefined) throw new NotFoundError('the extension’s ledger is gone');
       return { store, d };
     };
+    const plan =
+      wf.trace.kind === 'plan' && wf.trace.plan !== undefined ? planOperations(planContext(w, by), wf.workflowId, wf.trace.plan) : {};
     return {
+      ...plan,
       run_extension: async (args) => {
         const r = await runExtension(ctx, String(args['extensionId']), typeof args['asOf'] === 'string' ? args['asOf'] : today());
         return { read: r.read, recorded: r.recorded, matched: r.matched, status: r.coverage.status };
@@ -304,9 +361,14 @@ export function registerConstructedWorkflowRoutes(
     const out: WorkflowDesign[] = [];
     const procedure = constructProcedure(g);
     const sendsOrChases = procedure.steps.some((s) => s.op === 'draft_chasers' || s.op === 'send_chasers');
-    if (asksForProcedure(g) && (sendsOrChases || !asksForApproval(g))) {
-      const exts = await extensionStore(w, dataConfig).list();
-      const ext = extensionFor(g, exts, sendsOrChases);
+    // a procedure over a ledger is for goals about what is owed and chasing it, or that name an installed workflow's own words;
+    // any other goal is planned from XO's steps (ADR 0089)
+    const exts = asksForProcedure(g) ? await extensionStore(w, dataConfig).list() : [];
+    const aboutLedger = LEDGER_WORDS.test(g);
+    const ext0 = asksForProcedure(g) ? extensionFor(g, exts, sendsOrChases) : undefined;
+    const procedureFits = ext0 !== undefined && (aboutLedger || sharesWords(g, ext0));
+    if (asksForProcedure(g) && (sendsOrChases || !asksForApproval(g)) && (procedureFits || aboutLedger)) {
+      const ext = ext0;
       if (ext === undefined)
         throw new XoError(
           ErrorCode.PRECONDITION_FAILED,
@@ -347,7 +409,7 @@ export function registerConstructedWorkflowRoutes(
         createdAt: new Date().toISOString(),
         createdBy: by,
       });
-    } else if (asksForApproval(g)) {
+    } else if (asksForApproval(g) && (approvalRulesIn(g, '').length > 0 || !MESSAGE_WORDS.test(g))) {
       const rules: ApprovalRule[] = [...approvalRulesIn(g, `the goal says “${g.trim().slice(0, 160)}”`)];
       for (const c of await executableClaims(w, dataConfig, (c) => /\b(?:approv|sign[- ]?off|authori[sz])/i.test(c.text)).catch(() => []))
         rules.push(...approvalRulesIn(c.text, `approved knowledge ${c.id}`));
@@ -407,11 +469,50 @@ export function registerConstructedWorkflowRoutes(
         createdBy: by,
       });
     }
-    if (out.length === 0)
-      throw new XoError(
-        ErrorCode.PRECONDITION_FAILED,
-        'XO builds approval workflows (“route requests for approval”) and procedures of several steps (“reconcile, chase what is overdue, let me approve, then send”) here. Comparisons and ledgers are set up through compositions.',
-      );
+    if (out.length === 0) {
+      // ADR 0089: any other goal is planned from the steps XO runs itself, with the workspace's model when it may help
+      const sources = await new FsSourceStore(workspaceSourcesStore(w, dataConfig)).list();
+      const ws = await planWorkspace(w, dataConfig, sources.ok ? sources.value.filter((r) => r.retired === undefined) : []);
+      const planned = await planGoal({ workspace: w, dataConfig, env, providerFor, goal: g, ws });
+      if (planned.designs.length === 0)
+        throw new XoError(
+          ErrorCode.PRECONDITION_FAILED,
+          `XO could not plan this yet: ${planned.gap?.why ?? 'nothing in the workspace fits the goal'}. ${planned.gap?.next ?? ''}`.trim(),
+        );
+      for (const p of planned.designs) {
+        const component = lowerGoalPlan({
+          drafts: p.plan.message !== undefined,
+          sends: p.plan.message?.send === true,
+          report: p.plan.report !== undefined,
+        });
+        out.push({
+          designId: `wd_${randomBytes(12).toString('hex')}`,
+          goal: g,
+          name: p.plan.name,
+          component,
+          digest: digestOf(component, p.plan),
+          trace: {
+            kind: 'plan',
+            steps: p.steps,
+            evidence: [
+              ...p.evidence,
+              p.origin === 'model'
+                ? 'the workspace’s model read the goal and proposed these steps; XO checked each one against the documents'
+                : 'read from the goal’s own words',
+            ],
+            warnings: p.warnings,
+            notBuilt: p.notBuilt,
+            plan: p.plan,
+            origin: p.origin,
+            dropped: p.dropped,
+            preview: p.preview,
+            ...(planned.modelNote !== undefined ? { modelNote: planned.modelNote } : {}),
+          },
+          createdAt: new Date().toISOString(),
+          createdBy: by,
+        });
+      }
+    }
     for (const d of out) await designs(w, dataConfig).put(d.designId, d);
     await recordAudit(req, w, dataConfig, {
       event: 'workflow_design.proposed',
@@ -579,5 +680,135 @@ export function registerConstructedWorkflowRoutes(
       .filter((l) => l.trim() !== '')
       .map((l) => JSON.parse(l) as Record<string, unknown>);
     return json(200, { decisions });
+  });
+
+  // ---- ADR 0089: plans built from a goal ----
+  const planWorkflow = async (req: ApiRequest, permission: 'read' | 'author', action?: string) => {
+    const w = await requireOwnedWorkspace(req, workspaceStore);
+    await requirePermission(req, w, permission, dataConfig, action !== undefined ? { action } : undefined);
+    const wf = await constructedWorkflowsStore(w, dataConfig).get(req.params['workflowId'] ?? '');
+    if (wf.trace.kind !== 'plan' || wf.trace.plan === undefined)
+      throw new NotFoundError('this workflow does not draft emails or keep tables');
+    return { w, wf };
+  };
+
+  router.get('/workspaces/:workspaceId/constructed-workflows/:workflowId/runs/:runId/messages', async (req) => {
+    const { w, wf } = await planWorkflow(req, 'read');
+    const m = await runMessages(planContext(w, callerIdentityId(req)), wf.workflowId, req.params['runId'] ?? '').catch(() => undefined);
+    if (m === undefined) throw new NotFoundError('no such run, or it has not gathered its records yet');
+    return json(200, { messages: m, sending: (await readSending(planContext(w, ''), wf.workflowId)) ?? { state: 'off' } });
+  });
+
+  router.get('/workspaces/:workspaceId/constructed-workflows/:workflowId/runs/:runId/report', async (req) => {
+    const { w, wf } = await planWorkflow(req, 'read');
+    let csv: Buffer;
+    try {
+      csv = await readFile(reportFile(planContext(w, ''), wf.workflowId, req.params['runId'] ?? ''));
+    } catch {
+      throw new NotFoundError('this run has no table');
+    }
+    const name = `${
+      wf.name
+        .replace(/[^A-Za-z0-9 _-]+/g, '')
+        .trim()
+        .slice(0, 60) || 'table'
+    }.csv`;
+    return {
+      status: 200,
+      headers: { 'content-type': 'text/csv; charset=utf-8', 'content-disposition': `attachment; filename="${name}"` },
+      body: csv,
+    };
+  });
+
+  router.get('/workspaces/:workspaceId/constructed-workflows/:workflowId/sending', async (req) => {
+    const { w, wf } = await planWorkflow(req, 'read');
+    return json(200, { sending: (await readSending(planContext(w, ''), wf.workflowId)) ?? { state: 'off' } });
+  });
+
+  // Sending: off until a manager (recently signed in) switches it on and names the email connection; anyone who may run the
+  // workflow can switch it off, at once (a batch stops at its next email).
+  router.put('/workspaces/:workspaceId/constructed-workflows/:workflowId/sending', async (req) => {
+    const { w, wf } = await planWorkflow(req, 'author', 'switch a workflow’s sending off');
+    const b = await body(req);
+    const state = b['state'];
+    if (state !== 'on' && state !== 'off') bad('"state" is on or off');
+    const credentialId = b['credentialId'];
+    if (state === 'on') {
+      await requirePermission(req, w, 'manage', dataConfig, { action: 'switch a workflow’s sending on' });
+      await requireRecentAuthentication(req, w, dataConfig, 'switch a workflow’s sending on');
+      if (typeof credentialId !== 'string' || !/^crd_[0-9a-f]{24}$/.test(credentialId))
+        bad('"credentialId" names the email connection the emails are sent through');
+      if (wf.trace.plan?.message?.send !== true) throw new XoError(ErrorCode.PRECONDITION_FAILED, 'this workflow does not send anything');
+    }
+    const ctx = planContext(w, callerIdentityId(req));
+    const before = await readSending(ctx, wf.workflowId);
+    const sending = {
+      state: state as 'on' | 'off',
+      ...(state === 'on'
+        ? { credentialId: credentialId as string }
+        : before?.credentialId !== undefined
+          ? { credentialId: before.credentialId }
+          : {}),
+      changedBy: callerIdentityId(req),
+      changedAt: new Date().toISOString(),
+    };
+    await writeSending(ctx, wf.workflowId, sending);
+    await recordAudit(req, w, dataConfig, {
+      event: 'constructed_workflow.sending_changed',
+      result: 'succeeded',
+      target: { kind: 'constructed-workflow', id: wf.workflowId },
+      detail: { state: state as string },
+    });
+    return json(200, { sending });
+  });
+
+  // Other wording for a plan's emails: the same plan, a new design with its own digest (the one reviewed is the one approved).
+  router.post('/workspaces/:workspaceId/workflow-designs/:designId/wording', async (req) => {
+    const w = await requireOwnedWorkspace(req, workspaceStore);
+    await requirePermission(req, w, 'author', dataConfig, { action: 'change a workflow design' });
+    const d = await designs(w, dataConfig).get(req.params['designId'] ?? '');
+    const plan = d.trace.plan;
+    if (d.trace.kind !== 'plan' || plan?.message === undefined) bad('this design drafts no email');
+    if (d.approved !== undefined) throw new XoError(ErrorCode.PRECONDITION_FAILED, `this design was approved as ${d.approved.workflowId}`);
+    const b = await body(req);
+    const subject = b['subject'];
+    const text = b['body'];
+    if (typeof subject !== 'string' || subject.trim() === '' || subject.length > 200)
+      bad('"subject" is the email’s subject, up to 200 characters');
+    if (typeof text !== 'string' || text.trim() === '' || text.length > 5000) bad('"body" is the email’s wording, up to 5,000 characters');
+    const ws = await planWorkspace(w, dataConfig);
+    const known = new Set(
+      (await executePlan(plan!, ws, today()).then((x) => ('problem' in x ? [] : x.items.flatMap((i) => Object.keys(i.values))))).map((h) =>
+        h.toLowerCase(),
+      ),
+    );
+    const unknown = [...`${subject as string} ${text as string}`.matchAll(/\{([^{}]{1,60})\}/g)]
+      .map((m) => m[1]!)
+      .filter((h) => h !== 'today' && !known.has(h.toLowerCase()));
+    if (unknown.length > 0)
+      bad(
+        `the records have no column ${unknown.map((h) => `“${h}”`).join(', ')}: use the column names in braces exactly as the list writes them`,
+      );
+    const next: BoundPlan = {
+      ...plan!,
+      message: { ...plan!.message!, subject: (subject as string).trim(), body: (text as string).trim() },
+    };
+    const batch = await executePlan(next, ws, today());
+    const revised: WorkflowDesign = {
+      ...d,
+      designId: `wd_${randomBytes(12).toString('hex')}`,
+      digest: digestOf(d.component, next),
+      trace: { ...d.trace, plan: next, preview: 'problem' in batch ? [] : batch.messages.slice(0, 3) },
+      createdAt: new Date().toISOString(),
+      createdBy: callerIdentityId(req),
+    };
+    await designs(w, dataConfig).put(revised.designId, revised);
+    await recordAudit(req, w, dataConfig, {
+      event: 'workflow_design.revised',
+      result: 'succeeded',
+      target: { kind: 'workflow-design', id: revised.designId },
+      detail: { from: d.designId },
+    });
+    return json(201, { design: revised });
   });
 }

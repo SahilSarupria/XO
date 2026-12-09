@@ -78,7 +78,7 @@ describe('approvals and procedures XO builds', () => {
         <StepsAndApprovals workspaceId="w1" canManage />
       </SessionProvider>,
     );
-    await user.type(screen.getByLabelText('What should happen, step by step?'), 'Route purchase requests for approval');
+    await user.type(screen.getByLabelText('What should happen?'), 'Route purchase requests for approval');
     await user.click(screen.getByRole('button', { name: 'Design it' }));
     const design = within(await screen.findByLabelText('Design XO built'));
     expect(design.getByText(/the rule that covers its “Amount” decides/)).toBeInTheDocument();

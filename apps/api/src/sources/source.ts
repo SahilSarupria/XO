@@ -36,7 +36,11 @@ export interface SourceRecord {
   readonly status: 'stored';
   /** Where the bytes came from. Absent on records written before imports existed (those were all uploads). */
   readonly origin?:
-    | { readonly kind: 'upload' }
+    /**
+     * ADR 0089: a file uploaded as part of a folder keeps the folder it was in, relative to the folder the person chose (for
+     * example `Term reports/Spring`). Metadata only: it is never a path on the server.
+     */
+    | { readonly kind: 'upload'; readonly folder?: string }
     | { readonly kind: 'url'; readonly url: string }
     /** UW-3: opened from an email uploaded to this workspace — which email (its source and digest) and which MIME part. */
     | {

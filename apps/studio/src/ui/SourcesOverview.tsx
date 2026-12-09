@@ -116,10 +116,12 @@ export function SourcesOverview(props: { ws: string; role: WorkspaceRole | undef
   // as for adding a connection anywhere in Studio: only a workspace's administrator
   const canAdd = props.role === undefined || props.role === 'admin';
   const input = useRef<HTMLInputElement>(null);
+  const folderInput = useRef<HTMLInputElement>(null);
   const [uploading, setUploading] = useState<string | undefined>(undefined);
   const upload = async (list: FileList | null) => {
     if (list === null) return;
-    for (const f of [...list]) {
+    // a folder brings everything in it: hidden system files are left out (XO keeps the folder each file was in)
+    for (const f of [...list].filter((x) => !x.name.startsWith('.') && !/^(?:thumbs\.db|desktop\.ini)$/i.test(x.name))) {
       setUploading(f.name);
       await client.uploadSource(props.ws, f);
     }
@@ -141,6 +143,9 @@ export function SourcesOverview(props: { ws: string; role: WorkspaceRole | undef
             <Button onClick={() => input.current?.click()} pending={uploading !== undefined}>
               {uploading !== undefined ? `Uploading ${uploading}` : 'Upload files'}
             </Button>
+            <Button variant="secondary" onClick={() => folderInput.current?.click()} disabled={uploading !== undefined}>
+              Upload a folder
+            </Button>
             {props.options.localFolder.available ? (
               <Button variant="primary" onClick={() => props.go({ kind: 'add-server-folder' })}>
                 Connect a folder
@@ -152,6 +157,18 @@ export function SourcesOverview(props: { ws: string; role: WorkspaceRole | undef
               multiple
               hidden
               aria-label="Files to upload"
+              onChange={(e) => {
+                void upload(e.target.files);
+                e.target.value = '';
+              }}
+            />
+            <input
+              ref={folderInput}
+              type="file"
+              multiple
+              hidden
+              aria-label="Folder to upload"
+              {...{ webkitdirectory: '', directory: '' }}
               onChange={(e) => {
                 void upload(e.target.files);
                 e.target.value = '';

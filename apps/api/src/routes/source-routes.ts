@@ -94,6 +94,26 @@ function acceptedFilename(raw: string | null | undefined): { filename: string; e
   return { filename: raw, extension };
 }
 
+/**
+ * ADR 0089: the folder a file was in, when a person uploads a folder. Relative names only: no leading slash, no "..", no empty or
+ * dot segment, at most eight levels and 240 characters. It is kept as metadata and never used as a path.
+ */
+export function acceptedFolder(raw: string | null | undefined): string | undefined {
+  if (raw === null || raw === undefined) return undefined;
+  const parts = raw
+    .replace(/\\/g, '/')
+    .split('/')
+    .map((p) => p.trim());
+  while (parts.length > 0 && parts[parts.length - 1] === '') parts.pop();
+  if (parts.length === 0) return undefined;
+  if (raw.length > 240 || parts.length > 8 || parts.some((p) => p === '' || p === '.' || p === '..' || /[\u0000-\u001f]/.test(p)))
+    throw new XoError(
+      ErrorCode.INVALID_ARGUMENT,
+      '"folder" is the folder the file was in, relative, like "Reports/Spring" (no "..", at most 8 levels)',
+    );
+  return parts.join('/');
+}
+
 /** Formats XO does not read, with the one step that makes them readable. */
 const CONVERT: Readonly<Record<string, string>> = {
   '.xls': 'an Excel 97–2003 workbook: open it in Excel or LibreOffice and save it as .xlsx (or .xlsb), then upload that',
@@ -122,7 +142,11 @@ export function registerSourceRoutes(
     }
 
     const mediaType = inferMediaType(extension, req.headers['content-type']);
-    const created = await storeSource(req, workspace, filename, extension, mediaType, new Uint8Array(bytes), { kind: 'upload' });
+    const folder = acceptedFolder(req.query.get('folder'));
+    const created = await storeSource(req, workspace, filename, extension, mediaType, new Uint8Array(bytes), {
+      kind: 'upload',
+      ...(folder !== undefined ? { folder } : {}),
+    });
     return json(201, toWireRecord(created));
   }
 
@@ -300,7 +324,7 @@ export function registerSourceRoutes(
 
   async function openUpload(req: ApiRequest): Promise<ApiResponse> {
     const { sessions, identityId } = await uploadContext(req);
-    const parsed = await req.json<{ filename?: unknown; size?: unknown; sha256?: unknown; mediaType?: unknown }>();
+    const parsed = await req.json<{ filename?: unknown; size?: unknown; sha256?: unknown; mediaType?: unknown; folder?: unknown }>();
     if (!parsed.ok) throw parsed.error;
     const body = parsed.value ?? {};
     const { filename, extension } = acceptedFilename(typeof body.filename === 'string' ? body.filename : undefined);
@@ -313,7 +337,16 @@ export function registerSourceRoutes(
       throw new XoError(ErrorCode.INVALID_ARGUMENT, '"sha256" must be 64 lower-case hex characters');
     }
     const mediaType = inferMediaType(extension, typeof body.mediaType === 'string' ? body.mediaType : undefined);
-    const session = await sessions.open({ identityId, filename, extension, mediaType, size, ...(sha256 !== undefined ? { sha256 } : {}) });
+    const folder = acceptedFolder(typeof body.folder === 'string' ? body.folder : undefined);
+    const session = await sessions.open({
+      identityId,
+      filename,
+      extension,
+      mediaType,
+      size,
+      ...(sha256 !== undefined ? { sha256 } : {}),
+      ...(folder !== undefined ? { folder } : {}),
+    });
     return json(201, sessionWire(session));
   }
 
@@ -338,7 +371,10 @@ export function registerSourceRoutes(
     const session = await sessions.get(req.params['uploadId'] ?? '', identityId);
     const bytes = await sessions.assemble(session);
     // The same door as a single-request upload: same checks, same parsing, same audit entry.
-    const created = await storeSource(req, workspace, session.filename, session.extension, session.mediaType, bytes, { kind: 'upload' });
+    const created = await storeSource(req, workspace, session.filename, session.extension, session.mediaType, bytes, {
+      kind: 'upload',
+      ...(session.folder !== undefined ? { folder: session.folder } : {}),
+    });
     await sessions.remove(session);
     return json(201, toWireRecord(created));
   }

@@ -12,6 +12,57 @@
  */
 import { passwordAuthPaths, studioPaths } from './openapi-studio.js';
 
+/** ADR 0089 — plans XO built from a goal: their emails, tables, sending switch and wording. */
+const GOAL_PLAN_PATHS: Record<string, Record<string, unknown>> = {
+  '/workspaces/{workspaceId}/constructed-workflows/{workflowId}/runs/{runId}/messages': {
+    get: {
+      summary: 'The emails of one run of a plan, and what happened to each (ADR 0089)',
+      'x-xo-permission': 'read',
+      parameters: ['workspaceId', 'workflowId', 'runId'].map((name) => ({ name, in: 'path', required: true, schema: { type: 'string' } })),
+      responses: {
+        '200': { description: '{ messages: { drafts, notDrafted, alreadySent, files }, sending }' },
+        '404': { description: 'No such run' },
+      },
+    },
+  },
+  '/workspaces/{workspaceId}/constructed-workflows/{workflowId}/runs/{runId}/report': {
+    get: {
+      summary: 'The table one run of a plan kept, as CSV (ADR 0089)',
+      'x-xo-permission': 'read',
+      parameters: ['workspaceId', 'workflowId', 'runId'].map((name) => ({ name, in: 'path', required: true, schema: { type: 'string' } })),
+      responses: { '200': { description: 'text/csv' }, '404': { description: 'This run kept no table' } },
+    },
+  },
+  '/workspaces/{workspaceId}/constructed-workflows/{workflowId}/sending': {
+    get: {
+      summary: 'Whether a plan sends its approved emails, and through which connection (ADR 0089)',
+      'x-xo-permission': 'read',
+      parameters: ['workspaceId', 'workflowId'].map((name) => ({ name, in: 'path', required: true, schema: { type: 'string' } })),
+      responses: { '200': { description: '{ sending }' } },
+    },
+    put: {
+      summary: 'Switch a plan’s sending on (manage role, recent sign-in, an email connection) or off (author role) (ADR 0089)',
+      'x-xo-permission': 'author',
+      description: 'Body `{ state: on|off, credentialId? }`. Off until switched on; switching off stops a batch at its next email.',
+      parameters: ['workspaceId', 'workflowId'].map((name) => ({ name, in: 'path', required: true, schema: { type: 'string' } })),
+      responses: {
+        '200': { description: '{ sending }' },
+        '400': { description: 'Bad body' },
+        '412': { description: 'This workflow sends nothing' },
+      },
+    },
+  },
+  '/workspaces/{workspaceId}/workflow-designs/{designId}/wording': {
+    post: {
+      summary: 'Other wording for a plan’s emails: the same plan as a new design with its own digest (ADR 0089; author role)',
+      'x-xo-permission': 'author',
+      description: 'Body `{ subject, body }`; a record’s value goes in as `{Column}`, with the list’s own column names.',
+      parameters: ['workspaceId', 'designId'].map((name) => ({ name, in: 'path', required: true, schema: { type: 'string' } })),
+      responses: { '201': { description: '{ design }' }, '400': { description: 'A column the records do not have' } },
+    },
+  },
+};
+
 /** ADR 0088 — the lifecycle of a workflow extension. */
 const LIFECYCLE_PATHS: Record<string, Record<string, unknown>> = {
   '/workspaces/{workspaceId}/extensions/{extensionId}/lifecycle': {
@@ -2323,10 +2374,11 @@ export const openApiDocument = {
     },
     '/workspaces/{workspaceId}/workflow-designs': {
       post: {
-        summary: 'Design an approval workflow or a multi-step procedure from a goal (ADR 0082; author role)',
+        summary:
+          'Design a workflow from a goal: an approval workflow, a procedure, or a plan of XO’s own steps (ADR 0082, 0089; author role)',
         'x-xo-permission': 'author',
         description:
-          'Body `{ goal }`. An approval goal gets a design from who-approves-what sentences in the goal or approved knowledge (never from data), applied to the workspace’s table of requests; with no such sentence, 412 says what to state. A goal of several steps (update, draft chasers, approve, send, escalate) gets a procedure over the installed workflow that fits; a send always follows an approval a person decides. Each design carries its steps, evidence, warnings and what was not built, and is checked against the Workflow IR rules.',
+          'Body `{ goal }`. Any other goal (ADR 0089) is planned from the steps XO runs itself — read a list, bring columns in from a related list, keep the records the goal names, find each record’s own files (by name, folder or text), draft one email each, a person approves, send, keep a table — read from the goal’s words and, when the workspace’s model is reachable, proposed by it from the documents’ structure (never a value); every step is checked against the documents and measured (`trace.kind` `plan`, with `plan`, `preview`, `dropped`, `origin`). An approval goal gets a design from who-approves-what sentences in the goal or approved knowledge (never from data), applied to the workspace’s table of requests; with no such sentence, 412 says what to state. A goal of several steps (update, draft chasers, approve, send, escalate) gets a procedure over the installed workflow that fits; a send always follows an approval a person decides. Each design carries its steps, evidence, warnings and what was not built, and is checked against the Workflow IR rules.',
         parameters: [{ name: 'workspaceId', in: 'path', required: true, schema: { type: 'string' } }],
         responses: { '201': { description: '{ designs }' } },
       },
@@ -2469,6 +2521,7 @@ export const openApiDocument = {
       },
     },
     ...LIFECYCLE_PATHS,
+    ...GOAL_PLAN_PATHS,
     '/workspaces/{workspaceId}/extensions/{extensionId}/waiting/{sourceId}': {
       post: {
         summary: 'Decide on a document the extension could not record (author role)',

@@ -1,0 +1,420 @@
+/**
+ * ADR 0089 in Studio: a workflow XO planned from a goal, out of the steps it runs itself.
+ *
+ * Before it is used, a card says what it will do step by step, what XO found in the documents, two or three of the emails it would
+ * write today (exactly as they would go), what to check, and what it cannot do. The wording can be changed before approving.
+ * Once in use, a run gathers the records, drafts the emails, and waits: the person reads every email and approves or not. Nothing
+ * goes while sending is off, and each email goes once.
+ */
+import { useRef, useState } from 'react';
+import type { ApiProblem } from '../platform/client';
+import type {
+  ConstructedRunView,
+  ConstructedWorkflowView,
+  PlanEmailView,
+  PlanRunView,
+  WorkflowDesignView,
+} from '../platform/wire-constructed';
+import { Button, ProblemNotice, Spinner, loadedValue, useLoad } from './primitives';
+import { useSession } from './session';
+import { useAutoGrow } from './autogrow';
+import '../styles/compose.css';
+import '../styles/plans.css';
+
+const sentence = (t: string) => {
+  const s = t.trim();
+  return `${s.charAt(0).toUpperCase()}${s.slice(1)}${/[.!?]$/.test(s) ? '' : '.'}`;
+};
+const plural = (k: number, one: string, many = `${one}s`) => `${k} ${k === 1 ? one : many}`;
+
+export function EmailPreview(props: { email: PlanEmailView; status?: string }) {
+  const e = props.email;
+  return (
+    <div className="plan-email">
+      <dl className="plan-email-head">
+        <dt>To</dt>
+        <dd>
+          {e.to.join(', ')} <span className="plan-for">({e.label})</span>
+          {props.status !== undefined ? (
+            <span className={`plan-status plan-status-${props.status}`}>{statusWords[props.status] ?? props.status}</span>
+          ) : null}
+        </dd>
+        <dt>Subject</dt>
+        <dd>{e.subject}</dd>
+        {e.attachments.length > 0 ? (
+          <>
+            <dt>Attached</dt>
+            <dd>
+              {e.attachments.map((a) => (
+                <span key={a} className="plan-file">
+                  {a}
+                </span>
+              ))}
+            </dd>
+          </>
+        ) : null}
+      </dl>
+      <p className="plan-email-body">{e.body}</p>
+    </div>
+  );
+}
+
+const statusWords: Readonly<Record<string, string>> = {
+  drafted: 'Waiting for approval',
+  sent: 'Sent',
+  in_doubt: 'May have been sent: check the Sent folder',
+  failed: 'Not sent',
+  uncertain: 'May have been sent: check the Sent folder',
+};
+
+/** One plan XO designed from the goal, for a person to read, adjust and use. */
+export function PlanDesignCard(props: {
+  workspaceId: string;
+  design: WorkflowDesignView;
+  first: boolean;
+  canManage: boolean;
+  onInstalled: (workflowId: string) => void;
+}) {
+  const { client } = useSession();
+  const [d, setD] = useState(props.design);
+  const [checked, setChecked] = useState(false);
+  const [editing, setEditing] = useState(false);
+  const [subject, setSubject] = useState(d.email?.subject ?? '');
+  const [body, setBody] = useState(d.email?.body ?? '');
+  const [problem, setProblem] = useState<ApiProblem | undefined>(undefined);
+  const [moreExamples, setMoreExamples] = useState(false);
+  const bodyBox = useRef<HTMLTextAreaElement>(null);
+  useAutoGrow(bodyBox, body, 320);
+  const id = `plan-${d.designId}`;
+  const needsCheck = d.warnings.length > 0 && !checked;
+  const examples = d.preview ?? [];
+
+  const use = async () => {
+    setProblem(undefined);
+    const r = await client.approveDesign(props.workspaceId, d.designId, d.digest, d.warnings.length > 0);
+    if (!r.ok) return setProblem(r.problem);
+    props.onInstalled(r.value);
+  };
+  const reword = async () => {
+    setProblem(undefined);
+    const r = await client.reviseDesignWording(props.workspaceId, d.designId, subject.trim(), body.trim());
+    if (!r.ok) return setProblem(r.problem);
+    setD(r.value);
+    setEditing(false);
+  };
+
+  return (
+    <article className="cmp-card" data-first={props.first} aria-labelledby={id}>
+      <header className="cmp-card-head">
+        <h4 id={id}>{d.name}</h4>
+        <span className="cmp-origin">
+          {d.origin === 'model' ? 'Planned with your model, checked against your documents' : 'Built by XO from your goal'}
+        </span>
+      </header>
+      <ol className="cmp-steps plan-steps" aria-label="What it does">
+        {d.steps.map((s) => (
+          <li key={s}>{sentence(s)}</li>
+        ))}
+      </ol>
+
+      {d.evidence.length > 0 ? (
+        <div className="plan-found">
+          <p className="plan-found-head">What XO found today</p>
+          <ul>
+            {d.evidence.map((e) => (
+              <li key={e}>{sentence(e)}</li>
+            ))}
+          </ul>
+        </div>
+      ) : null}
+
+      {d.email !== undefined && examples.length > 0 && !editing ? (
+        <section className="plan-examples" aria-label="Emails it would send">
+          <div className="plan-examples-head">
+            <p>
+              {examples.length === 1 ? 'The email it would write today' : 'Emails it would write today'}
+              {d.email.sends ? ', exactly as they would go' : ' (kept as drafts)'}
+            </p>
+            <Button variant="quiet" onClick={() => setEditing(true)}>
+              Change the wording
+            </Button>
+          </div>
+          <EmailPreview email={examples[0]!} />
+          {examples.length > 1 ? (
+            moreExamples ? (
+              examples.slice(1).map((e) => <EmailPreview key={`${e.label}-${e.subject}`} email={e} />)
+            ) : (
+              <button type="button" className="cmp-link" onClick={() => setMoreExamples(true)}>
+                Show {plural(examples.length - 1, 'more example')}
+              </button>
+            )
+          ) : null}
+        </section>
+      ) : null}
+      {d.email !== undefined && examples.length === 0 && !editing ? (
+        <p className="cmp-hint">No email would go today: no record meets the conditions yet.</p>
+      ) : null}
+
+      {editing ? (
+        <form
+          className="plan-wording"
+          onSubmit={(e) => {
+            e.preventDefault();
+            void reword();
+          }}
+        >
+          <p className="cmp-hint">
+            Put a record’s value in with its column name in braces, as the list writes it: for example {'{'}
+            {examples[0] !== undefined ? 'Name' : 'Column'}
+            {'}'}.
+          </p>
+          <label>
+            Subject
+            <input value={subject} onChange={(e) => setSubject(e.target.value)} maxLength={200} />
+          </label>
+          <label>
+            Wording
+            <textarea ref={bodyBox} className="autogrow" rows={5} value={body} onChange={(e) => setBody(e.target.value)} />
+          </label>
+          <div className="cmp-actions">
+            <Button type="submit" variant="primary" disabled={subject.trim() === '' || body.trim() === ''}>
+              Use this wording
+            </Button>
+            <Button variant="quiet" onClick={() => setEditing(false)}>
+              Keep the old wording
+            </Button>
+          </div>
+        </form>
+      ) : null}
+
+      {d.notBuilt.length > 0 ? (
+        <div className="cmp-cannot">
+          <p>
+            <strong>Not possible yet:</strong>
+          </p>
+          <ul>
+            {d.notBuilt.map((n) => (
+              <li key={n}>{sentence(n)}</li>
+            ))}
+          </ul>
+        </div>
+      ) : null}
+      {(d.dropped ?? []).length > 0 ? (
+        <details className="cmp-more">
+          <summary>{plural(d.dropped!.length, 'part')} left out, because your documents do not support it</summary>
+          <ul>
+            {d.dropped!.map((x) => (
+              <li key={x}>{sentence(x)}</li>
+            ))}
+          </ul>
+        </details>
+      ) : null}
+      {d.modelNote !== undefined ? <p className="cmp-foot">{sentence(d.modelNote)}</p> : null}
+
+      {d.warnings.length > 0 ? (
+        <div className="cmp-check" role="note">
+          <p>
+            <strong>Check first</strong>
+          </p>
+          <ul>
+            {d.warnings.map((w) => (
+              <li key={w}>{sentence(w)}</li>
+            ))}
+          </ul>
+          <label className="cmp-ack">
+            <input type="checkbox" checked={checked} onChange={(e) => setChecked(e.target.checked)} /> I have checked these
+          </label>
+        </div>
+      ) : null}
+      {problem !== undefined ? <ProblemNotice problem={problem} /> : null}
+      {props.canManage ? (
+        <div className="cmp-actions">
+          <Button variant={props.first ? 'primary' : 'secondary'} disabled={needsCheck || editing} onClick={() => use()}>
+            Use this workflow
+          </Button>
+          {d.email?.sends === true ? <span className="cmp-hint">Nothing is sent until you approve each run’s emails.</span> : null}
+        </div>
+      ) : (
+        <p className="cmp-foot">Someone who manages this workspace chooses the workflow.</p>
+      )}
+    </article>
+  );
+}
+
+function saveText(name: string, text: string) {
+  const url = URL.createObjectURL(new Blob([text], { type: 'text/csv;charset=utf-8' }));
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = name;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+/** A plan in use: run it, read every email, approve or not, switch sending, and download the run's table. */
+export function PlanWorkflow(props: { workspaceId: string; workflow: ConstructedWorkflowView; canManage: boolean; startNow?: boolean }) {
+  const { client } = useSession();
+  const w = props.workflow;
+  const [run, setRun] = useState<ConstructedRunView | undefined>(undefined);
+  const [emails, setEmails] = useState<PlanRunView | undefined>(undefined);
+  const [problem, setProblem] = useState<ApiProblem | undefined>(undefined);
+  const [sender, setSender] = useState<string | undefined>(undefined);
+  const accounts = useLoad(() => client.emailAccounts(props.workspaceId), [props.workspaceId]);
+  const senders = (loadedValue(accounts.state) ?? []).filter((a) => a.state === 'active');
+  const sendingNow = useLoad(
+    () =>
+      w.sends === true
+        ? client.planSending(props.workspaceId, w.workflowId)
+        : Promise.resolve({ ok: true as const, value: 'off' as const }),
+    [props.workspaceId, w.workflowId],
+  );
+
+  const show = async (r: ConstructedRunView | undefined) => {
+    setRun(r);
+    if (r === undefined) return;
+    const m = await client.planRun(props.workspaceId, w.workflowId, r.runId);
+    if (m.ok) setEmails(m.value);
+  };
+  const start = async () => {
+    setProblem(undefined);
+    setEmails(undefined);
+    const r = await client.runConstructed(props.workspaceId, w.workflowId);
+    if (!r.ok) return setProblem(r.problem);
+    await show(r.value.run);
+  };
+  const decide = async (action: 'approve' | 'reject') => {
+    const a = run?.waitingFor[0];
+    if (a === undefined || run === undefined) return;
+    setProblem(undefined);
+    const r = await client.decideConstructed(props.workspaceId, w.workflowId, a.runId, a.approvalId, action);
+    if (!r.ok) return setProblem(r.problem);
+    const again = await client.constructedRun(props.workspaceId, w.workflowId, run.runId);
+    await show(again.ok ? again.value.run : r.value.run);
+  };
+  const setSending = async (state: 'on' | 'off') => {
+    setProblem(undefined);
+    const r = await client.setPlanSending(
+      props.workspaceId,
+      w.workflowId,
+      state,
+      state === 'on' ? (sender ?? senders[0]?.credentialId) : undefined,
+    );
+    if (!r.ok) return setProblem(r.problem);
+    sendingNow.reload();
+    if (run !== undefined) await show(run);
+  };
+  const download = async () => {
+    if (run === undefined) return;
+    const r = await client.planReport(props.workspaceId, w.workflowId, run.runId);
+    if (!r.ok) return setProblem(r.problem);
+    saveText(`${w.name.replace(/[^A-Za-z0-9 _-]+/g, '').trim() || 'table'}.csv`, r.value);
+  };
+
+  const waiting = run?.waitingFor[0];
+  const drafts = emails?.drafts ?? [];
+  const sendingOn = (emails?.sending.state ?? loadedValue(sendingNow.state)) === 'on';
+  const outcome = typeof run?.outputs?.['outcome'] === 'string' ? (run.outputs['outcome'] as string) : undefined;
+  return (
+    <div className="plan-run">
+      <div className="cmp-actions">
+        <Button variant={run === undefined ? 'primary' : 'secondary'} onClick={() => start()}>
+          {run === undefined ? 'Run it now' : 'Run it again'}
+        </Button>
+        {run !== undefined && w.keepsTable === true ? (
+          <Button variant="quiet" onClick={() => download()}>
+            Download the table
+          </Button>
+        ) : null}
+      </div>
+      {run !== undefined && emails === undefined && run.state !== 'completed' ? <Spinner label="Reading the run" /> : null}
+      {run !== undefined && emails !== undefined ? (
+        <div className="plan-result" aria-label="This run">
+          <p className="plan-result-head">
+            {emails.records === emails.read
+              ? `${plural(emails.read, 'record')} read.`
+              : `${plural(emails.records, 'record')} of ${emails.read} meet the conditions.`}
+            {w.sends !== undefined ? ` ${plural(drafts.length, 'email')} drafted.` : ''}
+            {emails.alreadySent > 0 ? ` ${plural(emails.alreadySent, 'email')} already sent before, so not drafted again.` : ''}
+          </p>
+          {waiting !== undefined ? (
+            <div className="plan-approve" role="group" aria-label="Approve these emails">
+              <p>
+                <strong>Read them before they go.</strong> Approving sends exactly these {plural(drafts.length, 'email')}
+                {sendingOn ? '.' : ' once sending is switched on; while it is off nothing goes.'}
+              </p>
+              <div className="cmp-actions">
+                <Button variant="primary" onClick={() => decide('approve')}>
+                  {sendingOn ? `Approve and send ${plural(drafts.length, 'email')}` : 'Approve'}
+                </Button>
+                <Button variant="secondary" onClick={() => decide('reject')}>
+                  Don’t send
+                </Button>
+              </div>
+            </div>
+          ) : null}
+          {outcome !== undefined ? <p className="plan-outcome">{outcome}</p> : null}
+          {run.escalation !== undefined ? <p className="cmp-bad">{run.escalation}</p> : null}
+          {drafts.length > 0 ? (
+            <details className="cmp-more" open={waiting !== undefined}>
+              <summary>The {plural(drafts.length, 'email')}</summary>
+              <div className="plan-emails">
+                {drafts.map((e) => (
+                  <EmailPreview key={e.draftId} email={e} status={e.status} />
+                ))}
+              </div>
+            </details>
+          ) : null}
+          {emails.notDrafted.length > 0 ? (
+            <details className="cmp-more">
+              <summary>{plural(emails.notDrafted.length, 'record')} without an email</summary>
+              <ul>
+                {emails.notDrafted.map((n) => (
+                  <li key={`${n.label}-${n.why}`}>
+                    {n.label}: {n.why}
+                  </li>
+                ))}
+              </ul>
+            </details>
+          ) : null}
+        </div>
+      ) : null}
+      {w.sends === true ? (
+        <div className="plan-sending" role="group" aria-label="Sending">
+          {sendingOn ? (
+            <>
+              <span>Approved emails are sent.</span>
+              <Button variant="danger" onClick={() => setSending('off')}>
+                Stop sending
+              </Button>
+            </>
+          ) : (
+            <>
+              <span>Sending is off: approved emails wait.</span>
+              {props.canManage && senders.length > 0 ? (
+                <>
+                  <label className="small">
+                    Send from{' '}
+                    <select value={sender ?? senders[0]!.credentialId} onChange={(e) => setSender(e.target.value)}>
+                      {senders.map((a) => (
+                        <option key={a.credentialId} value={a.credentialId}>
+                          {a.accountLabel ?? a.provider}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                  <Button variant="secondary" onClick={() => setSending('on')}>
+                    Start sending
+                  </Button>
+                </>
+              ) : props.canManage ? (
+                <span className="cmp-hint">Connect an email account under Settings to send.</span>
+              ) : null}
+            </>
+          )}
+        </div>
+      ) : null}
+      {problem !== undefined ? <ProblemNotice problem={problem} /> : null}
+    </div>
+  );
+}
