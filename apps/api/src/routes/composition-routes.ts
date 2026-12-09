@@ -119,6 +119,8 @@ interface Composition {
   readonly labelled?: { readonly sourceIds: readonly string[]; readonly labels: Labels; readonly asOf: string };
   readonly candidates: readonly Candidate[];
   readonly modelUnavailable?: string;
+  /** Workflows already in the workspace built from the same design or reconciling the same documents, so none is set up twice by mistake. */
+  readonly existing?: readonly { readonly extensionId: string; readonly name: string }[];
   readonly approved?: {
     readonly digest: string;
     readonly extensionId: string;
@@ -198,6 +200,22 @@ async function runOnEngine(ctx: Parameters<typeof runExtension>[0], extensionId:
   );
 }
 
+/** A relationship a person confirmed in another workflow that reconciles the same two kinds of document, marked with where from. */
+async function sharedRelationship(
+  exts: ReturnType<typeof extensionStore>,
+  e: ExtensionRecord,
+): Promise<ExtensionRecord['relationship']> {
+  const r = e.blueprint.reconcile;
+  if (r === undefined) return undefined;
+  for (const o of await exts.list()) {
+    const or = o.blueprint.reconcile;
+    if (o.extensionId === e.extensionId || o.relationship === undefined || o.relationship.from !== undefined || or === undefined) continue;
+    if (or.reference.schema === r.reference.schema && or.reported.schema === r.reported.schema)
+      return { ...o.relationship, from: o.extensionId };
+  }
+  return undefined;
+}
+
 /** A run's counts for the run journal (ADR 0088): numbers only. */
 export const runCounts = (r: RunResult): Record<string, number> => ({
   read: r.read,
@@ -257,7 +275,10 @@ async function runExtensionNow(ctx: Parameters<typeof runExtension>[0], extensio
   const sources = new FsSourceStore(workspaceSourcesStore(ctx.workspace, ctx.dataConfig));
   const listed = await sources.list();
   if (!listed.ok) throw listed.error;
-  const done = new Set(ext.processed);
+  // A document XO asked about is tried again on every run: a person may have answered the same question since, here or in another
+  // workflow reading the same documents (decide once, ADR 0084), and the remembered answer then places it without asking.
+  const asked = new Set((ext.questions ?? []).map((q) => q.sourceId));
+  const done = new Set(ext.processed.filter((id) => !asked.has(id)));
   const pending = listed.value
     .filter((r) => r.retired === undefined && !done.has(r.sourceId))
     .sort((x, y) => x.createdAt.localeCompare(y.createdAt));
@@ -527,9 +548,9 @@ async function runExtensionNow(ctx: Parameters<typeof runExtension>[0], extensio
   // replies not yet linked stay pending: a chaser may still be recorded as sent; everything else is processed
   const stillPending = new Set(emails.filter((id) => unrouted.includes(id)));
   const touched = new Set(pending.map((r) => r.sourceId));
-  const next: ExtensionRecord = {
+  let next: ExtensionRecord = {
     ...ext,
-    processed: [...ext.processed, ...pending.map((r) => r.sourceId).filter((id) => !stillPending.has(id))],
+    processed: [...ext.processed.filter((id) => !asked.has(id)), ...pending.map((r) => r.sourceId).filter((id) => !stillPending.has(id))],
     unrouted: [...new Set([...ext.unrouted.filter((id) => !touched.has(id)), ...unrouted])],
     notRecorded: [...(ext.notRecorded ?? []).filter((n) => !touched.has(n.sourceId)), ...notRecorded],
     questions: [...(ext.questions ?? []).filter((q) => !touched.has(q.sourceId)), ...questions],
@@ -537,6 +558,9 @@ async function runExtensionNow(ctx: Parameters<typeof runExtension>[0], extensio
     placedAs,
     lastRunAt: new Date().toISOString(),
   };
+  // decide once: how two kinds of document relate, confirmed by a person in another workflow reading the same two, holds here too
+  const related = next.relationship ?? (await sharedRelationship(exts, next));
+  if (related !== undefined && next.relationship === undefined) next = { ...next, relationship: related };
   const reconciliation = await reconcileExtension(ctx, next, listed.value);
   await exts.put(next);
   if (reconciliation !== undefined) casesChanged += await queryCasesFrom(ctx, ext.ledgerId, reconciliation, asOf);
@@ -738,16 +762,16 @@ export function registerCompositionRoutes(
       // say why and what would help (ADR 0079, 0080): what XO tried to build, and which work the installed packs can set up
       const covers = [...new Map(patterns.map((p) => [p.id.split('.')[0], p])).values()]
         .slice(0, 6)
-        .map((p) => `“${p.goal}” (words: ${p.goalWords.join(', ')})`);
+        .map((p) => `“${p.name}”`);
       const tried =
         built.trace !== undefined
           ? `XO tried to build one from the workspace's documents: ${built.trace.why}. ${built.trace.next} `
-          : 'XO builds a design itself only for comparing records (reconcile, match, compare, check … against …). ';
+          : '';
       throw new XoError(
         ErrorCode.PRECONDITION_FAILED,
-        `no pattern in the installed packs fits this goal. ${tried}${
-          covers.length > 0 ? `The installed packs can set up: ${covers.join('; ')}. ` : 'No pack is installed. '
-        }Describe the goal with those words, or install a pack that covers it.`,
+        `XO cannot build this kind of workflow yet. ${tried}${
+          covers.length > 0 ? `Designs installed here: ${covers.join('; ')}. ` : ''
+        }Today XO sets up two kinds of work by itself: checking one set of records against another (reconcile, match, compare, check … against …), and keeping track of what is owed and chasing it (owed, overdue, chase, follow up). Describe the goal in those terms if it is one of them.`,
       );
     }
 
@@ -786,6 +810,17 @@ export function registerCompositionRoutes(
       (x, y) =>
         Number(y.shadow?.eligible ?? false) - Number(x.shadow?.eligible ?? false) || (y.shadow?.score ?? 0) - (x.shadow?.score ?? 0),
     );
+    // workflows already here that do the same: built from the same design, or reconciling the same two kinds of document
+    const base = (id: string) => id.replace(/\.tolerance-[\d.]+$/, '');
+    const pair = (b: Blueprint) => (b.reconcile !== undefined ? [b.reconcile.reference.schema, b.reconcile.reported.schema].sort().join('|') : '');
+    const existing = (await extensionStore(w, dataConfig).list())
+      .filter((e) => e.lifecycle?.state !== 'archived')
+      .filter((e) =>
+        scored.some(
+          (x) => base(x.blueprint.id) === base(e.blueprint.id) || (pair(x.blueprint) !== '' && pair(x.blueprint) === pair(e.blueprint)),
+        ),
+      )
+      .map((e) => ({ extensionId: e.extensionId, name: e.name }));
     const c: Composition = {
       compositionId: `cmp_${randomBytes(10).toString('hex')}`,
       goal: (goal as string).trim(),
@@ -794,6 +829,7 @@ export function registerCompositionRoutes(
       ...(labelled !== undefined ? { labelled } : {}),
       candidates: scored,
       ...(modelUnavailable !== undefined ? { modelUnavailable } : {}),
+      ...(existing.length > 0 ? { existing } : {}),
     };
     await write(w, c);
     await recordAudit(req, w, dataConfig, {

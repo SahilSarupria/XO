@@ -1,5 +1,5 @@
 import { defineResponseSchema, defineTemplate, type ConversationLayer, type JsonSchema } from '@xo/ai-core';
-import { governedText, type GovernedDeps } from '../chat/governed.js';
+import { governedText, modelProblem, type GovernedDeps } from '../chat/governed.js';
 import { escapeForPrompt } from '@xo/intelligence';
 import { ASK_PLACES, PLACE_LABEL, type AskContext, type AskPlace, type Interpretation } from './ask-types.js';
 
@@ -109,7 +109,7 @@ export function interpretPrompt(args: {
   return lines.join('\n');
 }
 
-export type InterpretResult = { readonly ok: true; readonly value: Interpretation } | { readonly ok: false };
+export type InterpretResult = { readonly ok: true; readonly value: Interpretation } | { readonly ok: false; readonly why?: string };
 
 export async function interpret(
   model: Pick<ConversationLayer, 'converseStructured'>,
@@ -196,12 +196,12 @@ export async function interpretGoverned(deps: GovernedDeps, args: Parameters<typ
         ],
       })
     ).text;
-  } catch {
-    return { ok: false };
+  } catch (e) {
+    return { ok: false, why: modelProblem(e) };
   }
   try {
     return checked(JSON.parse(raw.replace(/^```(?:json)?\s*|\s*```$/g, '')));
   } catch {
-    return { ok: false };
+    return { ok: false, why: 'the model answered in a form XO could not read' };
   }
 }

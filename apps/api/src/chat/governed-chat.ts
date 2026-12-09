@@ -94,6 +94,21 @@ export function conversationFields(history: readonly { role: string; content: st
   return Object.fromEntries(Object.entries(turns).sort(([a], [b]) => a.localeCompare(b)));
 }
 
+/** The leak guard's refusal as a 412 that says why; anything else as it is. */
+export async function chatErrors<T>(fn: () => Promise<T>): Promise<T> {
+  try {
+    return await fn();
+  } catch (e) {
+    const denial = getInferenceDenial(e);
+    if (denial !== undefined && denial.reason.startsWith('leak_guard'))
+      throw new XoError(
+        ErrorCode.PRECONDITION_FAILED,
+        `not sent to the hosted model: ${denial.message}. Leave the protected values out, or choose a model on this server.`,
+      );
+    throw e;
+  }
+}
+
 export async function chatReply(
   deps: GovernedDeps,
   turn: {

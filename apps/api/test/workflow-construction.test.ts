@@ -197,7 +197,7 @@ test('construction: nothing to compare is said plainly; a goal XO does not build
       );
       const other = await server.request('POST', `${base}/compositions`, { goal: 'Send the weekly newsletter' });
       assert.equal(other.status, 412);
-      assert.match(other.bodyText, /XO builds a design itself only for comparing records/);
+      assert.match(other.bodyText, /checking one set of records against another/);
     } finally {
       await server.stop();
     }

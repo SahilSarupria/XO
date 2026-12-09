@@ -62,9 +62,9 @@ export type LedgerOutcome =
 
 /** Whether a goal asks to keep track of what is owed and follow it up (the work this constructor builds). */
 export const asksToTrack = (goal: string): boolean =>
-  /\b(?:owed?|owing|outstanding|overdue|unpaid|chase\w*|follow[- ]?ups?|remind\w*|collect\w*|dues?|falls?\s+due|still\s+to\s+pay)\b/i.test(
-    goal,
-  );
+  /\b(?:owed?|owing|outstanding|overdue|unpaid|chase\w*|follow[- ]?ups?|remind\w*|dues?|falls?\s+due|still\s+to\s+pay)\b/i.test(goal) ||
+  // "collect" only about money: "collect payments", "collect what customers owe", not "a collection of folders"
+  /\bcollect(?:s|ed|ing)?\s+(?:the\s+)?(?:payments?|money|fees?|dues?|amounts?|receivables?|invoices?|what\b)/i.test(goal);
 
 /** A payment term stated in words ("due 30 days after", "within 45 days", "net 30"), or nothing. */
 export function termsIn(text: string, evidence: string): PaymentTerms | undefined {

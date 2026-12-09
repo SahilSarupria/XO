@@ -38,14 +38,28 @@ import type { RunnerDeps } from './generated-run-routes.js';
 import { ASK_PLACES, PLACE_LABEL, type AskAnswer, type AskContext, type AskPlace, type Interpretation } from '../ask/ask-types.js';
 import { composeByWords, interpretGoverned, navigateByWords, runLookupByWords } from '../ask/interpret.js';
 import { reachableModels } from '../chat/governed.js';
-import {
-  chatReply,
-  DOCUMENTS_NOTICE,
-  governedTurnResult,
-  parseDocumentIds,
-  readDocuments,
-  type ChatDocument,
-} from '../chat/governed-chat.js';
+import { parseDocumentIds, readDocuments, type ChatDocument } from '../chat/governed-chat.js';
+import { groundedTurn } from '../chat/grounded.js';
+import { modelProblem } from '../chat/governed.js';
+import { getInferenceDenial } from '@xo/ai-core';
+
+/** A conversation turn's result as the Ask box's answer. */
+function answerOf(r: TurnResult): AskAnswer {
+  return {
+    kind: 'answer',
+    text: r.text,
+    grounded: r.grounded,
+    confidence: r.confidence,
+    citations: r.citations.map((c) => ({
+      index: c.index,
+      sourceName: c.sourceName,
+      ...(c.sourceType !== undefined ? { sourceType: c.sourceType } : {}),
+      excerpt: c.excerpt,
+      ...(c.asOf !== undefined ? { asOf: c.asOf } : {}),
+    })),
+    notices: r.notices.map((n) => n.message),
+  };
+}
 
 type Save = (result: TurnResult, placeholders?: number) => Promise<void>;
 
@@ -206,20 +220,7 @@ export function registerAskRoutes(
     const r = turn.value;
     // A question asked inside a saved conversation is saved in it, so earlier chats, ratings and reopening work as they always did.
     await save?.(r);
-    return {
-      kind: 'answer',
-      text: r.text,
-      grounded: r.grounded,
-      confidence: r.confidence,
-      citations: r.citations.map((c) => ({
-        index: c.index,
-        sourceName: c.sourceName,
-        ...(c.sourceType !== undefined ? { sourceType: c.sourceType } : {}),
-        excerpt: c.excerpt,
-        ...(c.asOf !== undefined ? { asOf: c.asOf } : {}),
-      })),
-      notices: r.notices.map((n) => n.message),
-    };
+    return answerOf(r);
   }
 
   async function analyse(req: ApiRequest, workspace: WorkspaceRecord, documentId: string): Promise<AskAnswer> {
@@ -448,7 +449,7 @@ export function registerAskRoutes(
     } else if (documents.length > 0) {
       // a question about the files the person attached is a conversation about them: read and answered, nothing started or run
       usedModel = true;
-      answer = await answerAsChat(workspace, text, context, entities, history, documents, save);
+      answer = await answerGrounded(req, workspace, text, here, scope, history, documents, save);
     } else {
       // Everything else needs the model to choose a kind. No model chosen, or none usable, is said in words, not thrown.
       let reachable: ReturnType<typeof reachableModels> | undefined;
@@ -477,10 +478,15 @@ export function registerAskRoutes(
             workflows: entities.map((e) => ({ workflowId: e.workflowId, name: e.name })),
           },
         );
-        if (!picked.ok) answer = cannot('XO could not reach its model just now.', 'Try again in a moment. Nothing was changed.');
+        // a request XO could not interpret is still a question: it is answered from the workspace's knowledge
+        if (!picked.ok) answer = await answerGrounded(req, workspace, text, here, scope, history, [], save);
         else answer = await build(req, workspace, picked.value, text, context, here, entities, plain, scope, save, history);
       }
     }
+
+    // a conversation whose first question was answered with a card (not a saved reply) is still named after that question
+    if (conversationId !== undefined && firstMessage && answer.kind !== 'answer' && text !== '')
+      await conversations.append(conversationId, [], new Date(), text.replace(/\s+/g, ' ').slice(0, 60));
 
     await recordAudit(req, workspace, dataConfig, {
       event: 'ask.answered',
@@ -515,7 +521,7 @@ export function registerAskRoutes(
     switch (choice.kind) {
       case 'answer':
         // with only a typed-only hosted model (masked_hosted), the question is answered through the governed call
-        if (usable.length === 0) return answerAsChat(workspace, text, context, entities, history, [], save);
+        if (usable.length === 0) return answerGrounded(req, workspace, text, here, scope, history, [], save);
         return answerFromKnowledge(req, workspace, text, context, here, usable, scope, save);
       case 'clarify':
         return choice.choices.length >= 2
@@ -555,51 +561,52 @@ export function registerAskRoutes(
    * ADR 0087 — a question answered through the governed call, as a chat turn: the conversation so far, the names of the workspace's
    * workflows and documents, and any documents attached. Saved in the conversation like any answer; never grounded in citations.
    */
-  async function answerAsChat(
+  /**
+   * ADR 0087 — a question answered from the workspace's knowledge, with citations, through the governed call: evidence is found
+   * here, sent tokenised, and the model's markers are checked against it. Used when the only model is a contracted hosted one,
+   * when files are attached, and when the request could not be interpreted.
+   */
+  async function answerGrounded(
+    req: ApiRequest,
     workspace: WorkspaceRecord,
     text: string,
-    context: AskContext,
-    entities: readonly WorkflowEntity[],
+    here: WorkflowEntity | undefined,
+    scope: readonly string[],
     history: readonly { role: string; content: string }[],
     documents: readonly ChatDocument[],
     save: Save | undefined,
   ): Promise<AskAnswer> {
-    const sources = await new FsSourceStore(workspaceSourcesStore(workspace, dataConfig)).list();
-    const files = (sources.ok ? sources.value : []).filter((r) => r.retired === undefined).map((r) => r.originalFilename);
-    const extensions = await (await import('../extensions/extensions.js')).extensionStore(workspace, dataConfig).list();
-    let reply: Awaited<ReturnType<typeof chatReply>>;
+    const role = await requirePermission(req, workspace, 'read', dataConfig);
+    const principal: Principal = {
+      identityId: callerIdentityId(req),
+      workspaceId: workspace.workspaceId,
+      role,
+      ...(req.principal !== undefined ? { authenticated: req.principal } : {}),
+    };
+    let g: Awaited<ReturnType<typeof groundedTurn>>;
     try {
-      reply = await chatReply(
+      g = await groundedTurn(
         { workspace, dataConfig, env, providerFor },
         {
+          knowledge: options.knowledge?.(workspace) ?? defaultKnowledgePort(workspace, dataConfig),
+          principal,
+          question: here !== undefined ? `About the workflow named "${here.name}": ${text}` : text,
           history,
+          scope,
           documents,
-          message: text,
-          extra: [
-            {
-              name: 'workspace',
-              fields: {
-                place: PLACE_LABEL[context.place],
-                workflows: [...entities.map((e) => e.name), ...extensions.map((e) => e.name)].slice(0, 60).join('\n'),
-                documents: files.slice(0, 200).join('\n'),
-              },
-            },
-          ],
         },
       );
     } catch (e) {
-      if (e instanceof XoError && e.code === ErrorCode.PRECONDITION_FAILED) return cannot('XO did not send that to the model.', e.message);
-      return cannot('XO could not reach its model just now.', 'Try again in a moment. Nothing was changed.');
+      const denial = getInferenceDenial(e);
+      if (denial !== undefined && denial.reason.startsWith('leak_guard'))
+        return cannot(
+          'XO did not send that to the model.',
+          `${denial.message}. Leave the protected values out, or choose a model on this server.`,
+        );
+      return cannot('XO could not get an answer from its model.', `${modelProblem(e)}. Nothing was changed.`);
     }
-    const notice =
-      documents.length > 0
-        ? DOCUMENTS_NOTICE
-        : 'Answered from the conversation and the names of your workflows and documents, not from their contents.';
-    await save?.(
-      governedTurnResult(reply, text, notice, documents.length > 0 ? 'attached documents' : 'governed model'),
-      reply.typed ? reply.placeholders : undefined,
-    );
-    return { kind: 'answer', text: reply.text, grounded: false, confidence: 'low', citations: [], notices: [notice] };
+    await save?.(g.result, g.reply.typed ? g.reply.placeholders : undefined);
+    return answerOf(g.result);
   }
 
   router.post('/workspaces/:workspaceId/ask', guarded(ask));

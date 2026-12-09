@@ -22,7 +22,8 @@ import { FsSettingsStore } from '../settings/fs-settings-store.js';
 import { envProviderFactory, guardedFactory, type ProviderFactory } from '../chat/model-provider.js';
 import { resolveResidency, type ResidencyPolicy } from '@xo/ai-core';
 import { reachableModels } from '../chat/governed.js';
-import { chatReply, DOCUMENTS_NOTICE, governedTurnResult, HOSTED_NOTICE, parseDocumentIds, readDocuments } from '../chat/governed-chat.js';
+import { chatErrors, parseDocumentIds, readDocuments } from '../chat/governed-chat.js';
+import { groundedTurn } from '../chat/grounded.js';
 import type { TurnResult } from '@xo/intelligence';
 import { FsConversationStore, MAX_CONVERSATIONS_PER_IDENTITY, type Conversation } from '../intelligence/conversation-store.js';
 import { FsLearningPort } from '../intelligence/learning-store.js';
@@ -208,18 +209,23 @@ export function registerIntelligenceRoutes(
     let protectedValues: number | undefined;
     if (documents.length > 0 || usable.length === 0) {
       // A turn about attached documents, or a workspace whose only model is a contracted hosted one, is answered through the governed
-      // call: the conversation and documents go as records (tokenised for a hosted model) and nothing is searched or run.
-      const reply = await chatReply(
-        { workspace, dataConfig, env: process.env, providerFor },
-        { history: conversation.messages, documents, message: message.trim() },
+      // call: the workspace's knowledge is searched here, and the evidence, conversation and documents go as records (tokenised for a
+      // hosted model). The answer cites the evidence it rests on; nothing is run.
+      const g = await chatErrors(() =>
+        groundedTurn(
+          { workspace, dataConfig, env: process.env, providerFor },
+          {
+            knowledge: options.knowledge?.(workspace) ?? defaultKnowledgePort(workspace, dataConfig),
+            principal,
+            question: message.trim(),
+            history: conversation.messages,
+            scope,
+            documents,
+          },
+        ),
       );
-      if (reply.typed) protectedValues = reply.placeholders;
-      result = governedTurnResult(
-        reply,
-        message.trim(),
-        documents.length > 0 ? DOCUMENTS_NOTICE : HOSTED_NOTICE,
-        documents.length > 0 ? 'attached documents' : 'governed model',
-      );
+      if (g.reply.typed) protectedValues = g.reply.placeholders;
+      result = g.result;
     } else {
       const orchestrator = new IntelligenceOrchestrator({
         model,

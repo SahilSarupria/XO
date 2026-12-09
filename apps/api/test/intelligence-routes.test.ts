@@ -494,3 +494,44 @@ test('UW-4c: approved knowledge answers first — the reviewed claim reaches the
     assert.ok(compiled === -1 || approved < compiled, 'and ranks before unreviewed compiled output');
   });
 });
+
+test('ADR 0087: with only a contracted hosted model, answers still come from knowledge with citations; invented markers are dropped', async () => {
+  const { resolveResidency } = await import('@xo/ai-core');
+  const gemini = new ScriptableTestProvider('gemini', [
+    j({ answer: 'Alpha is held at customs [E1]. It may ship next week [E9].', answerable: true, confidence: 'high' }),
+  ]);
+  await withTempDir('xo-api-data-', async (dataDir) =>
+    withTempDir('xo-api-workspaces-', async (workspacesDir) => {
+      const server = await TestServer.start({
+        workspaceDataDir: dataDir,
+        workspacesDir,
+        residency: resolveResidency({ XO_RESIDENCY: 'masked_hosted', XO_HOSTED_MODEL_PROVIDERS: 'gemini' }),
+        chatProviderFactory: (id) => (id === 'gemini' ? gemini : undefined),
+        intelligenceKnowledge: () => new StaticKnowledgePort(evidence),
+      });
+      try {
+        const ws = (await server.request('POST', '/workspaces', {})).json<{ workspaceId: string }>().workspaceId;
+        const base = `/workspaces/${ws}`;
+        await server.request('PUT', `${base}/settings`, { model: { primary: { provider: 'gemini', model: 'gemini-3.5-flash-lite' } } });
+        const id = await start(server, base);
+        const res = await server.request('POST', `${base}/intelligence/conversations/${id}/turns`, {
+          message: 'What is the status of Project Alpha?',
+        });
+        assert.equal(res.status, 201, res.bodyText);
+        const r = res.json<Turn>().assistantMessage.result;
+        assert.equal(r.grounded, true);
+        assert.equal(r.confidence, 'high');
+        assert.deepEqual(
+          r.citations.map((c) => [c.index, c.sourceName]),
+          [[1, 'Weekly update']],
+        );
+        assert.equal(res.json<Turn>().assistantMessage.content, 'Alpha is held at customs [1]. It may ship next week.');
+        const sent = gemini.callLog[0]!.messages.map((m) => m.content).join("\n");
+        assert.match(sent, /Record "evidence_E1"/);
+        assert.match(sent, /held at customs/);
+      } finally {
+        await server.stop();
+      }
+    }),
+  );
+});

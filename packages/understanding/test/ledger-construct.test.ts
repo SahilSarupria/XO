@@ -139,3 +139,10 @@ test('ledger: amounts that do not agree are a point to check, not a verified map
   assert.equal(r.plans[0]!.amount.verified, false);
   assert.ok(r.plans[0]!.warnings.some((w) => w.startsWith('the amount columns were chosen by their names only')));
 });
+
+test('"collect" means money only when it says so: a collection of folders is not a ledger', () => {
+  assert.equal(asksToTrack('send each client their certificate from a collection of certificate folders'), false);
+  assert.equal(asksToTrack('we collect documents from branches'), false);
+  assert.ok(asksToTrack('collect payments from members each month'));
+  assert.ok(asksToTrack('collect what customers owe'));
+});

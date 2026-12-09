@@ -305,7 +305,7 @@ export async function governedBlueprintModel(
   const now = deps.now ?? (() => new Date());
   const settings = await new FsSettingsStore(workspaceStateStore(deps.workspace, deps.dataConfig), deps.workspace.workspaceId).get();
   const mode = settings.modelSteps?.mode ?? 'off';
-  if (mode === 'off') return { unavailable: 'model steps are off for this workspace, so only the packs’ patterns were offered' };
+  if (mode === 'off') return { unavailable: 'XO did not use a model to adapt designs to your documents (model help is off under Settings → Models), so only the installed designs and what XO built itself were offered' };
   const providerFor = deps.dataConfig.models?.providerFor;
   if (providerFor === undefined) return { unavailable: 'this instance has no model configured' };
   const chosen = chooseModel(settings, providerFor, mode);

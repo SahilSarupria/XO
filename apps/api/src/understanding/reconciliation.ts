@@ -42,6 +42,8 @@ export interface RelationshipDecision {
   readonly reportedColumn: string;
   readonly by: string;
   readonly at: string;
+  /** Decided once (ADR 0084): confirmed in another workflow reading the same documents, and used here as it was. */
+  readonly from?: string;
 }
 
 export interface ReferenceRequest {

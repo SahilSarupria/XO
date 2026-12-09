@@ -13,6 +13,8 @@
 import {
   buildEgressRequest,
   egressOf,
+  getInferenceDenial,
+  getProviderFailure,
   EgressBoundaryError,
   runWithProtection,
   tokeniseRecord,
@@ -73,12 +75,18 @@ export type Reach = 'plain' | 'typed';
  * says what to change when none can be.
  */
 export function reachableModels(
-  settings: { readonly model: { readonly primary: ModelChoice | null; readonly fallback: ModelChoice | null }; readonly airGapped?: boolean },
+  settings: {
+    readonly model: { readonly primary: ModelChoice | null; readonly fallback: ModelChoice | null };
+    readonly airGapped?: boolean;
+  },
   providerFor: ProviderFactory,
 ): { readonly choice: ModelChoice; readonly reach: Reach; readonly rawAllowed: boolean }[] {
   const candidates = [settings.model.primary, settings.model.fallback].filter((c): c is ModelChoice => c !== null);
   if (candidates.length === 0)
-    throw new XoError(ErrorCode.PRECONDITION_FAILED, 'no model is selected for this workspace; choose one in Settings → Models and runtime');
+    throw new XoError(
+      ErrorCode.PRECONDITION_FAILED,
+      'no model is selected for this workspace; choose one in Settings → Models and runtime',
+    );
   const out: { choice: ModelChoice; reach: Reach; rawAllowed: boolean }[] = [];
   let refusal: string | undefined;
   for (const c of candidates) {
@@ -144,7 +152,8 @@ export async function governedText(deps: GovernedDeps, call: GovernedCall): Prom
           ],
         });
       } catch (e) {
-        if (e instanceof EgressBoundaryError) throw new XoError(ErrorCode.INVALID_ARGUMENT, `this cannot be sent to the model: ${e.message}`);
+        if (e instanceof EgressBoundaryError)
+          throw new XoError(ErrorCode.INVALID_ARGUMENT, `this cannot be sent to the model: ${e.message}`);
         throw e;
       }
       // the vault is written only when this request put something in it: a request with nothing to protect leaves no state behind
@@ -168,7 +177,11 @@ export async function governedText(deps: GovernedDeps, call: GovernedCall): Prom
         provider.complete(request),
       );
       const text = res.text.trim();
-      if (text === '') continue;
+      if (text === '') {
+        lastProblem = new XoError(ErrorCode.AI_ALL_PROVIDERS_FAILED, `the model returned an empty answer (finish: ${res.finishReason})`);
+        logProblem(call.purpose, choice, lastProblem);
+        continue;
+      }
       return {
         text: restore(text),
         provider: choice.provider,
@@ -181,12 +194,47 @@ export async function governedText(deps: GovernedDeps, call: GovernedCall): Prom
       };
     } catch (e) {
       lastProblem = e;
+      logProblem(call.purpose, choice, e);
     }
   }
   throw lastProblem instanceof XoError
     ? lastProblem
     : new XoError(
         ErrorCode.AI_ALL_PROVIDERS_FAILED,
-        `the model request failed (tried: ${reachable.map((r) => r.choice.provider).join(', ')}); nothing was saved`,
+        `the model did not answer (${reachable.map((r) => r.choice.provider).join(', ')}): ${modelProblem(lastProblem)}. Nothing was saved`,
       );
+}
+
+/**
+ * Why a model call failed, in words safe to show and log: XO's own messages, the provider adapter's sanitised category and message
+ * (they never carry request text), or the leak guard's refusal (kinds and hashes). Never a value from the request.
+ */
+export function modelProblem(e: unknown): string {
+  const denial = getInferenceDenial(e);
+  if (denial !== undefined) return denial.message.slice(0, 300);
+  const pf = getProviderFailure(e);
+  if (pf !== undefined) {
+    const msg = pf.providerMessage ?? (e instanceof Error ? e.message : '');
+    const status =
+      pf.httpStatus !== undefined ? ` (HTTP ${pf.httpStatus}${pf.providerCode !== undefined ? ` ${pf.providerCode}` : ''})` : '';
+    return `${pf.category.replace(/_/g, ' ')}${status}: ${msg}`.slice(0, 300);
+  }
+  if (e instanceof XoError) return e.message.slice(0, 300);
+  return e instanceof Error ? e.name : 'unknown error';
+}
+
+/** One line in the server log, the same JSON shape as the request log, so an operator sees why a model call failed. */
+function logProblem(purpose: string, choice: ModelChoice, e: unknown): void {
+  process.stderr.write(
+    `${JSON.stringify({
+      timestamp: new Date().toISOString(),
+      level: 'warn',
+      logger: 'xo',
+      message: 'model call failed',
+      purpose,
+      provider: choice.provider,
+      model: choice.model,
+      reason: modelProblem(e),
+    })}\n`,
+  );
 }
