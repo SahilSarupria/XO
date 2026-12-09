@@ -34,13 +34,15 @@ describe('Ask XO answers, one kind at a time', () => {
     expect(within(panel).getByText('Open Settings.')).toBeInTheDocument();
   });
 
-  it('compose: asking for new work opens the composer with the goal filled in, in the conversation', async () => {
+  it('compose: asking for new work looks for designs at once; the goal is not asked again unless the person changes it', async () => {
     const api = new FakeXo();
     api.studio.askAnswer = { kind: 'compose', goal: 'create a brokerage reconciliation workflow' };
     const user = await home(api);
     const panel = await ask(user, 'create a brokerage reconciliation workflow');
-    expect(await within(panel).findByLabelText('What should the workflow do?')).toHaveValue('create a brokerage reconciliation workflow');
-    expect(within(panel).getByRole('button', { name: 'Find a way' })).toBeEnabled();
+    expect(await within(panel).findByText(/XO looked at your documents|Looking at your documents/)).toBeInTheDocument();
+    expect(within(panel).queryByLabelText('What should the workflow do?')).toBeNull();
+    await user.click(within(panel).getByRole('button', { name: 'Change what it should do' }));
+    expect(within(panel).getByLabelText('What should the workflow do?')).toHaveValue('create a brokerage reconciliation workflow');
   });
 
   it('navigate: offers a button; choosing it opens the place and closes the conversation', async () => {

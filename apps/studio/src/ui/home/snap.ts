@@ -7,9 +7,9 @@ import { useCallback, useEffect, useRef, type RefObject } from 'react';
  * keyboard all do the same. A glide cannot be interrupted by the trackpad's own momentum, and a box that scrolls by itself (a long
  * message being typed) keeps its scroll.
  */
-const GLIDE_MS = 620;
+const GLIDE_MS = 560;
 /** How long after a glide, or after stopping at the dashboard's top, further wheel momentum is taken as part of the same gesture. */
-const SETTLE_MS = 420;
+const SETTLE_MS = 300;
 
 /** Fast away, soft landing: the curve of a page settling into place. */
 const ease = (t: number) => 1 - Math.pow(1 - t, 4);

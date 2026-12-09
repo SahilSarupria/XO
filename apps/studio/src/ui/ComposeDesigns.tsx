@@ -27,6 +27,8 @@ export function Compose(props: {
   const [composition, setComposition] = useState<CompositionView | undefined>(undefined);
   const box = useRef<HTMLTextAreaElement>(null);
   useAutoGrow(box, goal, 160);
+  // from the Ask box the goal was just said: it is not asked again unless the person wants to change it
+  const [editing, setEditing] = useState(props.autoFind !== true);
 
   const find = async (g = goal) => {
     setBusy('find');
@@ -60,39 +62,51 @@ export function Compose(props: {
 
   return (
     <div className="cmp">
-      <form
-        className="cmp-ask"
-        onSubmit={(e) => {
-          e.preventDefault();
-          if (goal.trim().length >= 3) void find();
-        }}
-      >
-        <label htmlFor="cmp-goal" className="cmp-label">
-          What should the workflow do?
-        </label>
-        <div className="cmp-row">
-          <textarea
-            id="cmp-goal"
-            ref={box}
-            className="cmp-goal autogrow"
-            rows={1}
-            value={goal}
-            onChange={(e) => setGoal(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {
-                e.preventDefault();
-                e.currentTarget.form?.requestSubmit();
-              }
-            }}
-            placeholder="For example: reconcile what insurers pay us against our policy register, and chase what is overdue"
-          />
-          <Button type="submit" variant="primary" pending={busy === 'find'} disabled={goal.trim().length < 3}>
-            {composition === undefined ? 'Find a way' : 'Look again'}
-          </Button>
-        </div>
-      </form>
+      {!editing ? (
+        <p className="cmp-looking">
+          {busy === 'find'
+            ? 'Looking at your documents and the installed designs…'
+            : 'XO looked at your documents and the installed designs.'}{' '}
+          <button type="button" className="cmp-link" onClick={() => setEditing(true)}>
+            Change what it should do
+          </button>
+        </p>
+      ) : null}
+      {editing ? (
+        <form
+          className="cmp-ask"
+          onSubmit={(e) => {
+            e.preventDefault();
+            if (goal.trim().length >= 3) void find();
+          }}
+        >
+          <label htmlFor="cmp-goal" className="cmp-label">
+            What should the workflow do?
+          </label>
+          <div className="cmp-row">
+            <textarea
+              id="cmp-goal"
+              ref={box}
+              className="cmp-goal autogrow"
+              rows={1}
+              value={goal}
+              onChange={(e) => setGoal(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {
+                  e.preventDefault();
+                  e.currentTarget.form?.requestSubmit();
+                }
+              }}
+              placeholder="For example: reconcile what insurers pay us against our policy register, and chase what is overdue"
+            />
+            <Button type="submit" variant="primary" pending={busy === 'find'} disabled={goal.trim().length < 3}>
+              {composition === undefined ? 'Find a way' : 'Look again'}
+            </Button>
+          </div>
+        </form>
+      ) : null}
 
-      {busy === 'find' ? <Spinner label="Looking at your documents and the installed designs" /> : null}
+      {busy === 'find' && editing ? <Spinner label="Looking at your documents and the installed designs" /> : null}
       {problem !== undefined && problem.status === 412 && /cannot build this kind of workflow/.test(problem.message) ? (
         // what XO cannot build yet is an answer, said plainly, not an error
         <div className="cmp-cannot-build" role="status">

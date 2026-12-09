@@ -274,3 +274,20 @@
   font-size: 13px;
   color: var(--text-2);
 }
+
+/* a folded section is one line: no gap held for what is folded away */
+details.desk-flow {
+  padding-block: var(--s-4);
+}
+details.desk-flow:not([open]) {
+  gap: 0;
+}
+details.desk-flow > summary {
+  cursor: pointer;
+  font-weight: 600;
+  color: var(--text-1);
+}
+details.desk-flow > summary:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}

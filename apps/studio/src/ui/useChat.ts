@@ -181,6 +181,9 @@ export function useChat(
       } else {
         const n = ++askedN.current;
         setAsked((a) => [...a, { id: `asked-${n}`, question: text, answer }]);
+        // the conversation is named after its first question even when the answer was a card
+        const t = await client.getChat(workspaceId, id);
+        if (t.ok) setThread(t.value);
       }
       setSending(false);
       onAnswerRef.current?.(answer);

@@ -85,9 +85,6 @@ function AnswerCard(props: { answer: Exclude<AskAnswer, { kind: 'answer' }>; act
     case 'compose':
       return (
         <div className="ask-compose">
-          <p className="ask-say">
-            Here is how XO could set that up. Pick a design and it starts on your documents; nothing is sent without your approval.
-          </p>
           {props.actions.compose !== undefined ? (
             <Compose
               workspaceId={props.actions.compose.workspaceId}
