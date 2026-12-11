@@ -114,9 +114,103 @@ export const XO_UNDERSTANDING_PACK: PackArtifact = makePackArtifact({
   },
 });
 
+const WORDS = { type: 'array', items: { type: 'string', minLength: 1, maxLength: 60 } } as const;
+const KEYS = { type: 'array', items: { type: 'string', maxLength: 200 } } as const;
+const HOW = { type: 'string', enum: ['confirmed', 'learned'] } as const;
+
+/**
+ * ADR 0091 — XO's own pack for what an organisation says about itself (namespace `xo-org`): what the rows of a list are and the
+ * words its people use for them (`entity-type`, about a layout), what a kind of document is and whose it is (`document-kind`), that
+ * two lists are or are not related (`relationship`), and a word the organisation uses (`term`), confirmed by a person or learned
+ * from a workflow a person approved. A statement is about structure (a layout, a kind of document), matched again against the
+ * current documents every time, so it rests on no one version of a file. Scoped to the workspace. Not signed: part of XO.
+ */
+export const XO_ORGANISATION_PACK: PackArtifact = makePackArtifact({
+  schema: PACK_SCHEMA,
+  packId: 'xo.organisation',
+  namespace: 'xo-org',
+  version: '1.0.0',
+  compatibility: { core: '1' },
+  dependencies: [],
+  publisher: { id: 'xo', name: 'XO' },
+  contributions: {
+    entityTypes: [],
+    relationshipTypes: [],
+    predicates: [
+      {
+        name: 'entity-type',
+        description: 'the rows of lists laid out like this are these things, called by these words',
+        schema: {
+          type: 'object',
+          additionalProperties: false,
+          required: ['fingerprint', 'keys', 'how'],
+          properties: {
+            fingerprint: { type: 'string', pattern: '^lay_[0-9a-f]{24}$' },
+            keys: KEYS,
+            name: { type: 'string', minLength: 1, maxLength: 80 },
+            aliases: WORDS,
+            how: HOW,
+          },
+        },
+      },
+      {
+        name: 'document-kind',
+        description: 'files filed and named this way are this kind of document, called by these words, and belong to these records',
+        schema: {
+          type: 'object',
+          additionalProperties: false,
+          required: ['documentKindId', 'how'],
+          properties: {
+            documentKindId: { type: 'string', pattern: '^dk_[0-9a-f]{16}$' },
+            name: { type: 'string', minLength: 1, maxLength: 80 },
+            aliases: WORDS,
+            owner: {
+              type: 'object',
+              additionalProperties: false,
+              required: ['keys', 'columns'],
+              properties: { keys: KEYS, columns: { type: 'array', items: { type: 'string', maxLength: 200 } } },
+            },
+            shared: { type: 'boolean' },
+            how: HOW,
+          },
+        },
+      },
+      {
+        name: 'relationship',
+        description: 'a column of one list does, or does not, point at the records of another',
+        schema: {
+          type: 'object',
+          additionalProperties: false,
+          required: ['relationshipId', 'status'],
+          properties: {
+            relationshipId: { type: 'string', pattern: '^rel_[0-9a-f]{16}$' },
+            status: { type: 'string', enum: ['confirmed', 'rejected'] },
+          },
+        },
+      },
+      {
+        name: 'term',
+        description: 'a word the organisation uses for the rows of a list or for a kind of document',
+        schema: {
+          type: 'object',
+          additionalProperties: false,
+          required: ['word', 'how'],
+          properties: {
+            word: { type: 'string', minLength: 1, maxLength: 60 },
+            keys: KEYS,
+            documentKindId: { type: 'string', pattern: '^dk_[0-9a-f]{16}$' },
+            how: HOW,
+          },
+        },
+      },
+    ],
+  },
+});
+
 /** XO's own packs, installable by id (`POST /workspaces/:ws/knowledge/packs { "builtin": "<packId>" }`). */
 export const BUILTIN_PACKS: Readonly<Record<string, PackArtifact>> = {
   [XO_RUN_PACK.manifest.packId]: XO_RUN_PACK,
   [XO_RESOLUTION_PACK.manifest.packId]: XO_RESOLUTION_PACK,
   [XO_UNDERSTANDING_PACK.manifest.packId]: XO_UNDERSTANDING_PACK,
+  [XO_ORGANISATION_PACK.manifest.packId]: XO_ORGANISATION_PACK,
 };

@@ -106,6 +106,50 @@ const GOAL_PLAN_PATHS: Record<string, Record<string, unknown>> = {
   },
 };
 
+/** ADR 0091 — what XO understands about the organisation, and how the organisation corrects it. */
+const ORGANISATION_PATHS: Record<string, Record<string, unknown>> = {
+  '/workspaces/{workspaceId}/organisation': {
+    get: {
+      summary:
+        'The organisation model: things it keeps, how they relate, kinds of documents and whose, its words, open questions (ADR 0091; read role)',
+      'x-xo-permission': 'read',
+      description:
+        'Derived from the structure of the workspace’s lists and files, with what the organisation said laid over it. Every element says where it came from (`derived`, `guessed`, `learned`, `confirmed`). `said` is the model in sentences; `statements` is everything the organisation said, as knowledge claims.',
+      parameters: [{ name: 'workspaceId', in: 'path', required: true, schema: { type: 'string' } }],
+      responses: { '200': { description: '{ organisation, said, statements }' } },
+    },
+  },
+  '/workspaces/{workspaceId}/organisation/answers': {
+    post: {
+      summary: 'Tell XO what a list’s rows are, what a kind of document is and whose, or whether two lists relate (ADR 0091; author role)',
+      'x-xo-permission': 'author',
+      description:
+        'Body `{ about: "entity-type", entityTypeId, name?, aliases? }`, `{ about: "document-kind", documentKindId, name?, aliases?, owner?: { entityTypeId, columns? }, shared? }` or `{ about: "relationship", relationshipId, status: "confirmed"|"rejected" }`. Recorded as approved knowledge (the answer is the review), replacing the earlier answer about the same thing. Audited.',
+      parameters: [{ name: 'workspaceId', in: 'path', required: true, schema: { type: 'string' } }],
+      responses: {
+        '201': { description: '{ claimId, organisation, said, statements }' },
+        '400': { description: 'Not an answer XO can record' },
+      },
+    },
+  },
+  '/workspaces/{workspaceId}/organisation/statements/{claimId}': {
+    delete: {
+      summary: 'Forget something the organisation said (retired in a new change set; ADR 0091; author role)',
+      'x-xo-permission': 'author',
+      parameters: ['workspaceId', 'claimId'].map((name) => ({ name, in: 'path', required: true, schema: { type: 'string' } })),
+      responses: { '200': { description: '{ forgotten, organisation, said, statements }' } },
+    },
+  },
+  '/workspaces/{workspaceId}/organisation/guesses': {
+    post: {
+      summary: 'Ask the workspace’s model what unnamed lists hold, from their headers only, once per layout (ADR 0091; author role)',
+      'x-xo-permission': 'author',
+      parameters: [{ name: 'workspaceId', in: 'path', required: true, schema: { type: 'string' } }],
+      responses: { '200': { description: '{ named, organisation, said, statements }' } },
+    },
+  },
+};
+
 /** ADR 0088 — the lifecycle of a workflow extension. */
 const LIFECYCLE_PATHS: Record<string, Record<string, unknown>> = {
   '/workspaces/{workspaceId}/extensions/{extensionId}/lifecycle': {
@@ -2572,6 +2616,7 @@ export const openApiDocument = {
     },
     ...LIFECYCLE_PATHS,
     ...GOAL_PLAN_PATHS,
+    ...ORGANISATION_PATHS,
     '/workspaces/{workspaceId}/extensions/{extensionId}/waiting/{sourceId}': {
       post: {
         summary: 'Decide on a document the extension could not record (author role)',

@@ -334,3 +334,25 @@ Each item names the workstream that owns the fix. None is fixed by UW-0 except w
   - `@xo/ledger` comments (UTR, TDS, narration);
   - `@xo/document-fields` schema comments;
   - the compiler's default kind cues.
+
+## The organisation model (ADR 0091)
+
+- **What it reads.** It reads the workspace's lists and files only: no mailbox, calendar, chat or other system. Processes stay in
+  the business map (G-5), which does not read the organisation model yet.
+- **Structure, not meaning.**
+  - A column's role comes from the shapes of its values. A few generic English header words also count (phone, status, amount,
+    price, total, fee and the like). A column of codes is told from a column of quantities only by its values.
+  - A kind of document is told by its top folder and the words its file names share, never by what its files say.
+  - A folder is a kind only when it holds at least three files and there are fewer folders than a third of the files.
+  - At most 24 lists are modelled. Owners are measured on the first 500 rows of a list and for kinds of up to 3,000 files.
+- **Inside and outside parties** are told only by email domains against the members' own domain. Public mail domains are never the
+  organisation's own. A workspace whose members have no address says "unknown".
+- **Questions.** "No key" and "same things" can be answered only through the API, not in Studio.
+- **Learning words.**
+  - Approving a workflow teaches one word for the list it reads ("each …") and one phrase for the files it attaches
+    ("their …"), and only when XO did not already know them from a person or an earlier workflow.
+  - A word taught wrongly is forgotten in _What XO knows_. It is never corrected on its own.
+- **The model's guesses** are asked once per layout, at most eight lists per call. They are tested with a scripted provider only.
+  A guess is never knowledge: it stays a question until a person confirms it.
+- **The cache.** The model is kept in memory per workspace. A multi-process deployment derives it once per process.
+- **Validation.** Data is synthetic only. Nothing here is production-validated.

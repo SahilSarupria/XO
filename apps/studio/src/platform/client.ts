@@ -17,6 +17,7 @@ import {
   type PlanRunListItem,
   type DestinationView,
 } from './wire-constructed';
+import { parseOrganisation, type OrganisationAnswer, type OrganisationView } from './wire-organisation';
 import {
   parseConnectionAnswer,
   parseConnectionList,
@@ -1613,6 +1614,27 @@ export class XoClient {
   }
   removeDestination(ws: string, destinationId: string): Promise<Result<void>> {
     return this.call('DELETE', `/workspaces/${enc(ws)}/destinations/${enc(destinationId)}`, () => undefined);
+  }
+  /** ADR 0091: how XO understands the organisation. */
+  organisation(ws: string): Promise<Result<OrganisationView>> {
+    return this.call('GET', `/workspaces/${enc(ws)}/organisation`, parseOrganisation);
+  }
+  answerOrganisation(ws: string, answer: OrganisationAnswer): Promise<Result<OrganisationView>> {
+    return this.call('POST', `/workspaces/${enc(ws)}/organisation/answers`, parseOrganisation, this.json(answer));
+  }
+  forgetOrganisationStatement(ws: string, claimId: string): Promise<Result<OrganisationView>> {
+    return this.call('DELETE', `/workspaces/${enc(ws)}/organisation/statements/${enc(claimId)}`, parseOrganisation);
+  }
+  guessOrganisationNames(ws: string): Promise<Result<OrganisationView & { readonly named: number }>> {
+    return this.call(
+      'POST',
+      `/workspaces/${enc(ws)}/organisation/guesses`,
+      (b) => ({
+        ...parseOrganisation(b),
+        named: typeof obj(b, 'body')['named'] === 'number' ? (obj(b, 'body')['named'] as number) : 0,
+      }),
+      this.json({}),
+    );
   }
   planSending(ws: string, workflowId: string): Promise<Result<'on' | 'off'>> {
     return this.call('GET', `/workspaces/${enc(ws)}/constructed-workflows/${enc(workflowId)}/sending`, (b) =>

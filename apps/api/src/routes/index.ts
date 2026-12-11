@@ -16,6 +16,7 @@ import type { TxtResolver } from '../organizations/domains.js';
 import { registerSuggestionRoutes } from './suggestion-routes.js';
 import { registerDashboardRoutes } from './dashboard-routes.js';
 import { registerConstructedWorkflowRoutes } from './constructed-workflow-routes.js';
+import { registerOrganisationRoutes } from './organisation-routes.js';
 import { registerCompositionRoutes } from './composition-routes.js';
 import { registerUnderstandingRoutes } from './understanding-routes.js';
 import { registerLifecycleRoutes } from './lifecycle-routes.js';
@@ -237,6 +238,10 @@ export function registerRoutes(router: Router, deps: RegisterRoutesDeps): void {
       ...(deps.residency !== undefined ? { residency: deps.residency } : {}),
     },
   );
+  registerOrganisationRoutes(router, deps.workspaceStore, deps.workspaceDataConfig, deps.env ?? process.env, {
+    ...(deps.chatProviderFactory !== undefined ? { providerFactory: deps.chatProviderFactory } : {}),
+    ...(deps.residency !== undefined ? { residency: deps.residency } : {}),
+  });
   registerAgentRoutes(router, deps.workspaceStore, deps.workspaceDataConfig);
   registerDataProtectionRoutes(
     router,

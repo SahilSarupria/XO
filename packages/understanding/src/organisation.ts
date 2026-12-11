@@ -1,0 +1,1216 @@
+/**
+ * ADR 0091 — the organisation model: what XO understands about a business, in terms every business shares.
+ *
+ * Every organisation, whatever it does, keeps lists of the things it deals with (entity types), each with columns that play a
+ * small set of universal roles (who a row is, how to reach it, money, quantities, dates, states); it relates those things to each
+ * other; it keeps documents that belong to them; some of the parties are its own people and some are outside it; things happen in
+ * time. This module derives that model from the structure of the workspace's own lists and files, deterministically, and overlays
+ * what the organisation has said about it (names, the words its people use, whose documents are whose), which the caller reads
+ * from governed knowledge. The domain comes in with the data and the people: no word here names an industry or a business noun.
+ *
+ * What it never does: decide. Every element carries its basis (counts, columns, how it was told) and where it came from
+ * (`derived` from structure, `guessed` by a model from headers, `learned` from an approved workflow, `confirmed` by a person). What
+ * the structure cannot settle becomes a question, never a guess presented as fact.
+ *
+ * Privacy: the model holds structure and counts. The only data values it carries are a category column's state names and up to
+ * three example file names per kind of document, for the people of the workspace to recognise them; `organisationBrief` (what a
+ * model may see) carries neither.
+ */
+import { createHash } from 'node:crypto';
+import type { Dataset } from './construct.js';
+import {
+  addressesIn,
+  columnFacts,
+  labelColumn,
+  matchableColumns,
+  matchFiles,
+  numberIn,
+  rankMatchColumns,
+  recordsOf,
+  singular,
+  stripExt,
+  tokens,
+  wordsOfGoal,
+  type ColumnFact,
+  type PlanFile,
+  type PlanMember,
+} from './goal-plan.js';
+import { dateOrderOf, dayNumber } from './ledger-construct.js';
+import { layoutSimilarity } from './layout.js';
+import { overlapOf } from './relate.js';
+
+// ---------------------------------------------------------------------------------------------------------------------------
+// The model
+
+/** What a column is, in terms every business shares. */
+export type AttributeRole =
+  | 'identifier'
+  | 'name'
+  | 'email'
+  | 'phone'
+  | 'url'
+  | 'money'
+  | 'quantity'
+  | 'percent'
+  | 'date'
+  | 'status'
+  | 'category'
+  | 'flag'
+  | 'reference'
+  | 'text';
+
+export const ATTRIBUTE_ROLES: readonly AttributeRole[] = [
+  'identifier',
+  'name',
+  'email',
+  'phone',
+  'url',
+  'money',
+  'quantity',
+  'percent',
+  'date',
+  'status',
+  'category',
+  'flag',
+  'reference',
+  'text',
+];
+
+/** Where an element of the model, or its name, came from; later in this list is stronger. */
+export type Provenance = 'derived' | 'guessed' | 'learned' | 'confirmed';
+const STRENGTH: Readonly<Record<Provenance, number>> = { derived: 0, guessed: 1, learned: 2, confirmed: 3 };
+
+export interface DateTiming {
+  /** Rows whose date has passed (before the model's day). */
+  readonly past: number;
+  /** Rows whose date is today or within the next 30 days. */
+  readonly next30: number;
+  /** Rows whose date is more than 30 days away. */
+  readonly later: number;
+  /** `history`: dates things happened; `upcoming`: dates things are due; `spans`: both (often a due date some rows have passed). */
+  readonly kind: 'history' | 'upcoming' | 'spans';
+}
+
+export interface OrgAttribute {
+  readonly header: string;
+  readonly role: AttributeRole;
+  /** Share of rows with a value. */
+  readonly filled: number;
+  /** Share of filled values that differ. */
+  readonly distinct: number;
+  readonly timing?: DateTiming;
+  /** A status, category or flag column's values and how many rows hold each (at most 12). */
+  readonly states?: readonly { readonly value: string; readonly rows: number }[];
+  /** A reference column: the thing it points at. */
+  readonly refersTo?: { readonly entityTypeId: string; readonly header: string };
+  /** Why XO reads the column so, in words. */
+  readonly basis: string;
+}
+
+export interface OrgEntityType {
+  /** `et_` and the layout fingerprint's digest: stable while the list keeps its columns. */
+  readonly id: string;
+  readonly name: string;
+  readonly nameFrom: Provenance;
+  /** Whether the name came only from a file or sheet name that says nothing ("Book1", "Sheet1"). */
+  readonly nameUninformative: boolean;
+  /** Other words the organisation uses for these things, with where each came from. */
+  readonly aliases: readonly { readonly word: string; readonly from: Provenance }[];
+  readonly datasetId: string;
+  /** The list's header keys (its layout), so a confirmation is found again when a column is added or dropped. */
+  readonly layout: readonly string[];
+  readonly documents: readonly { readonly sourceId: string; readonly filename: string; readonly records: number }[];
+  readonly records: number;
+  /** The column that tells one record from another, when one does. */
+  readonly key?: string;
+  /** The column people name a record by. */
+  readonly label?: string;
+  readonly contact?: { readonly email?: string; readonly phone?: string };
+  readonly attributes: readonly OrgAttribute[];
+  /** Whether the records are the organisation's own people, parties outside it, or both; told by their email addresses. */
+  readonly party: 'internal' | 'external' | 'mixed' | 'unknown';
+  readonly partyBasis: string;
+  /** How often records are added, from a date column that records when things happened. */
+  readonly activity?: { readonly column: string; readonly perMonth: number; readonly months: number };
+  /** True when a person confirmed what these records are. */
+  readonly confirmed: boolean;
+}
+
+export interface OrgRelationship {
+  readonly id: string;
+  /** The side whose column points (many rows may point at one). */
+  readonly from: { readonly entityTypeId: string; readonly header: string };
+  readonly to: { readonly entityTypeId: string; readonly header: string };
+  readonly cardinality: 'many-to-one' | 'one-to-one' | 'many-to-many';
+  /** Distinct values the two columns share. */
+  readonly shared: number;
+  /** Shared over the smaller side's distinct values. */
+  readonly overlap: number;
+  readonly status: 'observed' | 'confirmed' | 'rejected';
+}
+
+export interface OrgDocumentKind {
+  /** `dk_` and the digest of its signature: stable while files keep arriving named and filed the same way. */
+  readonly id: string;
+  readonly name: string;
+  readonly nameFrom: Provenance;
+  readonly aliases: readonly { readonly word: string; readonly from: Provenance }[];
+  /** How its files are told apart: the folder they are in, words their names share, their types. */
+  readonly signature: { readonly folder?: string; readonly words: readonly string[]; readonly extensions: readonly string[] };
+  readonly files: number;
+  readonly sourceIds: readonly string[];
+  /** Up to three file names, for people of the workspace to recognise the kind (never shown to a model). */
+  readonly examples: readonly string[];
+  readonly arrival?: { readonly first: string; readonly last: string; readonly perMonth: number };
+  /** Whose documents they are: the records each file names, by which columns, and how many records have one. */
+  readonly belongsTo?: {
+    readonly entityTypeId: string;
+    readonly columns: readonly string[];
+    readonly recordsWithFile: number;
+    readonly records: number;
+    readonly filesPlaced: number;
+    readonly perRecord: 'one' | 'several';
+    readonly from: Provenance;
+  };
+  /** A person said these files belong to no one in particular. */
+  readonly shared?: boolean;
+}
+
+export type QuestionKind = 'name-things' | 'confirm-guess' | 'whose-documents' | 'confirm-owner' | 'no-key' | 'same-things';
+
+export interface OrgQuestion {
+  readonly id: string;
+  readonly kind: QuestionKind;
+  readonly about: { readonly entityTypeId?: string; readonly documentKindId?: string; readonly otherEntityTypeId?: string };
+  /** The question, in words a person answers. */
+  readonly question: string;
+  /** Why it is asked. */
+  readonly why: string;
+  /** Answers XO can offer (entity type names, a guessed name). */
+  readonly suggestions: readonly string[];
+  /** Higher first: how much of the organisation the answer would settle. */
+  readonly weight: number;
+}
+
+export interface VocabularyEntry {
+  readonly word: string;
+  readonly refersTo: { readonly kind: 'entity-type' | 'document-kind'; readonly id: string };
+  readonly from: Provenance;
+}
+
+export interface OrganisationModel {
+  readonly version: 'xo.organisation.v1';
+  readonly asOf: string;
+  readonly entityTypes: readonly OrgEntityType[];
+  readonly relationships: readonly OrgRelationship[];
+  readonly documentKinds: readonly OrgDocumentKind[];
+  /** The organisation's own people: how many, and the email domains that are theirs. */
+  readonly people: { readonly members: number; readonly domains: readonly string[] };
+  /** Every word that names something in the model, strongest first. */
+  readonly vocabulary: readonly VocabularyEntry[];
+  readonly questions: readonly OrgQuestion[];
+  /** How much of the workspace the model accounts for. */
+  readonly coverage: {
+    readonly lists: number;
+    readonly listsNamed: number;
+    readonly files: number;
+    readonly filesInKinds: number;
+    readonly filesWithOwner: number;
+  };
+  /** Over the model's content (not `asOf`): the same workspace and knowledge give the same digest. */
+  readonly digest: string;
+}
+
+// ---------------------------------------------------------------------------------------------------------------------------
+// What the organisation has said (read from governed knowledge by the caller)
+
+export interface EntityTypeKnowledge {
+  /** The layout the statement was made about (header keys); matched again by similarity. */
+  readonly layout: readonly string[];
+  readonly name?: string;
+  readonly aliases?: readonly string[];
+  readonly from: Exclude<Provenance, 'derived'>;
+}
+
+export interface DocumentKindKnowledge {
+  readonly documentKindId: string;
+  readonly name?: string;
+  readonly aliases?: readonly string[];
+  /** Whose they are: the layout of the list they belong to and the columns that name a record in a file's name. */
+  readonly owner?: { readonly layout: readonly string[]; readonly columns: readonly string[] };
+  /** They belong to no one in particular (shared documents). */
+  readonly shared?: boolean;
+  readonly from: Exclude<Provenance, 'derived'>;
+}
+
+export interface RelationshipKnowledge {
+  readonly relationshipId: string;
+  readonly status: 'confirmed' | 'rejected';
+}
+
+/** A word the organisation uses, and what it means; `learned` when an approved workflow read it so. */
+export interface TermKnowledge {
+  readonly word: string;
+  readonly refersTo:
+    { readonly kind: 'entity-type'; readonly layout: readonly string[] } | { readonly kind: 'document-kind'; readonly id: string };
+  readonly from: 'learned' | 'confirmed';
+}
+
+export interface OrganisationKnowledge {
+  readonly entityTypes?: readonly EntityTypeKnowledge[];
+  readonly documentKinds?: readonly DocumentKindKnowledge[];
+  readonly relationships?: readonly RelationshipKnowledge[];
+  readonly terms?: readonly TermKnowledge[];
+}
+
+export interface OrganisationInput {
+  readonly datasets: readonly Dataset[];
+  readonly files: readonly PlanFile[];
+  readonly members?: readonly PlanMember[];
+  /** The day the model is about (ISO date): dates are read as past or upcoming from it. */
+  readonly asOf: string;
+  readonly knowledge?: OrganisationKnowledge;
+  /** Similarity at which a statement about a layout still applies to a list (default 0.8, as for remembered layouts). */
+  readonly layoutThreshold?: number;
+}
+
+// ---------------------------------------------------------------------------------------------------------------------------
+// Helpers
+
+const LIST_FILE = /\.(?:xlsx|xlsb|xls|csv|json)$/i;
+const sha = (s: string) => createHash('sha256').update(s).digest('hex');
+const r2 = (x: number) => Math.round(x * 100) / 100;
+
+/** Words that, alone, say nothing about what a list holds. */
+const BLAND = new Set(
+  'book sheet table data export list file files download downloads untitled copy new final report records record workbook document documents tmp temp test sample output input master main spreadsheet sheets'.split(
+    ' ',
+  ),
+);
+
+/** Whether a name says nothing about what the rows are: "Book1", "Sheet 2", "export (3)", "Table with Name", a date. */
+export function isUninformativeName(name: string): boolean {
+  const n = name.trim().toLowerCase();
+  if (n === '' || /^table with\b/.test(n)) return true;
+  const words = tokens(n).filter((w) => !/^\d+$/.test(w));
+  if (words.length === 0) return true;
+  return words.every((w) => BLAND.has(w.replace(/\d+$/, '')) || /^\d/.test(w) || w.length <= 2);
+}
+
+const PHONE_HEADER = /\b(?:phone|mobile|cell|tel|telephone|whatsapp|contact\s+(?:no|number))\b/i;
+const PHONE = /^\+?[\d\s().-]{7,22}$/;
+const URL = /^(?:https?:\/\/|www\.)\S+$/i;
+/** Generic business English for money; a domain's own words for an amount come in as headers, matched by shape. */
+const MONEY_HEADER =
+  /\b(?:amount|amt|price|cost|costs|total|fee|fees|balance|value|paid|due|revenue|salary|wage|wages|charge|charges|budget|spend|payment|payments|income|expense|expenses|outstanding|owed|net|gross|tax|refund|deposit|rent)\b/i;
+const CURRENCY = /^\s*(?:[$€£¥₹]|rs\.?|inr|usd|eur|gbp|aud|cad|sgd|aed)\s*\d|\d\s*(?:[$€£¥₹]|inr|usd|eur|gbp)\s*$/i;
+const STATUS_HEADER = /\b(?:status|state|stage|phase|progress|outcome|result)\b/i;
+const FLAG_VALUES = new Set(['yes', 'no', 'y', 'n', 'true', 'false', '1', '0', 'x', 'done', 'pending', 'active', 'inactive', 'on', 'off']);
+const PUBLIC_MAIL = new Set([
+  'gmail.com',
+  'googlemail.com',
+  'yahoo.com',
+  'yahoo.co.in',
+  'yahoo.co.uk',
+  'hotmail.com',
+  'outlook.com',
+  'live.com',
+  'icloud.com',
+  'me.com',
+  'aol.com',
+  'proton.me',
+  'protonmail.com',
+  'rediffmail.com',
+  'gmx.com',
+  'zoho.com',
+]);
+
+const filledValues = (d: Dataset, f: ColumnFact): string[] =>
+  (d.values[f.key] ?? []).map((v) => v.value.trim()).filter((v) => v !== '' && !/^(?:-|—|n\/?a|nil|none)$/i.test(v));
+
+function distinctCounts(vals: readonly string[]): Map<string, number> {
+  const m = new Map<string, number>();
+  for (const v of vals) {
+    const k = v.toLowerCase();
+    m.set(k, (m.get(k) ?? 0) + 1);
+  }
+  return m;
+}
+
+function timingOf(vals: readonly string[], asOf: string): DateTiming | undefined {
+  const order = dateOrderOf(vals).order;
+  const today = dayNumber(asOf, 'YMD');
+  if (today === undefined) return undefined;
+  let past = 0;
+  let next30 = 0;
+  let later = 0;
+  for (const v of vals) {
+    const d = dayNumber(v, order);
+    if (d === undefined) continue;
+    if (d < today) past++;
+    else if (d - today <= 30) next30++;
+    else later++;
+  }
+  const n = past + next30 + later;
+  if (n === 0) return undefined;
+  const kind = past / n >= 0.9 ? 'history' : (next30 + later) / n >= 0.9 ? 'upcoming' : 'spans';
+  return { past, next30, later, kind };
+}
+
+interface Classified {
+  readonly attribute: OrgAttribute;
+  readonly fact: ColumnFact;
+  readonly values: readonly string[];
+}
+
+/** What a column is, from its values' shapes and, for a few generic roles, its header. */
+function classify(d: Dataset, f: ColumnFact, records: number, asOf: string): Classified {
+  const vals = filledValues(d, f);
+  const n = Math.max(1, vals.length);
+  const share = (p: (v: string) => boolean) => vals.filter(p).length / n;
+  const base = { header: f.header, filled: r2(f.filled), distinct: r2(f.distinct) };
+  const out = (role: AttributeRole, basis: string, extra: Partial<OrgAttribute> = {}): Classified => ({
+    attribute: { ...base, role, basis, ...extra },
+    fact: f,
+    values: vals,
+  });
+  if (vals.length === 0) return out('text', 'no values yet');
+  if (f.email >= 0.5) return out('email', `${Math.round(f.email * 100)}% of its values are email addresses`);
+  if (share((v) => URL.test(v)) >= 0.6) return out('url', 'its values are web addresses');
+  if (f.date >= 0.6) {
+    const timing = timingOf(vals, asOf);
+    return out('date', `${Math.round(f.date * 100)}% of its values are dates`, timing !== undefined ? { timing } : {});
+  }
+  const phoneShaped = share((v) => PHONE.test(v) && v.replace(/\D/g, '').length >= 7 && /[\s()+.-]/.test(v));
+  if (PHONE_HEADER.test(f.header) && share((v) => v.replace(/\D/g, '').length >= 7) >= 0.6)
+    return out('phone', 'its header says it is a phone number and its values are long runs of digits');
+  if (phoneShaped >= 0.6) return out('phone', 'its values are written like phone numbers');
+  if (f.dominant === 'percent') return out('percent', 'its values are percentages');
+  const counts = distinctCounts(vals);
+  const values = [...counts.keys()];
+  if (counts.size <= 2 && values.every((v) => FLAG_VALUES.has(v)) && vals.length >= 2) {
+    const states = [...counts].map(([value, rows]) => ({ value, rows })).sort((a, b) => b.rows - a.rows);
+    return out('flag', 'it holds a yes or no', { states });
+  }
+  if (f.number >= 0.6) {
+    const money = share((v) => CURRENCY.test(v)) >= 0.2 || MONEY_HEADER.test(f.header);
+    const integers = vals.every((v) => Number.isInteger(numberIn(v) ?? 0.5));
+    // a run of unique whole numbers is a numbering, not a quantity
+    if (!money && integers && f.distinct >= 0.95 && f.filled >= 0.9 && records >= 5)
+      return out('identifier', 'every value is a different whole number');
+    return money
+      ? out('money', CURRENCY.test(vals[0] ?? '') ? 'its values carry a currency' : 'its values are amounts and its header names money')
+      : out('quantity', 'its values are numbers');
+  }
+  // a column whose few values repeat across many rows sorts the rows: a status or a category
+  const repeats = counts.size <= 12 && counts.size < vals.length && vals.length >= Math.max(4, counts.size * 2);
+  if (repeats && f.dominant !== 'identifier') {
+    const states = [...counts]
+      .map(([value, rows]) => ({ value: vals.find((v) => v.toLowerCase() === value) ?? value, rows }))
+      .sort((a, b) => b.rows - a.rows);
+    return STATUS_HEADER.test(f.header)
+      ? out('status', `${counts.size} values repeat across the rows and its header says it is a state`, { states })
+      : out('category', `${counts.size} values repeat across the rows`, { states });
+  }
+  if ((f.dominant === 'identifier' || f.dominant === 'code') && f.distinct >= 0.5) return out('identifier', 'its values are codes');
+  return out('text', 'its values are words');
+}
+
+/** The column that tells records apart: unique and filled, codes before numbers before words, an address last. */
+function keyOf(cs: readonly Classified[], records: number): Classified | undefined {
+  if (records < 2) return undefined;
+  const rank = (c: Classified) =>
+    c.attribute.role === 'identifier'
+      ? 3
+      : c.attribute.role === 'email'
+        ? 1
+        : c.attribute.role === 'name' || c.attribute.role === 'text'
+          ? 0.5
+          : 0;
+  return [...cs]
+    .filter((c) => c.fact.distinct >= 0.98 && c.fact.filled >= 0.95 && rank(c) > 0)
+    .filter((c) => c.attribute.role !== 'text' || /\d/.test(c.values.join('')))
+    .sort((a, b) => rank(b) - rank(a) || b.fact.distinct - a.fact.distinct)[0];
+}
+
+function domainOf(address: string): string {
+  return address.slice(address.lastIndexOf('@') + 1).toLowerCase();
+}
+
+function partyOf(addresses: readonly string[], internal: ReadonlySet<string>): { party: OrgEntityType['party']; basis: string } {
+  if (addresses.length === 0) return { party: 'unknown', basis: 'no email addresses to tell by' };
+  if (internal.size === 0)
+    return { party: 'unknown', basis: 'the workspace’s own email domain is not known yet (no members with an address)' };
+  const ours = addresses.filter((a) => internal.has(domainOf(a))).length;
+  const s = ours / addresses.length;
+  if (s >= 0.8) return { party: 'internal', basis: `${ours} of ${addresses.length} addresses are at the organisation’s own domain` };
+  if (s <= 0.2)
+    return {
+      party: 'external',
+      basis: `${addresses.length - ours} of ${addresses.length} addresses are outside the organisation’s domain`,
+    };
+  return { party: 'mixed', basis: `${ours} of ${addresses.length} addresses are at the organisation’s own domain` };
+}
+
+function activityOf(c: Classified | undefined, records: number): OrgEntityType['activity'] {
+  if (c?.attribute.timing === undefined || c.attribute.timing.kind !== 'history') return undefined;
+  const order = dateOrderOf(c.values).order;
+  const days = c.values.map((v) => dayNumber(v, order)).filter((x): x is number => x !== undefined);
+  if (days.length < 2) return undefined;
+  const span = Math.max(...days) - Math.min(...days);
+  const months = Math.max(1, Math.round(span / 30.4));
+  return { column: c.attribute.header, perMonth: r2(records / months), months };
+}
+
+const wordList = (s: string): string[] => [...new Set(wordsOfGoal(s))];
+
+function mergeAliases(
+  base: readonly { word: string; from: Provenance }[],
+  more: readonly string[],
+  from: Provenance,
+): { word: string; from: Provenance }[] {
+  const out = new Map(base.map((a) => [a.word, a]));
+  for (const m of more) {
+    const word = m.trim().toLowerCase();
+    if (word === '' || word.length > 60) continue;
+    const had = out.get(word);
+    if (had === undefined || STRENGTH[from] > STRENGTH[had.from]) out.set(word, { word, from });
+  }
+  return [...out.values()];
+}
+
+// ---------------------------------------------------------------------------------------------------------------------------
+// Kinds of documents
+
+interface FileWords {
+  readonly file: PlanFile;
+  readonly top?: string;
+  readonly words: readonly string[];
+}
+
+const fileWords = (f: PlanFile): FileWords => {
+  const top = (f.folder ?? '').split('/').filter((x) => x !== '')[0];
+  const words = tokens(stripExt(f.name).replace(/([a-z])([A-Z])/g, '$1 $2'))
+    .filter((w) => w.length >= 3 && !/\d/.test(w))
+    .map(singular);
+  return { file: f, ...(top !== undefined ? { top } : {}), words: [...new Set(words)] };
+};
+
+/**
+ * Files clustered into kinds by how they are filed and named. A top folder is a kind when it holds several files and there are
+ * fewer folders than files a third over (folders named per record are owners, not kinds). Within it (or among unfiled files),
+ * the words three or more files share, and that not every file shares, tell kinds apart; what is left is grouped by file type.
+ */
+function documentKindsOf(files: readonly PlanFile[]): { signature: OrgDocumentKind['signature']; files: PlanFile[] }[] {
+  const views = files.map(fileWords);
+  const tops = new Map<string, number>();
+  for (const v of views) if (v.top !== undefined) tops.set(v.top, (tops.get(v.top) ?? 0) + 1);
+  const topIsKind = (t: string | undefined) => t !== undefined && (tops.get(t) ?? 0) >= 3 && tops.size <= Math.max(1, views.length / 3);
+  const groups = new Map<string, { signature: OrgDocumentKind['signature']; files: PlanFile[] }>();
+  const byFolder = new Map<string, FileWords[]>();
+  for (const v of views) {
+    const k = topIsKind(v.top) ? v.top! : '';
+    byFolder.set(k, [...(byFolder.get(k) ?? []), v]);
+  }
+  for (const [folder, vs] of byFolder) {
+    const df = new Map<string, number>();
+    for (const v of vs) for (const w of v.words) df.set(w, (df.get(w) ?? 0) + 1);
+    // words that mark a kind: shared by at least three files (or a third of a small folder), not by every file of a folder (that
+    // is the folder's own word), and not a word that names one record
+    const min = Math.max(3, Math.ceil(vs.length * 0.1));
+    const marking = new Set([...df].filter(([, k]) => k >= min && (folder === '' || k < vs.length)).map(([w]) => w));
+    const folderWords = folder !== '' ? new Set(vs.flatMap((v) => v.words).filter((w) => df.get(w) === vs.length)) : new Set<string>();
+    for (const v of vs) {
+      const own = v.words.filter((w) => marking.has(w)).sort((a, b) => (df.get(b) ?? 0) - (df.get(a) ?? 0) || a.localeCompare(b));
+      const words = folder !== '' ? [] : own.slice(0, 2).sort();
+      const ext = v.file.extension.toLowerCase();
+      const key = JSON.stringify([folder, words, folder !== '' ? '' : ext]);
+      const g = groups.get(key) ?? {
+        signature: {
+          ...(folder !== '' ? { folder } : {}),
+          words: folder !== '' ? [...folderWords].slice(0, 3) : words,
+          extensions: [],
+        },
+        files: [],
+      };
+      g.files.push(v.file);
+      groups.set(key, g);
+    }
+  }
+  // a kind of one or two files that only its type tells is folded into the other files of that type
+  const out: { signature: OrgDocumentKind['signature']; files: PlanFile[] }[] = [];
+  const loose = new Map<string, PlanFile[]>();
+  for (const g of groups.values()) {
+    if (g.signature.folder === undefined && g.signature.words.length > 0 && g.files.length < 3) {
+      for (const f of g.files) loose.set(f.extension.toLowerCase(), [...(loose.get(f.extension.toLowerCase()) ?? []), f]);
+      continue;
+    }
+    out.push(g);
+  }
+  for (const [ext, fs] of loose) {
+    const same = out.find(
+      (g) => g.signature.folder === undefined && g.signature.words.length === 0 && g.files[0]?.extension.toLowerCase() === ext,
+    );
+    if (same !== undefined) same.files.push(...fs);
+    else out.push({ signature: { words: [], extensions: [] }, files: fs });
+  }
+  return out.map((g) => ({
+    signature: { ...g.signature, extensions: [...new Set(g.files.map((f) => f.extension.toLowerCase()))].sort() },
+    files: g.files,
+  }));
+}
+
+const documentKindId = (s: OrgDocumentKind['signature']) =>
+  `dk_${sha(JSON.stringify([s.folder ?? '', [...s.words].sort(), s.folder !== undefined ? [] : [...s.extensions].sort()])).slice(0, 16)}`;
+
+const kindName = (s: OrgDocumentKind['signature']): string => {
+  if (s.folder !== undefined) return s.folder;
+  if (s.words.length > 0) return s.words.join(' ');
+  const t = s.extensions.map((e) => e.replace(/^\./, '').toUpperCase()).join(', ');
+  return t === '' ? 'Other files' : `Other ${t} files`;
+};
+
+function arrivalOf(files: readonly PlanFile[]): OrgDocumentKind['arrival'] {
+  const at = files
+    .map((f) => f.receivedAt)
+    .filter((x): x is string => x !== undefined)
+    .sort();
+  if (at.length === 0) return undefined;
+  const first = at[0]!.slice(0, 10);
+  const last = at[at.length - 1]!.slice(0, 10);
+  const months = Math.max(1, Math.round((Date.parse(last) - Date.parse(first)) / (86_400_000 * 30.4)));
+  return { first, last, perMonth: r2(at.length / months) };
+}
+
+// ---------------------------------------------------------------------------------------------------------------------------
+// Deriving the model
+
+const MAX_ENTITY_TYPES = 24;
+const MAX_FILES_FOR_OWNERS = 3000;
+const MAX_RECORDS_FOR_OWNERS = 500;
+
+/** The organisation model of a workspace: derived from its lists and files, with what the organisation has said laid over it. */
+export async function deriveOrganisation(input: OrganisationInput): Promise<OrganisationModel> {
+  const threshold = input.layoutThreshold ?? 0.8;
+  const knowledge = input.knowledge ?? {};
+  const internal = new Set((input.members ?? []).map((m) => domainOf(m.email)).filter((d) => d !== '' && !PUBLIC_MAIL.has(d)));
+  const said = (layout: readonly string[]) =>
+    (knowledge.entityTypes ?? [])
+      .map((k) => ({ k, s: layoutSimilarity(k.layout, layout) }))
+      .filter((x) => x.s >= threshold)
+      .sort((a, b) => STRENGTH[b.k.from] - STRENGTH[a.k.from] || b.s - a.s)
+      .map((x) => x.k);
+
+  // --- things it keeps
+  const classified = new Map<string, Classified[]>();
+  const entityTypes: OrgEntityType[] = [];
+  for (const d of input.datasets.slice(0, MAX_ENTITY_TYPES)) {
+    const facts = columnFacts(d);
+    const records = recordsOf(d).length;
+    const cs = facts.map((f) => classify(d, f, records, input.asOf));
+    const labelHeader = labelColumn(facts);
+    const named = cs.map((c) =>
+      c.attribute.header === labelHeader && (c.attribute.role === 'text' || c.attribute.role === 'category') && c.fact.distinct >= 0.3
+        ? { ...c, attribute: { ...c.attribute, role: 'name' as const, basis: 'it is the column records are named by' } }
+        : c,
+    );
+    classified.set(d.id, named);
+    const key = keyOf(named, records);
+    const label = named.find((c) => c.attribute.role === 'name')?.attribute.header;
+    const email = [...named]
+      .filter((c) => c.attribute.role === 'email')
+      .sort((a, b) => b.fact.email - a.fact.email || b.fact.filled - a.fact.filled)[0];
+    const phone = named.find((c) => c.attribute.role === 'phone');
+    const addresses = email !== undefined ? email.values.flatMap(addressesIn) : [];
+    const { party, basis: partyBasis } = partyOf(addresses, internal);
+    const history = named.find((c) => c.attribute.timing?.kind === 'history');
+    const statements = said(d.fingerprint.keys);
+    const strongestName = statements.find((k) => k.name !== undefined && k.name.trim() !== '');
+    let aliases: { word: string; from: Provenance }[] = [];
+    for (const k of [...statements].reverse()) aliases = mergeAliases(aliases, k.aliases ?? [], k.from);
+    for (const t of knowledge.terms ?? [])
+      if (t.refersTo.kind === 'entity-type' && layoutSimilarity(t.refersTo.layout, d.fingerprint.keys) >= threshold)
+        aliases = mergeAliases(aliases, [t.word], t.from);
+    const name = strongestName?.name?.trim() ?? d.label;
+    entityTypes.push({
+      id: `et_${d.fingerprint.id.replace(/^lay_/, '').slice(0, 16)}`,
+      name,
+      nameFrom: strongestName?.from ?? 'derived',
+      nameUninformative: strongestName === undefined && isUninformativeName(d.label),
+      aliases: aliases
+        .filter((a) => a.word !== name.toLowerCase())
+        .sort((a, b) => STRENGTH[b.from] - STRENGTH[a.from] || a.word.localeCompare(b.word)),
+      datasetId: d.id,
+      layout: [...d.fingerprint.keys],
+      documents: d.documents.map((x) => ({ sourceId: x.sourceId, filename: x.filename, records: x.records })),
+      records,
+      ...(key !== undefined ? { key: key.attribute.header } : {}),
+      ...(label !== undefined ? { label } : {}),
+      ...(email !== undefined || phone !== undefined
+        ? {
+            contact: {
+              ...(email !== undefined ? { email: email.attribute.header } : {}),
+              ...(phone !== undefined ? { phone: phone.attribute.header } : {}),
+            },
+          }
+        : {}),
+      attributes: named.map((c) => c.attribute),
+      party,
+      partyBasis,
+      ...(activityOf(history, records) !== undefined ? { activity: activityOf(history, records)! } : {}),
+      confirmed: statements.some((k) => k.from === 'confirmed'),
+    });
+  }
+
+  // --- how things relate: a column of one list holding the values of another list's key
+  const relationships: OrgRelationship[] = [];
+  const said3 = new Map((knowledge.relationships ?? []).map((r) => [r.relationshipId, r.status]));
+  const byId = new Map(input.datasets.map((d) => [d.id, d]));
+  for (const to of entityTypes) {
+    if (to.key === undefined) continue;
+    const toD = byId.get(to.datasetId)!;
+    const toKey = classified.get(to.datasetId)!.find((c) => c.attribute.header === to.key)!;
+    for (const from of entityTypes) {
+      if (from.id === to.id) continue;
+      const fromD = byId.get(from.datasetId)!;
+      let best: { c: Classified; shared: number; overlap: number } | undefined;
+      for (const c of classified.get(from.datasetId)!) {
+        if (!['identifier', 'name', 'text', 'category', 'email', 'quantity'].includes(c.attribute.role)) continue;
+        if (c.attribute.role === 'quantity' && toKey.attribute.role !== 'identifier') continue;
+        const o = overlapOf(
+          (toD.values[toKey.fact.key] ?? []).map((v) => v.value),
+          (fromD.values[c.fact.key] ?? []).map((v) => v.value),
+        );
+        // most of the pointing column's values must be keys of the other list
+        const fromDistinct = new Set(c.values.map((v) => v.toUpperCase().replace(/[^A-Z0-9]/g, '')).filter((v) => v.length >= 2)).size;
+        const pointing = fromDistinct === 0 ? 0 : o.matched / fromDistinct;
+        if (o.matched >= 2 && pointing >= 0.6 && (best === undefined || o.matched > best.shared))
+          best = { c, shared: o.matched, overlap: r2(pointing) };
+      }
+      if (best === undefined) continue;
+      // when both columns are the keys of their lists the two lists are one-to-one; keep that pair once
+      const fromUnique = best.c.fact.distinct >= 0.98;
+      if (fromUnique && from.key === best.c.attribute.header && from.id > to.id) continue;
+      const id = `rel_${sha(`${from.id}|${best.c.attribute.header}|${to.id}|${to.key}`).slice(0, 16)}`;
+      relationships.push({
+        id,
+        from: { entityTypeId: from.id, header: best.c.attribute.header },
+        to: { entityTypeId: to.id, header: to.key },
+        cardinality: fromUnique ? 'one-to-one' : 'many-to-one',
+        shared: best.shared,
+        overlap: best.overlap,
+        status: said3.get(id) ?? 'observed',
+      });
+    }
+  }
+  const live = relationships.filter((r) => r.status !== 'rejected');
+  // a column that points at another list is a reference
+  const withRefs = entityTypes.map((e) => ({
+    ...e,
+    attributes: e.attributes.map((a) => {
+      const r = live.find((x) => x.from.entityTypeId === e.id && x.from.header === a.header && x.cardinality === 'many-to-one');
+      if (r === undefined || a.header === e.key) return a;
+      const other = entityTypes.find((x) => x.id === r.to.entityTypeId)!;
+      return {
+        ...a,
+        role: 'reference' as const,
+        refersTo: { entityTypeId: r.to.entityTypeId, header: r.to.header },
+        basis: `${r.shared} of its values are “${other.name}” records’ ${r.to.header}`,
+      };
+    }),
+  }));
+
+  // --- kinds of documents and whose they are
+  const listIds = new Set(input.datasets.flatMap((d) => d.documents.filter((x) => LIST_FILE.test(x.filename)).map((x) => x.sourceId)));
+  const docFiles = input.files.filter((f) => !listIds.has(f.sourceId) && f.extension.toLowerCase() !== '.eml');
+  const kinds: OrgDocumentKind[] = [];
+  const rowsOf = new Map(input.datasets.map((d) => [d.id, recordsOf(d).slice(0, MAX_RECORDS_FOR_OWNERS)]));
+  for (const g of documentKindsOf(docFiles)) {
+    const id = documentKindId(g.signature);
+    const statements = (knowledge.documentKinds ?? [])
+      .filter((k) => k.documentKindId === id)
+      .sort((a, b) => STRENGTH[b.from] - STRENGTH[a.from]);
+    const strongestName = statements.find((k) => k.name !== undefined && k.name.trim() !== '');
+    let aliases: { word: string; from: Provenance }[] = [];
+    for (const k of [...statements].reverse()) aliases = mergeAliases(aliases, k.aliases ?? [], k.from);
+    for (const t of knowledge.terms ?? [])
+      if (t.refersTo.kind === 'document-kind' && t.refersTo.id === id) aliases = mergeAliases(aliases, [t.word], t.from);
+    const shared = statements.find((k) => k.shared !== undefined)?.shared === true;
+    const ownerSaid = statements.find((k) => k.owner !== undefined);
+    let belongsTo: OrgDocumentKind['belongsTo'];
+    if (!shared && g.files.length <= MAX_FILES_FOR_OWNERS) {
+      const candidates =
+        ownerSaid !== undefined ? withRefs.filter((e) => layoutSimilarity(e.layout, ownerSaid.owner!.layout) >= threshold) : withRefs;
+      let best: { e: OrgEntityType; columns: string[]; matched: number } | undefined;
+      let tie = false;
+      for (const e of candidates) {
+        const rows = rowsOf.get(e.datasetId) ?? [];
+        if (rows.length === 0) continue;
+        const facts = columnFacts(byId.get(e.datasetId)!);
+        const allowed = ownerSaid !== undefined ? ownerSaid.owner!.columns : matchableColumns(facts);
+        const ranked = await rankMatchColumns(rows, allowed, g.files);
+        const top = ranked[0];
+        if (top === undefined) continue;
+        if (best === undefined || top.matched > best.matched) {
+          best = { e, columns: ranked.slice(0, 2).map((x) => x.column), matched: top.matched };
+          tie = false;
+        } else if (top.matched === best.matched) tie = true;
+      }
+      // enough to say so: at least two records, and a fifth of the smaller side
+      const enough = best !== undefined && best.matched >= Math.max(2, Math.ceil(Math.min(best.e.records, g.files.length) * 0.2));
+      if (best !== undefined && (enough || ownerSaid !== undefined) && !tie) {
+        const rows = rowsOf.get(best.e.datasetId) ?? [];
+        const m = await matchFiles(rows, best.columns, g.files);
+        const placed = [...m.perRecord.values()].reduce((n, fs) => n + fs.length, 0);
+        belongsTo = {
+          entityTypeId: best.e.id,
+          columns: m.columns,
+          recordsWithFile: m.perRecord.size,
+          records: rows.length,
+          filesPlaced: placed,
+          perRecord: [...m.perRecord.values()].some((fs) => fs.length > 1) ? 'several' : 'one',
+          from: ownerSaid?.from ?? 'derived',
+        };
+      }
+    }
+    const name = strongestName?.name?.trim() ?? kindName(g.signature);
+    kinds.push({
+      id,
+      name,
+      nameFrom: strongestName?.from ?? 'derived',
+      aliases: aliases.filter((a) => a.word !== name.toLowerCase()),
+      signature: g.signature,
+      files: g.files.length,
+      sourceIds: g.files.map((f) => f.sourceId),
+      examples: g.files.slice(0, 3).map((f) => f.name),
+      ...(arrivalOf(g.files) !== undefined ? { arrival: arrivalOf(g.files)! } : {}),
+      ...(belongsTo !== undefined ? { belongsTo } : {}),
+      ...(shared ? { shared: true } : {}),
+    });
+  }
+  kinds.sort((a, b) => b.files - a.files || a.name.localeCompare(b.name));
+
+  // --- vocabulary: every word that names something, strongest first
+  const vocabulary: VocabularyEntry[] = [];
+  const addWords = (text: string, refersTo: VocabularyEntry['refersTo'], from: Provenance) => {
+    for (const word of wordList(text)) vocabulary.push({ word, refersTo, from });
+  };
+  for (const e of withRefs) {
+    if (!e.nameUninformative) addWords(e.name, { kind: 'entity-type', id: e.id }, e.nameFrom);
+    for (const a of e.aliases) addWords(a.word, { kind: 'entity-type', id: e.id }, a.from);
+  }
+  for (const k of kinds) {
+    addWords(k.name, { kind: 'document-kind', id: k.id }, k.nameFrom);
+    for (const a of k.aliases) addWords(a.word, { kind: 'document-kind', id: k.id }, a.from);
+  }
+  const seen = new Set<string>();
+  const vocab = vocabulary
+    .sort((a, b) => STRENGTH[b.from] - STRENGTH[a.from] || a.word.localeCompare(b.word))
+    .filter((v) => {
+      const k = `${v.word}|${v.refersTo.kind}|${v.refersTo.id}`;
+      if (seen.has(k)) return false;
+      seen.add(k);
+      return true;
+    });
+
+  // --- what the structure cannot settle
+  const questions: OrgQuestion[] = [];
+  const ask = (q: Omit<OrgQuestion, 'id'>) =>
+    questions.push({
+      ...q,
+      id: `q_${sha(`${q.kind}|${q.about.entityTypeId ?? ''}|${q.about.documentKindId ?? ''}|${q.about.otherEntityTypeId ?? ''}`).slice(0, 16)}`,
+    });
+  for (const e of withRefs) {
+    const guessed = e.nameFrom === 'guessed';
+    if (e.nameUninformative) {
+      ask({
+        kind: 'name-things',
+        about: { entityTypeId: e.id },
+        question: `What is one row of “${e.name}”? (${e.records} rows${e.label !== undefined ? `, named by “${e.label}”` : ''})`,
+        why: 'its file and sheet names do not say what it holds, so XO cannot tell which goals are about it',
+        suggestions: [],
+        weight: e.records * (e.nameUninformative ? 2 : 1),
+      });
+    } else if (guessed) {
+      ask({
+        kind: 'confirm-guess',
+        about: { entityTypeId: e.id },
+        question: `XO took the rows of “${e.documents[0]?.filename ?? e.name}” to be ${e.name}. Is that right?`,
+        why: 'the name is the model’s guess from the column headers; confirming it lets XO rely on it',
+        suggestions: [e.name, ...e.aliases.map((a) => a.word)].slice(0, 4),
+        weight: e.records,
+      });
+    }
+    if (e.key === undefined && e.records >= 5)
+      ask({
+        kind: 'no-key',
+        about: { entityTypeId: e.id },
+        question: `Which column of “${e.name}” tells one row from another?`,
+        why: 'no column is filled and different on every row, so XO cannot match these rows to files or other lists reliably',
+        suggestions: e.attributes
+          .filter((a) => a.distinct >= 0.8)
+          .map((a) => a.header)
+          .slice(0, 4),
+        weight: e.records / 2,
+      });
+  }
+  for (const k of kinds) {
+    if (k.shared === true) continue;
+    if (k.belongsTo === undefined && k.files >= 3)
+      ask({
+        kind: 'whose-documents',
+        about: { documentKindId: k.id },
+        question: `Whose are the ${k.files} files in “${k.name}”?`,
+        why: 'no list’s records name them in their file or folder names, so XO cannot hand them to anyone',
+        suggestions: withRefs
+          .filter((e) => e.records > 0)
+          .map((e) => e.name)
+          .slice(0, 6),
+        weight: k.files,
+      });
+    else if (k.belongsTo !== undefined && k.belongsTo.from === 'derived') {
+      const e = withRefs.find((x) => x.id === k.belongsTo!.entityTypeId)!;
+      ask({
+        kind: 'confirm-owner',
+        about: { documentKindId: k.id, entityTypeId: e.id },
+        question: `Are the files in “${k.name}” each “${e.name}” record’s own, found by ${k.belongsTo.columns.map((c) => `“${c}”`).join(' or ')}? (${k.belongsTo.recordsWithFile} of ${k.belongsTo.records} records have one)`,
+        why: 'XO matched them by name and folder; confirming it lets XO rely on it',
+        suggestions: [e.name],
+        weight: k.belongsTo.filesPlaced / 2,
+      });
+    }
+  }
+  for (let i = 0; i < withRefs.length; i++)
+    for (let j = i + 1; j < withRefs.length; j++) {
+      const a = withRefs[i]!;
+      const b = withRefs[j]!;
+      const r = live.find(
+        (x) =>
+          x.cardinality === 'one-to-one' &&
+          ((x.from.entityTypeId === a.id && x.to.entityTypeId === b.id) || (x.from.entityTypeId === b.id && x.to.entityTypeId === a.id)),
+      );
+      if (r === undefined || r.overlap < 0.8 || layoutSimilarity(a.layout, b.layout) < 0.3) continue;
+      ask({
+        kind: 'same-things',
+        about: { entityTypeId: a.id, otherEntityTypeId: b.id },
+        question: `Are “${a.name}” and “${b.name}” lists of the same things? (${r.shared} share a “${r.to.header}”)`,
+        why: 'they share most of their identifiers and several columns',
+        suggestions: [],
+        weight: r.shared / 2,
+      });
+    }
+  questions.sort((a, b) => b.weight - a.weight || a.id.localeCompare(b.id));
+
+  const filesInKinds = kinds.reduce((n, k) => n + k.files, 0);
+  const content = {
+    version: 'xo.organisation.v1' as const,
+    entityTypes: withRefs,
+    relationships,
+    documentKinds: kinds,
+    people: { members: (input.members ?? []).length, domains: [...internal].sort() },
+    vocabulary: vocab,
+    questions,
+    coverage: {
+      lists: withRefs.length,
+      listsNamed: withRefs.filter((e) => !e.nameUninformative).length,
+      files: docFiles.length,
+      filesInKinds,
+      filesWithOwner: kinds.reduce((n, k) => n + (k.belongsTo?.filesPlaced ?? 0), 0),
+    },
+  };
+  return { ...content, asOf: input.asOf, digest: `sha256:${sha(JSON.stringify(content))}` };
+}
+
+// ---------------------------------------------------------------------------------------------------------------------------
+// Using the model
+
+export interface Resolved<T> {
+  readonly element: T;
+  /** The word that named it. */
+  readonly word: string;
+  readonly from: Provenance;
+}
+
+/** The entity type the words name: a confirmed or learned word first, then names and aliases; none when two tie. */
+export function resolveEntityType(model: OrganisationModel, words: readonly string[]): Resolved<OrgEntityType> | undefined {
+  return resolveIn(model, words, 'entity-type', model.entityTypes);
+}
+
+/** The kind of document the words name, the same way. */
+export function resolveDocumentKind(model: OrganisationModel, words: readonly string[]): Resolved<OrgDocumentKind> | undefined {
+  return resolveIn(model, words, 'document-kind', model.documentKinds);
+}
+
+function resolveIn<T extends { readonly id: string }>(
+  model: OrganisationModel,
+  words: readonly string[],
+  kind: VocabularyEntry['refersTo']['kind'],
+  elements: readonly T[],
+): Resolved<T> | undefined {
+  const asked = new Set(words.flatMap((w) => wordsOfGoal(w)));
+  const hits = model.vocabulary.filter((v) => v.refersTo.kind === kind && asked.has(v.word));
+  if (hits.length === 0) return undefined;
+  const top = Math.max(...hits.map((h) => STRENGTH[h.from]));
+  const best = hits.filter((h) => STRENGTH[h.from] === top);
+  // score each element by how many of the asked words name it at the strongest level
+  const score = new Map<string, number>();
+  for (const h of best) score.set(h.refersTo.id, (score.get(h.refersTo.id) ?? 0) + 1);
+  const ranked = [...score].sort((a, b) => b[1] - a[1]);
+  if (ranked.length > 1 && ranked[0]![1] === ranked[1]![1]) return undefined;
+  const id = ranked[0]![0];
+  const element = elements.find((e) => e.id === id);
+  if (element === undefined) return undefined;
+  return { element, word: best.find((h) => h.refersTo.id === id)!.word, from: best.find((h) => h.refersTo.id === id)!.from };
+}
+
+/** The entity type a dataset is. */
+export const entityTypeOfDataset = (model: OrganisationModel, datasetId: string): OrgEntityType | undefined =>
+  model.entityTypes.find((e) => e.datasetId === datasetId);
+
+/**
+ * The model as a model may see it: names, roles, counts and how things relate; never a value, a state name, a file name or an
+ * address. Words the organisation uses are included: they are its vocabulary, not its data.
+ */
+export interface OrganisationBrief {
+  readonly things: readonly {
+    readonly id: string;
+    readonly datasetId: string;
+    readonly name: string;
+    readonly alsoCalled: readonly string[];
+    readonly records: number;
+    readonly key?: string;
+    readonly namedBy?: string;
+    readonly party: string;
+    readonly columns: readonly {
+      readonly header: string;
+      readonly role: AttributeRole;
+      readonly timing?: string;
+      readonly states?: number;
+    }[];
+  }[];
+  readonly relationships: readonly { readonly from: string; readonly column: string; readonly to: string; readonly cardinality: string }[];
+  readonly documentKinds: readonly {
+    readonly id: string;
+    readonly name: string;
+    readonly alsoCalled: readonly string[];
+    readonly files: number;
+    readonly belongsTo?: { readonly thing: string; readonly by: readonly string[]; readonly recordsWithFile: number };
+  }[];
+}
+
+export function organisationBrief(model: OrganisationModel): OrganisationBrief {
+  const nameOf = (id: string) => model.entityTypes.find((e) => e.id === id)?.name ?? id;
+  return {
+    things: model.entityTypes.map((e) => ({
+      id: e.id,
+      datasetId: e.datasetId,
+      name: e.nameUninformative ? `unnamed list (${e.name})` : e.name,
+      alsoCalled: e.aliases.map((a) => a.word).slice(0, 8),
+      records: e.records,
+      ...(e.key !== undefined ? { key: e.key } : {}),
+      ...(e.label !== undefined ? { namedBy: e.label } : {}),
+      party: e.party,
+      columns: e.attributes.slice(0, 40).map((a) => ({
+        header: a.header,
+        role: a.role,
+        ...(a.timing !== undefined
+          ? { timing: `${a.timing.kind}: ${a.timing.past} passed, ${a.timing.next30} in the next 30 days, ${a.timing.later} later` }
+          : {}),
+        ...(a.states !== undefined ? { states: a.states.length } : {}),
+      })),
+    })),
+    relationships: model.relationships
+      .filter((r) => r.status !== 'rejected')
+      .map((r) => ({
+        from: nameOf(r.from.entityTypeId),
+        column: r.from.header,
+        to: nameOf(r.to.entityTypeId),
+        cardinality: r.cardinality,
+      })),
+    documentKinds: model.documentKinds.map((k) => ({
+      id: k.id,
+      name: k.name,
+      alsoCalled: k.aliases.map((a) => a.word).slice(0, 8),
+      files: k.files,
+      ...(k.belongsTo !== undefined
+        ? { belongsTo: { thing: nameOf(k.belongsTo.entityTypeId), by: k.belongsTo.columns, recordsWithFile: k.belongsTo.recordsWithFile } }
+        : {}),
+    })),
+  };
+}
+
+/** The model in a few sentences a person reads ("XO sees…"), strongest facts first. */
+export function describeOrganisation(model: OrganisationModel): string[] {
+  const out: string[] = [];
+  const nameOf = (id: string) => model.entityTypes.find((e) => e.id === id)?.name ?? id;
+  for (const e of model.entityTypes) {
+    const parts = [`${e.records} ${e.name}${e.nameUninformative ? ' (not yet named)' : ''}`];
+    if (e.key !== undefined) parts.push(`each told apart by “${e.key}”`);
+    if (e.contact?.email !== undefined) parts.push(`reachable by “${e.contact.email}”`);
+    if (e.party !== 'unknown')
+      parts.push(
+        e.party === 'internal'
+          ? 'your own people'
+          : e.party === 'external'
+            ? 'outside your organisation'
+            : 'inside and outside your organisation',
+      );
+    const due = e.attributes.filter((a) => a.timing !== undefined && a.timing.next30 > 0);
+    for (const a of due.slice(0, 2)) parts.push(`${a.timing!.next30} with “${a.header}” in the next 30 days`);
+    if (e.activity !== undefined) parts.push(`about ${e.activity.perMonth} a month by “${e.activity.column}”`);
+    out.push(parts.join(', '));
+  }
+  for (const r of model.relationships.filter((x) => x.status !== 'rejected'))
+    out.push(
+      r.cardinality === 'many-to-one'
+        ? `Each of ${nameOf(r.from.entityTypeId)} points to one of ${nameOf(r.to.entityTypeId)} by “${r.from.header}”`
+        : `${nameOf(r.from.entityTypeId)} and ${nameOf(r.to.entityTypeId)} share “${r.from.header}”`,
+    );
+  for (const k of model.documentKinds) {
+    const owner =
+      k.belongsTo !== undefined
+        ? `, ${k.belongsTo.recordsWithFile} of ${k.belongsTo.records} ${nameOf(k.belongsTo.entityTypeId)} have their own`
+        : '';
+    out.push(`${k.files} files in “${k.name}”${owner}`);
+  }
+  return out;
+}
+
+// ---------------------------------------------------------------------------------------------------------------------------
+// What a goal's words meant in a plan (what approving the plan teaches)
+
+/** What the goal's own words named in a bound plan: serialisable, kept with the design so approving it can teach the words. */
+export interface GoalTerms {
+  readonly entity?: {
+    readonly entityTypeId: string;
+    readonly name: string;
+    readonly layout: readonly string[];
+    /** The goal's word for the records ("each client"), when it used one. */
+    readonly word?: string;
+    /** How the model already knew that word for these records, if it did. */
+    readonly known?: Provenance;
+  };
+  readonly documentKind?: {
+    readonly documentKindId: string;
+    readonly name: string;
+    readonly word?: string;
+    readonly known?: Provenance;
+  };
+}
+
+const EACH_WORD = /\b(?:each|every|all(?:\s+the|\s+our|\s+my)?)\s+([\p{L}][\p{L}-]*)/iu;
+const THEIR_THING =
+  /\btheir\s+(?:own\s+)?(?:latest\s+|current\s+|new\s+)?([\p{L}][\p{L}\p{N} -]{1,40}?)(?=\s+(?:by|via|through|as|from|in|with|to|and|then|once|after|before|when|if)\b|[,.;:!?]|$)/iu;
+const NOT_A_TERM = new Set([
+  'one',
+  'row',
+  'record',
+  'item',
+  'file',
+  'document',
+  'attachment',
+  'copy',
+  'pdf',
+  'scan',
+  'paper',
+  'thing',
+  'person',
+  'people',
+]);
+
+/**
+ * The words a goal used for the records a plan reads and for the files it attaches, and what they turned out to mean: the list
+ * the plan reads (by layout) and the kind of document most of its attached files are. A word the model already knew for that
+ * element carries how it knew it.
+ */
+export function goalTerms(
+  model: OrganisationModel,
+  goal: string,
+  plan: { readonly stages: readonly { readonly op: string; readonly layout?: readonly string[] }[] },
+  attached: readonly string[] = [],
+  threshold = 0.8,
+): GoalTerms {
+  const knownAs = (word: string, id: string): Provenance | undefined =>
+    model.vocabulary.find((v) => v.refersTo.id === id && v.word === word)?.from;
+  const records = plan.stages.find((s) => s.op === 'records' && s.layout !== undefined);
+  const e =
+    records?.layout !== undefined
+      ? [...model.entityTypes]
+          .map((x) => ({ x, s: layoutSimilarity(x.layout, records.layout!) }))
+          .filter((x) => x.s >= threshold)
+          .sort((a, b) => b.s - a.s)[0]?.x
+      : undefined;
+  const eachWord = (() => {
+    const w = EACH_WORD.exec(goal)?.[1];
+    const ws = w !== undefined ? wordsOfGoal(w) : [];
+    return ws.length === 1 && !NOT_A_TERM.has(ws[0]!) ? ws[0] : undefined;
+  })();
+  const ids = new Set(attached);
+  const kind =
+    ids.size > 0
+      ? [...model.documentKinds]
+          .map((k) => ({ k, n: k.sourceIds.filter((s) => ids.has(s)).length }))
+          .filter((x) => x.n * 2 >= ids.size)
+          .sort((a, b) => b.n - a.n)[0]?.k
+      : undefined;
+  const thingWord = (() => {
+    const t = THEIR_THING.exec(goal)?.[1];
+    const ws = t !== undefined ? wordsOfGoal(t).filter((w) => !NOT_A_TERM.has(w)) : [];
+    return ws.length >= 1 && ws.length <= 3 ? ws.join(' ') : undefined;
+  })();
+  return {
+    ...(e !== undefined
+      ? {
+          entity: {
+            entityTypeId: e.id,
+            name: e.name,
+            layout: e.layout,
+            ...(eachWord !== undefined ? { word: eachWord } : {}),
+            ...(eachWord !== undefined && knownAs(eachWord, e.id) !== undefined ? { known: knownAs(eachWord, e.id)! } : {}),
+          },
+        }
+      : {}),
+    ...(kind !== undefined
+      ? {
+          documentKind: {
+            documentKindId: kind.id,
+            name: kind.name,
+            ...(thingWord !== undefined ? { word: thingWord } : {}),
+            ...(thingWord !== undefined && wordsOfGoal(thingWord).every((w) => knownAs(w, kind.id) !== undefined)
+              ? { known: knownAs(wordsOfGoal(thingWord)[0]!, kind.id)! }
+              : {}),
+          },
+        }
+      : {}),
+  };
+}
+
+/** Sentences for a design's evidence: how the goal's words were understood, and what approving it would teach. */
+export function termsSaid(t: GoalTerms): string[] {
+  const out: string[] = [];
+  const how = (p: Provenance | undefined) =>
+    p === 'confirmed'
+      ? 'as a person confirmed'
+      : p === 'learned'
+        ? 'as an approved workflow taught XO'
+        : p === 'guessed'
+          ? 'XO’s guess from its columns'
+          : undefined;
+  if (t.entity?.word !== undefined) {
+    const h = how(t.entity.known);
+    out.push(
+      h !== undefined && t.entity.known !== 'guessed'
+        ? `“${t.entity.word}” is what your organisation calls ${t.entity.name}, ${h}`
+        : `XO read “${t.entity.word}” as the rows of ${t.entity.name}${h !== undefined ? ` (${h})` : ''}; using this workflow teaches XO the word`,
+    );
+  }
+  if (t.documentKind?.word !== undefined) {
+    const h = how(t.documentKind.known);
+    out.push(
+      h !== undefined && t.documentKind.known !== 'guessed'
+        ? `“${t.documentKind.word}” are the files in “${t.documentKind.name}”, ${h}`
+        : `XO took “${t.documentKind.word}” to be the files in “${t.documentKind.name}”; using this workflow teaches XO the word`,
+    );
+  }
+  return out;
+}

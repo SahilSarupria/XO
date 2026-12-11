@@ -70,6 +70,10 @@ export const AUDIT_EVENTS = [
   'constructed_workflow.triggered',
   'destination.added',
   'destination.removed',
+  // ADR 0091: what the organisation said about itself, forgot, or taught XO by approving a workflow (ids and counts only)
+  'organisation.answered',
+  'organisation.forgotten',
+  'organisation.learned',
   'extension.ran',
   // ADR 0088: the lifecycle of a workflow extension (ids, versions and counts only)
   'extension.draft.edited',

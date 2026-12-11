@@ -46,8 +46,17 @@ A test (`packages/evaluation/test/status.test.ts`) fails if a workspace package 
    claims, entities, relationships and evidence, each with lifecycle and authority. Evidence is verified against the
    source's bytes, pages, rows and quotes. Knowledge changes only through governed change sets; each knowledge state is
    reproducible and identified by a digest. Domain Knowledge Packs give a namespace its executable meaning and are pinned
-   by exact digest. Entity resolution links records across sources. A PostgreSQL store exists for a hosted, multi-node
+   by exact digest. Entity resolution links records across sources. The **organisation model** (ADR 0091, `@xo/understanding`
+   `organisation.ts`, API `organisation/`) is what XO understands about the business in terms every business shares:
+   - the things it keeps (keys, the column that names a row, contacts, each column's role, inside or outside parties, deadlines,
+     activity), how they relate, and its kinds of documents and whose they are;
+   - the words its people use, with where each came from (derived, guessed by the model from headers, learned from an approved
+     workflow, confirmed by a person);
+   - what the structure cannot settle, asked as questions.
+
+   What the organisation says is kept as `xo-org` claims under XO's own `xo.organisation` pack. Goals are read through the model. A PostgreSQL store exists for a hosted, multi-node
    BKB (`@xo/knowledge-store-postgres`, ADR 0030); the instance itself stores files in its data directory.
+
 4. **Check before starting** (`@xo/pre-execution`). Completeness, the capability inventory, workflow lowering and the
    readiness certificate. A workflow starts only with a valid certificate that pins its packs and knowledge state.
 5. **Compose** (`@xo/workflow-composer`, API `intent` and `workflow-entities`; ADR 0032, 0043, 0044). A person's goal
@@ -140,6 +149,8 @@ A test (`packages/evaluation/test/status.test.ts`) fails if a workspace package 
 | `@xo/document-fields`          | Reading typed fields and tables out of a document against a schema (ADR 0069).                                                                                                 | Yes                            |
 | `@xo/ledger`                   | Standing reconciliation ledgers: expected vs received, matching, statuses (ADR 0070).                                                                                          | Yes                            |
 | `@xo/improvements`             | Improvement suggestions from generic patterns over the facts of the work (ADR 0073).                                                                                           | Yes                            |
+| `@xo/decision-ledger`          | The decision ledger: how each decision was made (rule, knowledge, model, person), what it cost and sent, replay of new knowledge against past decisions (ADR 0084).            | Yes                            |
+| `@xo/database-creator`         | A new XO-hosted SQLite database from tables XO has read: schema inference, a transactional write to a new file, a read-back check of every cell.                               | Not wired into the API yet     |
 | `@xo/dashboards`               | Generated dashboards: checked specifications, resolved with evidence, changed by asking (ADR 0074).                                                                            | Yes                            |
 | `@xo/blueprints`               | Composing workflow extensions from a goal: candidates, checks, shadow scoring, pinning (ADR 0075).                                                                             | Yes                            |
 | `@xo/understanding`            | What a document is and how to read it: table profiles, tiered column mapping, role proposals, layout fingerprints, join proposals, record reconciliation, coverage (ADR 0079). | Yes                            |

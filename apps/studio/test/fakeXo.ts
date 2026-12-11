@@ -210,6 +210,16 @@ export class FakeXo {
     rollbacks: [] as Array<{ toStateId: string; reason: string }>,
     searched: [] as string[],
   };
+  /** ADR 0091: XO's model of the organisation, as GET …/organisation reports it, and the answers Studio sent. */
+  organisation = {
+    entityTypes: [] as Array<Record<string, any>>,
+    documentKinds: [] as Array<Record<string, any>>,
+    questions: [] as Array<Record<string, any>>,
+    statements: [] as Array<{ claimId: string; text: string; recordedAt: string; value: Record<string, unknown> }>,
+    answers: [] as Array<Record<string, any>>,
+    forgotten: [] as string[],
+    guesses: 0,
+  };
   instanceStop: { at: string; reason?: string } | undefined;
   stops: Array<{ scope: string; target: string; by: string; at: string; reason?: string }> = [];
   stopCalls: Array<{ action: 'engage' | 'release'; scope: string; target: string; reason?: string }> = [];
@@ -1445,6 +1455,65 @@ export class FakeXo {
     }
     if (method === 'GET' && /^\/workspaces\/[^/]+\/knowledge\/states\/[^/]+\/verify$/.test(path))
       return reply(200, { verified: true, findings: [] });
+    // ---- ADR 0091: the organisation model
+    const orgBody = (extra: Record<string, unknown> = {}) => ({
+      organisation: {
+        entityTypes: this.organisation.entityTypes,
+        documentKinds: this.organisation.documentKinds,
+        questions: this.organisation.questions,
+        coverage: {
+          lists: this.organisation.entityTypes.length,
+          listsNamed: this.organisation.entityTypes.filter((e) => e['nameUninformative'] !== true).length,
+          files: this.organisation.documentKinds.reduce((n, k) => n + (k['files'] as number), 0),
+          filesWithOwner: this.organisation.documentKinds.reduce((n, k) => n + ((k['belongsTo']?.['recordsWithFile'] as number) ?? 0), 0),
+        },
+      },
+      said: [],
+      statements: this.organisation.statements,
+      ...extra,
+    });
+    if (method === 'GET' && /^\/workspaces\/[^/]+\/organisation$/.test(path)) return reply(200, orgBody());
+    if (method === 'POST' && /^\/workspaces\/[^/]+\/organisation\/answers$/.test(path)) {
+      const a = body as Record<string, any>;
+      this.organisation.answers.push(a);
+      if (a['about'] === 'entity-type') {
+        const e = this.organisation.entityTypes.find((x) => x['id'] === a['entityTypeId']);
+        if (e === undefined) return err(400, 'XO_INVALID_ARGUMENT', 'no list of the workspace has that id now');
+        if (typeof a['name'] === 'string')
+          Object.assign(e, { name: a['name'], nameFrom: 'confirmed', nameUninformative: false, confirmed: true });
+        if (Array.isArray(a['aliases'])) e['aliases'] = a['aliases'].map((word: string) => ({ word, from: 'confirmed' }));
+        this.organisation.questions = this.organisation.questions.filter((q) => q['about']?.['entityTypeId'] !== e['id']);
+        this.organisation.statements.unshift({
+          claimId: `clm_${this.organisation.statements.length + 1}`,
+          text: `The rows of lists laid out like that are ${e['name']}.`,
+          recordedAt: '2026-12-12T10:00:00.000Z',
+          value: { how: 'confirmed' },
+        });
+      } else {
+        const k = this.organisation.documentKinds.find((x) => x['id'] === a['documentKindId']);
+        if (k === undefined) return err(400, 'XO_INVALID_ARGUMENT', 'no kind of document of the workspace has that id now');
+        if (a['shared'] === true) Object.assign(k, { shared: true, belongsTo: undefined });
+        this.organisation.questions = this.organisation.questions.filter((q) => q['about']?.['documentKindId'] !== k['id']);
+        this.organisation.statements.unshift({
+          claimId: `clm_${this.organisation.statements.length + 1}`,
+          text: `The files in “${k['name']}” are ${a['shared'] === true ? 'shared' : 'theirs'}.`,
+          recordedAt: '2026-12-12T10:00:00.000Z',
+          value: { how: 'confirmed' },
+        });
+      }
+      return reply(201, orgBody({ claimId: this.organisation.statements[0]!.claimId }));
+    }
+    if (method === 'DELETE' && (m = path.match(/^\/workspaces\/[^/]+\/organisation\/statements\/([^/]+)$/))) {
+      const id = decodeURIComponent(m[1]!);
+      if (!this.organisation.statements.some((x) => x.claimId === id)) return err(404, 'XO_NOT_FOUND', 'no such statement');
+      this.organisation.forgotten.push(id);
+      this.organisation.statements = this.organisation.statements.filter((x) => x.claimId !== id);
+      return reply(200, orgBody({ forgotten: id }));
+    }
+    if (method === 'POST' && /^\/workspaces\/[^/]+\/organisation\/guesses$/.test(path)) {
+      this.organisation.guesses++;
+      return reply(200, orgBody({ named: 0 }));
+    }
     if (method === 'GET' && /^\/workspaces\/[^/]+\/emergency-stops$/.test(path))
       return reply(200, { instance: this.instanceStop ?? null, workspacePaused: false, stops: this.stops });
     if (method === 'POST' && /^\/workspaces\/[^/]+\/emergency-stops(\/release)?$/.test(path)) {

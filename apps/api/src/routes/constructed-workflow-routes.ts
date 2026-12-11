@@ -68,6 +68,7 @@ import {
   callerIdentityId,
   requireOwnedWorkspace,
   requirePermission,
+  requirePrincipal,
   workspaceSourcesStore,
   type WorkspaceDataConfig,
 } from '../workspace/workspace-context.js';
@@ -75,7 +76,16 @@ import type { WorkspaceRecord, WorkspaceStore } from '../workspace/workspace.js'
 import { runExtension } from './composition-routes.js';
 import { ledgerStore } from './ledger-routes.js';
 import { resolveResidency, type ResidencyPolicy } from '@xo/ai-core';
-import { asPipeline, executePlan, scheduleWords, type AnyBoundPlan, type BoundPlan, type PlanMessage } from '@xo/understanding';
+import {
+  asPipeline,
+  executePlan,
+  scheduleWords,
+  type AnyBoundPlan,
+  type BoundPlan,
+  type GoalTerms,
+  type PlanMessage,
+} from '@xo/understanding';
+import { guessListNames, learnFromApprovedPlan, workspaceOrganisation } from '../organisation/organisation.js';
 import { addDestination, listDestinations, removeDestination } from '../goals/destinations.js';
 import { planMembers } from '../goals/members.js';
 import { readTriggerState, recentRuns, startPlanRun, writeTriggerState } from '../goals/runs.js';
@@ -111,6 +121,8 @@ export interface DesignTrace {
   readonly table?: { readonly headers: readonly string[]; readonly rows: readonly (readonly string[])[]; readonly total: number };
   readonly alertPreview?: { readonly subject: string; readonly body: string };
   readonly modelNote?: string;
+  /** ADR 0091: what the goal's words named in the plan; approving it teaches the words XO did not know. */
+  readonly understood?: GoalTerms;
 }
 
 export interface WorkflowDesign {
@@ -480,9 +492,18 @@ export function registerConstructedWorkflowRoutes(
       // ADR 0089: any other goal is planned from the steps XO runs itself, with the workspace's model when it may help
       const sources = await new FsSourceStore(workspaceSourcesStore(w, dataConfig)).list();
       const base = await planWorkspace(w, dataConfig, sources.ok ? sources.value.filter((r) => r.retired === undefined) : []);
+      const members = await planMembers(w, by);
+      // ADR 0091: goals are read through what XO understands about the organisation; lists no name or person names are first
+      // named by the workspace's model from their headers (once per layout), when a model is reachable
+      let organisation = (await workspaceOrganisation(w, dataConfig, { ws: { ...base, members }, members })).model;
+      if (organisation.entityTypes.some((e) => e.nameUninformative)) {
+        const named = await guessListNames({ workspace: w, dataConfig, env, providerFor }, organisation);
+        if (named > 0) organisation = (await workspaceOrganisation(w, dataConfig, { ws: { ...base, members }, members })).model;
+      }
       const ws = {
         ...base,
-        members: await planMembers(w, by),
+        members,
+        organisation,
         destinations: (await listDestinations({ workspace: w, dataConfig, env })).map((d) => ({
           id: d.destinationId,
           name: d.name,
@@ -541,6 +562,7 @@ export function registerConstructedWorkflowRoutes(
               ? { alertPreview: { subject: p.batch.alert.subject, body: p.batch.alert.body.slice(0, 2000) } }
               : {}),
             ...(planned.modelNote !== undefined ? { modelNote: planned.modelNote } : {}),
+            ...(p.understood !== undefined ? { understood: p.understood } : {}),
           },
           createdAt: new Date().toISOString(),
           createdBy: by,
@@ -591,6 +613,26 @@ export function registerConstructedWorkflowRoutes(
       target: { kind: 'constructed-workflow', id: wf.workflowId },
       detail: { designId: d.designId, kind: d.trace.kind, warningsAcknowledged: wf.warningsAcknowledged },
     });
+    // ADR 0091: the words the goal used for what the plan reads and attaches are now the organisation's, said by the approver
+    if (d.trace.understood !== undefined) {
+      const principal = requirePrincipal(req);
+      const learned = await learnFromApprovedPlan(
+        w,
+        dataConfig,
+        { id: principal.id, kind: principal.kind },
+        { terms: d.trace.understood, workflowId: wf.workflowId },
+      ).catch((e: unknown) => {
+        process.stderr.write(`[xo-api] learning words from ${wf.workflowId} failed: ${e instanceof Error ? e.message : String(e)}\n`);
+        return [] as string[];
+      });
+      if (learned.length > 0)
+        await recordAudit(req, w, dataConfig, {
+          event: 'organisation.learned',
+          result: 'succeeded',
+          target: { kind: 'constructed-workflow', id: wf.workflowId },
+          detail: { statements: learned.length },
+        });
+    }
     return json(201, { workflow: wf });
   });
 

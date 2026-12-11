@@ -78,6 +78,7 @@ import {
   type PlanWorkspace,
 } from './goal-plan.js';
 import { overlapOf } from './relate.js';
+import { entityTypeOfDataset, resolveDocumentKind, resolveEntityType, type OrgDocumentKind } from './organisation.js';
 
 export {
   FILTER_TESTS,
@@ -1099,6 +1100,31 @@ function fieldsIn(text: string): string[] {
 }
 
 /** A proposal read from the goal's own words, using the documents to name the lists and columns. */
+/**
+ * ADR 0091: the kind of document a goal asks to attach, among those the organisation model says belong to a list's records: the
+ * one the goal's words name, or, when the goal names none (or names one only the documents' text could tell), the only one there
+ * is. Never a kind that belongs to another list.
+ */
+function ownedKind(
+  org: NonNullable<PlanWorkspace['organisation']>,
+  datasetId: string,
+  words: readonly string[],
+): OrgDocumentKind | undefined {
+  const e = entityTypeOfDataset(org, datasetId);
+  if (e === undefined) return undefined;
+  const owned = org.documentKinds.filter((k) => k.belongsTo?.entityTypeId === e.id);
+  if (words.length > 0) {
+    const named = resolveDocumentKind(org, words);
+    if (named !== undefined) return named.element.belongsTo?.entityTypeId === e.id ? named.element : undefined;
+  }
+  return owned.length === 1 ? owned[0] : undefined;
+}
+
+/** Words a kind's files are named or filed by, for scoping a match to them. */
+function kindWords(k: OrgDocumentKind): string[] {
+  return [...new Set([...(k.signature.folder !== undefined ? wordsOfGoal(k.signature.folder) : []), ...k.signature.words])];
+}
+
 export function readGoal(goal: string, ws: PlanWorkspace, opts: { readonly timezone?: string } = {}): PlanProposal {
   const notPossible: NotPossible[] = [];
   const destinations = ws.destinations ?? [];
@@ -1128,6 +1154,12 @@ export function readGoal(goal: string, ws: PlanWorkspace, opts: { readonly timez
   // where the rows come from: a list, or the files themselves ("each form that comes in", "new documents")
   const arrive = DOCS_ARRIVE.exec(goal);
   const arriving = arrive !== null ? wordsOfGoal(arrive[1] ?? arrive[2] ?? '').filter((w) => !['file', 'document'].includes(w)) : [];
+  // ADR 0091: the organisation's own word for the records ("each client") names a list even when no file or header says it
+  const org = ws.organisation;
+  const meant =
+    org === undefined
+      ? undefined
+      : ((eachWord !== undefined ? resolveEntityType(org, [eachWord]) : undefined) ?? resolveEntityType(org, [...goalWords]));
   const ranked = [...ws.datasets]
     .map((d) => {
       const facts = columnFacts(d);
@@ -1135,8 +1167,16 @@ export function readGoal(goal: string, ws: PlanWorkspace, opts: { readonly timez
       const via = !own && messageToRecords ? lookupForEmail(ws, d) : undefined;
       const words = new Set(datasetWords(d).filter((w) => goalWords.has(w))).size;
       const named = eachWord !== undefined && wordsOfGoal(d.label).includes(eachWord) ? 5 : 0;
+      const understood = meant !== undefined && meant.element.datasetId === d.id ? (meant.from === 'derived' ? 6 : 10) : 0;
       const records = d.documents.reduce((n, x) => n + x.records, 0);
-      return { d, facts, own, via, score: (messageToRecords ? (own ? 6 : via !== undefined ? 4 : 0) : 0) + words * 2 + named, records };
+      return {
+        d,
+        facts,
+        own,
+        via,
+        score: (messageToRecords ? (own ? 6 : via !== undefined ? 4 : 0) : 0) + words * 2 + named + understood,
+        records,
+      };
     })
     .sort((a, b) => b.score - a.score || b.records - a.records);
   const listNamed = ranked[0] !== undefined && ranked[0].score >= 2;
@@ -1253,7 +1293,16 @@ export function readGoal(goal: string, ws: PlanWorkspace, opts: { readonly timez
     (FILE_WORDS.test(goal) || (thing !== undefined && !thingIsColumn && messageToRecords));
   if (wantsFiles) {
     const words = thing !== undefined ? wordsOfGoal(thing).filter((w) => !GENERIC_FILE.has(w)) : [];
-    steps.push({ op: 'match_files', words, extensions: /\bpdfs?\b/i.test(goal) ? ['.pdf'] : [] });
+    const kind = org !== undefined && top !== undefined ? ownedKind(org, top.d.id, words) : undefined;
+    // ADR 0091: a kind of document the organisation keeps for these records is matched the way it is known to belong to them
+    if (kind?.belongsTo !== undefined)
+      steps.push({
+        op: 'match_files',
+        columns: [...kind.belongsTo.columns],
+        words: kindWords(kind),
+        extensions: /\bpdfs?\b/i.test(goal) ? ['.pdf'] : [],
+      });
+    else steps.push({ op: 'match_files', words, extensions: /\bpdfs?\b/i.test(goal) ? ['.pdf'] : [] });
   }
 
   // grouping and ordering

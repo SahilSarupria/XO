@@ -1,0 +1,171 @@
+/**
+ * ADR 0091 — how XO understands the organisation, and how the organisation corrects it.
+ *
+ *   GET    /workspaces/:ws/organisation                          the model: things it keeps, how they relate, kinds of documents
+ *                                                                and whose, the words it uses, what XO could not tell (questions),
+ *                                                                and every statement the organisation made
+ *   POST   /workspaces/:ws/organisation/answers                  an answer: what a list's rows are (name, aliases), what a kind
+ *                                                                of document is and whose (or shared), whether two lists relate
+ *   DELETE /workspaces/:ws/organisation/statements/:claimId      forget a statement (retired in a new change set)
+ *   POST   /workspaces/:ws/organisation/guesses                  ask the workspace's model what unnamed lists hold (headers only)
+ *
+ * Reading needs `read`; answering, forgetting and asking the model need `author`. Every change is audited with ids and counts.
+ */
+import { NotFoundError, XoError, ErrorCode } from '@xo/errors';
+import { describeOrganisation } from '@xo/understanding';
+import { resolveResidency, type ResidencyPolicy } from '@xo/ai-core';
+import { recordAudit } from '../audit/record.js';
+import { envProviderFactory, guardedFactory, type ProviderFactory } from '../chat/model-provider.js';
+import { planMembers } from '../goals/members.js';
+import type { Router } from '../http/router.js';
+import { json, type ApiRequest } from '../http/types.js';
+import {
+  AnswerProblem,
+  forgetStatement,
+  guessListNames,
+  rememberAnswer,
+  workspaceOrganisation,
+  type OrgAnswer,
+} from '../organisation/organisation.js';
+import {
+  callerIdentityId,
+  requireOwnedWorkspace,
+  requirePermission,
+  requirePrincipal,
+  type WorkspaceDataConfig,
+} from '../workspace/workspace-context.js';
+import type { WorkspaceRecord, WorkspaceStore } from '../workspace/workspace.js';
+
+const bad = (m: string): never => {
+  throw new XoError(ErrorCode.INVALID_ARGUMENT, m);
+};
+const ID = { entity: /^et_[0-9a-f]{16}$/, kind: /^dk_[0-9a-f]{16}$/, rel: /^rel_[0-9a-f]{16}$/ };
+const str = (v: unknown): string | undefined => (typeof v === 'string' ? v : undefined);
+const strs = (v: unknown, what: string): string[] | undefined => {
+  if (v === undefined) return undefined;
+  if (!Array.isArray(v) || v.some((x) => typeof x !== 'string') || v.length > 20) bad(`"${what}" is a list of up to 20 words`);
+  return v as string[];
+};
+
+/** A body as an answer, refusing anything else. */
+export function answerOf(b: Readonly<Record<string, unknown>>): OrgAnswer {
+  const about = b['about'];
+  if (about === 'entity-type') {
+    const id = str(b['entityTypeId']);
+    if (id === undefined || !ID.entity.test(id)) bad('"entityTypeId" is the id of a list, as GET …/organisation gives it');
+    const name = str(b['name']);
+    const aliases = strs(b['aliases'], 'aliases');
+    return { about, entityTypeId: id!, ...(name !== undefined ? { name } : {}), ...(aliases !== undefined ? { aliases } : {}) };
+  }
+  if (about === 'document-kind') {
+    const id = str(b['documentKindId']);
+    if (id === undefined || !ID.kind.test(id)) bad('"documentKindId" is the id of a kind of document, as GET …/organisation gives it');
+    const name = str(b['name']);
+    const aliases = strs(b['aliases'], 'aliases');
+    const o = b['owner'];
+    let owner: { entityTypeId: string; columns?: string[] } | undefined;
+    if (o !== undefined) {
+      if (typeof o !== 'object' || o === null) bad('"owner" is { entityTypeId, columns? }');
+      const r = o as Record<string, unknown>;
+      const eid = str(r['entityTypeId']);
+      if (eid === undefined || !ID.entity.test(eid)) bad('"owner.entityTypeId" is the id of a list');
+      const columns = strs(r['columns'], 'owner.columns');
+      owner = { entityTypeId: eid!, ...(columns !== undefined ? { columns } : {}) };
+    }
+    const shared = b['shared'];
+    if (shared !== undefined && typeof shared !== 'boolean') bad('"shared" is true or false');
+    if (shared === true && owner !== undefined) bad('files are either shared or someone’s own, not both');
+    return {
+      about,
+      documentKindId: id!,
+      ...(name !== undefined ? { name } : {}),
+      ...(aliases !== undefined ? { aliases } : {}),
+      ...(owner !== undefined ? { owner } : {}),
+      ...(shared !== undefined ? { shared: shared as boolean } : {}),
+    };
+  }
+  if (about === 'relationship') {
+    const id = str(b['relationshipId']);
+    if (id === undefined || !ID.rel.test(id)) bad('"relationshipId" is the id of a relationship, as GET …/organisation gives it');
+    const status = b['status'];
+    if (status !== 'confirmed' && status !== 'rejected') bad('"status" is "confirmed" or "rejected"');
+    return { about, relationshipId: id!, status: status as 'confirmed' | 'rejected' };
+  }
+  return bad('"about" is "entity-type", "document-kind" or "relationship"');
+}
+
+export function registerOrganisationRoutes(
+  router: Router,
+  workspaceStore: WorkspaceStore,
+  dataConfig: WorkspaceDataConfig,
+  env: Readonly<Record<string, string | undefined>>,
+  options: { readonly providerFactory?: ProviderFactory; readonly residency?: ResidencyPolicy } = {},
+): void {
+  const residency = options.residency ?? resolveResidency(process.env);
+  const providerFor = guardedFactory(options.providerFactory ?? envProviderFactory(process.env, residency), residency);
+  const body = async (req: ApiRequest) => {
+    const b = await req.json<Record<string, unknown>>();
+    if (!b.ok) throw b.error;
+    if (typeof b.value !== 'object' || b.value === null || Array.isArray(b.value)) bad('the body must be an object');
+    return b.value;
+  };
+  const view = async (w: WorkspaceRecord, req: ApiRequest) =>
+    workspaceOrganisation(w, dataConfig, { members: await planMembers(w, callerIdentityId(req)) });
+  const shown = (v: Awaited<ReturnType<typeof view>>) => ({
+    organisation: v.model,
+    said: describeOrganisation(v.model),
+    statements: v.statements,
+  });
+
+  router.get('/workspaces/:workspaceId/organisation', async (req) => {
+    const w = await requireOwnedWorkspace(req, workspaceStore);
+    await requirePermission(req, w, 'read', dataConfig);
+    return json(200, shown(await view(w, req)));
+  });
+
+  router.post('/workspaces/:workspaceId/organisation/answers', async (req) => {
+    const w = await requireOwnedWorkspace(req, workspaceStore);
+    await requirePermission(req, w, 'author', dataConfig, { action: 'tell XO about the organisation' });
+    const answer = answerOf(await body(req));
+    const actor = requirePrincipal(req);
+    const before = await view(w, req);
+    let r: Awaited<ReturnType<typeof rememberAnswer>>;
+    try {
+      r = await rememberAnswer(w, dataConfig, { id: actor.id, kind: actor.kind }, answer, before);
+    } catch (e) {
+      if (e instanceof AnswerProblem) bad(e.message);
+      throw e;
+    }
+    await recordAudit(req, w, dataConfig, {
+      event: 'organisation.answered',
+      result: 'succeeded',
+      target: { kind: 'knowledge-claim', id: r!.claimId },
+      detail: { about: answer.about, ...(r!.changeSetId !== undefined ? { changeSetId: r!.changeSetId } : {}) },
+    });
+    return json(201, { claimId: r!.claimId, ...shown(await view(w, req)) });
+  });
+
+  router.delete('/workspaces/:workspaceId/organisation/statements/:claimId', async (req) => {
+    const w = await requireOwnedWorkspace(req, workspaceStore);
+    await requirePermission(req, w, 'author', dataConfig, { action: 'make XO forget what it was told' });
+    const claimId = req.params['claimId'] ?? '';
+    const actor = requirePrincipal(req);
+    const r = await forgetStatement(w, dataConfig, { id: actor.id, kind: actor.kind }, claimId, `forgotten by ${actor.id}`);
+    if (r === undefined) throw new NotFoundError('no such statement about the organisation');
+    await recordAudit(req, w, dataConfig, {
+      event: 'organisation.forgotten',
+      result: 'succeeded',
+      target: { kind: 'knowledge-claim', id: claimId },
+      detail: { changeSetId: r.changeSetId },
+    });
+    return json(200, { forgotten: claimId, ...shown(await view(w, req)) });
+  });
+
+  router.post('/workspaces/:workspaceId/organisation/guesses', async (req) => {
+    const w = await requireOwnedWorkspace(req, workspaceStore);
+    await requirePermission(req, w, 'author', dataConfig, { action: 'ask the model what lists hold' });
+    const before = await view(w, req);
+    const named = await guessListNames({ workspace: w, dataConfig, env, providerFor }, before.model);
+    return json(200, { named, ...shown(await view(w, req)) });
+  });
+}

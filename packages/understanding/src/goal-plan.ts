@@ -4,6 +4,7 @@
  * execution) is in goal-pipeline.ts. No domain words: the domain comes in with the documents.
  */
 import type { Dataset } from './construct.js';
+import type { OrganisationModel } from './organisation.js';
 import { dateOrderOf, dayNumber } from './ledger-construct.js';
 import { overlapOf } from './relate.js';
 import { headerKey } from './text.js';
@@ -33,6 +34,11 @@ export interface PlanWorkspace {
   readonly members?: readonly PlanMember[];
   /** ADR 0090: places outside XO a plan may send records to (a webhook, a chat channel), named by a manager. */
   readonly destinations?: readonly PlanDestination[];
+  /**
+   * ADR 0091: what XO understands about the organisation (its things, their names and the words its people use, its kinds of
+   * documents and whose they are). Goals are read through it before the documents' own words.
+   */
+  readonly organisation?: OrganisationModel;
 }
 
 export interface PlanMember {

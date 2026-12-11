@@ -1,0 +1,134 @@
+/**
+ * ADR 0091 — How XO sees your business, in What XO knows: the lists and documents XO understands, the questions it could not
+ * settle, answering one (which becomes approved knowledge), and forgetting what was said. A domain no pack describes (a dance
+ * school), with a workbook nobody renamed.
+ */
+import { render, screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { describe, expect, it } from 'vitest';
+import { App } from '../../src/ui/App';
+import { withShell } from '../shell';
+import { FakeXo } from '../fakeXo';
+import { openScreen, workspaceReady, openCreated } from './nav';
+
+async function open(api: FakeXo) {
+  window.history.replaceState(null, '', '#/home');
+  const user = userEvent.setup();
+  render(withShell(<App fetchImpl={api.fetch} />));
+  await user.type(screen.getByLabelText(/access key/i), api.validKey);
+  await user.click(screen.getByRole('button', { name: 'Continue' }));
+  await user.type(await screen.findByLabelText(/workspace name/i), 'Studio Steps');
+  await user.click(screen.getByRole('button', { name: /create workspace/i }));
+  await openCreated(user);
+  await workspaceReady('Studio Steps');
+  await openScreen(user, 'What XO knows');
+  await screen.findByRole('heading', { name: 'How XO sees your business' });
+  return user;
+}
+
+const seeded = () => {
+  const api = new FakeXo();
+  api.organisation.entityTypes = [
+    {
+      id: 'et_0000000000000001',
+      name: 'Sheet1',
+      nameFrom: 'derived',
+      nameUninformative: true,
+      aliases: [],
+      documents: [{ filename: 'Book1.xlsx' }],
+      records: 42,
+      key: 'Pupil No',
+      label: 'Pupil',
+      contact: { email: 'Parent Email' },
+      party: 'external',
+      confirmed: false,
+    },
+  ];
+  api.organisation.documentKinds = [
+    {
+      id: 'dk_0000000000000001',
+      name: 'Grades',
+      nameFrom: 'derived',
+      aliases: [],
+      files: 40,
+      examples: ['P-01.pdf'],
+      belongsTo: { entityTypeId: 'et_0000000000000001', columns: ['Pupil No'], recordsWithFile: 40, records: 42, from: 'derived' },
+    },
+  ];
+  api.organisation.questions = [
+    {
+      id: 'q_1',
+      kind: 'name-things',
+      about: { entityTypeId: 'et_0000000000000001' },
+      question: 'What is one row of “Sheet1”? (42 rows, named by “Pupil”)',
+      why: 'its file and sheet names do not say what it holds',
+      suggestions: [],
+    },
+    {
+      id: 'q_2',
+      kind: 'confirm-owner',
+      about: { documentKindId: 'dk_0000000000000001', entityTypeId: 'et_0000000000000001' },
+      question: 'Are the files in “Grades” each “Sheet1” record’s own, found by “Pupil No”?',
+      why: 'XO matched them by name and folder',
+      suggestions: ['Sheet1'],
+    },
+  ];
+  return api;
+};
+
+describe('How XO sees your business', () => {
+  it('shows what XO understands, asks what it could not tell, and keeps the answer as knowledge', async () => {
+    const api = seeded();
+    const user = await open(api);
+    expect(screen.getByLabelText('What XO sees')).toHaveTextContent(
+      '1 list of things your business keeps (1 not yet named), and 1 kind of document; 40 of 40 files are matched to whoever they belong to.',
+    );
+    const things = screen.getByRole('list', { name: 'Things your business keeps' });
+    expect(within(things).getByText('Sheet1 (not named yet)')).toBeInTheDocument();
+    expect(
+      within(things).getByText(
+        /42 rows in Book1\.xlsx; each told apart by “Pupil No”; reached by “Parent Email”; outside your organisation/,
+      ),
+    ).toBeInTheDocument();
+    const kinds = screen.getByRole('list', { name: 'Kinds of documents' });
+    expect(within(kinds).getByText(/Each belongs to one of Sheet1, found by “Pupil No”: 40 of 42 have one/)).toBeInTheDocument();
+
+    const questions = screen.getByRole('list', { name: 'Questions about your business' });
+    const first = within(questions).getAllByLabelText('A question about your business')[0]!;
+    await user.type(within(first).getByLabelText('What one row is'), 'Pupils');
+    await user.type(within(first).getByLabelText(/Other words your people use/), 'student, dancer');
+    await user.click(within(first).getByRole('button', { name: 'Save' }));
+    await waitFor(() =>
+      expect(api.organisation.answers).toEqual([
+        { about: 'entity-type', entityTypeId: 'et_0000000000000001', name: 'Pupils', aliases: ['student', 'dancer'] },
+      ]),
+    );
+    expect(await screen.findByText('Saved. XO will read goals with these words.')).toBeInTheDocument();
+    expect(within(screen.getByRole('list', { name: 'Things your business keeps' })).getByText('Pupils')).toBeInTheDocument();
+    expect(screen.getByText('Also called: student, dancer')).toBeInTheDocument();
+
+    const said = screen.getByRole('list', { name: 'What you told XO' });
+    expect(within(said).getByText(/are Pupils/)).toBeInTheDocument();
+    await user.click(within(said).getByRole('button', { name: 'Forget' }));
+    await waitFor(() => expect(api.organisation.forgotten).toEqual(['clm_1']));
+    expect(await screen.findByText('Forgotten. XO will ask again if it needs to.')).toBeInTheDocument();
+  });
+
+  it('documents that are not anyone’s own are said to be shared', async () => {
+    const api = seeded();
+    const user = await open(api);
+    const q = screen
+      .getAllByLabelText('A question about your business')
+      .find((x) => within(x).queryByText(/Are the files in “Grades”/) !== null)!;
+    await user.click(within(q).getByRole('button', { name: 'No, they are shared' }));
+    await waitFor(() =>
+      expect(api.organisation.answers).toEqual([{ about: 'document-kind', documentKindId: 'dk_0000000000000001', shared: true }]),
+    );
+    expect(await screen.findByText(/Shared, not anyone’s own/)).toBeInTheDocument();
+  });
+
+  it('with nothing kept yet, says what to add', async () => {
+    await open(new FakeXo());
+    expect(screen.getByLabelText('What XO sees')).toHaveTextContent('No lists yet.');
+  });
+});

@@ -4,6 +4,7 @@ import type { ApiProblem } from '../platform/client';
 import type { WorkspaceRole } from '../platform/wire';
 import type { ChangeSetView } from '../platform/wire-xo-knowledge';
 import { useGuardedAction } from './actions';
+import { HowXoSeesYourBusiness } from './HowXoSeesYourBusiness';
 import { Badge, Button, EmptyState, formatWhen, loadedValue, ProblemNotice, Skeleton, useLoad } from './primitives';
 import { useSession } from './session';
 
@@ -49,6 +50,8 @@ export function WhatXoKnows(props: { workspaceId: string; role?: WorkspaceRole }
             : `${h.conflicts.open} ${h.conflicts.open === 1 ? 'disagreement needs' : 'disagreements need'} a decision.`}
         </p>
       ) : null}
+
+      <HowXoSeesYourBusiness workspaceId={ws} {...(props.role !== undefined ? { role: props.role } : {})} />
 
       <form
         className="cc-toolbar"

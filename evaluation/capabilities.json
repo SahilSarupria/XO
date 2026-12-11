@@ -120,6 +120,19 @@
       "limits": "From compiled procedures, reviewed rule readings and connected folders only (no mail or calendar reader). Who does a step is only what the document states. J9 reaches a preview on all three organisations: a previewed workflow (certificate distribution), a shadow matching run (payments desk, started by a person with the column roles) and a shadow decision run (freight claims). No Studio view yet. Person actions are a relative measure, not minutes."
     },
     {
+      "id": "understand.organisation-model",
+      "area": "understand",
+      "capability": "Understand the organisation: the things it keeps (key, name column, contacts, each column's role, inside or outside parties, deadlines, activity), how they relate, its kinds of documents and whose they are, and the words its people use; what structure cannot settle is asked; answers and approved workflows teach it; goals are read through it",
+      "level": "tested",
+      "evidence": [
+        "packages/understanding/test/organisation.test.ts",
+        "apps/api/test/organisation.test.ts",
+        "apps/studio/test/ui/how-xo-sees-your-business.test.tsx",
+        "docs/adr/0091-organisation-model.md"
+      ],
+      "limits": "From lists and files only (no mail, calendar or other system is read into it yet). Roles and kinds of documents are read from structure, not meaning. The model's naming of unnamed lists is tested with a scripted provider only. Synthetic data only; the certificate pilot remains the blind test."
+    },
+    {
       "id": "know.document-reading",
       "area": "know",
       "capability": "Read PDF, Word, scans, web pages and Markdown into one block model",
