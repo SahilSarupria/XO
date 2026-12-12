@@ -61,7 +61,8 @@ function answerOf(r: TurnResult): AskAnswer {
   };
 }
 
-type Save = (result: TurnResult, placeholders?: number) => Promise<void>;
+/** Saves an answer in its conversation; carries the conversation's id, whose own vault holds its placeholders (ADR 0095). */
+type Save = ((result: TurnResult, placeholders?: number) => Promise<void>) & { readonly conversationId?: string };
 
 /**
  * S1-3b — `POST /workspaces/{ws}/ask`: the Ask box that works on every screen.
@@ -403,23 +404,26 @@ export function registerAskRoutes(
     const save =
       conversationId === undefined
         ? undefined
-        : async (result: TurnResult, placeholders?: number): Promise<void> => {
-            const saved = await conversations.append(
-              conversationId,
-              [
-                { role: 'user', content: text, ...(documents.length > 0 ? { documents: documents.map((d) => d.ref) } : {}) },
-                {
-                  role: 'assistant',
-                  content: result.text,
-                  result,
-                  ...(placeholders !== undefined ? { protected: { placeholders } } : {}),
-                },
-              ],
-              new Date(),
-              firstMessage ? text.replace(/\s+/g, ' ').slice(0, 60) : undefined,
-            );
-            if (saved === undefined) throw new XoError(ErrorCode.PRECONDITION_FAILED, 'this conversation is full; start a new one');
-          };
+        : Object.assign(
+            async (result: TurnResult, placeholders?: number): Promise<void> => {
+              const saved = await conversations.append(
+                conversationId,
+                [
+                  { role: 'user', content: text, ...(documents.length > 0 ? { documents: documents.map((d) => d.ref) } : {}) },
+                  {
+                    role: 'assistant',
+                    content: result.text,
+                    result,
+                    ...(placeholders !== undefined ? { protected: { placeholders } } : {}),
+                  },
+                ],
+                new Date(),
+                firstMessage ? text.replace(/\s+/g, ' ').slice(0, 60) : undefined,
+              );
+              if (saved === undefined) throw new XoError(ErrorCode.PRECONDITION_FAILED, 'this conversation is full; start a new one');
+            },
+            { conversationId },
+          );
 
     // Ids from the screen are checked here. A document that is not this workspace's is a 404; a workflow that is not
     // (or no longer) is simply not "the one you are looking at".
@@ -470,7 +474,7 @@ export function registerAskRoutes(
         // the knowledge layer (grounded answers with citations) sends plain requests: used where the residency allows them
         const plain = reachable.filter((r) => r.rawAllowed).map((r) => r.choice);
         const picked = await interpretGoverned(
-          { workspace, dataConfig, env, providerFor },
+          { workspace, dataConfig, env, providerFor, ...(conversationId !== undefined ? { conversationId } : {}) },
           {
             text,
             context,
@@ -586,7 +590,7 @@ export function registerAskRoutes(
     let g: Awaited<ReturnType<typeof groundedTurn>>;
     try {
       g = await groundedTurn(
-        { workspace, dataConfig, env, providerFor },
+        { workspace, dataConfig, env, providerFor, ...(save?.conversationId !== undefined ? { conversationId: save.conversationId } : {}) },
         {
           knowledge: options.knowledge?.(workspace) ?? defaultKnowledgePort(workspace, dataConfig),
           principal,

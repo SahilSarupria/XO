@@ -16,6 +16,9 @@ import { createHash } from 'node:crypto';
 import { compact, editDistanceAtMost, normalizeForMatch, originalRange, phoneticKey, tokens, type NormalizedText } from './normalize.js';
 import { BUILTIN_PACKS, compilePack, validate, type CompiledRecognizer, type PatternPack } from './patterns.js';
 
+/** A letter or digit: what continues a word. */
+const WORDISH = /[\p{L}\p{N}]/u;
+
 /** Only shape symbols: every letter an A, every digit a 9 (matched on normalised, lowercased text). */
 const SHAPE_NOTATION = /^[^\p{L}\p{N}]*(?:[a9][^\p{L}\p{N}]*)+$/u;
 
@@ -208,7 +211,12 @@ export class KnownValueDictionary {
           from = at + 1;
           // A numeric id inside a longer run of digits is a different number.
           if (v.digits && (/\d/.test(c.text[at - 1] ?? '') || /\d/.test(c.text[at + v.compact.length] ?? ''))) continue;
-          out.push({ start: c.at[at]!, end: c.at[at + v.compact.length - 1]! + 1, entity: v.entity, hash: v.hash, detector: 'dictionary' });
+          const start = c.at[at]!;
+          const end = c.at[at + v.compact.length - 1]! + 1;
+          // ADR 0095: a value with letters is a whole word or code in the text, never the inside of another word ("active" is not in
+          // "interactive"; "approved" is not in "unapproved"); separators inside it may differ, its edges may not
+          if (!v.digits && (WORDISH.test(n.text[start - 1] ?? '') || WORDISH.test(n.text[end] ?? ''))) continue;
+          out.push({ start, end, entity: v.entity, hash: v.hash, detector: 'dictionary' });
         }
       }
     }
@@ -374,12 +382,38 @@ export interface LeakVerdict {
   readonly hits: readonly (Omit<ProtectionHit, 'start' | 'end'> & { readonly path: string })[];
 }
 
+export interface ScanRequestOptions {
+  /**
+   * ADR 0095: text XO wrote itself (a typed request's literal templates and record headers): blanked before scanning, so a known
+   * value that is also an ordinary word in XO's own instructions does not block every request. Only exact occurrences are blanked.
+   */
+  readonly trusted?: readonly string[];
+  /** The response schema is XO's own (defineResponseSchema), so it is not scanned. */
+  readonly trustedResponseSchema?: boolean;
+}
+
+/** Each exact occurrence of a trusted text replaced by spaces of the same length (so offsets stay where they were). */
+function withoutTrusted(text: string, trusted: readonly string[]): string {
+  let out = text;
+  for (const t of trusted) {
+    if (t.length === 0) continue;
+    let at = out.indexOf(t);
+    while (at !== -1) {
+      out = out.slice(0, at) + ' '.repeat(t.length) + out.slice(at + t.length);
+      at = out.indexOf(t, at + t.length);
+    }
+  }
+  return out;
+}
+
 /** UW-14e: the leak guard's check of a whole request. Any hit blocks. */
-export function scanRequest(scanner: ProtectionScanner, request: unknown): LeakVerdict {
+export function scanRequest(scanner: ProtectionScanner, request: unknown, options: ScanRequestOptions = {}): LeakVerdict {
   const hits: (Omit<ProtectionHit, 'start' | 'end'> & { path: string })[] = [];
   for (const s of requestStrings(request)) {
     if (s.path === '$.model' || s.path === '$.requestId') continue; // XO's own identifiers
-    for (const { start: _s, end: _e, ...h } of scanner.scan(s.text)) hits.push({ ...h, path: s.path });
+    if (options.trustedResponseSchema === true && s.path.startsWith('$.responseSchema')) continue;
+    const text = options.trusted !== undefined && options.trusted.length > 0 ? withoutTrusted(s.text, options.trusted) : s.text;
+    for (const { start: _s, end: _e, ...h } of scanner.scan(text)) hits.push({ ...h, path: s.path });
   }
   return { blocked: hits.length > 0, hits };
 }

@@ -20,6 +20,13 @@ export class EgressBoundaryError extends Error {}
 
 const PARTS = new WeakSet<object>();
 const REQUESTS = new WeakSet<object>();
+/**
+ * ADR 0095: the text of a typed request that XO itself wrote: its literal templates and the line that introduces each record. The
+ * leak guard does not scan these (they are code, fixed before the instance served anything); everything else in the request is
+ * scanned, as before. Without this, a known value that happens to be an ordinary word in a template ("approved") blocked every
+ * request, whatever the person typed.
+ */
+const TRUSTED = new WeakMap<object, readonly string[]>();
 
 function deepFreeze<T>(value: T): T {
   if (value !== null && typeof value === 'object' && !Object.isFrozen(value)) {
@@ -401,6 +408,10 @@ export interface EgressRequestSpec {
   readonly signal?: AbortSignal;
 }
 
+/** The line `render` puts before a tokenised record: XO's own words around a plain record name. */
+const recordHeader = (name: string): string =>
+  `Record "${name}" (each protected value is a placeholder: a kind in capitals, an underscore and digits; keep placeholders exactly as written):\n`;
+
 function render(part: EgressPart): string {
   switch (part.kind) {
     case 'template':
@@ -410,7 +421,7 @@ function render(part: EgressPart): string {
     case 'schema':
       return `Schema of "${part.name}" (${part.recordCount} records):\n${JSON.stringify(part.columns)}`;
     case 'tokenised':
-      return `Record "${part.name}" (each protected value is a placeholder: a kind in capitals, an underscore and digits; keep placeholders exactly as written):\n${JSON.stringify(part.fields)}`;
+      return `${recordHeader(part.name)}${JSON.stringify(part.fields)}`;
     case 'synthetic':
       return `Synthetic example records for "${part.schema}" (generated from the schema, not real data):\n${part.records.map((r) => JSON.stringify(r)).join('\n')}`;
   }
@@ -447,7 +458,26 @@ export function buildEgressRequest(spec: EgressRequestSpec): ProviderRequest {
   };
   Object.freeze(request);
   REQUESTS.add(request);
+  const trusted = new Set<string>();
+  for (const m of spec.messages)
+    for (const p of m.parts) {
+      if (p.kind === 'template') trusted.add(p.text);
+      else if (p.kind === 'tokenised') trusted.add(recordHeader(p.name));
+    }
+  TRUSTED.set(
+    request,
+    [...trusted].sort((a, b) => b.length - a.length),
+  );
   return request;
+}
+
+/**
+ * ADR 0095: what in a typed request XO wrote itself (templates, record headers) and whether its response schema is XO's own; for
+ * any other request, nothing. The leak guard scans the rest.
+ */
+export function trustedTextOf(request: ProviderRequest): { readonly texts: readonly string[]; readonly responseSchema: boolean } {
+  const texts = TRUSTED.get(request);
+  return texts === undefined ? { texts: [], responseSchema: false } : { texts, responseSchema: true };
 }
 
 /** True only for the very object `buildEgressRequest` returned (a copy, however faithful, is not typed). */

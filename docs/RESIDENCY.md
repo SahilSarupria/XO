@@ -10,7 +10,7 @@ may see, at most, a description of the data: never the data itself ([ADR 0019](a
 | ------------------------ | ---------------------------------------------------------------------------------------------------- | ----------------------------------------------------- |
 | `strict_local` (default) | None. No hosted model or hosted vision call is possible.                                             | Every instance unless the owner decides otherwise.    |
 | `masked_hosted`          | Only providers in `XO_HOSTED_MODEL_PROVIDERS`, and only requests built by the typed egress boundary. | Planning with a contracted, no-training hosted model. |
-| `open`                   | Any provider, any request.                                                                           | Development only; refused in production.              |
+| `open`                   | Any provider, any request, sent as written (the leak guard records what it finds; ADR 0095).         | Development only; refused in production.              |
 
 **Local and hosted.** A provider is _local_ only when it runs on the instance's own network. That means Ollama at a loopback or private
 address, or at a name that cannot be a public host: a single label such as a compose service, `.local`, `.internal`,
@@ -121,16 +121,23 @@ For local development with a hosted model (for example, trying chat against Anth
 Every request to a _hosted_ provider is scanned, whole, inside the same guard, after the residency check and immediately before the
 provider sees it. The scan covers every string and key: messages, the system prompt, tools and the response schema.
 
-- **What blocks a request.** Any hit refuses the call with `XO_AI_INFERENCE_DENIED` (reason `leak_guard_blocked`). The refusal names
-  entity kinds and hashes only, and nothing is sent.
-- **Which modes.** The guard applies in every mode, including `open`. Local providers are not scanned.
+- **What blocks a request.** In `masked_hosted`, any hit refuses the call with `XO_AI_INFERENCE_DENIED` (reason
+  `leak_guard_blocked`). The refusal names entity kinds and hashes only, and nothing is sent.
+- **Which modes.** The guard scans in every mode. In `open` (development only) it records what it found with the decision (kinds and
+  hashes) and sends the request as written: `open` means the person's words go to the provider (ADR 0095). Local providers are not
+  scanned.
+- **XO's own text.** In a typed request, XO's literal templates, the line introducing each record and its response schema are not
+  scanned: they are code, fixed before the instance served anything. A known value that is also an ordinary word in a template used
+  to block every request (ADR 0095). Everything that came from a person or a document is scanned as before.
 - **Which workspace's values.** Every `/workspaces/{id}/…` request runs in that workspace's protection context, so the scan uses that
   workspace's dictionary.
 - **No context.** A hosted request with no workspace context is refused in `masked_hosted` (`leak_guard_unavailable`). In `open` it
-  is scanned with the pattern packs only.
+  is scanned with the pattern packs only, and sent.
 - **Audit.** Each block is audited as `model.egress.blocked`, with the provider, hit count, kinds, detectors and up to five hashes.
   A hash is `sha256:` plus 16 hex characters of the normalised value; no value is ever recorded.
-- **Chat.** Studio chat says the message was not sent and why, and does not save it.
+- **Chat.** Studio chat says the message was not sent and why, and does not save it. In `masked_hosted` chat sends a typed request
+  with only the protected values replaced by placeholders, the rest of the message as written; the placeholders of a conversation
+  live in that conversation's own vault, so they are restored in it and nowhere else (ADR 0095).
 
 ### The known-value dictionary (14c-1)
 
@@ -138,7 +145,9 @@ provider sees it. The scan covers every string and key: messages, the system pro
 
 - **The workspace's spreadsheets.** Each `.csv` and `.xlsx` source feeds the columns that identify someone. A column qualifies when
   its header names a person, organisation, email, phone, identifier or address, or when most of its values are emails or Indian
-  mobile numbers.
+  mobile numbers. The values decide over the header (ADR 0095): a column of a few categories repeated across its rows ("Policy
+  Status": active, lapsed) or of amounts ("Account Balance") identifies no one and is left out, unless a manager lists it under
+  columns always protected. An identifier with letters matches as a whole word or code, never inside another word.
 - **The workspace's data-protection settings.** `GET/PUT /workspaces/{id}/data-protection` (manage role; recent sign-in to change)
   holds:
   - values to protect that are in no spreadsheet;

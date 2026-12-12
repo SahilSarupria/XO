@@ -1,12 +1,14 @@
 /**
  * ADR 0087 — the one way chat and Ask reach a model.
  *
- * A model on this instance's own network gets a plain request. Every hosted model, in any residency that allows one, gets a TYPED
+ * A model on this instance's own network gets a plain request, and so does a hosted one in `open` residency (development only:
+ * the person's words go as written; ADR 0095). In `masked_hosted` a hosted model gets a TYPED
  * request (`@xo/ai-core` egress boundary): the instruction is one of XO's own literal templates,
  * and everything a person typed, every earlier turn and every attached document goes as a tokenised record, each protected value
  * (a name the workspace knows, an account number, a PAN, an email) replaced by a reversible placeholder from the workspace's
  * token vault. The leak guard scans the whole request again before it leaves. The reply is restored from the vault before anyone
- * sees it, so the person reads real names while the provider only ever saw placeholders.
+ * sees it, so the person reads real names while the provider only ever saw placeholders. The placeholders of a conversation live
+ * in that conversation's own vault (ADR 0095).
  *
  * Under `strict_local` (the default) no hosted model is reachable at all: the residency floor no workspace setting can lower.
  */
@@ -37,6 +39,11 @@ export interface GovernedDeps {
   readonly dataConfig: WorkspaceDataConfig;
   readonly env: Readonly<Record<string, string | undefined>>;
   readonly providerFor: ProviderFactory;
+  /**
+   * ADR 0095: the conversation a call belongs to. Its placeholders live in a vault of that conversation alone, so a value hidden in
+   * one conversation is never restored (or even recognised) in another. Without one, the workspace's vault for the purpose.
+   */
+  readonly conversationId?: string;
 }
 
 export interface GovernedCall {
@@ -94,9 +101,11 @@ export function reachableModels(
     const provider = providerFor(c.provider);
     if (provider === undefined) continue;
     const egress = egressOf(provider);
-    // a model on this server sees the workspace's own data plainly; every hosted model gets the tokenised request, whatever the
-    // residency would allow, so a protected value never leaves as itself
+    // a model on this server sees the workspace's own data plainly; a hosted one gets the tokenised request in masked_hosted, so a
+    // protected value never leaves as itself (strict_local reaches none)
     if (egress === undefined || egress.locality === 'local') out.push({ choice: c, reach: 'plain', rawAllowed: true });
+    // ADR 0095: `open` (development only) sends what it is given: the person's words as they wrote them
+    else if (egress.policy.mode === 'open') out.push({ choice: c, reach: 'plain', rawAllowed: true });
     else if (egress.typedAllowed) out.push({ choice: c, reach: 'typed', rawAllowed: egress.rawAllowed });
     else refusal ??= egress.rawRefusal;
   }
@@ -137,7 +146,7 @@ export async function governedText(deps: GovernedDeps, call: GovernedCall): Prom
           'a hosted model needs the token vault to hide protected values, and this instance has no XO_CREDENTIALS_KEY; the operator sets it',
         );
       const vaults = new TokenVaultStore(deps.workspace, deps.dataConfig, credentials, vaultRetentionDays(deps.env));
-      const vault = await vaults.open(`${call.purpose}-${deps.workspace.workspaceId}`, new Date());
+      const vault = await vaults.open(`${call.purpose}-${deps.conversationId ?? deps.workspace.workspaceId}`, new Date());
       try {
         const parts = call.records.map((r) => tokeniseRecord(r.name, r.fields, dictionary.scanner, vault));
         placeholders = parts.reduce((n, p) => n + p.placeholders, 0);

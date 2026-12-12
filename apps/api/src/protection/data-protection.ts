@@ -138,9 +138,33 @@ export function classifyColumn(
   const share = (re: RegExp) => (filled.length === 0 ? 0 : filled.filter((v) => re.test(v.trim())).length / filled.length);
   if (share(EMAILISH) >= 0.6) return 'email';
   if (share(PHONEISH) >= 0.6) return 'phone';
-  for (const [re, kind] of HEADER_KINDS) if (re.test(h)) return kind;
-  if (settings.protectColumns.some((c) => c.toLowerCase() === h)) return 'other';
+  if (settings.protectColumns.some((c) => c.toLowerCase() === h)) {
+    for (const [re, kind] of HEADER_KINDS) if (re.test(h)) return kind;
+    return 'other';
+  }
+  for (const [re, kind] of HEADER_KINDS) {
+    if (!re.test(h)) continue;
+    // ADR 0095: a header says what a column might be; its values decide. A column of a few repeated categories ("Policy Status":
+    // active, lapsed) or of amounts ("Account Balance") identifies no one, and protecting its values made ordinary words
+    // ("active", "approved") protected everywhere, so nearly every message was flagged.
+    if (categorical(filled)) return undefined;
+    if (kind === 'identifier' && (MEASURE.test(h) || share(AMOUNTISH) >= 0.6)) return undefined;
+    return kind;
+  }
   return undefined;
+}
+
+/** Words a header uses for a measure, not an identity: a count, a total, an amount, a rate or a span of time. */
+const MEASURE =
+  /\b(?:amount|total|balance|value|price|cost|count|qty|quantity|sum|rate|percent|percentage|days?|weeks?|months?|years?|age|score|limit|fee|charge|number of|no of)\b/;
+/** A number written as an amount: decimals, or thousands separators. */
+const AMOUNTISH = /^[^\d-]{0,3}-?\d{1,3}(?:[,\s]\d{2,3})+(?:\.\d+)?$|^[^\d-]{0,3}-?\d+\.\d{1,4}$/;
+
+/** A few values repeated across many rows: categories, not identities (needs at least 8 values to say so). */
+function categorical(values: readonly string[]): boolean {
+  if (values.length < 8) return false;
+  const distinct = new Set(values.map((v) => v.trim().toLowerCase())).size;
+  return distinct <= Math.max(3, Math.floor(values.length * 0.3));
 }
 
 export interface ColumnReport {

@@ -38,7 +38,6 @@ const MAX_MESSAGE_CHARS = 8000;
 const MAX_ATTACHED = 5;
 const DEFAULT_TITLE = 'New chat';
 
-
 function guarded(handler: (req: ApiRequest) => Promise<ApiResponse>): (req: ApiRequest) => Promise<ApiResponse> {
   return async (req) => {
     try {
@@ -161,7 +160,7 @@ export function registerChatRoutes(
     const reference = await referenceFor(workspace, attached);
     const docs = await readDocuments(workspace, dataConfig, docIds);
     const reply = await chatReply(
-      { workspace, dataConfig, env: process.env, providerFor },
+      { workspace, dataConfig, env: process.env, providerFor, conversationId: thread.threadId },
       { history: thread.messages, ...(reference !== undefined ? { reference } : {}), documents: docs, message: content.trim() },
     );
 

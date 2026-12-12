@@ -27,7 +27,12 @@ import {
   type EgressDecision,
   type ModelProvider,
   type ProviderRequest,
+  buildEgressRequest,
+  defineTemplate,
+  tokeniseRecord,
 } from '../src/index.js';
+
+const GUARD_TEMPLATE = defineTemplate('test/guard', 'Answer the person. Some approved knowledge may be given. Values may be placeholders.');
 
 const dict = (): KnownValueDictionary => {
   const d = new KnownValueDictionary();
@@ -232,25 +237,39 @@ const open = resolveResidency({ XO_RESIDENCY: 'open' });
 const masked = resolveResidency({ XO_RESIDENCY: 'masked_hosted', XO_HOSTED_MODEL_PROVIDERS: 'anthropic' });
 const req = (content: string): ProviderRequest => ({ model: 'm', messages: [{ role: 'user', content }], maxOutputTokens: 5 });
 
-test('UAC-24: the leak guard blocks a hosted request carrying a protected value, anywhere and however disguised', async () => {
+const LEAKS = [
+  'Summarise the file for Ravi Kumar',
+  'Attachment: ravi_kumar_statement.pdf',
+  `blob ${Buffer.from('{"client":"Meenakshi Sundaram"}').toString('base64')}`,
+  'Error: ENOENT /data/clients/RaviKumar/policy.pdf',
+  'Aadhaar 2341 2341 2346',
+];
+
+test('UAC-24: in masked_hosted the leak guard blocks a typed request carrying a protected value tokenising missed, however disguised', async () => {
   const p = capture('anthropic');
   const decisions: EgressDecision[] = [];
   const blocked: string[] = [];
-  const g = guardProvider(p, open, { onDecision: (d) => decisions.push(d) });
+  const g = guardProvider(p, masked, { onDecision: (d) => decisions.push(d) });
   const ctx = {
     scope: 'ws_1',
     scanner: async () => scanner(),
     onBlocked: (v: { hits: readonly { hash: string }[] }) => void blocked.push(...v.hits.map((h) => h.hash)),
   };
+  // a record tokenised with a scanner that knows nothing (what a caller that forgot the workspace's values would build)
+  const blind = new ProtectionScanner({ packs: [] });
+  const vault = TokenVault.create('chat-test', new Date(), 1);
+  const typed = (text: string) =>
+    buildEgressRequest({
+      model: 'm',
+      maxOutputTokens: 5,
+      messages: [
+        { role: 'system', parts: [GUARD_TEMPLATE] },
+        { role: 'user', parts: [tokeniseRecord('message', { text }, blind, vault)] },
+      ],
+    });
   await runWithProtection(ctx, async () => {
-    for (const leak of [
-      'Summarise the file for Ravi Kumar',
-      'Attachment: ravi_kumar_statement.pdf',
-      `blob ${Buffer.from('{"client":"Meenakshi Sundaram"}').toString('base64')}`,
-      'Error: ENOENT /data/clients/RaviKumar/policy.pdf',
-      'Aadhaar 2341 2341 2346',
-    ]) {
-      const e = await g.complete(req(leak)).catch((x: unknown) => x);
+    for (const leak of LEAKS) {
+      const e = await g.complete(typed(leak)).catch((x: unknown) => x);
       assert.equal(getInferenceDenial(e)?.reason, 'leak_guard_blocked', leak);
       assert.ok(
         !String((e as Error).message)
@@ -259,29 +278,86 @@ test('UAC-24: the leak guard blocks a hosted request carrying a protected value,
         'the refusal names no value',
       );
     }
-    // In the system prompt, a tool definition, or a response schema: the request is scanned whole.
-    const sys = { ...req('hello'), system: 'Customer: Ravi Kumar' } as ProviderRequest;
-    assert.equal(getInferenceDenial(await g.complete(sys).catch((x: unknown) => x))?.reason, 'leak_guard_blocked');
     // The stream is refused before anything is sent.
-    const it = g.completeStream!(req('for Ravi Kumar'))[Symbol.asyncIterator]();
+    const it = g.completeStream!(typed('for Ravi Kumar'))[Symbol.asyncIterator]();
     assert.equal(getInferenceDenial(await it.next().catch((x: unknown) => x))?.reason, 'leak_guard_blocked');
-
-    await g.complete(req('Summarise the renewals due this month'));
+    await g.complete(typed('Summarise the renewals due this month'));
   });
   assert.equal(p.bodies.length, 1, 'only the clean request left');
-  assert.ok(blocked.length >= 7 && blocked.every((h) => /^sha256:/.test(h)));
+  assert.ok(blocked.length >= 6 && blocked.every((h) => /^sha256:/.test(h)));
   const denied = decisions.filter((d) => !d.allowed);
   assert.ok(denied.every((d) => d.hits !== undefined && !JSON.stringify(d).toLowerCase().includes('ravi')));
 });
 
-test('UAC-24: with no workspace context, hosted requests get the pattern packs in open mode and are refused in masked_hosted', async () => {
+test('ADR 0095: in open (development) the leak guard records what it finds and sends the request as it is', async () => {
   const p = capture('anthropic');
-  const g = guardProvider(p, open);
-  assert.equal(getInferenceDenial(await g.complete(req('PAN ABCPE1234F')).catch((x: unknown) => x))?.reason, 'leak_guard_blocked');
+  const decisions: EgressDecision[] = [];
+  const g = guardProvider(p, open, { onDecision: (d) => decisions.push(d) });
+  await runWithProtection({ scope: 'ws_1', scanner: async () => scanner() }, async () => {
+    for (const leak of LEAKS) await g.complete(req(leak));
+    const sys = { ...req('hello'), system: 'Customer: Ravi Kumar' } as ProviderRequest;
+    await g.complete(sys);
+  });
+  assert.equal(p.bodies.length, LEAKS.length + 1, 'everything was sent');
+  assert.ok(p.bodies[0]!.includes('Ravi Kumar'), 'as it was written');
+  const found = decisions.filter((d) => d.hits !== undefined && d.hits.length > 0);
+  assert.equal(found.length, LEAKS.length + 1, 'and what the guard found is recorded');
+  assert.ok(
+    found.every((d) => d.allowed && !JSON.stringify(d).toLowerCase().includes('ravi')),
+    'by hash and kind, never the value',
+  );
+});
+
+test('UAC-24: with no workspace context, open sends with what the pattern packs found recorded; masked_hosted refuses', async () => {
+  const p = capture('anthropic');
+  const decisions: EgressDecision[] = [];
+  const g = guardProvider(p, open, { onDecision: (d) => decisions.push(d) });
+  await g.complete(req('PAN ABCPE1234F'));
   await g.complete(req('nothing here'));
+  assert.equal(decisions[0]?.hits?.[0]?.entity !== undefined, true);
   const m = guardProvider(capture('anthropic'), masked);
   assert.equal(getInferenceDenial(await m.complete(req('x')).catch((x: unknown) => x))?.reason, 'residency_untyped_egress');
-  assert.equal(p.bodies.length, 1);
+  assert.equal(p.bodies.length, 2);
+});
+
+test('ADR 0095: XO’s own template text is not scanned: a known value that is an ordinary word in it does not block every request', async () => {
+  const d = dict();
+  d.add({ value: 'approved', kind: 'identifier' });
+  d.add({ value: 'Knowledge Works', kind: 'organization' });
+  const s = new ProtectionScanner({ dictionary: d });
+  const vault = TokenVault.create('chat-test-2', new Date(), 1);
+  const request = buildEgressRequest({
+    model: 'm',
+    maxOutputTokens: 5,
+    messages: [
+      { role: 'system', parts: [GUARD_TEMPLATE] },
+      { role: 'user', parts: [tokeniseRecord('message', { text: 'Which renewals were approved for Ravi Kumar?' }, s, vault)] },
+    ],
+  });
+  const p = capture('anthropic');
+  const g = guardProvider(p, masked);
+  await runWithProtection({ scope: 'ws_1', scanner: async () => s }, () => g.complete(request));
+  assert.equal(p.bodies.length, 1, 'sent');
+  assert.ok(!p.bodies[0]!.includes('Ravi Kumar') && !/approved for/.test(p.bodies[0]!), 'with the values in the message tokenised');
+  assert.match(p.bodies[0]!, /Which renewals were [A-Z]+_\d{4,6} for PERSON_\d{4,6}/);
+  // the same word in the person's own text is still scanned: a request that carries it untokenised is blocked
+  const raw = buildEgressRequest({
+    model: 'm',
+    maxOutputTokens: 5,
+    messages: [{ role: 'user', parts: [tokeniseRecord('message', { text: 'approved' }, new ProtectionScanner({ packs: [] }), vault)] }],
+  });
+  const e = await runWithProtection({ scope: 'ws_1', scanner: async () => s }, () => g.complete(raw)).catch((x: unknown) => x);
+  assert.equal(getInferenceDenial(e)?.reason, 'leak_guard_blocked');
+});
+
+test('ADR 0095: a value with letters matches as a whole word or code, never inside another word', () => {
+  const d = new KnownValueDictionary();
+  d.add({ value: 'active', kind: 'identifier' });
+  d.add({ value: 'POL-4471102', kind: 'identifier' });
+  const s = new ProtectionScanner({ dictionary: d, packs: [] });
+  assert.equal(s.scan('This is interactive and inactive').length, 0);
+  assert.equal(s.scan('status: active.').length, 1);
+  assert.equal(s.scan('see pol 4471102 and POL4471102').length, 2, 'separators inside a code may still differ');
 });
 
 test('the leak guard leaves local models alone: they may see the workspace’s own data', async () => {

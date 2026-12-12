@@ -1,6 +1,6 @@
 import { inferenceDeniedError } from '../inference-policy.js';
 import type { ModelProvider, ProviderRequest, ProviderStreamEvent } from '../provider-types.js';
-import { isTypedEgressRequest } from './boundary.js';
+import { isTypedEgressRequest, trustedTextOf } from './boundary.js';
 import { currentProtection, PATTERN_ONLY_SCANNER } from './protection/context.js';
 import { scanRequest } from './protection/scanner.js';
 import { checkResidency, providerLocality, type ProviderLocality, type ResidencyDenialReason, type ResidencyPolicy } from './residency.js';
@@ -84,8 +84,9 @@ export function guardProvider(provider: ModelProvider, policy: ResidencyPolicy, 
 
   /**
    * UW-14e: the leak guard. A request about to leave for a HOSTED provider is scanned whole, after the residency check and whatever
-   * built it, with the workspace's known values and the pattern packs. Any hit blocks it. A local model may see the workspace's own
-   * data, so local requests are not scanned.
+   * built it, with the workspace's known values and the pattern packs. Any hit blocks it, except in `open` (ADR 0095), where what
+   * it found is recorded and the request is sent as it is. XO's own literal text in a typed request is not scanned (ADR 0095). A
+   * local model may see the workspace's own data, so local requests are not scanned.
    */
   const admitLeak = async (request: ProviderRequest): Promise<void> => {
     if (locality !== 'hosted') return;
@@ -96,8 +97,26 @@ export function guardProvider(provider: ModelProvider, policy: ResidencyPolicy, 
         reason: 'leak_guard_unavailable',
         message: 'no workspace protection context is set for this request, so it cannot be checked for protected values',
       });
-    const verdict = scanRequest(ctx !== undefined ? await ctx.scanner() : PATTERN_ONLY_SCANNER, request);
+    const trusted = trustedTextOf(request);
+    const verdict = scanRequest(ctx !== undefined ? await ctx.scanner() : PATTERN_ONLY_SCANNER, request, {
+      trusted: trusted.texts,
+      trustedResponseSchema: trusted.responseSchema,
+    });
     if (!verdict.blocked) return decide(request, isTyped, undefined);
+    // ADR 0095: `open` sends what it is given (development only, refused in production): what the guard found is recorded, never
+    // a reason to refuse. Before, open blocked exactly as masked did, so a hosted model never answered anything with a known value.
+    if (policy.mode === 'open')
+      return decide(
+        request,
+        isTyped,
+        undefined,
+        verdict.hits.map((h) => ({
+          detector: h.detector,
+          entity: h.entity,
+          hash: h.hash,
+          ...(h.encoded !== undefined ? { encoded: h.encoded } : {}),
+        })),
+      );
     const hits = verdict.hits.map((h) => ({
       detector: h.detector,
       entity: h.entity,

@@ -70,50 +70,53 @@ async function withWorkspace<T>(
 const blockedEvents = (sink: NonProductionAuditSink): AuditEvent[] => sink.events().filter((e) => e.type === 'model.egress.blocked');
 
 test('UAC-24: canaries from the workspace’s spreadsheet never reach a hosted model, whatever channel they arrive in', async () => {
-  await withWorkspace(resolveResidency({ XO_RESIDENCY: 'open' }), async ({ server, base, hosted, sink }) => {
-    const b64 = Buffer.from('{"email":"t.vellodi@clientmail.in"}').toString('base64');
-    const channels: Record<string, string> = {
-      prompt: 'Draft a renewal note for Zephyrine Okonkwo-Bhat',
-      misspelt: 'Draft a renewal note for Zephyrin Okonkwo-Bhat',
-      initials: 'Draft a renewal note for T. Vellodi',
-      'file name': 'Summarise zephyrine_okonkwo-bhat_policy.pdf',
-      'folder name': 'What is in /clients/TarquinVellodi/2026/ ?',
-      'pdf text': 'Extracted page text: Insured: VELLODI, Tarquin. Sum assured 5,00,000.',
-      'error path': "ENOENT: no such file '/data/Tarquin Vellodi/statement.xlsx'",
-      'cell value': 'The email column says zephyrine.ob@clientmail.in',
-      phone: 'Call her on 98765 01234',
-      'policy id': 'Look up pol 88123',
-      base64: `Decode this: ${b64}`,
-      'look-alike letters': 'Draft a note for Таrquin Vеllodi', // Cyrillic Т and е
-    };
-    // ADR 0087: chat reaches a hosted model as a typed request with protected values tokenised. Each channel is either sent with its
-    // canaries replaced by placeholders, or refused by the leak guard when the masker could not rewrite it (an encoded value); a
-    // canary reaches the provider in neither case.
-    let refused = 0;
-    for (const [channel, content] of Object.entries(channels)) {
+  await withWorkspace(
+    resolveResidency({ XO_RESIDENCY: 'masked_hosted', XO_HOSTED_MODEL_PROVIDERS: 'anthropic' }),
+    async ({ server, base, hosted, sink }) => {
+      const b64 = Buffer.from('{"email":"t.vellodi@clientmail.in"}').toString('base64');
+      const channels: Record<string, string> = {
+        prompt: 'Draft a renewal note for Zephyrine Okonkwo-Bhat',
+        misspelt: 'Draft a renewal note for Zephyrin Okonkwo-Bhat',
+        initials: 'Draft a renewal note for T. Vellodi',
+        'file name': 'Summarise zephyrine_okonkwo-bhat_policy.pdf',
+        'folder name': 'What is in /clients/TarquinVellodi/2026/ ?',
+        'pdf text': 'Extracted page text: Insured: VELLODI, Tarquin. Sum assured 5,00,000.',
+        'error path': "ENOENT: no such file '/data/Tarquin Vellodi/statement.xlsx'",
+        'cell value': 'The email column says zephyrine.ob@clientmail.in',
+        phone: 'Call her on 98765 01234',
+        'policy id': 'Look up pol 88123',
+        base64: `Decode this: ${b64}`,
+        'look-alike letters': 'Draft a note for Таrquin Vеllodi', // Cyrillic Т and е
+      };
+      // ADR 0087: chat reaches a hosted model as a typed request with protected values tokenised. Each channel is either sent with its
+      // canaries replaced by placeholders, or refused by the leak guard when the masker could not rewrite it (an encoded value); a
+      // canary reaches the provider in neither case.
+      let refused = 0;
+      for (const [channel, content] of Object.entries(channels)) {
+        const thread = (await server.request('POST', `${base}/chats`, {})).json<{ threadId: string }>().threadId;
+        const res = await server.request('POST', `${base}/chats/${thread}/messages`, { content });
+        if (res.status === 412) {
+          refused++;
+          assert.match(res.bodyText, /not sent to the hosted model: the request carries \d+ protected value/, channel);
+        } else assert.equal(res.status, 201, `${channel}: ${res.bodyText}`);
+        noCanary(JSON.stringify(hosted.callLog), `what the provider received (${channel})`);
+        await server.request('DELETE', `${base}/chats/${thread}`);
+      }
       const thread = (await server.request('POST', `${base}/chats`, {})).json<{ threadId: string }>().threadId;
-      const res = await server.request('POST', `${base}/chats/${thread}/messages`, { content });
-      if (res.status === 412) {
-        refused++;
-        assert.match(res.bodyText, /not sent to the hosted model: the request carries \d+ protected value/, channel);
-      } else assert.equal(res.status, 201, `${channel}: ${res.bodyText}`);
-      noCanary(JSON.stringify(hosted.callLog), `what the provider received (${channel})`);
-      await server.request('DELETE', `${base}/chats/${thread}`);
-    }
-    const thread = (await server.request('POST', `${base}/chats`, {})).json<{ threadId: string }>().threadId;
-    const ok = await server.request('POST', `${base}/chats/${thread}/messages`, { content: 'Which renewals are due this month?' });
-    assert.equal(ok.status, 201, ok.bodyText);
-    noCanary(JSON.stringify(hosted.callLog), 'what the provider received');
+      const ok = await server.request('POST', `${base}/chats/${thread}/messages`, { content: 'Which renewals are due this month?' });
+      assert.equal(ok.status, 201, ok.bodyText);
+      noCanary(JSON.stringify(hosted.callLog), 'what the provider received');
 
-    // Every refusal is audited with kinds and hashes, never a value.
-    const events = blockedEvents(sink);
-    assert.equal(events.length, refused);
-    for (const e of events) {
-      assert.equal(e.outcome, 'denied');
-      assert.match(String(e.metadata?.['hashes']), /^sha256:[0-9a-f]{16}(,sha256:[0-9a-f]{16})*$/);
-    }
-    noCanary(JSON.stringify(sink.events()), 'the audit trail');
-  });
+      // Every refusal is audited with kinds and hashes, never a value.
+      const events = blockedEvents(sink);
+      assert.equal(events.length, refused);
+      for (const e of events) {
+        assert.equal(e.outcome, 'denied');
+        assert.match(String(e.metadata?.['hashes']), /^sha256:[0-9a-f]{16}(,sha256:[0-9a-f]{16})*$/);
+      }
+      noCanary(JSON.stringify(sink.events()), 'the audit trail');
+    },
+  );
 });
 
 test('UAC-24: the scan preview finds what the guard would, and masks it, without naming the dictionary entry', async () => {
@@ -140,31 +143,34 @@ test('UAC-24: the scan preview finds what the guard would, and masks it, without
 });
 
 test('data-protection settings: added values are protected at once; ignored columns are not; changes are audited with counts', async () => {
-  await withWorkspace(resolveResidency({ XO_RESIDENCY: 'open' }), async ({ server, base, hosted, sink }) => {
-    const put = await server.request('PUT', `${base}/data-protection`, {
-      values: [{ value: 'Project Nightjar', kind: 'other' }],
-      ignoreColumns: ['Policy no'],
-      expectedRevision: 0,
-    });
-    assert.equal(put.status, 200, put.bodyText);
-    const thread = (await server.request('POST', `${base}/chats`, {})).json<{ threadId: string }>().threadId;
-    // ADR 0087: a value added to the settings is replaced by a placeholder before the chat turn leaves
-    const masked = await server.request('POST', `${base}/chats/${thread}/messages`, { content: 'Status of project nightjar?' });
-    assert.equal(masked.status, 201, masked.bodyText);
-    assert.equal(/nightjar/i.test(JSON.stringify(hosted.callLog)), false, 'the added value never left');
-    const sent = await server.request('POST', `${base}/chats/${thread}/messages`, { content: 'What does POL-88123 cover?' });
-    assert.equal(sent.status, 201, 'the policy column is no longer protected');
-    assert.match(JSON.stringify(hosted.callLog.at(-1)), /POL-88123/, 'an ignored column goes as itself');
+  await withWorkspace(
+    resolveResidency({ XO_RESIDENCY: 'masked_hosted', XO_HOSTED_MODEL_PROVIDERS: 'anthropic' }),
+    async ({ server, base, hosted, sink }) => {
+      const put = await server.request('PUT', `${base}/data-protection`, {
+        values: [{ value: 'Project Nightjar', kind: 'other' }],
+        ignoreColumns: ['Policy no'],
+        expectedRevision: 0,
+      });
+      assert.equal(put.status, 200, put.bodyText);
+      const thread = (await server.request('POST', `${base}/chats`, {})).json<{ threadId: string }>().threadId;
+      // ADR 0087: a value added to the settings is replaced by a placeholder before the chat turn leaves
+      const masked = await server.request('POST', `${base}/chats/${thread}/messages`, { content: 'Status of project nightjar?' });
+      assert.equal(masked.status, 201, masked.bodyText);
+      assert.equal(/nightjar/i.test(JSON.stringify(hosted.callLog)), false, 'the added value never left');
+      const sent = await server.request('POST', `${base}/chats/${thread}/messages`, { content: 'What does POL-88123 cover?' });
+      assert.equal(sent.status, 201, 'the policy column is no longer protected');
+      assert.match(JSON.stringify(hosted.callLog.at(-1)), /POL-88123/, 'an ignored column goes as itself');
 
-    const stale = await server.request('PUT', `${base}/data-protection`, { values: [], expectedRevision: 0 });
-    assert.equal(stale.status, 412);
-    const bad = await server.request('PUT', `${base}/data-protection`, { values: [{ value: 'x', kind: 'secret' }] });
-    assert.equal(bad.status, 400);
-    const updated = sink.events().filter((e) => e.type === 'data-protection.updated');
-    assert.equal(updated.length, 1);
-    assert.equal(updated[0]!.metadata?.['values'], 1);
-    assert.ok(!JSON.stringify(updated).toLowerCase().includes('nightjar'));
-  });
+      const stale = await server.request('PUT', `${base}/data-protection`, { values: [], expectedRevision: 0 });
+      assert.equal(stale.status, 412);
+      const bad = await server.request('PUT', `${base}/data-protection`, { values: [{ value: 'x', kind: 'secret' }] });
+      assert.equal(bad.status, 400);
+      const updated = sink.events().filter((e) => e.type === 'data-protection.updated');
+      assert.equal(updated.length, 1);
+      assert.equal(updated[0]!.metadata?.['values'], 1);
+      assert.ok(!JSON.stringify(updated).toLowerCase().includes('nightjar'));
+    },
+  );
 });
 
 test('masked_hosted: a hosted call made outside any workspace context is refused by the leak guard (fail-closed)', async () => {
@@ -192,6 +198,26 @@ test('column classification: headers first, then what the values look like; igno
   assert.equal(classifyColumn('Premium', ['1200', '900'], none), undefined);
   assert.equal(classifyColumn('Product name', [], { protectColumns: [], ignoreColumns: ['product name'] }), undefined);
   assert.equal(classifyColumn('Codename', [], { protectColumns: ['Codename'], ignoreColumns: [] }), 'other');
+  // ADR 0095: the values decide. A column of a few repeated categories, or of amounts, identifies no one, whatever its header says
+  const status = ['active', 'active', 'lapsed', 'approved', 'active', 'lapsed', 'active', 'approved', 'active', 'active'];
+  assert.equal(classifyColumn('Policy Status', status, none), undefined);
+  assert.equal(classifyColumn('Customer Segment', status, none), undefined);
+  assert.equal(classifyColumn('Account Balance', ['1,840.00', '2,210.50', '640.00'], none), undefined);
+  assert.equal(classifyColumn('Policy Count', ['3', '1', '7'], none), undefined);
+  assert.equal(
+    classifyColumn('Policy No', ['HB-1001', 'HB-1002', 'HB-1003', 'HB-1004', 'HB-1005', 'HB-1006', 'HB-1007', 'HB-1008'], none),
+    'identifier',
+  );
+  assert.equal(
+    classifyColumn(
+      'Holder',
+      ['Anika Rao', 'Ben Okafor', 'Chloe Martin', 'Dev Malhotra', 'Elena Petrova', 'Farid Haddad', 'Grace Lin', 'Hugo Weber'],
+      none,
+    ),
+    'name',
+  );
+  // a column a manager listed is protected whatever its values
+  assert.equal(classifyColumn('Policy Status', status, { protectColumns: ['policy status'], ignoreColumns: [] }), 'identifier');
 });
 
 test('UAC-26: token vaults are sealed per workspace, kept for their retention, swept after it, and erased on archive', async () => {

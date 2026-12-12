@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { ScriptableTestProvider, type ModelProvider } from '@xo/ai-core';
+import { resolveResidency, ScriptableTestProvider, type ModelProvider, type ResidencyPolicy } from '@xo/ai-core';
 import { packBundle } from '@xo/package-sdk';
 import { TestServer, withTempDir } from './test-helpers.js';
 import { buildFixtureBundle } from './fixtures.js';
@@ -15,10 +15,16 @@ const as = (k: { apiKey: string }) => TestServer.authHeader(k.apiKey);
 async function withChat<T>(
   providers: Record<string, ModelProvider>,
   fn: (c: { server: TestServer; base: string }) => Promise<T>,
+  residency?: ResidencyPolicy,
 ): Promise<T> {
   return withTempDir('xo-api-data-', async (dataDir) =>
     withTempDir('xo-api-workspaces-', async (workspacesDir) => {
-      const server = await TestServer.start({ workspaceDataDir: dataDir, workspacesDir, chatProviderFactory: (id) => providers[id] });
+      const server = await TestServer.start({
+        workspaceDataDir: dataDir,
+        workspacesDir,
+        chatProviderFactory: (id) => providers[id],
+        ...(residency !== undefined ? { residency } : {}),
+      });
       try {
         const ws = (await server.request('POST', '/workspaces', {})).json<{ workspaceId: string }>().workspaceId;
         return await fn({ server, base: `/workspaces/${ws}` });
@@ -204,30 +210,41 @@ test('the env provider factory only builds providers that are configured, and ne
   assert.ok(envProviderFactory({ XO_API_OLLAMA_ENABLED: '1' })('ollama') !== undefined);
 });
 
-test('documents (ADR 0087): a workspace document attached to a message reaches the model as a record; an unknown one is refused', async () => {
+test('documents (ADR 0087): a workspace document attached to a message reaches the model as a record (masked_hosted); an unknown one is refused', async () => {
   const p = new ScriptableTestProvider('anthropic', [reply('It lists two clients.')]);
-  await withChat({ anthropic: p }, async ({ server, base }) => {
-    await selectModel(server, base, { model: { primary: { provider: 'anthropic', model: 'm1' } } });
-    const id = await newThread(server, base);
-    const doc = (
-      await server.request('POST', `${base}/sources?filename=clients.csv`, Buffer.from('Client,City\nNorthwind Traders,Pune\nContoso Mills,Surat\n'))
-    ).json<{ sourceId: string }>().sourceId;
-    const bad = await server.request('POST', `${base}/chats/${id}/messages`, { content: 'what is in it?', documents: ['src_missing'] });
-    assert.equal(bad.status, 400);
-    assert.equal(p.callLog.length, 0);
-    const ok = await server.request('POST', `${base}/chats/${id}/messages`, { content: 'what is in it?', documents: [doc] });
-    assert.equal(ok.status, 201, ok.bodyText);
-    const user = p.callLog[0]!.messages[1]!.content;
-    assert.match(user, /Record "document_1"/);
-    assert.match(user, /clients\.csv/);
-    // a hosted model sees the client names the workspace knows as placeholders, never as themselves
-    assert.equal(user.includes('Northwind Traders'), false);
-    assert.match(user, /[A-Z]+_\d{4,6}/);
-    const stored = (await server.request('GET', `${base}/chats/${id}`)).json<{ messages: { documents?: { name: string }[] }[] }>();
-    assert.deepEqual(
-      stored.messages[0]?.documents?.map((d) => d.name),
-      ['clients.csv'],
-    );
-    assert.equal((await server.request('POST', `${base}/chats/${id}/messages`, { content: 'x', documents: ['a', 'b', 'c', 'd'] })).status, 400);
-  });
+  await withChat(
+    { anthropic: p },
+    async ({ server, base }) => {
+      await selectModel(server, base, { model: { primary: { provider: 'anthropic', model: 'm1' } } });
+      const id = await newThread(server, base);
+      const doc = (
+        await server.request(
+          'POST',
+          `${base}/sources?filename=clients.csv`,
+          Buffer.from('Client,City\nNorthwind Traders,Pune\nContoso Mills,Surat\n'),
+        )
+      ).json<{ sourceId: string }>().sourceId;
+      const bad = await server.request('POST', `${base}/chats/${id}/messages`, { content: 'what is in it?', documents: ['src_missing'] });
+      assert.equal(bad.status, 400);
+      assert.equal(p.callLog.length, 0);
+      const ok = await server.request('POST', `${base}/chats/${id}/messages`, { content: 'what is in it?', documents: [doc] });
+      assert.equal(ok.status, 201, ok.bodyText);
+      const user = p.callLog[0]!.messages[1]!.content;
+      assert.match(user, /Record "document_1"/);
+      assert.match(user, /clients\.csv/);
+      // a hosted model sees the client names the workspace knows as placeholders, never as themselves
+      assert.equal(user.includes('Northwind Traders'), false);
+      assert.match(user, /[A-Z]+_\d{4,6}/);
+      const stored = (await server.request('GET', `${base}/chats/${id}`)).json<{ messages: { documents?: { name: string }[] }[] }>();
+      assert.deepEqual(
+        stored.messages[0]?.documents?.map((d) => d.name),
+        ['clients.csv'],
+      );
+      assert.equal(
+        (await server.request('POST', `${base}/chats/${id}/messages`, { content: 'x', documents: ['a', 'b', 'c', 'd'] })).status,
+        400,
+      );
+    },
+    resolveResidency({ XO_RESIDENCY: 'masked_hosted', XO_HOSTED_MODEL_PROVIDERS: 'anthropic' }),
+  );
 });

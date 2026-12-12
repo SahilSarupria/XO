@@ -213,7 +213,7 @@ export function registerIntelligenceRoutes(
       // hosted model). The answer cites the evidence it rests on; nothing is run.
       const g = await chatErrors(() =>
         groundedTurn(
-          { workspace, dataConfig, env: process.env, providerFor },
+          { workspace, dataConfig, env: process.env, providerFor, conversationId: conversation.conversationId },
           {
             knowledge: options.knowledge?.(workspace) ?? defaultKnowledgePort(workspace, dataConfig),
             principal,
