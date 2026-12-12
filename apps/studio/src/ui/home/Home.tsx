@@ -15,6 +15,7 @@ import type { StartTarget } from '../../domain/start';
 import type { Capability, Compilation, Source, Workflow, WorkflowRun } from '../../platform/wire';
 import type { AuditEntry } from '../../platform/wire-studio';
 import type { WorkspaceRunView } from '../../platform/wire-workflows';
+import type { PlanWaitingView } from '../../platform/wire-constructed';
 import { formatWhen } from '../primitives';
 import { ChatLog, ChatProblem, LIFECYCLE_WORDS } from '../ChatScreen';
 import { AskTurns, type AskActions } from '../AskTurns';
@@ -38,6 +39,8 @@ export interface HomeProps {
   readonly runs: readonly WorkflowRun[];
   readonly runtimeRuns: readonly WorkspaceRunView[];
   readonly standalonePending: number;
+  /** ADR 0095: runs of workflows built from a goal that wait for a person. */
+  readonly planWaiting?: readonly PlanWaitingView[];
   readonly next: Progress;
   /** Part of the workspace's activity could not be loaded: Home must not say "nothing to do". */
   readonly incomplete: boolean;
@@ -594,6 +597,13 @@ function knowledgeOf(s: Source, comps: readonly Compilation[]): { tone: Tone; la
   return { tone: 'bad', label: 'Could not be read' };
 }
 
+/** The first sentence of an approval summary, without its "Do these?" opening: what would be done. */
+function firstSentence(summary: string): string {
+  const s = summary.replace(/^Do these\?\s*/, '');
+  const end = s.search(/:\s*(?:nothing|\d+ rows?)/);
+  return (end > 0 ? s.slice(0, end) : s).slice(0, 140);
+}
+
 function buildModel(p: HomeProps): { needs: Need[]; rows: Row[]; running: number; firstRun: boolean } {
   const rt = p.runtimeRuns;
   const rtWaiting = rt.filter((r) => r.pendingApprovals > 0);
@@ -618,6 +628,14 @@ function buildModel(p: HomeProps): { needs: Need[]; rows: Row[]; running: number
       sub: describeRun(r).summary,
       action: 'Review',
       go: () => p.goTo('tasks'),
+    });
+  for (const r of p.planWaiting ?? [])
+    needs.push({
+      key: `plan-${r.runId}-${r.approvalId}`,
+      title: tidyName(r.name, 70),
+      sub: firstSentence(r.summary),
+      action: 'Review',
+      go: () => p.goTo('workflows'),
     });
   if (p.standalonePending > 0)
     needs.push({

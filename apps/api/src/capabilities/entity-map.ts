@@ -3,7 +3,7 @@
  *
  * An application says what it keeps ("policy": policy_no, holder, email); the organisation model knows what the business's lists
  * are (ADR 0091). An entity maps to the list whose columns say most of its fields (at least half of them), and its key field to
- * that list's column. The map is computed from both, every time, never stored: when either changes, it follows. It is used to
+ * that list's column; an entity that names a key maps only to a list that holds it (ADR 0095). The map is computed from both, every time, never stored: when either changes, it follows. It is used to
  * say what an application's data is in the business's own words, and to run a workflow an event starts on the rows of the
  * entity the event is about, and only those.
  */
@@ -47,6 +47,9 @@ export function mapEntities(entities: readonly AppEntity[], org: OrganisationMod
       const coverage = e.fields.length === 0 ? 0 : fields.length / e.fields.length;
       if (coverage < 0.5) continue;
       const keyColumn = e.key !== undefined ? columnFor(e.key, t) : undefined;
+      // ADR 0095: an entity that names its key is that list only when the list holds the key: a list of policies that only
+      // shares a quote's reference to its policy is not a list of quotes
+      if (e.key !== undefined && keyColumn === undefined) continue;
       const m: EntityMapping = {
         entity: e.name,
         entityTypeId: t.id,

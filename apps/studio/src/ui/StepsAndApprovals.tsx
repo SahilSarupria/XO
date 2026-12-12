@@ -3,14 +3,14 @@
  * on, what to check and what it did not build; a manager approves it (acknowledging the points to check); a run shows exactly what
  * waits for a person, who decides it here; an approval workflow's register lists every outcome.
  */
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import type { ApiProblem } from '../platform/client';
 import type { ConstructedRunView, ConstructedWorkflowView, DecisionView, WorkflowDesignView } from '../platform/wire-constructed';
 import { Badge, Button, ProblemNotice, Spinner, formatWhen, loadedValue, useLoad } from './primitives';
 import { useSession } from './session';
 import { PlanDesignCard, PlanWorkflow } from './PlanDesigns';
 
-export function StepsAndApprovals(props: { workspaceId: string; canManage: boolean }) {
+export function StepsAndApprovals(props: { workspaceId: string; canManage: boolean; onCount?: (n: number) => void }) {
   const { client } = useSession();
   const list = useLoad(() => client.constructedWorkflows(props.workspaceId), [props.workspaceId]);
   const [goal, setGoal] = useState('');
@@ -35,6 +35,10 @@ export function StepsAndApprovals(props: { workspaceId: string; canManage: boole
     list.reload();
   };
   const workflows = loadedValue(list.state) ?? [];
+  const { onCount } = props;
+  useEffect(() => {
+    if (list.state.phase === 'ready') onCount?.(workflows.length);
+  }, [workflows.length, list.state.phase, onCount]);
   return (
     <section className="stack" aria-labelledby="steps-h">
       <h3 id="steps-h">Approvals, procedures and other work</h3>

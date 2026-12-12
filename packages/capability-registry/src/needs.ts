@@ -3,6 +3,7 @@
  * system it names ("in the CRM", "in Ledgerly"), and the rows it is for ("to those who have paid"). The verbs are the catalogue's;
  * nothing here names a trade. A clause no verb of the catalogue reads is kept as an unread clause, never guessed at.
  */
+import { describesState, negatedState } from '@xo/document-fields';
 import { CATALOGUE } from './catalogue.js';
 import type { CapabilityContract, SystemKind } from './types.js';
 
@@ -64,6 +65,18 @@ const NEG =
   /\b(?:not|no|never|haven't|hasn't|have not|has not|didn't|did not|don't|do not|isn't|is not|aren't|are not|un\w+|yet to|without)\b/i;
 const CONDITION =
   /\b(?:if|when|where|whose|for\s+(?:those|anyone|everyone|each|every|any|all)(?:\s+\w+)?\s+(?:who|that|which|whose)|to\s+(?:those|anyone|everyone|each|every|any|all)(?:\s+\w+)?\s+(?:who|that|which|whose)|(?:those|anyone|everyone)\s+(?:who|that|which|whose)|who|that\s+(?:have|has|are|is))\b\s*(.+)$/i;
+/**
+ * A state the rows are in, said as a describing word before what is acted on ("for each eligible policy", "for all unpaid
+ * bills", "for overdue accounts"): the same as "for those that are eligible". Only words that describe a state count: a word
+ * naming a kind of thing ("for each client order") is part of the thing, not a condition.
+ */
+const DESCRIBED =
+  /\bfor\s+(?:each|every|all|any)?\s*(?:of\s+(?:the|our|my|their)\s+|the\s+|our\s+|my\s+|their\s+)?([\p{L}][\p{L}-]*)\s+[\p{L}][\p{L}-]*\s*$/iu;
+function describedCondition(after: string): string | undefined {
+  const m = DESCRIBED.exec(after.trim());
+  return m !== null && describesState(m[1]!) ? m[1]!.toLowerCase() : undefined;
+}
+
 const SYSTEM =
   /\b(?:in|into|on|to|from|through|via|using|with)\s+(?:the\s+|our\s+|their\s+|my\s+)?([\p{L}][\p{L}\p{N} .&-]{1,40}?)(?=\s+(?:if|when|for|to|who|that|and|then|so|where)\b|[,.;:!?]|$)/iu;
 
@@ -140,6 +153,11 @@ export function readNeeds(goal: string, catalogue: readonly CapabilityContract[]
         .replace(/\s+/g, ' ')
         .trim();
       condition = { words: words.replace(NEG, ' ').replace(/\s+/g, ' ').trim(), polarity: NEG.test(cond[1]!) ? 'no' : 'yes' };
+    } else if (cond === null && describedCondition(after) !== undefined) {
+      // "for each eligible policy": the rows that are eligible (a word like "unpaid" carries its own "not")
+      const w = describedCondition(after)!;
+      const negates = negatedState(w);
+      condition = negates !== undefined ? { words: negates, polarity: 'no' } : { words: w, polarity: 'yes' };
     } else if (/\b(?:the\s+rest|everyone\s+else|the\s+others|others)\b/i.test(c) && lastCondition !== undefined) {
       condition = { words: lastCondition.words, polarity: lastCondition.polarity === 'yes' ? 'no' : 'yes' };
     }
@@ -173,6 +191,7 @@ export function readNeeds(goal: string, catalogue: readonly CapabilityContract[]
 /** The rows a clause picks ("to those who paid", "if it is overdue"), when it picks some; a trigger ("when the form arrives") is not. */
 export function clauseCondition(clause: string): string | undefined {
   const cond = CONDITION.exec(norm(clause));
-  if (cond === null || TRIGGER.test(cond[1]!)) return undefined;
+  if (cond === null) return describedCondition(norm(clause));
+  if (TRIGGER.test(cond[1]!)) return undefined;
   return cond[1]!.trim() || undefined;
 }

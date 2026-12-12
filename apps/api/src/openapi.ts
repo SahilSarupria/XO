@@ -2764,6 +2764,14 @@ export const openApiDocument = {
         responses: { '200': { description: '{ workflows }' } },
       },
     },
+    '/workspaces/{workspaceId}/constructed-runs/waiting': {
+      get: {
+        summary: 'Every run of a workflow built from a goal that waits for a person, newest first (ADR 0095; read role)',
+        'x-xo-permission': 'read',
+        parameters: [{ name: 'workspaceId', in: 'path', required: true, schema: { type: 'string' } }],
+        responses: { '200': { description: '{ waiting: [{ workflowId, name, runId, approvalId, at, summary }] }' } },
+      },
+    },
     '/workspaces/{workspaceId}/constructed-workflows/{workflowId}/runs': {
       get: {
         summary: 'The recent runs of a plan, with what started each (ADR 0090)',

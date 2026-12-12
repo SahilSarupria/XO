@@ -121,6 +121,20 @@ test('needs are read from the goal’s own clauses: verb, object, system, and th
   assert.deepEqual(readNeeds('Teleport the pallets to the warehouse').unread, ['Teleport the pallets to the warehouse']);
 });
 
+test('a state said as a describing word picks the rows as "those who are" does; a word naming a kind of thing does not', () => {
+  const cond = (goal: string) => readNeeds(goal).needs.map((n) => [n.condition?.words, n.condition?.polarity]);
+  assert.deepEqual(cond('Create a quote in PolicyDesk for each eligible policy'), [['eligible', 'yes']]);
+  assert.deepEqual(cond('Send a reminder for all unpaid invoices'), [['paid', 'no']]);
+  assert.deepEqual(cond('Update the status in the CRM for every approved application'), [['approved', 'yes']]);
+  assert.deepEqual(cond('Create a record in the CRM for each overdue account'), [['overdue', 'yes']]);
+  // the same reading as the long form
+  assert.deepEqual(cond('Create a quote in PolicyDesk for those who are eligible'), [['eligible', 'yes']]);
+  // a kind of thing, not a state: no condition
+  assert.deepEqual(cond('Create an invoice in Ledgerly for each client order'), [[undefined, undefined]]);
+  assert.deepEqual(cond('Send a summary for each sales team'), [[undefined, undefined]]);
+  assert.deepEqual(cond('Create a folder for each new building'), [['new', 'yes']]);
+});
+
 test('discovery: the need first, then the means; only an authorized means with every input filled is chosen', () => {
   const resolved = resolveCapabilities(GYM);
   const [verify, receipt, reminder] = discover(

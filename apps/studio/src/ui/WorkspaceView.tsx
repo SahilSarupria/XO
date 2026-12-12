@@ -172,6 +172,8 @@ export function WorkspaceView(props: {
   // Inbox count. Optional reads: a failure leaves them out and Home says it is partial.
   const runtimeRuns = useQuery(wsKey(ws, 'runtime-runs?limit=50'), () => client.listWorkspaceRuns(ws, { limit: 50 }));
   const controlInbox = useQuery(wsKey(ws, 'control-inbox'), () => client.controlInbox(ws));
+  // ADR 0095: workflows built from a goal that wait for a person (optional: an older platform simply has none)
+  const planWaiting = useQuery(wsKey(ws, 'plan-waiting'), () => client.planWaiting(ws));
   // Mode, triggers, limit, sign-off and the workspace pause. Optional: a platform that does not report them, or a failed read, leaves the page as it was.
   const controls = useQuery(wsKey(ws, 'controls'), () => client.getWorkflowControls(ws));
   const entities = useQuery(wsKey(ws, 'workflow-entities'), () => client.listWorkflowEntities(ws, { limit: 50 }));
@@ -240,7 +242,10 @@ export function WorkspaceView(props: {
   /** After any change: everything this workspace shows is read again, on every screen at once. */
   function refreshAll() {
     if (queries !== undefined) queries.invalidate(wsKey(ws, ''));
-    else [sources, compilations, executions, workflows, runs, runtimeRuns, controlInbox, caps, controls].forEach((q) => q.reload());
+    else
+      [sources, compilations, executions, workflows, runs, runtimeRuns, controlInbox, planWaiting, caps, controls].forEach((q) =>
+        q.reload(),
+      );
   }
 
   // Render the fresh value, or the last good one after a failed refresh. A failure is never turned into "empty".
@@ -268,8 +273,12 @@ export function WorkspaceView(props: {
         control.steps.length +
         control.attention.length +
         control.standing.proposals.filter((p) => !p.preparedByYou).length;
+  const planWaitingList = loadedValue(planWaiting.state) ?? [];
   const taskCount =
-    runList.filter((r) => r.status === 'waiting_for_human' || r.status === 'interrupted').length + standalonePending + runtimeWaiting;
+    runList.filter((r) => r.status === 'waiting_for_human' || r.status === 'interrupted').length +
+    standalonePending +
+    runtimeWaiting +
+    planWaitingList.length;
 
   const firstError = [sources.state, compilations.state, workflows.state, runs.state, executions.state, caps.state].find(
     (s) => s.phase === 'error',
@@ -692,6 +701,8 @@ export function WorkspaceView(props: {
                 notes={notes}
                 incomplete={decisionsUnknown}
                 role={props.workspace.role}
+                planWaiting={planWaitingList}
+                onOpenWork={() => setView('work')}
                 onOpenActivity={() => setView('activity')}
                 onChanged={refreshAll}
               />
@@ -936,6 +947,7 @@ export function WorkspaceView(props: {
           caps={capList}
           runs={runList}
           runtimeRuns={runtimeRunList}
+          planWaiting={planWaitingList}
           standalonePending={standalonePending}
           next={step}
           incomplete={homeIncomplete}

@@ -23,6 +23,7 @@ import { ExecutionOutcome } from './runs';
 import { BatchCard, ReconcileCard, RuntimeStepCard } from './ControlCards';
 import { FallbackNote, RevokeBatchApproval, StandingCard } from './StandingApprovals';
 import type { InboxAttention, InboxBatch, InboxStep, StandingInbox } from '../platform/wire-control';
+import type { PlanWaitingView } from '../platform/wire-constructed';
 
 type StandingInboxProposal = StandingInbox['proposals'][number];
 import { useSession } from './session';
@@ -43,6 +44,9 @@ export function TasksSection(props: {
   incomplete: boolean;
   onOpenActivity?: () => void;
   onChanged: () => void;
+  /** ADR 0095: runs of workflows built from a goal that wait for a person; reviewed on the workflow's own card. */
+  planWaiting?: readonly PlanWaitingView[];
+  onOpenWork?: () => void;
   /** The caller's role, used only to decide what to offer; the platform enforces every action. */
   role?: WorkspaceRole;
 }) {
@@ -165,7 +169,7 @@ export function TasksSection(props: {
         <p className="ib-title">Inbox</p>
         <div className="ib-chips" role="group" aria-label="Inbox view">
           <button type="button" className="ib-chip" aria-pressed={tab === 'needs'} onClick={() => setTab('needs')}>
-            Needs review {items.length}
+            Needs review {items.length + (props.planWaiting ?? []).length}
           </button>
           {meta !== undefined ? (
             <button type="button" className="ib-chip" aria-pressed={tab === 'done'} onClick={() => setTab('done')}>
@@ -214,6 +218,21 @@ export function TasksSection(props: {
             ))}
           </ul>
         ) : null}
+        {tab === 'needs' && (props.planWaiting ?? []).length > 0 ? (
+          <>
+            <h2 className="ib-sub">Workflows built from a goal</h2>
+            <ul className="ib-rows" aria-label="Workflows waiting for a person">
+              {props.planWaiting!.map((w) => (
+                <li key={`${w.runId}-${w.approvalId}`}>
+                  <button type="button" className="ib-row" onClick={() => props.onOpenWork?.()}>
+                    <span className="ib-row-title">{w.name}</span>
+                    <span className="ib-row-sub">Changes to approve · {formatWhen(w.at)} · review them on the workflow’s card</span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </>
+        ) : null}
         {tab === 'needs' && justDecided.length > 0 ? (
           <>
             <h2 className="ib-sub">Just decided</h2>
@@ -244,6 +263,16 @@ export function TasksSection(props: {
             <p className="notice notice-warning small" role="status">
               Decisions could not be loaded, so XO cannot tell whether anything is waiting. Use Retry above.
             </p>
+          ) : (props.planWaiting ?? []).length > 0 ? (
+            <EmptyState title="Changes are waiting on a workflow">
+              {(props.planWaiting ?? []).length === 1 ? 'A workflow built from a goal waits' : 'Workflows built from a goal wait'} for you
+              to approve what it would change.{' '}
+              {props.onOpenWork !== undefined ? (
+                <button type="button" className="crumb-link" onClick={props.onOpenWork}>
+                  Open Workflows
+                </button>
+              ) : null}
+            </EmptyState>
           ) : (
             <EmptyState title="Nothing is waiting for you">
               When a process needs a decision, it will appear here.

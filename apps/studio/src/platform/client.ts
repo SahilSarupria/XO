@@ -12,9 +12,11 @@ import {
   type PlanRunView,
   parsePlanTriggers,
   parsePlanRuns,
+  parsePlanWaiting,
   parseDestinations,
   type PlanTriggersView,
   type PlanRunListItem,
+  type PlanWaitingView,
   type DestinationView,
 } from './wire-constructed';
 import { parseOrganisation, type OrganisationAnswer, type OrganisationView } from './wire-organisation';
@@ -1630,6 +1632,10 @@ export class XoClient {
       () => undefined,
       this.json({ paused }),
     );
+  }
+  /** ADR 0095: every run of a workflow built from a goal that waits for a person. */
+  planWaiting(ws: string): Promise<Result<PlanWaitingView[]>> {
+    return this.call('GET', `/workspaces/${enc(ws)}/constructed-runs/waiting`, parsePlanWaiting);
   }
   planRuns(ws: string, workflowId: string): Promise<Result<PlanRunListItem[]>> {
     return this.call('GET', `/workspaces/${enc(ws)}/constructed-workflows/${enc(workflowId)}/runs`, parsePlanRuns);

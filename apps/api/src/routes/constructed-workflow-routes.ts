@@ -992,6 +992,39 @@ export function registerConstructedWorkflowRoutes(
   });
 
   // ---- ADR 0090: runs, triggers and destinations of plans ----
+  // ADR 0095: every run of a workflow built from a goal that waits for a person, across the workspace, so Home and the Inbox
+  // show them beside every other approval (they were only visible on the workflow's own card)
+  router.get('/workspaces/:workspaceId/constructed-runs/waiting', async (req) => {
+    const w = await requireOwnedWorkspace(req, workspaceStore);
+    await requirePermission(req, w, 'read', dataConfig);
+    const by = callerIdentityId(req);
+    const waiting: { workflowId: string; name: string; runId: string; approvalId: string; at: string; summary: string }[] = [];
+    for (const wf of (await constructedWorkflowsStore(w, dataConfig).list()).slice(0, 200)) {
+      const recent = await recentRuns(planContext(w, by), wf.workflowId).catch(() => []);
+      if (recent.length === 0) continue;
+      const runner = await runnerFor(w, wf, by).catch(() => undefined);
+      if (runner === undefined) continue;
+      for (const r of recent.slice(0, 20)) {
+        try {
+          const v = await view(runner, r.runId);
+          for (const a of v.waitingFor)
+            waiting.push({
+              workflowId: wf.workflowId,
+              name: wf.name,
+              runId: a.runId,
+              approvalId: a.approvalId,
+              at: r.at,
+              summary: a.summary,
+            });
+        } catch {
+          // a run the engine no longer knows is left out
+        }
+      }
+    }
+    waiting.sort((a, b) => b.at.localeCompare(a.at));
+    return json(200, { waiting: waiting.slice(0, 100) });
+  });
+
   router.get('/workspaces/:workspaceId/constructed-workflows/:workflowId/runs', async (req) => {
     const { w, wf } = await planWorkflow(req, 'read');
     const by = callerIdentityId(req);

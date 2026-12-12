@@ -347,6 +347,29 @@ export function parsePlanRuns(v: unknown): PlanRunListItem[] {
   });
 }
 
+/** ADR 0095: a run of a workflow built from a goal that waits for a person, from anywhere in the workspace. */
+export interface PlanWaitingView {
+  readonly workflowId: string;
+  readonly name: string;
+  readonly runId: string;
+  readonly approvalId: string;
+  readonly at: string;
+  readonly summary: string;
+}
+export function parsePlanWaiting(v: unknown): PlanWaitingView[] {
+  return arr(obj(v, 'body')['waiting'] ?? [], 'waiting').map((x, i) => {
+    const r = obj(x, `waiting[${i}]`);
+    return {
+      workflowId: str(r['workflowId'], 'workflowId'),
+      name: str(r['name'], 'name'),
+      runId: str(r['runId'], 'runId'),
+      approvalId: str(r['approvalId'], 'approvalId'),
+      at: str(r['at'], 'at'),
+      summary: str(r['summary'], 'summary'),
+    };
+  });
+}
+
 /** ADR 0090: a place outside XO rows may be sent to. */
 export interface DestinationView {
   readonly destinationId: string;

@@ -175,7 +175,7 @@ export function PlanDesignCard(props: {
           <ul aria-label="Who does each part">
             {d.parts!.map((p, i) => (
               <li key={`${p.title}-${p.by}-${i}`}>
-                {sentence(p.title)}: <strong>{p.by}</strong>
+                {sentence(p.title).replace(/\.$/, '')}: <strong>{p.by}</strong>
                 {p.version !== undefined ? ` ${p.version}` : ''}
                 {p.changes ? ' · changes something, so a person approves every run' : ' · finds out, changes nothing'}
                 {p.when !== undefined ? ` · only where “${p.when}”` : ''}
@@ -326,6 +326,95 @@ function saveText(name: string, text: string) {
 }
 
 /** A plan in use: run it, read every email, approve or not, switch sending, and download the run's table. */
+/**
+ * The approval of changes in other systems (ADR 0093/0094): what each change will do and to which rows, what XO left out and
+ * why, and what an installed XO said a person must look at. The words are the run's own approval summary, set out as lists.
+ */
+export function splitApprovalSummary(summary: string): {
+  readonly changes: readonly { readonly head: string; readonly rows: readonly string[] }[];
+  readonly leftOut: readonly string[];
+  readonly forPerson: readonly string[];
+} {
+  const body = summary.replace(/^Do these\?\s*/, '');
+  const changes: { head: string; rows: string[] }[] = [];
+  const leftOut: string[] = [];
+  const forPerson: string[] = [];
+  // one sentence per change: "<what> through <who>[, where …]: <n rows>: a (…); b (…). Left out: …. For a person: …."
+  const items = (list: string) =>
+    list
+      .replace(/\.$/, '')
+      .split(/;\s+(?![^()]*\))/)
+      .map((x) => x.trim())
+      .filter((x) => x !== '');
+  for (const part of body.split(/(?<=\.)\s+(?=(?:Left out|For a person):|[A-Z][a-z]+ [^:]* through )/)) {
+    const left = /^Left out:\s*(.*)$/.exec(part);
+    const person = /^For a person:\s*(.*)$/.exec(part);
+    if (left !== null) leftOut.push(...items(left[1]!));
+    else if (person !== null) forPerson.push(...items(person[1]!));
+    else {
+      const m = /^(.*?):\s*(nothing|\d+ rows?(?: \([^)]*\))?):?\s*(.*)$/.exec(part);
+      if (m === null) changes.push({ head: part.replace(/\.$/, ''), rows: [] });
+      else changes.push({ head: `${m[1]!}: ${m[2]!}`, rows: m[2] === 'nothing' ? [] : items(m[3]!) });
+    }
+  }
+  return { changes, leftOut, forPerson };
+}
+
+function ChangesToApprove(props: { summary: string; onDecide: (action: 'approve' | 'reject') => void }) {
+  const s = splitApprovalSummary(props.summary);
+  return (
+    <div className="plan-approve stack" role="group" aria-label="Approve these changes">
+      <p>
+        <strong>Read them before they happen.</strong> Approving does exactly what is listed here, and nothing else.
+      </p>
+      {s.changes.map((c, i) => (
+        <div key={`${c.head}-${i}`} className="stack">
+          <p>{c.head}</p>
+          {c.rows.length > 0 ? (
+            <ul aria-label="What will be done">
+              {c.rows.map((r, j) => (
+                <li key={`${r}-${j}`}>{r}</li>
+              ))}
+            </ul>
+          ) : null}
+        </div>
+      ))}
+      {s.forPerson.length > 0 ? (
+        <div className="stack">
+          <p>
+            <strong>For a person</strong> (an XO said a person must look at these; nothing is done to them)
+          </p>
+          <ul aria-label="For a person">
+            {s.forPerson.map((r, j) => (
+              <li key={`${r}-${j}`}>{r}</li>
+            ))}
+          </ul>
+        </div>
+      ) : null}
+      {s.leftOut.length > 0 ? (
+        <div className="stack">
+          <p>
+            <strong>Left out</strong>, and why
+          </p>
+          <ul aria-label="Left out">
+            {s.leftOut.map((r, j) => (
+              <li key={`${r}-${j}`}>{r}</li>
+            ))}
+          </ul>
+        </div>
+      ) : null}
+      <div className="cmp-actions">
+        <Button variant="primary" onClick={() => props.onDecide('approve')}>
+          Approve
+        </Button>
+        <Button variant="secondary" onClick={() => props.onDecide('reject')}>
+          Don’t do it
+        </Button>
+      </div>
+    </div>
+  );
+}
+
 export function PlanWorkflow(props: { workspaceId: string; workflow: ConstructedWorkflowView; canManage: boolean; startNow?: boolean }) {
   const { client } = useSession();
   const w = props.workflow;
@@ -465,7 +554,10 @@ export function PlanWorkflow(props: { workspaceId: string; workflow: Constructed
             {emails.filed !== undefined ? ` ${plural(emails.filed, 'document')} filed.` : ''}
             {emails.alreadySent > 0 ? ` ${plural(emails.alreadySent, 'email')} already sent before, so not drafted again.` : ''}
           </p>
-          {waiting !== undefined ? (
+          {waiting !== undefined && leaving.length === 0 ? (
+            <ChangesToApprove summary={waiting.summary} onDecide={(a) => void decide(a)} />
+          ) : null}
+          {waiting !== undefined && leaving.length > 0 ? (
             <div className="plan-approve" role="group" aria-label="Approve what would leave">
               <p>
                 <strong>Read them before they go.</strong> Approving sends exactly {leaving.join(' and ')}

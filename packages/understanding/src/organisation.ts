@@ -17,6 +17,7 @@
  * model may see) carries neither.
  */
 import { createHash } from 'node:crypto';
+import { describesState } from '@xo/document-fields';
 import type { Dataset } from './construct.js';
 import {
   addressesIn,
@@ -1098,7 +1099,7 @@ export interface GoalTerms {
   };
 }
 
-const EACH_WORD = /\b(?:each|every|all(?:\s+the|\s+our|\s+my)?)\s+([\p{L}][\p{L}-]*)/iu;
+const EACH_WORD = /\b(?:each|every|all(?:\s+the|\s+our|\s+my)?)\s+([\p{L}][\p{L}-]*)(?:\s+([\p{L}][\p{L}-]*))?/iu;
 const THEIR_THING =
   /\btheir\s+(?:own\s+)?(?:latest\s+|current\s+|new\s+)?([\p{L}][\p{L}\p{N} -]{1,40}?)(?=\s+(?:by|via|through|as|from|in|with|to|and|then|once|after|before|when|if)\b|[,.;:!?]|$)/iu;
 const NOT_A_TERM = new Set([
@@ -1141,7 +1142,10 @@ export function goalTerms(
           .sort((a, b) => b.s - a.s)[0]?.x
       : undefined;
   const eachWord = (() => {
-    const w = EACH_WORD.exec(goal)?.[1];
+    // "each eligible policy": "eligible" picks rows, "policy" is the word for them (never teach "eligible" as a name)
+    const m = EACH_WORD.exec(goal);
+    const w = m?.[1] !== undefined && m[2] !== undefined && describesState(m[1]) ? m[2] : m?.[1];
+    if (w !== undefined && describesState(w)) return undefined;
     const ws = w !== undefined ? wordsOfGoal(w) : [];
     return ws.length === 1 && !NOT_A_TERM.has(ws[0]!) ? ws[0] : undefined;
   })();

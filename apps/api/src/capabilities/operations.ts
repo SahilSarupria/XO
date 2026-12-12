@@ -57,7 +57,7 @@ export interface CapabilityRun {
   readonly added: Readonly<Record<string, Readonly<Record<string, string>>>>;
   readonly reads: Readonly<Record<string, { readonly read: number; readonly failed: number }>>;
   readonly prepared?: readonly PreparedEffect[];
-  readonly left?: readonly { readonly use: string; readonly label: string; readonly why: string }[];
+  readonly left?: readonly { readonly use: string; readonly label: string; readonly why: string; readonly person?: boolean }[];
   readonly results?: Readonly<
     Record<string, { readonly done: number; readonly failed: number; readonly unknown: number; readonly summary: string }>
   >;
@@ -124,6 +124,29 @@ const fill = (t: string, values: Readonly<Record<string, string>>): string =>
 
 const YES = new Set(['yes', 'y', 'true', '1', 'paid', 'found', 'done']);
 const truthy = (v: string | undefined) => v !== undefined && YES.has(v.trim().toLowerCase());
+
+/** A row left out of a change, and why; `person` when an installed XO said a person must look at it (ADR 0095). */
+interface LeftOut {
+  readonly use: string;
+  readonly label: string;
+  readonly why: string;
+  readonly person?: boolean;
+}
+
+/**
+ * ADR 0095: whether an installed XO's decision said this row needs a person. A package says so with the reserved output
+ * `needs_person` (the column "Needs person", or "Needs person (<XO>)" beside another), and says why in its `reason`.
+ */
+function needsPerson(added: Readonly<Record<string, string>>): string | undefined {
+  for (const [col, v] of Object.entries(added)) {
+    const m = /^Needs person(?: \((.+)\))?$/i.exec(col);
+    if (m === null || !truthy(v)) continue;
+    const reason = added[m[1] !== undefined ? `Reason (${m[1]})` : 'Reason'];
+    const by = added[m[1] !== undefined ? `Decided by (${m[1]})` : 'Decided by']?.split(';')[0];
+    return `needs a person${by !== undefined && by !== '' ? `, says ${by}` : ''}${reason !== undefined && reason !== '' ? `: ${reason}` : ''}`;
+  }
+  return undefined;
+}
 const numberOf = (v: string | undefined): number | undefined => {
   if (v === undefined) return undefined;
   const n = Number(v.replace(/[^0-9.-]/g, ''));
@@ -338,7 +361,7 @@ export function capabilityRuntime(
           .map((e) => e.fingerprint),
       );
       const prepared: PreparedEffect[] = [];
-      const left: { use: string; label: string; why: string }[] = [];
+      const left: LeftOut[] = [];
       const policies = await listPolicies(c.workspace, c.dataConfig);
       for (const u of effects) {
         const contract = contractById(u.capability)!;
@@ -347,6 +370,19 @@ export function capabilityRuntime(
         for (let k = 0; k < Math.min(b.batch.items.length, 1000); k++) {
           const item = b.batch.items[k]!;
           const values = rowValues(run, b.batch.items, k);
+          // ADR 0095: an installed XO that says a row needs a person (its decision's `needs_person`): never acted on, and named
+          // for a person whichever way its other answers went
+          const person = needsPerson(run.added[String(k)] ?? {});
+          if (person !== undefined && (u.when !== undefined || (u.agree ?? []).length > 0)) {
+            // the organisation's rules still speak first (ADR 0094's order): a rule that forbids it is the reason given
+            const ruled = policyStops(policies, { capability: u.capability, family: contract.family }, factsOfRow(values), b.asOf);
+            left.push(
+              ruled !== undefined
+                ? { use: u.id, label: item.label, why: ruled.why }
+                : { use: u.id, label: item.label, why: person, person: true },
+            );
+            continue;
+          }
           // a row whose condition could not be read is left out, and said; never guessed either way
           if (u.when !== undefined && (values[u.when.column] ?? '').trim() === '') {
             // ADR 0093: a decision an installed XO did not give says why (a fact missing, a safety rule)
@@ -684,12 +720,13 @@ export function capabilityRuntime(
 function prepareSummary(
   effects: readonly CapabilityUse[],
   prepared: readonly PreparedEffect[],
-  left: readonly { use: string; label: string; why: string }[],
+  left: readonly LeftOut[],
   money: (u: CapabilityUse, list: readonly PreparedEffect[]) => number,
 ): Json {
   const parts = effects.map((u) => {
     const mine = prepared.filter((p) => p.use === u.id);
-    const notMine = left.filter((x) => x.use === u.id);
+    const notMine = left.filter((x) => x.use === u.id && x.person !== true);
+    const forPerson = left.filter((x) => x.use === u.id && x.person === true);
     const total = u.moneyInput !== undefined ? ` (${money(u, mine)} in all)` : '';
     const list = mine
       .slice(0, 15)
@@ -711,6 +748,13 @@ function prepareSummary(
             .slice(0, 8)
             .map((x) => `${x.label} (${x.why})`)
             .join('; ')}${notMine.length > 8 ? ` and ${notMine.length - 8} more` : ''}.`
+        : ''
+    }${
+      forPerson.length > 0
+        ? ` For a person: ${forPerson
+            .slice(0, 8)
+            .map((x) => `${x.label} (${x.why})`)
+            .join('; ')}${forPerson.length > 8 ? ` and ${forPerson.length - 8} more` : ''}.`
         : ''
     }`;
   });

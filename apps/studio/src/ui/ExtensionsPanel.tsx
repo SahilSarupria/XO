@@ -47,11 +47,13 @@ export function ExtensionsPanel(props: {
   const open = props.onOpenId !== undefined ? props.openId : own;
   const [another, setAnother] = useState(false);
   const extensions = loadedValue(list.state) ?? [];
+  // workflows built from a goal count too: the first-run guide is not shown under them
+  const [built, setBuilt] = useState(0);
   const count = extensions.length;
   const { onCount } = props;
   useEffect(() => {
-    if (list.state.phase === 'ready') onCount?.(count);
-  }, [count, list.state.phase, onCount]);
+    if (list.state.phase === 'ready') onCount?.(count + built);
+  }, [count, built, list.state.phase, onCount]);
   const setOpen = (id: string | undefined) => {
     if (props.onOpenId !== undefined) props.onOpenId(id);
     else setOwn(id);
@@ -148,9 +150,9 @@ export function ExtensionsPanel(props: {
             </Button>
           </div>
         )
-      ) : (
-        <StepsAndApprovals workspaceId={props.workspaceId} canManage={props.canManage} />
-      )}
+      ) : null}
+      {/* workflows built from a goal stay listed whether or not other workflows exist (ADR 0095 §WS1 defect) */}
+      <StepsAndApprovals workspaceId={props.workspaceId} canManage={props.canManage} onCount={setBuilt} />
     </section>
   );
 }
