@@ -74,6 +74,9 @@ export interface SnapshotView {
   readonly version: string;
   readonly createdAt: string;
   readonly signerDid: string;
+  /** ADR 0094: the earlier version with exactly the same content, when there is one. */
+  readonly sameAs?: string;
+  readonly publicKeyPem?: string;
   readonly contents: Readonly<Record<string, number>>;
 }
 
@@ -84,7 +87,224 @@ export function parseSnapshot(v: unknown): SnapshotView {
     version: str(s['version'], 'version'),
     createdAt: str(s['createdAt'], 'createdAt'),
     signerDid: str(s['signerDid'], 'signerDid'),
+    ...(typeof s['sameAs'] === 'string' ? { sameAs: s['sameAs'] } : {}),
+    ...(typeof s['publicKeyPem'] === 'string' ? { publicKeyPem: s['publicKeyPem'] } : {}),
     contents: Object.fromEntries(Object.entries(c).filter(([, n]) => typeof n === 'number')) as Record<string, number>,
   };
 }
 export const parseSnapshots = (v: unknown): SnapshotView[] => arr(obj(v, 'body')['snapshots'] ?? [], 'snapshots').map(parseSnapshot);
+
+// ---------------------------------------------------------------------------------------------------------------------------
+// ADR 0094
+
+export interface ApplicationDetail {
+  readonly operations: readonly { readonly id: string; readonly label: string; readonly checked: boolean }[];
+  readonly waitingForCheck: readonly { readonly workflowId: string; readonly name: string }[];
+  readonly needsRedesign: readonly { readonly workflowId: string; readonly name: string }[];
+  readonly affects: readonly { readonly workflowId: string; readonly name: string }[];
+  readonly entityMap: readonly { readonly entity: string; readonly list: string; readonly key?: string; readonly fields: number }[];
+  readonly subscriptionList: readonly { readonly event: string; readonly workflowId: string }[];
+}
+
+const briefs = (v: unknown, at: string) =>
+  arr(v ?? [], at).map((x, i) => {
+    const o = obj(x, `${at}[${i}]`);
+    return { workflowId: str(o['workflowId'], 'workflowId'), name: str(o['name'], 'name') };
+  });
+
+/** What an application's screen shows beyond its summary: checked operations, the workflows each change touches, the mapping. */
+export function parseApplicationDetail(v: unknown): ApplicationDetail {
+  const a = obj(v, 'application');
+  const p = a['pending'] === undefined ? undefined : obj(a['pending'], 'pending');
+  return {
+    operations: arr(a['operations'] ?? [], 'operations').map((x, i) => {
+      const o = obj(x, `operations[${i}]`);
+      return { id: str(o['id'], 'id'), label: str(o['label'], 'label'), checked: o['checked'] === true };
+    }),
+    waitingForCheck: briefs(a['waitingForCheck'], 'waitingForCheck'),
+    needsRedesign: briefs(a['needsRedesign'], 'needsRedesign'),
+    affects: p === undefined ? [] : briefs(p['affects'], 'pending.affects'),
+    entityMap: arr(a['entityMap'] ?? [], 'entityMap').map((x, i) => {
+      const m = obj(x, `entityMap[${i}]`);
+      const k = m['key'] === undefined ? undefined : obj(m['key'], 'key');
+      return {
+        entity: str(m['entity'], 'entity'),
+        list: str(m['list'], 'list'),
+        ...(k !== undefined ? { key: str(k['column'], 'column') } : {}),
+        fields: arr(m['fields'] ?? [], 'fields').length,
+      };
+    }),
+    subscriptionList: arr(a['subscriptions'] ?? [], 'subscriptions').map((x, i) => {
+      const s = obj(x, `subscriptions[${i}]`);
+      return { event: str(s['event'], 'event'), workflowId: str(s['workflowId'], 'workflowId') };
+    }),
+  };
+}
+
+export interface InstalledXoView {
+  readonly name: string;
+  readonly version: string;
+  readonly safetyRules: number;
+  readonly decisions: readonly {
+    readonly decision: string;
+    readonly title: string;
+    readonly facts: readonly { readonly name: string; readonly type: string; readonly description: string }[];
+    readonly answers: readonly string[];
+  }[];
+  readonly judgments: readonly {
+    readonly judgment: string;
+    readonly title: string;
+    readonly facts: readonly { readonly name: string }[];
+  }[];
+  readonly workflows: readonly {
+    readonly workflowId: string;
+    readonly name: string;
+    readonly approvedWith: string;
+    readonly current: boolean;
+  }[];
+}
+
+export function parseInstalledXos(v: unknown): InstalledXoView[] {
+  return arr(obj(v, 'body')['xos'] ?? [], 'xos').map((x, i) => {
+    const o = obj(x, `xos[${i}]`);
+    return {
+      name: str(o['name'], 'name'),
+      version: str(o['version'], 'version'),
+      safetyRules: Number(o['safetyRules'] ?? 0),
+      decisions: arr(o['decisions'] ?? [], 'decisions').map((y, j) => {
+        const d = obj(y, `decisions[${j}]`);
+        return {
+          decision: str(d['decision'], 'decision'),
+          title: str(d['title'], 'title'),
+          facts: arr(d['facts'] ?? [], 'facts').map((f, k) => {
+            const ff = obj(f, `facts[${k}]`);
+            return {
+              name: str(ff['name'], 'name'),
+              type: str(ff['type'], 'type'),
+              description: str(ff['description'] ?? '', 'description'),
+            };
+          }),
+          answers: strs(d['answers'], 'answers'),
+        };
+      }),
+      judgments: arr(o['judgments'] ?? [], 'judgments').map((y, j) => {
+        const d = obj(y, `judgments[${j}]`);
+        return {
+          judgment: str(d['judgment'], 'judgment'),
+          title: str(d['title'], 'title'),
+          facts: arr(d['facts'] ?? [], 'facts').map((f, k) => ({ name: str(obj(f, `facts[${k}]`)['name'], 'name') })),
+        };
+      }),
+      workflows: arr(o['workflows'] ?? [], 'workflows').map((y, j) => {
+        const w = obj(y, `workflows[${j}]`);
+        return {
+          workflowId: str(w['workflowId'], 'workflowId'),
+          name: str(w['name'], 'name'),
+          approvedWith: str(w['approvedWith'] ?? '', 'approvedWith'),
+          current: w['current'] === true,
+        };
+      }),
+    };
+  });
+}
+
+export interface DecisionTryView {
+  readonly results: readonly {
+    readonly decision: string;
+    readonly package: string;
+    readonly version: string;
+    readonly decided: boolean;
+    readonly answer: Readonly<Record<string, string>>;
+    readonly withheld?: string;
+  }[];
+  readonly agreement: readonly { readonly answer: string; readonly values: Readonly<Record<string, string>>; readonly agree: boolean }[];
+}
+
+const strMap = (v: unknown, at: string): Record<string, string> =>
+  Object.fromEntries(Object.entries(obj(v ?? {}, at)).map(([k, x]) => [k, typeof x === 'string' ? x : String(x)]));
+
+export function parseDecisionTry(v: unknown): DecisionTryView {
+  const b = obj(v, 'body');
+  return {
+    results: arr(b['results'] ?? [], 'results').map((x, i) => {
+      const r = obj(x, `results[${i}]`);
+      return {
+        decision: str(r['decision'], 'decision'),
+        package: str(r['package'], 'package'),
+        version: str(r['version'], 'version'),
+        decided: r['decided'] === true,
+        answer: strMap(r['answer'], 'answer'),
+        ...(typeof r['withheld'] === 'string' ? { withheld: r['withheld'] } : {}),
+      };
+    }),
+    agreement: arr(b['agreement'] ?? [], 'agreement').map((x, i) => {
+      const a = obj(x, `agreement[${i}]`);
+      return { answer: str(a['answer'], 'answer'), values: strMap(a['values'], 'values'), agree: a['agree'] === true };
+    }),
+  };
+}
+
+export interface PolicyView {
+  readonly policyId: string;
+  readonly name: string;
+  readonly applies: { readonly kind: 'capability' | 'family' | 'any'; readonly id?: string };
+  readonly when: string;
+  readonly because: string;
+  readonly from?: string;
+  readonly until?: string;
+  readonly statedAt: string;
+  readonly basis: string;
+}
+
+export function parsePolicies(v: unknown): PolicyView[] {
+  return arr(obj(v, 'body')['policies'] ?? [], 'policies').map((x, i) => {
+    const p = obj(x, `policies[${i}]`);
+    const a = obj(p['applies'] ?? {}, 'applies');
+    const kind = a['kind'] === 'capability' || a['kind'] === 'family' ? a['kind'] : 'any';
+    return {
+      policyId: str(p['policyId'], 'policyId'),
+      name: str(p['name'], 'name'),
+      applies: kind === 'any' ? { kind } : { kind, id: str(a['id'] ?? '', 'id') },
+      when: str(p['when'], 'when'),
+      because: str(p['because'], 'because'),
+      ...(typeof p['from'] === 'string' ? { from: p['from'] } : {}),
+      ...(typeof p['until'] === 'string' ? { until: p['until'] } : {}),
+      statedAt: str(p['statedAt'] ?? '', 'statedAt'),
+      basis: str(p['basis'] ?? '', 'basis'),
+    };
+  });
+}
+
+export interface ImportOutcomeView {
+  readonly name: string;
+  readonly version: string;
+  readonly signature: string;
+  readonly fromThisWorkspace: boolean;
+  readonly proposed: number;
+  readonly alreadyHeld: number;
+  readonly policiesProposed: number;
+  readonly integrations: readonly string[];
+  readonly applications: readonly string[];
+  readonly packages: readonly string[];
+}
+
+export function parseImportOutcome(v: unknown): ImportOutcomeView {
+  const i = obj(obj(v, 'body')['import'], 'import');
+  const names = (x: unknown, at: string) =>
+    arr(x ?? [], at).map((y, k) => {
+      const o = obj(y, `${at}[${k}]`);
+      return typeof o['version'] === 'string' && o['version'] !== '' ? `${str(o['name'], 'name')} ${o['version']}` : str(o['name'], 'name');
+    });
+  return {
+    name: str(i['name'], 'name'),
+    version: str(i['version'], 'version'),
+    signature: str(i['signature'], 'signature'),
+    fromThisWorkspace: i['fromThisWorkspace'] === true,
+    proposed: Number(i['proposed'] ?? 0),
+    alreadyHeld: Number(i['alreadyHeld'] ?? 0),
+    policiesProposed: Number(obj(i['policies'] ?? {}, 'policies')['proposed'] ?? 0),
+    integrations: names(i['integrations'], 'integrations'),
+    applications: names(i['applications'], 'applications'),
+    packages: names(i['packages'], 'packages'),
+  };
+}

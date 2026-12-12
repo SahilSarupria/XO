@@ -88,6 +88,15 @@ A test (`packages/evaluation/test/status.test.ts`) fails if a workspace package 
    - **The organisation can be exported.** It becomes a signed, versioned private `.xo` package; importing it proposes its
      knowledge for review.
 
+   ADR 0094 orders authority and composes several XOs:
+   - **The organisation's rules come first.** They outrank every XO's safety rules and decisions, and a rule that cannot be checked
+     stops the row.
+   - **Several XOs on one question.** Every XO that can answer is asked; a change acts only where they agree, and a disagreement goes
+     to a person.
+   - **Model-run package capabilities.** They are judgments, run through the capability layer's context builder on the workspace's
+     governed model.
+   - **Application entities map onto the organisation's lists**, so an event focuses its run on the record it names.
+
 6. **Execute under governance** (`@xo/workflow-ir`, `@xo/workflow-runtime`, `@xo/connectors`, `@xo/adapters`,
    `@xo/permissions`; ADR 0011, 0014, 0015, 0024, 0033, 0035, 0045 to 0049, 0051, 0052).
    - Workflow IR 1.0 is the signed, host-independent execution contract; a fail-closed validator refuses anything outside
@@ -175,6 +184,7 @@ A test (`packages/evaluation/test/status.test.ts`) fails if a workspace package 
 | `@xo/improvements`             | Improvement suggestions from generic patterns over the facts of the work (ADR 0073).                                                                                           | Yes                            |
 | `@xo/decision-ledger`          | The decision ledger: how each decision was made (rule, knowledge, model, person), what it cost and sent, replay of new knowledge against past decisions (ADR 0084).            | Yes                            |
 | `@xo/capability-registry`      | What a business can have done, as contracts; which systems implement each; each workspace's states; a goal's needs found among them (ADR 0092).                                | Yes                            |
+| `@xo/app-sdk`                  | For an application that plugs into XO: the manifest's types and an early check of it, and a client for `/apps/v1` (ADR 0094).                                                  | Yes                            |
 | `@xo/database-creator`         | A new XO-hosted SQLite database from tables XO has read: schema inference, a transactional write to a new file, a read-back check of every cell.                               | Not wired into the API yet     |
 | `@xo/dashboards`               | Generated dashboards: checked specifications, resolved with evidence, changed by asking (ADR 0074).                                                                            | Yes                            |
 | `@xo/blueprints`               | Composing workflow extensions from a goal: candidates, checks, shadow scoring, pinning (ADR 0075).                                                                             | Yes                            |

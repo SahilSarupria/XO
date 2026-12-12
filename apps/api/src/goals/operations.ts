@@ -27,6 +27,7 @@ import {
   type PlanBatch,
   type PlanCall,
   type PlanMessage,
+  type PlanWorkspace,
 } from '@xo/understanding';
 import type { ProviderFactory } from '../chat/model-provider.js';
 import { FsSourceStore } from '../sources/fs-source-store.js';
@@ -111,6 +112,53 @@ export interface PlanContext {
 const dirOf = (c: PlanContext, workflowId: string) =>
   engineDir({ workspace: c.workspace, dataConfig: c.dataConfig, env: c.env }, `constructed/${workflowId}`);
 const RUN_ID = /^[A-Za-z0-9_.:-]{1,120}$/;
+
+/**
+ * ADR 0094: the rows one run is about, when something outside said which (an application's event naming its record): the rows
+ * whose `column` holds one of `values`. Written before the run starts, read once by its first step.
+ */
+export interface RunFocus {
+  readonly column: string;
+  readonly values: readonly string[];
+  readonly because: string;
+}
+const focusFile = (c: PlanContext, workflowId: string, runId: string) => {
+  if (!RUN_ID.test(runId)) throw new Error('invalid run id');
+  return join(dirOf(c, workflowId), 'focus', `${runId}.json`);
+};
+export async function writeFocus(c: PlanContext, workflowId: string, runId: string, focus: RunFocus): Promise<void> {
+  await mkdir(join(dirOf(c, workflowId), 'focus'), { recursive: true });
+  await writeFile(focusFile(c, workflowId, runId), JSON.stringify(focus));
+}
+async function readFocus(c: PlanContext, workflowId: string, runId: string): Promise<RunFocus | undefined> {
+  try {
+    return JSON.parse(await readFile(focusFile(c, workflowId, runId), 'utf8')) as RunFocus;
+  } catch {
+    return undefined;
+  }
+}
+const keyNorm = (s: string) =>
+  s
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, ' ')
+    .trim();
+
+/** The workspace as one run sees it when it is focused: each list holding the column keeps only the rows with those values. */
+export function focusWorkspace(ws: PlanWorkspace, focus: RunFocus): PlanWorkspace {
+  const want = new Set(focus.values.map((v) => v.trim()));
+  return {
+    ...ws,
+    datasets: ws.datasets.map((d) => {
+      const key = Object.keys(d.values).find((k) => keyNorm(k) === keyNorm(focus.column));
+      if (key === undefined) return d;
+      const keep = d.values[key]!.map((v, i) => (want.has(v.value.trim()) ? i : -1)).filter((i) => i >= 0);
+      return {
+        ...d,
+        values: Object.fromEntries(Object.entries(d.values).map(([k, vs]) => [k, keep.map((i) => vs[i]!).filter((x) => x !== undefined)])),
+      };
+    }),
+  };
+}
 const batchFile = (c: PlanContext, workflowId: string, runId: string) => {
   if (!RUN_ID.test(runId)) throw new Error('not a run id');
   return join(dirOf(c, workflowId), 'batches', `${runId.replace(/[:]/g, '_')}.json`);
@@ -228,7 +276,9 @@ export function planOperations(c: PlanContext, workflowId: string, stored: AnyBo
       const onlyNew = plan.stages.some((s) => s.op === 'documents' && s.onlyNew);
       const seen = onlyNew ? await readSeen(c, workflowId) : undefined;
       const members = await planMembers(c.workspace, c.by);
-      const batch = await executePlan(plan, await planWorkspace(c.workspace, c.dataConfig), {
+      const focus = await readFocus(c, workflowId, ctx.runId);
+      const view = await planWorkspace(c.workspace, c.dataConfig);
+      const batch = await executePlan(plan, focus !== undefined ? focusWorkspace(view, focus) : view, {
         today: asOf,
         ...(c.providerFor !== undefined && plan.stages.some((s) => s.op === 'judge')
           ? { judge: modelJudge({ workspace: c.workspace, dataConfig: c.dataConfig, env: c.env, providerFor: c.providerFor }) }

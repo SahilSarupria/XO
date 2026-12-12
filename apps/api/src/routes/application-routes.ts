@@ -50,16 +50,45 @@ import {
   upgradeApplication,
   type Application,
 } from '../capabilities/applications.js';
-import { decide, installedPackages } from '../capabilities/packages.js';
+import { decideMany, installedPackages, type ComposedDecisions } from '../capabilities/packages.js';
+import { listPolicies } from '../organisation/policies.js';
+import { getIntegration } from '../capabilities/integrations.js';
+import { workflowsUsing, workflowsUsingOperations } from '../capabilities/usage.js';
+import { mapEntities } from '../capabilities/entity-map.js';
+import { workspaceOrganisation } from '../organisation/organisation.js';
 import { envProviderFactory, guardedFactory, type ProviderFactory } from '../chat/model-provider.js';
 import { engineDir } from '../constructed/engine.js';
-import type { PlanContext } from '../goals/operations.js';
+import type { PlanContext, RunFocus } from '../goals/operations.js';
 import { planRunner, recentRuns, startPlanRun } from '../goals/runs.js';
 import type { Router } from '../http/router.js';
 import { json, type ApiRequest } from '../http/types.js';
 import { callerIdentityId, requireOwnedWorkspace, requirePermission, type WorkspaceDataConfig } from '../workspace/workspace-context.js';
 import type { WorkspaceRecord, WorkspaceStore } from '../workspace/workspace.js';
 import { constructedWorkflowsStore } from './constructed-workflow-routes.js';
+
+/** The decisions a request names: `decision` (one) or `decisions` (up to ten). */
+export function wantedDecisions(b: Record<string, unknown>): string[] {
+  if (typeof b['decision'] === 'string') return [b['decision']];
+  const list = b['decisions'];
+  if (!Array.isArray(list) || list.length === 0 || list.length > 10 || list.some((x) => typeof x !== 'string'))
+    bad('"decision" names one decision, or "decisions" up to ten, as GET /apps/v1/me lists them');
+  return [...new Set(list as string[])];
+}
+
+/** The facts a request sends: numbers, text or true/false, at most 100. */
+export function factsOf(b: Record<string, unknown>): Record<string, string> {
+  const facts = b['facts'];
+  if (typeof facts !== 'object' || facts === null || Array.isArray(facts)) bad('"facts" is an object of the decision’s facts');
+  const entries = Object.entries(facts as Record<string, unknown>);
+  if (entries.length > 100) bad('at most 100 facts');
+  const inputs: Record<string, string> = {};
+  for (const [k, v] of entries) {
+    if (v === null || v === undefined) continue;
+    if (typeof v === 'object') bad(`fact “${k}” is a number, text or true/false`);
+    inputs[k] = String(v).slice(0, 2000);
+  }
+  return inputs;
+}
 
 export const APP_PATHS = ['/apps/v1/me', '/apps/v1/decide', '/apps/v1/events', '/apps/v1/changed'] as const;
 
@@ -108,6 +137,47 @@ export function registerApplicationRoutes(
   const residency = options.residency ?? resolveResidency(process.env);
   const providerFor = guardedFactory(options.providerFactory ?? envProviderFactory(process.env, residency), residency);
   const ctx = (w: WorkspaceRecord) => ({ workspace: w, dataConfig, env });
+  /**
+   * ADR 0094: an application with the workflows each change touches: those using an operation a waiting upgrade changes or
+   * removes, and those using an operation that is not checked now (they stop before it until a manager checks it).
+   */
+  const entityMapFor = async (w: WorkspaceRecord, a: Application) => {
+    if (a.manifest.entities.length === 0) return [];
+    try {
+      return mapEntities(a.manifest.entities, (await workspaceOrganisation(w, dataConfig)).model);
+    } catch {
+      return [];
+    }
+  };
+  const shownIn = async (w: WorkspaceRecord, a: Application) => {
+    const base = shown(a);
+    const ops = await getIntegration(ctx(w), a.integrationId);
+    const unchecked = new Set((ops?.operations ?? []).filter((o) => o.verified === undefined).map((o) => o.operationId));
+    const opId = new Map(a.operations.map((o) => [o.id, o.operationId]));
+    const touched = new Set(
+      [...(a.pending?.diff.changed ?? []), ...(a.pending?.diff.removed ?? [])]
+        .map((id) => opId.get(id))
+        .filter((x): x is string => x !== undefined),
+    );
+    const brief = (xs: Awaited<ReturnType<typeof workflowsUsingOperations>>) => xs.map((x) => ({ workflowId: x.workflowId, name: x.name }));
+    // operations workflows were approved with that the application no longer offers: those workflows must be designed again
+    const present = new Set((ops?.operations ?? []).map((o) => o.operationId));
+    const gone = await workflowsUsing(
+      w,
+      dataConfig,
+      (u) => u.means.integrationId === a.integrationId && u.means.operationId !== undefined && !present.has(u.means.operationId),
+    );
+    return {
+      ...base,
+      operations: base.operations.map((o) => ({ ...o, checked: o.operationId !== undefined && !unchecked.has(o.operationId) })),
+      waitingForCheck: brief(await workflowsUsingOperations(w, dataConfig, a.integrationId, unchecked)),
+      needsRedesign: brief(gone),
+      ...(base.pending !== undefined
+        ? { pending: { ...base.pending, affects: brief(await workflowsUsingOperations(w, dataConfig, a.integrationId, touched)) } }
+        : {}),
+      entityMap: await entityMapFor(w, a),
+    };
+  };
   const body = async (req: ApiRequest) => {
     const b = await req.json<Record<string, unknown>>();
     if (!b.ok) throw b.error;
@@ -120,7 +190,7 @@ export function registerApplicationRoutes(
   router.get('/workspaces/:workspaceId/applications', async (req) => {
     const w = await requireOwnedWorkspace(req, workspaceStore);
     await requirePermission(req, w, 'read', dataConfig);
-    return json(200, { applications: (await listApplications(ctx(w))).map(shown) });
+    return json(200, { applications: await Promise.all((await listApplications(ctx(w))).map((a) => shownIn(w, a))) });
   });
 
   router.post('/workspaces/:workspaceId/applications', async (req) => {
@@ -156,7 +226,7 @@ export function registerApplicationRoutes(
       },
     });
     return json(201, {
-      application: shown(application),
+      application: await shownIn(w, application),
       appKey,
       note: 'Give this key to the application for XO’s API; it is shown once. Every operation starts not checked: a manager checks each one under Settings before any workflow uses it.',
     });
@@ -165,7 +235,7 @@ export function registerApplicationRoutes(
   router.get('/workspaces/:workspaceId/applications/:applicationId', async (req) => {
     const w = await requireOwnedWorkspace(req, workspaceStore);
     await requirePermission(req, w, 'read', dataConfig);
-    return json(200, { application: shown(await getApplication(ctx(w), req.params['applicationId'] ?? '')) });
+    return json(200, { application: await shownIn(w, await getApplication(ctx(w), req.params['applicationId'] ?? '')) });
   });
 
   router.post('/workspaces/:workspaceId/applications/:applicationId/sync', async (req) => {
@@ -178,7 +248,7 @@ export function registerApplicationRoutes(
       target: { kind: 'application', id: r.application.applicationId },
       detail: { changed: r.changed, ...(r.application.pending !== undefined ? { to: r.application.pending.manifest.version } : {}) },
     });
-    return json(200, { application: shown(r.application), changed: r.changed });
+    return json(200, { application: await shownIn(w, r.application), changed: r.changed });
   });
 
   router.post('/workspaces/:workspaceId/applications/:applicationId/upgrade', async (req) => {
@@ -201,7 +271,7 @@ export function registerApplicationRoutes(
         changed: before.pending?.diff.changed.length ?? 0,
       },
     });
-    return json(200, { application: shown(a) });
+    return json(200, { application: await shownIn(w, a) });
   });
 
   router.post('/workspaces/:workspaceId/applications/:applicationId/key', async (req) => {
@@ -229,7 +299,7 @@ export function registerApplicationRoutes(
       target: { kind: 'application', id: a.applicationId },
       detail: { event, workflowId: wf.workflowId },
     });
-    return json(200, { application: shown(a) });
+    return json(200, { application: await shownIn(w, a) });
   });
 
   router.delete('/workspaces/:workspaceId/applications/:applicationId/subscriptions/:event/:workflowId', async (req) => {
@@ -244,7 +314,7 @@ export function registerApplicationRoutes(
       target: { kind: 'application', id: a.applicationId },
       detail: { event, workflowId },
     });
-    return json(200, { application: shown(a) });
+    return json(200, { application: await shownIn(w, a) });
   });
 
   router.delete('/workspaces/:workspaceId/applications/:applicationId', async (req) => {
@@ -318,36 +388,25 @@ export function registerApplicationRoutes(
   router.post('/apps/v1/decide', async (req) => {
     const { w, a, actor } = await authenticate(req);
     const b = await body(req);
-    const wanted = typeof b['decision'] === 'string' ? b['decision'] : bad('"decision" is one of the decisions GET /apps/v1/me lists');
-    const facts = b['facts'];
-    if (typeof facts !== 'object' || facts === null || Array.isArray(facts)) bad('"facts" is an object of the decision’s facts');
-    const entries = Object.entries(facts as Record<string, unknown>);
-    if (entries.length > 100) bad('at most 100 facts');
-    const inputs: Record<string, string> = {};
-    for (const [k, v] of entries) {
-      if (v === null || v === undefined) continue;
-      if (typeof v === 'object') bad(`fact “${k}” is a number, text or true/false`);
-      inputs[k] = String(v).slice(0, 2000);
+    const wanted = wantedDecisions(b);
+    const inputs = factsOf(b);
+    let composed: ComposedDecisions;
+    try {
+      composed = await decideMany(ctx(w), wanted, inputs, await listPolicies(w, dataConfig));
+    } catch (e) {
+      throw new NotFoundError((e as Error).message);
     }
-    const pkgs = await installedPackages(ctx(w));
-    const pkg = pkgs.find((p) => p.capabilities.contracts.some((c) => c.id === wanted));
-    if (pkg === undefined) throw new NotFoundError(`no installed XO decides “${wanted}”`);
-    const r = decide(pkg, pkg.capabilities.trees[wanted]!, inputs);
     await audit(w, actor, 'application.decided', a, {
-      decision: wanted,
-      package: `${pkg.name}@${pkg.version}`,
-      decided: r.decided,
-      withheld: r.withheld !== undefined,
+      decisions: wanted.join(','),
+      packages: composed.results.map((r) => `${r.package}@${r.version}`).join(','),
+      decided: composed.results.filter((r) => r.decided).length,
+      withheld: composed.results.filter((r) => r.withheld !== undefined).length,
+      disagreements: composed.agreement.filter((x) => !x.agree).length,
       facts: Object.keys(inputs).length,
     });
-    return json(200, {
-      decision: wanted,
-      package: pkg.name,
-      version: pkg.version,
-      decided: r.decided && r.withheld === undefined,
-      answer: r.outputs,
-      ...(r.withheld !== undefined ? { withheld: r.withheld } : {}),
-    });
+    // one decision asked for by name: its answer at the top level, as before; several: every answer and where they agree
+    const one = typeof b['decision'] === 'string' ? composed.results[0]! : undefined;
+    return json(200, one !== undefined ? { ...one, agreement: composed.agreement } : composed);
   });
 
   router.post('/apps/v1/events', async (req) => {
@@ -366,6 +425,34 @@ export function registerApplicationRoutes(
     if (id !== undefined) {
       const seen = (await readFile(seenFile, 'utf8').catch(() => '')).split('\n').slice(-5000);
       if (seen.includes(`${event} ${id}`)) return json(200, { accepted: true, duplicate: true, started: [], skipped: [] });
+    }
+    // ADR 0094: the record the event is about, when the event names its entity and sends its key: the run works on its rows only
+    const declared = a.manifest.events.find((e) => e.name === event)!;
+    const data =
+      b['data'] === undefined
+        ? {}
+        : typeof b['data'] === 'object' && b['data'] !== null && !Array.isArray(b['data'])
+          ? (b['data'] as Record<string, unknown>)
+          : bad('"data" is an object of the event’s fields');
+    if (Object.keys(data).length > 100) bad('"data" has at most 100 fields');
+    let focus: RunFocus | undefined;
+    let focusNote = 'the event names no record XO can find in a list, so the workflow runs over all of it';
+    if (declared.entity !== undefined) {
+      const map = (await entityMapFor(w, a)).find((m) => m.entity === declared.entity);
+      const raw = map?.key !== undefined ? data[map.key.field] : undefined;
+      if (
+        map?.key !== undefined &&
+        (typeof raw === 'string' || typeof raw === 'number') &&
+        String(raw).trim() !== '' &&
+        String(raw).length <= 200
+      ) {
+        focus = {
+          column: map.key.column,
+          values: [String(raw).trim()],
+          because: `${a.name} ${event}: ${map.key.column} ${String(raw).trim()}`,
+        };
+        focusNote = `the run works on the rows of “${map.list}” whose “${map.key.column}” is ${String(raw).trim()}`;
+      }
     }
     const started: { workflowId: string; runId: string; state: string }[] = [];
     const skipped: { workflowId: string; why: string }[] = [];
@@ -398,7 +485,7 @@ export function registerApplicationRoutes(
           continue;
         }
       }
-      const r = await startPlanRun(pc, wf, 'application_event', new Date().toISOString().slice(0, 10));
+      const r = await startPlanRun(pc, wf, 'application_event', new Date().toISOString().slice(0, 10), focus);
       started.push({ workflowId: wf.workflowId, runId: r.runId, state: r.state });
     }
     if (id !== undefined) {
@@ -406,7 +493,7 @@ export function registerApplicationRoutes(
       await appendFile(seenFile, `${event} ${id}\n`);
     }
     await audit(w, actor, 'application.event_received', a, { event, started: started.length, skipped: skipped.length });
-    return json(202, { accepted: true, started, skipped });
+    return json(202, { accepted: true, started, skipped, focus: focusNote });
   });
 
   router.post('/apps/v1/changed', async (req) => {

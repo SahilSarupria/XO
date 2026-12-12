@@ -35,6 +35,19 @@ export interface WorkflowDesignView {
   readonly table?: TableView;
   readonly alertPreview?: { readonly subject: string; readonly body: string };
   readonly destination?: string;
+  /**
+   * ADR 0093/0094: who does each part that is not XO's own step: an installed XO (with the version the design pins), an
+   * application or another system; whether it changes anything; the rows it is for; and other XOs that must agree.
+   */
+  readonly parts?: readonly DesignPartView[];
+}
+export interface DesignPartView {
+  readonly title: string;
+  readonly by: string;
+  readonly version?: string;
+  readonly changes: boolean;
+  readonly when?: string;
+  readonly agreeWith: readonly string[];
 }
 export interface TableView {
   readonly headers: readonly string[];
@@ -131,7 +144,26 @@ export function parseDesign(x: unknown, at = 'design'): WorkflowDesignView {
     ...(plan?.['destination'] !== undefined
       ? { destination: str(obj(plan['destination'], 'destination')['name'], 'destination.name') }
       : {}),
+    ...(t['capabilities'] !== undefined ? { parts: partsOf(t['capabilities'], `${at}.trace.capabilities`) } : {}),
   };
+}
+
+function partsOf(v: unknown, at: string): DesignPartView[] {
+  const c = obj(v, at);
+  return arr(c['uses'] ?? [], `${at}.uses`).map((x, i) => {
+    const u = obj(x, `${at}.uses[${i}]`);
+    const m = obj(u['means'] ?? {}, `${at}.uses[${i}].means`);
+    const pkg = m['package'] === undefined ? undefined : obj(m['package'], 'package');
+    const when = u['when'] === undefined ? undefined : obj(u['when'], 'when');
+    return {
+      title: str(u['title'], 'title'),
+      by: str(m['name'] ?? '', 'name'),
+      ...(pkg !== undefined ? { version: str(pkg['version'], 'version') } : {}),
+      changes: u['kind'] === 'effect',
+      ...(when !== undefined ? { when: `${str(when['column'], 'column')} is ${str(when['is'], 'is')}` } : {}),
+      agreeWith: arr(u['agree'] ?? [], 'agree').map((a) => str(obj(a, 'agree')['by'], 'by')),
+    };
+  });
 }
 
 function tableOf(v: unknown, at: string): TableView {

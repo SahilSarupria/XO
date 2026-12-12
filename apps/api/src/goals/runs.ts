@@ -13,7 +13,8 @@ import { engineDir, engineRunner, serially } from '../constructed/engine.js';
 import { currentSources } from './workspace-view.js';
 import type { CapabilityUse } from '@xo/capability-registry';
 import { capabilityRuntime } from '../capabilities/operations.js';
-import { planOperations, type PlanContext } from './operations.js';
+import { randomBytes } from 'node:crypto';
+import { planOperations, writeFocus, type PlanContext, type RunFocus } from './operations.js';
 
 export interface PlanWorkflowRef {
   readonly workflowId: string;
@@ -85,13 +86,16 @@ export async function planRunner(c: PlanContext, wf: PlanWorkflowRef, reviewer?:
 }
 
 /** Starts a run of a plan and records who or what started it. */
-export async function startPlanRun(c: PlanContext, wf: PlanWorkflowRef, trigger: RunTrigger, asOf: string) {
+export async function startPlanRun(c: PlanContext, wf: PlanWorkflowRef, trigger: RunTrigger, asOf: string, focus?: RunFocus) {
   const runner = await planRunner(c, wf);
-  const r = await serially(`cwf:${wf.workflowId}`, () => runner.start({ inputs: { asOf } }));
+  // ADR 0094: a focused run is told its rows before it starts, under the id it will run as
+  const runId = focus !== undefined ? `run_${randomBytes(16).toString('hex')}` : undefined;
+  if (runId !== undefined) await writeFocus(c, wf.workflowId, runId, focus!);
+  const r = await serially(`cwf:${wf.workflowId}`, () => runner.start({ inputs: { asOf }, ...(runId !== undefined ? { runId } : {}) }));
   await mkdir(dir(c, wf.workflowId), { recursive: true });
   await appendFile(
     join(dir(c, wf.workflowId), 'runs.jsonl'),
-    `${JSON.stringify({ runId: r.runId, at: new Date().toISOString(), trigger, by: c.by })}\n`,
+    `${JSON.stringify({ runId: r.runId, at: new Date().toISOString(), trigger, by: c.by, ...(focus !== undefined ? { focus: focus.because } : {}) })}\n`,
   );
   return { runner, runId: r.runId, state: r.state };
 }

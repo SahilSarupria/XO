@@ -35,6 +35,10 @@ const GUARDED = [
   'apps/studio/src/ui/Capabilities.tsx',
   'apps/studio/src/platform/wire-capabilities.ts',
   'apps/api/src/routes/application-routes.ts',
+  'apps/api/src/routes/xo-routes.ts',
+  'packages/app-sdk/src',
+  'apps/studio/src/ui/InstalledXos.tsx',
+  'apps/studio/src/ui/OrganisationRules.tsx',
   'apps/studio/src/ui/Applications.tsx',
   'apps/studio/src/platform/wire-applications.ts',
 ];

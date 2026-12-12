@@ -33,6 +33,11 @@ function meansOf(p: Provider, x: ProviderBinding, c: CapabilityContract, w: Work
     case 'model':
       return w.model ? one('authorized', 'the workspace’s model does it') : one('available', 'choose a model under Settings → Model');
     case 'package':
+      // ADR 0094: a judgment runs on the workspace's model with the package's knowledge; without a model it cannot run
+      if (c.id.startsWith('judgments.'))
+        return w.model
+          ? one('authorized', `the installed XO “${p.name}” judges it with this workspace’s model, its knowledge and its safety rules`)
+          : one('available', `the installed XO “${p.name}” judges it with a model: choose one in Settings`);
       return one('authorized', `the installed XO “${p.name}” decides it itself, under its safety rules`);
     case 'members':
       return w.members > 0
@@ -109,7 +114,9 @@ export function resolveCapabilities(w: WorkspaceMeans, catalogue: readonly Capab
       .map((m) => {
         if (m.via !== 'package') return m;
         const pkg = (w.packages ?? []).find((x) => `pkg:${x.name}` === m.providerId);
-        return pkg === undefined ? m : { ...m, package: { name: pkg.name, version: pkg.version, tree: pkg.trees[contract.id]! } };
+        return pkg === undefined
+          ? m
+          : { ...m, package: { name: pkg.name, version: pkg.version, tree: pkg.trees[contract.id] ?? pkg.judgments?.[contract.id] ?? '' } };
       })
       .sort(
         (a, b) => RANK[b.state] - RANK[a.state] || PROOF[b.evidence] - PROOF[a.evidence] || a.providerName.localeCompare(b.providerName),

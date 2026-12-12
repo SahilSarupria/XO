@@ -382,7 +382,15 @@ test('an application and a professional XO plug into one organisation: decide, a
         assert.equal(snap.status, 201, snap.bodyText);
         const s = snap.json<{ snapshot: { version: string; publicKeyPem: string; contents: Record<string, number> } }>().snapshot;
         assert.equal(s.version, '1.0.0');
-        assert.deepEqual(s.contents, { statements: 1, workflows: 1, integrations: 1, applications: 1, packages: 1 });
+        assert.deepEqual(s.contents, {
+          statements: 1,
+          policies: 0,
+          sources: 2,
+          workflows: 1,
+          integrations: 1,
+          applications: 1,
+          packages: 1,
+        });
         assert.equal(
           (await server.request('POST', `${base}/organisation/snapshots`, {})).json<{ snapshot: { version: string } }>().snapshot.version,
           '1.0.1',

@@ -30,6 +30,11 @@ export interface CapabilityUse {
   readonly outputs: Readonly<Record<string, string>>;
   /** Only the rows where a column (usually a read's flag) says yes, or no. */
   readonly when?: { readonly column: string; readonly is: 'yes' | 'no' };
+  /**
+   * ADR 0094: other answers to the same question, from other installed XOs or systems. The change happens only for rows where
+   * every one of them agrees with `when`; a row where they disagree is never settled by XO: it is left out for a person.
+   */
+  readonly agree?: readonly { readonly column: string; readonly is: 'yes' | 'no'; readonly by: string }[];
   readonly kind: 'read' | 'effect';
   readonly sideEffect: SideEffect;
   readonly approval: 'never' | 'per_run';
@@ -74,11 +79,33 @@ export function synthesize(
   const said: string[] = [];
   const columns = new Set(rows.columns.map((c) => c.header));
   // flags a read adds, with the words that say yes and no, so a later clause's condition can name them
-  const flags: { column: string; yes: readonly string[]; no: readonly string[] }[] = [];
+  const flags: { column: string; yes: readonly string[]; no: readonly string[]; by: string }[] = [];
 
   // reads first, whatever order the goal said them in, so a later clause's condition can name what they add
   const isRead = (d: Discovery) => (d.chosen ?? d.alternative)?.capability.contract.sideEffect === 'none';
-  const ordered0 = [...discoveries.filter(isRead), ...discoveries.filter((d) => !isRead(d))];
+  // ADR 0094: a question several installed XOs can answer is put to every one of them that can run here, so their answers can be
+  // composed (a later change acts only where they agree), never one picked silently over the others
+  const consulted = discoveries.flatMap((d): Discovery[] => {
+    const c = d.chosen;
+    if (c?.means?.via !== 'package' || c.capability.contract.sideEffect !== 'none') return [d];
+    const others = d.candidates.filter(
+      (x) =>
+        x !== c &&
+        x.means?.via === 'package' &&
+        x.means.providerId !== c.means!.providerId &&
+        x.gaps.length === 0 &&
+        x.capability.contract.family === c.capability.contract.family,
+    );
+    return [
+      d,
+      ...others.map((x, i) => ({
+        need: { ...d.need, id: `${d.need.id}_${i + 2}` },
+        chosen: x,
+        candidates: [x, ...d.candidates.filter((y) => y !== x)],
+      })),
+    ];
+  });
+  const ordered0 = [...consulted.filter(isRead), ...consulted.filter((d) => !isRead(d))];
   for (const d of ordered0) {
     if (d.proposed !== undefined) {
       proposed.push({ need: d.need, why: d.proposed });
@@ -116,20 +143,30 @@ export function synthesize(
     }
     // the rows this is for: a condition on a flag an earlier read adds ("those who paid")
     let when: CapabilityUse['when'];
+    let agree: CapabilityUse['agree'];
     if (d.need.condition !== undefined) {
       // a model-proposed condition may name a flag's own word for the goal's ("settled up" as "paid")
       const words = `${d.need.condition.words} ${d.need.condition.means ?? ''}`.toLowerCase();
-      const flag = [...flags].reverse().find((f) => [...f.yes, ...f.no].some((w) => words.includes(w.toLowerCase())));
+      const matching = [...flags].reverse().filter((f) => [...f.yes, ...f.no].some((w) => words.includes(w.toLowerCase())));
+      const flag = matching[0];
       if (flag === undefined) {
         gaps.push({ need: d.need, capability: c.id, why: `XO cannot tell which rows “${d.need.condition.words}” means` });
         said.push(`“${d.need.clause}”: XO cannot tell which rows “${d.need.condition.words}” means, so it is left out`);
         continue;
       }
-      const saysNo = flag.no.some(
-        (w) => words.includes(w.toLowerCase()) && !flag.yes.some((y) => y.length > w.length && words.includes(y)),
-      );
-      const yes = saysNo ? d.need.condition.polarity === 'no' : d.need.condition.polarity === 'yes';
-      when = { column: flag.column, is: yes ? 'yes' : 'no' };
+      const isOf = (f: (typeof flags)[number]): 'yes' | 'no' => {
+        const saysNo = f.no.some((w) => words.includes(w.toLowerCase()) && !f.yes.some((y) => y.length > w.length && words.includes(y)));
+        return (saysNo ? d.need.condition!.polarity === 'no' : d.need.condition!.polarity === 'yes') ? 'yes' : 'no';
+      };
+      when = { column: flag.column, is: isOf(flag) };
+      // ADR 0094: the same question answered by several XOs: act only where every answer agrees
+      const others = matching.slice(1).filter((f) => f.by !== flag.by);
+      if (others.length > 0) {
+        agree = others.map((f) => ({ column: f.column, is: isOf(f), by: f.by }));
+        said.push(
+          `“${d.need.clause}”: ${[flag.by, ...others.map((f) => f.by)].join(' and ')} each answer which rows this is for; XO acts only where they agree, and a row where they disagree is left for a person`,
+        );
+      }
     }
     if (d.need.proposed !== undefined)
       said.push(
@@ -151,7 +188,7 @@ export function synthesize(
         const name = columns.has(o.name) ? `${o.name} (${m.providerName})` : o.name;
         outputs[o.name] = name;
         columns.add(name);
-        if (o.role === 'flag' && o.says !== undefined) flags.push({ column: name, yes: o.says.yes, no: o.says.no });
+        if (o.role === 'flag' && o.says !== undefined) flags.push({ column: name, yes: o.says.yes, no: o.says.no, by: m.providerName });
       }
     const undoId =
       c.reversibility.kind === 'reversible' && opts.undoOf !== undefined
@@ -174,6 +211,7 @@ export function synthesize(
       inputs,
       outputs,
       ...(when !== undefined ? { when } : {}),
+      ...(agree !== undefined ? { agree } : {}),
       kind: c.sideEffect === 'none' ? 'read' : 'effect',
       sideEffect: c.sideEffect,
       approval: c.approval,

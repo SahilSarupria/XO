@@ -19,6 +19,7 @@ import { registerConstructedWorkflowRoutes } from './constructed-workflow-routes
 import { registerOrganisationRoutes } from './organisation-routes.js';
 import { registerCapabilityRoutes } from './capability-routes.js';
 import { registerApplicationRoutes } from './application-routes.js';
+import { registerXoRoutes } from './xo-routes.js';
 import { registerCompositionRoutes } from './composition-routes.js';
 import { registerUnderstandingRoutes } from './understanding-routes.js';
 import { registerLifecycleRoutes } from './lifecycle-routes.js';
@@ -251,6 +252,7 @@ export function registerRoutes(router: Router, deps: RegisterRoutesDeps): void {
     ...(deps.chatProviderFactory !== undefined ? { providerFactory: deps.chatProviderFactory } : {}),
     ...(deps.residency !== undefined ? { residency: deps.residency } : {}),
   });
+  registerXoRoutes(router, deps.workspaceStore, deps.workspaceDataConfig, deps.env ?? process.env);
   registerOrganisationRoutes(router, deps.workspaceStore, deps.workspaceDataConfig, deps.env ?? process.env, {
     ...(deps.chatProviderFactory !== undefined ? { providerFactory: deps.chatProviderFactory } : {}),
     ...(deps.residency !== undefined ? { residency: deps.residency } : {}),

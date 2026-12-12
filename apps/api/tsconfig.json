@@ -9,6 +9,7 @@
     { "path": "../../packages/types" },
     { "path": "../../packages/decision-ledger" },
     { "path": "../../packages/capability-registry" },
+    { "path": "../../packages/app-sdk" },
     { "path": "../../packages/document-fields" },
     { "path": "../../packages/ledger" },
     { "path": "../../packages/improvements" },

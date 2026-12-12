@@ -245,6 +245,8 @@ export interface PackageCapabilities {
   readonly contracts: readonly CapabilityContract[];
   /** Which decision of the package each contract runs. */
   readonly trees: Readonly<Record<string, string>>;
+  /** ADR 0094: which of the package's model-run capabilities each judgment contract runs (they need a model). */
+  readonly judgments?: Readonly<Record<string, string>>;
   /** How many safety rules apply to each of its decisions. */
   readonly safetyRules: number;
 }

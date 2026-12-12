@@ -389,18 +389,30 @@ Each item names the workstream that owns the fix. None is fixed by UW-0 except w
 - **Real systems.** Stripe's wire format is tested against a fake that speaks it. The opt-in Stripe test-mode test
   (`apps/api/test/stripe-sandbox.test.ts`, `XO_SANDBOX_STRIPE_KEY=sk_test_…`) has not been run against Stripe: the workspace it
   was written in cannot reach `api.stripe.com`. No benchmark yet compares XO with a general-purpose model on goals like these.
-- **Package capabilities.** Only decision trees become capabilities. Model-run package capabilities, knowledge graphs and case
-  libraries do not feed goals yet. A decision's facts come from columns whose headers name them; a fact that must be derived
+- **Package capabilities.** Decision trees and (ADR 0094) `model` capabilities with an input schema become capabilities. A judgment
+  uses the knowledge, worked examples and guidance the package declares for the workspace model's family, and judges at most 200
+  rows a run. Hybrid and human-in-the-loop declarations do not feed goals yet. A decision's facts come from columns whose headers name them; a fact that must be derived
   (days until a date) needs its own column. When a package is upgraded, workflows approved with the old version stop at that
   step and must be designed again.
-- **Several XOs.** Each package's safety rules apply to its own decisions; there is no cross-package conflict resolution,
-  composition of decision trees, or precedence between packages.
-- **Applications.** An application's operations must map to XO's catalogue contracts; it cannot add contracts of its own. Its
-  entities are shown but not mapped into the organisation model. Sync happens when a manager asks or the application says it
-  changed; there is no periodic check. An event starts a run over the workspace's own data; the event's fields are not passed
-  into the run. There is no SDK for applications, and the per-application limit (600 requests a minute) is kept in memory on
-  one instance.
+- **Several XOs.** ADR 0094 adds an order of authority (the organisation's rules, then each XO's safety rules, then its decision)
+  and asks every installed XO that answers the same question, acting only where their yes/no answers agree. Conflicts between
+  numeric or text answers, and between rules with overlapping scopes or dates, are not detected; any applicable prohibition
+  stops the row.
+- **Applications.** An application's operations must map to XO's catalogue contracts; it cannot add contracts of its own (on
+  purpose: one authority). Its entities map onto the organisation's lists by column names (at least half of the fields); a
+  mapping is not confirmed by a person. An event's key focuses its run on that record; other event fields are not passed into
+  the run. Manifests are checked daily by the scheduler. The per-application limit (600 requests a minute) is kept in memory
+  on one instance.
 - **Snapshots.** Snapshots are private to the workspace and are moved by hand (download, then import). There is no registry
   publication, marketplace or ecosystem distribution, and learning does not produce new XO versions. Importing proposes only
   the organisation's statements; integrations, applications and packages are listed for a manager to set up again. A signature
   is checked only when the exporter's public key is given (or it is the workspace's own).
+
+## Organisation rules and judgments (ADR 0094)
+
+- **Rules.** A rule only prohibits; it cannot require a review, rewrite a value or allow what an XO forbids. Its condition names
+  columns by their words joined with underscores; a misspelt column makes the rule fail closed (the row is left out and said),
+  not silently pass.
+- **Judgments.** A model's verdict is only as good as the model and the package. "Not sure" is never acted on, and every verdict
+  keeps its basis, but nothing here measures a package's accuracy (the benchmark suite a package carries is not run by XO yet).
+- **Audit.** The audit in ADR 0094 is by the author of the code, with tests as evidence; it is not an independent security review.

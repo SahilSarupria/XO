@@ -8,6 +8,7 @@ import { useState } from 'react';
 import type { ApiProblem } from '../platform/client';
 import type { CapabilityState, CapabilityView, CheckOutcome, IntegrationView } from '../platform/wire-capabilities';
 import { Applications } from './Applications';
+import { InstalledXos } from './InstalledXos';
 import { Badge, Button, ProblemNotice, Skeleton, loadedValue, useLoad } from './primitives';
 import { useSession } from './session';
 
@@ -48,6 +49,7 @@ export function Capabilities(props: { workspaceId: string; canManage: boolean })
   const families = [...new Set(shown.map((c) => c.family))];
   return (
     <section className="stack" aria-labelledby="cap-h">
+      <InstalledXos workspaceId={ws} />
       <h3 id="cap-h">What XO can do here</h3>
       <p className="muted small">
         XO plans a goal from these: it works out what the goal needs first, then which of them can do it. Anything that changes another

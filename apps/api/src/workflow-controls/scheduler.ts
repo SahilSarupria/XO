@@ -1,6 +1,8 @@
 import type { WorkspaceRecord } from '../workspace/workspace.js';
 import { recheckDomainClaims } from '../organizations/domains.js';
 import { readdir } from 'node:fs/promises';
+import type { EgressPolicy } from '@xo/connectors';
+import { listApplications, markApplicationTried, syncApplication } from '../capabilities/applications.js';
 import { sweepTokenVaults } from '../protection/data-protection.js';
 import { FsSourceConnectionStore } from '../source-connections/store.js';
 import { readerFor } from '../source-connections/readers.js';
@@ -57,6 +59,8 @@ export interface SchedulerDeps {
   readonly log?: (line: string) => void;
   /** UW-15: what to do about slots that passed while nothing was running (default `run_latest`). */
   readonly missedSlots?: MissedSlotPolicy;
+  /** ADR 0094: the outbound policy for fetching attached applications' manifests (as the API's). */
+  readonly egress?: Partial<EgressPolicy>;
   /** UW-15: who may fire schedules. Absent: a lease in `<data directory>/scheduler-lease.sqlite`. */
   readonly lease?: { readonly store: LeaseStore; readonly holder: string; readonly ttlMs?: number };
 }
@@ -420,7 +424,57 @@ export async function tickWithLease(
     deps.log?.(`scheduler: plans not checked: ${cause instanceof Error ? cause.message : String(cause)}`);
     return 0;
   });
+  // ADR 0094: attached applications are checked for a changed manifest once a day; a change is proposed, never applied
+  await syncDueApplications(deps, now).catch((cause: unknown) => {
+    deps.log?.(`scheduler: applications not checked: ${cause instanceof Error ? cause.message : String(cause)}`);
+  });
   return { started: r.started + plans, skipped: r.skipped };
+}
+
+/** ADR 0094: how long an attached application goes before XO fetches its manifest again on its own. */
+export const APPLICATION_SYNC_MS = 24 * 60 * 60 * 1000;
+
+/**
+ * ADR 0094: fetches the manifest of every attached application not synced in the last day. A changed manifest is kept as a
+ * proposed upgrade for a manager (as when a manager or the application asks); nothing else changes. An application that cannot
+ * be reached is tried again next day, and said in the audit log.
+ */
+export async function syncDueApplications(deps: SchedulerDeps, now: Date): Promise<number> {
+  let synced = 0;
+  let dirs: string[];
+  try {
+    dirs = (await readdir(deps.dataConfig.dataRootDir, { withFileTypes: true })).filter((e) => e.isDirectory()).map((e) => e.name);
+  } catch {
+    return 0;
+  }
+  const env = deps.env ?? process.env;
+  for (const id of dirs.filter(isValidWorkspaceId)) {
+    const ws = await deps.workspaceStore.get(id);
+    if (!ws.ok) continue;
+    const c = { workspace: ws.value, dataConfig: deps.dataConfig, env };
+    for (const a of await listApplications(c).catch(() => [])) {
+      if (now.getTime() - Date.parse(a.syncedAt) < APPLICATION_SYNC_MS) continue;
+      let outcome: string;
+      try {
+        const r = await syncApplication(c, a.applicationId, deps.egress);
+        outcome = r.changed ? `changed: ${r.application.pending?.manifest.version ?? ''} proposed` : 'unchanged';
+        synced++;
+      } catch (cause) {
+        outcome = `not reached: ${cause instanceof Error ? cause.message : String(cause)}`;
+        await markApplicationTried(c, a.applicationId, now).catch(() => undefined);
+      }
+      await openWorkspaceAuditLog(ws.value, deps.dataConfig)
+        .append({
+          event: 'application.synced',
+          result: outcome.startsWith('not reached') ? 'failed' : 'succeeded',
+          actor: { identityId: 'trigger-schedule', kind: 'system' },
+          target: { kind: 'application', id: a.applicationId, label: `${a.name}@${a.version}` },
+          detail: { outcome: outcome.slice(0, 200) },
+        })
+        .catch(() => undefined);
+    }
+  }
+  return synced;
 }
 
 /**

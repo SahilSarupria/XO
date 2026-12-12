@@ -227,6 +227,10 @@ export class FakeXo {
   /** ADR 0093: attached applications and kept versions of the organisation. */
   applicationList: Array<Record<string, any>> = [];
   snapshotList: Array<Record<string, any>> = [];
+  /** ADR 0094: installed XOs, the organisation's rules, and what Studio sent about them. */
+  xoList: Array<Record<string, any>> = [];
+  policyList: Array<Record<string, any>> = [];
+  xoRequests: Array<{ method: string; path: string; body: unknown }> = [];
   instanceStop: { at: string; reason?: string } | undefined;
   stops: Array<{ scope: string; target: string; by: string; at: string; reason?: string }> = [];
   stopCalls: Array<{ action: 'engage' | 'release'; scope: string; target: string; reason?: string }> = [];
@@ -1558,6 +1562,89 @@ export class FakeXo {
       a['version'] = a['pending']['version'];
       delete a['pending'];
       return reply(200, { application: a });
+    }
+    // ---- ADR 0094: application detail, keys, subscriptions; installed XOs; rules; kept versions moved by hand
+    if (method === 'GET' && (m = path.match(/^\/workspaces\/[^/]+\/applications\/([^/]+)$/))) {
+      const a = this.applicationList.find((x) => x['applicationId'] === m![1]);
+      if (a === undefined) return err(404, 'XO_NOT_FOUND', 'no such application');
+      return reply(200, {
+        application: {
+          ...a,
+          operations: (a['operations'] as Array<Record<string, any>>).map((o) => ({ ...o, checked: o['checked'] ?? false })),
+          waitingForCheck: a['waitingForCheck'] ?? [],
+          needsRedesign: [],
+          entityMap: [{ entity: 'policy', list: 'Policies', key: { field: 'policy_no', column: 'Policy No' }, fields: [{}, {}] }],
+          ...(a['pending'] !== undefined ? { pending: { ...a['pending'], affects: a['affects'] ?? [] } } : {}),
+        },
+      });
+    }
+    if (method === 'POST' && /^\/workspaces\/[^/]+\/applications\/[^/]+\/key$/.test(path))
+      return reply(200, { appKey: 'xoapp.ws.app_1.second' });
+    if ((method === 'PUT' || method === 'DELETE') && /\/applications\/[^/]+\/subscriptions/.test(path)) {
+      this.xoRequests.push({ method, path, body });
+      const id = path.split('/')[4];
+      const a = this.applicationList.find((x) => x['applicationId'] === id)!;
+      if (method === 'PUT') a['subscriptions'] = [...(a['subscriptions'] ?? []), body];
+      else a['subscriptions'] = [];
+      return reply(200, { application: a });
+    }
+    if (method === 'GET' && /^\/workspaces\/[^/]+\/xos$/.test(path)) return reply(200, { xos: this.xoList });
+    if (method === 'POST' && /^\/workspaces\/[^/]+\/xos\/decide$/.test(path)) {
+      this.xoRequests.push({ method, path, body });
+      return reply(200, {
+        results: [
+          {
+            decision: 'd1',
+            package: 'desk_a',
+            version: '1.0.0',
+            decided: true,
+            answer: { Eligible: 'yes', 'Decided by': 'desk_a 1.0.0; R1' },
+          },
+          {
+            decision: 'd2',
+            package: 'desk_b',
+            version: '1.0.0',
+            decided: true,
+            answer: { Eligible: 'no', 'Decided by': 'desk_b 1.0.0; R2' },
+          },
+        ],
+        agreement: [{ answer: 'Eligible', values: { desk_a: 'yes', desk_b: 'no' }, agree: false }],
+      });
+    }
+    if (method === 'GET' && /^\/workspaces\/[^/]+\/organisation\/policies$/.test(path)) return reply(200, { policies: this.policyList });
+    if (method === 'POST' && /^\/workspaces\/[^/]+\/organisation\/policies$/.test(path)) {
+      this.xoRequests.push({ method, path, body });
+      const b = body as Record<string, any>;
+      this.policyList.push({
+        ...b,
+        policyId: `clm_${this.policyList.length + 1}`,
+        statedAt: '2026-12-12T10:00:00.000Z',
+        basis: 'stated by me',
+      });
+      return reply(201, { policyId: 'clm_1', policies: this.policyList });
+    }
+    if (method === 'DELETE' && (m = path.match(/^\/workspaces\/[^/]+\/organisation\/policies\/([^/]+)$/))) {
+      this.policyList = this.policyList.filter((p) => p['policyId'] !== m![1]);
+      return reply(200, { policies: this.policyList });
+    }
+    if (method === 'POST' && /^\/workspaces\/[^/]+\/organisation\/snapshots\/import$/.test(path)) {
+      this.xoRequests.push({ method, path, body });
+      return reply(200, {
+        import: {
+          name: 'org_x',
+          version: '1.0.0',
+          signature: 'verified',
+          signerDid: 'did:xo:workspace:x',
+          fromThisWorkspace: false,
+          proposed: 3,
+          alreadyHeld: 0,
+          refused: 0,
+          policies: { proposed: 1, alreadyHeld: 0, refused: 0 },
+          integrations: [],
+          applications: [{ name: 'PolicyDesk', version: '1.0.0' }],
+          packages: [{ name: 'desk_a', version: '1.0.0' }],
+        },
+      });
     }
     if (method === 'GET' && /^\/workspaces\/[^/]+\/organisation\/snapshots$/.test(path))
       return reply(200, { snapshots: this.snapshotList });

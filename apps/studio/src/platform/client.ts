@@ -29,11 +29,21 @@ import {
 } from './wire-capabilities';
 import {
   parseApplication,
+  parseApplicationDetail,
   parseApplications,
   parseAttached,
+  parseDecisionTry,
+  parseImportOutcome,
+  parseInstalledXos,
+  parsePolicies,
   parseSnapshot,
   parseSnapshots,
+  type ApplicationDetail,
   type ApplicationView,
+  type DecisionTryView,
+  type ImportOutcomeView,
+  type InstalledXoView,
+  type PolicyView,
   type SnapshotView,
 } from './wire-applications';
 import {
@@ -1694,6 +1704,67 @@ export class XoClient {
   }
   detachApplication(ws: string, applicationId: string): Promise<Result<void>> {
     return this.call('DELETE', `/workspaces/${enc(ws)}/applications/${enc(applicationId)}`, () => undefined);
+  }
+  /** ADR 0094: one application with the workflows each change touches and how its data maps onto the business's lists. */
+  applicationDetail(ws: string, applicationId: string): Promise<Result<{ application: ApplicationView; detail: ApplicationDetail }>> {
+    return this.call('GET', `/workspaces/${enc(ws)}/applications/${enc(applicationId)}`, (b) => {
+      const a = obj(b, 'body')['application'];
+      return { application: parseApplication(a), detail: parseApplicationDetail(a) };
+    });
+  }
+  rotateApplicationKey(ws: string, applicationId: string): Promise<Result<string>> {
+    return this.call(
+      'POST',
+      `/workspaces/${enc(ws)}/applications/${enc(applicationId)}/key`,
+      (b) => str(obj(b, 'body')['appKey'], 'appKey'),
+      this.json({}),
+    );
+  }
+  subscribeApplication(ws: string, applicationId: string, event: string, workflowId: string): Promise<Result<void>> {
+    return this.call(
+      'PUT',
+      `/workspaces/${enc(ws)}/applications/${enc(applicationId)}/subscriptions`,
+      () => undefined,
+      this.json({ event, workflowId }),
+    );
+  }
+  unsubscribeApplication(ws: string, applicationId: string, event: string, workflowId: string): Promise<Result<void>> {
+    return this.call(
+      'DELETE',
+      `/workspaces/${enc(ws)}/applications/${enc(applicationId)}/subscriptions/${enc(event)}/${enc(workflowId)}`,
+      () => undefined,
+    );
+  }
+  /** ADR 0094: the installed XOs that decide or judge something here. */
+  installedXos(ws: string): Promise<Result<InstalledXoView[]>> {
+    return this.call('GET', `/workspaces/${enc(ws)}/xos`, parseInstalledXos);
+  }
+  tryDecisions(ws: string, decisions: readonly string[], facts: Readonly<Record<string, string>>): Promise<Result<DecisionTryView>> {
+    return this.call('POST', `/workspaces/${enc(ws)}/xos/decide`, parseDecisionTry, this.json({ decisions, facts }));
+  }
+  /** ADR 0094: the organisation's own rules. */
+  policies(ws: string): Promise<Result<PolicyView[]>> {
+    return this.call('GET', `/workspaces/${enc(ws)}/organisation/policies`, parsePolicies);
+  }
+  statePolicy(ws: string, p: Readonly<Record<string, unknown>>): Promise<Result<PolicyView[]>> {
+    return this.call('POST', `/workspaces/${enc(ws)}/organisation/policies`, parsePolicies, this.json(p));
+  }
+  retirePolicy(ws: string, policyId: string): Promise<Result<PolicyView[]>> {
+    return this.call('DELETE', `/workspaces/${enc(ws)}/organisation/policies/${enc(policyId)}`, parsePolicies);
+  }
+  /** ADR 0094: one kept version as its .xo bytes (base64), to download. */
+  organisationSnapshotArchive(ws: string, version: string): Promise<Result<string>> {
+    return this.call('GET', `/workspaces/${enc(ws)}/organisation/snapshots/${enc(version)}`, (b) =>
+      str(obj(b, 'body')['archive'], 'archive'),
+    );
+  }
+  importOrganisationSnapshot(ws: string, archive: string, publicKeyPem?: string): Promise<Result<ImportOutcomeView>> {
+    return this.call(
+      'POST',
+      `/workspaces/${enc(ws)}/organisation/snapshots/import`,
+      parseImportOutcome,
+      this.json({ archive, ...(publicKeyPem !== undefined && publicKeyPem.trim() !== '' ? { publicKeyPem } : {}) }),
+    );
   }
   /** ADR 0093: the organisation's kept versions. */
   organisationSnapshots(ws: string): Promise<Result<SnapshotView[]>> {

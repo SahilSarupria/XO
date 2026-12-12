@@ -19,6 +19,8 @@ import { TestServer } from './test-helpers.js';
 const MUTATING = new Set(['POST', 'PUT', 'PATCH', 'DELETE']);
 
 const OPEN_TO_ANY_MEMBER: Readonly<Record<string, string>> = {
+  'POST /workspaces/{workspaceId}/xos/decide':
+    'a read: installed XOs decide over facts the caller types; nothing is kept but ids and counts, nothing changes (experience-objects-audit.test.ts)',
   'POST /workspaces/{workspaceId}/ledgers/{ledgerId}/evidence':
     'a read: the ids travel in a body because a number can carry many; it needs the read role and changes nothing (ledgers.test.ts)',
   'POST /workspaces/{workspaceId}/ask':

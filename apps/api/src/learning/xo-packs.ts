@@ -207,10 +207,59 @@ export const XO_ORGANISATION_PACK: PackArtifact = makePackArtifact({
   },
 });
 
+/**
+ * ADR 0094 — XO's own pack for the rules an organisation sets over what XO decides and does (namespace `xo-policy`). A rule names
+ * what it applies to (one capability, a family of them, or anything), the rows it applies to (a closed expression over a row's
+ * columns and the answers of its decisions), what it does (`prohibit`), why, and when it is in force. It is approved knowledge
+ * stated by a manager, and it outranks every installed XO's own rules: the organisation's authority is the highest XO knows.
+ */
+export const XO_POLICY_PACK: PackArtifact = makePackArtifact({
+  schema: PACK_SCHEMA,
+  packId: 'xo.policies',
+  namespace: 'xo-policy',
+  version: '1.0.0',
+  compatibility: { core: '1' },
+  dependencies: [],
+  publisher: { id: 'xo', name: 'XO' },
+  contributions: {
+    entityTypes: [],
+    relationshipTypes: [],
+    predicates: [
+      {
+        name: 'rule',
+        description: 'the organisation does not allow this, for these rows, for this reason, while in force',
+        schema: {
+          type: 'object',
+          additionalProperties: false,
+          required: ['name', 'effect', 'applies', 'when', 'because'],
+          properties: {
+            name: { type: 'string', minLength: 1, maxLength: 80 },
+            effect: { type: 'string', enum: ['prohibit'] },
+            applies: {
+              type: 'object',
+              additionalProperties: false,
+              required: ['kind'],
+              properties: {
+                kind: { type: 'string', enum: ['capability', 'family', 'any'] },
+                id: { type: 'string', maxLength: 160 },
+              },
+            },
+            when: { type: 'string', minLength: 1, maxLength: 500 },
+            because: { type: 'string', minLength: 1, maxLength: 300 },
+            from: { type: 'string', pattern: '^\\d{4}-\\d{2}-\\d{2}$' },
+            until: { type: 'string', pattern: '^\\d{4}-\\d{2}-\\d{2}$' },
+          },
+        },
+      },
+    ],
+  },
+});
+
 /** XO's own packs, installable by id (`POST /workspaces/:ws/knowledge/packs { "builtin": "<packId>" }`). */
 export const BUILTIN_PACKS: Readonly<Record<string, PackArtifact>> = {
   [XO_RUN_PACK.manifest.packId]: XO_RUN_PACK,
   [XO_RESOLUTION_PACK.manifest.packId]: XO_RESOLUTION_PACK,
   [XO_UNDERSTANDING_PACK.manifest.packId]: XO_UNDERSTANDING_PACK,
   [XO_ORGANISATION_PACK.manifest.packId]: XO_ORGANISATION_PACK,
+  [XO_POLICY_PACK.manifest.packId]: XO_POLICY_PACK,
 };

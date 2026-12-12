@@ -172,6 +172,95 @@ describe('ADR 0093: applications and kept versions', () => {
     await waitFor(() => expect(api.applicationList[0]!['version']).toBe('2.0.0'));
 
     await user.click(screen.getByRole('button', { name: 'Keep a version now' }));
-    await screen.findByText(/2 things said · 1 workflows · 1 applications/);
+    await screen.findByText(/2 things said · 0 rules · 1 workflows · 1 applications/);
+  });
+});
+
+describe('ADR 0094: expertise installed here, applications in full, kept versions moved by hand', () => {
+  it('lists each XO’s decisions and the workflows pinned to an older version, and tries two decisions at once', async () => {
+    const api = new FakeXo();
+    api.xoList = [
+      {
+        name: 'desk_a',
+        version: '1.3.0',
+        safetyRules: 1,
+        decisions: [
+          {
+            decision: 'd1',
+            title: 'Decide whether a policy is eligible for renewal',
+            facts: [{ name: 'days_to_renewal', type: 'number', description: 'days left' }],
+            answers: ['Eligible'],
+          },
+        ],
+        judgments: [{ judgment: 'j1', title: 'Judge whether the damage is covered', facts: [{ name: 'damage_description' }] }],
+        workflows: [{ workflowId: 'cwf_1', name: 'Renewal quotes', approvedWith: '1.2.0', current: false }],
+      },
+      {
+        name: 'desk_b',
+        version: '1.0.0',
+        safetyRules: 0,
+        decisions: [
+          {
+            decision: 'd2',
+            title: 'Decide whether a policy is eligible for renewal',
+            facts: [{ name: 'days_to_renewal', type: 'number', description: '' }],
+            answers: ['Eligible'],
+          },
+        ],
+        judgments: [],
+        workflows: [],
+      },
+    ];
+    const user = await open(api);
+    const xo = within(await screen.findByLabelText('XO: desk_a'));
+    expect(xo.getByText(/Judges with your model: Judge whether the damage is covered/)).toBeInTheDocument();
+    expect(
+      xo.getByText(/“Renewal quotes” was approved with 1\.2\.0 and stops before this step until it is designed again/),
+    ).toBeInTheDocument();
+    const form = within(screen.getByRole('form', { name: 'Try a decision' }));
+    await user.click(form.getByLabelText(/desk_b:/));
+    await user.type(form.getByLabelText(/days to renewal/), '10');
+    await user.click(form.getByRole('button', { name: 'Ask' }));
+    expect(await screen.findByText(/They disagree on “Eligible” \(desk_a: yes, desk_b: no\)/)).toBeInTheDocument();
+    expect(api.xoRequests.at(-1)?.body).toEqual({ decisions: ['d1', 'd2'], facts: { days_to_renewal: '10' } });
+  });
+
+  it('shows an application’s checks, mapping, the workflows an upgrade touches, its events, a new key, and takes in a kept version', async () => {
+    const api = new FakeXo();
+    api.capabilityList = [];
+    const user = await open(api);
+    const form = screen.getByRole('form', { name: 'Attach an application' });
+    await user.type(within(form).getByLabelText('Its address'), 'https://desk.example.com/api');
+    await user.click(within(form).getByRole('button', { name: 'Attach' }));
+    const app = within(await screen.findByLabelText('Application: PolicyDesk'));
+    expect(await app.findByText('Not checked')).toBeInTheDocument();
+    expect(app.getByLabelText('How PolicyDesk’s data maps')).toHaveTextContent(
+      'Its policy records are your “Policies”, matched by “Policy No”.',
+    );
+
+    api.applicationList[0]!['pending'] = {
+      digest: 'sha256:up',
+      version: '2.0.0',
+      diff: { added: [], removed: [], changed: ['create_quote'] },
+    };
+    api.applicationList[0]!['affects'] = [{ workflowId: 'cwf_1', name: 'Renewal quotes' }];
+    await user.click(app.getByRole('button', { name: 'Look for changes' }));
+    expect(await screen.findByText('Workflows it touches: “Renewal quotes”.')).toBeInTheDocument();
+
+    await user.click(app.getByRole('button', { name: 'Give it a new key' }));
+    expect(await screen.findByText('xoapp.ws.app_1.second')).toBeInTheDocument();
+    await user.click(app.getByRole('button', { name: 'Detach…' }));
+    expect(app.getByText(/Detach PolicyDesk\? Workflows that use it stop before it\./)).toBeInTheDocument();
+    await user.click(app.getByRole('button', { name: 'Keep it' }));
+
+    const take = within(screen.getByRole('form', { name: 'Take in a kept version' }));
+    await user.upload(take.getByLabelText('The file'), new File([new Uint8Array([1, 2, 3])], 'organisation-1.0.0.xo'));
+    await user.click(take.getByRole('button', { name: 'Take it in for review' }));
+    const done = await screen.findByLabelText('What was taken in');
+    expect(done).toHaveTextContent(
+      '3 things said and 1 rule wait for review under What XO knows; nothing is used until someone approves it.',
+    );
+    expect(done).toHaveTextContent('PolicyDesk 1.0.0, desk_a 1.0.0 (from the Library)');
+    expect((api.xoRequests.at(-1)?.body as { archive: string }).archive).toBe('AQID');
   });
 });

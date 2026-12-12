@@ -146,19 +146,84 @@ export function decisionContract(pkg: { readonly name: string; readonly title?: 
   };
 }
 
-/** A package's decisions as the registry reasons over them. */
+/**
+ * ADR 0094: what the registry needs of a package's model-run capability (a manifest capability declaration whose execution mode is
+ * `model`): its id, what it is, and the facts it takes (its input schema's properties).
+ */
+export interface JudgmentShape {
+  readonly id: string;
+  readonly name: string;
+  readonly description: string;
+  readonly inputs: readonly { readonly name: string; readonly type: 'number' | 'string' | 'boolean'; readonly description: string }[];
+}
+
+/** The contract id a package's judgment has: `judgments.<package>_<capability>.judge`. */
+export const judgmentCapabilityId = (pkg: string, id: string): string => `judgments.${slug(pkg)}__${slug(id)}.judge`;
+
+/**
+ * One model-run capability as a contract: a read whose answer is a verdict (yes, no, or not sure, which is left blank), the answer
+ * in words and its basis. It runs on the workspace's own model with the package's knowledge, worked examples and guidance.
+ */
+export function judgmentContract(pkg: { readonly name: string }, j: JudgmentShape): CapabilityContract {
+  const nameWords = words(j.name).filter((w) => !STOP.has(w));
+  const said = nameWords.join(' ');
+  return {
+    id: judgmentCapabilityId(pkg.name, j.id),
+    version: 1,
+    family: 'decisions',
+    title: (j.description.trim() || j.name).slice(0, 160),
+    verbs: ['judge', 'assess', 'evaluate', 'review', 'check', 'check whether', 'see whether', 'work out', 'decide', 'determine'],
+    objects: [...new Set([...nameWords, ...words(j.description).filter((w) => !STOP.has(w))])].slice(0, 12),
+    inputs: j.inputs.map((i) => ({
+      name: i.name,
+      type: i.type,
+      role: roleOf(i.type),
+      required: true,
+      description: i.description,
+      match: [...new Set(words(i.name).filter((w) => !STOP.has(w)))],
+    })),
+    outputs: [
+      {
+        name: headerOf(j.name),
+        type: 'boolean',
+        role: 'flag',
+        required: false,
+        description: `the verdict of “${j.name}”`,
+        says: { yes: [said, ...(nameWords.length > 1 ? [nameWords[nameWords.length - 1]!] : [])], no: [`not ${said}`] },
+      },
+      { name: `${headerOf(j.name)} answer`, type: 'string', role: 'text', required: false, description: 'the answer in words' },
+      { name: `${headerOf(j.name)} basis`, type: 'string', role: 'text', required: false, description: 'what the answer rests on' },
+      { name: 'Judged by', type: 'string', role: 'text', required: false, description: 'the package, its version and the model' },
+    ],
+    preconditions: [],
+    postconditions: [],
+    permission: 'package.judge',
+    sideEffect: 'none',
+    reversibility: { kind: 'none' },
+    idempotency: 'natural',
+    approval: 'never',
+    failure: { retryable: ['rate_limited', 'unavailable'], maxAttempts: 2, onUnknown: 'escalate' },
+    verification: { kind: 'none', why: 'a judgment changes nothing; its basis and the model that gave it are kept with it' },
+    evidence: ['the package, its version and the capability', 'the model that answered', 'the basis the answer gave'],
+  };
+}
+
+/** A package's decisions and judgments as the registry reasons over them. */
 export function packageCapabilities(pkg: {
   readonly name: string;
   readonly version: string;
   readonly decisions: readonly DecisionShape[];
+  readonly judgments?: readonly JudgmentShape[];
   readonly safetyRules: number;
 }): PackageCapabilities {
   const contracts = pkg.decisions.map((t) => decisionContract(pkg, t));
+  const judged = (pkg.judgments ?? []).map((j) => judgmentContract(pkg, j));
   return {
     name: pkg.name,
     version: pkg.version,
-    contracts,
+    contracts: [...contracts, ...judged],
     trees: Object.fromEntries(pkg.decisions.map((t, i) => [contracts[i]!.id, t.id])),
+    judgments: Object.fromEntries((pkg.judgments ?? []).map((j, i) => [judged[i]!.id, j.id])),
     safetyRules: pkg.safetyRules,
   };
 }

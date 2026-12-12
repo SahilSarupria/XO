@@ -382,3 +382,49 @@ test('ADR 0093: an installed XO’s decision is a capability: filled by the colu
   const held = resolveCapabilities({ ...desk, stopped: [`cap:${id}`] }).find((r) => r.contract.id === id)!;
   assert.equal(held.state, 'unavailable');
 });
+
+test('ADR 0094: a question two installed XOs answer is put to both, and a change happens only where they agree', async () => {
+  const { packageCapabilities } = await import('../src/index.js');
+  const decision = (pkg: string) =>
+    packageCapabilities({
+      name: pkg,
+      version: '1.0.0',
+      safetyRules: 0,
+      decisions: [
+        {
+          id: 'renewal_eligibility',
+          description: 'Decide whether a policy is eligible for renewal',
+          inputs: [{ name: 'days_to_renewal', type: 'number', description: 'days until it lapses' }],
+          outputs: [{ name: 'eligible', type: 'boolean' }],
+        },
+      ],
+    });
+  const desk: WorkspaceMeans = {
+    ...NONE,
+    packages: [decision('renewal_desk'), decision('risk_desk')],
+    integrations: [
+      {
+        integrationId: 'int_dddddddddddddddddddddddd',
+        name: 'PolicyDesk',
+        system: 'crm',
+        operations: [{ operationId: 'op_q', capability: 'records.record.create', label: 'Create renewal quote', verified: true }],
+      },
+    ],
+  };
+  const rows: RowShape = {
+    columns: [
+      { header: 'Policy No', role: 'identifier' },
+      { header: 'Days To Renewal', role: 'quantity' },
+    ],
+  };
+  const goal = 'Check which policies are eligible for renewal, then create a renewal quote in PolicyDesk for those who are eligible';
+  const p = synthesize(discover(readNeeds(goal).needs, resolveCapabilities(desk), rows, desk), rows);
+  const reads = p.uses.filter((u) => u.kind === 'read');
+  assert.deepEqual(reads.map((u) => u.means.name).sort(), ['renewal_desk', 'risk_desk']);
+  const quote = p.uses.find((u) => u.capability === 'records.record.create')!;
+  assert.ok(quote.when !== undefined);
+  assert.equal(quote.agree?.length, 1, JSON.stringify(quote));
+  assert.notEqual(quote.agree![0]!.column, quote.when!.column);
+  assert.equal(quote.agree![0]!.is, 'yes');
+  assert.ok(p.said.some((x) => /XO acts only where they agree/.test(x)));
+});

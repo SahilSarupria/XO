@@ -305,6 +305,51 @@ const APPLICATION_PATHS: Record<string, Record<string, unknown>> = {
       responses: { '200': { description: '{ import, note }' }, '412': { description: 'The signature does not verify' } },
     },
   },
+  '/workspaces/{workspaceId}/organisation/policies': {
+    get: {
+      summary: 'The organisation’s own rules over what XO decides and does; they outrank every installed XO’s (ADR 0094; read role)',
+      'x-xo-permission': 'read',
+      parameters: [P('workspaceId')],
+      responses: { '200': { description: '{ policies }' } },
+    },
+    post: {
+      summary: 'State a rule (approved knowledge, replacing the rule of the same name) (ADR 0094; manage role)',
+      'x-xo-permission': 'manage',
+      description:
+        'Body `{ name, applies: { kind: capability | family | any, id? }, when, because, from?, until? }`. `when` is a closed condition over a row’s columns and its decisions’ answers, as `claims_last_year > 3`; a rule that cannot be checked for a row stops XO for that row.',
+      parameters: [P('workspaceId')],
+      responses: {
+        '201': { description: '{ policyId, policies }' },
+        '400': { description: 'A rule XO cannot read, or about nothing XO has here' },
+      },
+    },
+  },
+  '/workspaces/{workspaceId}/organisation/policies/{policyId}': {
+    delete: {
+      summary: 'Retire a rule (ADR 0094; manage role)',
+      'x-xo-permission': 'manage',
+      parameters: [P('workspaceId'), P('policyId')],
+      responses: { '200': { description: '{ policies }' } },
+    },
+  },
+  '/workspaces/{workspaceId}/xos': {
+    get: {
+      summary:
+        'Installed XOs that decide or judge something here, and the workflows using each with the version they were approved with (ADR 0094; read role)',
+      'x-xo-permission': 'read',
+      parameters: [P('workspaceId')],
+      responses: { '200': { description: '{ xos }' } },
+    },
+  },
+  '/workspaces/{workspaceId}/xos/decide': {
+    post: {
+      summary: 'Try one or several installed XOs’ decisions over facts, with where they agree; nothing changes (ADR 0094; read role)',
+      'x-xo-permission': 'read',
+      description: 'Body `{ decision | decisions, facts }`. The organisation’s rules and each XO’s safety rules apply.',
+      parameters: [P('workspaceId')],
+      responses: { '200': { description: '{ results, agreement }' } },
+    },
+  },
   '/apps/v1/me': {
     get: {
       summary: 'An attached application: what XO knows of it, and the decisions it may ask for (ADR 0093; the application’s own key)',
@@ -314,14 +359,16 @@ const APPLICATION_PATHS: Record<string, Record<string, unknown>> = {
   '/apps/v1/decide': {
     post: {
       summary: 'One decision of an installed XO over the facts sent, with the rules that applied and its safety outcome (ADR 0093)',
-      description: 'Body `{ decision, facts }`. Only ids and counts are kept.',
+      description:
+        'Body `{ decision, facts }` or `{ decisions, facts }` (ADR 0094: several XOs at once, with where they agree). The organisation’s rules apply first. Only ids and counts are kept.',
       responses: { '200': { description: '{ decision, package, version, decided, answer, withheld? }' } },
     },
   },
   '/apps/v1/events': {
     post: {
       summary: 'An event the application declared; subscribed workflows start a run, under every approval they have (ADR 0093)',
-      description: 'Body `{ event, id? }`. The same id twice starts nothing more.',
+      description:
+        'Body `{ event, id?, data? }`. The same id twice starts nothing more. ADR 0094: `data` carrying the event entity’s key runs the workflow on that record’s rows only.',
       responses: { '202': { description: '{ accepted, started, skipped }' } },
     },
   },

@@ -45,7 +45,8 @@ export type XoOperation =
   | 'write_report'
   | 'prepare_effects'
   | 'invoke_capability'
-  | 'decide';
+  | 'decide'
+  | 'judge';
 export const XO_OPERATIONS: Readonly<Record<XoOperation, 'read' | 'write' | 'irreversible'>> = {
   run_extension: 'write',
   draft_chasers: 'write',
@@ -64,6 +65,8 @@ export const XO_OPERATIONS: Readonly<Record<XoOperation, 'read' | 'write' | 'irr
   invoke_capability: 'irreversible',
   // ADR 0093: an installed XO's decision over each row; it changes nothing but the run's own columns
   decide: 'read',
+  // ADR 0094: an installed XO's model-run capability over each row, with its knowledge, on the workspace's model
+  judge: 'read',
 };
 
 export type XoImplementation = Partial<

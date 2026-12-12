@@ -408,7 +408,15 @@ export async function upgradeApplication(c: Ctx, id: string, confirm: string): P
   const m = a.pending.manifest;
   const { added, removed, changed } = a.pending.diff;
   const byId = new Map(a.operations.map((o) => [o.id, o.operationId]));
-  for (const r of [...removed, ...changed]) {
+  const before = new Map(a.manifest.operations.map((o) => [o.id, o]));
+  // removed: gone; changed under the same contract and name: declared again in place (same operation, no longer checked), so the
+  // workflows using it stop before it until a manager checks it, and run again once one has; renamed or re-mapped: replaced
+  const replaced = changed.filter((id) => {
+    const o = before.get(id);
+    const n = m.operations.find((x) => x.id === id);
+    return o === undefined || n === undefined || o.capability !== n.capability || o.label.toLowerCase() !== n.label.toLowerCase();
+  });
+  for (const r of [...removed, ...replaced]) {
     const opId = byId.get(r);
     if (opId !== undefined) await removeOperation(c, a.integrationId, opId);
     byId.delete(r);
@@ -494,4 +502,9 @@ export async function applicationForKey(c: Ctx, key: string): Promise<Applicatio
   const a = (await readAll(c)).find((x) => x.applicationId === m[2]);
   if (a === undefined || !/^[0-9a-f]{64}$/.test(a.keyHash)) return undefined;
   return timingSafeEqual(Buffer.from(sha256(key), 'hex'), Buffer.from(a.keyHash, 'hex')) ? view(a) : undefined;
+}
+
+/** ADR 0094: an application XO could not reach on its own daily check is tried again the next day, not every tick. */
+export async function markApplicationTried(c: Ctx, id: string, now: Date): Promise<void> {
+  await update(c, id, (s) => ({ ...s, syncedAt: now.toISOString() }));
 }

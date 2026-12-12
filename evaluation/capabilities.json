@@ -148,6 +148,22 @@
       "limits": "Only decision trees become capabilities; no cross-XO conflict resolution; applications map to catalogue contracts only and their entities are not mapped into the organisation model; event fields are not passed into runs; snapshots are private and moved by hand; no marketplace, SDK or learning into new XO versions; the Stripe sandbox test and a benchmark against a general-purpose model have not been run."
     },
     {
+      "id": "compose.xo-composition",
+      "area": "compose",
+      "capability": "The organisation's rules outrank every installed XO's (fail closed, named in every left-out row); several installed XOs answering one question are all asked and a change acts only where they agree (a disagreement goes to a person); a package's model-run capabilities judge rows with its knowledge and examples on the workspace's governed model; application entities map onto the organisation's lists so an event runs on its record; application upgrades name the workflows they touch and keep changed operations in place, unchecked; daily manifest checks; snapshots carry rules and data references, are reproducible and refuse tampering; an app SDK",
+      "level": "tested",
+      "evidence": [
+        "apps/api/test/experience-objects-audit.test.ts",
+        "apps/api/test/package-judgments.test.ts",
+        "packages/app-sdk/test/app-sdk.test.ts",
+        "packages/capability-registry/test/registry.test.ts",
+        "apps/studio/test/ui/capabilities.test.tsx",
+        "apps/studio/test/ui/how-xo-sees-your-business.test.tsx",
+        "docs/adr/0094-experience-object-audit-and-composition.md"
+      ],
+      "limits": "Rules only prohibit; conflicts beyond yes/no agreement are not detected; judgments are tested with a scripted model and their accuracy is not measured; hybrid and human-in-the-loop package capabilities are not used; entity mappings are not confirmed by a person; no marketplace, no learning into new XO versions, no application-defined contracts."
+    },
+    {
       "id": "understand.organisation-model",
       "area": "understand",
       "capability": "Understand the organisation: the things it keeps (key, name column, contacts, each column's role, inside or outside parties, deadlines, activity), how they relate, its kinds of documents and whose they are, and the words its people use; what structure cannot settle is asked; answers and approved workflows teach it; goals are read through it",

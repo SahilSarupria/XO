@@ -17,6 +17,8 @@ import { resolveResidency, type ResidencyPolicy } from '@xo/ai-core';
 import { recordAudit } from '../audit/record.js';
 import { requireRecentAuthentication } from '../auth/step-up.js';
 import { exportOrganisation, importOrganisation, listSnapshots, readSnapshot } from '../organisation/snapshot.js';
+import { checkPolicy, listPolicies, retirePolicy, statePolicy } from '../organisation/policies.js';
+import { workspaceCapabilities } from '../capabilities/means.js';
 import { envProviderFactory, guardedFactory, type ProviderFactory } from '../chat/model-provider.js';
 import { planMembers } from '../goals/members.js';
 import type { Router } from '../http/router.js';
@@ -117,6 +119,50 @@ export function registerOrganisationRoutes(
     organisation: v.model,
     said: describeOrganisation(v.model),
     statements: v.statements,
+  });
+
+  // ADR 0094: the organisation's own rules over what XO decides and does; they outrank every installed XO's
+  router.get('/workspaces/:workspaceId/organisation/policies', async (req) => {
+    const w = await requireOwnedWorkspace(req, workspaceStore);
+    await requirePermission(req, w, 'read', dataConfig);
+    return json(200, { policies: await listPolicies(w, dataConfig) });
+  });
+  router.post('/workspaces/:workspaceId/organisation/policies', async (req) => {
+    const w = await requireOwnedWorkspace(req, workspaceStore);
+    await requirePermission(req, w, 'manage', dataConfig, { action: 'set a rule for the organisation' });
+    const input = checkPolicy(await body(req));
+    const actor = requirePrincipal(req);
+    // what it applies to must be something XO knows here, so a rule is never silently about nothing
+    if (input.applies.kind !== 'any') {
+      const { resolved } = await workspaceCapabilities({ workspace: w, dataConfig, env }, actor.id);
+      const known =
+        input.applies.kind === 'capability'
+          ? resolved.some((r) => r.contract.id === input.applies.id)
+          : resolved.some((r) => r.contract.family === input.applies.id);
+      if (!known) bad(`XO has no ${input.applies.kind} “${input.applies.id}” here`);
+    }
+    const r = await statePolicy(w, dataConfig, { id: actor.id, kind: actor.kind }, input);
+    await recordAudit(req, w, dataConfig, {
+      event: 'organisation.policy_set',
+      result: 'succeeded',
+      target: { kind: 'organisation-policy', id: r.policyId, label: input.name },
+      detail: { applies: input.applies.kind, ...(r.changeSetId !== undefined ? { changeSetId: r.changeSetId } : {}) },
+    });
+    return json(201, { policyId: r.policyId, policies: await listPolicies(w, dataConfig) });
+  });
+  router.delete('/workspaces/:workspaceId/organisation/policies/:policyId', async (req) => {
+    const w = await requireOwnedWorkspace(req, workspaceStore);
+    await requirePermission(req, w, 'manage', dataConfig, { action: 'retire a rule of the organisation' });
+    const id = req.params['policyId'] ?? '';
+    const actor = requirePrincipal(req);
+    if (!(await retirePolicy(w, dataConfig, { id: actor.id, kind: actor.kind }, id, `retired by ${actor.id}`)))
+      throw new NotFoundError('no such rule');
+    await recordAudit(req, w, dataConfig, {
+      event: 'organisation.policy_retired',
+      result: 'succeeded',
+      target: { kind: 'organisation-policy', id },
+    });
+    return json(200, { policies: await listPolicies(w, dataConfig) });
   });
 
   // ADR 0093: the organisation as a private, versioned, signed package

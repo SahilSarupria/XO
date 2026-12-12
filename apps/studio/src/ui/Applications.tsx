@@ -1,13 +1,18 @@
 /**
- * ADR 0093 — applications that describe themselves to XO, and the versions of how XO understands the business.
+ * ADR 0093/0094 — applications that describe themselves to XO, and the versions of how XO understands the business.
  *
  * A manager attaches an application by its address and key; what it can do arrives not checked, and is checked under Integrations
- * like anything else. When the application changes, XO shows what would change and a manager applies it; anything that changed
- * must be checked again. The application's own key for XO is shown once, when it is attached.
+ * like anything else. Each application shows what its data is in the business's own lists, which of its operations are checked,
+ * which workflows wait for a check or must be designed again, and the workflows its events start. When the application changes,
+ * XO shows what would change and which workflows that touches; a manager applies it, and anything that changed is checked again.
+ * The application's own key for XO is shown once, when it is attached or given a new one.
+ *
+ * Kept versions are signed copies of what XO was told and shown about the business: kept here, downloaded as a file, and taken
+ * into another workspace for review (nothing in one is used until someone approves it).
  */
 import { useState } from 'react';
 import type { ApiProblem } from '../platform/client';
-import type { ApplicationView } from '../platform/wire-applications';
+import type { ApplicationDetail, ApplicationView, ImportOutcomeView } from '../platform/wire-applications';
 import { Badge, Button, ProblemNotice, loadedValue, useLoad } from './primitives';
 import { useSession } from './session';
 
@@ -15,11 +20,9 @@ export function Applications(props: { workspaceId: string; canManage: boolean; o
   const { client } = useSession();
   const ws = props.workspaceId;
   const list = useLoad(() => client.applications(ws), [client, ws]);
-  const versions = useLoad(() => client.organisationSnapshots(ws), [client, ws]);
   const [problem, setProblem] = useState<ApiProblem | undefined>();
   const [shownKey, setShownKey] = useState<{ name: string; key: string } | undefined>();
   const apps = loadedValue(list.state) ?? [];
-  const kept = loadedValue(versions.state) ?? [];
   const changed = () => {
     list.reload();
     props.onChange();
@@ -35,7 +38,14 @@ export function Applications(props: { workspaceId: string; canManage: boolean; o
       <ul className="stack" aria-label="Applications">
         {apps.map((a) => (
           <li key={a.applicationId}>
-            <Application a={a} ws={ws} canManage={props.canManage} onChange={changed} onProblem={setProblem} />
+            <Application
+              a={a}
+              ws={ws}
+              canManage={props.canManage}
+              onChange={changed}
+              onProblem={setProblem}
+              onKey={(key) => setShownKey({ name: a.name, key })}
+            />
           </li>
         ))}
       </ul>
@@ -58,35 +68,13 @@ export function Applications(props: { workspaceId: string; canManage: boolean; o
       ) : (
         <p className="muted small">Someone who manages this workspace attaches applications.</p>
       )}
-
-      <h3 id="versions-h">Kept versions of how XO understands the business</h3>
-      <p className="muted small">
-        A signed copy of what XO has been told and shown about the business, kept here and never shared. Another workspace can take it in
-        for review; nothing in it is used there until someone approves it.
-      </p>
-      <ul className="stack" aria-label="Kept versions">
-        {kept.map((s) => (
-          <li key={s.version}>
-            <strong>{s.version}</strong> <span className="muted small">{new Date(s.createdAt).toLocaleString()}</span>{' '}
-            <span className="muted small">
-              {s.contents['statements'] ?? 0} things said · {s.contents['workflows'] ?? 0} workflows · {s.contents['applications'] ?? 0}{' '}
-              applications
-            </span>
-          </li>
-        ))}
-      </ul>
-      {props.canManage ? (
-        <Button
-          variant="secondary"
-          onClick={() => void client.takeOrganisationSnapshot(ws).then((r) => (r.ok ? versions.reload() : setProblem(r.problem)))}
-        >
-          Keep a version now
-        </Button>
-      ) : null}
+      <KeptVersions ws={ws} canManage={props.canManage} onProblem={setProblem} />
       {problem !== undefined ? <ProblemNotice problem={problem} /> : null}
     </section>
   );
 }
+
+const names = (xs: readonly { name: string }[]) => xs.map((x) => `“${x.name}”`).join(', ');
 
 function Application(props: {
   a: ApplicationView;
@@ -94,11 +82,24 @@ function Application(props: {
   canManage: boolean;
   onChange: () => void;
   onProblem: (p: ApiProblem) => void;
+  onKey: (key: string) => void;
 }) {
   const { client } = useSession();
   const a = props.a;
+  const detail = useLoad(
+    () => client.applicationDetail(props.ws, a.applicationId),
+    [client, props.ws, a.applicationId, a.version, a.pending?.digest],
+  );
+  const workflows = useLoad(() => client.constructedWorkflows(props.ws), [client, props.ws]);
+  const d: ApplicationDetail | undefined = loadedValue(detail.state)?.detail;
+  const [confirmDetach, setConfirmDetach] = useState(false);
   const run = (p: Promise<{ ok: true } | { ok: false; problem: ApiProblem }>): void =>
-    void p.then((r) => (r.ok ? props.onChange() : props.onProblem(r.problem)));
+    void p.then((r) => {
+      if (!r.ok) return props.onProblem(r.problem);
+      detail.reload();
+      props.onChange();
+    });
+  const wfName = (id: string) => (loadedValue(workflows.state) ?? []).find((w) => w.workflowId === id)?.name ?? id;
   return (
     <div className="stack" aria-label={`Application: ${a.name}`}>
       <div>
@@ -108,6 +109,37 @@ function Application(props: {
         </span>
       </div>
       {a.description !== undefined ? <p className="muted small">{a.description}</p> : null}
+      {d !== undefined ? (
+        <>
+          <ul aria-label={`What ${a.name} can do`}>
+            {d.operations.map((o) => (
+              <li key={o.id}>
+                {o.label} <Badge tone={o.checked ? 'success' : 'warning'}>{o.checked ? 'Checked' : 'Not checked'}</Badge>
+              </li>
+            ))}
+          </ul>
+          {d.entityMap.length > 0 ? (
+            <p className="muted small" aria-label={`How ${a.name}’s data maps`}>
+              {d.entityMap
+                .map((m) => `Its ${m.entity} records are your “${m.list}”${m.key !== undefined ? `, matched by “${m.key}”` : ''}`)
+                .join('. ')}
+              .
+            </p>
+          ) : null}
+          {d.waitingForCheck.length > 0 ? (
+            <p className="small">
+              {names(d.waitingForCheck)} {d.waitingForCheck.length === 1 ? 'stops' : 'stop'} before {a.name} until what changed is checked
+              under Integrations.
+            </p>
+          ) : null}
+          {d.needsRedesign.length > 0 ? (
+            <p className="small">
+              {names(d.needsRedesign)} used something {a.name} no longer offers: design {d.needsRedesign.length === 1 ? 'it' : 'them'}{' '}
+              again.
+            </p>
+          ) : null}
+        </>
+      ) : null}
       {a.pending !== undefined ? (
         <div role="status" className="stack">
           <strong>
@@ -122,10 +154,43 @@ function Application(props: {
               .filter((x) => x !== '')
               .join(' · ') || 'nothing XO uses changed'}
           </p>
+          {d !== undefined ? (
+            <p className="muted small">
+              {d.affects.length === 0 ? 'No workflow uses what changes.' : `Workflows it touches: ${names(d.affects)}.`}
+            </p>
+          ) : null}
           {props.canManage ? (
             <Button variant="primary" onClick={() => run(client.upgradeApplication(props.ws, a.applicationId, a.pending!.digest))}>
               Apply {a.pending.version}
             </Button>
+          ) : null}
+        </div>
+      ) : null}
+      {d !== undefined && a.events.length > 0 && (d.subscriptionList.length > 0 || props.canManage) ? (
+        <div className="stack">
+          <p className="small">When {a.name} says so, XO starts:</p>
+          {d.subscriptionList.length === 0 ? <p className="muted small">Nothing yet.</p> : null}
+          <ul aria-label={`What ${a.name}’s events start`}>
+            {d.subscriptionList.map((s) => (
+              <li key={`${s.event}-${s.workflowId}`}>
+                “{wfName(s.workflowId)}” on {s.event}{' '}
+                {props.canManage ? (
+                  <Button
+                    variant="quiet"
+                    onClick={() => run(client.unsubscribeApplication(props.ws, a.applicationId, s.event, s.workflowId))}
+                  >
+                    Stop
+                  </Button>
+                ) : null}
+              </li>
+            ))}
+          </ul>
+          {props.canManage ? (
+            <Subscribe
+              events={a.events}
+              workflows={(loadedValue(workflows.state) ?? []).map((w) => ({ id: w.workflowId, name: w.name }))}
+              onAdd={(event, workflowId) => run(client.subscribeApplication(props.ws, a.applicationId, event, workflowId))}
+            />
           ) : null}
         </div>
       ) : null}
@@ -134,11 +199,71 @@ function Application(props: {
           <Button variant="quiet" onClick={() => run(client.syncApplication(props.ws, a.applicationId))}>
             Look for changes
           </Button>
-          <Button variant="quiet" onClick={() => run(client.detachApplication(props.ws, a.applicationId))}>
-            Detach
+          <Button
+            variant="quiet"
+            onClick={() =>
+              void client
+                .rotateApplicationKey(props.ws, a.applicationId)
+                .then((r) => (r.ok ? props.onKey(r.value) : props.onProblem(r.problem)))
+            }
+          >
+            Give it a new key
           </Button>
+          {confirmDetach ? (
+            <>
+              <span className="small">Detach {a.name}? Workflows that use it stop before it.</span>
+              <Button variant="danger" onClick={() => run(client.detachApplication(props.ws, a.applicationId))}>
+                Detach
+              </Button>
+              <Button variant="quiet" onClick={() => setConfirmDetach(false)}>
+                Keep it
+              </Button>
+            </>
+          ) : (
+            <Button variant="quiet" onClick={() => setConfirmDetach(true)}>
+              Detach…
+            </Button>
+          )}
         </div>
       ) : null}
+    </div>
+  );
+}
+
+function Subscribe(props: {
+  events: readonly string[];
+  workflows: readonly { id: string; name: string }[];
+  onAdd: (event: string, workflowId: string) => void;
+}) {
+  const [event, setEvent] = useState(props.events[0] ?? '');
+  const [wf, setWf] = useState('');
+  if (props.workflows.length === 0) return <p className="muted small">Approve a workflow first to start it from here.</p>;
+  return (
+    <div className="row" role="group" aria-label="Start a workflow on an event">
+      <label className="small">
+        On
+        <select value={event} onChange={(e) => setEvent(e.target.value)}>
+          {props.events.map((e) => (
+            <option key={e} value={e}>
+              {e}
+            </option>
+          ))}
+        </select>
+      </label>
+      <label className="small">
+        start
+        <select value={wf} onChange={(e) => setWf(e.target.value)}>
+          <option value="">choose a workflow</option>
+          {props.workflows.map((w) => (
+            <option key={w.id} value={w.id}>
+              {w.name}
+            </option>
+          ))}
+        </select>
+      </label>
+      <Button variant="secondary" disabled={wf === '' || event === ''} onClick={() => props.onAdd(event, wf)}>
+        Add
+      </Button>
     </div>
   );
 }
@@ -188,5 +313,139 @@ function Attach(props: { ws: string; onAttached: (name: string, key: string) => 
         Attach
       </Button>
     </form>
+  );
+}
+
+function download(name: string, base64: string): void {
+  const bytes = Uint8Array.from(atob(base64), (c) => c.charCodeAt(0));
+  const url = URL.createObjectURL(new Blob([bytes], { type: 'application/octet-stream' }));
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = name;
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
+/** A chosen file's bytes (FileReader, so every browser Studio supports reads it). */
+function readFile(file: File): Promise<ArrayBuffer> {
+  return new Promise((resolve, reject) => {
+    const r = new FileReader();
+    r.onload = () => resolve(r.result as ArrayBuffer);
+    r.onerror = () => reject(r.error ?? new Error('the file could not be read'));
+    r.readAsArrayBuffer(file);
+  });
+}
+
+function toBase64(buf: ArrayBuffer): string {
+  let s = '';
+  const bytes = new Uint8Array(buf);
+  for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+  return btoa(s);
+}
+
+function KeptVersions(props: { ws: string; canManage: boolean; onProblem: (p: ApiProblem) => void }) {
+  const { client } = useSession();
+  const versions = useLoad(() => client.organisationSnapshots(props.ws), [client, props.ws]);
+  const kept = loadedValue(versions.state) ?? [];
+  const [file, setFile] = useState<File | undefined>();
+  const [publicKey, setPublicKey] = useState('');
+  const [outcome, setOutcome] = useState<ImportOutcomeView | undefined>();
+  return (
+    <div className="stack">
+      <h3 id="versions-h">Kept versions of how XO understands the business</h3>
+      <p className="muted small">
+        A signed copy of what XO has been told and shown about the business, kept here and never shared: your rules, what your lists are,
+        your workflows’ goals, and which applications and expertise you use. It holds no key, address, file name or record.
+      </p>
+      <ul className="stack" aria-label="Kept versions">
+        {kept.map((s) => (
+          <li key={s.version}>
+            <strong>{s.version}</strong> <span className="muted small">{new Date(s.createdAt).toLocaleString()}</span>{' '}
+            <span className="muted small">
+              {s.contents['statements'] ?? 0} things said · {s.contents['policies'] ?? 0} rules · {s.contents['workflows'] ?? 0} workflows ·{' '}
+              {s.contents['applications'] ?? 0} applications
+              {s.sameAs !== undefined ? ` · the same as ${s.sameAs}` : ''}
+            </span>{' '}
+            {props.canManage ? (
+              <Button
+                variant="quiet"
+                onClick={() =>
+                  void client
+                    .organisationSnapshotArchive(props.ws, s.version)
+                    .then((r) => (r.ok ? download(`organisation-${s.version}.xo`, r.value) : props.onProblem(r.problem)))
+                }
+              >
+                Download
+              </Button>
+            ) : null}
+          </li>
+        ))}
+      </ul>
+      {props.canManage ? (
+        <>
+          <Button
+            variant="secondary"
+            onClick={() =>
+              void client.takeOrganisationSnapshot(props.ws).then((r) => (r.ok ? versions.reload() : props.onProblem(r.problem)))
+            }
+          >
+            Keep a version now
+          </Button>
+          {kept[0]?.publicKeyPem !== undefined ? (
+            <details className="small">
+              <summary>The key another workspace uses to check these versions are yours</summary>
+              <pre>{kept[0].publicKeyPem}</pre>
+            </details>
+          ) : null}
+          <form
+            className="stack"
+            aria-label="Take in a kept version"
+            onSubmit={(e) => {
+              e.preventDefault();
+              if (file === undefined) return;
+              void readFile(file).then((buf) =>
+                client.importOrganisationSnapshot(props.ws, toBase64(buf), publicKey).then((r) => {
+                  if (!r.ok) return props.onProblem(r.problem);
+                  setOutcome(r.value);
+                  setFile(undefined);
+                }),
+              );
+            }}
+          >
+            <h4>Take in a kept version</h4>
+            <label>
+              The file
+              <input type="file" accept=".xo" onChange={(e) => setFile(e.target.files?.[0])} />
+            </label>
+            <label>
+              The key of the workspace it came from (to check it is theirs)
+              <textarea rows={3} value={publicKey} onChange={(e) => setPublicKey(e.target.value)} />
+            </label>
+            <Button variant="primary" type="submit" disabled={file === undefined}>
+              Take it in for review
+            </Button>
+          </form>
+          {outcome !== undefined ? (
+            <div role="status" className="stack" aria-label="What was taken in">
+              <p className="small">
+                {outcome.version} of {outcome.fromThisWorkspace ? 'this workspace' : 'another workspace'} (
+                {outcome.signature === 'verified' ? 'checked: it is theirs' : 'not checked: no key was given'}): {outcome.proposed}{' '}
+                {outcome.proposed === 1 ? 'thing said' : 'things said'} and {outcome.policiesProposed}{' '}
+                {outcome.policiesProposed === 1 ? 'rule' : 'rules'} wait for review under What XO knows; nothing is used until someone
+                approves it.
+                {outcome.alreadyHeld > 0 ? ` ${outcome.alreadyHeld} were already known here.` : ''}
+              </p>
+              {outcome.applications.length + outcome.integrations.length + outcome.packages.length > 0 ? (
+                <p className="muted small">
+                  Set up again here, with this workspace’s own keys:{' '}
+                  {[...outcome.applications, ...outcome.integrations, ...outcome.packages.map((p) => `${p} (from the Library)`)].join(', ')}
+                  .
+                </p>
+              ) : null}
+            </div>
+          ) : null}
+        </>
+      ) : null}
+    </div>
   );
 }

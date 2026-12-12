@@ -357,6 +357,21 @@ async function writeStatement(
     origin: 'stated',
   };
   if (input.replaces === record.id) return { claimId: record.id };
+  // ADR 0094: the same thing said again after it was forgotten is a new record (a record keeps its id, and its retirement)
+  if (
+    input.replaces === undefined &&
+    (await knownRecordIds(w, dataConfig)).has(record.id) &&
+    !(await organisationStatements(w, dataConfig)).some((s) => s.claimId === record.id)
+  ) {
+    const fresh = idOf('clm', {
+      tenantId: w.workspaceId,
+      predicate: input.predicate,
+      subject: input.subject,
+      value: input.value,
+      saidAgain: record.recordedAt,
+    });
+    return writeFresh(kb, { ...record, id: fresh }, input, actor);
+  }
   const operations: ChangeOperation[] =
     input.replaces !== undefined ? [{ op: 'supersede', recordId: input.replaces, by: record }] : [{ op: 'add', record }];
   const cs = await kb.propose({ operations, origin: { kind: 'manual', ref: input.ref }, proposedBy: actor });
@@ -364,6 +379,13 @@ async function writeStatement(
   if (cs === undefined) return { claimId: record.id };
   await kb.approve(cs.changeSetId, actor, input.basis);
   return { claimId: record.id, changeSetId: cs.changeSetId };
+}
+
+/** Every claim this workspace's knowledge has ever held, retired ones included (ADR 0094: a restore never reuses an id). */
+export async function knownRecordIds(w: WorkspaceRecord, dataConfig: WorkspaceDataConfig): Promise<Set<string>> {
+  const kb = await workspaceKnowledgeBase(w, dataConfig);
+  const head = await kb.head();
+  return new Set((await kb.records(head.stateId, { kind: 'claim', lifecycle: 'any' })).map((r) => r.record.id));
 }
 
 /**
@@ -387,6 +409,7 @@ export async function proposeImportedStatements(
   const kb = await workspaceKnowledgeBase(w, dataConfig);
   if ((await kb.packs()).get(XO_ORGANISATION_PACK.manifest.namespace) === undefined) await kb.installPack(XO_ORGANISATION_PACK, actor);
   const held = new Set((await organisationStatements(w, dataConfig)).map((s) => s.claimId));
+  const known = await knownRecordIds(w, dataConfig);
   const allowed = new Set<string>(Object.values(ORG));
   const operations: ChangeOperation[] = [];
   let alreadyHeld = 0;
@@ -407,11 +430,14 @@ export async function proposeImportedStatements(
       refused++;
       continue;
     }
-    const id = idOf('clm', { tenantId: w.workspaceId, predicate: it.predicate, subject: it.subject, value: it.value });
+    let id = idOf('clm', { tenantId: w.workspaceId, predicate: it.predicate, subject: it.subject, value: it.value });
     if (held.has(id) || seen.has(id)) {
       alreadyHeld++;
       continue;
     }
+    // said once and since retired here: proposed again as a new record that names where it came from (a record keeps its id)
+    if (known.has(id))
+      id = idOf('clm', { tenantId: w.workspaceId, predicate: it.predicate, subject: it.subject, value: it.value, restoredFrom: ref });
     seen.add(id);
     operations.push({
       op: 'add',
@@ -439,6 +465,19 @@ export async function proposeImportedStatements(
   if (operations.length === 0) return { proposed: 0, alreadyHeld, refused };
   const cs = await kb.propose({ operations, origin: { kind: 'import', ref }, proposedBy: actor });
   return { ...(cs !== undefined ? { changeSetId: cs.changeSetId } : {}), proposed: operations.length, alreadyHeld, refused };
+}
+
+async function writeFresh(
+  kb: Awaited<ReturnType<typeof workspaceKnowledgeBase>>,
+  record: ClaimRecord,
+  input: { readonly basis: string; readonly ref: string },
+  actor: Actor,
+): Promise<{ readonly claimId: string; readonly changeSetId?: string }> {
+  const cs = await kb.propose({ operations: [{ op: 'add', record }], origin: { kind: 'manual', ref: input.ref }, proposedBy: actor });
+  invalidateOrganisation(record.tenantId);
+  if (cs === undefined) return { claimId: record.id };
+  await kb.approve(cs.changeSetId, actor, input.basis);
+  return { claimId: record.id, changeSetId: cs.changeSetId };
 }
 
 /** Records a person's answer as approved knowledge, replacing what they said before about the same thing. */

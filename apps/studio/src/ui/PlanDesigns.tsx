@@ -169,6 +169,23 @@ export function PlanDesignCard(props: {
         </div>
       ) : null}
 
+      {(d.parts ?? []).length > 0 ? (
+        <div className="plan-found">
+          <p className="plan-found-head">Who does each part</p>
+          <ul aria-label="Who does each part">
+            {d.parts!.map((p, i) => (
+              <li key={`${p.title}-${p.by}-${i}`}>
+                {sentence(p.title)}: <strong>{p.by}</strong>
+                {p.version !== undefined ? ` ${p.version}` : ''}
+                {p.changes ? ' · changes something, so a person approves every run' : ' · finds out, changes nothing'}
+                {p.when !== undefined ? ` · only where “${p.when}”` : ''}
+                {p.agreeWith.length > 0 ? ` · only where ${p.agreeWith.join(' and ')} agree; a disagreement goes to a person` : ''}
+              </li>
+            ))}
+          </ul>
+        </div>
+      ) : null}
+
       {d.email !== undefined && examples.length > 0 && !editing ? (
         <section className="plan-examples" aria-label="Emails it would send">
           <div className="plan-examples-head">

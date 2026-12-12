@@ -93,6 +93,11 @@ export const AUDIT_EVENTS = [
   // ADR 0093: the organisation as a private, versioned package (ids, versions and counts only)
   'organisation.exported',
   'organisation.imported',
+  // ADR 0094: the organisation's own rules over what XO decides and does
+  'organisation.policy_set',
+  'organisation.policy_retired',
+  // ADR 0094: a person tried an installed XO's decisions (ids and counts only)
+  'xo.decided',
   'extension.ran',
   // ADR 0088: the lifecycle of a workflow extension (ids, versions and counts only)
   'extension.draft.edited',

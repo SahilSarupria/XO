@@ -9,10 +9,11 @@
  * version, so what a person approved is what runs.
  */
 import { evaluateSafetyRules, evaluateTree, parseSafetyRules, parseTrees, type DecisionTree, type SafetyRule } from '@xo/capability-layer';
-import { headerOf, packageCapabilities, type DecisionShape, type PackageCapabilities } from '@xo/capability-registry';
+import { headerOf, packageCapabilities, type DecisionShape, type JudgmentShape, type PackageCapabilities } from '@xo/capability-registry';
 import { ConnectorError } from '@xo/connectors';
+import { factsOfRow, policyStops, type Policy } from '../organisation/policies.js';
 import { PackageInstaller } from '@xo/package-sdk';
-import type { ComponentKind } from '@xo/types';
+import type { CapabilityDeclaration, ComponentKind } from '@xo/types';
 import { workspacePackagesStore, workspacePackageValidator, type WorkspaceDataConfig } from '../workspace/workspace-context.js';
 import type { WorkspaceRecord } from '../workspace/workspace.js';
 
@@ -24,6 +25,8 @@ interface Ctx {
 export interface LoadedPackage {
   readonly name: string;
   readonly version: string;
+  /** ADR 0094: the package's model-run capabilities, as judgments: their id, what they are, the facts they take. */
+  readonly judgments: readonly JudgmentShape[];
   readonly trees: readonly DecisionTree[];
   readonly rules: readonly SafetyRule[];
   readonly capabilities: PackageCapabilities;
@@ -47,6 +50,26 @@ function outputsOf(tree: DecisionTree): DecisionShape['outputs'] {
 }
 
 const cache = new Map<string, LoadedPackage | null>();
+
+const ID = /^[A-Za-z][A-Za-z0-9_.-]{0,59}$/;
+/**
+ * ADR 0094: a package's model-run capabilities: manifest declarations whose execution mode is `model` and that say what facts
+ * they take (an input schema of numbers, text or yes/no). A declaration without one cannot be filled from rows, so it is not one.
+ */
+function judgmentsOf(declared: readonly CapabilityDeclaration[]): JudgmentShape[] {
+  const out: JudgmentShape[] = [];
+  for (const d of declared.slice(0, 50)) {
+    const schema = d.execution?.inputSchema;
+    if (d.execution?.mode !== 'model' || schema === undefined || !ID.test(d.id)) continue;
+    const inputs = Object.entries(schema.properties)
+      .filter(([k, p]) => /^[A-Za-z_][A-Za-z0-9_]{0,59}$/.test(k) && ['number', 'string', 'boolean'].includes(p.type))
+      .slice(0, 20)
+      .map(([name, p]) => ({ name, type: p.type, description: headerOf(name).toLowerCase() }));
+    if (inputs.length === 0) continue;
+    out.push({ id: d.id, name: d.name.slice(0, 80), description: d.description.slice(0, 300), inputs });
+  }
+  return out;
+}
 
 async function component(i: PackageInstaller, name: string, version: string, kind: ComponentKind): Promise<unknown> {
   const r = await i.getComponent(name, version, kind);
@@ -74,22 +97,28 @@ export async function installedPackages(c: Ctx): Promise<LoadedPackage[]> {
     if (loaded === undefined) {
       loaded = null;
       const v = await installer.loadVerified(r.name, r.version);
-      if (v.ok && v.value.manifest.components['decision_trees'] !== undefined) {
-        const trees = parseTrees(await component(installer, r.name, r.version, 'decision_trees')) ?? [];
+      const judgments = v.ok ? judgmentsOf(v.value.manifest.capabilities ?? []) : [];
+      if (v.ok && (v.value.manifest.components['decision_trees'] !== undefined || judgments.length > 0)) {
+        const trees =
+          v.value.manifest.components['decision_trees'] !== undefined
+            ? (parseTrees(await component(installer, r.name, r.version, 'decision_trees')) ?? [])
+            : [];
         const rules =
           v.value.manifest.components['safety_rules'] !== undefined
             ? parseSafetyRules(await component(installer, r.name, r.version, 'safety_rules'))
             : [];
-        if (trees.length > 0)
+        if (trees.length > 0 || judgments.length > 0)
           loaded = {
             name: r.name,
             version: r.version,
+            judgments,
             trees,
             rules,
             capabilities: packageCapabilities({
               name: r.name,
               version: r.version,
               safetyRules: rules.length,
+              judgments,
               decisions: trees.map((t) => ({
                 id: t.id,
                 description: t.description,
@@ -149,7 +178,18 @@ const cell = (v: unknown): string =>
  * One decision over one row's facts, then the package's safety rules over the facts and the answer. A blocking rule withholds the
  * decision (or replaces it with the safe answer the rule gives); a warning is kept with it.
  */
-export function decide(pkg: LoadedPackage, treeId: string, inputs: Readonly<Record<string, string>>): DecisionResult {
+export function decide(
+  pkg: LoadedPackage,
+  treeId: string,
+  inputs: Readonly<Record<string, string>>,
+  opts: {
+    /** ADR 0094: the organisation's rules, which outrank the package's own. */
+    readonly policies?: readonly Policy[];
+    /** The whole row, so a rule may name any of its columns. */
+    readonly row?: Readonly<Record<string, string>>;
+    readonly today?: string;
+  } = {},
+): DecisionResult {
   const tree = pkg.trees.find((t) => t.id === treeId);
   if (tree === undefined) throw new ConnectorError('DENIED', `“${pkg.name}” no longer has this decision`, 'none');
   const facts = factsOf(tree, inputs);
@@ -161,6 +201,18 @@ export function decide(pkg: LoadedPackage, treeId: string, inputs: Readonly<Reco
         : r.error === 'invalid_facts'
           ? `not decided: ${r.problems.join('; ')}`
           : `not decided: ${r.message}`;
+    return { outputs: { 'Decided by': why }, decided: false, withheld: why };
+  }
+  // the organisation's rules first: they outrank every installed XO's (ADR 0094)
+  const capability = pkg.capabilities.contracts.find((c) => pkg.capabilities.trees[c.id] === treeId)?.id ?? '';
+  const stop = policyStops(
+    opts.policies ?? [],
+    { capability, family: 'decisions' },
+    { ...factsOfRow(opts.row ?? {}), ...facts, ...r.output },
+    opts.today,
+  );
+  if (stop !== undefined) {
+    const why = `withheld by ${stop.why}`;
     return { outputs: { 'Decided by': why }, decided: false, withheld: why };
   }
   const gate = evaluateSafetyRules(pkg.rules, { output: { ...facts, ...r.output } });
@@ -194,4 +246,55 @@ export async function pinnedPackage(c: Ctx, ref: { readonly name: string; readon
       'none',
     );
   return pkg;
+}
+
+export interface DecisionAnswer {
+  readonly decision: string;
+  readonly package: string;
+  readonly version: string;
+  readonly decided: boolean;
+  readonly answer: Readonly<Record<string, string>>;
+  readonly withheld?: string;
+}
+export interface ComposedDecisions {
+  readonly results: readonly DecisionAnswer[];
+  /**
+   * ADR 0094: for every yes/no answer two or more of the decisions give (the same answer name), whether they agree. A disagreement
+   * is reported, never settled: the caller (a person, or the application's own screen) decides.
+   */
+  readonly agreement: readonly { readonly answer: string; readonly values: Readonly<Record<string, string>>; readonly agree: boolean }[];
+}
+
+/**
+ * One or more installed XOs' decisions over the same facts, each under the organisation's rules and its own safety rules, with
+ * where their yes/no answers agree.
+ */
+export async function decideMany(
+  c: Ctx,
+  wanted: readonly string[],
+  facts: Readonly<Record<string, string>>,
+  policies: readonly Policy[],
+): Promise<ComposedDecisions> {
+  const pkgs = await installedPackages(c);
+  const results: DecisionAnswer[] = [];
+  for (const id of wanted) {
+    const pkg = pkgs.find((p) => p.capabilities.contracts.some((x) => x.id === id));
+    if (pkg === undefined) throw new ConnectorError('DENIED', `no installed XO decides “${id}”`, 'none');
+    const r = decide(pkg, pkg.capabilities.trees[id]!, facts, { policies, row: facts });
+    results.push({
+      decision: id,
+      package: pkg.name,
+      version: pkg.version,
+      decided: r.decided && r.withheld === undefined,
+      answer: r.outputs,
+      ...(r.withheld !== undefined ? { withheld: r.withheld } : {}),
+    });
+  }
+  const yn = new Map<string, Record<string, string>>();
+  for (const r of results)
+    for (const [k, v] of Object.entries(r.answer)) if (v === 'yes' || v === 'no') yn.set(k, { ...(yn.get(k) ?? {}), [r.package]: v });
+  const agreement = [...yn]
+    .filter(([, v]) => Object.keys(v).length > 1)
+    .map(([answer, values]) => ({ answer, values, agree: new Set(Object.values(values)).size === 1 }));
+  return { results, agreement };
 }

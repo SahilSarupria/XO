@@ -221,3 +221,58 @@ describe('a workflow XO planned that sends rows elsewhere and runs on its own', 
     expect(calls.find((c) => c.method === 'PUT' && c.path.endsWith('/triggers'))?.body).toEqual({ paused: true });
   });
 });
+
+describe('ADR 0094: a design says who does each part', () => {
+  it('names the installed XO and its version, the application, what changes, and where several XOs must agree', async () => {
+    const trace = {
+      kind: 'plan',
+      origin: 'goal',
+      steps: ['Read the records in “Policies”'],
+      evidence: [],
+      warnings: [],
+      notBuilt: [],
+      capabilities: {
+        uses: [
+          {
+            title: 'Decide whether a policy is eligible for renewal',
+            kind: 'read',
+            means: { name: 'renewal_desk', package: { version: '1.2.0' } },
+          },
+          {
+            title: 'Decide whether a policy is eligible for renewal',
+            kind: 'read',
+            means: { name: 'risk_desk', package: { version: '1.0.0' } },
+          },
+          {
+            title: 'Create a record in another system',
+            kind: 'effect',
+            means: { name: 'PolicyDesk' },
+            when: { column: 'Eligible', is: 'yes' },
+            agree: [{ column: 'Eligible (risk_desk)', is: 'yes', by: 'risk_desk' }],
+          },
+        ],
+      },
+    };
+    const fetchImpl = async (input: RequestInfo | URL) => {
+      const path = new URL(String(input), 'http://x').pathname.replace(/^\/api/, '');
+      if (path === '/workspaces/w1/compositions')
+        return reply(412, { error: { code: 'XO_PRECONDITION_FAILED', message: 'XO cannot build this kind of workflow yet.' } });
+      if (path === '/workspaces/w1/workflow-designs')
+        return reply(201, { designs: [{ designId: 'wd_1', digest: 'd1', name: 'Renewal quotes', goal: 'g', trace }] });
+      return reply(404, { error: { code: 'XO_NOT_FOUND', message: 'no route' } });
+    };
+    const user = userEvent.setup();
+    render(
+      <SessionProvider apiKey="k" fetchImpl={fetchImpl} onSignOut={() => undefined}>
+        <Compose workspaceId="w1" canManage onInstalled={() => undefined} />
+      </SessionProvider>,
+    );
+    await user.type(screen.getByLabelText('What should the workflow do?'), 'Quote the eligible renewals in PolicyDesk');
+    await user.click(screen.getByRole('button', { name: 'Find a way' }));
+    const card = within(await screen.findByRole('article', { name: 'Renewal quotes' }));
+    const parts = within(card.getByRole('list', { name: 'Who does each part' })).getAllByRole('listitem');
+    expect(parts[0]).toHaveTextContent('renewal_desk 1.2.0 · finds out, changes nothing');
+    expect(parts[2]).toHaveTextContent('PolicyDesk · changes something, so a person approves every run · only where “Eligible is yes”');
+    expect(parts[2]).toHaveTextContent('only where risk_desk agree; a disagreement goes to a person');
+  });
+});

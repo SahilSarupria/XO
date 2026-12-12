@@ -5,6 +5,7 @@ import type { WorkspaceRole } from '../platform/wire';
 import type { ChangeSetView } from '../platform/wire-xo-knowledge';
 import { useGuardedAction } from './actions';
 import { HowXoSeesYourBusiness } from './HowXoSeesYourBusiness';
+import { OrganisationRules } from './OrganisationRules';
 import { Badge, Button, EmptyState, formatWhen, loadedValue, ProblemNotice, Skeleton, useLoad } from './primitives';
 import { useSession } from './session';
 
@@ -52,6 +53,7 @@ export function WhatXoKnows(props: { workspaceId: string; role?: WorkspaceRole }
       ) : null}
 
       <HowXoSeesYourBusiness workspaceId={ws} {...(props.role !== undefined ? { role: props.role } : {})} />
+      <OrganisationRules workspaceId={ws} canManage={can(props.role, 'manage')} />
 
       <form
         className="cc-toolbar"

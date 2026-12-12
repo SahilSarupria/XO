@@ -38,7 +38,9 @@ import { loadCredentialsConfig } from '../credentials/credentials.js';
 import { constructedWorkflowsStore } from '../routes/constructed-workflow-routes.js';
 import type { WorkspaceDataConfig } from '../workspace/workspace-context.js';
 import type { WorkspaceRecord } from '../workspace/workspace.js';
-import { organisationStatements, proposeImportedStatements } from './organisation.js';
+import { currentSources } from '../goals/workspace-view.js';
+import { organisationStatements, proposeImportedStatements, workspaceOrganisation } from './organisation.js';
+import { listPolicies, proposeImportedPolicies } from './policies.js';
 
 interface Ctx {
   readonly workspace: WorkspaceRecord;
@@ -59,8 +61,12 @@ export interface SnapshotSummary {
   readonly createdAt: string;
   readonly createdBy: string;
   readonly bytes: number;
+  /** ADR 0094: the latest earlier version with exactly the same content (the same fingerprint), when there is one. */
+  readonly sameAs?: string;
   readonly contents: {
     readonly statements: number;
+    readonly policies: number;
+    readonly sources: number;
     readonly workflows: number;
     readonly integrations: number;
     readonly applications: number;
@@ -140,6 +146,8 @@ async function signingKey(c: Ctx): Promise<{ readonly privateKeyPem: string; rea
 // ---------------------------------------------------------------------------------------------------------------------------
 // Export
 
+/** Text with every file name it holds replaced by “a file”. */
+const withoutNames = (text: string, names: readonly string[]): string => names.reduce((t, n) => t.split(n).join('a file'), text);
 const enc = (v: unknown) => new TextEncoder().encode(JSON.stringify(v, null, 2));
 const nextVersion = (all: readonly SnapshotSummary[]): string => {
   const last = all
@@ -169,6 +177,20 @@ export async function exportOrganisation(c: Ctx, by: string): Promise<SnapshotSu
   }));
   const applications = (await listApplications(c)).map((a) => ({ name: a.name, version: a.version, system: a.system, digest: a.digest }));
   const packages = (await installedPackages(c)).map((p) => ({ name: p.name, version: p.version }));
+  // ADR 0094: the organisation's own rules, and references to the data it was understood from: each source by its id, kind,
+  // size and content digest, and each list by its name and columns. Never a file name, a row or a value.
+  const policies = (await listPolicies(c.workspace, c.dataConfig)).map(({ policyId: _p, statedAt: _s, basis: _b, ...p }) => p);
+  const current = await currentSources(c.workspace, c.dataConfig);
+  const names = current.map((r) => r.originalFilename).filter((n) => n.length >= 3);
+  const sources = current
+    .map((r) => ({ sourceId: r.sourceId, kind: r.extension, bytes: r.byteSize, sha256: r.digestSha256 }))
+    .sort((a, b) => a.sourceId.localeCompare(b.sourceId));
+  const lists =
+    (await workspaceOrganisation(c.workspace, c.dataConfig).catch(() => undefined))?.model.entityTypes.map((e) => ({
+      entityTypeId: e.id,
+      name: e.name,
+      columns: e.attributes.map((a) => ({ header: a.header, role: a.role })),
+    })) ?? [];
   const at = new Date().toISOString();
   const base = ManifestBuilder.create()
     .setIdentity({ formatVersion: '1.0', name, version, creatorDid: signerDid(c.workspace.workspaceId) })
@@ -184,7 +206,17 @@ export async function exportOrganisation(c: Ctx, by: string): Promise<SnapshotSu
       path: 'organisation/statements.json',
       data: enc({
         format: SNAPSHOT_FORMAT,
-        statements: statements.map((s) => ({ subject: s.subject, predicate: s.predicate, value: s.value, text: s.text, basis: s.basis })),
+        // a statement's words may name the file it was said about; a file name can carry a person's name, so it never leaves
+        statements: statements.map((s) => ({
+          subject: s.subject,
+          predicate: s.predicate,
+          value: s.value,
+          text: withoutNames(s.text, names),
+          basis: s.basis,
+        })),
+        policies,
+        lists,
+        sources,
       }),
       required: true,
     })
@@ -217,8 +249,14 @@ export async function exportOrganisation(c: Ctx, by: string): Promise<SnapshotSu
     createdAt: at,
     createdBy: by,
     bytes: bytes.byteLength,
+    ...(() => {
+      const same = [...all].reverse().find((x) => x.fingerprint === (signed.value.manifest.merkleRoot ?? ''));
+      return same !== undefined ? { sameAs: same.version } : {};
+    })(),
     contents: {
       statements: statements.length,
+      policies: policies.length,
+      sources: sources.length,
       workflows: workflows.length,
       integrations: integrations.length,
       applications: applications.length,
@@ -253,6 +291,8 @@ export interface ImportOutcome {
   readonly proposed: number;
   readonly alreadyHeld: number;
   readonly refused: number;
+  /** ADR 0094: the organisation's rules, proposed as a change set of their own (never approved by importing). */
+  readonly policies: { readonly changeSetId?: string; readonly proposed: number; readonly alreadyHeld: number; readonly refused: number };
   /** For a manager to attach again, with their own keys. */
   readonly integrations: readonly { readonly name: string; readonly system: string; readonly operations: number }[];
   readonly applications: readonly { readonly name: string; readonly version: string }[];
@@ -298,7 +338,7 @@ export async function importOrganisation(c: Ctx, actor: Actor, archive: Uint8Arr
       );
     signature = 'verified';
   }
-  const kg = component(bundle, 'knowledge_graph') as { format?: unknown; statements?: unknown } | undefined;
+  const kg = component(bundle, 'knowledge_graph') as { format?: unknown; statements?: unknown; policies?: unknown } | undefined;
   if (kg?.format !== SNAPSHOT_FORMAT || !Array.isArray(kg.statements)) bad('the snapshot holds no organisation statements');
   const rest = (component(bundle, 'workflows') ?? {}) as {
     integrations?: { name?: unknown; system?: unknown; operations?: unknown[] }[];
@@ -318,6 +358,16 @@ export async function importOrganisation(c: Ctx, actor: Actor, archive: Uint8Arr
     `snapshot:${m.name}@${m.version}`,
     `from the snapshot ${m.name}@${m.version} (${sig.signerDid}${signature === 'verified' ? ', signature verified' : ', signature not checked'}), proposed by ${actor.id}`,
   );
+  const rules = Array.isArray(kg!.policies)
+    ? await proposeImportedPolicies(
+        c.workspace,
+        c.dataConfig,
+        actor,
+        kg!.policies as unknown[],
+        `snapshot:${m.name}@${m.version}`,
+        `from the snapshot ${m.name}@${m.version} (${sig.signerDid}), proposed by ${actor.id}`,
+      )
+    : { proposed: 0, alreadyHeld: 0, refused: 0 };
   const s = (v: unknown) => (typeof v === 'string' ? v.slice(0, 80) : '');
   return {
     name: m.name,
@@ -326,6 +376,7 @@ export async function importOrganisation(c: Ctx, actor: Actor, archive: Uint8Arr
     signerDid: sig.signerDid,
     fromThisWorkspace: own,
     ...r,
+    policies: rules,
     integrations: (Array.isArray(rest.integrations) ? rest.integrations : []).slice(0, 50).map((i) => ({
       name: s(i.name),
       system: s(i.system),

@@ -29,6 +29,8 @@ import {
   type Integration,
   type IntegrationOperation,
 } from './integrations.js';
+import { factsOfRow, listPolicies, policyStops } from '../organisation/policies.js';
+import { judgeRow } from './judgments.js';
 import { decide as decideRow, pinnedPackage } from './packages.js';
 
 const RUN_ID = /^[A-Za-z0-9_.:-]{1,120}$/;
@@ -252,12 +254,13 @@ export function capabilityRuntime(
     if (u.means.package === undefined) throw new ConnectorError('DENIED', 'this step names no installed XO', 'none');
     const pkg = await pinnedPackage(c, u.means.package);
     const b = await load(ctx.runId);
+    const policies = await listPolicies(c.workspace, c.dataConfig);
     const added: Record<string, Record<string, string>> = Object.fromEntries(Object.entries(run.added).map(([k, v]) => [k, { ...v }]));
     let decided = 0;
     let withheld = 0;
     for (let k = 0; k < Math.min(b.batch.items.length, 5000); k++) {
       const values = rowValues(run, b.batch.items, k);
-      const r = decideRow(pkg, u.means.package.tree, inputsOf(u, values));
+      const r = decideRow(pkg, u.means.package.tree, inputsOf(u, values), { policies, row: values, today: b.asOf });
       const cols = added[String(k)] ?? {};
       // a decision not given leaves its columns blank, so a condition on it picks nothing; why is kept with the row
       for (const [out, col] of Object.entries(u.outputs)) cols[col] = r.outputs[out] ?? '';
@@ -268,7 +271,53 @@ export function capabilityRuntime(
     await writeRun(c, workflowId, ctx.runId, { ...run, added, reads: { ...run.reads, [u.id]: { read: decided, failed: withheld } } });
     return {
       read: decided,
-      summary: `${u.title} (${pkg.name} ${pkg.version}): ${plural(decided, 'row')} decided${withheld > 0 ? `, ${plural(withheld, 'row')} not decided (a fact missing, or withheld by its safety rules)` : ''}.`,
+      summary: `${u.title} (${pkg.name} ${pkg.version}): ${plural(decided, 'row')} decided${withheld > 0 ? `, ${plural(withheld, 'row')} not decided (a fact missing, or withheld by the organisation’s rules or the XO’s safety rules)` : ''}.`,
+    };
+  };
+
+  // ---- judge (ADR 0094): an installed XO's model-run capability over each row, at the approved version
+  const judge = async (args: Readonly<Record<string, unknown>>, ctx: { runId: string }): Promise<Json> => {
+    const u = useOf(args);
+    const run = await readRun(c, workflowId, ctx.runId);
+    if (run.reads[u.id] !== undefined) return { read: run.reads[u.id]!.read, summary: `${u.title}: done before in this run` };
+    if (u.means.package === undefined) throw new ConnectorError('DENIED', 'this step names no installed XO', 'none');
+    const pkg = await pinnedPackage(c, u.means.package);
+    const b = await load(ctx.runId);
+    const policies = await listPolicies(c.workspace, c.dataConfig);
+    const added: Record<string, Record<string, string>> = Object.fromEntries(Object.entries(run.added).map(([k, v]) => [k, { ...v }]));
+    let judged = 0;
+    let not = 0;
+    const rows = Math.min(b.batch.items.length, 200);
+    for (let k = 0; k < rows; k++) {
+      const values = rowValues(run, b.batch.items, k);
+      const r =
+        c.providerFor === undefined
+          ? { outputs: { 'Judged by': 'not judged: no model is reachable for this run' }, judged: false }
+          : await judgeRow(
+              { workspace: c.workspace, dataConfig: c.dataConfig, env: c.env, providerFor: c.providerFor },
+              pkg,
+              u.means.package.tree,
+              u.capability,
+              inputsOf(u, values),
+              { policies, row: values, today: b.asOf },
+            );
+      const cols = added[String(k)] ?? {};
+      for (const [out, col] of Object.entries(u.outputs)) cols[col] = r.outputs[out] ?? '';
+      added[String(k)] = cols;
+      if (r.judged) judged++;
+      else not++;
+    }
+    for (let k = rows; k < b.batch.items.length; k++) {
+      const cols = added[String(k)] ?? {};
+      for (const col of Object.values(u.outputs))
+        cols[col] = col === u.outputs['Judged by'] ? 'not judged: over the 200 rows judged in one run' : '';
+      added[String(k)] = cols;
+      not++;
+    }
+    await writeRun(c, workflowId, ctx.runId, { ...run, added, reads: { ...run.reads, [u.id]: { read: judged, failed: not } } });
+    return {
+      read: judged,
+      summary: `${u.title} (${pkg.name} ${pkg.version}): ${plural(judged, 'row')} judged${not > 0 ? `, ${plural(not, 'row')} not judged (not sure, a fact missing, no model, or withheld by a rule)` : ''}.`,
     };
   };
 
@@ -290,6 +339,7 @@ export function capabilityRuntime(
       );
       const prepared: PreparedEffect[] = [];
       const left: { use: string; label: string; why: string }[] = [];
+      const policies = await listPolicies(c.workspace, c.dataConfig);
       for (const u of effects) {
         const contract = contractById(u.capability)!;
         const op = u.means.via === 'integration' ? (await integration(u).catch(() => undefined))?.o : undefined;
@@ -300,11 +350,44 @@ export function capabilityRuntime(
           // a row whose condition could not be read is left out, and said; never guessed either way
           if (u.when !== undefined && (values[u.when.column] ?? '').trim() === '') {
             // ADR 0093: a decision an installed XO did not give says why (a fact missing, a safety rule)
-            const because = Object.values(run.added[String(k)] ?? {}).find((v) => /^(?:withheld by |not decided: )/.test(v));
+            const because = Object.values(run.added[String(k)] ?? {}).find((v) =>
+              /^(?:withheld by |not decided: |not judged: |not sure: )/.test(v),
+            );
             left.push({ use: u.id, label: item.label, why: because ?? `“${u.when.column}” could not be read` });
             continue;
           }
-          if (u.when !== undefined && truthy(values[u.when.column]) !== (u.when.is === 'yes')) continue;
+          if (u.when !== undefined && truthy(values[u.when.column]) !== (u.when.is === 'yes')) {
+            // ADR 0094: another XO that answers the same question and says this row IS one: a disagreement, for a person
+            const differs = (u.agree ?? []).find(
+              (a) => (values[a.column] ?? '').trim() !== '' && truthy(values[a.column]) === (a.is === 'yes'),
+            );
+            if (differs !== undefined) left.push({ use: u.id, label: item.label, why: disagreement(u, differs, values) });
+            continue;
+          }
+          // ADR 0094: every other answer to the same question must agree before anything is done
+          const unread = (u.agree ?? []).find((a) => (values[a.column] ?? '').trim() === '');
+          if (unread !== undefined) {
+            const because = Object.values(run.added[String(k)] ?? {}).find((v) =>
+              /^(?:withheld by |not decided: |not judged: |not sure: )/.test(v),
+            );
+            left.push({
+              use: u.id,
+              label: item.label,
+              why: because ?? `${unread.by} gave no answer (“${unread.column}”), so XO did not act`,
+            });
+            continue;
+          }
+          const against = (u.agree ?? []).find((a) => truthy(values[a.column]) !== (a.is === 'yes'));
+          if (against !== undefined) {
+            left.push({ use: u.id, label: item.label, why: disagreement(u, against, values) });
+            continue;
+          }
+          // ADR 0094: the organisation's own rules outrank everything else; one that cannot be checked stops the row
+          const stop = policyStops(policies, { capability: u.capability, family: contract.family }, factsOfRow(values), b.asOf);
+          if (stop !== undefined) {
+            left.push({ use: u.id, label: item.label, why: stop.why });
+            continue;
+          }
           const inputs = inputsOf(u, values);
           const files = Object.values(u.inputs).some((v) => 'files' in v) ? item.files : [];
           const fails = preconditionFails(contract, inputs, files.length);
@@ -591,7 +674,8 @@ export function capabilityRuntime(
     xo: {
       ...(uses.some((u) => u.kind === 'effect') ? { prepare_effects: prepare } : {}),
       ...(uses.some((u) => u.kind === 'effect' && u.means.via !== 'integration') ? { invoke_capability: invoke } : {}),
-      ...(uses.some((u) => u.kind === 'read' && u.means.via === 'package') ? { decide } : {}),
+      ...(uses.some((u) => u.kind === 'read' && u.means.via === 'package' && !u.capability.startsWith('judgments.')) ? { decide } : {}),
+      ...(uses.some((u) => u.kind === 'read' && u.capability.startsWith('judgments.')) ? { judge } : {}),
     },
     connectors,
   };
@@ -685,7 +769,8 @@ export async function lowerCapabilities(
         id: `read_${u.id}`,
         use: u.id,
         connector: u.means.integrationId ?? XO_CONNECTOR,
-        operation: u.means.via === 'package' ? 'decide' : capabilityOperation(u.capability),
+        operation:
+          u.means.via === 'package' ? (u.capability.startsWith('judgments.') ? 'judge' : 'decide') : capabilityOperation(u.capability),
       })),
     effects: uses
       .filter((u) => u.kind === 'effect')
@@ -704,4 +789,14 @@ export async function lowerCapabilities(
         };
       }),
   };
+}
+
+/** What a disagreement between two answers to one question is said as: who said what, and that a person decides. */
+function disagreement(
+  u: CapabilityUse,
+  other: NonNullable<CapabilityUse['agree']>[number],
+  values: Readonly<Record<string, string>>,
+): string {
+  const first = u.when!;
+  return `needs a person: the answers disagree (“${first.column}” is ${values[first.column] ?? ''}, ${other.by}’s “${other.column}” is ${values[other.column] ?? ''}); XO does not settle a disagreement`;
 }
