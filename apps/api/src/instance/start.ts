@@ -114,7 +114,14 @@ export async function startInstance(opts: StartInstanceOptions = {}): Promise<Ru
     const refreshRecovery = opened.dataDir !== undefined ? registerRecoveryGauges(metrics, opened.dataDir) : undefined;
     await refreshRecovery?.();
     let apiDataConfig: Parameters<typeof schedulerDepsFrom>[2]['dataConfig'];
+    // ADR 0094: for trying applications and integrations that run on this machine or this network (development only). It lets
+    // XO call private addresses and plain HTTP to them; it is refused in production, where every system is a public HTTPS host.
+    const allowPrivate = env['XO_ALLOW_PRIVATE_SYSTEMS'] === 'true';
+    if (allowPrivate && env['NODE_ENV'] === 'production')
+      throw new Error('XO_ALLOW_PRIVATE_SYSTEMS=true is for development only and is refused when NODE_ENV=production');
+    if (allowPrivate) logger.warn('XO_ALLOW_PRIVATE_SYSTEMS=true: XO may call systems on private addresses (development only)');
     const server = createHttpServer({
+      ...(allowPrivate ? { emailEndpoints: { egress: { allowPrivateNetwork: true } } } : {}),
       onDataConfig: (c) => (apiDataConfig = c),
       logger,
       env,
@@ -179,6 +186,7 @@ export async function startInstance(opts: StartInstanceOptions = {}): Promise<Ru
           },
           (line) => logger.warn(line),
         ),
+        ...(allowPrivate ? { egress: { allowPrivateNetwork: true } } : {}),
         missedSlots,
       });
       cleanups.push(stopScheduler);

@@ -619,6 +619,14 @@ export const SETTINGS: readonly SettingSpec[] = [
       'Where data may go when a model is asked something. strict_local: no hosted model or vision call is possible (models on this server only). masked_hosted: contracted hosted providers, typed requests only (schemas, synthetic records, filtered intent). open: anything; development only, refused in production.',
   },
   {
+    name: 'XO_ALLOW_PRIVATE_SYSTEMS',
+    group: 'models',
+    kind: { type: 'enum', values: ['true', 'false'] },
+    defaultText: 'false',
+    description:
+      'ADR 0094: lets XO call applications and integrations on private addresses (this machine, this network), plain HTTP included, for trying them out. Development only: refused in production.',
+  },
+  {
     name: 'XO_TOKEN_VAULT_RETENTION_DAYS',
     group: 'models',
     kind: int(1, 3650),
@@ -969,6 +977,11 @@ export function resolveSettings(processEnv: Env, options: ResolveSettingsOptions
     errors.push({
       name: 'XO_RESIDENCY',
       message: 'open is for development only and is refused in production (use strict_local or masked_hosted)',
+    });
+  if (env['XO_ALLOW_PRIVATE_SYSTEMS'] === 'true' && (env['XO_ENV'] === 'production' || env['NODE_ENV'] === 'production'))
+    errors.push({
+      name: 'XO_ALLOW_PRIVATE_SYSTEMS',
+      message: 'is for development only and is refused in production (every system XO calls is a public HTTPS host)',
     });
   if (env['XO_RESIDENCY'] === 'masked_hosted' && (env['XO_HOSTED_MODEL_PROVIDERS'] ?? '').trim() === '')
     errors.push({
