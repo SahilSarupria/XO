@@ -158,7 +158,7 @@ const CAPABILITY_PATHS: Record<string, Record<string, unknown>> = {
         'Add or replace an operation: the contract it fulfils, method, path, fields and where its outputs are (ADR 0092; manage role, recent sign-in)',
       'x-xo-permission': 'manage',
       description:
-        'Body `{ capability, label, method, path, query?, body?, outputs, maxAmount?, maxRunTotal? }`. Templates use the contract’s input names in braces. Checked against the contract; a replaced operation must be checked again. Money operations need maxAmount and maxRunTotal.',
+        'Body `{ capability, label, method, path, query?, body?, bodyFormat? (json | form), outputs, maxAmount?, maxRunTotal? }`. Templates use the contract’s input names in braces; field names may use bracket notation (`metadata[ref]`). Checked against the contract; a replaced operation must be checked again. Money operations need maxAmount and maxRunTotal.',
       parameters: [P('workspaceId'), P('integrationId')],
       responses: { '201': { description: '{ operation }' }, '400': { description: 'The operation does not keep its contract' } },
     },
@@ -189,6 +189,150 @@ const CAPABILITY_PATHS: Record<string, Record<string, unknown>> = {
 };
 
 /** ADR 0091 — what XO understands about the organisation, and how the organisation corrects it. */
+/** ADR 0093: attached applications (Application XOs), and the organisation as a private, versioned package. */
+const APPLICATION_PATHS: Record<string, Record<string, unknown>> = {
+  '/workspaces/{workspaceId}/applications': {
+    get: {
+      summary: 'Attached applications: what each keeps, offers and sends, and any upgrade waiting; never a key (ADR 0093; read role)',
+      'x-xo-permission': 'read',
+      parameters: [P('workspaceId')],
+      responses: { '200': { description: '{ applications }' } },
+    },
+    post: {
+      summary:
+        'Attach an application by its API address and key; XO fetches and checks its manifest (ADR 0093; manage role, recent sign-in)',
+      'x-xo-permission': 'manage',
+      description:
+        'Body `{ url, auth?: { kind: bearer | header | none, header? }, key? }`. XO reads `<url>/.well-known/xo-application.json` (format `xo.application/1`: name, version, system, entities, operations mapped to capability contracts, events), checks every operation against its contract, and declares them on the application’s integration, none checked. Answers 201 `{ application, appKey }`: the application’s own key for XO’s API (`/apps/v1/*`), shown once.',
+      parameters: [P('workspaceId')],
+      responses: {
+        '201': { description: '{ application, appKey, note }' },
+        '400': { description: 'The manifest is not valid' },
+        '412': { description: 'The application could not be reached' },
+      },
+    },
+  },
+  '/workspaces/{workspaceId}/applications/{applicationId}': {
+    get: {
+      summary: 'One attached application, with any proposed upgrade and what it changes (ADR 0093; read role)',
+      'x-xo-permission': 'read',
+      parameters: [P('workspaceId'), P('applicationId')],
+      responses: { '200': { description: '{ application }' } },
+    },
+    delete: {
+      summary: 'Detach an application: its integration and operations are removed (ADR 0093; manage role)',
+      'x-xo-permission': 'manage',
+      parameters: [P('workspaceId'), P('applicationId')],
+      responses: { '200': { description: '{ detached }' } },
+    },
+  },
+  '/workspaces/{workspaceId}/applications/{applicationId}/sync': {
+    post: {
+      summary:
+        'Fetch the application’s manifest again; a change is kept as a proposed upgrade, nothing else changes (ADR 0093; manage role)',
+      'x-xo-permission': 'manage',
+      parameters: [P('workspaceId'), P('applicationId')],
+      responses: { '200': { description: '{ application, changed }' } },
+    },
+  },
+  '/workspaces/{workspaceId}/applications/{applicationId}/upgrade': {
+    post: {
+      summary:
+        'Apply the proposed upgrade, confirmed by its digest; changed operations are no longer checked (ADR 0093; manage role, recent sign-in)',
+      'x-xo-permission': 'manage',
+      description: 'Body `{ digest }`, as the sync showed it.',
+      parameters: [P('workspaceId'), P('applicationId')],
+      responses: { '200': { description: '{ application }' }, '412': { description: 'No upgrade, or a different one' } },
+    },
+  },
+  '/workspaces/{workspaceId}/applications/{applicationId}/key': {
+    post: {
+      summary: 'A new key for the application’s use of XO; the old one stops working (ADR 0093; manage role, recent sign-in)',
+      'x-xo-permission': 'manage',
+      parameters: [P('workspaceId'), P('applicationId')],
+      responses: { '200': { description: '{ appKey }' } },
+    },
+  },
+  '/workspaces/{workspaceId}/applications/{applicationId}/subscriptions': {
+    put: {
+      summary: 'Start an approved workflow when the application sends one of its events (ADR 0093; manage role)',
+      'x-xo-permission': 'manage',
+      description: 'Body `{ event, workflowId }`. The run waits for every approval its workflow has.',
+      parameters: [P('workspaceId'), P('applicationId')],
+      responses: { '200': { description: '{ application }' } },
+    },
+  },
+  '/workspaces/{workspaceId}/applications/{applicationId}/subscriptions/{event}/{workflowId}': {
+    delete: {
+      summary: 'Stop starting a workflow on an application’s event (ADR 0093; manage role)',
+      'x-xo-permission': 'manage',
+      parameters: [P('workspaceId'), P('applicationId'), P('event'), P('workflowId')],
+      responses: { '200': { description: '{ application }' } },
+    },
+  },
+  '/workspaces/{workspaceId}/organisation/snapshots': {
+    get: {
+      summary: 'The organisation’s snapshots: versions, signer, what each holds (ADR 0093; read role)',
+      'x-xo-permission': 'read',
+      parameters: [P('workspaceId')],
+      responses: { '200': { description: '{ snapshots }' } },
+    },
+    post: {
+      summary: 'A new signed, versioned private package of the organisation (ADR 0093; manage role)',
+      'x-xo-permission': 'manage',
+      description:
+        'Holds the approved organisation statements, approved workflows’ goals and capability kinds, the shapes of integrations and applications, and installed packages; never an address, a key, a row or a value. Signed with the workspace’s own key; its public key is in the answer.',
+      parameters: [P('workspaceId')],
+      responses: { '201': { description: '{ snapshot }' } },
+    },
+  },
+  '/workspaces/{workspaceId}/organisation/snapshots/{version}': {
+    get: {
+      summary: 'One snapshot as a .xo archive, base64 (ADR 0093; manage role)',
+      'x-xo-permission': 'manage',
+      parameters: [P('workspaceId'), P('version')],
+      responses: { '200': { description: '{ snapshot, archive }' } },
+    },
+  },
+  '/workspaces/{workspaceId}/organisation/snapshots/import': {
+    post: {
+      summary:
+        'Import a snapshot: its statements are proposed as one change set for review, nothing approved (ADR 0093; manage role, recent sign-in)',
+      'x-xo-permission': 'manage',
+      description:
+        'Body `{ archive (base64), publicKeyPem? }`. Every component is checked against the manifest; the signature is checked with the key given (or this workspace’s own); one that does not verify refuses the import.',
+      parameters: [P('workspaceId')],
+      responses: { '200': { description: '{ import, note }' }, '412': { description: 'The signature does not verify' } },
+    },
+  },
+  '/apps/v1/me': {
+    get: {
+      summary: 'An attached application: what XO knows of it, and the decisions it may ask for (ADR 0093; the application’s own key)',
+      responses: { '200': { description: '{ application, decisions }' }, '401': { description: 'Not an application key' } },
+    },
+  },
+  '/apps/v1/decide': {
+    post: {
+      summary: 'One decision of an installed XO over the facts sent, with the rules that applied and its safety outcome (ADR 0093)',
+      description: 'Body `{ decision, facts }`. Only ids and counts are kept.',
+      responses: { '200': { description: '{ decision, package, version, decided, answer, withheld? }' } },
+    },
+  },
+  '/apps/v1/events': {
+    post: {
+      summary: 'An event the application declared; subscribed workflows start a run, under every approval they have (ADR 0093)',
+      description: 'Body `{ event, id? }`. The same id twice starts nothing more.',
+      responses: { '202': { description: '{ accepted, started, skipped }' } },
+    },
+  },
+  '/apps/v1/changed': {
+    post: {
+      summary: 'The application says its manifest changed; XO keeps any change as a proposed upgrade (ADR 0093)',
+      responses: { '202': { description: '{ changed, note }' } },
+    },
+  },
+};
+
 const ORGANISATION_PATHS: Record<string, Record<string, unknown>> = {
   '/workspaces/{workspaceId}/organisation': {
     get: {
@@ -2700,6 +2844,7 @@ export const openApiDocument = {
     ...GOAL_PLAN_PATHS,
     ...ORGANISATION_PATHS,
     ...CAPABILITY_PATHS,
+    ...APPLICATION_PATHS,
     '/workspaces/{workspaceId}/extensions/{extensionId}/waiting/{sourceId}': {
       post: {
         summary: 'Decide on a document the extension could not record (author role)',

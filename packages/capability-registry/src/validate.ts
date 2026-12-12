@@ -90,23 +90,30 @@ export function providerProblems(p: Provider, all: readonly CapabilityContract[]
   return out;
 }
 
-/** Every problem in the catalogue and the providers; empty when the registry keeps its rules. */
-export function registryProblems(): ContractProblem[] {
+/**
+ * Every problem in the catalogue and the providers; empty when the registry keeps its rules. ADR 0093: with an installed
+ * package's contracts and provider, the same rules hold for them, against the whole list.
+ */
+export function registryProblems(
+  extra: { readonly contracts?: readonly CapabilityContract[]; readonly providers?: readonly Provider[] } = {},
+): ContractProblem[] {
+  const all = [...CATALOGUE, ...(extra.contracts ?? [])];
+  const providers = [...PROVIDERS, ...(extra.providers ?? [])];
   const ids = new Set<string>();
   const out: ContractProblem[] = [];
-  for (const c of CATALOGUE) {
+  for (const c of all) {
     if (ids.has(c.id)) out.push({ id: c.id, problem: 'declared twice' });
     ids.add(c.id);
-    for (const p of contractProblems(c)) out.push({ id: c.id, problem: p });
+    for (const p of contractProblems(c, all)) out.push({ id: c.id, problem: p });
   }
   const pids = new Set<string>();
-  for (const p of PROVIDERS) {
+  for (const p of providers) {
     if (pids.has(p.id)) out.push({ id: p.id, problem: 'provider declared twice' });
     pids.add(p.id);
-    for (const x of providerProblems(p)) out.push({ id: p.id, problem: x });
+    for (const x of providerProblems(p, all)) out.push({ id: p.id, problem: x });
   }
-  for (const c of CATALOGUE)
-    if (!PROVIDERS.some((p) => p.bindings.some((x) => x.capability === c.id)))
+  for (const c of all)
+    if (!providers.some((p) => p.bindings.some((x) => x.capability === c.id)))
       out.push({ id: c.id, problem: 'no provider implements or plans it' });
   return out;
 }

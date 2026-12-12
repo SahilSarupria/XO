@@ -129,7 +129,7 @@ interface PromptStrategies {
   fragments?: { id?: string; text: string; requires?: HostCapability }[];
 }
 
-interface SafetyRule {
+export interface SafetyRule {
   id: string;
   description?: string;
   applies_to: 'input' | 'output';
@@ -137,6 +137,54 @@ interface SafetyRule {
   action: 'block' | 'warn';
   message?: string;
   override_output?: Record<string, unknown>;
+}
+
+/** The safety rules in a package's `safety_rules` component (anything else in it is ignored). */
+export function parseSafetyRules(json: unknown): SafetyRule[] {
+  const rules = (json as { rules?: unknown } | null | undefined)?.rules;
+  if (!Array.isArray(rules)) return [];
+  return rules.filter(
+    (r): r is SafetyRule =>
+      typeof r === 'object' &&
+      r !== null &&
+      typeof (r as SafetyRule).id === 'string' &&
+      ((r as SafetyRule).applies_to === 'input' || (r as SafetyRule).applies_to === 'output') &&
+      typeof (r as SafetyRule).when === 'string' &&
+      ((r as SafetyRule).action === 'block' || (r as SafetyRule).action === 'warn'),
+  );
+}
+
+/**
+ * The one safety gate: every rule over an input text or an output's fields. A rule that cannot be evaluated (a missing field)
+ * counts as not triggered for `warn` and as triggered for `block`: safety fails closed. Used by the capability layer and by
+ * any host that runs a package's decisions itself (ADR 0093), so a package's rules mean the same thing everywhere.
+ */
+export function evaluateSafetyRules(
+  rules: readonly SafetyRule[],
+  ctx: { readonly input?: string; readonly output?: Readonly<Record<string, unknown>> },
+): SafetyDecision {
+  const violations: SafetyViolation[] = [];
+  let override: Record<string, unknown> | undefined;
+  for (const rule of rules) {
+    let scope: Scope;
+    if (rule.applies_to === 'input') {
+      if (ctx.input === undefined) continue;
+      scope = { input_text: ctx.input };
+    } else {
+      if (ctx.output === undefined) continue;
+      scope = ctx.output as Scope;
+    }
+    let hit = false;
+    try {
+      hit = Boolean(evaluateExpression(rule.when, scope));
+    } catch {
+      hit = rule.action === 'block';
+    }
+    if (!hit) continue;
+    violations.push({ ruleId: rule.id, action: rule.action, message: rule.message ?? rule.description ?? rule.id });
+    if (rule.action === 'block' && override === undefined && rule.override_output !== undefined) override = rule.override_output;
+  }
+  return { allowed: !violations.some((v) => v.action === 'block'), violations, ...(override !== undefined ? { override } : {}) };
 }
 
 function component(bundle: PackageBundle, kind: ComponentKind): Uint8Array | undefined {
@@ -397,30 +445,7 @@ export function createCapabilityLayer(bundle: PackageBundle, options: LayerOptio
     weightsPatch: () => null,
 
     safetyGate(ctx): SafetyDecision {
-      const violations: SafetyViolation[] = [];
-      let override: Record<string, unknown> | undefined;
-      for (const rule of safetyRules) {
-        let scope: Scope;
-        if (rule.applies_to === 'input') {
-          if (ctx.input === undefined) continue;
-          scope = { input_text: ctx.input };
-        } else {
-          if (ctx.output === undefined) continue;
-          scope = ctx.output as Scope;
-        }
-        let hit = false;
-        try {
-          hit = Boolean(evaluateExpression(rule.when, scope));
-        } catch {
-          // A rule that cannot be evaluated on this output (missing field) is treated as not triggered for
-          // 'warn' and as triggered for 'block': safety fails closed.
-          hit = rule.action === 'block';
-        }
-        if (!hit) continue;
-        violations.push({ ruleId: rule.id, action: rule.action, message: rule.message ?? rule.description ?? rule.id });
-        if (rule.action === 'block' && override === undefined && rule.override_output !== undefined) override = rule.override_output;
-      }
-      return { allowed: !violations.some((v) => v.action === 'block'), violations, ...(override !== undefined ? { override } : {}) };
+      return evaluateSafetyRules(safetyRules, ctx);
     },
 
     requiresEvidence: evidenceRequired,

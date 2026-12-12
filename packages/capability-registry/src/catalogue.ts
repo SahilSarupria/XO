@@ -316,6 +316,8 @@ export const CATALOGUE: readonly CapabilityContract[] = [
       }),
       opt('Amount paid', 'number', 'how much was received', { role: 'money' }),
       opt('Paid on', 'date', 'when it was received', { role: 'date' }),
+      // ADR 0093: the payment system's own id for it, so a later change (a refund) can name the payment it is about
+      opt('Payment id', 'string', 'the payment system’s id for the payment', { role: 'identifier' }),
     ],
     permission: 'payments.read',
   }),

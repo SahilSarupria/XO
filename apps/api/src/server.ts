@@ -13,6 +13,7 @@ import { readRecipientRules } from './email/recipient-rules.js';
 import { FsSourceConnectionStore } from './source-connections/store.js';
 import type { ExternalToolAdapter } from '@xo/adapters';
 import { AGENT_PATHS } from './routes/agent-routes.js';
+import { APP_PATHS } from './routes/application-routes.js';
 import { runWithProtection } from '@xo/ai-core';
 import { DataProtection, workspaceIdOfPath } from './protection/data-protection.js';
 import { DEVELOPMENT_TRUST_WARNING, assertTrustPolicyAllowedHere, loadOperatorTrustPolicy, type PackageTrustPolicy } from '@xo/package-sdk';
@@ -469,6 +470,8 @@ export function buildRouter(deps: ServerDeps = {}): Router {
         ...(deps.billing !== undefined ? BILLING_PUBLIC_PATHS : []),
         OAUTH_CALLBACK_PATH,
         ...AGENT_PATHS,
+        // ADR 0093: an attached application's own key (xoapp.…) is checked by those routes, never a person's credential
+        ...APP_PATHS,
       ],
     }),
   );

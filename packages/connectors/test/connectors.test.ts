@@ -338,3 +338,39 @@ describe('file connector: createRoots (opt-in, never by default)', () => {
     assert.equal(existsSync('/zz-xo-test.txt'), false);
   });
 });
+
+describe('ADR 0093: form bodies', () => {
+  it('encodes nested values in bracket notation and leaves nulls out', async () => {
+    const { formEncode } = await import('../src/index.js');
+    assert.equal(
+      formEncode({ payment_intent: 'pi_1', amount: 1275, metadata: { ref: 'M 1&2' }, items: ['a', 'b'], gone: null, 'meta[x]': 'y' }),
+      'payment_intent=pi_1&amount=1275&metadata%5Bref%5D=M+1%262&items%5B0%5D=a&items%5B1%5D=b&meta%5Bx%5D=y',
+    );
+  });
+  it('sends a form when the connector is set to, with its content type', async () => {
+    let sent: { body?: unknown; type?: string } = {};
+    const c = httpConnector(
+      {
+        baseUrl: 'https://api.example.com',
+        methods: ['POST'],
+        pathPatterns: ['/v1/refunds'],
+        maxResponseBytes: 1000,
+        bodyEncoding: 'form',
+      },
+      {
+        fetch: (async (_u: unknown, init: RequestInit) => {
+          sent = { body: init.body, type: (init.headers as Record<string, string>)['content-type'] };
+          return new Response('{"id":"re_1"}', { status: 200, headers: { 'content-type': 'application/json' } });
+        }) as typeof fetch,
+        resolve: async () => ['93.184.216.34'],
+      },
+    );
+    const out = (await c.operations['send']!.execute(
+      { path: '/v1/refunds', method: 'POST', body: { payment_intent: 'pi_1', amount: 5 } },
+      { runId: 'r', stepId: 's', signal: new AbortController().signal, secret: () => '' },
+    )) as { body: { id: string } };
+    assert.equal(sent.type, 'application/x-www-form-urlencoded');
+    assert.equal(sent.body, 'payment_intent=pi_1&amount=5');
+    assert.equal(out.body.id, 're_1');
+  });
+});

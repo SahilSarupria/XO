@@ -17,11 +17,15 @@
  *
  * Every change is audited with ids and counts only.
  */
-import { CATALOGUE, discover, PROVIDERS, readNeeds, type Candidate, type RowShape } from '@xo/capability-registry';
+import { discover, packageProviders, PROVIDERS, readNeeds, type Candidate, type RowShape } from '@xo/capability-registry';
 import { NotFoundError, XoError, ErrorCode } from '@xo/errors';
 import { recordAudit } from '../audit/record.js';
 import { requireRecentAuthentication } from '../auth/step-up.js';
+import { listApplications } from '../capabilities/applications.js';
 import { workspaceCapabilities } from '../capabilities/means.js';
+import { proposeNeeds } from '../capabilities/propose.js';
+import { envProviderFactory, guardedFactory, type ProviderFactory } from '../chat/model-provider.js';
+import { resolveResidency, type ResidencyPolicy } from '@xo/ai-core';
 import { planMembers } from '../goals/members.js';
 import { workspaceOrganisation } from '../organisation/organisation.js';
 import { resolveEntityType, wordsOfGoal } from '@xo/understanding';
@@ -56,8 +60,14 @@ export function registerCapabilityRoutes(
   workspaceStore: WorkspaceStore,
   dataConfig: WorkspaceDataConfig,
   env: Readonly<Record<string, string | undefined>>,
-  options: { readonly egress?: Partial<EgressPolicy> } = {},
+  options: {
+    readonly egress?: Partial<EgressPolicy>;
+    readonly providerFactory?: ProviderFactory;
+    readonly residency?: ResidencyPolicy;
+  } = {},
 ): void {
+  const residency = options.residency ?? resolveResidency(process.env);
+  const providerFor = guardedFactory(options.providerFactory ?? envProviderFactory(process.env, residency), residency);
   const ctx = (w: Parameters<typeof listIntegrations>[0]['workspace']) => ({ workspace: w, dataConfig, env });
   const body = async (req: ApiRequest) => {
     const b = await req.json<Record<string, unknown>>();
@@ -69,12 +79,20 @@ export function registerCapabilityRoutes(
   router.get('/workspaces/:workspaceId/capabilities', async (req) => {
     const w = await requireOwnedWorkspace(req, workspaceStore);
     await requirePermission(req, w, 'read', dataConfig);
-    const { resolved } = await workspaceCapabilities(ctx(w), callerIdentityId(req));
+    const { resolved, means } = await workspaceCapabilities(ctx(w), callerIdentityId(req));
     return json(200, {
       capabilities: resolved.map((r) => ({ ...r.contract, state: r.state, means: r.means })),
-      providers: PROVIDERS.map((p) => ({ id: p.id, name: p.name, via: p.via, system: p.system, connect: p.connect, bindings: p.bindings })),
+      // ADR 0093: installed XO packages are providers like any other
+      providers: [...PROVIDERS, ...packageProviders(means)].map((p) => ({
+        id: p.id,
+        name: p.name,
+        via: p.via,
+        system: p.system,
+        connect: p.connect,
+        bindings: p.bindings,
+      })),
       counts: {
-        total: CATALOGUE.length,
+        total: resolved.length,
         authorized: resolved.filter((r) => r.state === 'authorized').length,
         unverified: resolved.filter((r) => r.state === 'unverified').length,
         available: resolved.filter((r) => r.state === 'available').length,
@@ -99,7 +117,9 @@ export function registerCapabilityRoutes(
     };
     const { means, resolved } = await workspaceCapabilities(ctx(w), callerIdentityId(req));
     const reading = readNeeds(goal);
-    const found = discover(reading.needs, resolved, rows, means);
+    // ADR 0093: clauses XO's own words cannot read are proposed by the workspace's model (when one is reachable) and checked
+    const proposal = await proposeNeeds({ workspace: w, dataConfig, env, providerFor }, { goal, rows, means, resolved });
+    const found = discover(proposal.needs, resolved, rows, means);
     return json(200, {
       ...(list !== undefined ? { rows: { list: list.name, columns: rows.columns } } : {}),
       needs: found.map((d) => ({
@@ -109,7 +129,9 @@ export function registerCapabilityRoutes(
         candidates: d.candidates.slice(0, 5).map(summary),
         ...(d.proposed !== undefined ? { proposed: d.proposed } : {}),
       })),
-      unread: reading.unread,
+      unread: reading.unread.filter((c) => !proposal.proposed.some((p) => p.clause === c)),
+      proposedByModel: proposal.proposed,
+      refused: proposal.refused,
     });
   });
 
@@ -153,6 +175,12 @@ export function registerCapabilityRoutes(
     const w = await requireOwnedWorkspace(req, workspaceStore);
     await requirePermission(req, w, 'manage', dataConfig, { action: 'remove an integration' });
     const id = req.params['integrationId'] ?? '';
+    // ADR 0093: an attached application's operations go with the application
+    if ((await listApplications(ctx(w))).some((a) => a.integrationId === id))
+      throw new XoError(
+        ErrorCode.PRECONDITION_FAILED,
+        'this integration belongs to an attached application; detach the application instead',
+      );
     if (!(await removeIntegration(ctx(w), id))) throw new NotFoundError('no such integration');
     await recordAudit(req, w, dataConfig, {
       event: 'integration.removed',
@@ -181,6 +209,7 @@ export function registerCapabilityRoutes(
       path: typeof b['path'] === 'string' ? b['path'] : '',
       ...(query !== undefined ? { query } : {}),
       ...(reqBody !== undefined ? { body: reqBody } : {}),
+      ...(b['bodyFormat'] !== undefined ? { bodyFormat: b['bodyFormat'] } : {}),
       outputs: record(b['outputs'], 'outputs') ?? {},
       ...(maxAmount !== undefined ? { maxAmount } : {}),
       ...(maxRunTotal !== undefined ? { maxRunTotal } : {}),

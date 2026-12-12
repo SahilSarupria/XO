@@ -362,14 +362,15 @@ Each item names the workstream that owns the fix. None is fixed by UW-0 except w
 - **Real systems.** No named-vendor adapter is built: Salesforce, HubSpot, Zoho, QuickBooks, Xero, Tally, Stripe, Razorpay,
   DocuSign and Twilio are listed as planned. A system with an HTTPS JSON API can be declared as an integration. Declared
   integrations are tested against a fake server on this machine, not against any vendor's sandbox.
-- **What a declared integration can speak.** JSON over HTTPS, one key in `Authorization: Bearer` or one named header, and the
-  declared paths only. There is no OAuth per integration, no pagination, no form or multipart bodies, and no response other than
-  JSON (outputs are read by JSON pointer, or the HTTP status).
+- **What a declared integration can speak.** JSON or form bodies (ADR 0093) over HTTPS, one key in `Authorization: Bearer` or one
+  named header, and the declared paths only. There is no OAuth per integration (so Zoho's hourly tokens are not supported), no
+  pagination, no multipart bodies, and no response other than JSON (outputs are read by JSON pointer, or the HTTP status).
 - **Checking an operation.** A read is checked by one live call. A change is checked only by a manager confirming the exact
   request XO would send; XO cannot know the system accepts it until the first approved run.
 - **Reading needs.** Needs are read deterministically from the goal's clauses, with the catalogue's verbs and generic objects plus
-  the business's own operation names. The model does not propose needs or capability steps yet. A clause with no verb the
-  catalogue knows is said as unread.
+  the business's own operation names. Since ADR 0093, a model proposes contracts for clauses the rules cannot read, checked
+  against the goal's words and the catalogue. The model's proposals are tested with a scripted model, not measured on real
+  models, and a model picking the wrong (but grounded) contract is caught only by the person reviewing the design.
 - **Conditions and branches.** A condition on rows is yes or no on a flag a read added ("those who have paid", "the rest"). Other
   conditions stay with the plan's own filters. Independent changes run one after another (no concurrency across branches).
 - **Verification.**
@@ -382,3 +383,24 @@ Each item names the workstream that owns the fix. None is fixed by UW-0 except w
 - **Admission.** An emergency stop on an integration holds a run before its first call there. The run is not refused when it
   starts, because constructed workflows are not admission-checked against connector stops.
 - **Waiting.** A plan cannot wait a set time between steps yet (`orchestration.wait.timer` is planned).
+
+## Installed XOs, Application XOs and organisation snapshots (ADR 0093)
+
+- **Real systems.** Stripe's wire format is tested against a fake that speaks it. The opt-in Stripe test-mode test
+  (`apps/api/test/stripe-sandbox.test.ts`, `XO_SANDBOX_STRIPE_KEY=sk_test_…`) has not been run against Stripe: the workspace it
+  was written in cannot reach `api.stripe.com`. No benchmark yet compares XO with a general-purpose model on goals like these.
+- **Package capabilities.** Only decision trees become capabilities. Model-run package capabilities, knowledge graphs and case
+  libraries do not feed goals yet. A decision's facts come from columns whose headers name them; a fact that must be derived
+  (days until a date) needs its own column. When a package is upgraded, workflows approved with the old version stop at that
+  step and must be designed again.
+- **Several XOs.** Each package's safety rules apply to its own decisions; there is no cross-package conflict resolution,
+  composition of decision trees, or precedence between packages.
+- **Applications.** An application's operations must map to XO's catalogue contracts; it cannot add contracts of its own. Its
+  entities are shown but not mapped into the organisation model. Sync happens when a manager asks or the application says it
+  changed; there is no periodic check. An event starts a run over the workspace's own data; the event's fields are not passed
+  into the run. There is no SDK for applications, and the per-application limit (600 requests a minute) is kept in memory on
+  one instance.
+- **Snapshots.** Snapshots are private to the workspace and are moved by hand (download, then import). There is no registry
+  publication, marketplace or ecosystem distribution, and learning does not produce new XO versions. Importing proposes only
+  the organisation's statements; integrations, applications and packages are listed for a manager to set up again. A signature
+  is checked only when the exporter's public key is given (or it is the workspace's own).

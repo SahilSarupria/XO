@@ -13,6 +13,7 @@ import { readStops } from '../workflow-controls/emergency-stops.js';
 import { workspaceStateStore, type WorkspaceDataConfig } from '../workspace/workspace-context.js';
 import type { WorkspaceRecord } from '../workspace/workspace.js';
 import { listIntegrations } from './integrations.js';
+import { installedPackages } from './packages.js';
 
 interface Ctx {
   readonly workspace: WorkspaceRecord;
@@ -67,6 +68,8 @@ export async function workspaceMeans(c: Ctx, callerId: string): Promise<Workspac
         verified: o.verified !== undefined,
       })),
     })),
+    // ADR 0093: what installed XO packages decide
+    packages: (await installedPackages(c).catch(() => [])).map((p) => p.capabilities),
     model: settings?.model.primary !== null && settings?.model.primary !== undefined,
     members: (await planMembers(c.workspace, callerId)).length,
     // a stop on the whole workspace stops every outside system; otherwise connector and capability stops by their target

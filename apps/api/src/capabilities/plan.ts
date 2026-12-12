@@ -8,6 +8,7 @@ import {
   readNeeds,
   synthesize,
   type CapabilityPlan,
+  type Need,
   type ResolvedCapability,
   type Role,
   type RowShape,
@@ -48,10 +49,21 @@ export function capabilityPlanFor(i: {
   readonly org?: OrganisationModel;
   readonly means: WorkspaceMeans;
   readonly resolved: readonly ResolvedCapability[];
+  /** The goal's needs when a model already proposed some (ADR 0093, propose.ts); otherwise read from the goal's own words. */
+  readonly needs?: readonly Need[];
 }): CapabilityPlan & { readonly rows: RowShape } {
   const p = asPipeline(i.plan);
   const rows = rowShapeOf(i.plan, i.headers, i.org);
-  const discoveries = discover(readNeeds(i.goal).needs, i.resolved, rows, i.means);
+  const discoveries = discover(
+    i.needs ??
+      readNeeds(
+        i.goal,
+        i.resolved.map((r) => r.contract),
+      ).needs,
+    i.resolved,
+    rows,
+    i.means,
+  );
   const plan = synthesize(discoveries, rows, {
     nativeHandled: (_need, c) =>
       (c.id === 'communication.email.send' && p.message !== undefined) ||

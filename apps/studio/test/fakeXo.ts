@@ -224,6 +224,9 @@ export class FakeXo {
   capabilityList: Array<Record<string, any>> = [];
   integrationList: Array<Record<string, any>> = [];
   integrationRequests: Array<{ method: string; path: string; body: unknown }> = [];
+  /** ADR 0093: attached applications and kept versions of the organisation. */
+  applicationList: Array<Record<string, any>> = [];
+  snapshotList: Array<Record<string, any>> = [];
   instanceStop: { at: string; reason?: string } | undefined;
   stops: Array<{ scope: string; target: string; by: string; at: string; reason?: string }> = [];
   stopCalls: Array<{ action: 'engage' | 'release'; scope: string; target: string; reason?: string }> = [];
@@ -1523,6 +1526,50 @@ export class FakeXo {
         this.integrationList = this.integrationList.filter((x) => x['integrationId'] !== m![1]);
         return reply(200, { removed: m[1] });
       }
+    }
+    // ---- ADR 0093: applications and kept versions
+    if (method === 'GET' && /^\/workspaces\/[^/]+\/applications$/.test(path)) return reply(200, { applications: this.applicationList });
+    if (method === 'POST' && /^\/workspaces\/[^/]+\/applications$/.test(path)) {
+      const b = body as Record<string, any>;
+      const a = {
+        applicationId: `app_${this.applicationList.length + 1}`,
+        integrationId: `int_app_${this.applicationList.length + 1}`,
+        name: 'PolicyDesk',
+        version: '1.0.0',
+        system: 'crm',
+        operations: [{ id: 'create_quote', label: 'Create renewal quote', operationId: 'op_1' }],
+        events: [{ name: 'policy.updated' }],
+        entities: [{ name: 'policy' }],
+        subscriptions: [],
+        url: b['url'],
+      };
+      this.applicationList.push(a);
+      return reply(201, { application: a, appKey: 'xoapp.ws.app_1.secret' });
+    }
+    if (method === 'POST' && (m = path.match(/^\/workspaces\/[^/]+\/applications\/([^/]+)\/sync$/))) {
+      const a = this.applicationList.find((x) => x['applicationId'] === m![1]);
+      return a === undefined
+        ? err(404, 'XO_NOT_FOUND', 'no such application')
+        : reply(200, { application: a, changed: a['pending'] !== undefined });
+    }
+    if (method === 'POST' && (m = path.match(/^\/workspaces\/[^/]+\/applications\/([^/]+)\/upgrade$/))) {
+      const a = this.applicationList.find((x) => x['applicationId'] === m![1]);
+      if (a === undefined || a['pending'] === undefined) return err(412, 'XO_PRECONDITION_FAILED', 'no upgrade');
+      a['version'] = a['pending']['version'];
+      delete a['pending'];
+      return reply(200, { application: a });
+    }
+    if (method === 'GET' && /^\/workspaces\/[^/]+\/organisation\/snapshots$/.test(path))
+      return reply(200, { snapshots: this.snapshotList });
+    if (method === 'POST' && /^\/workspaces\/[^/]+\/organisation\/snapshots$/.test(path)) {
+      const s = {
+        version: `1.0.${this.snapshotList.length}`,
+        createdAt: '2026-12-12T10:00:00.000Z',
+        signerDid: 'did:xo:workspace:ws',
+        contents: { statements: 2, workflows: 1, integrations: 1, applications: 1, packages: 0 },
+      };
+      this.snapshotList.unshift(s);
+      return reply(201, { snapshot: s });
     }
     // ---- ADR 0091: the organisation model
     const orgBody = (extra: Record<string, unknown> = {}) => ({

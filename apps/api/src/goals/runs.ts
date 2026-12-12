@@ -25,7 +25,7 @@ export interface PlanWorkflowRef {
   };
 }
 
-export type RunTrigger = 'person' | 'schedule' | 'new_documents';
+export type RunTrigger = 'person' | 'schedule' | 'new_documents' | 'application_event';
 
 export interface TriggerState {
   readonly paused?: boolean;

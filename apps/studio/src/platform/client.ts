@@ -28,6 +28,15 @@ import {
   type IntegrationView,
 } from './wire-capabilities';
 import {
+  parseApplication,
+  parseApplications,
+  parseAttached,
+  parseSnapshot,
+  parseSnapshots,
+  type ApplicationView,
+  type SnapshotView,
+} from './wire-applications';
+import {
   parseConnectionAnswer,
   parseConnectionList,
   parseConnectionOptions,
@@ -1658,6 +1667,44 @@ export class XoClient {
       `/workspaces/${enc(ws)}/integrations/${enc(integrationId)}/operations/${enc(operationId)}/verify`,
       parseCheck,
       this.json({ sample, ...(confirm !== undefined ? { confirm } : {}) }),
+    );
+  }
+  /** ADR 0093: applications attached to this workspace. */
+  applications(ws: string): Promise<Result<ApplicationView[]>> {
+    return this.call('GET', `/workspaces/${enc(ws)}/applications`, parseApplications);
+  }
+  attachApplication(
+    ws: string,
+    i: { url: string; auth: { kind: 'bearer' | 'header' | 'none'; header?: string }; key?: string },
+  ): Promise<Result<{ application: ApplicationView; appKey: string }>> {
+    return this.call('POST', `/workspaces/${enc(ws)}/applications`, parseAttached, this.json(i));
+  }
+  syncApplication(ws: string, applicationId: string): Promise<Result<ApplicationView>> {
+    return this.call('POST', `/workspaces/${enc(ws)}/applications/${enc(applicationId)}/sync`, (b) =>
+      parseApplication(obj(b, 'body')['application']),
+    );
+  }
+  upgradeApplication(ws: string, applicationId: string, digest: string): Promise<Result<ApplicationView>> {
+    return this.call(
+      'POST',
+      `/workspaces/${enc(ws)}/applications/${enc(applicationId)}/upgrade`,
+      (b) => parseApplication(obj(b, 'body')['application']),
+      this.json({ digest }),
+    );
+  }
+  detachApplication(ws: string, applicationId: string): Promise<Result<void>> {
+    return this.call('DELETE', `/workspaces/${enc(ws)}/applications/${enc(applicationId)}`, () => undefined);
+  }
+  /** ADR 0093: the organisation's kept versions. */
+  organisationSnapshots(ws: string): Promise<Result<SnapshotView[]>> {
+    return this.call('GET', `/workspaces/${enc(ws)}/organisation/snapshots`, parseSnapshots);
+  }
+  takeOrganisationSnapshot(ws: string): Promise<Result<SnapshotView>> {
+    return this.call(
+      'POST',
+      `/workspaces/${enc(ws)}/organisation/snapshots`,
+      (b) => parseSnapshot(obj(b, 'body')['snapshot']),
+      this.json({}),
     );
   }
   /** ADR 0091: how XO understands the organisation. */

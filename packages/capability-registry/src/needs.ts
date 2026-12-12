@@ -11,6 +11,11 @@ export interface NeedCondition {
   readonly words: string;
   /** Whether the rows wanted are those where it holds (`yes`) or where it does not (`no`). */
   readonly polarity: 'yes' | 'no';
+  /**
+   * ADR 0093: a flag's own word for it ("paid"), when the goal's words ("those who settled up") are not one: only ever one of the
+   * yes/no words a contract's flag output declares, so a condition is still matched against what a read adds, never guessed.
+   */
+  readonly means?: string;
 }
 
 export interface Need {
@@ -23,6 +28,8 @@ export interface Need {
   /** The system the clause names, and what kind of system those words say it is. */
   readonly system?: { readonly words: string; readonly kind?: SystemKind };
   readonly condition?: NeedCondition;
+  /** ADR 0093: the contract a model proposed for a clause the rules could not read; checked before it was kept (propose.ts). */
+  readonly proposed?: { readonly capability: string; readonly by: 'model' };
 }
 
 export interface NeedReading {
@@ -161,4 +168,11 @@ export function readNeeds(goal: string, catalogue: readonly CapabilityContract[]
     }
   }
   return { needs, unread };
+}
+
+/** The rows a clause picks ("to those who paid", "if it is overdue"), when it picks some; a trigger ("when the form arrives") is not. */
+export function clauseCondition(clause: string): string | undefined {
+  const cond = CONDITION.exec(norm(clause));
+  if (cond === null || TRIGGER.test(cond[1]!)) return undefined;
+  return cond[1]!.trim() || undefined;
 }

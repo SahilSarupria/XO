@@ -146,3 +146,32 @@ describe('What XO can do', () => {
     expect(await within(screen.getByRole('list', { name: 'Operations of Ledgerly' })).findByText('Checked')).toBeInTheDocument();
   });
 });
+
+describe('ADR 0093: applications and kept versions', () => {
+  it('attaches an application, shows its key once, applies an upgrade it shows, and keeps a version of the business', async () => {
+    const api = new FakeXo();
+    const user = await open(api);
+    await screen.findByText('No application yet.');
+    const form = screen.getByRole('form', { name: 'Attach an application' });
+    await user.type(within(form).getByLabelText('Its address'), 'https://desk.example.com/api');
+    await user.type(within(form).getByLabelText(/The header its key goes in/), 'X-Desk-Key');
+    await user.type(within(form).getByLabelText('Its key'), 'k-123');
+    await user.click(within(form).getByRole('button', { name: 'Attach' }));
+    await screen.findByText('xoapp.ws.app_1.secret');
+    expect(await screen.findByLabelText('Application: PolicyDesk')).toBeTruthy();
+
+    // the application changed: what would change is shown, and a manager applies it
+    api.applicationList[0]!['pending'] = {
+      digest: 'sha256:up',
+      version: '2.0.0',
+      diff: { added: [], removed: [], changed: ['create_quote'] },
+    };
+    await user.click(screen.getByRole('button', { name: 'Look for changes' }));
+    await screen.findByText(/changed: create_quote \(to be checked again\)/);
+    await user.click(screen.getByRole('button', { name: 'Apply 2.0.0' }));
+    await waitFor(() => expect(api.applicationList[0]!['version']).toBe('2.0.0'));
+
+    await user.click(screen.getByRole('button', { name: 'Keep a version now' }));
+    await screen.findByText(/2 things said · 1 workflows · 1 applications/);
+  });
+});

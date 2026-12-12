@@ -7,6 +7,7 @@
 import { useState } from 'react';
 import type { ApiProblem } from '../platform/client';
 import type { CapabilityState, CapabilityView, CheckOutcome, IntegrationView } from '../platform/wire-capabilities';
+import { Applications } from './Applications';
 import { Badge, Button, ProblemNotice, Skeleton, loadedValue, useLoad } from './primitives';
 import { useSession } from './session';
 
@@ -24,7 +25,7 @@ const FAMILY_LABEL: Record<string, string> = {
   finance: 'Money',
   people: 'People',
   records: 'Records in other systems',
-  decisions: 'Judgments by the model',
+  decisions: 'Judgments and decisions',
   orchestration: 'When work runs',
   monitoring: 'Watching and reporting',
 };
@@ -110,6 +111,7 @@ export function Capabilities(props: { workspaceId: string; canManage: boolean })
         <p className="muted small">Someone who manages this workspace declares integrations.</p>
       )}
       {problem !== undefined ? <ProblemNotice problem={problem} /> : null}
+      <Applications workspaceId={ws} canManage={props.canManage} onChange={reload} />
     </section>
   );
 }

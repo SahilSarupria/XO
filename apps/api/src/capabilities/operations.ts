@@ -29,6 +29,7 @@ import {
   type Integration,
   type IntegrationOperation,
 } from './integrations.js';
+import { decide as decideRow, pinnedPackage } from './packages.js';
 
 const RUN_ID = /^[A-Za-z0-9_.:-]{1,120}$/;
 const dirOf = (c: PlanContext, workflowId: string) =>
@@ -243,6 +244,34 @@ export function capabilityRuntime(
     };
   };
 
+  // ---- decide (ADR 0093): an installed XO's decision over each row, at the version the workflow was approved with
+  const decide = async (args: Readonly<Record<string, unknown>>, ctx: { runId: string }): Promise<Json> => {
+    const u = useOf(args);
+    const run = await readRun(c, workflowId, ctx.runId);
+    if (run.reads[u.id] !== undefined) return { read: run.reads[u.id]!.read, summary: `${u.title}: done before in this run` };
+    if (u.means.package === undefined) throw new ConnectorError('DENIED', 'this step names no installed XO', 'none');
+    const pkg = await pinnedPackage(c, u.means.package);
+    const b = await load(ctx.runId);
+    const added: Record<string, Record<string, string>> = Object.fromEntries(Object.entries(run.added).map(([k, v]) => [k, { ...v }]));
+    let decided = 0;
+    let withheld = 0;
+    for (let k = 0; k < Math.min(b.batch.items.length, 5000); k++) {
+      const values = rowValues(run, b.batch.items, k);
+      const r = decideRow(pkg, u.means.package.tree, inputsOf(u, values));
+      const cols = added[String(k)] ?? {};
+      // a decision not given leaves its columns blank, so a condition on it picks nothing; why is kept with the row
+      for (const [out, col] of Object.entries(u.outputs)) cols[col] = r.outputs[out] ?? '';
+      added[String(k)] = cols;
+      if (r.decided && r.withheld === undefined) decided++;
+      else withheld++;
+    }
+    await writeRun(c, workflowId, ctx.runId, { ...run, added, reads: { ...run.reads, [u.id]: { read: decided, failed: withheld } } });
+    return {
+      read: decided,
+      summary: `${u.title} (${pkg.name} ${pkg.version}): ${plural(decided, 'row')} decided${withheld > 0 ? `, ${plural(withheld, 'row')} not decided (a fact missing, or withheld by its safety rules)` : ''}.`,
+    };
+  };
+
   // ---- prepare: what each change would do, for a person to approve
   const prepare = async (_args: Readonly<Record<string, unknown>>, ctx: { runId: string }): Promise<Json> => {
     const run = await readRun(c, workflowId, ctx.runId);
@@ -270,7 +299,9 @@ export function capabilityRuntime(
           const values = rowValues(run, b.batch.items, k);
           // a row whose condition could not be read is left out, and said; never guessed either way
           if (u.when !== undefined && (values[u.when.column] ?? '').trim() === '') {
-            left.push({ use: u.id, label: item.label, why: `“${u.when.column}” could not be read` });
+            // ADR 0093: a decision an installed XO did not give says why (a fact missing, a safety rule)
+            const because = Object.values(run.added[String(k)] ?? {}).find((v) => /^(?:withheld by |not decided: )/.test(v));
+            left.push({ use: u.id, label: item.label, why: because ?? `“${u.when.column}” could not be read` });
             continue;
           }
           if (u.when !== undefined && truthy(values[u.when.column]) !== (u.when.is === 'yes')) continue;
@@ -560,6 +591,7 @@ export function capabilityRuntime(
     xo: {
       ...(uses.some((u) => u.kind === 'effect') ? { prepare_effects: prepare } : {}),
       ...(uses.some((u) => u.kind === 'effect' && u.means.via !== 'integration') ? { invoke_capability: invoke } : {}),
+      ...(uses.some((u) => u.kind === 'read' && u.means.via === 'package') ? { decide } : {}),
     },
     connectors,
   };
@@ -653,7 +685,7 @@ export async function lowerCapabilities(
         id: `read_${u.id}`,
         use: u.id,
         connector: u.means.integrationId ?? XO_CONNECTOR,
-        operation: capabilityOperation(u.capability),
+        operation: u.means.via === 'package' ? 'decide' : capabilityOperation(u.capability),
       })),
     effects: uses
       .filter((u) => u.kind === 'effect')

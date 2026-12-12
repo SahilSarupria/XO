@@ -80,6 +80,19 @@ export const AUDIT_EVENTS = [
   'integration.operation_set',
   'integration.operation_removed',
   'integration.operation_verified',
+  // ADR 0093: attached applications, their upgrades and keys, and what they asked of XO (ids, versions and counts only)
+  'application.attached',
+  'application.detached',
+  'application.synced',
+  'application.upgraded',
+  'application.key_rotated',
+  'application.subscribed',
+  'application.unsubscribed',
+  'application.decided',
+  'application.event_received',
+  // ADR 0093: the organisation as a private, versioned package (ids, versions and counts only)
+  'organisation.exported',
+  'organisation.imported',
   'extension.ran',
   // ADR 0088: the lifecycle of a workflow extension (ids, versions and counts only)
   'extension.draft.edited',

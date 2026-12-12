@@ -18,6 +18,25 @@ export interface HttpConfig {
   readonly secretHeader?: string;
   /** Only for local development against localhost. Off by default. */
   readonly allowPrivateNetwork?: boolean;
+  /**
+   * ADR 0093: how a body is sent. `json` (the default), or `form`: `application/x-www-form-urlencoded`, nested objects and arrays
+   * in bracket notation (`metadata[ref]=…`, `items[0]=…`), as payment and older REST APIs take it.
+   */
+  readonly bodyEncoding?: 'json' | 'form';
+}
+
+/** A body as `application/x-www-form-urlencoded`, nested values in bracket notation; null values are left out. */
+export function formEncode(value: Record<string, Json>): string {
+  const out = new URLSearchParams();
+  const walk = (prefix: string, v: Json, depth: number): void => {
+    if (depth > 8) throw new ConnectorError('DENIED', 'request body nests too deep for a form');
+    if (v === null) return;
+    if (Array.isArray(v)) v.forEach((x, i) => walk(`${prefix}[${i}]`, x, depth + 1));
+    else if (typeof v === 'object') for (const [k, x] of Object.entries(v)) walk(`${prefix}[${k}]`, x, depth + 1);
+    else out.append(prefix, String(v));
+  };
+  for (const [k, v] of Object.entries(value)) walk(k, v, 0);
+  return out.toString();
 }
 
 export interface HttpDeps {
@@ -99,9 +118,16 @@ export function httpConnector(cfg: HttpConfig, deps: HttpDeps = {}): Connector {
     const headers: Record<string, string> = { accept: 'application/json, text/plain;q=0.5' };
     let body: string | undefined;
     if (write && args['body'] !== undefined) {
-      body = JSON.stringify(args['body']);
+      const b = args['body'];
+      if (cfg.bodyEncoding === 'form') {
+        if (typeof b !== 'object' || b === null || Array.isArray(b)) throw new ConnectorError('DENIED', 'a form body must be an object');
+        body = formEncode(b);
+        headers['content-type'] = 'application/x-www-form-urlencoded';
+      } else {
+        body = JSON.stringify(b);
+        headers['content-type'] = 'application/json';
+      }
       if (Buffer.byteLength(body) > (cfg.maxRequestBytes ?? 1_048_576)) throw new ConnectorError('DENIED', 'request body too large');
-      headers['content-type'] = 'application/json';
     }
     if (write && ctx.idempotencyKey !== undefined) headers['idempotency-key'] = ctx.idempotencyKey;
     if (cfg.bearerSecret !== undefined) {

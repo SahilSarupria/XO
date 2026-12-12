@@ -154,7 +154,7 @@ test('synthesis: reads add columns, changes run only for the rows their conditio
       ['communication.email.send', 'effect', 'Paid', 'no'],
     ],
   );
-  assert.deepEqual(p.uses[0]!.outputs, { Paid: 'Paid', 'Amount paid': 'Amount paid', 'Paid on': 'Paid on' });
+  assert.deepEqual(p.uses[0]!.outputs, { Paid: 'Paid', 'Amount paid': 'Amount paid', 'Paid on': 'Paid on', 'Payment id': 'Payment id' });
   assert.deepEqual(p.uses[1]!.inputs['to'], { column: 'Email' });
   assert.match(String((p.uses[1]!.inputs['body'] as { text: string }).text), /\{Full Name\}/);
   assert.ok(
@@ -202,4 +202,183 @@ test('the same need in differently equipped businesses gets different means', ()
   const bare = discover(need, resolveCapabilities(NONE), ROWS, NONE)[0]!;
   assert.equal(bare.chosen, undefined);
   assert.match(bare.candidates[0]!.gaps.join(' '), /Destinations/);
+});
+
+test('ADR 0093: a goal worded far from XO’s words is read through a model’s proposal, and the proposal is checked, not trusted', async () => {
+  const { acceptProposals, openClauses, proposalBrief, withProposals } = await import('../src/index.js');
+  const goal = 'Find out from Ledgerly whether each member has settled up. Thank the ones who did by email';
+  const reading = readNeeds(goal);
+  const first = discover(reading.needs, resolveCapabilities(GYM), ROWS, GYM);
+  const open = openClauses(reading, first);
+  assert.ok(open.length >= 1, JSON.stringify(reading));
+  const brief = proposalBrief(open, ROWS, GYM);
+  // the model sees headers and roles, contracts and operation names: no value of any row
+  assert.deepEqual(
+    brief.columns.map((c) => c.header),
+    ['Member ID', 'Full Name', 'Email', 'Fee'],
+  );
+  assert.ok(brief.capabilities.every((c) => !c.id.startsWith('orchestration.')));
+  const settle = brief.clauses.find((c) => /settled/.test(c.text))!;
+  const thank = brief.clauses.find((c) => /thank/i.test(c.text));
+  assert.ok(thank !== undefined, 'a condition no read answers (“the ones who did”) is open to a proposal');
+  const answer = {
+    needs: [
+      { clause: settle.id, capability: 'finance.payment.verify', object: 'member', system: 'ledgerly' },
+      { clause: thank.id, capability: 'communication.email.send', condition: { words: 'did', polarity: 'yes', means: 'paid' } },
+      { clause: 'c99', capability: 'finance.payment.initiate' }, // not a clause it was given
+    ],
+  };
+  const { needs, refused } = acceptProposals(brief, answer);
+  assert.equal(refused.length, 0, JSON.stringify(refused));
+  const all = withProposals(goal, reading, needs);
+  const found = discover(all, resolveCapabilities(GYM), ROWS, GYM);
+  const plan = synthesize(found, ROWS);
+  const verify = plan.uses.find((u) => u.capability === 'finance.payment.verify');
+  assert.ok(verify !== undefined, JSON.stringify(plan));
+  assert.equal(verify.means.name, 'Ledgerly');
+  const email = plan.uses.find((u) => u.capability === 'communication.email.send');
+  assert.ok(email !== undefined, JSON.stringify(plan));
+  assert.deepEqual(email.when, { column: 'Paid', is: 'yes' });
+  assert.ok(plan.said.some((s) => /the workspace’s model read it/.test(s)));
+});
+
+test('ADR 0093: a proposal is refused when it invents words, a capability, a flag, or acts on every row when the goal picked some', async () => {
+  const { acceptProposals, proposalBrief } = await import('../src/index.js');
+  const brief = proposalBrief(['wire the refund to those who complained', 'square things away with Ledgerly'], ROWS, GYM);
+  const [a, b] = brief.clauses;
+  const cases: [unknown, RegExp][] = [
+    [{ clause: b!.id, capability: 'finance.payment.teleport' }, /does not have/],
+    [{ clause: b!.id, capability: 'orchestration.schedule.run' }, /does not have/],
+    [{ clause: b!.id, capability: 'finance.payment.verify', system: 'stripe' }, /does not say/],
+    [{ clause: a!.id, capability: 'finance.refund.initiate' }, /will not do it for every row/],
+    [
+      { clause: a!.id, capability: 'finance.refund.initiate', condition: { words: 'complained', polarity: 'yes', means: 'vip' } },
+      /no read/,
+    ],
+    [{ clause: a!.id, capability: 'finance.refund.initiate', condition: { words: 'angry', polarity: 'yes' } }, /does not say/],
+    [{ clause: b!.id, capability: '' }, /found nothing/],
+  ];
+  for (const [p, why] of cases) {
+    const r = acceptProposals(brief, { needs: [p] });
+    assert.equal(r.needs.length, 0, JSON.stringify(p));
+    assert.match(r.refused[0]?.why ?? '', why, JSON.stringify(p));
+  }
+  // one clause may ask for several things; a read over every row needs no condition, the change for some rows does
+  const both = proposalBrief(['make sure Ledgerly knows who settled up and drop a note to the ones who did'], ROWS, GYM);
+  const two = acceptProposals(both, {
+    needs: [
+      { clause: 'c1', capability: 'finance.payment.verify', system: 'ledgerly' },
+      { clause: 'c1', capability: 'communication.email.send', object: 'note', condition: { words: 'did', polarity: 'yes', means: 'paid' } },
+    ],
+  });
+  assert.equal(two.refused.length, 0, JSON.stringify(two.refused));
+  assert.deepEqual(
+    two.needs.map((n) => n.proposed?.capability),
+    ['finance.payment.verify', 'communication.email.send'],
+  );
+  // garbage is nothing, never a throw
+  assert.deepEqual(acceptProposals(brief, 'not json').needs, []);
+  assert.deepEqual(acceptProposals(brief, { needs: [null, 3, { clause: {} }] }).needs, []);
+});
+
+test('ADR 0093: a change can take what an earlier read found: a refund names the payment the read returned', () => {
+  const PAYMENTS: WorkspaceMeans = {
+    ...NONE,
+    integrations: [
+      {
+        integrationId: 'int_bbbbbbbbbbbbbbbbbbbbbbbb',
+        name: 'Stripe',
+        system: 'payments',
+        operations: [
+          { operationId: 'op_v', capability: 'finance.payment.verify', label: 'Find payment', verified: true },
+          { operationId: 'op_r', capability: 'finance.refund.initiate', label: 'Refund', verified: true },
+        ],
+      },
+    ],
+  };
+  const rows: RowShape = {
+    columns: [
+      { header: 'Order', role: 'identifier' },
+      { header: 'Email', role: 'email' },
+      { header: 'Total', role: 'money' },
+    ],
+  };
+  // said in the other order on purpose: the read is still found first
+  const goal = 'Refund each payment in Stripe for those who have paid, after you verify each order’s payment in Stripe';
+  const d = discover(readNeeds(goal).needs, resolveCapabilities(PAYMENTS), rows, PAYMENTS);
+  const p = synthesize(d, rows);
+  const refund = p.uses.find((u) => u.capability === 'finance.refund.initiate');
+  assert.ok(refund !== undefined, JSON.stringify(p.said));
+  assert.deepEqual(refund.inputs['payment'], { column: 'Payment id' });
+  // what was paid, as the payment system read it, over what the list says was due
+  assert.deepEqual(refund.inputs['amount'], { column: 'Amount paid' });
+  assert.deepEqual(refund.when, { column: 'Paid', is: 'yes' });
+});
+
+test('ADR 0093: an installed XO’s decision is a capability: filled by the columns that name its facts, conditioning a later change', async () => {
+  const { packageCapabilities, decisionCapabilityId } = await import('../src/index.js');
+  const pkg = packageCapabilities({
+    name: 'renewal_desk',
+    version: '1.2.0',
+    safetyRules: 1,
+    decisions: [
+      {
+        id: 'renewal_eligibility',
+        description: 'Decide whether a policy is eligible for renewal',
+        inputs: [
+          { name: 'days_to_renewal', type: 'number', description: 'days until it lapses' },
+          { name: 'claims_last_year', type: 'number', description: 'claims in the last year' },
+        ],
+        outputs: [
+          { name: 'eligible', type: 'boolean' },
+          { name: 'reason', type: 'string' },
+        ],
+      },
+    ],
+  });
+  const { packageProviders } = await import('../src/index.js');
+  assert.deepEqual(registryProblems({ contracts: pkg.contracts, providers: packageProviders({ ...NONE, packages: [pkg] }) }), []);
+  const id = decisionCapabilityId('renewal_desk', 'renewal_eligibility');
+  const desk: WorkspaceMeans = {
+    ...NONE,
+    packages: [pkg],
+    integrations: [
+      {
+        integrationId: 'int_cccccccccccccccccccccccc',
+        name: 'PolicyDesk',
+        system: 'crm',
+        operations: [{ operationId: 'op_q', capability: 'records.record.create', label: 'Create renewal quote', verified: true }],
+      },
+    ],
+  };
+  const rows: RowShape = {
+    columns: [
+      { header: 'Policy No', role: 'identifier' },
+      { header: 'Holder', role: 'name' },
+      { header: 'Claims Paid', role: 'money' },
+      { header: 'Claims Last Year', role: 'quantity' },
+      { header: 'Days To Renewal', role: 'quantity' },
+    ],
+  };
+  const resolved = resolveCapabilities(desk);
+  const decision = resolved.find((r) => r.contract.id === id)!;
+  assert.equal(decision.state, 'authorized');
+  assert.deepEqual(decision.means[0]!.package, { name: 'renewal_desk', version: '1.2.0', tree: 'renewal_eligibility' });
+  const goal = 'Check which policies are eligible for renewal, then create a renewal quote in PolicyDesk for those who are eligible';
+  const d = discover(readNeeds(goal).needs, resolved, rows, desk);
+  const p = synthesize(d, rows);
+  assert.deepEqual(
+    p.uses.map((u) => [u.capability, u.when?.column ?? null, u.when?.is ?? null]),
+    [
+      [id, null, null],
+      ['records.record.create', 'Eligible', 'yes'],
+    ],
+    p.said.join('\n'),
+  );
+  // each fact from the column that names it, never from one that merely has the right kind of value
+  assert.deepEqual(p.uses[0]!.inputs, { days_to_renewal: { column: 'Days To Renewal' }, claims_last_year: { column: 'Claims Last Year' } });
+  assert.equal(p.uses[0]!.means.package?.version, '1.2.0');
+  // stopped like anything else
+  const held = resolveCapabilities({ ...desk, stopped: [`cap:${id}`] }).find((r) => r.contract.id === id)!;
+  assert.equal(held.state, 'unavailable');
 });

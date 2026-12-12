@@ -22,6 +22,8 @@ export interface CapabilityUse {
     readonly integrationId?: string;
     readonly operationId?: string;
     readonly destinationId?: string;
+    /** ADR 0093: the installed package that decides it, pinned to the version the design was made with. */
+    readonly package?: { readonly name: string; readonly version: string; readonly tree: string };
   };
   readonly inputs: Readonly<Record<string, UseInput>>;
   /** A read's outputs, as the columns they add to each row. */
@@ -115,7 +117,8 @@ export function synthesize(
     // the rows this is for: a condition on a flag an earlier read adds ("those who paid")
     let when: CapabilityUse['when'];
     if (d.need.condition !== undefined) {
-      const words = d.need.condition.words.toLowerCase();
+      // a model-proposed condition may name a flag's own word for the goal's ("settled up" as "paid")
+      const words = `${d.need.condition.words} ${d.need.condition.means ?? ''}`.toLowerCase();
       const flag = [...flags].reverse().find((f) => [...f.yes, ...f.no].some((w) => words.includes(w.toLowerCase())));
       if (flag === undefined) {
         gaps.push({ need: d.need, capability: c.id, why: `XO cannot tell which rows “${d.need.condition.words}” means` });
@@ -128,6 +131,10 @@ export function synthesize(
       const yes = saysNo ? d.need.condition.polarity === 'no' : d.need.condition.polarity === 'yes';
       when = { column: flag.column, is: yes ? 'yes' : 'no' };
     }
+    if (d.need.proposed !== undefined)
+      said.push(
+        `“${d.need.clause}” is not worded like anything XO reads by itself; the workspace’s model read it as “${lower(c.title)}”, and XO checked that against the goal’s words, the rows and what this workspace may use`,
+      );
     const id = `u${uses.length + 1}`;
     const inputs: Record<string, UseInput> = {};
     for (const i of pick!.inputs) {
@@ -162,6 +169,7 @@ export function synthesize(
         ...(m.integrationId !== undefined ? { integrationId: m.integrationId } : {}),
         ...(m.operationId !== undefined ? { operationId: m.operationId } : {}),
         ...(m.destinationId !== undefined ? { destinationId: m.destinationId } : {}),
+        ...(m.package !== undefined ? { package: m.package } : {}),
       },
       inputs,
       outputs,

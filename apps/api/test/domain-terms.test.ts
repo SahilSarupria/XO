@@ -34,6 +34,9 @@ const GUARDED = [
   'apps/api/src/routes/capability-routes.ts',
   'apps/studio/src/ui/Capabilities.tsx',
   'apps/studio/src/platform/wire-capabilities.ts',
+  'apps/api/src/routes/application-routes.ts',
+  'apps/studio/src/ui/Applications.tsx',
+  'apps/studio/src/platform/wire-applications.ts',
 ];
 
 const files = (p: string): string[] => {

@@ -54,6 +54,11 @@ export interface ContractField {
   readonly description: string;
   /** A flag output: the words that say yes and no in a goal ("paid", "not paid"), for conditions on it. */
   readonly says?: { readonly yes: readonly string[]; readonly no: readonly string[] };
+  /**
+   * ADR 0093: an input only a column whose header says these words can fill (a decision's "claims last year"), rather than any
+   * column of a fitting role. Used for an installed XO's decisions, whose inputs are specific facts.
+   */
+  readonly match?: readonly string[];
 }
 
 export type Family =
@@ -151,7 +156,9 @@ export type Requirement =
   | { readonly kind: 'destination'; readonly destination: 'webhook' | 'chat' }
   | { readonly kind: 'integration' }
   | { readonly kind: 'model' }
-  | { readonly kind: 'members' };
+  | { readonly kind: 'members' }
+  /** ADR 0093: an installed XO package does it itself (a decision tree), with that package's safety rules. */
+  | { readonly kind: 'package' };
 
 /** Who a workspace's mail, mailbox or drive is with (`smtp` and `imap` stand for any server reached by protocol). */
 export type MailProvider = 'google' | 'microsoft' | 'smtp' | 'imap';
@@ -189,7 +196,7 @@ export interface Provider {
   readonly id: string;
   readonly name: string;
   /** How XO reaches it. */
-  readonly via: 'xo' | 'mail' | 'mailbox' | 'drive' | 'destination' | 'integration' | 'vendor';
+  readonly via: 'xo' | 'mail' | 'mailbox' | 'drive' | 'destination' | 'integration' | 'vendor' | 'package';
   readonly system: SystemKind;
   readonly bindings: readonly ProviderBinding[];
   /** What connecting it takes, in words. */
@@ -227,6 +234,19 @@ export interface WorkspaceMeans {
   readonly members: number;
   /** Emergency stops that name a capability (`cap:<id>`) or a connector (`int_…`, `xo`). */
   readonly stopped?: readonly string[];
+  /** ADR 0093: what installed XO packages can do here: their contracts, and the provider that does them. */
+  readonly packages?: readonly PackageCapabilities[];
+}
+
+/** One installed XO package's capabilities (its decisions), as the registry reasons over them. */
+export interface PackageCapabilities {
+  readonly name: string;
+  readonly version: string;
+  readonly contracts: readonly CapabilityContract[];
+  /** Which decision of the package each contract runs. */
+  readonly trees: Readonly<Record<string, string>>;
+  /** How many safety rules apply to each of its decisions. */
+  readonly safetyRules: number;
 }
 
 /**
@@ -248,6 +268,8 @@ export interface Means {
   readonly integrationId?: string;
   readonly operationId?: string;
   readonly destinationId?: string;
+  /** ADR 0093: the installed package, its version and the decision, when a package does it. */
+  readonly package?: { readonly name: string; readonly version: string; readonly tree: string };
   readonly evidence: ProviderBinding['evidence'];
 }
 

@@ -6,3 +6,5 @@ export * from './resolve.js';
 export * from './needs.js';
 export * from './discover.js';
 export * from './synthesize.js';
+export * from './propose.js';
+export * from './packages.js';

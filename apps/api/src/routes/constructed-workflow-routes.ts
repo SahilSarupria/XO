@@ -88,7 +88,8 @@ import {
 import { guessListNames, learnFromApprovedPlan, workspaceOrganisation } from '../organisation/organisation.js';
 import type { CapabilityUse } from '@xo/capability-registry';
 import { workspaceCapabilities } from '../capabilities/means.js';
-import { capabilityPlanFor } from '../capabilities/plan.js';
+import { capabilityPlanFor, rowShapeOf } from '../capabilities/plan.js';
+import { proposeNeeds } from '../capabilities/propose.js';
 import { capabilityRuntime, lowerCapabilities } from '../capabilities/operations.js';
 import { addDestination, listDestinations, removeDestination } from '../goals/destinations.js';
 import { planMembers } from '../goals/members.js';
@@ -558,6 +559,12 @@ export function registerConstructedWorkflowRoutes(
           ErrorCode.PRECONDITION_FAILED,
           `XO could not plan this yet: ${planned.gap?.why ?? 'nothing in the workspace fits the goal'}. ${planned.gap?.next ?? ''}`.trim(),
         );
+      // ADR 0093: clauses worded unlike anything XO reads are proposed by the workspace's model, once per goal, and checked
+      const first = planned.designs[0]!;
+      const reading = await proposeNeeds(
+        { workspace: w, dataConfig, env, providerFor },
+        { goal: g, rows: rowShapeOf(first.plan, first.batch.headers, organisation), means, resolved },
+      );
       for (const designed of planned.designs) {
         const cp = capabilityPlanFor({
           goal: g,
@@ -566,6 +573,7 @@ export function registerConstructedWorkflowRoutes(
           ...(organisation !== undefined ? { org: organisation } : {}),
           means,
           resolved,
+          needs: reading.needs,
         });
         // emails only to the rows a condition picks replace the plan's own email to every row
         const conditional = cp.uses.some((u) => u.capability === 'communication.email.send' && u.when !== undefined);
@@ -618,6 +626,7 @@ export function registerConstructedWorkflowRoutes(
             ],
             evidence: [
               ...cp.said,
+              ...reading.refused.map((x) => `“${x.clause}”: the workspace’s model proposed a reading XO did not keep (${x.why})`),
               ...(conditional && designed.plan.message !== undefined
                 ? ['the email to every row is replaced by emails only to the rows each condition picks']
                 : []),

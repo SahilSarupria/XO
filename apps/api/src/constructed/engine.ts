@@ -44,7 +44,8 @@ export type XoOperation =
   | 'file_documents'
   | 'write_report'
   | 'prepare_effects'
-  | 'invoke_capability';
+  | 'invoke_capability'
+  | 'decide';
 export const XO_OPERATIONS: Readonly<Record<XoOperation, 'read' | 'write' | 'irreversible'>> = {
   run_extension: 'write',
   draft_chasers: 'write',
@@ -61,6 +62,8 @@ export const XO_OPERATIONS: Readonly<Record<XoOperation, 'read' | 'write' | 'irr
   // capability is irreversible
   prepare_effects: 'read',
   invoke_capability: 'irreversible',
+  // ADR 0093: an installed XO's decision over each row; it changes nothing but the run's own columns
+  decide: 'read',
 };
 
 export type XoImplementation = Partial<
@@ -545,6 +548,7 @@ export function lowerGoalPlan(i: {
   // reads first: each adds columns to the run's rows, through its own system's connector (no approval: nothing changes)
   let last = 'gather';
   for (const r of caps.reads) {
+    if (r.connector === XO_CONNECTOR) ops.push(r.operation as XoOperation);
     steps.push({
       id: r.id,
       type: 'act',

@@ -51,6 +51,8 @@ type Actor = { readonly id: string; readonly kind: string };
 /** One thing the organisation said, as stored. */
 export interface OrgStatement {
   readonly claimId: string;
+  /** ADR 0093: what the statement is about, as it was written (kept so a snapshot can be imported as the same claims). */
+  readonly subject: string;
   readonly predicate: string;
   readonly text: string;
   readonly recordedAt: string;
@@ -71,6 +73,7 @@ export async function organisationStatements(w: WorkspaceRecord, dataConfig: Wor
   return (await executableClaims(w, dataConfig, (c) => c.predicate.startsWith('xo-org:')))
     .map((c) => ({
       claimId: c.id,
+      subject: 'literal' in c.subject ? c.subject.literal : c.subject.entityId,
       predicate: c.predicate,
       text: c.text,
       recordedAt: c.recordedAt,
@@ -361,6 +364,81 @@ async function writeStatement(
   if (cs === undefined) return { claimId: record.id };
   await kb.approve(cs.changeSetId, actor, input.basis);
   return { claimId: record.id, changeSetId: cs.changeSetId };
+}
+
+/**
+ * ADR 0093: statements from an organisation snapshot, PROPOSED as one change set for a person to review; nothing is approved here.
+ * Only the organisation's own predicates are taken, each as a claim with the same id it would have if said here, so what this
+ * workspace already holds is left out rather than proposed twice.
+ */
+export async function proposeImportedStatements(
+  w: WorkspaceRecord,
+  dataConfig: WorkspaceDataConfig,
+  actor: Actor,
+  items: readonly {
+    readonly subject: string;
+    readonly predicate: string;
+    readonly value: Record<string, unknown>;
+    readonly text: string;
+  }[],
+  ref: string,
+  basis: string,
+): Promise<{ readonly changeSetId?: string; readonly proposed: number; readonly alreadyHeld: number; readonly refused: number }> {
+  const kb = await workspaceKnowledgeBase(w, dataConfig);
+  if ((await kb.packs()).get(XO_ORGANISATION_PACK.manifest.namespace) === undefined) await kb.installPack(XO_ORGANISATION_PACK, actor);
+  const held = new Set((await organisationStatements(w, dataConfig)).map((s) => s.claimId));
+  const allowed = new Set<string>(Object.values(ORG));
+  const operations: ChangeOperation[] = [];
+  let alreadyHeld = 0;
+  let refused = 0;
+  const seen = new Set<string>();
+  for (const it of items.slice(0, 2000)) {
+    if (
+      !allowed.has(it.predicate) ||
+      typeof it.subject !== 'string' ||
+      it.subject.length > 400 ||
+      typeof it.text !== 'string' ||
+      it.text.length > 2000 ||
+      typeof it.value !== 'object' ||
+      it.value === null ||
+      Array.isArray(it.value) ||
+      JSON.stringify(it.value).length > 20_000
+    ) {
+      refused++;
+      continue;
+    }
+    const id = idOf('clm', { tenantId: w.workspaceId, predicate: it.predicate, subject: it.subject, value: it.value });
+    if (held.has(id) || seen.has(id)) {
+      alreadyHeld++;
+      continue;
+    }
+    seen.add(id);
+    operations.push({
+      op: 'add',
+      record: {
+        kind: 'claim',
+        id,
+        tenantId: w.workspaceId,
+        type: it.predicate,
+        evidence: [],
+        derivation: 'human',
+        confidence: 1,
+        recordedAt: new Date().toISOString(),
+        subject: { literal: it.subject },
+        predicate: it.predicate,
+        object: { value: it.value as never },
+        polarity: 'positive',
+        modality: 'fact',
+        scope: 'workspace',
+        authority: { level: 'reviewed', basis },
+        text: it.text,
+        origin: 'stated',
+      },
+    });
+  }
+  if (operations.length === 0) return { proposed: 0, alreadyHeld, refused };
+  const cs = await kb.propose({ operations, origin: { kind: 'import', ref }, proposedBy: actor });
+  return { ...(cs !== undefined ? { changeSetId: cs.changeSetId } : {}), proposed: operations.length, alreadyHeld, refused };
 }
 
 /** Records a person's answer as approved knowledge, replacing what they said before about the same thing. */

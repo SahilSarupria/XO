@@ -32,6 +32,8 @@ function meansOf(p: Provider, x: ProviderBinding, c: CapabilityContract, w: Work
       return one('authorized', 'XO does this itself');
     case 'model':
       return w.model ? one('authorized', 'the workspace’s model does it') : one('available', 'choose a model under Settings → Model');
+    case 'package':
+      return one('authorized', `the installed XO “${p.name}” decides it itself, under its safety rules`);
     case 'members':
       return w.members > 0
         ? one('authorized', 'goes to the workspace’s own people')
@@ -73,14 +75,45 @@ function meansOf(p: Provider, x: ProviderBinding, c: CapabilityContract, w: Work
   }
 }
 
+/** The providers installed packages add: each package does its own decisions. */
+export function packageProviders(w: WorkspaceMeans): Provider[] {
+  return (w.packages ?? []).map((pkg) => ({
+    id: `pkg:${pkg.name}`,
+    name: pkg.name,
+    via: 'package' as const,
+    system: 'native' as const,
+    // a package's decisions run on XO's own deterministic evaluator; whether its rules are right is its author's to prove
+    bindings: pkg.contracts.map((c) => ({
+      capability: c.id,
+      status: 'implemented' as const,
+      requires: { kind: 'package' as const },
+      evidence: 'production' as const,
+    })),
+    connect: `install “${pkg.name}” from the Library`,
+  }));
+}
+
+/** The catalogue and what installed packages add: the one list goals are read against. */
+export function workspaceCatalogue(w: WorkspaceMeans, catalogue: readonly CapabilityContract[] = CATALOGUE): CapabilityContract[] {
+  const seen = new Set(catalogue.map((c) => c.id));
+  const extra = (w.packages ?? []).flatMap((p) => p.contracts).filter((c) => !seen.has(c.id) && (seen.add(c.id), true));
+  return [...catalogue, ...extra];
+}
+
 /** Every capability with its state in this workspace and every way it could be done, best first. */
 export function resolveCapabilities(w: WorkspaceMeans, catalogue: readonly CapabilityContract[] = CATALOGUE): ResolvedCapability[] {
-  return catalogue.map((contract) => {
-    const means = PROVIDERS.flatMap((p) =>
-      p.bindings.filter((x) => x.capability === contract.id).flatMap((x) => meansOf(p, x, contract, w)),
-    ).sort(
-      (a, b) => RANK[b.state] - RANK[a.state] || PROOF[b.evidence] - PROOF[a.evidence] || a.providerName.localeCompare(b.providerName),
-    );
+  const providers = [...PROVIDERS, ...packageProviders(w)];
+  return workspaceCatalogue(w, catalogue).map((contract) => {
+    const means = providers
+      .flatMap((p) => p.bindings.filter((x) => x.capability === contract.id).flatMap((x) => meansOf(p, x, contract, w)))
+      .map((m) => {
+        if (m.via !== 'package') return m;
+        const pkg = (w.packages ?? []).find((x) => `pkg:${x.name}` === m.providerId);
+        return pkg === undefined ? m : { ...m, package: { name: pkg.name, version: pkg.version, tree: pkg.trees[contract.id]! } };
+      })
+      .sort(
+        (a, b) => RANK[b.state] - RANK[a.state] || PROOF[b.evidence] - PROOF[a.evidence] || a.providerName.localeCompare(b.providerName),
+      );
     return { contract, state: means[0]?.state ?? 'unavailable', means };
   });
 }

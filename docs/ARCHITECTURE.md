@@ -75,6 +75,19 @@ A test (`packages/evaluation/test/status.test.ts`) fails if a workspace package 
    - an escalation for failures and unknowns;
    - an undo on cancel;
    - money ceilings.
+
+   Since ADR 0093, the registry also covers the following:
+   - **Installed XO packages are providers.** Their decision trees are decision capabilities that XO runs row by row, under the
+     package's safety rules.
+   - **Applications describe themselves.** An Application XO's manifest (`/.well-known/xo-application.json`) declares operations
+     mapped to contracts; none of them is checked until a manager checks it, and an application's upgrades are proposed, never
+     applied silently.
+   - **Applications call XO.** With their own key, they ask for decisions and send events (`/apps/v1/*`).
+   - **Clauses worded unlike XO's words.** A model proposes which contracts these mean; XO checks each proposal against the goal
+     and the catalogue.
+   - **The organisation can be exported.** It becomes a signed, versioned private `.xo` package; importing it proposes its
+     knowledge for review.
+
 6. **Execute under governance** (`@xo/workflow-ir`, `@xo/workflow-runtime`, `@xo/connectors`, `@xo/adapters`,
    `@xo/permissions`; ADR 0011, 0014, 0015, 0024, 0033, 0035, 0045 to 0049, 0051, 0052).
    - Workflow IR 1.0 is the signed, host-independent execution contract; a fail-closed validator refuses anything outside

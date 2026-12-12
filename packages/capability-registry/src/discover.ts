@@ -40,7 +40,7 @@ export interface Scores {
 export interface Candidate {
   readonly capability: ResolvedCapability;
   /** What matched: the verb, the object, the system the clause named, the business's own name for an operation. */
-  readonly matched: readonly ('verb' | 'object' | 'system' | 'own words')[];
+  readonly matched: readonly ('verb' | 'object' | 'system' | 'own words' | 'model')[];
   readonly inputs: readonly InputFit[];
   readonly means?: Means;
   readonly scores: Scores;
@@ -87,6 +87,7 @@ function fitInputs(c: CapabilityContract, rows: RowShape): InputFit[] {
   const used = new Set<string>();
   return c.inputs.map((input: ContractField): InputFit => {
     const base = { input: input.name, required: input.required };
+    if (input.match !== undefined) return fitByName(input, rows, used);
     if (input.role === undefined) return { ...base, from: { goal: true }, quality: 1 };
     if (input.role === 'document') return rows.files === true ? { ...base, from: { files: true }, quality: 1 } : { ...base, quality: 0 };
     const table = FIT[input.role] ?? { [input.role]: 1 };
@@ -96,14 +97,41 @@ function fitInputs(c: CapabilityContract, rows: RowShape): InputFit[] {
         const q = table[col.role] ?? 0;
         // a header that says the input's own name is the better fill among equals ("Status" for status)
         const named = wordsOf(col.header).some((w) => wordsOf(input.name).includes(w)) ? 0.05 : 0;
-        return { col, q: q === 0 ? 0 : Math.min(1, q + named) };
+        return { col, q, rank: q === 0 ? 0 : q + named };
       })
       .filter((x) => x.q > 0)
-      .sort((a, b) => b.q - a.q)[0];
+      .sort((a, b) => b.rank - a.rank)[0];
     if (best === undefined) return { ...base, quality: 0 };
     used.add(best.col.header);
-    return { ...base, from: { column: best.col.header }, quality: best.q };
+    return { ...base, from: { column: best.col.header }, quality: Math.min(1, best.rank) };
   });
+}
+
+/** The value kinds a column of each role can carry, for an input filled by name. */
+const CARRIES: Readonly<Record<string, readonly Role[]>> = {
+  // a short list of distinct whole numbers reads as a numbering; named by its header, it is still the number asked for
+  number: ['quantity', 'money', 'percent', 'identifier', 'text'],
+  boolean: ['flag', 'status', 'category', 'text'],
+};
+
+/**
+ * An input only a column that says it can fill (ADR 0093): most of its words in the header, and a role that can carry its kind
+ * of value. "Claims last year" fills `claims_last_year`; "Claims paid" does not.
+ */
+function fitByName(input: ContractField, rows: RowShape, used: Set<string>): InputFit {
+  const base = { input: input.name, required: input.required };
+  const want = new Set((input.match ?? []).map(singular));
+  const need = Math.min(2, want.size);
+  const carries = CARRIES[input.type] ?? null;
+  const best = rows.columns
+    .filter((col) => !used.has(col.header) && col.role !== 'document')
+    .filter((col) => carries === null || carries.includes(col.role))
+    .map((col) => ({ col, hits: wordsOf(col.header).filter((w) => want.has(w)).length, extra: wordsOf(col.header).length }))
+    .filter((x) => x.hits >= Math.max(1, need))
+    .sort((a, b) => b.hits - a.hits || a.extra - b.extra)[0];
+  if (best === undefined) return { ...base, quality: 0 };
+  used.add(best.col.header);
+  return { ...base, from: { column: best.col.header }, quality: Math.min(1, best.hits / Math.max(1, want.size) + 0.5) };
 }
 
 const PROOF: Readonly<Record<Means['evidence'], number>> = { production: 1, sandbox: 0.8, fake_server: 0.6, none: 0 };
@@ -132,8 +160,11 @@ export function candidatesFor(need: Need, resolved: readonly ResolvedCapability[
   const out: Candidate[] = [];
   for (const r of resolved) {
     const c = r.contract;
+    // ADR 0093: a need a model proposed names its contract; only that one is a candidate, and everything else is checked as usual
+    if (need.proposed !== undefined && c.id !== need.proposed.capability) continue;
     const matched: Candidate['matched'][number][] = [];
-    if (c.verbs.some((v) => v.toLowerCase() === verb)) matched.push('verb');
+    if (need.proposed !== undefined) matched.push('model');
+    else if (c.verbs.some((v) => v.toLowerCase() === verb)) matched.push('verb');
     if (c.objects.some((o) => wordsOf(o).some((w) => object.has(w)))) matched.push('object');
     // the business's own name for an operation it declared ("Raise a bill") counts as the contract's words
     const own = (means?.integrations ?? []).flatMap((i) =>
@@ -145,8 +176,8 @@ export function candidatesFor(need: Need, resolved: readonly ResolvedCapability[
       (r.means.some((m) => m.integrationId !== undefined && wordsOf(m.providerName).some((w) => system.has(w))) ||
         (need.system?.kind !== undefined && r.means.some((m) => m.via !== 'xo' && systemOfMeans(m, means) === need.system!.kind)));
     if (sysMatch) matched.push('system');
-    const hasVerb = matched.includes('verb') || matched.includes('own words');
-    const hasObject = matched.includes('object') || matched.includes('own words');
+    const hasVerb = matched.includes('verb') || matched.includes('own words') || matched.includes('model');
+    const hasObject = matched.includes('object') || matched.includes('own words') || matched.includes('model');
     if (!(hasVerb && (hasObject || sysMatch))) continue;
     // a clause naming another system is not met by XO's own work
     if (need.system !== undefined && !sysMatch && r.means.every((m) => m.via === 'xo')) continue;
@@ -180,14 +211,45 @@ function systemOfMeans(m: Means, w: WorkspaceMeans | undefined): string | undefi
   return providerById(m.providerId)?.system;
 }
 
+/**
+ * The rows after a read: its outputs become columns, named as synthesis names them (a column the rows already have keeps its
+ * name; the read's is told apart by the system it came from), so a later change can take what an earlier read found.
+ */
+export function rowsAfterRead(rows: RowShape, c: CapabilityContract, providerName: string): RowShape {
+  if (c.sideEffect !== 'none') return rows;
+  const have = new Set(rows.columns.map((x) => x.header));
+  const added = c.outputs
+    .filter((o) => o.role !== undefined)
+    .map((o) => ({ header: have.has(o.name) ? `${o.name} (${providerName})` : o.name, role: o.role! }));
+  return { ...rows, columns: [...rows.columns, ...added] };
+}
+
 /** Each need's means: the best runnable candidate, the rest, an alternative when the best cannot run, or the gap. */
 export function discover(
   needs: readonly Need[],
   resolved: readonly ResolvedCapability[],
-  rows: RowShape,
+  rows0: RowShape,
   means?: WorkspaceMeans,
 ): Discovery[] {
-  return needs.map((need): Discovery => {
+  // reads first, whatever order the goal said them in; each read's outputs are columns every later need may take from
+  let rows = rows0;
+  const isRead = (n: Need) => {
+    const best = candidatesFor(n, resolved, rows0, means)[0];
+    return best !== undefined && best.capability.contract.sideEffect === 'none';
+  };
+  const order = [...needs.filter(isRead), ...needs.filter((n) => !isRead(n))];
+  const found = new Map<string, Discovery>();
+  for (const need of order) {
+    const d = discoverOne(need, resolved, rows, means);
+    found.set(need.id, d);
+    const pick = d.chosen ?? d.alternative;
+    if (pick !== undefined && pick.means !== undefined) rows = rowsAfterRead(rows, pick.capability.contract, pick.means.providerName);
+  }
+  return needs.map((n) => found.get(n.id)!);
+}
+
+function discoverOne(need: Need, resolved: readonly ResolvedCapability[], rows: RowShape, means?: WorkspaceMeans): Discovery {
+  {
     const candidates = candidatesFor(need, resolved, rows, means);
     const chosen = candidates.find((c) => c.gaps.length === 0);
     if (candidates.length === 0)
@@ -222,7 +284,7 @@ export function discover(
       .filter((c) => c.inputs.every((i) => !i.required || i.quality > 0))
       .sort((a, b) => b.score - a.score)[0];
     return { need, candidates, ...(alternative !== undefined ? { alternative } : {}) };
-  });
+  }
 }
 
 function sharesObject(a: CapabilityContract, b: CapabilityContract): boolean {

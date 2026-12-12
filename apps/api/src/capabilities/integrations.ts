@@ -37,6 +37,11 @@ export interface IntegrationOperation {
   readonly query?: Readonly<Record<string, string>>;
   /** For a change: the JSON body's fields, each a template; a template that is exactly `{amount}` sends the value as a number. */
   readonly body?: Readonly<Record<string, string>>;
+  /**
+   * ADR 0093: how the body is sent: JSON (the default) or a form (`application/x-www-form-urlencoded`, as Stripe takes it). Field
+   * names may use bracket notation (`metadata[ref]`).
+   */
+  readonly bodyFormat?: 'json' | 'form';
   /** Where each contract output is in the answer: a JSON pointer (`/data/id`), or `status` for the HTTP status. */
   readonly outputs: Readonly<Record<string, string>>;
   /** Money: the most one call may move, and the most one run may move. */
@@ -166,7 +171,8 @@ export function checkOperation(
   for (const i of c.inputs.filter((x) => x.required))
     if (!used.includes(i.name)) bad(`the request never sends “${i.name}”, which “${c.title}” needs`);
   for (const [k, t] of Object.entries({ ...(o.query ?? {}), ...(o.body ?? {}) })) {
-    if (!/^[A-Za-z_][A-Za-z0-9_.-]{0,63}$/.test(k)) bad(`“${k}” is not a field name`);
+    // a name, or a name with bracketed parts (`metadata[ref]`, `expand[0]`)
+    if (!/^[A-Za-z_][A-Za-z0-9_.-]{0,63}(?:\[[A-Za-z0-9_.-]{1,40}\]){0,3}$/.test(k)) bad(`“${k}” is not a field name`);
     if (typeof t !== 'string' || t.length > 500) bad(`“${k}” must be a template of up to 500 characters`);
   }
   if (Object.keys(o.query ?? {}).length > 20 || Object.keys(o.body ?? {}).length > 40) bad('too many fields');
@@ -178,6 +184,7 @@ export function checkOperation(
   // a receipt must be read from the answer, or XO could not tell it happened
   if (c.verification.kind === 'receipt' && (o.outputs ?? {})[c.verification.field] === undefined)
     bad(`say where “${c.verification.field}” is in the answer: XO checks it to know the change happened`);
+  if (o.bodyFormat !== undefined && o.bodyFormat !== 'json' && o.bodyFormat !== 'form') bad('"bodyFormat" is json or form');
   if (c.moneyInput !== undefined) {
     if (!(typeof o.maxAmount === 'number' && o.maxAmount > 0 && Number.isFinite(o.maxAmount)))
       bad('an operation that moves money needs "maxAmount": the most one call may move');
@@ -191,6 +198,7 @@ export function checkOperation(
     path: o.path,
     ...(o.query !== undefined ? { query: o.query } : {}),
     ...(o.body !== undefined ? { body: o.body } : {}),
+    ...(o.bodyFormat === 'form' ? { bodyFormat: 'form' as const } : {}),
     outputs: o.outputs ?? {},
     ...(o.maxAmount !== undefined ? { maxAmount: o.maxAmount } : {}),
     ...(o.maxRunTotal !== undefined ? { maxRunTotal: o.maxRunTotal } : {}),
@@ -262,6 +270,12 @@ async function change(c: Ctx, id: string, f: (s: Stored) => Stored): Promise<Int
   return view(next);
 }
 
+/** ADR 0093: an application's integration takes the name and kind of system its manifest says. */
+export async function setIntegrationIdentity(c: Ctx, id: string, name: string, system: SystemKind): Promise<Integration> {
+  if (name.trim() === '' || name.length > 60) bad('"name" is up to 60 characters');
+  return change(c, id, (s) => ({ ...s, name: name.trim(), system }));
+}
+
 /** Adds an operation, or replaces the one with the same capability and label (a replaced operation must be checked again). */
 export async function putOperation(
   c: Ctx,
@@ -320,6 +334,8 @@ export function requestFor(o: IntegrationOperation, inputs: Inputs, contract: Ca
     path: fill(o.path, inputs, true),
     ...(Object.keys(query).length > 0 ? { query } : {}),
     ...(o.method !== 'GET' && Object.keys(body).length > 0 ? { body } : {}),
+    // what a manager confirms includes how it is sent (left out for JSON, so earlier confirmations still match)
+    ...(o.method !== 'GET' && o.bodyFormat === 'form' ? { format: 'form' as const } : {}),
   };
 }
 
@@ -353,7 +369,34 @@ function cell(v: unknown, flag: boolean): string {
     const s = String(v).toLowerCase();
     if (['true', 'yes', 'y', '1', 'paid', 'ok', 'success', 'succeeded', 'found', 'done', 'settled', 'complete', 'completed'].includes(s))
       return 'yes';
-    if (['false', 'no', 'n', '0', 'unpaid', 'failed', 'not_found', 'missing', 'pending', 'open', 'due'].includes(s)) return 'no';
+    if (
+      [
+        'false',
+        'no',
+        'n',
+        '0',
+        'unpaid',
+        'failed',
+        'not_found',
+        'missing',
+        'pending',
+        'open',
+        'due',
+        // states payment systems report for money not (yet) received
+        'canceled',
+        'cancelled',
+        'processing',
+        'incomplete',
+        'declined',
+        'void',
+        'voided',
+        'requires_payment_method',
+        'requires_confirmation',
+        'requires_action',
+        'requires_capture',
+      ].includes(s)
+    )
+      return 'no';
     return s;
   }
   return typeof v === 'object' ? JSON.stringify(v).slice(0, 500) : String(v).slice(0, 500);
@@ -386,6 +429,7 @@ export async function callOperation(
       ...(s.auth.kind !== 'none' ? { bearerSecret: 'KEY' } : {}),
       ...(s.auth.kind === 'header' ? { secretHeader: s.auth.header } : {}),
       ...(opts.egress?.allowPrivateNetwork === true ? { allowPrivateNetwork: true } : {}),
+      ...(o.bodyFormat === 'form' ? { bodyEncoding: 'form' as const } : {}),
     },
     {},
   );
@@ -415,6 +459,46 @@ export async function callOperation(
     for (const [k, p] of Object.entries(o.outputs))
       outputs[k] = p === 'status' ? String(out.status) : cell(pointer(out.body, p), flags.has(k));
     return { status: out.status, ok: out.ok, outputs };
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+/**
+ * ADR 0093: reads one JSON document from an integration's own address (an application's manifest), with its key, through the
+ * same pinned egress as every call. Only a GET, only that exact path, at most 256 KB.
+ */
+export async function getFromIntegration(
+  c: Ctx,
+  integrationId: string,
+  path: string,
+  opts: { readonly egress?: Partial<EgressPolicy> } = {},
+): Promise<{ readonly status: number; readonly body: unknown }> {
+  const s = (await readAll(c)).find((x) => x.integrationId === integrationId);
+  if (s === undefined) throw new XoError(ErrorCode.NOT_FOUND, 'no such integration');
+  const secrets = await unseal(c, s);
+  const base = new URL(secrets.baseUrl);
+  const fullPath = `${base.pathname.replace(/\/+$/, '')}${path}`;
+  const conn = httpConnector(
+    {
+      baseUrl: base.origin,
+      methods: ['GET'],
+      pathPatterns: [fullPath],
+      maxResponseBytes: 262_144,
+      ...(s.auth.kind !== 'none' ? { bearerSecret: 'KEY' } : {}),
+      ...(s.auth.kind === 'header' ? { secretHeader: s.auth.header } : {}),
+      ...(opts.egress?.allowPrivateNetwork === true ? { allowPrivateNetwork: true } : {}),
+    },
+    {},
+  );
+  const ctl = new AbortController();
+  const timer = setTimeout(() => ctl.abort(), 15_000);
+  try {
+    const out = (await conn.operations['get']!.execute(
+      { path: fullPath },
+      { runId: 'application', stepId: 'manifest', signal: ctl.signal, secret: () => secrets.key ?? '' },
+    )) as { status: number; body: unknown };
+    return { status: out.status, body: out.body };
   } finally {
     clearTimeout(timer);
   }

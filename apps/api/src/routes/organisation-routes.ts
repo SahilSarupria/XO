@@ -15,6 +15,8 @@ import { NotFoundError, XoError, ErrorCode } from '@xo/errors';
 import { describeOrganisation } from '@xo/understanding';
 import { resolveResidency, type ResidencyPolicy } from '@xo/ai-core';
 import { recordAudit } from '../audit/record.js';
+import { requireRecentAuthentication } from '../auth/step-up.js';
+import { exportOrganisation, importOrganisation, listSnapshots, readSnapshot } from '../organisation/snapshot.js';
 import { envProviderFactory, guardedFactory, type ProviderFactory } from '../chat/model-provider.js';
 import { planMembers } from '../goals/members.js';
 import type { Router } from '../http/router.js';
@@ -115,6 +117,63 @@ export function registerOrganisationRoutes(
     organisation: v.model,
     said: describeOrganisation(v.model),
     statements: v.statements,
+  });
+
+  // ADR 0093: the organisation as a private, versioned, signed package
+  const sctx = (w: WorkspaceRecord) => ({ workspace: w, dataConfig, env });
+  router.get('/workspaces/:workspaceId/organisation/snapshots', async (req) => {
+    const w = await requireOwnedWorkspace(req, workspaceStore);
+    await requirePermission(req, w, 'read', dataConfig);
+    return json(200, { snapshots: await listSnapshots(sctx(w)) });
+  });
+  router.post('/workspaces/:workspaceId/organisation/snapshots', async (req) => {
+    const w = await requireOwnedWorkspace(req, workspaceStore);
+    await requirePermission(req, w, 'manage', dataConfig, { action: 'take a snapshot of the organisation' });
+    const snapshot = await exportOrganisation(sctx(w), callerIdentityId(req));
+    await recordAudit(req, w, dataConfig, {
+      event: 'organisation.exported',
+      result: 'succeeded',
+      target: { kind: 'organisation-snapshot', id: `${snapshot.name}@${snapshot.version}` },
+      detail: { ...snapshot.contents, bytes: snapshot.bytes },
+    });
+    return json(201, { snapshot });
+  });
+  router.get('/workspaces/:workspaceId/organisation/snapshots/:version', async (req) => {
+    const w = await requireOwnedWorkspace(req, workspaceStore);
+    await requirePermission(req, w, 'manage', dataConfig, { action: 'download a snapshot of the organisation' });
+    const { summary, bytes } = await readSnapshot(sctx(w), req.params['version'] ?? '');
+    return json(200, { snapshot: summary, archive: Buffer.from(bytes).toString('base64') });
+  });
+  router.post('/workspaces/:workspaceId/organisation/snapshots/import', async (req) => {
+    const w = await requireOwnedWorkspace(req, workspaceStore);
+    await requirePermission(req, w, 'manage', dataConfig, { action: 'import a snapshot of an organisation' });
+    await requireRecentAuthentication(req, w, dataConfig, 'import a snapshot of an organisation');
+    const b = await body(req);
+    const archive = typeof b['archive'] === 'string' ? Buffer.from(b['archive'], 'base64') : bad('"archive" is the snapshot, base64');
+    const key =
+      b['publicKeyPem'] === undefined
+        ? undefined
+        : typeof b['publicKeyPem'] === 'string'
+          ? b['publicKeyPem']
+          : bad('"publicKeyPem" is a PEM key');
+    const actor = requirePrincipal(req);
+    const outcome = await importOrganisation(sctx(w), { id: actor.id, kind: actor.kind }, new Uint8Array(archive), key);
+    await recordAudit(req, w, dataConfig, {
+      event: 'organisation.imported',
+      result: 'succeeded',
+      target: { kind: 'organisation-snapshot', id: `${outcome.name}@${outcome.version}` },
+      detail: {
+        signature: outcome.signature,
+        proposed: outcome.proposed,
+        alreadyHeld: outcome.alreadyHeld,
+        refused: outcome.refused,
+        ...(outcome.changeSetId !== undefined ? { changeSetId: outcome.changeSetId } : {}),
+      },
+    });
+    return json(200, {
+      import: outcome,
+      note: 'Nothing was approved: review the change set under Knowledge. Integrations and applications are attached again by a manager, with their own keys; packages are installed from the Library.',
+    });
   });
 
   router.get('/workspaces/:workspaceId/organisation', async (req) => {

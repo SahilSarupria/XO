@@ -130,7 +130,22 @@
         "apps/studio/test/ui/capabilities.test.tsx",
         "docs/adr/0092-capability-registry.md"
       ],
-      "limits": "Declared integrations are tested against a fake server only; no named-vendor adapter is built (Salesforce, HubSpot, Zoho, QuickBooks, Xero, Tally, Stripe, Razorpay, DocuSign and Twilio are planned). Needs are read deterministically; the model does not propose capability steps yet. Compensation is tested for its lowering only. Independent changes run one after another."
+      "limits": "Declared integrations are tested against fake servers (one speaks Stripe's wire format); the opt-in Stripe test-mode test has not been run against Stripe; no named-vendor adapter is built. Model-proposed needs are tested with a scripted model only. Compensation is tested for its lowering only. Independent changes run one after another."
+    },
+    {
+      "id": "compose.experience-objects",
+      "area": "compose",
+      "capability": "Experience Objects at the centre: installed XO packages' decision trees are capabilities in the one registry, run by XO row by row under the package's safety rules and pinned to the approved version; applications attach by a self-describing manifest whose operations start unchecked and whose upgrades are proposed and un-check what changed; applications ask XO for decisions and send events with their own keys; the organisation is exported as a signed, versioned private package and imported as a change set for review; a model proposes contracts for goal clauses worded unlike XO's, checked against the goal's words and the catalogue",
+      "level": "tested",
+      "evidence": [
+        "apps/api/test/application-xo.test.ts",
+        "apps/api/test/capabilities-proposed.test.ts",
+        "apps/api/test/stripe-fake.test.ts",
+        "apps/api/test/stripe-sandbox.test.ts",
+        "packages/capability-registry/test/registry.test.ts",
+        "docs/adr/0093-experience-objects-at-the-centre.md"
+      ],
+      "limits": "Only decision trees become capabilities; no cross-XO conflict resolution; applications map to catalogue contracts only and their entities are not mapped into the organisation model; event fields are not passed into runs; snapshots are private and moved by hand; no marketplace, SDK or learning into new XO versions; the Stripe sandbox test and a benchmark against a general-purpose model have not been run."
     },
     {
       "id": "understand.organisation-model",
