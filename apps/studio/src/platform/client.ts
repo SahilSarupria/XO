@@ -13,10 +13,14 @@ import {
   parsePlanTriggers,
   parsePlanRuns,
   parsePlanWaiting,
+  parseXoProposals,
+  parseXoProposalDetail,
+  parseXoProposal,
   parseDestinations,
   type PlanTriggersView,
   type PlanRunListItem,
   type PlanWaitingView,
+  type XoProposalView,
   type DestinationView,
 } from './wire-constructed';
 import { parseOrganisation, type OrganisationAnswer, type OrganisationView } from './wire-organisation';
@@ -1631,6 +1635,22 @@ export class XoClient {
       `/workspaces/${enc(ws)}/constructed-workflows/${enc(workflowId)}/triggers`,
       () => undefined,
       this.json({ paused }),
+    );
+  }
+  /** ADR 0095: proposals for XOs no installed one covers. */
+  xoProposals(ws: string): Promise<Result<XoProposalView[]>> {
+    return this.call('GET', `/workspaces/${enc(ws)}/xo-proposals`, parseXoProposals);
+  }
+  xoProposal(ws: string, id: string): Promise<Result<{ proposal: XoProposalView; knowledge: { claimId: string; text: string }[] }>> {
+    return this.call('GET', `/workspaces/${enc(ws)}/xo-proposals/${enc(id)}`, parseXoProposalDetail);
+  }
+  /** One step on a proposal, by a person: the platform refuses any step that is not the next. */
+  advanceXoProposal(ws: string, id: string, step: Readonly<Record<string, unknown>> & { to: string }): Promise<Result<XoProposalView>> {
+    return this.call(
+      'POST',
+      `/workspaces/${enc(ws)}/xo-proposals/${enc(id)}/advance`,
+      (b) => parseXoProposal(obj(b, 'body')['proposal']),
+      this.json(step),
     );
   }
   /** ADR 0095: every run of a workflow built from a goal that waits for a person. */

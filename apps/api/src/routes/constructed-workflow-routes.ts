@@ -94,6 +94,8 @@ import { capabilityRuntime, lowerCapabilities } from '../capabilities/operations
 import { addDestination, listDestinations, removeDestination } from '../goals/destinations.js';
 import { planMembers } from '../goals/members.js';
 import { readTriggerState, recentRuns, startPlanRun, writeTriggerState } from '../goals/runs.js';
+import { classifyGoal, isProse, type ClassifyInput, type GoalClassification } from '../capabilities/classify.js';
+import { observeGap } from '../capabilities/xo-proposals.js';
 import { envProviderFactory, guardedFactory, type ProviderFactory } from '../chat/model-provider.js';
 import { lowerGoalPlan } from '../constructed/engine.js';
 import { planGoal } from '../goals/planner.js';
@@ -142,6 +144,11 @@ export interface DesignTrace {
     }[];
     readonly proposed: readonly { readonly clause: string; readonly why: string }[];
   };
+  /**
+   * ADR 0095: whether this goal is a job for an installed XO, a workflow alone, or needs judgment no installed XO gives; the
+   * factors it rests on, in words; and, when it is the last, the proposal (never more than a proposal) that records the gap.
+   */
+  readonly classification?: GoalClassification & { readonly proposalId?: string; readonly proposalStage?: string; readonly seen?: number };
 }
 
 export interface WorkflowDesign {
@@ -609,8 +616,31 @@ export function registerConstructedWorkflowRoutes(
           })),
           proposed: cp.proposed.map((x) => ({ clause: x.need.clause, why: x.why })),
         };
+        // ADR 0095: is this a job for an XO? read from the design itself, not from the goal's words
+        const designId = `wd_${randomBytes(12).toString('hex')}`;
+        const bound = p.plan as Partial<BoundPlan>;
+        const classified = classifyGoal({
+          uses: cp.uses,
+          gaps: capabilities.gaps,
+          stages: (bound.stages ?? []) as ClassifyInput['stages'],
+          recurs: bound.triggers?.schedule !== undefined || bound.triggers?.onNew === true,
+          changes:
+            cp.uses.some((u) => u.kind === 'effect') ||
+            bound.message?.send === true ||
+            bound.destination !== undefined ||
+            bound.alert !== undefined,
+          uncovered: capabilities.proposed.map((x) => x.clause),
+          columns: p.batch.headers.map((h) => ({ header: h, prose: isProse(p.batch.items.slice(0, 50).map((it) => it.values[h] ?? '')) })),
+        });
+        const proposal = await observeGap({ workspace: w, dataConfig }, classified, { designId, goal: g }, by);
+        const classification = {
+          ...classified,
+          ...(proposal !== undefined
+            ? { proposalId: proposal.proposalId, proposalStage: proposal.stage, seen: proposal.seenIn.length }
+            : {}),
+        };
         out.push({
-          designId: `wd_${randomBytes(12).toString('hex')}`,
+          designId,
           goal: g,
           name: p.plan.name,
           component,
@@ -659,6 +689,7 @@ export function registerConstructedWorkflowRoutes(
               : {}),
             ...(planned.modelNote !== undefined ? { modelNote: planned.modelNote } : {}),
             ...(p.understood !== undefined ? { understood: p.understood } : {}),
+            classification,
           },
           createdAt: new Date().toISOString(),
           createdBy: by,

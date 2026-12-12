@@ -227,6 +227,10 @@ export class FakeXo {
   /** ADR 0093: attached applications and kept versions of the organisation. */
   applicationList: Array<Record<string, any>> = [];
   snapshotList: Array<Record<string, any>> = [];
+  /** ADR 0095: proposed XOs, the approved knowledge offered, and each step Studio sent. */
+  xoProposals: Record<string, unknown>[] = [];
+  xoKnowledge: { claimId: string; text: string; recordedAt: string }[] = [];
+  xoSteps: Record<string, unknown>[] = [];
   /** ADR 0094: installed XOs, the organisation's rules, and what Studio sent about them. */
   xoList: Array<Record<string, any>> = [];
   policyList: Array<Record<string, any>> = [];
@@ -1589,6 +1593,37 @@ export class FakeXo {
       return reply(200, { application: a });
     }
     if (method === 'GET' && /^\/workspaces\/[^/]+\/xos$/.test(path)) return reply(200, { xos: this.xoList });
+    // ADR 0095: proposals for XOs no installed one covers (each step must be the next, as on the platform)
+    if (method === 'GET' && /^\/workspaces\/[^/]+\/xo-proposals$/.test(path)) return reply(200, { proposals: this.xoProposals });
+    {
+      const m = /^\/workspaces\/[^/]+\/xo-proposals\/([^/]+)(\/advance)?$/.exec(path);
+      if (m !== null) {
+        const i = this.xoProposals.findIndex((p) => p['proposalId'] === m[1]);
+        if (i < 0) return reply(404, { error: { code: 'XO_NOT_FOUND', message: 'no such proposal' } });
+        const p = this.xoProposals[i]!;
+        if (method === 'GET' && m[2] === undefined)
+          return reply(200, { proposal: p, knowledge: p['stage'] === 'proposed' ? this.xoKnowledge : [] });
+        if (method === 'POST' && m[2] !== undefined) {
+          const b = (body ?? {}) as Record<string, unknown>;
+          this.xoSteps.push(b);
+          const order = ['detected', 'proposed', 'knowledge', 'drafted', 'validated', 'reviewed', 'approved', 'installed'];
+          const to = String(b['to']);
+          if (to !== 'rejected' && order.indexOf(to) !== order.indexOf(String(p['stage'])) + 1)
+            return reply(412, { error: { code: 'XO_PRECONDITION_FAILED', message: `no step is skipped` } });
+          const next: Record<string, unknown> = {
+            ...p,
+            stage: to,
+            history: [...(p['history'] as unknown[]), { stage: to, at: '2026-12-12T10:00:00Z' }],
+          };
+          if (to === 'knowledge')
+            next['knowledge'] = (b['claimIds'] as string[]).map((claimId) => ({ claimId, text: 'k', recordedAt: '2026-12-12T10:00:00Z' }));
+          if (to === 'knowledge') next['examples'] = b['examples'];
+          if (to === 'rejected') next['rejected'] = { why: b['why'] };
+          this.xoProposals[i] = next;
+          return reply(200, { proposal: next });
+        }
+      }
+    }
     if (method === 'POST' && /^\/workspaces\/[^/]+\/xos\/decide$/.test(path)) {
       this.xoRequests.push({ method, path, body });
       return reply(200, {

@@ -341,6 +341,32 @@ const APPLICATION_PATHS: Record<string, Record<string, unknown>> = {
       responses: { '200': { description: '{ xos }' } },
     },
   },
+  '/workspaces/{workspaceId}/xo-proposals': {
+    get: {
+      summary: 'Proposals for XOs no installed one covers, each with its stage and the goals it was seen in (ADR 0095; read role)',
+      'x-xo-permission': 'read',
+      parameters: [{ name: 'workspaceId', in: 'path', required: true, schema: { type: 'string' } }],
+      responses: { '200': { description: '{ proposals }' } },
+    },
+  },
+  '/workspaces/{workspaceId}/xo-proposals/{proposalId}': {
+    get: {
+      summary: 'One XO proposal, with the approved knowledge it may rest on while that is to be chosen (ADR 0095; read role)',
+      'x-xo-permission': 'read',
+      parameters: ['workspaceId', 'proposalId'].map((name) => ({ name, in: 'path', required: true, schema: { type: 'string' } })),
+      responses: { '200': { description: '{ proposal, knowledge: [{ claimId, text, recordedAt }] }' } },
+    },
+  },
+  '/workspaces/{workspaceId}/xo-proposals/{proposalId}/advance': {
+    post: {
+      summary: 'One step on an XO proposal, by a person (ADR 0095; author role, manage to approve or install)',
+      'x-xo-permission': 'author',
+      description:
+        'Body `{ to, … }`: proposed `{ name? }`; knowledge `{ claimIds, examples }` (approved claims still in force; worked cases with the expected answer); drafted; validated (package validator, examples covering more than one answer, benchmark run when a model is reachable); reviewed (provenance, judges-only, no protected value); approved `{ digest }`; installed (published to the workspace registry and installed). `rejected` `{ why }` ends it. A step that is not the next is refused.',
+      parameters: ['workspaceId', 'proposalId'].map((name) => ({ name, in: 'path', required: true, schema: { type: 'string' } })),
+      responses: { '200': { description: '{ proposal }' } },
+    },
+  },
   '/workspaces/{workspaceId}/xos/decide': {
     post: {
       summary: 'Try one or several installed XOs’ decisions over facts, with where they agree; nothing changes (ADR 0094; read role)',

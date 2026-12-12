@@ -9,6 +9,7 @@
 import { useRef, useState } from 'react';
 import type { ApiProblem } from '../platform/client';
 import type {
+  ClassificationView,
   ConstructedRunView,
   ConstructedWorkflowView,
   PlanEmailView,
@@ -16,7 +17,7 @@ import type {
   TableView,
   WorkflowDesignView,
 } from '../platform/wire-constructed';
-import { Button, ProblemNotice, Spinner, loadedValue, useLoad } from './primitives';
+import { Badge, Button, ProblemNotice, Spinner, loadedValue, useLoad } from './primitives';
 import { useSession } from './session';
 import { useAutoGrow } from './autogrow';
 import '../styles/compose.css';
@@ -186,6 +187,8 @@ export function PlanDesignCard(props: {
         </div>
       ) : null}
 
+      {d.classification !== undefined ? <DoesItNeedAnXo c={d.classification} /> : null}
+
       {d.email !== undefined && examples.length > 0 && !editing ? (
         <section className="plan-examples" aria-label="Emails it would send">
           <div className="plan-examples-head">
@@ -326,6 +329,39 @@ function saveText(name: string, text: string) {
 }
 
 /** A plan in use: run it, read every email, approve or not, switch sending, and download the run's table. */
+const SITUATION_WORDS: Readonly<Record<ClassificationView['situation'], string>> = {
+  workflow: 'A workflow is enough',
+  xo: 'An installed XO does part of this',
+  no_xo: 'No installed XO covers this',
+};
+
+/** ADR 0095: whether the goal is a job for an XO, and why, in the factors XO read from the design itself. */
+function DoesItNeedAnXo(props: { c: ClassificationView }) {
+  const c = props.c;
+  return (
+    <div className="plan-found" role="group" aria-label="Does this need an XO?">
+      <p className="plan-found-head">
+        Does this need an XO?{' '}
+        <Badge tone={c.situation === 'no_xo' ? 'warning' : c.situation === 'xo' ? 'success' : 'neutral'}>
+          {SITUATION_WORDS[c.situation]}
+        </Badge>
+      </p>
+      <p>{c.headline}</p>
+      <ul aria-label="Why">
+        {c.factors.map((f, i) => (
+          <li key={`${f.factor}-${i}`}>{sentence(f.says)}</li>
+        ))}
+      </ul>
+      {c.proposalId !== undefined ? (
+        <p className="muted small">
+          XO noted this gap{c.seen !== undefined && c.seen > 1 ? `, seen in ${c.seen} goals` : ''}. It can propose an XO for it under
+          Settings → What XO can do; nothing is made unless a person asks, and nothing is installed unless a manager approves it.
+        </p>
+      ) : null}
+    </div>
+  );
+}
+
 /**
  * The approval of changes in other systems (ADR 0093/0094): what each change will do and to which rows, what XO left out and
  * why, and what an installed XO said a person must look at. The words are the run's own approval summary, set out as lists.

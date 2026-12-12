@@ -164,6 +164,18 @@
       "limits": "Rules only prohibit; conflicts beyond yes/no agreement are not detected; judgments are tested with a scripted model and their accuracy is not measured; hybrid and human-in-the-loop package capabilities are not used; entity mappings are not confirmed by a person; no marketplace, no learning into new XO versions, no application-defined contracts."
     },
     {
+      "id": "compose.xo-worthiness",
+      "area": "compose",
+      "capability": "Each design says whether its goal is a job for an installed XO (named, version pinned), a workflow alone (every step deterministic), or needs judgment no installed XO gives (the gap named), from the design itself with its factors; such gaps become XO proposals a person takes through knowledge (approved claims only), a package-SDK draft, validation and benchmark, safety and provenance review, a manager's approval of the exact draft and installation, none skippable",
+      "level": "tested",
+      "evidence": [
+        "apps/api/test/goal-classification.test.ts",
+        "apps/studio/test/ui/xo-proposals.test.tsx",
+        "apps/studio/test/ui/plans.test.tsx",
+        "docs/adr/0095-xo-worthiness-privacy-and-demo.md"
+      ]
+    },
+    {
       "id": "understand.organisation-model",
       "area": "understand",
       "capability": "Understand the organisation: the things it keeps (key, name column, contacts, each column's role, inside or outside parties, deadlines, activity), how they relate, its kinds of documents and whose they are, and the words its people use; what structure cannot settle is asked; answers and approved workflows teach it; goals are read through it",

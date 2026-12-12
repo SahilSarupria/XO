@@ -416,3 +416,16 @@ Each item names the workstream that owns the fix. None is fixed by UW-0 except w
 - **Judgments.** A model's verdict is only as good as the model and the package. "Not sure" is never acted on, and every verdict
   keeps its basis, but nothing here measures a package's accuracy (the benchmark suite a package carries is not run by XO yet).
 - **Audit.** The audit in ADR 0094 is by the author of the code, with tests as evidence; it is not an independent security review.
+
+## Is it a job for an XO, and XO proposals (ADR 0095)
+
+- **Classification reads the design.** A goal whose judgment the deterministic planner treats as a plain filter is called a
+  workflow; prose is detected only for long, mostly distinct sentences. With a model, the planner's own reading steps make judgment
+  visible.
+- **Drafted XOs.** A drafted XO rests only on the approved claims and examples a person chose. It judges with the workspace's model:
+  without one its benchmark is not run (this is said) and it cannot answer once installed. Its benchmark score is recorded, not a
+  pass mark.
+- **Open residency.** `open` (development only) now sends requests as written; what the leak guard finds is recorded, not refused.
+  Use `masked_hosted` wherever data must not leave as itself.
+- **Chat.** A conversation is reopened from the address; Back to an earlier conversation in the browser's history opens the chat but
+  not that conversation.

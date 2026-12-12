@@ -98,6 +98,8 @@ export const AUDIT_EVENTS = [
   'organisation.policy_retired',
   // ADR 0094: a person tried an installed XO's decisions (ids and counts only)
   'xo.decided',
+  // ADR 0095: a step on a proposal for an XO (ids, stage and the installed package id only)
+  'xo_proposal.advanced',
   'extension.ran',
   // ADR 0088: the lifecycle of a workflow extension (ids, versions and counts only)
   'extension.draft.edited',

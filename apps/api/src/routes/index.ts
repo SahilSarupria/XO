@@ -252,7 +252,10 @@ export function registerRoutes(router: Router, deps: RegisterRoutesDeps): void {
     ...(deps.chatProviderFactory !== undefined ? { providerFactory: deps.chatProviderFactory } : {}),
     ...(deps.residency !== undefined ? { residency: deps.residency } : {}),
   });
-  registerXoRoutes(router, deps.workspaceStore, deps.workspaceDataConfig, deps.env ?? process.env);
+  registerXoRoutes(router, deps.workspaceStore, deps.workspaceDataConfig, deps.env ?? process.env, {
+    ...(deps.chatProviderFactory !== undefined ? { providerFactory: deps.chatProviderFactory } : {}),
+    ...(deps.residency !== undefined ? { residency: deps.residency } : {}),
+  });
   registerOrganisationRoutes(router, deps.workspaceStore, deps.workspaceDataConfig, deps.env ?? process.env, {
     ...(deps.chatProviderFactory !== undefined ? { providerFactory: deps.chatProviderFactory } : {}),
     ...(deps.residency !== undefined ? { residency: deps.residency } : {}),

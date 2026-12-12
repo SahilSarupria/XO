@@ -275,4 +275,49 @@ describe('ADR 0094: a design says who does each part', () => {
     expect(parts[2]).toHaveTextContent('PolicyDesk · changes something, so a person approves every run · only where “Eligible is yes”');
     expect(parts[2]).toHaveTextContent('only where risk_desk agree; a disagreement goes to a person');
   });
+
+  it('ADR 0095: says whether the goal needs an XO, and why, and that a gap is only noted', async () => {
+    const trace = {
+      kind: 'plan',
+      origin: 'goal',
+      steps: ['Read the records in “Contracts”'],
+      evidence: [],
+      warnings: [],
+      notBuilt: [],
+      classification: {
+        situation: 'no_xo',
+        headline: 'No installed XO covers this: reading what the text in “Indemnity Clause” says needs professional judgment.',
+        factors: [
+          { factor: 'judgment', says: 'a part needs judgment: reading what the text in “Indemnity Clause” says' },
+          { factor: 'domain_knowledge', says: 'no installed XO has the expertise for it' },
+        ],
+        xos: [],
+        gap: { clause: 'flag those', needs: 'reading what the text says', signature: 'clause indemnity', topic: 'Indemnity Clause' },
+        proposalId: 'xop_1',
+        proposalStage: 'detected',
+        seen: 2,
+      },
+    };
+    const fetchImpl = async (input: RequestInfo | URL) => {
+      const path = new URL(String(input), 'http://x').pathname.replace(/^\/api/, '');
+      if (path === '/workspaces/w1/compositions')
+        return reply(412, { error: { code: 'XO_PRECONDITION_FAILED', message: 'XO cannot build this kind of workflow yet.' } });
+      if (path === '/workspaces/w1/workflow-designs')
+        return reply(201, { designs: [{ designId: 'wd_1', digest: 'd1', name: 'Contracts', goal: 'g', trace }] });
+      return reply(404, { error: { code: 'XO_NOT_FOUND', message: 'no route' } });
+    };
+    const user = userEvent.setup();
+    render(
+      <SessionProvider apiKey="k" fetchImpl={fetchImpl} onSignOut={() => undefined}>
+        <Compose workspaceId="w1" canManage onInstalled={() => undefined} />
+      </SessionProvider>,
+    );
+    await user.type(screen.getByLabelText('What should the workflow do?'), 'Flag the unlimited indemnities');
+    await user.click(screen.getByRole('button', { name: 'Find a way' }));
+    const group = within(await screen.findByRole('group', { name: 'Does this need an XO?' }));
+    expect(group.getByText('No installed XO covers this')).toBeInTheDocument();
+    expect(group.getAllByRole('listitem')).toHaveLength(2);
+    expect(group.getByText(/seen in 2 goals/)).toBeInTheDocument();
+    expect(group.getByText(/nothing is installed unless a manager approves it/)).toBeInTheDocument();
+  });
 });

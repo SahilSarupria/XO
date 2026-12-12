@@ -99,12 +99,35 @@ export async function judgeRow(
 ): Promise<JudgmentResult> {
   const j: JudgmentShape | undefined = pkg.judgments.find((x) => x.id === judgmentId);
   if (j === undefined) throw new ConnectorError('DENIED', `“${pkg.name}” no longer has this capability`, 'none');
+  const missing = j.inputs.filter((i) => (facts[i.name] ?? '').trim() === '').map((i) => headerOf(i.name).toLowerCase());
+  if (missing.length > 0)
+    return {
+      outputs: { 'Judged by': `not judged: ${missing.join(', ')} missing` },
+      judged: false,
+      why: `not judged: ${missing.join(', ')} missing`,
+    };
+  const { layer, consumed } = await packageLayer(deps, pkg);
+  return judgeWith(deps, { name: pkg.name, version: pkg.version, layer, consumed }, j, capability, facts, opts);
+}
+
+/**
+ * ADR 0095: one case judged with a package already opened by the capability layer: an installed package (judgeRow) or a draft an
+ * XO proposal is benchmarked with before anyone approves it. The same template, rules and answer shape either way.
+ */
+export async function judgeWith(
+  deps: GovernedDeps,
+  pkg: { readonly name: string; readonly version: string; readonly layer: CapabilityLayer; readonly consumed: readonly string[] },
+  j: JudgmentShape,
+  capability: string,
+  facts: Readonly<Record<string, string>>,
+  opts: { readonly policies?: readonly Policy[]; readonly row?: Readonly<Record<string, string>>; readonly today?: string } = {},
+): Promise<JudgmentResult> {
   const head = headerOf(j.name);
   const blank = (why: string): JudgmentResult => ({ outputs: { 'Judged by': why }, judged: false, why });
   const missing = j.inputs.filter((i) => (facts[i.name] ?? '').trim() === '').map((i) => headerOf(i.name).toLowerCase());
   if (missing.length > 0) return blank(`not judged: ${missing.join(', ')} missing`);
   const caseText = j.inputs.map((i) => `${i.name}: ${facts[i.name]}`).join('\n');
-  const { layer, consumed } = await packageLayer(deps, pkg);
+  const { layer, consumed } = pkg;
   const before = layer.safetyGate({ input: caseText });
   if (!before.allowed)
     return blank(

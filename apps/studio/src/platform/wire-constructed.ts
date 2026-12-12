@@ -2,7 +2,7 @@
  * ADR 0082 — what Studio reads about workflows XO constructs on the engine: designs (approvals and procedures) with their steps,
  * evidence and warnings; installed constructed workflows; a run with what waits for a person; an approval workflow's register.
  */
-import { arr, obj, optStr, str, strArr } from './wire';
+import { arr, obj, optStr, str, strArr, WireParseError } from './wire';
 
 export type ConstructedKind = 'approval' | 'procedure' | 'plan';
 
@@ -40,6 +40,8 @@ export interface WorkflowDesignView {
    * application or another system; whether it changes anything; the rows it is for; and other XOs that must agree.
    */
   readonly parts?: readonly DesignPartView[];
+  /** ADR 0095: a job for an installed XO, a workflow alone, or judgment no installed XO gives; and why. */
+  readonly classification?: ClassificationView;
 }
 export interface DesignPartView {
   readonly title: string;
@@ -145,6 +147,130 @@ export function parseDesign(x: unknown, at = 'design'): WorkflowDesignView {
       ? { destination: str(obj(plan['destination'], 'destination')['name'], 'destination.name') }
       : {}),
     ...(t['capabilities'] !== undefined ? { parts: partsOf(t['capabilities'], `${at}.trace.capabilities`) } : {}),
+    ...(t['classification'] !== undefined
+      ? { classification: parseClassification(t['classification'], `${at}.trace.classification`) }
+      : {}),
+  };
+}
+
+export interface ClassificationView {
+  readonly situation: 'workflow' | 'xo' | 'no_xo';
+  readonly headline: string;
+  readonly factors: readonly { readonly factor: string; readonly says: string }[];
+  readonly xos: readonly { readonly name: string; readonly version: string }[];
+  readonly gap?: { readonly needs: string };
+  readonly proposalId?: string;
+  readonly proposalStage?: string;
+  readonly seen?: number;
+}
+function parseClassification(v: unknown, at: string): ClassificationView {
+  const c = obj(v, at);
+  const situation = str(c['situation'], `${at}.situation`);
+  if (situation !== 'workflow' && situation !== 'xo' && situation !== 'no_xo')
+    throw new WireParseError(`${at}.situation`, 'workflow | xo | no_xo');
+  const gap = c['gap'] === undefined ? undefined : obj(c['gap'], `${at}.gap`);
+  return {
+    situation,
+    headline: str(c['headline'], `${at}.headline`),
+    factors: arr(c['factors'] ?? [], `${at}.factors`).map((x, i) => {
+      const f = obj(x, `${at}.factors[${i}]`);
+      return { factor: str(f['factor'], 'factor'), says: str(f['says'], 'says') };
+    }),
+    xos: arr(c['xos'] ?? [], `${at}.xos`).map((x, i) => {
+      const o = obj(x, `${at}.xos[${i}]`);
+      return { name: str(o['name'], 'name'), version: str(o['version'], 'version') };
+    }),
+    ...(gap !== undefined ? { gap: { needs: str(gap['needs'], 'needs') } } : {}),
+    ...(typeof c['proposalId'] === 'string' ? { proposalId: c['proposalId'] } : {}),
+    ...(typeof c['proposalStage'] === 'string' ? { proposalStage: c['proposalStage'] } : {}),
+    ...(typeof c['seen'] === 'number' ? { seen: c['seen'] } : {}),
+  };
+}
+
+/** ADR 0095: a proposal for an XO no installed one covers, at its stage. */
+export interface XoProposalView {
+  readonly proposalId: string;
+  readonly name: string;
+  readonly clause: string;
+  readonly needs: string;
+  readonly stage: string;
+  readonly seenIn: readonly { readonly goal: string; readonly at: string }[];
+  readonly history: readonly { readonly stage: string; readonly at: string; readonly note?: string }[];
+  readonly knowledge?: readonly { readonly claimId: string; readonly text: string }[];
+  readonly examples?: number;
+  readonly draft?: { readonly version: string; readonly digest: string; readonly components: readonly string[] };
+  readonly validation?: { readonly valid: boolean; readonly issues: readonly string[]; readonly benchmark: string };
+  readonly review?: { readonly provenance: readonly string[]; readonly safety: readonly string[] };
+  readonly installed?: { readonly version: string };
+  readonly rejected?: string;
+}
+export function parseXoProposal(v: unknown, at = 'proposal'): XoProposalView {
+  const p = obj(v, at);
+  const draft = p['draft'] === undefined ? undefined : obj(p['draft'], `${at}.draft`);
+  const val = p['validation'] === undefined ? undefined : obj(p['validation'], `${at}.validation`);
+  const bench = val === undefined ? undefined : obj(val['benchmark'], `${at}.validation.benchmark`);
+  const review = p['review'] === undefined ? undefined : obj(p['review'], `${at}.review`);
+  return {
+    proposalId: str(p['proposalId'], `${at}.proposalId`),
+    name: str(p['name'], `${at}.name`),
+    clause: str(p['clause'], `${at}.clause`),
+    needs: str(p['needs'], `${at}.needs`),
+    stage: str(p['stage'], `${at}.stage`),
+    seenIn: arr(p['seenIn'] ?? [], `${at}.seenIn`).map((x) => {
+      const o = obj(x, 'seenIn');
+      return { goal: str(o['goal'], 'goal'), at: str(o['at'], 'at') };
+    }),
+    history: arr(p['history'] ?? [], `${at}.history`).map((x) => {
+      const o = obj(x, 'history');
+      return { stage: str(o['stage'], 'stage'), at: str(o['at'], 'at'), ...(typeof o['note'] === 'string' ? { note: o['note'] } : {}) };
+    }),
+    ...(Array.isArray(p['knowledge'])
+      ? {
+          knowledge: arr(p['knowledge'], 'knowledge').map((x) => {
+            const o = obj(x, 'knowledge');
+            return { claimId: str(o['claimId'], 'claimId'), text: str(o['text'], 'text') };
+          }),
+        }
+      : {}),
+    ...(Array.isArray(p['examples']) ? { examples: (p['examples'] as unknown[]).length } : {}),
+    ...(draft !== undefined
+      ? {
+          draft: {
+            version: str(draft['version'], 'version'),
+            digest: str(draft['digest'], 'digest'),
+            components: strArr(draft['components'] ?? [], 'components'),
+          },
+        }
+      : {}),
+    ...(val !== undefined && bench !== undefined
+      ? {
+          validation: {
+            valid: val['valid'] === true,
+            issues: strArr(val['issues'] ?? [], 'issues'),
+            benchmark:
+              bench['run'] === true
+                ? `run on its ${Number(bench['cases'])} worked examples: ${Number(bench['agreed'])} answered as expected`
+                : `not run: ${String(bench['why'] ?? '')}`,
+          },
+        }
+      : {}),
+    ...(review !== undefined
+      ? { review: { provenance: strArr(review['provenance'] ?? [], 'provenance'), safety: strArr(review['safety'] ?? [], 'safety') } }
+      : {}),
+    ...(p['installed'] !== undefined ? { installed: { version: str(obj(p['installed'], 'installed')['version'], 'version') } } : {}),
+    ...(p['rejected'] !== undefined ? { rejected: str(obj(p['rejected'], 'rejected')['why'], 'why') } : {}),
+  };
+}
+export const parseXoProposals = (v: unknown): XoProposalView[] =>
+  arr(obj(v, 'body')['proposals'] ?? [], 'proposals').map((x, i) => parseXoProposal(x, `proposals[${i}]`));
+export function parseXoProposalDetail(v: unknown): { proposal: XoProposalView; knowledge: { claimId: string; text: string }[] } {
+  const b = obj(v, 'body');
+  return {
+    proposal: parseXoProposal(b['proposal']),
+    knowledge: arr(b['knowledge'] ?? [], 'knowledge').map((x) => {
+      const o = obj(x, 'knowledge');
+      return { claimId: str(o['claimId'], 'claimId'), text: str(o['text'], 'text') };
+    }),
   };
 }
 
