@@ -86,6 +86,10 @@ import {
   type PlanMessage,
 } from '@xo/understanding';
 import { guessListNames, learnFromApprovedPlan, workspaceOrganisation } from '../organisation/organisation.js';
+import type { CapabilityUse } from '@xo/capability-registry';
+import { workspaceCapabilities } from '../capabilities/means.js';
+import { capabilityPlanFor } from '../capabilities/plan.js';
+import { capabilityRuntime, lowerCapabilities } from '../capabilities/operations.js';
 import { addDestination, listDestinations, removeDestination } from '../goals/destinations.js';
 import { planMembers } from '../goals/members.js';
 import { readTriggerState, recentRuns, startPlanRun, writeTriggerState } from '../goals/runs.js';
@@ -123,6 +127,20 @@ export interface DesignTrace {
   readonly modelNote?: string;
   /** ADR 0091: what the goal's words named in the plan; approving it teaches the words XO did not know. */
   readonly understood?: GoalTerms;
+  /**
+   * ADR 0092: the plan's capability steps (reads that add columns, changes for the rows their condition picks), and what XO
+   * could not do and why. The steps' inputs and conditions are pinned with the design by its digest.
+   */
+  readonly capabilities?: {
+    readonly uses: readonly CapabilityUse[];
+    readonly gaps: readonly {
+      readonly clause: string;
+      readonly capability?: string;
+      readonly why: string;
+      readonly alternative?: string;
+    }[];
+    readonly proposed: readonly { readonly clause: string; readonly why: string }[];
+  };
 }
 
 export interface WorkflowDesign {
@@ -151,9 +169,17 @@ export interface ConstructedWorkflow {
 }
 
 /** A design's digest: its component, and for a plan the plan its operations run, so approving pins both. */
-const digestOf = (c: WorkflowComponent, plan?: AnyBoundPlan): string =>
+const digestOf = (c: WorkflowComponent, plan?: AnyBoundPlan, capabilities?: DesignTrace['capabilities']): string =>
   createHash('sha256')
-    .update(plan === undefined ? JSON.stringify(c) : JSON.stringify({ component: c, plan }))
+    .update(
+      plan === undefined
+        ? JSON.stringify(c)
+        : JSON.stringify(
+            capabilities === undefined || capabilities.uses.length === 0
+              ? { component: c, plan }
+              : { component: c, plan, uses: capabilities.uses },
+          ),
+    )
     .digest('hex');
 const designs = (w: WorkspaceRecord, c: WorkspaceDataConfig) =>
   new JsonRecordStore<WorkflowDesign>(
@@ -341,19 +367,25 @@ export function registerConstructedWorkflowRoutes(
     };
   };
 
-  const runnerFor = async (w: WorkspaceRecord, wf: ConstructedWorkflow, by: string, reviewer?: { id: string }) =>
-    (
+  const runnerFor = async (w: WorkspaceRecord, wf: ConstructedWorkflow, by: string, reviewer?: { id: string }) => {
+    // ADR 0092: a plan's capability steps, each declared integration its own connector
+    const caps = capabilityRuntime(planContext(w, by), wf.workflowId, wf.trace.capabilities?.uses ?? [], {
+      ...(endpoints?.egress !== undefined ? { egress: endpoints.egress } : {}),
+    });
+    return (
       await engineRunner(
         { workspace: w, dataConfig, env },
         {
           scope: `constructed/${wf.workflowId}`,
           definitionId: wf.workflowId,
           component: wf.component,
-          operations: operations(w, wf, by),
+          operations: { ...operations(w, wf, by), ...caps.xo },
+          connectors: caps.connectors,
           ...(reviewer !== undefined ? { reviewer } : {}),
         },
       )
     ).runner;
+  };
 
   const view = async (runner: Awaited<ReturnType<typeof runnerFor>>, runId: string) => {
     const status = await runner.status(runId);
@@ -519,37 +551,92 @@ export function registerConstructedWorkflowRoutes(
         timezone = 'UTC';
       }
       const planned = await planGoal({ workspace: w, dataConfig, env, providerFor, goal: g, ws, timezone });
+      // ADR 0092: what the goal needs beyond XO's own steps, and the means this workspace may use for it
+      const { means, resolved } = await workspaceCapabilities({ workspace: w, dataConfig, env }, by);
       if (planned.designs.length === 0)
         throw new XoError(
           ErrorCode.PRECONDITION_FAILED,
           `XO could not plan this yet: ${planned.gap?.why ?? 'nothing in the workspace fits the goal'}. ${planned.gap?.next ?? ''}`.trim(),
         );
-      for (const p of planned.designs) {
+      for (const designed of planned.designs) {
+        const cp = capabilityPlanFor({
+          goal: g,
+          plan: designed.plan,
+          headers: designed.batch.headers,
+          ...(organisation !== undefined ? { org: organisation } : {}),
+          means,
+          resolved,
+        });
+        // emails only to the rows a condition picks replace the plan's own email to every row
+        const conditional = cp.uses.some((u) => u.capability === 'communication.email.send' && u.when !== undefined);
+        const withoutMessage = (plan: BoundPlan): BoundPlan => {
+          const { message: _m, ...rest } = plan;
+          return rest;
+        };
+        const p =
+          conditional && designed.plan.message !== undefined
+            ? { ...designed, plan: withoutMessage(designed.plan), preview: [] as PlanMessage[] }
+            : designed;
+        const covered = (line: string) =>
+          (/changing records/i.test(line) && cp.uses.some((u) => u.capability.startsWith('records.'))) ||
+          (/payments/i.test(line) && cp.uses.some((u) => u.capability.startsWith('finance.'))) ||
+          (/text messages/i.test(line) && cp.uses.some((u) => u.capability === 'communication.text.send')) ||
+          (/signature/i.test(line) && cp.uses.some((u) => u.capability === 'documents.signature.request'));
+        const lowered = await lowerCapabilities({ workspace: w, dataConfig, env }, cp.uses);
         const component = lowerGoalPlan({
           drafts: p.plan.message !== undefined || p.plan.destination !== undefined,
           sends: p.plan.message?.send === true || p.plan.destination !== undefined,
           report: p.plan.report !== undefined,
           alert: p.plan.alert !== undefined,
           filing: p.plan.filing !== undefined,
+          capabilities: lowered,
         });
+        const capabilities: NonNullable<DesignTrace['capabilities']> = {
+          uses: cp.uses,
+          gaps: cp.gaps.map((x) => ({
+            clause: x.need.clause,
+            ...(x.capability !== undefined ? { capability: x.capability } : {}),
+            why: x.why,
+            ...(x.alternative !== undefined ? { alternative: x.alternative } : {}),
+          })),
+          proposed: cp.proposed.map((x) => ({ clause: x.need.clause, why: x.why })),
+        };
         out.push({
           designId: `wd_${randomBytes(12).toString('hex')}`,
           goal: g,
           name: p.plan.name,
           component,
-          digest: digestOf(component, p.plan),
+          digest: digestOf(component, p.plan, capabilities),
           trace: {
             kind: 'plan',
-            steps: p.steps,
+            steps: [
+              ...p.steps,
+              ...cp.uses.map(
+                (u) =>
+                  `${u.kind === 'read' ? 'Read' : 'Do'}: ${u.title} through ${u.means.name}${u.when !== undefined ? `, for rows where “${u.when.column}” is ${u.when.is}` : ''}`,
+              ),
+            ],
             evidence: [
+              ...cp.said,
+              ...(conditional && designed.plan.message !== undefined
+                ? ['the email to every row is replaced by emails only to the rows each condition picks']
+                : []),
               ...p.evidence,
               p.origin === 'model'
                 ? 'the workspace’s model read the goal and proposed these steps; XO checked each one against the documents'
                 : 'read from the goal’s own words',
             ],
             warnings: p.warnings,
-            notBuilt: p.notBuilt,
+            notBuilt: [
+              ...p.notBuilt.filter((x) => !covered(x)),
+              ...capabilities.gaps.map(
+                (x) =>
+                  `“${x.clause}”: ${x.why}${x.alternative !== undefined ? ` (XO can ${x.alternative.charAt(0).toLowerCase()}${x.alternative.slice(1)} instead)` : ''}`,
+              ),
+              ...capabilities.proposed.map((x) => x.why),
+            ],
             plan: p.plan,
+            ...(cp.uses.length > 0 || cp.gaps.length > 0 || cp.proposed.length > 0 ? { capabilities } : {}),
             origin: p.origin,
             dropped: p.dropped,
             preview: p.preview,
@@ -880,7 +967,7 @@ export function registerConstructedWorkflowRoutes(
     const revised: WorkflowDesign = {
       ...d,
       designId: `wd_${randomBytes(12).toString('hex')}`,
-      digest: digestOf(d.component, next),
+      digest: digestOf(d.component, next, d.trace.capabilities),
       trace: { ...d.trace, plan: next, preview: 'problem' in batch ? [] : batch.messages.slice(0, 3) },
       createdAt: new Date().toISOString(),
       createdBy: callerIdentityId(req),

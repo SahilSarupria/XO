@@ -30,6 +30,7 @@
     { "path": "packages/document-fields" },
     { "path": "packages/database-creator" },
     { "path": "packages/decision-ledger" },
+    { "path": "packages/capability-registry" },
     { "path": "packages/ledger" },
     { "path": "packages/improvements" },
     { "path": "packages/dashboards" },

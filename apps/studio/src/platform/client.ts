@@ -19,6 +19,15 @@ import {
 } from './wire-constructed';
 import { parseOrganisation, type OrganisationAnswer, type OrganisationView } from './wire-organisation';
 import {
+  parseCapabilities,
+  parseCheck,
+  parseIntegration,
+  parseIntegrations,
+  type CapabilitiesView,
+  type CheckOutcome,
+  type IntegrationView,
+} from './wire-capabilities';
+import {
   parseConnectionAnswer,
   parseConnectionList,
   parseConnectionOptions,
@@ -1614,6 +1623,42 @@ export class XoClient {
   }
   removeDestination(ws: string, destinationId: string): Promise<Result<void>> {
     return this.call('DELETE', `/workspaces/${enc(ws)}/destinations/${enc(destinationId)}`, () => undefined);
+  }
+  /** ADR 0092: what XO can do here, and the systems a manager declared. */
+  capabilities(ws: string): Promise<Result<CapabilitiesView>> {
+    return this.call('GET', `/workspaces/${enc(ws)}/capabilities`, parseCapabilities);
+  }
+  integrations(ws: string): Promise<Result<IntegrationView[]>> {
+    return this.call('GET', `/workspaces/${enc(ws)}/integrations`, parseIntegrations);
+  }
+  addIntegration(
+    ws: string,
+    i: { name: string; system: string; url: string; auth: { kind: 'bearer' | 'header' | 'none'; header?: string }; key?: string },
+  ): Promise<Result<IntegrationView>> {
+    return this.call('POST', `/workspaces/${enc(ws)}/integrations`, (b) => parseIntegration(obj(b, 'body')['integration']), this.json(i));
+  }
+  removeIntegration(ws: string, integrationId: string): Promise<Result<void>> {
+    return this.call('DELETE', `/workspaces/${enc(ws)}/integrations/${enc(integrationId)}`, () => undefined);
+  }
+  putIntegrationOperation(ws: string, integrationId: string, op: Readonly<Record<string, unknown>>): Promise<Result<void>> {
+    return this.call('PUT', `/workspaces/${enc(ws)}/integrations/${enc(integrationId)}/operations`, () => undefined, this.json(op));
+  }
+  removeIntegrationOperation(ws: string, integrationId: string, operationId: string): Promise<Result<void>> {
+    return this.call('DELETE', `/workspaces/${enc(ws)}/integrations/${enc(integrationId)}/operations/${enc(operationId)}`, () => undefined);
+  }
+  checkIntegrationOperation(
+    ws: string,
+    integrationId: string,
+    operationId: string,
+    sample: Readonly<Record<string, string>>,
+    confirm?: string,
+  ): Promise<Result<CheckOutcome>> {
+    return this.call(
+      'POST',
+      `/workspaces/${enc(ws)}/integrations/${enc(integrationId)}/operations/${enc(operationId)}/verify`,
+      parseCheck,
+      this.json({ sample, ...(confirm !== undefined ? { confirm } : {}) }),
+    );
   }
   /** ADR 0091: how XO understands the organisation. */
   organisation(ws: string): Promise<Result<OrganisationView>> {

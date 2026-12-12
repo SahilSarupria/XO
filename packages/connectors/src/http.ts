@@ -14,6 +14,8 @@ export interface HttpConfig {
   readonly maxRequestBytes?: number;
   /** Declared secret sent as `Authorization: Bearer <value>`. */
   readonly bearerSecret?: string;
+  /** ADR 0092: send the declared secret in this header instead (`X-Api-Key: <value>`); requires `bearerSecret`. */
+  readonly secretHeader?: string;
   /** Only for local development against localhost. Off by default. */
   readonly allowPrivateNetwork?: boolean;
 }
@@ -59,6 +61,13 @@ export function httpConnector(cfg: HttpConfig, deps: HttpDeps = {}): Connector {
   const base = new URL(cfg.baseUrl);
   if (base.protocol !== 'https:' && !(cfg.allowPrivateNetwork === true && base.protocol === 'http:'))
     throw new Error('http connector: baseUrl must be https');
+  if (cfg.secretHeader !== undefined && !/^[A-Za-z][A-Za-z0-9-]{0,63}$/.test(cfg.secretHeader))
+    throw new Error('http connector: secretHeader must be a header name');
+  if (
+    cfg.secretHeader !== undefined &&
+    /^(?:host|content-length|content-type|idempotency-key|cookie|connection|transfer-encoding)$/i.test(cfg.secretHeader)
+  )
+    throw new Error('http connector: secretHeader cannot replace a header XO sets');
   const doFetch = deps.fetch ?? fetch; // used only when a transport is injected
   const resolve = deps.resolve ?? defaultResolve;
 
@@ -95,7 +104,10 @@ export function httpConnector(cfg: HttpConfig, deps: HttpDeps = {}): Connector {
       headers['content-type'] = 'application/json';
     }
     if (write && ctx.idempotencyKey !== undefined) headers['idempotency-key'] = ctx.idempotencyKey;
-    if (cfg.bearerSecret !== undefined) headers['authorization'] = `Bearer ${ctx.secret(cfg.bearerSecret)}`;
+    if (cfg.bearerSecret !== undefined) {
+      if (cfg.secretHeader !== undefined) headers[cfg.secretHeader.toLowerCase()] = ctx.secret(cfg.bearerSecret);
+      else headers['authorization'] = `Bearer ${ctx.secret(cfg.bearerSecret)}`;
+    }
     if (deps.fetch === undefined) {
       // UW-9: the default transport is `egress`: the address is vetted and then PINNED for the connection, so a DNS answer that
       // changes between the check and the connect (rebinding) cannot send the request somewhere else.

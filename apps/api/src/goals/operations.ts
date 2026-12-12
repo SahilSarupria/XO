@@ -123,7 +123,7 @@ export async function readBatch(c: PlanContext, workflowId: string, runId: strin
     return undefined;
   }
 }
-async function writeBatch(c: PlanContext, workflowId: string, b: RunBatch): Promise<void> {
+export async function writeBatch(c: PlanContext, workflowId: string, b: RunBatch): Promise<void> {
   const f = batchFile(c, workflowId, b.runId);
   await mkdir(join(f, '..'), { recursive: true });
   await writeFile(f, JSON.stringify(b));
@@ -157,7 +157,7 @@ export const reportFile = (c: PlanContext, workflowId: string, runId: string) =>
   return join(dirOf(c, workflowId), 'reports', `${runId.replace(/[:]/g, '_')}.csv`);
 };
 
-const fingerprintOf = (m: PlanMessage): string =>
+export const fingerprintOf = (m: PlanMessage): string =>
   createHash('sha256')
     .update(
       JSON.stringify({
@@ -457,7 +457,7 @@ type Outcome =
   | { readonly outcome: 'sent'; readonly messageId: string }
   | { readonly outcome: 'skipped' | 'stopped' | 'failed' | 'uncertain'; readonly why: string };
 
-async function sendOne(c: PlanContext, workflowId: string, runId: string, d: PlanDraft): Promise<Outcome> {
+export async function sendOne(c: PlanContext, workflowId: string, runId: string, d: PlanDraft): Promise<Outcome> {
   // re-read the switch before every email: switching it off stops the batch at the next one
   const sending = await readSending(c, workflowId);
   if (sending?.state !== 'on' || sending.credentialId === undefined)

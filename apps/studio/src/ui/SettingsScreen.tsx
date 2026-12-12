@@ -7,6 +7,7 @@ import type { Workspace } from '../platform/wire';
 import type { RuntimeStatus, SettingsView } from '../platform/wire-studio';
 import { MembersPanel } from './MembersPanel';
 import { Destinations } from './Destinations';
+import { Capabilities } from './Capabilities';
 import { OrganizationPanel } from './OrganizationPanel';
 import { Banner, Button, Checkbox, Field, RadioGroup, Select, TextField, Tabs, tabPanelProps } from './kit';
 import { Badge, formatWhen, loadedValue, ProblemNotice, Skeleton, useLoad } from './primitives';
@@ -22,6 +23,7 @@ export const SETTINGS_TABS = [
   'Trust and signing',
   'Notifications',
   'Destinations',
+  'What XO can do',
   'Standing approvals',
   'Operations',
 ] as const;
@@ -74,6 +76,9 @@ export function SettingsScreen(props: { workspace: Workspace; initialTab?: Tab }
           {tab === 'Notifications' ? <NotificationsTab workspace={props.workspace} /> : null}
           {tab === 'Destinations' ? (
             <Destinations workspaceId={props.workspace.workspaceId} canManage={can(props.workspace.role, 'manage')} />
+          ) : null}
+          {tab === 'What XO can do' ? (
+            <Capabilities workspaceId={props.workspace.workspaceId} canManage={can(props.workspace.role, 'manage')} />
           ) : null}
           {tab === 'Standing approvals' ? (
             <StandingApprovalsList workspaceId={props.workspace.workspaceId} role={props.workspace.role} />

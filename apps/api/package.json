@@ -26,6 +26,7 @@
     "@xo/blueprints": "0.1.0",
     "@xo/capability-contract": "0.1.0",
     "@xo/capability-layer": "0.1.0",
+    "@xo/capability-registry": "0.1.0",
     "@xo/compiler": "0.1.0",
     "@xo/connect": "0.1.0",
     "@xo/connectors": "0.1.0",

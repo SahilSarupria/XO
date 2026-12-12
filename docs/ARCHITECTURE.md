@@ -63,7 +63,18 @@ A test (`packages/evaluation/test/status.test.ts`) fails if a workspace package 
    becomes a structured intent proposal, matched against the capability catalogue (by normalised name today; plan G-2),
    with explicit outcomes: composed, missing capability, needs clarification, invalid. The result is a **Workflow
    entity**: a persistent object, separate from the conversation that made it, with immutable versions, lifecycle,
-   schedules, triggers, drift checks and reuse (`@xo/automation`).
+   schedules, triggers, drift checks and reuse (`@xo/automation`). Goals become plans (ADR 0089, 0090) read through the
+   organisation model (ADR 0091). Needs that XO's own steps cannot meet are found among the **capability registry**'s contracts
+   (`@xo/capability-registry`, ADR 0092): each capability states what it takes and gives, what it changes, whether it can be
+   undone, how a repeat is prevented and how it is checked, and has a state per workspace (authorized, unverified, available,
+   unavailable). A manager declares another system once (an integration, sealed, each operation checked before use). Capability
+   steps lower onto the same engine:
+   - reads that add columns;
+   - one approval;
+   - each change on its integration's own connector;
+   - an escalation for failures and unknowns;
+   - an undo on cancel;
+   - money ceilings.
 6. **Execute under governance** (`@xo/workflow-ir`, `@xo/workflow-runtime`, `@xo/connectors`, `@xo/adapters`,
    `@xo/permissions`; ADR 0011, 0014, 0015, 0024, 0033, 0035, 0045 to 0049, 0051, 0052).
    - Workflow IR 1.0 is the signed, host-independent execution contract; a fail-closed validator refuses anything outside
@@ -150,6 +161,7 @@ A test (`packages/evaluation/test/status.test.ts`) fails if a workspace package 
 | `@xo/ledger`                   | Standing reconciliation ledgers: expected vs received, matching, statuses (ADR 0070).                                                                                          | Yes                            |
 | `@xo/improvements`             | Improvement suggestions from generic patterns over the facts of the work (ADR 0073).                                                                                           | Yes                            |
 | `@xo/decision-ledger`          | The decision ledger: how each decision was made (rule, knowledge, model, person), what it cost and sent, replay of new knowledge against past decisions (ADR 0084).            | Yes                            |
+| `@xo/capability-registry`      | What a business can have done, as contracts; which systems implement each; each workspace's states; a goal's needs found among them (ADR 0092).                                | Yes                            |
 | `@xo/database-creator`         | A new XO-hosted SQLite database from tables XO has read: schema inference, a transactional write to a new file, a read-back check of every cell.                               | Not wired into the API yet     |
 | `@xo/dashboards`               | Generated dashboards: checked specifications, resolved with evidence, changed by asking (ADR 0074).                                                                            | Yes                            |
 | `@xo/blueprints`               | Composing workflow extensions from a goal: candidates, checks, shadow scoring, pinning (ADR 0075).                                                                             | Yes                            |

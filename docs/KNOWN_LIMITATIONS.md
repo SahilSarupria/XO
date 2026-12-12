@@ -356,3 +356,29 @@ Each item names the workstream that owns the fix. None is fixed by UW-0 except w
   A guess is never knowledge: it stays a question until a person confirms it.
 - **The cache.** The model is kept in memory per workspace. A multi-process deployment derives it once per process.
 - **Validation.** Data is synthetic only. Nothing here is production-validated.
+
+## The capability registry and declared integrations (ADR 0092)
+
+- **Real systems.** No named-vendor adapter is built: Salesforce, HubSpot, Zoho, QuickBooks, Xero, Tally, Stripe, Razorpay,
+  DocuSign and Twilio are listed as planned. A system with an HTTPS JSON API can be declared as an integration. Declared
+  integrations are tested against a fake server on this machine, not against any vendor's sandbox.
+- **What a declared integration can speak.** JSON over HTTPS, one key in `Authorization: Bearer` or one named header, and the
+  declared paths only. There is no OAuth per integration, no pagination, no form or multipart bodies, and no response other than
+  JSON (outputs are read by JSON pointer, or the HTTP status).
+- **Checking an operation.** A read is checked by one live call. A change is checked only by a manager confirming the exact
+  request XO would send; XO cannot know the system accepts it until the first approved run.
+- **Reading needs.** Needs are read deterministically from the goal's clauses, with the catalogue's verbs and generic objects plus
+  the business's own operation names. The model does not propose needs or capability steps yet. A clause with no verb the
+  catalogue knows is said as unread.
+- **Conditions and branches.** A condition on rows is yes or no on a flag a read added ("those who have paid", "the rest"). Other
+  conditions stay with the plan's own filters. Independent changes run one after another (no concurrency across branches).
+- **Verification.**
+  - A change is read back only when the same integration has a checked read operation for its contract's read-back. Otherwise it
+    is checked by its receipt or status, and the run says so.
+  - A read-back compares values by role (an amount with an amount, a status with a status).
+- **Undo.** It runs only when a person cancels a run, and only for changes whose undo the same integration declared and a manager
+  checked. It is tested for its lowering, not end to end.
+- **Limits per run.** At most 500 rows are read through an integration, and at most 1,000 changes are prepared.
+- **Admission.** An emergency stop on an integration holds a run before its first call there. The run is not refused when it
+  starts, because constructed workflows are not admission-checked against connector stops.
+- **Waiting.** A plan cannot wait a set time between steps yet (`orchestration.wait.timer` is planned).

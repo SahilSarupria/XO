@@ -1,3 +1,5 @@
+import { capabilityOperation } from '@xo/capability-registry';
+import { getIntegration } from '../capabilities/integrations.js';
 import { XO_CONNECTOR, XO_OPERATIONS } from '../constructed/engine.js';
 import { extensionStore } from '../extensions/extensions.js';
 import { constructedWorkflowsStore } from './constructed-workflow-routes.js';
@@ -104,6 +106,14 @@ export function registerEmergencyStopRoutes(
         // XO's own operations (ADR 0082) are always there: no binding names them
         const op = target.slice(XO_CONNECTOR.length + 1);
         if (scope === 'capability' && !Object.keys(XO_OPERATIONS).includes(op)) throw new NotFoundError(`operation "${target}"`);
+      } else if (target.startsWith('int_')) {
+        // ADR 0092: a declared integration is its own connector; its operations are named by the capabilities they fulfil
+        const connector = target.split('.')[0]!;
+        const integration = await getIntegration({ workspace, dataConfig, env: process.env }, connector);
+        if (integration === undefined) throw new NotFoundError(`integration "${connector}"`);
+        const op = target.slice(connector.length + 1);
+        if (scope === 'capability' && !integration.operations.some((o) => capabilityOperation(o.capability) === op))
+          throw new NotFoundError(`operation "${target}" of the integration`);
       } else {
         const connector = target.split('.')[0]!;
         const bound = (await readConnectorBindings(workspace, dataConfig)).bindings;

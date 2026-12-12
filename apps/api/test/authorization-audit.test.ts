@@ -35,6 +35,8 @@ const OPEN_TO_ANY_MEMBER: Readonly<Record<string, string>> = {
     'files a feedback claim in the review queue; changes no answer or knowledge',
   'POST /workspaces/{workspaceId}/notifications/read': 'moves the caller’s own read marker',
   'POST /workspaces/{workspaceId}/workflow-definitions/validate': 'pure analysis; stores nothing',
+  'POST /workspaces/{workspaceId}/capabilities/discover':
+    'ADR 0092: pure analysis of a goal against the capability contracts and the workspace’s means; builds nothing, stores nothing, calls no outside system (capabilities.test.ts)',
   'POST /workspaces/{workspaceId}/discovery/conversation':
     'creates the caller’s own private conversation about what the workspace’s connections hold; changes no connection or source',
   'POST /workspaces/{workspaceId}/data-protection/scan':

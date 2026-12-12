@@ -120,6 +120,19 @@
       "limits": "From compiled procedures, reviewed rule readings and connected folders only (no mail or calendar reader). Who does a step is only what the document states. J9 reaches a preview on all three organisations: a previewed workflow (certificate distribution), a shadow matching run (payments desk, started by a person with the column roles) and a shadow decision run (freight claims). No Studio view yet. Person actions are a relative measure, not minutes."
     },
     {
+      "id": "compose.capability-registry",
+      "area": "compose",
+      "capability": "Find the means for a goal's needs among capability contracts (inputs, outputs, preconditions, permission, side effect, reversibility, idempotency, failure, verification, evidence), with each capability's state per workspace (authorized, unverified, available, unavailable), alternatives and gaps; declared integrations make any HTTPS JSON system usable once a manager checks each operation; capability steps run on the one engine: reads add columns, changes for the rows a condition picks, one approval, each done once and checked, unknowns to a person, undo on cancel, money ceilings",
+      "level": "tested",
+      "evidence": [
+        "packages/capability-registry/test/registry.test.ts",
+        "apps/api/test/capabilities.test.ts",
+        "apps/studio/test/ui/capabilities.test.tsx",
+        "docs/adr/0092-capability-registry.md"
+      ],
+      "limits": "Declared integrations are tested against a fake server only; no named-vendor adapter is built (Salesforce, HubSpot, Zoho, QuickBooks, Xero, Tally, Stripe, Razorpay, DocuSign and Twilio are planned). Needs are read deterministically; the model does not propose capability steps yet. Compensation is tested for its lowering only. Independent changes run one after another."
+    },
+    {
       "id": "understand.organisation-model",
       "area": "understand",
       "capability": "Understand the organisation: the things it keeps (key, name column, contacts, each column's role, inside or outside parties, deadlines, activity), how they relate, its kinds of documents and whose they are, and the words its people use; what structure cannot settle is asked; answers and approved workflows teach it; goals are read through it",

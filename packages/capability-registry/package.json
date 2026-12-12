@@ -1,0 +1,25 @@
+{
+  "name": "@xo/capability-registry",
+  "version": "0.1.0",
+  "private": true,
+  "description": "What a business can have done, as machine-readable contracts (inputs, outputs, preconditions, permission, side effect, reversibility, idempotency, failure, verification, evidence), which systems implement each, what each workspace may use now, and how a goal's needs are found among them. No domain words; no I/O.",
+  "license": "Apache-2.0",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "scripts": {
+    "build": "tsc -b tsconfig.json",
+    "clean": "rm -rf dist *.tsbuildinfo",
+    "test": "node ../../scripts/run-tests.mjs test",
+    "test:coverage": "node ../../scripts/run-tests.mjs --coverage test"
+  },
+  "devDependencies": {
+    "tsx": "^4.16.0"
+  }
+}

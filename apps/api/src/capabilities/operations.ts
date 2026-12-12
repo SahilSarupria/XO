@@ -1,0 +1,675 @@
+/**
+ * ADR 0092 — what a plan's capability steps do on each run, on the one engine:
+ *
+ *   read (int_…)      a read capability, row by row, through the integration it names: adds its outputs as columns
+ *   prepare_effects   each change for the rows its condition picks: inputs filled from the row, preconditions checked, money
+ *                     held to the operation's limits, anything done before (or in doubt) left out; the summary is what a person
+ *                     approves
+ *   do (int_… or xo)  exactly what was prepared, after the approval said approved: through the integration, the workspace's
+ *                     mail (while sending is on), or a destination; checked afterwards (a receipt, or reading the record back)
+ *   undo              when a person cancels the run: what this run did, undone where the contract says it can be
+ *
+ * The ledger keeps every change once: started, done, failed with no effect, or unknown. An unknown outcome is never tried again;
+ * the run's last step hands it to a person. Nothing here holds a value in the audit log: ids and counts only.
+ */
+import { createHash, randomBytes } from 'node:crypto';
+import { appendFile, mkdir, readFile, writeFile } from 'node:fs/promises';
+import { join } from 'node:path';
+import { capabilityOperation, contractById, type CapabilityContract, type CapabilityUse, type UseInput } from '@xo/capability-registry';
+import { ConnectorError, type Connector, type EgressPolicy, type Json } from '@xo/connectors';
+import type { PlanItem } from '@xo/understanding';
+import { engineDir, XO_CONNECTOR, type LoweredCapabilities, type XoImplementation } from '../constructed/engine.js';
+import { callDestination } from '../goals/destinations.js';
+import { fingerprintOf, readBatch, sendOne, type PlanContext } from '../goals/operations.js';
+import {
+  callOperation,
+  getIntegration,
+  listIntegrations,
+  type CallResult,
+  type Integration,
+  type IntegrationOperation,
+} from './integrations.js';
+
+const RUN_ID = /^[A-Za-z0-9_.:-]{1,120}$/;
+const dirOf = (c: PlanContext, workflowId: string) =>
+  engineDir({ workspace: c.workspace, dataConfig: c.dataConfig, env: c.env }, `constructed/${workflowId}`);
+const runFile = (c: PlanContext, workflowId: string, runId: string) => {
+  if (!RUN_ID.test(runId)) throw new Error('not a run id');
+  return join(dirOf(c, workflowId), 'capabilities', `${runId.replace(/[:]/g, '_')}.json`);
+};
+const ledgerFile = (c: PlanContext, workflowId: string) => join(dirOf(c, workflowId), 'capability-ledger.jsonl');
+
+/** One change prepared for one row. */
+export interface PreparedEffect {
+  readonly effectId: string;
+  readonly use: string;
+  readonly label: string;
+  readonly inputs: Readonly<Record<string, string>>;
+  readonly files?: readonly PlanItem['files'][number][];
+  readonly fingerprint: string;
+}
+
+export interface CapabilityRun {
+  /** Columns the reads added, per row (by its index in the run's batch). */
+  readonly added: Readonly<Record<string, Readonly<Record<string, string>>>>;
+  readonly reads: Readonly<Record<string, { readonly read: number; readonly failed: number }>>;
+  readonly prepared?: readonly PreparedEffect[];
+  readonly left?: readonly { readonly use: string; readonly label: string; readonly why: string }[];
+  readonly results?: Readonly<
+    Record<string, { readonly done: number; readonly failed: number; readonly unknown: number; readonly summary: string }>
+  >;
+}
+
+export type LedgerEvent =
+  | { readonly type: 'started'; readonly at: string; readonly runId: string; readonly effectId: string; readonly fingerprint: string }
+  | {
+      readonly type: 'done';
+      readonly at: string;
+      readonly runId: string;
+      readonly effectId: string;
+      readonly fingerprint: string;
+      /** The system's identifiers and outcome fields (no row values). */
+      readonly receipt: Readonly<Record<string, string>>;
+      readonly checked: 'receipt' | 'read_back' | 'status_only';
+    }
+  | {
+      readonly type: 'failed';
+      readonly at: string;
+      readonly runId: string;
+      readonly effectId: string;
+      readonly fingerprint: string;
+      readonly why: string;
+    }
+  | {
+      readonly type: 'unknown';
+      readonly at: string;
+      readonly runId: string;
+      readonly effectId: string;
+      readonly fingerprint: string;
+      readonly why: string;
+    }
+  | { readonly type: 'undone'; readonly at: string; readonly runId: string; readonly effectId: string; readonly fingerprint: string };
+
+async function readRun(c: PlanContext, workflowId: string, runId: string): Promise<CapabilityRun> {
+  try {
+    return JSON.parse(await readFile(runFile(c, workflowId, runId), 'utf8')) as CapabilityRun;
+  } catch {
+    return { added: {}, reads: {} };
+  }
+}
+async function writeRun(c: PlanContext, workflowId: string, runId: string, r: CapabilityRun): Promise<void> {
+  const f = runFile(c, workflowId, runId);
+  await mkdir(join(f, '..'), { recursive: true });
+  await writeFile(f, JSON.stringify(r));
+}
+export async function capabilityLedger(c: PlanContext, workflowId: string): Promise<LedgerEvent[]> {
+  return (await readFile(ledgerFile(c, workflowId), 'utf8').catch(() => ''))
+    .split('\n')
+    .filter((l) => l.trim() !== '')
+    .map((l) => JSON.parse(l) as LedgerEvent);
+}
+async function record(c: PlanContext, workflowId: string, e: LedgerEvent): Promise<void> {
+  await mkdir(dirOf(c, workflowId), { recursive: true });
+  await appendFile(ledgerFile(c, workflowId), `${JSON.stringify(e)}\n`);
+}
+
+const fill = (t: string, values: Readonly<Record<string, string>>): string =>
+  t.replace(
+    /\{([^{}]{1,60})\}/g,
+    (_m, h: string) => values[h] ?? Object.entries(values).find(([k]) => k.toLowerCase() === h.toLowerCase())?.[1] ?? '',
+  );
+
+const YES = new Set(['yes', 'y', 'true', '1', 'paid', 'found', 'done']);
+const truthy = (v: string | undefined) => v !== undefined && YES.has(v.trim().toLowerCase());
+const numberOf = (v: string | undefined): number | undefined => {
+  if (v === undefined) return undefined;
+  const n = Number(v.replace(/[^0-9.-]/g, ''));
+  return v.trim() !== '' && Number.isFinite(n) ? n : undefined;
+};
+
+/** A row's inputs for a use, from its columns (and the columns reads added). */
+function inputsOf(use: CapabilityUse, values: Readonly<Record<string, string>>): Record<string, string> {
+  const out: Record<string, string> = {};
+  for (const [k, v] of Object.entries(use.inputs) as [string, UseInput][]) {
+    if ('column' in v) out[k] = values[v.column] ?? '';
+    else if ('text' in v) out[k] = fill(v.text, values);
+    else if ('row' in v) out[k] = JSON.stringify(values).slice(0, 8000);
+  }
+  return out;
+}
+
+function preconditionFails(contract: CapabilityContract, inputs: Readonly<Record<string, string>>, files: number): string | undefined {
+  for (const p of contract.preconditions) {
+    const v = (inputs[p.input] ?? '').trim();
+    const ok =
+      p.rule === 'present'
+        ? v !== ''
+        : p.rule === 'email'
+          ? /^[^\s@,;]+@[^\s@,;]+\.[^\s@,;]+$/.test(v)
+          : p.rule === 'phone'
+            ? v.replace(/\D/g, '').length >= 7
+            : p.rule === 'positive'
+              ? (numberOf(v) ?? 0) > 0
+              : p.rule === 'url'
+                ? /^https:\/\//.test(v)
+                : !Number.isNaN(Date.parse(v));
+    if (!ok) return p.says;
+  }
+  if (contract.inputs.some((i) => i.required && i.role === 'document') && files === 0)
+    return 'it needs the row’s document, and it has none';
+  return undefined;
+}
+
+const fingerprint = (use: CapabilityUse, inputs: Readonly<Record<string, string>>, files: readonly string[]) =>
+  createHash('sha256')
+    .update(
+      JSON.stringify({
+        c: use.capability,
+        m: [use.means.integrationId, use.means.operationId, use.means.destinationId],
+        i: inputs,
+        f: [...files].sort(),
+      }),
+    )
+    .digest('hex');
+
+const plural = (k: number, one: string, many = `${one}s`) => `${k} ${k === 1 ? one : many}`;
+
+/** The connectors and operations a plan's capability steps need, for the engine runner. */
+export function capabilityRuntime(
+  c: PlanContext,
+  workflowId: string,
+  uses: readonly CapabilityUse[],
+  opts: { readonly egress?: Partial<EgressPolicy> } = {},
+): { readonly xo: XoImplementation; readonly connectors: Record<string, Connector> } {
+  const byId = new Map(uses.map((u) => [u.id, u]));
+  const useOf = (args: Readonly<Record<string, unknown>>) => {
+    const u = byId.get(String(args['use']));
+    if (u === undefined) throw new Error('this step names no capability of the workflow');
+    return u;
+  };
+  const integration = async (u: CapabilityUse): Promise<{ i: Integration; o: IntegrationOperation }> => {
+    const i = u.means.integrationId !== undefined ? await getIntegration(c, u.means.integrationId) : undefined;
+    const o = i?.operations.find((x) => x.operationId === u.means.operationId);
+    if (i === undefined || o === undefined) throw new ConnectorError('DENIED', `“${u.means.name}” no longer has this operation`, 'none');
+    // a changed or unchecked operation is never used: the approval was for the operation as it was checked
+    if (o.verified === undefined)
+      throw new ConnectorError('DENIED', `“${o.label}” in “${i.name}” is not checked; a manager checks it before XO uses it`, 'none');
+    return { i, o };
+  };
+  const load = async (runId: string) => {
+    const b = await readBatch(c, workflowId, runId);
+    if (b === undefined) throw new Error('this run has no records gathered yet');
+    return b;
+  };
+  const rowValues = (run: CapabilityRun, items: readonly PlanItem[], k: number) => ({
+    ...items[k]!.values,
+    ...(run.added[String(k)] ?? {}),
+  });
+
+  // ---- reads: each row, through the integration; outputs become columns
+  const read = async (args: Readonly<Record<string, unknown>>, ctx: { runId: string }): Promise<Json> => {
+    const u = useOf(args);
+    const run = await readRun(c, workflowId, ctx.runId);
+    if (run.reads[u.id] !== undefined) return { read: run.reads[u.id]!.read, summary: `${u.title}: done before in this run` };
+    const { i, o } = await integration(u);
+    const b = await load(ctx.runId);
+    const added: Record<string, Record<string, string>> = Object.fromEntries(Object.entries(run.added).map(([k, v]) => [k, { ...v }]));
+    let ok = 0;
+    let failed = 0;
+    for (let k = 0; k < Math.min(b.batch.items.length, 500); k++) {
+      const values = rowValues(run, b.batch.items, k);
+      const inputs = inputsOf(u, values);
+      let r: CallResult | undefined;
+      try {
+        r = await callOperation(c, i.integrationId, o.operationId, inputs, opts.egress !== undefined ? { egress: opts.egress } : {});
+      } catch {
+        r = undefined;
+      }
+      const cols = added[String(k)] ?? {};
+      if (r?.ok === true) {
+        ok++;
+        for (const [out, col] of Object.entries(u.outputs)) cols[col] = r.outputs[out] ?? '';
+      } else {
+        failed++;
+        // a row XO could not read is left blank, never guessed; a condition on it does not pick it
+        for (const col of Object.values(u.outputs)) cols[col] = '';
+      }
+      added[String(k)] = cols;
+    }
+    await writeRun(c, workflowId, ctx.runId, { ...run, added, reads: { ...run.reads, [u.id]: { read: ok, failed } } });
+    return {
+      read: ok,
+      summary: `${u.title} through ${i.name}: ${plural(ok, 'row')} read${failed > 0 ? `, ${plural(failed, 'row')} could not be read (left blank)` : ''}.`,
+    };
+  };
+
+  // ---- prepare: what each change would do, for a person to approve
+  const prepare = async (_args: Readonly<Record<string, unknown>>, ctx: { runId: string }): Promise<Json> => {
+    const run = await readRun(c, workflowId, ctx.runId);
+    const effects = uses.filter((u) => u.kind === 'effect');
+    const money = (u: CapabilityUse, list: readonly PreparedEffect[]) =>
+      list.filter((p) => p.use === u.id).reduce((n, p) => n + (numberOf(p.inputs[u.moneyInput!]) ?? 0), 0);
+    if (run.prepared === undefined) {
+      const b = await load(ctx.runId);
+      const ledger = await capabilityLedger(c, workflowId);
+      const failedIds = new Set(ledger.filter((e) => e.type === 'failed').map((e) => e.effectId));
+      // done, or in doubt (started and never known to have failed): not prepared again
+      const held = new Set(
+        ledger
+          .filter((e) => e.type === 'done' || e.type === 'unknown' || (e.type === 'started' && !failedIds.has(e.effectId)))
+          .map((e) => e.fingerprint),
+      );
+      const prepared: PreparedEffect[] = [];
+      const left: { use: string; label: string; why: string }[] = [];
+      for (const u of effects) {
+        const contract = contractById(u.capability)!;
+        const op = u.means.via === 'integration' ? (await integration(u).catch(() => undefined))?.o : undefined;
+        let runTotal = 0;
+        for (let k = 0; k < Math.min(b.batch.items.length, 1000); k++) {
+          const item = b.batch.items[k]!;
+          const values = rowValues(run, b.batch.items, k);
+          // a row whose condition could not be read is left out, and said; never guessed either way
+          if (u.when !== undefined && (values[u.when.column] ?? '').trim() === '') {
+            left.push({ use: u.id, label: item.label, why: `“${u.when.column}” could not be read` });
+            continue;
+          }
+          if (u.when !== undefined && truthy(values[u.when.column]) !== (u.when.is === 'yes')) continue;
+          const inputs = inputsOf(u, values);
+          const files = Object.values(u.inputs).some((v) => 'files' in v) ? item.files : [];
+          const fails = preconditionFails(contract, inputs, files.length);
+          if (fails !== undefined) {
+            left.push({ use: u.id, label: item.label, why: fails });
+            continue;
+          }
+          if (u.moneyInput !== undefined) {
+            const amount = numberOf(inputs[u.moneyInput]) ?? 0;
+            if (op?.maxAmount !== undefined && amount > op.maxAmount) {
+              left.push({ use: u.id, label: item.label, why: `${amount} is over the most one call may move (${op.maxAmount})` });
+              continue;
+            }
+            if (op?.maxRunTotal !== undefined && runTotal + amount > op.maxRunTotal) {
+              left.push({ use: u.id, label: item.label, why: `it would take the run over the most one run may move (${op.maxRunTotal})` });
+              continue;
+            }
+            runTotal += amount;
+          }
+          const fp = fingerprint(
+            u,
+            inputs,
+            files.map((f) => f.sha256),
+          );
+          if (held.has(fp)) {
+            left.push({ use: u.id, label: item.label, why: 'done before (or in doubt), so not done again' });
+            continue;
+          }
+          held.add(fp);
+          prepared.push({
+            effectId: `ce_${randomBytes(10).toString('hex')}`,
+            use: u.id,
+            label: item.label,
+            inputs,
+            ...(files.length > 0 ? { files } : {}),
+            fingerprint: fp,
+          });
+        }
+      }
+      await writeRun(c, workflowId, ctx.runId, { ...run, prepared, left });
+      return prepareSummary(effects, prepared, left, money);
+    }
+    return prepareSummary(effects, run.prepared, run.left ?? [], money);
+  };
+
+  // ---- do: exactly what was prepared, once, then checked
+  const invoke = async (args: Readonly<Record<string, unknown>>, ctx: { runId: string }): Promise<Json> => {
+    if (args['decision'] !== 'approved') return { done: 0, failed: 0, unknown: 0, summary: 'Nothing was done: it was not approved.' };
+    const u = useOf(args);
+    const run = await readRun(c, workflowId, ctx.runId);
+    if (run.results?.[u.id] !== undefined) return run.results[u.id]!;
+    const contract = contractById(u.capability)!;
+    const mine = (run.prepared ?? []).filter((p) => p.use === u.id);
+    let done = 0;
+    let failed = 0;
+    let unknown = 0;
+    const notes: string[] = [];
+    for (const p of mine) {
+      const ledger = await capabilityLedger(c, workflowId);
+      if (ledger.some((e) => e.effectId === p.effectId && (e.type === 'done' || e.type === 'unknown' || e.type === 'failed'))) continue;
+      if (ledger.some((e) => e.effectId === p.effectId && e.type === 'started')) {
+        unknown++;
+        notes.push(`${p.label}: started before and never known to finish`);
+        continue;
+      }
+      await record(c, workflowId, {
+        type: 'started',
+        at: new Date().toISOString(),
+        runId: ctx.runId,
+        effectId: p.effectId,
+        fingerprint: p.fingerprint,
+      });
+      const outcome = await doOne(u, contract, p);
+      const at = new Date().toISOString();
+      if (outcome.kind === 'done') {
+        done++;
+        await record(c, workflowId, {
+          type: 'done',
+          at,
+          runId: ctx.runId,
+          effectId: p.effectId,
+          fingerprint: p.fingerprint,
+          receipt: outcome.receipt,
+          checked: outcome.checked,
+        });
+        if (outcome.note !== undefined) notes.push(`${p.label}: ${outcome.note}`);
+      } else if (outcome.kind === 'failed') {
+        failed++;
+        await record(c, workflowId, {
+          type: 'failed',
+          at,
+          runId: ctx.runId,
+          effectId: p.effectId,
+          fingerprint: p.fingerprint,
+          why: outcome.why.slice(0, 300),
+        });
+        notes.push(`${p.label}: ${outcome.why}`);
+      } else {
+        unknown++;
+        await record(c, workflowId, {
+          type: 'unknown',
+          at,
+          runId: ctx.runId,
+          effectId: p.effectId,
+          fingerprint: p.fingerprint,
+          why: outcome.why.slice(0, 300),
+        });
+        notes.push(`${p.label}: ${outcome.why}`);
+      }
+    }
+    const summary = `${u.title} through ${u.means.name}: ${plural(done, 'done', 'done')}${failed > 0 ? `, ${failed} failed` : ''}${unknown > 0 ? `, ${unknown} unknown (not tried again)` : ''}.${
+      notes.length > 0 ? ` ${notes.slice(0, 10).join('; ')}${notes.length > 10 ? ` …and ${notes.length - 10} more` : ''}.` : ''
+    }`;
+    const result = { done, failed, unknown, summary };
+    const latest = await readRun(c, workflowId, ctx.runId);
+    await writeRun(c, workflowId, ctx.runId, { ...latest, results: { ...(latest.results ?? {}), [u.id]: result } });
+    return result;
+  };
+
+  type Outcome =
+    | { kind: 'done'; receipt: Record<string, string>; checked: 'receipt' | 'read_back' | 'status_only'; note?: string }
+    | { kind: 'failed'; why: string }
+    | { kind: 'unknown'; why: string };
+
+  const doOne = async (u: CapabilityUse, contract: CapabilityContract, p: PreparedEffect): Promise<Outcome> => {
+    if (u.means.via === 'integration') {
+      const { i, o } = await integration(u).catch((e: unknown) => ({ i: undefined, o: undefined, e }));
+      if (i === undefined || o === undefined) return { kind: 'failed', why: 'the operation is no longer usable' };
+      let r: CallResult;
+      try {
+        r = await callOperation(c, i.integrationId, o.operationId, p.inputs, {
+          idempotencyKey: p.effectId,
+          ...(opts.egress !== undefined ? { egress: opts.egress } : {}),
+        });
+      } catch (e) {
+        // refused before anything was sent: nothing happened; anything else: XO cannot tell
+        if (e instanceof ConnectorError && e.code === 'DENIED') return { kind: 'failed', why: e.message };
+        return { kind: 'unknown', why: `no answer XO could read (${e instanceof Error ? e.message.slice(0, 120) : 'error'})` };
+      }
+      if (!r.ok) return { kind: 'failed', why: `the system refused it (status ${r.status})` };
+      const receipt = Object.fromEntries(
+        Object.entries(r.outputs).filter(([k]) =>
+          contract.outputs.some((x) => x.name === k && (x.role === 'identifier' || x.role === 'flag' || x.role === 'status')),
+        ),
+      );
+      const v = contract.verification;
+      if (v.kind === 'receipt') {
+        const got = r.outputs[v.field];
+        if (got === undefined || got === '' || got === 'no')
+          return { kind: 'unknown', why: `the system answered ${r.status} but not “${v.field}”, so XO cannot tell it happened` };
+        return { kind: 'done', receipt, checked: 'receipt' };
+      }
+      if (v.kind === 'read_back') {
+        const reader = i.operations.find((x) => x.capability === v.using && x.verified !== undefined);
+        if (reader === undefined)
+          return {
+            kind: 'done',
+            receipt,
+            checked: 'status_only',
+            note: `not read back: “${i.name}” has no checked operation for ${contractById(v.using)?.title.toLowerCase() ?? v.using}`,
+          };
+        let back: CallResult;
+        try {
+          back = await callOperation(
+            c,
+            i.integrationId,
+            reader.operationId,
+            p.inputs,
+            opts.egress !== undefined ? { egress: opts.egress } : {},
+          );
+        } catch {
+          return { kind: 'unknown', why: 'it was accepted, and reading it back failed' };
+        }
+        const mismatch = readBackMismatch(contract, contractById(v.using)!, p.inputs, back);
+        return mismatch === undefined
+          ? { kind: 'done', receipt, checked: 'read_back' }
+          : { kind: 'unknown', why: `it was accepted, but reading it back ${mismatch}` };
+      }
+      return { kind: 'done', receipt, checked: 'status_only' };
+    }
+    if (u.capability === 'communication.email.send') {
+      const to = (p.inputs['to'] ?? '').split(/[,;]\s*/).filter((x) => x !== '');
+      const message = {
+        records: [],
+        label: p.label,
+        to,
+        subject: p.inputs['subject'] ?? '',
+        body: p.inputs['body'] ?? '',
+        attachments: p.files ?? [],
+      };
+      const r = await sendOne(c, workflowId, `cap:${p.effectId}`.slice(0, 100), {
+        ...message,
+        draftId: p.effectId,
+        fingerprint: fingerprintOf(message),
+      });
+      if (r.outcome === 'sent') return { kind: 'done', receipt: { 'Email sent': 'yes' }, checked: 'receipt' };
+      if (r.outcome === 'uncertain') return { kind: 'unknown', why: r.why };
+      return { kind: 'failed', why: r.why };
+    }
+    if (u.means.via === 'destination' && u.means.destinationId !== undefined) {
+      try {
+        const r = await callDestination(
+          c,
+          u.means.destinationId,
+          {
+            event: capabilityOperation(u.capability),
+            body: JSON.parse(p.inputs['row'] ?? '{}') as Record<string, string>,
+            idempotencyKey: p.effectId,
+            text: p.inputs['text'] ?? p.label,
+          },
+          opts.egress,
+        );
+        return r.ok
+          ? { kind: 'done', receipt: { Delivered: 'yes' }, checked: 'receipt' }
+          : { kind: 'failed', why: `the destination refused it (status ${r.status})` };
+      } catch (e) {
+        if (e instanceof ConnectorError && e.code === 'DENIED') return { kind: 'failed', why: e.message };
+        return { kind: 'unknown', why: 'no answer from the destination' };
+      }
+    }
+    return { kind: 'failed', why: 'nothing here can do it' };
+  };
+
+  // ---- undo: when a person cancels a run, what this run did is undone where the contract allows
+  const undo = async (args: Readonly<Record<string, unknown>>, ctx: { runId: string }): Promise<Json> => {
+    const u = useOf(args);
+    if (u.undo === undefined || u.means.integrationId === undefined) return { undone: 0 };
+    const run = await readRun(c, workflowId, ctx.runId);
+    const ledger = await capabilityLedger(c, workflowId);
+    let undone = 0;
+    for (const p of (run.prepared ?? []).filter((x) => x.use === u.id)) {
+      const done = ledger.find((e) => e.effectId === p.effectId && e.type === 'done');
+      if (done === undefined || ledger.some((e) => e.effectId === p.effectId && e.type === 'undone')) continue;
+      const inputs = {
+        ...p.inputs,
+        ...(done.type === 'done' ? Object.fromEntries(Object.entries(done.receipt).map(([k, v]) => [k, v])) : {}),
+      };
+      const undoContract = contractById(u.undo.capability)!;
+      // the undo's own inputs, by role, from what the change returned
+      const undoInputs: Record<string, string> = { ...inputs };
+      for (const inp of undoContract.inputs)
+        if (undoInputs[inp.name] === undefined || undoInputs[inp.name] === '') {
+          const fromReceipt = Object.entries(done.type === 'done' ? done.receipt : {}).find(([k]) =>
+            contractById(u.capability)!.outputs.some((o) => o.name === k && o.role === inp.role),
+          );
+          if (fromReceipt !== undefined) undoInputs[inp.name] = fromReceipt[1];
+        }
+      const r = await callOperation(c, u.means.integrationId, u.undo.operationId!, undoInputs, {
+        idempotencyKey: `undo_${p.effectId}`,
+        ...(opts.egress !== undefined ? { egress: opts.egress } : {}),
+      });
+      if (!r.ok) throw new Error(`undoing it for ${p.label} was refused (status ${r.status})`);
+      await record(c, workflowId, {
+        type: 'undone',
+        at: new Date().toISOString(),
+        runId: ctx.runId,
+        effectId: p.effectId,
+        fingerprint: p.fingerprint,
+      });
+      undone++;
+    }
+    return { undone };
+  };
+
+  // one connector per integration, with the operations its uses call
+  const connectors: Record<string, Connector> = {};
+  const opOf = (
+    sideEffect: 'read' | 'write' | 'irreversible',
+    f: (a: Readonly<Record<string, unknown>>, ctx: { runId: string }) => Promise<Json>,
+  ) => ({
+    sideEffect,
+    idempotency: 'supports_key' as const,
+    execute: async (args: Readonly<Record<string, Json>>, ctx: { runId: string }) => f(args as Readonly<Record<string, unknown>>, ctx),
+  });
+  for (const u of uses) {
+    if (u.means.via !== 'integration' || u.means.integrationId === undefined) continue;
+    const conn = (connectors[u.means.integrationId] ??= { kind: 'http', operations: {} });
+    const ops = conn.operations as Record<string, Connector['operations'][string]>;
+    ops[capabilityOperation(u.capability)] =
+      u.kind === 'read' ? opOf('read', read) : opOf(u.sideEffect === 'irreversible' ? 'irreversible' : 'write', invoke);
+    if (u.undo !== undefined) ops[capabilityOperation(u.undo.capability)] = opOf('write', undo);
+  }
+  return {
+    xo: {
+      ...(uses.some((u) => u.kind === 'effect') ? { prepare_effects: prepare } : {}),
+      ...(uses.some((u) => u.kind === 'effect' && u.means.via !== 'integration') ? { invoke_capability: invoke } : {}),
+    },
+    connectors,
+  };
+}
+
+function prepareSummary(
+  effects: readonly CapabilityUse[],
+  prepared: readonly PreparedEffect[],
+  left: readonly { use: string; label: string; why: string }[],
+  money: (u: CapabilityUse, list: readonly PreparedEffect[]) => number,
+): Json {
+  const parts = effects.map((u) => {
+    const mine = prepared.filter((p) => p.use === u.id);
+    const notMine = left.filter((x) => x.use === u.id);
+    const total = u.moneyInput !== undefined ? ` (${money(u, mine)} in all)` : '';
+    const list = mine
+      .slice(0, 15)
+      .map(
+        (p) =>
+          `${p.label}${
+            Object.keys(p.inputs).length > 0
+              ? ` (${Object.entries(p.inputs)
+                  .filter(([k]) => k !== 'body' && k !== 'row')
+                  .map(([k, v]) => `${k}: ${v.slice(0, 60)}`)
+                  .join(', ')})`
+              : ''
+          }`,
+      )
+      .join('; ');
+    return `${u.title} through ${u.means.name}${u.when !== undefined ? `, where “${u.when.column}” is ${u.when.is}` : ''}: ${mine.length === 0 ? 'nothing' : `${plural(mine.length, 'row')}${total}: ${list}${mine.length > 15 ? ` …and ${mine.length - 15} more` : ''}`}.${
+      notMine.length > 0
+        ? ` Left out: ${notMine
+            .slice(0, 8)
+            .map((x) => `${x.label} (${x.why})`)
+            .join('; ')}${notMine.length > 8 ? ` and ${notMine.length - 8} more` : ''}.`
+        : ''
+    }`;
+  });
+  return {
+    count: prepared.length,
+    summary: parts.join(' '),
+    ...Object.fromEntries(effects.filter((u) => u.moneyInput !== undefined).map((u) => [`money_${u.id}`, money(u, prepared)])),
+  };
+}
+
+/** Whether a read-back shows what the change asked for: compared by role (an amount with an amount, a status with a status). */
+function readBackMismatch(
+  change: CapabilityContract,
+  reader: CapabilityContract,
+  inputs: Readonly<Record<string, string>>,
+  back: CallResult,
+): string | undefined {
+  if (!back.ok) return `was refused (status ${back.status})`;
+  if (change.verification.kind !== 'read_back') return undefined;
+  for (const k of change.verification.compare) {
+    const role = change.inputs.find((i) => i.name === k)?.role;
+    const want = (inputs[k] ?? '').trim();
+    if (want === '') continue;
+    if (role === 'identifier') {
+      const found = reader.outputs.find((o) => o.role === 'flag');
+      const id = reader.outputs.find((o) => o.role === 'identifier');
+      if (
+        (found !== undefined && back.outputs[found.name] === 'no') ||
+        (id !== undefined && back.outputs[id.name] === '' && found === undefined)
+      )
+        return 'did not find it';
+      continue;
+    }
+    const out = reader.outputs.find((o) => o.role === role);
+    if (out === undefined) continue;
+    const got = (back.outputs[out.name] ?? '').trim();
+    const same =
+      numberOf(got) !== undefined && numberOf(want) !== undefined
+        ? numberOf(got) === numberOf(want)
+        : got.toLowerCase() === want.toLowerCase();
+    if (!same) return `shows “${out.name}” as “${got.slice(0, 40)}”, not “${want.slice(0, 40)}”`;
+  }
+  return undefined;
+}
+
+/** How a plan's capability uses lower onto the engine: each read and change on its connector, with undo and money ceilings. */
+export async function lowerCapabilities(
+  c: { readonly workspace: PlanContext['workspace']; readonly dataConfig: PlanContext['dataConfig']; readonly env: PlanContext['env'] },
+  uses: readonly CapabilityUse[],
+): Promise<LoweredCapabilities> {
+  const integrations = new Map((await listIntegrations(c)).map((i) => [i.integrationId, i]));
+  return {
+    reads: uses
+      .filter((u) => u.kind === 'read')
+      .map((u) => ({
+        id: `read_${u.id}`,
+        use: u.id,
+        connector: u.means.integrationId ?? XO_CONNECTOR,
+        operation: capabilityOperation(u.capability),
+      })),
+    effects: uses
+      .filter((u) => u.kind === 'effect')
+      .map((u) => {
+        const op =
+          u.means.integrationId !== undefined
+            ? integrations.get(u.means.integrationId)?.operations.find((o) => o.operationId === u.means.operationId)
+            : undefined;
+        return {
+          use: u.id,
+          connector: u.means.via === 'integration' ? u.means.integrationId! : XO_CONNECTOR,
+          operation: u.means.via === 'integration' ? capabilityOperation(u.capability) : 'invoke_capability',
+          sideEffect: u.sideEffect === 'irreversible' ? ('irreversible' as const) : ('write' as const),
+          ...(u.undo !== undefined && u.means.via === 'integration' ? { undo: capabilityOperation(u.undo.capability) } : {}),
+          ...(u.moneyInput !== undefined && op?.maxRunTotal !== undefined ? { ceiling: op.maxRunTotal } : {}),
+        };
+      }),
+  };
+}

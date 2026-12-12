@@ -74,6 +74,12 @@ export const AUDIT_EVENTS = [
   'organisation.answered',
   'organisation.forgotten',
   'organisation.learned',
+  // ADR 0092: declared integrations and their operations (ids and counts only, never an address or a key)
+  'integration.added',
+  'integration.removed',
+  'integration.operation_set',
+  'integration.operation_removed',
+  'integration.operation_verified',
   'extension.ran',
   // ADR 0088: the lifecycle of a workflow extension (ids, versions and counts only)
   'extension.draft.edited',

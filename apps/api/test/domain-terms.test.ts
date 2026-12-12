@@ -29,6 +29,11 @@ const GUARDED = [
   'apps/api/src/routes/organisation-routes.ts',
   'apps/studio/src/ui/HowXoSeesYourBusiness.tsx',
   'apps/studio/src/platform/wire-organisation.ts',
+  'packages/capability-registry/src',
+  'apps/api/src/capabilities',
+  'apps/api/src/routes/capability-routes.ts',
+  'apps/studio/src/ui/Capabilities.tsx',
+  'apps/studio/src/platform/wire-capabilities.ts',
 ];
 
 const files = (p: string): string[] => {

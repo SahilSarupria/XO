@@ -220,6 +220,10 @@ export class FakeXo {
     forgotten: [] as string[],
     guesses: 0,
   };
+  /** ADR 0092: capabilities (as GET …/capabilities reports them), integrations, and what Studio sent. */
+  capabilityList: Array<Record<string, any>> = [];
+  integrationList: Array<Record<string, any>> = [];
+  integrationRequests: Array<{ method: string; path: string; body: unknown }> = [];
   instanceStop: { at: string; reason?: string } | undefined;
   stops: Array<{ scope: string; target: string; by: string; at: string; reason?: string }> = [];
   stopCalls: Array<{ action: 'engage' | 'release'; scope: string; target: string; reason?: string }> = [];
@@ -1455,6 +1459,71 @@ export class FakeXo {
     }
     if (method === 'GET' && /^\/workspaces\/[^/]+\/knowledge\/states\/[^/]+\/verify$/.test(path))
       return reply(200, { verified: true, findings: [] });
+    // ---- ADR 0092: capabilities and integrations
+    if (method === 'GET' && /^\/workspaces\/[^/]+\/capabilities$/.test(path)) {
+      const count = (st: string) => this.capabilityList.filter((c) => c['state'] === st).length;
+      return reply(200, {
+        capabilities: this.capabilityList,
+        counts: {
+          authorized: count('authorized'),
+          unverified: count('unverified'),
+          available: count('available'),
+          unavailable: count('unavailable'),
+        },
+      });
+    }
+    if (method === 'GET' && /^\/workspaces\/[^/]+\/integrations$/.test(path)) return reply(200, { integrations: this.integrationList });
+    if (/^\/workspaces\/[^/]+\/integrations/.test(path) && method !== 'GET') {
+      this.integrationRequests.push({ method, path, body });
+      if (method === 'POST' && /\/integrations$/.test(path)) {
+        const b = body as Record<string, any>;
+        const i = {
+          integrationId: `int_${this.integrationList.length + 1}`,
+          name: b['name'],
+          system: b['system'],
+          host: new URL(b['url']).hostname,
+          auth: b['auth'],
+          operations: [] as Array<Record<string, any>>,
+        };
+        this.integrationList.push(i);
+        return reply(201, { integration: i });
+      }
+      if (method === 'POST' && (m = path.match(/\/integrations\/([^/]+)\/operations\/([^/]+)\/verify$/))) {
+        const i = this.integrationList.find((x) => x['integrationId'] === m![1]);
+        const o = i?.['operations'].find((x: Record<string, any>) => x['operationId'] === m![2]);
+        if (o === undefined) return err(404, 'XO_NOT_FOUND', 'no such integration operation');
+        const b = body as Record<string, any>;
+        if (o['method'] !== 'GET' && b['confirm'] !== 'sha256:abc')
+          return reply(200, {
+            verified: false,
+            request: { method: o['method'], path: o['path'] },
+            digest: 'sha256:abc',
+            why: 'nothing was sent: confirm this is the request',
+          });
+        o['verified'] = {
+          by: 'me',
+          at: '2026-12-12T10:00:00.000Z',
+          how: o['method'] === 'GET' ? 'live_read' : 'confirmed_request',
+          saw: 'x',
+        };
+        return reply(200, {
+          verified: true,
+          operation: o,
+          ...(o['method'] === 'GET' ? { result: { status: 200, ok: true, outputs: { Paid: 'yes' } } } : {}),
+        });
+      }
+      if (method === 'PUT' && (m = path.match(/\/integrations\/([^/]+)\/operations$/))) {
+        const i = this.integrationList.find((x) => x['integrationId'] === m![1]);
+        if (i === undefined) return err(404, 'XO_NOT_FOUND', 'no such integration');
+        const op = { ...(body as Record<string, any>), operationId: `op_${i['operations'].length + 1}` };
+        i['operations'].push(op);
+        return reply(201, { operation: op });
+      }
+      if (method === 'DELETE' && (m = path.match(/\/integrations\/([^/]+)$/))) {
+        this.integrationList = this.integrationList.filter((x) => x['integrationId'] !== m![1]);
+        return reply(200, { removed: m[1] });
+      }
+    }
     // ---- ADR 0091: the organisation model
     const orgBody = (extra: Record<string, unknown> = {}) => ({
       organisation: {

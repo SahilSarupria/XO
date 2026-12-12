@@ -11,12 +11,18 @@ import { asPipeline, dueSlot, type AnyBoundPlan } from '@xo/understanding';
 import type { WorkflowComponent } from '@xo/workflow-ir';
 import { engineDir, engineRunner, serially } from '../constructed/engine.js';
 import { currentSources } from './workspace-view.js';
+import type { CapabilityUse } from '@xo/capability-registry';
+import { capabilityRuntime } from '../capabilities/operations.js';
 import { planOperations, type PlanContext } from './operations.js';
 
 export interface PlanWorkflowRef {
   readonly workflowId: string;
   readonly component: WorkflowComponent;
-  readonly trace: { readonly kind: string; readonly plan?: AnyBoundPlan };
+  readonly trace: {
+    readonly kind: string;
+    readonly plan?: AnyBoundPlan;
+    readonly capabilities?: { readonly uses: readonly CapabilityUse[] };
+  };
 }
 
 export type RunTrigger = 'person' | 'schedule' | 'new_documents';
@@ -59,6 +65,10 @@ export async function recentRuns(
 }
 
 export async function planRunner(c: PlanContext, wf: PlanWorkflowRef, reviewer?: { id: string }) {
+  // ADR 0092: the plan's capability steps, each declared integration its own connector
+  const caps = capabilityRuntime(c, wf.workflowId, wf.trace.capabilities?.uses ?? [], {
+    ...(c.endpoints?.egress !== undefined ? { egress: c.endpoints.egress } : {}),
+  });
   return (
     await engineRunner(
       { workspace: c.workspace, dataConfig: c.dataConfig, env: c.env },
@@ -66,7 +76,8 @@ export async function planRunner(c: PlanContext, wf: PlanWorkflowRef, reviewer?:
         scope: `constructed/${wf.workflowId}`,
         definitionId: wf.workflowId,
         component: wf.component,
-        operations: planOperations(c, wf.workflowId, wf.trace.plan!),
+        operations: { ...planOperations(c, wf.workflowId, wf.trace.plan!), ...caps.xo },
+        connectors: caps.connectors,
         ...(reviewer !== undefined ? { reviewer } : {}),
       },
     )

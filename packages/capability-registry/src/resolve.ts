@@ -1,0 +1,89 @@
+/**
+ * ADR 0092 — what a workspace may use now: each capability's state, from what the workspace has connected, declared, checked and
+ * stopped. Knowing that a business needs something is not permission to do it: only `authorized` means may be put in a plan that
+ * runs; the rest are said with what would change them.
+ */
+import { CATALOGUE } from './catalogue.js';
+import { PROVIDERS } from './providers.js';
+import type { CapabilityContract, CapabilityState, Means, Provider, ProviderBinding, ResolvedCapability, WorkspaceMeans } from './types.js';
+
+const RANK: Readonly<Record<CapabilityState, number>> = { authorized: 3, unverified: 2, available: 1, unavailable: 0 };
+const PROOF: Readonly<Record<ProviderBinding['evidence'], number>> = { production: 3, sandbox: 2, fake_server: 1, none: 0 };
+const MAIL_NAMES: Readonly<Record<string, string>> = { google: 'Google', microsoft: 'Microsoft', smtp: 'SMTP', imap: 'IMAP' };
+
+/** The operation name a capability has on a workflow's connector (Workflow IR ids take no dots). */
+export const capabilityOperation = (capability: string): string => capability.replace(/\./g, '_');
+
+/** A stop on the connector, on this capability's operation of it, or on the capability everywhere (`cap:<id>`). */
+function stopped(means: WorkspaceMeans, capability: string, connector: string): boolean {
+  const s = new Set(means.stopped ?? []);
+  return s.has(`cap:${capability}`) || s.has(connector) || s.has(`${connector}.${capabilityOperation(capability)}`);
+}
+
+function meansOf(p: Provider, x: ProviderBinding, c: CapabilityContract, w: WorkspaceMeans): Means[] {
+  const base = { providerId: p.id, providerName: p.name, via: p.via, evidence: x.evidence };
+  if (x.status === 'planned') return [{ ...base, state: 'unavailable', why: `not built yet. ${p.connect}` }];
+  const r = x.requires;
+  const one = (state: CapabilityState, why: string, extra: Partial<Means> = {}): Means[] => [{ ...base, state, why, ...extra }];
+  // XO's own work, its mail and its destinations run on the `xo` connector; an integration runs on its own (below)
+  if (p.via !== 'integration' && stopped(w, c.id, 'xo')) return one('unavailable', 'stopped by an emergency stop');
+  switch (r.kind) {
+    case 'always':
+      return one('authorized', 'XO does this itself');
+    case 'model':
+      return w.model ? one('authorized', 'the workspace’s model does it') : one('available', 'choose a model under Settings → Model');
+    case 'members':
+      return w.members > 0
+        ? one('authorized', 'goes to the workspace’s own people')
+        : one('available', 'the workspace has no members with an address');
+    case 'mail_sending':
+      return w.mailSending === r.provider
+        ? one('authorized', `the workspace sends mail through ${MAIL_NAMES[r.provider ?? ''] ?? 'its mail account'}`)
+        : one('available', p.connect);
+    case 'mailbox':
+      return w.mailboxes.includes(r.provider ?? 'imap') ? one('authorized', 'a mailbox is connected') : one('available', p.connect);
+    case 'drive':
+      return w.drives.includes(r.provider ?? 'google') ? one('authorized', 'a folder is connected') : one('available', p.connect);
+    case 'destination': {
+      const ds = w.destinations.filter((d) => d.kind === r.destination);
+      return ds.length === 0
+        ? one('available', p.connect)
+        : ds.map((d) => ({ ...base, state: 'authorized' as const, why: `to “${d.name}”`, destinationId: d.id }));
+    }
+    case 'integration': {
+      const out: Means[] = [];
+      for (const i of w.integrations)
+        for (const o of i.operations.filter((o) => o.capability === c.id)) {
+          const held = stopped(w, c.id, i.integrationId);
+          out.push({
+            ...base,
+            providerName: i.name,
+            state: held ? 'unavailable' : o.verified ? 'authorized' : 'unverified',
+            why: held
+              ? `“${i.name}” is stopped by an emergency stop`
+              : o.verified
+                ? `through “${i.name}”, checked by a manager`
+                : `through “${i.name}”, not checked yet: a manager checks it under Settings → Integrations`,
+            integrationId: i.integrationId,
+            operationId: o.operationId,
+          });
+        }
+      return out.length > 0 ? out : one('available', p.connect);
+    }
+  }
+}
+
+/** Every capability with its state in this workspace and every way it could be done, best first. */
+export function resolveCapabilities(w: WorkspaceMeans, catalogue: readonly CapabilityContract[] = CATALOGUE): ResolvedCapability[] {
+  return catalogue.map((contract) => {
+    const means = PROVIDERS.flatMap((p) =>
+      p.bindings.filter((x) => x.capability === contract.id).flatMap((x) => meansOf(p, x, contract, w)),
+    ).sort(
+      (a, b) => RANK[b.state] - RANK[a.state] || PROOF[b.evidence] - PROOF[a.evidence] || a.providerName.localeCompare(b.providerName),
+    );
+    return { contract, state: means[0]?.state ?? 'unavailable', means };
+  });
+}
+
+/** The best means a plan may use now, when one is authorized. */
+export const usableMeans = (r: ResolvedCapability): Means | undefined => r.means.find((m) => m.state === 'authorized');

@@ -42,7 +42,9 @@ export type XoOperation =
   | 'send_messages'
   | 'send_alert'
   | 'file_documents'
-  | 'write_report';
+  | 'write_report'
+  | 'prepare_effects'
+  | 'invoke_capability';
 export const XO_OPERATIONS: Readonly<Record<XoOperation, 'read' | 'write' | 'irreversible'>> = {
   run_extension: 'write',
   draft_chasers: 'write',
@@ -55,6 +57,10 @@ export const XO_OPERATIONS: Readonly<Record<XoOperation, 'read' | 'write' | 'irr
   send_alert: 'irreversible',
   file_documents: 'write',
   write_report: 'write',
+  // ADR 0092: capability steps. Preparing writes only the run's own record; what XO itself sends (mail, a destination) for a
+  // capability is irreversible
+  prepare_effects: 'read',
+  invoke_capability: 'irreversible',
 };
 
 export type XoImplementation = Partial<
@@ -142,6 +148,8 @@ export async function engineRunner(
     /** The person deciding an approval in this request (their decision is signed with the workspace's approval key). */
     readonly reviewer?: { readonly id: string };
     readonly onApproval?: (r: ApprovalRequest) => void | Promise<void>;
+    /** ADR 0092: the declared integrations a plan's capability steps call, each its own connector (so a stop can name it). */
+    readonly connectors?: Readonly<Record<string, Connector>>;
   },
 ): Promise<{ runner: WorkflowRunner; store: RunStore }> {
   const dir = engineDir(ctx, i.scope);
@@ -151,10 +159,16 @@ export async function engineRunner(
   const keys = i.reviewer !== undefined ? await approvalKeyring(ctx.dataConfig.dataRootDir, ctx.env) : undefined;
   const stops = await EmergencyStops.load(ctx.dataConfig.dataRootDir, ctx.workspace.workspaceId);
   const ops = Object.keys(i.operations);
+  const extra = i.connectors ?? {};
   const connectors = new ConnectorHost({
     component: i.component,
-    policy: { connectors: { [XO_CONNECTOR]: { grant: ops } } },
-    implementations: { [XO_CONNECTOR]: xoConnector(i.operations) },
+    policy: {
+      connectors: {
+        [XO_CONNECTOR]: { grant: ops },
+        ...Object.fromEntries(Object.entries(extra).map(([id, c]) => [id, { grant: Object.keys(c.operations) }])),
+      },
+    },
+    implementations: { [XO_CONNECTOR]: xoConnector(i.operations), ...extra },
     vault: new MapVault({}),
   });
   const runner = new WorkflowRunner({
@@ -495,8 +509,12 @@ export function lowerGoalPlan(i: {
   readonly report: boolean;
   readonly alert?: boolean;
   readonly filing?: boolean;
+  /** ADR 0092: capability steps: reads that add columns, then changes a person approves together with everything else. */
+  readonly capabilities?: LoweredCapabilities;
 }): WorkflowComponent {
   const ops: XoOperation[] = ['gather_records'];
+  const caps = i.capabilities ?? { reads: [], effects: [] };
+  const effects = caps.effects.length > 0;
   const act = (
     id: string,
     operation: XoOperation,
@@ -524,44 +542,134 @@ export function lowerGoalPlan(i: {
       inputs: { asOf: { from: 'input.asOf' } },
     },
   ];
+  // reads first: each adds columns to the run's rows, through its own system's connector (no approval: nothing changes)
+  let last = 'gather';
+  for (const r of caps.reads) {
+    steps.push({
+      id: r.id,
+      type: 'act',
+      determinism: 'deterministic',
+      needs: [last],
+      timeoutMs: 30 * 60_000,
+      connector: r.connector,
+      operation: r.operation,
+      sideEffect: 'read',
+      inputs: { use: { const: r.use }, records: { from: 'steps.gather.records' } },
+      outputs: { read: { type: 'integer' }, summary: { type: 'string' } },
+      onError: 'escalate',
+    });
+    last = r.id;
+  }
+  if (effects) {
+    ops.push('prepare_effects', 'invoke_capability');
+    steps.push({
+      ...act('prepare', 'prepare_effects', 'read', [last], {
+        count: { type: 'integer' },
+        summary: { type: 'string' },
+        ...Object.fromEntries(caps.effects.filter((e) => e.ceiling !== undefined).map((e) => [`money_${e.use}`, { type: 'number' }])),
+      }),
+      inputs: { records: { from: 'steps.gather.records' } },
+    });
+  }
+  const draftNeeds = caps.reads.length > 0 ? [last] : ['gather'];
   if (i.drafts) {
     ops.push('draft_messages');
-    steps.push(act('draft', 'draft_messages', 'write', ['gather'], { count: { type: 'integer' }, summary: { type: 'string' } }));
+    steps.push(act('draft', 'draft_messages', 'write', draftNeeds, { count: { type: 'integer' }, summary: { type: 'string' } }));
+  }
+  const approving = (i.drafts && i.sends) || effects;
+  if (approving) {
+    const both = i.drafts && i.sends && effects;
+    steps.push({
+      id: 'approve',
+      type: 'approve',
+      determinism: 'human',
+      needs: [...(i.drafts && i.sends ? ['draft'] : []), ...(effects ? ['prepare'] : [])],
+      runIf: both ? 'count > 0 || effects > 0' : effects ? 'effects > 0' : 'count > 0',
+      timeoutMs: 7 * DAY,
+      roles: ['reviewer'],
+      onTimeout: 'escalate',
+      onError: 'escalate',
+      summary: `${i.drafts && i.sends ? 'Send these? {{steps.draft.summary}}' : ''}${both ? ' ' : ''}${effects ? 'Do these? {{steps.prepare.summary}}' : ''}`,
+      inputs: {
+        ...(i.drafts && i.sends ? { summary: { from: 'steps.draft.summary' }, count: { from: 'steps.draft.count' } } : {}),
+        ...(effects ? { changes: { from: 'steps.prepare.summary' }, effects: { from: 'steps.prepare.count' } } : {}),
+      },
+      evidence: [...(i.drafts && i.sends ? ['summary'] : []), ...(effects ? ['changes'] : [])],
+      outputs: { decision: { type: 'enum', enum: ['approved', 'rejected'] } },
+    });
   }
   if (i.drafts && i.sends) {
     ops.push('send_messages');
-    steps.push(
-      {
-        id: 'approve',
-        type: 'approve',
-        determinism: 'human',
-        needs: ['draft'],
-        runIf: 'count > 0',
-        timeoutMs: 7 * DAY,
-        roles: ['reviewer'],
-        onTimeout: 'escalate',
-        onError: 'escalate',
-        summary: 'Send these? {{steps.draft.summary}}',
-        inputs: { summary: { from: 'steps.draft.summary' }, count: { from: 'steps.draft.count' } },
-        evidence: ['summary'],
-        outputs: { decision: { type: 'enum', enum: ['approved', 'rejected'] } },
-      },
-      {
-        ...act(
-          'send',
-          'send_messages',
-          'irreversible',
-          ['approve'],
-          { sent: { type: 'integer' }, summary: { type: 'string' } },
-          {
-            // a run with nothing to send skips the approval, and the send with it
-            join: 'any',
-            runIf: "decision == 'approved'",
-          },
-        ),
-        inputs: { decision: { from: 'steps.approve.decision', optional: true } },
-      },
-    );
+    steps.push({
+      ...act(
+        'send',
+        'send_messages',
+        'irreversible',
+        ['approve'],
+        { sent: { type: 'integer' }, summary: { type: 'string' } },
+        {
+          // a run with nothing to send skips the approval, and the send with it
+          join: 'any',
+          runIf: "decision == 'approved'",
+        },
+      ),
+      inputs: { decision: { from: 'steps.approve.decision', optional: true } },
+    });
+  }
+  // each change after the one approval, independent of the others; a failure or an unknown outcome goes to a person
+  const compensations: Record<string, unknown>[] = [];
+  for (const e of caps.effects) {
+    const id = `do_${e.use}`;
+    steps.push({
+      id,
+      type: 'act',
+      determinism: 'deterministic',
+      needs: ['approve'],
+      join: 'any',
+      runIf: "decision == 'approved'",
+      timeoutMs: 30 * 60_000,
+      connector: e.connector,
+      operation: e.operation,
+      sideEffect: e.sideEffect,
+      idempotencyKey: `${id}:{{run.id}}`,
+      inputs: { use: { const: e.use }, decision: { from: 'steps.approve.decision', optional: true } },
+      outputs: { done: { type: 'integer' }, failed: { type: 'integer' }, unknown: { type: 'integer' }, summary: { type: 'string' } },
+      onError: 'escalate',
+      ...(e.undo !== undefined ? { compensatedBy: `undo_${e.use}` } : {}),
+    });
+    if (e.undo !== undefined)
+      compensations.push({
+        id: `undo_${e.use}`,
+        type: 'compensate',
+        determinism: 'deterministic',
+        compensates: id,
+        timeoutMs: 30 * 60_000,
+        connector: e.connector,
+        operation: e.undo,
+        sideEffect: 'write',
+        idempotencyKey: `undo_${e.use}:{{run.id}}`,
+        inputs: { use: { const: e.use } },
+      });
+  }
+  if (effects) {
+    steps.push({
+      id: 'recover',
+      type: 'escalate',
+      determinism: 'human',
+      needs: caps.effects.map((e) => `do_${e.use}`),
+      join: 'any',
+      runIf: caps.effects.map((e) => `f_${e.use} > 0 || k_${e.use} > 0`).join(' || '),
+      timeoutMs: 1000,
+      inputs: Object.fromEntries(
+        caps.effects.flatMap((e) => [
+          [`f_${e.use}`, { from: `steps.do_${e.use}.failed`, optional: true }],
+          [`k_${e.use}`, { from: `steps.do_${e.use}.unknown`, optional: true }],
+        ]),
+      ),
+      target: 'reviewer',
+      reason: 'Some changes failed, or XO cannot tell whether they happened; nothing was tried again. Check them in the other system.',
+    });
+    steps.push(...compensations);
   }
   if (i.alert === true) {
     ops.push('send_alert');
@@ -575,9 +683,33 @@ export function lowerGoalPlan(i: {
     ops.push('write_report');
     steps.push(act('report', 'write_report', 'write', [i.drafts ? 'draft' : 'gather'], { rows: { type: 'integer' } }));
   }
+  const capConnectors = new Map<string, { name: string; sideEffect: 'read' | 'write' | 'irreversible' }[]>();
+  const declare = (connector: string, name: string, sideEffect: 'read' | 'write' | 'irreversible') => {
+    if (connector === XO_CONNECTOR) return;
+    const list = capConnectors.get(connector) ?? [];
+    if (!list.some((x) => x.name === name)) list.push({ name, sideEffect });
+    capConnectors.set(connector, list);
+  };
+  for (const r of caps.reads) declare(r.connector, r.operation, 'read');
+  for (const e of caps.effects) {
+    declare(e.connector, e.operation, e.sideEffect);
+    if (e.undo !== undefined) declare(e.connector, e.undo, 'write');
+  }
+  const ceilings = caps.effects
+    .filter((e) => e.ceiling !== undefined)
+    .map((e) => ({ value: { from: `steps.prepare.money_${e.use}` }, max: e.ceiling!, onExceed: 'escalate' }));
+  const features = [
+    ...(approving ? ['approve'] : []),
+    ...((i.drafts && i.sends) || effects ? ['join_any'] : []),
+    ...(compensations.length > 0 ? ['compensation'] : []),
+    ...(ceilings.length > 0 ? ['authority_ceilings'] : []),
+  ];
   return checkComponent({
     ...BASE,
-    connectors: [connectorDecl(ops)],
+    connectors: [
+      connectorDecl([...new Set(ops)]),
+      ...[...capConnectors].map(([id, operations]) => ({ id, kind: 'http' as const, operations })),
+    ],
     workflows: [
       {
         id: 'plan',
@@ -597,9 +729,26 @@ export function lowerGoalPlan(i: {
         },
         maxConcurrency: 1,
         runTimeoutMs: 7 * DAY,
-        cancellation: { onCancel: 'abandon' },
-        ...(i.drafts && i.sends ? { requiresFeatures: ['approve', 'join_any'] } : {}),
+        // a run a person cancels undoes what can be undone; otherwise it is abandoned, never half-undone
+        cancellation: { onCancel: compensations.length > 0 ? 'compensate' : 'abandon' },
+        ...(ceilings.length > 0 ? { authority: { ceilings } } : {}),
+        ...(features.length > 0 ? { requiresFeatures: features } : {}),
       },
     ],
   } as unknown as WorkflowComponent);
+}
+
+/** ADR 0092: a plan's capability steps as the lowering needs them (connector and operation per step). */
+export interface LoweredCapabilities {
+  readonly reads: readonly { readonly id: string; readonly use: string; readonly connector: string; readonly operation: string }[];
+  readonly effects: readonly {
+    readonly use: string;
+    readonly connector: string;
+    readonly operation: string;
+    readonly sideEffect: 'write' | 'irreversible';
+    /** The undo's operation on the same connector, when the change can be undone there. */
+    readonly undo?: string;
+    /** The most one run may move, for a change that moves money. */
+    readonly ceiling?: number;
+  }[];
 }

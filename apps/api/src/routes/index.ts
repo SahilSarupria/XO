@@ -17,6 +17,7 @@ import { registerSuggestionRoutes } from './suggestion-routes.js';
 import { registerDashboardRoutes } from './dashboard-routes.js';
 import { registerConstructedWorkflowRoutes } from './constructed-workflow-routes.js';
 import { registerOrganisationRoutes } from './organisation-routes.js';
+import { registerCapabilityRoutes } from './capability-routes.js';
 import { registerCompositionRoutes } from './composition-routes.js';
 import { registerUnderstandingRoutes } from './understanding-routes.js';
 import { registerLifecycleRoutes } from './lifecycle-routes.js';
@@ -238,6 +239,9 @@ export function registerRoutes(router: Router, deps: RegisterRoutesDeps): void {
       ...(deps.residency !== undefined ? { residency: deps.residency } : {}),
     },
   );
+  registerCapabilityRoutes(router, deps.workspaceStore, deps.workspaceDataConfig, deps.env ?? process.env, {
+    ...(deps.emailEndpoints?.egress !== undefined ? { egress: deps.emailEndpoints.egress } : {}),
+  });
   registerOrganisationRoutes(router, deps.workspaceStore, deps.workspaceDataConfig, deps.env ?? process.env, {
     ...(deps.chatProviderFactory !== undefined ? { providerFactory: deps.chatProviderFactory } : {}),
     ...(deps.residency !== undefined ? { residency: deps.residency } : {}),

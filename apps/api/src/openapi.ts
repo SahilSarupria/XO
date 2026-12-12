@@ -106,6 +106,88 @@ const GOAL_PLAN_PATHS: Record<string, Record<string, unknown>> = {
   },
 };
 
+/** ADR 0092 — what XO can do for a workspace (capability contracts and their states), and the systems a manager declares. */
+const P = (name: string) => ({ name, in: 'path', required: true, schema: { type: 'string' } });
+const CAPABILITY_PATHS: Record<string, Record<string, unknown>> = {
+  '/workspaces/{workspaceId}/capabilities': {
+    get: {
+      summary:
+        'Every capability contract, its state in this workspace (authorized, unverified, available, unavailable) and every way it could be done (ADR 0092; read role)',
+      'x-xo-permission': 'read',
+      parameters: [P('workspaceId')],
+      responses: { '200': { description: '{ capabilities, providers, counts }' } },
+    },
+  },
+  '/workspaces/{workspaceId}/capabilities/discover': {
+    post: {
+      summary: 'A goal’s needs, and the means this workspace has for each; nothing is built (ADR 0092; read role)',
+      'x-xo-permission': 'read',
+      description:
+        'Body `{ goal }`. Each need: the chosen capability (authorized, every input filled), the candidates with their gaps and scores, an authorized alternative, or a proposed capability when nothing in the catalogue meets it.',
+      parameters: [P('workspaceId')],
+      responses: { '200': { description: '{ rows, needs, unread }' } },
+    },
+  },
+  '/workspaces/{workspaceId}/integrations': {
+    get: {
+      summary: 'Declared integrations: names, hosts, operations and their checks; never an address or a key (ADR 0092; read role)',
+      'x-xo-permission': 'read',
+      parameters: [P('workspaceId')],
+      responses: { '200': { description: '{ integrations }' } },
+    },
+    post: {
+      summary: 'Declare another system XO may use through the capability contracts (ADR 0092; manage role, recent sign-in)',
+      'x-xo-permission': 'manage',
+      description:
+        'Body `{ name, system, url, auth: { kind: "bearer"|"header"|"none", header? }, key? }`. The address and key are sealed and never shown again; every call goes through egress (https, public addresses, pinned, no redirects).',
+      parameters: [P('workspaceId')],
+      responses: { '201': { description: '{ integration }' } },
+    },
+  },
+  '/workspaces/{workspaceId}/integrations/{integrationId}': {
+    delete: {
+      summary: 'Remove a declared integration (ADR 0092; manage role)',
+      'x-xo-permission': 'manage',
+      parameters: [P('workspaceId'), P('integrationId')],
+      responses: { '200': { description: '{ removed }' } },
+    },
+  },
+  '/workspaces/{workspaceId}/integrations/{integrationId}/operations': {
+    put: {
+      summary:
+        'Add or replace an operation: the contract it fulfils, method, path, fields and where its outputs are (ADR 0092; manage role, recent sign-in)',
+      'x-xo-permission': 'manage',
+      description:
+        'Body `{ capability, label, method, path, query?, body?, outputs, maxAmount?, maxRunTotal? }`. Templates use the contract’s input names in braces. Checked against the contract; a replaced operation must be checked again. Money operations need maxAmount and maxRunTotal.',
+      parameters: [P('workspaceId'), P('integrationId')],
+      responses: { '201': { description: '{ operation }' }, '400': { description: 'The operation does not keep its contract' } },
+    },
+  },
+  '/workspaces/{workspaceId}/integrations/{integrationId}/operations/{operationId}': {
+    delete: {
+      summary: 'Remove an operation (ADR 0092; manage role)',
+      'x-xo-permission': 'manage',
+      parameters: [P('workspaceId'), P('integrationId'), P('operationId')],
+      responses: { '200': { description: '{ removed }' } },
+    },
+  },
+  '/workspaces/{workspaceId}/integrations/{integrationId}/operations/{operationId}/verify': {
+    post: {
+      summary:
+        'Check an operation before XO uses it: a read is called once with a sample; a change is confirmed by its exact request’s digest, never sent (ADR 0092; manage role, recent sign-in)',
+      'x-xo-permission': 'manage',
+      description:
+        'Body `{ sample, confirm? }`. For a change without `confirm`, nothing is sent: the answer says verified false, with the request XO would send and its digest.',
+      parameters: [P('workspaceId'), P('integrationId'), P('operationId')],
+      responses: {
+        '200': {
+          description: '{ verified: true, operation, result? }, or for an unconfirmed change { verified: false, request, digest, why }',
+        },
+      },
+    },
+  },
+};
+
 /** ADR 0091 — what XO understands about the organisation, and how the organisation corrects it. */
 const ORGANISATION_PATHS: Record<string, Record<string, unknown>> = {
   '/workspaces/{workspaceId}/organisation': {
@@ -2617,6 +2699,7 @@ export const openApiDocument = {
     ...LIFECYCLE_PATHS,
     ...GOAL_PLAN_PATHS,
     ...ORGANISATION_PATHS,
+    ...CAPABILITY_PATHS,
     '/workspaces/{workspaceId}/extensions/{extensionId}/waiting/{sourceId}': {
       post: {
         summary: 'Decide on a document the extension could not record (author role)',
