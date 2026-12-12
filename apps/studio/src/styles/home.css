@@ -896,10 +896,18 @@
 }
 
 /* ---- scrolled: the top bar and the floating box ---- */
-.hm-top {
+/* The bar hangs from an anchor of no height: showing or hiding it never changes where anything else is (ADR 0095). */
+.hm-top-anchor {
   position: sticky;
   top: 0;
   z-index: var(--z-sticky);
+  height: 0;
+}
+.hm-top {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
   display: flex;
   align-items: center;
   gap: 12px;

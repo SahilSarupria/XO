@@ -8,8 +8,14 @@ import { useCallback, useEffect, useRef, type RefObject } from 'react';
  * message being typed) keeps its scroll.
  */
 const GLIDE_MS = 560;
-/** How long after a glide, or after stopping at the dashboard's top, further wheel momentum is taken as part of the same gesture. */
+/** How long after a glide, or after stopping at the dashboard's top, a key or touch is taken as part of the same move. */
 const SETTLE_MS = 300;
+/**
+ * ADR 0095: a wheel gesture ends when its events stop. A trackpad's momentum keeps sending events for a second or more after the
+ * fingers lift, longer than any fixed settle time: those events used to arrive after SETTLE_MS and start a second move (a glide to the
+ * dashboard, then straight back to the chat). Events closer together than this are one gesture; the first one moves, the rest rest.
+ */
+const GESTURE_GAP_MS = 140;
 
 /** Fast away, soft landing: the curve of a page settling into place. */
 const ease = (t: number) => 1 - Math.pow(1 - t, 4);
@@ -22,6 +28,8 @@ export function useHomeSnap(opts: {
 }): { readonly toDash: () => void; readonly toChat: () => void } {
   const anim = useRef<number | undefined>(undefined);
   const busyUntil = useRef(0);
+  /** The wheel gesture that already moved the page, and when its last event came (ADR 0095). */
+  const gesture = useRef({ moved: false, lastAt: -Infinity });
   const { enabled, dash, topOffset } = opts;
 
   const dashTop = useCallback(() => {
@@ -88,16 +96,22 @@ export function useHomeSnap(opts: {
 
     const onWheel = (e: WheelEvent) => {
       if (e.ctrlKey || Math.abs(e.deltaY) < Math.abs(e.deltaX)) return;
+      const now = performance.now();
+      const g = gesture.current;
+      const sameGesture = now - g.lastAt < GESTURE_GAP_MS;
+      g.lastAt = now;
+      if (!sameGesture) g.moved = false;
       const down = e.deltaY > 0;
       if (ownScroll(e.target, down)) return;
-      const d = decide(down, e.deltaY);
-      if (performance.now() < busyUntil.current) {
+      if (now < busyUntil.current || g.moved) {
         // the rest of the gesture (trackpad momentum) is absorbed: the page rests where the glide landed
         e.preventDefault();
         return;
       }
+      const d = decide(down, e.deltaY);
       if (d === undefined) return;
       e.preventDefault();
+      g.moved = true;
       act(d);
     };
 

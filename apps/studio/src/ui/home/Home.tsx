@@ -268,15 +268,19 @@ export function Home(props: HomeProps) {
         </section>
       ) : null}
 
-      {away && !dock.open ? (
-        <div className="hm-top" role="region" aria-label="Where things stand">
-          <span className="hm-top-title">Home</span>
-          <span className="hm-top-sub">{props.workspaceId.length > 0 ? 'Your workspace' : ''}</span>
-          <span className="hm-top-pills">
-            <Counts needs={needs.length} running={running} learn={props.readyForReview} />
-          </span>
-        </div>
-      ) : null}
+      {/* ADR 0095: the top bar hangs from a sticky anchor of no height, so its appearing never moves the page (it used to push
+          everything down 56px mid-glide, and the glide landed off the dashboard's top, then jumped) */}
+      <div className="hm-top-anchor">
+        {away && !dock.open ? (
+          <div className="hm-top" role="region" aria-label="Where things stand">
+            <span className="hm-top-title">Home</span>
+            <span className="hm-top-sub">{props.workspaceId.length > 0 ? 'Your workspace' : ''}</span>
+            <span className="hm-top-pills">
+              <Counts needs={needs.length} running={running} learn={props.readyForReview} />
+            </span>
+          </div>
+        ) : null}
+      </div>
 
       <section ref={hero} className="hm-hero" aria-label="Home">
         <div className="hm-hero-intro" aria-hidden={dock.open || undefined}>
