@@ -143,7 +143,9 @@ describe('Ask XO answers, one kind at a time', () => {
     api.studio.askAnswer = undefined;
     await user.click(within(panel).getByRole('button', { name: 'Set up a new workflow' }));
     await waitFor(() => expect(api.studio.askBodies.at(-1)).toMatchObject({ text: 'Set up a new workflow' }));
-    await waitFor(() => expect(within(panel).queryByText('Run the release, or set up a new release workflow?')).not.toBeInTheDocument());
+    // ADR 0095: the question back is part of the conversation now (saved, shown again on reopening); the choice follows it
+    await waitFor(() => expect(within(panel).getAllByText('Set up a new workflow').length).toBeGreaterThan(1));
+    expect(within(panel).getByText('Run the release, or set up a new release workflow?')).toBeInTheDocument();
   });
 
   it('files (ADR 0087): files attached with a question go with it; the message shows them, and the answer says what the hosted model never saw', async () => {

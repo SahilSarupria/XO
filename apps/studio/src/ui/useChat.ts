@@ -35,6 +35,8 @@ export interface ChatController {
   /** UW-2: the workflows created from the open conversation (empty when none, or when they cannot be read). */
   readonly workflows: readonly WorkflowSummaryView[];
   readonly sending: boolean;
+  /** ADR 0095: the text being sent, shown in the conversation until the platform has saved it with its answer. */
+  readonly pending: string | undefined;
   /** Why the last send / open / delete did not happen. Cleared by the next action. */
   readonly problem: ApiProblem | undefined;
   readonly select: (id: string) => void;
@@ -78,6 +80,7 @@ export function useChat(
   const [thread, setThread] = useState<ChatThreadFull | undefined>();
   const [loadingThread, setLoadingThread] = useState(false);
   const [sending, setSending] = useState(false);
+  const [pending, setPending] = useState<string | undefined>();
   const [problem, setProblem] = useState<ApiProblem | undefined>();
   const [attachable, setAttachable] = useState<readonly Attachable[]>([]);
   const [workflows, setWorkflows] = useState<readonly WorkflowSummaryView[]>([]);
@@ -146,12 +149,14 @@ export function useChat(
   const send = useCallback(
     async (text: string, attach: readonly string[], documents: readonly string[] = []): Promise<boolean> => {
       setSending(true);
+      setPending(text);
       setProblem(undefined);
       let id = activeId;
       if (id === undefined) {
         const c = await client.createChat(workspaceId);
         if (!c.ok) {
           setSending(false);
+          setPending(undefined);
           setProblem(c.problem);
           return false;
         }
@@ -162,9 +167,11 @@ export function useChat(
       }
       // S1-3b: every question goes through the Ask route with where the person is. An answer that is a chat reply is saved in this
       // conversation by the platform; any other kind comes back as a card.
+      const mine = requested.current;
       const r = await client.ask(workspaceId, text, ctxRef.current, { conversationId: id, attach, documents });
       if (!r.ok) {
         setSending(false);
+        setPending(undefined);
         setProblem(r.problem);
         if (r.problem.kind === 'not_found') {
           setActiveId(undefined);
@@ -174,18 +181,20 @@ export function useChat(
         return false;
       }
       const answer = r.value;
-      if (answer.kind === 'answer') {
-        const t = await client.getChat(workspaceId, id);
+      // ADR 0095: every answer, a reply or a card, is saved in the conversation by the platform: the conversation is read back, in
+      // its saved order, rather than kept here. A person who opened another conversation meanwhile is not moved back to this one.
+      const t = await client.getChat(workspaceId, id);
+      if (mine === requested.current) {
         if (t.ok) setThread(t.value);
-        else setProblem(t.problem);
-      } else {
-        const n = ++askedN.current;
-        setAsked((a) => [...a, { id: `asked-${n}`, question: text, answer }]);
-        // the conversation is named after its first question even when the answer was a card
-        const t = await client.getChat(workspaceId, id);
-        if (t.ok) setThread(t.value);
+        else if (answer.kind === 'answer') setProblem(t.problem);
+        else {
+          // the card could not be read back: shown under the conversation, so it is not lost from view
+          const n = ++askedN.current;
+          setAsked((a) => [...a, { id: `asked-${n}`, question: text, answer }]);
+        }
       }
       setSending(false);
+      setPending(undefined);
       onAnswerRef.current?.(answer);
       void reload();
       return true;
@@ -299,6 +308,7 @@ export function useChat(
     loadingThread,
     workflows,
     sending,
+    pending,
     problem,
     select,
     startNew,

@@ -1,5 +1,5 @@
 import type { WorkflowLifecycle } from '../platform/wire-workflows';
-import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
+import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { describeProblem } from '../domain/review';
 import { chatHint, groupByDay, matchXos, mentionQuery, type Attachable } from '../domain/chat';
 import type { ApiProblem } from '../platform/client';
@@ -305,6 +305,7 @@ function AssistantMessage(props: {
   onRate?: (messageId: string, rating: 'helpful' | 'unhelpful') => Promise<boolean>;
   onFollowUp?: (text: string) => void;
   onDecideRole?: DecideRole;
+  renderCard?: CardRenderer;
 }) {
   const [open, setOpen] = useState(false);
   const prefix = `src-${props.message.messageId}`;
@@ -317,6 +318,8 @@ function AssistantMessage(props: {
       setTimeout(() => el?.removeAttribute('data-flash'), 1400);
     }, 30);
   };
+  if (props.message.card !== undefined && props.renderCard !== undefined)
+    return <>{props.renderCard(props.message.card, props.message.messageId)}</>;
   return (
     <>
       <MessageText text={props.message.content} onCite={cite} />
@@ -339,11 +342,17 @@ function AssistantMessage(props: {
   );
 }
 
+/** Shows a saved card answer (ADR 0095) with the actions of the screen it is on. */
+export type CardRenderer = (card: NonNullable<ChatMessage['card']>, messageId: string) => ReactNode;
+
 /** The messages of one conversation, as a polite live log. Shared by the full Chat screen and the Ask XO drawer. */
 export function ChatLog(props: {
   thread: ChatThreadFull | undefined;
   loading?: boolean;
   sending?: boolean;
+  /** ADR 0095: what the person sent and is waiting on, shown until the platform has saved it with its answer. */
+  pending?: string;
+  renderCard?: CardRenderer;
   onRate?: (messageId: string, rating: 'helpful' | 'unhelpful') => Promise<boolean>;
   onFollowUp?: (text: string) => void;
   onDecideRole?: DecideRole;
@@ -352,11 +361,11 @@ export function ChatLog(props: {
   const end = useRef<HTMLDivElement>(null);
   useEffect(() => {
     end.current?.scrollIntoView?.({ block: 'end' });
-  }, [thread?.messages.length, props.sending]);
+  }, [thread?.messages.length, props.sending, props.pending]);
   return (
     <div className="chat-log" role="log" aria-live="polite" aria-label="Messages">
       {props.loading === true ? <Skeleton label="Loading conversation" rows={2} /> : null}
-      {props.loading !== true && (thread === undefined || thread.messages.length === 0) ? (
+      {props.loading !== true && (thread === undefined || thread.messages.length === 0) && props.sending !== true ? (
         <p className="muted small">Ask a question. Your conversation is saved and private to you.</p>
       ) : (
         thread?.messages.map((m, i) => (
@@ -370,6 +379,7 @@ export function ChatLog(props: {
                 <div className="chat-body">
                   <AssistantMessage
                     message={m}
+                    {...(props.renderCard !== undefined ? { renderCard: props.renderCard } : {})}
                     {...(props.onRate !== undefined ? { onRate: props.onRate } : {})}
                     {...(props.onDecideRole !== undefined ? { onDecideRole: props.onDecideRole } : {})}
                     {...(props.onFollowUp !== undefined && i === (thread?.messages.length ?? 0) - 1
@@ -396,6 +406,12 @@ export function ChatLog(props: {
           </div>
         ))
       )}
+      {props.sending === true && props.pending !== undefined && props.pending !== '' ? (
+        <div className="chat-msg chat-you chat-pending">
+          <span className="visually-hidden">You said (not saved yet): </span>
+          <p>{props.pending}</p>
+        </div>
+      ) : null}
       {props.sending === true ? (
         <div className="chat-msg chat-xo chat-thinking" role="status">
           <span className="chat-avatar" aria-hidden="true">
@@ -640,6 +656,7 @@ export function ChatScreen(props: { chat: ChatController; xos: readonly Attachab
           thread={chat.thread}
           loading={chat.loadingThread}
           sending={chat.sending}
+          {...(chat.pending !== undefined ? { pending: chat.pending } : {})}
           onRate={chat.rate}
           onDecideRole={chat.decideRole}
           onFollowUp={(t) => void chat.send(t, [])}

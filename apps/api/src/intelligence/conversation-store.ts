@@ -21,6 +21,12 @@ export interface ConversationMessage {
   /** ADR 0087 — assistant messages answered by a hosted model through a typed request: how many values went as placeholders. */
   readonly protected?: { readonly placeholders: number };
   /**
+   * ADR 0095: an assistant message whose answer was a card rather than a reply (a place to go, a question back, a refusal, a prepared
+   * start, a workflow to set up): the card as it was given, so reopening the conversation shows it where it was. Before, such answers
+   * were never saved and a conversation that only had them came back empty.
+   */
+  readonly card?: Readonly<Record<string, unknown>> & { readonly kind: string };
+  /**
    * UW-12a: a discovery message (XO opening a conversation with what it found in the workspace's source connections). The proposals
    * are as they stood when the message was written; confirming or rejecting one goes through the source-connection API, never
    * through the conversation.

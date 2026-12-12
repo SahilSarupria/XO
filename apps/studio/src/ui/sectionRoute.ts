@@ -90,6 +90,15 @@ export function runRouteOf(pathname: string): { readonly runId: string } | undef
 export const runPath = (workspaceId: string, runId: string): string =>
   `/w/${encodeURIComponent(workspaceId)}/activity/runs/${encodeURIComponent(runId)}`;
 
+const CONVERSATION_PATH = /^\/w\/[^/]+\/ask\/(cnv_[0-9a-f]{32})\/?$/;
+/** ADR 0095: the conversation a path names (`/w/<ws>/ask/<conversationId>`), so a reload reopens it. */
+export function conversationRouteOf(pathname: string): { readonly conversationId: string } | undefined {
+  const m = CONVERSATION_PATH.exec(pathname);
+  return m === null ? undefined : { conversationId: m[1]! };
+}
+export const conversationPath = (workspaceId: string, conversationId: string): string =>
+  `/w/${encodeURIComponent(workspaceId)}/ask/${conversationId}`;
+
 /** The workspace id in a path, if there is one (`/w/<id>/…`). */
 export function workspaceInPath(pathname: string): string | undefined {
   const m = /^\/w\/([^/]+)/.exec(pathname);
@@ -105,6 +114,7 @@ export function workspaceInPath(pathname: string): string | undefined {
 export function sectionOf(loc: { readonly pathname: string; readonly hash: string }): Section {
   if (workflowRouteOf(loc.pathname) !== undefined) return 'workflow';
   if (runRouteOf(loc.pathname) !== undefined) return 'run';
+  if (conversationRouteOf(loc.pathname) !== undefined) return 'chat';
   const m = /^\/w\/[^/]+\/(.*?)\/?$/.exec(loc.pathname);
   if (m !== null) return BY_PATH.get(m[1]!) ?? 'home';
   const legacy = loc.hash.replace(/^#\/?/, '').split(/[/?]/)[0] ?? '';
@@ -131,7 +141,10 @@ export function useSectionRoute(
   const [, bump] = useState(0);
   useEffect(() => {
     const here = sectionOf(window.location);
-    const want = here === 'workflow' || here === 'run' ? window.location.pathname : pathOf(here, workspaceId);
+    const want =
+      here === 'workflow' || here === 'run' || conversationRouteOf(window.location.pathname) !== undefined
+        ? window.location.pathname
+        : pathOf(here, workspaceId);
     if (window.location.pathname !== want || window.location.hash !== '')
       window.history.replaceState(window.history.state, '', `${want}${window.location.search}`);
     const onPop = () => {

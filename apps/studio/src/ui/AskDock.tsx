@@ -5,7 +5,7 @@ import { matchXos, mentionQuery, type Attachable } from '../domain/chat';
 import { Button } from './primitives';
 import { AttachButton, AttachmentChips, DropArea, sendFilesOnly, useAttachments } from './chat/attachments';
 import '../styles/ask.css';
-import { AskTurns, type AskActions } from './AskTurns';
+import { AnswerCard, AskTurns, type AskActions } from './AskTurns';
 import { ChatLog, ChatProblem, ThreadList } from './ChatScreen';
 import type { ChatController } from './useChat';
 import '../styles/drawer.css';
@@ -192,7 +192,7 @@ export function AskDock(props: DockProps & { variant: 'home' | 'bar' | 'floating
             <div className="askdock-body">
               {props.chat.problem !== undefined ? <ChatProblem problem={props.chat.problem} onOpenSettings={props.onOpenSettings} /> : null}
               <div className="askdock-col">
-                {props.chat.thread === undefined && !props.chat.loadingThread ? (
+                {props.chat.thread === undefined && !props.chat.loadingThread && !props.chat.sending ? (
                   <div className="askdock-welcome">
                     <h3>What can XO help with?</h3>
                     <p className="muted">
@@ -206,6 +206,10 @@ export function AskDock(props: DockProps & { variant: 'home' | 'bar' | 'floating
                     thread={props.chat.thread}
                     loading={props.chat.loadingThread}
                     sending={props.chat.sending}
+                    {...(props.chat.pending !== undefined ? { pending: props.chat.pending } : {})}
+                    renderCard={(card) => (
+                      <AnswerCard answer={card} actions={props.actions} onChoose={(t) => void props.chat.send(t, [])} />
+                    )}
                     onRate={props.chat.rate}
                     onDecideRole={props.chat.decideRole}
                     onFollowUp={(t) => void props.chat.send(t, [])}

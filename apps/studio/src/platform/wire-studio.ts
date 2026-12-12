@@ -8,6 +8,7 @@
  * "verified" state from data that says otherwise.
  */
 import { arr, bool, num, obj, optStr, str, strArr, WORKSPACE_ROLES, WireParseError, type WorkspaceRole } from './wire';
+import { parseAskReply, type AskAnswer } from './wire-ask';
 
 type Json = Record<string, unknown>;
 const role = (v: unknown, path: string): WorkspaceRole => {
@@ -546,6 +547,8 @@ export interface ChatMessage {
   readonly result?: TurnView;
   /** UW-12a: XO opening a conversation with what it found in the workspace's connected folders. */
   readonly discovery?: { readonly proposals: readonly DiscoveryProposalView[] };
+  /** ADR 0095: an answer that was a card (a place to go, a question back, a refusal…), saved where it was given. */
+  readonly card?: Exclude<AskAnswer, { kind: 'answer' }>;
 }
 /** A proposed role (what a file or folder looks like), as the discovery message carried it. Decided through the source-connection API. */
 export interface DiscoveryProposalView {
@@ -668,7 +671,19 @@ export function parseChatMessage(v: unknown, path = 'message'): ChatMessage {
       ? { protectedValues: num(obj(o['protected'], `${path}.protected`)['placeholders'], `${path}.protected.placeholders`) }
       : {}),
     ...(o['discovery'] !== undefined ? { discovery: parseDiscovery(o['discovery'], `${path}.discovery`) } : {}),
+    ...cardOf(o['card']),
   };
+}
+
+/** A saved card, when it is one Studio can show; an unknown kind (a newer platform) is shown as the message's words alone. */
+function cardOf(v: unknown): { card?: Exclude<AskAnswer, { kind: 'answer' }> } {
+  if (v === undefined || v === null) return {};
+  try {
+    const a = parseAskReply({ answer: v });
+    return a.kind === 'answer' ? {} : { card: a };
+  } catch {
+    return {};
+  }
 }
 export const parseChatList = (v: unknown): ChatSummary[] => list(obj(v, 'body')['conversations'], 'conversations', parseChatSummary);
 export const parseChatSummaryBody = (v: unknown): ChatSummary => parseChatSummary(v, 'conversation');

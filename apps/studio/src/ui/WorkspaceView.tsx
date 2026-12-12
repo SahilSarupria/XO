@@ -30,7 +30,17 @@ import {
 import { preloadScreens } from './lazyScreen';
 import { Badge, Button, EmptyState, formatWhen, ProblemNotice, Section as PageSection, Skeleton, SubNav, loadedValue } from './primitives';
 import { useSession } from './session';
-import { BUILDER_SECTIONS, isBuilderSection, runRouteOf, useSectionRoute, workflowRouteOf, type Section } from './sectionRoute';
+import {
+  BUILDER_SECTIONS,
+  conversationPath,
+  conversationRouteOf,
+  isBuilderSection,
+  pathOf,
+  runRouteOf,
+  useSectionRoute,
+  workflowRouteOf,
+  type Section,
+} from './sectionRoute';
 import { WorkflowPage } from './WorkflowPage';
 import { Icon, type IconName } from './icons';
 import { ErrorBoundary } from './ErrorBoundary';
@@ -414,6 +424,24 @@ export function WorkspaceView(props: {
     onOpenSettings: openModelSettings,
   };
 
+  // ADR 0095: the open conversation is in the address (`/w/<ws>/ask/<id>`), so a reload, Back or a copied link reopens it
+  const routedConversation = useRef(conversationRouteOf(window.location.pathname)?.conversationId);
+  useEffect(() => {
+    const id = routedConversation.current;
+    routedConversation.current = undefined;
+    if (id !== undefined) chat.select(id);
+    // once, on arrival
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  const chatOpen = drawerOpen || view === 'chat';
+  useEffect(() => {
+    if (!chatOpen) return;
+    const want = chat.activeId !== undefined ? conversationPath(ws, chat.activeId) : pathOf(view === 'chat' ? 'chat' : view, ws);
+    if (chat.activeId !== undefined && window.location.pathname !== want)
+      window.history.replaceState(window.history.state, '', `${want}${window.location.search}`);
+    else if (chat.activeId === undefined && conversationRouteOf(window.location.pathname) !== undefined)
+      window.history.replaceState(window.history.state, '', `${want}${window.location.search}`);
+  }, [chatOpen, chat.activeId, ws, view]);
   const chatList = chat.list;
   const goChat = (id?: string) => {
     if (id === undefined) chat.startNew();
@@ -962,6 +990,7 @@ export function WorkspaceView(props: {
           onCloseChat={() => {
             setDrawerOpen(false);
             if (view === 'chat') setView('home');
+            else if (conversationRouteOf(window.location.pathname) !== undefined) replaceView(view);
           }}
           onOpenRun={(r) => {
             setSelectedWorkflow(r.workflowId);

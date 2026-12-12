@@ -49,6 +49,8 @@ interface FakeChat {
     model?: { provider: string; model: string };
     attachedXos?: string[];
     result?: Record<string, unknown>;
+    /** ADR 0095: a saved card answer. */
+    card?: unknown;
   }>;
 }
 export interface FakeCase {
@@ -707,7 +709,20 @@ export class StudioFake {
     // `askAnswer` to get any other kind of answer.
     if (method === 'POST' && rest === '/ask') {
       this.askBodies.push(body);
-      if (this.askAnswer !== undefined) return reply(200, { answer: this.askAnswer });
+      if (this.askAnswer !== undefined) {
+        // ADR 0095: like the platform, a card answer to a question asked in a conversation is saved in it (the question, then the card)
+        const into = this.chats.find((x) => x.threadId === body['conversationId']);
+        const a = this.askAnswer as { kind: string };
+        if (into !== undefined && a.kind !== 'answer' && typeof body['text'] === 'string' && body['text'] !== '') {
+          const at = new Date().toISOString();
+          if (into.messages.length === 0 && into.title === 'New conversation') into.title = String(body['text']).slice(0, 60);
+          into.messages.push(
+            { messageId: `msg_${++this.n}`, role: 'user', content: String(body['text']), at },
+            { messageId: `msg_${++this.n}`, role: 'assistant', content: `(${a.kind})`, at, card: this.askAnswer },
+          );
+        }
+        return reply(200, { answer: this.askAnswer });
+      }
       const c = this.chats.find((x) => x.threadId === body['conversationId']);
       if (c === undefined) return err(404, 'XO_NOT_FOUND', 'conversation not found');
       if (typeof this.chatReply !== 'string') return err(this.chatReply.fail, this.chatReply.code, this.chatReply.message);

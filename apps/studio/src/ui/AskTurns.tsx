@@ -63,7 +63,11 @@ export function AskTurns(props: {
   );
 }
 
-function AnswerCard(props: { answer: Exclude<AskAnswer, { kind: 'answer' }>; actions: AskActions; onChoose?: (text: string) => void }) {
+export function AnswerCard(props: {
+  answer: Exclude<AskAnswer, { kind: 'answer' }>;
+  actions: AskActions;
+  onChoose?: (text: string) => void;
+}) {
   const a = props.answer;
   const [refused, setRefused] = useState(false);
   switch (a.kind) {

@@ -18,7 +18,7 @@ import type { WorkspaceRunView } from '../../platform/wire-workflows';
 import type { PlanWaitingView } from '../../platform/wire-constructed';
 import { formatWhen } from '../primitives';
 import { ChatLog, ChatProblem, LIFECYCLE_WORDS } from '../ChatScreen';
-import { AskTurns, type AskActions } from '../AskTurns';
+import { AnswerCard, AskTurns, type AskActions } from '../AskTurns';
 import { runTitle } from '../RunCard';
 import type { DockProps } from '../AskDock';
 import { useSession } from '../session';
@@ -210,7 +210,7 @@ export function Home(props: HomeProps) {
           <div className="hm-chat-body">
             <div className="hm-col">
               {dock.chat.problem !== undefined ? <ChatProblem problem={dock.chat.problem} onOpenSettings={dock.onOpenSettings} /> : null}
-              {dock.chat.thread === undefined && !dock.chat.loadingThread && dock.chat.asked.length === 0 ? (
+              {dock.chat.thread === undefined && !dock.chat.loadingThread && dock.chat.asked.length === 0 && !dock.chat.sending ? (
                 <div className="hm-empty">
                   <Sparkle size={56} />
                   <h2>What should XO do?</h2>
@@ -231,6 +231,8 @@ export function Home(props: HomeProps) {
                   thread={dock.chat.thread}
                   loading={dock.chat.loadingThread}
                   sending={dock.chat.sending}
+                  {...(dock.chat.pending !== undefined ? { pending: dock.chat.pending } : {})}
+                  renderCard={(card) => <AnswerCard answer={card} actions={actions} onChoose={(t) => void dock.chat.send(t, [])} />}
                   onRate={dock.chat.rate}
                   onDecideRole={dock.chat.decideRole}
                   onFollowUp={(t) => void dock.chat.send(t, [])}

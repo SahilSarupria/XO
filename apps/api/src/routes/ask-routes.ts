@@ -61,6 +61,24 @@ function answerOf(r: TurnResult): AskAnswer {
   };
 }
 
+/** A card answer in plain words, kept as the message's text (what a list or an export shows). */
+function cardWords(a: Exclude<AskAnswer, { kind: 'answer' }>): string {
+  switch (a.kind) {
+    case 'cannot':
+      return `${a.reason} ${a.whatWouldHelp}`.trim();
+    case 'clarify':
+      return a.question;
+    case 'navigate':
+      return `Go to ${a.label}.`;
+    case 'compose':
+      return `Set up: ${a.goal}`;
+    case 'start':
+      return a.summary;
+    case 'analyse':
+      return a.summary;
+  }
+}
+
 /** Saves an answer in its conversation; carries the conversation's id, whose own vault holds its placeholders (ADR 0095). */
 type Save = ((result: TurnResult, placeholders?: number) => Promise<void>) & { readonly conversationId?: string };
 
@@ -488,9 +506,20 @@ export function registerAskRoutes(
       }
     }
 
-    // a conversation whose first question was answered with a card (not a saved reply) is still named after that question
-    if (conversationId !== undefined && firstMessage && answer.kind !== 'answer' && text !== '')
-      await conversations.append(conversationId, [], new Date(), text.replace(/\s+/g, ' ').slice(0, 60));
+    // ADR 0095: an answer that is a card is saved in the conversation like a reply (the question, then the card), so reopening or
+    // reloading shows it in its place; a conversation whose first question was answered with a card is named after that question
+    if (conversationId !== undefined && answer.kind !== 'answer' && text !== '') {
+      const saved = await conversations.append(
+        conversationId,
+        [
+          { role: 'user', content: text, ...(documents.length > 0 ? { documents: documents.map((d) => d.ref) } : {}) },
+          { role: 'assistant', content: cardWords(answer), card: answer as Readonly<Record<string, unknown>> & { kind: string } },
+        ],
+        new Date(),
+        firstMessage ? text.replace(/\s+/g, ' ').slice(0, 60) : undefined,
+      );
+      if (saved === undefined) throw new XoError(ErrorCode.PRECONDITION_FAILED, 'this conversation is full; start a new one');
+    }
 
     await recordAudit(req, workspace, dataConfig, {
       event: 'ask.answered',
