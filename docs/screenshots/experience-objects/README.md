@@ -1,7 +1,7 @@
 # Studio screenshots — Experience Objects (ADR 0093–0095)
 
 Taken from a real running Studio (`npm run demo`, then `node scripts/demo/screenshots.mjs`) in headless Chrome, 1440×900,
-against the seeded demo workspace "Harbour Brokers (demo)": fictional policies, the Insurance Renewal Specialist XO and the
+against the seeded demo workspace (retaken after ADR 0095's changes) "Harbour Brokers (demo)": fictional policies, the Insurance Renewal Specialist XO and the
 PolicyDesk application. No screen is mocked.
 
 | File                             | Screen                                                                                         |

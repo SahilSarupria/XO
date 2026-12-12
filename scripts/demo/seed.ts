@@ -1,7 +1,8 @@
 /**
  * Seeds a demonstration workspace through XO's own HTTP API (the same calls Studio makes): nothing is written behind XO's back.
  *
- *   npx tsx scripts/demo/seed.ts --api http://127.0.0.1:4000 --key xoak_… --desk http://127.0.0.1:4610
+ *   npx tsx scripts/demo/seed.ts --api http://127.0.0.1:4100 --key xoak_… --desk http://127.0.0.1:4610
+ *   npx tsx scripts/demo/seed.ts --upgrade --workspace ws_… --key xoak_…   (demo check 6: Renewal Specialist 1.1.0)
  *
  * It creates "Harbour Brokers (demo)", gives it PolicyDesk's policy list, installs the Insurance Renewal Specialist (published to
  * the workspace's registry, then installed, as any package is), attaches PolicyDesk as an application and checks its operations,
@@ -10,17 +11,18 @@
  */
 import { renewalSpecialist } from './renewal-specialist.js';
 
-const arg = (name: string, fallback?: string) => {
-  const i = process.argv.indexOf(`--${name}`);
-  const v = i >= 0 ? process.argv[i + 1] : fallback;
-  if (v === undefined) throw new Error(`--${name} is required`);
-  return v;
-};
-const API = arg('api', 'http://127.0.0.1:4000').replace(/\/+$/, '');
-const KEY = arg('key');
-const DESK = arg('desk', 'http://127.0.0.1:4610').replace(/\/+$/, '');
-const DESK_KEY = process.env.POLICYDESK_KEY ?? 'demo-policydesk-key';
+export interface SeedOptions {
+  readonly api: string;
+  readonly key: string;
+  readonly desk: string;
+  readonly deskKey?: string;
+}
 export const DEMO_WORKSPACE = 'Harbour Brokers (demo)';
+
+let API = '';
+let KEY = '';
+let DESK = '';
+let DESK_KEY = '';
 
 async function call<T = Record<string, unknown>>(method: string, path: string, body?: unknown, ok = [200, 201]): Promise<T> {
   const raw = body instanceof Buffer;
@@ -39,7 +41,28 @@ async function call<T = Record<string, unknown>>(method: string, path: string, b
 
 const say = (s: string) => console.log(`  • ${s}`);
 
-export async function seed(): Promise<{ workspaceId: string; fresh: boolean; appKey?: string }> {
+/** A guidance note the business keeps (fictional), learned and approved: knowledge an XO proposal may rest on. */
+const GUIDANCE = `# Supplier contract guidance (demo)
+
+Legal shall review any supplier contract whose indemnity is unlimited.
+
+The buyer shall accept an indemnity capped at the fees paid in a year.
+
+Legal shall reject an indemnity that covers consequential loss without a cap.
+`;
+const CONTRACTS = [
+  'Contract No,Supplier,Email,Value,Indemnity Clause',
+  'SC-201,Northwind Parts,contracts@northwind.example,12000,The supplier indemnifies the buyer for all losses without any limit',
+  'SC-202,Bolt and Co,legal@bolt.example,8000,Liability of either party is capped at the fees paid in the year',
+  'SC-203,Crane Supplies,ops@crane.example,5000,Each party indemnifies the other for direct losses up to the contract value',
+  'SC-204,Delta Freight,hello@delta.example,22000,The supplier shall indemnify the buyer including consequential loss with no cap',
+].join('\n');
+
+export async function seed(o: SeedOptions): Promise<{ workspaceId: string; fresh: boolean; appKey?: string }> {
+  API = o.api.replace(/\/+$/, '');
+  KEY = o.key;
+  DESK = o.desk.replace(/\/+$/, '');
+  DESK_KEY = o.deskKey ?? process.env.POLICYDESK_KEY ?? 'demo-policydesk-key';
   const list = await call<{ workspaces?: { workspaceId: string; name?: string }[] }>('GET', '/workspaces');
   const existing = (list.workspaces ?? []).find((w) => w.name === DEMO_WORKSPACE);
   if (existing !== undefined) {
@@ -91,11 +114,22 @@ export async function seed(): Promise<{ workspaceId: string; fresh: boolean; app
   });
   say('organisation rule: landlord renewals go to a person');
 
-  // 5. a version of what the organisation knows, kept before any workflow exists
+  // 5. supplier contracts and the business's guidance about them, learned and approved: material for a goal no XO covers
+  await call('POST', `${base}/sources?filename=supplier-contracts.csv`, Buffer.from(CONTRACTS));
+  const guide = await call<{ sourceId: string }>('POST', `${base}/sources?filename=contract-guidance.md`, Buffer.from(GUIDANCE));
+  const compiled = await call<{ compilationId: string }>('POST', `${base}/sources/${guide.sourceId}/compile`);
+  const cs = await call<{ changeSet: { changeSetId: string } }>(
+    'POST',
+    `${base}/compilations/${compiled.compilationId}/knowledge-change-sets`,
+  );
+  await call('POST', `${base}/knowledge/change-sets/${cs.changeSet.changeSetId}/approve`, { reason: 'demo: the guidance as written' });
+  say('supplier contracts (4 fictional) and the contract guidance, learned and approved');
+
+  // 6. a version of what the organisation knows, kept before any workflow exists
   await call('POST', `${base}/organisation/snapshots`, {});
   say('kept a version of what the organisation knows');
 
-  // 6. the renewal workflow: designed (it uses the XO), approved, subscribed to policy.updated, and run to its approval
+  // 7. the renewal workflow: designed (it uses the XO), approved, subscribed to policy.updated, and run to its approval
   const design = await call<{ designs: { designId: string; digest: string }[] }>('POST', `${base}/workflow-designs`, {
     goal: 'Find policies due for renewal, decide which are eligible, then create a renewal quote in PolicyDesk for each eligible policy',
   });
@@ -114,14 +148,43 @@ export async function seed(): Promise<{ workspaceId: string; fresh: boolean; app
     goal: 'Every Friday, email me the number of policies due for renewal',
   });
   say('designed a weekly renewal-count email (left for a person to approve)');
+  // a goal no installed XO covers: XO says so and notes the gap as a proposal (nothing is made unless a person asks)
+  await call('POST', `${base}/workflow-designs`, {
+    goal: 'Review each supplier contract and flag those whose indemnity clause is unlimited',
+  });
+  say('designed a contract review no installed XO covers (XO noted the gap as a proposal)');
   return { workspaceId: ws, fresh: true, appKey };
 }
 
-if (import.meta.url === `file://${process.argv[1]}`)
-  seed().then(
+/** ADR 0095 demo check 6: publish and install the Renewal Specialist 1.1.0 (claims limit 1), to see upgrades and pinning. */
+export async function upgrade(o: SeedOptions, workspaceId: string): Promise<void> {
+  API = o.api.replace(/\/+$/, '');
+  KEY = o.key;
+  const base = `/workspaces/${workspaceId}`;
+  const pkg = await call<{ id: string }>(
+    'POST',
+    `${base}/registry/packages`,
+    await renewalSpecialist({ version: '1.1.0', claimsLimit: 1 }),
+  );
+  await call('POST', `${base}/library/installs`, { packageId: pkg.id });
+  say('installed the Insurance Renewal Specialist 1.1.0 (claims limit now 1)');
+}
+
+const arg = (name: string, fallback?: string) => {
+  const i = process.argv.indexOf(`--${name}`);
+  const v = i >= 0 ? process.argv[i + 1] : fallback;
+  if (v === undefined) throw new Error(`--${name} is required`);
+  return v;
+};
+
+if (import.meta.url === `file://${process.argv[1]}`) {
+  const o = { api: arg('api', 'http://127.0.0.1:4100'), key: arg('key'), desk: arg('desk', 'http://127.0.0.1:4610') };
+  const work = process.argv.includes('--upgrade') ? upgrade(o, arg('workspace')).then(() => ({ upgraded: true })) : seed(o);
+  work.then(
     (r) => console.log(JSON.stringify(r)),
     (e: unknown) => {
       console.error(`seeding failed: ${e instanceof Error ? e.message : String(e)}`);
       process.exit(1);
     },
   );
+}

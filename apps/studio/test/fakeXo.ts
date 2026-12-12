@@ -1604,7 +1604,7 @@ export class FakeXo {
         if (method === 'GET' && m[2] === undefined)
           return reply(200, { proposal: p, knowledge: p['stage'] === 'proposed' ? this.xoKnowledge : [] });
         if (method === 'POST' && m[2] !== undefined) {
-          const b = (body ?? {}) as Record<string, unknown>;
+          const b = (body ?? {}) as unknown as Record<string, unknown>;
           this.xoSteps.push(b);
           const order = ['detected', 'proposed', 'knowledge', 'drafted', 'validated', 'reviewed', 'approved', 'installed'];
           const to = String(b['to']);

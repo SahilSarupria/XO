@@ -125,7 +125,9 @@ async function tellXo(event, data) {
       at,
       event,
       data,
-      outcome: r.ok ? `XO started ${body.started?.length ?? 0} workflow run(s); ${body.focus ?? ''}` : `XO answered ${r.status}: ${body.error?.message ?? ''}`,
+      outcome: r.ok
+        ? `XO started ${body.started?.length ?? 0} workflow run(s)${(body.skipped ?? []).map((x) => `; one not started: ${x.why}`).join('')}; ${body.focus ?? ''}`
+        : `XO answered ${r.status}: ${body.error?.message ?? ''}`,
     });
   } catch (e) {
     events.push({ at, event, data, outcome: `XO could not be reached: ${e.message}` });

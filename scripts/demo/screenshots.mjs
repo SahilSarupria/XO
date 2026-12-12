@@ -88,7 +88,7 @@ await tryBox.scrollIntoViewIfNeeded();
 const inputs = page.locator('[aria-label="Try a decision"] input:not([type=checkbox])');
 const values = ['25', '1', 'yes', '24800'];
 for (let i = 0; i < Math.min(await inputs.count(), values.length); i++) await inputs.nth(i).fill(values[i]);
-await page.getByRole('button', { name: 'Ask' }).last().click();
+await page.locator('[aria-label="Try a decision"]').getByRole('button', { name: 'Ask', exact: true }).click();
 await pause(1500);
 await shot('05-xo-try-decision', { scrollTo: 'Try a decision', exact: true });
 
@@ -103,6 +103,10 @@ await el('06-applications', page.locator('section[aria-labelledby="apps-h"]'));
 await el('07-application-detail', page.locator('[aria-label="Application: PolicyDesk"]'));
 await el('08-kept-versions', page.locator('section:has([aria-label="Kept versions"])').last());
 
+await go('settings');
+await click('What XO can do');
+await el('08b-proposed-xos', page.locator('section[aria-labelledby="xop-h"]'));
+
 // 5. organisation rules
 await go('knowledge');
 await el('09-organisation-rules', page.locator('section:has-text("Landlord renewals go to a person")').last());
@@ -116,6 +120,13 @@ await page.getByRole('button', { name: 'Design it' }).click();
 await page.getByText('Who does each part').first().waitFor({ timeout: 20000 });
 await pause(800);
 await el('10-design-who-does-each-part', page.locator('section[aria-labelledby="steps-h"] article.cmp-card').first());
+await el('10b-design-needs-an-xo', page.locator('[aria-label="Does this need an XO?"]').first());
+// a goal no installed XO covers: the gap, and the proposal it is noted as
+await page.locator('section[aria-labelledby="steps-h"] textarea').fill('Review each supplier contract and flag those whose indemnity clause is unlimited');
+await page.getByRole('button', { name: 'Design it' }).click();
+await page.getByText('No installed XO covers this').first().waitFor({ timeout: 20000 });
+await pause(800);
+await el('10c-design-no-xo-covers-this', page.locator('[aria-label="Does this need an XO?"]').first());
 
 // 7. the run waiting for approval: what is done, what is left out and why, what is for a person
 await go('work');

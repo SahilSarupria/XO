@@ -349,7 +349,7 @@ function DoesItNeedAnXo(props: { c: ClassificationView }) {
       <p>{c.headline}</p>
       <ul aria-label="Why">
         {c.factors.map((f, i) => (
-          <li key={`${f.factor}-${i}`}>{sentence(f.says)}</li>
+          <li key={`${f.factor}-${i}`}>{/^[a-z0-9]+_/.test(f.says) ? `${f.says}.` : sentence(f.says)}</li>
         ))}
       </ul>
       {c.proposalId !== undefined ? (
