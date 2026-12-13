@@ -2,7 +2,8 @@
  * ADR 0090 — starting a plan's runs: by a person, on its schedule, or when new documents arrive.
  *
  * A scheduled or arrival run is the same run a person starts: it gathers, prepares, and waits for a person before anything leaves
- * the workspace. A plan whose last run is still waiting or running does not start another on its own. Automatic runs can be paused
+ * the workspace. A plan whose last run is still waiting or running does not start another on its own: RT10 queues the trigger
+ * (`goals/event-queue.ts`) and starts it once that run has finished. Automatic runs can be paused
  * per workflow. Each slot of a schedule fires once; arrivals are noticed by comparing the newest document with the last one seen.
  */
 import { appendFile, mkdir, readFile, writeFile } from 'node:fs/promises';

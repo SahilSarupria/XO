@@ -560,6 +560,22 @@ export const SETTINGS: readonly SettingSpec[] = [
       "P-3: the plans of a hosted, metered instance (xo.plans.v1): each plan's name, price and limits (runs and model calls a month, storage, connected sources, members); the default plan must be free. apps/api/config/plans.json is the shipped one. Unset: no limits (self-hosted or dedicated); the meters still count.",
   },
   {
+    name: 'XO_ORG_IMPORT_MAX_GB',
+    group: 'sign-in',
+    kind: int(1, 10000),
+    defaultText: '100',
+    description:
+      'S15: the largest organisation archive `POST /organizations/import` accepts, in GB (it is staged on the data volume while it is checked).',
+  },
+  {
+    name: 'XO_EVENT_QUEUE_MAX',
+    group: 'sign-in',
+    kind: int(0, 1000),
+    defaultText: '10',
+    description:
+      'RT10: events (schedule slots, new documents, application events) queued behind a workflow run that still waits; one past it is refused with the reason. 0: none are queued.',
+  },
+  {
     name: 'XO_ORG_DELETION_GRACE_DAYS',
     group: 'sign-in',
     kind: int(0, 365),

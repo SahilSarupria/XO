@@ -621,7 +621,8 @@ export async function syncDueApplications(deps: SchedulerDeps, now: Date): Promi
 
 /**
  * ADR 0090: starts the runs of plans that are due (their schedule's slot, or new documents). A plan whose last run is still waiting
- * for a person or running does not start another; each start is recorded on the plan and in the workspace's audit log.
+ * for a person or running does not start another: RT10 queues the trigger (up to `XO_EVENT_QUEUE_MAX`) and starts it, in order,
+ * once that run has finished. Each start is recorded on the plan and in the workspace's audit log.
  */
 export async function runDuePlans(deps: SchedulerDeps, now: Date): Promise<number> {
   const { constructedWorkflowsStore } = await import('../routes/constructed-workflow-routes.js');
@@ -651,29 +652,61 @@ export async function runDuePlans(deps: SchedulerDeps, now: Date): Promise<numbe
       if (wf.trace.kind !== 'plan' || wf.trace.plan === undefined) continue;
       const ctx = { workspace: ws.value, dataConfig: deps.dataConfig, env, by: 'trigger-schedule', providerFor };
       try {
+        const { enqueueEvent, requeueFront, takeNextEvent } = await import('../goals/event-queue.js');
+        const { enforceStartChecks } = await import('./emergency-stops.js');
+        // one run at a time: is the last one still waiting for a person (or running)?
+        const lastOpen = async (): Promise<boolean> => {
+          const last = (await recentRuns(ctx, wf.workflowId))[0];
+          if (last === undefined) return false;
+          const st = await (await planRunner(ctx, wf)).status(last.runId).catch(() => undefined);
+          return st !== undefined && !['completed', 'failed', 'cancelled', 'escalated'].includes(st.state);
+        };
+        const audited = (runId: string, trigger: string, state: string, extra: Record<string, unknown> = {}) =>
+          openWorkspaceAuditLog(ws.value, deps.dataConfig).append({
+            event: 'constructed_workflow.triggered',
+            actor: { identityId: 'trigger-schedule', kind: 'system' },
+            result: 'succeeded',
+            target: { kind: 'constructed-workflow', id: wf.workflowId },
+            detail: { runId, trigger, state, ...extra },
+          });
+        let open = await lastOpen();
+        // RT10: the last run has finished: the oldest event that waited for it starts now, in the order they came
+        if (!open) {
+          const queued = await takeNextEvent(ctx, wf.workflowId);
+          if (queued !== undefined) {
+            try {
+              await enforceStartChecks(deps.dataConfig.dataRootDir, id, wf);
+              const r = await startPlanRun({ ...ctx, by: queued.by }, wf, queued.trigger, now.toISOString().slice(0, 10), queued.focus);
+              started++;
+              open = !['completed', 'failed', 'cancelled', 'escalated'].includes(r.state);
+              await audited(r.runId, queued.trigger, r.state, { queued: true });
+            } catch (e) {
+              // a stop or a full day of sending: it stays first in line
+              await requeueFront(ctx, wf.workflowId, queued);
+              open = true;
+              void e;
+            }
+          }
+        }
         const { due, next } = await duePlan(ctx, wf, now);
         if (due === undefined) {
           await writeTriggerState(ctx, wf.workflowId, next);
           continue;
         }
-        // one run at a time: the last one still waiting for a person (or running) is finished first
-        const last = (await recentRuns(ctx, wf.workflowId))[0];
-        if (last !== undefined) {
-          const st = await (await planRunner(ctx, wf)).status(last.runId).catch(() => undefined);
-          if (
-            st !== undefined &&
-            st.state !== 'completed' &&
-            st.state !== 'failed' &&
-            st.state !== 'cancelled' &&
-            st.state !== 'escalated'
-          ) {
-            await writeTriggerState(ctx, wf.workflowId, { ...next, lastOutcome: 'skipped: the last run is still waiting or running' });
-            continue;
-          }
+        if (open) {
+          // RT10: queued behind the run that is still open, up to the limit; one past it is refused with the reason
+          const q = await enqueueEvent(ctx, wf.workflowId, {
+            trigger: due === 'new_documents' ? 'new_documents' : 'schedule',
+            by: 'trigger-schedule',
+          });
+          await writeTriggerState(ctx, wf.workflowId, {
+            ...next,
+            lastOutcome: q.queued ? `queued (${q.position} waiting): the last run is still waiting or running` : `refused: ${q.why}`,
+          });
+          continue;
         }
         // G14: a stop or a full day of sending skips this slot with the reason (the next due slot tries again)
         try {
-          const { enforceStartChecks } = await import('./emergency-stops.js');
           await enforceStartChecks(deps.dataConfig.dataRootDir, id, wf);
         } catch (e) {
           const why = e instanceof Error ? e.message : String(e);
@@ -688,13 +721,7 @@ export async function runDuePlans(deps: SchedulerDeps, now: Date): Promise<numbe
           lastRunId: r.runId,
           lastOutcome: `${due === 'schedule' ? 'on schedule' : 'new documents'}: ${r.state}`,
         });
-        await openWorkspaceAuditLog(ws.value, deps.dataConfig).append({
-          event: 'constructed_workflow.triggered',
-          actor: { identityId: 'trigger-schedule', kind: 'system' },
-          result: 'succeeded',
-          target: { kind: 'constructed-workflow', id: wf.workflowId },
-          detail: { runId: r.runId, trigger: due, state: r.state },
-        });
+        await audited(r.runId, due, r.state);
       } catch (cause) {
         deps.log?.(`scheduler: plan ${wf.workflowId} in ${id} did not start: ${cause instanceof Error ? cause.message : String(cause)}`);
       }

@@ -396,7 +396,12 @@ const APPLICATION_PATHS: Record<string, Record<string, unknown>> = {
       summary: 'An event the application declared; subscribed workflows start a run, under every approval they have (ADR 0093)',
       description:
         'Body `{ event, id?, data? }`. The same id twice starts nothing more. ADR 0094: `data` carrying the event entity’s key runs the workflow on that record’s rows only.',
-      responses: { '202': { description: '{ accepted, started, skipped }' } },
+      responses: {
+        '202': {
+          description:
+            '{ accepted, started, queued, skipped }. RT10: a subscribed workflow whose last run still waits gets the event queued (`queued: [{ workflowId, position }]`), started in order once that run finishes; past `XO_EVENT_QUEUE_MAX` (default 10) it is in `skipped` with the reason.',
+        },
+      },
     },
   },
   '/apps/v1/changed': {

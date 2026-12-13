@@ -23,6 +23,7 @@
  * knowledge could not settle must be acknowledged. Nothing is sent without an approval step a person decided, and only what that
  * step showed is sent.
  */
+import { queuedEvents } from '../goals/event-queue.js';
 import { enforceStartChecks } from '../workflow-controls/emergency-stops.js';
 import { StartRefusedError } from '../workflow-controls/service.js';
 import { createHash, randomBytes } from 'node:crypto';
@@ -1412,6 +1413,12 @@ export function registerConstructedWorkflowRoutes(
         paused: state?.paused === true,
         ...(state?.lastFiredAt !== undefined ? { lastFiredAt: state.lastFiredAt } : {}),
         ...(state?.lastOutcome !== undefined ? { lastOutcome: state.lastOutcome } : {}),
+        // RT10: what is waiting for the current run to finish, oldest first (what started each and when; never its content)
+        queued: (await queuedEvents(planContext(w, ''), wf.workflowId)).map((e) => ({
+          trigger: e.trigger,
+          at: e.at,
+          ...(e.event !== undefined ? { event: e.event } : {}),
+        })),
       },
     });
   });

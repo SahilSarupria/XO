@@ -27,6 +27,7 @@
  *   POST   /apps/v1/events            an event it declared; workflows subscribed to it start a run, under every approval they have
  *   POST   /apps/v1/changed           "my manifest changed": XO fetches it and keeps any change as a proposed upgrade
  */
+import { enqueueEvent } from '../goals/event-queue.js';
 import { readFile, appendFile, mkdir } from 'node:fs/promises';
 import { join } from 'node:path';
 import { resolveResidency, type ResidencyPolicy } from '@xo/ai-core';
@@ -456,6 +457,7 @@ export function registerApplicationRoutes(
     }
     const started: { workflowId: string; runId: string; state: string }[] = [];
     const skipped: { workflowId: string; why: string }[] = [];
+    const queued: { workflowId: string; position: number; why: string }[] = [];
     const pc: PlanContext = {
       workspace: w,
       dataConfig,
@@ -481,7 +483,16 @@ export function registerApplicationRoutes(
       if (last !== undefined) {
         const st = await (await planRunner(pc, wf)).status(last.runId).catch(() => undefined);
         if (st !== undefined && !['completed', 'failed', 'cancelled', 'escalated'].includes(st.state)) {
-          skipped.push({ workflowId: wf.workflowId, why: 'its last run is still waiting for a person or running' });
+          // RT10: queued behind it (started in order once it finishes), or refused with the reason when the queue is full
+          const q = await enqueueEvent(pc, wf.workflowId, {
+            trigger: 'application_event',
+            by: `application:${a.applicationId}`,
+            event,
+            ...(focus !== undefined ? { focus } : {}),
+          });
+          if (q.queued)
+            queued.push({ workflowId: wf.workflowId, position: q.position, why: 'its last run is still waiting for a person or running' });
+          else skipped.push({ workflowId: wf.workflowId, why: q.why });
           continue;
         }
       }
@@ -492,8 +503,13 @@ export function registerApplicationRoutes(
       await mkdir(join(seenFile, '..'), { recursive: true });
       await appendFile(seenFile, `${event} ${id}\n`);
     }
-    await audit(w, actor, 'application.event_received', a, { event, started: started.length, skipped: skipped.length });
-    return json(202, { accepted: true, started, skipped, focus: focusNote });
+    await audit(w, actor, 'application.event_received', a, {
+      event,
+      started: started.length,
+      queued: queued.length,
+      skipped: skipped.length,
+    });
+    return json(202, { accepted: true, started, queued, skipped, focus: focusNote });
   });
 
   router.post('/apps/v1/changed', async (req) => {
