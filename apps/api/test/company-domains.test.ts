@@ -140,3 +140,35 @@ test('an organization claims and verifies its domain; a colleague signing in joi
     for (const d of [dataDir, sessionsDir, bindDir]) await rm(d, { recursive: true, force: true });
   }
 });
+
+test('V11: joining by company domain respects the plan’s member limit, with a reason', async () => {
+  const dataDir = await mkdtemp(join(tmpdir(), 'xo-domains-seats-'));
+  const plansFile = join(dataDir, 'plans.json');
+  const { writeFile } = await import('node:fs/promises');
+  await writeFile(
+    plansFile,
+    JSON.stringify({
+      schema: 'xo.plans.v1',
+      default: 'small',
+      plans: {
+        small: {
+          name: 'Small',
+          price: null,
+          limits: { runsPerMonth: null, modelCallsPerMonth: null, storageBytes: null, connectedSources: null, members: 2 },
+        },
+      },
+    }),
+  );
+  const { organizationStoreFor } = await import('../src/organizations/organization.js');
+  const orgs = organizationStoreFor(dataDir);
+  const org = await orgs.create({ name: 'Sahyog', createdBy: 'owner-1' } as never);
+  const dj = companyDomainJoin(dataDir, { plansFile });
+  assert.deepEqual(await dj.room!(org.orgId), { ok: true });
+  assert.deepEqual(await dj.join('priya', org.orgId), { joined: true });
+  assert.deepEqual(await dj.join('priya', org.orgId), { joined: false }, 'already a member: nothing changes');
+  const full = await dj.join('ravi', org.orgId);
+  assert.equal((full as { joined: boolean }).joined, false);
+  assert.match((full as { reason: string }).reason, /used every seat/);
+  assert.equal((await dj.room!(org.orgId)).ok, false);
+  assert.deepEqual((await orgs.get(org.orgId))!.members.map((m) => m.identityId).sort(), ['owner-1', 'priya']);
+});

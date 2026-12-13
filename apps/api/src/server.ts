@@ -1,6 +1,12 @@
 import { suppressedContacts } from './protection/data-requests.js';
 import type { SendContext } from './ledgers/sending.js';
 import { companyDomainJoin } from './organizations/domain-join.js';
+
+/** V11: the plans file (XO_PLANS_FILE) the domain join checks seats against. */
+function plansFileOf(env: Readonly<Record<string, string | undefined>>): { readonly plansFile?: string } {
+  const f = (env['XO_PLANS_FILE'] ?? '').trim();
+  return f !== '' ? { plansFile: f } : {};
+}
 import { peopleStoreFor } from './people/people-store.js';
 import type { TxtResolver } from './organizations/domains.js';
 import { randomBytes } from 'node:crypto';
@@ -277,7 +283,7 @@ function buildSessionAuthFromEnv(deps: ServerDeps, gate?: SessionGate): SessionA
   deps.logger?.info(`Google sign-in enabled (issuer ${config.issuer}); XO sessions stored under the configured sessions directory`);
   const dataRootDir = deps.workspaceDataDir ?? loadConfig().workspaceDataDir;
   return createSessionAuth(config, {
-    domainJoin: companyDomainJoin(dataRootDir),
+    domainJoin: companyDomainJoin(dataRootDir, plansFileOf(deps.env ?? process.env)),
     onVerifiedAddress: (identityId, email) => peopleStoreFor(dataRootDir).setVerifiedEmail(identityId, email),
     ...deps.sessionAuthOptions,
     ...(gate !== undefined ? { gate } : {}),
@@ -459,7 +465,7 @@ export function buildRouter(deps: ServerDeps = {}): Router {
           bindings: sessionsForAuth.bindings,
           challengesDir: googleConfig?.sessionsDir ?? passwordConfig?.sessionsDir ?? signinConfig.sessionsDir,
           mail: systemMail,
-          domainJoin: companyDomainJoin(deps.workspaceDataDir ?? loadConfig().workspaceDataDir),
+          domainJoin: companyDomainJoin(deps.workspaceDataDir ?? loadConfig().workspaceDataDir, plansFileOf(deps.env ?? process.env)),
           onVerifiedAddress: (identityId, email) =>
             peopleStoreFor(deps.workspaceDataDir ?? loadConfig().workspaceDataDir).setVerifiedEmail(identityId, email),
           ...(gate !== undefined ? { gate } : {}),

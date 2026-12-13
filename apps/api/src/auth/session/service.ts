@@ -80,8 +80,10 @@ export interface DomainJoin {
     readonly emailVerified?: boolean;
     readonly hostedDomain?: string;
   }): Promise<{ readonly orgId: string } | undefined>;
-  /** Adds the identity as a member when it is not one already; never changes an existing role. */
-  join(identityId: string, orgId: string): Promise<void>;
+  /** V11: whether the organization has a seat left for one more member (its plan's member limit). */
+  room?(orgId: string): Promise<{ readonly ok: boolean; readonly reason?: string }>;
+  /** Adds the identity as a member when it is not one already and the plan has a seat; never changes an existing role. */
+  join(identityId: string, orgId: string): Promise<void | { readonly joined: boolean; readonly reason?: string }>;
 }
 
 export interface SelfSignupEvent {
@@ -180,6 +182,10 @@ export class SessionAuthService {
         ? undefined
         : await this.deps.domainJoin.orgFor({ issuer: login.issuer, ...login.address });
     if (join !== undefined && found.value === undefined) {
+      // V11: a person created only to join an organization that has no seat left is told why, and not created
+      const seat = await this.deps.domainJoin!.room?.(join.orgId);
+      if (seat !== undefined && !seat.ok && !selfSignup)
+        throw new AuthError(ErrorCode.AUTH_IDENTITY_UNBOUND, seat.reason ?? 'the organization has no seat left on its plan');
       const room = await this.signupRoom();
       if (room === 'unavailable')
         throw new AuthError(ErrorCode.AUTH_PROVIDER_UNAVAILABLE, 'sign-in cannot be completed right now; try again shortly');
