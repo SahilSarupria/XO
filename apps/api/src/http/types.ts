@@ -32,6 +32,11 @@ export interface ApiRequest {
    */
   readonly rawBodyLimited?: (maxBytes: number) => Promise<Buffer>;
   /**
+   * S15: the body as it arrives, for an upload too large to hold (an organisation archive). Read it once, instead of `rawBody`.
+   * Absent on request doubles.
+   */
+  readonly bodyStream?: () => AsyncIterable<Buffer>;
+  /**
    * Parses the body as JSON. Returns a `Result` rather than throwing —
    * a malformed body is exactly the kind of "expected failure mode"
    * `@xo/types`' `Result` doc comment describes, not a programmer error.
@@ -99,6 +104,11 @@ export interface ApiResponse {
   readonly status: number;
   readonly body?: unknown;
   readonly headers?: Readonly<Record<string, string>>;
+}
+
+/** S15: a response body streamed as it is produced (an organisation archive of any size); never held in memory. */
+export class StreamBody {
+  constructor(readonly stream: NodeJS.ReadableStream & AsyncIterable<Buffer | Uint8Array>) {}
 }
 
 export type RouteHandler = (req: ApiRequest) => Promise<ApiResponse>;

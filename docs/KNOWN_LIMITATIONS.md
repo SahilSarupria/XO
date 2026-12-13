@@ -265,7 +265,7 @@ Each item names the workstream that owns the fix. None is fixed by UW-0 except w
 - No production mail adapter: without one, email sign-up is unavailable and invites return their code to the inviter only. The provider is chosen in wave T.
 - Invite codes are bearer codes: whoever holds one (and is signed in) can accept it within 7 days.
 - With `XO_KNOWLEDGE_STORE=postgres`, deleting an organization does not remove its knowledge rows.
-- An export is one JSON document, refused over 512 MB; importing one is an operator act (`importOrganization`), with no route.
+- (S15) `POST /organizations/:orgId/export?format=archive` streams a tar archive of any size while it downloads, and `POST /organizations/import` restores one as it uploads (an owner of the exported organisation, or the instance operator). A 2 GB organisation round-trips in about a minute on two cores (`XO_TEST_ORG_ARCHIVE_GB=2`, `apps/api/test/organization-archive.test.ts`). The archive is not encrypted: it is the customer's data, handed to them; the JSON form remains for small organisations. One file in an archive is at most 8 GiB.
 - The sign-up journey (J10) in Studio's visual suite is not built (Studio, S1).
 
 ## Plans, quotas and metering (P-3)

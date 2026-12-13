@@ -276,6 +276,7 @@ function buildApiRequest(
       const buffer = await rawBody();
       return parseJsonBody<T>(buffer);
     },
+    bodyStream: () => incoming as AsyncIterable<Buffer>,
   };
 }
 

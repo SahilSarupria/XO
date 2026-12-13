@@ -1,5 +1,5 @@
 import type { ServerResponse } from 'node:http';
-import type { ApiResponse } from './types.js';
+import { StreamBody, type ApiResponse } from './types.js';
 import { scrubResponseBody } from '../protection/quote-scrub.js';
 
 /**
@@ -14,6 +14,17 @@ export function writeResponse(res: ServerResponse, response: ApiResponse): void 
   if (response.body === undefined) {
     res.writeHead(response.status, headers);
     res.end();
+    return;
+  }
+
+  if (response.body instanceof StreamBody) {
+    if (headers['content-type'] === undefined) headers['content-type'] = 'application/octet-stream';
+    res.writeHead(response.status, headers);
+    const src = response.body.stream as NodeJS.ReadableStream & { destroy?: (e?: Error) => void };
+    // a client that goes away stops the producer; a producer that fails cuts the response short (no manifest: never importable)
+    res.on('close', () => src.destroy?.());
+    src.on('error', () => res.destroy());
+    src.pipe(res);
     return;
   }
 

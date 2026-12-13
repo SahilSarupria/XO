@@ -1246,12 +1246,29 @@ export const openApiDocument = {
         },
       },
     },
+    '/organizations/import': {
+      post: {
+        summary: 'Restore an organization from its archive (an owner of it, or the instance operator; recent sign-in) (S15)',
+        description:
+          'The body is the tar archive from `POST /organizations/{orgId}/export?format=archive`, streamed (up to `XO_ORG_IMPORT_MAX_GB`, default 100). Each entry is staged and hashed as it arrives; then the manifest is checked (every entry present, sizes and SHA-256 equal, no path leaving its root). Refused, with nothing written, when the archive was cut short or altered (400), the person is not an owner of the exported organization nor the instance operator (403), or the organization or one of its workspaces already exists here (409). Answers `{ orgId, workspaces, files, bytes }`. Audited as organization.imported with counts.',
+        responses: {
+          '201': { description: '{ orgId, workspaces, files, bytes }' },
+          '400': { description: 'Not a complete, unaltered archive' },
+          '401': { description: 'Not signed in' },
+          '403': { description: 'Not an owner of the exported organization' },
+          '409': { description: 'Already here' },
+        },
+      },
+    },
     '/organizations/{orgId}/export': {
       post: {
         summary: 'Export everything the organization holds, as one archive (owner; recent sign-in) (P-2)',
         description:
-          "Archive `xo.organization-export.v1`: the organization record and audit log, each workspace's record and files, and its knowledge base copied (and verified) into a file store; each file with its SHA-256. Restored by an operator with `importOrganization`. Refused over 512 MB.",
-        parameters: [{ name: 'orgId', in: 'path', required: true, schema: { type: 'string' } }],
+          "Archive `xo.organization-export.v1`: the organization record and audit log, each workspace's record and files, and its knowledge base copied (and verified) into a file store; each file with its SHA-256. The JSON form is refused over 512 MB. S15: with `?format=archive` the answer is a tar stream (`xo.organization-export.v2`, `application/x-tar`) produced while it downloads, at any size: an entry per file and, last, `manifest.json` with every file's path, size and SHA-256. Nothing is assembled in memory or left on disk. Restore it with `POST /organizations/import`.",
+        parameters: [
+          { name: 'orgId', in: 'path', required: true, schema: { type: 'string' } },
+          { name: 'format', in: 'query', required: false, schema: { type: 'string', enum: ['archive'] } },
+        ],
         responses: {
           '200': { description: 'OrganizationArchive (attachment)' },
           '401': { description: 'Not signed in' },

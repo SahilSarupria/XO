@@ -5,7 +5,9 @@
  *   GET    /organizations/:orgId/invites              pending invites, never their codes
  *   DELETE /organizations/:orgId/invites/:inviteId    revoke
  *   POST   /invites/accept                            { code }  any signed-in person: joins with the invite's role
- *   POST   /organizations/:orgId/export               owner: everything the organization holds, as one archive
+ *   POST   /organizations/:orgId/export               owner: everything the organization holds, as one archive (S15: ?format=archive
+ *                                                      streams a tar of any size)
+ *   POST   /organizations/import                      the archive as the body: an owner of it, or the instance operator, restores it
  *   POST   /organizations/:orgId/deletion             owner: { confirmName } starts the grace period (XO_ORG_DELETION_GRACE_DAYS)
  *   DELETE /organizations/:orgId/deletion             owner: cancel
  *
@@ -25,8 +27,9 @@ import { newCorrelationId, type AuditService } from '../audit/audit-service.js';
 import { DEFAULT_STEP_UP_MAX_AGE_MINUTES } from '../auth/step-up.js';
 import { errorToResponse } from '../http/error-mapping.js';
 import type { Router } from '../http/router.js';
-import { json, type ApiRequest, type ApiResponse } from '../http/types.js';
+import { json, StreamBody, type ApiRequest, type ApiResponse } from '../http/types.js';
 import {
+  instanceOperators,
   isOrgRole,
   isValidOrgId,
   orgDir,
@@ -44,6 +47,7 @@ import type { WorkspaceRecord, WorkspaceStore } from '../workspace/workspace.js'
 import type { SystemMail } from './system-mail.js';
 import { isSealed } from '@xo/storage';
 import { SEALED_AREAS, sealedStore, type SealedArea } from '../protection/encryption.js';
+import { importMaxBytes, importStagedArchive, newStaging, organizationArchiveStream, stageArchive } from './org-archive.js';
 import { eraseWorkspace, issueDeletionCertificate, newCertificateId, residueChecks } from './erasure.js';
 
 const INVITE_TTL_MS = 7 * 86_400_000;
@@ -123,7 +127,10 @@ export async function exportOrganization(
   const add = (path: string, bytes: Buffer) => {
     total += bytes.length;
     if (total > maxBytes)
-      throw new XoError(ErrorCode.PRECONDITION_FAILED, `the organization holds more than an export carries (${maxBytes} bytes)`);
+      throw new XoError(
+        ErrorCode.PRECONDITION_FAILED,
+        `the organization holds more than a JSON export carries (${maxBytes} bytes): export it with ?format=archive, which has no size limit`,
+      );
     files.push(entry(path, bytes));
   };
   const od = orgDir(dataConfig.dataRootDir, org.orgId);
@@ -461,6 +468,35 @@ export function registerOrganizationLifecycleRoutes(
     guarded(async (req) => {
       const { org, role } = await memberOf(req, ['owner'], 'export everything');
       recent(req, 'export the organization');
+      // S15: `?format=archive` streams every byte as a tar archive while it downloads, at any size (the JSON form stays for small
+      // organisations and is refused over 512 MB)
+      if (req.query.get('format') === 'archive') {
+        const workspaces = deps.workspaceStore.listByOrg === undefined ? [] : await unwrap(deps.workspaceStore.listByOrg(org.orgId));
+        const actor = me(req);
+        await log(org.orgId, actor, role, {
+          event: 'organization.export_started',
+          result: 'succeeded',
+          target: { kind: 'organization', id: org.orgId },
+          detail: { workspaces: workspaces.length, format: 'archive' },
+        });
+        const stream = organizationArchiveStream(dataConfig, deps.workspaceStore, org, workspaces, (m) =>
+          log(org.orgId, actor, role, {
+            event: 'organization.exported',
+            result: 'succeeded',
+            target: { kind: 'organization', id: org.orgId },
+            detail: { workspaces: m.workspaces.length, files: m.files.length, bytes: m.totalBytes, format: 'archive' },
+          }).then(() => undefined),
+        );
+        return {
+          status: 200,
+          headers: {
+            'content-type': 'application/x-tar',
+            'cache-control': 'no-store',
+            'content-disposition': `attachment; filename="${org.orgId}-export.tar"`,
+          },
+          body: new StreamBody(stream),
+        };
+      }
       const archive = await exportOrganization(dataConfig, deps.workspaceStore, org);
       await log(org.orgId, me(req), role, {
         event: 'organization.exported',
@@ -472,6 +508,40 @@ export function registerOrganizationLifecycleRoutes(
         'cache-control': 'no-store',
         'content-disposition': `attachment; filename="${org.orgId}-export.json"`,
       });
+    }),
+  );
+
+  // S15: an organisation's archive, uploaded as it is (any size up to XO_ORG_IMPORT_MAX_GB), restored here. Only an owner of the
+  // exported organisation (by identity) or the instance operator may import it; it is refused, with nothing written, when the
+  // organisation or one of its workspaces already exists.
+  router.post(
+    '/organizations/import',
+    guarded(async (req) => {
+      const who = me(req);
+      recent(req, 'import an organization');
+      if (req.bodyStream === undefined) throw new XoError(ErrorCode.INVALID_ARGUMENT, 'the archive must be the request body');
+      const staging = await newStaging(dataConfig.dataRootDir);
+      try {
+        const { manifest, read } = await stageArchive(req.bodyStream(), staging, importMaxBytes(deps.env));
+        const operator = instanceOperators(deps.env).has(who.id);
+        const r = await importStagedArchive(
+          dataConfig,
+          deps.workspaceStore,
+          staging,
+          manifest,
+          read,
+          (org) => operator || (org !== undefined && orgRoleOf(org, who.id) === 'owner'),
+        );
+        await log(r.orgId, who, operator ? undefined : 'owner', {
+          event: 'organization.imported',
+          result: 'succeeded',
+          target: { kind: 'organization', id: r.orgId },
+          detail: { workspaces: r.workspaces, files: r.files, bytes: r.bytes },
+        });
+        return json(201, r);
+      } finally {
+        await rm(staging, { recursive: true, force: true });
+      }
     }),
   );
 

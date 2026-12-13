@@ -190,6 +190,8 @@ export const AUDIT_EVENTS = [
   // P-2: invites, export, deletion requested and cancelled
   'organization.invite_created',
   'organization.exported',
+  'organization.export_started',
+  'organization.imported',
   'organization.deletion_requested',
   'organization.deletion_cancelled',
   // P-3: the plan changed (by an owner for a free plan, or by the billing provider's signed event)
