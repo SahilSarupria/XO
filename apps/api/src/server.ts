@@ -73,6 +73,7 @@ import type { BillingProvider } from './plans/billing.js';
 import { clientRateLimit, parseClientRateLimit, parseHsts, withSecurityHeaders } from './http/hardening.js';
 import { purgeDueOrganizations } from './lifecycle/organization-lifecycle.js';
 import { instanceRetention } from './protection/retention.js';
+import { encryptionMode, orgLocked } from './protection/encryption.js';
 import type { SystemMail } from './lifecycle/system-mail.js';
 import { registerAuthSessionRoutes } from './routes/auth-session-routes.js';
 import { SIGNIN_PUBLIC_PATHS, registerSigninRoutes } from './routes/auth-signin-routes.js';
@@ -361,6 +362,8 @@ export function buildRouter(deps: ServerDeps = {}): Router {
   // S12: invalid retention settings fail start-up rather than at the first sweep
   instanceRetention(deps.env ?? process.env);
   const workspaceDataConfig: WorkspaceDataConfig = {
+    // S4: sealed at rest by default in production
+    encryption: encryptionMode(deps.env ?? process.env),
     dataRootDir,
     ...(plansFile !== '' ? { plansFile } : {}),
     listOrgWorkspaces: async (orgId: string) => {
@@ -516,6 +519,21 @@ export function buildRouter(deps: ServerDeps = {}): Router {
     const workspaceId = workspaceIdOfPath(req.path);
     return workspaceId === undefined ? next() : runWithProtection(dataProtection.contextFor(req, workspaceId), next);
   });
+  // S4: a workspace whose organization revoked its key is locked: every route of it answers 423 until the key is supplied again
+  if (workspaceDataConfig.encryption === 'on')
+    router.use(async (req, next) => {
+      const workspaceId = workspaceIdOfPath(req.path);
+      if (workspaceId === undefined) return next();
+      const w = await workspaceStore.get(workspaceId);
+      if (w.ok && (await orgLocked(workspaceDataConfig, w.value.orgId)))
+        return errorToResponse(
+          new XoError(
+            ErrorCode.ENCRYPTION_KEY_REVOKED,
+            'this workspace is locked: its organization revoked its encryption key; an owner can supply the key again to unlock it',
+          ),
+        );
+      return next();
+    });
   const auditAccess = new AuditAccessController({
     permissionManager,
     ...(deps.auditAccessKinds !== undefined ? { allowedPrincipalKinds: deps.auditAccessKinds } : {}),

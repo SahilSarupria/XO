@@ -24,6 +24,8 @@ const STATUS_BY_CODE: Readonly<Record<string, number>> = {
   [ErrorCode.NOT_FOUND]: 404,
   [ErrorCode.ALREADY_EXISTS]: 409,
   [ErrorCode.PRECONDITION_FAILED]: 412,
+  // S4: the data is sealed under a key that was revoked: locked until the key is restored
+  [ErrorCode.ENCRYPTION_KEY_REVOKED]: 423,
   [ErrorCode.UNIMPLEMENTED]: 501,
   [ErrorCode.IO_ERROR]: 502,
 

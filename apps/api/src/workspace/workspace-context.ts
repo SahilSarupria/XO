@@ -1,3 +1,4 @@
+import { sealedStore, type EncryptionMode } from '../protection/encryption.js';
 import type { ModelProvider } from '@xo/ai-core';
 import type { CredentialsConfig } from '../credentials/credentials.js';
 import { PackageValidator, type PackageTrustPolicy } from '@xo/package-sdk';
@@ -74,6 +75,8 @@ export interface WorkspaceDataConfig {
    * Absent: a model step escalates (MODEL_STEPS_UNAVAILABLE), whatever the workspace setting says.
    */
   readonly models?: { readonly providerFor: (providerId: string) => ModelProvider | undefined };
+  /** S4 — `XO_ENCRYPT_AT_REST`: `on` seals the workspace's documents, conversations, settings, compilations and run records. */
+  readonly encryption?: EncryptionMode;
 }
 
 /** Validator carrying the effective trust policy — the only way API routes verify packages. A config without a policy (possible only from untyped callers) yields an unconfigured validator, which fails closed. */
@@ -199,6 +202,7 @@ export function workspaceRegistryStore(record: WorkspaceRecord, config: Workspac
  * happen to live under the same workspace.
  */
 export function workspaceSourcesStore(record: WorkspaceRecord, config: WorkspaceDataConfig): LocalFsBlobStore {
+  if (config.encryption === 'on') return sealedStore(record, config, 'sources');
   return new LocalFsBlobStore(join(config.dataRootDir, record.workspaceId, 'sources'));
 }
 
@@ -212,25 +216,30 @@ export function workspaceSourcesStore(record: WorkspaceRecord, config: Workspace
  */
 /** UW-3 — unfinished resumable uploads (chunks and session records); removed on completion, cancellation or expiry. */
 export function workspaceUploadsStore(record: WorkspaceRecord, config: WorkspaceDataConfig): LocalFsBlobStore {
+  if (config.encryption === 'on') return sealedStore(record, config, 'uploads');
   return new LocalFsBlobStore(join(config.dataRootDir, record.workspaceId, 'uploads'));
 }
 
 export function workspaceCompilationsStore(record: WorkspaceRecord, config: WorkspaceDataConfig): LocalFsBlobStore {
+  if (config.encryption === 'on') return sealedStore(record, config, 'compilations');
   return new LocalFsBlobStore(join(config.dataRootDir, record.workspaceId, 'compilations'));
 }
 
 /** PX-2 — source-quality waivers, `<dataRootDir>/<workspaceId>/waivers`. Append-only: a waiver is never edited or deleted. */
 export function workspaceWaiversStore(record: WorkspaceRecord, config: WorkspaceDataConfig): LocalFsBlobStore {
+  if (config.encryption === 'on') return sealedStore(record, config, 'waivers');
   return new LocalFsBlobStore(join(config.dataRootDir, record.workspaceId, 'waivers'));
 }
 
 /** PX-3 — human rulings on review items, `<dataRootDir>/<workspaceId>/rulings`. Append-only. */
 export function workspaceRulingsStore(record: WorkspaceRecord, config: WorkspaceDataConfig): LocalFsBlobStore {
+  if (config.encryption === 'on') return sealedStore(record, config, 'rulings');
   return new LocalFsBlobStore(join(config.dataRootDir, record.workspaceId, 'rulings'));
 }
 
 /** Fifth sibling — capability approval records (P0.5), `<dataRootDir>/<workspaceId>/approvals`. */
 export function workspaceApprovalsStore(record: WorkspaceRecord, config: WorkspaceDataConfig): LocalFsBlobStore {
+  if (config.encryption === 'on') return sealedStore(record, config, 'approvals');
   return new LocalFsBlobStore(join(config.dataRootDir, record.workspaceId, 'approvals'));
 }
 
@@ -241,21 +250,25 @@ export function workspaceIdempotencyStore(record: WorkspaceRecord, config: Works
 
 /** Sixth sibling — execution records (P0.5), `<dataRootDir>/<workspaceId>/executions`. */
 export function workspaceExecutionsStore(record: WorkspaceRecord, config: WorkspaceDataConfig): LocalFsBlobStore {
+  if (config.encryption === 'on') return sealedStore(record, config, 'executions');
   return new LocalFsBlobStore(join(config.dataRootDir, record.workspaceId, 'executions'));
 }
 
 /** Seventh sibling — persistent workflow execution records (P0.8), `<dataRootDir>/<workspaceId>/workflow-executions`. */
 export function workspaceWorkflowExecutionsStore(record: WorkspaceRecord, config: WorkspaceDataConfig): LocalFsBlobStore {
+  if (config.encryption === 'on') return sealedStore(record, config, 'workflow-executions');
   return new LocalFsBlobStore(join(config.dataRootDir, record.workspaceId, 'workflow-executions'));
 }
 
 /** P1.1 M2 — procedure definitions (immutable versions) and their approval records, per workspace. */
 export function workspaceProceduresStore(record: WorkspaceRecord, config: WorkspaceDataConfig): LocalFsBlobStore {
+  if (config.encryption === 'on') return sealedStore(record, config, 'procedures');
   return new LocalFsBlobStore(join(config.dataRootDir, record.workspaceId, 'procedures'));
 }
 
 /** P1.1 M3 — procedure execution records (one atomically replaced file per execution), per workspace. */
 export function workspaceProcedureExecutionsStore(record: WorkspaceRecord, config: WorkspaceDataConfig): LocalFsBlobStore {
+  if (config.encryption === 'on') return sealedStore(record, config, 'procedure-executions');
   return new LocalFsBlobStore(join(config.dataRootDir, record.workspaceId, 'procedure-executions'));
 }
 
@@ -266,6 +279,7 @@ export function workspaceAuditStore(record: WorkspaceRecord, config: WorkspaceDa
 
 /** Ninth sibling — small per-workspace configuration documents (settings, installs, info requests, ...), `<dataRootDir>/<workspaceId>/state`. */
 export function workspaceStateStore(record: WorkspaceRecord, config: WorkspaceDataConfig): LocalFsBlobStore {
+  if (config.encryption === 'on') return sealedStore(record, config, 'state');
   return new LocalFsBlobStore(join(config.dataRootDir, record.workspaceId, 'state'));
 }
 

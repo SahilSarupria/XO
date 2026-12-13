@@ -1,3 +1,4 @@
+import { registerEncryptionRoutes } from './encryption-routes.js';
 import { registerRetentionRoutes } from './retention-routes.js';
 import { registerErasureRoutes } from './erasure-routes.js';
 import { registerMatchingRoutes } from './matching-routes.js';
@@ -295,6 +296,8 @@ export function registerRoutes(router: Router, deps: RegisterRoutesDeps): void {
     deps.env ?? process.env,
     ...(deps.domainTxtResolver !== undefined ? [deps.domainTxtResolver] : []),
   );
+  // S4: the organization's keys (its own key installed, revoked, rotated)
+  registerEncryptionRoutes(router, deps.workspaceStore, deps.workspaceDataConfig);
   // S12: retention limits in effect, and a sweep on request
   registerRetentionRoutes(router, deps.workspaceStore, deps.workspaceDataConfig, deps.env ?? process.env);
   // S9: erasing a workspace at once, and certificates of deletion

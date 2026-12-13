@@ -41,6 +41,8 @@ import { organizationAuditLog } from '../routes/organization-routes.js';
 import type { WorkspaceDataConfig } from '../workspace/workspace-context.js';
 import type { WorkspaceRecord, WorkspaceStore } from '../workspace/workspace.js';
 import type { SystemMail } from './system-mail.js';
+import { isSealed } from '@xo/storage';
+import { SEALED_AREAS, sealedStore, type SealedArea } from '../protection/encryption.js';
 import { eraseWorkspace, issueDeletionCertificate, newCertificateId, residueChecks } from './erasure.js';
 
 const INVITE_TTL_MS = 7 * 86_400_000;
@@ -129,7 +131,17 @@ export async function exportOrganization(
   for (const w of workspaces) {
     add(`workspaces/${w.workspaceId}/record.json`, Buffer.from(JSON.stringify(w)));
     const wd = join(dataConfig.dataRootDir, w.workspaceId);
-    for (const rel of await filesUnder(wd)) add(`workspaces/${w.workspaceId}/data/${rel}`, await readFile(join(wd, rel)));
+    // S4: sealed areas are exported opened (an archive is restored on another instance, under its own keys); data keys are not exported
+    for (const rel of await filesUnder(wd, (r) => r === 'keys' || r.startsWith('keys/'))) {
+      let bytes: Buffer = await readFile(join(wd, rel));
+      const area = rel.split('/')[0] as SealedArea;
+      if (isSealed(bytes) && (SEALED_AREAS as readonly string[]).includes(area)) {
+        const opened = await sealedStore(w, dataConfig, area).get(rel.slice(area.length + 1));
+        if (!opened.ok) throw opened.error;
+        bytes = Buffer.from(opened.value);
+      }
+      add(`workspaces/${w.workspaceId}/data/${rel}`, bytes);
+    }
     // knowledge: copied (and verified) into a file store, whose files go into the archive
     const source = await workspaceKnowledgeStore(w, dataConfig);
     if (!(await isKnowledgeStoreEmpty(source))) {

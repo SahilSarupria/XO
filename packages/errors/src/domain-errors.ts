@@ -54,7 +54,11 @@ export class CryptoError extends XoError {
 
 export class StorageError extends XoError {
   constructor(
-    code: typeof ErrorCode.STORAGE_OBJECT_NOT_FOUND | typeof ErrorCode.STORAGE_WRITE_FAILED,
+    code:
+      | typeof ErrorCode.STORAGE_OBJECT_NOT_FOUND
+      | typeof ErrorCode.STORAGE_WRITE_FAILED
+      | typeof ErrorCode.ENCRYPTION_KEY_REVOKED
+      | typeof ErrorCode.SERIALIZATION_INTEGRITY_FAILED,
     message: string,
     options?: XoErrorOptions,
   ) {

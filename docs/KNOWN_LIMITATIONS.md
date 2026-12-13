@@ -116,7 +116,10 @@ Each item names the workstream that owns the fix. None is fixed by UW-0 except w
   - Backups are full archives, not incremental. A `--live` backup is taken while files may be changing; the consistent one needs the
     instance stopped.
   - Erasure removes files and verifies they are gone. It cannot erase what the storage medium, snapshots or backups keep; use an
-    encrypted volume for that.
+    encrypted volume for that. (S4: with `XO_ENCRYPT_AT_REST=on`, the production default, documents, conversations, settings,
+    compilations, run records and approvals are sealed under per-workspace data keys an organization's own key can wrap, rotate
+    and revoke; the knowledge database, run journals and audit logs are not sealed by this layer, and a customer's external key
+    management service is not wired yet: `docs/security/ENCRYPTION_AT_REST.md`.)
   - Metrics cover HTTP requests, build, process memory and backup and drill freshness only; there are no per-feature metrics (compiles, OCR, workflows) yet. The SLOs (`docs/operations/SLO.md`) are targets, not measured on a real host.
   - The served Studio accepts a web sign-in return address (`XO_PUBLIC_BASE_URL/auth/callback`). Studio's own web Google sign-in page
     is not built yet; the desktop app and the access-key sign-in work.

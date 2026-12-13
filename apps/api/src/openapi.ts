@@ -1305,6 +1305,46 @@ export const openApiDocument = {
         },
       },
     },
+    '/organizations/{orgId}/encryption': {
+      get: {
+        summary: "Encryption at rest: whether data is sealed, whose key wraps it, each workspace's data keys (owner or admin) (S4)",
+        parameters: [{ name: 'orgId', in: 'path', required: true, schema: { type: 'string' } }],
+        responses: {
+          '200': { description: '{ atRest, key: { mode, keyId?, installedAt?, revokedAt? }, workspaces }' },
+          '404': { description: 'Not a member' },
+        },
+      },
+    },
+    '/organizations/{orgId}/encryption/key': {
+      put: {
+        summary:
+          "Install, replace or restore the organization's own key (owner; recent sign-in; body { key }: 256 bits, base64 or hex) (S4)",
+        parameters: [{ name: 'orgId', in: 'path', required: true, schema: { type: 'string' } }],
+        responses: {
+          '200': { description: '{ keyId, rewrapped, restored }' },
+          '400': { description: 'Not a 256-bit random key' },
+          '412': { description: 'Data is not sealed at rest on this instance' },
+          '423': { description: 'Not the key that was revoked (nothing changed)' },
+        },
+      },
+      delete: {
+        summary:
+          "Revoke the organization's key: every workspace of it is locked (423) until the same key is supplied (owner; recent sign-in; body { confirmName }) (S4)",
+        parameters: [{ name: 'orgId', in: 'path', required: true, schema: { type: 'string' } }],
+        responses: {
+          '200': { description: '{ revoked, revokedAt }' },
+          '400': { description: 'confirmName does not match' },
+          '412': { description: 'No key of its own' },
+        },
+      },
+    },
+    '/organizations/{orgId}/encryption/rotate': {
+      post: {
+        summary: 'Rotate every workspace data key and reseal what it holds (owner; recent sign-in) (S4)',
+        parameters: [{ name: 'orgId', in: 'path', required: true, schema: { type: 'string' } }],
+        responses: { '200': { description: '{ workspaces, resealed, retired }' }, '423': { description: 'The key was revoked' } },
+      },
+    },
     '/deletion-certificates/{certificateId}': {
       get: {
         summary: 'A certificate of deletion (any signed-in person holding its id) (S9)',

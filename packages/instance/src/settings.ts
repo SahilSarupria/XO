@@ -567,6 +567,14 @@ export const SETTINGS: readonly SettingSpec[] = [
       'P-2: days between an owner asking to delete an organization and its removal. Until then every workspace of it is closed and an owner may export or cancel.',
   },
   {
+    name: 'XO_ENCRYPT_AT_REST',
+    group: 'sign-in',
+    kind: STR,
+    defaultText: 'on in production, off in development',
+    description:
+      "S4: on seals each workspace's documents, conversations, settings, compilations, run records and approvals with AES-256-GCM under per-workspace data keys, wrapped by the instance key (XO_CREDENTIALS_KEY) or an organization's own key, which its owner can rotate and revoke (docs/security/ENCRYPTION_AT_REST.md). on or off.",
+  },
+  {
     name: 'XO_RETENTION_RUNS_DAYS',
     group: 'sign-in',
     kind: int(1, 36500),

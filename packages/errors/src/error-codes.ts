@@ -343,6 +343,8 @@ export const ErrorCode = {
   SOURCE_UPLOAD_TOO_LARGE: 'XO_SOURCE_UPLOAD_TOO_LARGE',
   /** P-3: the organization's plan has none left of a limit (runs, model calls, storage, sources, members). */
   QUOTA_EXCEEDED: 'XO_QUOTA_EXCEEDED',
+  /** S4: data sealed under a key that is no longer available (a customer key revoked): nothing can be read or written. */
+  ENCRYPTION_KEY_REVOKED: 'XO_ENCRYPTION_KEY_REVOKED',
 } as const;
 
 export type ErrorCode = (typeof ErrorCode)[keyof typeof ErrorCode];
