@@ -190,7 +190,8 @@ export async function fakeGmail(
 
 export async function fakeGraph(
   box: FakeMailbox,
-  opts: { limitAfter?: number; limitBody?: unknown } = {},
+  /** Read at every request, so a test may change them between sends. `refuse`: a message it matches is refused (429), not sent. */
+  opts: { limitAfter?: number; limitBody?: unknown; refuse?: (raw: string) => boolean } = {},
 ): Promise<{ baseUrl: string; requests: () => string[]; close: () => Promise<void> }> {
   const reqs: string[] = [];
   let ok = 0;
@@ -210,6 +211,10 @@ export async function fakeGraph(
           return send(429, opts.limitBody ?? {});
         }
         const raw = Buffer.from(Buffer.concat(chunks).toString('utf8'), 'base64').toString('utf8');
+        if (opts.refuse?.(raw) === true) {
+          res.setHeader('retry-after', '1');
+          return send(429, opts.limitBody ?? {});
+        }
         box.messages.push({ from: '', to: [], data: raw });
         const id = idOf(raw);
         if (id) box.sent.add(id);

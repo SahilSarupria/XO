@@ -21,7 +21,7 @@ type Run = {
   runId: string;
   state: string;
   outputs?: Record<string, unknown>;
-  waitingFor: { runId: string; approvalId: string; summary: string }[];
+  waitingFor: { runId: string; approvalId: string; summary: string; digest: string }[];
 };
 
 test('the demo: one workspace, the seven checks', async () => {
@@ -85,7 +85,10 @@ test('the demo: one workspace, the seven checks', async () => {
         assert.match(s, /For a person: Hugo Weber \(needs a person, says renewal_specialist 1\.0\.0: the policy has lapsed\)/);
         assert.doesNotMatch(s.split('Left out:')[0]!, /Chloe Martin|Dev Malhotra|Grace Lin|Kemi Adeyemi/, 'not eligible: not acted on');
         const done = (
-          await server.request('POST', `${W}/runs/${seededRun.runId}/approvals/${seededRun.approvalId}`, { action: 'approve' })
+          await server.request('POST', `${W}/runs/${seededRun.runId}/approvals/${seededRun.approvalId}`, {
+            action: 'approve',
+            digest: seededRun.digest,
+          })
         ).json<{ run: Run }>().run;
         assert.equal(done.state, 'completed', JSON.stringify(done).slice(0, 400));
         for (const no of ['HB-1001', 'HB-1002', 'HB-1006', 'HB-1010'])

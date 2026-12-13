@@ -14,11 +14,16 @@
  *
  * The operations are injected by the caller, so this module knows nothing of the routes that implement them.
  */
+import { randomBytes } from 'node:crypto';
 import { mkdir } from 'node:fs/promises';
+import { hostname } from 'node:os';
 import { join } from 'node:path';
 import { ConnectorError, ConnectorHost, MapVault, type Connector, type Json } from '@xo/connectors';
 import { validateWorkflowComponent, type WorkflowComponent } from '@xo/workflow-ir';
 import {
+  LeaseAuthority,
+  LeaseError,
+  LeasedRunStore,
   RunStore,
   StaticReviewerRegistry,
   WorkflowRunner,
@@ -143,7 +148,24 @@ export async function serially<T>(key: string, f: () => Promise<T>): Promise<T> 
   return next;
 }
 
-/** The runner for a constructed definition: its journal, the `xo` connector, signed approvals and emergency stops. */
+/** This process, as the owner of the leases its runners take (ADR 0097). */
+const INSTANCE = `api-${hostname()
+  .replace(/[^A-Za-z0-9_.-]/g, '_')
+  .slice(0, 40)}-${process.pid}-${randomBytes(3).toString('hex')}`;
+/** How long a lease lasts without a heartbeat (the runner renews it every third of this while it drives the run). */
+export const LEASE_TTL_MS = 60_000;
+
+/** The lease authority of one constructed definition's journal: a run is driven by one runner at a time, across processes. */
+export const leaseAuthority = (dir: string, store: RunStore): LeaseAuthority =>
+  new LeaseAuthority(join(dir, 'leases'), store, Date.now, { crossProcess: {} });
+
+/**
+ * The runner for a constructed definition: its journal, the `xo` connector, signed approvals and emergency stops.
+ *
+ * ADR 0097: every write to a run holds that run's lease (fencing tokens, arbitrated across processes by a lock file), exactly as a
+ * generated run's does. So a cancel, a decision, a start and the recovery of an interrupted run never drive the same run twice, in
+ * one process or several: whoever does not hold the lease records what it wants (a cancel request) or waits for it (a decision).
+ */
 export async function engineRunner(
   ctx: EngineContext,
   i: {
@@ -156,16 +178,26 @@ export async function engineRunner(
     readonly onApproval?: (r: ApprovalRequest) => void | Promise<void>;
     /** ADR 0092: the declared integrations a plan's capability steps call, each its own connector (so a stop can name it). */
     readonly connectors?: Readonly<Record<string, Connector>>;
+    /**
+     * ADR 0097: asked before every call that writes or cannot be undone; a reason refuses the call before anything is sent (the
+     * step fails with that reason, and nothing is repeated).
+     */
+    readonly guard?: (call: GuardedCall) => Promise<string | undefined>;
   },
-): Promise<{ runner: WorkflowRunner; store: RunStore }> {
+): Promise<{ runner: WorkflowRunner; store: RunStore; authority: LeaseAuthority }> {
   const dir = engineDir(ctx, i.scope);
   await mkdir(dir, { recursive: true });
   const store = new RunStore(join(dir, 'runs'));
+  const authority = leaseAuthority(dir, store);
+  const leased = new LeasedRunStore(authority, store);
+  // one lease owner per runner: two requests in one process exclude each other exactly as two processes do
+  const owner = `${INSTANCE}-${randomBytes(4).toString('hex')}`;
   // the signing key is read only when a person is deciding in this request: a run with no approval never needs it
   const keys = i.reviewer !== undefined ? await approvalKeyring(ctx.dataConfig.dataRootDir, ctx.env) : undefined;
   const stops = await EmergencyStops.load(ctx.dataConfig.dataRootDir, ctx.workspace.workspaceId);
   const ops = Object.keys(i.operations);
   const extra = i.connectors ?? {};
+  const implementations: Record<string, Connector> = { [XO_CONNECTOR]: xoConnector(i.operations), ...extra };
   const connectors = new ConnectorHost({
     component: i.component,
     policy: {
@@ -174,13 +206,23 @@ export async function engineRunner(
         ...Object.fromEntries(Object.entries(extra).map(([id, c]) => [id, { grant: Object.keys(c.operations) }])),
       },
     },
-    implementations: { [XO_CONNECTOR]: xoConnector(i.operations), ...extra },
+    implementations:
+      i.guard !== undefined
+        ? Object.fromEntries(Object.entries(implementations).map(([id, c]) => [id, guarded(id, c, i.guard!)]))
+        : implementations,
     vault: new MapVault({}),
   });
   const runner = new WorkflowRunner({
     component: i.component,
     workflowId: i.component.workflows[0]!.id,
-    store,
+    store: leased,
+    lease: {
+      client: authority,
+      owner,
+      ttlMs: LEASE_TTL_MS,
+      attach: (id, token) => leased.attach(id, owner, token),
+      detach: (id) => leased.detach(id),
+    },
     connectors,
     // an emergency stop on the instance, this definition or the `xo` connector holds the run before its next step or call
     hold: async (call) => (await stops.checkNow({ definitionId: i.definitionId, ...(call ?? {}) })) !== undefined,
@@ -193,7 +235,46 @@ export async function engineRunner(
       ...(i.onApproval !== undefined ? { sink: i.onApproval } : {}),
     },
   });
-  return { runner, store };
+  return { runner, store, authority };
+}
+
+/** A call a guard is asked about (ADR 0097). */
+export interface GuardedCall {
+  readonly runId: string;
+  readonly stepId: string;
+  readonly connector: string;
+  readonly operation: string;
+}
+
+/** A connector whose writes and irreversible operations ask the guard first; a refusal provably sent nothing. */
+function guarded(id: string, c: Connector, guard: (call: GuardedCall) => Promise<string | undefined>): Connector {
+  const operations: Record<string, Connector['operations'][string]> = {};
+  for (const [name, op] of Object.entries(c.operations))
+    operations[name] =
+      op.sideEffect === 'read'
+        ? op
+        : {
+            ...op,
+            execute: async (args, ctx) => {
+              const refuse = await guard({ runId: ctx.runId, stepId: ctx.stepId, connector: id, operation: name });
+              // DENIED is a final refusal (never retried), and `none` records that the call was not sent
+              if (refuse !== undefined) throw new ConnectorError('DENIED', refuse, 'none');
+              return op.execute(args, ctx);
+            },
+          };
+  return { ...c, operations };
+}
+
+/** Runs `f`, waiting for a run's lease while another runner holds it for a moment (a timer, a decision, a recovery). */
+export async function whenFree<T>(f: () => Promise<T>, attempts = 100, pauseMs = 100): Promise<T> {
+  for (let n = 0; ; n++) {
+    try {
+      return await f();
+    } catch (e) {
+      if (!(e instanceof LeaseError && e.code === 'HELD') || n >= attempts) throw e;
+      await new Promise((res) => setTimeout(res, pauseMs));
+    }
+  }
 }
 
 /** Signs a person's decision on a pending approval with the workspace's approval key and hands it to the engine. */
@@ -206,6 +287,8 @@ export async function decide(
     readonly reviewerId: string;
     readonly action: 'approve' | 'reject';
     readonly comment?: string;
+    /** ADR 0097: the digest of what the person was shown; signed and journaled with the decision. */
+    readonly subject?: string;
   },
 ): Promise<EngineResult> {
   const request = (await runner.listApprovals()).find((a) => a.runId === d.runId && a.approvalId === d.approvalId);
@@ -221,8 +304,10 @@ export async function decide(
     reviewerId: d.reviewerId,
     at: new Date().toISOString(),
     ...(d.comment !== undefined ? { comment: d.comment } : {}),
+    ...(d.subject !== undefined ? { subject: d.subject } : {}),
   });
-  return runner.decideApproval(d.runId, signed);
+  // the run may be busy for a moment (a timer, another decision, a recovery): wait for its lease rather than fail
+  return whenFree(() => runner.decideApproval(d.runId, signed));
 }
 
 const BASE = {

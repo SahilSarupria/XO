@@ -2,7 +2,7 @@
  * ADR 0082 — what Studio reads about workflows XO constructs on the engine: designs (approvals and procedures) with their steps,
  * evidence and warnings; installed constructed workflows; a run with what waits for a person; an approval workflow's register.
  */
-import { arr, obj, optStr, str, strArr, WireParseError } from './wire';
+import { arr, bool, num, obj, optStr, str, strArr, WireParseError } from './wire';
 
 export type ConstructedKind = 'approval' | 'procedure' | 'plan';
 
@@ -70,13 +70,41 @@ export interface ConstructedWorkflowView {
   /** ADR 0090: runs on its own (in words), when it does. */
   readonly runsOnItsOwn?: boolean;
 }
+/** One approval a run waits for: what it says, and the digest of what the person is shown (sent back with their decision). */
+export interface WaitingApproval {
+  readonly runId: string;
+  readonly approvalId: string;
+  readonly summary: string;
+  readonly digest: string;
+}
 export interface ConstructedRunView {
   readonly runId: string;
   readonly state: string;
   readonly escalation?: string;
   /** What the run's steps reported (records read, drafted, sent, the send's outcome). */
   readonly outputs?: Readonly<Record<string, unknown>>;
-  readonly waitingFor: readonly { readonly runId: string; readonly approvalId: string; readonly summary: string }[];
+  readonly waitingFor: readonly WaitingApproval[];
+  /** ADR 0097: a cancel asked for (applied once the run acted on it). */
+  readonly cancellation?: { readonly by: string; readonly at: string; readonly reason?: string; readonly applied: boolean };
+  /** ADR 0097: XO found the run stopped in the middle of a step and picked it up again. */
+  readonly interrupted?: { readonly at: string; readonly steps: readonly string[]; readonly outcome?: string; readonly reason?: string };
+  /** ADR 0097: why a failed run failed. */
+  readonly failure?: { readonly step: string; readonly code: string; readonly message: string };
+  /** ADR 0097: how a batch's items ended. */
+  readonly items?: {
+    readonly total: number;
+    readonly completed: number;
+    readonly failed: number;
+    readonly escalated: number;
+    readonly cancelled: number;
+    readonly notStarted: number;
+  };
+  /** ADR 0097: how a plan's sends and changes ended. */
+  readonly delivery?: { readonly sent: number; readonly notSent: number; readonly inDoubt: number; readonly outcome: string };
+  readonly retryOf?: string;
+  readonly retries?: readonly string[];
+  /** How many things a retry would run again (only on a finished run). */
+  readonly retriable?: number;
 }
 export interface DecisionView {
   readonly id: string;
@@ -350,10 +378,72 @@ export function parseConstructedRun(v: unknown): { run?: ConstructedRunView; why
           runId: str(a['runId'], `run.waitingFor[${i}].runId`),
           approvalId: str(a['approvalId'], `run.waitingFor[${i}].approvalId`),
           summary: str(a['summary'], `run.waitingFor[${i}].summary`),
+          digest: str(a['digest'], `run.waitingFor[${i}].digest`),
         };
       }),
+      ...runControlOf(r),
     },
   };
+}
+
+/** ADR 0097: what a run says about a cancel, an interruption, a failure, its items and its retries. */
+function runControlOf(r: Record<string, unknown>): Partial<ConstructedRunView> {
+  const out: { -readonly [K in keyof ConstructedRunView]?: ConstructedRunView[K] } = {};
+  if (r['cancellation'] !== undefined) {
+    const c = obj(r['cancellation'], 'run.cancellation');
+    const reason = optStr(c['reason'], 'run.cancellation.reason');
+    out.cancellation = {
+      by: str(c['by'], 'run.cancellation.by'),
+      at: str(c['at'], 'run.cancellation.at'),
+      ...(reason !== undefined ? { reason } : {}),
+      applied: bool(c['applied'], 'run.cancellation.applied'),
+    };
+  }
+  if (r['interrupted'] !== undefined) {
+    const x = obj(r['interrupted'], 'run.interrupted');
+    const outcome = optStr(x['outcome'], 'run.interrupted.outcome');
+    const reason = optStr(x['reason'], 'run.interrupted.reason');
+    out.interrupted = {
+      at: str(x['at'], 'run.interrupted.at'),
+      steps: strArr(x['steps'] ?? [], 'run.interrupted.steps'),
+      ...(outcome !== undefined ? { outcome } : {}),
+      ...(reason !== undefined ? { reason } : {}),
+    };
+  }
+  if (r['failure'] !== undefined) {
+    const f = obj(r['failure'], 'run.failure');
+    out.failure = {
+      step: str(f['step'], 'run.failure.step'),
+      code: str(f['code'], 'run.failure.code'),
+      message: str(f['message'], 'run.failure.message'),
+    };
+  }
+  if (r['items'] !== undefined) {
+    const n = obj(r['items'], 'run.items');
+    const k = (name: string) => num(n[name] ?? 0, `run.items.${name}`);
+    out.items = {
+      total: k('total'),
+      completed: k('completed'),
+      failed: k('failed'),
+      escalated: k('escalated'),
+      cancelled: k('cancelled'),
+      notStarted: k('notStarted'),
+    };
+  }
+  if (r['delivery'] !== undefined) {
+    const d = obj(r['delivery'], 'run.delivery');
+    out.delivery = {
+      sent: num(d['sent'], 'run.delivery.sent'),
+      notSent: num(d['notSent'], 'run.delivery.notSent'),
+      inDoubt: num(d['inDoubt'], 'run.delivery.inDoubt'),
+      outcome: str(d['outcome'], 'run.delivery.outcome'),
+    };
+  }
+  const retryOf = optStr(r['retryOf'], 'run.retryOf');
+  if (retryOf !== undefined) out.retryOf = retryOf;
+  if (r['retries'] !== undefined) out.retries = strArr(r['retries'], 'run.retries');
+  if (r['retriable'] !== undefined) out.retriable = num(r['retriable'], 'run.retriable');
+  return out;
 }
 
 export function parseRegister(v: unknown): DecisionView[] {
@@ -481,6 +571,8 @@ export interface PlanWaitingView {
   readonly approvalId: string;
   readonly at: string;
   readonly summary: string;
+  /** The digest of what a person deciding it is shown (ADR 0097). */
+  readonly digest: string;
 }
 export function parsePlanWaiting(v: unknown): PlanWaitingView[] {
   return arr(obj(v, 'body')['waiting'] ?? [], 'waiting').map((x, i) => {
@@ -492,6 +584,7 @@ export function parsePlanWaiting(v: unknown): PlanWaitingView[] {
       approvalId: str(r['approvalId'], 'approvalId'),
       at: str(r['at'], 'at'),
       summary: str(r['summary'], 'summary'),
+      digest: str(r['digest'], 'digest'),
     };
   });
 }

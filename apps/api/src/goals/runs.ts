@@ -15,6 +15,8 @@ import type { CapabilityUse } from '@xo/capability-registry';
 import { capabilityRuntime } from '../capabilities/operations.js';
 import { randomBytes } from 'node:crypto';
 import { planOperations, writeFocus, type PlanContext, type RunFocus } from './operations.js';
+import { planGuard } from '../constructed/approval-binding.js';
+import { writeRetry, type RetryRecord } from '../constructed/run-control.js';
 
 export interface PlanWorkflowRef {
   readonly workflowId: string;
@@ -26,7 +28,7 @@ export interface PlanWorkflowRef {
   };
 }
 
-export type RunTrigger = 'person' | 'schedule' | 'new_documents' | 'application_event';
+export type RunTrigger = 'person' | 'schedule' | 'new_documents' | 'application_event' | 'retry';
 
 export interface TriggerState {
   readonly paused?: boolean;
@@ -56,13 +58,18 @@ export async function writeTriggerState(c: PlanContext, workflowId: string, s: T
 export async function recentRuns(
   c: PlanContext,
   workflowId: string,
-): Promise<{ runId: string; at: string; trigger: RunTrigger; by: string }[]> {
-  return (await readFile(join(dir(c, workflowId), 'runs.jsonl'), 'utf8').catch(() => ''))
-    .split('\n')
-    .filter((l) => l.trim() !== '')
-    .map((l) => JSON.parse(l) as { runId: string; at: string; trigger: RunTrigger; by: string })
-    .slice(-20)
-    .reverse();
+  limit = 20,
+): Promise<{ runId: string; at: string; trigger: RunTrigger; by: string; retryOf?: string }[]> {
+  const out: { runId: string; at: string; trigger: RunTrigger; by: string; retryOf?: string }[] = [];
+  for (const l of (await readFile(join(dir(c, workflowId), 'runs.jsonl'), 'utf8').catch(() => '')).split('\n')) {
+    if (l.trim() === '') continue;
+    try {
+      out.push(JSON.parse(l) as { runId: string; at: string; trigger: RunTrigger; by: string; retryOf?: string });
+    } catch {
+      // a torn last line (the process ended while writing it) is left out
+    }
+  }
+  return out.slice(-limit).reverse();
 }
 
 export async function planRunner(c: PlanContext, wf: PlanWorkflowRef, reviewer?: { id: string }) {
@@ -80,24 +87,56 @@ export async function planRunner(c: PlanContext, wf: PlanWorkflowRef, reviewer?:
         operations: { ...planOperations(c, wf.workflowId, wf.trace.plan!), ...caps.xo },
         connectors: caps.connectors,
         ...(reviewer !== undefined ? { reviewer } : {}),
+        // ADR 0097: the send and each change go on only while they are what a person approved
+        guard: planGuard(c, wf.workflowId, asPipeline(wf.trace.plan!).destination),
       },
     )
   ).runner;
 }
 
 /** Starts a run of a plan and records who or what started it. */
-export async function startPlanRun(c: PlanContext, wf: PlanWorkflowRef, trigger: RunTrigger, asOf: string, focus?: RunFocus) {
+export async function startPlanRun(
+  c: PlanContext,
+  wf: PlanWorkflowRef,
+  trigger: RunTrigger,
+  asOf: string,
+  focus?: RunFocus,
+  /** ADR 0097: a retry of an earlier run, over only what failed in it. */
+  retry?: Omit<RetryRecord, 'runId' | 'at' | 'by'>,
+) {
   const runner = await planRunner(c, wf);
-  // ADR 0094: a focused run is told its rows before it starts, under the id it will run as
-  const runId = focus !== undefined ? `run_${randomBytes(16).toString('hex')}` : undefined;
-  if (runId !== undefined) await writeFocus(c, wf.workflowId, runId, focus!);
-  const r = await serially(`cwf:${wf.workflowId}`, () => runner.start({ inputs: { asOf }, ...(runId !== undefined ? { runId } : {}) }));
-  await mkdir(dir(c, wf.workflowId), { recursive: true });
-  await appendFile(
-    join(dir(c, wf.workflowId), 'runs.jsonl'),
-    `${JSON.stringify({ runId: r.runId, at: new Date().toISOString(), trigger, by: c.by, ...(focus !== undefined ? { focus: focus.because } : {}) })}\n`,
-  );
+  // the run's id is chosen first: a focused run is told its rows (ADR 0094), and a retry what to run again, under it
+  const runId = `run_${randomBytes(16).toString('hex')}`;
+  if (focus !== undefined) await writeFocus(c, wf.workflowId, runId, focus);
+  if (retry !== undefined)
+    await writeRetry({ workspace: c.workspace, dataConfig: c.dataConfig, env: c.env }, wf.workflowId, {
+      ...retry,
+      runId,
+      at: new Date().toISOString(),
+      by: c.by,
+    });
+  // ADR 0097: listed before it starts, so a run whose process ends during its first steps is still shown (and recovered)
+  await recordRun(c, wf.workflowId, {
+    runId,
+    at: new Date().toISOString(),
+    trigger,
+    by: c.by,
+    ...(focus !== undefined ? { focus: focus.because } : {}),
+    ...(retry !== undefined ? { retryOf: retry.of } : {}),
+  });
+  const r = await serially(`cwf:${wf.workflowId}`, () => runner.start({ inputs: { asOf }, runId }));
   return { runner, runId: r.runId, state: r.state };
+}
+
+/** A line of the workflow's run list: which run, when, what started it and who. */
+export async function recordRun(
+  c: Pick<PlanContext, 'workspace' | 'dataConfig' | 'env'>,
+  workflowId: string,
+  line: { runId: string; at: string; trigger: RunTrigger; by: string; focus?: string; retryOf?: string },
+): Promise<void> {
+  const d = engineDir({ workspace: c.workspace, dataConfig: c.dataConfig, env: c.env }, `constructed/${workflowId}`);
+  await mkdir(d, { recursive: true });
+  await appendFile(join(d, 'runs.jsonl'), `${JSON.stringify(line)}\n`);
 }
 
 /**

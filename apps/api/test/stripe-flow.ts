@@ -13,7 +13,7 @@ export const STRIPE_GOAL = 'Verify each payment in Stripe, then refund the payme
 type Run = {
   runId: string;
   state: string;
-  waitingFor: { runId: string; approvalId: string; summary: string }[];
+  waitingFor: { runId: string; approvalId: string; summary: string; digest: string }[];
   outputs?: Record<string, unknown>;
 };
 
@@ -114,7 +114,9 @@ export async function stripeFlow(i: {
     const run = (await server.request('POST', `${W}/runs`, {})).json<{ run: Run }>().run;
     assert.equal(run.state, 'waiting', JSON.stringify(run));
     const a = run.waitingFor[0]!;
-    const done = (await server.request('POST', `${W}/runs/${a.runId}/approvals/${a.approvalId}`, { action: 'approve' })).json<{
+    const done = (
+      await server.request('POST', `${W}/runs/${a.runId}/approvals/${a.approvalId}`, { action: 'approve', digest: a.digest })
+    ).json<{
       run: Run;
     }>().run;
     // run again: what was refunded is never refunded twice

@@ -41,7 +41,7 @@ import {
   type ApprovalRule,
 } from '@xo/understanding';
 import type { WorkflowComponent } from '@xo/workflow-ir';
-import { itemRunId } from '@xo/workflow-runtime';
+import { ApprovalError, itemRunId, type ApprovalRequest } from '@xo/workflow-runtime';
 import type { Json } from '@xo/connectors';
 import type { AuditService } from '../audit/audit-service.js';
 import { recordAudit } from '../audit/record.js';
@@ -93,14 +93,35 @@ import { proposeNeeds } from '../capabilities/propose.js';
 import { capabilityRuntime, lowerCapabilities } from '../capabilities/operations.js';
 import { addDestination, listDestinations, removeDestination } from '../goals/destinations.js';
 import { planMembers } from '../goals/members.js';
-import { readTriggerState, recentRuns, startPlanRun, writeTriggerState } from '../goals/runs.js';
+import { readTriggerState, recentRuns, recordRun, startPlanRun, writeTriggerState, type RunTrigger } from '../goals/runs.js';
+import { planDelivery, planRetryOf } from '../goals/retry.js';
+import {
+  RUN_REF,
+  TERMINAL,
+  batchRetryItems,
+  failureOf,
+  itemCounts,
+  readInterruptions,
+  readRetry,
+  retriesOf,
+  writeRetry,
+} from '../constructed/run-control.js';
 import { classifyGoal, isProse, type ClassifyInput, type GoalClassification } from '../capabilities/classify.js';
 import { observeGap } from '../capabilities/xo-proposals.js';
 import { envProviderFactory, guardedFactory, type ProviderFactory } from '../chat/model-provider.js';
 import { lowerGoalPlan } from '../constructed/engine.js';
 import { planGoal } from '../goals/planner.js';
-import { planOperations, readSending, reportFile, runMessages, writeSending, type PlanContext } from '../goals/operations.js';
+import {
+  planOperations,
+  readBatch as readBatchOf,
+  readSending,
+  reportFile,
+  runMessages,
+  writeSending,
+  type PlanContext,
+} from '../goals/operations.js';
 import { planWorkspace } from '../goals/workspace-view.js';
+import { planGuard, preparedDigest, shownDigest } from '../constructed/approval-binding.js';
 
 export type ConstructedKind = 'approval' | 'procedure' | 'plan';
 
@@ -241,6 +262,164 @@ function extensionFor(goal: string, exts: readonly ExtensionRecord[], needsFollo
     .sort((a, b) => score(b) - score(a) || b.approvedAt.localeCompare(a.approvedAt))[0];
 }
 
+/** What XO does itself, for one constructed workflow's runs. */
+function operations(deps: ConstructedEngineDeps, w: WorkspaceRecord, wf: ConstructedWorkflow, by: string): XoImplementation {
+  const { dataConfig, env, audit, endpoints } = deps;
+  const ctx = { workspace: w, dataConfig, env, ...(audit !== undefined ? { audit } : {}), by };
+  const ledgerOf = async (extensionId: string) => {
+    const ext = await extensionStore(w, dataConfig).get(extensionId);
+    if (ext === undefined) throw new NotFoundError('the extension this workflow works on is no longer installed');
+    const store = ledgerStore(w, dataConfig);
+    const d = await store.get(ext.ledgerId);
+    if (d === undefined) throw new NotFoundError('the extension’s ledger is gone');
+    return { store, d };
+  };
+  const plan =
+    wf.trace.kind === 'plan' && wf.trace.plan !== undefined ? planOperations(planContextOf(deps, w, by), wf.workflowId, wf.trace.plan) : {};
+  return {
+    ...plan,
+    run_extension: async (args) => {
+      const r = await runExtension(ctx, String(args['extensionId']), typeof args['asOf'] === 'string' ? args['asOf'] : today());
+      return { read: r.read, recorded: r.recorded, matched: r.matched, status: r.coverage.status };
+    },
+    draft_chasers: async (args) => {
+      const { store, d } = await ledgerOf(String(args['extensionId']));
+      const followUp = d.followUp;
+      if (followUp === undefined) throw new Error('this ledger has no follow-up policy: nothing is chased');
+      const at = new Date().toISOString();
+      const drafted: { caseId: string; draftId: string; party: string; to: number }[] = [];
+      const skipped: { party: string; why: string }[] = [];
+      await store.appendCases(d.ledgerId, (ledger, cases) => {
+        const st = ledgerState(ledger, d.policy, at.slice(0, 10));
+        const events = [];
+        for (const c of caseViews(cases, st, followUp, at.slice(0, 10))) {
+          if (c.status === 'resolved') continue;
+          // a draft already waiting for approval is the one to approve: never a second for the same case
+          const waiting = c.drafts.find((x) => c.awaitingApproval.includes(x.draftId));
+          if (waiting !== undefined) {
+            drafted.push({ caseId: c.caseId, draftId: waiting.draftId, party: c.party, to: waiting.to.length });
+            continue;
+          }
+          const r = draftChaser(c, st, followUp, d.policy.currency, at);
+          if ('problem' in r) skipped.push({ party: c.party, why: r.problem });
+          else {
+            events.push(r);
+            drafted.push({ caseId: c.caseId, draftId: r.draftId, party: c.party, to: r.to.length });
+          }
+        }
+        return { events, result: undefined };
+      });
+      const summary =
+        drafted.length === 0
+          ? 'No chaser was drafted.'
+          : `${drafted.length} chaser${drafted.length === 1 ? '' : 's'}: ${drafted.map((x) => `${x.party} (${x.to} recipient${x.to === 1 ? '' : 's'})`).join(', ')}.`;
+      return {
+        drafts: drafted.map((x) => ({ caseId: x.caseId, draftId: x.draftId })) as unknown as Json,
+        count: drafted.length,
+        summary: `${summary}${skipped.length > 0 ? ` Not drafted: ${skipped.map((x) => `${x.party} (${x.why})`).join('; ')}.` : ''}`,
+      };
+    },
+    send_chasers: async (args) => {
+      // the engine runs this only after the approval step said approved; checked again here, and only the drafts it showed
+      if (args['decision'] !== 'approved') throw new Error('nothing is sent without an approval');
+      const drafts = Array.isArray(args['drafts']) ? (args['drafts'] as { caseId: string; draftId: string }[]) : [];
+      if (drafts.length === 0) return { sent: 0, outcomes: [] };
+      const { store, d } = await ledgerOf(String(args['extensionId']));
+      if (d.sending?.state !== 'on')
+        return {
+          sent: 0,
+          outcomes: drafts.map((x) => ({ draftId: x.draftId, outcome: 'stopped', why: 'sending is switched off for this ledger' })),
+        };
+      const outcomes = await sendChasers(
+        { ...ctx, ...(endpoints !== undefined ? { endpoints } : {}) },
+        store,
+        d.ledgerId,
+        drafts.slice(0, 100),
+      );
+      return { sent: outcomes.filter((o) => o.outcome === 'sent').length, outcomes: outcomes as unknown as Json };
+    },
+    record_decision: async (args) => {
+      const file = join(engineDir({ workspace: w, dataConfig, env }, `constructed/${wf.workflowId}`), 'decisions.jsonl');
+      const id = String(args['id']);
+      const existing = (await readFile(file, 'utf8').catch(() => ''))
+        .split('\n')
+        .filter((l) => l.trim() !== '')
+        .map((l) => JSON.parse(l) as { id: string; outcome: string })
+        .find((x) => x.id === id);
+      if (existing !== undefined) return { outcome: existing.outcome };
+      const outcome =
+        args['route'] === 'through'
+          ? 'through: no approval needed under the rule'
+          : args['decision'] === 'approved'
+            ? 'approved'
+            : 'rejected';
+      await appendFile(
+        file,
+        `${JSON.stringify({
+          id,
+          amount: args['amount'],
+          rule: args['rule'],
+          approver: args['approver'],
+          outcome,
+          at: new Date().toISOString(),
+        })}\n`,
+      );
+      return { outcome };
+    },
+  };
+}
+
+/** What a constructed workflow's runs need from the instance. */
+export interface ConstructedEngineDeps {
+  readonly dataConfig: WorkspaceDataConfig;
+  readonly env: Readonly<Record<string, string | undefined>>;
+  readonly audit?: AuditService;
+  readonly endpoints?: SendContext['endpoints'];
+  readonly providerFor?: ProviderFactory;
+}
+
+const planContextOf = (deps: ConstructedEngineDeps, w: WorkspaceRecord, by: string): PlanContext => ({
+  workspace: w,
+  dataConfig: deps.dataConfig,
+  env: deps.env,
+  ...(deps.audit !== undefined ? { audit: deps.audit } : {}),
+  by,
+  ...(deps.endpoints !== undefined ? { endpoints: deps.endpoints } : {}),
+  ...(deps.providerFor !== undefined ? { providerFor: deps.providerFor } : {}),
+});
+
+/**
+ * The engine for one constructed workflow: its runner (every operation XO does for it, its capability connectors, leases, signed
+ * approvals and emergency stops), its journal and its leases. ADR 0097: a plan's sends and changes after an approval are bound to
+ * the digest the person approved. The routes and the scheduler's recovery of interrupted runs build it the same way.
+ */
+export async function constructedEngine(
+  deps: ConstructedEngineDeps,
+  w: WorkspaceRecord,
+  wf: ConstructedWorkflow,
+  by: string,
+  reviewer?: { id: string },
+) {
+  const pc = planContextOf(deps, w, by);
+  // ADR 0092: a plan's capability steps, each declared integration its own connector
+  const caps = capabilityRuntime(pc, wf.workflowId, wf.trace.capabilities?.uses ?? [], {
+    ...(deps.endpoints?.egress !== undefined ? { egress: deps.endpoints.egress } : {}),
+  });
+  const plan = wf.trace.kind === 'plan' && wf.trace.plan !== undefined ? asPipeline(wf.trace.plan) : undefined;
+  return engineRunner(
+    { workspace: w, dataConfig: deps.dataConfig, env: deps.env },
+    {
+      scope: `constructed/${wf.workflowId}`,
+      definitionId: wf.workflowId,
+      component: wf.component,
+      operations: { ...operations(deps, w, wf, by), ...caps.xo },
+      connectors: caps.connectors,
+      ...(reviewer !== undefined ? { reviewer } : {}),
+      ...(plan !== undefined ? { guard: planGuard(pc, wf.workflowId, plan.destination) } : {}),
+    },
+  );
+}
+
 export function registerConstructedWorkflowRoutes(
   router: Router,
   workspaceStore: WorkspaceStore,
@@ -268,144 +447,156 @@ export function registerConstructedWorkflowRoutes(
     if (typeof b.value !== 'object' || b.value === null) bad('the body must be an object');
     return b.value;
   };
+  /** A body that may be absent (an empty POST): an empty object then. */
+  const optionalBody = async (req: ApiRequest): Promise<Record<string, unknown>> => {
+    const b = await req.json<Record<string, unknown>>();
+    if (!b.ok) return {};
+    if (b.value === null || b.value === undefined) return {};
+    if (typeof b.value !== 'object' || Array.isArray(b.value)) bad('the body must be an object');
+    return b.value;
+  };
 
-  /** What XO does itself, for one constructed workflow's runs. */
-  const operations = (w: WorkspaceRecord, wf: ConstructedWorkflow, by: string): XoImplementation => {
-    const ctx = { workspace: w, dataConfig, env, ...(audit !== undefined ? { audit } : {}), by };
-    const ledgerOf = async (extensionId: string) => {
-      const ext = await extensionStore(w, dataConfig).get(extensionId);
-      if (ext === undefined) throw new NotFoundError('the extension this workflow works on is no longer installed');
-      const store = ledgerStore(w, dataConfig);
-      const d = await store.get(ext.ledgerId);
-      if (d === undefined) throw new NotFoundError('the extension’s ledger is gone');
-      return { store, d };
-    };
-    const plan =
-      wf.trace.kind === 'plan' && wf.trace.plan !== undefined ? planOperations(planContext(w, by), wf.workflowId, wf.trace.plan) : {};
-    return {
-      ...plan,
-      run_extension: async (args) => {
-        const r = await runExtension(ctx, String(args['extensionId']), typeof args['asOf'] === 'string' ? args['asOf'] : today());
-        return { read: r.read, recorded: r.recorded, matched: r.matched, status: r.coverage.status };
-      },
-      draft_chasers: async (args) => {
-        const { store, d } = await ledgerOf(String(args['extensionId']));
-        const followUp = d.followUp;
-        if (followUp === undefined) throw new Error('this ledger has no follow-up policy: nothing is chased');
-        const at = new Date().toISOString();
-        const drafted: { caseId: string; draftId: string; party: string; to: number }[] = [];
-        const skipped: { party: string; why: string }[] = [];
-        await store.appendCases(d.ledgerId, (ledger, cases) => {
-          const st = ledgerState(ledger, d.policy, at.slice(0, 10));
-          const events = [];
-          for (const c of caseViews(cases, st, followUp, at.slice(0, 10))) {
-            if (c.status === 'resolved') continue;
-            // a draft already waiting for approval is the one to approve: never a second for the same case
-            const waiting = c.drafts.find((x) => c.awaitingApproval.includes(x.draftId));
-            if (waiting !== undefined) {
-              drafted.push({ caseId: c.caseId, draftId: waiting.draftId, party: c.party, to: waiting.to.length });
-              continue;
-            }
-            const r = draftChaser(c, st, followUp, d.policy.currency, at);
-            if ('problem' in r) skipped.push({ party: c.party, why: r.problem });
-            else {
-              events.push(r);
-              drafted.push({ caseId: c.caseId, draftId: r.draftId, party: c.party, to: r.to.length });
-            }
+  const engineDeps: ConstructedEngineDeps = {
+    dataConfig,
+    env,
+    ...(audit !== undefined ? { audit } : {}),
+    ...(endpoints !== undefined ? { endpoints } : {}),
+    providerFor,
+  };
+  const engineFor = (w: WorkspaceRecord, wf: ConstructedWorkflow, by: string, reviewer?: { id: string }) =>
+    constructedEngine(engineDeps, w, wf, by, reviewer);
+  const runnerFor = async (w: WorkspaceRecord, wf: ConstructedWorkflow, by: string, reviewer?: { id: string }) =>
+    (await engineFor(w, wf, by, reviewer)).runner;
+  const engineCtx = (w: WorkspaceRecord) => ({ workspace: w, dataConfig, env });
+  const planOf = (wf: ConstructedWorkflow) =>
+    wf.trace.kind === 'plan' && wf.trace.plan !== undefined ? asPipeline(wf.trace.plan) : undefined;
+  /** ADR 0097: what the person deciding `a` is shown, as one digest (for a plan, with everything its run prepared to send). */
+  const digestShown = async (w: WorkspaceRecord, wf: ConstructedWorkflow, a: ApprovalRequest) => {
+    const plan = planOf(wf);
+    return shownDigest(
+      a,
+      plan !== undefined ? await preparedDigest(planContext(w, ''), wf.workflowId, a.runId, plan.destination) : undefined,
+    );
+  };
+
+  /** The requests an approval workflow's register has decided (a retry and a new run leave them out). */
+  const decidedIds = async (w: WorkspaceRecord, wf: ConstructedWorkflow): Promise<Set<string>> =>
+    new Set(
+      (await readFile(join(engineDir(engineCtx(w), `constructed/${wf.workflowId}`), 'decisions.jsonl'), 'utf8').catch(() => ''))
+        .split('\n')
+        .filter((l) => l.trim() !== '')
+        .map((l) => {
+          try {
+            return (JSON.parse(l) as { id: string }).id;
+          } catch {
+            return '';
           }
-          return { events, result: undefined };
-        });
-        const summary =
-          drafted.length === 0
-            ? 'No chaser was drafted.'
-            : `${drafted.length} chaser${drafted.length === 1 ? '' : 's'}: ${drafted.map((x) => `${x.party} (${x.to} recipient${x.to === 1 ? '' : 's'})`).join(', ')}.`;
-        return {
-          drafts: drafted.map((x) => ({ caseId: x.caseId, draftId: x.draftId })) as unknown as Json,
-          count: drafted.length,
-          summary: `${summary}${skipped.length > 0 ? ` Not drafted: ${skipped.map((x) => `${x.party} (${x.why})`).join('; ')}.` : ''}`,
-        };
-      },
-      send_chasers: async (args) => {
-        // the engine runs this only after the approval step said approved; checked again here, and only the drafts it showed
-        if (args['decision'] !== 'approved') throw new Error('nothing is sent without an approval');
-        const drafts = Array.isArray(args['drafts']) ? (args['drafts'] as { caseId: string; draftId: string }[]) : [];
-        if (drafts.length === 0) return { sent: 0, outcomes: [] };
-        const { store, d } = await ledgerOf(String(args['extensionId']));
-        if (d.sending?.state !== 'on')
-          return {
-            sent: 0,
-            outcomes: drafts.map((x) => ({ draftId: x.draftId, outcome: 'stopped', why: 'sending is switched off for this ledger' })),
-          };
-        const outcomes = await sendChasers(
-          { ...ctx, ...(endpoints !== undefined ? { endpoints } : {}) },
-          store,
-          d.ledgerId,
-          drafts.slice(0, 100),
-        );
-        return { sent: outcomes.filter((o) => o.outcome === 'sent').length, outcomes: outcomes as unknown as Json };
-      },
-      record_decision: async (args) => {
-        const file = join(engineDir({ workspace: w, dataConfig, env }, `constructed/${wf.workflowId}`), 'decisions.jsonl');
-        const id = String(args['id']);
-        const existing = (await readFile(file, 'utf8').catch(() => ''))
-          .split('\n')
-          .filter((l) => l.trim() !== '')
-          .map((l) => JSON.parse(l) as { id: string; outcome: string })
-          .find((x) => x.id === id);
-        if (existing !== undefined) return { outcome: existing.outcome };
-        const outcome =
-          args['route'] === 'through'
-            ? 'through: no approval needed under the rule'
-            : args['decision'] === 'approved'
-              ? 'approved'
-              : 'rejected';
-        await appendFile(
-          file,
-          `${JSON.stringify({
-            id,
-            amount: args['amount'],
-            rule: args['rule'],
-            approver: args['approver'],
-            outcome,
-            at: new Date().toISOString(),
-          })}\n`,
-        );
-        return { outcome };
-      },
-    };
+        }),
+    );
+
+  /**
+   * Starts a run of an approval or procedure workflow under an id chosen first, listed (with who started it, and what it retries)
+   * before it starts, so a run whose process ends during its first steps is still shown and recovered (ADR 0097).
+   */
+  const startOther = async (
+    w: WorkspaceRecord,
+    wf: ConstructedWorkflow,
+    by: string,
+    inputs: Record<string, unknown>,
+    trigger: RunTrigger,
+    retry?: { readonly of: string; readonly items: readonly number[] },
+  ) => {
+    const runId = `run_${randomBytes(16).toString('hex')}`;
+    const at = new Date().toISOString();
+    if (retry !== undefined) await writeRetry(engineCtx(w), wf.workflowId, { runId, of: retry.of, items: retry.items, at, by });
+    await recordRun(engineCtx(w), wf.workflowId, { runId, at, trigger, by, ...(retry !== undefined ? { retryOf: retry.of } : {}) });
+    const runner = await runnerFor(w, wf, by);
+    const r = await serially(`cwf:${wf.workflowId}`, () => runner.start({ inputs, runId }));
+    return { runId: r.runId, state: r.state };
   };
 
-  const runnerFor = async (w: WorkspaceRecord, wf: ConstructedWorkflow, by: string, reviewer?: { id: string }) => {
-    // ADR 0092: a plan's capability steps, each declared integration its own connector
-    const caps = capabilityRuntime(planContext(w, by), wf.workflowId, wf.trace.capabilities?.uses ?? [], {
-      ...(endpoints?.egress !== undefined ? { egress: endpoints.egress } : {}),
-    });
-    return (
-      await engineRunner(
-        { workspace: w, dataConfig, env },
-        {
-          scope: `constructed/${wf.workflowId}`,
-          definitionId: wf.workflowId,
-          component: wf.component,
-          operations: { ...operations(w, wf, by), ...caps.xo },
-          connectors: caps.connectors,
-          ...(reviewer !== undefined ? { reviewer } : {}),
-        },
-      )
-    ).runner;
-  };
-
-  const view = async (runner: Awaited<ReturnType<typeof runnerFor>>, runId: string) => {
+  /**
+   * Where a run stands: its state and outputs, what waits for a person (each with the digest of what they are shown), and, ADR
+   * 0097, a cancel asked for, an interruption XO recovered it from, why it failed, how a batch's items ended, and what it retries.
+   * With `detail`, also its retries and how much of it a retry would run again.
+   */
+  const view = async (
+    w: WorkspaceRecord,
+    wf: ConstructedWorkflow,
+    engine: Awaited<ReturnType<typeof engineFor>>,
+    runId: string,
+    detail = false,
+  ) => {
+    const { runner, store } = engine;
     const status = await runner.status(runId);
     // a forEach run's items are runs of their own, named from the parent and the index
     const mine = new Set([runId, ...Array.from({ length: 500 }, (_, i) => itemRunId(runId, i))]);
     const pending = (await runner.listApprovals()).filter((a) => mine.has(a.runId));
+    const ectx = engineCtx(w);
+    const interrupted = (await readInterruptions(ectx, wf.workflowId)).get(runId);
+    const retry = await readRetry(ectx, wf.workflowId, runId);
+    const finished = TERMINAL.has(status.state);
+    const entries = status.state === 'failed' || (detail && finished && wf.trace.kind === 'approval') ? await store.read(runId) : [];
+    const failure = status.state === 'failed' ? failureOf(entries) : undefined;
+    const items = itemCounts(status.outputs);
+    const delivery = finished && planOf(wf) !== undefined ? await planDelivery(planContext(w, ''), wf.workflowId, runId) : undefined;
+    let retriable: number | undefined;
+    if (detail && finished) {
+      const plan = planOf(wf);
+      if (plan !== undefined) retriable = (await planRetryOf(planContext(w, ''), wf.workflowId, runId)).count;
+      else if (wf.trace.kind === 'approval') {
+        const started = entries.find((e) => e.type === 'run_started');
+        retriable = batchRetryItems(
+          {
+            state: status.state,
+            inputs: (started?.data['inputs'] ?? {}) as Record<string, unknown>,
+            ...(status.outputs !== undefined ? { result: status.outputs } : {}),
+          },
+          'requests',
+        ).length;
+      }
+    }
     return {
       runId,
       state: status.state,
       ...(status.outputs !== undefined ? { outputs: status.outputs } : {}),
       ...(status.escalation !== undefined ? { escalation: { code: status.escalation.code, reason: status.escalation.reason } } : {}),
-      waitingFor: pending.map((a) => ({ runId: a.runId, approvalId: a.approvalId, step: a.step, summary: a.summary })),
+      waitingFor: await Promise.all(
+        pending.map(async (a) => ({
+          runId: a.runId,
+          approvalId: a.approvalId,
+          step: a.step,
+          summary: a.summary,
+          digest: await digestShown(w, wf, a),
+        })),
+      ),
+      ...(status.cancellation !== undefined
+        ? {
+            cancellation: {
+              by: status.cancellation.by,
+              at: status.cancellation.requestedAt,
+              ...(status.cancellation.reason !== undefined ? { reason: status.cancellation.reason } : {}),
+              applied: status.cancellation.applied,
+            },
+          }
+        : {}),
+      ...(interrupted !== undefined
+        ? {
+            interrupted: {
+              at: interrupted.at,
+              steps: interrupted.steps,
+              lastActivityAt: interrupted.lastActivityAt,
+              ...(interrupted.outcome !== undefined ? { outcome: interrupted.outcome } : {}),
+              ...(interrupted.reason !== undefined ? { reason: interrupted.reason } : {}),
+            },
+          }
+        : {}),
+      ...(failure !== undefined ? { failure } : {}),
+      ...(items !== undefined ? { items } : {}),
+      ...(delivery !== undefined ? { delivery } : {}),
+      ...(retry !== undefined ? { retryOf: retry.of } : {}),
+      ...(detail ? { retries: await retriesOf(ectx, wf.workflowId, runId) } : {}),
+      ...(retriable !== undefined ? { retriable } : {}),
     };
   };
 
@@ -783,17 +974,7 @@ export function registerConstructedWorkflowRoutes(
       const listed = await new FsSourceStore(workspaceSourcesStore(w, dataConfig)).list();
       const { docs } = await documentsOf(w, dataConfig, listed.ok ? listed.value.filter((r) => r.retired === undefined) : []);
       const ds = groupDatasets(docs).filter((d) => layoutSimilarity(d.fingerprint.keys, rq.keys) >= 0.8);
-      const decided = new Set(
-        (
-          await readFile(
-            join(engineDir({ workspace: w, dataConfig, env }, `constructed/${wf.workflowId}`), 'decisions.jsonl'),
-            'utf8',
-          ).catch(() => '')
-        )
-          .split('\n')
-          .filter((l) => l.trim() !== '')
-          .map((l) => (JSON.parse(l) as { id: string }).id),
-      );
+      const decided = await decidedIds(w, wf);
       const items = new Map<string, Record<string, unknown>>();
       for (const d of ds) {
         const ids = d.values[rq.key] ?? [];
@@ -810,15 +991,12 @@ export function registerConstructedWorkflowRoutes(
       if (items.size === 0) return json(200, { run: null, why: 'there are no requests XO has not decided yet' });
       inputs = { requests: [...items.values()].slice(0, 500) };
     } else inputs = { asOf };
-    // a plan's run is recorded with who started it (ADR 0090), like the ones its schedule starts
+    // every run is recorded with who started it (ADR 0090), before it starts (ADR 0097), like the ones a schedule starts
     const r =
       wf.trace.kind === 'plan' && wf.trace.plan !== undefined
         ? await startPlanRun(planContext(w, by), wf, 'person', asOf)
-        : await (async () => {
-            const runner0 = await runnerFor(w, wf, by);
-            return serially(`cwf:${wf.workflowId}`, () => runner0.start({ inputs }));
-          })();
-    const runner = await runnerFor(w, wf, by);
+        : await startOther(w, wf, by, inputs, 'person');
+    const engine = await engineFor(w, wf, by);
     await recordAudit(req, w, dataConfig, {
       event: 'constructed_workflow.run_started',
       result: 'succeeded',
@@ -829,19 +1007,22 @@ export function registerConstructedWorkflowRoutes(
         ...(wf.trace.kind === 'approval' ? { requests: (inputs['requests'] as unknown[]).length } : {}),
       },
     });
-    return json(201, { run: await view(runner, r.runId) });
+    return json(201, { run: await view(w, wf, engine, r.runId, true) });
   });
 
   router.get('/workspaces/:workspaceId/constructed-workflows/:workflowId/runs/:runId', async (req) => {
     const w = await requireOwnedWorkspace(req, workspaceStore);
     await requirePermission(req, w, 'read', dataConfig);
     const wf = await constructedWorkflowsStore(w, dataConfig).get(req.params['workflowId'] ?? '');
-    const runner = await runnerFor(w, wf, callerIdentityId(req));
+    const engine = await engineFor(w, wf, callerIdentityId(req));
+    const runId = req.params['runId'] ?? '';
+    if (!RUN_REF.test(runId)) throw new NotFoundError('no such run');
     try {
-      return json(200, { run: await view(runner, req.params['runId'] ?? '') });
+      await engine.runner.status(runId);
     } catch {
       throw new NotFoundError('no such run');
     }
+    return json(200, { run: await view(w, wf, engine, runId, true) });
   });
 
   router.post('/workspaces/:workspaceId/constructed-workflows/:workflowId/runs/:runId/approvals/:approvalId', async (req) => {
@@ -852,31 +1033,152 @@ export function registerConstructedWorkflowRoutes(
     const b = await body(req);
     const action = b['action'];
     if (action !== 'approve' && action !== 'reject') bad('"action" is approve or reject');
+    // ADR 0097: a decision names what the person was shown; anything else is not what they decided
+    const digest = b['digest'];
+    if (typeof digest !== 'string' || !/^[a-f0-9]{64}$/.test(digest))
+      bad('"digest" is the digest of what you were shown: the run’s waitingFor gives it with each approval');
     const reviewerId = callerIdentityId(req);
-    const runner = await runnerFor(w, wf, reviewerId, { id: reviewerId });
+    const engine = await engineFor(w, wf, reviewerId, { id: reviewerId });
     const runId = req.params['runId'] ?? '';
+    const approvalId = req.params['approvalId'] ?? '';
+    const request = (await engine.runner.listApprovals()).find((a) => a.runId === runId && a.approvalId === approvalId);
+    if (request === undefined) throw new NotFoundError(`no pending approval ${approvalId} on run ${runId}`);
+    if ((await digestShown(w, wf, request)) !== digest) {
+      await recordAudit(req, w, dataConfig, {
+        event: 'constructed_workflow.decision_refused',
+        result: 'denied',
+        target: { kind: 'constructed-workflow', id: wf.workflowId },
+        detail: { runId, action: action as string, why: 'changed_since_shown' },
+      });
+      throw new XoError(
+        ErrorCode.PRECONDITION_FAILED,
+        'what this approval covers has changed since you looked (a draft, a recipient, a file, the sending account or a prepared change); nothing was decided. Open the run again and decide on what it shows now',
+      );
+    }
     let r;
     try {
       r = await serially(`cwf:${wf.workflowId}`, () =>
-        decide({ workspace: w, dataConfig, env }, runner, {
+        decide({ workspace: w, dataConfig, env }, engine.runner, {
           runId,
-          approvalId: req.params['approvalId'] ?? '',
+          approvalId,
           reviewerId,
           action: action as 'approve' | 'reject',
+          subject: digest as string,
           ...(typeof b['comment'] === 'string' ? { comment: b['comment'].slice(0, 2000) } : {}),
         }),
       );
     } catch (e) {
       if (e instanceof Error && /no pending approval/.test(e.message)) throw new NotFoundError(e.message);
+      if (e instanceof ApprovalError && e.code === 'ALREADY_DECIDED') throw new XoError(ErrorCode.PRECONDITION_FAILED, e.message);
       throw e;
     }
     await recordAudit(req, w, dataConfig, {
       event: 'constructed_workflow.decided',
       result: 'succeeded',
       target: { kind: 'constructed-workflow', id: wf.workflowId },
-      detail: { runId, action, state: r.state },
+      detail: { runId, action: action as string, state: r.state },
     });
-    return json(200, { run: await view(runner, r.runId) });
+    // the decision may be on one item of a batch: the view is of the run the item belongs to
+    const parent = (await engine.runner.status(runId).catch(() => undefined)) !== undefined ? runId : r.runId;
+    return json(200, { run: await view(w, wf, engine, parent, true) });
+  });
+
+  /**
+   * ADR 0097: cancels a run through the engine (ADR 0024). The request is recorded first; the run stops before its next step or
+   * call; what completed stands; a call in flight becomes an unknown outcome for a person; a plan whose changes can be undone
+   * undoes them. A run another request or process is driving applies it at its next checkpoint. A repeat changes nothing.
+   */
+  router.post('/workspaces/:workspaceId/constructed-workflows/:workflowId/runs/:runId/cancel', async (req) => {
+    const w = await requireOwnedWorkspace(req, workspaceStore);
+    await requirePermission(req, w, 'author', dataConfig, { action: 'cancel a workflow run' });
+    const wf = await constructedWorkflowsStore(w, dataConfig).get(req.params['workflowId'] ?? '');
+    const b = await optionalBody(req);
+    const reason = b['reason'];
+    if (reason !== undefined && (typeof reason !== 'string' || reason.length > 500)) bad('"reason" is at most 500 characters');
+    const runId = req.params['runId'] ?? '';
+    if (!RUN_REF.test(runId)) throw new NotFoundError('no such run');
+    const by = callerIdentityId(req);
+    const engine = await engineFor(w, wf, by);
+    const before = await engine.runner.status(runId).catch(() => undefined);
+    if (before === undefined) throw new NotFoundError('no such run');
+    if (TERMINAL.has(before.state))
+      throw new XoError(ErrorCode.PRECONDITION_FAILED, `this run has already ended (${before.state}); there is nothing to cancel`);
+    const r = await engine.runner.cancel(runId, {
+      by,
+      ...(typeof reason === 'string' && reason.trim() !== '' ? { reason: reason.trim() } : {}),
+    });
+    await recordAudit(req, w, dataConfig, {
+      event: 'constructed_workflow.run_cancelled',
+      result: 'succeeded',
+      target: { kind: 'constructed-workflow', id: wf.workflowId },
+      detail: { runId, state: r.state, recorded: r.recorded, applied: r.cancellation?.applied === true },
+    });
+    return json(200, { run: await view(w, wf, engine, runId, true), cancelRecorded: r.recorded });
+  });
+
+  /**
+   * ADR 0097: runs again only what failed in a finished run, as a new run of the same workflow with its own approval: a batch's
+   * failed, cancelled or never-started items (less any decided since); a plan's emails, rows and changes that were refused or not
+   * sent (never one that went, or is in doubt). A procedure is run again as a whole ("run it now"): each of its steps dedupes.
+   */
+  router.post('/workspaces/:workspaceId/constructed-workflows/:workflowId/runs/:runId/retry', async (req) => {
+    const w = await requireOwnedWorkspace(req, workspaceStore);
+    await requirePermission(req, w, 'author', dataConfig, { action: 'run a constructed workflow' });
+    const wf = await constructedWorkflowsStore(w, dataConfig).get(req.params['workflowId'] ?? '');
+    if (wf.trace.kind === 'procedure')
+      throw new XoError(
+        ErrorCode.PRECONDITION_FAILED,
+        'a procedure is run again as a whole: run it now, and each step takes up what is still open',
+      );
+    const runId = req.params['runId'] ?? '';
+    if (!RUN_REF.test(runId)) throw new NotFoundError('no such run');
+    const by = callerIdentityId(req);
+    const engine = await engineFor(w, wf, by);
+    const before = await engine.runner.status(runId).catch(() => undefined);
+    if (before === undefined) throw new NotFoundError('no such run');
+    if (!TERMINAL.has(before.state))
+      throw new XoError(ErrorCode.PRECONDITION_FAILED, `only a finished run can be retried; this one is ${before.state}`);
+    for (const other of await retriesOf(engineCtx(w), wf.workflowId, runId)) {
+      const st = await engine.runner.status(other).catch(() => undefined);
+      if (st !== undefined && !TERMINAL.has(st.state))
+        throw new XoError(ErrorCode.PRECONDITION_FAILED, 'a retry of this run is still open: finish or cancel it first');
+    }
+    let started: { runId: string; state: string };
+    let count: number;
+    if (wf.trace.kind === 'plan' && wf.trace.plan !== undefined) {
+      const pc = planContext(w, by);
+      const { count: n, ...retry } = await planRetryOf(pc, wf.workflowId, runId);
+      if (n === 0)
+        throw new XoError(
+          ErrorCode.PRECONDITION_FAILED,
+          'nothing in this run failed in a way XO can try again (what went stays sent; what is in doubt needs a person to check first)',
+        );
+      const asOf = (await readBatchOf(pc, wf.workflowId, runId))?.asOf ?? today();
+      started = await startPlanRun(pc, wf, 'retry', asOf, undefined, retry);
+      count = n;
+    } else {
+      const entries = await engine.store.read(runId);
+      const inputs = (entries.find((e) => e.type === 'run_started')?.data['inputs'] ?? {}) as Record<string, unknown>;
+      const decided = await decidedIds(w, wf);
+      const again = batchRetryItems(
+        { state: before.state, inputs, ...(before.outputs !== undefined ? { result: before.outputs } : {}) },
+        'requests',
+      ).filter((x) => !decided.has(String((x.item as { id?: unknown }).id ?? '')));
+      if (again.length === 0)
+        throw new XoError(ErrorCode.PRECONDITION_FAILED, 'no item of this run failed or was left undone, or each has been decided since');
+      started = await startOther(w, wf, by, { requests: again.map((x) => x.item) }, 'retry', {
+        of: runId,
+        items: again.map((x) => x.index),
+      });
+      count = again.length;
+    }
+    await recordAudit(req, w, dataConfig, {
+      event: 'constructed_workflow.run_retried',
+      result: 'succeeded',
+      target: { kind: 'constructed-workflow', id: wf.workflowId },
+      detail: { runId: started.runId, retryOf: runId, count, state: started.state },
+    });
+    return json(201, { run: await view(w, wf, await engineFor(w, wf, by), started.runId, true) });
   });
 
   router.get('/workspaces/:workspaceId/constructed-workflows/:workflowId/decisions', async (req) => {
@@ -1029,15 +1331,24 @@ export function registerConstructedWorkflowRoutes(
     const w = await requireOwnedWorkspace(req, workspaceStore);
     await requirePermission(req, w, 'read', dataConfig);
     const by = callerIdentityId(req);
-    const waiting: { workflowId: string; name: string; runId: string; approvalId: string; at: string; summary: string }[] = [];
+    const waiting: {
+      workflowId: string;
+      name: string;
+      runId: string;
+      approvalId: string;
+      at: string;
+      summary: string;
+      digest: string;
+      parentRunId: string;
+    }[] = [];
     for (const wf of (await constructedWorkflowsStore(w, dataConfig).list()).slice(0, 200)) {
       const recent = await recentRuns(planContext(w, by), wf.workflowId).catch(() => []);
       if (recent.length === 0) continue;
-      const runner = await runnerFor(w, wf, by).catch(() => undefined);
-      if (runner === undefined) continue;
+      const engine = await engineFor(w, wf, by).catch(() => undefined);
+      if (engine === undefined) continue;
       for (const r of recent.slice(0, 20)) {
         try {
-          const v = await view(runner, r.runId);
+          const v = await view(w, wf, engine, r.runId);
           for (const a of v.waitingFor)
             waiting.push({
               workflowId: wf.workflowId,
@@ -1046,6 +1357,8 @@ export function registerConstructedWorkflowRoutes(
               approvalId: a.approvalId,
               at: r.at,
               summary: a.summary,
+              digest: a.digest,
+              parentRunId: r.runId,
             });
         } catch {
           // a run the engine no longer knows is left out
@@ -1059,11 +1372,11 @@ export function registerConstructedWorkflowRoutes(
   router.get('/workspaces/:workspaceId/constructed-workflows/:workflowId/runs', async (req) => {
     const { w, wf } = await planWorkflow(req, 'read');
     const by = callerIdentityId(req);
-    const runner = await runnerFor(w, wf, by);
+    const engine = await engineFor(w, wf, by);
     const runs = [];
     for (const r of await recentRuns(planContext(w, by), wf.workflowId)) {
       try {
-        runs.push({ ...(await view(runner, r.runId)), at: r.at, trigger: r.trigger });
+        runs.push({ ...(await view(w, wf, engine, r.runId)), at: r.at, trigger: r.trigger });
       } catch {
         // a run the engine no longer knows is left out
       }

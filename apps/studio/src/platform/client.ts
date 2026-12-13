@@ -1599,12 +1599,37 @@ export class XoClient {
     runId: string,
     approvalId: string,
     action: 'approve' | 'reject',
+    /** ADR 0097: the digest of what the person was shown; a decision on anything else is refused. */
+    digest: string,
   ): Promise<Result<{ run?: ConstructedRunView; why?: string }>> {
     return this.call(
       'POST',
       `/workspaces/${enc(ws)}/constructed-workflows/${enc(workflowId)}/runs/${enc(runId)}/approvals/${enc(approvalId)}`,
       parseConstructedRun,
-      this.json({ action }),
+      this.json({ action, digest }),
+    );
+  }
+  /** ADR 0097: cancels a run of a workflow XO built, through the engine. */
+  cancelConstructedRun(
+    ws: string,
+    workflowId: string,
+    runId: string,
+    reason?: string,
+  ): Promise<Result<{ run?: ConstructedRunView; why?: string }>> {
+    return this.call(
+      'POST',
+      `/workspaces/${enc(ws)}/constructed-workflows/${enc(workflowId)}/runs/${enc(runId)}/cancel`,
+      parseConstructedRun,
+      this.json(reason !== undefined && reason.trim() !== '' ? { reason: reason.trim() } : {}),
+    );
+  }
+  /** ADR 0097: runs again only what failed in a finished run, as a new run that waits for its own approval. */
+  retryConstructedRun(ws: string, workflowId: string, runId: string): Promise<Result<{ run?: ConstructedRunView; why?: string }>> {
+    return this.call(
+      'POST',
+      `/workspaces/${enc(ws)}/constructed-workflows/${enc(workflowId)}/runs/${enc(runId)}/retry`,
+      parseConstructedRun,
+      this.json({}),
     );
   }
   // ---- ADR 0089: plans XO builds from a goal ----

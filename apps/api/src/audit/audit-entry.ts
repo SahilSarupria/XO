@@ -68,6 +68,12 @@ export const AUDIT_EVENTS = [
   // ADR 0090
   'constructed_workflow.triggers_changed',
   'constructed_workflow.triggered',
+  // ADR 0097: a person's control over constructed runs: a cancel, a retry of what failed, a decision refused because what it
+  // covered changed after it was shown, and a run XO found stopped mid-step and picked up again (ids, states and counts only)
+  'constructed_workflow.run_cancelled',
+  'constructed_workflow.run_retried',
+  'constructed_workflow.decision_refused',
+  'constructed_workflow.run_interrupted',
   'destination.added',
   'destination.removed',
   // ADR 0091: what the organisation said about itself, forgot, or taught XO by approving a workflow (ids and counts only)

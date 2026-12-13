@@ -428,7 +428,98 @@ export async function tickWithLease(
   await syncDueApplications(deps, now).catch((cause: unknown) => {
     deps.log?.(`scheduler: applications not checked: ${cause instanceof Error ? cause.message : String(cause)}`);
   });
+  // ADR 0097: constructed runs nobody is driving (a process ended mid-step) are picked up, on the first tick this process holds
+  // the lease and every few minutes after; in the background, so a long run being picked up never holds back a schedule
+  recoverInBackground(deps, lease.holder, now);
   return { started: r.started + plans, skipped: r.skipped };
+}
+
+/** ADR 0097: how often the lease holder looks for constructed runs that nobody is driving. */
+export const RECOVERY_EVERY_MS = 5 * 60_000;
+const lastRecovery = new Map<string, number>();
+const recovering = new Set<string>();
+
+function recoverInBackground(deps: SchedulerDeps, holder: string, now: Date): void {
+  const key = `${deps.dataConfig.dataRootDir}\u0000${holder}`;
+  const last = lastRecovery.get(key);
+  if (recovering.has(key) || (last !== undefined && now.getTime() - last < RECOVERY_EVERY_MS)) return;
+  lastRecovery.set(key, now.getTime());
+  recovering.add(key);
+  void recoverConstructedRuns(deps)
+    .catch((cause: unknown) =>
+      deps.log?.(`scheduler: interrupted runs not checked: ${cause instanceof Error ? cause.message : String(cause)}`),
+    )
+    .finally(() => recovering.delete(key));
+}
+
+/**
+ * ADR 0097: every constructed workflow's runs that are not finished, not held by an emergency stop and not driven by anyone (no
+ * live lease) are resumed by the engine. A run that had stopped in the middle of a step is recorded as interrupted, with what it
+ * became, and audited. Returns the runs picked up.
+ */
+export async function recoverConstructedRuns(
+  deps: SchedulerDeps,
+): Promise<{ workspaceId: string; workflowId: string; runId: string; interrupted: boolean; state: string }[]> {
+  const { constructedWorkflowsStore, constructedEngine } = await import('../routes/constructed-workflow-routes.js');
+  const { recoverRuns } = await import('../constructed/run-control.js');
+  const { EmergencyStops } = await import('./emergency-stops.js');
+  const { resolveResidency } = await import('@xo/ai-core');
+  const { envProviderFactory, guardedFactory } = await import('../chat/model-provider.js');
+  const env = deps.env ?? process.env;
+  const residency = resolveResidency(env);
+  const providerFor = guardedFactory(envProviderFactory(env, residency), residency);
+  const out: { workspaceId: string; workflowId: string; runId: string; interrupted: boolean; state: string }[] = [];
+  let dirs: string[];
+  try {
+    dirs = (await readdir(deps.dataConfig.dataRootDir, { withFileTypes: true })).filter((e) => e.isDirectory()).map((e) => e.name);
+  } catch {
+    return out;
+  }
+  for (const id of dirs.filter(isValidWorkspaceId)) {
+    const ws = await deps.workspaceStore.get(id);
+    if (!ws.ok) continue;
+    let workflows;
+    try {
+      workflows = await constructedWorkflowsStore(ws.value, deps.dataConfig).list();
+    } catch {
+      continue;
+    }
+    if (workflows.length === 0) continue;
+    const stops = await EmergencyStops.load(deps.dataConfig.dataRootDir, id);
+    for (const wf of workflows) {
+      try {
+        const engine = await constructedEngine(
+          { dataConfig: deps.dataConfig, env, audit: deps.audit, providerFor },
+          ws.value,
+          wf,
+          'run-recovery',
+        );
+        const recovered = await recoverRuns({
+          ctx: { workspace: ws.value, dataConfig: deps.dataConfig, env },
+          workflowId: wf.workflowId,
+          component: wf.component,
+          runner: engine.runner,
+          store: engine.store,
+          authority: engine.authority,
+          held: async () => (await stops.checkNow({ definitionId: wf.workflowId })) !== undefined,
+        });
+        for (const r of recovered) {
+          out.push({ workspaceId: id, workflowId: wf.workflowId, runId: r.runId, interrupted: r.interrupted, state: r.state });
+          if (!r.interrupted) continue;
+          await openWorkspaceAuditLog(ws.value, deps.dataConfig).append({
+            event: 'constructed_workflow.run_interrupted',
+            actor: { identityId: 'run-recovery', kind: 'system' },
+            result: r.state === 'not_resumed' ? 'failed' : 'succeeded',
+            target: { kind: 'constructed-workflow', id: wf.workflowId },
+            detail: { runId: r.runId, steps: r.steps.length, state: r.state },
+          });
+        }
+      } catch (cause) {
+        deps.log?.(`scheduler: runs of ${wf.workflowId} in ${id} not checked: ${cause instanceof Error ? cause.message : String(cause)}`);
+      }
+    }
+  }
+  return out;
 }
 
 /** ADR 0094: how long an attached application goes before XO fetches its manifest again on its own. */

@@ -9,6 +9,7 @@ import type { ConstructedRunView, ConstructedWorkflowView, DecisionView, Workflo
 import { Badge, Button, ProblemNotice, Spinner, formatWhen, loadedValue, useLoad } from './primitives';
 import { useSession } from './session';
 import { PlanDesignCard, PlanWorkflow } from './PlanDesigns';
+import { RunActions, RunFacts } from './RunControl';
 
 export function StepsAndApprovals(props: { workspaceId: string; canManage: boolean; onCount?: (n: number) => void }) {
   const { client } = useSession();
@@ -123,7 +124,7 @@ export function StepsAndApprovals(props: { workspaceId: string; canManage: boole
                 <PlanWorkflow workspaceId={props.workspaceId} workflow={w} canManage={props.canManage} />
               </li>
             ) : (
-              <Installed key={w.workflowId} workspaceId={props.workspaceId} workflow={w} />
+              <Installed key={w.workflowId} workspaceId={props.workspaceId} workflow={w} canManage={props.canManage} />
             ),
           )}
         </ul>
@@ -132,7 +133,7 @@ export function StepsAndApprovals(props: { workspaceId: string; canManage: boole
   );
 }
 
-function Installed(props: { workspaceId: string; workflow: ConstructedWorkflowView }) {
+function Installed(props: { workspaceId: string; workflow: ConstructedWorkflowView; canManage: boolean }) {
   const { client } = useSession();
   const [run, setRun] = useState<ConstructedRunView | undefined>(undefined);
   const [note, setNote] = useState<string | undefined>(undefined);
@@ -153,7 +154,7 @@ function Installed(props: { workspaceId: string; workflow: ConstructedWorkflowVi
   };
   const decide = async (a: ConstructedRunView['waitingFor'][number], action: 'approve' | 'reject') => {
     setBusy(true);
-    const r = await client.decideConstructed(props.workspaceId, w.workflowId, a.runId, a.approvalId, action);
+    const r = await client.decideConstructed(props.workspaceId, w.workflowId, a.runId, a.approvalId, action, a.digest);
     if (!r.ok) return answer(r);
     // the decision was on one item's run: show the whole run again
     answer(run !== undefined ? await client.constructedRun(props.workspaceId, w.workflowId, run.runId) : r);
@@ -192,6 +193,7 @@ function Installed(props: { workspaceId: string; workflow: ConstructedWorkflowVi
             )}
             {run.escalation !== undefined ? ` ${run.escalation}` : ''}
           </p>
+          <RunFacts run={run} />
           {run.waitingFor.map((a) => (
             <div key={a.approvalId} className="row">
               <span className="small">{a.summary}</span>
@@ -203,6 +205,17 @@ function Installed(props: { workspaceId: string; workflow: ConstructedWorkflowVi
               </Button>
             </div>
           ))}
+          <RunActions
+            workspaceId={props.workspaceId}
+            workflowId={w.workflowId}
+            run={run}
+            canManage={props.canManage}
+            onRun={(next) => {
+              setProblem(undefined);
+              setNote(undefined);
+              setRun(next);
+            }}
+          />
         </div>
       ) : null}
       {register !== undefined ? (

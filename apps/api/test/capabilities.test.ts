@@ -70,7 +70,7 @@ type Cap = { id: string; state: string; means: { providerId: string; state: stri
 type Run = {
   runId: string;
   state: string;
-  waitingFor: { runId: string; approvalId: string; summary: string }[];
+  waitingFor: { runId: string; approvalId: string; summary: string; digest: string }[];
   outputs?: Record<string, unknown>;
 };
 
@@ -242,7 +242,9 @@ test('capabilities: declared, checked, discovered from the goal, approved, done 
         assert.doesNotMatch(a.summary, /Ben Ortiz \(reference/);
         assert.match(a.summary, /Left out: Dina Shah \(“Paid” could not be read\)/);
         assert.equal(posts(), 0, 'nothing changes before approval');
-        const done = (await server.request('POST', `${W}/runs/${a.runId}/approvals/${a.approvalId}`, { action: 'approve' })).json<{
+        const done = (
+          await server.request('POST', `${W}/runs/${a.runId}/approvals/${a.approvalId}`, { action: 'approve', digest: a.digest })
+        ).json<{
           run: Run;
         }>().run;
         // two added and read back; Eli's outcome is unknown, so a person is told, and it is not tried again

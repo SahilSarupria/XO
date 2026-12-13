@@ -46,6 +46,8 @@ const ledgerFile = (c: PlanContext, workflowId: string) => join(dirOf(c, workflo
 export interface PreparedEffect {
   readonly effectId: string;
   readonly use: string;
+  /** The row it is for (its index in the run's batch); a retry of what failed works on these rows (ADR 0097). */
+  readonly row?: number;
   readonly label: string;
   readonly inputs: Readonly<Record<string, string>>;
   readonly files?: readonly PlanItem['files'][number][];
@@ -92,6 +94,11 @@ export type LedgerEvent =
       readonly why: string;
     }
   | { readonly type: 'undone'; readonly at: string; readonly runId: string; readonly effectId: string; readonly fingerprint: string };
+
+/** What a plan's capability steps kept for one run: the columns its reads added, and the changes it prepared. */
+export async function readCapabilityRun(c: PlanContext, workflowId: string, runId: string): Promise<CapabilityRun> {
+  return readRun(c, workflowId, runId);
+}
 
 async function readRun(c: PlanContext, workflowId: string, runId: string): Promise<CapabilityRun> {
   try {
@@ -456,6 +463,7 @@ export function capabilityRuntime(
           prepared.push({
             effectId: `ce_${randomBytes(10).toString('hex')}`,
             use: u.id,
+            row: k,
             label: item.label,
             inputs,
             ...(files.length > 0 ? { files } : {}),

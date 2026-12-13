@@ -2820,7 +2820,8 @@ export const openApiDocument = {
     },
     '/workspaces/{workspaceId}/constructed-workflows/{workflowId}/runs/{runId}': {
       get: {
-        summary: 'Where a constructed workflow’s run stands (ADR 0082; read role)',
+        summary:
+          'Where a constructed workflow’s run stands (ADR 0082; read role): waitingFor with the digest of what each approval shows, and (ADR 0097) cancellation, interrupted, failure, items, delivery, retryOf, retries, retriable',
         'x-xo-permission': 'read',
         parameters: [
           { name: 'workspaceId', in: 'path', required: true, schema: { type: 'string' } },
@@ -2835,14 +2836,58 @@ export const openApiDocument = {
         summary: 'Decide an approval step (ADR 0082; review role, recent sign-in)',
         'x-xo-permission': 'review',
         description:
-          'Body `{ action: approve | reject, comment? }`. The decision is signed with the workspace’s approval key and verified by the engine; the run goes on. `runId` is the item’s run for an approval workflow (as listed in waitingFor).',
+          'Body `{ action: approve | reject, digest, comment? }`. `digest` is the digest of what the person was shown, as the run’s waitingFor gives it (ADR 0097): if what the approval covers changed since (a draft, a recipient, a file, the sending account, a prepared change) the decision is refused with 412 and nothing moves. The decision, with the digest, is signed with the workspace’s approval key, journaled and verified by the engine; the send after it is refused if what it would send no longer has that digest. `runId` is the item’s run for an approval workflow (as listed in waitingFor).',
         parameters: [
           { name: 'workspaceId', in: 'path', required: true, schema: { type: 'string' } },
           { name: 'workflowId', in: 'path', required: true, schema: { type: 'string' } },
           { name: 'runId', in: 'path', required: true, schema: { type: 'string' } },
           { name: 'approvalId', in: 'path', required: true, schema: { type: 'string' } },
         ],
-        responses: { '200': { description: '{ run }' } },
+        responses: {
+          '200': { description: '{ run }' },
+          '400': { description: 'No action, or no digest of what was shown' },
+          '404': { description: 'No such pending approval' },
+          '412': { description: 'What the approval covers changed since it was shown, or it was decided already' },
+        },
+      },
+    },
+    '/workspaces/{workspaceId}/constructed-workflows/{workflowId}/runs/{runId}/cancel': {
+      post: {
+        summary: 'Cancel a run of a constructed workflow through the engine (ADR 0097; author role)',
+        'x-xo-permission': 'author',
+        description:
+          'Body `{ reason? }` (at most 500 characters). Recorded first; the run stops before its next step or call; completed steps stand; a call in flight becomes an unknown outcome for a person; a batch’s decided items stand. A run another request or process drives applies it at its next checkpoint (`cancellation.applied` false until then).',
+        parameters: ['workspaceId', 'workflowId', 'runId'].map((name) => ({
+          name,
+          in: 'path',
+          required: true,
+          schema: { type: 'string' },
+        })),
+        responses: {
+          '200': { description: '{ run, cancelRecorded }' },
+          '400': { description: 'Reason too long' },
+          '404': { description: 'No such run' },
+          '412': { description: 'The run has already ended' },
+        },
+      },
+    },
+    '/workspaces/{workspaceId}/constructed-workflows/{workflowId}/runs/{runId}/retry': {
+      post: {
+        summary: 'Run again only what failed in a finished run, as a new run with its own approval (ADR 0097; author role)',
+        'x-xo-permission': 'author',
+        description:
+          'A batch: its failed, cancelled or never-started items, less any decided since. A plan: its emails, rows and changes refused or not sent, as they were worded; never one that went or is in doubt. A procedure is run again as a whole (412). One open retry of a run at a time.',
+        parameters: ['workspaceId', 'workflowId', 'runId'].map((name) => ({
+          name,
+          in: 'path',
+          required: true,
+          schema: { type: 'string' },
+        })),
+        responses: {
+          '201': { description: '{ run } (with retryOf)' },
+          '404': { description: 'No such run' },
+          '412': { description: 'Not finished, nothing to retry, a retry still open, or a procedure' },
+        },
       },
     },
     '/workspaces/{workspaceId}/constructed-workflows/{workflowId}/decisions': {

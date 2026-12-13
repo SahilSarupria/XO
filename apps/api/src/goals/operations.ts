@@ -37,6 +37,7 @@ import { modelJudge } from './judge.js';
 import { planMembers } from './members.js';
 import type { AuditService } from '../audit/audit-service.js';
 import { engineDir, type XoImplementation } from '../constructed/engine.js';
+import { readRetry, type RetryRecord } from '../constructed/run-control.js';
 import { loadCredentialsConfig, workspaceBroker } from '../credentials/credentials.js';
 import { workspaceAttachmentStore } from '../email/attachments.js';
 import { confirmedContactEmails } from '../email/confirmed-contacts.js';
@@ -259,6 +260,48 @@ function emailSummary(drafts: readonly PlanDraft[], b: RunBatch, plan?: BoundPla
     : `${plural(drafts.length, 'email')}: ${lines.join('; ')}.${more}${not}${before}`;
 }
 
+/** The id of a run's alert email (one per run, so a repeat of the step finds it). */
+export const alertDraftId = (workflowId: string, runId: string): string =>
+  `pa_${createHash('sha256').update(`${workflowId}:${runId}`).digest('hex').slice(0, 20)}`;
+
+/**
+ * ADR 0097: a retry's records: the earlier run's rows that something failed for, with exactly the emails and rows that were
+ * refused or not sent (as they were worded and approved then), and its alert when that was not emailed. Nothing else: no filing,
+ * no row whose email went.
+ */
+export function retryBatch(before: RunBatch, r: RetryRecord): PlanBatch {
+  const keep = [...new Set(r.rows ?? [])]
+    .filter((i) => Number.isInteger(i) && i >= 0 && i < before.batch.items.length)
+    .sort((a, b) => a - b);
+  const at = new Map(keep.map((old, i) => [old, i] as const));
+  const remap = (records: readonly number[]) => records.filter((x) => at.has(x)).map((x) => at.get(x)!);
+  const drafts = new Set(r.drafts ?? []);
+  const calls = new Set(r.calls ?? []);
+  const message = (d: PlanDraft): PlanMessage => ({
+    records: remap(d.records),
+    label: d.label,
+    to: d.to,
+    subject: d.subject,
+    body: d.body,
+    attachments: d.attachments,
+  });
+  const { alert, ...rest } = before.batch;
+  return {
+    ...rest,
+    read: keep.length,
+    items: keep.map((i) => before.batch.items[i]!),
+    counts: [{ step: 'retry', rows: keep.length }],
+    messages: (before.drafts ?? []).filter((d) => drafts.has(d.draftId)).map(message),
+    calls: (before.calls ?? [])
+      .filter((x) => calls.has(x.callId))
+      .map((x) => ({ records: remap(x.records), label: x.label, body: x.body })),
+    notDrafted: [],
+    filings: [],
+    documentsSeen: [],
+    ...(r.alert === true && alert !== undefined ? { alert } : {}),
+  };
+}
+
 /** The operations of one approved plan. */
 export function planOperations(c: PlanContext, workflowId: string, stored: AnyBoundPlan): XoImplementation {
   const plan = asPipeline(stored);
@@ -271,6 +314,18 @@ export function planOperations(c: PlanContext, workflowId: string, stored: AnyBo
     gather_records: async (args, ctx) => {
       const existing = await readBatch(c, workflowId, ctx.runId);
       if (existing !== undefined) return { records: existing.batch.items.length, summary: gatherSummary(existing.batch) };
+      // ADR 0097: a retry takes the earlier run's failed rows as they were, not the documents again
+      const retry = await readRetry({ workspace: c.workspace, dataConfig: c.dataConfig, env: c.env }, workflowId, ctx.runId);
+      if (retry !== undefined) {
+        const before = await readBatch(c, workflowId, retry.of);
+        if (before === undefined) throw new Error('the run this retries has no records left to retry');
+        const batch = retryBatch(before, retry);
+        await writeBatch(c, workflowId, { runId: ctx.runId, at: new Date().toISOString(), asOf: before.asOf, batch });
+        return {
+          records: batch.items.length,
+          summary: `Again, only what did not go in the earlier run: ${plural(batch.messages.length, 'email')}${batch.calls.length > 0 ? `, ${plural(batch.calls.length, 'row')}` : ''}${batch.alert !== undefined ? ', the alert' : ''}, over ${plural(batch.items.length, 'row')}.`,
+        };
+      }
       const asOf =
         typeof args['asOf'] === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(args['asOf']) ? args['asOf'] : new Date().toISOString().slice(0, 10);
       const onlyNew = plan.stages.some((s) => s.op === 'documents' && s.onlyNew);
@@ -312,8 +367,13 @@ export function planOperations(c: PlanContext, workflowId: string, stored: AnyBo
           if (before !== undefined) alreadySent.push({ label: m.label, ...before });
           else drafts.push({ ...m, draftId: `pd_${randomBytes(10).toString('hex')}`, fingerprint });
         }
-        // rows for a destination: one sent before (same destination, same content) is not prepared again
-        const called = new Set(events.filter((e) => e.type === 'sent' || e.type === 'send_started').map((e) => e.fingerprint));
+        // rows for a destination: one sent before (same destination, same content), or whose send is in doubt, is not prepared
+        // again; one the destination refused (nothing taken) may be prepared and approved again
+        const called = new Set(
+          events
+            .filter((e) => e.type === 'sent' || ((e.type === 'send_started' || e.type === 'uncertain') && !failed.has(e.draftId)))
+            .map((e) => e.fingerprint),
+        );
         const calls: CallDraft[] = [];
         let alreadyCalled = 0;
         for (const x of plan.destination !== undefined ? b.batch.calls : []) {
@@ -380,7 +440,7 @@ export function planOperations(c: PlanContext, workflowId: string, stored: AnyBo
       else if (a.to.length === 0) outcome = 'no one to tell: the people it names are no longer in the workspace';
       else {
         const r = await sendOne(c, workflowId, ctx.runId, {
-          draftId: `pa_${createHash('sha256').update(`${workflowId}:${ctx.runId}`).digest('hex').slice(0, 20)}`,
+          draftId: alertDraftId(workflowId, ctx.runId),
           fingerprint: createHash('sha256').update(`alert:${workflowId}:${ctx.runId}`).digest('hex'),
           records: [],
           label: 'alert',
@@ -427,8 +487,17 @@ async function writeSeen(c: PlanContext, workflowId: string, seen: ReadonlySet<s
 async function callOne(c: PlanContext, workflowId: string, runId: string, plan: BoundPlan, x: CallDraft): Promise<Outcome> {
   const d = plan.destination!;
   const events = await messageEvents(c, workflowId);
-  if (events.some((e) => (e.type === 'sent' || e.type === 'send_started') && e.fingerprint === x.fingerprint && e.draftId !== x.callId))
-    return { outcome: 'skipped', why: 'this row was already sent' };
+  // sent before, or a send of it is in doubt (started, never known to have been refused): never sent again by XO
+  const refused = new Set(events.filter((e) => e.type === 'failed').map((e) => e.draftId));
+  if (
+    events.some(
+      (e) =>
+        e.fingerprint === x.fingerprint &&
+        e.draftId !== x.callId &&
+        (e.type === 'sent' || ((e.type === 'send_started' || e.type === 'uncertain') && !refused.has(e.draftId))),
+    )
+  )
+    return { outcome: 'skipped', why: 'this row was already sent, or its send is in doubt' };
   if (events.some((e) => e.draftId === x.callId && e.type !== 'drafted')) return { outcome: 'skipped', why: 'already tried in this run' };
   await appendEvent(c, workflowId, {
     type: 'send_started',
@@ -510,8 +579,12 @@ type Outcome =
 export async function sendOne(c: PlanContext, workflowId: string, runId: string, d: PlanDraft): Promise<Outcome> {
   // re-read the switch before every email: switching it off stops the batch at the next one
   const sending = await readSending(c, workflowId);
-  if (sending?.state !== 'on' || sending.credentialId === undefined)
-    return { outcome: 'stopped', why: 'sending is switched off for this workflow' };
+  if (sending?.state !== 'on' || sending.credentialId === undefined) {
+    // nothing left the workspace: recorded as not sent, so the run says so and a retry can take it once sending is on
+    const why = 'sending is switched off for this workflow';
+    await appendEvent(c, workflowId, { type: 'failed', at: new Date().toISOString(), draftId: d.draftId, fingerprint: d.fingerprint, why });
+    return { outcome: 'stopped', why };
+  }
   const events = await messageEvents(c, workflowId);
   if (events.some((e) => e.type === 'sent' && e.fingerprint === d.fingerprint))
     return { outcome: 'skipped', why: 'this email was already sent' };

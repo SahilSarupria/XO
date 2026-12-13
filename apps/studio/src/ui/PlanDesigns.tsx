@@ -20,6 +20,7 @@ import type {
 import { Badge, Button, ProblemNotice, Spinner, loadedValue, useLoad } from './primitives';
 import { useSession } from './session';
 import { useAutoGrow } from './autogrow';
+import { RunActions, RunFacts, runEnded } from './RunControl';
 import '../styles/compose.css';
 import '../styles/plans.css';
 
@@ -29,7 +30,7 @@ const sentence = (t: string) => {
 };
 const plural = (k: number, one: string, many = `${one}s`) => `${k} ${k === 1 ? one : many}`;
 
-export function EmailPreview(props: { email: PlanEmailView; status?: string }) {
+export function EmailPreview(props: { email: PlanEmailView; status?: string; why?: string }) {
   const e = props.email;
   return (
     <div className="plan-email">
@@ -38,7 +39,10 @@ export function EmailPreview(props: { email: PlanEmailView; status?: string }) {
         <dd>
           {e.to.join(', ')} <span className="plan-for">({e.label})</span>
           {props.status !== undefined ? (
-            <span className={`plan-status plan-status-${props.status}`}>{statusWords[props.status] ?? props.status}</span>
+            <span className={`plan-status plan-status-${props.status}`}>
+              {statusWords[props.status] ?? props.status}
+              {props.why !== undefined && props.status === 'failed' ? `: ${props.why}` : ''}
+            </span>
           ) : null}
         </dd>
         <dt>Subject</dt>
@@ -103,6 +107,7 @@ const callWords: Readonly<Record<string, string>> = {
 
 const statusWords: Readonly<Record<string, string>> = {
   drafted: 'Waiting for approval',
+  not_sent: 'Not sent',
   sent: 'Sent',
   in_doubt: 'May have been sent: check the Sent folder',
   failed: 'Not sent',
@@ -507,7 +512,7 @@ export function PlanWorkflow(props: { workspaceId: string; workflow: Constructed
     const a = run?.waitingFor[0];
     if (a === undefined || run === undefined) return;
     setProblem(undefined);
-    const r = await client.decideConstructed(props.workspaceId, w.workflowId, a.runId, a.approvalId, action);
+    const r = await client.decideConstructed(props.workspaceId, w.workflowId, a.runId, a.approvalId, action, a.digest);
     if (!r.ok) return setProblem(r.problem);
     const again = await client.constructedRun(props.workspaceId, w.workflowId, run.runId);
     await show(again.ok ? again.value.run : r.value.run);
@@ -611,12 +616,28 @@ export function PlanWorkflow(props: { workspaceId: string; workflow: Constructed
           ) : null}
           {outcome !== undefined ? <p className="plan-outcome">{outcome}</p> : null}
           {run.escalation !== undefined ? <p className="cmp-bad">{run.escalation}</p> : null}
+          <RunFacts run={run} />
+          <RunActions
+            workspaceId={props.workspaceId}
+            workflowId={w.workflowId}
+            run={run}
+            canManage={props.canManage}
+            onRun={(next) => {
+              void show(next);
+              runs.reload();
+            }}
+          />
           {drafts.length > 0 ? (
             <details className="cmp-more" open={waiting !== undefined}>
               <summary>The {plural(drafts.length, 'email')}</summary>
               <div className="plan-emails">
                 {drafts.map((e) => (
-                  <EmailPreview key={e.draftId} email={e} status={e.status} />
+                  <EmailPreview
+                    key={e.draftId}
+                    email={e}
+                    status={runEnded(run.state) && e.status === 'drafted' ? 'not_sent' : e.status}
+                    {...(e.why !== undefined ? { why: e.why } : {})}
+                  />
                 ))}
               </div>
             </details>

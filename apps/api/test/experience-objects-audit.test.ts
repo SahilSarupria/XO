@@ -24,7 +24,7 @@ import { DESK_KEY, POLICIES, policyDesk, renewalPackage } from './xo-fixtures.js
 const GOAL = 'Check which policies are eligible for renewal, then create a renewal quote in PolicyDesk for those who are eligible';
 const DESK = 'decisions.renewal_desk__renewal_eligibility.decide';
 const RISK = 'decisions.risk_desk__renewal_eligibility.decide';
-type Run = { runId: string; state: string; waitingFor: { runId: string; approvalId: string; summary: string }[] };
+type Run = { runId: string; state: string; waitingFor: { runId: string; approvalId: string; summary: string; digest: string }[] };
 type Design = {
   designId: string;
   digest: string;
@@ -94,7 +94,9 @@ async function setUp(dir: string, port: number) {
     const r = (await server.request('POST', `${W}/runs`, {})).json<{ run: Run }>().run;
     const a = r.waitingFor[0];
     if (a === undefined || !approveIt) return { first: r, summary: a?.summary ?? '' };
-    const done = (await server.request('POST', `${W}/runs/${a.runId}/approvals/${a.approvalId}`, { action: 'approve' })).json<{
+    const done = (
+      await server.request('POST', `${W}/runs/${a.runId}/approvals/${a.approvalId}`, { action: 'approve', digest: a.digest })
+    ).json<{
       run: Run;
     }>().run;
     return { first: r, done, summary: a.summary };

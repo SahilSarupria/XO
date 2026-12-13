@@ -183,6 +183,30 @@ describe('decisions', () => {
     assert.equal(d.data['reviewerId'], 'ann');
     assert.ok(typeof d.data['signature'] === 'string');
   });
+  it('the digest of what the reviewer was shown is signed and journaled with the decision; a malformed one is refused', async () => {
+    const s = await setup();
+    const a = await s.mk().start({ inputs: { amount: 50, claim: 'c2s' } });
+    const req = s.sunk[0]!;
+    assert.equal(
+      await refusal(s.mk().decideApproval(a.runId, decision(req, 'ann', 'approve', { subject: 'not-a-digest' }))),
+      'BAD_SUBJECT',
+    );
+    assert.equal(
+      await refusal(s.mk().decideApproval(a.runId, decision(req, 'ann', 'approve', { subject: 'A'.repeat(64) }))),
+      'BAD_SUBJECT',
+    );
+    assert.equal(s.effects.length, 0, 'a refused decision moved nothing');
+    const subject = 'ab'.repeat(32);
+    const signed = decision(req, 'ann', 'approve', { subject });
+    // the digest is under the signature: changing it after signing breaks the signature
+    assert.equal(
+      await refusal(s.mk().decideApproval(a.runId, { ...signed, payload: { ...signed.payload, subject: 'cd'.repeat(32) } })),
+      'BAD_SIGNATURE',
+    );
+    assert.equal((await s.mk().decideApproval(a.runId, signed)).state, 'completed');
+    const j = await new RunStore(join(s.dir, 'runs')).read(a.runId);
+    assert.equal((j.find((e) => e.type === 'approval_decided')!.data['payload'] as { subject?: string }).subject, subject);
+  });
   it('reject completes the run with decision rejected and executes nothing', async () => {
     const s = await setup();
     const a = await s.mk().start({ inputs: { amount: 50, claim: 'c3' } });

@@ -112,7 +112,7 @@ type Run = {
   runId: string;
   state: string;
   outputs?: Record<string, unknown>;
-  waitingFor: { runId: string; approvalId: string; summary: string }[];
+  waitingFor: { runId: string; approvalId: string; summary: string; digest: string }[];
 };
 
 test('approval workflow: who approves what from the goal’s own words, routed per request, signed, recorded, never asked twice', async () => {
@@ -160,6 +160,7 @@ test('approval workflow: who approves what from the goal’s own words, routed p
         const a = run.waitingFor.find((x) => x.summary.includes(id))!;
         const r = await server.request('POST', `${base}/constructed-workflows/${wf.workflowId}/runs/${a.runId}/approvals/${a.approvalId}`, {
           action,
+          digest: a.digest,
         });
         assert.equal(r.status, 200, r.bodyText);
       };
@@ -232,6 +233,7 @@ test('procedure: the goal’s steps on the engine; a person approves exactly wha
         `${base}/constructed-workflows/${wf.workflowId}/runs/${a.runId}/approvals/${a.approvalId}`,
         {
           action: 'approve',
+          digest: a.digest,
         },
       );
       assert.equal(decided.status, 200, decided.bodyText);

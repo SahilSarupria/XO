@@ -162,7 +162,7 @@ type App = {
   operations: { id: string; operationId: string }[];
   pending?: { digest: string; version: string; diff: { changed: string[]; added: string[]; removed: string[] } };
 };
-type Run = { runId: string; state: string; waitingFor: { runId: string; approvalId: string; summary: string }[] };
+type Run = { runId: string; state: string; waitingFor: { runId: string; approvalId: string; summary: string; digest: string }[] };
 
 test('an application and a professional XO plug into one organisation: decide, act, upgrade safely, and travel as a package', async () => {
   const desk = policyDesk();
@@ -272,7 +272,9 @@ test('an application and a professional XO plug into one organisation: decide, a
         assert.match(a.summary, /Asha Rao/);
         assert.match(a.summary, /Eli Park/);
         assert.doesNotMatch(a.summary, /Ben Ortiz \(|Chen Wei \(/);
-        const done = (await server.request('POST', `${W}/runs/${a.runId}/approvals/${a.approvalId}`, { action: 'approve' })).json<{
+        const done = (
+          await server.request('POST', `${W}/runs/${a.runId}/approvals/${a.approvalId}`, { action: 'approve', digest: a.digest })
+        ).json<{
           run: Run;
         }>().run;
         assert.equal(done.state, 'completed', JSON.stringify(done));
@@ -335,7 +337,7 @@ test('an application and a professional XO plug into one organisation: decide, a
         // what was done is never done again; a decision the safety rule withheld says so
         assert.match(ea.summary, /Asha Rao \(done before/);
         assert.match(ea.summary, /Dina Shah \(withheld by renewal_desk’s safety rules: a lapsed policy is never renewed automatically\)/);
-        await server.request('POST', `${W}/runs/${ea.runId}/approvals/${ea.approvalId}`, { action: 'approve' });
+        await server.request('POST', `${W}/runs/${ea.runId}/approvals/${ea.approvalId}`, { action: 'approve', digest: ea.digest });
         assert.deepEqual(desk.state.posts, ['P-1001', 'P-1005', 'P-1006']);
 
         // 6. the application ships v2: XO proposes the upgrade; applying it un-checks what changed
@@ -366,7 +368,8 @@ test('an application and a professional XO plug into one organisation: decide, a
         desk.state.quotes.clear();
         const held = (await server.request('POST', `${W}/runs`, {})).json<{ run: Run }>().run;
         const hw = held.waitingFor[0];
-        if (hw !== undefined) await server.request('POST', `${W}/runs/${hw.runId}/approvals/${hw.approvalId}`, { action: 'approve' });
+        if (hw !== undefined)
+          await server.request('POST', `${W}/runs/${hw.runId}/approvals/${hw.approvalId}`, { action: 'approve', digest: hw.digest });
         assert.equal(desk.state.posts.length, 3, `nothing was sent through the changed operation (${held.state})`);
 
         // 7. the organisation as a signed, versioned private package

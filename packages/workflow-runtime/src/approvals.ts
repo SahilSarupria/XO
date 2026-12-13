@@ -45,6 +45,12 @@ export interface DecisionPayload {
   readonly reviewerId: string;
   readonly at: string;
   readonly comment?: string;
+  /**
+   * The digest (64 lowercase hex characters) of what the reviewer was shown, as the host defines it. Signed with the decision and
+   * journaled with it, so the run's own record proves what a person approved; a host binds the step that acts on the approval to
+   * it and refuses that step when what it would do no longer has this digest. The engine checks its form only.
+   */
+  readonly subject?: string;
 }
 
 export interface SignedDecision {
@@ -97,7 +103,8 @@ export type DecisionRefusal =
   | 'BINDING_MISMATCH'
   | 'EDIT_NOT_ALLOWED'
   | 'BAD_EDIT'
-  | 'BAD_ACTION';
+  | 'BAD_ACTION'
+  | 'BAD_SUBJECT';
 
 export class ApprovalError extends Error {
   constructor(
@@ -122,6 +129,8 @@ export function verifyDecision(
   if (nowMs > Date.parse(req.expiresAt)) throw new ApprovalError('EXPIRED', 'approval request has expired and was escalated');
   if (p.action !== 'approve' && p.action !== 'reject' && p.action !== 'edit_and_approve')
     throw new ApprovalError('BAD_ACTION', 'unknown action');
+  if (p.subject !== undefined && (typeof p.subject !== 'string' || !/^[a-f0-9]{64}$/.test(p.subject)))
+    throw new ApprovalError('BAD_SUBJECT', 'the digest of what was shown must be 64 lowercase hex characters');
   const reviewer = registry.get(p.reviewerId);
   if (reviewer === undefined) throw new ApprovalError('UNKNOWN_REVIEWER', `reviewer "${p.reviewerId}" is not in the trust registry`);
   if (reviewer.revoked === true) throw new ApprovalError('REVOKED_REVIEWER', `reviewer "${p.reviewerId}" is revoked`);

@@ -60,7 +60,13 @@ describe('approvals and procedures XO builds', () => {
             runId: 'run_1',
             state: 'waiting',
             waitingFor: [
-              { runId: 'fe_1', approvalId: 'ap_1', step: 'gate', summary: 'Approve request PR-202 for 12500? The rules say: team lead.' },
+              {
+                runId: 'fe_1',
+                approvalId: 'ap_1',
+                step: 'gate',
+                summary: 'Approve request PR-202 for 12500? The rules say: team lead.',
+                digest: 'd'.repeat(64),
+              },
             ],
           },
         });
@@ -90,6 +96,7 @@ describe('approvals and procedures XO builds', () => {
     expect(await inUse.findByText('Approve request PR-202 for 12500? The rules say: team lead.')).toBeInTheDocument();
     await user.click(inUse.getByRole('button', { name: 'Approve' }));
     expect(await inUse.findByText('Done')).toBeInTheDocument();
-    expect(calls.find((c) => c.path.endsWith('/approvals/ap_1'))?.body).toEqual({ action: 'approve' });
+    // the decision names what the person was shown (ADR 0097)
+    expect(calls.find((c) => c.path.endsWith('/approvals/ap_1'))?.body).toEqual({ action: 'approve', digest: 'd'.repeat(64) });
   });
 });

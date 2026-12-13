@@ -43,7 +43,7 @@ type Design = {
 type Run = {
   runId: string;
   state: string;
-  waitingFor: { runId: string; approvalId: string; summary: string }[];
+  waitingFor: { runId: string; approvalId: string; summary: string; digest: string }[];
   outputs?: Record<string, unknown>;
 };
 
@@ -126,7 +126,9 @@ test('goal plan: incoming enquiries sorted by the model and posted to a webhook,
         assert.match(run1.waitingFor[0]!.summary, /3 rows to Order Desk/);
         assert.equal(got.length, 0, 'nothing goes before approval');
         const a = run1.waitingFor[0]!;
-        const done = (await server.request('POST', `${W}/runs/${a.runId}/approvals/${a.approvalId}`, { action: 'approve' })).json<{
+        const done = (
+          await server.request('POST', `${W}/runs/${a.runId}/approvals/${a.approvalId}`, { action: 'approve', digest: a.digest })
+        ).json<{
           run: Run;
         }>().run;
         assert.equal(done.state, 'completed', JSON.stringify(done));
@@ -143,7 +145,7 @@ test('goal plan: incoming enquiries sorted by the model and posted to a webhook,
         const run3 = (await server.request('POST', `${W}/runs`, {})).json<{ run: Run }>().run;
         assert.match(run3.waitingFor[0]!.summary, /1 row to Order Desk/);
         const a3 = run3.waitingFor[0]!;
-        await server.request('POST', `${W}/runs/${a3.runId}/approvals/${a3.approvalId}`, { action: 'approve' });
+        await server.request('POST', `${W}/runs/${a3.runId}/approvals/${a3.approvalId}`, { action: 'approve', digest: a3.digest });
         assert.equal(got.length, 4);
         const runs = (await server.request('GET', `${W}/runs`)).json<{ runs: { trigger: string }[] }>().runs;
         assert.equal(runs.length, 3);

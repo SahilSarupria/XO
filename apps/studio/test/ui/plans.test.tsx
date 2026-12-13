@@ -79,7 +79,11 @@ describe('a workflow XO planned from a goal', () => {
       if (path === '/workspaces/w1/constructed-workflows/cwf_1/sending') return reply(200, { sending: { state: 'off' } });
       if (path === '/workspaces/w1/constructed-workflows/cwf_1/runs')
         return reply(201, {
-          run: { runId: 'run_1', state: 'waiting', waitingFor: [{ runId: 'run_1:0', approvalId: 'ap_1', summary: '2 emails' }] },
+          run: {
+            runId: 'run_1',
+            state: 'waiting',
+            waitingFor: [{ runId: 'run_1:0', approvalId: 'ap_1', summary: '2 emails', digest: 'a'.repeat(64) }],
+          },
         });
       if (path === '/workspaces/w1/constructed-workflows/cwf_1/runs/run_1/messages')
         return reply(200, {
@@ -179,7 +183,11 @@ describe('a workflow XO planned that sends rows elsewhere and runs on its own', 
       if (path === '/workspaces/w1/constructed-workflows/cwf_1/runs' && method === 'GET') return reply(200, { runs: [] });
       if (path === '/workspaces/w1/constructed-workflows/cwf_1/runs')
         return reply(201, {
-          run: { runId: 'run_1', state: 'waiting', waitingFor: [{ runId: 'run_1:0', approvalId: 'ap_1', summary: '3 rows' }] },
+          run: {
+            runId: 'run_1',
+            state: 'waiting',
+            waitingFor: [{ runId: 'run_1:0', approvalId: 'ap_1', summary: '3 rows', digest: 'b'.repeat(64) }],
+          },
         });
       if (path === '/workspaces/w1/constructed-workflows/cwf_1/runs/run_1/messages')
         return reply(200, {

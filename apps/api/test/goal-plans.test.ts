@@ -46,7 +46,7 @@ type Design = {
 type Run = {
   runId: string;
   state: string;
-  waitingFor: { runId: string; approvalId: string; summary: string }[];
+  waitingFor: { runId: string; approvalId: string; summary: string; digest: string }[];
   outputs?: Record<string, unknown>;
 };
 
@@ -178,7 +178,7 @@ test('goal plan: each member’s own files by email, approved first, never sent 
 
         // approved while sending is off: nothing goes
         const a = run1.waitingFor[0]!;
-        const dec = await server.request('POST', `${W}/runs/${a.runId}/approvals/${a.approvalId}`, { action: 'approve' });
+        const dec = await server.request('POST', `${W}/runs/${a.runId}/approvals/${a.approvalId}`, { action: 'approve', digest: a.digest });
         assert.equal(dec.status, 200, dec.bodyText);
         assert.equal(dec.json<{ run: Run }>().run.state, 'completed');
         assert.equal(box.messages.length, 0, 'sending is off');
@@ -192,7 +192,10 @@ test('goal plan: each member’s own files by email, approved first, never sent 
         assert.equal((await server.request('PUT', `${W}/sending`, { state: 'on', credentialId })).status, 200);
         const run2 = (await server.request('POST', `${W}/runs`, {})).json<{ run: Run }>().run;
         const a2 = run2.waitingFor[0]!;
-        const sent = await server.request('POST', `${W}/runs/${a2.runId}/approvals/${a2.approvalId}`, { action: 'approve' });
+        const sent = await server.request('POST', `${W}/runs/${a2.runId}/approvals/${a2.approvalId}`, {
+          action: 'approve',
+          digest: a2.digest,
+        });
         assert.equal(sent.json<{ run: Run }>().run.state, 'completed', sent.bodyText);
         assert.equal(box.messages.length, 3);
         assert.ok(box.messages.some((m) => /noor@climb\.example/.test(m.data) && /Training plan GY-2201\.pdf/.test(m.data)));
