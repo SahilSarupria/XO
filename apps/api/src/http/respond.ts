@@ -1,5 +1,6 @@
 import type { ServerResponse } from 'node:http';
 import type { ApiResponse } from './types.js';
+import { scrubResponseBody } from '../protection/quote-scrub.js';
 
 /**
  * The one place an `ApiResponse` becomes real bytes on the wire. Route
@@ -25,5 +26,6 @@ export function writeResponse(res: ServerResponse, response: ApiResponse): void 
 
   if (headers['content-type'] === undefined) headers['content-type'] = 'application/json; charset=utf-8';
   res.writeHead(response.status, headers);
-  res.end(JSON.stringify(response.body));
+  // S18: every quotation of a source document in a JSON answer is scrubbed here, so no route can forget it
+  res.end(JSON.stringify(scrubResponseBody(response.body)));
 }

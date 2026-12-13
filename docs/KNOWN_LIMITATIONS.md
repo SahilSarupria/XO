@@ -27,7 +27,7 @@ This is the single list of what is **not** true or **not** verified. What **is**
 - Neither the API nor `xo serve` has had an independent security review. P-4 added per-credential limits, security headers on every response, certificate renewal without a restart, a signed rotating refusal log, CI scans and a threat model (`docs/security/THREAT_MODEL.md`); still open: limits are per process, bearer tokens replay if TLS is defeated, a holder of the log key can rewrite the whole log, and the ZAP and gitleaks jobs are informational until reviewed.
 - MCP stdio servers are confined by default on Linux. The bubblewrap path has not run on a real host here (its adversarial tests are skipped without bubblewrap). macOS and Windows have no confinement.
 - The SQLite driver is synchronous. SMTP is tested only against a fake server. (C8 closed: every connector that opens a socket by name, `http`, MCP over HTTP, SMTP and IMAP, vets the DNS answer and connects to that same answer, so rebinding cannot reach a private address; `packages/connectors/test/dns-rebinding.test.ts`. An `http` connector given its own injected `fetch` is the caller's transport and is not pinned.)
-- Quoted source sentences are scrubbed only in the workflows component and report.
+- Quoted source sentences are scrubbed on every JSON answer (S18, `apps/api/src/protection/quote-scrub.ts`, applied where responses become bytes): credential-looking quotes are withheld, personal identifiers the pattern packs recognise become labels such as `[EMAIL]`, and the value a quote supports stays readable. Names are not masked in quotes (a quote must still say who decided), and downloads (exports, packages) are the customer's data, unscrubbed.
 
 ## Automation reach
 
@@ -156,7 +156,7 @@ Each item names the workstream that owns the fix. None is fixed by UW-0 except w
     credential. STARTTLS/TLS SMTP and IMAP, Graph and real OAuth connections have not been run through a workflow.
   - An app-password connection gets tier 2 only if its host reads `smtp-host[:port]|imap-host[:port]`; otherwise tier 3. There is no dedicated IMAP field.
   - Recipients: confirmed contact lists (re-confirm after the table changes) and explicit rules. UW-5 claims are not read as a recipient source.
-  - Typed run inputs are scalars, so a send takes one recipient and one attachment (flat form); a multi-recipient send needs the list form from a step, not the run input.
+  - (G8) One send takes several recipients, copies and blind copies, and up to ten attachments, from run inputs as well as steps: a list, a JSON list in a string, or a cell separated by commas or semicolons. Each address is checked and counted, and receives one copy. Verified on the fake SMTP server and fake Gmail; a real provider has not been run.
   - Email limits are instance-wide settings, not per connection. A connection revoked after a readiness certificate was issued is caught at use time, not by the certificate.
 - **Intent composition (UW-6, ADR 0043):**
   - A bare instruction line planted in a source document compiles into a task for a person (or, if it sounds automated, an unbound capability that stops

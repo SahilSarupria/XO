@@ -148,3 +148,29 @@ test('document schemas and readings: tables without a model, the rest only throu
     }
   });
 });
+
+test('S18: a personal-data canary in a quoted source sentence never reaches a response, while the values read stay exact', async () => {
+  await withTempDir('xo-docfields-s18-', async (dir) => {
+    const server = await TestServer.start({ workspaceDataDir: dir });
+    try {
+      const ws = (await server.request('POST', '/workspaces', {})).json<{ workspaceId: string }>().workspaceId;
+      const base = `/workspaces/${ws}`;
+      assert.equal((await server.request('POST', `${base}/document-schemas`, { schema: SCHEMA })).status, 201);
+      const canary = 'canary.s18@clientmail.in';
+      const phone = '98765 43210';
+      const md = `# Statement\n\nStatement No: ST-77 (queries to ${canary} or ${phone})\n\nTotal payable: 1,350.00\n`;
+      const src = (await server.request('POST', `${base}/sources?filename=statement.md`, Buffer.from(md))).json<{ sourceId: string }>();
+      const r = await server.request('POST', `${base}/sources/${src.sourceId}/field-readings`, { schemaId: SCHEMA.id });
+      assert.equal(r.status, 201, r.bodyText);
+      // the API answer is what Studio, the CLI and any integration show: the quote is scrubbed on the wire
+      const f = r.json<{ reading: { fields: Record<string, { value: unknown; quote: string }> } }>().reading.fields;
+      const q = f['statement_number']!.quote;
+      assert.ok(!q.includes(canary) && !q.includes(phone), q);
+      assert.equal(q, 'Statement No: ST-77 (queries to [EMAIL] or [PHONE])');
+      assert.equal(f['total']!.quote, 'Total payable: 1,350.00', 'a quote with nothing personal is shown as written');
+      assert.equal(f['total']!.value, 1350);
+    } finally {
+      await server.stop();
+    }
+  });
+});
