@@ -1,5 +1,6 @@
 import { connect as netConnect, type Socket } from 'node:net';
 import { connect as tlsConnect, type TLSSocket } from 'node:tls';
+import { assertConnectable, pinnedLookup, type Resolver } from './net.js';
 import { ConnectorError, type Connector, type Json } from './types.js';
 
 export interface SmtpMessage {
@@ -40,6 +41,10 @@ export interface SmtpConfig {
   readonly maxBodyBytes: number;
   readonly userSecret?: string;
   readonly passwordSecret?: string;
+  /** C8: the server's address must be public unless the operator allows private networks (local test servers, a private deployment). */
+  readonly allowPrivateNetwork?: boolean;
+  /** Injected in tests; the system resolver otherwise. */
+  readonly resolve?: Resolver;
 }
 
 const ADDR = /^[A-Za-z0-9._%+-]{1,64}@[A-Za-z0-9.-]{1,253}\.[A-Za-z]{2,}$/;
@@ -142,11 +147,29 @@ export function nodeSmtpTransport(cfg: SmtpConfig): SmtpTransport {
   return {
     async send(m, auth, signal) {
       const sock: Socket | TLSSocket = await new Promise((resolve, reject) => {
-        const onErr = (e: Error): void => reject(new ConnectorError('FAILED', `smtp connect failed: ${e.message}`, 'none'));
+        const onErr = (e: NodeJS.ErrnoException): void =>
+          reject(
+            e.code === 'EXO_PRIVATE_ADDRESS'
+              ? new ConnectorError('DENIED', `smtp server refused: ${e.message}`, 'none')
+              : new ConnectorError('FAILED', `smtp connect failed: ${e.message}`, 'none'),
+          );
+        try {
+          assertConnectable(cfg.host, cfg.allowPrivateNetwork);
+        } catch (e) {
+          onErr(e as NodeJS.ErrnoException);
+          return;
+        }
+        // C8: resolved once, vetted, and connected to that same answer (no rebinding between check and connect).
+        const lookup = pinnedLookup({
+          allowPrivate: cfg.allowPrivateNetwork === true,
+          ...(cfg.resolve !== undefined ? { resolve: cfg.resolve } : {}),
+        });
         const s =
           cfg.security === 'tls'
-            ? tlsConnect({ host: cfg.host, port: cfg.port, servername: cfg.host, minVersion: 'TLSv1.2' }, () => resolve(s))
-            : netConnect({ host: cfg.host, port: cfg.port }, () => resolve(s));
+            ? tlsConnect({ host: cfg.host, port: cfg.port, servername: cfg.host, minVersion: 'TLSv1.2', lookup: lookup as never }, () =>
+                resolve(s),
+              )
+            : netConnect({ host: cfg.host, port: cfg.port, lookup: lookup as never }, () => resolve(s));
         s.once('error', onErr);
       });
       signal.addEventListener('abort', () => sock.destroy());

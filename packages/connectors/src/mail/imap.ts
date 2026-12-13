@@ -1,5 +1,6 @@
 import { connect as netConnect, type Socket } from 'node:net';
 import { connect as tlsConnect } from 'node:tls';
+import { assertConnectable, pinnedLookup, type Resolver } from '../net.js';
 import { ConnectorError } from '../types.js';
 
 /**
@@ -14,6 +15,9 @@ export interface ImapConfig {
   readonly user: string;
   readonly password?: string;
   readonly accessToken?: string;
+  /** C8: the server's address must be public unless the operator allows private networks. */
+  readonly allowPrivateNetwork?: boolean;
+  readonly resolve?: Resolver;
 }
 
 export interface SentLookup {
@@ -82,11 +86,29 @@ export function imapSentLookup(cfg: ImapConfig): SentLookup {
     async has(messageId, signal) {
       if (!/^<[A-Za-z0-9._@-]{1,300}>$/.test(messageId)) throw new ConnectorError('DENIED', 'invalid message id');
       const sock: Socket = await new Promise((resolve, reject) => {
+        const onErr = (e: NodeJS.ErrnoException): void =>
+          reject(
+            e.code === 'EXO_PRIVATE_ADDRESS'
+              ? new ConnectorError('DENIED', `imap server refused: ${e.message}`)
+              : new ConnectorError('FAILED', `imap connect failed: ${e.message}`),
+          );
+        try {
+          assertConnectable(cfg.host, cfg.allowPrivateNetwork);
+        } catch (e) {
+          onErr(e as NodeJS.ErrnoException);
+          return;
+        }
+        const lookup = pinnedLookup({
+          allowPrivate: cfg.allowPrivateNetwork === true,
+          ...(cfg.resolve !== undefined ? { resolve: cfg.resolve } : {}),
+        });
         const s =
           cfg.security === 'tls'
-            ? tlsConnect({ host: cfg.host, port: cfg.port, servername: cfg.host, minVersion: 'TLSv1.2' }, () => resolve(s))
-            : netConnect({ host: cfg.host, port: cfg.port }, () => resolve(s));
-        s.once('error', (e) => reject(new ConnectorError('FAILED', `imap connect failed: ${e.message}`)));
+            ? tlsConnect({ host: cfg.host, port: cfg.port, servername: cfg.host, minVersion: 'TLSv1.2', lookup: lookup as never }, () =>
+                resolve(s),
+              )
+            : netConnect({ host: cfg.host, port: cfg.port, lookup: lookup as never }, () => resolve(s));
+        s.once('error', onErr);
       });
       signal.addEventListener('abort', () => sock.destroy());
       // Credentials only over TLS; plain text is allowed to loopback only (local test servers), where nothing can intercept it.

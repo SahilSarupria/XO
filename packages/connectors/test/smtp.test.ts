@@ -20,6 +20,8 @@ const cfg = {
   from: 'desk@corp.example',
   allowedRecipientDomains: ['corp.example'],
   maxBodyBytes: 2000,
+  // the fake server is on loopback; C8 refuses private addresses unless the operator allows them
+  allowPrivateNetwork: true,
 };
 const manifest = {
   connectors: [

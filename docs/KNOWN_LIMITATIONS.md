@@ -26,7 +26,7 @@ This is the single list of what is **not** true or **not** verified. What **is**
 
 - Neither the API nor `xo serve` has had an independent security review. P-4 added per-credential limits, security headers on every response, certificate renewal without a restart, a signed rotating refusal log, CI scans and a threat model (`docs/security/THREAT_MODEL.md`); still open: limits are per process, bearer tokens replay if TLS is defeated, a holder of the log key can rewrite the whole log, and the ZAP and gitleaks jobs are informational until reviewed.
 - MCP stdio servers are confined by default on Linux. The bubblewrap path has not run on a real host here (its adversarial tests are skipped without bubblewrap). macOS and Windows have no confinement.
-- The older `http` connector resolves DNS and then connects by name (DNS-rebinding race not closed; the webhook connectors close it for themselves). The SQLite driver is synchronous. SMTP is tested only against a fake server.
+- The SQLite driver is synchronous. SMTP is tested only against a fake server. (C8 closed: every connector that opens a socket by name, `http`, MCP over HTTP, SMTP and IMAP, vets the DNS answer and connects to that same answer, so rebinding cannot reach a private address; `packages/connectors/test/dns-rebinding.test.ts`. An `http` connector given its own injected `fetch` is the caller's transport and is not pinned.)
 - Quoted source sentences are scrubbed only in the workflows component and report.
 
 ## Automation reach

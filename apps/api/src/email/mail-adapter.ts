@@ -101,6 +101,8 @@ export function createMailAdapter(deps: MailAdapterDeps): ExternalToolAdapter {
     const common = { from: sender, recipientPolicy, attachments: deps.attachments };
     const token = (): string => revealSecret(h.accessToken as Secret);
     if (h.record.kind === 'basic') {
+      // C8: a customer-supplied mail server must have a public address; only the operator's egress policy opens private networks.
+      const privateNet = deps.endpoints?.egress?.allowPrivateNetwork === true ? { allowPrivateNetwork: true } : {};
       const [smtpPart = '', imapPart] = (h.record.host ?? '').split('|');
       const tier = imapPart === undefined || imapPart === '' ? 'send_only' : 'smtp_imap';
       const smtp = hostPort(smtpPart, 587);
@@ -112,9 +114,18 @@ export function createMailAdapter(deps: MailAdapterDeps): ExternalToolAdapter {
         maxAttachmentBytes,
         limits,
         tier,
-        smtp: { host: smtp.host, port: smtp.port, security: smtp.port === 465 ? 'tls' : 'starttls' },
+        smtp: { host: smtp.host, port: smtp.port, security: smtp.port === 465 ? 'tls' : 'starttls', ...privateNet },
         ...(imap !== undefined
-          ? { imap: { host: imap.host, port: imap.port, security: 'tls' as const, user: h.record.username ?? sender, password } }
+          ? {
+              imap: {
+                host: imap.host,
+                port: imap.port,
+                security: 'tls' as const,
+                user: h.record.username ?? sender,
+                password,
+                ...privateNet,
+              },
+            }
           : {}),
         auth: () => ({ user: h.record.username ?? sender, password }),
       });

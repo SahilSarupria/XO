@@ -1,8 +1,6 @@
 import { spawn, type ChildProcessWithoutNullStreams } from 'node:child_process';
-import { lookup } from 'node:dns/promises';
-import { isIP } from 'node:net';
 import type { Confinement } from './confine.js';
-import { isPrivateAddress } from './net.js';
+import { pinnedFetch } from './pinned-fetch.js';
 import { ConnectorError, type Connector, type Json } from './types.js';
 
 /**
@@ -216,29 +214,23 @@ class HttpRpc implements Rpc {
     private readonly maxBytes: number,
     private readonly allowPrivate: boolean,
   ) {}
-  private async guard(): Promise<void> {
-    if (this.allowPrivate) return;
-    const addrs =
-      isIP(this.url.hostname) !== 0
-        ? [this.url.hostname.replace(/^\[|\]$/g, '')]
-        : (await lookup(this.url.hostname, { all: true })).map((r) => r.address);
-    if (addrs.length === 0 || addrs.some(isPrivateAddress))
-      throw new ConnectorError('DENIED', `mcp host ${this.url.hostname} resolves to a private or unresolvable address`);
-  }
   private async post(body: unknown, signal: AbortSignal): Promise<Response> {
-    await this.guard();
-    const res = await fetch(this.url, {
-      method: 'POST',
-      headers: {
-        'content-type': 'application/json',
-        accept: 'application/json, text/event-stream',
-        ...this.headers,
-        ...(this.session !== undefined ? { 'mcp-session-id': this.session } : {}),
+    // C8: the address is vetted and used for the connection in one DNS answer, so rebinding cannot reach a private address.
+    const res = await pinnedFetch(
+      this.url,
+      {
+        method: 'POST',
+        headers: {
+          'content-type': 'application/json',
+          accept: 'application/json, text/event-stream',
+          ...this.headers,
+          ...(this.session !== undefined ? { 'mcp-session-id': this.session } : {}),
+        },
+        body: JSON.stringify(body),
+        signal,
       },
-      body: JSON.stringify(body),
-      redirect: 'manual',
-      signal,
-    });
+      { allowPrivate: this.allowPrivate },
+    );
     if (res.status >= 300 && res.status < 400) throw new ConnectorError('DENIED', 'redirect refused');
     const sid = res.headers.get('mcp-session-id');
     if (sid !== null) this.session = sid;

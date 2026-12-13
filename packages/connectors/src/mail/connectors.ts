@@ -71,7 +71,7 @@ function keyOf(ctx: OperationContext): string {
 }
 
 export interface SmtpMailConfig extends MailCommon {
-  readonly smtp: Pick<SmtpConfig, 'host' | 'port' | 'security'>;
+  readonly smtp: Pick<SmtpConfig, 'host' | 'port' | 'security' | 'allowPrivateNetwork'>;
   /** `smtp_imap` looks up the Sent folder; `send_only` has no lookup and every unknown outcome waits for a person. */
   readonly tier: 'smtp_imap' | 'send_only';
   readonly imap?: ImapConfig;

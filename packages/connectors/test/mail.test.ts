@@ -63,8 +63,8 @@ test('tier 2: SMTP sends an attachment with the deterministic Message-ID, and th
       {
         ...common,
         tier: 'smtp_imap',
-        smtp: { host: '127.0.0.1', port: smtp.port, security: 'none' },
-        imap: { host: '127.0.0.1', port: imap.port, security: 'none', user: FROM, accessToken: 'fake-token' },
+        smtp: { host: '127.0.0.1', port: smtp.port, security: 'none', allowPrivateNetwork: true },
+        imap: { host: '127.0.0.1', port: imap.port, security: 'none', allowPrivateNetwork: true, user: FROM, accessToken: 'fake-token' },
         auth: () => undefined,
       },
       { ...noSleep, retry: { delaysMs: [0, 0] } },
@@ -88,10 +88,18 @@ test('the same send goes through all three tiers with the same arguments and the
   const imap = await fakeImap(box);
   const gm = await fakeGmail(newMailbox());
   try {
-    const smtpCfg = { ...common, smtp: { host: '127.0.0.1', port: smtp.port, security: 'none' as const }, auth: () => undefined };
+    const smtpCfg = {
+      ...common,
+      smtp: { host: '127.0.0.1', port: smtp.port, security: 'none' as const, allowPrivateNetwork: true },
+      auth: () => undefined,
+    };
     const t1 = gmail(gm.baseUrl);
     const t2 = smtpMailConnector(
-      { ...smtpCfg, tier: 'smtp_imap', imap: { host: '127.0.0.1', port: imap.port, security: 'none', user: FROM, accessToken: 't' } },
+      {
+        ...smtpCfg,
+        tier: 'smtp_imap',
+        imap: { host: '127.0.0.1', port: imap.port, security: 'none', allowPrivateNetwork: true, user: FROM, accessToken: 't' },
+      },
       noSleep,
     );
     const t3 = smtpMailConnector({ ...smtpCfg, tier: 'send_only' }, noSleep);
@@ -121,7 +129,7 @@ test('attachment substitution, a missing file and an oversize total are refused 
           attachments: s,
           maxAttachmentBytes: max,
           tier: 'send_only',
-          smtp: { host: '127.0.0.1', port: smtp.port, security: 'none' },
+          smtp: { host: '127.0.0.1', port: smtp.port, security: 'none', allowPrivateNetwork: true },
           auth: () => undefined,
         },
         noSleep,
@@ -151,7 +159,7 @@ test('recipients: default deny; a confirmed record or an explicit workspace rule
           ...common,
           recipientPolicy: p,
           tier: 'send_only',
-          smtp: { host: '127.0.0.1', port: smtp.port, security: 'none' },
+          smtp: { host: '127.0.0.1', port: smtp.port, security: 'none', allowPrivateNetwork: true },
           auth: () => undefined,
         },
         noSleep,
@@ -181,8 +189,8 @@ test('tier 2 unknown outcome: a dropped connection is unknown, and the Sent look
       {
         ...common,
         tier: 'smtp_imap',
-        smtp: { host: '127.0.0.1', port: smtp.port, security: 'none' },
-        imap: { host: '127.0.0.1', port: imap.port, security: 'none', user: FROM, accessToken: 't' },
+        smtp: { host: '127.0.0.1', port: smtp.port, security: 'none', allowPrivateNetwork: true },
+        imap: { host: '127.0.0.1', port: imap.port, security: 'none', allowPrivateNetwork: true, user: FROM, accessToken: 't' },
         auth: () => undefined,
       },
       { ...noSleep, retry: { delaysMs: [0, 0] } },
@@ -209,7 +217,12 @@ test('UAC-8: 300 sends with a connection loss mid-batch: one unknown, no blind r
   const smtp = await fakeSmtp(box, { dropAtMessage: 150, storeOnDrop: false });
   try {
     const c = smtpMailConnector(
-      { ...common, tier: 'send_only', smtp: { host: '127.0.0.1', port: smtp.port, security: 'none' }, auth: () => undefined },
+      {
+        ...common,
+        tier: 'send_only',
+        smtp: { host: '127.0.0.1', port: smtp.port, security: 'none', allowPrivateNetwork: true },
+        auth: () => undefined,
+      },
       noSleep,
     );
     const unknown: number[] = [];
@@ -312,7 +325,7 @@ test('pacing and the daily cap are enforced per connection', async () => {
         ...common,
         limits: { pacingMs: 5000, dailyCap: 2 },
         tier: 'send_only',
-        smtp: { host: '127.0.0.1', port: smtp.port, security: 'none' },
+        smtp: { host: '127.0.0.1', port: smtp.port, security: 'none', allowPrivateNetwork: true },
         auth: () => undefined,
       },
       { now: () => now, sleep: async (ms) => void (waits.push(ms), (now += ms)) },
@@ -338,7 +351,12 @@ test('errors never carry addresses, subjects, bodies or tokens', async () => {
     for (const c of [
       gmail(gm.baseUrl),
       smtpMailConnector(
-        { ...common, tier: 'send_only', smtp: { host: '127.0.0.1', port: smtp.port, security: 'none' }, auth: () => undefined },
+        {
+          ...common,
+          tier: 'send_only',
+          smtp: { host: '127.0.0.1', port: smtp.port, security: 'none', allowPrivateNetwork: true },
+          auth: () => undefined,
+        },
         noSleep,
       ),
     ])
