@@ -1101,3 +1101,68 @@
   display: grid;
   gap: var(--s-3);
 }
+
+/* ---- a row's "More" menu ---- */
+.k-menu-wrap {
+  position: relative;
+  display: inline-flex;
+}
+.k-menu-button[aria-expanded='true'] {
+  background: var(--neutral-wash);
+  color: var(--text-1);
+}
+.k-menu {
+  position: absolute;
+  top: calc(100% + var(--s-1));
+  right: 0;
+  z-index: var(--z-menu);
+  display: grid;
+  min-width: 13rem;
+  padding: var(--s-1);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius);
+  background: var(--surface-3);
+  box-shadow: var(--shadow-2);
+}
+.k-menu-item {
+  display: grid;
+  gap: 2px;
+  padding: var(--s-2) var(--s-3);
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--text-1);
+  font: inherit;
+  font-size: var(--fs-14);
+  text-align: left;
+  cursor: pointer;
+}
+.k-menu-item:hover,
+.k-menu-item:focus-visible {
+  background: var(--neutral-wash);
+  outline: none;
+}
+.k-menu-item[data-tone='danger'] {
+  color: var(--danger);
+}
+.k-menu-item[aria-disabled='true'] {
+  color: var(--text-3);
+  cursor: not-allowed;
+}
+.k-menu-why {
+  font-size: var(--fs-12);
+  color: var(--text-3);
+}
+.k-dialog-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--s-2);
+}
+
+/* A tab's panel starts a little below its tabs, and shows no focus ring when focused by a click. */
+.k-tabpanel {
+  padding-top: var(--s-5);
+}
+.k-tabpanel:focus:not(:focus-visible) {
+  outline: none;
+}

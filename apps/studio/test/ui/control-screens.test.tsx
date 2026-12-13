@@ -339,7 +339,7 @@ describe('UW-12b control screens', () => {
 });
 
 describe('payments from trying rules in shadow', () => {
-  it('the Inbox says how many wait for a person and opens Your business', async () => {
+  it('the Inbox says how many wait for a person and opens them where the rules are', async () => {
     const api = new FakeXo();
     api.matchingRuns = [
       {
@@ -355,7 +355,7 @@ describe('payments from trying rules in shadow', () => {
     const user = await inbox(api);
     const note = await screen.findByText(/2 payments from trying your rules in shadow wait for a person/);
     await user.click(within(note).getByRole('button', { name: 'Open them' }));
-    expect(await screen.findByRole('heading', { name: 'Your business' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Rules tried on payments' })).toBeInTheDocument();
     expect(await screen.findByText('2 wait for a person')).toBeInTheDocument();
   });
 });

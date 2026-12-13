@@ -49,7 +49,7 @@ export function TasksSection(props: {
   onOpenWork?: () => void;
   /** The caller's role, used only to decide what to offer; the platform enforces every action. */
   role?: WorkspaceRole;
-  /** G-8b: payments a shadow matching run did not settle wait for a person under Your business. */
+  /** G-8b: payments a shadow matching run did not settle wait for a person under Sources, Rules. */
   onOpenBusiness?: () => void;
 }) {
   const { client, mode } = useSession();

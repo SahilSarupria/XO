@@ -2392,8 +2392,73 @@ html[data-bottom-bar='on'] .cmdbar-kbd {
   border-bottom: 1px solid var(--border);
 }
 
-/* Your business: ranked candidates as plain cards, the rank a quiet numeral beside the title. */
-.bm-candidates {
+/* Your business: a glance at the numbers, then ranked ideas as cards, then each process as a list of its steps. */
+.bm {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-6);
+}
+.bm-head h2 {
+  margin: 0 0 var(--s-1);
+}
+.bm-head p {
+  margin: 0;
+  max-width: var(--measure);
+}
+.bm-stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr));
+  gap: var(--s-3);
+  margin: 0;
+}
+.bm-stats > div {
+  padding: var(--s-3) var(--s-4);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface-1);
+}
+.bm-stats > div[data-attention] {
+  border-color: var(--attention);
+}
+.bm-stats dt {
+  font-size: var(--fs-13);
+  color: var(--text-2);
+}
+.bm-stats dd {
+  display: flex;
+  align-items: baseline;
+  gap: var(--s-2);
+  margin: var(--s-1) 0 0;
+  font-size: var(--fs-24);
+  font-weight: var(--fw-strong);
+  font-variant-numeric: tabular-nums;
+  color: var(--text-1);
+}
+.bm-stat-of {
+  font-size: var(--fs-14);
+  font-weight: var(--fw-regular);
+  color: var(--text-2);
+}
+.bm-stat-link {
+  margin-left: auto;
+  font-size: var(--fs-14);
+  font-weight: var(--fw-regular);
+}
+.bm-section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-3);
+}
+.bm-section-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--s-2) var(--s-4);
+}
+.bm-section-head h3 {
+  margin: 0;
+}
+.bm-ideas {
   list-style: none;
   margin: 0;
   padding: 0;
@@ -2401,49 +2466,340 @@ html[data-bottom-bar='on'] .cmdbar-kbd {
   flex-direction: column;
   gap: var(--s-3);
 }
-.bm-candidate {
+.bm-idea {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: start;
+  gap: var(--s-4);
+  padding: var(--s-4) var(--s-5);
   border: 1px solid var(--border);
-  border-radius: var(--radius);
-  padding: var(--s-3) var(--s-4);
+  border-radius: var(--radius-lg);
   background: var(--surface-1);
 }
-.bm-candidate-head {
-  align-items: baseline;
-  flex-wrap: wrap;
-}
 .bm-rank {
-  font-variant-numeric: tabular-nums;
+  display: grid;
+  place-items: center;
+  width: 1.75rem;
+  height: 1.75rem;
+  border-radius: 50%;
+  background: var(--surface-3);
   color: var(--text-2);
-  min-width: 1.5em;
+  font-size: var(--fs-13);
+  font-variant-numeric: tabular-nums;
 }
-.bm-steps {
-  margin: 0;
-  padding-left: var(--s-5);
+.bm-idea[data-ready] .bm-rank {
+  background: var(--accent-wash);
+  color: var(--accent);
+}
+.bm-idea-body {
   display: flex;
   flex-direction: column;
+  gap: var(--s-2);
+  min-width: 0;
+}
+.bm-idea-title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s-2);
+}
+.bm-idea-title h4 {
+  margin: 0 var(--s-1) 0 0;
+  font-size: var(--fs-16);
+}
+.bm-idea-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s-1) var(--s-4);
+  margin: 0;
+  font-size: var(--fs-14);
+  color: var(--text-2);
+}
+.bm-idea-goal {
+  margin: 0;
+  font-size: var(--fs-14);
+  color: var(--text-1);
+}
+.bm-idea-goal span {
+  color: var(--text-2);
+}
+.bm-stat-none {
+  color: var(--text-2);
+  font-weight: var(--fw-regular);
+  font-size: var(--fs-20);
+}
+.bm-ready {
+  margin: 0;
+  font-size: var(--fs-14);
+  color: var(--positive);
+}
+.bm-needs {
+  padding: var(--s-2) var(--s-3);
+  border-left: 2px solid var(--attention);
+  background: var(--attention-wash);
+  border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+  font-size: var(--fs-14);
+}
+.bm-needs p {
+  margin: 0;
+  font-weight: var(--fw-medium);
+}
+.bm-needs ul {
+  margin: var(--s-1) 0 var(--s-1);
+  padding-left: var(--s-5);
+}
+.bm-idea-actions {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
   gap: var(--s-1);
+  text-align: right;
+}
+.bm-try {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-3);
+  padding: var(--s-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+.bm-try p {
+  margin: 0;
+}
+.bm-try-fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr));
+  gap: var(--s-3);
+}
+.bm-process {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-3);
+  padding: var(--s-4) var(--s-5);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--surface-1);
+}
+.bm-process-head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: var(--s-3);
+}
+.bm-process-head h4 {
+  margin: 0;
+  font-size: var(--fs-16);
+}
+.bm-process-head p {
+  margin: var(--s-1) 0 0;
+}
+.bm-process-score {
+  display: grid;
+  grid-template-columns: auto auto;
+  align-items: baseline;
+  column-gap: var(--s-2);
+  min-width: 10rem;
+}
+.bm-process-n {
+  font-size: var(--fs-20);
+  font-weight: var(--fw-strong);
+  font-variant-numeric: tabular-nums;
+}
+.bm-meter {
+  grid-column: 1 / -1;
+  height: 4px;
+  margin-top: var(--s-1);
+  border-radius: var(--radius-pill);
+  background: var(--surface-3);
+  overflow: hidden;
+}
+.bm-meter span {
+  display: block;
+  height: 100%;
+  background: var(--accent);
+}
+.bm-steps {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+}
+.bm-steps li {
+  display: grid;
+  grid-template-columns: 1.5rem minmax(0, 1fr);
+  gap: var(--s-2);
+  padding: var(--s-2) 0;
+  border-top: 1px solid var(--border);
+}
+.bm-steps li:first-child {
+  border-top: 0;
+}
+.bm-step-mark {
+  display: grid;
+  place-items: center;
+  width: 1.25rem;
+  height: 1.25rem;
+  margin-top: 2px;
+  border-radius: 50%;
+  background: var(--attention-wash);
+  color: var(--attention);
+  font-size: var(--fs-12);
+}
+.bm-steps li[data-understood] .bm-step-mark {
+  background: var(--positive-wash);
+  color: var(--positive);
+}
+.bm-step-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.bm-step-meta {
+  font-size: var(--fs-13);
+  color: var(--text-2);
+}
+.bm-process-facts {
+  display: grid;
+  gap: var(--s-2);
+  margin: 0;
+  padding-top: var(--s-3);
+  border-top: 1px solid var(--border);
+  font-size: var(--fs-14);
+}
+.bm-process-facts > div {
+  display: grid;
+  grid-template-columns: 8rem minmax(0, 1fr);
+  gap: var(--s-3);
+}
+.bm-process-facts dt {
+  color: var(--text-2);
+}
+.bm-process-facts dd {
+  margin: 0;
+}
+.bm-process-facts ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.bm-footnote {
+  padding: var(--s-3) var(--s-4);
+  border: 1px dashed var(--border-strong);
+  border-radius: var(--radius);
+  font-size: var(--fs-14);
+  color: var(--text-2);
+}
+.bm-footnote h3 {
+  margin: 0 0 var(--s-1);
+  font-size: var(--fs-14);
+  color: var(--text-1);
+}
+.bm-footnote ul {
+  margin: 0;
+  padding-left: var(--s-5);
+}
+@media (max-width: 52rem) {
+  .bm-idea {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+  .bm-idea-actions {
+    grid-column: 1 / -1;
+    align-items: stretch;
+    text-align: left;
+  }
+  .bm-process-facts > div {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 2px;
+  }
 }
 
-/* Rule readings: the sentence a person decides is quoted as written. */
+/* Decision rules from manuals: each reading a card; its open sentences quoted as written, with why and what was proposed. */
+.rr {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-3);
+  margin-bottom: var(--s-6);
+}
+.rr-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--s-3) var(--s-5);
+}
+.rr-head h3 {
+  margin: 0 0 var(--s-1);
+}
+.rr-head p {
+  margin: 0;
+  max-width: var(--measure);
+}
+.rr-read {
+  display: flex;
+  align-items: flex-end;
+  gap: var(--s-2);
+}
+.rr-card[data-open] {
+  border-left: 3px solid var(--attention);
+}
+.rr-card h4 {
+  margin: 0;
+  font-size: var(--fs-16);
+}
 .rr-panel {
-  border-left: 2px solid var(--border-strong);
-  padding-left: var(--s-4);
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-3);
+  margin-top: var(--s-2);
+}
+.rr-panel > p {
+  margin: 0;
 }
 .rr-open {
   list-style: none;
   margin: 0;
   padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-4);
 }
 .rr-sentence {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-2);
+  padding-top: var(--s-4);
   border-top: 1px solid var(--border);
-  padding-top: var(--s-3);
 }
-.rr-quote {
+.rr-sentence:first-child {
+  padding-top: 0;
+  border-top: 0;
+}
+.rr-why,
+.rr-proposal {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-1);
+  font-size: var(--fs-14);
+}
+.rr-why ul {
   margin: 0;
-  padding: var(--s-2) var(--s-3);
-  background: var(--surface-2);
+  padding-left: var(--s-5);
+  color: var(--text-2);
+}
+.rr-why-label {
+  font-size: var(--fs-12);
+  font-weight: var(--fw-medium);
+  color: var(--text-2);
+}
+.rr-proposal code {
+  align-self: flex-start;
+  padding: var(--s-1) var(--s-2);
   border-radius: var(--radius-sm);
-  font-size: var(--text-sm);
+  background: var(--surface-2);
+  font-family: var(--font-mono);
+  font-size: var(--fs-13);
+  white-space: pre-wrap;
 }
 
 /* A shadow matching run: each file's column choices grouped, each payment for a person on its own line. */

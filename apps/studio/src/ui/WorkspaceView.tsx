@@ -65,6 +65,7 @@ import type { AskPlace } from '../platform/wire-ask';
 import { WorkspaceMenu } from './WorkspaceMenu';
 import type { FrameLayout } from './AppChrome';
 import { BusinessMap } from './BusinessMap';
+import { RuleReadings } from './RuleReadings';
 
 type View = Section;
 
@@ -125,11 +126,6 @@ export function WorkspaceView(props: {
   const { client, mode, setMode, signOut } = useSession();
   const ws = props.workspace.workspaceId;
   const [view, setView, replaceView, openWorkflow, openRun] = useSectionRoute(ws);
-  // which Knowledge view opens: the Inbox can send a person straight to Your business
-  const [knowledgeTab, setKnowledgeTab] = useState<'known' | 'business'>('known');
-  useEffect(() => {
-    if (view !== 'whatxoknows') setKnowledgeTab('known');
-  }, [view]);
   const [setupView, setSetupView] = useState<SetupView>('documents');
   const [settingsTab, setSettingsTab] = useState<SettingsTab>(props.initialSettingsTab ?? 'General');
   const [pickedCompilation, setPickedCompilation] = useState<string | undefined>();
@@ -667,8 +663,8 @@ export function WorkspaceView(props: {
         />
       ) : null}
       <div
-        className="place-panel"
         {...(placeTabs.length > 0 ? tabPanelProps('place', placeTabs.some((v) => v.section === view) ? view : placeTabs[0]!.section) : {})}
+        className={placeTabs.length > 0 ? 'place-panel k-tabpanel' : 'place-panel'}
       >
         <ErrorBoundary resetKey={view} onError={(e, c) => reporter?.report('render', e, c)} onHome={() => setView('home')}>
           <Suspense fallback={<Skeleton label="Loading" />}>
@@ -738,10 +734,7 @@ export function WorkspaceView(props: {
                 planWaiting={planWaitingList}
                 onOpenWork={() => setView('work')}
                 onOpenActivity={() => setView('activity')}
-                onOpenBusiness={() => {
-                  setKnowledgeTab('business');
-                  setView('whatxoknows');
-                }}
+                onOpenBusiness={() => goToTarget('rules')}
                 onChanged={refreshAll}
               />
             ) : null}
@@ -751,9 +744,16 @@ export function WorkspaceView(props: {
             {view === 'whatxoknows' || view === 'knowledge' ? (
               <KnowledgeScreen
                 key={view}
-                initial={view === 'knowledge' ? 'records' : knowledgeTab}
+                initial={view === 'knowledge' ? 'records' : 'known'}
                 known={<WhatXoKnows workspaceId={ws} {...(props.workspace.role !== undefined ? { role: props.workspace.role } : {})} />}
-                business={<BusinessMap workspaceId={ws} role={props.workspace.role} onOpenWorkflow={(id) => openWorkflow(id)} />}
+                business={
+                  <BusinessMap
+                    workspaceId={ws}
+                    role={props.workspace.role}
+                    onOpenWorkflow={(id) => openWorkflow(id)}
+                    onOpenRules={() => goToTarget('rules')}
+                  />
+                }
                 records={<KnowledgeSection />}
               />
             ) : null}
@@ -860,16 +860,19 @@ export function WorkspaceView(props: {
                     }}
                   />
                 ) : (
-                  <ReviewSection
-                    workspaceId={ws}
-                    compilation={activeCompilation}
-                    compilations={succeeded}
-                    onPickCompilation={setPickedCompilation}
-                    caps={caps.state}
-                    executions={execList}
-                    onChanged={refreshAll}
-                    goToContext={() => setSetupView('documents')}
-                  />
+                  <>
+                    <RuleReadings workspaceId={ws} role={props.workspace.role} onChanged={refreshAll} />
+                    <ReviewSection
+                      workspaceId={ws}
+                      compilation={activeCompilation}
+                      compilations={succeeded}
+                      onPickCompilation={setPickedCompilation}
+                      caps={caps.state}
+                      executions={execList}
+                      onChanged={refreshAll}
+                      goToContext={() => setSetupView('documents')}
+                    />
+                  </>
                 )}
               </>
             ) : null}

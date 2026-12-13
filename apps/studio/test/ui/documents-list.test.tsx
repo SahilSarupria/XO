@@ -70,19 +70,27 @@ describe('the documents list', () => {
     expect(within(copy).getByText(/the same file as “Claims SOP.pdf”/)).toBeInTheDocument();
     const first = screen.getByRole('heading', { name: 'Claims SOP.pdf' }).closest('li')!;
     expect(within(first).queryByText(/the same file as/)).not.toBeInTheDocument();
-    await user.click(within(first).getByRole('button', { name: 'Download Claims SOP.pdf' }));
+    // the row keeps one primary action; the rest are under its More menu
+    await user.click(within(first).getByRole('button', { name: 'More for Claims SOP.pdf' }));
+    await user.click(screen.getByRole('menuitem', { name: 'Download' }));
     expect(saved).toEqual(['Claims SOP.pdf']);
     expect(calls).toContainEqual({ method: 'GET', path: '/workspaces/ws_1/sources/src_1/content' });
-    await user.click(within(copy).getByRole('button', { name: 'Remove' }));
-    await user.click(within(copy).getByRole('button', { name: 'Remove Claims SOP (copy).pdf' }));
+    await user.click(within(copy).getByRole('button', { name: 'More for Claims SOP (copy).pdf' }));
+    await user.click(screen.getByRole('menuitem', { name: 'Remove…' }));
+    // removing asks first, and says what happens
+    const ask = screen.getByRole('alertdialog', { name: 'Remove Claims SOP (copy).pdf?' });
+    expect(within(ask).getByText(/What XO already found in it stays/)).toBeInTheDocument();
+    await user.click(within(ask).getByRole('button', { name: 'Remove Claims SOP (copy).pdf' }));
     expect(calls).toContainEqual({ method: 'DELETE', path: '/workspaces/ws_1/sources/src_2' });
     expect(changed).toHaveBeenCalled();
   });
 
-  it('a viewer can download but not remove', () => {
+  it('a viewer can download but not remove', async () => {
     show('viewer');
+    const user = userEvent.setup();
     const first = screen.getByRole('heading', { name: 'Claims SOP.pdf' }).closest('li')!;
-    expect(within(first).getByRole('button', { name: 'Download Claims SOP.pdf' })).toBeInTheDocument();
-    expect(within(first).queryByRole('button', { name: 'Remove' })).not.toBeInTheDocument();
+    await user.click(within(first).getByRole('button', { name: 'More for Claims SOP.pdf' }));
+    expect(screen.getByRole('menuitem', { name: 'Download' })).toBeInTheDocument();
+    expect(screen.queryByRole('menuitem', { name: 'Remove…' })).not.toBeInTheDocument();
   });
 });

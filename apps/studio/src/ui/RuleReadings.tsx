@@ -10,7 +10,7 @@ import { can } from '../domain/access';
 import type { ApiProblem } from '../platform/client';
 import type { ClauseProposalView, ProposedStepView, RuleReadingView } from '../platform/wire-business';
 import { Banner, DataTable, Disclosure, Field, Select, TextArea, TextField, type Column } from './kit';
-import { Badge, Button, ProblemNotice, Skeleton, formatWhen, loadedValue, useLoad } from './primitives';
+import { Badge, Button, ProblemNotice, Skeleton, When, loadedValue, useLoad } from './primitives';
 import { MatchingRunForm, MatchingRunList } from './MatchingRuns';
 import { useSession } from './session';
 
@@ -36,91 +36,108 @@ export function RuleReadings(props: { workspaceId: string; role?: WorkspaceRole 
   const canAuthor = can(props.role, 'author');
   const readings = loadedValue(list.state) ?? [];
   const chosen = sourceId !== '' ? sourceId : (readable[0]?.sourceId ?? '');
+  // nothing read yet and nothing that could be: the section stays out of the way
+  if (readings.length === 0 && readable.length === 0 && list.state.phase !== 'error')
+    return <MatchingRunList workspaceId={ws} refresh={lastRun?.tick} openRunId={lastRun?.runId} />;
   return (
-    <section className="stack" aria-labelledby="rr-h">
-      <h3 id="rr-h">Rules from your manuals</h3>
-      <p className="small muted">
-        XO reads the rules a manual states (who approves what, what is escalated, what is refused). What it could not read for sure waits
-        for you, and approvals stay held until you have decided each one.
-      </p>
+    <section className="rr" aria-labelledby="rr-h">
+      <div className="rr-head">
+        <div>
+          <h3 id="rr-h">Decision rules from your manuals</h3>
+          <p className="muted small">
+            Who approves what, what is escalated, what is refused. What XO could not read for sure waits for you here, and approvals stay
+            held until you have decided each sentence.
+          </p>
+        </div>
+        {canAuthor && readable.length > 0 ? (
+          <form
+            className="rr-read"
+            aria-label="Read the rules of a document"
+            onSubmit={(e) => {
+              e.preventDefault();
+              if (chosen === '') return;
+              setBusy(true);
+              setProblem(undefined);
+              void client.readRules(ws, chosen).then((r) => {
+                setBusy(false);
+                if (!r.ok) return setProblem(r.problem);
+                list.reload();
+                setOpen(r.value.readingId);
+                props.onChanged?.();
+              });
+            }}
+          >
+            <Field label="Document">
+              <Select
+                value={chosen}
+                onChange={(e) => setSourceId(e.target.value)}
+                options={readable.map((s) => ({ value: s.sourceId, label: s.originalFilename }))}
+              />
+            </Field>
+            <Button type="submit" pending={busy}>
+              Read its rules
+            </Button>
+          </form>
+        ) : null}
+      </div>
+      {problem !== undefined ? <ProblemNotice problem={problem} /> : null}
       {list.state.phase === 'loading' ? <Skeleton label="Loading the rule readings" rows={2} /> : null}
       {list.state.phase === 'error' ? <ProblemNotice problem={list.state.problem} onRetry={list.reload} /> : null}
       {readings.length > 0 ? (
-        <ul className="stack" aria-label="Rule readings">
+        <ul className="list" aria-label="Rule readings">
           {readings.map((r) => (
-            <li key={r.readingId} className="row">
-              <span>
-                <strong>{r.title}</strong> <span className="small muted">read {formatWhen(r.createdAt)}</span>
-              </span>
-              {r.open === null ? (
-                <Badge tone="neutral">Its document can no longer be read</Badge>
-              ) : r.open === 0 ? (
-                <Badge tone="success">Reviewed</Badge>
-              ) : (
-                <Badge tone="warning">{r.open === 1 ? '1 sentence to decide' : `${r.open} sentences to decide`}</Badge>
-              )}
+            <li key={r.readingId} className="card rr-card" data-open={(r.open ?? 0) > 0 || undefined}>
+              <div className="card-main">
+                <div className="row between">
+                  <h4>{r.title}</h4>
+                  {r.open === null ? (
+                    <Badge tone="neutral">Its document can no longer be read</Badge>
+                  ) : r.open === 0 ? (
+                    <Badge tone="success">Every sentence decided</Badge>
+                  ) : (
+                    <Badge tone="warning">{r.open === 1 ? '1 sentence to decide' : `${r.open} sentences to decide`}</Badge>
+                  )}
+                </div>
+                <p className="muted small">
+                  Read <When iso={r.createdAt} />
+                  {r.acceptedFromModel > 0
+                    ? ` · ${r.acceptedFromModel} rule${r.acceptedFromModel === 1 ? '' : 's'} proposed by the model and checked`
+                    : ''}
+                  {r.updatedAt !== r.createdAt ? (
+                    <>
+                      {' '}
+                      · last decided <When iso={r.updatedAt} />
+                    </>
+                  ) : null}
+                </p>
+                {open === r.readingId ? (
+                  <ReadingPanel
+                    workspaceId={ws}
+                    readingId={r.readingId}
+                    canAuthor={canAuthor}
+                    onChanged={() => {
+                      list.reload();
+                      props.onChanged?.();
+                    }}
+                    onRun={(runId) => setLastRun((prev) => ({ runId, tick: (prev?.tick ?? 0) + 1 }))}
+                  />
+                ) : null}
+              </div>
               {r.open !== null ? (
-                <Button
-                  variant="quiet"
-                  aria-expanded={open === r.readingId}
-                  onClick={() => setOpen(open === r.readingId ? undefined : r.readingId)}
-                >
-                  {open === r.readingId ? 'Close' : 'Open'}
-                </Button>
+                <div className="card-actions">
+                  <Button
+                    variant={open !== r.readingId && (r.open ?? 0) > 0 ? 'primary' : 'secondary'}
+                    aria-expanded={open === r.readingId}
+                    onClick={() => setOpen(open === r.readingId ? undefined : r.readingId)}
+                  >
+                    {open === r.readingId ? 'Close' : (r.open ?? 0) > 0 ? 'Decide them' : 'Open'}
+                  </Button>
+                </div>
               ) : null}
             </li>
           ))}
         </ul>
       ) : null}
-      {open !== undefined ? (
-        <ReadingPanel
-          workspaceId={ws}
-          readingId={open}
-          canAuthor={canAuthor}
-          onChanged={() => {
-            list.reload();
-            props.onChanged?.();
-          }}
-          onRun={(runId) => setLastRun((prev) => ({ runId, tick: (prev?.tick ?? 0) + 1 }))}
-        />
-      ) : null}
-      {canAuthor ? (
-        <form
-          className="row"
-          aria-label="Read the rules of a document"
-          onSubmit={(e) => {
-            e.preventDefault();
-            if (chosen === '') return;
-            setBusy(true);
-            setProblem(undefined);
-            void client.readRules(ws, chosen).then((r) => {
-              setBusy(false);
-              if (!r.ok) return setProblem(r.problem);
-              list.reload();
-              setOpen(r.value.readingId);
-              props.onChanged?.();
-            });
-          }}
-        >
-          {readable.length > 0 ? (
-            <>
-              <Field label="Document">
-                <Select
-                  value={chosen}
-                  onChange={(e) => setSourceId(e.target.value)}
-                  options={readable.map((s) => ({ value: s.sourceId, label: s.originalFilename }))}
-                />
-              </Field>
-              <Button type="submit" pending={busy}>
-                Read its rules
-              </Button>
-            </>
-          ) : sources.state.phase === 'ready' ? (
-            <p className="small muted">A manual in Markdown, plain text or Word can be read for its rules; none has been added.</p>
-          ) : null}
-        </form>
-      ) : null}
-      {problem !== undefined ? <ProblemNotice problem={problem} /> : null}
       <MatchingRunList workspaceId={ws} refresh={lastRun?.tick} openRunId={lastRun?.runId} />
     </section>
   );
@@ -164,21 +181,12 @@ function ReadingPanel(props: {
     props.onChanged();
   };
   return (
-    <article className="stack rr-panel" aria-label="Rule reading">
-      <p className="small">
+    <article className="rr-panel" aria-label="Rule reading">
+      <p className="small muted">
         {r.recognizedSentences} of {r.decisionSentences} decision sentences read from the wording
-        {r.acceptedFromModel > 0 ? `; ${r.acceptedFromModel} more proposed by the model and checked` : ''}
-        {r.ledger.accepted + r.ledger.rejected > 0 ? `; ${r.ledger.accepted + r.ledger.rejected} decided by a person` : ''}.
+        {r.acceptedFromModel > 0 ? `, ${r.acceptedFromModel} more proposed by the model and checked` : ''}
+        {r.ledger.accepted + r.ledger.rejected > 0 ? `, ${r.ledger.accepted + r.ledger.rejected} decided by a person` : ''}.
       </p>
-      {r.heldApprovals ? (
-        <Banner tone="attention" title={r.open.length === 1 ? '1 sentence waits for you' : `${r.open.length} sentences wait for you`}>
-          Approvals in what XO builds from this document stay held until each one is decided.
-        </Banner>
-      ) : (
-        <Banner tone="positive" title="Every decision sentence is decided">
-          Compiling this document uses these rules, and nothing is held for them.
-        </Banner>
-      )}
       {r.treeProblems.length > 0 ? (
         <Banner tone="danger" title="The rules do not yet form one decision">
           <ul>
@@ -188,23 +196,8 @@ function ReadingPanel(props: {
           </ul>
         </Banner>
       ) : null}
-      {r.rules.length > 0 ? (
-        <Disclosure summary={`The rules (${r.rules.length})`}>
-          <DataTable caption="Rules read from this document" columns={columns} rows={r.rules} rowKey={(x) => x.id} />
-        </Disclosure>
-      ) : null}
-      {!r.heldApprovals && r.treeBuilt && r.inputs.length > 0 && props.canAuthor ? (
-        <Disclosure summary="Try these rules on payments, in shadow">
-          <MatchingRunForm
-            workspaceId={props.workspaceId}
-            readingId={r.readingId}
-            inputs={r.inputs}
-            onRun={(run) => props.onRun(run.runId)}
-          />
-        </Disclosure>
-      ) : null}
       {r.open.length > 0 ? (
-        <ol className="stack rr-open" aria-label="Sentences to decide">
+        <ol className="rr-open" aria-label="Sentences to decide">
           {r.open.map((o) => (
             <OpenSentence
               key={o.sentence}
@@ -217,6 +210,25 @@ function ReadingPanel(props: {
             />
           ))}
         </ol>
+      ) : (
+        <Banner tone="positive" title="Every decision sentence is decided">
+          Compiling this document uses these rules, and nothing is held for them.
+        </Banner>
+      )}
+      {!r.heldApprovals && r.treeBuilt && r.inputs.length > 0 && props.canAuthor ? (
+        <Disclosure summary="Try these rules on payments, in shadow">
+          <MatchingRunForm
+            workspaceId={props.workspaceId}
+            readingId={r.readingId}
+            inputs={r.inputs}
+            onRun={(run) => props.onRun(run.runId)}
+          />
+        </Disclosure>
+      ) : null}
+      {r.rules.length > 0 ? (
+        <Disclosure summary={r.rules.length === 1 ? 'The rule XO read' : `The ${r.rules.length} rules XO read`}>
+          <DataTable caption="Rules read from this document" columns={columns} rows={r.rules} rowKey={(x) => x.id} />
+        </Disclosure>
       ) : null}
     </article>
   );
@@ -262,22 +274,28 @@ function OpenSentence(props: {
   };
   const editable = step.kind !== 'assign';
   return (
-    <li className="stack rr-sentence">
-      <blockquote className="rr-quote">{o.sentence}</blockquote>
-      {o.section !== '' ? <p className="small muted">In: {o.section}</p> : null}
-      <ul className="small">
-        {o.reasons.map((x) => (
-          <li key={x}>{x}</li>
-        ))}
-      </ul>
+    <li className="rr-sentence">
+      <blockquote className="evidence">
+        <span className="evidence-label">What your document says{o.section !== '' ? ` · ${o.section}` : ''}</span>
+        {o.sentence}
+      </blockquote>
+      <div className="rr-why">
+        <span className="rr-why-label">Why XO could not settle it</span>
+        <ul>
+          {o.reasons.map((x) => (
+            <li key={x}>{x.charAt(0).toUpperCase() + x.slice(1)}</li>
+          ))}
+        </ul>
+      </div>
       {p !== undefined ? (
-        <p className="small">
-          The model proposed: {[p.step, ...(p.more ?? [])].map(stepWords).join('; then ')}
-          {p.facts.length > 0 ? <span className="muted"> — reading {p.facts.map((f) => f.name).join(', ')}</span> : null}
-        </p>
-      ) : (
-        <p className="small muted">No rule was proposed for this sentence.</p>
-      )}
+        <div className="rr-proposal">
+          <span className="rr-why-label">The model proposed</span>
+          <code>{[p.step, ...(p.more ?? [])].map(stepWords).join('; then ')}</code>
+          {p.facts.length > 0 ? (
+            <span className="small muted">reading {p.facts.map((f) => f.name.replace(/_/g, ' ')).join(', ')}</span>
+          ) : null}
+        </div>
+      ) : null}
       {props.refused !== undefined ? (
         <Banner tone="danger" title="That edit was refused">
           <ul>

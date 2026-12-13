@@ -64,7 +64,7 @@ export function SettingsScreen(props: { workspace: Workspace; initialTab?: Tab; 
           current={tab}
           onSelect={(t) => setTab(t as Tab)}
         />
-        <div className="settings-body" {...tabPanelProps('st', tab)}>
+        <div {...tabPanelProps('st', tab)} className="settings-body k-tabpanel">
           {tab === 'General' ? <GeneralTab workspace={props.workspace} /> : null}
           {tab === 'Members' ? (
             <MembersPanel

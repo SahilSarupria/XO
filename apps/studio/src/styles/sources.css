@@ -235,3 +235,14 @@
     flex: 1 1 100%;
   }
 }
+
+/* What XO read from a document opens under its row, across the whole width. */
+.src-detail {
+  grid-column: 1 / -1;
+  padding: var(--s-2) 0 var(--s-2) calc(3rem + var(--s-4));
+}
+@media (max-width: 52rem) {
+  .src-detail {
+    padding-left: 0;
+  }
+}

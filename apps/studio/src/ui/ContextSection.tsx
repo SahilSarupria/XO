@@ -1,13 +1,13 @@
 import { useMemo, useState } from 'react';
 import { SUPPORTED_UPLOAD_EXTENSIONS } from '../platform/client';
 import type { Compilation, Source } from '../platform/wire';
-import { Badge, Button, formatBytes, formatWhen, ProblemNotice, Section, Skeleton, Spinner, type LoadState } from './primitives';
+import { Badge, Button, formatBytes, formatWhen, ProblemNotice, Section, Skeleton, Spinner, When, type LoadState } from './primitives';
 import { useSession } from './session';
 import { useDocuments } from './useDocuments';
 import { AddByLinkOrText } from './AddByLinkOrText';
 import { Icon, type IconName } from './icons';
 import { FieldReadings } from './FieldReadings';
-import { Banner, ConfirmButton, EmptyState, FileDrop } from './kit';
+import { ActionMenu, Banner, EmptyState, FileDrop } from './kit';
 import { can } from '../domain/access';
 import { downloadBlob } from '../domain/download';
 import type { ApiProblem } from '../platform/client';
@@ -174,7 +174,7 @@ export function ContextSection(props: {
               <div className="src-main">
                 <h3 title={s.originalFilename}>{s.originalFilename}</h3>
                 <p className="muted small">
-                  {formatBytes(s.byteSize)} · added {formatWhen(s.createdAt)}
+                  {formatBytes(s.byteSize)} · added <When iso={s.createdAt} />
                   {s.fromEmail !== undefined ? <> · attached to {s.fromEmail.emailFilename}</> : null}
                   {firstOfDigest.get(s.digestSha256) !== undefined && firstOfDigest.get(s.digestSha256)!.sourceId !== s.sourceId ? (
                     <>
@@ -190,14 +190,6 @@ export function ContextSection(props: {
                     </span>
                   ) : null}
                 </p>
-                {fieldsOf === s.sourceId ? (
-                  <FieldReadings
-                    workspaceId={props.workspaceId}
-                    sourceId={s.sourceId}
-                    canAuthor={canRemove}
-                    compilationId={c?.status === 'succeeded' ? c.compilationId : undefined}
-                  />
-                ) : null}
                 {failure !== undefined ? (
                   <Banner tone="danger" title={failure.view.title}>
                     <p>{failure.view.body}</p>
@@ -210,7 +202,9 @@ export function ContextSection(props: {
                 {c === undefined ? (
                   <Badge tone="neutral">Not analysed yet</Badge>
                 ) : c.status === 'succeeded' ? (
-                  <Badge tone="success">Analysed {formatWhen(c.completedAt ?? c.createdAt)}</Badge>
+                  <Badge tone="success">
+                    Analysed <When iso={c.completedAt ?? c.createdAt} />
+                  </Badge>
                 ) : c.status === 'failed' ? (
                   <Badge tone="danger">Analysis did not finish</Badge>
                 ) : (
@@ -220,43 +214,67 @@ export function ContextSection(props: {
               <div className="src-actions">
                 {analysing === s.sourceId ? (
                   <Spinner label="Analysing" />
+                ) : c?.status === 'succeeded' ? (
+                  <Button variant="secondary" onClick={() => props.onAnalysed(c)}>
+                    See what XO found
+                  </Button>
                 ) : (
-                  <Button variant={c === undefined ? 'primary' : 'secondary'} onClick={() => analyse(s)} disabled={analysing !== undefined}>
+                  <Button variant="primary" onClick={() => analyse(s)} disabled={analysing !== undefined}>
                     {c === undefined ? 'Analyse' : 'Analyse again'}
                   </Button>
                 )}
-                {c?.status === 'succeeded' ? (
-                  <Button variant="quiet" onClick={() => props.onAnalysed(c)}>
-                    See what XO found
-                  </Button>
-                ) : null}
-                <Button
-                  variant="quiet"
-                  aria-expanded={fieldsOf === s.sourceId}
-                  aria-label={`What XO read from ${s.originalFilename}`}
-                  onClick={() => setFieldsOf(fieldsOf === s.sourceId ? undefined : s.sourceId)}
-                >
-                  What XO read
-                </Button>
-                <Button
-                  variant="quiet"
-                  aria-label={`Download ${s.originalFilename}`}
-                  pending={busyFile === `d:${s.sourceId}`}
-                  onClick={() => void download(s)}
-                >
-                  Download
-                </Button>
-                {canRemove ? (
-                  <ConfirmButton
-                    variant="danger"
-                    consequence={`${s.originalFilename} and its file leave this workspace. What XO already found in it stays; nothing will find the document itself any more.`}
-                    confirmLabel={`Remove ${s.originalFilename}`}
-                    onConfirm={() => void remove(s)}
-                  >
-                    Remove
-                  </ConfirmButton>
-                ) : null}
+                <ActionMenu
+                  label={`More for ${s.originalFilename}`}
+                  items={[
+                    {
+                      id: 'read',
+                      label: fieldsOf === s.sourceId ? 'Hide what XO read' : 'What XO read',
+                      onSelect: () => setFieldsOf(fieldsOf === s.sourceId ? undefined : s.sourceId),
+                    },
+                    ...(c?.status === 'succeeded'
+                      ? [
+                          {
+                            id: 'again',
+                            label: 'Analyse again',
+                            onSelect: () => analyse(s),
+                            ...(analysing !== undefined ? { disabledReason: 'Another document is being analysed.' } : {}),
+                          },
+                        ]
+                      : []),
+                    {
+                      id: 'download',
+                      label: busyFile === `d:${s.sourceId}` ? 'Downloading…' : 'Download',
+                      onSelect: () => void download(s),
+                    },
+                    ...(canRemove
+                      ? [
+                          {
+                            id: 'remove',
+                            label: 'Remove…',
+                            tone: 'danger' as const,
+                            onSelect: () => void remove(s),
+                            confirm: {
+                              title: `Remove ${s.originalFilename}?`,
+                              consequence:
+                                'The document and its file leave this workspace. What XO already found in it stays; nothing will find the document itself any more.',
+                              confirmLabel: `Remove ${s.originalFilename}`,
+                            },
+                          },
+                        ]
+                      : []),
+                  ]}
+                />
               </div>
+              {fieldsOf === s.sourceId ? (
+                <div className="src-detail">
+                  <FieldReadings
+                    workspaceId={props.workspaceId}
+                    sourceId={s.sourceId}
+                    canAuthor={canRemove}
+                    compilationId={c?.status === 'succeeded' ? c.compilationId : undefined}
+                  />
+                </div>
+              ) : null}
             </li>
           );
         })}

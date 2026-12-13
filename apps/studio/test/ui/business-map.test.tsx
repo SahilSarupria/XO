@@ -7,6 +7,7 @@ import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import type { WorkspaceRole } from '../../src/platform/wire';
 import { BusinessMap } from '../../src/ui/BusinessMap';
+import { RuleReadings } from '../../src/ui/RuleReadings';
 import { SessionProvider } from '../../src/ui/session';
 
 type Call = { method: string; path: string; body?: unknown };
@@ -288,11 +289,11 @@ describe('your business', () => {
     expect(within(blocked).getByText('XO did not understand “Phone the branch”')).toBeInTheDocument();
     expect(within(blocked).queryByRole('button', { name: 'Make this a workflow' })).toBeNull();
     expect(within(blocked).getByText('High risk')).toBeInTheDocument();
-    await user.click(screen.getByText('Payment matching — 1 of 2 steps understood'));
+    expect(screen.getByRole('article', { name: 'Payment matching' })).toHaveTextContent('1/2steps understood');
     const steps = screen.getByRole('list', { name: 'Steps of Payment matching' });
     expect(within(steps).getByText('Not understood')).toBeInTheDocument();
-    expect(screen.getByText('Old archive.xlsx')).toBeInTheDocument();
-    expect(screen.getByText('A scanned PDF with no text')).toBeInTheDocument();
+    expect(screen.getByText('Old archive.xlsx: no process mentions it.')).toBeInTheDocument();
+    expect(screen.getByText('A scanned PDF with no text.')).toBeInTheDocument();
   });
 
   it('makes a candidate a draft workflow through the compose path and opens it', async () => {
@@ -340,7 +341,6 @@ describe('your business', () => {
     await screen.findByRole('listitem', { name: 'Match payments to invoices' });
     expect(screen.queryByRole('button', { name: 'Make this a workflow' })).toBeNull();
     expect(screen.queryByRole('form', { name: /in shadow/ })).toBeNull();
-    expect(screen.queryByRole('form', { name: 'Read the rules of a document' })).toBeNull();
   });
 });
 
@@ -348,10 +348,14 @@ describe('rules from your manuals', () => {
   it('opens a reading; a refused edit says why; accepting and rejecting close its sentences', async () => {
     const a = api();
     const user = userEvent.setup();
-    render(view(a.fetch));
+    render(
+      <SessionProvider apiKey="k" fetchImpl={a.fetch} onSignOut={() => undefined}>
+        <RuleReadings workspaceId="w1" role="admin" />
+      </SessionProvider>,
+    );
     const list = await screen.findByRole('list', { name: 'Rule readings' });
     expect(within(list).getByText('2 sentences to decide')).toBeInTheDocument();
-    await user.click(within(list).getByRole('button', { name: 'Open' }));
+    await user.click(within(list).getByRole('button', { name: 'Decide them' }));
     const open = await screen.findByRole('list', { name: 'Sentences to decide' });
     const items = within(open)
       .getAllByRole('listitem')
@@ -394,7 +398,11 @@ describe('rules from your manuals', () => {
   it('reads the rules of a Markdown or Word document only', async () => {
     const a = api();
     const user = userEvent.setup();
-    render(view(a.fetch));
+    render(
+      <SessionProvider apiKey="k" fetchImpl={a.fetch} onSignOut={() => undefined}>
+        <RuleReadings workspaceId="w1" role="admin" />
+      </SessionProvider>,
+    );
     const form = await screen.findByRole('form', { name: 'Read the rules of a document' });
     const select = await within(form).findByLabelText('Document');
     expect(

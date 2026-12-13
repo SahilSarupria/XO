@@ -1,17 +1,16 @@
 /**
  * G-5 — "Your business": what XO read about how the work runs (the processes in the workspace's documents, who does each step,
- * what each touches and how often), the automation candidates ranked from them with their reasons, and what was not looked at.
- * A candidate is a question for a person: making it a workflow goes through the one compose path and lands as a draft workflow;
- * a decisions candidate is tried in shadow first (each record decided by reviewed rules, nothing done with it).
+ * what each touches and how often), the automation ideas ranked from them with their reasons, and what was not looked at.
+ * An idea is a question for a person: making it a workflow goes through the one compose path and lands as a draft workflow;
+ * a decisions idea is tried in shadow first (each record decided by reviewed rules, nothing done with it).
  */
 import { useState } from 'react';
-import type { WorkspaceRole } from '../platform/wire';
 import { can } from '../domain/access';
 import type { ApiProblem } from '../platform/client';
+import type { WorkspaceRole } from '../platform/wire';
 import type { CandidateView, DecisionRunView, ProcessView } from '../platform/wire-business';
 import { Banner, CountSummary, DataTable, Disclosure, Field, Select, type Column } from './kit';
 import { Badge, Button, EmptyState, ProblemNotice, Skeleton, loadedValue, useLoad } from './primitives';
-import { RuleReadings } from './RuleReadings';
 import { useSession } from './session';
 
 const RISK_TONE = { low: 'success', medium: 'warning', high: 'danger' } as const;
@@ -22,25 +21,42 @@ const DECISION_WORDS: Readonly<Record<string, string>> = {
   escalate: 'To a person',
   decided: 'Decided',
 };
-const perDay = (n: number | null, basis: string) =>
-  n === null ? `How often is not known (${basis}).` : `About ${n < 1 ? n.toFixed(1) : Math.round(n)} a day (${basis}).`;
+const EFFECT_WORDS: Readonly<Record<string, string>> = {
+  read: 'only reads',
+  human: 'a person does it',
+  write: 'changes a record',
+  irreversible: 'cannot be undone',
+  none: '',
+  unknown: 'effect not known',
+};
+const STEPS_SHOWN = 6;
+const WHO: Readonly<Record<string, string>> = { human: 'a person', person: 'a person', system: 'XO', xo: 'XO' };
+const howOften = (n: number | null) =>
+  n === null ? 'How often: not known' : n < 1 ? `About ${Math.max(1, Math.round(n * 7))} a week` : `About ${Math.round(n)} a day`;
+const sentence = (s: string) => (s === '' ? s : s.charAt(0).toUpperCase() + s.slice(1));
 
 export function BusinessMap(props: {
   workspaceId: string;
   role?: WorkspaceRole | undefined;
   onOpenWorkflow: (workflowId: string) => void;
+  /** Where the rules XO read from documents are reviewed (Sources, Rules). */
+  onOpenRules?: (() => void) | undefined;
 }) {
   const { client } = useSession();
   const map = useLoad(() => client.businessMap(props.workspaceId), [props.workspaceId]);
+  const readings = useLoad(() => client.ruleReadings(props.workspaceId), [props.workspaceId]);
   const m = loadedValue(map.state);
+  const rulesWaiting = (loadedValue(readings.state) ?? []).reduce((n, r) => n + (r.open ?? 0), 0);
   const canAuthor = can(props.role, 'author');
+  const steps = m?.processes.flatMap((p) => p.steps) ?? [];
+  const ready = m?.candidates.filter((c) => c.composable).length ?? 0;
   return (
-    <div className="stack business-map">
-      <header className="stack">
+    <div className="bm">
+      <header className="bm-head">
         <h2>Your business</h2>
         <p className="muted">
-          What XO read about how your work runs, from your documents and connections. Each idea below is a question for you: nothing runs
-          until you make it a workflow and set it up.
+          How your work runs, as XO read it from your documents and connections, and what of it could run by itself. Each idea is a question
+          for you: nothing runs until you make it a workflow and set it up.
         </p>
       </header>
       {map.state.phase === 'loading' ? <Skeleton label="Reading how your work runs" rows={4} /> : null}
@@ -48,73 +64,99 @@ export function BusinessMap(props: {
       {m !== undefined && m.processes.length === 0 ? (
         <EmptyState title="XO has not read a process yet">
           <p>
-            Add a procedure, a manual or a checklist under Sources, Documents and rules. XO reads its steps, who does them and what they
-            touch, and suggests what could run by itself.
+            Add a procedure, a manual or a checklist under Sources, then analyse it. XO reads its steps, who does them and what they touch,
+            and suggests what could run by itself.
           </p>
         </EmptyState>
       ) : null}
+      {m !== undefined && m.processes.length > 0 ? (
+        <dl className="bm-stats" aria-label="At a glance">
+          <div>
+            <dt>Processes read</dt>
+            <dd>{m.processes.length}</dd>
+          </div>
+          <div>
+            <dt>Steps understood</dt>
+            <dd>
+              {steps.filter((s) => s.understood).length}
+              <span className="bm-stat-of"> of {steps.length}</span>
+            </dd>
+          </div>
+          <div>
+            <dt>Ready to build</dt>
+            <dd>
+              {ready}
+              <span className="bm-stat-of"> of {m.candidates.length}</span>
+            </dd>
+          </div>
+          <div data-attention={rulesWaiting > 0 || undefined}>
+            <dt>Rule sentences waiting for you</dt>
+            <dd>
+              {rulesWaiting === 0 ? <span className="bm-stat-none">None</span> : rulesWaiting}
+              {rulesWaiting > 0 && props.onOpenRules !== undefined ? (
+                <button type="button" className="k-link bm-stat-link" onClick={props.onOpenRules}>
+                  Review
+                </button>
+              ) : null}
+            </dd>
+          </div>
+        </dl>
+      ) : null}
       {m !== undefined && m.candidates.length > 0 ? (
-        <section className="stack" aria-labelledby="bm-cand">
-          <h3 id="bm-cand">What could run by itself</h3>
-          <p className="small muted">Ranked by how often it happens and how much of it XO understood; the riskier ones lower.</p>
-          <ol className="bm-candidates">
+        <section className="bm-section" aria-labelledby="bm-cand">
+          <div className="bm-section-head">
+            <h3 id="bm-cand">What could run by itself</h3>
+            <span className="small muted">Most frequent and best understood first; riskier ones lower.</span>
+          </div>
+          <ol className="bm-ideas">
             {m.candidates.map((c) => (
-              <CandidateCard
+              <IdeaCard
                 key={c.candidateId}
                 workspaceId={props.workspaceId}
                 c={c}
                 process={m.processes.find((p) => p.processId === c.processId)}
                 canAuthor={canAuthor}
                 onOpenWorkflow={props.onOpenWorkflow}
+                onOpenRules={props.onOpenRules}
               />
             ))}
           </ol>
         </section>
       ) : null}
       {m !== undefined && m.processes.length > 0 ? (
-        <section className="stack" aria-labelledby="bm-proc">
-          <h3 id="bm-proc">How your work runs</h3>
+        <section className="bm-section" aria-labelledby="bm-proc">
+          <div className="bm-section-head">
+            <h3 id="bm-proc">How your work runs</h3>
+          </div>
           {m.processes.map((p) => (
             <ProcessCard key={p.processId} p={p} />
           ))}
         </section>
       ) : null}
       {m !== undefined && (m.unplaced.length > 0 || m.notScanned.length > 0) ? (
-        <section className="stack" aria-labelledby="bm-not">
+        <aside className="bm-footnote" aria-labelledby="bm-not">
           <h3 id="bm-not">Not looked at yet</h3>
-          {m.unplaced.length > 0 ? (
-            <>
-              <p className="small muted">Records in your connections no process mentions:</p>
-              <ul>
-                {m.unplaced.map((u) => (
-                  <li key={`${u.connectionId}:${u.proposalId}`}>{u.label}</li>
-                ))}
-              </ul>
-            </>
-          ) : null}
-          {m.notScanned.length > 0 ? (
-            <>
-              <p className="small muted">What XO did not read, and why:</p>
-              <ul>
-                {m.notScanned.map((n) => (
-                  <li key={n}>{n}</li>
-                ))}
-              </ul>
-            </>
-          ) : null}
-        </section>
+          <ul>
+            {m.unplaced.map((u) => (
+              <li key={`${u.connectionId}:${u.proposalId}`}>{u.label}: no process mentions it.</li>
+            ))}
+            {m.notScanned.map((n) => (
+              <li key={n}>{sentence(n)}.</li>
+            ))}
+          </ul>
+        </aside>
       ) : null}
-      <RuleReadings workspaceId={props.workspaceId} role={props.role} onChanged={map.reload} />
     </div>
   );
 }
 
-function CandidateCard(props: {
+function IdeaCard(props: {
   workspaceId: string;
   c: CandidateView;
   process: ProcessView | undefined;
   canAuthor: boolean;
   onOpenWorkflow: (workflowId: string) => void;
+  onOpenRules?: (() => void) | undefined;
 }) {
   const { client } = useSession();
   const c = props.c;
@@ -151,80 +193,102 @@ function CandidateCard(props: {
     if (w.value === null) return setQuestion('XO composed it, but could not make it a workflow. Try again from the chat on Home.');
     props.onOpenWorkflow(w.value.workflowId);
   };
+  const tryable = c.composable && c.kind === 'decisions' && c.decisions !== undefined && props.canAuthor;
   return (
-    <li className="bm-candidate stack" aria-label={c.title}>
-      <div className="row bm-candidate-head">
-        <span className="bm-rank" aria-label={`Rank ${c.rank}`}>
-          {c.rank}
-        </span>
-        <strong>{c.title}</strong>
-        <Badge tone="neutral">{c.kind === 'decisions' ? 'Decisions on a table' : 'Workflow'}</Badge>
-        <Badge tone={RISK_TONE[c.risk.level]}>{RISK_WORDS[c.risk.level]}</Badge>
-      </div>
-      <p className="small">{perDay(c.actions.perDay, c.actions.basis)}</p>
-      <p className="small muted">{c.goal}</p>
-      {c.risk.reasons.length > 0 ? (
-        <Disclosure summary="Why this risk">
-          <ul>
-            {c.risk.reasons.map((r) => (
-              <li key={r}>{r}</li>
-            ))}
-          </ul>
-        </Disclosure>
-      ) : null}
-      {!c.composable ? (
-        <div className="stack">
-          <p className="small">Before it can be built:</p>
-          <ul className="small">
-            {c.blockers.map((b) => (
-              <li key={b}>{b}</li>
-            ))}
-          </ul>
+    <li className="bm-idea" aria-label={c.title} data-ready={c.composable || undefined}>
+      <span className="bm-rank" aria-label={`Rank ${c.rank}`}>
+        {c.rank}
+      </span>
+      <div className="bm-idea-body">
+        <div className="bm-idea-title">
+          <h4>{c.title}</h4>
+          <Badge tone="neutral">{c.kind === 'decisions' ? 'Decisions on a table' : 'Workflow'}</Badge>
+          <Badge tone={RISK_TONE[c.risk.level]}>{RISK_WORDS[c.risk.level]}</Badge>
         </div>
-      ) : null}
-      {c.composable && c.kind === 'decisions' && c.decisions !== undefined && props.canAuthor ? (
-        <form
-          className="stack"
-          aria-label={`Try ${c.title} in shadow`}
-          onSubmit={(e) => {
-            e.preventDefault();
-            void compose();
-          }}
-        >
-          <p className="small">
-            Which column of {c.decisions.table?.label ?? 'the table'} gives each fact the rules read. XO suggested these from the headers; a
-            fact with no column sends the record to a person.
+        <p className="bm-idea-meta">
+          <span title={c.actions.basis}>{howOften(c.actions.perDay)}</span>
+          {props.process !== undefined && props.process.title !== c.title ? <span>From {props.process.title}</span> : null}
+        </p>
+        {c.goal.trim() !== '' && c.goal.trim().toLowerCase() !== c.title.trim().toLowerCase() ? (
+          <p className="bm-idea-goal">
+            <span>The goal XO would set:</span> {c.goal}
           </p>
-          {c.decisions.columns.map((col) => (
-            <Field key={col.input} label={col.input.replace(/_/g, ' ')}>
-              <Select
-                value={columns[col.input] ?? ''}
-                onChange={(e) => setColumns((prev) => ({ ...prev, [col.input]: e.target.value === '' ? null : e.target.value }))}
-                options={[
-                  { value: '', label: 'No column' },
-                  ...(table?.columns ?? (col.column !== null ? [col.column] : [])).map((h) => ({ value: h, label: h })),
-                ]}
-              />
-            </Field>
-          ))}
-          <div className="row">
-            <Button type="submit" variant="primary" pending={busy}>
-              Decide each record, in shadow
-            </Button>
+        ) : null}
+        {c.composable ? (
+          <p className="bm-ready">
+            <span aria-hidden="true">✓</span> Ready to build: XO understood every step it needs.
+          </p>
+        ) : (
+          <div className="bm-needs">
+            <p>Before it can be built</p>
+            <ul>
+              {c.blockers.map((b) => (
+                <li key={b}>{sentence(b)}</li>
+              ))}
+            </ul>
+            {props.onOpenRules !== undefined && props.canAuthor ? (
+              <button type="button" className="k-link" onClick={props.onOpenRules}>
+                Review its steps and rules
+              </button>
+            ) : null}
           </div>
-        </form>
-      ) : null}
+        )}
+        {c.risk.reasons.length > 0 ? (
+          <Disclosure summary="Why this risk">
+            <ul className="small">
+              {c.risk.reasons.map((r) => (
+                <li key={r}>{sentence(r)}</li>
+              ))}
+            </ul>
+          </Disclosure>
+        ) : null}
+        {tryable ? (
+          <form
+            className="bm-try"
+            aria-label={`Try ${c.title} in shadow`}
+            onSubmit={(e) => {
+              e.preventDefault();
+              void compose();
+            }}
+          >
+            <p className="small">
+              Which column of {c.decisions!.table?.label ?? 'the table'} gives each fact the rules read. XO suggested these from the
+              headers; a fact with no column sends the record to a person.
+            </p>
+            <div className="bm-try-fields">
+              {c.decisions!.columns.map((col) => (
+                <Field key={col.input} label={col.input.replace(/_/g, ' ')}>
+                  <Select
+                    value={columns[col.input] ?? ''}
+                    onChange={(e) => setColumns((prev) => ({ ...prev, [col.input]: e.target.value === '' ? null : e.target.value }))}
+                    options={[
+                      { value: '', label: 'No column' },
+                      ...(table?.columns ?? (col.column !== null ? [col.column] : [])).map((h) => ({ value: h, label: h })),
+                    ]}
+                  />
+                </Field>
+              ))}
+            </div>
+            <div className="row">
+              <Button type="submit" variant="primary" pending={busy}>
+                Decide each record, in shadow
+              </Button>
+              <span className="small muted">Nothing is done with the decisions.</span>
+            </div>
+          </form>
+        ) : null}
+        {question !== undefined ? <Banner tone="attention" title={question} /> : null}
+        {problem !== undefined ? <ProblemNotice problem={problem} /> : null}
+        {run !== undefined ? <DecisionRunResult run={run} /> : null}
+      </div>
       {c.composable && c.kind === 'workflow' && props.canAuthor ? (
-        <div className="row">
+        <div className="bm-idea-actions">
           <Button variant="primary" pending={busy} onClick={() => void compose()}>
             Make this a workflow
           </Button>
-          <span className="small muted">It becomes a draft you set up and preview before anything runs.</span>
+          <span className="small muted">A draft you set up and preview first.</span>
         </div>
       ) : null}
-      {question !== undefined ? <Banner tone="attention" title={question} /> : null}
-      {problem !== undefined ? <ProblemNotice problem={problem} /> : null}
-      {run !== undefined ? <DecisionRunResult run={run} /> : null}
     </li>
   );
 }
@@ -272,44 +336,88 @@ export function DecisionRunResult(props: { run: DecisionRunView }) {
 
 function ProcessCard(props: { p: ProcessView }) {
   const p = props.p;
+  const [all, setAll] = useState(false);
   const understood = p.steps.filter((s) => s.understood).length;
+  const shown = all ? p.steps : p.steps.slice(0, STEPS_SHOWN);
   return (
-    <Disclosure summary={`${p.title} — ${understood} of ${p.steps.length} steps understood`}>
-      <div className="stack">
-        <p className="small">{p.howOften}</p>
-        {p.people.length > 0 ? <p className="small">People: {p.people.join(', ')}</p> : null}
-        <ol className="bm-steps" aria-label={`Steps of ${p.title}`}>
-          {p.steps.map((s, i) => (
-            <li key={`${s.capabilityId}-${i}`}>
-              <span>{s.name}</span> {s.understood ? null : <Badge tone="warning">Not understood</Badge>}
-              <span className="small muted">
-                {s.who !== null ? ` · ${s.who.role}` : ''}
-                {s.effect !== '' ? ` · ${s.effect.replace(/_/g, ' ')}` : ''}
-                {s.section.length > 0 ? ` · ${s.section.join(' › ')}` : ''}
-                {s.pages.length > 0 ? ` · page ${s.pages.join(', ')}` : ''}
+    <article className="bm-process" aria-label={p.title}>
+      <header className="bm-process-head">
+        <div>
+          <h4>{p.title}</h4>
+          <p className="small muted">How often: {p.howOften.charAt(0).toLowerCase() + p.howOften.slice(1).replace(/\.$/, '')}.</p>
+        </div>
+        <div className="bm-process-score">
+          <span className="bm-process-n">
+            {understood}/{p.steps.length}
+          </span>
+          <span className="small muted">steps understood</span>
+          <span className="bm-meter" aria-hidden="true">
+            <span style={{ width: `${p.steps.length === 0 ? 0 : Math.round((understood / p.steps.length) * 100)}%` }} />
+          </span>
+        </div>
+      </header>
+      <ol className="bm-steps" aria-label={`Steps of ${p.title}`}>
+        {shown.map((s, i) => (
+          <li key={`${s.capabilityId}-${i}`} data-understood={s.understood || undefined}>
+            <span className="bm-step-mark" aria-hidden="true">
+              {s.understood ? '✓' : '?'}
+            </span>
+            <div className="bm-step-text">
+              <span>
+                {s.name} {s.understood ? null : <Badge tone="warning">Not understood</Badge>}
               </span>
-            </li>
-          ))}
-        </ol>
-        {p.touches.length > 0 ? (
-          <div className="stack">
-            <p className="small">What it touches:</p>
-            <ul className="small">
-              {p.touches.map((t) => (
-                <li key={`${t.connectionId}:${t.proposalId}`}>
-                  {t.label}
-                  {t.items !== null ? ` — ${t.items} ${t.itemNoun ?? 'items'}` : ''}
-                  {t.cadence !== null ? `, about ${Math.round(t.cadence.perDay * 10) / 10} a day` : ''}
-                  {t.sharedWords.length > 0 ? <span className="muted"> (shares: {t.sharedWords.slice(0, 6).join(', ')})</span> : null}
-                </li>
-              ))}
-            </ul>
-          </div>
-        ) : null}
-        {p.rules !== undefined ? (
-          <p className="small">Decided by reviewed rules that read: {p.rules.inputs.map((x) => x.replace(/_/g, ' ')).join(', ')}.</p>
-        ) : null}
-      </div>
-    </Disclosure>
+              <span className="bm-step-meta">
+                {[
+                  s.who !== null ? (WHO[s.who.role.toLowerCase()] ?? s.who.role) : undefined,
+                  EFFECT_WORDS[s.effect] ?? s.effect.replace(/_/g, ' '),
+                  // the process's own title is the first heading of every step: said once, above
+                  s.section.filter((h, i) => !(i === 0 && h === p.title)).join(' › ') || undefined,
+                  s.pages.length > 0 ? `page ${s.pages.join(', ')}` : undefined,
+                ]
+                  .filter((x) => x !== undefined && x !== '')
+                  .join(' · ')}
+              </span>
+            </div>
+          </li>
+        ))}
+      </ol>
+      {p.steps.length > STEPS_SHOWN ? (
+        <button type="button" className="k-link" aria-expanded={all} onClick={() => setAll((v) => !v)}>
+          {all ? 'Show fewer steps' : `Show all ${p.steps.length} steps`}
+        </button>
+      ) : null}
+      {p.people.length > 0 || p.touches.length > 0 || p.rules !== undefined ? (
+        <dl className="bm-process-facts">
+          {p.people.length > 0 ? (
+            <div>
+              <dt>People</dt>
+              <dd>{p.people.join(', ')}</dd>
+            </div>
+          ) : null}
+          {p.touches.length > 0 ? (
+            <div>
+              <dt>Works with</dt>
+              <dd>
+                <ul>
+                  {p.touches.map((t) => (
+                    <li key={`${t.connectionId}:${t.proposalId}`}>
+                      {t.label}
+                      {t.items !== null ? ` · ${t.items} ${t.itemNoun ?? 'items'}` : ''}
+                      {t.cadence !== null ? ` · about ${Math.round(t.cadence.perDay * 10) / 10} a day` : ''}
+                    </li>
+                  ))}
+                </ul>
+              </dd>
+            </div>
+          ) : null}
+          {p.rules !== undefined ? (
+            <div>
+              <dt>Decided by</dt>
+              <dd>Reviewed rules reading {p.rules.inputs.map((x) => x.replace(/_/g, ' ')).join(', ')}</dd>
+            </div>
+          ) : null}
+        </dl>
+      ) : null}
+    </article>
   );
 }

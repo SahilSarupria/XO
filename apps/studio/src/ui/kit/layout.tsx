@@ -107,7 +107,13 @@ export function Tabs(props: {
 }
 
 export function tabPanelProps(idBase: string, id: string) {
-  return { role: 'tabpanel' as const, id: `${idBase}-panel-${id}`, 'aria-labelledby': `${idBase}-tab-${id}`, tabIndex: 0 };
+  return {
+    role: 'tabpanel' as const,
+    id: `${idBase}-panel-${id}`,
+    'aria-labelledby': `${idBase}-tab-${id}`,
+    tabIndex: 0,
+    className: 'k-tabpanel',
+  };
 }
 
 /** A surface that groups one thing. `as="section"` with a title makes it a labelled region. */
