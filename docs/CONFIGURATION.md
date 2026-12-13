@@ -103,6 +103,7 @@ state. A storage setting for a feature that is off stays unset.
 | `XO_AUDIT_RETENTION_DAYS` | number 0.001–36500 |  |  | Platform audit default retention (days). |
 | `XO_AUDIT_MIN_RETENTION_DAYS` | number 0.001–36500 |  |  | Platform audit minimum retention (days). |
 | `XO_AUDIT_ANCHOR_DIR` | path |  |  | Where each workspace audit chain head is anchored. Put it on storage this host cannot rewrite, never inside the data directory. |
+| `XO_AUDIT_INTEGRITY_KEY` (secret) | string |  |  | Base64, at least 32 bytes: keys the platform audit log hash chain (HMAC), so a rewrite cannot be recomputed without it. Keep it outside the data directory. |
 
 ## Package trust
 

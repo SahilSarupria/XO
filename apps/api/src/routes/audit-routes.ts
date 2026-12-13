@@ -37,6 +37,7 @@ export function registerAuditRoutes(
   sink: AuditSink,
   access: AuditAccessController,
   workspaces?: WorkspaceAuditPurgeDeps,
+  anchors?: { readonly list: () => Promise<readonly { readonly seq: number; readonly hash: string }[]> },
 ): void {
   const store = sink instanceof FileAuditStore ? sink : undefined;
 
@@ -186,7 +187,18 @@ export function registerAuditRoutes(
     });
   }
 
+  /** S7: checks every link of the platform log, and the external anchors when there are any (needs `audit.read`). */
+  async function verifyPlatform(req: ApiRequest): Promise<ApiResponse> {
+    const principal = requirePrincipal(req);
+    const grant = await access.authorize(principal, 'read');
+    if (!grant.ok) throw grant.error;
+    const s = requireDurableStore();
+    const report = await s.verifyChain(anchors !== undefined ? await anchors.list() : []);
+    return json(200, { ...report, anchored: anchors !== undefined });
+  }
+
   router.get('/audit/events', guarded(listEvents));
+  router.get('/audit/verify', guarded(verifyPlatform));
   router.post('/audit/purge', guarded(purge));
   router.post('/audit/workspaces/:workspaceId/purge', guarded(purgeWorkspace));
 }

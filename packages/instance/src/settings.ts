@@ -739,6 +739,14 @@ export const SETTINGS: readonly SettingSpec[] = [
     description:
       'Where each workspace audit chain head is anchored. Put it on storage this host cannot rewrite, never inside the data directory.',
   },
+  {
+    name: 'XO_AUDIT_INTEGRITY_KEY',
+    group: 'audit',
+    kind: STR,
+    secret: true,
+    description:
+      'Base64, at least 32 bytes: keys the platform audit log hash chain (HMAC), so a rewrite cannot be recomputed without it. Keep it outside the data directory.',
+  },
 
   // ---------------------------------------------------------------- trust
   {

@@ -367,9 +367,15 @@ export function registerRoutes(router: Router, deps: RegisterRoutesDeps): void {
     ...(deps.testBeforeStepExecute !== undefined ? { testBeforeStepExecute: deps.testBeforeStepExecute } : {}),
     ...(deps.externalTools !== undefined ? { externalTools: deps.externalTools } : {}),
   });
-  registerAuditRoutes(router, deps.audit, deps.auditSink, deps.auditAccess, {
-    workspaceStore: deps.workspaceStore,
-    dataConfig: deps.workspaceDataConfig,
-  });
+  const platformAnchors = deps.workspaceDataConfig.auditAnchor;
+  registerAuditRoutes(
+    router,
+    deps.audit,
+    deps.auditSink,
+    deps.auditAccess,
+    { workspaceStore: deps.workspaceStore, dataConfig: deps.workspaceDataConfig },
+    // S7: the platform log's external anchors, when the instance has an anchor sink
+    platformAnchors !== undefined ? { list: () => platformAnchors.list('platform:instance') } : undefined,
+  );
   if (deps.connect !== undefined) registerConnectRoutes(router, deps.connect);
 }

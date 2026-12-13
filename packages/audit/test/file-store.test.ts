@@ -85,6 +85,7 @@ test('append writes nothing sensitive: the line contains only contract fields', 
     [
       'action',
       'actor',
+      'chain', // S7: the storage-only hash-chain link (prev and hash, both hex digests of the log itself)
       'classification',
       'correlationId',
       'eventId',

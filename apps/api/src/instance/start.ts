@@ -6,6 +6,15 @@ import { shutdownPdfium, shutdownTesseract } from '@xo/compiler';
 import { resolveResidency, sealTemplates } from '@xo/ai-core';
 import { assertTrustPolicyAllowedHere, loadOperatorTrustPolicy } from '@xo/package-sdk';
 import { FileAuditStore, NonProductionAuditSink, resolveAuditConfig, type AuditSink } from '@xo/audit';
+
+/** S7: `XO_AUDIT_INTEGRITY_KEY` (base64, at least 32 bytes) keys the platform log's hash chain. */
+export function platformAuditKey(env: Readonly<Record<string, string | undefined>>): Uint8Array | undefined {
+  const raw = (env['XO_AUDIT_INTEGRITY_KEY'] ?? '').trim();
+  if (raw === '') return undefined;
+  const k = Buffer.from(raw, 'base64');
+  if (k.length < 32) throw new Error('XO_AUDIT_INTEGRITY_KEY must be at least 32 bytes, base64');
+  return k;
+}
 import { EI_AUDIT_EXTENSION_SCHEMAS } from '@xo/connect';
 import { applySettingsToEnv, openInstance, type OpenedInstance } from '@xo/instance';
 import { loadConfig } from '../config.js';
@@ -79,9 +88,26 @@ export async function startInstance(opts: StartInstanceOptions = {}): Promise<Ru
     if (!audit.ok) throw audit.error;
     let auditSink: AuditSink | undefined;
     if (audit.value.mode === 'durable') {
+      // S7: the platform log is hash-chained (HMAC with XO_AUDIT_INTEGRITY_KEY when set) and its head anchored outside
+      const anchorSink = auditAnchorSinkFromEnv(env);
+      const key = platformAuditKey(env);
       auditSink = await FileAuditStore.open({
         dir: audit.value.dir,
         retention: { defaultRetentionMs: audit.value.defaultRetentionMs, minimumRetentionMs: audit.value.minimumRetentionMs },
+        ...(key !== undefined ? { integrityKey: key } : {}),
+        ...(anchorSink !== undefined
+          ? {
+              anchor: (h) =>
+                anchorSink.publish({
+                  scope: 'platform:instance',
+                  seq: h.seq,
+                  hash: h.hash,
+                  entryAt: h.recordedAt,
+                  anchoredAt: new Date().toISOString(),
+                }),
+              onAnchorError: (e) => logger.warn(`platform audit anchor failed: ${String((e as Error)?.message ?? e).slice(0, 200)}`),
+            }
+          : {}),
       });
     } else logger.warn('platform audit is in non-production mode (set XO_AUDIT_RETENTION_DAYS and XO_AUDIT_MIN_RETENTION_DAYS to keep it)');
     // Invalid or incomplete authentication or trust configuration stops start-up visibly, never degrades silently. The server and the

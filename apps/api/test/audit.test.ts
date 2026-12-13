@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFile } from 'node:fs/promises';
+import { readFile, writeFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { AuditError, ErrorCode } from '@xo/errors';
 import { Permissions, RuleBasedPolicy } from '@xo/permissions';
@@ -451,4 +451,44 @@ test('startup: production without a durable audit sink refuses to build the serv
     if (prev === undefined) delete process.env['NODE_ENV'];
     else process.env['NODE_ENV'] = prev;
   }
+});
+
+// ── S7: the platform log is chained, anchored and verifiable ─────────
+
+test('S7: GET /audit/verify checks the platform chain and its anchors; a one-byte edit on disk is reported', async () => {
+  await withTempDir('xo-audit-chain-', async (dir) => {
+    const anchors: { seq: number; hash: string }[] = [];
+    const store = await FileAuditStore.open({
+      dir: `${dir}/audit`,
+      retention: { defaultRetentionMs: 30 * 86_400_000, minimumRetentionMs: 7 * 86_400_000 },
+      anchor: async (h) => void anchors.push({ seq: h.seq, hash: h.hash }),
+    });
+    const policy = new RuleBasedPolicy([
+      { id: 'allow-auditor', effect: 'ALLOW', match: { permission: Permissions.audit.read, principalId: 'auditor' } },
+    ]);
+    const server = await TestServer.start({ workspaceDataDir: dir, auditSink: store, permissionPolicy: policy });
+    try {
+      const w = await ws(server);
+      await server.request('GET', `/workspaces/${w}/executions`);
+      assert.equal((await server.request('GET', '/audit/verify')).status, 403, 'default-deny');
+      const auditor = await server.issueAdditionalIdentity('auditor');
+      const good = await server.request('GET', '/audit/verify', undefined, TestServer.authHeader(auditor.apiKey));
+      assert.equal(good.status, 200);
+      const g = good.json<{ ok: boolean; records: number }>();
+      assert.equal(g.ok, true);
+      assert.ok(g.records > 0 && anchors.length > 0, 'every append was anchored');
+      const file = `${dir}/audit/audit.jsonl`;
+      const text = await readFile(file, 'utf8');
+      const at = text.indexOf('"action":"') + '"action":"'.length;
+      await writeFile(file, text.slice(0, at) + (text[at] === 'x' ? 'y' : 'x') + text.slice(at + 1));
+      const bad = (await server.request('GET', '/audit/verify', undefined, TestServer.authHeader(auditor.apiKey))).json<{
+        ok: boolean;
+        problem: { reason: string };
+      }>();
+      assert.equal(bad.ok, false);
+      assert.match(bad.problem.reason, /edited/);
+    } finally {
+      await server.stop();
+    }
+  });
 });

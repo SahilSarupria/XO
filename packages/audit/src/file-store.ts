@@ -1,4 +1,4 @@
-import { createHash, randomUUID } from 'node:crypto';
+import { createHash, createHmac, randomUUID } from 'node:crypto';
 import { chmod, mkdir, open, readFile, rename, rm, stat, type FileHandle } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 import { AuditError, ErrorCode } from '@xo/errors';
@@ -73,6 +73,14 @@ export interface FileAuditStoreOptions {
   readonly staleLockMs?: number;
   /** Max age of an access grant at the moment the store consumes it. Default 30s. */
   readonly grantMaxAgeMs?: number;
+  /**
+   * S7: an HMAC key (>= 32 bytes) for the hash chain. Without it the chain is SHA-256: a one-byte edit is still detected, but
+   * someone with write access could recompute the whole chain; the anchors (below) and a key close that gap.
+   */
+  readonly integrityKey?: Uint8Array;
+  /** S7: called with the new head after every append (best effort: a failure is reported, never fails the append). */
+  readonly anchor?: (head: { readonly seq: number; readonly hash: string; readonly recordedAt: string }) => Promise<void>;
+  readonly onAnchorError?: (cause: unknown) => void;
 }
 
 export interface ReadQuery {
@@ -117,6 +125,36 @@ function parseStored(line: string): AuditEvent | undefined {
   return undefined;
 }
 
+/** S7: the link every stored line carries: the previous line's hash, its own, and after a purge where the kept chain resumes. */
+interface ChainLink {
+  readonly prev: string;
+  readonly hash: string;
+  readonly from?: string;
+}
+
+export const AUDIT_CHAIN_GENESIS = '0'.repeat(64);
+
+function linkHash(key: Uint8Array | undefined, prev: string, eventJson: string): string {
+  const h = key !== undefined ? createHmac('sha256', key) : createHash('sha256');
+  return h.update(prev).update('\n').update(eventJson).digest('hex');
+}
+
+/** The stored line without its chain field, serialized exactly as it was hashed. */
+function eventJsonOf(v: Record<string, unknown>): string {
+  const { chain: _c, ...rest } = v;
+  void _c;
+  return JSON.stringify(rest);
+}
+
+export interface ChainVerification {
+  readonly ok: boolean;
+  readonly records: number;
+  /** Lines written before the chain existed (read, but not covered). */
+  readonly unchained: number;
+  readonly head?: { readonly seq: number; readonly hash: string };
+  readonly problem?: { readonly line: number; readonly seq?: number; readonly reason: string };
+}
+
 /**
  * File-backed audit store: one append-only JSONL file (`audit.jsonl`, mode 0600, directory 0700).
  *
@@ -125,7 +163,7 @@ function parseStored(line: string): AuditEvent | undefined {
  *    reports it) BEFORE `append` resolved ok. A confirmed receipt therefore survives a process crash or kill.
  *  - `seq` is strictly increasing and gap-free between purges, assigned under an exclusive write lock.
  * LIMITS (do not over-claim):
- *  - Not tamper-proof: no hash chain/signature (out of M4 scope). Anyone with filesystem write access can alter the file.
+ *  - Tamper-evident (S7): every line is hash-chained (HMAC with `integrityKey`) and the head can be anchored outside; not tamper-proof.
  *  - Power-loss/media durability is as good as the OS/disk honour fsync.
  *  - Cross-process safety is a best-effort advisory lock file (`audit.lock`, exclusive create) with stale-lock
  *    stealing; it holds on a local POSIX filesystem, NOT on NFS/SMB, and a stolen stale lock can race. Run ONE
@@ -147,6 +185,8 @@ export class FileAuditStore implements AuditSink {
   // scan state (single source of truth is the file; this is a cache of what we've parsed)
   private scanned = 0;
   private lastSeq = 0;
+  /** S7: the hash of the last chained line (genesis before any). */
+  private lastHash = AUDIT_CHAIN_GENESIS;
   private torn = false;
   private corrupt = 0;
   private readonly keyIndex = new Map<string, AuditEvent>();
@@ -233,6 +273,7 @@ export class FileAuditStore implements AuditSink {
   private resetScan(): void {
     this.scanned = 0;
     this.lastSeq = 0;
+    this.lastHash = AUDIT_CHAIN_GENESIS;
     this.torn = false;
     this.corrupt = 0;
     this.keyIndex.clear();
@@ -270,6 +311,8 @@ export class FileAuditStore implements AuditSink {
         if (ev === undefined) this.corrupt++;
         else {
           if (ev.seq > this.lastSeq) this.lastSeq = ev.seq;
+          const link = (ev as unknown as { chain?: ChainLink }).chain;
+          if (link !== undefined && typeof link.hash === 'string') this.lastHash = link.hash;
           if (ev.idempotencyKey !== undefined) this.keyIndex.set(ev.idempotencyKey, ev);
         }
       }
@@ -358,7 +401,10 @@ export class FileAuditStore implements AuditSink {
       recordedAt: now.toISOString(),
       retainUntil: this.retainUntil(now),
     });
-    const bytes = Buffer.from(`${this.torn ? '\n' : ''}${JSON.stringify(event)}\n`, 'utf8');
+    // S7: every line links to the one before it
+    const eventJson = JSON.stringify(event);
+    const link: ChainLink = { prev: this.lastHash, hash: linkHash(this.options.integrityKey, this.lastHash, eventJson) };
+    const bytes = Buffer.from(`${this.torn ? '\n' : ''}${eventJson.slice(0, -1)},"chain":${JSON.stringify(link)}}\n`, 'utf8');
     let handle: AppendHandle | undefined;
     try {
       handle = await this.ops.openAppend(this.file);
@@ -367,6 +413,7 @@ export class FileAuditStore implements AuditSink {
       await handle.close();
       handle = undefined;
       if (created) await this.ops.syncDir(this.options.dir);
+      this.lastHash = link.hash;
     } catch (cause) {
       try {
         await handle?.close();
@@ -375,6 +422,10 @@ export class FileAuditStore implements AuditSink {
       }
       return { ok: false, error: unavailable('audit write could not be confirmed durable', cause), indeterminate: true };
     }
+    if (this.options.anchor !== undefined)
+      await this.options
+        .anchor({ seq: event.seq, hash: link.hash, recordedAt: event.recordedAt })
+        .catch((e: unknown) => this.options.onAnchorError?.(e));
     return {
       ok: true,
       duplicate: false,
@@ -411,7 +462,10 @@ export class FileAuditStore implements AuditSink {
           if (query.correlationId !== undefined && ev.correlationId !== query.correlationId) continue;
           if (query.executionId !== undefined && ev.executionId !== query.executionId) continue;
           if (query.afterSeq !== undefined && ev.seq <= query.afterSeq) continue;
-          events.push(ev);
+          // the chain link is storage, not part of the event contract
+          const { chain: _link, ...event } = ev as AuditEvent & { chain?: unknown };
+          void _link;
+          events.push(event as AuditEvent);
         }
         const limit = Math.min(Math.max(query.limit ?? 200, 1), 1000);
         return ok({ events: events.slice(0, limit), corruptLines });
@@ -419,6 +473,94 @@ export class FileAuditStore implements AuditSink {
     } catch (cause) {
       return err(unavailable('audit records could not be read', cause));
     }
+  }
+
+  // ── verify (S7) ──────────────────────────────────────────────────────
+  /**
+   * Walks the whole file and checks every link: each chained line's hash over its own bytes, and its `prev` against the line before
+   * it (or, at the start of a purged file, against where the last purge marker says the chain resumes). A one-byte edit, a removed
+   * line or a reordering is found and named. `anchors` (from an external sink) are checked against the lines they name.
+   */
+  async verifyChain(anchors: readonly { readonly seq: number; readonly hash: string }[] = []): Promise<ChainVerification> {
+    return this.serialized(async () => {
+      const text = await readFile(this.file, 'utf8').catch((e: NodeJS.ErrnoException) => {
+        if (e.code === 'ENOENT') return '';
+        throw e;
+      });
+      const lines = text.split('\n').filter((l) => l.length > 0);
+      const parsed = lines.map((l) => {
+        try {
+          return JSON.parse(l) as Record<string, unknown>;
+        } catch {
+          return undefined;
+        }
+      });
+      // where the kept chain starts: the latest purge marker's `from`, else genesis
+      let start = AUDIT_CHAIN_GENESIS;
+      for (const v of parsed) {
+        const c = v?.['chain'] as ChainLink | undefined;
+        if (v?.['type'] === 'audit.purged' && c?.from !== undefined) start = c.from;
+      }
+      let prev: string | undefined;
+      let unchained = 0;
+      let records = 0;
+      const bySeq = new Map<number, string>();
+      for (const [i, v] of parsed.entries()) {
+        if (v === undefined) return { ok: false, records, unchained, problem: { line: i + 1, reason: 'the line is not readable' } };
+        const c = v['chain'] as ChainLink | undefined;
+        const seq = typeof v['seq'] === 'number' ? v['seq'] : undefined;
+        if (c === undefined) {
+          if (prev !== undefined)
+            return {
+              ok: false,
+              records,
+              unchained,
+              problem: { line: i + 1, ...(seq !== undefined ? { seq } : {}), reason: 'a line without a link after the chain began' },
+            };
+          unchained++;
+          continue;
+        }
+        const expectPrev = prev ?? start;
+        if (c.prev !== expectPrev)
+          return {
+            ok: false,
+            records,
+            unchained,
+            problem: {
+              line: i + 1,
+              ...(seq !== undefined ? { seq } : {}),
+              reason: 'it does not follow the line before it (a line was removed, added or moved)',
+            },
+          };
+        if (linkHash(this.options.integrityKey, c.prev, eventJsonOf(v)) !== c.hash)
+          return {
+            ok: false,
+            records,
+            unchained,
+            problem: { line: i + 1, ...(seq !== undefined ? { seq } : {}), reason: 'its content does not match its hash (it was edited)' },
+          };
+        prev = c.hash;
+        records++;
+        if (seq !== undefined) bySeq.set(seq, c.hash);
+      }
+      for (const a of anchors) {
+        const h = bySeq.get(a.seq);
+        if (h !== undefined && h !== a.hash)
+          return {
+            ok: false,
+            records,
+            unchained,
+            problem: { line: 0, seq: a.seq, reason: 'an external anchor does not match: the log was rewritten' },
+          };
+      }
+      const lastSeq = [...bySeq.keys()].pop();
+      return {
+        ok: true,
+        records,
+        unchained,
+        ...(prev !== undefined && lastSeq !== undefined ? { head: { seq: lastSeq, hash: prev } } : {}),
+      };
+    });
   }
 
   // ── purge (authorized; enforces retention) ───────────────────────────
@@ -477,10 +619,27 @@ export class FileAuditStore implements AuditSink {
             },
             { eventId: randomUUID(), seq: this.lastSeq + 1, recordedAt: now.toISOString(), retainUntil: this.retainUntil(now) },
           );
+          // S7: the kept lines keep their links; the marker links to the last kept line and says where the kept chain resumes
+          let lastKept = AUDIT_CHAIN_GENESIS;
+          let resumesFrom: string | undefined;
+          for (const line of keep) {
+            const l = (parseStored(line) as unknown as { chain?: ChainLink } | undefined)?.chain;
+            if (l === undefined) continue;
+            if (resumesFrom === undefined) resumesFrom = l.prev;
+            lastKept = l.hash;
+          }
+          const markerJson = JSON.stringify(marker);
+          const markerLink: ChainLink = {
+            prev: lastKept,
+            hash: linkHash(this.options.integrityKey, lastKept, markerJson),
+            from: resumesFrom ?? lastKept,
+          };
           const tmp = `${this.file}.tmp-${randomUUID()}`;
           const h = await this.ops.openNew(tmp);
           try {
-            await h.write(Buffer.from([...keep, JSON.stringify(marker)].join('\n') + '\n', 'utf8'));
+            await h.write(
+              Buffer.from([...keep, `${markerJson.slice(0, -1)},"chain":${JSON.stringify(markerLink)}}`].join('\n') + '\n', 'utf8'),
+            );
             await h.sync();
           } finally {
             await h.close();
