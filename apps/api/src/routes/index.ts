@@ -1,3 +1,4 @@
+import { registerRetentionRoutes } from './retention-routes.js';
 import { registerErasureRoutes } from './erasure-routes.js';
 import { registerMatchingRoutes } from './matching-routes.js';
 import { registerBusinessMapRoutes } from './business-map-routes.js';
@@ -294,6 +295,8 @@ export function registerRoutes(router: Router, deps: RegisterRoutesDeps): void {
     deps.env ?? process.env,
     ...(deps.domainTxtResolver !== undefined ? [deps.domainTxtResolver] : []),
   );
+  // S12: retention limits in effect, and a sweep on request
+  registerRetentionRoutes(router, deps.workspaceStore, deps.workspaceDataConfig, deps.env ?? process.env);
   // S9: erasing a workspace at once, and certificates of deletion
   registerErasureRoutes(router, {
     workspaceStore: deps.workspaceStore,

@@ -72,6 +72,10 @@ state. A storage setting for a feature that is off stays unset.
 | `XO_API_KEY_MAX_AGE_DAYS` | integer 1–3650 | 365 |  | Maximum age of an access key issued without an expiry. |
 | `XO_PLANS_FILE` | path | (none: one plan without limits) |  | P-3: the plans of a hosted, metered instance (xo.plans.v1): each plan's name, price and limits (runs and model calls a month, storage, connected sources, members); the default plan must be free. apps/api/config/plans.json is the shipped one. Unset: no limits (self-hosted or dedicated); the meters still count. |
 | `XO_ORG_DELETION_GRACE_DAYS` | integer 0–365 | 14 |  | P-2: days between an owner asking to delete an organization and its removal. Until then every workspace of it is closed and an owner may export or cancel. |
+| `XO_RETENTION_RUNS_DAYS` | integer 1–36500 | 365 |  | S12: days a finished run (its journal, manifest, batch and retry records, and its lines in the shared logs) is kept after it last changed. A run not finished is never removed. A workspace may set its own, up to XO_RETENTION_MAX_DAYS. |
+| `XO_RETENTION_PREVIEWS_DAYS` | integer 1–36500 | 30 |  | S12: days a batch preview and the approvals made on it are kept. A start after that needs a fresh preview. |
+| `XO_RETENTION_CONVERSATIONS_DAYS` | integer 1–36500 | 180 |  | S12: days a chat or an Ask conversation is kept after it was last used. |
+| `XO_RETENTION_MAX_DAYS` | integer 1–36500 | 3650 |  | S12: no workspace keeps runs, previews or conversations longer than this. Sources, approved knowledge and audit logs follow their own rules (docs/operations/RETENTION.md). |
 | `XO_INSTANCE_OPERATORS` | string | (none) |  | P-1: identity ids (comma-separated) of the instance operators. They see each organization's id and counts only, never its content, and hold no organization role. |
 | `XO_API_STEP_UP_MAX_AGE_MINUTES` | integer 0–1440 | 15 |  | Approvals and membership changes need a sign-in this recent (0 turns step-up off). |
 

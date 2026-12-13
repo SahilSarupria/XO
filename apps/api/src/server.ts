@@ -72,6 +72,7 @@ import { registerSampleRoutes } from './samples/sample-routes.js';
 import type { BillingProvider } from './plans/billing.js';
 import { clientRateLimit, parseClientRateLimit, parseHsts, withSecurityHeaders } from './http/hardening.js';
 import { purgeDueOrganizations } from './lifecycle/organization-lifecycle.js';
+import { instanceRetention } from './protection/retention.js';
 import type { SystemMail } from './lifecycle/system-mail.js';
 import { registerAuthSessionRoutes } from './routes/auth-session-routes.js';
 import { SIGNIN_PUBLIC_PATHS, registerSigninRoutes } from './routes/auth-signin-routes.js';
@@ -357,6 +358,8 @@ export function buildRouter(deps: ServerDeps = {}): Router {
   // RX-1c: an invalid connector rate limit stops start-up here, visibly, rather than at the first call.
   parseConnectorRateLimits((deps.env ?? process.env)['XO_CONNECTOR_RATE_LIMITS']);
   const plansFile = ((deps.env ?? process.env)['XO_PLANS_FILE'] ?? '').trim();
+  // S12: invalid retention settings fail start-up rather than at the first sweep
+  instanceRetention(deps.env ?? process.env);
   const workspaceDataConfig: WorkspaceDataConfig = {
     dataRootDir,
     ...(plansFile !== '' ? { plansFile } : {}),

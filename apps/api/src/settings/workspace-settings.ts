@@ -1,6 +1,7 @@
 import { ErrorCode, XoError } from '@xo/errors';
 import { SUPPORTED_PROVIDER_IDS } from '../routes/runtime/provider-factory.js';
 import { isKnownRegion } from '../workspace/regions.js';
+import { RETENTION_CATEGORIES, type RetentionCategory } from '../protection/retention.js';
 
 /**
  * Per-workspace configuration, one JSON document with an optimistic-concurrency `revision`.
@@ -55,6 +56,8 @@ export interface WorkspaceSettings {
     readonly onRunFailure: boolean;
     readonly onWorkflowComplete: boolean;
   };
+  /** S12: this workspace's retention, per category, in days (absent: the instance default). Enforced by the retention sweep. */
+  readonly retention?: Partial<Record<RetentionCategory, number>>;
   readonly updatedAt?: string;
   readonly updatedBy?: string;
 }
@@ -112,12 +115,18 @@ export interface SettingsPatch {
   readonly trust?: { readonly requireSignedPackages?: boolean; readonly requireReadinessCertificate?: boolean };
   readonly notifications?: { readonly onEscalation?: boolean; readonly onRunFailure?: boolean; readonly onWorkflowComplete?: boolean };
   readonly modelSteps?: { readonly mode?: ModelStepMode; readonly dailyCalls?: number };
+  /** S12: a category set to null goes back to the instance default. */
+  readonly retention?: Partial<Record<RetentionCategory, number | null>>;
 }
 
 /** Parses an untrusted PUT body. Unknown fields anywhere are rejected, not ignored. */
 export function parseSettingsPatch(body: unknown, availableLocations: readonly RuntimeLocation[]): SettingsPatch {
   const o = obj(body, 'body');
-  rejectUnknown(o, ['expectedRevision', 'runtime', 'model', 'airGapped', 'region', 'trust', 'notifications', 'modelSteps'], 'settings');
+  rejectUnknown(
+    o,
+    ['expectedRevision', 'runtime', 'model', 'airGapped', 'region', 'trust', 'notifications', 'modelSteps', 'retention'],
+    'settings',
+  );
   const patch: { -readonly [K in keyof SettingsPatch]: SettingsPatch[K] } = {};
 
   if (o['expectedRevision'] !== undefined) {
@@ -191,6 +200,19 @@ export function parseSettingsPatch(body: unknown, availableLocations: readonly R
       ...(daily !== undefined ? { dailyCalls: daily as number } : {}),
     };
   }
+  if (o['retention'] !== undefined) {
+    const r = obj(o['retention'], 'retention');
+    rejectUnknown(r, RETENTION_CATEGORIES, 'retention');
+    const out: Partial<Record<RetentionCategory, number | null>> = {};
+    for (const c of RETENTION_CATEGORIES) {
+      const v = r[c];
+      if (v === undefined) continue;
+      if (v !== null && (typeof v !== 'number' || !Number.isInteger(v) || v < 1 || v > 36_500))
+        invalid(`"retention.${c}" must be a whole number of days (1 to 36500), or null for the instance default`);
+      out[c] = v as number | null;
+    }
+    patch.retention = out;
+  }
   return patch;
 }
 
@@ -217,6 +239,7 @@ export function applySettingsPatch(current: WorkspaceSettings, patch: SettingsPa
       onRunFailure: patch.notifications?.onRunFailure ?? current.notifications.onRunFailure,
       onWorkflowComplete: patch.notifications?.onWorkflowComplete ?? current.notifications.onWorkflowComplete,
     },
+    ...retentionOf(current, patch),
     updatedAt: now.toISOString(),
     updatedBy,
   };
@@ -249,7 +272,18 @@ function modelStepsOf(current: WorkspaceSettings, patch: SettingsPatch): { model
   return { modelSteps: { mode, dailyCalls } };
 }
 
-function withoutModelSteps(s: WorkspaceSettings): Omit<WorkspaceSettings, 'modelSteps'> {
-  const { modelSteps: _dropped, ...rest } = s;
+function withoutModelSteps(s: WorkspaceSettings): Omit<WorkspaceSettings, 'modelSteps' | 'retention'> {
+  const { modelSteps: _dropped, retention: _r, ...rest } = s;
+  void _r;
   return rest;
+}
+
+/** S12: the retention after a patch; omitted when every category is the instance default. */
+function retentionOf(current: WorkspaceSettings, patch: SettingsPatch): { retention?: Partial<Record<RetentionCategory, number>> } {
+  const next: Partial<Record<RetentionCategory, number>> = { ...current.retention };
+  for (const [k, v] of Object.entries(patch.retention ?? {}) as [RetentionCategory, number | null][]) {
+    if (v === null) delete next[k];
+    else next[k] = v;
+  }
+  return Object.keys(next).length === 0 ? {} : { retention: next };
 }

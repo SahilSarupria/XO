@@ -4,6 +4,15 @@ import { readdir } from 'node:fs/promises';
 import type { EgressPolicy } from '@xo/connectors';
 import { listApplications, markApplicationTried, syncApplication } from '../capabilities/applications.js';
 import { sweepTokenVaults } from '../protection/data-protection.js';
+import {
+  effectiveRetention,
+  instanceRetention,
+  recordSweep,
+  sweepWorkspaceRetention,
+  sweptRecently,
+  type SweepReport,
+} from '../protection/retention.js';
+import { FsSettingsStore } from '../settings/fs-settings-store.js';
 import { FsSourceConnectionStore } from '../source-connections/store.js';
 import { readerFor } from '../source-connections/readers.js';
 import { syncConnection } from '../source-connections/sync.js';
@@ -65,6 +74,37 @@ export interface SchedulerDeps {
   readonly lease?: { readonly store: LeaseStore; readonly holder: string; readonly ttlMs?: number };
 }
 
+/** S12: one workspace's retention sweep, unless it ran in the last day. Exported for the route that runs it on request. */
+export async function enforceRetention(
+  workspace: WorkspaceRecord,
+  deps: Pick<SchedulerDeps, 'dataConfig' | 'env'>,
+  now: Date,
+  opts: { readonly force?: boolean; readonly dryRun?: boolean } = {},
+): Promise<SweepReport | undefined> {
+  const root = deps.dataConfig.dataRootDir;
+  if (opts.force !== true && (await sweptRecently(root, workspace.workspaceId, now))) return undefined;
+  const settings = await new FsSettingsStore(workspaceStateStore(workspace, deps.dataConfig), workspace.workspaceId).get();
+  const limits = effectiveRetention(instanceRetention(deps.env ?? process.env), settings.retention);
+  const report = await sweepWorkspaceRetention(root, workspace.workspaceId, limits, now, opts.dryRun === true);
+  if (opts.dryRun === true) return report;
+  await recordSweep(root, workspace.workspaceId, report);
+  const total = Object.values(report.removed).reduce((a, r) => a + r.items, 0);
+  if (total > 0)
+    await openWorkspaceAuditLog(workspace, deps.dataConfig).append({
+      event: 'retention.swept',
+      result: 'succeeded',
+      actor: { identityId: 'retention', kind: 'system' },
+      target: { kind: 'workspace', id: workspace.workspaceId },
+      detail: {
+        runs: report.removed.runs.items,
+        previews: report.removed.previews.items,
+        conversations: report.removed.conversations.items,
+        keptUnfinished: report.keptUnfinished,
+      },
+    });
+  return report;
+}
+
 export async function runDueSchedules(deps: SchedulerDeps, now: Date): Promise<{ started: number; skipped: number }> {
   let started = 0;
   let skipped = 0;
@@ -115,6 +155,12 @@ export async function runDueSchedules(deps: SchedulerDeps, now: Date): Promise<{
       if (erased > 0) deps.log?.(`scheduler: erased ${erased} expired token vault(s) in ${id}`);
     } catch (cause) {
       deps.log?.(`scheduler: cannot sweep token vaults in ${id}: ${cause instanceof Error ? cause.message : String(cause)}`);
+    }
+    // S12: what is past its retention is removed, at most once a day per workspace (ids and counts go to the audit log).
+    try {
+      await enforceRetention(ws.value, deps, now);
+    } catch (cause) {
+      deps.log?.(`scheduler: cannot sweep retention in ${id}: ${cause instanceof Error ? cause.message : String(cause)}`);
     }
     const store = new FsControlsStore(workspaceStateStore(ws.value, deps.dataConfig), id);
     let due;

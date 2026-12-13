@@ -20,6 +20,8 @@ export const AUDIT_EVENTS = [
   'invitation.revoked',
   'invitation.accepted',
   'settings.updated',
+  // S12: the retention sweep removed what was past its limit (category counts only).
+  'retention.swept',
   'source.uploaded',
   'source.imported',
   // UW-3: an attachment opened from an uploaded email and stored as its own source.

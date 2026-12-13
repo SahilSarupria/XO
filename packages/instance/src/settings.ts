@@ -567,6 +567,36 @@ export const SETTINGS: readonly SettingSpec[] = [
       'P-2: days between an owner asking to delete an organization and its removal. Until then every workspace of it is closed and an owner may export or cancel.',
   },
   {
+    name: 'XO_RETENTION_RUNS_DAYS',
+    group: 'sign-in',
+    kind: int(1, 36500),
+    defaultText: '365',
+    description:
+      'S12: days a finished run (its journal, manifest, batch and retry records, and its lines in the shared logs) is kept after it last changed. A run not finished is never removed. A workspace may set its own, up to XO_RETENTION_MAX_DAYS.',
+  },
+  {
+    name: 'XO_RETENTION_PREVIEWS_DAYS',
+    group: 'sign-in',
+    kind: int(1, 36500),
+    defaultText: '30',
+    description: 'S12: days a batch preview and the approvals made on it are kept. A start after that needs a fresh preview.',
+  },
+  {
+    name: 'XO_RETENTION_CONVERSATIONS_DAYS',
+    group: 'sign-in',
+    kind: int(1, 36500),
+    defaultText: '180',
+    description: 'S12: days a chat or an Ask conversation is kept after it was last used.',
+  },
+  {
+    name: 'XO_RETENTION_MAX_DAYS',
+    group: 'sign-in',
+    kind: int(1, 36500),
+    defaultText: '3650',
+    description:
+      'S12: no workspace keeps runs, previews or conversations longer than this. Sources, approved knowledge and audit logs follow their own rules (docs/operations/RETENTION.md).',
+  },
+  {
     name: 'XO_INSTANCE_OPERATORS',
     group: 'sign-in',
     kind: STR,

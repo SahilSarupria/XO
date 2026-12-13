@@ -1287,6 +1287,24 @@ export const openApiDocument = {
         },
       },
     },
+    '/workspaces/{workspaceId}/retention': {
+      get: {
+        summary: "Retention in effect: instance defaults and maximum, this workspace's limits, and the last sweep (S12)",
+        parameters: [{ name: 'workspaceId', in: 'path', required: true, schema: { type: 'string' } }],
+        responses: { '200': { description: '{ instance, workspace, effective, kept, lastSweep }' }, '404': { description: 'Not found' } },
+      },
+    },
+    '/workspaces/{workspaceId}/retention/sweep': {
+      post: {
+        summary: 'Run the retention sweep now (manage; body { dryRun? }; a real sweep needs a recent sign-in) (S12)',
+        parameters: [{ name: 'workspaceId', in: 'path', required: true, schema: { type: 'string' } }],
+        responses: {
+          '200': { description: '{ report: { at, dryRun, limits, removed, keptUnfinished } }' },
+          '401': { description: 'The sign-in is not recent' },
+          '403': { description: 'Needs the manage permission' },
+        },
+      },
+    },
     '/deletion-certificates/{certificateId}': {
       get: {
         summary: 'A certificate of deletion (any signed-in person holding its id) (S9)',
