@@ -11,6 +11,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { randomBytes } from 'node:crypto';
+import { readdir, readFile, writeFile } from 'node:fs/promises';
+import { join } from 'node:path';
 import { ScriptableTestProvider } from '@xo/ai-core';
 import type { EgressDeps, EgressResponse, VettedRequest } from '@xo/connectors';
 import { xlsx } from '../../../packages/evaluation/sets/broker/xlsx.js';
@@ -216,6 +218,35 @@ test('goal plan: each member’s own files by email, approved first, never sent 
           .messages;
         assert.equal(m3.alreadySent.length, 3);
         assert.equal(box.messages.length, 3);
+
+        // C7: the sends were counted in the workspace's send ledger (one record for the sending address, no address in it)
+        const ws = base.split('/')[2]!;
+        const ledgerDir = join(dir, ws, 'state', 'send-ledger');
+        const [ledgerFile] = (await readdir(ledgerDir)).filter((n) => n.endsWith('.json'));
+        const day = JSON.parse(await readFile(join(ledgerDir, ledgerFile!), 'utf8')) as { count: number; cap: number };
+        assert.equal(day.count, 3);
+        assert.ok(!(await readFile(join(ledgerDir, ledgerFile!), 'utf8')).includes('@'), 'no address in the ledger');
+
+        // G14: a stop on what the workflow calls refuses the start itself, with the reason, before any run exists
+        const runsBefore = (await server.request('GET', `${W}/runs`)).bodyText;
+        assert.equal(
+          (await server.request('POST', `${base}/emergency-stops`, { scope: 'capability', target: 'xo.send_messages', reason: 'audit' }))
+            .status,
+          201,
+        );
+        const stopped = await server.request('POST', `${W}/runs`, {});
+        assert.equal(stopped.status, 412, stopped.bodyText);
+        assert.match(stopped.bodyText, /emergency_stop/);
+        assert.match(stopped.bodyText, /xo\.send_messages/);
+        await server.request('POST', `${base}/emergency-stops/release`, { scope: 'capability', target: 'xo.send_messages' });
+
+        // G14: the daily cap reached on every sending connection refuses the start, and says when sending resumes
+        await writeFile(join(ledgerDir, ledgerFile!), JSON.stringify({ ...day, count: day.cap }));
+        const capped = await server.request('POST', `${W}/runs`, {});
+        assert.equal(capped.status, 412, capped.bodyText);
+        assert.match(capped.bodyText, /daily_cap/);
+        assert.match(capped.bodyText, /daily send cap was reached for today; sending resumes at 00:00 UTC/);
+        assert.equal((await server.request('GET', `${W}/runs`)).bodyText, runsBefore, 'no run was recorded for a refused start');
       } finally {
         await server.stop();
       }

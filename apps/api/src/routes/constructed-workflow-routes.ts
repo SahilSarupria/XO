@@ -23,6 +23,8 @@
  * knowledge could not settle must be acknowledged. Nothing is sent without an approval step a person decided, and only what that
  * step showed is sent.
  */
+import { enforceStartChecks } from '../workflow-controls/emergency-stops.js';
+import { StartRefusedError } from '../workflow-controls/service.js';
 import { createHash, randomBytes } from 'node:crypto';
 import { appendFile, mkdir, readFile } from 'node:fs/promises';
 import { join } from 'node:path';
@@ -991,6 +993,19 @@ export function registerConstructedWorkflowRoutes(
       if (items.size === 0) return json(200, { run: null, why: 'there are no requests XO has not decided yet' });
       inputs = { requests: [...items.values()].slice(0, 500) };
     } else inputs = { asOf };
+    // G14: a stop on it or what it calls, or no sending connection with room left today, refuses the start before a run exists
+    try {
+      await enforceStartChecks(dataConfig.dataRootDir, w.workspaceId, wf);
+    } catch (e) {
+      if (e instanceof StartRefusedError)
+        await recordAudit(req, w, dataConfig, {
+          event: 'constructed_workflow.start_refused',
+          result: 'denied',
+          target: { kind: 'constructed-workflow', id: wf.workflowId },
+          detail: { reason: e.reason },
+        });
+      throw e;
+    }
     // every run is recorded with who started it (ADR 0090), before it starts (ADR 0097), like the ones a schedule starts
     const r =
       wf.trace.kind === 'plan' && wf.trace.plan !== undefined

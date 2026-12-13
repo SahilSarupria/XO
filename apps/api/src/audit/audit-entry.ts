@@ -70,6 +70,7 @@ export const AUDIT_EVENTS = [
   'workflow_design.proposed',
   'workflow_design.approved',
   'constructed_workflow.run_started',
+  'constructed_workflow.start_refused',
   'constructed_workflow.decided',
   // ADR 0089: plans built from a goal
   'workflow_design.revised',

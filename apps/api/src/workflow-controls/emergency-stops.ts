@@ -262,3 +262,27 @@ export async function enforceNoEmergencyStop(
     }
   if (hits.length > 0) throw new StartRefusedError('emergency_stop', `Nothing was started: ${describeHit(hits[0]!)}.`);
 }
+
+/** XO's own operations that send email (ADR 0089, 0092): their runs need a sending connection with room left today. */
+const SENDING_OPERATIONS = new Set(['send_chasers', 'send_messages', 'send_alert']);
+
+/**
+ * G14: a constructed workflow is checked when it starts, not only before its first call: the instance stop, a stop on it, a stop on
+ * any connector or operation it can call, or (when it sends email) every sending connection of the workspace at its daily cap or
+ * its provider's limit refuses the start with the reason (412, `emergency_stop` or `daily_cap`), before a run record exists.
+ */
+export async function enforceStartChecks(
+  dataRootDir: string,
+  workspaceId: string,
+  wf: { readonly workflowId: string; readonly component?: WorkflowComponent },
+): Promise<void> {
+  await enforceNoEmergencyStop(dataRootDir, workspaceId, {
+    definitionId: wf.workflowId,
+    ...(wf.component !== undefined ? { component: wf.component } : {}),
+  });
+  const sends = (wf.component?.connectors ?? []).some((c) => c.operations.some((o) => SENDING_OPERATIONS.has(o.name)));
+  if (!sends) return;
+  const { sendCapacity } = await import('../email/send-ledger.js');
+  const cap = await sendCapacity(dataRootDir, workspaceId, 400);
+  if (cap.reason !== undefined) throw new StartRefusedError('daily_cap', `Nothing was started: ${cap.reason}.`);
+}

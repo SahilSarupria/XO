@@ -671,6 +671,15 @@ export async function runDuePlans(deps: SchedulerDeps, now: Date): Promise<numbe
             continue;
           }
         }
+        // G14: a stop or a full day of sending skips this slot with the reason (the next due slot tries again)
+        try {
+          const { enforceStartChecks } = await import('./emergency-stops.js');
+          await enforceStartChecks(deps.dataConfig.dataRootDir, id, wf);
+        } catch (e) {
+          const why = e instanceof Error ? e.message : String(e);
+          await writeTriggerState(ctx, wf.workflowId, { ...next, lastOutcome: `skipped: ${why}` });
+          continue;
+        }
         const r = await startPlanRun(ctx, wf, due, now.toISOString().slice(0, 10));
         started++;
         await writeTriggerState(ctx, wf.workflowId, {
