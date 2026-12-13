@@ -104,4 +104,6 @@ export interface RegisterItem {
   readonly acceptedAt?: string;
   /** Set when the plan text does not record the item's title and it must be confirmed from the source audit. */
   readonly titleUnconfirmed?: boolean;
+  /** Set when the owner's delegate defined an item whose original title was never recorded (ADR 0096). */
+  readonly definedBy?: string;
 }

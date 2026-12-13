@@ -8,7 +8,7 @@ Format xo-evaluation/1; Node 22.
 
 - Ratified thresholds failed: none.
 - Thresholds awaiting the owner's ratification: 41. A proposal is shown beside its measure and is never a gate (UAC-19).
-- First pilot with real data: **blocked** by R1, R2, R3, R4, R6, R10, R11, R12, R13, R17 (UAC-20).
+- First pilot with real data: **blocked** by R1, R2, R3, R4, R6, R8, R9, R10, R11, R12, R13, R15, R16, R17 (UAC-20).
 
 ## Proposing what kind of document a source is (`document-kinds`)
 
@@ -253,14 +253,14 @@ Evidence for UAC-5, UAC-19. Mode: deterministic.
 | R5 Audit integrity |  | engineering (UW-1) | in progress | Workspace logs are chained and anchored; the instance-level platform log is still unchained (accepted P1.0 limitation). |
 | R6 Deployment | yes | engineering (UW-17) | in progress | Production image, compose file, cloud template, deploy recipes, off-site backups and the restore drill exist (UW-17, P-5). Remaining: a real host followed from a recipe, with the drill on a real bucket and the recovery time measured. |
 | R7 Backup, restore and upgrade guide |  | engineering (UW-17) | closed | Off-site encrypted backups and a weekly restore drill (P-5, ADR 0065); the drill also runs in CI. |
-| R8 Title not recorded in the plan text (title to confirm) |  | owner | open | Confirm the title and scope from the A1 audit. |
-| R9 Title not recorded in the plan text (title to confirm) |  | owner | open | Confirm the title and scope from the A1 audit. |
+| R8 Incident response and breach notification | yes | engineering | open | A written incident and breach-notification procedure, rehearsed on the real host, with a status page (audit O9). |
+| R9 Data-principal requests (access, correction, erasure, export) | yes | engineering | open | A data-principal request runs end to end through the API and Studio, with a DPDP and GDPR map (audit S3). |
 | R10 Security attestation for hosting customer data | yes | owner | open | Hardening, scans and a STRIDE threat model are in place (P-4, docs/security/THREAT_MODEL.md). Remaining: an independent security review or penetration test before hosting a pilot's data. |
 | R11 Contract terms with the customer | yes | owner with counsel | open | Customer contract and data-processing terms. |
 | R12 Accuracy pass criteria | yes | owner | in progress | Regression floors on the real-document measures are ratified and gate every run (ADR 0030). Launch criterion: a fresh blind set, never used for tuning, meets the 90 / 90 / 0 targets; then ratify the targets themselves. The V1 vertical is measured by the `v1-vertical` suite (ADR 0053); it takes the owner's labelled sample with `--set v1-vertical=<dir>`. Ratify its thresholds (at least wrong-pairings max 0) before measuring. The reconciliation vertical (the Aastha pilot) is measured by the `reconciliation` suite: routing, field accuracy (gate 3, at least 97%), false matches (gate 2, 0) and documents not recorded (gate 5, 0); it takes Aastha's labelled month with `--set reconciliation=<dir>` (format in the suite's header). Ratify its thresholds before measuring. |
 | R13 Pilot definition | yes | owner | in progress | Pilot defined by the owner (30 Nov 2026): brokerage reconciliation at Aastha Insurance Brokers, with scope, 14 success criteria, phases and exit. Closes when Aastha signs the pilot letter. |
 | R14 Pricing and metering |  | owner | in progress | Plans, quotas and metering are configuration (P-3, ADR 0063). Remaining: prices set from measured cost per run, and a real billing provider. |
-| R15 Title not recorded in the plan text (title to confirm) |  | owner | open | Confirm the title and scope from the A1 audit. |
-| R16 Title not recorded in the plan text (title to confirm) |  | owner | open | Confirm the title and scope from the A1 audit. |
+| R15 Support and service levels | yes | engineering | open | A published support policy with response times by severity, and a tested escalation to engineering (audit M7). |
+| R16 Encryption at rest and key management | yes | engineering | open | Hosted data encrypted at rest by default; a customer-managed key can be rotated and revoked (audit S4). |
 | R17 System fit for the first vertical | yes | engineering (UW-2 to UW-10) and owner | open | The generic parts the pilot lists are built (Phases 1-3, PRs #100-#105): mailboxes, typed extraction with checks, the standing ledger, generated dashboards with evidence, replies into cases, effort and saving measures, real sending with approval and a stop switch, and the scorecard of the 14 criteria (GET …/ledgers/:id/scorecard). Remaining: Aastha's labelled month measured by the `reconciliation` suite, and the shadow weeks. |
 | R18 Regulatory mapping and accessibility review |  | owner | open | Before scale. |

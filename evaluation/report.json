@@ -1231,17 +1231,21 @@
   ],
   "register": {
     "problems": [],
-    "pilotBlocking": 10,
+    "pilotBlocking": 14,
     "pilotBlockers": [
       "R1",
       "R2",
       "R3",
       "R4",
       "R6",
+      "R8",
+      "R9",
       "R10",
       "R11",
       "R12",
       "R13",
+      "R15",
+      "R16",
       "R17"
     ],
     "byStatus": {
@@ -1345,23 +1349,23 @@
       },
       {
         "id": "R8",
-        "title": "Title not recorded in the plan text",
-        "pilotBlocking": false,
-        "owner": "owner",
+        "title": "Incident response and breach notification",
+        "pilotBlocking": true,
+        "owner": "engineering",
         "status": "open",
         "evidence": [],
-        "next": "Confirm the title and scope from the A1 audit.",
-        "titleUnconfirmed": true
+        "next": "A written incident and breach-notification procedure, rehearsed on the real host, with a status page (audit O9).",
+        "definedBy": "ADR 0096: defined by worst case on 13 Dec 2026, because the original title was never recorded"
       },
       {
         "id": "R9",
-        "title": "Title not recorded in the plan text",
-        "pilotBlocking": false,
-        "owner": "owner",
+        "title": "Data-principal requests (access, correction, erasure, export)",
+        "pilotBlocking": true,
+        "owner": "engineering",
         "status": "open",
         "evidence": [],
-        "next": "Confirm the title and scope from the A1 audit.",
-        "titleUnconfirmed": true
+        "next": "A data-principal request runs end to end through the API and Studio, with a DPDP and GDPR map (audit S3).",
+        "definedBy": "ADR 0096: defined by worst case on 13 Dec 2026, because the original title was never recorded"
       },
       {
         "id": "R10",
@@ -1421,23 +1425,23 @@
       },
       {
         "id": "R15",
-        "title": "Title not recorded in the plan text",
-        "pilotBlocking": false,
-        "owner": "owner",
+        "title": "Support and service levels",
+        "pilotBlocking": true,
+        "owner": "engineering",
         "status": "open",
         "evidence": [],
-        "next": "Confirm the title and scope from the A1 audit.",
-        "titleUnconfirmed": true
+        "next": "A published support policy with response times by severity, and a tested escalation to engineering (audit M7).",
+        "definedBy": "ADR 0096: defined by worst case on 13 Dec 2026, because the original title was never recorded"
       },
       {
         "id": "R16",
-        "title": "Title not recorded in the plan text",
-        "pilotBlocking": false,
-        "owner": "owner",
+        "title": "Encryption at rest and key management",
+        "pilotBlocking": true,
+        "owner": "engineering",
         "status": "open",
         "evidence": [],
-        "next": "Confirm the title and scope from the A1 audit.",
-        "titleUnconfirmed": true
+        "next": "Hosted data encrypted at rest by default; a customer-managed key can be rotated and revoked (audit S4).",
+        "definedBy": "ADR 0096: defined by worst case on 13 Dec 2026, because the original title was never recorded"
       },
       {
         "id": "R17",
