@@ -8,10 +8,22 @@ import type { ApiProblem } from '../platform/client';
 import type { ConstructedRunView, ConstructedWorkflowView, DecisionView, WorkflowDesignView } from '../platform/wire-constructed';
 import { Badge, Button, ProblemNotice, Spinner, formatWhen, loadedValue, useLoad } from './primitives';
 import { useSession } from './session';
+import { Field, TextArea } from './kit';
 import { PlanDesignCard, PlanWorkflow } from './PlanDesigns';
 import { RunActions, RunFacts } from './RunControl';
 
-export function StepsAndApprovals(props: { workspaceId: string; canManage: boolean; onCount?: (n: number) => void }) {
+export function StepsAndApprovals(props: {
+  workspaceId: string;
+  canManage: boolean;
+  onCount?: (n: number) => void;
+  /** Show the form that designs a new one (default) / the ones in use (default). */
+  form?: boolean;
+  list?: boolean;
+  /** A design was approved and is now in use. */
+  onInstalled?: () => void;
+}) {
+  const showForm = props.form !== false;
+  const showList = props.list !== false;
   const { client } = useSession();
   const list = useLoad(() => client.constructedWorkflows(props.workspaceId), [props.workspaceId]);
   const [goal, setGoal] = useState('');
@@ -34,29 +46,36 @@ export function StepsAndApprovals(props: { workspaceId: string; canManage: boole
     setDesigns(undefined);
     setGoal('');
     list.reload();
+    props.onInstalled?.();
   };
   const workflows = loadedValue(list.state) ?? [];
   const { onCount } = props;
   useEffect(() => {
     if (list.state.phase === 'ready') onCount?.(workflows.length);
   }, [workflows.length, list.state.phase, onCount]);
+  if (!showForm && workflows.length === 0) return null;
   return (
     <section className="stack" aria-labelledby="steps-h">
-      <h3 id="steps-h">Approvals, procedures and other work</h3>
-      <label className="stack">
-        <span>What should happen?</span>
-        <textarea
-          rows={2}
-          value={goal}
-          onChange={(e) => setGoal(e.target.value)}
-          placeholder="Update what is owed, draft chasers for what is overdue, let me approve them, then send them"
-        />
-      </label>
-      <div className="row">
-        <Button variant="primary" pending={busy} disabled={goal.trim().length < 3} onClick={() => design()}>
-          Design it
-        </Button>
-      </div>
+      <h3 id="steps-h" className={showForm ? 'visually-hidden' : undefined}>
+        Approvals and procedures
+      </h3>
+      {showForm ? (
+        <>
+          <Field label="What should happen?" hint="The steps, who approves what, and what is sent, in your own words.">
+            <TextArea
+              rows={3}
+              value={goal}
+              onChange={(e) => setGoal(e.target.value)}
+              placeholder="Update what is owed, draft chasers for what is overdue, let me approve them, then send them"
+            />
+          </Field>
+          <div className="row">
+            <Button variant="primary" pending={busy} disabled={goal.trim().length < 3} onClick={() => design()}>
+              Design it
+            </Button>
+          </div>
+        </>
+      ) : null}
       {busy && designs === undefined ? <Spinner label="Designing the workflow" /> : null}
       {designs?.map((d, i) =>
         d.kind === 'plan' ? (
@@ -112,7 +131,7 @@ export function StepsAndApprovals(props: { workspaceId: string; canManage: boole
         ),
       )}
       {problem !== undefined ? <ProblemNotice problem={problem} /> : null}
-      {workflows.length > 0 ? (
+      {showList && workflows.length > 0 ? (
         <ul className="stack" aria-label="Approvals and procedures in use">
           {workflows.map((w) =>
             w.kind === 'plan' ? (

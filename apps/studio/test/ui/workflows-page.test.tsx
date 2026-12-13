@@ -44,6 +44,11 @@ describe('Workflows page: first time', () => {
     const steps = screen.getAllByRole('listitem').filter((li) => li.closest('.wf-first') !== null);
     expect(steps).toHaveLength(4);
     expect(screen.queryByRole('button', { name: 'New workflow' })).not.toBeInTheDocument();
+    // the other way in: describe what should be done
+    await user.click(screen.getByRole('button', { name: 'Or describe what you want done' }));
+    const sheet = await screen.findByRole('dialog', { name: 'New workflow' });
+    expect(within(sheet).getByRole('button', { name: /Reconcile and follow up/ })).toBeInTheDocument();
+    await user.click(within(sheet).getByRole('button', { name: 'Close' }));
     await user.click(screen.getByRole('button', { name: /add your first document/i }));
     expect(await screen.findByRole('button', { name: 'Documents' })).toBeInTheDocument(); // My XOs, where documents are added
   });

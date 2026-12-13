@@ -42,6 +42,10 @@ export function ExtensionsPanel(props: {
   onOpenId?: (id: string | undefined) => void;
   /** Told how many workflows there are, so a first-run guide is not shown under them. */
   onCount?: (n: number) => void;
+  /** Only the workflows: setting up a new one happens elsewhere (the New workflow sheet). */
+  listOnly?: boolean;
+  /** Changed whenever something outside may have added a workflow: the list is read again. */
+  refresh?: number;
 }) {
   const { client } = useSession();
   const list = useLoad(() => client.extensions(props.workspaceId), [props.workspaceId]);
@@ -49,6 +53,12 @@ export function ExtensionsPanel(props: {
   const open = props.onOpenId !== undefined ? props.openId : own;
   const [another, setAnother] = useState(false);
   const extensions = loadedValue(list.state) ?? [];
+  const { refresh } = props;
+  const reloadList = list.reload;
+  useEffect(() => {
+    if (refresh !== undefined && refresh > 0) reloadList();
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- only when told
+  }, [refresh]);
   // workflows built from a goal count too: the first-run guide is not shown under them
   const [built, setBuilt] = useState(0);
   const count = extensions.length;
@@ -94,14 +104,14 @@ export function ExtensionsPanel(props: {
   const has = count > 0;
   return (
     <section className="desk" aria-labelledby="ext-h">
-      {has ? (
+      {has || props.listOnly === true ? (
         <h3 id="ext-h" className="visually-hidden">
           Your workflows
         </h3>
       ) : (
         <h3 id="ext-h">Set up from a goal</h3>
       )}
-      {!has ? compose : null}
+      {!has && props.listOnly !== true ? compose : null}
       {list.state.phase === 'loading' ? <Skeleton label="Loading your extensions" rows={1} /> : null}
       {has ? (
         <ul className="desk" aria-label="Extensions" style={{ listStyle: 'none', padding: 0, margin: 0, gap: 'var(--s-4)' }}>
@@ -130,7 +140,7 @@ export function ExtensionsPanel(props: {
           </ul>
         </details>
       ) : null}
-      {has ? (
+      {has && props.listOnly !== true ? (
         <Templates
           workspaceId={props.workspaceId}
           onMade={(id) => {
@@ -139,7 +149,7 @@ export function ExtensionsPanel(props: {
           }}
         />
       ) : null}
-      {has ? (
+      {has && props.listOnly !== true ? (
         another ? (
           <div className="desk-flow">
             <h3>Set up another workflow from a goal</h3>
@@ -154,20 +164,29 @@ export function ExtensionsPanel(props: {
         )
       ) : null}
       {/* workflows built from a goal stay listed whether or not other workflows exist (ADR 0095 §WS1 defect) */}
-      <StepsAndApprovals workspaceId={props.workspaceId} canManage={props.canManage} onCount={setBuilt} />
+      <StepsAndApprovals
+        key={props.refresh ?? 0}
+        workspaceId={props.workspaceId}
+        canManage={props.canManage}
+        onCount={setBuilt}
+        form={props.listOnly !== true}
+      />
     </section>
   );
 }
 
 /** A goal becomes designs XO tested; the one a manager approves is installed. Also opened from the Ask box with the goal filled in. */
 /** ADR 0088: start a workflow from a template (the workspace's own, or a proven pattern): a new draft that runs once published. */
-function Templates(props: { workspaceId: string; onMade: (extensionId: string) => void }) {
+export function Templates(props: { workspaceId: string; onMade: (extensionId: string) => void; expanded?: boolean }) {
   const { client } = useSession();
   const list = useLoad(() => client.workflowTemplates(props.workspaceId), [props.workspaceId]);
   const [busy, setBusy] = useState<string | undefined>();
   const [problem, setProblem] = useState<ApiProblem | undefined>();
   const templates = loadedValue(list.state) ?? [];
-  if (templates.length === 0) return null;
+  if (templates.length === 0)
+    return props.expanded === true && list.state.phase === 'ready' ? (
+      <p className="desk-note">No template yet. A workflow you set up can be saved as one from its own page.</p>
+    ) : null;
   const use = async (templateId: string) => {
     setBusy(templateId);
     setProblem(undefined);
@@ -184,7 +203,7 @@ function Templates(props: { workspaceId: string; onMade: (extensionId: string) =
     list.reload();
   };
   return (
-    <details className="desk-flow">
+    <details className="desk-flow" open={props.expanded}>
       <summary>Start from a template ({templates.length})</summary>
       <p className="desk-note">
         A new workflow from a design that already works. It starts as a draft and runs once it is checked, tried and published.

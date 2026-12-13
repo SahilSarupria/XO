@@ -14,6 +14,7 @@ import { WorkflowPanel } from './WorkflowPanel';
 import { WorkspacePause } from './WorkspacePause';
 import { ExtensionsPanel } from './ExtensionsPanel';
 import '../styles/workflows.css';
+import { NewWorkflowSheet } from './NewWorkflow';
 
 /**
  * Processes that can be started, and the ones already underway.
@@ -130,10 +131,53 @@ export function WorkSection(props: {
   }, [openId]);
   const openSummary = summaries.find((s) => s.id === openId);
 
+  const [creating, setCreating] = useState(false);
+  const [made, setMade] = useState(0);
   const header = (
-    <Button variant="primary" onClick={props.goToSetup}>
+    <Button variant="primary" onClick={() => setCreating(true)}>
       <Icon name="plus" size={16} /> New workflow
     </Button>
+  );
+  const needsPanel =
+    needs.length > 0 ? (
+      <section className="wn" aria-labelledby="wn-h">
+        <h3 id="wn-h">{needs.length === 1 ? '1 thing needs you' : `${needs.length} things need you`}</h3>
+        <p className="wn-sub">Nothing is stuck. These are waiting for your decision.</p>
+        <ul>
+          {needs.slice(0, 3).map((n) => (
+            <li key={`${n.workflowId}-${n.kind}`}>
+              <span className="wn-ic" data-kind={n.kind} aria-hidden="true">
+                <Icon name={n.kind === 'failed' ? 'warn' : n.kind === 'rules' ? 'key' : 'user'} size={20} />
+              </span>
+              <div className="wn-text">
+                {n.sentence}
+                <small>{n.title}</small>
+              </div>
+              <Button
+                variant={n === needs[0] ? 'primary' : 'secondary'}
+                onClick={n.kind === 'decision' ? props.goToTasks : n.kind === 'failed' ? props.goToActivity : props.goToSetup}
+              >
+                {n.action}
+              </Button>
+            </li>
+          ))}
+        </ul>
+        {needs.length > 3 ? <p className="wn-more">And {needs.length - 3} more. Choose “Needs you” below to see them all.</p> : null}
+      </section>
+    ) : null;
+  const sheet = (
+    <NewWorkflowSheet
+      open={creating}
+      workspaceId={props.workspaceId}
+      canManage={props.role === undefined || props.role === 'admin'}
+      onClose={() => setCreating(false)}
+      onMade={(id) => {
+        setMade((n) => n + 1);
+        props.onChanged();
+        if (id !== undefined) setExtOpen(id);
+      }}
+      goToDocuments={props.goToSetup}
+    />
   );
 
   // a workflow's own page takes the whole screen; with workflows set up, the first-run guide is not shown under them
@@ -152,14 +196,21 @@ export function WorkSection(props: {
       id="work-h"
       title="Workflows"
       lede="The work XO does on your documents. Nothing starts until you start it, and a person decides wherever XO is not sure."
-      actions={props.compilation !== undefined && here.length > 0 ? header : undefined}
+      actions={props.compilation === undefined && extCount === 0 ? undefined : header}
     >
+      {sheet}
+      {props.controls !== undefined && props.compilation !== undefined && here.length > 0 ? (
+        <WorkspacePause workspaceId={props.workspaceId} controls={props.controls} role={props.role} onChanged={props.onChanged} />
+      ) : null}
+      {needsPanel}
       <ExtensionsPanel
         workspaceId={props.workspaceId}
         canManage={props.role === undefined || props.role === 'admin'}
         openId={extOpen}
         onOpenId={setExtOpen}
         onCount={setExtCount}
+        listOnly
+        refresh={made}
       />
       {props.entities !== undefined && props.entities.length > 0 && props.onOpenWorkflowPage !== undefined ? (
         <section className="wf-named" aria-labelledby="wf-named-h">
@@ -187,7 +238,7 @@ export function WorkSection(props: {
       ) : null}
       {props.compilation === undefined ? (
         extCount > 0 ? null : (
-          <FirstTime goToSetup={props.goToSetup} />
+          <FirstTime goToSetup={props.goToSetup} onDescribe={() => setCreating(true)} />
         )
       ) : here.length === 0 ? (
         <EmptyState title="XO did not find a process in this document">
@@ -195,36 +246,6 @@ export function WorkSection(props: {
         </EmptyState>
       ) : (
         <>
-          {props.controls !== undefined ? (
-            <WorkspacePause workspaceId={props.workspaceId} controls={props.controls} role={props.role} onChanged={props.onChanged} />
-          ) : null}
-          {needs.length > 0 ? (
-            <section className="wn" aria-labelledby="wn-h">
-              <h3 id="wn-h">{needs.length === 1 ? '1 thing needs you' : `${needs.length} things need you`}</h3>
-              <p className="wn-sub">Nothing is stuck. These are waiting for your decision.</p>
-              <ul>
-                {needs.slice(0, 3).map((n) => (
-                  <li key={`${n.workflowId}-${n.kind}`}>
-                    <span className="wn-ic" data-kind={n.kind} aria-hidden="true">
-                      <Icon name={n.kind === 'failed' ? 'warn' : n.kind === 'rules' ? 'key' : 'user'} size={20} />
-                    </span>
-                    <div className="wn-text">
-                      {n.sentence}
-                      <small>{n.title}</small>
-                    </div>
-                    <Button
-                      variant={n === needs[0] ? 'primary' : 'secondary'}
-                      onClick={n.kind === 'decision' ? props.goToTasks : n.kind === 'failed' ? props.goToActivity : props.goToSetup}
-                    >
-                      {n.action}
-                    </Button>
-                  </li>
-                ))}
-              </ul>
-              {needs.length > 3 ? <p className="wn-more">And {needs.length - 3} more. Choose “Needs you” below to see them all.</p> : null}
-            </section>
-          ) : null}
-
           {props.entities !== undefined && props.entities.length > 0 ? (
             <h3 className="wf-suggested-h">Suggested from your documents</h3>
           ) : null}
@@ -309,7 +330,7 @@ export function WorkSection(props: {
 }
 
 /** Nothing analysed yet: say what happens next in four plain steps, and offer the one thing to do. */
-function FirstTime(props: { goToSetup: () => void }) {
+function FirstTime(props: { goToSetup: () => void; onDescribe: () => void }) {
   const steps = [
     { n: 1, t: 'Add a document', d: 'A policy, a checklist or a how-to guide' },
     { n: 2, t: 'Check the rules', d: 'Confirm what XO understood' },
@@ -332,9 +353,14 @@ function FirstTime(props: { goToSetup: () => void }) {
           </li>
         ))}
       </ol>
-      <Button variant="primary" className="btn-lg" onClick={props.goToSetup}>
-        <Icon name="plus" size={16} /> Add your first document
-      </Button>
+      <div className="row">
+        <Button variant="primary" className="btn-lg" onClick={props.goToSetup}>
+          <Icon name="plus" size={16} /> Add your first document
+        </Button>
+        <Button variant="secondary" onClick={props.onDescribe}>
+          Or describe what you want done
+        </Button>
+      </div>
     </div>
   );
 }

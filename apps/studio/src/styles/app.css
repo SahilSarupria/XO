@@ -2847,3 +2847,58 @@ html[data-bottom-bar='on'] .cmdbar-kbd {
   margin: var(--s-1) 0;
   padding-left: var(--s-5);
 }
+
+/* New workflow: the ways to set one up, as large choices; the chosen one's form below them. */
+.nw-ways {
+  display: grid;
+  gap: var(--s-2);
+}
+.nw-way {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: start;
+  gap: var(--s-3);
+  padding: var(--s-3) var(--s-4);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface-1);
+  color: var(--text-1);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.nw-way:hover {
+  border-color: var(--border-strong);
+  background: var(--surface-2);
+}
+.nw-way[aria-pressed='true'] {
+  border-color: var(--accent);
+  background: var(--accent-wash);
+}
+.nw-way:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+.nw-way-icon {
+  display: grid;
+  place-items: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  border-radius: var(--radius-sm);
+  background: var(--surface-3);
+  color: var(--accent);
+}
+.nw-way-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.nw-way-text span {
+  font-size: var(--fs-14);
+  color: var(--text-2);
+}
+.nw-form {
+  margin-top: var(--s-5);
+  padding-top: var(--s-5);
+  border-top: 1px solid var(--border);
+}
