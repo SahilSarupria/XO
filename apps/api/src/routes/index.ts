@@ -1,3 +1,4 @@
+import { registerDataRequestRoutes } from './data-request-routes.js';
 import { registerEncryptionRoutes } from './encryption-routes.js';
 import { registerRetentionRoutes } from './retention-routes.js';
 import { registerErasureRoutes } from './erasure-routes.js';
@@ -296,6 +297,8 @@ export function registerRoutes(router: Router, deps: RegisterRoutesDeps): void {
     deps.env ?? process.env,
     ...(deps.domainTxtResolver !== undefined ? [deps.domainTxtResolver] : []),
   );
+  // S3: data principals' requests (access, correction, erasure)
+  registerDataRequestRoutes(router, deps.workspaceStore, deps.workspaceDataConfig, deps.env ?? process.env);
   // S4: the organization's keys (its own key installed, revoked, rotated)
   registerEncryptionRoutes(router, deps.workspaceStore, deps.workspaceDataConfig);
   // S12: retention limits in effect, and a sweep on request

@@ -23,6 +23,8 @@ export function messageIdFor(idempotencyKey: string, sender: string): string {
 export interface RecipientPolicy {
   readonly confirmed: ReadonlySet<string>;
   readonly rules: { readonly addresses: readonly string[]; readonly domains: readonly string[] };
+  /** S3: SHA-256 (hex) of lower-cased addresses that must never be sent to (people who asked to be erased); checked first. */
+  readonly suppressed?: ReadonlySet<string>;
 }
 
 export function checkMailRecipients(to: unknown, policy: RecipientPolicy, maxRecipients = 5): string[] {
@@ -31,6 +33,8 @@ export function checkMailRecipients(to: unknown, policy: RecipientPolicy, maxRec
   return list.map((r) => {
     if (typeof r !== 'string' || CTL.test(r) || !ADDR.test(r)) throw new ConnectorError('DENIED', 'invalid recipient address', 'none');
     const a = r.toLowerCase();
+    if (policy.suppressed !== undefined && policy.suppressed.has(createHash('sha256').update(a).digest('hex')))
+      throw new ConnectorError('DENIED', 'this person asked for their data to be erased: XO does not contact them', 'none');
     const domain = a.slice(a.lastIndexOf('@') + 1);
     const ok =
       policy.confirmed.has(a) ||

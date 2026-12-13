@@ -13,6 +13,7 @@
  * - **Never twice.** A `chaser.send_started` is written before the send. A draft with a send in doubt is never sent again by XO: a
  *   person looks in the Sent folder and records what happened.
  */
+import { suppressedContacts } from '../protection/data-requests.js';
 import type { AdapterCredential } from '@xo/adapters';
 import { ConnectorError, CredentialError } from '@xo/connectors';
 import { caseViews, draftStillTrue, ledgerState, letterStillTrue, type CaseEvent, type FollowUpPolicy } from '@xo/ledger';
@@ -114,6 +115,7 @@ async function sendOne(
   const adapter = createMailAdapter({
     env: ctx.env,
     attachments: workspaceAttachmentStore(ctx.workspace, ctx.dataConfig),
+    suppressed: () => suppressedContacts(ctx.workspace, ctx.dataConfig),
     recipientPolicy: async () => {
       const rules = await readRecipientRules(ctx.workspace, ctx.dataConfig);
       const confirmed = await confirmedContactEmails(

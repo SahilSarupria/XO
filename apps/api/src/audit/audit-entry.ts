@@ -22,6 +22,13 @@ export const AUDIT_EVENTS = [
   'settings.updated',
   // S12: the retention sweep removed what was past its limit (category counts only).
   'retention.swept',
+  // S3: a data principal's request (access, correction, erasure) and each step on it (request ids and counts only).
+  'data-request.received',
+  'data-request.searched',
+  'data-request.exported',
+  'data-request.corrected',
+  'data-request.erased',
+  'data-request.closed',
   'source.uploaded',
   'source.imported',
   // UW-3: an attachment opened from an uploaded email and stored as its own source.

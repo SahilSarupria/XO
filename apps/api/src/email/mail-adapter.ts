@@ -27,6 +27,8 @@ import type { AdapterCredentialHandle, AdapterInvokeRequest, AdapterInvokeResult
 export interface MailAdapterDeps {
   /** Resolved at each call: confirmed-contact addresses plus the workspace's explicit rules. */
   readonly recipientPolicy: () => Promise<RecipientPolicy>;
+  /** S3: hashes of addresses on the workspace's do-not-contact list (data-principal erasure); refused before anything else. */
+  readonly suppressed?: () => Promise<ReadonlySet<string>>;
   readonly attachments: AttachmentStore;
   readonly env: Readonly<Record<string, string | undefined>>;
   /** Tests point these at local fake servers (`allowPrivateNetwork`); production uses the providers' own hosts. */
@@ -94,7 +96,9 @@ export function createMailAdapter(deps: MailAdapterDeps): ExternalToolAdapter {
   });
 
   const build = async (h: AdapterCredentialHandle): Promise<Connector> => {
-    const policy = await deps.recipientPolicy();
+    const base = await deps.recipientPolicy();
+    const suppressed = await deps.suppressed?.();
+    const policy: RecipientPolicy = suppressed !== undefined && suppressed.size > 0 ? { ...base, suppressed } : base;
     const sender = [h.record.username, h.record.accountLabel].find((x) => x !== undefined && /^[^@\s]+@[^@\s]+$/.test(x));
     if (sender === undefined) throw new ConnectorError('DENIED', 'the connection does not say which address it sends from', 'none');
     const recipientPolicy = (): RecipientPolicy => policy;
