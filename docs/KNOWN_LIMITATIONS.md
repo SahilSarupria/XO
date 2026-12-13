@@ -84,10 +84,14 @@ Each item names the workstream that owns the fix. None is fixed by UW-0 except w
 - **Residency and egress (UW-14):**
   - **Chat behaviour changed.** Chat with a hosted model (Anthropic, OpenAI, Gemini, Azure) is refused by default, because
     `strict_local` is the default residency. Use a local model (Ollama), or `XO_RESIDENCY=open` for development with test data.
-  - **The leak guard knows only the values it was given (UW-14c to 14e, ADR 0037).** It knows the workspace's spreadsheet columns
-    that identify someone, the values in its data-protection settings, and Indian identifier patterns. A name XO was never given (in
-    free text, a PDF, a chat) is not detected; that needs the deferred NER sidecar (14c-3). A nickname or a spelt-out address
-    ("dot", "at") is not detected either.
+  - **The leak guard knows the values it was given, and finds names it was not (UW-14c to 14e, ADR 0037; A2).** It knows the
+    workspace's spreadsheet columns that identify someone, the values in its data-protection settings, and Indian identifier
+    patterns. Since A2 it also finds people and companies named in free text by title, salutation, signature, role, known given
+    names and surnames, company words and shape (`packages/ai-core/src/egress/protection/names.ts`), in process, with no model:
+    95.0% of a fresh 500-sentence set masked, 0% false masks on business writing (`evaluation/REPORT.md`, `unseen-names`). It
+    misses a lower-case name in English chat with no title or cue ("please update ruslan ismailov"), names in scripts other than
+    Latin and Devanagari-after-a-title, and the set was written by the detector's author (an independent blind set is owed).
+    A nickname or a spelt-out address ("dot", "at") is not detected either.
   - **Hosted chat in `open` mode refuses messages that name the workspace's own clients.** This is deliberate: use test data or a
     local model.
   - **Model work outside an HTTP request has no workspace context.** In `masked_hosted` it is refused; in `open` it is checked

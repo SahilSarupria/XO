@@ -226,7 +226,8 @@ blind; see [ADR 0037](adr/0037-data-protection-and-leak-guard.md).
 
 Recorded in [KNOWN_LIMITATIONS.md](KNOWN_LIMITATIONS.md).
 
-- **Names XO has never been given are not detected.** These are names in no spreadsheet and no setting. Catching them needs the NER
-  sidecar (14c-3), which is deferred until a vertical must send free text to a hosted model.
+- **Names XO has never been given (A2).** Names in no spreadsheet and no setting are found in process by context and shape
+  (`names.ts`) and tokenised like known values before a hosted call: 95.0% of a fresh 500-sentence set, no false masks on the
+  business set. Lower-case names in English chat with no cue still pass, and an independently written blind set is owed.
 - **Owner and counsel items (14f).** The data-handling statement, the processing agreement template, the provider terms review and
   the recorded legal position on masked data are not code, and are not done here.

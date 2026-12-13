@@ -15,6 +15,7 @@
 import { createHash } from 'node:crypto';
 import { compact, editDistanceAtMost, normalizeForMatch, originalRange, phoneticKey, tokens, type NormalizedText } from './normalize.js';
 import { BUILTIN_PACKS, compilePack, validate, type CompiledRecognizer, type PatternPack } from './patterns.js';
+import { detectNames } from './names.js';
 
 /** A letter or digit: what continues a word. */
 const WORDISH = /[\p{L}\p{N}]/u;
@@ -228,6 +229,11 @@ export interface ScannerOptions {
   readonly dictionary?: KnownValueDictionary;
   /** Default: every built-in pack. */
   readonly packs?: readonly PatternPack[];
+  /**
+   * A2: also find people and organisations XO was never given (`names.ts`): titles, salutations, roles, known given names and
+   * surnames, company words, and name-shaped runs. Off by default (a synthetic-value check must not see invented names).
+   */
+  readonly names?: boolean;
 }
 
 const B64_RUN = /[A-Za-z0-9+/_-]{16,}={0,2}/g;
@@ -247,10 +253,12 @@ function decodeBase64(run: string): string | undefined {
 
 export class ProtectionScanner {
   readonly dictionary: KnownValueDictionary | undefined;
+  readonly names: boolean;
   private readonly recognizers: CompiledRecognizer[];
 
   constructor(o: ScannerOptions = {}) {
     this.dictionary = o.dictionary;
+    this.names = o.names === true;
     this.recognizers = (o.packs ?? BUILTIN_PACKS).flatMap(compilePack);
   }
 
@@ -279,6 +287,17 @@ export class ProtectionScanner {
       for (const h of this.dictionary.scan(n, text)) {
         const span = originalRange(n, h.start, h.end);
         hits.push({ detector: h.detector, entity: h.entity, hash: h.hash, ...span });
+      }
+    if (this.names)
+      for (const h of detectNames(text)) {
+        const value = text.slice(h.start, h.end);
+        hits.push({
+          detector: h.entity === 'ORG' ? 'names/org' : 'names/person',
+          entity: h.entity,
+          hash: hashOf(normalizeForMatch(value).text.replace(/\s+/g, ' ').trim()),
+          start: h.start,
+          end: h.end,
+        });
       }
     return dedupe(hits);
   }

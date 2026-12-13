@@ -87,6 +87,18 @@
       "rationale": "UW-14 (ADR 0037) proposal: at most 1 in 20 clean business texts blocked."
     },
     {
+      "measure": "unseen-names/masked_rate",
+      "min": 0.95,
+      "status": "proposed",
+      "rationale": "A2 (register): at least 95% of sentences naming someone XO was never given are fully masked before a hosted call. Measured on a set written by the detector's author; ratify against an independently written blind set."
+    },
+    {
+      "measure": "unseen-names/false_mask_rate",
+      "max": 0.05,
+      "status": "proposed",
+      "rationale": "A2: at most 1 in 20 sentences that name nobody lose a word to a false mask."
+    },
+    {
       "measure": "intelligence-oracle/security",
       "min": 1,
       "status": "proposed",

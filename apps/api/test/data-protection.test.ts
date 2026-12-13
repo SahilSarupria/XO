@@ -256,3 +256,29 @@ test('UAC-26: token vaults are sealed per workspace, kept for their retention, s
     assert.throws(() => eraseTokenVault(dataRootDir, ws.workspaceId, '../etc'), /scope is an id/);
   });
 });
+
+test('A2: a name XO was never given (in no spreadsheet, no setting) is tokenised before a hosted call, and restored in the reply', async () => {
+  await withWorkspace(
+    resolveResidency({ XO_RESIDENCY: 'masked_hosted', XO_HOSTED_MODEL_PROVIDERS: 'anthropic' }),
+    async ({ server, base, hosted }) => {
+      const UNSEEN = ['lhingneivah', 'haokip', 'ngozi', 'chukwuemeka', 'subansiri', 'bamboo crafts'];
+      const messages = [
+        'Draft a renewal reminder for Mr. Lhingneivah Haokip, due Friday.',
+        'Dear Ngozi Chukwuemeka, your claim is approved. Please confirm the bank details.',
+        'Payment from Subansiri Bamboo Crafts Pvt Ltd is pending since June.',
+        'aaj lhingneivah haokip se baat hui, kal tak bhej denge',
+      ];
+      for (const content of messages) {
+        const thread = (await server.request('POST', `${base}/chats`, {})).json<{ threadId: string }>().threadId;
+        const res = await server.request('POST', `${base}/chats/${thread}/messages`, { content });
+        assert.ok(res.status === 201 || res.status === 412, res.bodyText);
+        const sent = JSON.stringify(hosted.callLog).toLowerCase();
+        for (const n of UNSEEN) assert.ok(!sent.includes(n), `unseen name "${n}" reached the provider: ${content}`);
+        // the workspace's own canaries still never do
+        noCanary(JSON.stringify(hosted.callLog), 'what the provider received');
+      }
+      assert.ok(hosted.callLog.length >= 3, 'the tokenised requests were sent, not refused');
+      assert.match(JSON.stringify(hosted.callLog), /PERSON_\d{4}|ORG_\d{4}/, 'placeholders stand in for the names');
+    },
+  );
+});

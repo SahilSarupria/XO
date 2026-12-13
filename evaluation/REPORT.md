@@ -7,7 +7,7 @@ Format xo-evaluation/1; Node 22.
 ## Verdict
 
 - Ratified thresholds failed: none.
-- Thresholds awaiting the owner's ratification: 41. A proposal is shown beside its measure and is never a gate (UAC-19).
+- Thresholds awaiting the owner's ratification: 43. A proposal is shown beside its measure and is never a gate (UAC-19).
 - First pilot with real data: **blocked** by R1, R2, R3, R4, R6, R8, R9, R10, R11, R12, R13, R15, R16, R17 (UAC-20).
 
 ## Proposing what kind of document a source is (`document-kinds`)
@@ -216,6 +216,29 @@ Evidence for UAC-19. Mode: deterministic.
 **Limits:**
 - Synthetic tables generated from templates. Real customer workbooks (UW-13 real sets) are not measured yet.
 - Headerless lists of plain text are taken as having a header; no reader can tell "Asha, Pune" from "Name, City" without knowing names.
+
+## Names XO was never given, masked before a hosted call (`unseen-names`)
+
+Evidence for A2. Mode: deterministic.
+
+- Labelled set `unseen-names-synthetic` v1: 530 cases, synthetic, sha256 `0eb6655ee4906511…`. Development set: 500 sentences naming people or companies in no workspace dictionary (half held out of the detector word lists), and 30 that name nobody. The detector's rules were corrected on its misses.
+- Labelled set `unseen-names-fresh` v1: 500 cases, synthetic, sha256 `551662a2dd771e3a…`. Fresh set: 500 sentences, every name held out of the word lists, written after the detector was tuned and run once, unchanged. Its number is the one quoted.
+
+| Measure | Value | Threshold |
+| --- | --- | --- |
+| Fresh set: names fully masked | 95.0% | ≥ 0.95 (proposed) |
+| Development set: names fully masked | 99.6% |  |
+| Development set: held-out names (in no word list) fully masked | 99.3% |  |
+| Development set: common names fully masked | 100.0% |  |
+| Sentences naming nobody where something was masked | 0.0% | ≤ 0.05 (proposed) |
+
+**Notes:**
+- fresh set: 25 of 500 not fully masked (lower-case names in English chat with no title or cue)
+- development set: 2 of 500 not fully masked
+
+**Limits:**
+- Written by the author of the detector (held-out names were not run before the set was fixed); an independently written blind set is still owed.
+- English and Hinglish in Latin script, with Devanagari only after a title; other scripts are not measured.
 
 ## The V1 vertical: reading the client list and pairing each row with its document (`v1-vertical`)
 

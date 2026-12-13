@@ -230,7 +230,8 @@ export async function buildDictionary(workspace: WorkspaceRecord, config: Worksp
       for (const rs of t.value.recordSets) addRecordSet(d, rs, settings, s.sourceId, columns);
     }
   return {
-    scanner: new ProtectionScanner({ dictionary: d }),
+    // A2: names XO was never given (people and companies in free text) are found too, so masked mode masks them
+    scanner: new ProtectionScanner({ dictionary: d, names: true }),
     columns,
     knownValues: d.size,
     truncated: d.size >= MAX_KNOWN_VALUES,

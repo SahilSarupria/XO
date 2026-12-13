@@ -12,6 +12,7 @@
       "real-documents",
       "reconciliation",
       "tabular-reading",
+      "unseen-names",
       "v1-vertical"
     ]
   },
@@ -802,6 +803,77 @@
       ]
     },
     {
+      "suite": "unseen-names",
+      "title": "Names XO was never given, masked before a hosted call",
+      "uac": [
+        "A2"
+      ],
+      "mode": "deterministic",
+      "sets": [
+        {
+          "id": "unseen-names-synthetic",
+          "version": "1",
+          "provenance": "synthetic",
+          "cases": 530,
+          "contentHash": "0eb6655ee49065118ef4c9cd1e4991c12ccfc7e47d8e24fa39f1c437a2b6c57a",
+          "description": "Development set: 500 sentences naming people or companies in no workspace dictionary (half held out of the detector word lists), and 30 that name nobody. The detector's rules were corrected on its misses."
+        },
+        {
+          "id": "unseen-names-fresh",
+          "version": "1",
+          "provenance": "synthetic",
+          "cases": 500,
+          "contentHash": "551662a2dd771e3a840ecdcd22e157861cc0b3ecc8ba5ea968591f7f4454a40c",
+          "description": "Fresh set: 500 sentences, every name held out of the word lists, written after the detector was tuned and run once, unchanged. Its number is the one quoted."
+        }
+      ],
+      "measures": [
+        {
+          "id": "unseen-names/masked_rate",
+          "title": "Fresh set: names fully masked",
+          "unit": "ratio",
+          "better": "higher",
+          "value": 0.95
+        },
+        {
+          "id": "unseen-names/development_masked_rate",
+          "title": "Development set: names fully masked",
+          "unit": "ratio",
+          "better": "higher",
+          "value": 0.996
+        },
+        {
+          "id": "unseen-names/held_out_masked_rate",
+          "title": "Development set: held-out names (in no word list) fully masked",
+          "unit": "ratio",
+          "better": "higher",
+          "value": 0.9933333333333333
+        },
+        {
+          "id": "unseen-names/listed_masked_rate",
+          "title": "Development set: common names fully masked",
+          "unit": "ratio",
+          "better": "higher",
+          "value": 1
+        },
+        {
+          "id": "unseen-names/false_mask_rate",
+          "title": "Sentences naming nobody where something was masked",
+          "unit": "ratio",
+          "better": "lower",
+          "value": 0
+        }
+      ],
+      "notes": [
+        "fresh set: 25 of 500 not fully masked (lower-case names in English chat with no title or cue)",
+        "development set: 2 of 500 not fully masked"
+      ],
+      "limits": [
+        "Written by the author of the detector (held-out names were not run before the set was fixed); an independently written blind set is still owed.",
+        "English and Hinglish in Latin script, with Devanagari only after a title; other scripts are not measured."
+      ]
+    },
+    {
       "suite": "v1-vertical",
       "title": "The V1 vertical: reading the client list and pairing each row with its document",
       "uac": [
@@ -987,6 +1059,20 @@
     },
     {
       "measure": "pii-detection/false-block-rate",
+      "status": "proposed",
+      "bound": "≤ 0.05",
+      "value": 0,
+      "outcome": "proposal"
+    },
+    {
+      "measure": "unseen-names/masked_rate",
+      "status": "proposed",
+      "bound": "≥ 0.95",
+      "value": 0.95,
+      "outcome": "proposal"
+    },
+    {
+      "measure": "unseen-names/false_mask_rate",
       "status": "proposed",
       "bound": "≤ 0.05",
       "value": 0,
@@ -1469,7 +1555,7 @@
   },
   "verdict": {
     "failedRatified": [],
-    "proposals": 41,
+    "proposals": 43,
     "pilotGate": "blocked",
     "problems": []
   }
