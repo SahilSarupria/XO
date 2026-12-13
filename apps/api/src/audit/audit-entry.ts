@@ -37,6 +37,7 @@ export const AUDIT_EVENTS = [
   // UW-12a: a file read from a source connection was stored as a source; a source version stopped being current.
   'source.synced',
   'source.retired',
+  'email.bounces_recorded',
   'source_connection.created',
   'source_connection.synced',
   'source_connection.changed',

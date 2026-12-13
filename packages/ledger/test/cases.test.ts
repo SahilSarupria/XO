@@ -72,6 +72,23 @@ describe('cases (Phase 1.4)', () => {
       by: 'p1',
     });
     assert.equal(caseViews(events, st, follow, '2026-11-25').find((v) => v.caseId === alpha.caseId)?.status, 'awaiting_reply');
+    // C6: a bounce of that chaser turns the case to a person; chasing again would not reach them
+    const bounced: CaseEvent[] = [
+      ...events,
+      {
+        type: 'chaser.bounced',
+        at: '2026-11-20T10:05:00Z',
+        caseId: alpha.caseId,
+        draftId: draft.draftId,
+        messageId: '<xo.abc@broker.example>',
+        status: '5.1.1',
+        sourceId: 'src_dsn',
+      },
+    ];
+    const b = caseViews(bounced, st, follow, '2026-11-28').find((v) => v.caseId === alpha.caseId)!;
+    assert.equal(b.status, 'needs_person');
+    assert.match(b.next, /bounced: check the address on record/);
+    assert.deepEqual(b.bounced, [draft.draftId]);
     assert.equal(caseViews(events, st, follow, '2026-11-28').find((v) => v.caseId === alpha.caseId)?.status, 'chase_again');
 
     const views = caseViews(events, st, follow, '2026-11-21');

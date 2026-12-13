@@ -140,6 +140,16 @@ export type CaseEvent =
       readonly by: string;
     }
   | {
+      /** C6: the mail server reported it could not deliver this chaser (read from the sending mailbox). */
+      readonly type: 'chaser.bounced';
+      readonly at: string;
+      readonly caseId: string;
+      readonly draftId: string;
+      readonly messageId: string;
+      readonly status?: string;
+      readonly sourceId: string;
+    }
+  | {
       /** XO is sending this draft now. Written before the send, so a crash after it is never read as "not sent". */
       readonly type: 'chaser.send_started';
       readonly at: string;
@@ -228,6 +238,8 @@ export interface CaseView {
   /** Drafts waiting for a person to approve and send (not sent, not in doubt). */
   readonly awaitingApproval: readonly string[];
   readonly sentMessageIds: readonly string[];
+  /** C6: chasers the mail server could not deliver. */
+  readonly bounced: readonly string[];
   readonly history: readonly CaseEvent[];
 }
 
@@ -591,6 +603,7 @@ export function caseViews(events: readonly CaseEvent[], ledger: LedgerState, pol
       inDoubt: inDoubt.map((d) => d.draftId),
       awaitingApproval: unsent.filter((d) => !inDoubt.includes(d)).map((d) => d.draftId),
       sentMessageIds: sent.map((s) => s.messageId),
+      bounced: h.filter((e) => e.type === 'chaser.bounced').map((e) => (e as { draftId: string }).draftId),
       history: h,
     };
     const say = (status: CaseStatus, next: string): CaseView => ({ ...base, status, next });
@@ -605,6 +618,9 @@ export function caseViews(events: readonly CaseEvent[], ledger: LedgerState, pol
     if (escalated) return say('escalated', `with ${policy.escalateTo ?? 'the person it was escalated to'}`);
     if (inDoubt.length > 0)
       return say('needs_person', 'a chaser may or may not have gone: check the Sent folder, then record it as sent or not sent');
+    // C6: the latest chaser bounced: the address is wrong or the mailbox refuses it, and chasing again will not reach them
+    if (lastSent !== undefined && h.some((e) => e.type === 'chaser.bounced' && (e as { draftId: string }).draftId === lastSent.draftId))
+      return say('needs_person', 'the last chaser bounced: check the address on record, then send again');
     if (unsent.length > 0) return say('awaiting_approval', 'approve and send the drafted chaser');
     const replyAfterLastChaser = lastReply !== undefined && (lastSent === undefined || lastReply.receivedAt >= lastSent.at);
     if (replyAfterLastChaser && lastReply !== undefined) {

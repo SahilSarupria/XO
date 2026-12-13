@@ -175,6 +175,7 @@ async function syncOnce(deps: SyncDeps, connectionId: string, now: Date, given: 
   const items: ConnectionItem[] = [];
   const retired: RetiredItem[] = [];
   const failed: Record<string, number> = {};
+  const newEmails: string[] = [];
   const failedKeys = new Set<string>();
   const problems: string[] = [];
   let readFailures = 0;
@@ -231,6 +232,7 @@ async function syncOnce(deps: SyncDeps, connectionId: string, now: Date, given: 
         digestSha256: stored.digestSha256,
         syncedAt: at,
       });
+      if (f.extension === '.eml') newEmails.push(stored.sourceId);
       if (prev === undefined) added++;
       else {
         changed++;
@@ -275,6 +277,22 @@ async function syncOnce(deps: SyncDeps, connectionId: string, now: Date, given: 
       target: { kind: 'source', id: r.sourceId },
       detail: { reason: r.reason, connectionId, ...(r.replacedBy !== undefined ? { replacedBy: r.replacedBy } : {}) },
     });
+  }
+  // C6: a delivery report among the new emails marks the message XO sent that it names (best effort: a sync never fails on it)
+  if (newEmails.length > 0) {
+    try {
+      const { recordBounces } = await import('../email/bounces.js');
+      const b = await recordBounces({ workspace: deps.workspace, dataConfig: deps.dataConfig, env: process.env }, newEmails);
+      if (b.reports > 0)
+        await audit(deps, {
+          event: 'email.bounces_recorded',
+          result: 'succeeded',
+          target: { kind: 'source-connection', id: connectionId },
+          detail: { reports: b.reports, matched: b.matched },
+        });
+    } catch (e) {
+      process.stderr.write(`[xo-api] bounces from connection ${connectionId} could not be read: ${(e as Error).message}\n`);
+    }
   }
   items.sort((a, b) => a.key.localeCompare(b.key));
   // A mailbox walks forward a batch at a time (oldest first): reaching the per-sync limit is progress, not a partial sync.

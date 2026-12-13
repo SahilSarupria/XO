@@ -17,6 +17,7 @@ import { ScriptableTestProvider } from '@xo/ai-core';
 import type { EgressDeps, EgressResponse, VettedRequest } from '@xo/connectors';
 import { xlsx } from '../../../packages/evaluation/sets/broker/xlsx.js';
 import { fakeGraph, newMailbox } from '../../../packages/connectors/test/mail-fakes.js';
+import { deliver, fakeImapServer, fakeMailStore } from '@xo/connectors';
 import { TestServer, withTempDir } from './test-helpers.js';
 
 const MEMBERS = xlsx('Members', [
@@ -110,7 +111,9 @@ test('goal plan: each member’s own files by email, approved first, never sent 
           clients: { google: undefined, microsoft: { clientId: 'ms-client', clientSecret: 's' } },
           redirectUri: 'https://xo.gym.example/oauth/callback',
           oauth,
+          mailTest: { loopbackPlainText: true },
         },
+        env: { XO_MAIL_MX_LOOKUP: 'off' },
         emailEndpoints: {
           graph: graph.baseUrl,
           egress: { allowPrivateNetwork: true, allowedPorts: [Number(new URL(graph.baseUrl).port)] },
@@ -218,6 +221,57 @@ test('goal plan: each member’s own files by email, approved first, never sent 
           .messages;
         assert.equal(m3.alreadySent.length, 3);
         assert.equal(box.messages.length, 3);
+
+        // C6: the gym's mailbox receives a bounce for Noor's email; the next sync marks that one email bounced, the others stay sent
+        const noorMsg = box.messages.find((m) => /noor@climb\.example/.test(m.data))!;
+        const noorId = /^Message-ID: (<[^>]+>)/im.exec(noorMsg.data)![1]!;
+        const mail = fakeMailStore('desk@gym.example', 'app-pw');
+        const dsn =
+          `From: Mail Delivery System <MAILER-DAEMON@mail.gym.example>\r\nTo: desk@gym.example\r\nSubject: Undelivered Mail Returned to Sender\r\n` +
+          `Date: ${new Date().toUTCString()}\r\nMessage-ID: <dsn-1@mail.gym.example>\r\nMIME-Version: 1.0\r\n` +
+          `Content-Type: multipart/report; report-type=delivery-status; boundary="r1"\r\n\r\n` +
+          `--r1\r\nContent-Type: text/plain\r\n\r\nYour message could not be delivered.\r\n` +
+          `--r1\r\nContent-Type: message/delivery-status\r\n\r\nReporting-MTA: dns; mail.gym.example\r\n\r\n` +
+          `Final-Recipient: rfc822; noor@climb.example\r\nAction: failed\r\nStatus: 5.1.1\r\nDiagnostic-Code: smtp; 550 5.1.1 user unknown\r\n` +
+          `--r1\r\nContent-Type: text/rfc822-headers\r\n\r\nMessage-ID: ${noorId}\r\nSubject: Your plan, Noor Achebe\r\n--r1--\r\n`;
+        deliver(mail, dsn, new Date().toISOString());
+        const imap = await fakeImapServer(mail);
+        try {
+          const basic = await server.request('POST', `${base}/credentials/basic`, {
+            provider: 'imap',
+            capabilities: ['message.read'],
+            username: mail.user,
+            host: 'imap.gym.example',
+            password: mail.password,
+          });
+          assert.equal(basic.status, 201, basic.bodyText);
+          const conn = await server.request('POST', `${base}/source-connections`, {
+            kind: 'mailbox',
+            mailbox: {
+              protocol: 'imap',
+              port: imap.port,
+              credentialId: basic.json<{ credential: { credentialId: string } }>().credential.credentialId,
+              address: 'desk@gym.example',
+              folders: ['INBOX'],
+              since: new Date(Date.now() - 86_400_000).toISOString().slice(0, 10),
+            },
+          });
+          assert.equal(conn.status, 201, conn.bodyText);
+        } finally {
+          await imap.close();
+        }
+        const bounced = (await server.request('GET', `${W}/runs/${run2.runId}/messages`)).json<{
+          messages: { drafts: { status: string; to: string[]; why?: string }[] };
+        }>().messages;
+        assert.deepEqual(
+          bounced.drafts.map((x) => [x.to[0], x.status]),
+          [
+            ['noor@climb.example', 'bounced'],
+            ['otto.lind@climb.example', 'sent'],
+            ['pia@climb.example', 'sent'],
+          ],
+        );
+        assert.match(bounced.drafts[0]!.why ?? '', /could not deliver it \(status 5\.1\.1\)/);
 
         // C7: the sends were counted in the workspace's send ledger (one record for the sending address, no address in it)
         const ws = base.split('/')[2]!;

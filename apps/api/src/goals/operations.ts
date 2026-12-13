@@ -86,6 +86,17 @@ export type MessageEvent =
       readonly by: string;
     }
   | { readonly type: 'sent'; readonly at: string; readonly draftId: string; readonly fingerprint: string; readonly messageId: string }
+  /** C6: the mail server reported it could not deliver the message (a bounce read from the sending mailbox). */
+  | {
+      readonly type: 'bounced';
+      readonly at: string;
+      readonly draftId: string;
+      readonly fingerprint: string;
+      readonly messageId: string;
+      readonly status?: string;
+      readonly recipients: number;
+      readonly why: string;
+    }
   | {
       readonly type: 'failed' | 'uncertain';
       readonly at: string;
@@ -186,6 +197,30 @@ export async function messageEvents(c: PlanContext, workflowId: string): Promise
     .filter((l) => l.trim() !== '')
     .map((l) => JSON.parse(l) as MessageEvent);
 }
+/** C6: a bounce read from the sending mailbox, recorded against the message it names (never twice for one report). */
+export async function recordMessageBounce(
+  c: Pick<PlanContext, 'workspace' | 'dataConfig' | 'env'>,
+  workflowId: string,
+  messageId: string,
+  report: { readonly status?: string; readonly recipients: number },
+): Promise<boolean> {
+  const events = await messageEvents(c as PlanContext, workflowId);
+  const sent = events.find((e): e is Extract<MessageEvent, { type: 'sent' }> => e.type === 'sent' && e.messageId === messageId);
+  if (sent === undefined) return false;
+  if (events.some((e) => e.type === 'bounced' && e.messageId === messageId)) return true;
+  await appendEvent(c as PlanContext, workflowId, {
+    type: 'bounced',
+    at: new Date().toISOString(),
+    draftId: sent.draftId,
+    fingerprint: sent.fingerprint,
+    messageId,
+    ...(report.status !== undefined ? { status: report.status } : {}),
+    recipients: report.recipients,
+    why: `the mail server could not deliver it${report.status !== undefined ? ` (status ${report.status})` : ''}`,
+  });
+  return true;
+}
+
 async function appendEvent(c: PlanContext, workflowId: string, e: MessageEvent): Promise<void> {
   await mkdir(dirOf(c, workflowId), { recursive: true });
   await appendFile(join(dirOf(c, workflowId), 'messages.jsonl'), `${JSON.stringify(e)}\n`);
