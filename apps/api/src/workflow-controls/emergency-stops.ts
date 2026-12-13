@@ -11,7 +11,9 @@ import { StartRefusedError } from './service.js';
  * instance-wide stop (`@xo/instance`), a workspace can stop:
  *   - `workflow`: one Workflow entity (`wfl_…`, every version) or one generated definition (`gwf_…`);
  *   - `connector`: every call through one bound connector (`mail`);
- *   - `capability`: one operation of one connector (`mail.send_certificate`).
+ *   - `capability`: one operation of one connector (`mail.send_certificate`);
+ *   - `pack` (RT9): a Domain Knowledge Pack, revoked without uninstalling it: by namespace (every version), `namespace@version`, or
+ *     its `sha256:` digest. A start whose certificate pins it is refused, and a run already going is held before its next step.
  * A stop is checked at admission (start, batch preview, schedule slot), before every external call (the effect gate: a refused call
  * is never sent) and, for the instance and workflow scopes, by the engine's kill switch before each step and each item of a batch, so
  * a batch in flight stops at its next item. A call already in flight finishes and is recorded. Releasing a stop restarts nothing.
@@ -20,7 +22,7 @@ import { StartRefusedError } from './service.js';
  * workspace: the switch fails closed.
  */
 
-export const STOP_SCOPES = ['workflow', 'connector', 'capability'] as const;
+export const STOP_SCOPES = ['workflow', 'connector', 'capability', 'pack'] as const;
 export type StopScope = (typeof STOP_SCOPES)[number];
 
 export interface StopRecord {
@@ -43,6 +45,7 @@ const TARGET: Readonly<Record<StopScope, RegExp>> = {
   workflow: /^(wfl|gwf|cwf|ext)_[0-9a-z_]{4,64}$/,
   connector: /^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$/,
   capability: /^[A-Za-z0-9][A-Za-z0-9_:-]{0,127}\.[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$/,
+  pack: /^(?:[a-z0-9][a-z0-9._-]{0,127}(?:@[0-9A-Za-z.+-]{1,64})?|sha256:[0-9a-f]{64})$/,
 };
 
 export function validateStop(scope: unknown, target: unknown): { scope: StopScope; target: string } {
@@ -55,7 +58,9 @@ export function validateStop(scope: unknown, target: unknown): { scope: StopScop
         ? 'target must be a workflow id (wfl_…), a generated workflow id (gwf_…), a constructed workflow id (cwf_…) or an extension id (ext_…)'
         : scope === 'connector'
           ? 'target must be a connector id as bound in the workspace'
-          : 'target must be <connector>.<operation>',
+          : scope === 'pack'
+            ? 'target must be a pack namespace, namespace@version, or its sha256: digest'
+            : 'target must be <connector>.<operation>',
     );
   return { scope: scope as StopScope, target };
 }
@@ -138,6 +143,14 @@ export interface StopSubject {
   readonly workflowId?: string;
   readonly connector?: string;
   readonly operation?: string;
+  /** RT9: the Domain Knowledge Packs the run depends on (pinned by its certificate). */
+  readonly packs?: readonly PackRef[];
+}
+
+export interface PackRef {
+  readonly namespace: string;
+  readonly version: string;
+  readonly digest: string;
 }
 
 export interface StopHit {
@@ -164,14 +177,21 @@ export function matchStop(instance: InstanceStop | undefined, stops: readonly St
         ((s.definitionId !== undefined && (x.target === s.definitionId || x.definitionIds?.includes(s.definitionId) === true)) ||
           (s.workflowId !== undefined && x.target === s.workflowId))) ||
       (x.scope === 'connector' && s.connector !== undefined && x.target === s.connector) ||
-      (x.scope === 'capability' && s.connector !== undefined && s.operation !== undefined && x.target === `${s.connector}.${s.operation}`);
+      (x.scope === 'capability' &&
+        s.connector !== undefined &&
+        s.operation !== undefined &&
+        x.target === `${s.connector}.${s.operation}`) ||
+      (x.scope === 'pack' &&
+        s.packs?.some((p) => x.target === p.namespace || x.target === `${p.namespace}@${p.version}` || x.target === p.digest) === true);
     if (hit) return { scope: x.scope, target: x.target, by: x.by, at: x.at, ...(x.reason !== undefined ? { reason: x.reason } : {}) };
   }
   return undefined;
 }
 
 export const describeHit = (h: StopHit): string =>
-  `${h.scope === 'instance' ? 'the instance-wide emergency stop' : `the emergency stop on ${h.scope} "${h.target}"`} is engaged${h.reason !== undefined ? ` (${h.reason})` : ''}`;
+  h.scope === 'pack'
+    ? `the knowledge pack "${h.target}" was revoked${h.reason !== undefined ? ` (${h.reason})` : ''}`
+    : `${h.scope === 'instance' ? 'the instance-wide emergency stop' : `the emergency stop on ${h.scope} "${h.target}"`} is engaged${h.reason !== undefined ? ` (${h.reason})` : ''}`;
 
 /**
  * The live view a runner uses: refreshed from disk on every effect check (async), read by the engine's synchronous kill switch in
@@ -217,10 +237,19 @@ export class EmergencyStops {
 export async function enforceNoEmergencyStop(
   dataRootDir: string,
   workspaceId: string,
-  subject: { readonly definitionId: string; readonly workflowId?: string; readonly component?: WorkflowComponent },
+  subject: {
+    readonly definitionId: string;
+    readonly workflowId?: string;
+    readonly component?: WorkflowComponent;
+    readonly packs?: readonly PackRef[];
+  },
 ): Promise<void> {
   const stops = await EmergencyStops.load(dataRootDir, workspaceId);
   const hits: StopHit[] = [];
+  if (subject.packs !== undefined && subject.packs.length > 0) {
+    const p = stops.check({ packs: subject.packs });
+    if (p !== undefined) hits.push(p);
+  }
   const w = stops.check({
     definitionId: subject.definitionId,
     ...(subject.workflowId !== undefined ? { workflowId: subject.workflowId } : {}),

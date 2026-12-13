@@ -190,7 +190,7 @@ Each item names the workstream that owns the fix. None is fixed by UW-0 except w
   - The instance stop does not hold the older composed-workflow runner (development-only starts with no external calls).
   - Runs admitted before RX-1b have no manifest. The audit bundle holds full journals, so it needs the audit role.
   - Connector rate limits are per process and per workspace (`XO_CONNECTOR_RATE_LIMITS`); several processes each keep their own pace. A provider's requested pause is honoured by the process that received it.
-  - Certificates issued before RX-1d do not pin packs. There is no pack revocation: removing a pack is how it stops being used, and that refuses the start.
+  - (RT9) A pack is revoked without uninstalling it: an emergency stop of scope `pack` refuses every start whose certificate pins it, with the reason, and holds a run already going before its next step (a certificate issued before RX-1d answers for every installed pack). The hold is per run, not per step that reads the pack. Constructed workflows (cwf_) do not pin packs.
   - Replay rebuilds a run from its journal; it does not re-execute decisions against new inputs.
   - The runbooks describe today's tools. (S9 closed: a workspace is erased through the API and an organization after its grace period, files and knowledge rows in SQLite and PostgreSQL included, with a signed certificate of deletion; `apps/api/test/erasure.test.ts`, `docs/runbooks/deletion.md`.)
 - **Steps by binding, and items from confirmed sources (V1-1, ADR 0049):**

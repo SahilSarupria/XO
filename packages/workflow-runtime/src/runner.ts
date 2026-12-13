@@ -143,7 +143,8 @@ export interface RunnerOptions {
    * for an `act` step with its connector and operation. True leaves the run where it is (nothing more starts, nothing is journaled,
    * nothing escalates); the next resume or tick after the hold is released carries on. A call already in flight finishes.
    */
-  readonly hold?: (call?: { readonly connector: string; readonly operation: string }) => boolean | Promise<boolean>;
+  /** RT9: `runId` names the run (the root run for a batch item), so a hold can depend on what that run was admitted with. */
+  readonly hold?: (call?: { readonly connector: string; readonly operation: string }, runId?: string) => boolean | Promise<boolean>;
   readonly onEscalate?: (e: Escalation) => void | Promise<void>;
   readonly now?: () => number;
   readonly sleep?: (ms: number) => Promise<void>;
@@ -833,7 +834,7 @@ export class WorkflowRunner {
           killed = true;
           return;
         }
-        if ((await this.o.hold?.()) === true) {
+        if ((await this.o.hold?.(undefined, runId)) === true) {
           held = true;
           pending.unshift(i);
           return;
@@ -868,7 +869,7 @@ export class WorkflowRunner {
     );
     if (killed) return this.escalate(runId, null, 'KILL_SWITCH', 'kill switch is engaged; remaining items were not started');
     // RX-1a: held, the batch stays as it is; items not started yet start on the next resume after the hold is released.
-    if (held || (await this.o.hold?.()) === true) {
+    if (held || (await this.o.hold?.(undefined, runId)) === true) {
       if (cancel === undefined) cancel = await this.requestedCancel(runId, rec);
       if (cancel === undefined) return { runId, state: rec.state };
     }
@@ -1030,7 +1031,7 @@ export class WorkflowRunner {
         const cancel = rec.cancel ?? (await this.requestedCancel(runId, rec));
         if (cancel !== undefined && this.hasOpenWork(rec)) return await this.applyCancel(runId, cancel);
         if (this.o.killSwitch?.() === true) return this.escalate(runId, null, 'KILL_SWITCH', 'kill switch is engaged');
-        if ((await this.o.hold?.()) === true) return this.summary(runId, rec);
+        if ((await this.o.hold?.(undefined, runId)) === true) return this.summary(runId, rec);
         if (this.now() - rec.startedAt > this.wf.runTimeoutMs)
           return this.escalate(runId, null, 'RUN_TIMEOUT', `run exceeded ${this.wf.runTimeoutMs}ms`);
 
@@ -1146,7 +1147,7 @@ export class WorkflowRunner {
           if (!(
             st.type === 'act' &&
             this.o.hold !== undefined &&
-            (await this.o.hold({ connector: st.connector, operation: st.operation })) === true
+            (await this.o.hold({ connector: st.connector, operation: st.operation }, runId)) === true
           ))
             runnable.push(st);
         if (runnable.length === 0) return this.summary(runId, rec);

@@ -1,4 +1,5 @@
 import { ErrorCode, NotFoundError, XoError } from '@xo/errors';
+import { EmergencyStops } from '../workflow-controls/emergency-stops.js';
 import { orgDir } from '../organizations/organization.js';
 import { BUILTIN_PACKS } from '../learning/xo-packs.js';
 import { actorFromPrincipal, type AuditEventDraft } from '@xo/audit';
@@ -599,7 +600,16 @@ export function registerKnowledgeRoutes(
   async function listPacks(req: ApiRequest): Promise<ApiResponse> {
     const workspace = await requireOwnedWorkspace(req, workspaceStore);
     const kb = await workspaceKnowledgeBase(workspace, dataConfig);
-    return json(200, { packs: (await kb.packs()).bindings() });
+    // RT9: a revoked pack stays installed (its records keep their meaning) but no run that depends on it starts or goes on
+    const stops = await EmergencyStops.load(dataConfig.dataRootDir, workspace.workspaceId);
+    return json(200, {
+      packs: (await kb.packs()).bindings().map((p) => {
+        const hit = stops.check({ packs: [{ namespace: p.namespace, version: p.version, digest: String(p.digest) }] });
+        return hit !== undefined && hit.scope === 'pack'
+          ? { ...p, revoked: { target: hit.target, by: hit.by, at: hit.at, ...(hit.reason !== undefined ? { reason: hit.reason } : {}) } }
+          : p;
+      }),
+    });
   }
 
   /** Installs a Domain Knowledge Pack for the workspace (manage role, recent sign-in). A pack adds semantics, not authority. */

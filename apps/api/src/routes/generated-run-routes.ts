@@ -71,9 +71,10 @@ import {
 import { adapterFor, installedAdapterIds, workspaceStateStore } from '../workspace/workspace-context.js';
 import { workspaceWorkflowEntitiesStore } from '../workflow-entities/entity-store.js';
 import { modelStepHost } from '../model-steps/host.js';
-import { EmergencyStops, describeHit, enforceNoEmergencyStop } from '../workflow-controls/emergency-stops.js';
+import { EmergencyStops, describeHit, enforceNoEmergencyStop, type PackRef } from '../workflow-controls/emergency-stops.js';
 import { StartRefusedError } from '../workflow-controls/service.js';
-import { componentSha256, writeManifest } from '../runs/run-manifest.js';
+import { componentSha256, readManifest, writeManifest } from '../runs/run-manifest.js';
+import { workspaceKnowledgeBase } from './knowledge-routes.js';
 import { applyCorrections, approvedCorrections, approvedRewrites } from '../learning/learned-corrections.js';
 import { applyRewrites, insightsOf, MIN_RECORDS, MIN_RUNS, proposeInsight } from '../learning/insights.js';
 import { workspaceRateLimiters } from '../workflow-controls/connector-rate-limits.js';
@@ -219,6 +220,16 @@ export interface RunnerDeps {
  * `starting` names who is starting a run in this request: the effects of a run are authorized for the person who started
  * it, read from the run's record afterwards.
  */
+/** RT9: the workspace's installed packs, for a certificate issued before packs were pinned. */
+async function installedPackRefs(workspace: WorkspaceRecord, dataConfig: WorkspaceDataConfig): Promise<readonly PackRef[]> {
+  try {
+    const kb = await workspaceKnowledgeBase(workspace, dataConfig);
+    return (await kb.packs()).bindings().map((p) => ({ namespace: p.namespace, version: p.version, digest: String(p.digest) }));
+  } catch {
+    return [];
+  }
+}
+
 export async function runnerFor(
   deps: RunnerDeps,
   workspace: WorkspaceRecord,
@@ -252,6 +263,20 @@ export async function runnerFor(
   const keys = await approvalKeyring(dataConfig.dataRootDir, deps.env);
   // RX-1a (ADR 0048): the emergency stops, read again before every call; the engine's kill switch reads the latest view between calls.
   const stops = await EmergencyStops.load(dataConfig.dataRootDir, workspace.workspaceId);
+  // RT9: the packs each run was admitted with (its manifest), read once per run: a revoked one holds the run before its next step.
+  const packsOfRun = new Map<string, Promise<readonly PackRef[]>>();
+  const runPacks = (runId: string | undefined): Promise<readonly PackRef[]> => {
+    if (runId === undefined) return Promise.resolve([]);
+    let p = packsOfRun.get(runId);
+    if (p === undefined) {
+      p = rootRunId(store, runId)
+        .then((root) => readManifest(dir, root))
+        .then((m) => m?.manifest.packs ?? [])
+        .catch(() => []);
+      packsOfRun.set(runId, p);
+    }
+    return p;
+  };
   // UW-16b (ADR 0051): a run minted from a standing approval goes on only while that approval is active (read again at every call).
   const standing = new StandingStore(dataConfig.dataRootDir, workspace.workspaceId);
   const standingGone = async (a: BatchApprovalRecord): Promise<boolean> =>
@@ -405,7 +430,9 @@ export async function runnerFor(
     rateLimits: workspaceRateLimiters(workspace.workspaceId, deps.env),
     // RX-1a: an emergency stop holds the run before its next step, a batch before its next item, and a stopped connector or
     // operation before its call. Released, the run carries on at the next tick. The effect gate above is the backstop.
-    hold: async (call) => (await stops.checkNow({ definitionId: definition.definitionId, ...(call ?? {}) })) !== undefined,
+    // RT9: a revoked pack the run depends on holds it too, before its next step.
+    hold: async (call, runId) =>
+      (await stops.checkNow({ definitionId: definition.definitionId, ...(call ?? {}), packs: await runPacks(runId) })) !== undefined,
     approvals: {
       reviewers: new StaticReviewerRegistry(
         reviewer !== undefined ? [{ id: reviewer.id, roles: ['reviewer'], publicKeyPem: keys.active.publicKeyPem }] : [],
@@ -838,6 +865,8 @@ export async function requireStartable(
     await enforceNoEmergencyStop(dataConfig.dataRootDir, workspace.workspaceId, {
       definitionId: definition.definitionId,
       ...(workflowId !== undefined ? { workflowId } : {}),
+      // RT9: the packs the certificate pinned; a certificate from before packs were pinned answers for every installed pack
+      packs: cert.bindings.packs ?? (await installedPackRefs(workspace, dataConfig)),
       ...(definition.lowered.component !== undefined ? { component: definition.lowered.component as WorkflowComponent } : {}),
     });
   } catch (e) {

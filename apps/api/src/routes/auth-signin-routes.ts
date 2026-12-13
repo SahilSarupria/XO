@@ -20,7 +20,8 @@ async function body(req: ApiRequest): Promise<Record<string, unknown>> {
   if (typeof parsed.value !== 'object' || parsed.value === null || Array.isArray(parsed.value))
     throw new XoError(ErrorCode.INVALID_ARGUMENT, 'request body must be a JSON object');
   const b = parsed.value as Record<string, unknown>;
-  for (const v of Object.values(b)) if (typeof v === 'string' && v.length > MAX_FIELD) throw new XoError(ErrorCode.INVALID_ARGUMENT, 'a field is too long');
+  for (const v of Object.values(b))
+    if (typeof v === 'string' && v.length > MAX_FIELD) throw new XoError(ErrorCode.INVALID_ARGUMENT, 'a field is too long');
   return b;
 }
 
@@ -53,7 +54,11 @@ export function registerSigninRoutes(router: Router, signin: SigninBundle, optio
 
   router.post('/auth/oauth/start', async (req): Promise<ApiResponse> => {
     const b = await body(req);
-    return json(201, await signin.oauth.start(clientKey(req), { provider: b['provider'], redirectUri: b['redirectUri'], email: b['email'] }), noStore);
+    return json(
+      201,
+      await signin.oauth.start(clientKey(req), { provider: b['provider'], redirectUri: b['redirectUri'], email: b['email'] }),
+      noStore,
+    );
   });
   router.post('/auth/oauth/complete', async (req): Promise<ApiResponse> => {
     const b = await body(req);
@@ -69,14 +74,24 @@ export function registerSigninRoutes(router: Router, signin: SigninBundle, optio
   }
   router.post('/auth/signing-key/session', async (req): Promise<ApiResponse> => {
     const b = await body(req);
-    return json(201, await signin.keys.signIn(clientKey(req), { challengeId: b['challengeId'], publicKey: b['publicKey'], signature: b['signature'] }), noStore);
+    return json(
+      201,
+      await signin.keys.signIn(clientKey(req), { challengeId: b['challengeId'], publicKey: b['publicKey'], signature: b['signature'] }),
+      noStore,
+    );
   });
 
   router.post('/auth/signing-keys', async (req): Promise<ApiResponse> => {
     const b = await body(req);
-    return json(201, await signin.keys.register(principalId(req), { publicKey: b['publicKey'], publicKeyPem: b['publicKeyPem'], label: b['label'] }), noStore);
+    return json(
+      201,
+      await signin.keys.register(principalId(req), { publicKey: b['publicKey'], publicKeyPem: b['publicKeyPem'], label: b['label'] }),
+      noStore,
+    );
   });
-  router.get('/auth/signing-keys', async (req): Promise<ApiResponse> => json(200, { keys: await signin.keys.list(principalId(req)) }, noStore));
+  router.get('/auth/signing-keys', async (req): Promise<ApiResponse> =>
+    json(200, { keys: await signin.keys.list(principalId(req)) }, noStore),
+  );
   router.delete('/auth/signing-keys/:fingerprint', async (req): Promise<ApiResponse> => {
     await signin.keys.revoke(principalId(req), req.params['fingerprint'] ?? '');
     return { status: 204, headers: noStore };

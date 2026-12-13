@@ -201,10 +201,7 @@ async function runOnEngine(ctx: Parameters<typeof runExtension>[0], extensionId:
 }
 
 /** A relationship a person confirmed in another workflow that reconciles the same two kinds of document, marked with where from. */
-async function sharedRelationship(
-  exts: ReturnType<typeof extensionStore>,
-  e: ExtensionRecord,
-): Promise<ExtensionRecord['relationship']> {
+async function sharedRelationship(exts: ReturnType<typeof extensionStore>, e: ExtensionRecord): Promise<ExtensionRecord['relationship']> {
   const r = e.blueprint.reconcile;
   if (r === undefined) return undefined;
   for (const o of await exts.list()) {
@@ -760,13 +757,9 @@ export function registerCompositionRoutes(
         candidates.push({ from: 'constructed', blueprint: d.blueprint, construction: d.trace });
     if (candidates.length === 0) {
       // say why and what would help (ADR 0079, 0080): what XO tried to build, and which work the installed packs can set up
-      const covers = [...new Map(patterns.map((p) => [p.id.split('.')[0], p])).values()]
-        .slice(0, 6)
-        .map((p) => `“${p.name}”`);
+      const covers = [...new Map(patterns.map((p) => [p.id.split('.')[0], p])).values()].slice(0, 6).map((p) => `“${p.name}”`);
       const tried =
-        built.trace !== undefined
-          ? `XO tried to build one from the workspace's documents: ${built.trace.why}. ${built.trace.next} `
-          : '';
+        built.trace !== undefined ? `XO tried to build one from the workspace's documents: ${built.trace.why}. ${built.trace.next} ` : '';
       throw new XoError(
         ErrorCode.PRECONDITION_FAILED,
         `XO cannot build this kind of workflow yet. ${tried}${
@@ -812,7 +805,8 @@ export function registerCompositionRoutes(
     );
     // workflows already here that do the same: built from the same design, or reconciling the same two kinds of document
     const base = (id: string) => id.replace(/\.tolerance-[\d.]+$/, '');
-    const pair = (b: Blueprint) => (b.reconcile !== undefined ? [b.reconcile.reference.schema, b.reconcile.reported.schema].sort().join('|') : '');
+    const pair = (b: Blueprint) =>
+      b.reconcile !== undefined ? [b.reconcile.reference.schema, b.reconcile.reported.schema].sort().join('|') : '';
     const existing = (await extensionStore(w, dataConfig).list())
       .filter((e) => e.lifecycle?.state !== 'archived')
       .filter((e) =>

@@ -1,4 +1,5 @@
 import { capabilityOperation } from '@xo/capability-registry';
+import { workspaceKnowledgeBase } from './knowledge-routes.js';
 import { getIntegration } from '../capabilities/integrations.js';
 import { XO_CONNECTOR, XO_OPERATIONS } from '../constructed/engine.js';
 import { extensionStore } from '../extensions/extensions.js';
@@ -102,6 +103,14 @@ export function registerEmergencyStopRoutes(
         await constructedWorkflowsStore(workspace, dataConfig).get(target);
       } else if (scope === 'workflow') {
         await workspaceDefinitionsStore(workspace, dataConfig).get(target);
+      } else if (scope === 'pack') {
+        // RT9: a revocation names an installed pack (a typo would otherwise revoke nothing and look done)
+        const kb = await workspaceKnowledgeBase(workspace, dataConfig);
+        const installed = (await kb.packs()).bindings();
+        if (!installed.some((p) => target === p.namespace || target === `${p.namespace}@${p.version}` || target === String(p.digest)))
+          throw new NotFoundError(
+            `knowledge pack "${target}" installed in this workspace (installed: ${installed.map((p) => `${p.namespace}@${p.version}`).join(', ') || 'none'})`,
+          );
       } else if (target.split('.')[0] === XO_CONNECTOR) {
         // XO's own operations (ADR 0082) are always there: no binding names them
         const op = target.slice(XO_CONNECTOR.length + 1);
