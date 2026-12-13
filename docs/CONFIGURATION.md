@@ -72,6 +72,16 @@ state. A storage setting for a feature that is off stays unset.
 | `XO_API_KEY_MAX_AGE_DAYS` | integer 1–3650 | 365 |  | Maximum age of an access key issued without an expiry. |
 | `XO_PLANS_FILE` | path | (none: one plan without limits) |  | P-3: the plans of a hosted, metered instance (xo.plans.v1): each plan's name, price and limits (runs and model calls a month, storage, connected sources, members); the default plan must be free. apps/api/config/plans.json is the shipped one. Unset: no limits (self-hosted or dedicated); the meters still count. |
 | `XO_ORG_DELETION_GRACE_DAYS` | integer 0–365 | 14 |  | P-2: days between an owner asking to delete an organization and its removal. Until then every workspace of it is closed and an owner may export or cancel. |
+| `XO_SYSTEM_MAIL` | string | (none) |  | O7: the provider of XO's own mail (sign-up codes, invitations, notifications): smtp, postmark, resend or sendgrid. Unset: no system mail; features that need it say so. |
+| `XO_SYSTEM_MAIL_FROM` | string | (none) |  | O7: the sender address, on a domain set up with the provider (SPF and DKIM). |
+| `XO_SYSTEM_MAIL_SMTP_HOST` | string | (none) |  | O7, smtp: the relay host (for example email-smtp.ap-south-1.amazonaws.com). |
+| `XO_SYSTEM_MAIL_SMTP_PORT` | string | 587 |  | O7, smtp: 465 (implicit TLS) or 587 (STARTTLS). Credentials only ever travel after TLS. |
+| `XO_SYSTEM_MAIL_SMTP_USER` | string | (none) |  | O7, smtp: the relay user name. |
+| `XO_SYSTEM_MAIL_SMTP_PASSWORD` | string | (none) |  | O7, smtp: the relay password (a secret: keep it in the operator's secret store). |
+| `XO_SYSTEM_MAIL_API_KEY` | string | (none) |  | O7, postmark, resend or sendgrid: the API key or server token (a secret). |
+| `XO_SYSTEM_MAIL_API_URL` | string | (the provider's own) |  | O7: a regional or proxied https API address (for example SendGrid's EU endpoint). |
+| `XO_SYSTEM_MAIL_WEBHOOK_SECRET` | string | (none) |  | O7: the secret the provider's event webhook (POST /system-mail/events) is signed with: XO's HMAC, Svix (Resend) or HTTP Basic (Postmark). Hard bounces and complaints stop further mail to that address. At least 24 characters. |
+| `XO_DATA_REQUEST_DUE_DAYS` | integer 1–90 | 30 |  | S3: days a data principal's request (access, correction, erasure) is due after it is recorded; overdue requests are flagged (docs/security/DPDP_GDPR_MAP.md). |
 | `XO_ENCRYPT_AT_REST` | string | on in production, off in development |  | S4: on seals each workspace's documents, conversations, settings, compilations, run records and approvals with AES-256-GCM under per-workspace data keys, wrapped by the instance key (XO_CREDENTIALS_KEY) or an organization's own key, which its owner can rotate and revoke (docs/security/ENCRYPTION_AT_REST.md). on or off. |
 | `XO_RETENTION_RUNS_DAYS` | integer 1–36500 | 365 |  | S12: days a finished run (its journal, manifest, batch and retry records, and its lines in the shared logs) is kept after it last changed. A run not finished is never removed. A workspace may set its own, up to XO_RETENTION_MAX_DAYS. |
 | `XO_RETENTION_PREVIEWS_DAYS` | integer 1–36500 | 30 |  | S12: days a batch preview and the approvals made on it are kept. A start after that needs a fresh preview. |

@@ -1345,6 +1345,105 @@ export const openApiDocument = {
         responses: { '200': { description: '{ workspaces, resealed, retired }' }, '423': { description: 'The key was revoked' } },
       },
     },
+    '/workspaces/{workspaceId}/data-requests': {
+      post: {
+        summary:
+          "Record a data principal's request: { kind: access | correction | erasure, subject, verification, reference?, dueDays? } (manage) (S3)",
+        parameters: [{ name: 'workspaceId', in: 'path', required: true, schema: { type: 'string' } }],
+        responses: { '201': { description: '{ request }' }, '400': { description: 'Invalid' }, '403': { description: 'Needs manage' } },
+      },
+      get: {
+        summary: 'Every data request: kind, status, due date, overdue (never the person) (manage) (S3)',
+        parameters: [{ name: 'workspaceId', in: 'path', required: true, schema: { type: 'string' } }],
+        responses: { '200': { description: '{ requests }' } },
+      },
+    },
+    '/workspaces/{workspaceId}/data-requests/{requestId}': {
+      get: {
+        summary: 'One data request, with where the person was found (manage) (S3)',
+        parameters: [
+          { name: 'workspaceId', in: 'path', required: true, schema: { type: 'string' } },
+          { name: 'requestId', in: 'path', required: true, schema: { type: 'string' } },
+        ],
+        responses: { '200': { description: '{ request }' }, '404': { description: 'Not found' } },
+      },
+    },
+    '/workspaces/{workspaceId}/data-requests/{requestId}/search': {
+      post: {
+        summary: 'Find the person in documents, knowledge, chats, conversations, runs and ledgers (counts and ids only) (S3)',
+        parameters: [
+          { name: 'workspaceId', in: 'path', required: true, schema: { type: 'string' } },
+          { name: 'requestId', in: 'path', required: true, schema: { type: 'string' } },
+        ],
+        responses: { '200': { description: 'OK' }, '412': { description: 'Not this kind of request, or closed' } },
+      },
+    },
+    '/workspaces/{workspaceId}/data-requests/{requestId}/export': {
+      post: {
+        summary: 'Access: the person’s copy, as an attachment (recent sign-in) (S3)',
+        parameters: [
+          { name: 'workspaceId', in: 'path', required: true, schema: { type: 'string' } },
+          { name: 'requestId', in: 'path', required: true, schema: { type: 'string' } },
+        ],
+        responses: { '200': { description: 'OK' }, '412': { description: 'Not this kind of request, or closed' } },
+      },
+    },
+    '/workspaces/{workspaceId}/data-requests/{requestId}/correct': {
+      post: {
+        summary: 'Correction: { corrections: [{ from, to }] } (recent sign-in) (S3)',
+        parameters: [
+          { name: 'workspaceId', in: 'path', required: true, schema: { type: 'string' } },
+          { name: 'requestId', in: 'path', required: true, schema: { type: 'string' } },
+        ],
+        responses: { '200': { description: 'OK' }, '412': { description: 'Not this kind of request, or closed' } },
+      },
+    },
+    '/workspaces/{workspaceId}/data-requests/{requestId}/erase': {
+      post: {
+        summary:
+          'Erasure: { deleteSources? } removes them from chats, deletes chosen documents, proposes retiring knowledge, adds them to do-not-contact (recent sign-in) (S3)',
+        parameters: [
+          { name: 'workspaceId', in: 'path', required: true, schema: { type: 'string' } },
+          { name: 'requestId', in: 'path', required: true, schema: { type: 'string' } },
+        ],
+        responses: { '200': { description: 'OK' }, '412': { description: 'Not this kind of request, or closed' } },
+      },
+    },
+    '/workspaces/{workspaceId}/data-requests/{requestId}/close': {
+      post: {
+        summary: '{ outcome: completed | refused, note } (S3)',
+        parameters: [
+          { name: 'workspaceId', in: 'path', required: true, schema: { type: 'string' } },
+          { name: 'requestId', in: 'path', required: true, schema: { type: 'string' } },
+        ],
+        responses: { '200': { description: 'OK' }, '412': { description: 'Not this kind of request, or closed' } },
+      },
+    },
+    '/system-mail/events': {
+      post: {
+        summary:
+          "The mail provider's events (no sign-in; signed with XO_SYSTEM_MAIL_WEBHOOK_SECRET: XO HMAC x-xo-signature, Svix, or HTTP Basic) (O7)",
+        description:
+          'Postmark, Resend, SendGrid or XO shapes. A hard bounce or a complaint puts the address on the suppression list: XO sends it nothing more until an operator lifts it.',
+        responses: {
+          '200': { description: '{ received, suppressed }' },
+          '401': { description: 'Not signed' },
+          '404': { description: 'No webhook secret configured' },
+        },
+      },
+    },
+    '/instance/system-mail': {
+      get: {
+        summary: 'Whether system mail is configured, the provider and the sender (instance operators only) (O7)',
+        responses: { '200': { description: '{ configured, provider?, from?, events? }' }, '404': { description: 'Not an operator' } },
+      },
+    },
+    '/instance/system-mail/suppressions': {
+      delete: {
+        summary: 'Lift a bounce or complaint suppression: { address } (instance operators only) (O7)',
+        responses: { '200': { description: '{ lifted }' }, '404': { description: 'Not an operator' } },
+      },
+    },
     '/deletion-certificates/{certificateId}': {
       get: {
         summary: 'A certificate of deletion (any signed-in person holding its id) (S9)',

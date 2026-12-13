@@ -1,3 +1,4 @@
+import { suppressedContacts } from './protection/data-requests.js';
 import type { SendContext } from './ledgers/sending.js';
 import { companyDomainJoin } from './organizations/domain-join.js';
 import { peopleStoreFor } from './people/people-store.js';
@@ -75,6 +76,8 @@ import { purgeDueOrganizations } from './lifecycle/organization-lifecycle.js';
 import { instanceRetention } from './protection/retention.js';
 import { encryptionMode, orgLocked } from './protection/encryption.js';
 import type { SystemMail } from './lifecycle/system-mail.js';
+import { createSystemMail, MailSuppressions, systemMailConfig } from './lifecycle/system-mail-providers.js';
+import { registerSystemMailRoutes, SYSTEM_MAIL_PUBLIC_PATHS } from './routes/system-mail-routes.js';
 import { registerAuthSessionRoutes } from './routes/auth-session-routes.js';
 import { SIGNIN_PUBLIC_PATHS, registerSigninRoutes } from './routes/auth-signin-routes.js';
 import { loadSigninConfig } from './auth/signin/config.js';
@@ -338,12 +341,18 @@ export function buildRouter(deps: ServerDeps = {}): Router {
       () => undefined,
     );
   }
+  // O7: XO's own mail (sign-up codes, invitations, notifications) through the configured provider; tests inject a sink
+  const systemMailCfg = systemMailConfig(deps.env ?? process.env);
+  const systemMail: SystemMail | undefined =
+    deps.systemMail ??
+    (systemMailCfg !== undefined ? createSystemMail(systemMailCfg, { suppressions: new MailSuppressions(dataRootDir) }) : undefined);
   let credentialsLoaded: Promise<CredentialsConfig | undefined> | undefined;
   // UW-10c: the `email` adapter is built per workspace, from that workspace's confirmed contacts, recipient rules and sources.
   const emailAdapterFactory = (workspace: WorkspaceRecord): ExternalToolAdapter =>
     createMailAdapter({
       env: deps.env ?? process.env,
       attachments: workspaceAttachmentStore(workspace, workspaceDataConfig),
+      suppressed: () => suppressedContacts(workspace, workspaceDataConfig),
       recipientPolicy: async () => {
         const rules = await readRecipientRules(workspace, workspaceDataConfig);
         return {
@@ -446,7 +455,7 @@ export function buildRouter(deps: ServerDeps = {}): Router {
           sessions: sessionsForAuth.sessions,
           bindings: sessionsForAuth.bindings,
           challengesDir: googleConfig?.sessionsDir ?? passwordConfig?.sessionsDir ?? signinConfig.sessionsDir,
-          mail: deps.systemMail,
+          mail: systemMail,
           domainJoin: companyDomainJoin(deps.workspaceDataDir ?? loadConfig().workspaceDataDir),
           onVerifiedAddress: (identityId, email) =>
             peopleStoreFor(deps.workspaceDataDir ?? loadConfig().workspaceDataDir).setVerifiedEmail(identityId, email),
@@ -474,6 +483,7 @@ export function buildRouter(deps: ServerDeps = {}): Router {
         ...(emailSignup ? SIGNUP_PUBLIC_PATHS : []),
         ...(signinBundle !== undefined ? SIGNIN_PUBLIC_PATHS : []),
         ...(deps.billing !== undefined ? BILLING_PUBLIC_PATHS : []),
+        ...(systemMailCfg?.webhookSecret !== undefined ? SYSTEM_MAIL_PUBLIC_PATHS : []),
         OAUTH_CALLBACK_PATH,
         ...AGENT_PATHS,
         // ADR 0093: an attached application's own key (xoapp.…) is checked by those routes, never a person's credential
@@ -565,7 +575,7 @@ export function buildRouter(deps: ServerDeps = {}): Router {
     residency,
     dataProtection,
     env: deps.env ?? process.env,
-    ...(deps.systemMail !== undefined ? { systemMail: deps.systemMail } : {}),
+    ...(systemMail !== undefined ? { systemMail } : {}),
     workspaceStore,
     workspaceDataConfig,
     permissionManager,
@@ -597,6 +607,8 @@ export function buildRouter(deps: ServerDeps = {}): Router {
       passwordSignIn: passwordBundle !== undefined,
     },
   });
+  // O7: the mail provider's events (bounces, complaints) and the operator's view
+  registerSystemMailRoutes(router, { config: systemMailCfg, dataRootDir, env: deps.env ?? process.env, log: (l) => deps.logger?.info(l) });
   // P-3: plans, usage, and the billing provider's webhook
   registerPlanRoutes(router, workspaceDataConfig, deps.billing);
   // P-6: sample workspaces, the website's "try it with a sample" entry
@@ -641,7 +653,7 @@ export function buildRouter(deps: ServerDeps = {}): Router {
         dataConfig: workspaceDataConfig,
         password: passwordBundle.service,
         bindings: passwordSessions.bindings,
-        mail: deps.systemMail,
+        mail: systemMail,
         ...(max !== undefined && max.trim() !== '' ? { maxPerDay: Number(max) } : {}),
       });
     }
