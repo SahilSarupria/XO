@@ -398,8 +398,9 @@ Each item names the workstream that owns the fix. None is fixed by UW-0 except w
   was written in cannot reach `api.stripe.com`. No benchmark yet compares XO with a general-purpose model on goals like these.
 - **Package capabilities.** Decision trees and (ADR 0094) `model` capabilities with an input schema become capabilities. A judgment
   uses the knowledge, worked examples and guidance the package declares for the workspace model's family, and judges at most 200
-  rows a run. Hybrid and human-in-the-loop declarations do not feed goals yet. A decision's facts come from columns whose headers name them; a fact that must be derived
-  (days until a date) needs its own column. When a package is upgraded, workflows approved with the old version stop at that
+  rows a run. Hybrid and human-in-the-loop declarations do not feed goals yet. A decision's facts come from columns whose headers name them, or (X16) are computed
+  from them: days until or since a date, whole years since a date (an age), and one amount minus another, against the run's date
+  and shown in the design. Other derived facts (a ratio, a count of related rows) still need their own column. When a package is upgraded, workflows approved with the old version stop at that
   step and must be designed again.
 - **Several XOs.** ADR 0094 adds an order of authority (the organisation's rules, then each XO's safety rules, then its decision)
   and asks every installed XO that answers the same question, acting only where their yes/no answers agree. Conflicts between

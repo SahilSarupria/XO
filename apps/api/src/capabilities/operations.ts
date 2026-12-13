@@ -15,7 +15,14 @@
 import { createHash, randomBytes } from 'node:crypto';
 import { appendFile, mkdir, readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import { capabilityOperation, contractById, type CapabilityContract, type CapabilityUse, type UseInput } from '@xo/capability-registry';
+import {
+  capabilityOperation,
+  contractById,
+  deriveValue,
+  type CapabilityContract,
+  type CapabilityUse,
+  type UseInput,
+} from '@xo/capability-registry';
 import { ConnectorError, type Connector, type EgressPolicy, type Json } from '@xo/connectors';
 import type { PlanItem } from '@xo/understanding';
 import { engineDir, XO_CONNECTOR, type LoweredCapabilities, type XoImplementation } from '../constructed/engine.js';
@@ -161,10 +168,12 @@ const numberOf = (v: string | undefined): number | undefined => {
 };
 
 /** A row's inputs for a use, from its columns (and the columns reads added). */
-function inputsOf(use: CapabilityUse, values: Readonly<Record<string, string>>): Record<string, string> {
+function inputsOf(use: CapabilityUse, values: Readonly<Record<string, string>>, today: string): Record<string, string> {
   const out: Record<string, string> = {};
   for (const [k, v] of Object.entries(use.inputs) as [string, UseInput][]) {
     if ('column' in v) out[k] = values[v.column] ?? '';
+    // X16: a fact computed from the row's columns, against the run's date (never the clock, so a run can be repeated exactly)
+    else if ('derived' in v) out[k] = deriveValue(v.derived, values, today);
     else if ('text' in v) out[k] = fill(v.text, values);
     else if ('row' in v) out[k] = JSON.stringify(values).slice(0, 8000);
   }
@@ -251,7 +260,7 @@ export function capabilityRuntime(
     let failed = 0;
     for (let k = 0; k < Math.min(b.batch.items.length, 500); k++) {
       const values = rowValues(run, b.batch.items, k);
-      const inputs = inputsOf(u, values);
+      const inputs = inputsOf(u, values, b.asOf);
       let r: CallResult | undefined;
       try {
         r = await callOperation(c, i.integrationId, o.operationId, inputs, opts.egress !== undefined ? { egress: opts.egress } : {});
@@ -290,7 +299,7 @@ export function capabilityRuntime(
     let withheld = 0;
     for (let k = 0; k < Math.min(b.batch.items.length, 5000); k++) {
       const values = rowValues(run, b.batch.items, k);
-      const r = decideRow(pkg, u.means.package.tree, inputsOf(u, values), { policies, row: values, today: b.asOf });
+      const r = decideRow(pkg, u.means.package.tree, inputsOf(u, values, b.asOf), { policies, row: values, today: b.asOf });
       const cols = added[String(k)] ?? {};
       // a decision not given leaves its columns blank, so a condition on it picks nothing; why is kept with the row
       for (const [out, col] of Object.entries(u.outputs)) cols[col] = r.outputs[out] ?? '';
@@ -328,7 +337,7 @@ export function capabilityRuntime(
               pkg,
               u.means.package.tree,
               u.capability,
-              inputsOf(u, values),
+              inputsOf(u, values, b.asOf),
               { policies, row: values, today: b.asOf },
             );
       const cols = added[String(k)] ?? {};
@@ -431,7 +440,7 @@ export function capabilityRuntime(
             left.push({ use: u.id, label: item.label, why: stop.why });
             continue;
           }
-          const inputs = inputsOf(u, values);
+          const inputs = inputsOf(u, values, b.asOf);
           const files = Object.values(u.inputs).some((v) => 'files' in v) ? item.files : [];
           const fails = preconditionFails(contract, inputs, files.length);
           if (fails !== undefined) {

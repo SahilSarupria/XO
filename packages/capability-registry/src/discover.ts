@@ -4,6 +4,7 @@
  * come first; a means is chosen only among contracts, and only an authorized means may run. When nothing in the catalogue meets a
  * need, the need is named as a proposed capability, never invented as a step.
  */
+import { derivationFor, type Derivation } from './derive.js';
 import type { Need } from './needs.js';
 import { providerById } from './providers.js';
 import { usableMeans } from './resolve.js';
@@ -19,7 +20,7 @@ export interface InputFit {
   readonly input: string;
   readonly required: boolean;
   /** The column that fills it, or `goal` when the goal's own words do (a subject, a message), or none. */
-  readonly from?: { readonly column: string } | { readonly goal: true } | { readonly files: true };
+  readonly from?: { readonly column: string } | { readonly goal: true } | { readonly files: true } | { readonly derived: Derivation };
   /** 0 to 1: how well the column's role fits the input's. */
   readonly quality: number;
 }
@@ -129,7 +130,16 @@ function fitByName(input: ContractField, rows: RowShape, used: Set<string>): Inp
     .map((col) => ({ col, hits: wordsOf(col.header).filter((w) => want.has(w)).length, extra: wordsOf(col.header).length }))
     .filter((x) => x.hits >= Math.max(1, need))
     .sort((a, b) => b.hits - a.hits || a.extra - b.extra)[0];
-  if (best === undefined) return { ...base, quality: 0 };
+  if (best === undefined) {
+    // X16: no column holds the fact; one it can be computed from (a date, two amounts) fills it
+    const d = input.type === 'number' ? derivationFor(input.name, rows.columns, used) : undefined;
+    if (d === undefined) return { ...base, quality: 0 };
+    if (d.kind === 'difference') {
+      used.add(d.a);
+      used.add(d.b);
+    } else used.add(d.column);
+    return { ...base, from: { derived: d }, quality: 0.8 };
+  }
   used.add(best.col.header);
   return { ...base, from: { column: best.col.header }, quality: Math.min(1, best.hits / Math.max(1, want.size) + 0.5) };
 }

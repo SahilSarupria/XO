@@ -4,11 +4,18 @@
  * receipt to those who paid, a reminder to the rest"), each with the column or words that fill every input. Only authorized means
  * become steps; everything else is said as a gap with what would close it. Lowering to Workflow IR is the host's (one engine).
  */
+import { describeDerivation, type Derivation } from './derive.js';
 import type { Candidate, Discovery, RowShape } from './discover.js';
 import type { Need } from './needs.js';
 import type { CapabilityContract, Means, SideEffect } from './types.js';
 
-export type UseInput = { readonly column: string } | { readonly text: string } | { readonly files: true } | { readonly row: true };
+export type UseInput =
+  | { readonly column: string }
+  | { readonly text: string }
+  | { readonly files: true }
+  | { readonly row: true }
+  /** X16: computed for each row from its columns and the run's date */
+  | { readonly derived: Derivation };
 
 export interface CapabilityUse {
   readonly id: string;
@@ -177,6 +184,7 @@ export function synthesize(
     for (const i of pick!.inputs) {
       if (i.from === undefined) continue;
       if ('column' in i.from) inputs[i.input] = { column: i.from.column };
+      else if ('derived' in i.from) inputs[i.input] = { derived: i.from.derived };
       else if ('files' in i.from) inputs[i.input] = { files: true };
       else if (i.input === 'row') inputs[i.input] = { row: true };
       else inputs[i.input] = { text: defaultText(i.input, d.need, rows) };
@@ -225,11 +233,13 @@ export function synthesize(
       .map(([k, v]) =>
         'column' in v
           ? `${k} from “${v.column}”`
-          : 'files' in v
-            ? `${k}: each row’s files`
-            : 'row' in v
-              ? `${k}: the whole row`
-              : `${k}: “${v.text}”`,
+          : 'derived' in v
+            ? `${k} ${describeDerivation(v.derived)}`
+            : 'files' in v
+              ? `${k}: each row’s files`
+              : 'row' in v
+                ? `${k}: the whole row`
+                : `${k}: “${v.text}”`,
       )
       .join(', ');
     said.push(
