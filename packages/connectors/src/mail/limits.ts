@@ -40,6 +40,8 @@ export interface SendLedger {
     limits: SendLimits,
   ): Promise<{ readonly ok: true; readonly slotAt: number } | { readonly ok: false; readonly reason: 'cap' | 'provider' }>;
   markProviderLimited(now: number): Promise<void>;
+  /** A counted send that was refused before anything left gives its place back (never below zero; only on the same day). */
+  refund(now: number): Promise<void>;
   today(now: number): Promise<SendDay>;
 }
 
@@ -118,6 +120,12 @@ export class SendGovernor {
     });
     this.queue = run.catch(() => undefined);
     return run;
+  }
+  /** C7: a send refused before anything left (an error with effect `none`) does not use up the day's cap. */
+  async refundIfNotSent(e: unknown): Promise<void> {
+    if (!(e instanceof ConnectorError) || e.effect !== 'none') return;
+    if (this.deps.ledger !== undefined) await this.deps.ledger.refund(this.now()).catch(() => undefined);
+    else if (this.count > 0 && utcDay(this.now()) === this.day) this.count--;
   }
   /** A provider said "daily limit": every later send today is refused without being tried. Never retried automatically. */
   markProviderLimited(): void {

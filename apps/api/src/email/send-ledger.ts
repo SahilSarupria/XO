@@ -100,6 +100,15 @@ export class FileSendLedger implements SendLedger {
     });
   }
 
+  async refund(now: number): Promise<void> {
+    await mkdir(this.dir, { recursive: true, mode: 0o700 });
+    await withLock(this.file, async () => {
+      const cur = await readDay(this.file);
+      if (cur === undefined || cur.day !== utcDay(now) || cur.count === 0) return;
+      await writeDay(this.file, { ...cur, count: cur.count - 1 });
+    });
+  }
+
   async today(now: number): Promise<SendDay> {
     const cur = await readDay(this.file);
     const day = utcDay(now);

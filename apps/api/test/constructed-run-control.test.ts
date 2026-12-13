@@ -239,10 +239,11 @@ test('RT4 + RT3: a decision is bound to what was shown; 3 of 400 emails refused 
         const retriedAudit = (await server.request('GET', `${base}/audit/events?event=constructed_workflow.run_retried`)).bodyText;
         assert.ok(retriedAudit.includes(run2.runId));
 
-        // and a normal run afterwards has nothing left to send
-        const run3 = (await server.request('POST', `${W}/runs`, {})).json<{ run: Run }>().run;
-        assert.equal(run3.state, 'completed');
-        assert.equal(run3.waitingFor.length, 0);
+        // G14 and C7: 400 sent today is the connection's daily cap (the 3 refused sends gave their places back), so a new run is
+        // refused at its start, saying when sending resumes
+        const run3 = await server.request('POST', `${W}/runs`, {});
+        assert.equal(run3.status, 412, run3.bodyText);
+        assert.match(run3.bodyText, /daily_cap/);
         assert.equal(box.messages.length, 400);
       } finally {
         await server.stop();

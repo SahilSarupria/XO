@@ -111,19 +111,25 @@ export function smtpMailConnector(cfg: SmtpMailConfig, deps: MailDeps = {}): Con
           attachments: files,
         });
         await governor.take(ctx.signal);
-        await transport.send(
-          { from: cfg.from, to: r.all, subject: a.subject, body: a.body, messageId: messageIdHeader.slice(1, -1), messageIdHeader, raw },
-          cfg.auth(ctx),
-          ctx.signal,
-        );
-        return {
-          sent: true,
-          recipients: r.all.length,
-          attachments: files.length,
-          messageId: messageIdHeader,
-          tier: cfg.tier,
-          delivery: delivery('smtp_250'),
-        };
+        try {
+          await transport.send(
+            { from: cfg.from, to: r.all, subject: a.subject, body: a.body, messageId: messageIdHeader.slice(1, -1), messageIdHeader, raw },
+            cfg.auth(ctx),
+            ctx.signal,
+          );
+          return {
+            sent: true,
+            recipients: r.all.length,
+            attachments: files.length,
+            messageId: messageIdHeader,
+            tier: cfg.tier,
+            delivery: delivery('smtp_250'),
+          };
+        } catch (e) {
+          // C7: a send the provider refused before anything left gives its place in the daily cap back
+          await governor.refundIfNotSent(e);
+          throw e;
+        }
       },
     },
   };
@@ -184,49 +190,61 @@ export function gmailConnector(cfg: GmailConfig, deps: MailDeps = {}): Connector
           attachments: files,
         });
         await governor.take(ctx.signal);
-        const big = Buffer.byteLength(raw) > JSON_LIMIT;
-        let res;
         try {
-          res = big
-            ? await call(ctx, 'POST', '/upload/gmail/v1/users/me/messages/send?uploadType=media', { 'content-type': 'message/rfc822' }, raw)
-            : await call(
-                ctx,
-                'POST',
-                '/gmail/v1/users/me/messages/send',
-                { 'content-type': 'application/json' },
-                JSON.stringify({ raw: Buffer.from(raw).toString('base64url') }),
-              );
+          const big = Buffer.byteLength(raw) > JSON_LIMIT;
+          let res;
+          try {
+            res = big
+              ? await call(
+                  ctx,
+                  'POST',
+                  '/upload/gmail/v1/users/me/messages/send?uploadType=media',
+                  { 'content-type': 'message/rfc822' },
+                  raw,
+                )
+              : await call(
+                  ctx,
+                  'POST',
+                  '/gmail/v1/users/me/messages/send',
+                  { 'content-type': 'application/json' },
+                  JSON.stringify({ raw: Buffer.from(raw).toString('base64url') }),
+                );
+          } catch (e) {
+            if (e instanceof ConnectorError) throw e;
+            throw new ConnectorError('FAILED', 'gmail request failed'); // unknown: it may have been accepted
+          }
+          if (res.status === 200) {
+            const id = (JSON.parse(res.body) as { id?: unknown }).id;
+            return {
+              sent: true,
+              recipients: r.all.length,
+              attachments: files.length,
+              messageId,
+              tier: 'native_api',
+              providerId: typeof id === 'string' ? id : null,
+              delivery: delivery('gmail_api'),
+            };
+          }
+          // RX-1c: a daily quota stops every later send today (UW-10). A short-term "slow down" (429, rateLimitExceeded,
+          // userRateLimitExceeded) is RATE_LIMITED: nothing was sent, and the engine tries again after the pause, within the deadline.
+          if ((res.status === 429 || res.status === 403) && /dailyLimitExceeded|quotaExceeded/.test(res.body)) {
+            governor.markProviderLimited();
+            throw new ConnectorError('DENIED', 'the provider daily limit was reached; this send was not made', 'none');
+          }
+          if (res.status === 429 || (res.status === 403 && /rateLimitExceeded|userRateLimitExceeded/.test(res.body)))
+            throw new ConnectorError(
+              'RATE_LIMITED',
+              'the provider asked to slow down; this send was not made',
+              'none',
+              retryAfterMs(res.headers),
+            );
+          if (res.status >= 400 && res.status < 500) throw new ConnectorError('DENIED', `gmail refused the send (${res.status})`, 'none');
+          throw new ConnectorError('FAILED', `gmail answered ${res.status}`); // 5xx: unknown
         } catch (e) {
-          if (e instanceof ConnectorError) throw e;
-          throw new ConnectorError('FAILED', 'gmail request failed'); // unknown: it may have been accepted
+          // C7: a send the provider refused before anything left gives its place in the daily cap back
+          await governor.refundIfNotSent(e);
+          throw e;
         }
-        if (res.status === 200) {
-          const id = (JSON.parse(res.body) as { id?: unknown }).id;
-          return {
-            sent: true,
-            recipients: r.all.length,
-            attachments: files.length,
-            messageId,
-            tier: 'native_api',
-            providerId: typeof id === 'string' ? id : null,
-            delivery: delivery('gmail_api'),
-          };
-        }
-        // RX-1c: a daily quota stops every later send today (UW-10). A short-term "slow down" (429, rateLimitExceeded,
-        // userRateLimitExceeded) is RATE_LIMITED: nothing was sent, and the engine tries again after the pause, within the deadline.
-        if ((res.status === 429 || res.status === 403) && /dailyLimitExceeded|quotaExceeded/.test(res.body)) {
-          governor.markProviderLimited();
-          throw new ConnectorError('DENIED', 'the provider daily limit was reached; this send was not made', 'none');
-        }
-        if (res.status === 429 || (res.status === 403 && /rateLimitExceeded|userRateLimitExceeded/.test(res.body)))
-          throw new ConnectorError(
-            'RATE_LIMITED',
-            'the provider asked to slow down; this send was not made',
-            'none',
-            retryAfterMs(res.headers),
-          );
-        if (res.status >= 400 && res.status < 500) throw new ConnectorError('DENIED', `gmail refused the send (${res.status})`, 'none');
-        throw new ConnectorError('FAILED', `gmail answered ${res.status}`); // 5xx: unknown
       },
     },
   };
@@ -299,36 +317,42 @@ export function graphConnector(cfg: GraphConfig, deps: MailDeps = {}): Connector
             'none',
           );
         await governor.take(ctx.signal);
-        let res;
         try {
-          res = await call(ctx, 'POST', '/v1.0/me/sendMail', { 'content-type': 'text/plain' }, Buffer.from(raw).toString('base64'));
+          let res;
+          try {
+            res = await call(ctx, 'POST', '/v1.0/me/sendMail', { 'content-type': 'text/plain' }, Buffer.from(raw).toString('base64'));
+          } catch (e) {
+            if (e instanceof ConnectorError) throw e;
+            throw new ConnectorError('FAILED', 'graph request failed'); // unknown
+          }
+          if (res.status === 202)
+            return {
+              sent: true,
+              recipients: r.all.length,
+              attachments: files.length,
+              messageId,
+              tier: 'native_api',
+              delivery: delivery('graph_202'),
+            };
+          if (res.status === 429 && /ExceededMessageLimit|SubmissionQuotaExceeded|daily/i.test(res.body)) {
+            governor.markProviderLimited();
+            throw new ConnectorError('DENIED', 'the provider daily limit was reached; this send was not made', 'none');
+          }
+          // RX-1c: Graph throttling (429 with Retry-After) is a pause, not a stop.
+          if (res.status === 429)
+            throw new ConnectorError(
+              'RATE_LIMITED',
+              'the provider asked to slow down; this send was not made',
+              'none',
+              retryAfterMs(res.headers),
+            );
+          if (res.status >= 400 && res.status < 500) throw new ConnectorError('DENIED', `graph refused the send (${res.status})`, 'none');
+          throw new ConnectorError('FAILED', `graph answered ${res.status}`); // 5xx: unknown
         } catch (e) {
-          if (e instanceof ConnectorError) throw e;
-          throw new ConnectorError('FAILED', 'graph request failed'); // unknown
+          // C7: a send the provider refused before anything left gives its place in the daily cap back
+          await governor.refundIfNotSent(e);
+          throw e;
         }
-        if (res.status === 202)
-          return {
-            sent: true,
-            recipients: r.all.length,
-            attachments: files.length,
-            messageId,
-            tier: 'native_api',
-            delivery: delivery('graph_202'),
-          };
-        if (res.status === 429 && /ExceededMessageLimit|SubmissionQuotaExceeded|daily/i.test(res.body)) {
-          governor.markProviderLimited();
-          throw new ConnectorError('DENIED', 'the provider daily limit was reached; this send was not made', 'none');
-        }
-        // RX-1c: Graph throttling (429 with Retry-After) is a pause, not a stop.
-        if (res.status === 429)
-          throw new ConnectorError(
-            'RATE_LIMITED',
-            'the provider asked to slow down; this send was not made',
-            'none',
-            retryAfterMs(res.headers),
-          );
-        if (res.status >= 400 && res.status < 500) throw new ConnectorError('DENIED', `graph refused the send (${res.status})`, 'none');
-        throw new ConnectorError('FAILED', `graph answered ${res.status}`); // 5xx: unknown
       },
     },
   };

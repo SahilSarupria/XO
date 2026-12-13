@@ -275,8 +275,11 @@ test('capabilities: declared, checked, discovered from the goal, approved, done 
         assert.ok(stop.status === 201 || stop.status === 200, stop.bodyText);
         assert.equal(await stateOf('finance.payment.verify'), 'unavailable');
         const calls = fake.seen.length;
-        const held = (await server.request('POST', `${W}/runs`, {})).json<{ run: Run }>().run;
-        assert.equal(held.state, 'running', JSON.stringify(held));
+        // G14: the stop refuses the start itself, with the reason, before a run exists
+        const stoppedStart = await server.request('POST', `${W}/runs`, {});
+        assert.equal(stoppedStart.status, 412, stoppedStart.bodyText);
+        assert.match(stoppedStart.bodyText, /emergency_stop/);
+        assert.match(stoppedStart.bodyText, /checking the books/);
         assert.equal(fake.seen.length, calls, 'nothing was called while stopped');
 
         const audit = (await server.request('GET', `${base}/audit/events`)).bodyText;
