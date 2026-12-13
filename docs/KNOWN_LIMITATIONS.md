@@ -14,7 +14,7 @@ This is the single list of what is **not** true or **not** verified. What **is**
 - XO is **not** an exactly-once system. A duplicate external effect is still possible when a destination lies about idempotency, a lookup lags, two runners share one run directory (guarded on one host, advisory only), or an effect happens outside a connector.
 - The single-writer guard is advisory, single-host, and not a distributed lease. A reused pid can make a stale lock look live.
 - The journal detects tampering, not whole-directory deletion. Anchors cover only entries up to the last anchor, and the sink must be outside an attacker's reach.
-- Rate limits are per process. forEach conformance vectors are not written.
+- Connector rate limits (`XO_CONNECTOR_RATE_LIMITS`) are per process; email caps and pacing are shared (C7). The forEach conformance vectors (`packages/workflow-ir/conformance/foreach-vectors-1.0.json`, ten vectors: isolation, refusals, an unknown outcome, bounded concurrency, limits, a repeated start, cancel) run on every test run (`packages/workflow-runtime/test/foreach-conformance.test.ts`).
 
 ## Public site
 
