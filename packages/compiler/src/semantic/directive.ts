@@ -9,8 +9,8 @@
  * verb it does not know simply makes the sentence "not recognised as an instruction" — the conservative direction: the
  * sentence then goes to the ordinary extractors exactly as before.
  */
-import { CAPABILITY_VERBS } from '../capabilities/capability-lexicon.js';
-import { isBaseVerb } from './english-verbs.js';
+import { CAPABILITY_VERBS } from '../capabilities/lexicon/capability-lexicon.js';
+import { isBaseVerb } from './lexicon/english-verbs.js';
 
 const GENERAL_ACTION_VERBS = `
   accept add adjust agree align allocate announce answer apply approve archive arrange ask assign attach attend audit
@@ -94,7 +94,7 @@ export function imperativeClause(sentence: string): string | undefined {
 const LABEL_FUNCTION_WORDS = new Set(['a', 'an', 'the', 'of', 'and', 'or', 'for', 'to', 'in', 'on', 'at', 'by', 'with', '&', '/']);
 
 /**
- * UW-3c: a title-case label ("Total Sum Insured", "Policy Booking Report", "Limit Opted") — every word capitalised or a
+ * UW-3c: a title-case label ("Total Cover Amount", "Policy Booking Report", "Limit Opted") — every word capitalised or a
  * function word, no sentence punctuation at the end — names a thing; its first word is not a verb even when it could be.
  */
 function isTitleCaseLabel(text: string): boolean {
@@ -126,7 +126,7 @@ const OBLIGATION_MODAL = /\b(?:must|shall|(?:is|are)\s+required\s+to|(?:need|nee
 const ADVISORY_MODAL = /\b(?:should|ought\s+to|(?:is|are)\s+(?:recommended|encouraged))\b/i;
 
 /**
- * UW-3c: a plain instruction — a positive imperative that names something to do ("Request insurer-wise brokerage
+ * UW-3c: a plain instruction — a positive imperative that names something to do ("Request supplier-wise commission
  * statements", "Copy the template"), with no "always", no modal and no negation. It is an action; a norm about conduct
  * ("Always ...", "must", "should", "Never ...") is a rule.
  */

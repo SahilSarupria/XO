@@ -1,6 +1,6 @@
 export * from './types.js';
 export * from './capability-id.js';
-export * from './capability-lexicon.js';
+export * from './lexicon/capability-lexicon.js';
 export * from './sentence-split.js';
 export * from './command-snippet-detector.js';
 export * from './candidate-plausibility.js';

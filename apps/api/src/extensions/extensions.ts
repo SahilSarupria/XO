@@ -170,7 +170,7 @@ export async function shapeOf(
     const m = parseEmail(bytes.value);
     email = { ...(m.from !== undefined ? { from: m.from } : {}), ...(m.subject !== undefined ? { subject: m.subject } : {}) };
   }
-  // an attachment carries its email's sender and subject, so "statements from this insurer" routes either way
+  // an attachment carries its email's sender and subject, so "statements from this supplier" routes either way
   if (record.origin?.kind === 'email-attachment') {
     const parent = await sources.get(record.origin.emailSourceId);
     const pb = await sources.getContent(record.origin.emailSourceId);

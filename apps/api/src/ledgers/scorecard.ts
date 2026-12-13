@@ -6,6 +6,7 @@
  * Each criterion says how it was measured (`basis`). A criterion that cannot be measured from the records says so, and what would
  * measure it, rather than showing a number it does not have: `met` is then null.
  */
+import { PILOT_NOTES } from './domain/pilot-scorecard.js';
 import type { CaseEvent, LedgerEvent } from '@xo/ledger';
 import type { LedgerMeasures } from './measures.js';
 
@@ -156,20 +157,8 @@ export function scorecard(i: ScorecardInputs): Criterion[] {
           met: p95 < 15,
           basis: `From a document's arrival to its item in the ledger, over ${i.measures.arrivalToLedgerMinutes?.count ?? 0} documents.`,
         },
-    notMeasured(
-      9,
-      'Days sales outstanding, clients',
-      'lower than baseline',
-      'should',
-      'Needs the client receivable ledger and its baseline; this ledger is what insurers owe.',
-    ),
-    notMeasured(
-      10,
-      'Premium held past 15 days without a 3-day warning',
-      '0',
-      'must',
-      'Needs a ledger of premium held for insurers; not part of brokerage receivable.',
-    ),
+    notMeasured(9, 'Days sales outstanding, clients', 'lower than baseline', 'should', PILOT_NOTES.dsoClients),
+    notMeasured(10, PILOT_NOTES.heldFundsMeasure, '0', 'must', PILOT_NOTES.heldFundsBasis),
     notMeasured(
       11,
       'Code changed for the customer in the core',

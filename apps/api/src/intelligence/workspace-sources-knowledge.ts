@@ -9,7 +9,7 @@ import { keywords, overlap } from './keyword.js';
 /**
  * INTERIM knowledge source: the files uploaded to this workspace and what Studio compiled from them.
  *
- * It lets the chat answer questions like "what can I automate with aastha.pdf?" from the capabilities and knowledge the
+ * It lets the chat answer questions like "what can I automate with pilot.pdf?" from the capabilities and knowledge the
  * compiler extracted, with page provenance. Like `InstalledXoKnowledgePort` it is keyword matching only — not semantic
  * search and not the C6 organizational knowledge layer — and says so (`method: 'lexical'`). A file that was uploaded but
  * never compiled is reported as exactly that, so the chat can tell the user to compile it instead of claiming it has

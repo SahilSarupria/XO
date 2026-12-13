@@ -1,7 +1,7 @@
 /**
  * Phase 1.2 (ADR 0069) — what to read out of a kind of document, as data. A schema names typed fields (one value each) and tables
  * (repeating rows of typed columns), and the arithmetic the values must satisfy. Domain packs supply schemas (a payment advice, a
- * brokerage statement, an invoice); nothing about any domain is written in code.
+ * commission statement, an order); nothing about any domain is written in code.
  */
 
 export type FieldType = 'text' | 'identifier' | 'number' | 'money' | 'percent' | 'date' | 'enum';
@@ -37,7 +37,7 @@ export interface TableDef {
  * Arithmetic and plausibility the values must satisfy. A failed check never changes a value: the reading is marked for review and
  * the values involved are named.
  * - `sum`: the column of a table adds up to a field.
- * - `row_product`: in every row, `result` = `a` × `b` ÷ `divisor` (for example brokerage = premium × rate ÷ 100).
+ * - `row_product`: in every row, `result` = `a` × `b` ÷ `divisor` (for example commission = fee × rate ÷ 100).
  * - `row_sum`: in every row, `result` = the sum of `parts` (for example net = gross − tax, written as parts with signs).
  * - `date_order`: one date is not after another.
  */

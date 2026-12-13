@@ -49,7 +49,7 @@ export const GENERATION_CONSTRUCTS = {
   wait: 'a human task whose instruction states a wait ("wait 24 hours before ..."): a timer before the task',
   act: 'a declared operation the workspace bound to a connector operation, with the side effect the operator declared; side effects carry an idempotency key',
   compensate: 'an act whose binding declares an undo operation: the undo runs on rollback',
-  for_each: 'a goal that says the work is done for each item ("for each invoice"): one run per item, keys include the item index',
+  for_each: 'a goal that says the work is done for each item ("for each order"): one run per item, keys include the item index',
   extract:
     'a goal that says cases arrive as text: one quoted, model-assisted reading of the facts the rules need; structured input bypasses the model',
   escalate:
@@ -200,7 +200,7 @@ export interface LowerOptions {
   readonly connectorBindings?: ReadonlyMap<string, ConnectorBinding>;
   /** How cases arrive (`text`: an extract step reads the facts) and whether the work repeats per item (`forEach`). */
   readonly intake?: 'structured' | 'text';
-  /** The item the work is done for, as the goal names it ("invoice"); the run fans out over input `<item>_items`. */
+  /** The item the work is done for, as the goal names it ("order"); the run fans out over input `<item>_items`. */
   readonly forEach?: string;
 }
 

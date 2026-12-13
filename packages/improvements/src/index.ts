@@ -257,7 +257,7 @@ function receiptsWithoutReferences(f: ActivityFacts, a: Assumptions): Suggestion
         kind: 'receipts_without_references' as const,
         subject: party,
         title: `Ask ${party} to quote references with each payment`,
-        action: `Ask ${party} to put the reference of what each payment is for in its remittance or narration. XO then matches those payments by itself.`,
+        action: `Ask ${party} to put the reference of what each payment is for in its remittance or payment description. XO then matches those payments by itself.`,
         evidence: [`${plural(n, 'payment')} from ${party} quoted no reference, so a person had to work out what each one paid.`],
         sourceIds: [],
         saving: {

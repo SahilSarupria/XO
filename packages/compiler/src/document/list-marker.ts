@@ -11,7 +11,7 @@ export interface DetectedListMarker {
    * edges (`capabilities/relationship-builder.ts`) can stop being
    * asserted between consecutive *bulleted* siblings, where the source
    * never claimed an order in the first place (see that file's own doc
-   * comment for the real Aastha.pdf case this was found against: a
+   * comment for the real the pilot operations PDF case this was found against: a
    * bullet list of parallel system descriptions, not sequential steps).
    */
   readonly listKind: 'ordered' | 'unordered';
@@ -104,7 +104,7 @@ export function splitTitleBody(text: string, maxTitleWords = 6): { readonly titl
   for (let i = 0; i < trimmed.length; i += 1) {
     const ch = trimmed[i]!;
     if ((ch === '.' || ch === ':' || ch === '!' || ch === '?') && (trimmed[i + 1] === ' ' || trimmed[i + 1] === undefined)) {
-      // UW-3c: "Match CRM records vs. insurer statements" — an abbreviation's period ends no title.
+      // UW-3c: "Match CRM records vs. supplier statements" — an abbreviation's period ends no title.
       if (ch === '.' && precedingWordIsAbbreviation(trimmed, i)) continue;
       const title = trimmed.slice(0, i).trim();
       const body = trimmed.slice(i + 1).trim();
@@ -135,7 +135,7 @@ function isAsciiLetter(ch: string): boolean {
  * letter, each followed by `.` or `)` and then whitespace. Roman-numeral
  * markers ("i.", "iv)") are not recognized — see this package's README.
  * `○` (U+25CB WHITE CIRCLE) is included alongside `◦` (U+25E6 WHITE
- * BULLET) — a real production fixture (the Aastha operations document)
+ * BULLET) — a real production fixture (the the pilot operations document)
  * uses the former for its procedural sub-step bullets; without it, every
  * bulleted sub-step in a multi-step list merged into one paragraph block
  * instead of remaining a separate list_item per step (Semantic Richness

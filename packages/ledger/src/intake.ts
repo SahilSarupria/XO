@@ -29,7 +29,7 @@ export type IntakeRule =
     }
   | {
       readonly as: 'received';
-      /** Each row of this table is one receipt (a bank statement). Absent: the document is one receipt (an advice). */
+      /** Each row of this table is one receipt (a account statement). Absent: the document is one receipt (an advice). */
       readonly table?: string;
       readonly amount: Pick;
       readonly date: Pick;

@@ -61,8 +61,8 @@ const RESOLVER_NAME = 'action-escalation-resolver';
  *
  * A `resolved` outcome from this resolver means: **XO has determined
  * this capability requires a human to perform it, and can route it to
- * one.** It does NOT mean XO can reconcile the invoice, calculate the
- * TDS, or perform whatever the capability's name describes. `evaluate`
+ * one.** It does NOT mean XO can reconcile the order, calculate the
+ * WHT, or perform whatever the capability's name describes. `evaluate`
  * (below) never attempts the underlying business action — it
  * deterministically produces an inspectable escalation record. A caller
  * that treats a `human_in_the_loop` binding's successful `evaluate` call

@@ -191,7 +191,7 @@ function firstWords(text: string, count: number): readonly string[] {
     .filter((w) => w.length > 0);
 }
 
-/** True if the raw (un-lowercased) leading token is an all-uppercase acronym/initialism of two or more letters (e.g. "CRM", "TDS"). Acronyms are essentially never imperative-mood command verbs in English, so a sentence opening with one — "CRM manages policy booking...", "TDS is deducted..." — is declarative, describing the acronym's referent, not instructing an action. This is a shape signal (capitalization pattern), not a vocabulary lookup: no specific acronym is named anywhere in this module. */
+/** True if the raw (un-lowercased) leading token is an all-uppercase acronym/initialism of two or more letters (e.g. "CRM", "WHT"). Acronyms are essentially never imperative-mood command verbs in English, so a sentence opening with one — "CRM manages policy booking...", "WHT is deducted..." — is declarative, describing the acronym's referent, not instructing an action. This is a shape signal (capitalization pattern), not a vocabulary lookup: no specific acronym is named anywhere in this module. */
 function startsWithAcronym(text: string): boolean {
   const trimmed = text.trim();
   const match = trimmed.match(/^[A-Za-z][A-Za-z'-]*/);
@@ -261,7 +261,7 @@ function detectProcess(content: string): boolean {
  * Two declarative-sentence shapes are explicitly excluded even though
  * their leading word is not itself a recognized function word: a bare
  * acronym/initialism subject ("CRM manages policy booking...",
- * "TDS is deducted...") and an early auxiliary/copula ("Business is
+ * "WHT is deducted...") and an early auxiliary/copula ("Business is
  * generated via...") — both are unambiguous declarative signals, not
  * imperative ones, detected purely by capitalization shape and closed-
  * class word position (see `startsWithAcronym`/`AUX_COPULA_WORDS`

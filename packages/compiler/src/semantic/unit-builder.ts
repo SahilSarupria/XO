@@ -56,7 +56,7 @@ export interface DraftExperienceUnit {
    * apart from a merely-enumerated one (`'unordered'`: "-", "•") before
    * asserting a `custom:sequence` edge between two adjacent siblings —
    * see that file's own doc comment for why this distinction turned out
-   * to matter for a real fixture (Aastha.pdf's bulleted, *parallel*
+   * to matter for a real fixture (the pilot operations PDF's bulleted, *parallel*
    * system descriptions under "1. Operational System Architecture",
    * which are not sequential steps despite sitting adjacent in the
    * document). Deliberately NOT included in `computeExperienceUnitId`'s

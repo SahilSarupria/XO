@@ -1,7 +1,7 @@
 /**
  * Negation scope for capability extraction.
  *
- * "Do not create a missing receipt" and "Never promise what the insurer has not confirmed" are PROHIBITIONS. Reading the
+ * "Do not create a missing receipt" and "Never promise what the supplier has not confirmed" are PROHIBITIONS. Reading the
  * verb inside them as a capability ("Create a missing receipt") inverts the document, which is a safety defect, not a
  * quality one: a workflow could be composed that does exactly what the document forbids. This module decides whether
  * a verb sits inside a negated clause and extracts the prohibition itself so it can be kept as a safety constraint.

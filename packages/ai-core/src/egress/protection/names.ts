@@ -5,7 +5,7 @@
  *
  * It finds a name by what is around it and by its shape, and uses word lists only as one signal among several:
  *   1. a title before it (Mr, Mrs, Dr, Shri, Smt, Kumari, श्री …);
- *   2. a salutation, a signature or a role before it (Dear, Regards, client, insured, spoke to, s/o …);
+ *   2. a salutation, a signature or a role before it (Dear, Regards, client, covered party, spoke to, s/o …);
  *   3. a known given name or surname next to another capitalised word ("Rohan Mehta", "Asha Gopalakrishnan");
  *   4. a known given name or surname alone, when it is not also an ordinary word;
  *   5. a run of capitalised words that ends in a company word (Pvt, Ltd, Traders, Brokers, Industries …) — an organisation;
@@ -25,7 +25,7 @@ import {
   STRONG_CUES,
   SURNAMES,
   WEAK_CUES,
-} from './names-data.js';
+} from './lexicon/names-data.js';
 
 export interface NameHit {
   readonly start: number;
@@ -115,7 +115,7 @@ function extend(text: string, toks: readonly Tok[], i: number, max: number, acce
   return j;
 }
 
-/** A weak cue written as a label ("Nominee: …", "Insured - …") is as good as a strong one. */
+/** A weak cue written as a label ("Nominee: …", "Covered party - …") is as good as a strong one. */
 function labelledCue(text: string, toks: readonly Tok[], i: number): boolean {
   const raw = text.slice(Math.max(0, toks[i]!.start - 40), toks[i]!.start).toLowerCase();
   if (!/[:\-–—]\s*$/u.test(raw)) return false;

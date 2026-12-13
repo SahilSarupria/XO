@@ -3,7 +3,7 @@ import { ok, type Result } from '@xo/types';
 import type { XoError } from '@xo/errors';
 import type { KnowledgeGraph, KnowledgeNode, KnowledgeProvenance } from '../knowledge/types.js';
 import type { ExperienceUnit } from '../semantic/types.js';
-import { CAPABILITY_VERBS, CATEGORY_TITLE_KEYWORDS, MODAL_WORDS, PASSIVE_AUX_WORDS } from './capability-lexicon.js';
+import { CAPABILITY_VERBS, CATEGORY_TITLE_KEYWORDS, MODAL_WORDS, PASSIVE_AUX_WORDS } from './lexicon/capability-lexicon.js';
 import { detectCommandSnippets } from './command-snippet-detector.js';
 import { isPlausibleCandidateName, isPlausibleCommandIdentifier } from './candidate-plausibility.js';
 import { splitSentences } from './sentence-split.js';
@@ -11,7 +11,7 @@ import { nameFromClause, nameFromPassive } from './clause.js';
 import { assessCandidateQuality, qualityMetadata } from './quality.js';
 import { cleanHeading } from '../semantic/structure.js';
 import { imperativeClause, isQuestion } from '../semantic/directive.js';
-import { isBaseVerb } from '../semantic/english-verbs.js';
+import { isBaseVerb } from '../semantic/lexicon/english-verbs.js';
 import { UNKNOWN_SIGNATURE, type CapabilityCategory } from './types.js';
 import type { CandidateCapability, CapabilityExtractionResult, CapabilityExtractor } from './extractor-types.js';
 
@@ -114,7 +114,7 @@ const SUBORDINATE_OPENERS = new Set([...CONDITIONAL_OPENERS, 'until', 'after', '
  * paid."): before "then" when there is one, otherwise before the last comma (the main clause follows it).
  */
 function inConditionOfSentence(words: readonly string[], index: number): boolean {
-  // The verb's own clause opens with a subordinator ("... must be denied unless a flood endorsement is recorded").
+  // The verb's own clause opens with a subordinator ("... must be denied unless a flood amendment is recorded").
   for (let k = index - 1; k >= 0; k -= 1) {
     const w = words[k]!;
     if (/[,;:]$/.test(w)) break;
@@ -705,13 +705,13 @@ export class RuleBasedCapabilityExtractor implements CapabilityExtractor {
     }
 
     // Title/category-keyword capability evidence is only valid for a genuine authored
-    // heading (e.g. "Brokerage Validation") — NOT for `unit.title`, which is identical in
+    // heading (e.g. "Commission Validation") — NOT for `unit.title`, which is identical in
     // shape whether it's a real heading or `synthesizeTitle`'s content-prefix stand-in for
     // a unit with none (every unit but a section's first). Gating on `headingTitle`
     // (`undefined` unless `title` was borrowed from `section.heading`, per
-    // `unit-builder.ts`) is what tells "Brokerage Validation" apart from ordinary prose
-    // like "Reconcile the invoice balance against actual receipts received." whose
-    // synthesized title happens to contain the keyword "invoice" — see `ExperienceUnit`'s
+    // `unit-builder.ts`) is what tells "Commission Validation" apart from ordinary prose
+    // like "Reconcile the order balance against actual receipts received." whose
+    // synthesized title happens to contain the keyword "order" — see `ExperienceUnit`'s
     // doc comment. `unit.title === unit.headingTitle` whenever the latter is defined, so
     // this only narrows *which* units are eligible; it changes no other behavior.
     if (unit.headingTitle !== undefined) {

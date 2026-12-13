@@ -8,6 +8,7 @@
  * the words that matched as the quote); a reply that says more than one thing, or nothing the phrases know, is `unclear` and goes to
  * a person.
  */
+import { DEFAULT_PHRASES } from './lexicon/reply-phrases.js';
 import { createHash } from 'node:crypto';
 import type { ExpectedView, LedgerState } from './ledger.js';
 import { chaseable, keyOf, unexplainedFrom } from './ledger.js';
@@ -42,43 +43,7 @@ export interface FollowUpPolicy {
   readonly phrases?: Readonly<Partial<Record<Exclude<ReplyIntent, 'unclear'>, readonly string[]>>>;
 }
 
-export const DEFAULT_PHRASES: Readonly<Record<Exclude<ReplyIntent, 'unclear'>, readonly string[]>> = {
-  paid: [
-    'already paid',
-    'has been paid',
-    'have paid',
-    'payment made',
-    'payment has been made',
-    'remitted',
-    'transferred',
-    'paid on',
-    'utr',
-  ],
-  will_pay: [
-    'will pay',
-    'will be paid',
-    'will release',
-    'will be released',
-    'will transfer',
-    'will be transferred',
-    'will be remitted',
-    'by next week',
-    'shall pay',
-    'will remit',
-  ],
-  dispute: ['dispute', 'disagree', 'not agree', 'incorrect', 'not payable', 'wrong amount', 'not due', 'already cancelled'],
-  needs_document: [
-    'please send',
-    'please share',
-    'kindly share',
-    'kindly send',
-    'send us the',
-    'copy of the',
-    'need the statement',
-    'need the invoice',
-  ],
-  acknowledged: ['noted', 'received your', 'will check', 'looking into', 'checking with', 'acknowledge'],
-};
+export { DEFAULT_PHRASES };
 
 /**
  * One record a query letter asks about, from a reconciliation: as the documents write it, both amounts (in currency units), and why

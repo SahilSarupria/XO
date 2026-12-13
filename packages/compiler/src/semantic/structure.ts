@@ -386,9 +386,9 @@ export function analyzeDocumentStructure(doc: ExperienceDocument): ExperienceDoc
       }
       if (best.kind === 'guideline' && unit.listKind !== undefined) {
         const g = guidelineOf(unit.content, unit.listItem?.title, unit.listItem?.body);
-        // UW-3c: a task — a plain instruction under a label item ("Reconciliation Tasks:" → "Match CRM records vs. insurer
+        // UW-3c: a task — a plain instruction under a label item ("Reconciliation Tasks:" → "Match CRM records vs. supplier
         // statements.") or after a colon label of its own
-        // ("Statement Collection: Request insurer-wise brokerage statements", "Identify discrepancies: policies missing
+        // ("Statement Collection: Request supplier-wise commission statements", "Identify discrepancies: policies missing
         // from ...") — names an action, not a norm. It is marked a task: the action extractors read it (and when they find
         // if nothing reads it, the constraint stands in). A rule stated as a sentence title ("**Work in small steps.** Small changes are easier to
         // review"), "Always ...", "must", "should" and prohibitions stay the section's rules.

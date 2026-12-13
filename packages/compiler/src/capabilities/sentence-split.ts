@@ -10,7 +10,7 @@ export interface Sentence {
  * against the word immediately preceding a candidate `.`+whitespace
  * boundary. Kept deliberately minimal (not a general abbreviation
  * parser): "vs." is the one this package's own real-world fixtures rely
- * on splitting correctly (e.g. "Reconcile invoice amounts vs. receipt
+ * on splitting correctly (e.g. "Reconcile order amounts vs. receipt
  * amounts" must stay one sentence) — see `benchmark/CHANGELOG.md`'s
  * Layer 1B entry. Extending this set is additive, not a redesign, the
  * same convention `capability-lexicon.ts`'s lookup tables use.

@@ -59,7 +59,7 @@ import { confidenceFromScore, type XoirConfidence } from '@xo/xoir';
  * avoiding false links matters more than maximizing link count, and
  * whole-document overlap on a handful of generic domain words (exactly
  * what a real policy document is thick with — "claim," "policy,"
- * "insured") is precisely the failure mode that would reintroduce.
+ * "covered party") is precisely the failure mode that would reintroduce.
  */
 
 const STOPWORDS = new Set([
@@ -345,7 +345,7 @@ function isPurelyNumericToken(token: string): boolean {
  * to mention `"claim"` — exactly the failure this guards against. Two OR
  * MORE shared tokens are exempt from this check and remain sufficient
  * exactly as before, regardless of how common any individual token is
- * (`"insurer"` + `"loss"`, both individually common, is still accepted)
+ * (`"supplier"` + `"loss"`, both individually common, is still accepted)
  * — the co-occurrence of multiple terms is evidence in its own right,
  * distinct from any single token's own frequency, and this function
  * does not attempt to weigh that combination any more finely.

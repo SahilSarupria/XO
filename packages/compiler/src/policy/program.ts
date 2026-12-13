@@ -10,6 +10,7 @@
  * Every step may be scoped to some values of one categorical fact (the "kind" of case). Nothing in this file, or in
  * the builder that consumes it, knows what a claim, a freight shipment or an expense report is.
  */
+import { MONEY_NOUNS } from './lexicon/policy-words.js';
 
 export type FactType = 'number' | 'boolean' | 'string';
 
@@ -100,7 +101,7 @@ export interface LookupTable {
   readonly caption: string;
   /** fact the rows are keyed by */
   readonly key: string;
-  /** the table's own wording for the key column ("Invoice tier"), used to match a sentence that refers to it */
+  /** the table's own wording for the key column ("Order tier"), used to match a sentence that refers to it */
   readonly keyPhrase: string;
   /** quantity the lookup defines */
   readonly value: string;
@@ -151,25 +152,7 @@ const UNIT_WORDS: Readonly<Record<string, string>> = {
   percent: 'pct',
   percentage: 'pct',
 };
-export const MONEY_NOUNS = new Set([
-  'value',
-  'amount',
-  'cost',
-  'price',
-  'payout',
-  'fee',
-  'balance',
-  'charge',
-  'limit',
-  'total',
-  'premium',
-  'salary',
-  'income',
-  'reimbursement',
-  'refund',
-  'payment',
-  'benefit',
-]);
+export { MONEY_NOUNS };
 
 export const wordsOf = (phrase: string): string[] =>
   phrase
@@ -302,7 +285,7 @@ export interface FactOptions {
 
 /**
  * The set of facts a document introduces. Facts are named from the document's own words, and a later mention of
- * the same thing ("Full Value Coverage" after "a Full Value Coverage endorsement") resolves to the fact already
+ * the same thing ("Full Value Coverage" after "a Full Value Coverage amendment") resolves to the fact already
  * declared instead of creating a duplicate.
  */
 export class FactRegistry {

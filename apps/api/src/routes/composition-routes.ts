@@ -360,7 +360,7 @@ async function runExtensionNow(ctx: Parameters<typeof runExtension>[0], extensio
     }
     return changed ? { ...q, proposals } : q;
   };
-  // who each document is from, by its file name among the others XO has (a statement names no insurer: it is the insurer's own)
+  // who each document is from, by its file name among the others XO has (a statement names no supplier: it is the supplier's own)
   const siblings = listed.value.filter((x) => x.retired === undefined).map((x) => x.originalFilename);
   let left = 0;
   for (const [idx, r] of pending.entries()) {

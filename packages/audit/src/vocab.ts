@@ -84,7 +84,7 @@ export const AUDIT_EVENT_TYPES = [
   // G-3b: a manual's rules were read with a model, and a person decided on the proposals (ids and counts only).
   'rule-reading.completed',
   'rule-reading.decided',
-  // G-8: a shadow matching run (ids and counts only; never a reference, a party, an amount or a narration).
+  // G-8: a shadow matching run (ids and counts only; never a reference, a party, an amount or a description).
   'matching-run.completed',
   'matching-run.resolved',
   // G-5: a business-map candidate was composed into a workflow definition (ids and counts only).

@@ -96,7 +96,7 @@ export interface SourceCompilationReport {
    */
   readonly sourceClass?: 'user_instruction';
   /**
-   * UW-3 — what kind of document this looks like (certificate, invoice, register, ...), best first, each with the cues that matched and
+   * UW-3 — what kind of document this looks like (certificate, order, register, ...), best first, each with the cues that matched and
    * where. Always `status: 'proposed'`: a person confirms a kind; nothing downstream treats a proposal as fact. Absent for sources with
    * no text; empty when nothing in the cue pack matched.
    */

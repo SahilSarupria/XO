@@ -121,7 +121,7 @@ function parameterType(param: StructuredOperationParameter | undefined): string 
  * make arbitrary). Declaration only: no runtime *values* are carried
  * here, exactly per this milestone's "separate declaration from value"
  * requirement — a workflow execution later supplies actual
- * `premium`/`rate` numbers and receives an actual `brokerage` number
+ * `fee`/`rate` numbers and receives an actual `commission` number
  * through the ordinary runtime capability-authority path, not through
  * this source representation.
  */

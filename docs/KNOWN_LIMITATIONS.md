@@ -336,11 +336,7 @@ Each item names the workstream that owns the fix. None is fixed by UW-0 except w
   yet on one saved by Excel.
 - **Studio** answers a question with XO's proposal for a role as it is. Choosing different columns is done through the API
   (`columnMaps`); Studio has no column picker yet.
-- **Generic code still holding domain words** (outside the new guard, which covers this workstream's code):
-  - `@xo/connect` discovery (insured, policyholder, policy, certificate);
-  - `@xo/ledger` comments (UTR, TDS, narration);
-  - `@xo/document-fields` schema comments;
-  - the compiler's default kind cues.
+- (K13) **Domain words** are kept out of every package's generic code, the API and the CLI: the guard (`apps/api/test/domain-terms.test.ts`) reads every source file and finds none. They live only in packs, scenarios, evaluation sets and folders named `lexicon/` (the words an engine reads by, kept as data) or `domain/` (a pilot's or a demo's own content). Studio is guarded for the files listed in the test.
 
 ## The organisation model (ADR 0091)
 

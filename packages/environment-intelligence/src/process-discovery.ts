@@ -1,16 +1,8 @@
 import type { EvidenceId, ProcessId } from './ids.js';
+import { STAGE_WORDS } from './lexicon/stage-words.js';
 import { ProcessId as mkProcessId, stableId } from './ids.js';
 import type { ResourceNode, ResourceRef } from './environment-model.js';
 import type { ValidationState } from './epistemic.js';
-
-const STAGE_WORDS: readonly (readonly [string, RegExp])[] = [
-  ['request', /request|po\b|order/i],
-  ['invoice', /invoice|bill/i],
-  ['approval', /approv|sign-?off/i],
-  ['payment', /payment|paid|remit/i],
-  ['receipt', /receipt|confirm/i],
-  ['reconciliation', /reconcil|ledger/i],
-];
 
 export interface CandidateProcessStep {
   readonly resource: ResourceRef;

@@ -144,7 +144,7 @@ export const AUDIT_EVENTS = [
   'ledger.chasers_sent',
   'ledger.sending_changed',
   'extension.document_decided',
-  // brokerage reconciliation vertical (ADR 0079)
+  // commission reconciliation vertical (ADR 0079)
   'extension.question_decided',
   // ADR 0084: a person said XO placed a document wrongly
   'extension.document_reopened',

@@ -3,7 +3,7 @@ import type { XoError } from '@xo/errors';
 import type { AiCapabilityLayer } from '@xo/ai-core';
 import type { KnowledgeGraph, KnowledgeProvenance } from '../knowledge/types.js';
 import type { ExperienceUnit } from '../semantic/types.js';
-import { CAPABILITY_VERBS } from './capability-lexicon.js';
+import { CAPABILITY_VERBS } from './lexicon/capability-lexicon.js';
 import { UNKNOWN_SIGNATURE, type CapabilityCategory } from './types.js';
 import type { CandidateCapability, CapabilityExtractionResult, CapabilityExtractor } from './extractor-types.js';
 

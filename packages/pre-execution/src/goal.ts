@@ -23,7 +23,7 @@ export interface GoalSpecification {
   readonly statedBy?: string;
   /** How cases arrive: `text` adds one quoted reading of the facts (extract); default `structured`. */
   readonly intake?: 'structured' | 'text';
-  /** The work is done once per item of this kind ("invoice"): the workflow fans out over `<item>_items`. */
+  /** The work is done once per item of this kind ("order"): the workflow fans out over `<item>_items`. */
   readonly forEach?: string;
   /** G-2b: for a need, the capability (by id) a person chose, often from a meaning proposal. */
   readonly needChoices?: Readonly<Record<string, string>>;

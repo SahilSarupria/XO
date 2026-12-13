@@ -2,7 +2,7 @@ import { NAME_MATCH_TIERS, matchesTier, personName, type NameMatchKind } from '.
 import { normaliseIdentifier, type IdentifierRule } from './normalise.js';
 
 /**
- * UW-5 (ADR 0040) — deterministic entity resolution across sources (a recipient row ↔ a document, an invoice ↔ a ledger line).
+ * UW-5 (ADR 0040) — deterministic entity resolution across sources (a recipient row ↔ a document, an order ↔ a ledger line).
  * No model. Result per subject: `resolved | ambiguous | unmatched`, each with the evidence behind it. Similarity never confirms.
  *
  * `resolved` needs a distinguishing identifier match (declared strong scheme) OR a unique full-name match of at least

@@ -55,7 +55,7 @@ const MIN_MENTION_LABEL_LENGTH = 4;
  * (3b, below) no longer emits this edge between two adjacent sibling
  * units that are *both* bulleted (`ExperienceUnit.listKind ===
  * 'unordered'`). A bullet marker never claimed a sequence in the first
- * place — the real Aastha.pdf fixture bullets its description of three
+ * place — the real the pilot operations PDF fixture bullets its description of three
  * parallel systems (CRM / Reconciliation Tool / Tally Prime) under
  * "1. Operational System Architecture," and, separately, bullets
  * genuine alternatives elsewhere (e.g. "Cashless" / "Reimbursement"

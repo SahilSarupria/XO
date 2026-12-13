@@ -1,3 +1,4 @@
+import { DEDUCTIBLE_UNLESS_COVERED } from './lexicon/policy-words.js';
 import { slug, type PolicyEntry } from './segment.js';
 import type { PolicyTable } from './from-document.js';
 import {
@@ -627,11 +628,7 @@ export function extractProgram(entries: readonly PolicyEntry[], title: string, t
       } else if ((x = m(/^([A-Z][a-z]+) and ([a-z]+) (?:claims|cases|requests|reports) are treated as (\d+)% (\w+)(?: with no (\w+))?/i))) {
         overrideDefs.push({ scope: sc, pct: Number(x[3]), noun: x[4]!, zero: x[5], e, s, order });
         hit = 'override';
-      } else if (
-        (x = m(
-          /deductible of \$([\d,.]+) per \w+ is subtracted from the ([a-z ]+?) unless the \w+ has (?:an? )?([A-Za-z ]+?)(?: endorsement)?, in which case there is no deductible/i,
-        ))
-      ) {
+      } else if ((x = m(DEDUCTIBLE_UNLESS_COVERED))) {
         const cov = reg.find(x[3]!) ?? reg.declare(x[3]!, 'boolean', { description: `true if the case has ${x[3]}` });
         const net = operand(x[2]!);
         quantities.set(amountCalc, amountCalc);

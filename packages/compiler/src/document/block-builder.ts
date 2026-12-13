@@ -1,4 +1,5 @@
 import { decodedRuns, type ClassifiedLine } from './block-classifier.js';
+import { TWO_COLUMN_HEADER } from '../reasoning/lexicon/decision-cue-words.js';
 import type { DocumentBlock, Provenance } from './types.js';
 import { decodeRunText } from '../pdf/text-runs-to-plain-text.js';
 import { estimateRunAdvanceWidth } from './line-grouper.js';
@@ -20,11 +21,11 @@ const PARAGRAPH_BREAK_GAP_MULTIPLIER = 1.6;
  * here by merging them into one paragraph anyway (e.g. "Channel-wise
  * revenue generation (...)." from one bullet gluing onto "validated
  * reconciliation data." from an unrelated, non-adjacent bullet, both
- * landing at the same y in the real Aastha.pdf fixture).
+ * landing at the same y in the real the pilot operations PDF fixture).
  */
 const MIN_LINE_GAP_PT = 0.5;
 
-/** Minimum number of runs (candidate columns) a line must have before it is even considered as part of a table — two runs is indistinguishable from an ordinary "label ... trailing value" clause (e.g. "1.1 Deductible means the amount... in the Schedule" has 1 run; "Sum Insured Basis Opted    Market Value" has 2 and is NOT a table, just a label-value line), so this alone is not sufficient signal — see `detectTableGroups`'s doc comment for the full multi-signal requirement. */
+/** Minimum number of runs (candidate columns) a line must have before it is even considered as part of a table — two runs is indistinguishable from an ordinary "label ... trailing value" clause (e.g. "1.1 Deductible means the amount... in the Schedule" has 1 run; "Cover Amount Basis Opted    Market Value" has 2 and is NOT a table, just a label-value line), so this alone is not sufficient signal — see `detectTableGroups`'s doc comment for the full multi-signal requirement. */
 const MIN_TABLE_COLUMNS = 3;
 
 /** Minimum number of consecutive lines that must share the same column count and alignment before the group is trusted as a table. Two matching lines is still plausible coincidence (e.g. two consecutive clauses that each happen to end in a short aligned value); three is the smallest run this package treats as deliberate, repeated tabular structure rather than a coincidence — see this package's README, "Known limitations," for why table detection stayed unimplemented until this evidence was gathered (P0.9A area C). */
@@ -63,8 +64,6 @@ function sameColumn(a: Bounds, b: Bounds): boolean {
 }
 
 /** A two-column grid is only trusted when its header row names a decision-bearing term (limit, excess, waiting period, ...): alignment alone cannot tell a grid from a label/value list (a warranty grid in burglary-policy.pdf is extracted as prose today and must stay so). */
-const TWO_COLUMN_HEADER =
-  /\b(limit|sub-?limit|excess|deductible|co-?pay(?:ment)?|co-?insurance|maximum|minimum|sum insured|waiting|period|days|deadline|grace)\b/i;
 const MAX_GRID_CELL_WORDS = 6;
 
 /**
@@ -109,14 +108,14 @@ function twoColumnGridEnd(lines: readonly ClassifiedLine[], start: number): numb
  * *matching* x-positions (within `COLUMN_X_TOLERANCE`). A single aligned
  * line, or two, is not enough — this is what keeps a numbered clause
  * ending in a short value ("1.1 Deductible means the amount stated in
- * the Schedule...") or a label/value line ("Sum Insured Basis Opted
+ * the Schedule...") or a label/value line ("Cover Amount Basis Opted
  * Market Value") from ever qualifying: both are one or two runs, and
  * even a genuine two-line coincidence still falls one line short of
  * `MIN_TABLE_ROWS`. Confirmed empirically against every PDF fixture this
  * package has: zero groups detected in either pure-prose fixture
- * (`Aastha.pdf`, `XO_Commercial_Property_Test_Policy_Compatible.pdf`),
+ * (`the pilot operations PDF`, `XO_Commercial_Property_Test_Policy_Compatible.pdf`),
  * and several genuine tables correctly detected in `burglary-policy.pdf`
- * (a Sum-Insured breakdown, and two premium-calculation tables) — see
+ * (a Cover-Amount breakdown, and two fee-calculation tables) — see
  * `block-builder.test.ts` for the fixture-backed regression tests this
  * threshold is pinned against.
  *

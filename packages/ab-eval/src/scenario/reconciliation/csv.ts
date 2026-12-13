@@ -39,3 +39,10 @@ export function toCsv(rows: readonly Record<string, string | number | boolean | 
   };
   return [cols.join(','), ...rows.map((r) => cols.map((c) => cell(r[c])).join(','))].join('\n') + '\n';
 }
+
+/** The bank-credit file of the reconciliation scenario: its columns and how a row reads back (K13: the scenario's own words). */
+export const RECON_BANK_COLUMNS = ['id', 'date', 'amount', 'narration'] as const;
+
+export function reconBankRow(r: Readonly<Record<string, string>>): { id: string; date: string; amount: number; narration: string } {
+  return { id: r['id'] ?? '', date: r['date'] ?? '', amount: Number(r['amount']), narration: r['narration'] ?? '' };
+}

@@ -12,6 +12,7 @@
  *   - per_person_documents: a contact list and a document collection whose file names carry the people's names (each client's
  *     certificate), with how many match and how many do not.
  */
+import { DOCUMENT_KINDS, LIST_KINDS, NAME_HEADER, NOT_NAME_HEADER } from './lexicon/discovery-words.js';
 import { createHash } from 'node:crypto';
 import { matchPath, personName, type NameMatchKind, type PersonName } from './names.js';
 
@@ -83,36 +84,6 @@ export const DOCUMENT_EXTENSIONS: ReadonlySet<string> = new Set([
 ]);
 const TABLE_EXTENSIONS = new Set(['.xlsx', '.xlsb', '.csv']);
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-const NAME_HEADER = /\b(?:name|client|customer|insured|member|employee|contact|person|party|holder|policyholder|student|patient)\b/;
-const NOT_NAME_HEADER = /\b(?:e-?mail|phone|mobile|id|no|number|code|date|amount|address|city|status|type)\b/;
-
-/** Lists named by what their headers, sheet or file say. */
-const LIST_KINDS: readonly (readonly [RegExp, string, string])[] = [
-  [/\b(?:client|customer|policyholder|insured)s?\b/, 'a client list', 'client'],
-  [/\b(?:employee|staff|worker|team)s?\b/, 'a staff list', 'person on staff'],
-  [/\b(?:vendor|supplier)s?\b/, 'a supplier list', 'supplier'],
-  [/\b(?:member)s?\b/, 'a member list', 'member'],
-  [/\b(?:student)s?\b/, 'a student list', 'student'],
-  [/\b(?:patient)s?\b/, 'a patient list', 'patient'],
-];
-/** Document collections named by the word most of their file names share. */
-const DOCUMENT_KINDS: readonly (readonly [string, string])[] = [
-  ['certificate', 'certificates'],
-  ['cert', 'certificates'],
-  ['invoice', 'invoices'],
-  ['receipt', 'receipts'],
-  ['policy', 'policies'],
-  ['statement', 'statements'],
-  ['contract', 'contracts'],
-  ['agreement', 'agreements'],
-  ['payslip', 'payslips'],
-  ['quote', 'quotes'],
-  ['quotation', 'quotes'],
-  ['report', 'reports'],
-  ['letter', 'letters'],
-  ['form', 'forms'],
-  ['renewal', 'renewal notices'],
-];
 
 const words = (s: string): string[] =>
   s

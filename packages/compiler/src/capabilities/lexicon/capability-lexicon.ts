@@ -1,4 +1,4 @@
-import type { CapabilityCategory } from './types.js';
+import type { CapabilityCategory } from '../types.js';
 
 /**
  * Maps common capability-indicating verbs to a category. Used by
@@ -91,7 +91,7 @@ export const CAPABILITY_VERBS: Readonly<Record<string, KnownCategoryValue>> = {
   book: 'generation',
   escalate: 'communication',
   // Additional cross-domain operational verbs confirmed missing by direct
-  // diff against real document evidence (Aastha.pdf): "Request…" (Statement
+  // diff against real document evidence (the pilot operations PDF): "Request…" (Statement
   // Collection) and "Map…" (Data Mapping) both went entirely undetected,
   // surviving only as generic concept nodes rather than capabilities.
   // Additive only, same base/imperative-form-only convention as above.

@@ -91,7 +91,7 @@ export type AskAnswer =
       readonly runId?: string;
     }
   | {
-      /** New ongoing work to set up from a goal ("create a brokerage reconciliation workflow"): Studio composes it right there,
+      /** New ongoing work to set up from a goal ("create a commission reconciliation workflow"): Studio composes it right there,
        * shows the designs XO found with how each scored, and installs the one a manager approves as an extension. */
       readonly kind: 'compose';
       readonly goal: string;

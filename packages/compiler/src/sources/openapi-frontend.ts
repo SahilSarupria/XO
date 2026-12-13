@@ -60,7 +60,7 @@ function jsonSchemaAt(container: unknown, ...path: readonly string[]): unknown {
  * document's `requestBody`/`responses` schemas are what the API
  * contractually accepts/returns — this is the same kind of explicit,
  * structural, machine-readable declaration as the structured-JSON
- * milestone's `"outputs": {"brokerage": {"type": "number"}}` shape, just
+ * milestone's `"outputs": {"commission": {"type": "number"}}` shape, just
  * expressed in OpenAPI's own standard vocabulary instead of a bespoke
  * one. `x-requires` is a standard OpenAPI vendor-extension field (the
  * spec reserves the `x-` prefix for exactly this) carrying the same

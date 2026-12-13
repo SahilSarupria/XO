@@ -65,7 +65,7 @@ export interface Blueprint {
   readonly proven?: { readonly at: string; readonly documents: number; readonly correct: number; readonly missed: number };
   /**
    * Understanding workstream (ADR 0079): the domain's synonyms, so a header that says the same thing in other words is
-   * proposed for a column ("commission" for "brokerage"). Data: the engine has no domain words.
+   * proposed for a column ("commission" for "commission"). Data: the engine has no domain words.
    */
   readonly vocabulary?: Readonly<Record<string, readonly string[]>>;
   /**
@@ -82,22 +82,22 @@ export interface ReconcileSide {
   readonly key: string;
   readonly amount: string;
   readonly party?: string;
-  /** A column that tells apart records sharing a key (an endorsement of a policy): used only where a key repeats. */
+  /** A column that tells apart records sharing a key (an amendment of a policy): used only where a key repeats. */
   readonly detail?: string;
 }
 export interface ReconcileSpec {
   readonly reference: ReconcileSide;
   readonly reported: ReconcileSide;
-  /** What the reference is called when XO asks for it ("the policy register"). Defaults to the reference schema's label. */
+  /** What the reference is called when XO asks for it ("the reference register"). Defaults to the reference schema's label. */
   readonly referenceName?: string;
-  /** What the reported data is called in a letter or an explanation ("your brokerage statement"). */
+  /** What the reported data is called in a letter or an explanation ("your commission statement"). */
   readonly reportedName?: string;
   /**
    * Known factors that turn one side's amount into the other's (a tax added or deducted): a difference that is exactly one of
    * them, or two together, is explained by name. Simple shares (half, three quarters, double) are always tried.
    */
   readonly factors?: readonly { readonly name: string; readonly factor: number }[];
-  /** Other amounts both sides carry (the premium): a difference that follows one of them is explained by it. */
+  /** Other amounts both sides carry (the fee): a difference that follows one of them is explained by it. */
   readonly compare?: readonly { readonly label: string; readonly reference: string; readonly reported: string }[];
 }
 

@@ -20,8 +20,8 @@
 import type { KnowledgeProvenance } from '../knowledge/types.js';
 import type { ExperienceUnit } from '../semantic/types.js';
 import { imperativeClause, isActionVerb } from '../semantic/directive.js';
-import { isBaseVerb } from '../semantic/english-verbs.js';
-import { CAPABILITY_VERBS } from './capability-lexicon.js';
+import { isBaseVerb } from '../semantic/lexicon/english-verbs.js';
+import { CAPABILITY_VERBS } from './lexicon/capability-lexicon.js';
 import { nameFromClause } from './clause.js';
 import { isPlausibleCandidateName } from './candidate-plausibility.js';
 import { splitSentences } from './sentence-split.js';

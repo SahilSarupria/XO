@@ -38,6 +38,8 @@ import {
   verifyAnonymisation,
   compileReconciliationManual,
   generateReconDataset,
+  RECON_BANK_COLUMNS,
+  reconBankRow,
   parseCsv,
   reconcile,
   reconScoreMarkdown,
@@ -398,7 +400,7 @@ export function registerCommands(registry: CommandRegistry): void {
       const d = generateReconDataset(Number(flag(args.flags, 'seed') ?? '7'), Number(flag(args.flags, 'n') ?? '200'));
       mkdirSync(out0, { recursive: true });
       writeFileSync(join(out0, 'ledger.csv'), toCsv(d.ledger as never, ['id', 'reference', 'payer', 'expectedAmount', 'dueDate']));
-      writeFileSync(join(out0, 'bank.csv'), toCsv(d.bank as never, ['id', 'date', 'amount', 'narration']));
+      writeFileSync(join(out0, 'bank.csv'), toCsv(d.bank as never, RECON_BANK_COLUMNS));
       writeFileSync(join(out0, 'labels.csv'), toCsv(d.labels as never, ['creditId', 'ledgerId', 'action']));
       writeFileSync(join(out0, 'matcher-config.json'), JSON.stringify(RECON_SYNTH_MATCHER_CONFIG, null, 2));
       out(`wrote ${d.ledger.length} ledger rows, ${d.bank.length} bank credits and labels to ${out0}`);
@@ -424,12 +426,7 @@ export function registerCommands(registry: CommandRegistry): void {
         expectedAmount: Number(r['expectedAmount']),
         dueDate: r['dueDate']!,
       }));
-      const bank = parseCsv(readFileSync(join(dir, 'bank.csv'), 'utf8')).map((r) => ({
-        id: r['id']!,
-        date: r['date']!,
-        amount: Number(r['amount']),
-        narration: r['narration']!,
-      }));
+      const bank = parseCsv(readFileSync(join(dir, 'bank.csv'), 'utf8')).map(reconBankRow);
       const labels = parseCsv(readFileSync(join(dir, 'labels.csv'), 'utf8')).map((r) => ({
         creditId: r['creditId']!,
         ledgerId: r['ledgerId'] ?? '',
@@ -455,7 +452,7 @@ export function registerCommands(registry: CommandRegistry): void {
     subsystem: SUBSYSTEM,
     usage:
       'xo recon-anonymize --in <dir> --out <dir> --salt <secret> [--aliases aliases.json] [--config matcher-config.json]\n' +
-      '                                         Pseudonymise payer names and references (also inside narrations), mask long digit runs and e-mails. Keeps amounts and dates.\n' +
+      '                                         Pseudonymise payer names and references (also inside payment descriptions), mask long digit runs and e-mails. Keeps amounts and dates.\n' +
       "                                         It cannot remove a person's name typed into free text: read the output before sending it to any model.",
     run: async (args) => {
       const inDir = flag(args.flags, 'in');
@@ -469,12 +466,7 @@ export function registerCommands(registry: CommandRegistry): void {
         expectedAmount: Number(r['expectedAmount']),
         dueDate: r['dueDate']!,
       }));
-      const bank = parseCsv(readFileSync(join(inDir, 'bank.csv'), 'utf8')).map((r) => ({
-        id: r['id']!,
-        date: r['date']!,
-        amount: Number(r['amount']),
-        narration: r['narration']!,
-      }));
+      const bank = parseCsv(readFileSync(join(inDir, 'bank.csv'), 'utf8')).map(reconBankRow);
       const labels = existsSync(join(inDir, 'labels.csv'))
         ? parseCsv(readFileSync(join(inDir, 'labels.csv'), 'utf8')).map((r) => ({
             creditId: r['creditId']!,
@@ -494,11 +486,11 @@ export function registerCommands(registry: CommandRegistry): void {
       const check = verifyAnonymisation(reconcile(bank, ledger, beforeCfg), reconcile(a.bank, a.ledger, {}));
       if (check.changed > 0)
         return fail(
-          `anonymising changed the engine's decision on ${check.changed} credit(s) (e.g. ${check.examples.join(', ')}); nothing written. Pass --aliases with the payers' real abbreviations, or check the narrations.`,
+          `anonymising changed the engine's decision on ${check.changed} credit(s) (e.g. ${check.examples.join(', ')}); nothing written. Pass --aliases with the payers' real abbreviations, or check the payment descriptions.`,
         );
       mkdirSync(outDir, { recursive: true });
       writeFileSync(join(outDir, 'ledger.csv'), toCsv(a.ledger as never, ['id', 'reference', 'payer', 'expectedAmount', 'dueDate']));
-      writeFileSync(join(outDir, 'bank.csv'), toCsv(a.bank as never, ['id', 'date', 'amount', 'narration']));
+      writeFileSync(join(outDir, 'bank.csv'), toCsv(a.bank as never, RECON_BANK_COLUMNS));
       if (labels.length > 0) writeFileSync(join(outDir, 'labels.csv'), toCsv(a.labels as never, ['creditId', 'ledgerId', 'action']));
       out(
         `anonymised ${a.ledger.length} ledger rows and ${a.bank.length} credits to ${outDir}. Keep the real files private; the payer map is not written.`,

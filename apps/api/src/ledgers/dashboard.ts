@@ -3,7 +3,7 @@
  *
  * The datasets are the ledger's own: items, receipts, exceptions, cases, suggestions. The generated dashboard picks its tiles from
  * what the ledger has: no case tiles without follow-up, a deduction tile only when the policy names deductions. It uses the words of
- * the documents that feed it: the party is called what the source's schema calls that column (an "Insurer", a "Customer").
+ * the documents that feed it: the party is called what the source's schema calls that column (an "Supplier", a "Customer").
  */
 import type { Catalogue, DashboardSpec, Data, Row, Tile } from '@xo/dashboards';
 import type { CaseView, ExpectedView, LedgerException, ReceivedView } from '@xo/ledger';

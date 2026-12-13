@@ -12,6 +12,7 @@
  * The dictionary is the customer's data and stays where the customer's data is: in memory on this instance, never logged, never in
  * an error, never in an audit event (hashes only).
  */
+import { HEADER_KINDS } from './lexicon/header-kinds.js';
 import { mkdir, readFile, readdir, rename, rm, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { randomBytes } from 'node:crypto';
@@ -109,20 +110,6 @@ export function parseSettings(body: Record<string, unknown>, current: DataProtec
 
 // ------------------------------------------------------------------------------------------------ which columns identify someone
 
-const HEADER_KINDS: readonly (readonly [RegExp, KnownValueKind])[] = [
-  [/e-?mail/, 'email'],
-  [/\b(?:phone|mobile|cell|whatsapp|tel|telephone|contact (?:no|number))\b/, 'phone'],
-  [/\b(?:address|street|locality|flat|house)\b/, 'address'],
-  [
-    /\b(?:pan|aadhaar|aadhar|uid|gstin|gst|ifsc|account|a\/c|acct|policy|folio|uan|pf|esic|passport|voter|epic|licen[cs]e|registration|reg|customer id|client id|member id|employee id|emp id|emp code|employee code|id)\b/,
-    'identifier',
-  ],
-  [/\b(?:company|firm|organi[sz]ation|vendor|supplier|business|employer|party|insurer|bank|entity)\b/, 'organization'],
-  [
-    /\b(?:name|client|customer|insured|nominee|beneficiary|holder|contact|person|employee|member|proposer|guardian|father|mother|spouse)\b/,
-    'name',
-  ],
-];
 const EMAILISH = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const PHONEISH = /^(?:\+?91[ -]?|0)?[6-9]\d{4}[ -]?\d{5}$/;
 

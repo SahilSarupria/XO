@@ -13,59 +13,7 @@
  * Insurance-flavoured because the pilot vertical is insurance operations (CRD-01); the cue
  * families are generic enough to fire on other policy documents too.
  */
-
-interface CueFamily {
-  readonly family: string;
-  readonly pattern: RegExp;
-}
-
-// All patterns are case-insensitive, anchored on word boundaries, and stateless (no /g flag), so a
-// shared instance is safe to reuse across calls.
-const CUE_FAMILIES: readonly CueFamily[] = [
-  {
-    family: 'obligation',
-    pattern:
-      /\b(must|shall|is required to|are required to|required to|obliged to|has to|have to|needs? to|needs?|requires?|(?:is|are) referred|will (?:not )?(?:pay|cover|reimburse|refund|provide|indemni[a-z]+))\b/i,
-  },
-  {
-    // "A claim of more than 5000 needs ...", "Hospital stays longer than 3 nights need ...": a comparator against a
-    // number is a threshold whatever verb follows, so it is a strong cue on its own.
-    family: 'threshold',
-    pattern:
-      /\b(?:more than|greater than|over|above|exceed(?:s|ing)?|longer than|below|under|less than|fewer than|at least|at most)\s+(?:[$€£₹]\s?)?\d/i,
-  },
-  {
-    family: 'permission',
-    pattern:
-      /\b(may only|is entitled to|are entitled to|entitled to|is eligible|are eligible|eligible for|is permitted|are permitted|permitted to|authori[sz]ed to)\b/i,
-  },
-  {
-    family: 'prohibition',
-    pattern:
-      /\b(may not|must not|shall not|cannot|can not|is not permitted|are not permitted|prohibited|forbidden|not allowed|not eligible|ineligible)\b/i,
-  },
-  {
-    family: 'condition',
-    pattern:
-      /\b(unless|except(?: for| where| when| that)?|provided that|subject to|in the event|only if|on condition that|if and only if|in case of|where the)\b/i,
-  },
-  {
-    family: 'deadline',
-    pattern:
-      /\b(within \d+|within (?:one|two|three|four|five|six|seven|ten|fourteen|thirty|sixty|ninety)\b|no later than|not later than|prior to|before the|after the|by the end of|waiting period|grace period|cooling[- ]off)\b/i,
-  },
-  {
-    family: 'limit',
-    pattern:
-      /\b(up to|at most|at least|no more than|no less than|not exceed|exceeds?|maximum|minimum|limit of|limited to|sub-?limit|aggregate|per (?:claim|occurrence|event|policy|year|day)|deductible|excess|co-?pay(?:ment)?|co-?insurance)\b/i,
-  },
-  {
-    family: 'coverage',
-    pattern:
-      /\b(is covered|are covered|not covered|excluded|exclusions?|insured|indemnif(?:y|ied|ication)|reimburs\w*|payable|liable|liability|benefit(?:s)? (?:is|are|shall)|claims?)\b/i,
-  },
-  { family: 'quantity', pattern: /(?:[$€£₹]\s?\d|\d\s?%|\d+\s?(?:days?|business days?|working days?|weeks?|months?|years?|hours?)\b)/i },
-];
+import { CUE_FAMILIES, TABLE_HEADER_FAMILIES } from './lexicon/decision-cue-words.js';
 
 /** Sentences this short are headings or fragments, not rules. */
 const MIN_WORDS = 4;
@@ -84,11 +32,6 @@ export function findDecisionCues(sentence: string): readonly string[] {
   const strong = unique.filter((f) => f !== 'coverage' && f !== 'quantity');
   return strong.length > 0 || unique.length >= 2 ? unique : [];
 }
-
-const TABLE_HEADER_FAMILIES: readonly CueFamily[] = [
-  { family: 'limit', pattern: /\b(limit|sub-?limit|excess|deductible|co-?pay(?:ment)?|co-?insurance|maximum|minimum|sum insured|cap)\b/i },
-  { family: 'deadline', pattern: /\b(waiting|period|within|days|notice|deadline|grace|time ?frame)\b/i },
-];
 
 /**
  * WS1-03: a table row read as header-bound facts ("Coverage: Buildings; Limit: 1000000; Excess: 1000").

@@ -66,8 +66,8 @@ export interface ExperienceUnit {
    * detection) can tell "this word appears in an author-written heading"
    * apart from "this word happens to appear in the unit's own leading
    * prose" — ordinary prose synthesizing a category keyword into its
-   * `title` (e.g. "Reconcile the invoice balance...") must not be
-   * mistaken for a genuine heading like "Brokerage Validation".
+   * `title` (e.g. "Reconcile the order balance...") must not be
+   * mistaken for a genuine heading like "Commission Validation".
    */
   readonly headingTitle: string | undefined;
   readonly semanticType: SemanticType;

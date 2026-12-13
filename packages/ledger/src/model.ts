@@ -50,7 +50,7 @@ export interface ReceivedItem {
   readonly references: readonly string[];
   /** The amount broken down by reference, when the document does. */
   readonly lines?: readonly ReceivedLine[];
-  /** Words to look for references in (a narration, a message body). */
+  /** Words to look for references in (a description, a message body). */
   readonly text?: string;
   readonly evidence: readonly Evidence[];
 }
@@ -103,7 +103,7 @@ export type MatchRule =
 
 export interface Deduction {
   readonly id: string;
-  /** How a person says it (`TDS`, `withholding tax`). */
+  /** How a person says it (`WHT`, `withholding tax`). */
   readonly label: string;
   /** A fraction of the expected amount withheld by the payer (0.1 for 10%). */
   readonly rate: number;

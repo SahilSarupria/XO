@@ -27,11 +27,11 @@ const BUILD =
   /^\s*(?:(?:now\s+)?(?:i|we)\s+(?:want|wanna|would\s+like|need)\s+(?:to\s+)?|please\s+|can\s+you\s+|could\s+you\s+)?(?:create|build|set\s*up|make|automate|design)\s+(?:me\s+|us\s+)?(?:a|an|the|my|our)?\s*(.{3,300}?)\s*(?:workflow|process|automation|extension)\b/i;
 
 /**
- * "Create a brokerage reconciliation workflow": a goal for new ongoing work, decided by words alone (it works with no model chosen).
+ * "Create a commission reconciliation workflow": a goal for new ongoing work, decided by words alone (it works with no model chosen).
  * The goal is the whole request, in the person's words.
  */
 export function composeByWords(text: string): string | undefined {
-  // "I'm an insurance broker and I want to …": who is asking is context; the request follows it (brokerage vertical, ADR 0079)
+  // "I'm an insurance broker and I want to …": who is asking is context; the request follows it (commission vertical, ADR 0079)
   const request = text.replace(PREFACE, '');
   return BUILD.test(request) || AUTOMATE.test(request) || FOR_EACH.test(request) ? text.trim().slice(0, 500) : undefined;
 }
@@ -45,7 +45,7 @@ const FOR_EACH =
 
 /** "I'm a <role> and", "We are a <business>," before the request itself. */
 const PREFACE = /^\s*(?:i'?m|i\s+am|we'?re|we\s+are)\b[^.;!?]{1,100}?(?:\s+and\b|[,.;])\s*/i;
-/** "I want to automate my brokerage reconciliation", "Reconcile April brokerage": a whole task to take over, with no "workflow" word. */
+/** "I want to automate my commission reconciliation", "Reconcile April commission": a whole task to take over, with no "workflow" word. */
 const AUTOMATE =
   /^\s*(?:(?:now\s+)?(?:i|we)\s+(?:want|wanna|would\s+like|need)\s+(?:to\s+)?|please\s+|can\s+you\s+|could\s+you\s+|help\s+(?:me|us)\s+)?(?:automate|reconcile)\s+(?:my\s+|our\s+|the\s+)?\S.{2,300}?\s*[.!?]?\s*$/i;
 
@@ -84,7 +84,7 @@ export const INTERPRET_PROMPT = [
   '- answer: a question about what is in the workspace (sources, knowledge, workflows, runs, who or what or why).',
   '- analyse: they want a document they attached looked at ("what is in this", "analyse this document"). Only choose it when a document is attached.',
   '- start: they want a workflow to run, send or start. Put the matching workflow id in workflowId when one of the listed workflows is clearly the one. If none matches, leave workflowId empty and write the goal in plain words.',
-  '- compose: they want XO to set up new ongoing work for a goal: create, build, set up or automate a workflow or process that does not exist yet (for example "create a brokerage reconciliation workflow"). Write the goal in plain words in goal.',
+  '- compose: they want XO to set up new ongoing work for a goal: create, build, set up or automate a workflow or process that does not exist yet (for example "create a payment reconciliation workflow"). Write the goal in plain words in goal.',
   '- navigate: they want to go somewhere in Studio. Put one of the listed places in place.',
   '- cannot: they ask for something Studio does not do from here (changing settings, approving, deleting, anything else). Say why in reason.',
   'You never act. You only choose. When unsure between answer and start, choose answer.',

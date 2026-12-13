@@ -1,7 +1,10 @@
 /**
  * Understanding workstream (ADR 0079), cross-phase gate: generic code carries no domain words. The list of words comes from the
- * packs themselves (`domainTerms` in each blueprint pack), so a new pack extends the guard by adding its own. The guarded code is
- * what this workstream added; older generic code that still holds domain words is listed in ADR 0079 as known debt.
+ * packs themselves (`domainTerms` in each blueprint pack), so a new pack extends the guard by adding its own.
+ *
+ * K13: the guard runs over every package's source, the API and the CLI (and the Studio files listed). Domain words live only in
+ * the places made for them: packs, scenarios and evaluation sets, and folders named `lexicon/` (the words an engine reads by,
+ * as data) or `domain/` (a pilot's or a demo's own content).
  */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -43,13 +46,39 @@ const GUARDED = [
   'apps/studio/src/platform/wire-applications.ts',
 ];
 
+/** K13: where domain words belong (data, not engine code). */
+const DOMAIN_CONTENT: readonly RegExp[] = [
+  /\/packs\//,
+  /\/scenario\//,
+  /\/lexicon\//,
+  /\/domain\//,
+  /^packages\/(?:ab-eval|benchmark|intelligence-eval|evaluation)\//,
+];
+
+/** Every package's source, the API and the CLI. */
+const EVERY_PACKAGE = (): string[] => [
+  ...readdirSync(join(ROOT, 'packages'))
+    .map((p) => `packages/${p}/src`)
+    .filter((p) => {
+      try {
+        return statSync(join(ROOT, p)).isDirectory();
+      } catch {
+        return false;
+      }
+    }),
+  'apps/api/src',
+  'apps/cli/src',
+];
+
 const files = (p: string): string[] => {
   const full = join(ROOT, p);
   if (!statSync(full).isDirectory()) return [full];
-  return readdirSync(full).flatMap((f) => files(join(p, f)));
+  return readdirSync(full)
+    .filter((f) => f !== 'node_modules' && f !== 'dist')
+    .flatMap((f) => files(join(p, f)));
 };
 
-test('no pack’s domain words in the generic code this workstream added', () => {
+test('no pack’s domain words in any package’s generic code (K13)', () => {
   const packs = readdirSync(join(ROOT, 'apps/api/config/blueprint-packs')).filter((f) => f.endsWith('.json'));
   const terms = packs.flatMap(
     (f) =>
@@ -57,7 +86,11 @@ test('no pack’s domain words in the generic code this workstream added', () =>
   );
   assert.ok(terms.length >= 10, 'the packs declare their domain words');
   const found: string[] = [];
-  for (const f of GUARDED.flatMap(files)) {
+  const all = [...new Set([...GUARDED, ...EVERY_PACKAGE()].flatMap(files))]
+    .filter((f) => /\.(ts|tsx)$/.test(f))
+    .filter((f) => !DOMAIN_CONTENT.some((r) => r.test(f.slice(ROOT.length))));
+  assert.ok(all.length > 1000, `the guard reads every package (${all.length} files)`);
+  for (const f of all) {
     const text = readFileSync(f, 'utf8');
     for (const t of terms)
       if (new RegExp(`\\b${t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\b`, 'i').test(text)) found.push(`${f.slice(ROOT.length)}: “${t}”`);

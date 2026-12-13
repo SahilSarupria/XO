@@ -1,4 +1,5 @@
 import { parseStructuredCondition } from '@xo/capability-contract';
+import { AMOUNT_SUBJECTS } from './lexicon/decision-cue-words.js';
 import { classifySentenceKind } from '../document/content-classification.js';
 import { classifyModality } from './modality.js';
 import type { ReasoningNodeType } from './types.js';
@@ -307,7 +308,7 @@ function parseRule(sentence: string): ParseResult {
 // real evidence: `examples/vertical-test/burglary-policy.pdf`'s "This
 // policy is subject to the standard policy wordings..." shows the phrase
 // in the wild, and the synthetic fixture's "Subject to satisfactory proof
-// of loss, the insurer will process the claim within 14 days." is the
+// of loss, the supplier will process the claim within 14 days." is the
 // clean, sentence-initial form this pattern targets. Only the
 // sentence-initial form is matched (mirroring `parsePrerequisite`'s own
 // leading-cue-only conservatism) — a mid-sentence "is subject to" (as in
@@ -490,7 +491,6 @@ function parsePassiveExclusion(sentence: string): ParseResult {
 // time as the elapsed count in that unit (days, working days, hours, months or years).
 
 /** Money-bearing subjects whose bare "above N" means an amount ("Claims above 10000"). */
-const AMOUNT_SUBJECTS: ReadonlySet<string> = new Set(['claim', 'loss', 'payment', 'settlement', 'invoice', 'payout', 'refund', 'premium']);
 
 function singular(word: string): string {
   const w = word.toLowerCase();
@@ -552,7 +552,7 @@ function parseThresholdRule(sentence: string): ParseResult {
   else if (pct !== undefined && base === undefined) fieldPhrase = `${head} percentage`;
   else if (AMOUNT_SUBJECTS.has(head)) fieldPhrase = `${head} amount`;
   if (fieldPhrase === undefined) return EMPTY_RESULT; // never guess what "above N" measures
-  // "Claims exceeding 10% of the sum insured": one runtime input holding that percentage, named for what it is. The
+  // "Claims exceeding 10% of the cover amount": one runtime input holding that percentage, named for what it is. The
   // engine has no ratio operator, so the caller supplies the already-computed percentage (like a deadline's elapsed count).
   if (pct !== undefined && base !== undefined && base.trim().split(/\s+/).length <= 4) {
     fieldPhrase = `${fieldPhrase} percentage of ${base.trim().toLowerCase()}`;
@@ -669,7 +669,7 @@ function parsePolicy(sentence: string): ParseResult {
   }
   // M1.2 recall addition — the same obligation shape as the
   // sentence-initial "must" cue above, but with an explicit short
-  // subject first ("The Insured must notify the Insurer of a loss
+  // subject first ("The Covered party must notify the Supplier of a loss
   // within 7 days...", real policy §4.1/§4.3/§4.4/§6.1/§6.2). Every one
   // of these was previously invisible to extraction entirely — zero
   // candidate, not merely a low-confidence one — despite being an
@@ -893,7 +893,7 @@ function parseStandaloneOverride(sentence: string): ParseResult {
   };
 }
 
-// --- Leading clause-number stripping ("7.1 If the claim...", "11.3 If...", "1. Insured...") ---
+// --- Leading clause-number stripping ("7.1 If the claim...", "11.3 If...", "1. Covered party...") ---
 //
 // Real evidence: examples/vertical-test/XO_Commercial_Property_Test_Policy_Compatible.pdf —
 // every one of its ~62 numbered clauses (2.4, 7.1, 7.3, 11.3, ...) prefixes an otherwise
@@ -964,7 +964,7 @@ function stripLeadingClauseNumber(text: string): string {
 // Found by the synthetic insurance dev corpus (examples/insurance-dev-corpus): realistic policy wording
 // states limits, deductibles, waiting periods, co-payments and liability exclusions in shapes the
 // patterns above never matched ("A co-payment of 10% applies...", "Room rent is limited to 1%...",
-// "The Insurer is not liable for..."). Both parsers are LOWEST priority (they run after every pattern
+// "The Supplier is not liable for..."). Both parsers are LOWEST priority (they run after every pattern
 // above, so no sentence that parsed before parses differently) and reuse existing node types, so
 // they add visibility and provenance, never new executability: `policy` lowers to a constraint with
 // no decision-table outcome, exactly like the `must` obligations.
