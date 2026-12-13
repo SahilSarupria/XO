@@ -16,6 +16,8 @@ import { CancelRun } from './ControlCards';
 import { Button, formatWhen, ProblemNotice } from './primitives';
 import { useSession } from './session';
 import { RunResults } from './RunResults';
+import { Disclosure } from './kit';
+import { PreStartFixes } from './PreStartFixes';
 
 const STATUS_LABEL: Record<ReadinessStatus, string> = {
   READY: 'Ready to start',
@@ -59,6 +61,8 @@ export function ReadinessCertificatePanel(props: {
   const [problem, setProblem] = useState<ApiProblem | undefined>();
   const [runs, setRuns] = useState<readonly GeneratedRunView[] | undefined>();
   const [email, setEmail] = useState<readonly EmailTierLine[] | undefined>();
+  // a ruling or waiver was recorded since the last check: the next check shows its effect
+  const [fixed, setFixed] = useState(false);
   const author = can(props.role, 'author');
   const reviewer = can(props.role, 'review');
   const definitionId = cert?.scope.definitionId;
@@ -86,8 +90,10 @@ export function ReadinessCertificatePanel(props: {
         props.entity === true
           ? await client.certifyWorkflowEntity(props.workspaceId, props.workflowId)
           : await client.certifyWorkflow(props.workspaceId, props.compilationId, props.workflowId, props.workflowName);
-      if (r.ok) setCert(r.value);
-      else setProblem(r.problem);
+      if (r.ok) {
+        setCert(r.value);
+        setFixed(false);
+      } else setProblem(r.problem);
       // UW-10: how email would be sent, in plain words. Not part of the certificate; a failure to load it just leaves it out.
       const e = await client.emailTiers(props.workspaceId);
       setEmail(e.ok ? e.value : undefined);
@@ -142,6 +148,18 @@ export function ReadinessCertificatePanel(props: {
                 ))}
               </ul>
             </section>
+          ) : null}
+          {cert.status !== 'READY' &&
+          (cert.scope.compilationId ?? (props.entity === true ? undefined : props.compilationId)) !== undefined ? (
+            <Disclosure summary="Resolve what is open" defaultOpen={cert.status === 'BLOCKED' || cert.status === 'NEEDS_REVIEW'}>
+              <PreStartFixes
+                workspaceId={props.workspaceId}
+                compilationId={(cert.scope.compilationId ?? props.compilationId)!}
+                role={props.role}
+                onChanged={() => setFixed(true)}
+              />
+              {fixed ? <p className="small muted">Recorded. Check again to see the result.</p> : null}
+            </Disclosure>
           ) : null}
           {cert.status === 'READY' && cert.scope.definitionId !== undefined ? (
             <ProposeStandingForm

@@ -434,6 +434,15 @@ import {
   type RuleReadingSummary,
   type RuleReadingView,
 } from './wire-business';
+import {
+  parseCompleteness,
+  parseDataDrift,
+  parseSourceQuality,
+  type CompletenessView,
+  type DataDriftView,
+  type RulingDecision,
+  type SourceQualityView,
+} from './wire-gates';
 
 /**
  * Every way a call to the platform can end that is not a success. These are kept
@@ -2288,6 +2297,46 @@ export class XoClient {
       parseChaserDraft,
       this.json({}),
     );
+  }
+  /** PX-3: what is still open in a compilation (unread pages, sentences not read as rules, conflicts, items to look at). */
+  completeness(ws: string, compilationId: string): Promise<Result<CompletenessView>> {
+    return this.call('GET', `/workspaces/${enc(ws)}/compilations/${enc(compilationId)}/completeness`, parseCompleteness);
+  }
+  /** PX-2: the quality of each source a compilation read, for a start; findings a waiver does not cover are listed. */
+  sourceQuality(ws: string, compilationId: string): Promise<Result<SourceQualityView>> {
+    return this.call(
+      'GET',
+      `/workspaces/${enc(ws)}/compilations/${enc(compilationId)}/source-quality?purpose=readiness`,
+      parseSourceQuality,
+    );
+  }
+  /** PX-2: a reviewer relies on a source version anyway, naming the findings and why (reviewer role). */
+  waiveSourceFindings(
+    ws: string,
+    compilationId: string,
+    digestSha256: string,
+    findings: readonly string[],
+    reason: string,
+  ): Promise<Result<void>> {
+    return this.call(
+      'POST',
+      `/workspaces/${enc(ws)}/compilations/${enc(compilationId)}/waivers`,
+      () => undefined,
+      this.json({ digestSha256, findings, reason, scope: ['readiness'] }),
+    );
+  }
+  /** PX-3: a reviewer's ruling on one review item (reviewer role); a conflict needs which side prevails and why. */
+  recordRuling(ws: string, compilationId: string, reviewItemId: string, decision: RulingDecision): Promise<Result<void>> {
+    return this.call(
+      'POST',
+      `/workspaces/${enc(ws)}/compilations/${enc(compilationId)}/rulings`,
+      () => undefined,
+      this.json({ reviewItemId, decision }),
+    );
+  }
+  /** UW-15: whether the data a compilation read has changed shape since (a column gone, renamed or of another kind). */
+  dataDrift(ws: string, compilationId: string): Promise<Result<DataDriftView>> {
+    return this.call('GET', `/workspaces/${enc(ws)}/compilations/${enc(compilationId)}/data-drift`, parseDataDrift);
   }
   /** G-5: the processes XO read from this workspace's documents, and the automation candidates ranked from them. */
   businessMap(ws: string): Promise<Result<BusinessMapView>> {

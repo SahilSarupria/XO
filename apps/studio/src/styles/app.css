@@ -2467,3 +2467,14 @@ html[data-bottom-bar='on'] .cmdbar-kbd {
   background: var(--surface-2);
   border-radius: var(--radius-sm);
 }
+
+/* Resolving what the pre-start check found: each open item on its own line. */
+.ps-items {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.ps-item {
+  border-top: 1px solid var(--border);
+  padding-top: var(--s-2);
+}
