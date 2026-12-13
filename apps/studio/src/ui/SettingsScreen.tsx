@@ -219,14 +219,20 @@ function Feedback(props: { ed: ReturnType<typeof useSettingsEditor> }) {
   );
 }
 
-function SaveRow(props: { ed: ReturnType<typeof useSettingsEditor>; dirty: boolean; onSave: () => void }) {
+function SaveRow(props: {
+  ed: ReturnType<typeof useSettingsEditor>;
+  dirty: boolean;
+  onSave: () => void;
+  /** Why the changes cannot be saved as they are (a value out of range, say). */
+  blockedReason?: string | undefined;
+}) {
   return (
     <div className="card-actions">
       <Button
         variant="primary"
         onClick={props.onSave}
         loading={props.ed.saving}
-        disabledReason={props.ed.editHint ?? (props.dirty ? undefined : 'Nothing has changed yet.')}
+        disabledReason={props.ed.editHint ?? props.blockedReason ?? (props.dirty ? undefined : 'Nothing has changed yet.')}
       >
         {props.ed.saving ? 'Saving…' : 'Save changes'}
       </Button>
@@ -291,12 +297,18 @@ function ModelsForm(props: { view: SettingsView; ed: ReturnType<typeof useSettin
   const [primary, setPrimary] = useState(settings.primary ?? { provider: '', model: '' });
   const [fallback, setFallback] = useState(settings.fallback ?? { provider: '', model: '' });
   const [airGapped, setAirGapped] = useState(settings.airGapped);
+  const [stepMode, setStepMode] = useState<string>(settings.modelSteps.mode);
+  const [dailyCalls, setDailyCalls] = useState(String(settings.modelSteps.dailyCalls));
+  const calls = Number(dailyCalls);
+  const callsValid = Number.isInteger(calls) && calls >= 1 && calls <= 100_000;
   const choice = (c: { provider: string; model: string }) => (c.provider === '' ? null : { provider: c.provider, model: c.model.trim() });
   const dirty =
     location !== settings.runtimeLocation ||
     airGapped !== settings.airGapped ||
     JSON.stringify(choice(primary)) !== JSON.stringify(settings.primary) ||
-    JSON.stringify(choice(fallback)) !== JSON.stringify(settings.fallback);
+    JSON.stringify(choice(fallback)) !== JSON.stringify(settings.fallback) ||
+    stepMode !== settings.modelSteps.mode ||
+    dailyCalls !== String(settings.modelSteps.dailyCalls);
   const off = !props.ed.canEdit || props.ed.saving;
   const modelField = (label: string, value: { provider: string; model: string }, set: (v: { provider: string; model: string }) => void) => (
     <div className="field-row">
@@ -349,14 +361,58 @@ function ModelsForm(props: { view: SettingsView; ed: ReturnType<typeof useSettin
         Blocks importing from a link and any model that runs off this machine. Only a local model can be selected while it is on. It does
         not stop the platform software itself from being reached by the network.
       </p>
+      <h3>Steps that ask a model</h3>
+      <p className="muted small">
+        Some steps can ask the model for help: reading a manual's rules, for example. What the model proposes is always checked, and a
+        person decides what was not certain. Off, those steps go to a person instead.
+      </p>
+      <RadioGroup
+        legend="Steps may ask a model"
+        value={stepMode}
+        onChange={(v) => setStepMode(v)}
+        disabled={off}
+        options={[
+          { value: 'off', label: 'Off' },
+          { value: 'local', label: 'Only a model that runs on this server' },
+          {
+            value: 'hosted_tokenised',
+            label: airGapped ? 'A hosted model · not while air-gapped' : 'A hosted model, sent text with protected values replaced',
+            disabled: airGapped,
+          },
+        ]}
+      />
+      <Field
+        label="At most this many model calls a day"
+        hint="Across every step of this workspace. Past it, a step that would ask a model goes to a person until the next day."
+        error={callsValid ? undefined : 'A whole number from 1 to 100,000.'}
+      >
+        <TextField
+          type="number"
+          min={1}
+          max={100000}
+          value={dailyCalls}
+          disabled={off || stepMode === 'off'}
+          onChange={(e) => setDailyCalls(e.target.value)}
+        />
+      </Field>
       <SaveRow
         ed={props.ed}
         dirty={dirty}
+        blockedReason={
+          !callsValid
+            ? 'Correct the number of model calls a day first.'
+            : airGapped && stepMode === 'hosted_tokenised'
+              ? 'A hosted model cannot be used while air-gapped.'
+              : undefined
+        }
         onSave={() =>
           void props.ed.save({
             runtime: { location },
             model: { primary: choice(primary), fallback: choice(fallback) },
             airGapped,
+            ...(stepMode !== settings.modelSteps.mode || dailyCalls !== String(settings.modelSteps.dailyCalls)
+              ? { modelSteps: { mode: stepMode, dailyCalls: calls } }
+              : {}),
           })
         }
       />

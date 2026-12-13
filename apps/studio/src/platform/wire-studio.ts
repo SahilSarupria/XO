@@ -171,6 +171,8 @@ export interface WorkspaceSettings {
   readonly region: string | null;
   readonly requireSignedPackages: boolean;
   readonly notifications: { readonly onEscalation: boolean; readonly onRunFailure: boolean; readonly onWorkflowComplete: boolean };
+  /** ADR 0055: whether steps may ask a model (reading a manual's rules, say), where it runs, and how many calls a day at most. */
+  readonly modelSteps: { readonly mode: 'off' | 'local' | 'hosted_tokenised'; readonly dailyCalls: number };
 }
 export interface SettingsEffect {
   readonly availableLocations: readonly string[];
@@ -216,6 +218,15 @@ export function parseSettingsView(v: unknown): SettingsView {
         onRunFailure: bool(n['onRunFailure'], 'notifications.onRunFailure'),
         onWorkflowComplete: bool(n['onWorkflowComplete'], 'notifications.onWorkflowComplete'),
       },
+      modelSteps: (() => {
+        // omitted by the platform while it is the default: off, 200 calls a day
+        const m = s['modelSteps'] === undefined || s['modelSteps'] === null ? {} : obj(s['modelSteps'], 'settings.modelSteps');
+        const mode = m['mode'] === undefined ? 'off' : str(m['mode'], 'settings.modelSteps.mode');
+        return {
+          mode: mode === 'local' ? 'local' : mode === 'hosted_tokenised' ? 'hosted_tokenised' : 'off',
+          dailyCalls: m['dailyCalls'] === undefined ? 200 : num(m['dailyCalls'], 'settings.modelSteps.dailyCalls'),
+        } as const;
+      })(),
     },
     effect: {
       availableLocations: strArr(eRuntime['availableLocations'], 'effect.runtime.availableLocations'),

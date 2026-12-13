@@ -112,6 +112,30 @@ describe('settings', () => {
     expect(api.studio.settings.revision).toBe(1);
   });
 
+  it('steps may ask a model only as chosen, within a daily number of calls; a hosted model is not offered while air-gapped', async () => {
+    const api = new FakeXo();
+    const user = await open(api);
+    await openSettingsTab(user, 'Models and runtime');
+    const group = await screen.findByRole('group', { name: 'Steps may ask a model' });
+    expect(within(group).getByRole('radio', { name: 'Off' })).toBeChecked();
+    const calls = screen.getByLabelText(/At most this many model calls a day/);
+    expect(calls).toBeDisabled();
+    await user.click(within(group).getByRole('radio', { name: /runs on this server/ }));
+    await user.clear(calls);
+    await user.type(calls, '0');
+    expect(screen.getByText('A whole number from 1 to 100,000.')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Save changes' })).toHaveAttribute('aria-disabled', 'true');
+    await user.clear(calls);
+    await user.type(calls, '50');
+    await user.click(screen.getByRole('button', { name: 'Save changes' }));
+    expect(await screen.findByText('Saved.')).toBeInTheDocument();
+    expect(bodyOf(api, 'PUT', /\/settings$/)).toMatchObject({ modelSteps: { mode: 'local', dailyCalls: 50 } });
+    await user.click(screen.getByLabelText('Air-gapped mode'));
+    expect(
+      within(screen.getByRole('group', { name: 'Steps may ask a model' })).getByRole('radio', { name: /not while air-gapped/ }),
+    ).toBeDisabled();
+  });
+
   it('a conflicting save is refused by the platform: nothing is overwritten and the latest values are shown', async () => {
     const api = new FakeXo();
     const user = await open(api);

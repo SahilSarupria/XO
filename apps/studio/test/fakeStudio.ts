@@ -128,6 +128,7 @@ export class StudioFake {
     trust: { requireSignedPackages: false },
     notifications: { onEscalation: true, onRunFailure: true, onWorkflowComplete: false },
     region: null as string | null,
+    modelSteps: undefined as { mode: string; dailyCalls: number } | undefined,
   };
   providers = [
     { id: 'anthropic', configured: true, local: false },
@@ -484,6 +485,14 @@ export class StudioFake {
       if (trust?.requireSignedPackages !== undefined) this.settings.trust.requireSignedPackages = trust.requireSignedPackages;
       if (body['notifications'] !== undefined)
         this.settings.notifications = { ...this.settings.notifications, ...(body['notifications'] as object) };
+      const steps = body['modelSteps'] as { mode?: string; dailyCalls?: number } | undefined;
+      if (steps !== undefined) {
+        if (air && steps.mode === 'hosted_tokenised') return err(400, 'XO_INVALID_ARGUMENT', 'air-gapped mode forbids hosted model steps');
+        this.settings.modelSteps = {
+          mode: steps.mode ?? this.settings.modelSteps?.mode ?? 'off',
+          dailyCalls: steps.dailyCalls ?? this.settings.modelSteps?.dailyCalls ?? 200,
+        };
+      }
       this.settings.revision += 1;
       this.note('settings.updated');
       return reply(200, this.settingsView());
