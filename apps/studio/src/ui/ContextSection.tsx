@@ -6,7 +6,10 @@ import { useSession } from './session';
 import { useDocuments } from './useDocuments';
 import { AddByLinkOrText } from './AddByLinkOrText';
 import { Icon, type IconName } from './icons';
-import { Banner, EmptyState, FileDrop } from './kit';
+import { Banner, ConfirmButton, EmptyState, FileDrop } from './kit';
+import { can } from '../domain/access';
+import { downloadBlob } from '../domain/download';
+import type { ApiProblem } from '../platform/client';
 import type { WorkspaceRole } from '../platform/wire';
 import '../styles/sources.css';
 
@@ -48,7 +51,26 @@ export function ContextSection(props: {
   onChanged: () => void;
   onAnalysed: (c: Compilation) => void;
 }) {
-  const { mode } = useSession();
+  const { mode, client } = useSession();
+  const [fileProblem, setFileProblem] = useState<ApiProblem | undefined>(undefined);
+  const [busyFile, setBusyFile] = useState<string | undefined>(undefined);
+  const canRemove = can(props.role, 'author');
+  const download = async (s: Source) => {
+    setBusyFile(`d:${s.sourceId}`);
+    setFileProblem(undefined);
+    const r = await client.downloadSource(props.workspaceId, s.sourceId);
+    setBusyFile(undefined);
+    if (!r.ok) return setFileProblem(r.problem);
+    downloadBlob(r.value.filename ?? s.originalFilename, r.value.blob);
+  };
+  const remove = async (s: Source) => {
+    setBusyFile(`r:${s.sourceId}`);
+    setFileProblem(undefined);
+    const r = await client.removeSource(props.workspaceId, s.sourceId);
+    setBusyFile(undefined);
+    if (!r.ok) return setFileProblem(r.problem);
+    props.onChanged();
+  };
   const { uploading, uploadProblem, analysing, analysisFailure, onFiles, analyse, importLink, addText } = useDocuments(props);
   const [q, setQ] = useState('');
   const [filter, setFilter] = useState<'all' | Stage>('all');
@@ -58,6 +80,13 @@ export function ContextSection(props: {
     [props.sources],
   );
   const latest = useMemo(() => latestBySource(props.compilations), [props.compilations]);
+  // the same bytes added more than once: each copy says which one came first
+  const firstOfDigest = useMemo(() => {
+    const m = new Map<string, Source>();
+    for (const s of [...sources].sort((a, b) => a.createdAt.localeCompare(b.createdAt)))
+      if (!m.has(s.digestSha256)) m.set(s.digestSha256, s);
+    return m;
+  }, [sources]);
   const count = (s: Stage) => sources.filter((x) => stageOf(latest.get(x.sourceId)) === s).length;
   const shown = sources.filter(
     (s) =>
@@ -126,6 +155,7 @@ export function ContextSection(props: {
       ) : null}
       {toolbar && shown.length === 0 ? <p className="muted">No document matches. Clear the search or the filter to see them all.</p> : null}
 
+      {fileProblem !== undefined ? <ProblemNotice problem={fileProblem} /> : null}
       <ul className="src-list">
         {shown.map((s) => {
           const c = latest.get(s.sourceId);
@@ -143,6 +173,13 @@ export function ContextSection(props: {
                 <p className="muted small">
                   {formatBytes(s.byteSize)} · added {formatWhen(s.createdAt)}
                   {s.fromEmail !== undefined ? <> · attached to {s.fromEmail.emailFilename}</> : null}
+                  {firstOfDigest.get(s.digestSha256) !== undefined && firstOfDigest.get(s.digestSha256)!.sourceId !== s.sourceId ? (
+                    <>
+                      {' '}
+                      · the same file as “{firstOfDigest.get(s.digestSha256)!.originalFilename}”, added{' '}
+                      {formatWhen(firstOfDigest.get(s.digestSha256)!.createdAt)}
+                    </>
+                  ) : null}
                   {mode === 'builder' ? (
                     <span className="mono">
                       {' '}
@@ -181,6 +218,24 @@ export function ContextSection(props: {
                   <Button variant="quiet" onClick={() => props.onAnalysed(c)}>
                     See what XO found
                   </Button>
+                ) : null}
+                <Button
+                  variant="quiet"
+                  aria-label={`Download ${s.originalFilename}`}
+                  pending={busyFile === `d:${s.sourceId}`}
+                  onClick={() => void download(s)}
+                >
+                  Download
+                </Button>
+                {canRemove ? (
+                  <ConfirmButton
+                    variant="danger"
+                    consequence={`${s.originalFilename} and its file leave this workspace. What XO already found in it stays; nothing will find the document itself any more.`}
+                    confirmLabel={`Remove ${s.originalFilename}`}
+                    onConfirm={() => void remove(s)}
+                  >
+                    Remove
+                  </ConfirmButton>
                 ) : null}
               </div>
             </li>

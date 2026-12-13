@@ -564,6 +564,44 @@ export class XoClient {
     }
   }
 
+  /** A file as the platform stores it (bytes untouched), with the name it was given. For downloads of documents. */
+  private async callFile(path: string): Promise<Result<{ blob: Blob; filename?: string }>> {
+    const token = await this.bearer();
+    if (!token.ok)
+      return fail({
+        kind: token.failure.kind === 'network' ? 'network' : 'unauthenticated',
+        message: token.failure.kind === 'network' ? 'Could not reach the sign-in service to refresh your session.' : token.failure.message,
+      });
+    let response: Response;
+    try {
+      response = await this.doFetch(`${this.baseUrl}${path}`, { method: 'GET', headers: { Authorization: `Bearer ${token.value}` } });
+    } catch (error) {
+      return fail({
+        kind: 'network',
+        message: 'Could not reach the XO service.',
+        reason: error instanceof Error ? error.message : String(error),
+      });
+    }
+    if (!response.ok) {
+      const text = await response.text().catch(() => '');
+      let body: unknown;
+      try {
+        body = text.length > 0 ? JSON.parse(text) : undefined;
+      } catch {
+        body = undefined;
+      }
+      const err = tryParseErrorBody(body);
+      return fail({
+        kind: classifyStatus(response.status),
+        status: response.status,
+        ...(err !== undefined ? { code: err.code } : {}),
+        message: err?.message ?? `The XO service responded with status ${response.status}.`,
+      });
+    }
+    const name = /filename="([^"]+)"/.exec(response.headers.get('content-disposition') ?? '')?.[1];
+    return ok({ blob: await response.blob(), ...(name !== undefined ? { filename: name } : {}) });
+  }
+
   private json(body: unknown): { body: string; contentType: string } {
     return { body: JSON.stringify(body), contentType: 'application/json' };
   }
@@ -2225,6 +2263,15 @@ export class XoClient {
   /** The organizations the person belongs to, with their role. */
   organizations(): Promise<Result<OrganizationSummary[]>> {
     return this.call('GET', '/organizations', parseOrganizations);
+  }
+
+  // ---- documents: the bytes as given, and removing one
+  downloadSource(ws: string, sourceId: string): Promise<Result<{ blob: Blob; filename?: string }>> {
+    return this.callFile(`/workspaces/${enc(ws)}/sources/${enc(sourceId)}/content`);
+  }
+  /** Removes the document from the workspace (author role). What was learned from it stays until it is reviewed again. */
+  removeSource(ws: string, sourceId: string): Promise<Result<void>> {
+    return this.call('DELETE', `/workspaces/${enc(ws)}/sources/${enc(sourceId)}`, () => undefined);
   }
 
   // ---- a workspace's privacy and lifecycle (ADR 0037, ADR 0042, ADR 0036, S12)
