@@ -91,3 +91,13 @@ export const workspaceCard = (name = 'Ops'): HTMLElement => screen.getByRole('bu
 export async function openCreated(user: U): Promise<void> {
   await user.click(await screen.findByRole('button', { name: /^Open .+, (last|not) opened/ }));
 }
+
+/**
+ * Opens an address the way a developer does when they need the access-key sign-in: the development form appears only at
+ * `?dev=1` (it is not part of the sign-in design), so the flag is added to the query and the path and fragment are kept.
+ */
+export function openAddressForDevSignIn(path: string): void {
+  const url = new URL(path, 'http://studio.test');
+  url.searchParams.set('dev', '1');
+  window.history.replaceState(null, '', `${url.pathname}${url.search}${url.hash}`);
+}

@@ -635,6 +635,35 @@ export const SETTINGS: readonly SettingSpec[] = [
       "How long a workflow's token vault (the map from placeholders such as CLIENT_0001 back to real values) is kept. It is erased sooner when the workflow is archived. Sealed per workspace under XO_CREDENTIALS_KEY.",
   },
   {
+    name: 'XO_MODEL_PRICING',
+    group: 'models',
+    kind: STR,
+    description:
+      'Prices per million tokens as JSON, by provider and model, for example {"gemini": {"gemini-3.1-flash-lite": {"input": 0.1, "output": 0.4}}}. Copy them from the provider\'s price page; XO ships no prices, because a stale price is worse than none. Unset or malformed: costs are not priced.',
+  },
+  {
+    name: 'XO_MODEL_PRICING_CURRENCY',
+    group: 'models',
+    kind: STR,
+    defaultText: 'USD',
+    description: 'The three-letter currency of XO_MODEL_PRICING (for example USD or INR). Anything else is read as USD.',
+  },
+  {
+    name: 'XO_VALUE_TOKENS_PER_BYTE',
+    group: 'models',
+    kind: { type: 'number', min: 0.01, max: 10 },
+    defaultText: '0.25',
+    description:
+      'For the value report: how many tokens a general model would read per byte of input, to price doing the same work without XO. Outside 0 to 10: 0.25.',
+  },
+  {
+    name: 'XO_VALUE_COMPARE_MODEL',
+    group: 'models',
+    kind: STR,
+    description:
+      'For the value report, when XO used no priced model itself: the model to compare against, as provider:model (for example gemini:gemini-3.1-flash-lite). It must be in XO_MODEL_PRICING.',
+  },
+  {
     name: 'XO_HOSTED_MODEL_PROVIDERS',
     group: 'models',
     kind: STR,
@@ -716,6 +745,14 @@ export const SETTINGS: readonly SettingSpec[] = [
   },
   { name: 'XO_API_RUNTIME_LOCATIONS', group: 'workflows', kind: STR, description: 'Where workflows may run, as shown in settings.' },
   { name: 'XO_SANDBOX_NET_GUARD', group: 'workflows', kind: FLAG_1, description: 'Set by the sandbox for its own workers.' },
+  {
+    name: 'XO_EXTENSION_ENGINE',
+    group: 'workflows',
+    kind: { type: 'enum', values: ['engine', 'direct'] },
+    defaultText: 'engine',
+    description:
+      'How extension runs execute: engine (the default) runs each one on the canonical Workflow IR runtime, journaled and held by emergency stops (ADR 0082); direct runs it without the engine, as a fallback only.',
+  },
   { name: 'XO_SANDBOX_TEST_HOOKS', group: 'workflows', kind: STR, description: 'Test-only sandbox hooks.' },
 
   // ---------------------------------------------------------------- command-line tools (known, not instance settings)

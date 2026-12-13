@@ -79,6 +79,8 @@ describe('addresses', () => {
     const deep = window.location.pathname;
     expect(deep).toMatch(/\/work\/library$/);
     cleanup(); // the session ends; the address stays, as it would in the browser
+    // The development access-key form shows only at ?dev=1, so the developer opens the deep link with it.
+    window.history.replaceState(null, '', `${deep}?dev=1`);
     await signIn(api);
     await workspaceReady('Ops');
     expect(window.location.pathname).toBe(deep);

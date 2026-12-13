@@ -7,7 +7,7 @@ import { decodeCredential, encodeCredential } from '../../src/auth/envelope';
 import { parseOidcConfig, type OidcConfig } from '../../src/auth/oidc';
 import type { SystemBrowserLogin } from '../../src/auth/oidcSession';
 import { XoAuthApi, XoSession, restoreXoSession, signInWithGoogle } from '../../src/auth/xoSession';
-import type { ShellServices } from '../../src/shell/services';
+import { CredentialStoreError, type ShellServices } from '../../src/shell/services';
 import { FakeGoogle, FakeXoSessions } from '../fakeGoogle';
 import { withShell } from '../shell';
 
@@ -314,6 +314,28 @@ describe('Google sign-in through the app', () => {
     await waitFor(() => expect(h.xo.logouts).toHaveLength(1));
   });
 
+  it('says so when the credential cannot be saved, and the session still works', async () => {
+    const h = appRig();
+    h.shell = {
+      ...h.shell,
+      credentials: {
+        load: async () => null,
+        save: async () => {
+          throw new CredentialStoreError('unavailable', 'no keychain');
+        },
+        clear: async () => undefined,
+      },
+    };
+    const user = userEvent.setup();
+    render(withShell(<App fetchImpl={h.fetchImpl} oidc={cfg} />, h.shell));
+    await user.click(await screen.findByRole('button', { name: /continue with google/i }));
+    await waitFor(() => expect(screen.getByRole('button', { name: /^(switch account|sign out)$/i })).toBeInTheDocument());
+    expect(h.store.has('k')).toBe(false);
+    expect(await screen.findByText(/secure storage is unavailable on this device/i)).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Dismiss' }));
+    expect(screen.queryByText(/secure storage is unavailable/i)).not.toBeInTheDocument();
+  });
+
   it('sign-out clears the local credential even when XO cannot be reached', async () => {
     const h = appRig();
     const user = userEvent.setup();
@@ -407,7 +429,9 @@ describe('Google sign-in through the app', () => {
     render(withShell(<App fetchImpl={h.fetchImpl} oidc={other} />, h.shell));
     expect(await screen.findByText(/settings have changed/i)).toBeInTheDocument();
     expect(h.store.has('k')).toBe(false);
-    expect(h.xo.calls).toHaveLength(0); // never sent to XO
+    // Never sent to XO: the only call is the public list of sign-in options that the sign-in page shows.
+    expect(h.xo.calls.filter((c) => c.path !== '/auth/providers')).toHaveLength(0);
+    expect(JSON.stringify(h.xo.calls)).not.toContain('xoar_');
 
     const g = appRig();
     g.store.set('k', encodeCredential({ kind: 'oidc-refresh', refreshToken: 'rt_x', issuer: cfg.issuer, clientId: cfg.clientId }));

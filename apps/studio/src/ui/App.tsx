@@ -420,7 +420,7 @@ export function App(props: AppProps) {
       {...(props.fetchImpl !== undefined ? { fetchImpl: props.fetchImpl } : {})}
       {...(props.baseUrl !== undefined ? { baseUrl: props.baseUrl } : {})}
     >
-      <Shell />
+      <Shell notice={notice} onDismissNotice={() => setNotice(undefined)} />
     </SessionProvider>
   );
 }
@@ -488,7 +488,11 @@ function DevKeyForm(props: DevKeyProps) {
   );
 }
 
-function Shell() {
+/**
+ * The signed-in app. A notice raised after sign-in (such as secure storage being unavailable, so the sign-in will not be
+ * remembered) is shown above it until the person dismisses it; it is never left for a sign-in page they will not see.
+ */
+function Shell(props: { readonly notice: Notice | undefined; readonly onDismissNotice: () => void }) {
   const { signOut, client } = useSession();
   // S1-3: uncaught errors and failed renders are reported without content, once each per page load.
   const reporter = useMemo(() => new ErrorReporter((r) => client.reportClientError(r)), [client]);
@@ -502,6 +506,14 @@ function Shell() {
   return (
     <ErrorBoundary onError={(e, c) => reporter.report('render', e, c)}>
       <ReporterContext.Provider value={reporter}>
+        {props.notice !== undefined ? (
+          <div className={`notice notice-${props.notice.tone} app-notice`} role={props.notice.tone === 'danger' ? 'alert' : 'status'}>
+            <span>{props.notice.text}</span>
+            <Button variant="quiet" onClick={props.onDismissNotice}>
+              Dismiss
+            </Button>
+          </div>
+        ) : null}
         <PlatformGate>
           <JoinGate account={account}>
             <WorkspaceHome account={account} />

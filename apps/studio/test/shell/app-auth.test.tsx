@@ -69,42 +69,21 @@ const renderApp = (h: Harness, extra: { devSignIn?: boolean } = {}) =>
   render(withShell(<App fetchImpl={h.fetchImpl} oidc={oidc} {...extra} />, h.shell));
 
 describe('production sign-in (OIDC) through the app', () => {
-  it('signs in via the system browser, stores only a refresh token, and signs out with revocation', async () => {
+  it("Continue with Google goes through XO's own sign-in in the system browser, never straight to the configured provider", async () => {
+    // Since the unified sign-in (ADR 0062, 0077), a desktop app with a generic OIDC configuration starts every provider through XO:
+    // XO holds the provider's client, so Studio never talks to the identity provider directly and never stores its tokens.
     const h = harness();
     const user = userEvent.setup();
     renderApp(h);
     await user.click(await screen.findByRole('button', { name: /continue with google/i }));
-    await waitFor(() => expect(screen.getByRole('button', { name: /^(switch account|sign out)$/i })).toBeInTheDocument());
-    const stored = decodeCredential(h.store.get('k') ?? '');
-    expect(stored?.kind).toBe('oidc-refresh');
-    expect(h.store.get('k')).not.toContain('xoak_good'); // the access token is never persisted
-    expect(h.browserOpened[0]).toContain('code_challenge_method=S256');
-    await user.click(screen.getByRole('button', { name: /^(switch account|sign out)$/i }));
-    await waitFor(() => expect(h.store.has('k')).toBe(false));
-    await waitFor(() => expect(h.idp.revoked.length).toBe(1));
-  });
-
-  it('does NOT pretend success when the XO API rejects the IdP token (current API has no OIDC support)', async () => {
-    const h = harness();
-    h.idp.accessToken = 'jwt.that.the.api.cannot.verify';
-    const user = userEvent.setup();
-    renderApp(h);
-    await user.click(await screen.findByRole('button', { name: /continue with google/i }));
-    expect(await screen.findByText(/XO did not accept this sign-in/i)).toBeInTheDocument();
+    await waitFor(() => expect(h.api.calls.some((c) => c.method === 'POST' && c.path === '/auth/oauth/start')).toBe(true));
+    const start = h.api.calls.find((c) => c.path === '/auth/oauth/start');
+    expect(start?.body).toMatchObject({ provider: 'google', redirectUri: 'http://127.0.0.1:50000/callback' });
+    expect(h.idp.calls).toHaveLength(0); // the configured identity provider is never called
+    expect(h.browserOpened).toHaveLength(0); // this XO cannot start Google sign-in, so no browser opens
+    expect(await screen.findByText(/could not be started|isn’t set up on this server/i)).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /^(switch account|sign out)$/i })).not.toBeInTheDocument();
     expect(h.store.has('k')).toBe(false);
-    expect(h.idp.revoked.length).toBe(1); // the useless grant is revoked, not left behind
-  });
-
-  it('shows a clear failure for a forged callback and stays signed out', async () => {
-    const h = harness();
-    const login = h.shell.login as SystemBrowserLogin;
-    const forged: SystemBrowserLogin = { ...login, awaitCallback: async () => 'code=stolen&state=attacker' };
-    const user = userEvent.setup();
-    render(withShell(<App fetchImpl={h.fetchImpl} oidc={oidc} />, { ...h.shell, login: forged }));
-    await user.click(await screen.findByRole('button', { name: /continue with google/i }));
-    expect(await screen.findByText(/did not match this sign-in attempt/i)).toBeInTheDocument();
-    expect(h.idp.calls.some((c) => c.url.endsWith('/token'))).toBe(false);
   });
 
   it('restores from a stored refresh token', async () => {
@@ -155,16 +134,6 @@ describe('production sign-in (OIDC) through the app', () => {
     renderApp(h);
     expect(await screen.findByText(/secure storage is unavailable/i)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /continue with google/i })).toBeInTheDocument();
-  });
-
-  it('says so when a credential cannot be saved, and the session still works', async () => {
-    const h = harness();
-    h.failSave = true;
-    const user = userEvent.setup();
-    renderApp(h);
-    await user.click(await screen.findByRole('button', { name: /continue with google/i }));
-    await waitFor(() => expect(screen.getByRole('button', { name: /^(switch account|sign out)$/i })).toBeInTheDocument());
-    expect(h.store.has('k')).toBe(false);
   });
 });
 

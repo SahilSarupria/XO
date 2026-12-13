@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { App } from '../../src/ui/App';
 import { withShell } from '../shell';
-import { openMenu, openScreen, setDetailLevel, workspaceReady, workspaceCard, openCreated } from './nav';
+import { openMenu, openScreen, setDetailLevel, workspaceReady, workspaceCard, openCreated, openAddressForDevSignIn } from './nav';
 import { FakeXo } from '../fakeXo';
 import { sectionOf } from '../../src/ui/sectionRoute';
 
@@ -17,6 +17,8 @@ const navLabels = () =>
 const goNav = (user: U, name: RegExp | string) => openScreen(user, name);
 
 async function connect(api: FakeXo): Promise<U> {
+  // Signing in again keeps the address, as a browser does; the access-key form needs ?dev=1 beside it.
+  openAddressForDevSignIn(`${window.location.pathname}${window.location.search}${window.location.hash}`);
   const user = userEvent.setup();
   render(withShell(<App fetchImpl={api.fetch} />));
   await user.type(screen.getByLabelText(/access key/i), api.validKey);
@@ -79,7 +81,7 @@ describe('mode: default, switching and persistence', () => {
     await goNav(user, /^workflows/i);
     expect(screen.getAllByRole('tab').map((t) => t.textContent)).toEqual(['Workflows', 'Library', 'Processes']);
     await goNav(user, /^sources/i);
-    expect(screen.getAllByRole('tab').map((t) => t.textContent)).toEqual(['Documents and rules', 'Connections', 'Contracts']);
+    expect(screen.getAllByRole('tab').map((t) => t.textContent)).toEqual(['Connections', 'Documents and rules', 'Contracts']);
     await goNav(user, /^settings/i);
     expect(screen.getAllByRole('tab', { name: /^(Settings|All workspaces|Platform)$/ }).map((t) => t.textContent)).toEqual([
       'Settings',
@@ -100,7 +102,10 @@ describe('mode: default, switching and persistence', () => {
     await toUser(user);
     expect(workspaceCard('Ops')).toBeInTheDocument();
     expect(sectionOf(window.location)).toBe('work');
-    expect(writes(api)).toEqual(api.calls.filter((c) => c.method === 'POST' && c.path === '/workspaces'));
+    // The only writes are creating the workspace and recording that it was opened (POST …/opened, on open, not on a mode switch).
+    expect(
+      writes(api).every((c) => c.method === 'POST' && (c.path === '/workspaces' || /^\/workspaces\/[^/]+\/opened$/.test(c.path))),
+    ).toBe(true);
     expect(api.calls.slice(before).filter((c) => c.method !== 'GET')).toEqual([]);
   });
 
@@ -276,6 +281,7 @@ describe('Builder: Platform requests', () => {
             headers: { 'content-type': 'application/json' },
           })
         : api.fetch(input, init);
+    openAddressForDevSignIn(`${window.location.pathname}${window.location.search}${window.location.hash}`);
     const user = userEvent.setup();
     render(withShell(<App fetchImpl={bad} />));
     await user.type(screen.getByLabelText(/access key/i), api.validKey);
@@ -357,7 +363,8 @@ describe('User mode journeys are unchanged by the existence of Builder mode', ()
       window.history.replaceState(null, '', '/');
       const user = await open(new FakeXo());
       if (builder) await toBuilder(user);
-      await user.click(within(screen.getByRole('region', { name: 'Start work' })).getByRole('button', { name: 'Add your first document' }));
+      // A new workspace's Home opens on its first step (design: XO Forge Home), which leads to the documents screen.
+      await user.click(within(screen.getByRole('region', { name: 'Step 1 of 5' })).getByRole('button', { name: 'Connect a source' }));
       expect(await screen.findByRole('heading', { name: 'Documents' })).toBeInTheDocument();
       expect(sectionOf(window.location)).toBe('setup');
     }

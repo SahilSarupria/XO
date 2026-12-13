@@ -9,10 +9,10 @@ import { describe, expect, it } from 'vitest';
 import { App } from '../../src/ui/App';
 import { withShell } from '../shell';
 import { FakeXo } from '../fakeXo';
-import { chooseFromMenu, workspaceReady, openCreated } from './nav';
+import { chooseFromMenu, workspaceReady, openCreated, openAddressForDevSignIn } from './nav';
 
 async function signedIn(api: FakeXo, path = '#/home') {
-  window.history.replaceState(null, '', path);
+  openAddressForDevSignIn(path);
   const user = userEvent.setup();
   render(withShell(<App fetchImpl={api.fetch} />));
   await user.type(screen.getByLabelText(/access key/i), api.validKey);

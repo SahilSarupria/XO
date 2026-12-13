@@ -55,7 +55,9 @@ describe('workspace menu', () => {
     expect(await screen.findByRole('radio', { name: /Private server/ })).toBeDisabled();
     expect(screen.getByRole('radio', { name: /This computer/ })).toBeEnabled();
     await chooseFromMenu(user, 'Sign out');
-    expect(await screen.findByLabelText(/access key/i)).toBeInTheDocument();
+    // Signing out lands on the sign-in page. The development access-key form is not part of it unless the address asks for it.
+    expect(await screen.findByRole('heading', { name: 'Sign in' })).toBeInTheDocument();
+    expect(screen.queryByText(/Ops/)).not.toBeInTheDocument();
   });
 });
 

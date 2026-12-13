@@ -81,10 +81,12 @@ describe('themes', () => {
 describe('fonts and theme tokens are bundled', () => {
   const read = (p: string) => readFileSync(join(__dirname, '../..', p), 'utf8');
   it('loads Instrument Sans and JetBrains Mono from npm packages, never from a CDN', () => {
-    const main = read('src/main.tsx');
-    expect(main).toContain('@fontsource-variable/instrument-sans');
-    expect(main).toContain('@fontsource-variable/jetbrains-mono');
-    for (const f of ['index.html', 'src/styles/tokens.css', 'src/styles/app.css'])
+    // main.tsx imports every stylesheet through one entry module, which bundles the fonts from npm.
+    expect(read('src/main.tsx')).toContain("import './styles/entry';");
+    const entry = read('src/styles/entry.ts');
+    expect(entry).toContain('@fontsource-variable/instrument-sans');
+    expect(entry).toContain('@fontsource-variable/jetbrains-mono');
+    for (const f of ['index.html', 'src/styles/entry.ts', 'src/styles/tokens.css', 'src/styles/app.css'])
       expect(read(f)).not.toMatch(/fonts\.googleapis|fonts\.gstatic|cdn\./i);
     expect(read('src/styles/tokens.css')).toMatch(/--font-sans:\s+'Instrument Sans Variable'/);
     expect(read('src/styles/tokens.css')).toMatch(/--font-mono:\s+'JetBrains Mono Variable'/);

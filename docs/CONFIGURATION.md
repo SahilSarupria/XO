@@ -99,6 +99,10 @@ state. A storage setting for a feature that is off stays unset.
 | `XO_RESIDENCY` | strict_local \| masked_hosted \| open | strict_local |  | Where data may go when a model is asked something. strict_local: no hosted model or vision call is possible (models on this server only). masked_hosted: contracted hosted providers, typed requests only (schemas, synthetic records, filtered intent). open: anything; development only, refused in production. |
 | `XO_ALLOW_PRIVATE_SYSTEMS` | true \| false | false |  | ADR 0094: lets XO call applications and integrations on private addresses (this machine, this network), plain HTTP included, for trying them out. Development only: refused in production. |
 | `XO_TOKEN_VAULT_RETENTION_DAYS` | integer 1–3650 | 30 |  | How long a workflow's token vault (the map from placeholders such as CLIENT_0001 back to real values) is kept. It is erased sooner when the workflow is archived. Sealed per workspace under XO_CREDENTIALS_KEY. |
+| `XO_MODEL_PRICING` | string |  |  | Prices per million tokens as JSON, by provider and model, for example {"gemini": {"gemini-3.1-flash-lite": {"input": 0.1, "output": 0.4}}}. Copy them from the provider's price page; XO ships no prices, because a stale price is worse than none. Unset or malformed: costs are not priced. |
+| `XO_MODEL_PRICING_CURRENCY` | string | USD |  | The three-letter currency of XO_MODEL_PRICING (for example USD or INR). Anything else is read as USD. |
+| `XO_VALUE_TOKENS_PER_BYTE` | number 0.01–10 | 0.25 |  | For the value report: how many tokens a general model would read per byte of input, to price doing the same work without XO. Outside 0 to 10: 0.25. |
+| `XO_VALUE_COMPARE_MODEL` | string |  |  | For the value report, when XO used no priced model itself: the model to compare against, as provider:model (for example gemini:gemini-3.1-flash-lite). It must be in XO_MODEL_PRICING. |
 | `XO_HOSTED_MODEL_PROVIDERS` | string |  |  | masked_hosted only: comma-separated hosted providers whose paid, no-training contract you have reviewed (for example anthropic). |
 | `XO_INFERENCE_PROVIDER` | none \| gemini | none |  | Compile-time inference provider. |
 | `GEMINI_API_KEY` (secret) | string |  |  | Gemini key. |
@@ -149,6 +153,7 @@ state. A storage setting for a feature that is off stays unset.
 | `XO_PROCEDURE_STEP_TIMEOUT_MS` | integer 1–9999999999 |  |  | Per-step timeout for procedures. Unset: none. |
 | `XO_API_RUNTIME_LOCATIONS` | string |  |  | Where workflows may run, as shown in settings. |
 | `XO_SANDBOX_NET_GUARD` | 1 \| true \| 0 \| false |  |  | Set by the sandbox for its own workers. |
+| `XO_EXTENSION_ENGINE` | engine \| direct | engine |  | How extension runs execute: engine (the default) runs each one on the canonical Workflow IR runtime, journaled and held by emergency stops (ADR 0082); direct runs it without the engine, as a fallback only. |
 | `XO_SANDBOX_TEST_HOOKS` | string |  |  | Test-only sandbox hooks. |
 
 ## Connections

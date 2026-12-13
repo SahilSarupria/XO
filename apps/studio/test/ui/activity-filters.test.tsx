@@ -5,7 +5,7 @@ import { App } from '../../src/ui/App';
 import { runPath, runRouteOf, sectionOf } from '../../src/ui/sectionRoute';
 import { withShell } from '../shell';
 import { FakeXo } from '../fakeXo';
-import { openScreen, workspaceReady, openCreated } from './nav';
+import { openScreen, workspaceReady, openCreated, openAddressForDevSignIn } from './nav';
 
 type U = ReturnType<typeof userEvent.setup>;
 
@@ -32,7 +32,7 @@ async function withRun(): Promise<{ user: U; api: FakeXo }> {
   await api.seedHistoricRun();
   api.generatedRuns.push({ runId: 'run_9', state: 'completed', pendingApprovals: [], decisions: [] });
   cleanup();
-  window.history.replaceState(null, '', '/');
+  openAddressForDevSignIn('/');
   user = await connect(api);
   await workspaceReady('Ops');
   return { user, api };
@@ -75,7 +75,7 @@ describe('Activity: filters and the run page', () => {
   it('a run address that names nothing says so instead of guessing', async () => {
     const { api } = await withRun();
     cleanup();
-    window.history.replaceState(null, '', runPath(api.workspaces[0]!.workspaceId, 'no-such-run'));
+    openAddressForDevSignIn(runPath(api.workspaces[0]!.workspaceId, 'no-such-run'));
     await connect(api);
     expect(await screen.findByText('This run is not among the recent ones')).toBeInTheDocument();
     expect(sectionOf(window.location)).toBe('run');

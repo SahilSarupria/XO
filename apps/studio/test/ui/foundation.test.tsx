@@ -4,13 +4,15 @@ import { describe, expect, it } from 'vitest';
 import { App } from '../../src/ui/App';
 import { withShell } from '../shell';
 import { FakeXo } from '../fakeXo';
-import { openScreen, setDetailLevel, findStart, openWorkflow, workspaceReady, openCreated } from './nav';
+import { openScreen, setDetailLevel, findStart, openWorkflow, workspaceReady, openCreated, openAddressForDevSignIn } from './nav';
 
 type U = ReturnType<typeof userEvent.setup>;
 const go = (user: U, name: RegExp | string) => openScreen(user, name);
 const gets = (api: FakeXo, suffix: string) => api.calls.filter((c) => c.method === 'GET' && c.path.endsWith(suffix)).length;
 
 async function connect(api: FakeXo): Promise<U> {
+  // Signing in again keeps the address, as a browser does; the access-key form needs ?dev=1 beside it.
+  openAddressForDevSignIn(`${window.location.pathname}${window.location.search}${window.location.hash}`);
   const user = userEvent.setup();
   render(withShell(<App fetchImpl={api.fetch} />));
   await user.type(screen.getByLabelText(/access key/i), api.validKey);
@@ -49,7 +51,7 @@ describe('a failed load is never presented as an empty result', () => {
     await seed(api);
     api.failing.add('/executions');
     const user = await returnLater(api);
-    await user.click(screen.getByRole('button', { name: /^inbox/i }));
+    await go(user, 'Inbox');
     expect(await screen.findByRole('button', { name: /try again/i })).toBeInTheDocument();
     expect(screen.queryByText('Nothing is waiting for you')).not.toBeInTheDocument();
     api.failing.clear();

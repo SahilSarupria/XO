@@ -2288,3 +2288,11 @@ html[data-bottom-bar='on'] .cmdbar-kbd {
 .autogrow::-webkit-scrollbar {
   display: none;
 }
+
+/* A notice raised after sign-in sits above the app until dismissed. */
+.app-notice {
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  margin: var(--s-2) var(--s-3);
+}
