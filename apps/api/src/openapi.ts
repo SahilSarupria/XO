@@ -3771,6 +3771,21 @@ export const openApiDocument = {
       },
     },
     '/workspaces/{workspaceId}/rule-readings': {
+      get: {
+        summary: 'The rule readings kept for this workspace, newest first (G-3b)',
+        description:
+          'Optional `sourceId` keeps the readings of one source. Each carries how many decision sentences are still open (`null` when its source can no longer be read); one with none open is the reading compiling and the business map use. At most 50.',
+        'x-xo-permission': 'read',
+        parameters: [
+          { name: 'workspaceId', in: 'path', required: true, schema: { type: 'string' } },
+          { name: 'sourceId', in: 'query', required: false, schema: { type: 'string' } },
+        ],
+        responses: {
+          '200': {
+            description: '{ readings: [{ readingId, sourceId, title, createdAt, updatedAt, mode, acceptedFromModel, open, ledger }] }',
+          },
+        },
+      },
       post: {
         summary: "Read a manual's rules with the workspace's governed model, as proposals for a person (G-3b)",
         description:

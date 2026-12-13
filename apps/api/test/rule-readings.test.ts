@@ -162,6 +162,18 @@ test('G-3b: a local model proposes, the checks accept, approvals stay held until
       assert.equal(after.open.length, 0, d.bodyText.slice(0, 1500));
       assert.equal(after.heldApprovals, false, d.bodyText.slice(0, 2500));
       assert.equal(e.ollama.seen.length, calls);
+      // the workspace's readings are listed, newest first, with what is still open
+      const list = (await e.server.request('GET', `/workspaces/${e.ws}/rule-readings?sourceId=${e.sourceId}`)).json<{
+        readings: { readingId: string; open: number | null; ledger: { rejected: number } }[];
+      }>().readings;
+      assert.deepEqual(
+        list.map((x) => [x.readingId, x.open, x.ledger.rejected]),
+        [[r.readingId, 0, r.open.length]],
+      );
+      assert.equal(
+        (await e.server.request('GET', `/workspaces/${e.ws}/rule-readings?sourceId=src_other`)).json<{ readings: [] }>().readings.length,
+        0,
+      );
       // a stored reading is served again, with the decisions replayed
       const again = (await e.server.request('GET', `/workspaces/${e.ws}/rule-readings/${r.readingId}`)).json<{ reading: Reading }>()
         .reading;

@@ -51,6 +51,8 @@ import type { WorkspaceRecord, WorkspaceStore } from '../workspace/workspace.js'
 const ID = /^rr_[a-f0-9]{16}$/;
 const TEXT_EXTENSIONS = new Set(['md', 'markdown', 'txt']);
 const MAX_DECISIONS = 500;
+/** The most readings one list returns (newest first): each is replayed to count what is open. */
+const LIST_LIMIT = 50;
 
 interface StoredReading {
   readonly v: 1;
@@ -242,6 +244,50 @@ export function registerRuleReadingRoutes(
         open: out.open.length,
       });
       return json(201, { reading: out });
+    }),
+  );
+
+  // The readings kept for this workspace (or one source), newest first, each with how many decision sentences are still open: a
+  // reading with none open is the one compiling and the business map use (G-3c).
+  router.get(
+    '/workspaces/:workspaceId/rule-readings',
+    guarded(async (req) => {
+      const workspace = await requireOwnedWorkspace(req, workspaceStore);
+      await requirePermission(req, workspace, 'read', dataConfig, { action: 'see rule readings' });
+      const only = req.query.get('sourceId');
+      if (only !== null && !/^[A-Za-z0-9_-]{1,128}$/.test(only)) throw new XoError(ErrorCode.INVALID_ARGUMENT, 'sourceId is a source id');
+      let names: string[];
+      try {
+        names = (await readdir(dirOf(dataConfig, workspace.workspaceId))).filter((n) => /^rr_[a-f0-9]{16}\.json$/.test(n));
+      } catch (e) {
+        if ((e as NodeJS.ErrnoException).code !== 'ENOENT') throw e;
+        names = [];
+      }
+      const stored = (await Promise.all(names.map((n) => load(dataConfig, workspace.workspaceId, n.replace(/\.json$/, '')))))
+        .filter((r) => only === null || r.sourceId === only)
+        .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))
+        .slice(0, LIST_LIMIT);
+      const readings = await Promise.all(
+        stored.map(async (r) => {
+          // a source removed since keeps its reading on file, but it can no longer be replayed: said, not hidden
+          const open = await readingTree(workspace, dataConfig, r.readingId).then(
+            (t) => t.open,
+            () => null,
+          );
+          return {
+            readingId: r.readingId,
+            sourceId: r.sourceId,
+            title: r.title,
+            createdAt: r.createdAt,
+            updatedAt: r.updatedAt,
+            mode: r.mode,
+            acceptedFromModel: r.modelAccepted.length,
+            open,
+            ledger: { accepted: r.ledger.accepted.length, rejected: r.ledger.rejected.length },
+          };
+        }),
+      );
+      return json(200, { readings });
     }),
   );
 
