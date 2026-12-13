@@ -125,6 +125,7 @@ export function WhatXoKnows(props: { workspaceId: string; role?: WorkspaceRole }
           ))}
         </ul>
       )}
+      {can(props.role, 'manage') ? <AddPack workspaceId={ws} onAdded={() => packs.reload()} /> : null}
 
       <h3>Waiting for review</h3>
       {(loadedValue(proposed.state) ?? []).length === 0 ? (
@@ -365,4 +366,67 @@ function SearchResults(props: { workspaceId: string; q: string }) {
       ))}
     </ul>
   );
+}
+
+/** Adds a knowledge pack from its file (a pack artifact: manifest and digest), which the platform checks before installing. */
+function AddPack(props: { workspaceId: string; onAdded: () => void }) {
+  const { client } = useSession();
+  const [busy, setBusy] = useState(false);
+  const [problem, setProblem] = useState<ApiProblem | undefined>();
+  const [notJson, setNotJson] = useState(false);
+  const [added, setAdded] = useState<string | undefined>();
+  return (
+    <div className="stack">
+      <label className="small">
+        Add a knowledge pack from its file{' '}
+        <input
+          type="file"
+          accept=".json,application/json"
+          disabled={busy}
+          onChange={async (e) => {
+            const file = e.target.files?.[0];
+            e.target.value = '';
+            if (file === undefined) return;
+            setProblem(undefined);
+            setNotJson(false);
+            setAdded(undefined);
+            let artifact: unknown;
+            try {
+              artifact = JSON.parse(await textOf(file));
+            } catch {
+              return setNotJson(true);
+            }
+            setBusy(true);
+            const r = await client.installKnowledgePack(props.workspaceId, artifact);
+            setBusy(false);
+            if (!r.ok) return setProblem(r.problem);
+            setAdded(file.name);
+            props.onAdded();
+          }}
+        />
+      </label>
+      {notJson ? (
+        <p className="k-error" role="alert">
+          That file is not a knowledge pack: it is not JSON.
+        </p>
+      ) : null}
+      {added !== undefined ? (
+        <p role="status" className="small">
+          Added the pack in {added}.
+        </p>
+      ) : null}
+      {problem !== undefined ? <ProblemNotice problem={problem} /> : null}
+    </div>
+  );
+}
+
+/** A file's text: `File.text()` where the browser has it, a FileReader otherwise. */
+function textOf(file: File): Promise<string> {
+  if (typeof file.text === 'function') return file.text();
+  return new Promise((resolve, reject) => {
+    const r = new FileReader();
+    r.onload = () => resolve(String(r.result ?? ''));
+    r.onerror = () => reject(r.error);
+    r.readAsText(file);
+  });
 }

@@ -108,3 +108,20 @@ describe('What XO knows', () => {
     expect(api.knowledge.decisions).toEqual([]);
   });
 });
+
+describe('adding a knowledge pack', () => {
+  it('installs a pack from its file, says when a file is not one, and shows what the platform refused', async () => {
+    const api = new FakeXo();
+    const user = await open(api);
+    const input = screen.getByLabelText(/Add a knowledge pack from its file/);
+    await user.upload(input, new File(['not json'], 'notes.txt', { type: 'application/json' }));
+    expect(await screen.findByText('That file is not a knowledge pack: it is not JSON.')).toBeInTheDocument();
+    await user.upload(input, new File([JSON.stringify({ digest: 'x' })], 'broken.json', { type: 'application/json' }));
+    expect(await screen.findByText(/invalid pack: no manifest/)).toBeInTheDocument();
+    const pack = { manifest: { packId: 'freight', namespace: 'freight', version: '2.0.0' }, digest: 'sha256:abc' };
+    await user.upload(input, new File([JSON.stringify(pack)], 'freight.json', { type: 'application/json' }));
+    expect(await screen.findByText('Added the pack in freight.json.')).toBeInTheDocument();
+    const list = await screen.findByRole('list', { name: 'Installed packs' });
+    expect(within(list).getByText(/freight 2.0.0/)).toBeInTheDocument();
+  });
+});

@@ -1468,6 +1468,10 @@ export class XoClient {
   xoKnowledgeRecords(ws: string) {
     return this.call('GET', `/workspaces/${enc(ws)}/knowledge/records`, parseKnowledgeRecords);
   }
+  /** PX-4: installs a Domain Knowledge Pack (manage role); its manifest and digest are checked by the platform. */
+  installKnowledgePack(ws: string, artifact: unknown): Promise<Result<void>> {
+    return this.call('POST', `/workspaces/${enc(ws)}/knowledge/packs`, () => undefined, this.json(artifact));
+  }
   xoKnowledgePacks(ws: string) {
     return this.call('GET', `/workspaces/${enc(ws)}/knowledge/packs`, parseKnowledgePacks);
   }

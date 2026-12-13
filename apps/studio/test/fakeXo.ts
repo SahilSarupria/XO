@@ -1410,6 +1410,16 @@ export class FakeXo {
     if (method === 'GET' && /^\/workspaces\/[^/]+\/knowledge\/conflicts$/.test(path))
       return reply(200, { stateId: this.knowledge.states[0]!.stateId, conflicts: this.knowledge.conflicts });
     if (method === 'GET' && /^\/workspaces\/[^/]+\/knowledge\/packs$/.test(path)) return reply(200, { packs: this.knowledge.packs });
+    if (method === 'POST' && /^\/workspaces\/[^/]+\/knowledge\/packs$/.test(path)) {
+      const m0 = ((body as unknown as Record<string, unknown>)['manifest'] ?? {}) as Record<string, unknown>;
+      if (typeof m0['packId'] !== 'string') return err(400, 'XO_INVALID_ARGUMENT', 'invalid pack: no manifest');
+      this.knowledge.packs.push({
+        packId: m0['packId'],
+        namespace: String(m0['namespace'] ?? 'ns'),
+        version: String(m0['version'] ?? '1.0.0'),
+      });
+      return reply(201, {});
+    }
     if (method === 'GET' && (m = path.match(/^\/workspaces\/[^/]+\/knowledge\/search\?(.*)$/))) {
       const q = new URLSearchParams(m[1]).get('q') ?? '';
       this.knowledge.searched.push(q);
