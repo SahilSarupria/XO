@@ -15,3 +15,4 @@ export * from './issuer.js';
 export * from './explain.js';
 export * from './goal-pipeline.js';
 export * from './organisation.js';
+export * from './template.js';

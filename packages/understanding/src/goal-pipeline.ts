@@ -28,6 +28,7 @@
  * A proposal has no authority. Binding checks every step against the documents, drops what they do not support (and says so),
  * runs the plan on today's documents, and adds an approval before anything leaves the workspace.
  */
+import { parseTemplate, renderTemplate } from './template.js';
 import { layoutSimilarity } from './layout.js';
 import { dateOrderOf, dayNumber, type DateOrder } from './ledger-construct.js';
 import type { Dataset } from './construct.js';
@@ -793,17 +794,43 @@ export async function executePlan(
         .join(',');
       byAddress.set(k, [...(byAddress.get(k) ?? []), i]);
     });
+    // G7: the subject and body are templates (fields, formats, fallbacks, conditions); a field a message needs that its row
+    // leaves empty holds that message with the reason, never sends it with a hole
+    const subjectT = parseTemplate(p.message.subject);
+    const bodyT = parseTemplate(p.message.body);
     for (const idx of byAddress.values()) {
-      if (idx.length > 1) sharedAddresses++;
       const first = items[idx[0]!]!;
+      const lookup = (name: string) =>
+        name === 'today' ? o.today : (first.values[name] ?? Object.entries(first.values).find(([k]) => same(k, name))?.[1]);
+      let subject: string;
+      let body: string;
+      if (subjectT.ok && bodyT.ok) {
+        const s1 = renderTemplate(subjectT.nodes, lookup);
+        const b1 = renderTemplate(bodyT.nodes, lookup);
+        const missing = [...new Set([...s1.missing, ...b1.missing])];
+        if (missing.length > 0) {
+          for (const i of idx)
+            notDrafted.push({
+              label: items[i]!.label,
+              why: `the message needs ${missing.map((m) => `“${m}”`).join(', ')}, which this row leaves empty`,
+            });
+          continue;
+        }
+        subject = s1.text;
+        body = b1.text;
+      } else {
+        subject = render(p.message.subject, first.values, { today: o.today });
+        body = render(p.message.body, first.values, { today: o.today });
+      }
+      if (idx.length > 1) sharedAddresses++;
       const files = new Map<string, PlanAttachment>();
       for (const i of idx) for (const f of items[i]!.files) files.set(f.sha256, f);
       messages.push({
         records: idx,
         label: idx.length > 1 ? `${first.label} and ${idx.length - 1} more` : first.label,
         to: first.to,
-        subject: render(p.message.subject, first.values, { today: o.today }).replace(/\s+/g, ' ').trim().slice(0, 200),
-        body: render(p.message.body, first.values, { today: o.today }),
+        subject: subject.replace(/\s+/g, ' ').trim().slice(0, 200),
+        body: body.replace(/\n{3,}/g, '\n\n'),
         attachments: p.message.attach ? [...files.values()] : [],
       });
     }
@@ -1896,11 +1923,21 @@ function defaultColumns(headers: readonly string[], facts: readonly ColumnFact[]
 }
 
 function fixPlaceholders(t: string, headers: readonly string[], what: string, dropped: string[]): string {
-  return t.replace(/\{([^{}]{1,60})\}/g, (all, h: string) => {
+  return t.replace(/\{([^{}]{1,120})\}/g, (all, inner: string) => {
+    // G7: a condition names its column after `#if`/`#unless`; a field may carry a format and a fallback
+    const cond = /^(#(?:if|unless)\s+)(.+?)(\s*(?:!=|>=|<=|=|>|<|\bcontains\b).*)?$/i.exec(inner);
+    if (/^(else|\/if|\/unless)$/i.test(inner.trim())) return all;
+    const [prefix, h, suffix] =
+      cond !== null
+        ? [cond[1]!, cond[2]!.trim(), cond[3] ?? '']
+        : (() => {
+            const m = /^([^:|]+)(.*)$/.exec(inner)!;
+            return ['', m[1]!.trim(), m[2]!];
+          })();
     if (h === 'today' || h === 'count') return all;
     const real = findHeader(headers, h);
-    if (real !== undefined) return `{${real}}`;
-    dropped.push(`“{${h}}” in the ${what}: the rows have no such column`);
+    if (real !== undefined) return `{${prefix}${real}${suffix}}`;
+    dropped.push(`“{${inner}}” in the ${what}: the rows have no such column`);
     return '';
   });
 }

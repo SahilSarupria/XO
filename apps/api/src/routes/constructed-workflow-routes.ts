@@ -81,6 +81,7 @@ import { resolveResidency, type ResidencyPolicy } from '@xo/ai-core';
 import {
   asPipeline,
   executePlan,
+  parseTemplate,
   scheduleWords,
   type AnyBoundPlan,
   type BoundPlan,
@@ -1309,9 +1310,10 @@ export function registerConstructedWorkflowRoutes(
     const known = new Set(
       (await executePlan(plan!, ws, today()).then((x) => ('problem' in x ? [] : x.headers))).map((h) => h.toLowerCase()),
     );
-    const unknown = [...`${subject as string} ${text as string}`.matchAll(/\{([^{}]{1,60})\}/g)]
-      .map((m) => m[1]!)
-      .filter((h) => h !== 'today' && !known.has(h.toLowerCase()));
+    // G7: a template is checked as a whole: its conditions close, its formats exist, and every column it names is in the records
+    const parsed = [parseTemplate(subject as string), parseTemplate(text as string)];
+    for (const t of parsed) if (!t.ok) bad(`the wording cannot be read: ${t.problem}`);
+    const unknown = parsed.flatMap((t) => (t.ok ? t.fields : [])).filter((h) => h !== 'today' && !known.has(h.toLowerCase()));
     if (unknown.length > 0)
       bad(
         `the records have no column ${unknown.map((h) => `“${h}”`).join(', ')}: use the column names in braces exactly as the list writes them`,

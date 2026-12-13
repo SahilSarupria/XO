@@ -1,0 +1,55 @@
+// G7: message templates with fields, formats, fallbacks and conditions.
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { parseTemplate, renderTemplate } from '../src/index.js';
+
+const T = (t: string) => {
+  const p = parseTemplate(t);
+  assert.ok(p.ok, p.ok ? '' : p.problem);
+  return p.nodes;
+};
+
+test('G7: fields, formats, fallbacks and conditions render per row; a needed empty field is reported', () => {
+  const body = T(
+    'Dear {Member:title},\n{#if Status = overdue}Your payment of ₹{Amount Due:money} was due on {Due Date:date}.{else}Thank you: you are up to date.{/if}{#if Note} Note: {Note}{/if}\nRegards, {Desk|the accounts desk}',
+  );
+  const rows = Array.from({ length: 100 }, (_, i) => ({
+    Member: `member ${i + 1}`,
+    Status: i % 3 === 0 ? 'Overdue' : 'paid',
+    'Amount Due': i % 3 === 0 ? String(1000 + i * 10.5) : '',
+    'Due Date': '2026-05-03',
+    Note: i === 4 ? 'card on file' : '',
+    Desk: i === 7 ? 'Asha' : '',
+  }));
+  const out = rows.map((r) => renderTemplate(body, (n) => (r as Record<string, string>)[n]));
+  assert.equal(out.length, 100);
+  assert.ok(out.every((o) => o.missing.length === 0));
+  assert.equal(out[0]!.text, 'Dear Member 1,\nYour payment of ₹1,000.00 was due on 3 May 2026.\nRegards, the accounts desk');
+  assert.equal(out[1]!.text, 'Dear Member 2,\nThank you: you are up to date.\nRegards, the accounts desk', 'the amount is not needed here');
+  assert.match(out[4]!.text, /up to date\. Note: card on file/);
+  assert.match(out[7]!.text, /Regards, Asha$/);
+  assert.equal(out[99]!.text.split('\n')[1], 'Your payment of ₹2,039.50 was due on 3 May 2026.');
+  // an overdue row with no amount: held, with the field named
+  const held = renderTemplate(body, (n) => ({ Member: 'x', Status: 'overdue', 'Due Date': '2026-05-03' })[n]);
+  assert.deepEqual(held.missing, ['Amount Due']);
+});
+
+test('G7: numeric comparisons, unless, contains; templates that cannot be read are refused with the reason', () => {
+  const t = T('{#if Amount > 5000}large{else}small{/if}/{#unless Email}no email{/unless}/{#if Plan contains gold}gold{/if}');
+  assert.equal(renderTemplate(t, (n) => ({ Amount: '6,000', Email: '', Plan: 'Gold Plus' })[n]).text, 'large/no email/gold');
+  assert.equal(renderTemplate(t, (n) => ({ Amount: '400', Email: 'a@b.c', Plan: 'basic' })[n]).text, 'small//');
+  for (const [bad, why] of [
+    ['{#if Status}open', /never closed/],
+    ['{/if}', /closes nothing/],
+    ['{else}', /no “\{#if …\}”/],
+    ['{Amount:currency}', /not a format/],
+    ['{#loop x}', /not something a template understands/],
+  ] as const) {
+    const p = parseTemplate(bad);
+    assert.equal(p.ok, false, bad);
+    assert.match(p.ok ? '' : p.problem, why);
+  }
+  const p = parseTemplate('Hi {Member}, {#if Status = paid}thanks{/if} {Amount:money|0}');
+  assert.ok(p.ok);
+  assert.deepEqual(p.ok ? p.fields.sort() : [], ['Amount', 'Member', 'Status']);
+});

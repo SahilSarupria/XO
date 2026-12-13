@@ -99,7 +99,8 @@ const GOAL_PLAN_PATHS: Record<string, Record<string, unknown>> = {
     post: {
       summary: 'Other wording for a plan’s emails: the same plan as a new design with its own digest (ADR 0089; author role)',
       'x-xo-permission': 'author',
-      description: 'Body `{ subject, body }`; a record’s value goes in as `{Column}`, with the list’s own column names.',
+      description:
+        'Body `{ subject, body }`; a record’s value goes in as `{Column}`, with the list’s own column names. G7: `{Column:format}` (upper, lower, title, money, number, date), `{Column|fallback}`, and conditions `{#if Column}…{else}…{/if}`, `{#if Column = value}` (also !=, >, <, >=, <=, contains) and `{#unless Column}…{/unless}`. A template that cannot be read, or names a column the records do not have, is refused (400). At run time a field a message needs that its row leaves empty holds that message, listed with the reason.',
       parameters: ['workspaceId', 'designId'].map((name) => ({ name, in: 'path', required: true, schema: { type: 'string' } })),
       responses: { '201': { description: '{ design }' }, '400': { description: 'A column the records do not have' } },
     },
