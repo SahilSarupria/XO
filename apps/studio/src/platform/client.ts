@@ -416,6 +416,20 @@ import {
   type LedgerMeasuresView,
   type ScorecardView,
 } from './wire-desk';
+import {
+  parseBusinessMap,
+  parseComposedCandidate,
+  parseDecisionRun,
+  parseRuleReading,
+  parseRuleReadingDecided,
+  parseRuleReadings,
+  type BusinessMapView,
+  type ClauseProposalView,
+  type ComposedCandidate,
+  type DecisionRunView,
+  type RuleReadingSummary,
+  type RuleReadingView,
+} from './wire-business';
 
 /**
  * Every way a call to the platform can end that is not a success. These are kept
@@ -2269,6 +2283,61 @@ export class XoClient {
       `/workspaces/${enc(ws)}/ledgers/${enc(ledgerId)}/cases/${enc(caseId)}/chasers`,
       parseChaserDraft,
       this.json({}),
+    );
+  }
+  /** G-5: the processes XO read from this workspace's documents, and the automation candidates ranked from them. */
+  businessMap(ws: string): Promise<Result<BusinessMapView>> {
+    return this.call('GET', `/workspaces/${enc(ws)}/business-map`, parseBusinessMap);
+  }
+  /**
+   * Composes a candidate through the one compose path: a workflow definition (or the one question the platform asks), or, for a
+   * `decisions` candidate, a shadow decision run over its table (columns may override which column gives each fact; null: none).
+   */
+  composeCandidate(ws: string, candidateId: string, columns?: Readonly<Record<string, string | null>>): Promise<Result<ComposedCandidate>> {
+    return this.call(
+      'POST',
+      `/workspaces/${enc(ws)}/business-map/candidates/${enc(candidateId)}/compose`,
+      parseComposedCandidate,
+      this.json(columns !== undefined ? { columns } : {}),
+    );
+  }
+  decisionRun(ws: string, decisionRunId: string): Promise<Result<DecisionRunView>> {
+    return this.call('GET', `/workspaces/${enc(ws)}/decision-runs/${enc(decisionRunId)}`, parseDecisionRun);
+  }
+  /** Makes a generated definition one of the workspace's workflows (a draft a person goes on to set up). */
+  workflowFromDefinition(ws: string, definitionId: string, name: string): Promise<Result<WorkflowDetailView | null>> {
+    return this.call('POST', `/workspaces/${enc(ws)}/workflow-entities`, parseWorkflowReply, this.json({ definitionId, name }));
+  }
+  /** G-3b: the rule readings kept for this workspace (or one source), newest first. */
+  ruleReadings(ws: string, sourceId?: string): Promise<Result<RuleReadingSummary[]>> {
+    return this.call(
+      'GET',
+      `/workspaces/${enc(ws)}/rule-readings${sourceId !== undefined ? `?sourceId=${enc(sourceId)}` : ''}`,
+      parseRuleReadings,
+    );
+  }
+  /** Reads a manual's rules with the workspace's governed model, as proposals for a person (needs model steps on). */
+  readRules(ws: string, sourceId: string): Promise<Result<RuleReadingView>> {
+    return this.call('POST', `/workspaces/${enc(ws)}/rule-readings`, parseRuleReading, this.json({ sourceId }));
+  }
+  ruleReading(ws: string, readingId: string): Promise<Result<RuleReadingView>> {
+    return this.call('GET', `/workspaces/${enc(ws)}/rule-readings/${enc(readingId)}`, parseRuleReading);
+  }
+  /** Accepts, edits or rejects a reading's open sentences; an edit is checked like a model's proposal and may be refused. */
+  decideRuleReading(
+    ws: string,
+    readingId: string,
+    decisions: readonly (
+      | { sentence: string; action: 'accept' }
+      | { sentence: string; action: 'reject'; note?: string }
+      | { sentence: string; action: 'edit'; proposal: ClauseProposalView }
+    )[],
+  ): Promise<Result<ReturnType<typeof parseRuleReadingDecided>>> {
+    return this.call(
+      'POST',
+      `/workspaces/${enc(ws)}/rule-readings/${enc(readingId)}/decisions`,
+      parseRuleReadingDecided,
+      this.json({ decisions }),
     );
   }
   /** Opens a case for every party with overdue items not already in one, and adds new overdue items to a party's open case. */

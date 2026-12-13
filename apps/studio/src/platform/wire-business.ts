@@ -1,0 +1,399 @@
+/**
+ * G-5 — "Understand my business", as Studio reads it: the processes XO read from the workspace's documents (steps, who does them,
+ * what they touch, how often), the automation candidates ranked from them with their reasons, and what was not looked at. A
+ * candidate is a question, never a workflow: composing it goes through the one compose path. G-5b: a `decisions` candidate decides
+ * each record of a table by reviewed rules, in shadow (a decision run).
+ */
+import { arr, bool, num, obj, optStr, str, strArr } from './wire';
+
+const numOrNull = (v: unknown, path: string): number | null => (v === null || v === undefined ? null : num(v, path));
+
+export interface ProcessStepView {
+  readonly capabilityId: string;
+  readonly name: string;
+  readonly understood: boolean;
+  readonly who: { readonly role: string; readonly derivation: string } | null;
+  readonly effect: string;
+  readonly section: readonly string[];
+  readonly pages: readonly number[];
+}
+export interface TouchView {
+  readonly connectionId: string;
+  readonly proposalId: string;
+  readonly label: string;
+  readonly status: string;
+  readonly sharedWords: readonly string[];
+  readonly items: number | null;
+  readonly itemNoun: string | null;
+  readonly cadence: { readonly perDay: number; readonly basis: string } | null;
+  readonly columns: readonly string[];
+}
+export interface ProcessView {
+  readonly processId: string;
+  readonly title: string;
+  readonly sourceId: string;
+  readonly steps: readonly ProcessStepView[];
+  readonly people: readonly string[];
+  readonly touches: readonly TouchView[];
+  readonly howOften: string;
+  readonly rules?: { readonly readingId: string; readonly inputs: readonly string[] };
+}
+export interface CandidateView {
+  readonly candidateId: string;
+  readonly processId: string;
+  readonly kind: 'workflow' | 'decisions';
+  readonly rank: number;
+  readonly title: string;
+  readonly composable: boolean;
+  readonly blockers: readonly string[];
+  readonly actions: { readonly perDay: number | null; readonly perBatch: number; readonly basis: string };
+  readonly risk: { readonly level: 'low' | 'medium' | 'high'; readonly reasons: readonly string[] };
+  readonly goal: string;
+  readonly decisions?: {
+    readonly readingId: string;
+    readonly table: { readonly connectionId: string; readonly proposalId: string; readonly label: string } | null;
+    readonly columns: readonly { readonly input: string; readonly column: string | null }[];
+  };
+}
+export interface BusinessMapView {
+  readonly processes: readonly ProcessView[];
+  readonly candidates: readonly CandidateView[];
+  readonly unplaced: readonly { readonly connectionId: string; readonly proposalId: string; readonly label: string }[];
+  readonly notScanned: readonly string[];
+}
+
+export function parseBusinessMap(v: unknown): BusinessMapView {
+  const m = obj(v, 'body');
+  return {
+    processes: arr(m['processes'], 'processes').map((x, i) => {
+      const p = obj(x, `processes[${i}]`);
+      const rules = p['rules'] === undefined ? undefined : obj(p['rules'], `processes[${i}].rules`);
+      const how = obj(p['howOften'], `processes[${i}].howOften`);
+      return {
+        processId: str(p['processId'], 'processId'),
+        title: str(p['title'], 'title'),
+        sourceId: str(p['sourceId'], 'sourceId'),
+        steps: arr(p['steps'], 'steps').map((y, j) => {
+          const s = obj(y, `steps[${j}]`);
+          const who = s['who'] === null || s['who'] === undefined ? null : obj(s['who'], 'who');
+          const ev = obj(s['evidence'] ?? {}, 'evidence');
+          return {
+            capabilityId: str(s['capabilityId'], 'capabilityId'),
+            name: str(s['name'], 'name'),
+            understood: bool(s['understood'], 'understood'),
+            who: who === null ? null : { role: str(who['role'], 'who.role'), derivation: str(who['derivation'], 'who.derivation') },
+            effect: str(s['effect'], 'effect'),
+            section: ev['section'] === undefined ? [] : strArr(ev['section'], 'evidence.section'),
+            pages: ev['pages'] === undefined ? [] : arr(ev['pages'], 'evidence.pages').map((n, k) => num(n, `pages[${k}]`)),
+          };
+        }),
+        people: strArr(p['people'] ?? [], 'people'),
+        touches: arr(p['touches'] ?? [], 'touches').map((y, j) => {
+          const t = obj(y, `touches[${j}]`);
+          const c = t['cadence'] === null || t['cadence'] === undefined ? null : obj(t['cadence'], 'cadence');
+          return {
+            connectionId: str(t['connectionId'], 'connectionId'),
+            proposalId: str(t['proposalId'], 'proposalId'),
+            label: str(t['label'], 'label'),
+            status: str(t['status'], 'status'),
+            sharedWords: strArr(t['sharedWords'] ?? [], 'sharedWords'),
+            items: numOrNull(t['items'], 'items'),
+            itemNoun: optStr(t['itemNoun'] ?? undefined, 'itemNoun') ?? null,
+            cadence: c === null ? null : { perDay: num(c['perDay'], 'cadence.perDay'), basis: str(c['basis'], 'cadence.basis') },
+            columns: t['columns'] === undefined ? [] : strArr(t['columns'], 'columns'),
+          };
+        }),
+        howOften: str(how['statement'], 'howOften.statement'),
+        ...(rules !== undefined
+          ? {
+              rules: {
+                readingId: str(rules['readingId'], 'rules.readingId'),
+                inputs: arr(rules['inputs'] ?? [], 'rules.inputs').map((y, j) => str(obj(y, `inputs[${j}]`)['name'], 'input.name')),
+              },
+            }
+          : {}),
+      };
+    }),
+    candidates: arr(m['candidates'], 'candidates').map((x, i) => {
+      const c = obj(x, `candidates[${i}]`);
+      const a = obj(c['actions'], 'actions');
+      const r = obj(c['risk'], 'risk');
+      const level = str(r['level'], 'risk.level');
+      const d = c['decisions'] === undefined ? undefined : obj(c['decisions'], 'decisions');
+      const table = d === undefined || d['table'] === null || d['table'] === undefined ? null : obj(d['table'], 'decisions.table');
+      return {
+        candidateId: str(c['candidateId'], 'candidateId'),
+        processId: str(c['processId'], 'processId'),
+        kind: str(c['kind'], 'kind') === 'decisions' ? 'decisions' : 'workflow',
+        rank: num(c['rank'], 'rank'),
+        title: str(c['title'], 'title'),
+        composable: bool(c['composable'], 'composable'),
+        blockers: strArr(c['blockers'] ?? [], 'blockers'),
+        actions: {
+          perDay: numOrNull(a['perDay'], 'actions.perDay'),
+          perBatch: num(a['perBatch'], 'actions.perBatch'),
+          basis: str(a['basis'], 'actions.basis'),
+        },
+        risk: {
+          level: level === 'high' ? 'high' : level === 'medium' ? 'medium' : 'low',
+          reasons: strArr(r['reasons'] ?? [], 'risk.reasons'),
+        },
+        goal: str(obj(c['goal'], 'goal')['text'], 'goal.text'),
+        ...(d !== undefined
+          ? {
+              decisions: {
+                readingId: str(d['readingId'], 'decisions.readingId'),
+                table:
+                  table === null
+                    ? null
+                    : {
+                        connectionId: str(table['connectionId'], 'table.connectionId'),
+                        proposalId: str(table['proposalId'], 'table.proposalId'),
+                        label: str(table['label'], 'table.label'),
+                      },
+                columns: arr(d['columns'] ?? [], 'decisions.columns').map((y, j) => {
+                  const col = obj(y, `columns[${j}]`);
+                  return { input: str(col['input'], 'input'), column: typeof col['column'] === 'string' ? col['column'] : null };
+                }),
+              },
+            }
+          : {}),
+      };
+    }),
+    unplaced: arr(m['unplaced'] ?? [], 'unplaced').map((x, i) => {
+      const u = obj(x, `unplaced[${i}]`);
+      return {
+        connectionId: str(u['connectionId'], 'connectionId'),
+        proposalId: str(u['proposalId'], 'proposalId'),
+        label: str(u['label'], 'label'),
+      };
+    }),
+    notScanned: strArr(m['notScanned'] ?? [], 'notScanned'),
+  };
+}
+
+export interface DecisionRunView {
+  readonly decisionRunId: string;
+  readonly table: string;
+  readonly rows: number;
+  readonly byDecision: Readonly<Record<string, number>>;
+  readonly decisions: readonly {
+    readonly row: number;
+    readonly decision: string;
+    readonly target: string | null;
+    readonly reason: string | null;
+    readonly rules: readonly string[];
+    readonly missing: readonly string[];
+  }[];
+  readonly at: string;
+}
+export function parseDecisionRun(v: unknown): DecisionRunView {
+  const r = obj(v, 'decisionRun');
+  return {
+    decisionRunId: str(r['decisionRunId'], 'decisionRunId'),
+    table: str(obj(r['table'], 'table')['label'], 'table.label'),
+    rows: num(r['rows'], 'rows'),
+    byDecision: Object.fromEntries(
+      Object.entries(obj(r['byDecision'] ?? {}, 'byDecision')).map(([k, n]) => [k, num(n, `byDecision.${k}`)]),
+    ),
+    decisions: arr(r['decisions'], 'decisions').map((x, i) => {
+      const d = obj(x, `decisions[${i}]`);
+      return {
+        row: num(d['row'], 'row'),
+        decision: str(d['decision'], 'decision'),
+        target: typeof d['target'] === 'string' ? d['target'] : null,
+        reason: typeof d['reason'] === 'string' ? d['reason'] : null,
+        rules: strArr(d['rules'] ?? [], 'rules'),
+        missing: d['missing'] === undefined ? [] : strArr(d['missing'], 'missing'),
+      };
+    }),
+    at: str(r['at'], 'at'),
+  };
+}
+
+/** What composing a candidate gave: a decision run (shadow), a workflow definition, or the one question the platform asks. */
+export type ComposedCandidate =
+  | { readonly kind: 'decisions'; readonly run: DecisionRunView }
+  | { readonly kind: 'workflow'; readonly definitionId: string }
+  | { readonly kind: 'question'; readonly question: string };
+export function parseComposedCandidate(v: unknown): ComposedCandidate {
+  const o = obj(v, 'body');
+  if (o['decisionRun'] !== undefined) return { kind: 'decisions', run: parseDecisionRun(o['decisionRun']) };
+  if (o['definition'] === null || o['definition'] === undefined) {
+    const sel = o['selection'] === undefined ? {} : obj(o['selection'], 'selection');
+    return {
+      kind: 'question',
+      question:
+        optStr(sel['question'], 'selection.question') ?? optStr(sel['reason'], 'selection.reason') ?? 'The goal did not select a workflow.',
+    };
+  }
+  return { kind: 'workflow', definitionId: str(obj(o['definition'], 'definition')['definitionId'], 'definition.definitionId') };
+}
+
+/** G-3b — a manual's rules as XO read them: each rule with where it came from, and the decision sentences still open. */
+export interface ProposedStepView {
+  readonly kind: 'gate' | 'assign' | 'finish';
+  readonly when?: string;
+  readonly decision?: string;
+  readonly target?: string;
+  readonly reason?: string;
+  readonly set?: Readonly<Record<string, string>>;
+  readonly amount?: string;
+}
+export interface ClauseProposalView {
+  readonly quote: string;
+  readonly facts: readonly {
+    readonly name: string;
+    readonly type: string;
+    readonly description: string;
+    readonly enum?: readonly string[];
+  }[];
+  readonly step: ProposedStepView;
+  readonly more?: readonly ProposedStepView[];
+}
+export interface RuleReadingView {
+  readonly readingId: string;
+  readonly sourceId: string;
+  readonly createdAt: string;
+  readonly updatedAt: string;
+  readonly mode: string;
+  readonly decisionSentences: number;
+  readonly recognizedSentences: number;
+  readonly acceptedFromModel: number;
+  readonly open: readonly {
+    readonly sentence: string;
+    readonly section: string;
+    readonly reasons: readonly string[];
+    readonly proposal?: ClauseProposalView;
+  }[];
+  readonly rules: readonly {
+    readonly id: string;
+    readonly kind: string;
+    readonly origin: string;
+    readonly sentence?: string;
+    readonly when?: string | null;
+    readonly outcome?: { readonly decision: string; readonly target?: string; readonly reason: string };
+    readonly set?: Readonly<Record<string, string>>;
+  }[];
+  readonly treeBuilt: boolean;
+  readonly heldApprovals: boolean;
+  readonly treeProblems: readonly string[];
+  readonly ledger: { readonly accepted: number; readonly rejected: number };
+}
+const strRecord = (v: unknown, path: string): Readonly<Record<string, string>> =>
+  Object.fromEntries(Object.entries(obj(v, path)).map(([k, x]) => [k, str(x, `${path}.${k}`)]));
+function parseStep(v: unknown, path: string): ProposedStepView {
+  const s = obj(v, path);
+  const kind = str(s['kind'], `${path}.kind`);
+  return {
+    kind: kind === 'assign' ? 'assign' : kind === 'finish' ? 'finish' : 'gate',
+    ...(typeof s['when'] === 'string' ? { when: s['when'] } : {}),
+    ...(typeof s['decision'] === 'string' ? { decision: s['decision'] } : {}),
+    ...(typeof s['target'] === 'string' ? { target: s['target'] } : {}),
+    ...(typeof s['reason'] === 'string' ? { reason: s['reason'] } : {}),
+    ...(typeof s['amount'] === 'string' ? { amount: s['amount'] } : {}),
+    ...(s['set'] !== undefined ? { set: strRecord(s['set'], `${path}.set`) } : {}),
+  };
+}
+function parseProposal(v: unknown, path: string): ClauseProposalView {
+  const p = obj(v, path);
+  return {
+    quote: str(p['quote'], `${path}.quote`),
+    facts: arr(p['facts'] ?? [], `${path}.facts`).map((x, i) => {
+      const f = obj(x, `${path}.facts[${i}]`);
+      return {
+        name: str(f['name'], 'fact.name'),
+        type: str(f['type'], 'fact.type'),
+        description: str(f['description'] ?? '', 'fact.description'),
+        ...(f['enum'] !== undefined ? { enum: strArr(f['enum'], 'fact.enum') } : {}),
+      };
+    }),
+    step: parseStep(p['step'], `${path}.step`),
+    ...(p['more'] !== undefined ? { more: arr(p['more'], `${path}.more`).map((x, i) => parseStep(x, `${path}.more[${i}]`)) } : {}),
+  };
+}
+export function parseRuleReading(v: unknown): RuleReadingView {
+  const r = obj(obj(v, 'body')['reading'], 'reading');
+  const ledger = obj(r['ledger'] ?? {}, 'ledger');
+  return {
+    readingId: str(r['readingId'], 'readingId'),
+    sourceId: str(r['sourceId'], 'sourceId'),
+    createdAt: str(r['createdAt'], 'createdAt'),
+    updatedAt: str(r['updatedAt'], 'updatedAt'),
+    mode: str(r['mode'] ?? 'local', 'mode'),
+    decisionSentences: num(r['decisionSentences'] ?? 0, 'decisionSentences'),
+    recognizedSentences: num(r['recognizedSentences'] ?? 0, 'recognizedSentences'),
+    acceptedFromModel: num(r['acceptedFromModel'] ?? 0, 'acceptedFromModel'),
+    open: arr(r['open'], 'open').map((x, i) => {
+      const o = obj(x, `open[${i}]`);
+      return {
+        sentence: str(o['sentence'], 'sentence'),
+        section: str(o['section'] ?? '', 'section'),
+        reasons: strArr(o['reasons'] ?? [], 'reasons'),
+        ...(o['proposal'] !== undefined ? { proposal: parseProposal(o['proposal'], `open[${i}].proposal`) } : {}),
+      };
+    }),
+    rules: arr(r['rules'], 'rules').map((x, i) => {
+      const s = obj(x, `rules[${i}]`);
+      const out = s['outcome'] === undefined ? undefined : obj(s['outcome'], 'outcome');
+      return {
+        id: str(s['id'], 'id'),
+        kind: str(s['kind'], 'kind'),
+        origin: str(s['origin'] ?? 'pattern', 'origin'),
+        ...(typeof s['sentence'] === 'string' ? { sentence: s['sentence'] } : {}),
+        ...(s['when'] !== undefined ? { when: typeof s['when'] === 'string' ? s['when'] : null } : {}),
+        ...(out !== undefined
+          ? {
+              outcome: {
+                decision: str(out['decision'], 'outcome.decision'),
+                ...(typeof out['target'] === 'string' ? { target: out['target'] } : {}),
+                reason: str(out['reason'] ?? '', 'outcome.reason'),
+              },
+            }
+          : {}),
+        ...(s['set'] !== undefined ? { set: strRecord(s['set'], 'set') } : {}),
+      };
+    }),
+    treeBuilt: bool(r['treeBuilt'], 'treeBuilt'),
+    heldApprovals: bool(r['heldApprovals'], 'heldApprovals'),
+    treeProblems: strArr(r['treeProblems'] ?? [], 'treeProblems'),
+    ledger: { accepted: num(ledger['accepted'] ?? 0, 'ledger.accepted'), rejected: num(ledger['rejected'] ?? 0, 'ledger.rejected') },
+  };
+}
+export function parseRuleReadingDecided(v: unknown): {
+  readonly reading: RuleReadingView;
+  readonly refused: readonly { readonly sentence: string; readonly reasons: readonly string[] }[];
+} {
+  const o = obj(v, 'body');
+  return {
+    reading: parseRuleReading(v),
+    refused: arr(o['refused'] ?? [], 'refused').map((x, i) => {
+      const r = obj(x, `refused[${i}]`);
+      return { sentence: str(r['sentence'], 'sentence'), reasons: strArr(r['reasons'] ?? [], 'reasons') };
+    }),
+  };
+}
+export interface RuleReadingSummary {
+  readonly readingId: string;
+  readonly sourceId: string;
+  readonly title: string;
+  readonly createdAt: string;
+  readonly updatedAt: string;
+  readonly acceptedFromModel: number;
+  /** null: its source can no longer be read */
+  readonly open: number | null;
+}
+export function parseRuleReadings(v: unknown): RuleReadingSummary[] {
+  return arr(obj(v, 'body')['readings'], 'readings').map((x, i) => {
+    const r = obj(x, `readings[${i}]`);
+    return {
+      readingId: str(r['readingId'], 'readingId'),
+      sourceId: str(r['sourceId'], 'sourceId'),
+      title: str(r['title'] ?? '', 'title'),
+      createdAt: str(r['createdAt'], 'createdAt'),
+      updatedAt: str(r['updatedAt'], 'updatedAt'),
+      acceptedFromModel: num(r['acceptedFromModel'] ?? 0, 'acceptedFromModel'),
+      open: r['open'] === null ? null : num(r['open'], 'open'),
+    };
+  });
+}

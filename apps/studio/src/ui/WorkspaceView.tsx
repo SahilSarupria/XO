@@ -64,6 +64,7 @@ import { askPlaceholder, PLACE_SECTION } from '../domain/ask';
 import type { AskPlace } from '../platform/wire-ask';
 import { WorkspaceMenu } from './WorkspaceMenu';
 import type { FrameLayout } from './AppChrome';
+import { BusinessMap } from './BusinessMap';
 
 type View = Section;
 
@@ -743,6 +744,7 @@ export function WorkspaceView(props: {
                 key={view}
                 initial={view === 'knowledge' ? 'records' : 'known'}
                 known={<WhatXoKnows workspaceId={ws} {...(props.workspace.role !== undefined ? { role: props.workspace.role } : {})} />}
+                business={<BusinessMap workspaceId={ws} role={props.workspace.role} onOpenWorkflow={(id) => openWorkflow(id)} />}
                 records={<KnowledgeSection />}
               />
             ) : null}
