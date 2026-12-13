@@ -29,7 +29,7 @@ export interface PlanWorkflowRef {
   };
 }
 
-export type RunTrigger = 'person' | 'schedule' | 'new_documents' | 'application_event' | 'retry';
+export type RunTrigger = 'person' | 'schedule' | 'new_documents' | 'application_event' | 'webhook' | 'retry';
 
 export interface TriggerState {
   readonly paused?: boolean;

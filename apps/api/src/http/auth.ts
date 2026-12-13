@@ -100,6 +100,8 @@ export interface AuthDeps {
   readonly oidc?: OidcAuthDeps;
   /** Extra unauthenticated paths, present only when a feature that registers them is enabled (so a disabled feature leaves the exempt set — and every response — unchanged). */
   readonly extraPublicPaths?: readonly string[];
+  /** C5: path prefixes with no credential (inbound webhooks: each delivery proves itself by its system's signature). */
+  readonly extraPublicPrefixes?: readonly string[];
 }
 
 async function authenticateApiKey(
@@ -222,6 +224,7 @@ export function createAuthMiddleware(deps: AuthDeps): Middleware {
 
   return async (req, next) => {
     if (exempt.has(req.path)) return next();
+    if (deps.extraPublicPrefixes?.some((p) => req.path.startsWith(p) && req.path.length > p.length) === true) return next();
 
     const token = extractBearerToken(req);
     if (token === undefined || token.length === 0) {

@@ -1,4 +1,5 @@
 import { suppressedContacts } from './protection/data-requests.js';
+import { HOOK_PUBLIC_PREFIX } from './routes/inbound-hook-routes.js';
 import { sendLedgerDir } from './email/send-ledger.js';
 import type { SendContext } from './ledgers/sending.js';
 import { companyDomainJoin } from './organizations/domain-join.js';
@@ -503,6 +504,8 @@ export function buildRouter(deps: ServerDeps = {}): Router {
         // ADR 0093: an attached application's own key (xoapp.…) is checked by those routes, never a person's credential
         ...APP_PATHS,
       ],
+      // C5: inbound webhooks prove themselves by their system's signature over the bytes received, never by a credential
+      extraPublicPrefixes: [HOOK_PUBLIC_PREFIX],
     }),
   );
   // UW-1 (ADR 0010): the instance's single authorization point (see auth/authorization-point.ts). A host that also runs the scheduler

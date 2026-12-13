@@ -52,6 +52,48 @@ export const platformPaths = {
   '/runtime/context': { get: moved('GET', '/workspaces/{workspaceId}/runtime/context') },
   '/runtime/execute': { post: moved('POST', '/workspaces/{workspaceId}/runtime/execute') },
 
+  // ---- C5: inbound webhooks per system --------------------------------------------------------------------------------------
+  '/workspaces/{workspaceId}/inbound-hooks': {
+    post: {
+      ...op(
+        'Add an inbound webhook: which system sends it, its signing secret, and the workflow it starts (manage; recent sign-in)',
+        'Body `{ name, scheme, secret?, workflowId }`. `scheme` is stripe, slack, github, shopify, razorpay, svix or xo. The secret is the one the system shows for the webhook; for `xo` XO makes one and answers it once. The secret is kept sealed and never shown again. `workflowId` is a workflow XO built from a goal. Answers `{ hook, path, secret? }`: give the system the instance address followed by `path`.',
+        {
+          '201': r('{ hook, path, secret? }'),
+          '400': r('Invalid name, scheme, secret or workflow'),
+          '412': r('XO_CREDENTIALS_KEY is not set'),
+        },
+        pathParam('workspaceId'),
+      ),
+      'x-xo-permission': 'manage',
+    },
+    get: {
+      ...op('The inbound webhooks, never their secrets (read)', '', { '200': r('{ hooks }') }, pathParam('workspaceId')),
+      'x-xo-permission': 'read',
+    },
+  },
+  '/workspaces/{workspaceId}/inbound-hooks/{hookId}': {
+    delete: {
+      ...op('Remove an inbound webhook (manage)', '', { '200': r('{ removed }') }, pathParam('workspaceId', 'hookId')),
+      'x-xo-permission': 'manage',
+    },
+  },
+  '/hooks/{hookId}': {
+    post: {
+      summary: 'A system’s delivery to an inbound webhook (C5): proved by its signature only',
+      description:
+        'No credential: the signature of the hook’s scheme over the exact bytes received is checked first (Stripe-Signature, X-Slack-Signature, X-Hub-Signature-256, X-Shopify-Hmac-Sha256, X-Razorpay-Signature, svix-signature, x-xo-signature). A scheme with a timestamp refuses one older than 5 minutes; an event id seen before (the provider’s id, or the body’s SHA-256) is answered 200 `{ duplicate: true }` and starts nothing. Accepted: 202 with `started` (a run id) or `queued` (RT10) or `refused` (a stop or a full day of sending). Up to 1 MB. The body is not kept.',
+      security: [],
+      ...pathParam('hookId'),
+      responses: {
+        '202': r('{ accepted, started? | queued? | refused? }'),
+        '200': r('{ accepted: false, duplicate: true }: a replay'),
+        '401': r('Not signed by the system this webhook expects, or too old'),
+        '404': r('No such webhook'),
+      },
+    },
+  },
+
   // ---- the instance's own audit log ------------------------------------------------------------------------------------------
   '/audit/events': {
     get: op(

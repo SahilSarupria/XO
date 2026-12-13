@@ -437,3 +437,7 @@ Each item names the workstream that owns the fix. None is fixed by UW-0 except w
   Use `masked_hosted` wherever data must not leave as itself.
 - **Chat.** A conversation is reopened from the address; Back to an earlier conversation in the browser's history opens the chat but
   not that conversation.
+
+## Inbound webhooks (C5)
+
+- `POST /hooks/:hookId` verifies Stripe, Slack, GitHub, Shopify, Razorpay, Svix and XO's own signatures over the exact bytes, refuses a delivery older than 5 minutes where the scheme carries a time, and accepts each event id once for 7 days (`apps/api/test/inbound-hooks.test.ts`). Each scheme is tested against signatures computed as the provider documents them, not against the providers themselves. A delivery starts a workflow XO built from a goal; it does not yet pass the delivery's fields into the run as inputs.

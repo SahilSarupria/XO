@@ -1,4 +1,5 @@
 import { registerDataRequestRoutes } from './data-request-routes.js';
+import { registerInboundHookRoutes } from './inbound-hook-routes.js';
 import { registerEncryptionRoutes } from './encryption-routes.js';
 import { registerRetentionRoutes } from './retention-routes.js';
 import { registerErasureRoutes } from './erasure-routes.js';
@@ -377,5 +378,10 @@ export function registerRoutes(router: Router, deps: RegisterRoutesDeps): void {
     // S7: the platform log's external anchors, when the instance has an anchor sink
     platformAnchors !== undefined ? { list: () => platformAnchors.list('platform:instance') } : undefined,
   );
+  registerInboundHookRoutes(router, {
+    workspaceStore: deps.workspaceStore,
+    dataConfig: deps.workspaceDataConfig,
+    env: deps.env ?? process.env,
+  });
   if (deps.connect !== undefined) registerConnectRoutes(router, deps.connect);
 }
