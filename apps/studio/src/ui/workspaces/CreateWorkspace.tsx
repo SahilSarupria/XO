@@ -3,6 +3,7 @@ import type { Workspace } from '../../platform/wire';
 import { roleLabel } from '../../domain/access';
 import { checkEmail } from '../signin/SignInPage';
 import { Glyph, REGION_CHOICES, ScreenFrame, hueOf, initialOf } from './parts';
+import { SampleStarter } from './SampleStarter';
 
 export type InviteRole = 'publisher' | 'reviewer' | 'viewer';
 export interface NewWorkspace {
@@ -33,6 +34,8 @@ export function CreateWorkspace(props: {
   onBack: () => void;
   onSwitchAccount: () => void;
   toasts?: ReactNode;
+  /** P-6: a sample was opened as a new workspace. Absent: samples are not offered here. */
+  onSample?: (workspaceId: string, name: string) => Promise<void> | void;
 }) {
   const [name, setName] = useState(props.initial?.name ?? '');
   const [kind, setKind] = useState<'team' | 'personal'>(props.initial?.kind ?? 'team');
@@ -362,6 +365,7 @@ export function CreateWorkspace(props: {
         </form>
 
         <aside className="wk-side">
+          {props.onSample !== undefined ? <SampleStarter onOpened={props.onSample} /> : null}
           <section className="wk-card wk-preview" aria-label="Preview">
             <div className="wk-di">How it will appear in your list</div>
             <div className="wk-row" aria-hidden="true">

@@ -941,3 +941,28 @@
     transition: none !important;
   }
 }
+
+/* P-6: samples to start from, in the create screen's side column */
+.wk-samples {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 12px;
+}
+.wk-samples li {
+  display: grid;
+  gap: 4px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line, rgba(127, 127, 127, 0.2));
+}
+.wk-samples li:first-child {
+  border-top: 0;
+  padding-top: 0;
+}
+.wk-samples small {
+  color: var(--muted, inherit);
+}
+.wk-samples .wk-btn {
+  justify-self: start;
+}

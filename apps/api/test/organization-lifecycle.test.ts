@@ -196,6 +196,12 @@ test('P-2: deletion: closed during the grace period, cancellable, then removed f
       assert.equal((await a.server.request('POST', `/organizations/${a.org}/deletion`, { confirmName: 'nope' })).status, 400);
       const del = await a.server.request('POST', `/organizations/${a.org}/deletion`, { confirmName: 'Acme' });
       assert.equal(del.status, 202, del.bodyText);
+      // the organization says it is going, and when (Studio shows it with a way to cancel)
+      const shown = (await a.server.request('GET', `/organizations/${a.org}`)).json<{
+        deletion?: { purgeAfter: string; certificateId?: string };
+      }>();
+      assert.equal(shown.deletion?.purgeAfter, del.json<{ deletion: { purgeAfter: string } }>().deletion.purgeAfter);
+      assert.match(shown.deletion?.certificateId ?? '', /^del_[0-9a-f]{20}$/);
       // closed: every workspace is gone from view, but nothing is removed and an owner can still export or cancel
       assert.equal((await a.server.request('GET', `/workspaces/${a.ws}`)).status, 404);
       assert.equal((await a.server.request('POST', `/organizations/${a.org}/export`, {})).status, 200);

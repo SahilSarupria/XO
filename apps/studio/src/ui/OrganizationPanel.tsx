@@ -1,7 +1,16 @@
+/**
+ * Organisation admin (P-1, P-2, P-3, P-6, S4, S9). For each organization the person belongs to: who is in it and with which role,
+ * invites by code, its workspaces, its plan and this month's usage, its keys, its company domains, its activity, and — for an
+ * owner — a complete export and deletion with a grace period. Every action is the platform's: this screen shows what it answers,
+ * says what each action does before it is taken, and asks for the name before anything that cannot be undone.
+ */
 import { useState } from 'react';
-import type { ApiProblem } from '../platform/client';
+import { downloadText } from '../domain/download';
+import type { ApiProblem, Result } from '../platform/client';
 import type { CompanyDomain, OrganizationSummary } from '../platform/wire-sources';
-import { Badge, Button, loadedValue, ProblemNotice, Skeleton, useLoad } from './primitives';
+import type { CreatedInvite, Meter, OrgDetail, OrgRole } from '../platform/wire-org';
+import { Banner, Button as KitButton, ConfirmButton, DataTable, Disclosure, Field, Progress, Select, TextArea, TextField } from './kit';
+import { Badge, Button, formatBytes, formatWhen, loadedValue, ProblemNotice, Skeleton, useLoad } from './primitives';
 import { useSession } from './session';
 
 const STATE_LABEL = {
@@ -10,11 +19,37 @@ const STATE_LABEL = {
   lapsed: 'Record missing: joining paused',
 } as const;
 const STATE_TONE = { waiting_for_dns: 'neutral', verified: 'success', lapsed: 'warning' } as const;
+const ROLE_WORDS: Readonly<Record<OrgRole, string>> = { owner: 'Owner', admin: 'Admin', member: 'Member' };
+const ROLE_HELP =
+  'Owners can do everything, including deleting the organization. Admins manage members and workspaces. Members use the workspaces they are given.';
+const METER_WORDS: Readonly<Record<Meter, string>> = {
+  runsPerMonth: 'Workflow runs this month',
+  modelCallsPerMonth: 'Model calls this month',
+  storageBytes: 'Storage',
+  connectedSources: 'Connected sources',
+  members: 'Members',
+};
 
-/**
- * The person's organizations, and for an organization they own or administer, its company domains (ADR 0077): once a domain is
- * verified, colleagues who sign in with a verified address there join as members by themselves.
- */
+type Act = () => Promise<Result<unknown>>;
+/** Runs one action at a time; keeps the platform's refusal to show next to the action. */
+function useAct(after?: () => void) {
+  const [busy, setBusy] = useState<string | undefined>(undefined);
+  const [problem, setProblem] = useState<ApiProblem | undefined>(undefined);
+  const run = async (key: string, fn: Act): Promise<unknown> => {
+    setBusy(key);
+    setProblem(undefined);
+    const r = await fn();
+    setBusy(undefined);
+    if (!r.ok) {
+      setProblem(r.problem);
+      return undefined;
+    }
+    after?.();
+    return r.value;
+  };
+  return { busy, problem, run, clear: () => setProblem(undefined) };
+}
+
 export function OrganizationPanel() {
   const { client } = useSession();
   const orgs = useLoad(() => client.organizations(), [client]);
@@ -25,15 +60,675 @@ export function OrganizationPanel() {
     <div className="stack">
       {list.length === 0 ? <p className="muted small">You are not in an organization yet.</p> : null}
       {list.map((o) => (
-        <section key={o.orgId} className="xoi-card stack" aria-label={o.name}>
-          <div className="row">
-            <h3>{o.name}</h3>
-            <Badge tone="neutral">{o.role}</Badge>
-            <span className="small muted">{o.memberCount === 1 ? '1 member' : `${o.memberCount} members`}</span>
-          </div>
-          {!o.personal && (o.role === 'owner' || o.role === 'admin') ? <Domains org={o} /> : null}
-        </section>
+        <OrgCard key={o.orgId} org={o} onChanged={orgs.reload} />
       ))}
+      <JoinOrCreate onChanged={orgs.reload} />
+    </div>
+  );
+}
+
+/** Join an organization with the code an owner or admin gave you, or start a new one. */
+function JoinOrCreate(props: { onChanged: () => void }) {
+  const { client } = useSession();
+  const [code, setCode] = useState('');
+  const [name, setName] = useState('');
+  const [note, setNote] = useState<string | undefined>(undefined);
+  const act = useAct();
+  return (
+    <section className="xoi-card stack" aria-label="Join or start an organization">
+      <h3>Join or start an organization</h3>
+      <form
+        className="stack"
+        onSubmit={(e) => {
+          e.preventDefault();
+          void act
+            .run('join', () => client.acceptOrgInvite(code))
+            .then((v) => {
+              if (v === undefined) return;
+              const j = v as { name: string; role: OrgRole };
+              setNote(`You joined ${j.name} as ${ROLE_WORDS[j.role].toLowerCase()}.`);
+              setCode('');
+              props.onChanged();
+            });
+        }}
+      >
+        <Field label="Invite code" hint="An owner or admin of the organization gives you this code. It works once, for 7 days.">
+          <TextField value={code} onChange={(e) => setCode(e.target.value)} autoComplete="off" spellCheck={false} />
+        </Field>
+        <div className="row">
+          <Button type="submit" disabled={code.trim().length < 20} pending={act.busy === 'join'}>
+            Join
+          </Button>
+        </div>
+      </form>
+      <form
+        className="stack"
+        onSubmit={(e) => {
+          e.preventDefault();
+          void act
+            .run('create', () => client.createOrganization(name.trim()))
+            .then((v) => {
+              if (v === undefined) return;
+              setNote(`${name.trim()} is ready. You are its owner.`);
+              setName('');
+              props.onChanged();
+            });
+        }}
+      >
+        <Field label="New organization's name" hint="You become its owner. Workspaces you create in it belong to it.">
+          <TextField value={name} maxLength={120} onChange={(e) => setName(e.target.value)} />
+        </Field>
+        <div className="row">
+          <Button type="submit" variant="secondary" disabled={name.trim() === ''} pending={act.busy === 'create'}>
+            Start the organization
+          </Button>
+        </div>
+      </form>
+      {note !== undefined ? (
+        <p role="status" className="small">
+          {note}
+        </p>
+      ) : null}
+      {act.problem !== undefined ? <ProblemNotice problem={act.problem} /> : null}
+    </section>
+  );
+}
+
+function OrgCard(props: { org: OrganizationSummary; onChanged: () => void }) {
+  const { client } = useSession();
+  const o = props.org;
+  const detail = useLoad(() => client.organization(o.orgId), [client, o.orgId]);
+  const d = loadedValue(detail.state);
+  const manages = o.role === 'owner' || o.role === 'admin';
+  const owner = o.role === 'owner';
+  const reload = () => {
+    detail.reload();
+    props.onChanged();
+  };
+  return (
+    <section className="xoi-card stack" aria-label={o.name}>
+      <div className="row">
+        <h3>{o.name}</h3>
+        <Badge tone="neutral">{ROLE_WORDS[o.role as OrgRole] ?? o.role}</Badge>
+        <span className="small muted">{o.memberCount === 1 ? '1 member' : `${o.memberCount} members`}</span>
+        {o.personal ? <span className="small muted">Your personal organization</span> : null}
+      </div>
+      {d?.deletion !== undefined ? <DeletionPending org={d} canCancel={owner} onChanged={reload} /> : null}
+      {detail.state.phase === 'error' ? <ProblemNotice problem={detail.state.problem} onRetry={detail.reload} /> : null}
+      {d !== undefined && manages ? (
+        <Disclosure summary={`Members (${d.members.length})`}>
+          <Members org={d} onChanged={reload} />
+        </Disclosure>
+      ) : null}
+      {manages && !o.personal ? (
+        <Disclosure summary="Invite people">
+          <Invites org={o} />
+        </Disclosure>
+      ) : null}
+      {manages ? (
+        <Disclosure summary="Workspaces">
+          <Workspaces orgId={o.orgId} />
+        </Disclosure>
+      ) : null}
+      <Disclosure summary="Plan and usage">
+        <PlanAndUsage orgId={o.orgId} owner={owner} />
+      </Disclosure>
+      {manages ? (
+        <Disclosure summary="Encryption keys">
+          <Keys org={o} owner={owner} />
+        </Disclosure>
+      ) : null}
+      {!o.personal && manages ? (
+        <Disclosure summary="Company domains">
+          <Domains org={o} />
+        </Disclosure>
+      ) : null}
+      {manages ? (
+        <Disclosure summary="Activity">
+          <Activity orgId={o.orgId} />
+        </Disclosure>
+      ) : null}
+      {owner && d !== undefined && d.deletion === undefined ? (
+        <Disclosure summary="Export or delete">
+          <ExportAndDelete org={d} onChanged={reload} />
+        </Disclosure>
+      ) : null}
+    </section>
+  );
+}
+
+function DeletionPending(props: { org: OrgDetail; canCancel: boolean; onChanged: () => void }) {
+  const { client } = useSession();
+  const act = useAct(props.onChanged);
+  const del = props.org.deletion!;
+  return (
+    <Banner
+      tone="danger"
+      title={`This organization will be deleted after ${formatWhen(del.purgeAfter)}.`}
+      action={
+        props.canCancel ? (
+          <Button
+            variant="secondary"
+            pending={act.busy === 'cancel'}
+            onClick={() => act.run('cancel', () => client.cancelOrgDeletion(props.org.orgId))}
+          >
+            Cancel the deletion
+          </Button>
+        ) : undefined
+      }
+    >
+      <p>
+        Its workspaces are closed until then. Nothing is removed yet: an owner can still export everything or cancel.
+        {del.certificateId !== undefined ? ` The certificate of deletion will be ${del.certificateId}.` : ''}
+      </p>
+      {act.problem !== undefined ? <ProblemNotice problem={act.problem} /> : null}
+    </Banner>
+  );
+}
+
+function Members(props: { org: OrgDetail; onChanged: () => void }) {
+  const { client } = useSession();
+  const act = useAct(props.onChanged);
+  const [who, setWho] = useState('');
+  const [role, setRole] = useState<OrgRole>('member');
+  const owner = props.org.role === 'owner';
+  // an admin moves members and admins, never an owner; only an owner makes an owner
+  const choices = (owner ? ['owner', 'admin', 'member'] : ['admin', 'member']) as OrgRole[];
+  const owners = props.org.members.filter((m) => m.role === 'owner').length;
+  return (
+    <div className="stack">
+      <p className="small muted">{ROLE_HELP}</p>
+      <DataTable
+        caption={`Members of ${props.org.name}`}
+        rowKey={(m) => m.identityId}
+        rows={props.org.members}
+        columns={[
+          { id: 'who', header: 'Person', primary: true, cell: (m) => <code>{m.identityId}</code>, sortValue: (m) => m.identityId },
+          {
+            id: 'role',
+            header: 'Role',
+            sortValue: (m) => m.role,
+            cell: (m) =>
+              m.role === 'owner' && !owner ? (
+                ROLE_WORDS[m.role]
+              ) : (
+                <Field label={`Role of ${m.identityId}`}>
+                  <Select
+                    value={m.role}
+                    options={(owner ? (['owner', 'admin', 'member'] as OrgRole[]) : choices).map((r) => ({
+                      value: r,
+                      label: ROLE_WORDS[r],
+                    }))}
+                    disabled={act.busy !== undefined || (m.role === 'owner' && owners === 1)}
+                    onChange={(e) =>
+                      void act.run(`role:${m.identityId}`, () =>
+                        client.setOrgMemberRole(props.org.orgId, m.identityId, e.target.value as OrgRole),
+                      )
+                    }
+                  />
+                </Field>
+              ),
+          },
+          {
+            id: 'since',
+            header: 'Since',
+            cell: (m) => (m.addedAt !== undefined ? formatWhen(m.addedAt) : '—'),
+            sortValue: (m) => m.addedAt ?? '',
+          },
+        ]}
+        rowAction={(m) =>
+          m.role === 'owner' && (!owner || owners === 1) ? null : (
+            <ConfirmButton
+              variant="danger"
+              consequence={`${m.identityId} leaves the organization and every workspace of it.`}
+              confirmLabel="Remove"
+              onConfirm={() => void act.run(`rm:${m.identityId}`, () => client.removeOrgMember(props.org.orgId, m.identityId))}
+            >
+              Remove
+            </ConfirmButton>
+          )
+        }
+      />
+      <form
+        className="stack"
+        aria-label="Add a member by sign-in id"
+        onSubmit={(e) => {
+          e.preventDefault();
+          void act.run('add', () => client.addOrgMember(props.org.orgId, who.trim(), role)).then((v) => v !== undefined && setWho(''));
+        }}
+      >
+        <div className="row">
+          <Field
+            label="Add someone by their sign-in id"
+            hint="The id XO shows for them in a workspace. To add someone who has not signed in yet, invite them instead."
+          >
+            <TextField value={who} onChange={(e) => setWho(e.target.value)} autoComplete="off" spellCheck={false} />
+          </Field>
+          <Field label="As">
+            <Select
+              value={role}
+              options={choices.map((r) => ({ value: r, label: ROLE_WORDS[r] }))}
+              onChange={(e) => setRole(e.target.value as OrgRole)}
+            />
+          </Field>
+        </div>
+        <div className="row">
+          <Button type="submit" variant="secondary" disabled={who.trim() === ''} pending={act.busy === 'add'}>
+            Add
+          </Button>
+        </div>
+      </form>
+      {act.problem !== undefined ? <ProblemNotice problem={act.problem} /> : null}
+    </div>
+  );
+}
+
+function Invites(props: { org: OrganizationSummary }) {
+  const { client } = useSession();
+  const invites = useLoad(() => client.orgInvites(props.org.orgId), [client, props.org.orgId]);
+  const act = useAct(invites.reload);
+  const [role, setRole] = useState<OrgRole>('member');
+  const [email, setEmail] = useState('');
+  const [made, setMade] = useState<CreatedInvite | undefined>(undefined);
+  const roles = (props.org.role === 'owner' ? ['member', 'admin', 'owner'] : ['member', 'admin']) as OrgRole[];
+  const list = loadedValue(invites.state) ?? [];
+  return (
+    <div className="stack">
+      <form
+        className="stack"
+        onSubmit={(e) => {
+          e.preventDefault();
+          void act
+            .run('make', () => client.createOrgInvite(props.org.orgId, role, email))
+            .then((v) => {
+              if (v === undefined) return;
+              setMade(v as CreatedInvite);
+              setEmail('');
+            });
+        }}
+      >
+        <div className="row">
+          <Field label="Role">
+            <Select
+              value={role}
+              options={roles.map((r) => ({ value: r, label: ROLE_WORDS[r] }))}
+              onChange={(e) => setRole(e.target.value as OrgRole)}
+            />
+          </Field>
+          <Field
+            label="Their email"
+            optional
+            hint="XO emails them the code when this instance can send mail. Either way you see the code once."
+          >
+            <TextField type="email" value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="off" />
+          </Field>
+        </div>
+        <div className="row">
+          <Button type="submit" pending={act.busy === 'make'}>
+            Make an invite
+          </Button>
+        </div>
+      </form>
+      {made !== undefined ? (
+        <Banner tone="attention" title="Copy this code now: it is shown once.">
+          <p>
+            <code className="invite-code">{made.code}</code>
+          </p>
+          <p className="small">
+            It makes the person a {ROLE_WORDS[made.role].toLowerCase()} and works until {formatWhen(made.expiresAt)}.
+            {made.mailed ? ' XO also emailed it to them.' : ' Send it to them yourself.'} They sign in to XO, open Settings, Organization,
+            and enter it.
+          </p>
+          <Button variant="quiet" onClick={() => void navigator.clipboard?.writeText(made.code)}>
+            Copy the code
+          </Button>
+        </Banner>
+      ) : null}
+      {invites.state.phase === 'error' ? <ProblemNotice problem={invites.state.problem} onRetry={invites.reload} /> : null}
+      {list.length === 0 && invites.state.phase !== 'loading' ? <p className="small muted">No invite is waiting.</p> : null}
+      {list.length > 0 ? (
+        <DataTable
+          caption="Invites waiting"
+          rowKey={(i) => i.inviteId}
+          rows={list}
+          columns={[
+            { id: 'role', header: 'Role', primary: true, cell: (i) => ROLE_WORDS[i.role] },
+            { id: 'made', header: 'Made', cell: (i) => formatWhen(i.createdAt), sortValue: (i) => i.createdAt },
+            { id: 'until', header: 'Works until', cell: (i) => formatWhen(i.expiresAt), sortValue: (i) => i.expiresAt },
+            { id: 'mailed', header: 'Emailed', cell: (i) => (i.mailed ? 'Yes' : 'No') },
+          ]}
+          rowAction={(i) => (
+            <Button
+              variant="quiet"
+              pending={act.busy === i.inviteId}
+              onClick={() => act.run(i.inviteId, () => client.revokeOrgInvite(props.org.orgId, i.inviteId))}
+            >
+              Revoke
+            </Button>
+          )}
+        />
+      ) : null}
+      {act.problem !== undefined ? <ProblemNotice problem={act.problem} /> : null}
+    </div>
+  );
+}
+
+function Workspaces(props: { orgId: string }) {
+  const { client } = useSession();
+  const ws = useLoad(() => client.orgWorkspaces(props.orgId), [client, props.orgId]);
+  if (ws.state.phase === 'loading') return <Skeleton label="Loading its workspaces" rows={2} />;
+  if (ws.state.phase === 'error') return <ProblemNotice problem={ws.state.problem} onRetry={ws.reload} />;
+  const list = ws.state.value;
+  if (list.length === 0) return <p className="small muted">It has no workspace yet.</p>;
+  return (
+    <DataTable
+      caption="Workspaces of the organization"
+      rowKey={(w) => w.workspaceId}
+      rows={list}
+      columns={[
+        { id: 'name', header: 'Workspace', primary: true, cell: (w) => w.name ?? w.workspaceId, sortValue: (w) => w.name ?? w.workspaceId },
+        { id: 'owner', header: 'Owner', cell: (w) => <code>{w.owner}</code> },
+        { id: 'members', header: 'People', cell: (w) => w.memberCount, sortValue: (w) => w.memberCount },
+        { id: 'created', header: 'Created', cell: (w) => formatWhen(w.createdAt), sortValue: (w) => w.createdAt },
+      ]}
+    />
+  );
+}
+
+function PlanAndUsage(props: { orgId: string; owner: boolean }) {
+  const { client } = useSession();
+  const usage = useLoad(() => client.orgUsage(props.orgId), [client, props.orgId]);
+  const catalog = useLoad(() => client.plans(), [client]);
+  const act = useAct(usage.reload);
+  const [checkout, setCheckout] = useState<string | undefined>(undefined);
+  const u = loadedValue(usage.state);
+  const c = loadedValue(catalog.state);
+  if (usage.state.phase === 'loading') return <Skeleton label="Loading the plan and usage" rows={3} />;
+  if (usage.state.phase === 'error') return <ProblemNotice problem={usage.state.problem} onRetry={usage.reload} />;
+  return (
+    <div className="stack">
+      <p>
+        Plan: <strong>{u!.planName}</strong> <span className="small muted">({u!.month})</span>
+      </p>
+      <div className="stack" aria-label="Usage">
+        {u!.meters.map((m) =>
+          m.allowed === null ? (
+            <p key={m.limit} className="small">
+              {METER_WORDS[m.limit] ?? m.limit}: {m.limit === 'storageBytes' ? formatBytes(m.used) : m.used} (no limit)
+            </p>
+          ) : m.limit === 'storageBytes' ? (
+            <div key={m.limit} className="stack">
+              <Progress
+                label={`${METER_WORDS.storageBytes}: ${formatBytes(m.used)} of ${formatBytes(m.allowed)}`}
+                done={Math.round(m.used / 1024)}
+                total={Math.max(1, Math.round(m.allowed / 1024))}
+              />
+            </div>
+          ) : (
+            <Progress key={m.limit} label={METER_WORDS[m.limit] ?? m.limit} done={m.used} total={m.allowed} />
+          ),
+        )}
+      </div>
+      {props.owner && c !== undefined ? (
+        <div className="stack" aria-label="Change the plan">
+          <h4>Change the plan</h4>
+          <ul className="stack">
+            {c.plans.map((p) => (
+              <li key={p.id} className="row">
+                <strong>{p.name}</strong>
+                <span className="small muted">{p.price === null ? 'Free' : `${p.price.amount} ${p.price.currency} a ${p.price.per}`}</span>
+                {p.id === u!.plan ? (
+                  <Badge tone="success">Current</Badge>
+                ) : (
+                  <KitButton
+                    variant="secondary"
+                    loading={act.busy === p.id}
+                    disabledReason={
+                      p.price !== null && c.billing === 'not configured'
+                        ? 'This instance takes no payments, so paid plans cannot be bought here.'
+                        : undefined
+                    }
+                    onClick={() =>
+                      void act
+                        .run(p.id, () => client.changeOrgPlan(props.orgId, p.id))
+                        .then((v) => {
+                          const r = v as { kind: string; url?: string } | undefined;
+                          if (r?.kind === 'checkout' && r.url !== undefined) setCheckout(r.url);
+                        })
+                    }
+                  >
+                    Choose
+                  </KitButton>
+                )}
+              </li>
+            ))}
+          </ul>
+          {checkout !== undefined ? (
+            <Banner tone="info" title="Finish the payment to change the plan.">
+              <p className="small">The plan changes once the payment provider confirms it.</p>
+              <a href={checkout} target="_blank" rel="noreferrer noopener">
+                Continue to payment
+              </a>
+            </Banner>
+          ) : null}
+        </div>
+      ) : null}
+      {act.problem !== undefined ? <ProblemNotice problem={act.problem} /> : null}
+    </div>
+  );
+}
+
+/** A new random 256-bit key, made in this browser (crypto.getRandomValues), as base64. */
+function newKey(): string {
+  const b = new Uint8Array(32);
+  crypto.getRandomValues(b);
+  return btoa(String.fromCharCode(...b));
+}
+
+function Keys(props: { org: OrganizationSummary; owner: boolean }) {
+  const { client } = useSession();
+  const enc = useLoad(() => client.orgEncryption(props.org.orgId), [client, props.org.orgId]);
+  const act = useAct(enc.reload);
+  const [key, setKey] = useState('');
+  const [made, setMade] = useState(false);
+  const [saved, setSaved] = useState(false);
+  const [note, setNote] = useState<string | undefined>(undefined);
+  if (enc.state.phase === 'loading') return <Skeleton label="Loading the keys" rows={2} />;
+  if (enc.state.phase === 'error') return <ProblemNotice problem={enc.state.problem} onRetry={enc.reload} />;
+  const e = enc.state.value;
+  const sealed = e.atRest === 'on';
+  const k = e.key;
+  const locked = e.workspaces.filter((w) => !w.readable).length;
+  return (
+    <div className="stack">
+      {!sealed ? (
+        <p className="small">
+          This instance does not encrypt data at rest, so there are no keys to manage here. Its operator turns that on.
+        </p>
+      ) : (
+        <>
+          <p className="small">
+            Data at rest is encrypted.{' '}
+            {k.mode === 'instance'
+              ? "The instance's key protects it. An owner can put the organization's own key in charge instead."
+              : k.revokedAt !== undefined
+                ? `The organization's key ${k.keyId} was revoked ${formatWhen(k.revokedAt)}: every workspace is locked until the same key is given again.`
+                : `The organization's own key ${k.keyId} protects it${k.installedAt !== undefined ? ` (since ${formatWhen(k.installedAt)})` : ''}.`}
+          </p>
+          {locked > 0 ? (
+            <Banner tone="danger" title={`${locked === 1 ? '1 workspace is' : `${locked} workspaces are`} locked.`}>
+              <p className="small">They cannot be read until the organization's key is given again.</p>
+            </Banner>
+          ) : null}
+          {props.owner ? (
+            <form
+              className="stack"
+              aria-label="The organization's own key"
+              onSubmit={(ev) => {
+                ev.preventDefault();
+                void act
+                  .run('install', () => client.installOrgKey(props.org.orgId, key))
+                  .then((v) => {
+                    if (v === undefined) return;
+                    setNote('The key is in place. Every workspace of the organization is now protected by it.');
+                    setKey('');
+                    setMade(false);
+                    setSaved(false);
+                  });
+              }}
+            >
+              <Field
+                label={
+                  k.mode === 'customer' && k.revokedAt !== undefined ? 'Give the revoked key again to unlock' : "The organization's own key"
+                }
+                hint="256 bits, as base64 or hex. Keep a copy somewhere safe: if it is revoked and lost, the data it protects cannot be read by anyone."
+              >
+                <TextArea rows={2} value={key} onChange={(ev) => setKey(ev.target.value)} autoComplete="off" spellCheck={false} />
+              </Field>
+              <div className="row">
+                <Button
+                  variant="quiet"
+                  onClick={() => {
+                    setKey(newKey());
+                    setMade(true);
+                    setSaved(false);
+                  }}
+                >
+                  Make a new key here
+                </Button>
+              </div>
+              {made ? (
+                <label className="row small">
+                  <input type="checkbox" checked={saved} onChange={(ev) => setSaved(ev.target.checked)} /> I saved a copy of this key
+                  somewhere safe
+                </label>
+              ) : null}
+              <div className="row">
+                <Button type="submit" disabled={key.trim() === '' || (made && !saved)} pending={act.busy === 'install'}>
+                  Use this key
+                </Button>
+              </div>
+            </form>
+          ) : null}
+          {props.owner ? (
+            <div className="row">
+              <ConfirmButton
+                consequence="Every workspace gets new data keys and everything is encrypted again under them. Nothing is lost."
+                confirmLabel="Rotate the data keys"
+                onConfirm={() =>
+                  void act
+                    .run('rotate', () => client.rotateOrgDataKeys(props.org.orgId))
+                    .then((v) => {
+                      const r = v as { workspaces: number; resealed: number } | undefined;
+                      if (r !== undefined)
+                        setNote(
+                          `New data keys for ${r.workspaces} workspace${r.workspaces === 1 ? '' : 's'}; ${r.resealed} files encrypted again.`,
+                        );
+                    })
+                }
+              >
+                Rotate the data keys
+              </ConfirmButton>
+              {k.mode === 'customer' && k.revokedAt === undefined ? (
+                <ConfirmButton
+                  variant="danger"
+                  consequence="XO destroys its copy of the organization's key. Every workspace of the organization is locked until an owner gives the same key again."
+                  confirmLabel="Revoke the key"
+                  typeToConfirm={props.org.name}
+                  onConfirm={() => void act.run('revoke', () => client.revokeOrgKey(props.org.orgId, props.org.name))}
+                >
+                  Revoke the key
+                </ConfirmButton>
+              ) : null}
+            </div>
+          ) : null}
+        </>
+      )}
+      {note !== undefined ? (
+        <p role="status" className="small">
+          {note}
+        </p>
+      ) : null}
+      {act.problem !== undefined ? <ProblemNotice problem={act.problem} /> : null}
+    </div>
+  );
+}
+
+function Activity(props: { orgId: string }) {
+  const { client } = useSession();
+  const page = useLoad(() => client.orgAuditEvents(props.orgId), [client, props.orgId]);
+  if (page.state.phase === 'loading') return <Skeleton label="Loading the activity" rows={3} />;
+  if (page.state.phase === 'error') return <ProblemNotice problem={page.state.problem} onRetry={page.reload} />;
+  const events = [...page.state.value.events].reverse();
+  if (events.length === 0) return <p className="small muted">Nothing has happened in the organization yet.</p>;
+  return (
+    <DataTable
+      caption="What happened in the organization (newest first)"
+      rowKey={(e) => String(e.seq)}
+      rows={events}
+      columns={[
+        { id: 'at', header: 'When', primary: true, cell: (e) => formatWhen(e.at), sortValue: (e) => e.at },
+        { id: 'what', header: 'What', cell: (e) => e.event.replace(/^organization\./, '').replace(/_/g, ' ') },
+        { id: 'who', header: 'Who', cell: (e) => <code>{e.actor.identityId}</code> },
+        { id: 'result', header: 'Result', cell: (e) => e.result },
+      ]}
+    />
+  );
+}
+
+function ExportAndDelete(props: { org: OrgDetail; onChanged: () => void }) {
+  const { client } = useSession();
+  const act = useAct();
+  const [note, setNote] = useState<string | undefined>(undefined);
+  return (
+    <div className="stack">
+      <h4>Export everything</h4>
+      <p className="small">
+        One file with every workspace of the organization: its records, documents and settings. It needs a recent sign-in.
+      </p>
+      <div className="row">
+        <Button
+          variant="secondary"
+          pending={act.busy === 'export'}
+          onClick={() =>
+            void act
+              .run('export', () => client.exportOrganization(props.org.orgId))
+              .then((v) => {
+                if (typeof v !== 'string') return;
+                downloadText(`${props.org.orgId}-export.json`, v, 'application/json');
+                setNote('The export was downloaded.');
+              })
+          }
+        >
+          Download the export
+        </Button>
+      </div>
+      <h4>Delete the organization</h4>
+      <p className="small">
+        Every workspace closes at once. Nothing is removed during the grace period: you can still export or cancel. After it, XO erases
+        everything and issues a signed certificate of deletion.
+      </p>
+      <ConfirmButton
+        variant="danger"
+        consequence={`${props.org.name} and all its workspaces close now and are erased when the grace period ends.`}
+        confirmLabel="Delete the organization"
+        typeToConfirm={props.org.name}
+        onConfirm={() =>
+          void act
+            .run('delete', () => client.requestOrgDeletion(props.org.orgId, props.org.name))
+            .then((v) => {
+              if (v !== undefined) props.onChanged();
+            })
+        }
+      >
+        Delete the organization
+      </ConfirmButton>
+      {note !== undefined ? (
+        <p role="status" className="small">
+          {note}
+        </p>
+      ) : null}
+      {act.problem !== undefined ? <ProblemNotice problem={act.problem} /> : null}
     </div>
   );
 }
@@ -58,7 +753,6 @@ function Domains(props: { org: OrganizationSummary }) {
   };
   return (
     <div className="stack" aria-label="Company domains">
-      <h4>Company domains</h4>
       <p className="small muted">
         Colleagues who sign in with a verified address at a verified domain join this organization as members. Public mail domains (Gmail,
         Outlook, Rediffmail) cannot be claimed.

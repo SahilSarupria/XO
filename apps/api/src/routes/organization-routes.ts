@@ -174,6 +174,16 @@ export function registerOrganizationRoutes(
     personal: o.personal === true,
     memberCount: o.members.length,
     createdAt: o.createdAt,
+    // P-2 / S9: a deletion in its grace period, so Studio can say when everything goes and offer to cancel or export
+    ...(o.deletion !== undefined
+      ? {
+          deletion: {
+            requestedAt: o.deletion.requestedAt,
+            purgeAfter: o.deletion.purgeAfter,
+            ...(o.deletion.certificateId !== undefined ? { certificateId: o.deletion.certificateId } : {}),
+          },
+        }
+      : {}),
   });
 
   router.post(

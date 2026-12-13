@@ -270,6 +270,14 @@ export function WorkspaceHome(props: { account: ReactNode }) {
           ...(shown.type !== undefined ? { kind: shown.type } : {}),
         }}
         onCreate={create}
+        onSample={async (id, name) => {
+          // the sample heads the list like a workspace the person just made, and opens
+          await client.markOpened(id);
+          await load();
+          leaveAddress();
+          setView({ kind: 'open', id });
+          toasts.say(`${name} is open: its documents are made up.`);
+        }}
         onBack={back}
         onSwitchAccount={switchAccount}
         toasts={tray}

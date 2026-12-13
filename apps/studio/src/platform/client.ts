@@ -345,6 +345,37 @@ import {
   type WorkflowDraft,
   type WorkflowDraftSummary,
 } from './wire-studio';
+import {
+  parseCreatedInvite,
+  parseDeletionCertificate,
+  parseDeletionRequested,
+  parseJoinedOrg,
+  parseKeyRotation,
+  parseOrgDetail,
+  parseOrgEncryption,
+  parseOrgInvites,
+  parseOrgUsage,
+  parseOrgWorkspaces,
+  parsePlanCatalog,
+  parsePlanChange,
+  parseSamples,
+  parseSampleWorkspace,
+  parseWorkspaceDeleted,
+  type CreatedInvite,
+  type DeletionCertificate,
+  type JoinedOrg,
+  type KeyRotation,
+  type OrgDeletion,
+  type OrgDetail,
+  type OrgEncryption,
+  type OrgInvite,
+  type OrgRole,
+  type OrgUsage,
+  type OrgWorkspace,
+  type PlanCatalog,
+  type PlanChange,
+  type SampleOffer,
+} from './wire-org';
 
 /**
  * Every way a call to the platform can end that is not a success. These are kept
@@ -2176,6 +2207,110 @@ export class XoClient {
   /** The organizations the person belongs to, with their role. */
   organizations(): Promise<Result<OrganizationSummary[]>> {
     return this.call('GET', '/organizations', parseOrganizations);
+  }
+
+  // ---- organisation admin (P-1, P-2, P-3, P-6, S4, S9)
+  /** One organization: who is in it and with which role, and a deletion in its grace period. */
+  organization(orgId: string): Promise<Result<OrgDetail>> {
+    return this.call('GET', `/organizations/${enc(orgId)}`, parseOrgDetail);
+  }
+  /** A new organization, with the caller as its owner. */
+  createOrganization(name: string): Promise<Result<OrganizationSummary>> {
+    return this.call('POST', '/organizations', (b) => parseOrganizations({ organizations: [b] })[0]!, this.json({ name }));
+  }
+  addOrgMember(orgId: string, identityId: string, role: OrgRole): Promise<Result<unknown>> {
+    return this.call('POST', `/organizations/${enc(orgId)}/members`, (b) => b, this.json({ identityId, role }));
+  }
+  setOrgMemberRole(orgId: string, identityId: string, role: OrgRole): Promise<Result<unknown>> {
+    return this.call('PATCH', `/organizations/${enc(orgId)}/members/${enc(identityId)}`, (b) => b, this.json({ role }));
+  }
+  removeOrgMember(orgId: string, identityId: string): Promise<Result<{ fromWorkspaces: number }>> {
+    return this.call('DELETE', `/organizations/${enc(orgId)}/members/${enc(identityId)}`, (b) => {
+      const f = (b as { fromWorkspaces?: unknown } | undefined)?.fromWorkspaces;
+      return { fromWorkspaces: Array.isArray(f) ? f.length : typeof f === 'number' ? f : 0 };
+    });
+  }
+  orgWorkspaces(orgId: string): Promise<Result<OrgWorkspace[]>> {
+    return this.call('GET', `/organizations/${enc(orgId)}/workspaces`, parseOrgWorkspaces);
+  }
+  orgAuditEvents(orgId: string): Promise<Result<AuditPage>> {
+    return this.call('GET', `/organizations/${enc(orgId)}/audit/events`, parseAuditPage);
+  }
+  orgInvites(orgId: string): Promise<Result<OrgInvite[]>> {
+    return this.call('GET', `/organizations/${enc(orgId)}/invites`, parseOrgInvites);
+  }
+  /** The code is in this answer only; XO keeps its digest. */
+  createOrgInvite(orgId: string, role: OrgRole, email?: string): Promise<Result<CreatedInvite>> {
+    return this.call(
+      'POST',
+      `/organizations/${enc(orgId)}/invites`,
+      parseCreatedInvite,
+      this.json({ role, ...(email !== undefined && email.trim() !== '' ? { email: email.trim() } : {}) }),
+    );
+  }
+  revokeOrgInvite(orgId: string, inviteId: string): Promise<Result<void>> {
+    return this.call('DELETE', `/organizations/${enc(orgId)}/invites/${enc(inviteId)}`, () => undefined);
+  }
+  acceptOrgInvite(code: string): Promise<Result<JoinedOrg>> {
+    return this.call('POST', '/invites/accept', parseJoinedOrg, this.json({ code: code.trim() }));
+  }
+  plans(): Promise<Result<PlanCatalog>> {
+    return this.call('GET', '/plans', parsePlanCatalog);
+  }
+  orgUsage(orgId: string): Promise<Result<OrgUsage>> {
+    return this.call('GET', `/organizations/${enc(orgId)}/usage`, parseOrgUsage);
+  }
+  changeOrgPlan(orgId: string, plan: string): Promise<Result<PlanChange>> {
+    return this.call('POST', `/organizations/${enc(orgId)}/plan`, parsePlanChange, this.json({ plan }));
+  }
+  /** Everything the organization holds, as one JSON archive (owner, recent sign-in). Returned as text, to save as a file. */
+  exportOrganization(orgId: string): Promise<Result<string>> {
+    return this.call('POST', `/organizations/${enc(orgId)}/export`, (b) => String(b), { ...this.json({}), raw: true });
+  }
+  requestOrgDeletion(orgId: string, confirmName: string): Promise<Result<{ deletion: OrgDeletion; graceDays?: number }>> {
+    return this.call('POST', `/organizations/${enc(orgId)}/deletion`, parseDeletionRequested, this.json({ confirmName }));
+  }
+  cancelOrgDeletion(orgId: string): Promise<Result<void>> {
+    return this.call('DELETE', `/organizations/${enc(orgId)}/deletion`, () => undefined);
+  }
+  orgEncryption(orgId: string): Promise<Result<OrgEncryption>> {
+    return this.call('GET', `/organizations/${enc(orgId)}/encryption`, parseOrgEncryption);
+  }
+  /** Installs (or restores) the organization's own 256-bit key; every workspace's data keys are wrapped under it. */
+  installOrgKey(orgId: string, key: string): Promise<Result<{ keyId: string }>> {
+    return this.call(
+      'PUT',
+      `/organizations/${enc(orgId)}/encryption/key`,
+      (b) => ({ keyId: String((b as { keyId?: unknown }).keyId ?? '') }),
+      this.json({ key }),
+    );
+  }
+  revokeOrgKey(orgId: string, confirmName: string): Promise<Result<{ revokedAt: string }>> {
+    return this.call(
+      'DELETE',
+      `/organizations/${enc(orgId)}/encryption/key`,
+      (b) => ({ revokedAt: String((b as { revokedAt?: unknown }).revokedAt ?? '') }),
+      this.json({ confirmName }),
+    );
+  }
+  rotateOrgDataKeys(orgId: string): Promise<Result<KeyRotation>> {
+    return this.call('POST', `/organizations/${enc(orgId)}/encryption/rotate`, parseKeyRotation, this.json({}));
+  }
+  samples(): Promise<Result<SampleOffer[]>> {
+    return this.call('GET', '/samples', parseSamples);
+  }
+  /** Opens a sample as a new workspace of the organization (its made-up documents become ordinary sources). */
+  startSampleWorkspace(orgId: string, sample: string): Promise<Result<{ workspaceId: string; name?: string; sources: number }>> {
+    return this.call('POST', `/organizations/${enc(orgId)}/sample-workspaces`, parseSampleWorkspace, this.json({ sample }));
+  }
+  /** S9: erases the workspace now and answers with the signed certificate of deletion. */
+  deleteWorkspace(ws: string, confirm: string): Promise<Result<{ deleted: string; certificate: DeletionCertificate }>> {
+    return this.call('DELETE', `/workspaces/${enc(ws)}`, parseWorkspaceDeleted, this.json({ confirm }));
+  }
+  deletionCertificate(certificateId: string): Promise<Result<DeletionCertificate>> {
+    return this.call('GET', `/deletion-certificates/${enc(certificateId)}`, (b) =>
+      parseDeletionCertificate((b as { certificate?: unknown }).certificate),
+    );
   }
   /** An organization's company domains (owners and admins). */
   companyDomains(orgId: string): Promise<Result<CompanyDomain[]>> {
