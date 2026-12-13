@@ -185,7 +185,7 @@ Each item names the workstream that owns the fix. None is fixed by UW-0 except w
   - Connector rate limits are per process and per workspace (`XO_CONNECTOR_RATE_LIMITS`); several processes each keep their own pace. A provider's requested pause is honoured by the process that received it.
   - Certificates issued before RX-1d do not pin packs. There is no pack revocation: removing a pack is how it stops being used, and that refuses the start.
   - Replay rebuilds a run from its journal; it does not re-execute decisions against new inputs.
-  - The runbooks describe today's tools; a single workspace cannot yet be deleted through the API (see `docs/runbooks/deletion.md`).
+  - The runbooks describe today's tools. (S9 closed: a workspace is erased through the API and an organization after its grace period, files and knowledge rows in SQLite and PostgreSQL included, with a signed certificate of deletion; `apps/api/test/erasure.test.ts`, `docs/runbooks/deletion.md`.)
 - **Steps by binding, and items from confirmed sources (V1-1, ADR 0049):**
   - Which steps XO carries out is stated by the operator, with a binding with `arguments`. Arguments are an item or input field, or a constant; there is no text template, so a message body is the same for every item.
   - Other steps of a batched procedure that stay a person's task wait for a person in each item unless the batch approver names them (ADR 0051).

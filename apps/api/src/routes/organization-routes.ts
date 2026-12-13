@@ -73,7 +73,7 @@ export function organizationAuditLog(dataConfig: WorkspaceDataConfig, orgId: str
   );
 }
 
-async function orgAudit(
+export async function orgAudit(
   dataConfig: WorkspaceDataConfig,
   orgId: string,
   actorId: string,

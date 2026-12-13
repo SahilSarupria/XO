@@ -32,7 +32,13 @@ export interface OrganizationRecord {
   /** P-2: an owner asked for deletion. Until `purgeAfter` nothing is removed, every workspace is closed, and an owner may cancel or export. */
   /** P-3: the plan id (plans configuration); absent = the default (free) plan. */
   readonly plan?: string;
-  readonly deletion?: { readonly requestedAt: string; readonly requestedBy: string; readonly purgeAfter: string };
+  readonly deletion?: {
+    readonly requestedAt: string;
+    readonly requestedBy: string;
+    readonly purgeAfter: string;
+    /** S9: the id the certificate of deletion will carry, given to the owner when they ask. */
+    readonly certificateId?: string;
+  };
   readonly members: readonly OrgMember[];
 }
 

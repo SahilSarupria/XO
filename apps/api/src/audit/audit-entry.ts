@@ -184,6 +184,8 @@ export const AUDIT_EVENTS = [
   'organization.deletion_cancelled',
   // P-3: the plan changed (by an owner for a free plan, or by the billing provider's signed event)
   'organization.plan_changed',
+  // S9: a workspace of the organization was erased, with its certificate of deletion (ids and counts only)
+  'organization.workspace_deleted',
 ] as const;
 
 export type AuditEventType = (typeof AUDIT_EVENTS)[number];

@@ -1265,10 +1265,10 @@ export const openApiDocument = {
       post: {
         summary: 'Ask to delete the organization (owner; recent sign-in; body { confirmName }) (P-2)',
         description:
-          "Starts a grace period of XO_ORG_DELETION_GRACE_DAYS (default 14). Meanwhile nothing is removed, every workspace of the organization is closed (404), and an owner may export or cancel. Afterwards the instance removes its workspaces' records and files and the organization's directory (record, audit log, invites, knowledge database); the instance audit keeps one organization.deleted event (ids and counts).",
+          "Starts a grace period of XO_ORG_DELETION_GRACE_DAYS (default 14). Meanwhile nothing is removed, every workspace of the organization is closed (404), and an owner may export or cancel. Afterwards the instance removes its workspaces' records and files and the organization's directory (record, audit log, invites, knowledge database); the instance audit keeps one organization.deleted event (ids and counts). S9: the purge erases every workspace completely (files, knowledge rows in SQLite or PostgreSQL, instance references, records), checks that nothing is left, and issues a signed certificate of deletion under the certificateId returned here (GET /deletion-certificates/{certificateId}).",
         parameters: [{ name: 'orgId', in: 'path', required: true, schema: { type: 'string' } }],
         responses: {
-          '202': { description: '{ deletion: { requestedAt, requestedBy, purgeAfter }, graceDays }' },
+          '202': { description: '{ deletion: { requestedAt, requestedBy, purgeAfter, certificateId }, graceDays }' },
           '400': { description: 'confirmName does not match' },
           '401': { description: 'Not signed in' },
           '403': { description: 'Only an owner' },
@@ -1284,6 +1284,34 @@ export const openApiDocument = {
           '403': { description: 'Only an owner' },
           '404': { description: 'Not a member' },
           '412': { description: 'None pending' },
+        },
+      },
+    },
+    '/deletion-certificates/{certificateId}': {
+      get: {
+        summary: 'A certificate of deletion (any signed-in person holding its id) (S9)',
+        description:
+          'What was erased (ids and counts only), every residue check and its result, whether erasure was complete, what is retained on purpose, and an Ed25519 signature by the instance key.',
+        parameters: [{ name: 'certificateId', in: 'path', required: true, schema: { type: 'string' } }],
+        responses: {
+          '200': { description: '{ certificate }' },
+          '401': { description: 'Not signed in' },
+          '404': { description: 'No such certificate' },
+        },
+      },
+    },
+    '/deletion-certificates/verify': {
+      post: {
+        summary: 'Verify a certificate of deletion against this instance keyring (body { certificate }) (S9)',
+        responses: { '200': { description: '{ valid, keyId?, reason? }' }, '401': { description: 'Not signed in' } },
+      },
+    },
+    '/instance/deletion-certificates': {
+      get: {
+        summary: 'Every certificate of deletion (instance operators only; 404 for anyone else) (S9)',
+        responses: {
+          '200': { description: '{ certificates: [{ certificateId, subject, erasedAt, complete, workspaces }] }' },
+          '404': { description: 'Not an operator' },
         },
       },
     },
@@ -1437,6 +1465,19 @@ export const openApiDocument = {
             description:
               "Not found, or not owned by the authenticated identity (deliberately indistinguishable from the caller's point of view)",
           },
+        },
+      },
+      delete: {
+        summary: 'Erase a workspace now (its owner, or an owner of its organization; recent sign-in; body { confirm: name or id }) (S9)',
+        description:
+          'Removes its files, its knowledge rows (SQLite or PostgreSQL, then compacted), every instance reference to it and its record, checks that nothing is left, and answers with a signed certificate of deletion. There is no grace period: export first if anything should be kept.',
+        parameters: [{ name: 'workspaceId', in: 'path', required: true, schema: { type: 'string' } }],
+        responses: {
+          '200': { description: '{ deleted, certificate }' },
+          '400': { description: 'confirm does not match' },
+          '401': { description: 'Not signed in, or the sign-in is not recent' },
+          '403': { description: 'Not the owner' },
+          '404': { description: 'Not found' },
         },
       },
     },

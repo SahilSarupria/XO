@@ -109,6 +109,41 @@ describe('@xo/knowledge-store-postgres', { skip }, () => {
   });
 });
 
+describe('S9: erasing a tenant leaves no row in PostgreSQL', { skip }, () => {
+  it('eraseTenant removes every row of one tenant (all tables), leaves the other tenant whole, and counts zero after', async () => {
+    const t1 = tenant();
+    const t2 = tenant();
+    const k1 = await kbFor(t1);
+    const k2 = await kbFor(t2);
+    for (const [kb, t] of [
+      [k1, t1],
+      [k2, t2],
+    ] as const) {
+      const cs = await kb.propose({
+        operations: [{ op: 'add', record: claim(t, 1, 'erase me', 'v') }],
+        origin: { kind: 'manual' },
+        proposedBy: A,
+      });
+      await kb.approve(cs!.changeSetId, A, 'ok');
+    }
+    const before = await k1.store.countTenantRows!();
+    assert.ok(Object.values(before).reduce((a, b) => a + b, 0) > 4, 'the tenant held rows in several tables');
+    const erased = await k1.store.eraseTenant!();
+    assert.deepEqual(erased, before, 'it reports what it removed, by table');
+    const after = await k1.store.countTenantRows!();
+    assert.ok(
+      Object.values(after).every((n) => n === 0),
+      JSON.stringify(after),
+    );
+    for (const table of ['kb_records', 'kb_change_sets', 'kb_decisions', 'kb_states', 'kb_packs', 'kb_indexes', 'kb_events', 'kb_heads']) {
+      const r = await pool!.query(`SELECT COUNT(*)::int AS n FROM ${table} WHERE tenant = $1`, [t1]);
+      assert.equal(r.rows[0].n, 0, `${table} holds nothing of the erased tenant`);
+    }
+    assert.equal((await k2.head()).entries.length, 1, 'the other tenant is untouched');
+    assert.deepEqual(await k2.verifyState((await k2.head()).stateId), [], 'and still verifies');
+  });
+});
+
 describe('ADR 0031: a clean deployment', { skip }, () => {
   it('eight instances starting at once against an empty database create the schema exactly once and all serve', async () => {
     const schema = `xo_clean_${randomBytes(5).toString('hex')}`;

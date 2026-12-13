@@ -33,6 +33,11 @@ export interface SqlDriver {
    * Statements issued through the `tx` driver passed to `fn` are part of the transaction.
    */
   transaction<T>(lockKey: string, fn: (tx: SqlDriver) => Promise<T>): Promise<T>;
+  /**
+   * S9: after an erasure, makes deleted rows unrecoverable from the database files: SQLite (opened with `secure_delete`) truncates
+   * its write-ahead log; PostgreSQL vacuums the tables so the dead tuples are reclaimed. Outside any transaction.
+   */
+  compact?(tables: readonly string[]): Promise<void>;
   close(): Promise<void>;
 }
 
@@ -319,6 +324,36 @@ export class SqlKnowledgeStore implements KnowledgeStore {
     return this.getOne<T>('kb_indexes', stateId, 'index');
   }
 
+  /** S9: every table that holds rows for a tenant. */
+  private static readonly TENANT_TABLES = [...V1_TABLES, 'kb_indexes', 'kb_events', 'kb_heads'] as const;
+
+  /** S9: deletes every row of this tenant, under its write lock, and returns how many rows each table held. */
+  async eraseTenant(): Promise<Readonly<Record<string, number>>> {
+    return this.exclusive(async () => {
+      const db = this.db;
+      const out: Record<string, number> = {};
+      for (const t of SqlKnowledgeStore.TENANT_TABLES) {
+        const n = await db.query<{ n: number | string }>(`SELECT COUNT(*) AS n FROM ${t} WHERE tenant = ?`, [this.tenantId]);
+        out[t] = Number(n[0]?.n ?? 0);
+        await db.run(`DELETE FROM ${t} WHERE tenant = ?`, [this.tenantId]);
+      }
+      return out;
+    }).then(async (out) => {
+      await this.driver.compact?.(SqlKnowledgeStore.TENANT_TABLES);
+      return out;
+    });
+  }
+
+  /** S9: rows this tenant still holds, by table. */
+  async countTenantRows(): Promise<Readonly<Record<string, number>>> {
+    const out: Record<string, number> = {};
+    for (const t of SqlKnowledgeStore.TENANT_TABLES) {
+      const n = await this.db.query<{ n: number | string }>(`SELECT COUNT(*) AS n FROM ${t} WHERE tenant = ?`, [this.tenantId]);
+      out[t] = Number(n[0]?.n ?? 0);
+    }
+    return out;
+  }
+
   exclusive<T>(fn: () => Promise<T>): Promise<T> {
     if (this.tx.getStore() !== undefined) return fn(); // already inside this tenant's transaction
     return this.driver.transaction(`xo-kb:${this.tenantId}`, (tx) => this.tx.run(tx, fn));
@@ -355,7 +390,9 @@ export async function sqliteDriver(path: string, options: { readonly busyTimeout
   const openDeadline = Date.now() + lockTimeoutMs;
   for (;;) {
     try {
-      db.exec('PRAGMA busy_timeout = 0; PRAGMA journal_mode = WAL; PRAGMA synchronous = FULL; PRAGMA foreign_keys = ON;');
+      db.exec(
+        'PRAGMA busy_timeout = 0; PRAGMA journal_mode = WAL; PRAGMA synchronous = FULL; PRAGMA foreign_keys = ON; PRAGMA secure_delete = ON;',
+      );
       break;
     } catch (e) {
       if (!/locked|busy/i.test((e as Error).message) || Date.now() > openDeadline) {
@@ -389,6 +426,10 @@ export async function sqliteDriver(path: string, options: { readonly busyTimeout
     dialect: 'sqlite',
     query: (sql, params) => serial(() => exec.query(sql, params)),
     run: (sql, params) => serial(() => exec.run(sql, params)),
+    compact: () =>
+      serial(() => {
+        db.exec('PRAGMA wal_checkpoint(TRUNCATE)');
+      }),
     transaction: (_lockKey, fn) =>
       serial(async () => {
         const deadline = Date.now() + lockTimeoutMs;

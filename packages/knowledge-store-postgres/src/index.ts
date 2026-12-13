@@ -52,6 +52,10 @@ export function postgresDriver(pool: pg.Pool, options: { readonly ownsPool?: boo
         client.release();
       }
     },
+    compact: async (tables) => {
+      // S9: reclaim the erased tenant's dead tuples (VACUUM cannot run inside a transaction block)
+      for (const t of tables) if (/^kb_[a-z_]+$/.test(t)) await pool.query(`VACUUM ${t}`);
+    },
     close: async () => {
       if (options.ownsPool === true) await pool.end();
     },

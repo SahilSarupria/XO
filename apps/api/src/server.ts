@@ -583,9 +583,12 @@ export function buildRouter(deps: ServerDeps = {}): Router {
   // P-2: organizations whose deletion grace period has passed are removed, hourly (and at start-up), by the instance
   {
     const purge = () => {
-      void purgeDueOrganizations(workspaceDataConfig, workspaceStore, audit).then(
+      void purgeDueOrganizations(workspaceDataConfig, workspaceStore, audit, new Date(), deps.env ?? process.env).then(
         (done) => {
-          if (done.length > 0) deps.logger?.info(`organizations_purged ${JSON.stringify({ count: done.length })}`);
+          if (done.length > 0)
+            deps.logger?.info(
+              `organizations_purged ${JSON.stringify({ count: done.length, incomplete: done.filter((d) => !d.complete).length })}`,
+            );
         },
         (e: unknown) => deps.logger?.warn(`organizations_purge_failed ${String((e as Error)?.message ?? e).slice(0, 200)}`),
       );

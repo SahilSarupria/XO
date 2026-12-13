@@ -208,7 +208,13 @@ test('P-2: deletion: closed during the grace period, cancellable, then removed f
       assert.deepEqual(await purgeDueOrganizations(config, store, undefined, new Date()), []);
       assert.ok((await stat(join(dir, 'd', a.ws))).isDirectory());
       const later = new Date(Date.now() + 15 * 86_400_000);
-      assert.deepEqual(await purgeDueOrganizations(config, store, undefined, later), [{ orgId: a.org, workspaces: 1 }]);
+      // S9: the purge now erases completely and certifies it under the id given when the deletion was asked for
+      const done = await purgeDueOrganizations(config, store, undefined, later, {});
+      assert.deepEqual(
+        done.map((d) => [d.orgId, d.workspaces, d.complete]),
+        [[a.org, 1, true]],
+      );
+      assert.match(done[0]!.certificateId, /^del_[0-9a-f]{20}$/);
       // read the store: nothing of the organization remains
       await assert.rejects(stat(join(dir, 'd', a.ws)), 'the workspace files');
       await assert.rejects(stat(join(dir, 'd', '_orgs', a.org)), 'the organization: record, audit log and database');

@@ -66,6 +66,13 @@ export interface KnowledgeStore {
    * UW-4b: the head pointer, when the store keeps one (the SQL stores, schema 2). Without it the head is the state named by the
    * last `state.created` event (the file store, a development store).
    */
+  /**
+   * S9: removes every row this tenant holds (records, change sets, decisions, states, packs, indexes, events, head) and reports how
+   * many went, by table. The SQL stores implement it; the file store's knowledge lives in the workspace directory and goes with it.
+   */
+  eraseTenant?(): Promise<Readonly<Record<string, number>>>;
+  /** S9: how many rows this tenant still holds, by table (0 everywhere after {@link eraseTenant}). */
+  countTenantRows?(): Promise<Readonly<Record<string, number>>>;
   getHead?(): Promise<HeadPointer | undefined>;
   /**
    * Moves the head from `expected` (null: the empty root) to `next`, or throws `StaleHeadError` when the head is not

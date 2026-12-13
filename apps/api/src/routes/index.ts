@@ -1,3 +1,4 @@
+import { registerErasureRoutes } from './erasure-routes.js';
 import { registerMatchingRoutes } from './matching-routes.js';
 import { registerBusinessMapRoutes } from './business-map-routes.js';
 import { registerOrganizationRoutes } from './organization-routes.js';
@@ -293,6 +294,13 @@ export function registerRoutes(router: Router, deps: RegisterRoutesDeps): void {
     deps.env ?? process.env,
     ...(deps.domainTxtResolver !== undefined ? [deps.domainTxtResolver] : []),
   );
+  // S9: erasing a workspace at once, and certificates of deletion
+  registerErasureRoutes(router, {
+    workspaceStore: deps.workspaceStore,
+    dataConfig: deps.workspaceDataConfig,
+    audit: deps.audit,
+    env: deps.env ?? process.env,
+  });
   // P-2: invites, export, deletion with a grace period
   registerOrganizationLifecycleRoutes(router, {
     workspaceStore: deps.workspaceStore,

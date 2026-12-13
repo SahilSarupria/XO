@@ -36,11 +36,12 @@ import {
   type OrganizationRecord,
   type OrgRole,
 } from '../organizations/organization.js';
-import { forgetKnowledgeStore, workspaceKnowledgeStore } from '../routes/knowledge-routes.js';
+import { workspaceKnowledgeStore } from '../routes/knowledge-routes.js';
 import { organizationAuditLog } from '../routes/organization-routes.js';
 import type { WorkspaceDataConfig } from '../workspace/workspace-context.js';
 import type { WorkspaceRecord, WorkspaceStore } from '../workspace/workspace.js';
 import type { SystemMail } from './system-mail.js';
+import { eraseWorkspace, issueDeletionCertificate, newCertificateId, residueChecks } from './erasure.js';
 
 const INVITE_TTL_MS = 7 * 86_400_000;
 const digest = (s: string | Uint8Array): string => createHash('sha256').update(s).digest('hex');
@@ -195,33 +196,41 @@ export async function importOrganization(
 
 // ---- deletion -----------------------------------------------------------------------------------------------------------------
 
-/** Removes every organization whose grace period has passed. Returns what it removed (ids and counts). */
+/** Removes every organization whose grace period has passed, erasing each completely (S9) and certifying it. */
 export async function purgeDueOrganizations(
   dataConfig: WorkspaceDataConfig,
   workspaceStore: WorkspaceStore,
   audit: AuditService | undefined,
   now: Date = new Date(),
-): Promise<readonly { readonly orgId: string; readonly workspaces: number }[]> {
+  env: Readonly<Record<string, string | undefined>> = process.env,
+): Promise<readonly { readonly orgId: string; readonly workspaces: number; readonly certificateId: string; readonly complete: boolean }[]> {
   const orgs = organizationStoreFor(dataConfig.dataRootDir);
-  const done: { orgId: string; workspaces: number }[] = [];
+  const done: { orgId: string; workspaces: number; certificateId: string; complete: boolean }[] = [];
   for (const o of await orgs.list()) {
     if (o.deletion === undefined || Date.parse(o.deletion.purgeAfter) > now.getTime()) continue;
     const workspaces = workspaceStore.listByOrg === undefined ? [] : await unwrap(workspaceStore.listByOrg(o.orgId));
-    for (const w of workspaces) {
-      forgetKnowledgeStore(w.workspaceId);
-      await rm(join(dataConfig.dataRootDir, w.workspaceId), { recursive: true, force: true });
-      if (workspaceStore.remove !== undefined) await unwrap(workspaceStore.remove(w.workspaceId));
-    }
+    const erased = [];
+    for (const w of workspaces) erased.push(await eraseWorkspace(dataConfig, workspaceStore, w));
     await orgs.destroy(o.orgId);
-    done.push({ orgId: o.orgId, workspaces: workspaces.length });
+    const checks = await residueChecks(dataConfig, workspaceStore, workspaces, o.orgId);
+    const cert = await issueDeletionCertificate(dataConfig, env, {
+      subject: { kind: 'organization', id: o.orgId },
+      requestedBy: o.deletion.requestedBy,
+      requestedAt: o.deletion.requestedAt,
+      erasedAt: new Date().toISOString(),
+      workspaces: erased,
+      checks,
+      ...(o.deletion.certificateId !== undefined ? { certificateId: o.deletion.certificateId } : {}),
+    });
+    done.push({ orgId: o.orgId, workspaces: workspaces.length, certificateId: cert.certificateId, complete: cert.complete });
     await audit?.tryRecord({
       action: 'organization.purge',
       actor: SYSTEM_ACTOR,
       correlationId: newCorrelationId(),
       target: { kind: 'organization', id: o.orgId },
       type: 'organization.deleted',
-      outcome: 'completed',
-      metadata: { workspaces: workspaces.length, members: o.members.length },
+      outcome: cert.complete ? 'completed' : 'failed',
+      metadata: { workspaces: workspaces.length, members: o.members.length, certificate: cert.certificateId, complete: cert.complete },
     });
   }
   return done;
@@ -449,6 +458,8 @@ export function registerOrganizationLifecycleRoutes(
         requestedAt: now.toISOString(),
         requestedBy: me(req).id,
         purgeAfter: new Date(now.getTime() + days * 86_400_000).toISOString(),
+        // S9: the certificate's id is known now, so the owner can fetch it after the purge (GET /deletion-certificates/:id)
+        certificateId: newCertificateId(),
       };
       await orgs.update(org.orgId, (o) => ({ ...o, deletion }));
       await log(org.orgId, me(req), role, {
