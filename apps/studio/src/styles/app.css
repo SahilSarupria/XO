@@ -2296,3 +2296,56 @@ html[data-bottom-bar='on'] .cmdbar-kbd {
   justify-content: space-between;
   margin: var(--s-2) var(--s-3);
 }
+
+/* Removable tags in an editable list (column headers, addresses, domains, protected values) */
+.tags {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s-2);
+}
+.tag {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s-1);
+  font-size: var(--text-sm);
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-pill);
+  padding: 0.2rem 0.4rem 0.2rem 0.75rem;
+}
+.tag button {
+  font: inherit;
+  line-height: 1;
+  border: 0;
+  background: transparent;
+  color: var(--text-2);
+  cursor: pointer;
+  padding: 0.15rem 0.35rem;
+  border-radius: var(--radius-pill);
+}
+.tag button:hover,
+.tag button:focus-visible {
+  background: var(--surface-3);
+  color: var(--text-1);
+}
+
+/* An invite code shown once, and a text as a model would see it */
+.invite-code,
+.masked-text {
+  font-family: var(--font-mono, ui-monospace, monospace);
+  font-size: var(--text-sm);
+  word-break: break-all;
+}
+.masked-text {
+  white-space: pre-wrap;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: var(--s-2) var(--s-3);
+  margin: 0;
+  max-height: 20rem;
+  overflow: auto;
+}

@@ -376,6 +376,24 @@ import {
   type PlanChange,
   type SampleOffer,
 } from './wire-org';
+import {
+  parseConnectedAccount,
+  parseConnectedAccounts,
+  parseDataProtection,
+  parseDataProtectionSaved,
+  parseProtectionScan,
+  parseRecipientRules,
+  parseRetention,
+  parseRevokedAccount,
+  parseSweep,
+  type ConnectedAccount,
+  type DataProtectionView,
+  type KnownValueKind,
+  type ProtectionScan,
+  type RecipientRulesView,
+  type RetentionView,
+  type SweepReport,
+} from './wire-privacy';
 
 /**
  * Every way a call to the platform can end that is not a success. These are kept
@@ -2207,6 +2225,59 @@ export class XoClient {
   /** The organizations the person belongs to, with their role. */
   organizations(): Promise<Result<OrganizationSummary[]>> {
     return this.call('GET', '/organizations', parseOrganizations);
+  }
+
+  // ---- a workspace's privacy and lifecycle (ADR 0037, ADR 0042, ADR 0036, S12)
+  dataProtection(ws: string): Promise<Result<DataProtectionView>> {
+    return this.call('GET', `/workspaces/${enc(ws)}/data-protection`, parseDataProtection);
+  }
+  saveDataProtection(
+    ws: string,
+    next: {
+      values: readonly { value: string; kind: KnownValueKind }[];
+      protectColumns: readonly string[];
+      ignoreColumns: readonly string[];
+    },
+    expectedRevision: number,
+  ): Promise<Result<{ revision: number }>> {
+    return this.call('PUT', `/workspaces/${enc(ws)}/data-protection`, parseDataProtectionSaved, this.json({ ...next, expectedRevision }));
+  }
+  /** What the leak guard finds in a text, and the text as a hosted model would be allowed to see it. */
+  scanForProtected(ws: string, text: string): Promise<Result<ProtectionScan>> {
+    return this.call('POST', `/workspaces/${enc(ws)}/data-protection/scan`, parseProtectionScan, this.json({ text }));
+  }
+  retention(ws: string): Promise<Result<RetentionView>> {
+    return this.call('GET', `/workspaces/${enc(ws)}/retention`, parseRetention);
+  }
+  /** A dry run says what is past its limit now; otherwise it is removed now (recent sign-in). */
+  sweepRetention(ws: string, dryRun: boolean): Promise<Result<SweepReport>> {
+    return this.call('POST', `/workspaces/${enc(ws)}/retention/sweep`, parseSweep, this.json({ dryRun }));
+  }
+  recipientRules(ws: string): Promise<Result<RecipientRulesView>> {
+    return this.call('GET', `/workspaces/${enc(ws)}/email/recipient-rules`, parseRecipientRules);
+  }
+  saveRecipientRules(
+    ws: string,
+    rules: { addresses: readonly string[]; domains: readonly string[] },
+    expectedRevision: number,
+  ): Promise<Result<RecipientRulesView>> {
+    return this.call('PUT', `/workspaces/${enc(ws)}/email/recipient-rules`, parseRecipientRules, this.json({ ...rules, expectedRevision }));
+  }
+  connectedAccounts(ws: string): Promise<Result<ConnectedAccount[]>> {
+    return this.call('GET', `/workspaces/${enc(ws)}/credentials`, parseConnectedAccounts);
+  }
+  /** Revokes at the provider when it allows, and destroys XO's copy always (manage role, recent sign-in). */
+  revokeConnectedAccount(ws: string, credentialId: string): Promise<Result<{ account: ConnectedAccount; providerRevocation: string }>> {
+    return this.call('POST', `/workspaces/${enc(ws)}/credentials/${enc(credentialId)}/revoke`, parseRevokedAccount, this.json({}));
+  }
+  /** A new app password for an account connected with a user name and password. */
+  rotateConnectedAccount(ws: string, credentialId: string, password: string): Promise<Result<ConnectedAccount>> {
+    return this.call(
+      'POST',
+      `/workspaces/${enc(ws)}/credentials/${enc(credentialId)}/rotate`,
+      (b) => parseConnectedAccount(obj(b, 'body')['credential']),
+      this.json({ password }),
+    );
   }
 
   // ---- organisation admin (P-1, P-2, P-3, P-6, S4, S9)

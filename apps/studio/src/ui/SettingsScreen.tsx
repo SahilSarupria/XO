@@ -9,6 +9,8 @@ import { MembersPanel } from './MembersPanel';
 import { Destinations } from './Destinations';
 import { Capabilities } from './Capabilities';
 import { OrganizationPanel } from './OrganizationPanel';
+import { PrivacyPanel } from './PrivacyPanel';
+import { ConnectedAccounts } from './ConnectedAccounts';
 import { Banner, Button, Checkbox, Field, RadioGroup, Select, TextField, Tabs, tabPanelProps } from './kit';
 import { Badge, formatWhen, loadedValue, ProblemNotice, Skeleton, useLoad } from './primitives';
 import { useSession, type Mode } from './session';
@@ -18,6 +20,8 @@ export const SETTINGS_TABS = [
   'General',
   'Members',
   'Organization',
+  'Privacy and data',
+  'Connected accounts',
   'Models and runtime',
   'Data and residency',
   'Trust and signing',
@@ -45,7 +49,7 @@ const STATUS_TONE = { online: 'success', degraded: 'warning', offline: 'danger' 
  * only be one the deployment offers. Saving is guarded by the revision the screen loaded, so a change made elsewhere is
  * reported rather than overwritten.
  */
-export function SettingsScreen(props: { workspace: Workspace; initialTab?: Tab }) {
+export function SettingsScreen(props: { workspace: Workspace; initialTab?: Tab; onWorkspaceGone?: () => void }) {
   const [tab, setTab] = useState<Tab>(props.initialTab ?? 'General');
   return (
     <section className="section" aria-labelledby="settings-h">
@@ -70,6 +74,13 @@ export function SettingsScreen(props: { workspace: Workspace; initialTab?: Tab }
             />
           ) : null}
           {tab === 'Organization' ? <OrganizationPanel /> : null}
+          {tab === 'Privacy and data' ? (
+            <PrivacyPanel
+              workspace={props.workspace}
+              {...(props.onWorkspaceGone !== undefined ? { onWorkspaceGone: props.onWorkspaceGone } : {})}
+            />
+          ) : null}
+          {tab === 'Connected accounts' ? <ConnectedAccounts workspace={props.workspace} /> : null}
           {tab === 'Models and runtime' ? <ModelsTab workspace={props.workspace} /> : null}
           {tab === 'Data and residency' ? <ResidencyTab workspace={props.workspace} /> : null}
           {tab === 'Trust and signing' ? <TrustTab workspace={props.workspace} /> : null}

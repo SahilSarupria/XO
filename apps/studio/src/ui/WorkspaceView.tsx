@@ -945,7 +945,14 @@ export function WorkspaceView(props: {
                 }}
               />
             ) : null}
-            {view === 'settings' ? <SettingsScreen key={settingsTab} workspace={props.workspace} initialTab={settingsTab} /> : null}
+            {view === 'settings' ? (
+              <SettingsScreen
+                key={settingsTab}
+                workspace={props.workspace}
+                initialTab={settingsTab}
+                onWorkspaceGone={props.onShowChooser}
+              />
+            ) : null}
             {view === 'platform' && mode === 'builder' ? (
               <>
                 <XosSection
