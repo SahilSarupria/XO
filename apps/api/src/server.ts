@@ -795,6 +795,9 @@ export function createHttpServer(deps: ServerDeps = {}): Server {
             return;
           }
         }
+        // D1: `/v1/…` is the versioned address of every route (docs/API_VERSIONING.md); the unversioned path is the same route
+        const versioned = /^\/v1(\/.*)$/.exec(url.pathname);
+        if (versioned !== null) url.pathname = versioned[1]!;
         const resolved = router.resolve(incoming.method ?? 'GET', url.pathname);
 
         if (resolved === undefined) {

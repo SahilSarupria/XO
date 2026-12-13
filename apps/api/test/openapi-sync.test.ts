@@ -20,7 +20,7 @@ const operations = (): { method: string; path: string; op: Op }[] =>
     Object.entries(item as Record<string, Op>).map(([method, op]) => ({ method: method.toUpperCase(), path, op })),
   );
 
-test('every served /workspaces/..., /organizations/... and /instance/... route (and /regions) is documented in the API document', async () => {
+test('every served route is documented in the API document (D1)', async () => {
   const dir = await mkdtemp(join(tmpdir(), 'xo-openapi-'));
   try {
     const router = buildRouter({
@@ -30,15 +30,9 @@ test('every served /workspaces/..., /organizations/... and /instance/... route (
       workspaceDataDir: join(dir, 'd'),
     });
     const paths = openApiDocument.paths as unknown as Record<string, Record<string, unknown>>;
+    // D1: every served route, not only the workspace ones
     const missing = router
       .registeredRoutes()
-      .filter(
-        (r) =>
-          r.path.startsWith('/workspaces/') ||
-          r.path === '/regions' ||
-          r.path.startsWith('/organizations') ||
-          r.path.startsWith('/instance/'),
-      )
       .filter((r) => paths[r.path]?.[r.method.toLowerCase()] === undefined)
       .map((r) => `${r.method} ${r.path}`);
     assert.deepEqual(missing, [], 'routes served but not documented');
@@ -104,6 +98,29 @@ test('documented permissions match enforcement: a viewer is refused (403) exactl
       checked++;
     }
     assert.equal(checked, operations().filter((o) => o.path !== '/regions').length, 'every documented Studio operation was exercised');
+  } finally {
+    await server.stop();
+    await rm(dirs.workspacesDir, { recursive: true, force: true });
+    await rm(dirs.workspaceDataDir, { recursive: true, force: true });
+  }
+});
+
+test('D1: every route answers at its /v1 address exactly as without the prefix, and says its version', async () => {
+  const dirs = {
+    workspacesDir: await mkdtemp(join(tmpdir(), 'xo-v1-ws-')),
+    workspaceDataDir: await mkdtemp(join(tmpdir(), 'xo-v1-data-')),
+  };
+  const server = await TestServer.start(dirs);
+  try {
+    const ws = (await server.request('POST', '/v1/workspaces', {})).json<{ workspaceId: string }>().workspaceId;
+    const a = await server.request('GET', `/v1/workspaces/${ws}`);
+    const b = await server.request('GET', `/workspaces/${ws}`);
+    assert.equal(a.status, 200);
+    assert.equal(a.bodyText, b.bodyText);
+    assert.equal(a.headers['x-xo-api-version'], '1');
+    assert.equal(b.headers['x-xo-api-version'], '1');
+    assert.equal((await server.request('GET', '/v1/no-such-route')).status, 404);
+    assert.equal((await server.request('GET', '/v1/health', undefined, { authorization: '' })).status, 200, 'public routes too');
   } finally {
     await server.stop();
     await rm(dirs.workspacesDir, { recursive: true, force: true });

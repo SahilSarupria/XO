@@ -23,6 +23,8 @@ export function withSecurityHeaders(res: ApiResponse, hsts: boolean): ApiRespons
   set('referrer-policy', 'no-referrer');
   set('cross-origin-resource-policy', 'same-origin');
   set('content-security-policy', "default-src 'none'; frame-ancestors 'none'");
+  // D1: the API version every answer was given under (the unversioned paths are version 1's routes)
+  set('x-xo-api-version', '1');
   if (hsts) set('strict-transport-security', 'max-age=63072000; includeSubDomains');
   return { ...res, headers: h };
 }
