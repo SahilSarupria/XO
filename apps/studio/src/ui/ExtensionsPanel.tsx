@@ -22,6 +22,8 @@ import { UnderstandingView } from './Understanding';
 import { ExtensionPage, WorkflowCard } from './ExtensionPage';
 import { State } from './desk';
 import { Compose } from './ComposeDesigns';
+import { CaseActions, FindReplies, ResolvedCases } from './CaseActions';
+import { Disclosure } from './kit';
 
 export { Compose };
 import '../styles/lifecycle.css';
@@ -326,11 +328,23 @@ export function LedgerView(props: {
             />
           ) : null}
           <AskForChange workspaceId={ws} ledgerId={ledgerId} onChanged={dash.reload} />
+          <Disclosure summary="Earlier versions of this dashboard">
+            <DashboardVersions workspaceId={ws} ledgerId={ledgerId} current={d.version} onRestored={dash.reload} />
+          </Disclosure>
         </section>
       ) : null}
       {show('waiting') ? (
         <section className="stack" aria-labelledby="exc-h">
           <h4 id="exc-h">{props.section === undefined ? 'Waiting for a person' : 'Payments XO could not match'}</h4>
+          <MatchAgain
+            workspaceId={ws}
+            ledgerId={ledgerId}
+            onChanged={() => {
+              exceptions.reload();
+              dash.reload();
+              props.onChanged?.();
+            }}
+          />
           {(loadedValue(exceptions.state) ?? []).length === 0 && exceptions.state.phase === 'ready' ? (
             <p className="muted small">Nothing waits for a person.</p>
           ) : null}
@@ -408,6 +422,44 @@ export function LedgerView(props: {
           </ul>
         </section>
       ) : null}
+    </div>
+  );
+}
+
+/** Runs the ledger's matching rules again: after a person corrected a document or marked an item, what now matches is matched. */
+function MatchAgain(props: { workspaceId: string; ledgerId: string; onChanged: () => void }) {
+  const { client } = useSession();
+  const [busy, setBusy] = useState(false);
+  const [said, setSaid] = useState<string | undefined>(undefined);
+  const [problem, setProblem] = useState<ApiProblem | undefined>(undefined);
+  return (
+    <div className="row">
+      <Button
+        variant="quiet"
+        pending={busy}
+        onClick={async () => {
+          setBusy(true);
+          setProblem(undefined);
+          setSaid(undefined);
+          const r = await client.matchLedger(props.workspaceId, props.ledgerId);
+          setBusy(false);
+          if (!r.ok) return setProblem(r.problem);
+          setSaid(
+            r.value.matched === 0
+              ? 'Nothing new matched.'
+              : `${r.value.matched === 1 ? '1 payment' : `${r.value.matched} payments`} matched by a rule.`,
+          );
+          props.onChanged();
+        }}
+      >
+        Match again
+      </Button>
+      {said !== undefined ? (
+        <span role="status" className="small muted">
+          {said}
+        </span>
+      ) : null}
+      {problem !== undefined ? <ProblemNotice problem={problem} /> : null}
     </div>
   );
 }
@@ -582,6 +634,64 @@ function AskForChange(props: { workspaceId: string; ledgerId: string; onChanged:
   );
 }
 
+const HOW_WORDS: Readonly<Record<string, string>> = {
+  generated: 'made by XO from the ledger',
+  written: 'written by a person',
+  asked: 'changed on request',
+  restored: 'restored',
+};
+
+/** Every version of a dashboard, newest first; any earlier one can be made current again (as a new version, so nothing is lost). */
+function DashboardVersions(props: { workspaceId: string; ledgerId: string; current: number; onRestored: () => void }) {
+  const { client } = useSession();
+  // the dashboard's own version changes when a person asks for a change: the list follows it
+  const versions = useLoad(
+    () => client.dashboardVersions(props.workspaceId, props.ledgerId),
+    [props.workspaceId, props.ledgerId, props.current],
+  );
+  const [busy, setBusy] = useState<number | undefined>(undefined);
+  const [problem, setProblem] = useState<ApiProblem | undefined>(undefined);
+  const list = [...(loadedValue(versions.state) ?? [])].reverse();
+  if (versions.state.phase === 'loading') return <Skeleton label="Loading the versions" rows={2} />;
+  if (versions.state.phase === 'error') return <ProblemNotice problem={versions.state.problem} onRetry={versions.reload} />;
+  return (
+    <div className="stack">
+      <ol className="stack" aria-label="Dashboard versions">
+        {list.map((v) => (
+          <li key={v.version} className="row">
+            <span>
+              <strong>Version {v.version}</strong>{' '}
+              <span className="small muted">
+                {HOW_WORDS[v.how] ?? v.how}, {formatWhen(v.at)}
+              </span>
+            </span>
+            {v.version === props.current ? (
+              <Badge tone="success">Shown now</Badge>
+            ) : (
+              <Button
+                variant="quiet"
+                pending={busy === v.version}
+                aria-label={`Restore version ${v.version}`}
+                onClick={async () => {
+                  setBusy(v.version);
+                  setProblem(undefined);
+                  const r = await client.restoreDashboard(props.workspaceId, props.ledgerId, v.version);
+                  setBusy(undefined);
+                  if (!r.ok) return setProblem(r.problem);
+                  props.onRestored();
+                }}
+              >
+                Restore
+              </Button>
+            )}
+          </li>
+        ))}
+      </ol>
+      {problem !== undefined ? <ProblemNotice problem={problem} /> : null}
+    </div>
+  );
+}
+
 function Cases(props: { workspaceId: string; ledgerId: string; board: CaseBoard | undefined; currency: string; onChanged: () => void }) {
   const { client } = useSession();
   const [draft, setDraft] = useState<ChaserDraft | undefined>(undefined);
@@ -594,6 +704,8 @@ function Cases(props: { workspaceId: string; ledgerId: string; board: CaseBoard 
   const cases = props.board?.cases ?? [];
   const sending = props.board?.sending.state ?? 'off';
   const open = cases.filter((c) => c.status !== 'resolved');
+  const resolved = cases.filter((c) => c.status === 'resolved');
+  const [opened, setOpened] = useState<number | undefined>(undefined);
   const waiting = open.flatMap((c) => (c.awaiting ?? []).map((d) => ({ caseId: c.caseId, party: c.party, draft: d })));
   const senders = (loadedValue(accounts.state) ?? []).filter((a) => a.state === 'active');
   const toggle = (id: string) =>
@@ -710,6 +822,36 @@ function Cases(props: { workspaceId: string; ledgerId: string; board: CaseBoard 
         parties={[...new Set(cases.map((c) => c.party))]}
         onSaved={props.onChanged}
       />
+      <div className="row" role="group" aria-label="Follow-up tools">
+        <Button
+          variant="quiet"
+          pending={busy === 'open'}
+          onClick={async () => {
+            setBusy('open');
+            setProblem(undefined);
+            setOpened(undefined);
+            const r = await client.openCases(props.workspaceId, props.ledgerId);
+            setBusy(undefined);
+            if (!r.ok) return setProblem(r.problem);
+            setOpened(r.value.changes);
+            props.onChanged();
+          }}
+        >
+          Open cases for what is overdue
+        </Button>
+        {opened !== undefined ? (
+          <span role="status" className="small muted">
+            {opened === 0
+              ? 'Every overdue item already has a case.'
+              : opened === 1
+                ? '1 case opened or added to.'
+                : `${opened} cases opened or added to.`}
+          </span>
+        ) : null}
+      </div>
+      <Disclosure summary="Look for replies in emails">
+        <FindReplies workspaceId={props.workspaceId} ledgerId={props.ledgerId} onChanged={props.onChanged} />
+      </Disclosure>
       {open.length === 0 ? <p className="desk-note">Nothing to follow up.</p> : null}
       {open.length > 0 ? (
         <ul className="desk-needs" aria-label="Follow-up cases">
@@ -776,6 +918,13 @@ function Cases(props: { workspaceId: string; ledgerId: string; board: CaseBoard 
                   </Button>
                 </span>
               ) : null}
+              <CaseActions
+                workspaceId={props.workspaceId}
+                ledgerId={props.ledgerId}
+                c={c}
+                escalateTo={props.board?.followUp?.escalateTo}
+                onChanged={props.onChanged}
+              />
             </li>
           ))}
         </ul>
@@ -835,6 +984,17 @@ function Cases(props: { workspaceId: string; ledgerId: string; board: CaseBoard 
             <li key={o.draftId}>{o.outcome === 'sent' ? 'Sent.' : `Not sent (${o.outcome}): ${o.why ?? ''}`}</li>
           ))}
         </ul>
+      ) : null}
+      {resolved.length > 0 ? (
+        <Disclosure summary={`Resolved (${resolved.length})`}>
+          <ResolvedCases
+            workspaceId={props.workspaceId}
+            ledgerId={props.ledgerId}
+            cases={resolved}
+            money={(n) => money(n, props.currency)}
+            onChanged={props.onChanged}
+          />
+        </Disclosure>
       ) : null}
       {problem !== undefined ? <ProblemNotice problem={problem} /> : null}
     </section>

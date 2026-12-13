@@ -2364,3 +2364,30 @@ html[data-bottom-bar='on'] .cmdbar-kbd {
   max-height: 28rem;
   overflow: auto;
 }
+
+/* A follow-up case's decisions sit under it, aligned with the case's own lines. */
+.case-actions {
+  grid-column: 2;
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-2);
+  margin-top: var(--s-2);
+}
+.case-actions form {
+  max-width: 40rem;
+}
+
+/* The ledger's log: one line per entry, newest first, the time quiet beside it. */
+.ledger-log {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-1);
+  font-size: var(--text-sm);
+}
+.ledger-log li {
+  padding: var(--s-1) 0;
+  border-bottom: 1px solid var(--border);
+}

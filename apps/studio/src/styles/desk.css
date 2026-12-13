@@ -522,6 +522,9 @@
 .desk-need-mark[data-tone='open'] {
   background: var(--border-strong);
 }
+.desk-need-mark[data-tone='agree'] {
+  background: var(--positive);
+}
 .desk-need strong {
   font-weight: var(--fw-medium);
 }

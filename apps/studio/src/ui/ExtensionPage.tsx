@@ -16,6 +16,7 @@ import { LedgerView } from './ExtensionsPanel';
 import { RememberedLayouts } from './Understanding';
 import { StepsAndApprovals } from './StepsAndApprovals';
 import { STATE_LABEL, STATE_TONE, WorkflowLifecycle } from './WorkflowLifecycle';
+import { DeskProgress } from './DeskProgress';
 
 /** A goal as written, as a sentence: capital first, full stop last. */
 const sentence = (t: string) => {
@@ -23,7 +24,7 @@ const sentence = (t: string) => {
   return `${s.charAt(0).toUpperCase()}${s.slice(1)}${/[.!?]$/.test(s) ? '' : '.'}`;
 };
 
-type Tab = 'overview' | 'needs' | 'records' | 'followups' | 'payments' | 'learning' | 'lifecycle' | 'setup';
+type Tab = 'overview' | 'needs' | 'records' | 'followups' | 'payments' | 'progress' | 'learning' | 'lifecycle' | 'setup';
 
 /** What the figures and the bar say, from the extension's detail and its cases. */
 /** "Supplier" → "suppliers", "Party" → "parties", "Branch" → "branches". */
@@ -179,6 +180,7 @@ export function ExtensionPage(props: {
     ...(rec !== undefined ? [{ id: 'records' as const, label: 'Records' }] : []),
     { id: 'followups', label: 'Letters and chasers', ...(s.letters > 0 ? { count: s.letters, tone: 'xo' as const } : {}) },
     ...(rec !== undefined ? [payments] : []),
+    { id: 'progress', label: 'How it is going' },
     { id: 'learning', label: 'What XO learned' },
     {
       id: 'lifecycle',
@@ -313,6 +315,11 @@ export function ExtensionPage(props: {
                     onSetAside={(sourceId) =>
                       void act(`${sourceId}:aside`, () => client.answerQuestion(ws, e.extensionId, sourceId, { decision: 'set_aside' }))
                     }
+                    onDecideDocument={(sourceId, decision) =>
+                      void act(`${sourceId}:${decision === 'accept_reading' ? 'accept' : 'not_relevant'}`, () =>
+                        client.decideWaitingDocument(ws, e.extensionId, sourceId, decision),
+                      )
+                    }
                     onRelationship={(a, b) => void act('rel', () => client.confirmRelationship(ws, e.extensionId, a, b))}
                     onTolerance={(t) => void act('tol', () => client.acceptTolerance(ws, e.extensionId, t))}
                   />
@@ -325,6 +332,7 @@ export function ExtensionPage(props: {
               <LedgerView workspaceId={ws} extension={e} section="followups" onChanged={() => setTick((t) => t + 1)} />
             ) : null}
             {tab === 'payments' ? <LedgerView workspaceId={ws} extension={e} section="payments" /> : null}
+            {tab === 'progress' ? <DeskProgress workspaceId={ws} ledgerId={e.ledgerId} /> : null}
             {tab === 'learning' ? (
               <LearningPanel
                 workspaceId={ws}

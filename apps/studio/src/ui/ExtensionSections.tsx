@@ -275,6 +275,8 @@ export function NeedsPanel(props: {
   problem: ApiProblem | undefined;
   onAnswer: (sourceId: string, schemaId: string, columnMaps?: ColumnMaps) => void;
   onSetAside: (sourceId: string) => void;
+  /** A document the workflow could not record or place: use its reading as it is, or set it aside as not part of this work. */
+  onDecideDocument?: (sourceId: string, decision: 'accept_reading' | 'not_relevant') => void;
   onRelationship: (referenceColumn: string, reportedColumn: string) => void;
   onTolerance: (tolerance: number) => void;
 }) {
@@ -363,6 +365,26 @@ export function NeedsPanel(props: {
                 <span className="desk-need-why">{g.why}</span>
                 {/* a reason that already says what to do needs no second line saying it again */}
                 {/set it aside|accept the reading/i.test(g.why) ? null : <span className="desk-need-next">{g.next}</span>}
+                {props.onDecideDocument !== undefined && (g.kind === 'not_recorded' || g.kind === 'unplaced' || g.kind === 'unreadable') ? (
+                  <span className="desk-need-next" role="group" aria-label={`Decide on ${g.filename ?? 'this document'}`}>
+                    {/* a reading XO has can be used as it is; a document it could not read has no reading to use */}
+                    {g.kind === 'not_recorded' && !/^could not be read/i.test(g.why) ? (
+                      <Button
+                        pending={props.busy === `${g.sourceId}:accept`}
+                        onClick={() => props.onDecideDocument!(g.sourceId, 'accept_reading')}
+                      >
+                        Use the reading as it is
+                      </Button>
+                    ) : null}
+                    <Button
+                      variant="quiet"
+                      pending={props.busy === `${g.sourceId}:not_relevant`}
+                      onClick={() => props.onDecideDocument!(g.sourceId, 'not_relevant')}
+                    >
+                      Not part of this work
+                    </Button>
+                  </span>
+                ) : null}
               </li>
             ))}
           </ul>

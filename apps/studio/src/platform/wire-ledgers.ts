@@ -317,6 +317,10 @@ export interface CaseView {
   readonly awaiting?: readonly ChaserDraft[];
   /** Drafts whose send is in doubt: a person checks the Sent folder. */
   readonly inDoubt?: readonly string[];
+  /** Drafts neither waiting nor in doubt: sent (or refused with nothing sent). A sent one can be reported as a wrong email. */
+  readonly done?: readonly { readonly draftId: string; readonly subject: string; readonly to: readonly string[] }[];
+  /** What the last reply linked to the case said. */
+  readonly lastReplyIntent?: string;
   /** A query case: records a reconciliation found differ, asked about in a formal letter. */
   readonly query?: {
     readonly lines: readonly {
@@ -366,6 +370,18 @@ export function parseCases(v: unknown): CaseView[] {
       ...(query !== undefined ? { query } : {}),
       ...(waiting !== undefined ? { awaiting: drafts.filter((d) => waiting.has(d.draftId)) } : {}),
       ...(c['inDoubt'] !== undefined ? { inDoubt: strArr(c['inDoubt'], 'inDoubt') } : {}),
+      ...(() => {
+        const doubt = new Set(c['inDoubt'] === undefined ? [] : strArr(c['inDoubt'], 'inDoubt'));
+        const done = drafts
+          .filter((d) => !(waiting?.has(d.draftId) ?? false) && !doubt.has(d.draftId))
+          .map((d) => ({ draftId: d.draftId, subject: d.subject, to: d.to }));
+        return done.length > 0 ? { done } : {};
+      })(),
+      ...(() => {
+        const r = c['lastReply'];
+        const intent = typeof r === 'object' && r !== null ? (r as Record<string, unknown>)['intent'] : undefined;
+        return typeof intent === 'string' ? { lastReplyIntent: intent } : {};
+      })(),
       caseId: str(c['caseId'], 'caseId'),
       party: str(c['party'], 'party'),
       status: str(c['status'], 'status'),

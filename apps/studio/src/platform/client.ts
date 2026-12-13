@@ -406,6 +406,16 @@ import {
   type RunManifestView,
   type RunReplayView,
 } from './wire-evidence';
+import {
+  parseDashboardVersions,
+  parseLedgerLog,
+  parseLedgerMeasures,
+  parseScorecard,
+  type DashboardVersionView,
+  type LedgerLogEntry,
+  type LedgerMeasuresView,
+  type ScorecardView,
+} from './wire-desk';
 
 /**
  * Every way a call to the platform can end that is not a success. These are kept
@@ -1972,6 +1982,24 @@ export class XoClient {
   extensionDetail(ws: string, extensionId: string): Promise<Result<ExtensionDetail>> {
     return this.call('GET', `/workspaces/${enc(ws)}/extensions/${enc(extensionId)}`, parseExtensionDetail);
   }
+  /**
+   * A document a workflow could not record or place: use its reading as it is (it is recorded and matched), or set it aside as not
+   * part of this work. Answers with the workflow's detail as it now stands.
+   */
+  async decideWaitingDocument(
+    ws: string,
+    extensionId: string,
+    sourceId: string,
+    decision: 'accept_reading' | 'not_relevant',
+  ): Promise<Result<ExtensionDetail>> {
+    const r = await this.call(
+      'POST',
+      `/workspaces/${enc(ws)}/extensions/${enc(extensionId)}/waiting/${enc(sourceId)}`,
+      () => undefined,
+      this.json({ decision }),
+    );
+    return r.ok ? this.extensionDetail(ws, extensionId) : r;
+  }
   extensionResults(ws: string, extensionId: string): Promise<Result<ResultView[]>> {
     return this.call('GET', `/workspaces/${enc(ws)}/extensions/${enc(extensionId)}/results`, parseResults);
   }
@@ -2242,6 +2270,111 @@ export class XoClient {
       parseChaserDraft,
       this.json({}),
     );
+  }
+  /** Opens a case for every party with overdue items not already in one, and adds new overdue items to a party's open case. */
+  openCases(ws: string, ledgerId: string): Promise<Result<{ changes: number }>> {
+    return this.call(
+      'POST',
+      `/workspaces/${enc(ws)}/ledgers/${enc(ledgerId)}/cases/open`,
+      (b) => ({ changes: num(obj(b, 'body')['changes'], 'changes') }),
+      this.json({}),
+    );
+  }
+  /** Reads the emails named and links each that answers a follow-up to its case (by the case's token or the thread). */
+  linkReplies(
+    ws: string,
+    ledgerId: string,
+    sourceIds: readonly string[],
+  ): Promise<Result<{ linked: number; unlinked: number; notEmail: number }>> {
+    return this.call(
+      'POST',
+      `/workspaces/${enc(ws)}/ledgers/${enc(ledgerId)}/replies`,
+      (b) => {
+        const o = obj(b, 'body');
+        return {
+          linked: num(o['linked'], 'linked'),
+          unlinked: Array.isArray(o['unlinked']) ? o['unlinked'].length : 0,
+          notEmail: Array.isArray(o['notEmail']) ? o['notEmail'].length : 0,
+        };
+      },
+      this.json({ sourceIds }),
+    );
+  }
+  /** Runs the ledger's matching rules again (each rests on a reference a document quotes; none on an amount alone). */
+  matchLedger(ws: string, ledgerId: string): Promise<Result<{ matched: number; exceptions: number }>> {
+    return this.call(
+      'POST',
+      `/workspaces/${enc(ws)}/ledgers/${enc(ledgerId)}/match`,
+      (b) => {
+        const o = obj(b, 'body');
+        return { matched: num(o['matched'], 'matched'), exceptions: num(o['exceptions'], 'exceptions') };
+      },
+      this.json({}),
+    );
+  }
+  /** A person's decision on a follow-up case (ADR 0071): resolve or reopen (with why), escalate, link a reply, report a wrong email. */
+  decideCase(
+    ws: string,
+    ledgerId: string,
+    caseId: string,
+    decision:
+      | { kind: 'resolve' | 'reopen'; why: string }
+      | { kind: 'escalate'; why?: string; to?: string }
+      | { kind: 'link_reply'; sourceId: string; intent: string; promisedDate?: string }
+      | { kind: 'report_wrong_email'; draftId: string; why: string },
+  ): Promise<Result<void>> {
+    return this.call(
+      'POST',
+      `/workspaces/${enc(ws)}/ledgers/${enc(ledgerId)}/cases/${enc(caseId)}/decisions`,
+      () => undefined,
+      this.json(decision),
+    );
+  }
+  /** A chaser whose send was in doubt: a person checked the Sent folder and it was not sent (it can be approved again). */
+  chaserNotSent(ws: string, ledgerId: string, caseId: string, draftId: string): Promise<Result<void>> {
+    return this.call(
+      'POST',
+      `/workspaces/${enc(ws)}/ledgers/${enc(ledgerId)}/cases/${enc(caseId)}/chasers/${enc(draftId)}/not-sent`,
+      () => undefined,
+      this.json({}),
+    );
+  }
+  /** A chaser whose send was in doubt: a person found it in the Sent folder; its Message-ID links the replies to it. */
+  chaserSent(ws: string, ledgerId: string, caseId: string, draftId: string, messageId: string): Promise<Result<void>> {
+    return this.call(
+      'POST',
+      `/workspaces/${enc(ws)}/ledgers/${enc(ledgerId)}/cases/${enc(caseId)}/chasers/${enc(draftId)}/sent`,
+      () => undefined,
+      this.json({ messageId }),
+    );
+  }
+  ledgerMeasures(ws: string, ledgerId: string, from: string, asOf: string): Promise<Result<LedgerMeasuresView>> {
+    return this.call(
+      'GET',
+      `/workspaces/${enc(ws)}/ledgers/${enc(ledgerId)}/measures?from=${enc(from)}&asOf=${enc(asOf)}`,
+      parseLedgerMeasures,
+    );
+  }
+  ledgerScorecard(ws: string, ledgerId: string, from: string, asOf: string): Promise<Result<ScorecardView>> {
+    return this.call(
+      'GET',
+      `/workspaces/${enc(ws)}/ledgers/${enc(ledgerId)}/scorecard?from=${enc(from)}&asOf=${enc(asOf)}`,
+      parseScorecard,
+    );
+  }
+  dashboardVersions(ws: string, ledgerId: string): Promise<Result<DashboardVersionView[]>> {
+    return this.call('GET', `/workspaces/${enc(ws)}/ledgers/${enc(ledgerId)}/dashboard/versions`, parseDashboardVersions);
+  }
+  restoreDashboard(ws: string, ledgerId: string, version: number): Promise<Result<{ version: number }>> {
+    return this.call(
+      'POST',
+      `/workspaces/${enc(ws)}/ledgers/${enc(ledgerId)}/dashboard/restore`,
+      (b) => ({ version: num(obj(b, 'body')['version'], 'version') }),
+      this.json({ version }),
+    );
+  }
+  ledgerLog(ws: string, ledgerId: string): Promise<Result<LedgerLogEntry[]>> {
+    return this.call('GET', `/workspaces/${enc(ws)}/ledgers/${enc(ledgerId)}/events`, parseLedgerLog);
   }
   ledgerSuggestions(ws: string, ledgerId: string): Promise<Result<SuggestionView[]>> {
     return this.call('GET', `/workspaces/${enc(ws)}/ledgers/${enc(ledgerId)}/suggestions`, parseSuggestions);
