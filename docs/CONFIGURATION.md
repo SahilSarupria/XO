@@ -45,6 +45,7 @@ state. A storage setting for a feature that is off stays unset.
 | `XO_SECRETS_FILE` | path |  | `secrets.enc` | Encrypted secrets file (xo secrets set). Its key is kept outside the data directory. |
 | `XO_SECRETS_KEY_FILE` | path |  |  | Where the key for the secrets file lives. Keep it out of the data directory and out of its backups. |
 | `XO_SECRETS_KEY` (secret) | string |  |  | The secrets-file key itself (base64, 32 bytes), for hosts that inject it as an environment variable. |
+| `XO_ORG_IMPORT_MAX_GB` | integer 1–10000 | 100 |  | S15: the largest organisation archive `POST /organizations/import` accepts, in GB (it is staged on the data volume while it is checked). |
 
 ## Sign-in
 
@@ -71,8 +72,6 @@ state. A storage setting for a feature that is off stays unset.
 | `XO_API_PASSWORD_ARGON2_MEMORY_KIB` | integer 19456–1048576 | 65536 |  | argon2id memory cost. |
 | `XO_API_KEY_MAX_AGE_DAYS` | integer 1–3650 | 365 |  | Maximum age of an access key issued without an expiry. |
 | `XO_PLANS_FILE` | path | (none: one plan without limits) |  | P-3: the plans of a hosted, metered instance (xo.plans.v1): each plan's name, price and limits (runs and model calls a month, storage, connected sources, members); the default plan must be free. apps/api/config/plans.json is the shipped one. Unset: no limits (self-hosted or dedicated); the meters still count. |
-| `XO_ORG_IMPORT_MAX_GB` | integer 1–10000 | 100 |  | S15: the largest organisation archive `POST /organizations/import` accepts, in GB (it is staged on the data volume while it is checked). |
-| `XO_EVENT_QUEUE_MAX` | integer 0–1000 | 10 |  | RT10: events (schedule slots, new documents, application events) queued behind a workflow run that still waits; one past it is refused with the reason. 0: none are queued. |
 | `XO_ORG_DELETION_GRACE_DAYS` | integer 0–365 | 14 |  | P-2: days between an owner asking to delete an organization and its removal. Until then every workspace of it is closed and an owner may export or cancel. |
 | `XO_SUPPORT_EMAIL` | string | (none) |  | O9/M7: the support mailbox; every support request is mailed there (needs system mail). |
 | `XO_ONCALL_WEBHOOK` | string | (none) |  | M7: engineering's on-call hook (https); severity 1 and 2 support requests are posted to it at once, signed, with ids and the severity only. |
@@ -172,6 +171,7 @@ state. A storage setting for a feature that is off stays unset.
 | `XO_READINESS_CERTIFICATE` | required \| workspace | required in production, otherwise workspace |  | required: every workflow start must present a current readiness certificate (READY, or READY with declared conditions); Studio obtains one automatically. workspace: each workspace decides (trust.requireReadinessCertificate). Refused as workspace in production unless XO_ALLOW_UNCERTIFIED_STARTS=1. |
 | `XO_APPROVAL_SIGNING_KEY` (secret) | string |  |  | The Ed25519 private key (PKCS#8 DER, base64, one line) the platform signs approval decisions with on behalf of the reviewer. Required in production; in development a key is generated once and kept in the data directory. Rotate by setting a new key and restarting: every earlier public key stays in the keyring (<data>/approval-keys/), so earlier decisions keep verifying. |
 | `XO_ALLOW_UNCERTIFIED_STARTS` | 1 \| true \| 0 \| false |  |  | Allows XO_READINESS_CERTIFICATE=workspace in production (an explicit operator exception, recorded at start-up). |
+| `XO_EVENT_QUEUE_MAX` | integer 0–1000 | 10 |  | RT10: events (schedule slots, new documents, application events) queued behind a workflow run that still waits; one past it is refused with the reason. 0: none are queued. |
 | `XO_PROCEDURE_STEP_TIMEOUT_MS` | integer 1–9999999999 |  |  | Per-step timeout for procedures. Unset: none. |
 | `XO_API_RUNTIME_LOCATIONS` | string |  |  | Where workflows may run, as shown in settings. |
 | `XO_SANDBOX_NET_GUARD` | 1 \| true \| 0 \| false |  |  | Set by the sandbox for its own workers. |

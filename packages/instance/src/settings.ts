@@ -561,7 +561,7 @@ export const SETTINGS: readonly SettingSpec[] = [
   },
   {
     name: 'XO_ORG_IMPORT_MAX_GB',
-    group: 'sign-in',
+    group: 'storage',
     kind: int(1, 10000),
     defaultText: '100',
     description:
@@ -569,7 +569,7 @@ export const SETTINGS: readonly SettingSpec[] = [
   },
   {
     name: 'XO_EVENT_QUEUE_MAX',
-    group: 'sign-in',
+    group: 'workflows',
     kind: int(0, 1000),
     defaultText: '10',
     description:
