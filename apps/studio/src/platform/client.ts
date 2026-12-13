@@ -381,6 +381,7 @@ import {
   parseConnectedAccounts,
   parseDataProtection,
   parseDataProtectionSaved,
+  parseOAuthProviders,
   parseProtectionScan,
   parseRecipientRules,
   parseRetention,
@@ -389,6 +390,7 @@ import {
   type ConnectedAccount,
   type DataProtectionView,
   type KnownValueKind,
+  type OAuthProviderScopes,
   type ProtectionScan,
   type RecipientRulesView,
   type RetentionView,
@@ -420,6 +422,8 @@ import {
   parseBusinessMap,
   parseComposedCandidate,
   parseDecisionRun,
+  parseDocumentSchemas,
+  parseFieldReadings,
   parseMatchingRun,
   parseMatchingRuns,
   parseRuleReading,
@@ -429,6 +433,8 @@ import {
   type ClauseProposalView,
   type ComposedCandidate,
   type DecisionRunView,
+  type DocumentSchemaSummary,
+  type FieldReadingView,
   type MatchingRunSummary,
   type MatchingRunView,
   type RuleReadingSummary,
@@ -2297,6 +2303,22 @@ export class XoClient {
       parseChaserDraft,
       this.json({}),
     );
+  }
+  /** UW-9: what can be connected here, and exactly which permissions each capability asks the provider for. */
+  oauthProviders(ws: string): Promise<Result<OAuthProviderScopes[]>> {
+    return this.call('GET', `/workspaces/${enc(ws)}/credentials/providers`, parseOAuthProviders);
+  }
+  /** Phase 1.2: the workspace's document schemas, the latest version of each. */
+  documentSchemas(ws: string): Promise<Result<DocumentSchemaSummary[]>> {
+    return this.call('GET', `/workspaces/${enc(ws)}/document-schemas`, parseDocumentSchemas);
+  }
+  /** The fields XO read out of a document, the latest reading per schema. */
+  fieldReadings(ws: string, sourceId: string): Promise<Result<FieldReadingView[]>> {
+    return this.call('GET', `/workspaces/${enc(ws)}/sources/${enc(sourceId)}/field-readings`, parseFieldReadings);
+  }
+  /** Reads a document against a schema (author role); what was not read says why. */
+  readFields(ws: string, sourceId: string, schemaId: string): Promise<Result<void>> {
+    return this.call('POST', `/workspaces/${enc(ws)}/sources/${enc(sourceId)}/field-readings`, () => undefined, this.json({ schemaId }));
   }
   /** PX-3: what is still open in a compilation (unread pages, sentences not read as rules, conflicts, items to look at). */
   completeness(ws: string, compilationId: string): Promise<Result<CompletenessView>> {

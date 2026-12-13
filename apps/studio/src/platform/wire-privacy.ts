@@ -217,3 +217,27 @@ export function parseRevokedAccount(v: unknown): { account: ConnectedAccount; pr
           : 'none',
   };
 }
+
+/** UW-9: exactly which permissions XO asks a provider for, per capability, before a person allows them. */
+export interface OAuthProviderScopes {
+  readonly provider: string;
+  readonly displayName: string;
+  readonly configured: boolean;
+  readonly providerRevocation: boolean;
+  readonly capabilities: readonly { readonly capability: string; readonly scopes: readonly string[] }[];
+}
+export function parseOAuthProviders(v: unknown): OAuthProviderScopes[] {
+  return arr(obj(v, 'body')['oauth'] ?? [], 'oauth').map((x, i) => {
+    const p = obj(x, `oauth[${i}]`);
+    return {
+      provider: str(p['provider'], 'provider'),
+      displayName: str(p['displayName'] ?? p['provider'], 'displayName'),
+      configured: p['configured'] === true,
+      providerRevocation: p['providerRevocation'] === true,
+      capabilities: arr(p['capabilities'] ?? [], 'capabilities').map((y, j) => {
+        const c = obj(y, `capabilities[${j}]`);
+        return { capability: str(c['capability'], 'capability'), scopes: strArr(c['scopes'] ?? [], 'scopes') };
+      }),
+    };
+  });
+}

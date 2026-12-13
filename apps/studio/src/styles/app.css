@@ -2478,3 +2478,16 @@ html[data-bottom-bar='on'] .cmdbar-kbd {
   border-top: 1px solid var(--border);
   padding-top: var(--s-2);
 }
+
+/* What XO read from a document: under the document's own line, set in from its edge. */
+.fr {
+  margin-top: var(--s-2);
+  padding-left: var(--s-3);
+  border-left: 2px solid var(--border);
+}
+
+/* The exact permissions asked of a provider, beside its consent link. */
+.scopes-note ul {
+  margin: var(--s-1) 0;
+  padding-left: var(--s-5);
+}

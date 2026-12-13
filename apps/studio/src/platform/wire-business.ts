@@ -515,3 +515,96 @@ export function parseMatchingRun(v: unknown): MatchingRunView {
     ),
   };
 }
+
+/** Phase 1.2 (ADR 0069) — typed fields read out of a document against a schema, each with the words that say it. */
+export interface DocumentSchemaSummary {
+  readonly id: string;
+  readonly version: number;
+  readonly label: string;
+  readonly description: string;
+}
+export function parseDocumentSchemas(v: unknown): DocumentSchemaSummary[] {
+  return arr(obj(v, 'body')['schemas'], 'schemas').map((x, i) => {
+    const s = obj(x, `schemas[${i}]`);
+    return {
+      id: str(s['id'], 'id'),
+      version: num(s['version'], 'version'),
+      label: str(s['label'] ?? s['id'], 'label'),
+      description: str(s['description'] ?? '', 'description'),
+    };
+  });
+}
+export interface ReadValueView {
+  readonly value: string;
+  readonly quote: string;
+  readonly via: string;
+}
+export interface FieldReadingView {
+  readonly schemaId: string;
+  readonly schemaVersion: number;
+  readonly status: 'read' | 'needs_review';
+  readonly readAt: string;
+  readonly fields: readonly (ReadValueView & { readonly name: string })[];
+  readonly tables: readonly {
+    readonly name: string;
+    readonly rows: readonly Readonly<Record<string, ReadValueView>>[];
+    readonly held: number;
+  }[];
+  readonly notRead: readonly {
+    readonly field: string;
+    readonly table?: string;
+    readonly row?: number;
+    readonly reason: string;
+    readonly detail?: string;
+  }[];
+  readonly failedChecks: readonly { readonly id: string; readonly detail?: string }[];
+  readonly rowsUsable: boolean;
+  readonly modelCalls: number;
+}
+function readValue(v: unknown, path: string): ReadValueView {
+  const o = obj(v, path);
+  const value = o['value'];
+  return {
+    value: typeof value === 'number' ? value.toLocaleString(undefined, { maximumFractionDigits: 6 }) : str(value, `${path}.value`),
+    quote: str(o['quote'] ?? '', `${path}.quote`),
+    via: str(o['via'] ?? '', `${path}.via`),
+  };
+}
+export function parseFieldReadings(v: unknown): FieldReadingView[] {
+  return arr(obj(v, 'body')['readings'], 'readings').map((x, i) => {
+    const r = obj(x, `readings[${i}]`);
+    const held = r['heldRows'] === undefined ? {} : obj(r['heldRows'], 'heldRows');
+    return {
+      schemaId: str(r['schemaId'], 'schemaId'),
+      schemaVersion: num(r['schemaVersion'], 'schemaVersion'),
+      status: str(r['status'], 'status') === 'read' ? 'read' : 'needs_review',
+      readAt: str(r['readAt'] ?? '', 'readAt'),
+      fields: Object.entries(obj(r['fields'] ?? {}, 'fields')).map(([name, f]) => ({ name, ...readValue(f, `fields.${name}`) })),
+      tables: Object.entries(obj(r['tables'] ?? {}, 'tables')).map(([name, rows]) => ({
+        name,
+        rows: arr(rows, `tables.${name}`).map((row, j) =>
+          Object.fromEntries(
+            Object.entries(obj(row, `tables.${name}[${j}]`)).map(([k, c]) => [k, readValue(c, `tables.${name}[${j}].${k}`)]),
+          ),
+        ),
+        held: Array.isArray(held[name]) ? (held[name] as unknown[]).length : 0,
+      })),
+      notRead: arr(r['notRead'] ?? [], 'notRead').map((y, j) => {
+        const n = obj(y, `notRead[${j}]`);
+        return {
+          field: str(n['field'], 'field'),
+          ...(typeof n['table'] === 'string' ? { table: n['table'] } : {}),
+          ...(typeof n['row'] === 'number' ? { row: n['row'] } : {}),
+          reason: str(n['reason'], 'reason'),
+          ...(typeof n['detail'] === 'string' ? { detail: n['detail'] } : {}),
+        };
+      }),
+      failedChecks: arr(r['checks'] ?? [], 'checks')
+        .map((y, j) => obj(y, `checks[${j}]`))
+        .filter((c) => c['outcome'] === 'failed')
+        .map((c) => ({ id: str(c['id'], 'check.id'), ...(typeof c['detail'] === 'string' ? { detail: c['detail'] } : {}) })),
+      rowsUsable: r['rowsUsable'] === true,
+      modelCalls: num(r['modelCalls'] ?? 0, 'modelCalls'),
+    };
+  });
+}

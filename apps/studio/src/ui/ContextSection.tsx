@@ -6,6 +6,7 @@ import { useSession } from './session';
 import { useDocuments } from './useDocuments';
 import { AddByLinkOrText } from './AddByLinkOrText';
 import { Icon, type IconName } from './icons';
+import { FieldReadings } from './FieldReadings';
 import { Banner, ConfirmButton, EmptyState, FileDrop } from './kit';
 import { can } from '../domain/access';
 import { downloadBlob } from '../domain/download';
@@ -55,6 +56,8 @@ export function ContextSection(props: {
   const [fileProblem, setFileProblem] = useState<ApiProblem | undefined>(undefined);
   const [busyFile, setBusyFile] = useState<string | undefined>(undefined);
   const canRemove = can(props.role, 'author');
+  // whose fields are shown: one document at a time, under its own line
+  const [fieldsOf, setFieldsOf] = useState<string | undefined>(undefined);
   const download = async (s: Source) => {
     setBusyFile(`d:${s.sourceId}`);
     setFileProblem(undefined);
@@ -187,6 +190,9 @@ export function ContextSection(props: {
                     </span>
                   ) : null}
                 </p>
+                {fieldsOf === s.sourceId ? (
+                  <FieldReadings workspaceId={props.workspaceId} sourceId={s.sourceId} canAuthor={canRemove} />
+                ) : null}
                 {failure !== undefined ? (
                   <Banner tone="danger" title={failure.view.title}>
                     <p>{failure.view.body}</p>
@@ -219,6 +225,14 @@ export function ContextSection(props: {
                     See what XO found
                   </Button>
                 ) : null}
+                <Button
+                  variant="quiet"
+                  aria-expanded={fieldsOf === s.sourceId}
+                  aria-label={`What XO read from ${s.originalFilename}`}
+                  onClick={() => setFieldsOf(fieldsOf === s.sourceId ? undefined : s.sourceId)}
+                >
+                  What XO read
+                </Button>
                 <Button
                   variant="quiet"
                   aria-label={`Download ${s.originalFilename}`}

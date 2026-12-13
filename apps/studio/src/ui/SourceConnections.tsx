@@ -35,6 +35,7 @@ import { Badge, Button, ProblemNotice, Skeleton, Spinner, formatBytes, formatWhe
 import { useSession } from './session';
 import { SourcesOverview } from './SourcesOverview';
 import { Card } from './kit';
+import { ScopesNote } from './ScopesNote';
 
 type Route =
   | { readonly kind: 'list' }
@@ -382,6 +383,7 @@ function AddDrive(props: { ws: string; provider: DriveProvider; onDone: (id: str
               <a className="btn btn-primary" href={consent.authorizationUrl} target="_blank" rel="noopener noreferrer">
                 Open {PROVIDER_LABEL[props.provider]} to allow read-only access
               </a>
+              <ScopesNote workspaceId={props.ws} provider={props.provider} capability="files.read" />
               <p className="muted small" role="status">
                 Waiting for you to allow access. This page carries on by itself once you have; the link works until{' '}
                 {formatWhen(consent.expiresAt)}.
@@ -758,6 +760,7 @@ function MailSignIn(props: { ws: string; protocol: 'microsoft_graph' | 'gmail_ap
           <a className="btn btn-primary" href={consent.authorizationUrl} target="_blank" rel="noopener noreferrer">
             Open {PROVIDER_LABEL[provider]} to allow read-only access to mail
           </a>
+          <ScopesNote workspaceId={props.ws} provider={provider} capability="mail.read" />
           <p className="muted small" role="status">
             Waiting for you to allow access. This page carries on by itself once you have; the link works until{' '}
             {formatWhen(consent.expiresAt)}.

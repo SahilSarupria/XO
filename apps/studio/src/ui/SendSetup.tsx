@@ -8,6 +8,7 @@ import type { WorkspaceRole } from '../platform/wire';
 import { Banner, Button, Card, Checkbox, Field, FieldMapper, RadioGroup, Select, Skeleton, TextField, type MapperRow } from './kit';
 import { ProblemNotice, formatWhen, loadedValue } from './primitives';
 import { useSession } from './session';
+import { ScopesNote } from './ScopesNote';
 
 const ROWS: readonly MapperRow[] = [
   {
@@ -258,6 +259,7 @@ export function Accounts(props: {
           <a className="btn btn-primary" href={consent.authorizationUrl} target="_blank" rel="noopener noreferrer">
             Open {consent.provider === 'google' ? 'Google' : 'Microsoft'} to allow sending
           </a>
+          <ScopesNote workspaceId={props.ws} provider={consent.provider} capability="message.send" />
           <p className="muted small" role="status">
             Waiting for you to allow it. This page carries on by itself once you have; the link works until {formatWhen(consent.expiresAt)}.
           </p>
