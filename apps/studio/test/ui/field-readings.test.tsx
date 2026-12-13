@@ -72,6 +72,10 @@ function api() {
               },
             ],
       });
+    if (path === '/workspaces/w1/compilations/cmp_1/knowledge-change-sets')
+      return reply(201, { changeSet: { changeSetId: 'kcs_1', operations: [{}, {}, {}] }, report: {} });
+    if (path === '/workspaces/w1/sources/src_1/knowledge-derivations')
+      return reply(200, { changeSet: null, proposed: 0, refused: [{ reason: 'quote not on the page' }] });
     if (path === '/workspaces/w1/credentials/providers')
       return reply(200, {
         redirectUri: 'http://x/cb',
@@ -127,6 +131,20 @@ describe('what XO read from a document', () => {
     render(wrap(a.fetch, <FieldReadings workspaceId="w1" sourceId="src_1" canAuthor={false} />));
     await screen.findByText('XO has not read fields out of this document yet.');
     expect(screen.queryByRole('form', { name: 'Read it as' })).toBeNull();
+  });
+});
+
+describe('adding a document to what XO knows', () => {
+  it('proposes what the analysis found, or facts the model reads, each for review first', async () => {
+    const a = api();
+    const user = userEvent.setup();
+    render(wrap(a.fetch, <FieldReadings workspaceId="w1" sourceId="src_1" canAuthor compilationId="cmp_1" />));
+    await user.click(await screen.findByRole('button', { name: 'Propose what XO found' }));
+    expect(await screen.findByText('3 facts proposed for review under What XO knows.')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Have the model read it for facts' }));
+    expect(
+      await screen.findByText('Nothing new was proposed; 1 fact the model gave did not quote the document and was not kept.'),
+    ).toBeInTheDocument();
   });
 });
 

@@ -424,6 +424,7 @@ import {
   parseDecisionRun,
   parseDocumentSchemas,
   parseFieldReadings,
+  parseGoalNeeds,
   parseMatchingRun,
   parseMatchingRuns,
   parseRuleReading,
@@ -435,6 +436,7 @@ import {
   type DecisionRunView,
   type DocumentSchemaSummary,
   type FieldReadingView,
+  type GoalNeedsView,
   type MatchingRunSummary,
   type MatchingRunView,
   type RuleReadingSummary,
@@ -2303,6 +2305,44 @@ export class XoClient {
       parseChaserDraft,
       this.json({}),
     );
+  }
+  /** PX-4: proposes what a compiled document says as a knowledge change set, for a person to review; null: nothing new. */
+  proposeKnowledgeFromCompilation(ws: string, compilationId: string): Promise<Result<{ changeSetId: string | null; operations: number }>> {
+    return this.call(
+      'POST',
+      `/workspaces/${enc(ws)}/compilations/${enc(compilationId)}/knowledge-change-sets`,
+      (b) => {
+        const cs = obj(b, 'body')['changeSet'];
+        if (cs === null || cs === undefined) return { changeSetId: null, operations: 0 };
+        const c = obj(cs, 'changeSet');
+        return {
+          changeSetId: str(c['changeSetId'], 'changeSetId'),
+          operations: Array.isArray(c['operations']) ? c['operations'].length : 0,
+        };
+      },
+      this.json({}),
+    );
+  }
+  /** UW-4c: the workspace's model reads a document for facts, each quoting its page; kept ones are proposed for review. */
+  deriveKnowledge(ws: string, sourceId: string): Promise<Result<{ changeSetId: string | null; proposed: number; refused: number }>> {
+    return this.call(
+      'POST',
+      `/workspaces/${enc(ws)}/sources/${enc(sourceId)}/knowledge-derivations`,
+      (b) => {
+        const o = obj(b, 'body');
+        const cs = o['changeSet'];
+        return {
+          changeSetId: cs === null || cs === undefined ? null : str(obj(cs, 'changeSet')['changeSetId'], 'changeSetId'),
+          proposed: num(o['proposed'] ?? 0, 'proposed'),
+          refused: Array.isArray(o['refused']) ? o['refused'].length : 0,
+        };
+      },
+      this.json({}),
+    );
+  }
+  /** What a goal needs, and the means this workspace has for each (ADR 0092); nothing is built. */
+  goalNeeds(ws: string, goal: string): Promise<Result<GoalNeedsView>> {
+    return this.call('POST', `/workspaces/${enc(ws)}/capabilities/discover`, parseGoalNeeds, this.json({ goal }));
   }
   /** UW-9: what can be connected here, and exactly which permissions each capability asks the provider for. */
   oauthProviders(ws: string): Promise<Result<OAuthProviderScopes[]>> {

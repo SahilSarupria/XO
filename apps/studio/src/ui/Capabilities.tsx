@@ -6,10 +6,12 @@
  */
 import { useState } from 'react';
 import type { ApiProblem } from '../platform/client';
+import type { GoalNeedsView } from '../platform/wire-business';
 import type { CapabilityState, CapabilityView, CheckOutcome, IntegrationView } from '../platform/wire-capabilities';
 import { Applications } from './Applications';
 import { XoProposals } from './XoProposals';
 import { InstalledXos } from './InstalledXos';
+import { Field, TextArea } from './kit';
 import { Badge, Button, ProblemNotice, Skeleton, loadedValue, useLoad } from './primitives';
 import { useSession } from './session';
 
@@ -52,6 +54,7 @@ export function Capabilities(props: { workspaceId: string; canManage: boolean })
     <section className="stack" aria-labelledby="cap-h">
       <InstalledXos workspaceId={ws} />
       <XoProposals workspaceId={ws} />
+      <GoalNeeds workspaceId={ws} />
       <h3 id="cap-h">What XO can do here</h3>
       <p className="muted small">
         XO plans a goal from these: it works out what the goal needs first, then which of them can do it. Anything that changes another
@@ -431,5 +434,101 @@ function AddOperation(props: {
         </Button>
       </div>
     </form>
+  );
+}
+
+/**
+ * ADR 0092 — before anything is built: what a goal needs, read from its own words (and, for a clause XO's words cannot read, a
+ * checked proposal from the workspace's model), and which of the means here meets each. Nothing is built or connected.
+ */
+function GoalNeeds(props: { workspaceId: string }) {
+  const { client } = useSession();
+  const [goal, setGoal] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [problem, setProblem] = useState<ApiProblem | undefined>();
+  const [found, setFound] = useState<GoalNeedsView | undefined>();
+  const stateWords = (s: string) => (s in STATE_LABEL ? STATE_LABEL[s as CapabilityState] : s);
+  const tone = (s: string) => (s in STATE_TONE ? STATE_TONE[s as CapabilityState] : 'neutral');
+  return (
+    <section className="stack" aria-labelledby="needs-h">
+      <h3 id="needs-h">What would a goal need?</h3>
+      <form
+        className="stack"
+        aria-label="What would a goal need"
+        onSubmit={(e) => {
+          e.preventDefault();
+          if (goal.trim().length < 3) return;
+          setBusy(true);
+          setProblem(undefined);
+          void client.goalNeeds(props.workspaceId, goal.trim()).then((r) => {
+            setBusy(false);
+            if (!r.ok) return setProblem(r.problem);
+            setFound(r.value);
+          });
+        }}
+      >
+        <Field label="The goal, in your words" hint="Nothing is built or connected: XO only says what it would need and what it has.">
+          <TextArea value={goal} rows={2} maxLength={2000} onChange={(e) => setGoal(e.target.value)} />
+        </Field>
+        <div className="row">
+          <Button type="submit" pending={busy} disabled={goal.trim().length < 3}>
+            Show what it needs
+          </Button>
+        </div>
+      </form>
+      {problem !== undefined ? <ProblemNotice problem={problem} /> : null}
+      {found !== undefined ? (
+        <div className="stack">
+          {found.rows !== undefined ? (
+            <p className="small">
+              It is about your {found.rows.list}
+              {found.rows.columns.length > 0
+                ? ` (${found.rows.columns.slice(0, 8).join(', ')}${found.rows.columns.length > 8 ? '…' : ''})`
+                : ''}
+              .
+            </p>
+          ) : null}
+          <ol className="stack" aria-label="What it needs">
+            {found.needs.map((n, i) => (
+              <li key={`${n.clause}-${i}`} className="stack">
+                <span>
+                  “{n.clause}”{n.byModel ? <span className="small muted"> — read by the model, checked</span> : null}
+                </span>
+                {n.chosen !== undefined ? (
+                  <span className="small">
+                    <Badge tone="success">Can do now</Badge> {n.chosen.title}
+                    {n.chosen.providerName !== undefined ? ` through ${n.chosen.providerName}` : ''}
+                  </span>
+                ) : n.candidates[0] !== undefined ? (
+                  <span className="small">
+                    <Badge tone={tone(n.candidates[0].state)}>{stateWords(n.candidates[0].state)}</Badge> {n.candidates[0].title}
+                    {n.candidates[0].gaps.length > 0 ? ` — ${n.candidates[0].gaps.join('; ')}` : ''}
+                    {n.alternative !== undefined ? `. Meanwhile: ${n.alternative.title}` : ''}
+                  </span>
+                ) : (
+                  <span className="small">
+                    <Badge tone="neutral">Nothing here does this</Badge> {n.proposed ?? ''}
+                  </span>
+                )}
+              </li>
+            ))}
+          </ol>
+          {found.unread.length > 0 ? (
+            <p className="small muted">
+              Not read as a need: {found.unread.map((u) => `“${u}”`).join(', ')}. Say it another way to include it.
+            </p>
+          ) : null}
+          {found.refused.length > 0 ? (
+            <ul className="small muted" aria-label="Proposals not kept">
+              {found.refused.map((r) => (
+                <li key={r.clause}>
+                  “{r.clause}”: the model’s proposal was not kept ({r.why})
+                </li>
+              ))}
+            </ul>
+          ) : null}
+        </div>
+      ) : null}
+    </section>
   );
 }

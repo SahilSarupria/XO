@@ -27,7 +27,13 @@ const VIA: Readonly<Record<string, string>> = {
 const SHOWN_ROWS = 20;
 const words = (name: string) => name.replace(/_/g, ' ');
 
-export function FieldReadings(props: { workspaceId: string; sourceId: string; canAuthor: boolean }) {
+export function FieldReadings(props: {
+  workspaceId: string;
+  sourceId: string;
+  canAuthor: boolean;
+  /** The document's latest finished analysis, whose findings can be proposed as knowledge. */
+  compilationId?: string | undefined;
+}) {
   const { client } = useSession();
   const readings = useLoad(() => client.fieldReadings(props.workspaceId, props.sourceId), [props.workspaceId, props.sourceId]);
   const schemas = useLoad(() => client.documentSchemas(props.workspaceId), [props.workspaceId]);
@@ -72,6 +78,76 @@ export function FieldReadings(props: { workspaceId: string; sourceId: string; ca
             {list.some((r) => r.schemaId === chosen) ? 'Read it again' : 'Read it'}
           </Button>
         </form>
+      ) : null}
+      {problem !== undefined ? <ProblemNotice problem={problem} /> : null}
+      {props.canAuthor ? (
+        <AddToKnowledge workspaceId={props.workspaceId} sourceId={props.sourceId} compilationId={props.compilationId} />
+      ) : null}
+    </div>
+  );
+}
+
+/**
+ * Turning a document into knowledge proposals: what its analysis found (no model), or facts the workspace's model reads from its
+ * text, each quoting its page. Either way they are proposals: a person reviews them under What XO knows before XO relies on them.
+ */
+function AddToKnowledge(props: { workspaceId: string; sourceId: string; compilationId?: string | undefined }) {
+  const { client } = useSession();
+  const [busy, setBusy] = useState<'found' | 'model' | undefined>(undefined);
+  const [said, setSaid] = useState<string | undefined>(undefined);
+  const [problem, setProblem] = useState<ApiProblem | undefined>(undefined);
+  const facts = (n: number) => (n === 1 ? '1 fact' : `${n} facts`);
+  return (
+    <div className="stack">
+      <p className="small">Add to what XO knows (each is reviewed by a person first):</p>
+      <div className="row">
+        {props.compilationId !== undefined ? (
+          <Button
+            variant="quiet"
+            pending={busy === 'found'}
+            onClick={async () => {
+              setBusy('found');
+              setProblem(undefined);
+              setSaid(undefined);
+              const r = await client.proposeKnowledgeFromCompilation(props.workspaceId, props.compilationId!);
+              setBusy(undefined);
+              if (!r.ok) return setProblem(r.problem);
+              setSaid(
+                r.value.changeSetId === null
+                  ? 'Nothing new: XO already knows what it found here.'
+                  : `${facts(r.value.operations)} proposed for review under What XO knows.`,
+              );
+            }}
+          >
+            Propose what XO found
+          </Button>
+        ) : null}
+        <Button
+          variant="quiet"
+          pending={busy === 'model'}
+          onClick={async () => {
+            setBusy('model');
+            setProblem(undefined);
+            setSaid(undefined);
+            const r = await client.deriveKnowledge(props.workspaceId, props.sourceId);
+            setBusy(undefined);
+            if (!r.ok) return setProblem(r.problem);
+            setSaid(
+              `${r.value.changeSetId === null ? 'Nothing new was proposed' : `${facts(r.value.proposed)} proposed for review under What XO knows`}${
+                r.value.refused > 0
+                  ? `; ${facts(r.value.refused)} the model gave did not quote the document and ${r.value.refused === 1 ? 'was' : 'were'} not kept`
+                  : ''
+              }.`,
+            );
+          }}
+        >
+          Have the model read it for facts
+        </Button>
+      </div>
+      {said !== undefined ? (
+        <p role="status" className="small">
+          {said}
+        </p>
       ) : null}
       {problem !== undefined ? <ProblemNotice problem={problem} /> : null}
     </div>

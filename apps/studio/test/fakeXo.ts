@@ -123,6 +123,8 @@ export class FakeXo {
   ];
   /** Simulates a stale view: the server refuses an approval Studio's view thought was allowed. */
   approveRefusal = false;
+  /** ADR 0092: the goals asked about, in order. */
+  goalNeedsAsked: string[] = [];
   /** G-8b: shadow matching runs, as the list route gives them. */
   matchingRuns: Array<Record<string, unknown>> = [];
   /** Published packages and recorded benchmark runs, in the registry's real record shapes (read by the Library and the inspector). */
@@ -1473,6 +1475,63 @@ export class FakeXo {
     if (method === 'GET' && /^\/workspaces\/[^/]+\/knowledge\/states\/[^/]+\/verify$/.test(path))
       return reply(200, { verified: true, findings: [] });
     // ---- ADR 0092: capabilities and integrations
+    // ADR 0092: what a goal needs, and the means here for each
+    if (method === 'POST' && /^\/workspaces\/[^/]+\/capabilities\/discover$/.test(path)) {
+      this.goalNeedsAsked.push(String((body as unknown as Record<string, unknown>)['goal'] ?? ''));
+      return reply(200, {
+        rows: {
+          list: 'members',
+          columns: [
+            { header: 'Name', role: 'name' },
+            { header: 'Email', role: 'email' },
+          ],
+        },
+        needs: [
+          {
+            need: { id: 'n1', clause: 'email each member', verb: 'email', object: 'member' },
+            chosen: {
+              capability: 'email.send',
+              title: 'Send an email',
+              state: 'authorized',
+              means: { providerName: 'Gmail', via: 'connection', why: 'connected' },
+              matched: ['verb'],
+              inputs: [],
+              scores: {},
+              gaps: [],
+            },
+            candidates: [],
+          },
+          {
+            need: {
+              id: 'n2',
+              clause: 'update their status in the CRM',
+              verb: 'update',
+              object: 'status',
+              system: { words: 'the CRM', kind: 'crm' },
+            },
+            candidates: [
+              {
+                capability: 'crm.update',
+                title: 'Update a CRM record',
+                state: 'available',
+                matched: ['verb', 'system'],
+                inputs: [],
+                scores: {},
+                gaps: ['connect a CRM first'],
+              },
+            ],
+          },
+          {
+            need: { id: 'n3', clause: 'fax the board', verb: 'fax', object: 'board' },
+            candidates: [],
+            proposed: 'a fax service connected here',
+          },
+        ],
+        unread: ['make it nice'],
+        proposedByModel: [],
+        refused: [],
+      });
+    }
     if (method === 'GET' && /^\/workspaces\/[^/]+\/capabilities$/.test(path)) {
       const count = (st: string) => this.capabilityList.filter((c) => c['state'] === st).length;
       return reply(200, {

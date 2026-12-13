@@ -608,3 +608,69 @@ export function parseFieldReadings(v: unknown): FieldReadingView[] {
     };
   });
 }
+
+/** ADR 0092/0093 — what a goal needs, and the means this workspace has for each; nothing is built. */
+export interface MeansCandidate {
+  readonly capability: string;
+  readonly title: string;
+  readonly state: string;
+  readonly providerName?: string;
+  readonly why?: string;
+  readonly gaps: readonly string[];
+}
+export interface GoalNeedsView {
+  readonly rows?: { readonly list: string; readonly columns: readonly string[] };
+  readonly needs: readonly {
+    readonly clause: string;
+    readonly byModel: boolean;
+    readonly chosen?: MeansCandidate;
+    readonly alternative?: MeansCandidate;
+    readonly candidates: readonly MeansCandidate[];
+    readonly proposed?: string;
+  }[];
+  readonly unread: readonly string[];
+  readonly refused: readonly { readonly clause: string; readonly why: string }[];
+}
+function meansCandidate(v: unknown, path: string): MeansCandidate {
+  const c = obj(v, path);
+  const means = c['means'] === undefined ? undefined : obj(c['means'], `${path}.means`);
+  return {
+    capability: str(c['capability'], `${path}.capability`),
+    title: str(c['title'] ?? c['capability'], `${path}.title`),
+    state: str(c['state'], `${path}.state`),
+    ...(means !== undefined && typeof means['providerName'] === 'string' ? { providerName: means['providerName'] } : {}),
+    ...(means !== undefined && typeof means['why'] === 'string' ? { why: means['why'] } : {}),
+    gaps: strArr(c['gaps'] ?? [], `${path}.gaps`),
+  };
+}
+export function parseGoalNeeds(v: unknown): GoalNeedsView {
+  const o = obj(v, 'body');
+  const rows = o['rows'] === undefined ? undefined : obj(o['rows'], 'rows');
+  return {
+    ...(rows !== undefined
+      ? {
+          rows: {
+            list: str(rows['list'], 'rows.list'),
+            columns: arr(rows['columns'] ?? [], 'rows.columns').map((x, i) => str(obj(x, `columns[${i}]`)['header'], 'header')),
+          },
+        }
+      : {}),
+    needs: arr(o['needs'], 'needs').map((x, i) => {
+      const d = obj(x, `needs[${i}]`);
+      const n = obj(d['need'], `needs[${i}].need`);
+      return {
+        clause: str(n['clause'], 'need.clause'),
+        byModel: n['proposed'] !== undefined,
+        ...(d['chosen'] !== undefined ? { chosen: meansCandidate(d['chosen'], 'chosen') } : {}),
+        ...(d['alternative'] !== undefined ? { alternative: meansCandidate(d['alternative'], 'alternative') } : {}),
+        candidates: arr(d['candidates'] ?? [], 'candidates').map((y, j) => meansCandidate(y, `candidates[${j}]`)),
+        ...(typeof d['proposed'] === 'string' ? { proposed: d['proposed'] } : {}),
+      };
+    }),
+    unread: strArr(o['unread'] ?? [], 'unread'),
+    refused: arr(o['refused'] ?? [], 'refused').map((x, i) => {
+      const r = obj(x, `refused[${i}]`);
+      return { clause: str(r['clause'], 'clause'), why: str(r['why'], 'why') };
+    }),
+  };
+}

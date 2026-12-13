@@ -264,3 +264,21 @@ describe('ADR 0094: expertise installed here, applications in full, kept version
     expect((api.xoRequests.at(-1)?.body as { archive: string }).archive).toBe('AQID');
   });
 });
+
+describe('ADR 0092: what a goal would need, before anything is built', () => {
+  it('reads the goal into needs and says which can be done now, what is missing, and what was not read', async () => {
+    const api = new FakeXo();
+    const user = await open(api);
+    const form = screen.getByRole('form', { name: 'What would a goal need' });
+    await user.type(within(form).getByLabelText(/The goal, in your words/), 'email each member and update their status in the CRM');
+    await user.click(within(form).getByRole('button', { name: 'Show what it needs' }));
+    const needs = await screen.findByRole('list', { name: 'What it needs' });
+    const items = within(needs).getAllByRole('listitem');
+    expect(items[0]).toHaveTextContent('Can do now Send an email through Gmail');
+    expect(items[1]).toHaveTextContent('Needs a connection Update a CRM record — connect a CRM first');
+    expect(items[2]).toHaveTextContent('Nothing here does this a fax service connected here');
+    expect(screen.getByText(/It is about your members \(Name, Email\)/)).toBeInTheDocument();
+    expect(screen.getByText(/Not read as a need: “make it nice”/)).toBeInTheDocument();
+    expect(api.goalNeedsAsked).toEqual(['email each member and update their status in the CRM']);
+  });
+});

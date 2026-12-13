@@ -191,7 +191,12 @@ export function ContextSection(props: {
                   ) : null}
                 </p>
                 {fieldsOf === s.sourceId ? (
-                  <FieldReadings workspaceId={props.workspaceId} sourceId={s.sourceId} canAuthor={canRemove} />
+                  <FieldReadings
+                    workspaceId={props.workspaceId}
+                    sourceId={s.sourceId}
+                    canAuthor={canRemove}
+                    compilationId={c?.status === 'succeeded' ? c.compilationId : undefined}
+                  />
                 ) : null}
                 {failure !== undefined ? (
                   <Banner tone="danger" title={failure.view.title}>
