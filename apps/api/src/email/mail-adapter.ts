@@ -14,6 +14,7 @@ import {
   gmailConnector,
   graphConnector,
   smtpMailConnector,
+  parseSendArgs,
   ConnectorError,
   type AttachmentStore,
   type Connector,
@@ -170,9 +171,21 @@ export function createMailAdapter(deps: MailAdapterDeps): ExternalToolAdapter {
     approvalMode: 'payload',
     securityConfig: { contract: 'message.send', tiers: ['native_api', 'smtp_imap', 'send_only'] },
     summarize(input) {
-      const to = Array.isArray(input['to']) ? (input['to'] as unknown[]).join(', ') : String(input['to'] ?? '');
-      const n = Array.isArray(input['attachments']) ? input['attachments'].length : 0;
-      return `Send an email to ${to} (${n} attachment${n === 1 ? '' : 's'})`;
+      // G8: the person approving sees every recipient (copies and blind copies too) and every attachment, as the send will read them
+      try {
+        const a = parseSendArgs(input as Readonly<Record<string, unknown>>);
+        const n = a.attachments.length;
+        const names = n > 0 ? `: ${a.attachments.map((f) => f.filename).join(', ')}` : '';
+        return [
+          `Send an email to ${a.to.join(', ')}`,
+          a.cc.length > 0 ? `, copy to ${a.cc.join(', ')}` : '',
+          a.bcc.length > 0 ? `, blind copy to ${a.bcc.join(', ')}` : '',
+          ` (${n} attachment${n === 1 ? '' : 's'}${names})`,
+        ].join('');
+      } catch {
+        const to = Array.isArray(input['to']) ? (input['to'] as unknown[]).join(', ') : String(input['to'] ?? '');
+        return `Send an email to ${to} (the message is not valid and will be refused)`;
+      }
     },
     async invoke(req: AdapterInvokeRequest): Promise<AdapterInvokeResult> {
       const op = req.capabilityId.slice(req.capabilityId.lastIndexOf('.') + 1);

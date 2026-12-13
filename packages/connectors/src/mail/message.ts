@@ -28,7 +28,7 @@ export interface RecipientPolicy {
 }
 
 export function checkMailRecipients(to: unknown, policy: RecipientPolicy, maxRecipients = 5): string[] {
-  const list = typeof to === 'string' ? [to] : Array.isArray(to) ? to : [];
+  const list = typeof to === 'string' ? addressList(to) : Array.isArray(to) ? to : [];
   if (list.length === 0 || list.length > maxRecipients) throw new ConnectorError('DENIED', 'recipient count is out of range', 'none');
   return list.map((r) => {
     if (typeof r !== 'string' || CTL.test(r) || !ADDR.test(r)) throw new ConnectorError('DENIED', 'invalid recipient address', 'none');
@@ -43,6 +43,75 @@ export function checkMailRecipients(to: unknown, policy: RecipientPolicy, maxRec
     if (!ok) throw new ConnectorError('DENIED', 'recipient is not from a confirmed source record or a workspace recipient rule', 'none');
     return r;
   });
+}
+
+/**
+ * G8: every addressed recipient of one send (to, cc and bcc), each checked against the policy and counted against the limit
+ * together, and each address once (a person named twice receives one copy: `to` wins over `cc`, `cc` over `bcc`).
+ */
+export interface CheckedRecipients {
+  readonly to: readonly string[];
+  readonly cc: readonly string[];
+  readonly bcc: readonly string[];
+  /** Everyone the message is delivered to (the SMTP envelope). */
+  readonly all: readonly string[];
+}
+
+export function checkSendRecipients(a: MessageSendArgs, policy: RecipientPolicy, maxRecipients = 5): CheckedRecipients {
+  const all = checkMailRecipients([...a.to, ...a.cc, ...a.bcc], policy, maxRecipients);
+  if (a.to.length === 0) throw new ConnectorError('DENIED', 'a send needs at least one To recipient', 'none');
+  const to = all.slice(0, a.to.length);
+  const cc = all.slice(a.to.length, a.to.length + a.cc.length);
+  const bcc = all.slice(a.to.length + a.cc.length);
+  return { to, cc, bcc, all };
+}
+
+/**
+ * G8: a recipient value as a list. Run inputs are scalars or bounded JSON, so a list arrives as an array, a JSON array in a
+ * string, or a string separated by commas, semicolons or line breaks (as a spreadsheet cell holds it). `Name <addr>` keeps the
+ * address. Never more than 100 entries are read.
+ */
+export function addressList(v: unknown): string[] {
+  let items: unknown[];
+  if (Array.isArray(v)) items = v;
+  else if (typeof v === 'string') {
+    const t = v.trim();
+    if (t.startsWith('[')) {
+      try {
+        const parsed = JSON.parse(t) as unknown;
+        items = Array.isArray(parsed) ? parsed : [t];
+      } catch {
+        items = [t];
+      }
+    } else items = t.split(/[,;\r\n]+/);
+  } else return [];
+  const out: string[] = [];
+  for (const x of items.slice(0, 100)) {
+    if (Array.isArray(x)) {
+      out.push(...addressList(x));
+      continue;
+    }
+    if (typeof x !== 'string') {
+      out.push(x as string); // left for the policy check to refuse with a clear reason
+      continue;
+    }
+    const angle = /<([^<>\s]+)>\s*$/.exec(x);
+    const a = (angle !== null ? angle[1]! : x).trim();
+    if (a !== '') out.push(a);
+  }
+  return out;
+}
+
+function dedupe(lists: readonly (readonly string[])[]): string[][] {
+  const seen = new Set<string>();
+  return lists.map((l) =>
+    l.filter((r) => {
+      const k = typeof r === 'string' ? r.toLowerCase() : String(r);
+      if (seen.has(k)) return false;
+      seen.add(k);
+      return true;
+    }),
+  );
 }
 
 export interface AttachmentRef {
@@ -89,6 +158,9 @@ const safeFile = (n: string): string => encodeWord(n.replace(/[\\/\r\n\u0000"]/g
 export interface BuildInput {
   readonly from: string;
   readonly to: readonly string[];
+  readonly cc?: readonly string[];
+  /** Written as a header only for providers that deliver to it and strip it (Gmail, Graph); SMTP uses the envelope instead. */
+  readonly bcc?: readonly string[];
   readonly subject: string;
   readonly body: string;
   readonly messageId: string;
@@ -98,12 +170,14 @@ export interface BuildInput {
 
 /** A complete RFC 5322 message: text body plus attachments (multipart/mixed). Header values are checked for line breaks. */
 export function buildMessage(m: BuildInput): string {
-  for (const v of [m.from, m.subject, m.messageId, ...m.to])
+  for (const v of [m.from, m.subject, m.messageId, ...m.to, ...(m.cc ?? []), ...(m.bcc ?? [])])
     if (CTL.test(v)) throw new ConnectorError('DENIED', 'a header value contains a line break', 'none');
   const boundary = `xo-${createHash('sha256').update(m.messageId).digest('hex').slice(0, 24)}`;
   const head = [
     `From: ${m.from}`,
     `To: ${m.to.join(', ')}`,
+    ...(m.cc !== undefined && m.cc.length > 0 ? [`Cc: ${m.cc.join(', ')}`] : []),
+    ...(m.bcc !== undefined && m.bcc.length > 0 ? [`Bcc: ${m.bcc.join(', ')}`] : []),
     `Subject: ${encodeWord(m.subject)}`,
     `Date: ${m.date.toUTCString()}`,
     `Message-ID: ${m.messageId}`,
@@ -130,9 +204,59 @@ export function buildMessage(m: BuildInput): string {
 /** The `message.send` arguments every tier accepts (the contract; ADR 0041). Validated here, never trusted. */
 export interface MessageSendArgs {
   readonly to: readonly string[];
+  /** G8: copies, and blind copies (never shown to the other recipients). */
+  readonly cc: readonly string[];
+  readonly bcc: readonly string[];
   readonly subject: string;
   readonly body: string;
   readonly attachments: readonly AttachmentRef[];
+}
+
+const MAX_ATTACHMENTS = 10;
+
+/** G8: a list from a run input: an array, a JSON array in a string, or (for digests) a comma-separated string. */
+function listOf(v: unknown, separated: boolean): unknown[] {
+  if (Array.isArray(v)) return v;
+  if (typeof v !== 'string' || v === '') return [];
+  const t = v.trim();
+  if (t.startsWith('[')) {
+    try {
+      const p = JSON.parse(t) as unknown;
+      if (Array.isArray(p)) return p;
+    } catch {
+      /* a plain string */
+    }
+  }
+  return separated ? t.split(/\s*,\s*/).filter((x) => x !== '') : [t];
+}
+
+function attachmentsOf(args: Readonly<Record<string, unknown>>): unknown[] {
+  const listed = args['attachments'];
+  if (listed !== undefined && listed !== null && listed !== '') {
+    const l = typeof listed === 'string' ? listOf(listed, false) : listed;
+    if (!Array.isArray(l)) throw new ConnectorError('DENIED', 'invalid attachments', 'none');
+    return l;
+  }
+  // The flat form: `attachmentSha256` (one digest, a list, or digests separated by commas) with names and types alongside, one
+  // per digest or one for all. A name list must match the digests one to one; a single name is numbered.
+  const digests = listOf(args['attachmentSha256'], true);
+  if (digests.length === 0) return [];
+  const names = listOf(args['attachmentFilename'], false);
+  const types = listOf(args['attachmentContentType'], true);
+  if (names.length > 1 && names.length !== digests.length)
+    throw new ConnectorError('DENIED', 'give one attachment name per attachment, or one name for all', 'none');
+  if (types.length > 1 && types.length !== digests.length)
+    throw new ConnectorError('DENIED', 'give one content type per attachment, or one for all', 'none');
+  return digests.map((sha256, i) => {
+    const one = names.length === 1 ? names[0] : undefined;
+    const name =
+      names.length > 1
+        ? names[i]
+        : typeof one === 'string' && digests.length > 1
+          ? one.replace(/(\.[A-Za-z0-9]{1,8})?$/, (ext) => `-${i + 1}${ext}`)
+          : (one ?? 'attachment');
+    return { filename: name, contentType: (types.length > 1 ? types[i] : types[0]) ?? 'application/octet-stream', sha256 };
+  });
 }
 
 export function parseSendArgs(args: Readonly<Record<string, unknown>>): MessageSendArgs {
@@ -141,27 +265,24 @@ export function parseSendArgs(args: Readonly<Record<string, unknown>>): MessageS
   if (typeof subject !== 'string' || subject.length === 0 || subject.length > 200 || CTL.test(subject))
     throw new ConnectorError('DENIED', 'invalid subject', 'none');
   if (typeof body !== 'string') throw new ConnectorError('DENIED', 'invalid body', 'none');
-  // Typed workflow inputs are scalars: one recipient and one attachment per send (the per-recipient case) can be given flat as
-  // `to`, `attachmentSha256`, `attachmentFilename`, `attachmentContentType`. The list form below is the same contract.
-  const flat = args['attachmentSha256'];
-  const att =
-    args['attachments'] ??
-    (typeof flat === 'string' && flat !== ''
-      ? [
-          {
-            filename: args['attachmentFilename'] ?? 'attachment',
-            contentType: args['attachmentContentType'] ?? 'application/octet-stream',
-            sha256: flat,
-          },
-        ]
-      : []);
-  if (!Array.isArray(att) || att.length > 10) throw new ConnectorError('DENIED', 'invalid attachments', 'none');
-  const attachments = att.map((a): AttachmentRef => {
+  const att = attachmentsOf(args);
+  if (att.length > MAX_ATTACHMENTS) throw new ConnectorError('DENIED', 'invalid attachments', 'none');
+  const seen = new Set<string>();
+  const attachments: AttachmentRef[] = [];
+  for (const a of att) {
     const o = a as Record<string, unknown>;
     if (typeof o?.['filename'] !== 'string' || typeof o['contentType'] !== 'string' || typeof o['sha256'] !== 'string')
       throw new ConnectorError('DENIED', 'each attachment needs filename, contentType and sha256', 'none');
-    return { filename: o['filename'], contentType: o['contentType'], sha256: o['sha256'] };
-  });
-  const to = args['to'];
-  return { to: (Array.isArray(to) ? to : typeof to === 'string' ? [to] : []) as string[], subject, body, attachments };
+    // the same file named twice is attached once
+    const k = `${o['sha256'].toLowerCase()}\u0000${o['filename']}`;
+    if (seen.has(k)) continue;
+    seen.add(k);
+    attachments.push({ filename: o['filename'], contentType: o['contentType'], sha256: o['sha256'] });
+  }
+  const [to, cc, bcc] = dedupe([addressList(args['to']), addressList(args['cc']), addressList(args['bcc'])]) as [
+    string[],
+    string[],
+    string[],
+  ];
+  return { to, cc, bcc, subject, body, attachments };
 }

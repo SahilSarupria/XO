@@ -5,7 +5,7 @@ import { imapSentLookup, type ImapConfig, type SentLookup } from './imap.js';
 import { SendGovernor, type LimitDeps, type SendLimits } from './limits.js';
 import {
   buildMessage,
-  checkMailRecipients,
+  checkSendRecipients,
   loadAttachments,
   messageIdFor,
   parseSendArgs,
@@ -96,12 +96,14 @@ export function smtpMailConnector(cfg: SmtpMailConfig, deps: MailDeps = {}): Con
       sideEffect: 'write',
       execute: async (args, ctx) => {
         const a = parseSendArgs(args);
-        const to = checkMailRecipients(a.to, cfg.recipientPolicy(), cfg.maxRecipients);
+        const r = checkSendRecipients(a, cfg.recipientPolicy(), cfg.maxRecipients);
         const files = await loadAttachments(a.attachments, cfg.attachments, cfg.maxAttachmentBytes);
         const messageIdHeader = messageIdFor(keyOf(ctx), cfg.from);
+        // G8: blind copies go in the envelope only, never in a header
         const raw = buildMessage({
           from: cfg.from,
-          to,
+          to: r.to,
+          cc: r.cc,
           subject: a.subject,
           body: a.body,
           messageId: messageIdHeader,
@@ -110,11 +112,18 @@ export function smtpMailConnector(cfg: SmtpMailConfig, deps: MailDeps = {}): Con
         });
         await governor.take(ctx.signal);
         await transport.send(
-          { from: cfg.from, to, subject: a.subject, body: a.body, messageId: messageIdHeader.slice(1, -1), messageIdHeader, raw },
+          { from: cfg.from, to: r.all, subject: a.subject, body: a.body, messageId: messageIdHeader.slice(1, -1), messageIdHeader, raw },
           cfg.auth(ctx),
           ctx.signal,
         );
-        return { sent: true, recipients: to.length, messageId: messageIdHeader, tier: cfg.tier, delivery: delivery('smtp_250') };
+        return {
+          sent: true,
+          recipients: r.all.length,
+          attachments: files.length,
+          messageId: messageIdHeader,
+          tier: cfg.tier,
+          delivery: delivery('smtp_250'),
+        };
       },
     },
   };
@@ -159,10 +168,21 @@ export function gmailConnector(cfg: GmailConfig, deps: MailDeps = {}): Connector
       sideEffect: 'write',
       execute: async (args, ctx) => {
         const a = parseSendArgs(args);
-        const to = checkMailRecipients(a.to, cfg.recipientPolicy(), cfg.maxRecipients);
+        const r = checkSendRecipients(a, cfg.recipientPolicy(), cfg.maxRecipients);
         const files = await loadAttachments(a.attachments, cfg.attachments, cfg.maxAttachmentBytes);
         const messageId = messageIdFor(keyOf(ctx), cfg.from);
-        const raw = buildMessage({ from: cfg.from, to, subject: a.subject, body: a.body, messageId, date: new Date(), attachments: files });
+        // G8: the provider delivers to a Bcc header and removes it before anyone receives the message
+        const raw = buildMessage({
+          from: cfg.from,
+          to: r.to,
+          cc: r.cc,
+          bcc: r.bcc,
+          subject: a.subject,
+          body: a.body,
+          messageId,
+          date: new Date(),
+          attachments: files,
+        });
         await governor.take(ctx.signal);
         const big = Buffer.byteLength(raw) > JSON_LIMIT;
         let res;
@@ -184,7 +204,8 @@ export function gmailConnector(cfg: GmailConfig, deps: MailDeps = {}): Connector
           const id = (JSON.parse(res.body) as { id?: unknown }).id;
           return {
             sent: true,
-            recipients: to.length,
+            recipients: r.all.length,
+            attachments: files.length,
             messageId,
             tier: 'native_api',
             providerId: typeof id === 'string' ? id : null,
@@ -256,10 +277,21 @@ export function graphConnector(cfg: GraphConfig, deps: MailDeps = {}): Connector
       sideEffect: 'write',
       execute: async (args, ctx) => {
         const a = parseSendArgs(args);
-        const to = checkMailRecipients(a.to, cfg.recipientPolicy(), cfg.maxRecipients);
+        const r = checkSendRecipients(a, cfg.recipientPolicy(), cfg.maxRecipients);
         const files = await loadAttachments(a.attachments, cfg.attachments, cfg.maxAttachmentBytes);
         const messageId = messageIdFor(keyOf(ctx), cfg.from);
-        const raw = buildMessage({ from: cfg.from, to, subject: a.subject, body: a.body, messageId, date: new Date(), attachments: files });
+        // G8: the provider delivers to a Bcc header and removes it before anyone receives the message
+        const raw = buildMessage({
+          from: cfg.from,
+          to: r.to,
+          cc: r.cc,
+          bcc: r.bcc,
+          subject: a.subject,
+          body: a.body,
+          messageId,
+          date: new Date(),
+          attachments: files,
+        });
         if (Buffer.byteLength(raw) > GRAPH_MIME_LIMIT)
           throw new ConnectorError(
             'DENIED',
@@ -275,7 +307,14 @@ export function graphConnector(cfg: GraphConfig, deps: MailDeps = {}): Connector
           throw new ConnectorError('FAILED', 'graph request failed'); // unknown
         }
         if (res.status === 202)
-          return { sent: true, recipients: to.length, messageId, tier: 'native_api', delivery: delivery('graph_202') };
+          return {
+            sent: true,
+            recipients: r.all.length,
+            attachments: files.length,
+            messageId,
+            tier: 'native_api',
+            delivery: delivery('graph_202'),
+          };
         if (res.status === 429 && /ExceededMessageLimit|SubmissionQuotaExceeded|daily/i.test(res.body)) {
           governor.markProviderLimited();
           throw new ConnectorError('DENIED', 'the provider daily limit was reached; this send was not made', 'none');

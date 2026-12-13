@@ -488,3 +488,96 @@ test('the flat scalar form (one recipient, one attachment) is the same contract 
   assert.deepEqual(flat.to, ['asha@client.example']);
   assert.deepEqual(parseSendArgs({ to: 'a@b.example', subject: 's', body: 'b' }).attachments, []);
 });
+
+// ── G8: several recipients and several attachments in one send, from run inputs ──────────────────────────────────────
+
+const FILES = ['schedule', 'invoice', 'statement'].map((n) => Buffer.from(`%PDF-1.4 ${n} for the client`));
+const FILE_SHAS = FILES.map((b) => createHash('sha256').update(b).digest('hex'));
+const manyStore: AttachmentStore = { read: async (h) => FILES[FILE_SHAS.indexOf(h)] };
+const manyPolicy = () => ({ confirmed: new Set(['asha@client.example']), rules: { addresses: [], domains: ['client.example'] } });
+/** What a run hands the step: scalar inputs only, as typed run inputs are (a cell of addresses, digests separated by commas). */
+const runInputs = {
+  to: 'Asha Rao <asha@client.example>; ravi@client.example',
+  cc: 'accounts@client.example, ASHA@client.example',
+  bcc: '["audit@client.example"]',
+  subject: 'Your documents',
+  body: 'Three documents are attached.',
+  attachmentSha256: FILE_SHAS.join(','),
+  attachmentFilename: '["schedule.pdf","invoice.pdf","statement.pdf"]',
+  attachmentContentType: 'application/pdf',
+};
+
+test('G8: two recipients, a copy, a blind copy and three attachments from run inputs: one delivery to each, on SMTP and Gmail', async () => {
+  const { parseSendArgs } = await import('../src/index.js');
+  const parsed = parseSendArgs(runInputs);
+  assert.deepEqual(parsed.to, ['asha@client.example', 'ravi@client.example']);
+  assert.deepEqual(parsed.cc, ['accounts@client.example'], 'a person named twice gets one copy');
+  assert.deepEqual(parsed.bcc, ['audit@client.example']);
+  assert.deepEqual(
+    parsed.attachments.map((a) => a.filename),
+    ['schedule.pdf', 'invoice.pdf', 'statement.pdf'],
+  );
+
+  const box = newMailbox();
+  const smtp = await fakeSmtp(box);
+  const gm = await fakeGmail(box);
+  try {
+    const shared = { ...common, recipientPolicy: manyPolicy, attachments: manyStore };
+    const c = smtpMailConnector(
+      {
+        ...shared,
+        tier: 'send_only',
+        smtp: { host: '127.0.0.1', port: smtp.port, security: 'none', allowPrivateNetwork: true },
+        auth: () => undefined,
+      },
+      noSleep,
+    );
+    const out = (await c.operations['send']!.execute(runInputs, ctx('g8-smtp'))) as Record<string, unknown>;
+    assert.equal(out['recipients'], 4);
+    assert.equal(out['attachments'], 3);
+    const m = box.messages[0]!;
+    const envelope = m.to.map((t) => t.replace(/[<>]/g, '').toLowerCase()).sort();
+    assert.deepEqual(envelope, ['accounts@client.example', 'asha@client.example', 'audit@client.example', 'ravi@client.example']);
+    assert.ok(m.data.includes('To: asha@client.example, ravi@client.example'));
+    assert.ok(m.data.includes('Cc: accounts@client.example'));
+    assert.ok(!/^Bcc:/im.test(m.data), 'a blind copy is never written into the message SMTP sends');
+    for (const f of FILES) assert.ok(m.data.includes(f.toString('base64').slice(0, 30)), 'every attachment is in the message');
+
+    const g = gmail(gm.baseUrl, { recipientPolicy: manyPolicy, attachments: manyStore });
+    const gout = (await g.operations['send']!.execute(runInputs, ctx('g8-gmail'))) as Record<string, unknown>;
+    assert.equal(gout['recipients'], 4);
+    const raw = box.messages[1]!.data;
+    assert.ok(/^Bcc: audit@client\.example\r?$/m.test(raw), 'Gmail delivers to the Bcc header and removes it');
+    assert.equal(raw.split('asha@client.example').length - 1, 1, 'asha is addressed once');
+    assert.equal((raw.match(/Content-Disposition: attachment/g) ?? []).length, 3);
+  } finally {
+    await smtp.close();
+    await gm.close();
+  }
+});
+
+test('G8: every recipient is checked and counted, mismatched name lists are refused, and the approval names everyone', async () => {
+  const { parseSendArgs, checkSendRecipients } = await import('../src/index.js');
+  // a blind copy outside the policy refuses the whole send
+  assert.throws(
+    () => checkSendRecipients(parseSendArgs({ ...runInputs, bcc: 'someone@elsewhere.example' }), manyPolicy()),
+    /not from a confirmed source record/,
+  );
+  // copies count against the recipient limit
+  assert.throws(() => checkSendRecipients(parseSendArgs(runInputs), manyPolicy(), 3), /recipient count is out of range/);
+  // only copies, no To
+  assert.throws(() => checkSendRecipients(parseSendArgs({ ...runInputs, to: '' }), manyPolicy()), /recipient count|at least one To/);
+  assert.throws(() => parseSendArgs({ ...runInputs, attachmentFilename: '["a.pdf","b.pdf"]' }), /one attachment name per attachment/);
+  // one name for several files is numbered; the same file twice is attached once
+  const numbered = parseSendArgs({
+    ...runInputs,
+    attachmentFilename: 'doc.pdf',
+    attachmentSha256: `${FILE_SHAS[0]},${FILE_SHAS[1]},${FILE_SHAS[0]}`,
+  });
+  assert.deepEqual(
+    numbered.attachments.map((a) => a.filename),
+    ['doc-1.pdf', 'doc-2.pdf', 'doc-3.pdf'],
+  );
+  const twice = parseSendArgs({ ...runInputs, attachments: [args.attachments[0], args.attachments[0]] });
+  assert.equal(twice.attachments.length, 1);
+});
