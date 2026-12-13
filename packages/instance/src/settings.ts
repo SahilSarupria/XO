@@ -66,7 +66,8 @@ export const SETTINGS: readonly SettingSpec[] = [
     group: 'server',
     kind: int(0, 1000000),
     defaultText: '1200',
-    description: 'Requests a minute one credential (an API key, or one sign-in session) may make; 0 turns this limit off.',
+    description:
+      'Requests a minute one credential (an API key, or one sign-in session) may make; 0 turns this limit off. A key of an organization whose plan names `rate.requestsPerMinute` gets that allowance, capped by this. Every authenticated answer carries RateLimit-Limit, -Remaining, -Reset and -Policy.',
   },
   {
     name: 'XO_API_HSTS',

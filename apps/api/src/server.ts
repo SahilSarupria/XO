@@ -77,6 +77,7 @@ import { registerEmailSignupRoutes, SIGNUP_PUBLIC_PATHS } from './lifecycle/emai
 import { BILLING_PUBLIC_PATHS, registerPlanRoutes } from './plans/plan-routes.js';
 import { registerSampleRoutes } from './samples/sample-routes.js';
 import type { BillingProvider } from './plans/billing.js';
+import { planRateLimits } from './plans/plans.js';
 import { clientRateLimit, parseClientRateLimit, parseHsts, withSecurityHeaders } from './http/hardening.js';
 import { purgeDueOrganizations } from './lifecycle/organization-lifecycle.js';
 import { instanceRetention } from './protection/retention.js';
@@ -517,7 +518,16 @@ export function buildRouter(deps: ServerDeps = {}): Router {
   const stepUpMaxAgeMinutes =
     deps.stepUpMaxAgeMinutes ?? parseStepUpMaxAgeMinutes((deps.env ?? process.env)['XO_API_STEP_UP_MAX_AGE_MINUTES']);
   // P-4: one client cannot spend everyone's share: a per-credential limit, after authentication
-  router.use(clientRateLimit(parseClientRateLimit((deps.env ?? process.env)['XO_API_CLIENT_RATE_LIMIT_PER_MINUTE'])));
+  // D9: each key of an organization gets its plan's allowance a minute (within the instance limit); every answer says where it stands
+  const planRate = planRateLimits({ dataRootDir, ...plansFileOf(deps.env ?? process.env) });
+  router.use(
+    clientRateLimit(
+      parseClientRateLimit((deps.env ?? process.env)['XO_API_CLIENT_RATE_LIMIT_PER_MINUTE']),
+      Date.now,
+      50_000,
+      async (req) => (req.principal?.orgId !== undefined ? planRate(req.principal.orgId) : undefined),
+    ),
+  );
   router.use(async (req, next) => {
     req.permissionManager = permissionManager;
     req.workspaceDataConfig = workspaceDataConfig;

@@ -47,12 +47,26 @@ function clientKey(req: ApiRequest): string | undefined {
   return v === undefined ? `p:${req.principal.id}` : `c:${createHash('sha256').update(v).digest('hex').slice(0, 32)}`;
 }
 
-export function clientRateLimit(perMinute: number, now: () => number = Date.now, maxKeys = 50_000): Middleware {
+/**
+ * D9: every authenticated answer carries its limit (the IETF RateLimit header fields, with the common `X-RateLimit-*` names
+ * alongside): `RateLimit-Limit` the allowance a minute, `RateLimit-Remaining` what is left in this window, `RateLimit-Reset` the
+ * seconds until it renews, and `RateLimit-Policy` as `<limit>;w=60`. `limitFor` gives a key its plan's allowance (capped by the
+ * instance limit); without it, or for a principal of no organization, the instance limit applies.
+ */
+export function clientRateLimit(
+  perMinute: number,
+  now: () => number = Date.now,
+  maxKeys = 50_000,
+  limitFor?: (req: ApiRequest) => Promise<number | undefined>,
+): Middleware {
   const windows = new Map<string, { start: number; n: number }>();
   return async (req, next) => {
-    if (perMinute === 0) return next();
+    if (perMinute === 0 && limitFor === undefined) return next();
     const key = clientKey(req);
     if (key === undefined) return next();
+    const planned = limitFor !== undefined ? await limitFor(req) : undefined;
+    const limit = planned === undefined ? perMinute : perMinute === 0 ? planned : Math.min(perMinute, planned);
+    if (limit === 0) return next();
     const t = now();
     let w = windows.get(key);
     if (w === undefined || t - w.start >= 60_000) {
@@ -62,19 +76,29 @@ export function clientRateLimit(perMinute: number, now: () => number = Date.now,
       windows.set(key, w);
     }
     w.n++;
-    if (w.n > perMinute) {
-      const retry = Math.max(1, Math.ceil((w.start + 60_000 - t) / 1000));
+    const reset = Math.max(1, Math.ceil((w.start + 60_000 - t) / 1000));
+    const headers = {
+      'ratelimit-limit': String(limit),
+      'ratelimit-remaining': String(Math.max(0, limit - w.n)),
+      'ratelimit-reset': String(reset),
+      'ratelimit-policy': `${limit};w=60`,
+      'x-ratelimit-limit': String(limit),
+      'x-ratelimit-remaining': String(Math.max(0, limit - w.n)),
+      'x-ratelimit-reset': String(Math.ceil((w.start + 60_000) / 1000)),
+    };
+    if (w.n > limit) {
       return {
         status: 429,
-        headers: { 'retry-after': String(retry) },
+        headers: { ...headers, 'retry-after': String(reset) },
         body: {
           error: {
             code: ErrorCode.CLIENT_RATE_LIMITED,
-            message: `too many requests with this credential: at most ${perMinute} a minute; try again in ${retry} s`,
+            message: `too many requests with this credential: at most ${limit} a minute; try again in ${reset} s`,
           },
         },
       } satisfies ApiResponse;
     }
-    return next();
+    const res = await next();
+    return { ...res, headers: { ...headers, ...res.headers } };
   };
 }

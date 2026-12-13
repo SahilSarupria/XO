@@ -73,3 +73,91 @@ test('P-4: the window resets after a minute; sessions are limited per session fa
   assert.equal(parseClientRateLimit('0'), 0);
   assert.throws(() => parseClientRateLimit('-1'));
 });
+
+test('D9: every authenticated answer carries its rate limit; a 429 says when to come back', async () => {
+  await withTempDir('xo-d9-h-', async (dir) => {
+    const server = await TestServer.start({ workspaceDataDir: dir, env: { XO_API_CLIENT_RATE_LIMIT_PER_MINUTE: '3' } });
+    try {
+      const first = await server.request('GET', '/workspaces');
+      assert.equal(first.headers['ratelimit-limit'], '3');
+      assert.equal(first.headers['ratelimit-remaining'], '2');
+      assert.equal(first.headers['ratelimit-policy'], '3;w=60');
+      assert.equal(first.headers['x-ratelimit-limit'], '3');
+      assert.match(String(first.headers['ratelimit-reset']), /^\d+$/);
+      await server.request('GET', '/workspaces');
+      const last = await server.request('GET', '/workspaces/ws_nope');
+      assert.equal(last.headers['ratelimit-remaining'], '0', 'a refusal from the route still says where the key stands');
+      const over = await server.request('GET', '/workspaces');
+      assert.equal(over.status, 429);
+      assert.equal(over.headers['ratelimit-remaining'], '0');
+      assert.equal(over.headers['retry-after'], over.headers['ratelimit-reset']);
+    } finally {
+      await server.stop();
+    }
+  });
+});
+
+test('D9: each key of an organization gets its plan allowance a minute, within the instance limit', async () => {
+  const { planRateLimits, validatePlans } = await import('../src/plans/plans.js');
+  const { organizationStoreFor } = await import('../src/organizations/organization.js');
+  const { mkdir, writeFile } = await import('node:fs/promises');
+  const { join } = await import('node:path');
+  await withTempDir('xo-d9-p-', async (dir) => {
+    await mkdir(dir, { recursive: true });
+    const plansFile = join(dir, 'plans.json');
+    const limits = { runsPerMonth: null, modelCallsPerMonth: null, storageBytes: null, connectedSources: null, members: null };
+    await writeFile(
+      plansFile,
+      JSON.stringify({
+        schema: 'xo.plans.v1',
+        default: 'free',
+        plans: {
+          free: { name: 'Free', price: null, limits, rate: { requestsPerMinute: 2 } },
+          pro: { name: 'Pro', price: { amount: 10, currency: 'USD', per: 'month' }, limits, rate: { requestsPerMinute: 4 } },
+        },
+      }),
+    );
+    assert.throws(() =>
+      validatePlans({
+        schema: 'xo.plans.v1',
+        default: 'f',
+        plans: { f: { name: 'F', price: null, limits, rate: { requestsPerMinute: 0 } } },
+      }),
+    );
+    const orgs = organizationStoreFor(dir);
+    const free = await orgs.create({ name: 'Free Co', createdBy: 'u1' });
+    const pro = await orgs.create({ name: 'Pro Co', createdBy: 'u2' });
+    await orgs.update(pro.orgId, (o) => ({ ...o, plan: 'pro' }));
+    const rate = planRateLimits({ dataRootDir: dir, plansFile });
+    assert.equal(await rate(free.orgId), 2);
+    assert.equal(await rate(pro.orgId), 4);
+    assert.equal(await rate('org_unknown'), undefined);
+
+    const t = 0;
+    const mw = clientRateLimit(
+      3,
+      () => t,
+      50_000,
+      async (r) => {
+        const orgId = (r as { principal?: { orgId?: string } }).principal?.orgId;
+        return orgId === undefined ? undefined : rate(orgId);
+      },
+    );
+    const ok = async () => ({ status: 200 });
+    const req = (key: string, orgId?: string) =>
+      ({
+        principal: { kind: 'service', id: key, ...(orgId !== undefined ? { orgId } : {}) },
+        headers: { authorization: `Bearer ${key}` },
+      }) as never;
+    const statuses = async (key: string, orgId: string | undefined, n: number) => {
+      const out: number[] = [];
+      for (let i = 0; i < n; i++) out.push((await mw(req(key, orgId), ok)).status);
+      return out;
+    };
+    assert.deepEqual(await statuses('free-k1', free.orgId, 3), [200, 200, 429], 'the free plan: two a minute');
+    assert.deepEqual(await statuses('free-k2', free.orgId, 2), [200, 200], 'per key: a second key has its own two');
+    assert.deepEqual(await statuses('pro-k1', pro.orgId, 4), [200, 200, 200, 429], 'the plan allows four; the instance caps at three');
+    const h = (await mw(req('free-k3', free.orgId), ok)) as { headers?: Record<string, string> };
+    assert.equal(h.headers?.['ratelimit-limit'], '2');
+  });
+});

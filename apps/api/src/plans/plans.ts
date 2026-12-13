@@ -24,6 +24,11 @@ export interface Plan {
   readonly name: string;
   readonly price: { readonly amount: number; readonly currency: string; readonly per: 'month' } | null;
   readonly limits: Readonly<Record<Limit, number | null>>;
+  /**
+   * D9: API requests one key (or session) of the organization may make a minute. Each key has its own allowance; the instance
+   * limit (`XO_API_CLIENT_RATE_LIMIT_PER_MINUTE`) still caps it. Absent or null: the instance limit alone.
+   */
+  readonly rate?: { readonly requestsPerMinute: number | null };
 }
 
 export interface PlansConfig {
@@ -59,6 +64,12 @@ export function validatePlans(v: unknown): PlansConfig {
       const l = limits?.[m];
       if (l !== null && (typeof l !== 'number' || !Number.isInteger(l) || l < 0))
         throw bad(`${id}: limits.${m} must be a whole number or null`);
+    }
+    const rate = plan['rate'] as Record<string, unknown> | undefined;
+    if (rate !== undefined) {
+      const r = rate?.['requestsPerMinute'];
+      if (typeof rate !== 'object' || rate === null || (r !== null && (typeof r !== 'number' || !Number.isInteger(r) || r < 1)))
+        throw bad(`${id}: rate.requestsPerMinute must be a whole number of at least 1, or null`);
     }
   }
   if (typeof c['default'] !== 'string' || plans[c['default']] === undefined) throw bad('default must name a plan');
@@ -214,4 +225,32 @@ export async function checkGauge(
 export async function monthlyUsage(root: string, orgId: string, at: Date = new Date()): Promise<Counters & { month: string }> {
   const m = month(at);
   return { month: m, ...(await readCounters(root, orgId, m)) };
+}
+
+/**
+ * D9: the per-minute request allowance of each key of an organization, from its plan (undefined: no plan rate, the instance
+ * limit alone). Read through a short cache: a plan change takes effect within a minute.
+ */
+export function planRateLimits(
+  ctx: PlansContext,
+  ttlMs = 60_000,
+  now: () => number = Date.now,
+): (orgId: string) => Promise<number | undefined> {
+  const seen = new Map<string, { at: number; v: number | undefined }>();
+  return async (orgId) => {
+    const t = now();
+    const hit = seen.get(orgId);
+    if (hit !== undefined && t - hit.at < ttlMs) return hit.v;
+    let v: number | undefined;
+    try {
+      const plans = await loadPlans(ctx);
+      const org = await organizationStoreFor(ctx.dataRootDir).get(orgId);
+      v = org === undefined ? undefined : (plans.plans[planIdOf(org, plans)]?.rate?.requestsPerMinute ?? undefined);
+    } catch {
+      v = undefined; // never refuse a request because the plan could not be read; the instance limit still holds
+    }
+    if (seen.size > 10_000) seen.clear();
+    seen.set(orgId, { at: t, v });
+    return v;
+  };
 }
