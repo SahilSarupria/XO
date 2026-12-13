@@ -93,7 +93,7 @@ describe('S1-5 a workflow has its own page', () => {
       within(tabs)
         .getAllByRole('tab')
         .map((t) => t.textContent),
-    ).toEqual(['Overview', 'Runs', 'Schedule and approvals', 'Setup', 'History']);
+    ).toEqual(['Overview', 'Runs', 'Learning', 'Schedule and approvals', 'Setup', 'History']);
     expect(screen.getByRole('button', { name: 'Decide in the Inbox' })).toBeInTheDocument();
     await user.click(within(tabs).getByRole('tab', { name: 'Runs' }));
     expect(await screen.findByText('Done')).toBeInTheDocument();

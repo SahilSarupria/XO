@@ -2349,3 +2349,18 @@ html[data-bottom-bar='on'] .cmdbar-kbd {
   max-height: 20rem;
   overflow: auto;
 }
+
+/* ADR 0048: a run's plain explanation, as the platform wrote it */
+.run-explain {
+  white-space: pre-wrap;
+  font-family: inherit;
+  font-size: var(--text-sm);
+  line-height: 1.55;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: var(--s-3);
+  margin: 0;
+  max-height: 28rem;
+  overflow: auto;
+}

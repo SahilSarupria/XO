@@ -6,6 +6,7 @@ import type { WorkspaceRunView } from '../platform/wire-workflows';
 import { Button } from './kit';
 import { Badge, EmptyState, formatWhen, loadedValue, ProblemNotice, Section, Skeleton } from './primitives';
 import { RunResults } from './RunResults';
+import { RunEvidence } from './RunEvidence';
 import { useSession } from './session';
 
 const PAGE = 50;
@@ -72,6 +73,7 @@ export function RunPage(props: {
             </div>
           ) : null}
           <RunResults workspaceId={props.workspaceId} definitionId={run.definitionId} runId={run.runId} role={props.role} defaultOpen />
+          <RunEvidence workspaceId={props.workspaceId} definitionId={run.definitionId} runId={run.runId} role={props.role} />
         </>
       ) : page !== undefined ? (
         <EmptyState title="This run is not among the recent ones">

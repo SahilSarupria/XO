@@ -67,9 +67,9 @@ export const SECTION_PATH: Readonly<Record<Section, string>> = {
 const BY_PATH = new Map(Object.entries(SECTION_PATH).map(([s, p]) => [p, s as Section]));
 
 /** The tabs of a workflow's own page; the first is the default and has no path segment. */
-export const WORKFLOW_PAGE_TABS = ['overview', 'runs', 'schedule', 'setup', 'history'] as const;
+export const WORKFLOW_PAGE_TABS = ['overview', 'runs', 'learning', 'schedule', 'setup', 'history'] as const;
 export type WorkflowPageTab = (typeof WORKFLOW_PAGE_TABS)[number];
-const WORKFLOW_PATH = /^\/w\/[^/]+\/work\/(wfl_[0-9a-f]{32})(?:\/(runs|schedule|setup|history))?\/?$/;
+const WORKFLOW_PATH = /^\/w\/[^/]+\/work\/(wfl_[0-9a-f]{32})(?:\/(runs|learning|schedule|setup|history))?\/?$/;
 
 /** The workflow a path names (`/w/<ws>/work/<workflowId>[/<tab>]`), if it names one. */
 export function workflowRouteOf(pathname: string): { readonly workflowId: string; readonly tab: WorkflowPageTab } | undefined {

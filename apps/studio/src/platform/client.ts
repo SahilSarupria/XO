@@ -394,6 +394,18 @@ import {
   type RetentionView,
   type SweepReport,
 } from './wire-privacy';
+import {
+  parseExceptions as parseWorkflowExceptions,
+  parseExplanation,
+  parseInsights,
+  parseProposedInsight,
+  parseRunManifest,
+  parseRunReplay,
+  type ExceptionsView,
+  type InsightsView,
+  type RunManifestView,
+  type RunReplayView,
+} from './wire-evidence';
 
 /**
  * Every way a call to the platform can end that is not a success. These are kept
@@ -2263,6 +2275,46 @@ export class XoClient {
   /** The organizations the person belongs to, with their role. */
   organizations(): Promise<Result<OrganizationSummary[]>> {
     return this.call('GET', '/organizations', parseOrganizations);
+  }
+
+  // ---- what a generated run proves, and what a workflow's runs teach (ADR 0048, ADR 0058, ADR 0044)
+  explainRun(ws: string, definitionId: string, runId: string): Promise<Result<{ text: string }>> {
+    return this.call('GET', `/workspaces/${enc(ws)}/generated-workflows/${enc(definitionId)}/runs/${enc(runId)}/explain`, parseExplanation);
+  }
+  runManifest(ws: string, definitionId: string, runId: string): Promise<Result<RunManifestView>> {
+    return this.call(
+      'GET',
+      `/workspaces/${enc(ws)}/generated-workflows/${enc(definitionId)}/runs/${enc(runId)}/manifest`,
+      parseRunManifest,
+    );
+  }
+  replayRunCheck(ws: string, definitionId: string, runId: string): Promise<Result<RunReplayView>> {
+    return this.call('GET', `/workspaces/${enc(ws)}/generated-workflows/${enc(definitionId)}/runs/${enc(runId)}/replay`, parseRunReplay);
+  }
+  /** The run's signed audit bundle, as the platform produced it (audit role). */
+  runAuditBundle(ws: string, definitionId: string, runId: string): Promise<Result<string>> {
+    return this.call(
+      'GET',
+      `/workspaces/${enc(ws)}/generated-workflows/${enc(definitionId)}/runs/${enc(runId)}/audit-bundle`,
+      (b) => String(b),
+      {
+        raw: true,
+      },
+    );
+  }
+  workflowInsights(ws: string, definitionId: string): Promise<Result<InsightsView>> {
+    return this.call('GET', `/workspaces/${enc(ws)}/generated-workflows/${enc(definitionId)}/insights`, parseInsights);
+  }
+  proposeInsight(ws: string, definitionId: string, insightId: string): Promise<Result<{ changeSetId: string }>> {
+    return this.call(
+      'POST',
+      `/workspaces/${enc(ws)}/generated-workflows/${enc(definitionId)}/insights/${enc(insightId)}/propose`,
+      parseProposedInsight,
+      this.json({}),
+    );
+  }
+  workflowExceptions(ws: string, definitionId: string): Promise<Result<ExceptionsView>> {
+    return this.call('GET', `/workspaces/${enc(ws)}/generated-workflows/${enc(definitionId)}/exceptions`, parseWorkflowExceptions);
   }
 
   // ---- documents: the bytes as given, and removing one

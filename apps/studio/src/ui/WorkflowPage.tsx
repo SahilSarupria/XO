@@ -28,6 +28,7 @@ import { SendSetup } from './SendSetup';
 import { SchedulePicker } from './SchedulePicker';
 import { ReadinessCertificatePanel } from './ReadinessCertificatePanel';
 import { WorkflowModeControls } from './WorkflowModeControls';
+import { WorkflowLearning } from './WorkflowLearning';
 import { useSession } from './session';
 import { useStartEntity } from './useStartEntity';
 import { WORKFLOW_PAGE_TABS, type WorkflowPageTab } from './sectionRoute';
@@ -36,6 +37,7 @@ import '../styles/workflow-page.css';
 const TAB_LABEL: Readonly<Record<WorkflowPageTab, string>> = {
   overview: 'Overview',
   runs: 'Runs',
+  learning: 'Learning',
   schedule: 'Schedule and approvals',
   setup: 'Setup',
   history: 'History',
@@ -123,6 +125,9 @@ export function WorkflowPage(props: {
       <div {...tabPanelProps(idBase, props.tab)} className="wfp-panel">
         {props.tab === 'overview' ? <Overview {...props} w={w} onChanged={changed} /> : null}
         {props.tab === 'runs' ? <Runs w={w} goToActivity={props.goToActivity} /> : null}
+        {props.tab === 'learning' ? (
+          <WorkflowLearning workspaceId={props.workspaceId} definitionId={w.currentVersion.definitionId} role={props.role} />
+        ) : null}
         {props.tab === 'schedule' ? <Schedule {...props} w={w} onChanged={changed} mode={mode} /> : null}
         {props.tab === 'setup' ? <Setup {...props} w={w} /> : null}
         {props.tab === 'history' ? <History w={w} /> : null}
