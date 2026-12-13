@@ -1,4 +1,4 @@
-import { AuditError, ErrorCode, XoError } from '@xo/errors';
+import { AuditError, ErrorCode, NotFoundError, XoError } from '@xo/errors';
 import { FileAuditStore, actorFromPrincipal, type AuditAccessController, type AuditSink } from '@xo/audit';
 import type { Router } from '../http/router.js';
 import type { ApiRequest, ApiResponse } from '../http/types.js';
@@ -136,7 +136,8 @@ export function registerAuditRoutes(
         correlationId,
         reasonCode: ErrorCode.AUDIT_ACCESS_DENIED,
       });
-      throw grant.error;
+      // P-1: a caller without the purge permission learns nothing about the workspace it named, not even that it exists
+      throw new NotFoundError(`workspace "${workspaceId}"`);
     }
     if (workspaces === undefined) throw new XoError(ErrorCode.UNIMPLEMENTED, 'workspace audit purge is not configured on this server');
     const retentionDays = declaredRetentionDays();

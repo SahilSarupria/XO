@@ -297,7 +297,11 @@ test('POST /audit/workspaces/:id/purge: needs the audit.purge grant (denial audi
       const path = `/audit/workspaces/${w}/purge`;
 
       const owner = await server.request('POST', path, {});
-      assert.equal(owner.status, 403, 'workspace ownership is not the purge permission');
+      assert.equal(
+        owner.status,
+        404,
+        'workspace ownership is not the purge permission (and the refusal says nothing of the workspace: P-1)',
+      );
 
       delete process.env['XO_API_AUDIT_RETENTION_DAYS'];
       const noRetention = await server.request('POST', path, {}, TestServer.authHeader(purger.apiKey));
