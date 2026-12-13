@@ -116,6 +116,7 @@ export async function readInvitations(workspace: WorkspaceRecord, dataConfig: Wo
   if (!keys.ok) return [];
   const out: InvitationRecord[] = [];
   for (const k of keys.value) {
+    if (!k.endsWith('.json')) continue; // S14: the spent markers sit beside the invitations
     const raw = await store.get(k);
     if (!raw.ok) continue;
     try {
@@ -155,6 +156,20 @@ export async function joinThroughInvitation(
     addedBy: r.createdBy,
     addedAt: new Date().toISOString(),
   };
+  // S14: an invitation made for an address is accepted only by a person who proved that address (a verified sign-in)
+  if (r.email !== undefined) {
+    const verified = (await peopleStoreFor(dataConfig.dataRootDir).get(caller)).email;
+    if (verified === undefined || verified.toLowerCase() !== r.email.toLowerCase())
+      throw new XoError(
+        ErrorCode.RUNTIME_PERMISSION_DENIED,
+        'this invitation was made for another email address: sign in with that address to accept it',
+      );
+  }
+  // S14: single use across processes, not only within this one: the first to create the spent marker wins
+  const store = workspaceStateStore(workspace, dataConfig);
+  const spent = await store.putIfAbsent(`invitations/${r.invitationId}.spent`, caller);
+  if (!spent.ok) throw spent.error;
+  if (!spent.value.created) throw new NotFoundError('invitation');
   // Use the invitation up first: if adding the person then fails, it is spent, never reusable.
   await saveInvitation(workspace, dataConfig, { ...r, usedAt: new Date().toISOString(), usedBy: caller });
   const updated = await workspaceStore.update(workspace.workspaceId, { members: [...(workspace.members ?? []), member] });

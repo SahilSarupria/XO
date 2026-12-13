@@ -103,9 +103,26 @@ test('P-2: an invite code joins once with its role; it is never listed', async (
       assert.ok(mail.lastTo('bo@example.com')!.text.includes(code));
       assert.ok(!(await server.request('GET', `/organizations/${org}/invites`)).bodyText.includes(code), 'codes are never listed');
       const bo = TestServer.authHeader((await server.issueAdditionalIdentity('bo')).apiKey);
-      const acc = await server.request('POST', '/invites/accept', { code }, bo);
-      assert.equal(acc.status, 201, acc.bodyText);
-      assert.equal(acc.json<{ role: string }>().role, 'admin');
+      // S14: an invite made for an address is accepted only by a person who proved that address
+      const eve = TestServer.authHeader((await server.issueAdditionalIdentity('eve')).apiKey);
+      const { peopleStoreFor } = await import('../src/people/people-store.js');
+      await peopleStoreFor(join(dir, 'd')).setVerifiedEmail('eve', 'eve@example.com');
+      assert.equal((await server.request('POST', '/invites/accept', { code }, eve)).status, 403, 'another address is refused');
+      assert.equal((await server.request('POST', '/invites/accept', { code }, bo)).status, 403, 'no proved address is refused');
+      await peopleStoreFor(join(dir, 'd')).setVerifiedEmail('bo', 'Bo@Example.com');
+      // S14: single use across processes: two servers on the same data race for it; exactly one wins
+      const second = await TestServer.start({ workspaceDataDir: join(dir, 'd') }, 'bo');
+      try {
+        const [a, b] = await Promise.all([
+          server.request('POST', '/invites/accept', { code }, bo),
+          second.request('POST', '/invites/accept', { code }),
+        ]);
+        assert.deepEqual([a.status, b.status].sort(), [201, 401], `${a.bodyText} / ${b.bodyText}`);
+        const acc = a.status === 201 ? a : b;
+        assert.equal(acc.json<{ role: string }>().role, 'admin');
+      } finally {
+        await second.stop();
+      }
       assert.equal((await server.request('POST', '/invites/accept', { code }, bo)).status, 401, 'single use');
     } finally {
       await server.stop();

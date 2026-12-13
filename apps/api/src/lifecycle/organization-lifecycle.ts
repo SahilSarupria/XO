@@ -15,7 +15,7 @@
  */
 import { checkMembers } from '../plans/enforce.js';
 import { createHash, randomBytes } from 'node:crypto';
-import { mkdir, mkdtemp, readdir, readFile, rm, stat, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, readdir, readFile, rename, rm, stat, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { dirname, join, relative, sep } from 'node:path';
 import { actorFromPrincipal, SYSTEM_ACTOR } from '@xo/audit';
@@ -38,6 +38,7 @@ import {
 } from '../organizations/organization.js';
 import { workspaceKnowledgeStore } from '../routes/knowledge-routes.js';
 import { organizationAuditLog } from '../routes/organization-routes.js';
+import { peopleStoreFor } from '../people/people-store.js';
 import type { WorkspaceDataConfig } from '../workspace/workspace-context.js';
 import type { WorkspaceRecord, WorkspaceStore } from '../workspace/workspace.js';
 import type { SystemMail } from './system-mail.js';
@@ -64,6 +65,8 @@ interface Invite {
   readonly createdAt: string;
   readonly expiresAt: string;
   readonly mailed: boolean;
+  /** S14: the SHA-256 of the invited address, when the invite named one: only a person who proved that address can accept it. */
+  readonly emailSha256?: string;
 }
 
 const invitesDir = (root: string, orgId: string) => join(orgDir(root, orgId), 'invites');
@@ -341,6 +344,7 @@ export function registerOrganizationLifecycleRoutes(
         createdAt: new Date().toISOString(),
         expiresAt: new Date(Date.now() + INVITE_TTL_MS).toISOString(),
         mailed: typeof email === 'string' && deps.mail !== undefined,
+        ...(typeof email === 'string' ? { emailSha256: digest(email.trim().toLowerCase()) } : {}),
       };
       await mkdir(invitesDir(dataConfig.dataRootDir, org.orgId), { recursive: true, mode: 0o700 });
       await writeFile(join(invitesDir(dataConfig.dataRootDir, org.orgId), `${inv.inviteId}.json`), JSON.stringify(inv), { mode: 0o600 });
@@ -414,7 +418,23 @@ export function registerOrganizationLifecycleRoutes(
         for (const f of (await readdir(dir).catch(() => [] as string[])).filter((x) => x.endsWith('.json'))) {
           const i = JSON.parse(await readFile(join(dir, f), 'utf8')) as Invite;
           if (i.codeHash !== h) continue;
-          await rm(join(dir, f), { force: true }); // single use, expired or not
+          // S14: bound to the invited address, when it named one: the caller must have proved that address (a verified sign-in)
+          if (i.emailSha256 !== undefined) {
+            const verified = (await peopleStoreFor(dataConfig.dataRootDir).get(who.id)).email;
+            if (verified === undefined || digest(verified.toLowerCase()) !== i.emailSha256)
+              throw new XoError(
+                ErrorCode.RUNTIME_PERMISSION_DENIED,
+                'this invitation was sent to another email address: sign in with that address to accept it',
+              );
+          }
+          // single use across processes: whoever renames it first spends it; everyone else finds nothing
+          const claimed = join(dir, `${f}.claimed-${randomBytes(6).toString('hex')}`);
+          try {
+            await rename(join(dir, f), claimed);
+          } catch {
+            break;
+          }
+          await rm(claimed, { force: true });
           if (Date.parse(i.expiresAt) < Date.now()) break;
           if (orgRoleOf(o, who.id) !== undefined)
             throw new XoError(ErrorCode.ALREADY_EXISTS, 'you are already a member of this organization');
