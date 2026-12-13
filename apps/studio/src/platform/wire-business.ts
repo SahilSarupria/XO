@@ -276,6 +276,8 @@ export interface RuleReadingView {
     readonly set?: Readonly<Record<string, string>>;
   }[];
   readonly treeBuilt: boolean;
+  /** What the decision reads (a shadow matching run maps each to a matcher fact). */
+  readonly inputs: readonly { readonly name: string; readonly type: string }[];
   readonly heldApprovals: boolean;
   readonly treeProblems: readonly string[];
   readonly ledger: { readonly accepted: number; readonly rejected: number };
@@ -355,6 +357,10 @@ export function parseRuleReading(v: unknown): RuleReadingView {
       };
     }),
     treeBuilt: bool(r['treeBuilt'], 'treeBuilt'),
+    inputs: arr(r['inputs'] ?? [], 'inputs').map((x, i) => {
+      const o = obj(x, `inputs[${i}]`);
+      return { name: str(o['name'], 'input.name'), type: str(o['type'] ?? '', 'input.type') };
+    }),
     heldApprovals: bool(r['heldApprovals'], 'heldApprovals'),
     treeProblems: strArr(r['treeProblems'] ?? [], 'treeProblems'),
     ledger: { accepted: num(ledger['accepted'] ?? 0, 'ledger.accepted'), rejected: num(ledger['rejected'] ?? 0, 'ledger.rejected') },
@@ -396,4 +402,116 @@ export function parseRuleReadings(v: unknown): RuleReadingSummary[] {
       open: r['open'] === null ? null : num(r['open'], 'open'),
     };
   });
+}
+
+/** G-8 — a shadow matching run: received rows decided by a reviewed reading's tree against expected rows; nothing is settled. */
+export interface MatchingRunSummary {
+  readonly runId: string;
+  readonly readingId: string;
+  readonly createdAt: string;
+  readonly rows: number;
+  readonly settled: number;
+  readonly exceptions: number;
+  readonly byDecision: Readonly<Record<string, number>>;
+  readonly score?: {
+    readonly falseMatches: number;
+    readonly missedMatches: number;
+    readonly settledRight: number;
+    readonly labelled: number;
+    readonly unlabelled: number;
+  };
+  readonly openExceptions: number;
+}
+export interface MatchingDecision {
+  readonly receivedId: string;
+  readonly expectedId: string | null;
+  readonly decision: string;
+  readonly target: string | null;
+  readonly reason: string | null;
+  readonly settled: boolean;
+  readonly evidence: string;
+  readonly date: string;
+  readonly amount: number;
+  readonly reference: string | null;
+  readonly party: string | null;
+}
+export interface MatchingResolution {
+  readonly action: 'settle' | 'return' | 'leave';
+  readonly expectedId?: string;
+  readonly note?: string;
+  readonly by: string;
+  readonly at: string;
+}
+export interface MatchingRunView extends MatchingRunSummary {
+  readonly decisions: readonly MatchingDecision[];
+  readonly expectedIds: readonly string[];
+  readonly resolutions: Readonly<Record<string, MatchingResolution>>;
+}
+function parseRunSummary(r: Record<string, unknown>): MatchingRunSummary {
+  const s = obj(r['summary'], 'summary');
+  const sc = r['score'] === undefined ? undefined : obj(r['score'], 'score');
+  return {
+    runId: str(r['runId'], 'runId'),
+    readingId: str(r['readingId'], 'readingId'),
+    createdAt: str(r['createdAt'], 'createdAt'),
+    rows: num(s['rows'], 'summary.rows'),
+    settled: num(s['settled'], 'summary.settled'),
+    exceptions: num(s['exceptions'], 'summary.exceptions'),
+    byDecision: Object.fromEntries(Object.entries(obj(s['byDecision'] ?? {}, 'summary.byDecision')).map(([k, n]) => [k, num(n, k)])),
+    ...(sc !== undefined
+      ? {
+          score: {
+            falseMatches: num(sc['falseMatches'], 'score.falseMatches'),
+            missedMatches: num(sc['missedMatches'], 'score.missedMatches'),
+            settledRight: num(sc['settledRight'], 'score.settledRight'),
+            labelled: num(sc['labelled'], 'score.labelled'),
+            unlabelled: num(sc['unlabelled'], 'score.unlabelled'),
+          },
+        }
+      : {}),
+    openExceptions: num(r['openExceptions'], 'openExceptions'),
+  };
+}
+export function parseMatchingRuns(v: unknown): MatchingRunSummary[] {
+  return arr(obj(v, 'body')['runs'], 'runs').map((x, i) => parseRunSummary(obj(x, `runs[${i}]`)));
+}
+export function parseMatchingRun(v: unknown): MatchingRunView {
+  const r = obj(obj(v, 'body')['run'], 'run');
+  const nullable = (x: unknown) => (typeof x === 'string' ? x : null);
+  return {
+    ...parseRunSummary(r),
+    decisions: arr(r['decisions'], 'decisions').map((x, i) => {
+      const d = obj(x, `decisions[${i}]`);
+      return {
+        receivedId: str(d['receivedId'], 'receivedId'),
+        expectedId: nullable(d['expectedId']),
+        decision: str(d['decision'], 'decision'),
+        target: nullable(d['target']),
+        reason: nullable(d['reason']),
+        settled: bool(d['settled'], 'settled'),
+        evidence: str(d['evidence'] ?? '', 'evidence'),
+        date: str(d['date'] ?? '', 'date'),
+        amount: num(d['amount'] ?? 0, 'amount'),
+        reference: nullable(d['reference']),
+        party: nullable(d['party']),
+      };
+    }),
+    expectedIds: strArr(r['expectedIds'] ?? [], 'expectedIds'),
+    resolutions: Object.fromEntries(
+      Object.entries(obj(r['resolutions'] ?? {}, 'resolutions')).map(([k, x]) => {
+        const o = obj(x, `resolutions.${k}`);
+        const action = str(o['action'], 'action');
+        return [
+          k,
+          {
+            action: action === 'settle' ? 'settle' : action === 'return' ? 'return' : 'leave',
+            ...(typeof o['expectedId'] === 'string' ? { expectedId: o['expectedId'] } : {}),
+            ...(typeof o['note'] === 'string' ? { note: o['note'] } : {}),
+            by: str(o['by'] ?? '', 'by'),
+            at: str(o['at'] ?? '', 'at'),
+          } satisfies MatchingResolution,
+        ];
+      }),
+    ),
+  };
 }

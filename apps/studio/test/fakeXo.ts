@@ -123,6 +123,8 @@ export class FakeXo {
   ];
   /** Simulates a stale view: the server refuses an approval Studio's view thought was allowed. */
   approveRefusal = false;
+  /** G-8b: shadow matching runs, as the list route gives them. */
+  matchingRuns: Array<Record<string, unknown>> = [];
   /** Published packages and recorded benchmark runs, in the registry's real record shapes (read by the Library and the inspector). */
   registryPackages: Array<Record<string, any>> = [];
   benchmarkRuns: Array<Record<string, any>> = [];
@@ -1774,6 +1776,11 @@ export class FakeXo {
       else this.stops = this.stops.filter((x) => !(x.scope === b['scope'] && x.target === b['target']));
       return reply(engage ? 201 : 200, { stops: this.stops });
     }
+    // G-5 / G-8b: Your business, and the shadow matching runs whose open payments the Inbox mentions
+    if (method === 'GET' && /^\/workspaces\/[^/]+\/business-map$/.test(path))
+      return reply(200, { processes: [], candidates: [], unplaced: [], notScanned: [] });
+    if (method === 'GET' && /^\/workspaces\/[^/]+\/rule-readings$/.test(path)) return reply(200, { readings: [] });
+    if (method === 'GET' && /^\/workspaces\/[^/]+\/matching-runs$/.test(path)) return reply(200, { runs: this.matchingRuns });
     return err(404, 'XO_NOT_FOUND', `no route ${method} ${path}`);
   };
 }

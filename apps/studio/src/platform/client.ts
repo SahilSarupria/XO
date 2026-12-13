@@ -420,6 +420,8 @@ import {
   parseBusinessMap,
   parseComposedCandidate,
   parseDecisionRun,
+  parseMatchingRun,
+  parseMatchingRuns,
   parseRuleReading,
   parseRuleReadingDecided,
   parseRuleReadings,
@@ -427,6 +429,8 @@ import {
   type ClauseProposalView,
   type ComposedCandidate,
   type DecisionRunView,
+  type MatchingRunSummary,
+  type MatchingRunView,
   type RuleReadingSummary,
   type RuleReadingView,
 } from './wire-business';
@@ -2338,6 +2342,57 @@ export class XoClient {
       `/workspaces/${enc(ws)}/rule-readings/${enc(readingId)}/decisions`,
       parseRuleReadingDecided,
       this.json({ decisions }),
+    );
+  }
+  /** G-8b: the workspace's shadow matching runs, newest first, each with what is still open. */
+  matchingRuns(ws: string): Promise<Result<MatchingRunSummary[]>> {
+    return this.call('GET', `/workspaces/${enc(ws)}/matching-runs`, parseMatchingRuns);
+  }
+  matchingRun(ws: string, runId: string): Promise<Result<MatchingRunView>> {
+    return this.call('GET', `/workspaces/${enc(ws)}/matching-runs/${enc(runId)}`, parseMatchingRun);
+  }
+  /** G-8: decides each received row of a CSV against the expected rows of another by a reviewed reading's tree, in shadow. */
+  startMatchingRun(
+    ws: string,
+    run: {
+      readingId: string;
+      expected: { sourceId: string; columns: Record<'id' | 'reference' | 'party' | 'amount' | 'dueDate', string> };
+      received: { sourceId: string; columns: Record<'id' | 'date' | 'amount' | 'text', string> };
+      labels?: { sourceId: string; columns: Record<'receivedId' | 'expectedId' | 'outcome', string> };
+      inputs: Record<string, string>;
+      aliases?: Record<string, readonly string[]>;
+    },
+  ): Promise<Result<MatchingRunView>> {
+    return this.call('POST', `/workspaces/${enc(ws)}/matching-runs`, parseMatchingRun, this.json(run));
+  }
+  /** A person resolves one exception: settle it against an expected row, return it to the sender, or leave it open with a note. */
+  resolveMatchingException(
+    ws: string,
+    runId: string,
+    receivedId: string,
+    resolution: { action: 'settle'; expectedId: string; note?: string } | { action: 'return' | 'leave'; note?: string },
+  ): Promise<Result<{ openExceptions: number }>> {
+    return this.call(
+      'POST',
+      `/workspaces/${enc(ws)}/matching-runs/${enc(runId)}/exceptions/${enc(receivedId)}/resolution`,
+      (b) => ({ openExceptions: num(obj(b, 'body')['openExceptions'], 'openExceptions') }),
+      this.json(resolution),
+    );
+  }
+  /** A draft returning a row to its sender, for a person to read, edit and send themselves: nothing is sent. */
+  matchingReturnDraft(
+    ws: string,
+    runId: string,
+    receivedId: string,
+  ): Promise<Result<{ to: string | null; subject: string; body: string }>> {
+    return this.call(
+      'POST',
+      `/workspaces/${enc(ws)}/matching-runs/${enc(runId)}/exceptions/${enc(receivedId)}/return-draft`,
+      (b) => {
+        const d = obj(obj(b, 'body')['draft'], 'draft');
+        return { to: typeof d['to'] === 'string' ? d['to'] : null, subject: str(d['subject'], 'subject'), body: str(d['body'], 'body') };
+      },
+      this.json({}),
     );
   }
   /** Opens a case for every party with overdue items not already in one, and adds new overdue items to a party's open case. */

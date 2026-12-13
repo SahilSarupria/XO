@@ -125,6 +125,11 @@ export function WorkspaceView(props: {
   const { client, mode, setMode, signOut } = useSession();
   const ws = props.workspace.workspaceId;
   const [view, setView, replaceView, openWorkflow, openRun] = useSectionRoute(ws);
+  // which Knowledge view opens: the Inbox can send a person straight to Your business
+  const [knowledgeTab, setKnowledgeTab] = useState<'known' | 'business'>('known');
+  useEffect(() => {
+    if (view !== 'whatxoknows') setKnowledgeTab('known');
+  }, [view]);
   const [setupView, setSetupView] = useState<SetupView>('documents');
   const [settingsTab, setSettingsTab] = useState<SettingsTab>(props.initialSettingsTab ?? 'General');
   const [pickedCompilation, setPickedCompilation] = useState<string | undefined>();
@@ -733,6 +738,10 @@ export function WorkspaceView(props: {
                 planWaiting={planWaitingList}
                 onOpenWork={() => setView('work')}
                 onOpenActivity={() => setView('activity')}
+                onOpenBusiness={() => {
+                  setKnowledgeTab('business');
+                  setView('whatxoknows');
+                }}
                 onChanged={refreshAll}
               />
             ) : null}
@@ -742,7 +751,7 @@ export function WorkspaceView(props: {
             {view === 'whatxoknows' || view === 'knowledge' ? (
               <KnowledgeScreen
                 key={view}
-                initial={view === 'knowledge' ? 'records' : 'known'}
+                initial={view === 'knowledge' ? 'records' : knowledgeTab}
                 known={<WhatXoKnows workspaceId={ws} {...(props.workspace.role !== undefined ? { role: props.workspace.role } : {})} />}
                 business={<BusinessMap workspaceId={ws} role={props.workspace.role} onOpenWorkflow={(id) => openWorkflow(id)} />}
                 records={<KnowledgeSection />}

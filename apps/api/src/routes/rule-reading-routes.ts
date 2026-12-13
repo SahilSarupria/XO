@@ -167,6 +167,8 @@ function view(r: StoredReading, extraction: Extraction, text: string, title: str
       ...(s.kind === 'assign' ? { set: s.set } : { when: s.when ?? null, outcome: s.outcome }),
     })),
     treeBuilt: (policy.trees ?? []).length > 0,
+    // what the decision reads: a shadow matching run maps each to one of the matcher's facts
+    inputs: (((policy.trees ?? []) as unknown as DecisionTree[])[0]?.inputs ?? []).map((i) => ({ name: i.name, type: i.type })),
     heldApprovals: policy.review.heldApprovals.length > 0,
     treeProblems: policy.review.treeProblems,
     ledger: { accepted: r.ledger.accepted.length, rejected: r.ledger.rejected.length },

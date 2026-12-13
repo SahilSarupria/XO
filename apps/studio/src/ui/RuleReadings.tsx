@@ -11,6 +11,7 @@ import type { ApiProblem } from '../platform/client';
 import type { ClauseProposalView, ProposedStepView, RuleReadingView } from '../platform/wire-business';
 import { Banner, DataTable, Disclosure, Field, Select, TextArea, TextField, type Column } from './kit';
 import { Badge, Button, ProblemNotice, Skeleton, formatWhen, loadedValue, useLoad } from './primitives';
+import { MatchingRunForm, MatchingRunList } from './MatchingRuns';
 import { useSession } from './session';
 
 const READABLE = /\.(md|markdown|txt|docx)$/i;
@@ -31,6 +32,7 @@ export function RuleReadings(props: { workspaceId: string; role?: WorkspaceRole 
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<ApiProblem | undefined>(undefined);
   const [open, setOpen] = useState<string | undefined>(undefined);
+  const [lastRun, setLastRun] = useState<{ runId: string; tick: number } | undefined>(undefined);
   const canAuthor = can(props.role, 'author');
   const readings = loadedValue(list.state) ?? [];
   const chosen = sourceId !== '' ? sourceId : (readable[0]?.sourceId ?? '');
@@ -79,6 +81,7 @@ export function RuleReadings(props: { workspaceId: string; role?: WorkspaceRole 
             list.reload();
             props.onChanged?.();
           }}
+          onRun={(runId) => setLastRun((prev) => ({ runId, tick: (prev?.tick ?? 0) + 1 }))}
         />
       ) : null}
       {canAuthor ? (
@@ -118,13 +121,20 @@ export function RuleReadings(props: { workspaceId: string; role?: WorkspaceRole 
         </form>
       ) : null}
       {problem !== undefined ? <ProblemNotice problem={problem} /> : null}
+      <MatchingRunList workspaceId={ws} refresh={lastRun?.tick} openRunId={lastRun?.runId} />
     </section>
   );
 }
 
 type Rule = RuleReadingView['rules'][number];
 
-function ReadingPanel(props: { workspaceId: string; readingId: string; canAuthor: boolean; onChanged: () => void }) {
+function ReadingPanel(props: {
+  workspaceId: string;
+  readingId: string;
+  canAuthor: boolean;
+  onChanged: () => void;
+  onRun: (runId: string) => void;
+}) {
   const { client } = useSession();
   const reading = useLoad(() => client.ruleReading(props.workspaceId, props.readingId), [props.workspaceId, props.readingId]);
   const [current, setCurrent] = useState<RuleReadingView | undefined>(undefined);
@@ -181,6 +191,16 @@ function ReadingPanel(props: { workspaceId: string; readingId: string; canAuthor
       {r.rules.length > 0 ? (
         <Disclosure summary={`The rules (${r.rules.length})`}>
           <DataTable caption="Rules read from this document" columns={columns} rows={r.rules} rowKey={(x) => x.id} />
+        </Disclosure>
+      ) : null}
+      {!r.heldApprovals && r.treeBuilt && r.inputs.length > 0 && props.canAuthor ? (
+        <Disclosure summary="Try these rules on payments, in shadow">
+          <MatchingRunForm
+            workspaceId={props.workspaceId}
+            readingId={r.readingId}
+            inputs={r.inputs}
+            onRun={(run) => props.onRun(run.runId)}
+          />
         </Disclosure>
       ) : null}
       {r.open.length > 0 ? (

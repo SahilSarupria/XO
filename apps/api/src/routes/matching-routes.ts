@@ -36,6 +36,8 @@ import { readingTree } from './rule-reading-routes.js';
 
 const MAX_ROWS = 20_000;
 const SETTLES = 'approve';
+/** The most runs one list returns, newest first. */
+const LIST_LIMIT = 100;
 
 interface TableSpec {
   readonly sourceId: string;
@@ -272,6 +274,36 @@ export function registerMatchingRoutes(
         },
       });
       return json(201, { run: { ...run, openExceptions: summary.exceptions } });
+    }),
+  );
+
+  // The workspace's shadow runs, newest first, each with its summary and how many exceptions are still open (the Inbox counts them).
+  router.get(
+    '/workspaces/:workspaceId/matching-runs',
+    guarded(async (req) => {
+      const workspace = await requireOwnedWorkspace(req, workspaceStore);
+      await requirePermission(req, workspace, 'read', dataConfig, { action: 'see matching runs' });
+      let names: string[];
+      try {
+        names = (await readdir(runDir(dataConfig, workspace.workspaceId))).filter((n) => /^mr_[a-f0-9]{16}\.json$/.test(n));
+      } catch (e) {
+        if ((e as NodeJS.ErrnoException).code !== 'ENOENT') throw e;
+        names = [];
+      }
+      const runs = (await Promise.all(names.map((n) => loadRun(dataConfig, workspace.workspaceId, n.replace(/\.json$/, '')))))
+        .sort((a, b) => String(b['createdAt']).localeCompare(String(a['createdAt'])))
+        .slice(0, LIST_LIMIT)
+        .map((r) => ({
+          runId: r.runId,
+          mode: r['mode'],
+          readingId: r['readingId'],
+          createdAt: r['createdAt'],
+          createdBy: r['createdBy'],
+          summary: r['summary'],
+          ...(r['score'] !== undefined ? { score: r['score'] } : {}),
+          openExceptions: openExceptions(r),
+        }));
+      return json(200, { runs });
     }),
   );
 

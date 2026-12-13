@@ -337,3 +337,25 @@ describe('UW-12b control screens', () => {
     expect(media).toContain('.es .btn');
   });
 });
+
+describe('payments from trying rules in shadow', () => {
+  it('the Inbox says how many wait for a person and opens Your business', async () => {
+    const api = new FakeXo();
+    api.matchingRuns = [
+      {
+        runId: 'mr_0123456789abcdef',
+        mode: 'shadow',
+        readingId: 'rr_0123456789abcdef',
+        createdAt: '2026-12-01T10:00:00.000Z',
+        createdBy: 'me',
+        summary: { rows: 40, settled: 37, exceptions: 3, byDecision: { approve: 37, escalate: 3 } },
+        openExceptions: 2,
+      },
+    ];
+    const user = await inbox(api);
+    const note = await screen.findByText(/2 payments from trying your rules in shadow wait for a person/);
+    await user.click(within(note).getByRole('button', { name: 'Open them' }));
+    expect(await screen.findByRole('heading', { name: 'Your business' })).toBeInTheDocument();
+    expect(await screen.findByText('2 wait for a person')).toBeInTheDocument();
+  });
+});

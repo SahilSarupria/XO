@@ -211,6 +211,19 @@ test('G-8b: each exception goes to a person, who settles it, returns it (with a 
       }>().run;
       assert.equal(stored.resolutions[ex[0]!.receivedId]?.action, 'return');
       assert.ok(stored.resolutions[ex[0]!.receivedId]?.by);
+      // the workspace's runs are listed newest first, each with what is still open
+      const runs = (await e.server.request('GET', `/workspaces/${e.ws}/matching-runs`)).json<{
+        runs: { runId: string; openExceptions: number; summary: { rows: number } }[];
+      }>().runs;
+      assert.deepEqual(
+        runs.map((r) => [r.runId, r.openExceptions, r.summary.rows]),
+        [[run.runId, run.openExceptions - 1, run.decisions.length]],
+      );
+      // the reading says what its decision reads, for mapping each to a matcher fact
+      const inputs = (await e.server.request('GET', `/workspaces/${e.ws}/rule-readings/${e.reading.readingId}`)).json<{
+        reading: { inputs: { name: string }[] };
+      }>().reading.inputs;
+      assert.deepEqual(inputs.map((i) => i.name).sort(), Object.keys(INPUTS).sort());
     } finally {
       await e.server.stop();
     }

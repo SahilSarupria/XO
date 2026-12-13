@@ -3803,6 +3803,15 @@ export const openApiDocument = {
       },
     },
     '/workspaces/{workspaceId}/matching-runs': {
+      get: {
+        summary: "The workspace's shadow matching runs, newest first (G-8b)",
+        description: 'Each with its summary, its score when labels were given, and how many exceptions are still open. At most 100.',
+        'x-xo-permission': 'read',
+        parameters: [{ name: 'workspaceId', in: 'path', required: true, schema: { type: 'string' } }],
+        responses: {
+          '200': { description: '{ runs: [{ runId, mode, readingId, createdAt, createdBy, summary, score?, openExceptions }] }' },
+        },
+      },
       post: {
         summary: "A shadow matching run decided by a reviewed rule reading's tree (G-8)",
         description:

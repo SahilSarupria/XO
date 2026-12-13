@@ -14,7 +14,7 @@ import type { Capability, Execution, WorkflowRun } from '../platform/wire';
 import { ActionNoticeView, Confirmation, useGuardedAction, type ActionNotice } from './actions';
 import { can, whyNot } from '../domain/access';
 import type { WorkspaceRole } from '../platform/wire';
-import { Badge, Button, EmptyState, formatWhen, loadedValue } from './primitives';
+import { Badge, Button, EmptyState, formatWhen, loadedValue, useLoad } from './primitives';
 import { useQuery, wsKey } from '../platform/query';
 import { DoneList, InfoThread, NotificationsPanel } from './InboxExtras';
 import { NoteField } from './NoteField';
@@ -49,6 +49,8 @@ export function TasksSection(props: {
   onOpenWork?: () => void;
   /** The caller's role, used only to decide what to offer; the platform enforces every action. */
   role?: WorkspaceRole;
+  /** G-8b: payments a shadow matching run did not settle wait for a person under Your business. */
+  onOpenBusiness?: () => void;
 }) {
   const { client, mode } = useSession();
   const builder = mode === 'builder';
@@ -182,6 +184,7 @@ export function TasksSection(props: {
             {banner}
           </p>
         ) : null}
+        {props.onOpenBusiness !== undefined ? <MatchingWaiting workspaceId={props.workspaceId} onOpen={props.onOpenBusiness} /> : null}
         {outcome !== undefined ? (
           <p className="notice notice-success" role="status">
             {outcome}
@@ -509,5 +512,21 @@ function DoneDetail(props: {
       </div>
       <InfoThread key={i.executionId} workspaceId={props.workspaceId} executionId={i.executionId} role={props.role} resolved />
     </>
+  );
+}
+
+/** Work for a person that is not a task: payments a shadow matching run did not settle and no one has resolved yet. */
+function MatchingWaiting(props: { workspaceId: string; onOpen: () => void }) {
+  const { client } = useSession();
+  const runs = useLoad(() => client.matchingRuns(props.workspaceId), [props.workspaceId]);
+  const open = (loadedValue(runs.state) ?? []).reduce((n, r) => n + r.openExceptions, 0);
+  if (open === 0) return null;
+  return (
+    <p className="notice" role="status">
+      {open === 1 ? '1 payment' : `${open} payments`} from trying your rules in shadow {open === 1 ? 'waits' : 'wait'} for a person.{' '}
+      <button type="button" className="k-link" onClick={props.onOpen}>
+        Open them
+      </button>
+    </p>
   );
 }
