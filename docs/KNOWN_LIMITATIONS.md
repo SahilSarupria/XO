@@ -150,7 +150,7 @@ Each item names the workstream that owns the fix. None is fixed by UW-0 except w
   - Tier 1 (Gmail, Graph) looks up a sent message only with the optional `mail.lookup` capability (`gmail.readonly`, a Google
     restricted scope; Microsoft `Mail.ReadBasic`); without it, tier 1 behaves like tier 3 on an unknown outcome. Whether Gmail or Exchange keep our Message-ID is unverified.
   - Graph refuses messages over 3 MB; Gmail large messages use the upload endpoint, untested against Google.
-  - Pacing and the daily cap are in memory per connector instance: a restart resets them.
+  - (C7) Pacing, the daily cap and a provider's daily limit are kept per sending address in the workspace's send ledger (`state/send-ledger`), shared by every process under a lock file and kept across restarts (`apps/api/test/send-ledger.test.ts`, two processes). The ledger is on the shared data volume: processes on hosts that do not share it each keep their own.
   - Bounces and delivery status are not tracked (DSN parsing is deferred); the transactional-email tier is not built.
   - (UW-10c, ADR 0042) Runs reach the mail connectors through the `email` adapter, verified end to end only against a local fake Gmail with an injected
     credential. STARTTLS/TLS SMTP and IMAP, Graph and real OAuth connections have not been run through a workflow.

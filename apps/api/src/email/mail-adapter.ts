@@ -7,6 +7,7 @@
  * Mapping to the effect states: a connector error with effect `none` is `confirmed_failure_no_effect`; any other failure is
  * `outcome_unknown`. A failed `find_sent` is ALWAYS `outcome_unknown`: "I could not look" must never read as "it was not sent".
  */
+import { FileSendLedger, ledgerKeyOf } from './send-ledger.js';
 import {
   OAUTH_PROVIDERS,
   revealSecret,
@@ -34,6 +35,8 @@ export interface MailAdapterDeps {
   readonly env: Readonly<Record<string, string | undefined>>;
   /** Tests point these at local fake servers (`allowPrivateNetwork`); production uses the providers' own hosts. */
   readonly endpoints?: { readonly gmail?: string; readonly graph?: string; readonly egress?: Partial<EgressPolicy> };
+  /** C7: the workspace's send ledger (`sendLedgerDir`): the daily cap and pacing per sending address, shared by every process. */
+  readonly ledgerDir?: string;
 }
 
 const GMAIL = 'https://gmail.googleapis.com';
@@ -103,6 +106,8 @@ export function createMailAdapter(deps: MailAdapterDeps): ExternalToolAdapter {
     const sender = [h.record.username, h.record.accountLabel].find((x) => x !== undefined && /^[^@\s]+@[^@\s]+$/.test(x));
     if (sender === undefined) throw new ConnectorError('DENIED', 'the connection does not say which address it sends from', 'none');
     const recipientPolicy = (): RecipientPolicy => policy;
+    // C7: the cap and the pace belong to the sending address, across calls, processes and restarts
+    const limitDeps = deps.ledgerDir !== undefined ? { ledger: new FileSendLedger(deps.ledgerDir, ledgerKeyOf(sender)) } : {};
     const common = { from: sender, recipientPolicy, attachments: deps.attachments };
     const token = (): string => revealSecret(h.accessToken as Secret);
     if (h.record.kind === 'basic') {
@@ -114,53 +119,62 @@ export function createMailAdapter(deps: MailAdapterDeps): ExternalToolAdapter {
       const { maxAttachmentBytes, limits } = emailLimitsFromEnv(deps.env, tier);
       const password = revealSecret(h.password as Secret);
       const imap = tier === 'smtp_imap' ? hostPort(imapPart!, 993) : undefined;
-      return smtpMailConnector({
-        ...common,
-        maxAttachmentBytes,
-        limits,
-        tier,
-        smtp: { host: smtp.host, port: smtp.port, security: smtp.port === 465 ? 'tls' : 'starttls', ...privateNet },
-        ...(imap !== undefined
-          ? {
-              imap: {
-                host: imap.host,
-                port: imap.port,
-                security: 'tls' as const,
-                user: h.record.username ?? sender,
-                password,
-                ...privateNet,
-              },
-            }
-          : {}),
-        auth: () => ({ user: h.record.username ?? sender, password }),
-      });
+      return smtpMailConnector(
+        {
+          ...common,
+          maxAttachmentBytes,
+          limits,
+          tier,
+          smtp: { host: smtp.host, port: smtp.port, security: smtp.port === 465 ? 'tls' : 'starttls', ...privateNet },
+          ...(imap !== undefined
+            ? {
+                imap: {
+                  host: imap.host,
+                  port: imap.port,
+                  security: 'tls' as const,
+                  user: h.record.username ?? sender,
+                  password,
+                  ...privateNet,
+                },
+              }
+            : {}),
+          auth: () => ({ user: h.record.username ?? sender, password }),
+        },
+        limitDeps,
+      );
     }
     const { maxAttachmentBytes, limits } = emailLimitsFromEnv(deps.env, 'native_api');
     // Lookup only with the `mail.lookup` capability granted (ADR 0041 amended); otherwise an uncertain send waits for a person.
     const canLookup = emailTierOf(h.record)?.lookup === true;
     if (h.record.provider === 'google') {
       const baseUrl = deps.endpoints?.gmail ?? GMAIL;
-      return gmailConnector({
-        ...common,
-        maxAttachmentBytes,
-        limits,
-        baseUrl,
-        egress: egressFor(new URL(baseUrl).hostname),
-        accessToken: async () => token(),
-        canLookup,
-      });
+      return gmailConnector(
+        {
+          ...common,
+          maxAttachmentBytes,
+          limits,
+          baseUrl,
+          egress: egressFor(new URL(baseUrl).hostname),
+          accessToken: async () => token(),
+          canLookup,
+        },
+        limitDeps,
+      );
     }
     if (h.record.provider === 'microsoft') {
       const baseUrl = deps.endpoints?.graph ?? GRAPH;
-      return graphConnector({
-        ...common,
-        maxAttachmentBytes,
-        limits,
-        baseUrl,
-        egress: egressFor(new URL(baseUrl).hostname),
-        accessToken: async () => token(),
-        canLookup,
-      });
+      return graphConnector(
+        {
+          ...common,
+          maxAttachmentBytes,
+          limits,
+          baseUrl,
+          egress: egressFor(new URL(baseUrl).hostname),
+          accessToken: async () => token(),
+          canLookup,
+        },
+        limitDeps,
+      );
     }
     throw new ConnectorError('DENIED', 'this connection cannot send email', 'none');
   };

@@ -13,6 +13,7 @@
  *
  * Everything a run produced is kept under the workflow's engine folder. Audit carries ids and counts, never a value.
  */
+import { sendLedgerDir } from '../email/send-ledger.js';
 import { suppressedContacts } from '../protection/data-requests.js';
 import { createHash, randomBytes } from 'node:crypto';
 import { appendFile, mkdir, readFile, writeFile } from 'node:fs/promises';
@@ -603,6 +604,7 @@ export async function sendOne(c: PlanContext, workflowId: string, runId: string,
   const adapter = createMailAdapter({
     env: c.env,
     attachments: workspaceAttachmentStore(c.workspace, c.dataConfig),
+    ledgerDir: sendLedgerDir(c.dataConfig.dataRootDir, c.workspace.workspaceId),
     suppressed: () => suppressedContacts(c.workspace, c.dataConfig),
     // the recipients a person approved for this email, and the workspace's confirmed contacts and rules
     recipientPolicy: async () => {

@@ -1,4 +1,5 @@
 import { suppressedContacts } from './protection/data-requests.js';
+import { sendLedgerDir } from './email/send-ledger.js';
 import type { SendContext } from './ledgers/sending.js';
 import { companyDomainJoin } from './organizations/domain-join.js';
 
@@ -362,6 +363,7 @@ export function buildRouter(deps: ServerDeps = {}): Router {
     createMailAdapter({
       env: deps.env ?? process.env,
       attachments: workspaceAttachmentStore(workspace, workspaceDataConfig),
+      ledgerDir: sendLedgerDir(workspaceDataConfig.dataRootDir, workspace.workspaceId),
       suppressed: () => suppressedContacts(workspace, workspaceDataConfig),
       recipientPolicy: async () => {
         const rules = await readRecipientRules(workspace, workspaceDataConfig);
