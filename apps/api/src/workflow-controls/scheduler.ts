@@ -13,6 +13,7 @@ import {
   type SweepReport,
 } from '../protection/retention.js';
 import { FsSettingsStore } from '../settings/fs-settings-store.js';
+import { sweepSupportGrants } from '../routes/support-routes.js';
 import { FsSourceConnectionStore } from '../source-connections/store.js';
 import { readerFor } from '../source-connections/readers.js';
 import { syncConnection } from '../source-connections/sync.js';
@@ -117,6 +118,10 @@ export async function runDueSchedules(deps: SchedulerDeps, now: Date): Promise<{
   // ADR 0077: company domains are checked again once a day; a missing DNS record pauses joining until it is back.
   await recheckDomainClaims(deps.dataConfig.dataRootDir, now).catch((cause: unknown) =>
     deps.log?.(`scheduler: cannot check company domains: ${cause instanceof Error ? cause.message : String(cause)}`),
+  );
+  // O9: support grants past their time leave every workspace (access already ended at expiry; this tidies the records)
+  await sweepSupportGrants(deps.workspaceStore, deps.dataConfig.dataRootDir, now).catch((cause: unknown) =>
+    deps.log?.(`scheduler: cannot sweep support grants: ${cause instanceof Error ? cause.message : String(cause)}`),
   );
   const principalResult = establishAuthenticatedPrincipal({ kind: 'service', id: 'trigger-schedule' });
   if (!principalResult.ok) throw principalResult.error;

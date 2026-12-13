@@ -34,6 +34,11 @@ export interface WorkspaceMember {
   /** Identity that granted this membership (always an admin at the time). */
   readonly addedBy: string;
   readonly addedAt: string;
+  /**
+   * O9: a support engineer the organization's owner let in, for a stated reason and ticket, until `expiresAt`. After that the
+   * membership gives no access (and the scheduler removes it); the owner can end it sooner.
+   */
+  readonly support?: { readonly grantId: string; readonly expiresAt: string; readonly ticket: string };
 }
 
 export interface WorkspaceRecord {
@@ -127,9 +132,12 @@ export interface WorkspaceStore {
 }
 
 /** The role `identityId` holds in `record`: `admin` for the owner, the member's role for a member, `undefined` for anyone else. */
-export function roleOf(record: WorkspaceRecord, identityId: string): WorkspaceRole | undefined {
+export function roleOf(record: WorkspaceRecord, identityId: string, now: number = Date.now()): WorkspaceRole | undefined {
   if (record.identityId === identityId) return 'admin';
-  return record.members?.find((m) => m.identityId === identityId)?.role;
+  const m = record.members?.find((x) => x.identityId === identityId);
+  // O9: a support grant past its time gives nothing, whether or not the sweep has removed it yet
+  if (m?.support !== undefined && !(Date.parse(m.support.expiresAt) > now)) return undefined;
+  return m?.role;
 }
 
 /**

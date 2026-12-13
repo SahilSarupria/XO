@@ -1,3 +1,4 @@
+import { isLiveSupport } from '../workspace/workspace-context.js';
 import { ErrorCode, NotFoundError, XoError } from '@xo/errors';
 import type { Router } from '../http/router.js';
 import type { ApiRequest, ApiResponse } from '../http/types.js';
@@ -203,7 +204,9 @@ function makeHandlers(workspaceStore: WorkspaceStore, dataConfig: WorkspaceDataC
     // the one place in this file ownership is actually enforced.
     if (
       roleOf(found.value, identity.identityId) === undefined ||
-      !(await organizationAdmits(found.value, identity.identityId, dataConfig?.dataRootDir))
+      // O9: a live support grant needs no organization membership
+      (!isLiveSupport(found.value, identity.identityId) &&
+        !(await organizationAdmits(found.value, identity.identityId, dataConfig?.dataRootDir)))
     ) {
       throw new NotFoundError(`workspace "${workspaceId}"`);
     }

@@ -78,6 +78,7 @@ import { encryptionMode, orgLocked } from './protection/encryption.js';
 import type { SystemMail } from './lifecycle/system-mail.js';
 import { createSystemMail, MailSuppressions, systemMailConfig } from './lifecycle/system-mail-providers.js';
 import { registerSystemMailRoutes, SYSTEM_MAIL_PUBLIC_PATHS } from './routes/system-mail-routes.js';
+import { registerSupportRoutes, SUPPORT_PUBLIC_PATHS } from './routes/support-routes.js';
 import { registerAuthSessionRoutes } from './routes/auth-session-routes.js';
 import { SIGNIN_PUBLIC_PATHS, registerSigninRoutes } from './routes/auth-signin-routes.js';
 import { loadSigninConfig } from './auth/signin/config.js';
@@ -226,6 +227,8 @@ export interface ServerDeps {
   readonly passwordAuthOptions?: PasswordAuthOptions;
   /** P-2: the adapter for mail XO itself sends (sign-up codes, invites). Absent: email sign-up says it is not available; invites return their code to the inviter only. */
   readonly systemMail?: SystemMail;
+  /** Tests: the on-call hook on loopback (O9/M7 escalation). */
+  readonly oncallEgress?: { readonly allowPrivateNetwork?: boolean; readonly allowedPorts?: readonly number[] };
   /** P-3: the billing provider's adapter. Absent: paid plans cannot be chosen (the provider is a wave T choice). */
   readonly billing?: BillingProvider;
   /** Environment OIDC configuration is read from. Defaults to `process.env`. */
@@ -484,6 +487,7 @@ export function buildRouter(deps: ServerDeps = {}): Router {
         ...(signinBundle !== undefined ? SIGNIN_PUBLIC_PATHS : []),
         ...(deps.billing !== undefined ? BILLING_PUBLIC_PATHS : []),
         ...(systemMailCfg?.webhookSecret !== undefined ? SYSTEM_MAIL_PUBLIC_PATHS : []),
+        ...SUPPORT_PUBLIC_PATHS,
         OAUTH_CALLBACK_PATH,
         ...AGENT_PATHS,
         // ADR 0093: an attached application's own key (xoapp.…) is checked by those routes, never a person's credential
@@ -606,6 +610,15 @@ export function buildRouter(deps: ServerDeps = {}): Router {
       oidc: oidc !== undefined,
       passwordSignIn: passwordBundle !== undefined,
     },
+  });
+  // O9 and M7: the public status page, support requests with escalation, and support access the owner consents to
+  registerSupportRoutes(router, {
+    workspaceStore,
+    dataConfig: workspaceDataConfig,
+    env: deps.env ?? process.env,
+    mail: systemMail,
+    startedAt: new Date(),
+    ...(deps.oncallEgress !== undefined ? { oncallEgress: deps.oncallEgress } : {}),
   });
   // O7: the mail provider's events (bounces, complaints) and the operator's view
   registerSystemMailRoutes(router, { config: systemMailCfg, dataRootDir, env: deps.env ?? process.env, log: (l) => deps.logger?.info(l) });

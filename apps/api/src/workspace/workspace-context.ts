@@ -93,6 +93,12 @@ export function workspacePackageValidator(config: WorkspaceDataConfig): PackageV
  * default. The principal must also agree with `req.identity` (the
  * workspace-ownership identity).
  */
+/** O9: this identity is on the workspace through a support grant that has not ended. */
+export function isLiveSupport(record: WorkspaceRecord, identityId: string, now: number = Date.now()): boolean {
+  const m = record.members?.find((x) => x.identityId === identityId);
+  return m?.support !== undefined && Date.parse(m.support.expiresAt) > now;
+}
+
 export function requirePrincipal(req: ApiRequest): AuthenticatedPrincipal {
   const principal = req.principal;
   if (!isAuthenticatedPrincipal(principal) || req.identity === undefined || principal.id !== req.identity.identityId) {
@@ -131,8 +137,10 @@ export async function requireOwnedWorkspace(req: ApiRequest, workspaceStore: Wor
 
   if (
     roleOf(found.value, req.identity.identityId) === undefined ||
-    // P-1: and a member of the workspace's organization (a person removed from it loses all its workspaces)
-    !(await organizationAdmits(found.value, req.identity.identityId, req.workspaceDataConfig?.dataRootDir))
+    // P-1: and a member of the workspace's organization (a person removed from it loses all its workspaces). O9: a support engineer
+    // the owner let in (a live support grant on this workspace) is not a member of the organization and needs not be.
+    (!isLiveSupport(found.value, req.identity.identityId) &&
+      !(await organizationAdmits(found.value, req.identity.identityId, req.workspaceDataConfig?.dataRootDir)))
   ) {
     // Same workspace exists, but this caller neither owns it nor is a member of it — reported
     // identically to "doesn't exist" (see `requireOwnedWorkspace`'s own

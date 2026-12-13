@@ -1444,6 +1444,68 @@ export const openApiDocument = {
         responses: { '200': { description: '{ lifted }' }, '404': { description: 'Not an operator' } },
       },
     },
+    '/status': {
+      get: {
+        summary: 'Public status: components and incidents of the last 14 days (no sign-in; HTML for a browser, JSON otherwise) (O9)',
+        responses: { '200': { description: '{ overall, updatedAt, components, incidents }' } },
+      },
+    },
+    '/instance/incidents': {
+      post: {
+        summary: 'Post an incident: { title, impact: minor | major | critical, message } (instance operators) (O9)',
+        responses: { '201': { description: '{ incident }' }, '404': { description: 'Not an operator' } },
+      },
+    },
+    '/instance/incidents/{incidentId}': {
+      patch: {
+        summary: 'Update an incident: { status, message } (instance operators) (O9)',
+        parameters: [{ name: 'incidentId', in: 'path', required: true, schema: { type: 'string' } }],
+        responses: { '200': { description: '{ incident }' }, '404': { description: 'Not found' } },
+      },
+    },
+    '/support/requests': {
+      post: {
+        summary: 'Open a support request: { severity: 1-4, subject, description, workspaceId? }; severity 1-2 pages on-call (M7)',
+        responses: { '201': { description: '{ request: { requestId, respondBy, escalated } }' }, '400': { description: 'Invalid' } },
+      },
+      get: { summary: 'Your support requests (M7)', responses: { '200': { description: '{ requests }' } } },
+    },
+    '/instance/support/requests': {
+      get: {
+        summary: 'Every support request, with overdue first responses flagged (instance operators) (M7)',
+        responses: { '200': { description: '{ requests }' } },
+      },
+    },
+    '/instance/support/requests/{requestId}': {
+      patch: {
+        summary: 'Update a support request: { status, note } (instance operators) (M7)',
+        parameters: [{ name: 'requestId', in: 'path', required: true, schema: { type: 'string' } }],
+        responses: { '200': { description: '{ request }' } },
+      },
+    },
+    '/organizations/{orgId}/support-access': {
+      post: {
+        summary:
+          'Let a named XO support engineer in, time-boxed: { supportIdentityId, role?, hours, reason, ticket } (owner; recent sign-in) (O9)',
+        parameters: [{ name: 'orgId', in: 'path', required: true, schema: { type: 'string' } }],
+        responses: { '201': { description: '{ grant }' }, '400': { description: 'Not XO support, or invalid' } },
+      },
+      get: {
+        summary: 'Support grants, live and past (owner or admin) (O9)',
+        parameters: [{ name: 'orgId', in: 'path', required: true, schema: { type: 'string' } }],
+        responses: { '200': { description: '{ grants }' } },
+      },
+    },
+    '/organizations/{orgId}/support-access/{grantId}': {
+      delete: {
+        summary: 'End a support grant now (owner) (O9)',
+        parameters: [
+          { name: 'orgId', in: 'path', required: true, schema: { type: 'string' } },
+          { name: 'grantId', in: 'path', required: true, schema: { type: 'string' } },
+        ],
+        responses: { '200': { description: '{ grant }' } },
+      },
+    },
     '/deletion-certificates/{certificateId}': {
       get: {
         summary: 'A certificate of deletion (any signed-in person holding its id) (S9)',

@@ -72,6 +72,10 @@ state. A storage setting for a feature that is off stays unset.
 | `XO_API_KEY_MAX_AGE_DAYS` | integer 1–3650 | 365 |  | Maximum age of an access key issued without an expiry. |
 | `XO_PLANS_FILE` | path | (none: one plan without limits) |  | P-3: the plans of a hosted, metered instance (xo.plans.v1): each plan's name, price and limits (runs and model calls a month, storage, connected sources, members); the default plan must be free. apps/api/config/plans.json is the shipped one. Unset: no limits (self-hosted or dedicated); the meters still count. |
 | `XO_ORG_DELETION_GRACE_DAYS` | integer 0–365 | 14 |  | P-2: days between an owner asking to delete an organization and its removal. Until then every workspace of it is closed and an owner may export or cancel. |
+| `XO_SUPPORT_EMAIL` | string | (none) |  | O9/M7: the support mailbox; every support request is mailed there (needs system mail). |
+| `XO_ONCALL_WEBHOOK` | string | (none) |  | M7: engineering's on-call hook (https); severity 1 and 2 support requests are posted to it at once, signed, with ids and the severity only. |
+| `XO_ONCALL_WEBHOOK_SECRET` | string | (none) |  | M7: the secret the on-call page is signed with (HMAC-SHA256 in x-xo-signature). At least 24 characters. |
+| `XO_SUPPORT_IDENTITIES` | string | (none) |  | O9: identity ids (comma-separated) of XO support engineers an organization's owner may let in, time-boxed, through /organizations/:orgId/support-access. |
 | `XO_SYSTEM_MAIL` | string | (none) |  | O7: the provider of XO's own mail (sign-up codes, invitations, notifications): smtp, postmark, resend or sendgrid. Unset: no system mail; features that need it say so. |
 | `XO_SYSTEM_MAIL_FROM` | string | (none) |  | O7: the sender address, on a domain set up with the provider (SPF and DKIM). |
 | `XO_SYSTEM_MAIL_SMTP_HOST` | string | (none) |  | O7, smtp: the relay host (for example email-smtp.ap-south-1.amazonaws.com). |

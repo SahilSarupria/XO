@@ -199,6 +199,9 @@ export const AUDIT_EVENTS = [
   'organization.key_installed',
   'organization.key_revoked',
   'organization.keys_rotated',
+  // O9: the owner let XO support in (time-boxed, for a ticket), or ended it
+  'organization.support_access_granted',
+  'organization.support_access_ended',
 ] as const;
 
 export type AuditEventType = (typeof AUDIT_EVENTS)[number];

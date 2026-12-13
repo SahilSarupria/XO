@@ -567,6 +567,36 @@ export const SETTINGS: readonly SettingSpec[] = [
       'P-2: days between an owner asking to delete an organization and its removal. Until then every workspace of it is closed and an owner may export or cancel.',
   },
   {
+    name: 'XO_SUPPORT_EMAIL',
+    group: 'sign-in',
+    kind: STR,
+    defaultText: '(none)',
+    description: 'O9/M7: the support mailbox; every support request is mailed there (needs system mail).',
+  },
+  {
+    name: 'XO_ONCALL_WEBHOOK',
+    group: 'sign-in',
+    kind: STR,
+    defaultText: '(none)',
+    description:
+      "M7: engineering's on-call hook (https); severity 1 and 2 support requests are posted to it at once, signed, with ids and the severity only.",
+  },
+  {
+    name: 'XO_ONCALL_WEBHOOK_SECRET',
+    group: 'sign-in',
+    kind: STR,
+    defaultText: '(none)',
+    description: 'M7: the secret the on-call page is signed with (HMAC-SHA256 in x-xo-signature). At least 24 characters.',
+  },
+  {
+    name: 'XO_SUPPORT_IDENTITIES',
+    group: 'sign-in',
+    kind: STR,
+    defaultText: '(none)',
+    description:
+      "O9: identity ids (comma-separated) of XO support engineers an organization's owner may let in, time-boxed, through /organizations/:orgId/support-access.",
+  },
+  {
     name: 'XO_SYSTEM_MAIL',
     group: 'sign-in',
     kind: STR,
