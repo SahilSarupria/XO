@@ -90,8 +90,27 @@ export interface ToleranceProposal {
   readonly evidence: string;
 }
 
+/**
+ * G16 — a record only in the reference and one only in the reported data whose keys are nearly the same (a typo, a look-alike
+ * character, two characters swapped, the same number under another prefix). Never matched by itself: both stay in their own
+ * category, and the pair is offered for a person to confirm. Only a pair each of whose keys has no other near key is offered.
+ */
+export interface NearMatch {
+  readonly referenceKey: string;
+  readonly reportedKey: string;
+  readonly why: 'look-alike characters' | 'one character differs' | 'two characters swapped' | 'same number, another prefix';
+  /** Both sides carry the same amount (a strong sign it is the same record). */
+  readonly sameAmount: boolean;
+  readonly expected?: number;
+  readonly reported?: number;
+  readonly reference: readonly RowRef[];
+  readonly reportedRows: readonly RowRef[];
+}
+
 export interface Reconciliation {
   readonly results: readonly ReconResult[];
+  /** G16: likely the same record under keys that differ slightly, for review. */
+  readonly nearMatches?: readonly NearMatch[];
   readonly counts: Readonly<Record<ResultCategory, number>>;
   /** Totals in minor units. */
   readonly totals: { readonly expected: number; readonly reported: number; readonly difference: number };
@@ -217,7 +236,65 @@ export function reconcile(
     difference: compared.reduce((s, x) => s + x.difference!, 0),
   };
   const proposal = proposeTolerance(compared, tol);
-  return { results, counts, totals, ...(proposal !== undefined ? { toleranceProposal: proposal } : {}) };
+  const near = nearMatches(
+    results.filter((x) => x.category === 'missing_from_reported'),
+    results.filter((x) => x.category === 'unexpected_in_reported'),
+  );
+  return {
+    results,
+    counts,
+    totals,
+    ...(near.length > 0 ? { nearMatches: near } : {}),
+    ...(proposal !== undefined ? { toleranceProposal: proposal } : {}),
+  };
+}
+
+const LOOKALIKE: Readonly<Record<string, string>> = { O: '0', Q: '0', D: '0', I: '1', L: '1', S: '5', B: '8', Z: '2', G: '6' };
+const plain = (k: string) => k.toUpperCase().replace(/[^A-Z0-9]/g, '');
+const lookalike = (k: string) => [...plain(k)].map((c) => LOOKALIKE[c] ?? c).join('');
+const digitsOf = (k: string) => k.replace(/\D/g, '');
+
+/** How two keys nearly agree, or undefined. Keys under five characters are too short to call a near match. */
+export function nearKey(a: string, b: string): NearMatch['why'] | undefined {
+  const x = plain(a);
+  const y = plain(b);
+  if (x === y || x.length < 5 || y.length < 5) return undefined;
+  if (lookalike(x) === lookalike(y)) return 'look-alike characters';
+  if (x.length === y.length) {
+    const diff = [...x].map((c, i) => (c === y[i] ? -1 : i)).filter((i) => i >= 0);
+    if (diff.length === 1) return 'one character differs';
+    if (diff.length === 2 && diff[1] === diff[0]! + 1 && x[diff[0]!] === y[diff[1]!] && x[diff[1]!] === y[diff[0]!])
+      return 'two characters swapped';
+  } else if (Math.abs(x.length - y.length) === 1) {
+    const [s1, l1] = x.length < y.length ? [x, y] : [y, x];
+    for (let i = 0; i < l1.length; i++) if (l1.slice(0, i) + l1.slice(i + 1) === s1) return 'one character differs';
+  }
+  const dx = digitsOf(x);
+  if (dx.length >= 4 && dx === digitsOf(y) && x !== y) return 'same number, another prefix';
+  return undefined;
+}
+
+function nearMatches(missing: readonly ReconResult[], unexpected: readonly ReconResult[]): NearMatch[] {
+  const pairs: { m: ReconResult; u: ReconResult; why: NearMatch['why'] }[] = [];
+  for (const m of missing)
+    for (const u of unexpected) {
+      const why = nearKey(m.key, u.key);
+      if (why !== undefined) pairs.push({ m, u, why });
+    }
+  const count = (k: string, side: 'm' | 'u') => pairs.filter((p) => p[side].key === k).length;
+  return pairs
+    .filter((p) => count(p.m.key, 'm') === 1 && count(p.u.key, 'u') === 1)
+    .map((p) => ({
+      referenceKey: p.m.key,
+      reportedKey: p.u.key,
+      why: p.why,
+      sameAmount: p.m.expected !== undefined && p.m.expected === p.u.reported,
+      ...(p.m.expected !== undefined ? { expected: p.m.expected } : {}),
+      ...(p.u.reported !== undefined ? { reported: p.u.reported } : {}),
+      reference: p.m.reference,
+      reportedRows: p.u.reportedRows,
+    }))
+    .sort((a, b) => a.referenceKey.localeCompare(b.referenceKey));
 }
 
 /**
