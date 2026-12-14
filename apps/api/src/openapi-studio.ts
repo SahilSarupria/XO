@@ -705,7 +705,9 @@ export const studioPaths = {
         ),
       ),
       responses: {
-        '200': ok('{ answer } where answer.kind is answer, analyse, start, navigate, compose, clarify or cannot'),
+        '200': ok(
+          '{ answer, provenance } where answer.kind is answer, analyse, start, navigate, compose, clarify or cannot; provenance (A3): the models that answered and how each was reached, protected values masked, the knowledge cited (documents, XO packs, rules), installed XO versions and organisation rules in force',
+        ),
         '400': R_400,
         ...standard(['404', ok('No such workspace, or no such document in this workspace')]),
       },

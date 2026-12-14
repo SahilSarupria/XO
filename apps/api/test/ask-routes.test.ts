@@ -126,6 +126,24 @@ test('answer: a grounded reply carries its citations; ungrounded is said plainly
       (a['citations'] as { sourceName: string }[]).map((c) => c.sourceName),
       ['Weekly update'],
     );
+    // A3: under the answer, what it was made from: the model and how it was reached, what was masked, the knowledge it cites
+    const p = JSON.parse(r.body) as {
+      provenance: {
+        models: { provider: string; model: string; reach: string }[];
+        masked: number;
+        knowledge: { documents: { name: string }[]; packs: unknown[]; rules: unknown[] };
+        xos: string[];
+        organisationRules: number;
+      };
+    };
+    assert.ok(p.provenance.models.length >= 1, JSON.stringify(p.provenance));
+    assert.equal(p.provenance.models[0]!.reach, 'plain');
+    assert.equal(p.provenance.masked, 0);
+    assert.deepEqual(
+      p.provenance.knowledge.documents.map((d) => d.name),
+      ['Weekly update'],
+    );
+    assert.deepEqual([p.provenance.xos, p.provenance.organisationRules], [[], 0]);
   });
   // Nothing in the workspace matches: the model is not asked to answer, and the reply says so.
   const zebraRoute = j({

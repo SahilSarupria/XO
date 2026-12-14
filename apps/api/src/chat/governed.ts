@@ -13,6 +13,7 @@
  * Under `strict_local` (the default) no hosted model is reachable at all: the residency floor no workspace setting can lower.
  */
 import { attempt, byHealth } from './provider-health.js';
+import { noteModelUse } from '../ask/provenance.js';
 import { recordModelUsage } from '../plans/model-usage.js';
 import {
   buildEgressRequest,
@@ -190,6 +191,8 @@ export async function governedText(deps: GovernedDeps, call: GovernedCall): Prom
       const res = await attempt(provider, choice.provider, request, { fallbackLeft: index < reachable.length - 1, env: deps.env }, (call) =>
         runWithProtection({ scope: deps.workspace.workspaceId, scanner: async () => dictionary.scanner }, call),
       );
+      // A3: the answer says which model made it and how many protected values were masked before the request left
+      noteModelUse({ provider: choice.provider, model: choice.model, reach: reach === 'typed' ? 'typed' : 'plain' }, placeholders);
       // O6: tokens and money, per workspace, purpose and run (best effort; never fails the call)
       await recordModelUsage(deps.dataConfig, deps.workspace, {
         purpose: call.purpose,

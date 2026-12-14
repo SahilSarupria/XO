@@ -1,3 +1,6 @@
+import { currentNoted, noteModelUse, provenanceOf, withProvenance } from '../ask/provenance.js';
+import { installedPackages } from '../capabilities/packages.js';
+import { listPolicies } from '../organisation/policies.js';
 import type { ConnectService } from '@xo/connect';
 import { ConversationLayer, resolveResidency, type ResidencyPolicy } from '@xo/ai-core';
 import { ErrorCode, NotFoundError, XoError } from '@xo/errors';
@@ -180,7 +183,24 @@ export function registerAskRoutes(
   const residency = options.residency ?? resolveResidency(process.env);
   const providerFor = guardedFactory(options.providerFactory ?? envProviderFactory(process.env, residency), residency);
   // One layer for the process, so circuit-breaker and rate-limit state is shared across requests, as it must be.
-  const model = new ConversationLayer({ resolveProvider: (id) => providerFor(id) });
+  // A3: a model on this server answering a grounded question notes itself (a plain request: nothing masked, nothing leaves)
+  const model = new ConversationLayer({
+    resolveProvider: (id) => {
+      const p = providerFor(id);
+      if (p === undefined) return p;
+      return new Proxy(p, {
+        get(target, prop, receiver) {
+          const v = Reflect.get(target, prop, receiver) as unknown;
+          if (prop !== 'complete' || typeof v !== 'function') return v;
+          return async (req: { model: string }) => {
+            const res = await (v as (r: unknown) => Promise<unknown>).call(target, req);
+            noteModelUse({ provider: id, model: req.model, reach: 'plain' });
+            return res;
+          };
+        },
+      });
+    },
+  });
   const deps: RunnerDeps = { workspaceStore, dataConfig, permissionManager, env, audit };
 
   const entitiesOf = (w: WorkspaceRecord) => workspaceWorkflowEntitiesStore(dataConfig.dataRootDir, w.workspaceId);
@@ -537,7 +557,12 @@ export function registerAskRoutes(
         ...(answer.kind === 'start' ? { ready: answer.ready } : {}),
       },
     });
-    return json(200, { answer });
+    // A3: what the answer was made from
+    const provenance = provenanceOf(answer as Parameters<typeof provenanceOf>[0], currentNoted(), {
+      xos: (await installedPackages({ workspace, dataConfig }).catch(() => [])).map((p) => `${p.name}@${p.version}`),
+      organisationRules: (await listPolicies(workspace, dataConfig).catch(() => [])).length,
+    });
+    return json(200, { answer, provenance });
   }
 
   /** The model chose; the server decides. Each branch re-checks what the choice names. */
@@ -645,5 +670,8 @@ export function registerAskRoutes(
     return answerOf(g.result);
   }
 
-  router.post('/workspaces/:workspaceId/ask', guarded(ask));
+  router.post(
+    '/workspaces/:workspaceId/ask',
+    guarded(async (req) => (await withProvenance(() => ask(req))).result),
+  );
 }
