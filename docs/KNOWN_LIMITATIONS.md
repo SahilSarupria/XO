@@ -111,8 +111,9 @@ Each item names the workstream that owns the fix. None is fixed by UW-0 except w
   - **A deployment template exists (ADR 0054), for one instance only.** There is no high availability and one instance per customer. Off-site backups and the restore drill (P-5, `XO_BACKUP_STORE`) are tested against a folder store and a fake S3 server, not against a real bucket; uploads are single-part (up to 5 GiB). The vm target is written for Ubuntu 24.04 LTS images with cloud-init; Kubernetes needs 1.29 or later and a CSI storage class. CI renders both targets and validates the compose file; it does not start the rendered stack (that needs a pushed image digest and a public DNS name).
   - Storage is local only (files in one data directory). Postgres and object-storage adapters are not written yet.
   - The instance lock is a file on one host. Two hosts sharing one network volume would not see each other's lock.
-  - Backups are full archives, not incremental. A `--live` backup is taken while files may be changing; the consistent one needs the
-    instance stopped.
+  - Backups are full or incremental (`--base`, O8); a `--live` backup is a point-in-time snapshot (small files read until stable, large
+    append-only files cut at the snapshot, SQLite copied by SQLite). Off-site pushes (`xo instance offsite push`) are still full.
+    Incremental change detection is by size and modification time.
   - Erasure removes files and verifies they are gone. It cannot erase what the storage medium, snapshots or backups keep; use an
     encrypted volume for that. (S4: with `XO_ENCRYPT_AT_REST=on`, the production default, documents, conversations, settings,
     compilations, run records and approvals are sealed under per-workspace data keys an organization's own key can wrap, rotate

@@ -1,6 +1,7 @@
-import { createHash } from 'node:crypto';
+import { createHash, randomBytes } from 'node:crypto';
 import { createReadStream, createWriteStream } from 'node:fs';
-import { lstat, mkdir, readdir, rename, rm } from 'node:fs/promises';
+import { copyFile, link, lstat, mkdir, open, readdir, readFile, rename, rm, utimes, writeFile } from 'node:fs/promises';
+import { createRequire } from 'node:module';
 import { dirname, join, sep } from 'node:path';
 import { PassThrough, Transform } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
@@ -15,6 +16,13 @@ import { END_OF_ARCHIVE, entryHeader, padding, readTar, TarError, type TarEntryH
  * checks the whole archive against its manifest BEFORE it writes anything, and checks each file again as it writes it.
  *
  * The secrets key is not in the backup (it never lives in the data directory), so a backup restores only where that key is provided.
+ *
+ * O8 — a live backup is taken from a snapshot of the running instance: every file is hard-linked into a staging folder inside the
+ * data directory in one pass (a file XO replaces by renaming keeps its old content in the link; a file XO appends to is copied
+ * up to the length it had then), and every SQLite database is copied through SQLite itself (`VACUUM INTO`), so each file is as
+ * it was at the snapshot and a database is never torn. An incremental backup names the backup before it (by its SHA-256) and
+ * holds only the files that changed since; its manifest still lists the whole state, so a restore from the chain gives exactly
+ * what a full backup taken at the same moment would.
  */
 export const BACKUP_FORMAT = 'xo-backup/1';
 const HEADER_PATH = 'xo-backup/BACKUP.json';
@@ -27,13 +35,29 @@ export interface BackupHeader {
   readonly schemaVersion: number;
   readonly createdAt: string;
   readonly xoVersion: string;
-  /** `stopped`: taken while nothing else held the instance. `live`: taken while it ran; files written meanwhile may disagree. */
-  readonly consistency: 'stopped' | 'live';
+  /**
+   * `stopped`: taken while nothing else held the instance. `snapshot` (O8): taken while it ran, from a point-in-time snapshot.
+   * `live`: an older live backup, copied file by file while the instance ran.
+   */
+  readonly consistency: 'stopped' | 'live' | 'snapshot';
+  /** O8: `incremental` holds only what changed since `base`; absent means full. */
+  readonly kind?: 'full' | 'incremental';
+  readonly base?: { readonly archiveSha256: string; readonly createdAt: string };
+}
+
+export interface BackupFile {
+  readonly path: string;
+  readonly size: number;
+  readonly sha256: string;
+  /** O8: the file's modification time when it was backed up (how the next incremental backup sees it unchanged). */
+  readonly mtimeMs?: number;
+  /** O8: unchanged since the base backup, so its content is there and not in this archive. */
+  readonly inBase?: true;
 }
 
 export interface BackupManifest extends BackupHeader {
   readonly directories: readonly string[];
-  readonly files: readonly { readonly path: string; readonly size: number; readonly sha256: string }[];
+  readonly files: readonly BackupFile[];
   readonly totalBytes: number;
 }
 
@@ -53,7 +77,7 @@ async function walk(root: string): Promise<{ dirs: string[]; files: { rel: strin
     const names = (await readdir(join(root, rel))).sort();
     for (const name of names) {
       const r = rel === '' ? name : `${rel}/${name}`;
-      if (r === LOCK_FILE || /\.\d+\.tmp$/.test(name)) continue;
+      if (r === LOCK_FILE || /\.\d+\.tmp$/.test(name) || name.startsWith(SNAPSHOT_PREFIX)) continue;
       const s = await lstat(join(root, r));
       if (s.isSymbolicLink())
         throw new BackupError(`${join(root, r)} is a symbolic link; the data directory must hold only files and folders`);
@@ -66,6 +90,110 @@ async function walk(root: string): Promise<{ dirs: string[]; files: { rel: strin
   };
   await visit('');
   return { dirs, files };
+}
+
+const SNAPSHOT_PREFIX = '.xo-snapshot-';
+const SQLITE_MAGIC = Buffer.from('SQLite format 3\0');
+
+async function isSqlite(p: string): Promise<boolean> {
+  const fh = await open(p, 'r').catch(() => undefined);
+  if (fh === undefined) return false;
+  try {
+    const b = Buffer.alloc(16);
+    const { bytesRead } = await fh.read(b, 0, 16, 0);
+    return bytesRead === 16 && b.equals(SQLITE_MAGIC);
+  } finally {
+    await fh.close();
+  }
+}
+
+interface SnapshotFile {
+  readonly rel: string;
+  readonly size: number;
+  readonly mode: number;
+  readonly mtime: Date;
+}
+
+/**
+ * O8: a point-in-time snapshot of a running instance's data directory, inside it (so hard links stay on one file system). Files
+ * are linked in one pass; SQLite databases are copied by SQLite (their -wal and -shm files are folded into the copy). Each
+ * file's size and modification time are taken at the snapshot: a later append is not read, and a file changed in place is
+ * caught when it is copied.
+ */
+async function takeSnapshot(
+  dataDir: string,
+): Promise<{ root: string; dirs: string[]; files: SnapshotFile[]; cleanup: () => Promise<void> }> {
+  const root = join(dataDir, `${SNAPSHOT_PREFIX}${randomBytes(6).toString('hex')}`);
+  const cleanup = () => rm(root, { recursive: true, force: true });
+  try {
+    const { dirs, files } = await walk(dataDir);
+    await mkdir(root, { mode: 0o700 });
+    for (const d of dirs) await mkdir(join(root, d), { recursive: true, mode: 0o700 });
+    const all = new Set(files.map((f) => f.rel));
+    const out: SnapshotFile[] = [];
+    type Db = { exec(sql: string): void; close(): void };
+    let DatabaseSync: (new (p: string, o: { readOnly: boolean }) => Db) | undefined;
+    for (const f of files) {
+      const companion = /^(.*)-(wal|shm|journal)$/.exec(f.rel);
+      if (companion !== null && all.has(companion[1]!)) continue; // folded into the database's own copy
+      const src = join(dataDir, f.rel);
+      const dest = join(root, f.rel);
+      if (await isSqlite(src)) {
+        // Node's built-in SQLite, loaded only when a database is there
+        const moduleName = 'node:sqlite';
+        DatabaseSync ??= (createRequire(import.meta.url)(moduleName) as { DatabaseSync: NonNullable<typeof DatabaseSync> }).DatabaseSync;
+        const db = new DatabaseSync(src, { readOnly: true });
+        try {
+          db.exec(`VACUUM INTO '${dest.replace(/'/g, "''")}'`);
+        } finally {
+          db.close();
+        }
+      } else if (f.size <= SMALL_FILE) {
+        // a small file (settings, records XO rewrites whole): read until two looks agree, so the copy is one state it had
+        if (!(await stableCopy(src, dest))) continue; // removed since the walk
+      } else {
+        // a large file (journals and logs XO appends to): linked, and read up to the length it has now
+        try {
+          await link(src, dest);
+        } catch (e) {
+          const code = (e as NodeJS.ErrnoException).code;
+          if (code === 'ENOENT') continue; // removed since the walk
+          await copyFile(src, dest); // a file system without hard links: a copy, checked like any other below
+        }
+      }
+      const st = await lstat(dest);
+      out.push({ rel: f.rel, size: st.size, mode: f.mode, mtime: st.mtime });
+    }
+    return { root, dirs, files: out, cleanup };
+  } catch (e) {
+    await cleanup();
+    throw e;
+  }
+}
+
+const SMALL_FILE = 4 * 1024 * 1024;
+
+/** Copies a file whose size and modification time are the same before and after it is read (up to 10 tries). */
+async function stableCopy(src: string, dest: string): Promise<boolean> {
+  for (let attempt = 0; attempt < 10; attempt++) {
+    const before = await lstat(src).catch(() => undefined);
+    if (before === undefined) return false;
+    let body: Buffer;
+    try {
+      body = await readFile(src);
+    } catch {
+      return false;
+    }
+    const after = await lstat(src).catch(() => undefined);
+    if (after === undefined) return false;
+    if (after.size === before.size && after.mtimeMs === before.mtimeMs && after.ino === before.ino && body.length === after.size) {
+      await writeFile(dest, body, { mode: 0o600 });
+      await utimes(dest, after.atime, after.mtime);
+      return true;
+    }
+    await new Promise((r) => setTimeout(r, 20));
+  }
+  throw new BackupError(`${src} kept changing while it was being backed up; take the backup again`);
 }
 
 async function exists(p: string): Promise<boolean> {
@@ -82,8 +210,13 @@ export interface CreateBackupOptions {
   readonly outFile: string;
   readonly xoVersion: string;
   readonly now?: () => Date;
-  /** Back up while the instance runs. Without it, a running instance is refused (the lock is held) so the copy is consistent. */
+  /**
+   * Back up while the instance runs, from a point-in-time snapshot (O8). Without it, a running instance is refused (the lock is
+   * held) so the copy is consistent.
+   */
   readonly live?: boolean;
+  /** O8: the backup before this one (full or incremental); only what changed since it is stored. */
+  readonly base?: string;
   readonly lock?: Omit<LockOptions, 'purpose'>;
 }
 
@@ -101,9 +234,22 @@ export async function createBackup(opts: CreateBackupOptions): Promise<BackupRes
   const outResolved = opts.outFile;
   if (outResolved.startsWith(opts.dataDir.replace(/[\\/]+$/, '') + sep))
     throw new BackupError('the backup file must be outside the data directory');
+  // O8: the base this backup builds on, checked whole first
+  let base: { sha256: string; createdAt: string; files: Map<string, BackupFile> } | undefined;
+  if (opts.base !== undefined) {
+    const v = await verifyBackup(opts.base);
+    if (!v.ok || v.manifest === undefined) throw new BackupError(`the base backup failed verification: ${v.problems.join('; ')}`);
+    if (v.manifest.instanceId !== meta.instanceId) throw new BackupError('the base backup is of another instance');
+    base = {
+      sha256: await fileSha256(opts.base),
+      createdAt: v.manifest.createdAt,
+      files: new Map(v.manifest.files.map((f) => [f.path, f])),
+    };
+  }
   let lock: InstanceLock | undefined;
   if (opts.live !== true) lock = await acquireInstanceLock(opts.dataDir, { ...opts.lock, purpose: 'backup' });
   const partial = `${opts.outFile}.partial`;
+  let snapshot: Awaited<ReturnType<typeof takeSnapshot>> | undefined;
   try {
     const now = (opts.now ?? (() => new Date()))();
     const header: BackupHeader = {
@@ -112,9 +258,14 @@ export async function createBackup(opts: CreateBackupOptions): Promise<BackupRes
       schemaVersion: meta.schemaVersion,
       createdAt: now.toISOString(),
       xoVersion: opts.xoVersion,
-      consistency: opts.live === true ? 'live' : 'stopped',
+      consistency: opts.live === true ? 'snapshot' : 'stopped',
+      ...(base !== undefined
+        ? { kind: 'incremental' as const, base: { archiveSha256: base.sha256, createdAt: base.createdAt } }
+        : { kind: 'full' as const }),
     };
-    const { dirs, files } = await walk(opts.dataDir);
+    if (opts.live === true) snapshot = await takeSnapshot(opts.dataDir);
+    const source = snapshot?.root ?? opts.dataDir;
+    const { dirs, files } = snapshot ?? (await walk(opts.dataDir));
     await mkdir(dirname(opts.outFile), { recursive: true });
     const gzip = createGzip({ level: 6 });
     const archiveHash = createHash('sha256');
@@ -139,13 +290,21 @@ export async function createBackup(opts: CreateBackupOptions): Promise<BackupRes
     await addBuffer(HEADER_PATH, Buffer.from(`${JSON.stringify(header, null, 2)}\n`));
     await write(entryHeader({ path: 'data', type: 'directory', size: 0, mode: 0o700, mtime: now }));
     for (const d of dirs) await write(entryHeader({ path: `data/${d}`, type: 'directory', size: 0, mode: 0o700, mtime: now }));
-    const manifestFiles: { path: string; size: number; sha256: string }[] = [];
+    const manifestFiles: BackupFile[] = [];
     let totalBytes = 0;
     for (const f of files) {
+      const mtimeMs = Math.round(f.mtime.getTime());
+      // O8: unchanged since the base (same size, same modification time): its content is in the base
+      const before = base?.files.get(`data/${f.rel}`);
+      if (before !== undefined && before.size === f.size && before.mtimeMs === mtimeMs) {
+        manifestFiles.push({ path: before.path, size: before.size, sha256: before.sha256, mtimeMs, inBase: true });
+        totalBytes += f.size;
+        continue;
+      }
       await write(entryHeader({ path: `data/${f.rel}`, type: 'file', size: f.size, mode: f.mode & 0o777, mtime: f.mtime }));
       const hash = createHash('sha256');
       let read = 0;
-      for await (const chunk of createReadStream(join(opts.dataDir, f.rel), { end: f.size > 0 ? f.size - 1 : 0 })) {
+      for await (const chunk of createReadStream(join(source, f.rel), { end: f.size > 0 ? f.size - 1 : 0 })) {
         const b = chunk as Buffer;
         const piece = f.size === 0 ? Buffer.alloc(0) : b.subarray(0, Math.min(b.length, f.size - read));
         read += piece.length;
@@ -155,8 +314,14 @@ export async function createBackup(opts: CreateBackupOptions): Promise<BackupRes
       }
       if (read !== f.size)
         throw new BackupError(`${f.rel} changed size while it was being backed up; take the backup with the instance stopped`);
+      if (snapshot !== undefined) {
+        // appended to since the snapshot: the copy is the prefix it had then. Rewritten in place: not a state it ever had whole.
+        const after = await lstat(join(source, f.rel));
+        if (Math.round(after.mtimeMs) !== mtimeMs && after.size <= f.size)
+          throw new BackupError(`${f.rel} was rewritten in place while it was being backed up; take the backup again`);
+      }
       await write(Buffer.alloc(padding(f.size)));
-      manifestFiles.push({ path: `data/${f.rel}`, size: f.size, sha256: hash.digest('hex') });
+      manifestFiles.push({ path: `data/${f.rel}`, size: f.size, sha256: hash.digest('hex'), mtimeMs });
       totalBytes += f.size;
     }
     const manifest: BackupManifest = {
@@ -175,8 +340,15 @@ export async function createBackup(opts: CreateBackupOptions): Promise<BackupRes
     await rm(partial, { force: true });
     throw cause;
   } finally {
+    await snapshot?.cleanup();
     await lock?.release();
   }
+}
+
+async function fileSha256(p: string): Promise<string> {
+  const h = createHash('sha256');
+  for await (const c of createReadStream(p)) h.update(c as Buffer);
+  return h.digest('hex');
 }
 
 export interface VerifyResult {
@@ -262,6 +434,12 @@ export async function verifyBackup(file: string): Promise<VerifyResult> {
     const listed = new Set<string>();
     for (const f of manifest.files) {
       listed.add(f.path);
+      if (f.inBase === true) {
+        // O8: in the base backup, not here
+        if (header.kind !== 'incremental') problems.push(`${f.path} is said to be in a base, but this is not an incremental backup`);
+        if (seen.has(f.path)) problems.push(`${f.path} is said to be in the base but is also here`);
+        continue;
+      }
       const got = seen.get(f.path);
       if (got === undefined) problems.push(`${f.path} is listed but missing`);
       else if (got.size !== f.size || got.sha256 !== f.sha256)
@@ -280,6 +458,8 @@ export async function verifyBackup(file: string): Promise<VerifyResult> {
 
 export interface RestoreOptions {
   readonly file: string;
+  /** O8: when `file` is incremental, the backups it builds on, oldest (the full one) first. */
+  readonly bases?: readonly string[];
   readonly dataDir: string;
   /** Replace a non-empty data directory. The old one is moved aside (never deleted) and its new location reported. */
   readonly force?: boolean;
@@ -297,14 +477,28 @@ export interface RestoreResult {
 }
 
 export async function restoreBackup(opts: RestoreOptions): Promise<RestoreResult> {
-  const v = await verifyBackup(opts.file);
-  if (!v.ok || v.header === undefined || v.manifest === undefined) {
-    throw new BackupError(`the backup failed verification; nothing was written:\n  - ${v.problems.join('\n  - ')}`);
+  // every backup of the chain is checked whole, and each must name the one before it, before anything is written
+  const chain = [...(opts.bases ?? []), opts.file];
+  const checked: { file: string; header: BackupHeader; manifest: BackupManifest }[] = [];
+  for (const [i, file] of chain.entries()) {
+    const v = await verifyBackup(file);
+    if (!v.ok || v.header === undefined || v.manifest === undefined)
+      throw new BackupError(`the backup ${file} failed verification; nothing was written:\n  - ${v.problems.join('\n  - ')}`);
+    if (i === 0 && v.header.kind === 'incremental')
+      throw new BackupError(`${file} is an incremental backup: give the backups it builds on (the full one first); nothing was written`);
+    if (i > 0) {
+      const prev = checked[i - 1]!;
+      if (v.header.kind !== 'incremental' || v.header.base?.archiveSha256 !== (await fileSha256(prev.file)))
+        throw new BackupError(`${file} does not build on ${prev.file}; nothing was written`);
+      if (v.header.instanceId !== prev.header.instanceId) throw new BackupError(`${file} is of another instance; nothing was written`);
+    }
+    checked.push({ file, header: v.header, manifest: v.manifest });
   }
+  const last = checked[checked.length - 1]!;
   const latest = opts.latestSchemaVersion ?? LATEST_SCHEMA_VERSION;
-  if (v.header.schemaVersion > latest) {
+  if (last.header.schemaVersion > latest) {
     throw new BackupError(
-      `the backup is at schema ${v.header.schemaVersion}, newer than this XO understands (${latest}); restore it with a newer XO`,
+      `the backup is at schema ${last.header.schemaVersion}, newer than this XO understands (${latest}); restore it with a newer XO`,
     );
   }
   const stamp = (opts.now ?? (() => new Date()))().toISOString().replace(/[:.]/g, '-');
@@ -324,40 +518,51 @@ export async function restoreBackup(opts: RestoreOptions): Promise<RestoreResult
   }
   const staging = `${target}.restoring-${stamp}`;
   await mkdir(staging, { recursive: true, mode: 0o700 });
-  const expected = new Map(v.manifest.files.map((f) => [f.path, f]));
+  // what the newest backup says the instance held: each file is taken from the newest backup that carries it
+  const wanted = new Map(last.manifest.files.map((f) => [f.path, f]));
   let files = 0;
   let bytes = 0;
   try {
-    await readTar(createReadStream(opts.file).pipe(createGunzip()), async (entry) => {
-      if (!safeArchivePath(entry.path)) throw new BackupError(`unsafe path ${entry.path}`);
-      if (!entry.path.startsWith('data')) return undefined;
-      const rel = entry.path === 'data' ? '' : entry.path.slice('data/'.length);
-      const dest = rel === '' ? staging : join(staging, ...rel.split('/'));
-      if (entry.type === 'directory') {
-        await mkdir(dest, { recursive: true, mode: 0o700 });
-        return undefined;
-      }
-      const want = expected.get(entry.path);
-      if (want === undefined) throw new BackupError(`${entry.path} appeared that verification did not see`);
-      await mkdir(dirname(dest), { recursive: true, mode: 0o700 });
-      const out = createWriteStream(dest, { flags: 'wx', mode: (entry.mode & 0o700) | 0o600 });
-      const hash = createHash('sha256');
-      const pass = new PassThrough();
-      const written = pipeline(pass, out);
-      return {
-        write: async (c) => {
-          hash.update(c);
-          if (!pass.write(c)) await new Promise<void>((r) => pass.once('drain', r));
-        },
-        end: async () => {
-          pass.end();
-          await written;
-          if (hash.digest('hex') !== want.sha256) throw new BackupError(`${entry.path} changed between verification and restore`);
-          files++;
-          bytes += want.size;
-        },
-      };
-    });
+    for (const d of last.manifest.directories) {
+      const rel = d === 'data' ? '' : d.slice('data/'.length);
+      await mkdir(rel === '' ? staging : join(staging, ...rel.split('/')), { recursive: true, mode: 0o700 });
+    }
+    for (const c of [...checked].reverse()) {
+      const here = new Map(c.manifest.files.filter((f) => f.inBase !== true).map((f) => [f.path, f]));
+      await readTar(createReadStream(c.file).pipe(createGunzip()), async (entry) => {
+        if (!safeArchivePath(entry.path)) throw new BackupError(`unsafe path ${entry.path}`);
+        if (!entry.path.startsWith('data') || entry.type === 'directory') return undefined;
+        const want = wanted.get(entry.path);
+        const mine = here.get(entry.path);
+        if (mine === undefined) throw new BackupError(`${entry.path} appeared that verification did not see`);
+        if (want === undefined || want.sha256 !== mine.sha256) return undefined; // not what the instance held at the end
+        const rel = entry.path.slice('data/'.length);
+        const dest = join(staging, ...rel.split('/'));
+        await mkdir(dirname(dest), { recursive: true, mode: 0o700 });
+        const out = createWriteStream(dest, { flags: 'wx', mode: (entry.mode & 0o700) | 0o600 });
+        const hash = createHash('sha256');
+        const pass = new PassThrough();
+        const written = pipeline(pass, out);
+        return {
+          write: async (chunk) => {
+            hash.update(chunk);
+            if (!pass.write(chunk)) await new Promise<void>((r) => pass.once('drain', r));
+          },
+          end: async () => {
+            pass.end();
+            await written;
+            if (hash.digest('hex') !== want.sha256) throw new BackupError(`${entry.path} changed between verification and restore`);
+            wanted.delete(entry.path);
+            files++;
+            bytes += want.size;
+          },
+        };
+      });
+    }
+    if (wanted.size > 0)
+      throw new BackupError(
+        `${wanted.size} file(s) are in no backup of the chain (first: ${[...wanted.keys()][0]}); give every base backup`,
+      );
     if ((await readInstance(staging)) === undefined)
       throw new BackupError('the backup holds no instance.json; it is not an instance backup');
     await rename(staging, target);
@@ -366,7 +571,7 @@ export async function restoreBackup(opts: RestoreOptions): Promise<RestoreResult
     if (movedTo !== undefined && !(await exists(target))) await rename(movedTo, target).catch(() => undefined);
     throw cause;
   }
-  return { header: v.header, files, bytes, ...(movedTo !== undefined ? { replacedDirMovedTo: movedTo } : {}) };
+  return { header: last.header, files, bytes, ...(movedTo !== undefined ? { replacedDirMovedTo: movedTo } : {}) };
 }
 
 /** Files and bytes under a directory (for status and erasure receipts). */

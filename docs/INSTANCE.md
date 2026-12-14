@@ -146,7 +146,7 @@ route template, status and duration; probes are counted in metrics but not logge
 ## Back up, restore, upgrade, delete
 
 ```bash
-xo instance backup  [--data <dir>] [--out file.tar.gz] [--live]
+xo instance backup  [--data <dir>] [--out file.tar.gz] [--live] [--base prev.tar.gz]
 xo instance verify-backup file.tar.gz
 xo instance restore file.tar.gz [--data <dir>] [--force]
 xo instance upgrade [--data <dir>] [--backup-dir <dir>]
@@ -161,8 +161,18 @@ xo instance access-key [--data <dir>] [--identity owner] [--days 90]
 header comes first and a manifest last. The manifest gives every file with its size and SHA-256. Neither the lock nor the secrets key
 is included.
 
-**Consistency.** By default a backup needs the instance stopped, so the copy is consistent. `--live` takes one while the instance runs
-and records that it did. A file whose size changes during the copy fails the backup instead of being silently cut off.
+**Consistency.** By default a backup needs the instance stopped, so the copy is consistent. `--live` takes one while the instance runs,
+from a point-in-time snapshot (O8): small files are read until two looks agree, large files XO appends to are hard-linked and read
+up to the length they had at the snapshot, and SQLite databases are copied by SQLite itself (`VACUUM INTO`), so every file is a
+state it really had and no database is torn. The archive records `consistency: snapshot`. A large file rewritten in place during the
+backup fails it with the reason, instead of being stored torn.
+
+**Incremental backups.** `--base <previous.tar.gz>` stores only the files that changed since that backup (same size and
+modification time means unchanged); the manifest still lists every file, so the archive says exactly what the instance held. It
+names its base by SHA-256. Restore a chain with `xo instance restore inc2.tar.gz --base full.tar.gz,inc1.tar.gz`: every archive is
+verified and each must name the one before it, then each file is taken from the newest archive that carries it. The drill in
+`packages/instance/test/backup-o8.test.ts` restores a full backup plus two incrementals and a full backup of the same moment, and
+checks that both give the same files.
 
 ### Restore
 

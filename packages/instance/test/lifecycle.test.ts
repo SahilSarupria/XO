@@ -208,7 +208,7 @@ test('a running instance cannot be backed up (unless --live) or restored over; t
     const lock = await acquireInstanceLock(data, { purpose: 'instance' });
     await assert.rejects(createBackup({ dataDir: data, outFile: join(root, 'b.tar.gz'), xoVersion: V }), /in use/);
     const live = await createBackup({ dataDir: data, outFile: join(root, 'live.tar.gz'), xoVersion: V, live: true });
-    assert.equal(live.manifest.consistency, 'live');
+    assert.equal(live.manifest.consistency, 'snapshot');
     assert.ok(!live.manifest.files.some((f) => f.path.endsWith('instance.lock')), 'the lock is never backed up');
     await assert.rejects(restoreBackup({ file: live.file, dataDir: data, force: true }), /in use/);
     await lock.release();

@@ -240,8 +240,18 @@ async function backup(args: ParsedArgs): Promise<number> {
   const meta = await readInstance(dataDir);
   if (meta === undefined) return fail(`${dataDir} is not an XO instance`);
   const outFile = resolve(str(args.flags, 'out') ?? join(xoHome(), 'backups', `${meta.instanceId}-${stamp()}.tar.gz`));
-  const r = await createBackup({ dataDir, outFile, xoVersion: XO_VERSION, live: flag(args.flags, 'live') });
-  out(`backed up ${meta.instanceId} (${r.manifest.files.length} files, ${human(r.manifest.totalBytes)}, ${r.manifest.consistency})`);
+  const base = str(args.flags, 'base');
+  const r = await createBackup({
+    dataDir,
+    outFile,
+    xoVersion: XO_VERSION,
+    live: flag(args.flags, 'live'),
+    ...(base !== undefined ? { base: resolve(base) } : {}),
+  });
+  const stored = r.manifest.files.filter((f) => f.inBase !== true).length;
+  out(
+    `backed up ${meta.instanceId} (${r.manifest.files.length} files, ${human(r.manifest.totalBytes)}, ${r.manifest.consistency}${r.manifest.kind === 'incremental' ? `, incremental: ${stored} changed since the base` : ''})`,
+  );
   out(`  ${r.file}`);
   out(`  sha256 ${r.archiveSha256}  (${human(r.archiveBytes)})`);
   out(`  The secrets key is not in the backup. To restore elsewhere you also need ${instancePaths(meta.instanceId).keyFile}`);
@@ -387,9 +397,9 @@ export function registerCommands(registry: CommandRegistry): void {
     subsystem: SUBSYSTEM,
     usage:
       'xo instance create|status [--data <dir>] [--json]                    Create an instance, or show its state, schema and settings\n' +
-      'xo instance backup [--data <dir>] [--out <file.tar.gz>] [--live]     A stopped instance by default; --live while it runs\n' +
+      'xo instance backup [--data <dir>] [--out <file.tar.gz>] [--live] [--base <prev.tar.gz>]   A stopped instance by default; --live from a snapshot while it runs; --base stores only what changed\n' +
       'xo instance verify-backup <file.tar.gz>\n' +
-      'xo instance restore <file.tar.gz> [--data <dir>] [--force]           Verified before anything is written; --force moves the old folder aside\n' +
+      'xo instance restore <file.tar.gz> [--base full,inc1,…] [--data <dir>] [--force]   Verified before anything is written; an incremental needs its bases, oldest first\n' +
       'xo instance restore --from-store <key|latest> [--data <dir>] [--force]   The same, from XO_BACKUP_STORE (decrypted with XO_BACKUP_ENCRYPTION_KEY)\n' +
       'xo instance offsite push|list|drill [--data <dir>] [--json]            Off-site backups (XO_BACKUP_STORE): take one now, list them, or prove the newest restores\n' +
       'xo instance init-keys [--data <dir>]                              Creates the secrets key and the approval signing key if missing (idempotent; never printed)\n' +
@@ -431,9 +441,15 @@ export function registerCommands(registry: CommandRegistry): void {
             const fromStore = str(args.flags, 'from-store');
             if (fromStore !== undefined) return await restoreFromStore(args, fromStore);
             const file = args.positionals[1];
-            if (file === undefined) return fail('usage: xo instance restore <file.tar.gz> [--data <dir>] [--force]');
+            if (file === undefined)
+              return fail('usage: xo instance restore <file.tar.gz> [--base full.tar.gz,inc1.tar.gz] [--data <dir>] [--force]');
             const dataDir = dataDirFrom(args);
-            const r = await restoreBackup({ file: resolve(file), dataDir, force: flag(args.flags, 'force') });
+            const bases = (str(args.flags, 'base') ?? '')
+              .split(',')
+              .map((x) => x.trim())
+              .filter((x) => x !== '')
+              .map((x) => resolve(x));
+            const r = await restoreBackup({ file: resolve(file), bases, dataDir, force: flag(args.flags, 'force') });
             const m = await migrateInstance(dataDir, { xoVersion: XO_VERSION });
             out(`restored ${r.header.instanceId} into ${dataDir} (${r.files} files, ${human(r.bytes)})`);
             if (m.applied.length > 0) out(`  migrated schema ${m.from} → ${m.to}`);
