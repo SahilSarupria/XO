@@ -15,6 +15,7 @@ import { registerCommands as registerInstanceCommands } from './commands/instanc
 import { registerCommands as registerDeployCommands } from './commands/deploy/index.js';
 import { registerCommands as registerKnowledgeCommands } from './commands/knowledge/index.js';
 import { registerCommands as registerAgentCommands } from './commands/agent/index.js';
+import { registerCommands as registerWorkspaceCommands } from './commands/workspace/index.js';
 import { versionCommand } from './commands/system/version.js';
 import { SUPPORTED_PROVIDER_IDS } from './commands/runtime/provider-factory.js';
 import { createPainter, detectColorLevel, type ColorLevel } from './tui/ansi.js';
@@ -51,6 +52,7 @@ export function buildRegistry(): CommandRegistry {
   registerDeployCommands(registry);
   registerKnowledgeCommands(registry);
   registerAgentCommands(registry);
+  registerWorkspaceCommands(registry);
   return registry;
 }
 

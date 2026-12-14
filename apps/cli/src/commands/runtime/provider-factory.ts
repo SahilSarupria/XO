@@ -1,6 +1,14 @@
 import { err, ok, type Result } from '@xo/types';
 import type { ModelProvider } from '@xo/ai-core';
-import { AnthropicProvider, AzureOpenAiProvider, GeminiProvider, OllamaProvider, OpenAiProvider } from '@xo/ai-core';
+import {
+  AnthropicProvider,
+  AzureOpenAiProvider,
+  GeminiProvider,
+  guardProvider,
+  OllamaProvider,
+  OpenAiProvider,
+  resolveResidency,
+} from '@xo/ai-core';
 
 /**
  * `@xo/ai-core`'s provider classes (`providers/*.ts`) take a plain
@@ -45,6 +53,20 @@ export function resolveProvider(
   flags: ProviderFlags,
   env: Readonly<Record<string, string | undefined>> = process.env,
 ): Result<ModelProvider, string> {
+  // D3: the instance's residency rules govern the CLI's model calls as they govern the API's: a provider the rules do not allow
+  // for this data is refused before anything is sent, wherever the CLI runs
+  const raw = resolveRawProvider(flags, env);
+  if (!raw.ok) return raw;
+  let residency;
+  try {
+    residency = resolveResidency(env);
+  } catch (e) {
+    return err(`the residency settings are not valid: ${e instanceof Error ? e.message : String(e)}`);
+  }
+  return ok(guardProvider(raw.value, residency));
+}
+
+function resolveRawProvider(flags: ProviderFlags, env: Readonly<Record<string, string | undefined>>): Result<ModelProvider, string> {
   // Precedence: explicit `--provider` (the operator is the caller here) > server/operator config `XO_INFERENCE_PROVIDER` > legacy
   // default. `XO_INFERENCE_PROVIDER=none` means "inference disabled" and is only overridden by an explicit `--provider`.
   const configured = env['XO_INFERENCE_PROVIDER']?.trim();
