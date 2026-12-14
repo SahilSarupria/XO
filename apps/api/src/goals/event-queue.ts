@@ -11,7 +11,7 @@ import { randomBytes } from 'node:crypto';
 import { mkdir, open, readFile, rename, rm, stat, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { engineDir } from '../constructed/engine.js';
-import type { PlanContext, RunFocus } from './operations.js';
+import type { PlanContext, RunEvent, RunFocus } from './operations.js';
 import type { RunTrigger } from './runs.js';
 
 export interface QueuedEvent {
@@ -22,6 +22,8 @@ export interface QueuedEvent {
   /** What the sender said it is (an application's event name), for the list; never its content. */
   readonly event?: string;
   readonly focus?: RunFocus;
+  /** G9: the event's fields, kept until its run starts (then they live with the run). */
+  readonly started?: RunEvent;
 }
 
 export function eventQueueMax(env: Readonly<Record<string, string | undefined>>): number {

@@ -151,6 +151,53 @@ async function readFocus(c: PlanContext, workflowId: string, runId: string): Pro
     return undefined;
   }
 }
+/**
+ * G9: the event that started a run (an application's event, an inbound webhook): its fields, flattened (`data.object.amount`),
+ * scalars only, at most 100, each value at most 1,000 characters. Written before the run starts; its first step reads them, so a
+ * message can say `{event.amount}`; the run's record shows them.
+ */
+export interface RunEvent {
+  readonly source: 'application_event' | 'webhook';
+  /** The event's name as its sender gave it (an application's declared event, or the hook's id). */
+  readonly name: string;
+  readonly eventId?: string;
+  readonly fields: Readonly<Record<string, string | number | boolean | null>>;
+}
+const EVENT_KEY = /^[A-Za-z0-9_-]{1,64}$/;
+/** An event's body as flat fields: nested objects joined with dots (up to 4 deep); arrays and over-long values left out. */
+export function eventFields(body: unknown, max = 100): Record<string, string | number | boolean | null> {
+  const out: Record<string, string | number | boolean | null> = {};
+  const walk = (v: unknown, path: string, depth: number): void => {
+    if (Object.keys(out).length >= max) return;
+    if (v === null || typeof v === 'boolean' || (typeof v === 'number' && Number.isFinite(v))) {
+      if (path !== '') out[path] = v as never;
+    } else if (typeof v === 'string') {
+      if (path !== '' && v.length <= 1000) out[path] = v;
+    } else if (typeof v === 'object' && !Array.isArray(v) && depth < 4) {
+      for (const [k, x] of Object.entries(v as Record<string, unknown>)) {
+        if (!EVENT_KEY.test(k)) continue;
+        walk(x, path === '' ? k : `${path}.${k}`, depth + 1);
+      }
+    }
+  };
+  walk(body, '', 0);
+  return out;
+}
+const eventFile = (c: PlanContext, workflowId: string, runId: string) => {
+  if (!RUN_ID.test(runId)) throw new Error('invalid run id');
+  return join(dirOf(c, workflowId), 'event', `${runId}.json`);
+};
+export async function writeRunEvent(c: PlanContext, workflowId: string, runId: string, e: RunEvent): Promise<void> {
+  await mkdir(join(dirOf(c, workflowId), 'event'), { recursive: true });
+  await writeFile(eventFile(c, workflowId, runId), JSON.stringify(e), { mode: 0o600 });
+}
+export async function readRunEvent(c: PlanContext, workflowId: string, runId: string): Promise<RunEvent | undefined> {
+  try {
+    return JSON.parse(await readFile(eventFile(c, workflowId, runId), 'utf8')) as RunEvent;
+  } catch {
+    return undefined;
+  }
+}
 const keyNorm = (s: string) =>
   s
     .toLowerCase()
@@ -369,9 +416,13 @@ export function planOperations(c: PlanContext, workflowId: string, stored: AnyBo
       const seen = onlyNew ? await readSeen(c, workflowId) : undefined;
       const members = await planMembers(c.workspace, c.by);
       const focus = await readFocus(c, workflowId, ctx.runId);
+      const started = await readRunEvent(c, workflowId, ctx.runId);
       const view = await planWorkspace(c.workspace, c.dataConfig);
       const batch = await executePlan(plan, focus !== undefined ? focusWorkspace(view, focus) : view, {
         today: asOf,
+        ...(started !== undefined
+          ? { event: Object.fromEntries(Object.entries(started.fields).map(([k, v]) => [k, v === null ? '' : String(v)])) }
+          : {}),
         ...(c.providerFor !== undefined && plan.stages.some((s) => s.op === 'judge')
           ? { judge: modelJudge({ workspace: c.workspace, dataConfig: c.dataConfig, env: c.env, providerFor: c.providerFor }) }
           : {}),

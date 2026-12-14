@@ -15,7 +15,7 @@ import { currentSources } from './workspace-view.js';
 import type { CapabilityUse } from '@xo/capability-registry';
 import { capabilityRuntime } from '../capabilities/operations.js';
 import { randomBytes } from 'node:crypto';
-import { planOperations, writeFocus, type PlanContext, type RunFocus } from './operations.js';
+import { planOperations, writeFocus, writeRunEvent, type PlanContext, type RunEvent, type RunFocus } from './operations.js';
 import { planGuard } from '../constructed/approval-binding.js';
 import { writeRetry, type RetryRecord } from '../constructed/run-control.js';
 
@@ -104,11 +104,14 @@ export async function startPlanRun(
   focus?: RunFocus,
   /** ADR 0097: a retry of an earlier run, over only what failed in it. */
   retry?: Omit<RetryRecord, 'runId' | 'at' | 'by'>,
+  /** G9: the event that started it; its fields are the run's inputs (`{event.<field>}`) and shown in its record. */
+  event?: RunEvent,
 ) {
   const runner = await planRunner(c, wf);
   // the run's id is chosen first: a focused run is told its rows (ADR 0094), and a retry what to run again, under it
   const runId = `run_${randomBytes(16).toString('hex')}`;
   if (focus !== undefined) await writeFocus(c, wf.workflowId, runId, focus);
+  if (event !== undefined) await writeRunEvent(c, wf.workflowId, runId, event);
   if (retry !== undefined)
     await writeRetry({ workspace: c.workspace, dataConfig: c.dataConfig, env: c.env }, wf.workflowId, {
       ...retry,

@@ -59,7 +59,7 @@ import { mapEntities } from '../capabilities/entity-map.js';
 import { workspaceOrganisation } from '../organisation/organisation.js';
 import { envProviderFactory, guardedFactory, type ProviderFactory } from '../chat/model-provider.js';
 import { engineDir } from '../constructed/engine.js';
-import type { PlanContext, RunFocus } from '../goals/operations.js';
+import { eventFields, type PlanContext, type RunFocus } from '../goals/operations.js';
 import { planRunner, recentRuns, startPlanRun } from '../goals/runs.js';
 import type { Router } from '../http/router.js';
 import { json, type ApiRequest } from '../http/types.js';
@@ -455,7 +455,14 @@ export function registerApplicationRoutes(
         focusNote = `the run works on the rows of “${map.list}” whose “${map.key.column}” is ${String(raw).trim()}`;
       }
     }
-    const started: { workflowId: string; runId: string; state: string }[] = [];
+    // G9: the event's fields are the run's inputs (`{event.<field>}`) and are shown in its record
+    const started = {
+      source: 'application_event' as const,
+      name: event,
+      ...(id !== undefined ? { eventId: id } : {}),
+      fields: eventFields(data),
+    };
+    const startedRuns: { workflowId: string; runId: string; state: string }[] = [];
     const skipped: { workflowId: string; why: string }[] = [];
     const queued: { workflowId: string; position: number; why: string }[] = [];
     const pc: PlanContext = {
@@ -489,6 +496,7 @@ export function registerApplicationRoutes(
             by: `application:${a.applicationId}`,
             event,
             ...(focus !== undefined ? { focus } : {}),
+            started,
           });
           if (q.queued)
             queued.push({ workflowId: wf.workflowId, position: q.position, why: 'its last run is still waiting for a person or running' });
@@ -496,8 +504,8 @@ export function registerApplicationRoutes(
           continue;
         }
       }
-      const r = await startPlanRun(pc, wf, 'application_event', new Date().toISOString().slice(0, 10), focus);
-      started.push({ workflowId: wf.workflowId, runId: r.runId, state: r.state });
+      const r = await startPlanRun(pc, wf, 'application_event', new Date().toISOString().slice(0, 10), focus, undefined, started);
+      startedRuns.push({ workflowId: wf.workflowId, runId: r.runId, state: r.state });
     }
     if (id !== undefined) {
       await mkdir(join(seenFile, '..'), { recursive: true });
@@ -505,11 +513,11 @@ export function registerApplicationRoutes(
     }
     await audit(w, actor, 'application.event_received', a, {
       event,
-      started: started.length,
+      started: startedRuns.length,
       queued: queued.length,
       skipped: skipped.length,
     });
-    return json(202, { accepted: true, started, queued, skipped, focus: focusNote });
+    return json(202, { accepted: true, started: startedRuns, queued, skipped, focus: focusNote });
   });
 
   router.post('/apps/v1/changed', async (req) => {

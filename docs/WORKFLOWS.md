@@ -203,3 +203,12 @@ engine's journal (`generated-runs/`). Each run records which workflow and versio
 - **Pausing.** Pausing a workflow holds new starts only. To stop a run that is already in progress, cancel it (UW-7, ADR 0033).
 - **Sizes.** A workspace can hold up to 2,000 workflows, and each workflow up to 100 versions.
 - **Change feed.** The feed is not compacted yet.
+
+## The event that started a run (G9)
+
+A run started by an application's event (`POST /apps/v1/events`) or an inbound webhook (`POST /hooks/{hookId}`) carries that
+event's fields: the body flattened to `name.with.dots` (up to 4 levels deep), scalars only, at most 100 fields, values at most
+1,000 characters; arrays are left out. A message's subject and body read them as `{event.<field>}` (formats and fallbacks
+work as for columns: `{event.data.object.amount:money}`), and the run's record (`GET …/runs/{runId}`) shows them under
+`event`. A run started by a person or a schedule has no event: a message that needs an event field is then held with the
+reason, never sent with a gap. An event queued behind a run that still waits (RT10) keeps its fields until its own run starts.

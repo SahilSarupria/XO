@@ -118,6 +118,7 @@ import { planGoal } from '../goals/planner.js';
 import {
   planOperations,
   readBatch as readBatchOf,
+  readRunEvent,
   readSending,
   reportFile,
   runMessages,
@@ -539,6 +540,8 @@ export function registerConstructedWorkflowRoutes(
     const ectx = engineCtx(w);
     const interrupted = (await readInterruptions(ectx, wf.workflowId)).get(runId);
     const retry = await readRetry(ectx, wf.workflowId, runId);
+    // G9: the event that started it, with its fields (the run's inputs)
+    const startedBy = detail && planOf(wf) !== undefined ? await readRunEvent(planContext(w, ''), wf.workflowId, runId) : undefined;
     const finished = TERMINAL.has(status.state);
     const entries = status.state === 'failed' || (detail && finished && wf.trace.kind === 'approval') ? await store.read(runId) : [];
     const failure = status.state === 'failed' ? failureOf(entries) : undefined;
@@ -563,6 +566,7 @@ export function registerConstructedWorkflowRoutes(
     return {
       runId,
       state: status.state,
+      ...(startedBy !== undefined ? { event: startedBy } : {}),
       ...(status.outputs !== undefined ? { outputs: status.outputs } : {}),
       ...(status.escalation !== undefined ? { escalation: { code: status.escalation.code, reason: status.escalation.reason } } : {}),
       waitingFor: await Promise.all(
@@ -1316,7 +1320,7 @@ export function registerConstructedWorkflowRoutes(
     for (const t of parsed) if (!t.ok) bad(`the wording cannot be read: ${t.problem}`);
     const unknown = parsed
       .flatMap((t) => (t.ok ? t.fields : []))
-      .filter((h) => h !== 'today' && h !== 'count' && !known.has(h.toLowerCase()));
+      .filter((h) => h !== 'today' && h !== 'count' && !/^event\.[\w.-]+$/i.test(h) && !known.has(h.toLowerCase()));
     if (unknown.length > 0)
       bad(
         `the records have no column ${unknown.map((h) => `“${h}”`).join(', ')}: use the column names in braces exactly as the list writes them`,

@@ -7,7 +7,8 @@
  *   POST   /hooks/:hookId                            public: the system's delivery, proved by its signature only
  *
  * An accepted delivery starts the workflow the hook names (a plan XO built from a goal); while its last run still waits, it is
- * queued (RT10). The delivery's body is not kept: what started the run is recorded as "webhook" with the hook's id.
+ * queued (RT10). What started the run is recorded as "webhook" with the hook's id; the body's fields (flattened, scalars only)
+ * are the run's inputs and are kept with that run (G9), nothing else of it.
  */
 import { ErrorCode, NotFoundError, XoError } from '@xo/errors';
 import { recordAudit } from '../audit/record.js';
@@ -158,16 +159,31 @@ export function registerInboundHookRoutes(
       const { enforceStartChecks } = await import('../workflow-controls/emergency-stops.js');
       const wf = await constructedWorkflowsStore(w, dataConfig).get(d.hook.target.workflowId);
       const pc = { workspace: w, dataConfig, env, by: `inbound-hook:${id}` };
+      // G9: the delivery's fields are the run's inputs (`{event.<field>}`), kept with the run; JSON, or a form's fields
+      const { eventFields } = await import('../goals/operations.js');
+      const text = raw.toString('utf8');
+      let parsed: unknown;
+      try {
+        parsed = JSON.parse(text);
+      } catch {
+        parsed = /^[\w.%+-]+=/.test(text) ? Object.fromEntries(new URLSearchParams(text)) : undefined;
+      }
+      const started = {
+        source: 'webhook' as const,
+        name: d.hook.hookId,
+        ...(d.eventId !== undefined ? { eventId: d.eventId.slice(0, 128) } : {}),
+        fields: eventFields(parsed),
+      };
       const last = (await recentRuns(pc as never, wf.workflowId))[0];
       const st = last === undefined ? undefined : await (await planRunner(pc as never, wf)).status(last.runId).catch(() => undefined);
       let outcome: Record<string, unknown>;
       if (st !== undefined && !['completed', 'failed', 'cancelled', 'escalated'].includes(st.state)) {
-        const q = await enqueueEvent(pc, wf.workflowId, { trigger: 'webhook', by: pc.by, event: d.hook.name });
+        const q = await enqueueEvent(pc, wf.workflowId, { trigger: 'webhook', by: pc.by, event: d.hook.name, started });
         outcome = q.queued ? { queued: q.position } : { refused: q.why };
       } else {
         try {
           await enforceStartChecks(dataConfig.dataRootDir, w.workspaceId, wf);
-          const r = await startPlanRun(pc as never, wf, 'webhook', new Date().toISOString().slice(0, 10));
+          const r = await startPlanRun(pc as never, wf, 'webhook', new Date().toISOString().slice(0, 10), undefined, undefined, started);
           outcome = { started: r.runId, state: r.state };
         } catch (e) {
           outcome = { refused: e instanceof Error ? e.message : String(e) };

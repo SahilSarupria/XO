@@ -713,7 +713,15 @@ export async function runDuePlans(deps: SchedulerDeps, now: Date): Promise<numbe
           if (queued !== undefined) {
             try {
               await enforceStartChecks(deps.dataConfig.dataRootDir, id, wf);
-              const r = await startPlanRun({ ...ctx, by: queued.by }, wf, queued.trigger, now.toISOString().slice(0, 10), queued.focus);
+              const r = await startPlanRun(
+                { ...ctx, by: queued.by },
+                wf,
+                queued.trigger,
+                now.toISOString().slice(0, 10),
+                queued.focus,
+                undefined,
+                queued.started,
+              );
               started++;
               open = !['completed', 'failed', 'cancelled', 'escalated'].includes(r.state);
               await audited(r.runId, queued.trigger, r.state, { queued: true });

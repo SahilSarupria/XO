@@ -398,6 +398,8 @@ export interface ExecuteOptions {
   readonly seen?: ReadonlySet<string>;
   /** Members by id, to address an alert. */
   readonly members?: readonly { readonly id: string; readonly email: string }[];
+  /** G9: the fields of the event that started this run, read by `{event.<field>}`. */
+  readonly event?: Readonly<Record<string, string>>;
 }
 
 const ROW_LIMIT = 5000;
@@ -818,8 +820,13 @@ export async function executePlan(
       const first = items[idx[0]!]!;
       const of = (it: (typeof items)[number]) => (name: string) =>
         it.values[name] ?? Object.entries(it.values).find(([k]) => same(k, name))?.[1];
-      const lookup = (name: string) => (name === 'today' ? o.today : name === 'count' ? String(idx.length) : of(first)(name));
-      const rows = idx.map((i) => of(items[i]!));
+      const fromEvent = (name: string) => {
+        const k = name.slice(6);
+        return o.event?.[k] ?? Object.entries(o.event ?? {}).find(([x]) => same(x, k))?.[1];
+      };
+      const lookup = (name: string) =>
+        name === 'today' ? o.today : name === 'count' ? String(idx.length) : /^event\./i.test(name) ? fromEvent(name) : of(first)(name);
+      const rows = idx.map((i) => (name: string) => (/^event\./i.test(name) ? fromEvent(name) : of(items[i]!)(name)));
       let subject: string;
       let body: string;
       if (subjectT.ok && bodyT.ok) {
@@ -1993,7 +2000,7 @@ function fixPlaceholders(t: string, headers: readonly string[], what: string, dr
             const m = /^([^:|]+)(.*)$/.exec(inner)!;
             return ['', m[1]!.trim(), m[2]!];
           })();
-    if (h === 'today' || h === 'count') return all;
+    if (h === 'today' || h === 'count' || /^event\.[\w.-]+$/i.test(h)) return all;
     const real = findHeader(headers, h);
     if (real !== undefined) return `{${prefix}${real}${suffix}}`;
     dropped.push(`“{${inner}}” in the ${what}: the rows have no such column`);
