@@ -36,7 +36,7 @@ This is the single list of what is **not** true or **not** verified. What **is**
 
 - [K7] Reading approval documents works only for the few sentence shapes the extractor recognises; most policies still need a person to review what was compiled.
 - [accepted: a loaded bundle is treated as immutable; a changed bundle is a new install] `LayerCache` reuses a loaded package by object identity; mutating a bundle after load is not detected.
-- [A12] An abandoned model call at the wall-clock cap is not cancelled and may still be billed. A running tool is not interrupted.
+- [A12] At the wall-clock cap the running model call is aborted (its HTTP request cancelled; XO never reads or counts its tokens) and a running tool gets the abort (the decision-tree sandbox kills its worker at once). A vendor may still charge for work it did before the cancellation reached it; XO cannot see that. A tool that ignores its signal is abandoned, not stopped.
 
 ## Reading documents (UW-3b; ADR 0027)
 

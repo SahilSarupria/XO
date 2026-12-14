@@ -191,8 +191,9 @@ export class TreeSandbox {
     return new Promise((resolve) => this.waiters.push(resolve));
   }
 
-  private async call(msg: { kind: 'eval' | 'probe' | 'spin'; tree?: unknown; facts?: unknown }): Promise<unknown> {
+  private async call(msg: { kind: 'eval' | 'probe' | 'spin'; tree?: unknown; facts?: unknown }, signal?: AbortSignal): Promise<unknown> {
     if (this.closed) throw new Error('sandbox is closed');
+    if (signal?.aborted === true) throw new Error('sandbox evaluation was interrupted before it started');
     const slot = await this.acquire();
     try {
       if (slot.child === undefined) await this.start(slot);
@@ -204,19 +205,41 @@ export class TreeSandbox {
     }
     const id = this.nextId++;
     return new Promise((resolve, reject) => {
+      // A12: the caller's deadline interrupts a running evaluation: the worker is killed (and replaced), the call refused
+      const onAbort = (): void => {
+        const p = this.pending.get(id);
+        if (p === undefined) return;
+        clearTimeout(p.timer);
+        this.pending.delete(id);
+        slot.child?.kill('SIGKILL');
+        reject(new Error('sandbox evaluation was interrupted and the worker was killed'));
+      };
       const timer = setTimeout(() => {
+        signal?.removeEventListener('abort', onAbort);
         this.pending.delete(id);
         slot.child?.kill('SIGKILL');
         reject(new Error(`sandbox evaluation exceeded ${this.opts.timeoutMs ?? 2000} ms and the worker was killed`));
       }, this.opts.timeoutMs ?? 2000);
-      this.pending.set(id, { resolve, reject, timer, slot });
+      this.pending.set(id, {
+        resolve: (v: unknown) => {
+          signal?.removeEventListener('abort', onAbort);
+          resolve(v);
+        },
+        reject: (e: unknown) => {
+          signal?.removeEventListener('abort', onAbort);
+          reject(e);
+        },
+        timer,
+        slot,
+      });
+      signal?.addEventListener('abort', onAbort, { once: true });
       slot.child?.send({ id, ...msg });
     });
   }
 
-  async evaluate(tree: DecisionTree, facts: Readonly<Record<string, unknown>>): Promise<TreeEvaluation> {
+  async evaluate(tree: DecisionTree, facts: Readonly<Record<string, unknown>>, signal?: AbortSignal): Promise<TreeEvaluation> {
     this.evalCount++;
-    return (await this.call({ kind: 'eval', tree, facts })) as TreeEvaluation;
+    return (await this.call({ kind: 'eval', tree, facts }, signal)) as TreeEvaluation;
   }
 
   /** Attempts forbidden operations from inside a worker and reports what happened. */
@@ -234,8 +257,8 @@ export class TreeSandbox {
   }
 
   /** @internal test hook (requires `testHooks: true`): makes the worker spin so the timeout path can be exercised. */
-  spinForTest(): Promise<unknown> {
-    return this.call({ kind: 'spin' });
+  spinForTest(signal?: AbortSignal): Promise<unknown> {
+    return this.call({ kind: 'spin' }, signal);
   }
 
   async close(): Promise<void> {

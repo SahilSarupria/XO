@@ -340,3 +340,66 @@ describe('LOW_RESOURCE', () => {
     assert.equal(LOW_RESOURCE.forEachConcurrency, 1);
   });
 });
+
+describe('A12: what is running at the wall-clock cap is aborted', () => {
+  const base = { model: 'm', systemPrompt: 's' };
+  it('the provider call receives the abort, so its request is cancelled and its tokens never counted', async () => {
+    let seen: AbortSignal | undefined;
+    const provider = {
+      id: 'p',
+      describeCapabilities: () => ({}) as never,
+      complete: (req: { signal?: AbortSignal }) =>
+        new Promise<ProviderResponse>((_ok, bad) => {
+          seen = req.signal;
+          req.signal?.addEventListener('abort', () => bad(new Error('aborted')), { once: true });
+        }),
+    } as unknown as ModelProvider;
+    const run = await runAgent(provider, 'q', { ...base, maxWallClockMs: 20 });
+    assert.equal(run.stoppedBy, 'wall_clock');
+    assert.equal(seen?.aborted, true, 'the call was aborted, not only abandoned');
+    assert.deepEqual(run.aborted, { modelCall: true });
+    assert.deepEqual(run.usage, { inputTokens: 0, outputTokens: 0 });
+    assert.equal(run.turns, 0, 'the aborted call is not counted as a call made');
+  });
+
+  it('a running tool receives the abort', async () => {
+    let toolSignal: AbortSignal | undefined;
+    const provider = {
+      id: 'p',
+      describeCapabilities: () => ({}) as never,
+      complete: async () =>
+        ({
+          text: '',
+          finishReason: 'tool_use',
+          toolCalls: [{ id: 'c', name: 'slow_tool', input: {} }],
+          usage: { inputTokens: 1, outputTokens: 1 },
+        }) as ProviderResponse,
+    } as ModelProvider;
+    const run = await runAgent(provider, 'q', {
+      ...base,
+      maxWallClockMs: 30,
+      executeTool: (_n, _i, ctx) =>
+        new Promise((_ok, bad) => {
+          toolSignal = ctx.signal;
+          ctx.signal.addEventListener('abort', () => bad(new Error('interrupted')), { once: true });
+        }),
+    });
+    assert.equal(run.stoppedBy, 'wall_clock');
+    assert.equal(toolSignal?.aborted, true);
+    assert.deepEqual(run.aborted, { modelCall: false, tool: 'slow_tool' });
+  });
+
+  it('without a cap no signal is handed to the provider', async () => {
+    let had = true;
+    const provider = {
+      id: 'p',
+      describeCapabilities: () => ({}) as never,
+      complete: async (req: { signal?: AbortSignal }) => {
+        had = req.signal !== undefined;
+        return resp('done');
+      },
+    } as unknown as ModelProvider;
+    await runAgent(provider, 'q', base);
+    assert.equal(had, false);
+  });
+});

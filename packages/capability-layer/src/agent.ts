@@ -4,9 +4,11 @@ export interface AgentOptions {
   readonly model: string;
   readonly systemPrompt: string;
   readonly tools?: readonly ProviderToolDefinition[];
+  /** `signal` aborts when the loop's wall-clock cap passes: a tool that honours it stops (A12). */
   readonly executeTool?: (
     name: string,
     input: Readonly<Record<string, unknown>>,
+    ctx: { readonly signal: AbortSignal },
   ) => { isError: boolean; content: string } | Promise<{ isError: boolean; content: string }>;
   readonly maxOutputTokens?: number;
   readonly maxTurns?: number;
@@ -15,8 +17,10 @@ export interface AgentOptions {
   readonly maxTotalTokens?: number;
   /**
    * Whole-loop wall-clock cap in milliseconds, covering every model call and tool execution. Checked before each call and enforced DURING a call: when it
-   * expires the loop returns `stoppedBy: 'wall_clock'` without waiting for the provider, and a result that arrives later is ignored. The abandoned provider call
-   * is not cancelled (the provider interface has no cancel), so it may still finish and be billed; a tool already running is not interrupted either.
+   * expires the loop returns `stoppedBy: 'wall_clock'` without waiting for the provider, and a result that arrives later is ignored. (A12) At that moment
+   * the call is aborted: the provider gets the abort signal (its HTTP request is cancelled, so the answer is never read and its tokens are not counted
+   * here), and so does a running tool (`executeTool`'s `signal`; the tree sandbox kills its worker). Whether a vendor charges for work it had already
+   * done before the cancellation is the vendor's to say.
    */
   readonly maxWallClockMs?: number;
   /** Time source in ms, for tests. Default `Date.now`. */
@@ -38,6 +42,8 @@ export interface AgentRun {
   /** True if the loop stopped (turn limit or budget) while the model was still asking for tools. */
   readonly truncated: boolean;
   readonly stoppedBy?: 'max_turns' | 'token_budget' | 'wall_clock';
+  /** A12: what was aborted at the wall-clock cap: a model call, or a running tool (its name). */
+  readonly aborted?: { readonly modelCall: boolean; readonly tool?: string };
 }
 
 /**
@@ -59,26 +65,36 @@ export async function runAgent(provider: ModelProvider, userMessage: string, opt
   const now = opts.clock ?? Date.now;
   const deadline = opts.maxWallClockMs !== undefined ? now() + opts.maxWallClockMs : undefined;
   const expired = (): boolean => deadline !== undefined && now() >= deadline;
-  const stopped = (turn: number): AgentRun => ({
+  const stopped = (turn: number, aborted?: AgentRun['aborted']): AgentRun => ({
     text: '',
     turns: turn - 1,
     toolCalls: records,
     usage,
     truncated: true,
     stoppedBy: 'wall_clock',
+    ...(aborted !== undefined ? { aborted } : {}),
   });
-  /** Resolves to `undefined` when the deadline passes first. */
-  const within = async <T>(p: Promise<T>): Promise<T | undefined> => {
-    if (deadline === undefined) return p;
+  /** Resolves to `undefined` when the deadline passes first, after aborting what was running (A12). */
+  const within = async <T>(start: (signal: AbortSignal) => Promise<T>): Promise<T | undefined> => {
+    const ctl = new AbortController();
+    if (deadline === undefined) return start(ctl.signal);
     let timer: ReturnType<typeof setTimeout> | undefined;
     const limit = new Promise<undefined>((resolve) => {
-      timer = setTimeout(() => resolve(undefined), Math.max(0, deadline - now()));
+      timer = setTimeout(
+        () => {
+          // the cap wins the race first; then what is running is told to stop
+          resolve(undefined);
+          ctl.abort(new Error('the wall-clock cap passed'));
+        },
+        Math.max(0, deadline - now()),
+      );
     });
+    const p = start(ctl.signal);
     try {
       return await Promise.race([p, limit]);
     } finally {
       clearTimeout(timer);
-      p.catch(() => undefined); // an abandoned call that later fails must not become an unhandled rejection
+      p.catch(() => undefined); // an aborted call that then fails must not become an unhandled rejection
     }
   };
 
@@ -87,16 +103,17 @@ export async function runAgent(provider: ModelProvider, userMessage: string, opt
     if (opts.maxTotalTokens !== undefined && usage.inputTokens + usage.outputTokens >= opts.maxTotalTokens) {
       return { text: '', turns: turn - 1, toolCalls: records, usage, truncated: true, stoppedBy: 'token_budget' };
     }
-    const res = await within(
+    const res = await within((signal) =>
       provider.complete({
         model: opts.model,
         messages,
         maxOutputTokens: opts.maxOutputTokens ?? 1024,
         ...(opts.temperature !== undefined ? { temperature: opts.temperature } : {}),
         ...(tools !== undefined ? { tools } : {}),
+        ...(deadline !== undefined ? { signal } : {}),
       }),
     );
-    if (res === undefined) return stopped(turn);
+    if (res === undefined) return stopped(turn, { modelCall: true });
     // A provider that did not report usage returns a {0,0} placeholder (`usageKnown: false`). A token budget cannot be enforced on a number that is not
     // a measurement, so with a budget set the loop stops rather than run on without a limit.
     if (opts.maxTotalTokens !== undefined && res.usageKnown === false)
@@ -111,11 +128,12 @@ export async function runAgent(provider: ModelProvider, userMessage: string, opt
     messages.push({ role: 'assistant', content: res.text, toolCalls: calls });
     for (const call of calls) {
       if (expired()) return stopped(turn + 1);
+      const exec = opts.executeTool;
       const out =
-        opts.executeTool !== undefined
-          ? await within(Promise.resolve(opts.executeTool(call.name, call.input)))
+        exec !== undefined
+          ? await within((signal) => Promise.resolve(exec(call.name, call.input, { signal })))
           : { isError: true, content: 'no tool executor configured' };
-      if (out === undefined) return stopped(turn + 1);
+      if (out === undefined) return stopped(turn + 1, { modelCall: false, tool: call.name });
       records.push({ name: call.name, input: call.input, isError: out.isError, result: out.content });
       messages.push({ role: 'tool', toolCallId: call.id, content: out.content, ...(out.isError ? { isError: true } : {}) });
     }

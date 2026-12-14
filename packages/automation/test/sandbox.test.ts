@@ -61,6 +61,20 @@ describe('TreeSandbox', () => {
     assert.ok(sb.stats.restarts >= 1);
   });
 
+  it('A12: a caller interrupts a running evaluation; the worker is killed at once and the pool keeps serving', async () => {
+    const ctl = new AbortController();
+    const t0 = Date.now();
+    const running = sb.spinForTest(ctl.signal);
+    setTimeout(() => ctl.abort(), 100);
+    await assert.rejects(running, /interrupted and the worker was killed/);
+    assert.ok(Date.now() - t0 < 1000, 'well before the sandbox’s own 1500 ms limit');
+    const r = await sb.evaluate(tree, { x: 5 });
+    assert.ok(r.ok && r.output['v'] === 0);
+    const done = new AbortController();
+    done.abort();
+    await assert.rejects(sb.evaluate(tree, { x: 5 }, done.signal), /interrupted before it started/);
+  });
+
   it('serves concurrent evaluations across the pool', async () => {
     const rs = await Promise.all(Array.from({ length: 20 }, (_, i) => sb.evaluate(tree, { x: i })));
     rs.forEach((r, i) => assert.ok(r.ok && r.output['v'] === (i > 10 ? i * 2 : 0)));

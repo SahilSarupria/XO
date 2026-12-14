@@ -90,7 +90,13 @@ export interface ExecutorOptions {
    * Where decision trees run. Defaults to in-process. Automated/server deployments inject a sandboxed evaluator
    * (separate process, no filesystem/network/spawn) so that evaluating package-supplied logic can never touch the host.
    */
-  readonly evaluate?: (tree: DecisionTree, facts: Readonly<Record<string, unknown>>) => TreeEvaluation | Promise<TreeEvaluation>;
+  readonly evaluate?: (
+    tree: DecisionTree,
+    facts: Readonly<Record<string, unknown>>,
+    signal?: AbortSignal,
+  ) => TreeEvaluation | Promise<TreeEvaluation>;
+  /** A12: the whole model path's wall-clock cap (model calls and tools); at it, the running call or tool is aborted. */
+  readonly maxWallClockMs?: number;
 }
 
 /** Recursively key-sorted JSON, so equal values always hash equally and *different* nested values never collide. */
@@ -135,8 +141,9 @@ export class XoExecutor {
     this.now = opts.clock ?? (() => performance.now());
   }
 
-  private evalTree(tree: DecisionTree, facts: Readonly<Record<string, unknown>>): Promise<TreeEvaluation> {
-    return Promise.resolve((this.opts.evaluate ?? evaluateTree)(tree, facts));
+  private evalTree(tree: DecisionTree, facts: Readonly<Record<string, unknown>>, signal?: AbortSignal): Promise<TreeEvaluation> {
+    if (this.opts.evaluate !== undefined) return Promise.resolve(this.opts.evaluate(tree, facts, signal));
+    return Promise.resolve(evaluateTree(tree, facts));
   }
 
   /** Routes the model's evaluate_decision_tree calls through the same (possibly sandboxed) evaluator as the deterministic path. */
@@ -144,6 +151,7 @@ export class XoExecutor {
     name: string,
     input: Readonly<Record<string, unknown>>,
     caseText: string,
+    signal?: AbortSignal,
   ): Promise<{ isError: boolean; content: string }> {
     if (
       name === 'evaluate_decision_tree' &&
@@ -161,7 +169,7 @@ export class XoExecutor {
     if (name === 'evaluate_decision_tree' && this.layer.requiresEvidence && input['__unknownHandled'] !== true) {
       const raw = typeof input['facts'] === 'object' && input['facts'] !== null ? (input['facts'] as Record<string, unknown>) : {};
       const { facts: kept, unknown } = stripUnknown(raw, input['evidence']);
-      if (unknown.length > 0) return this.runTool(name, { ...input, facts: kept, __unknownHandled: true }, caseText);
+      if (unknown.length > 0) return this.runTool(name, { ...input, facts: kept, __unknownHandled: true }, caseText, signal);
     }
     if (name === 'evaluate_decision_tree' && this.layer.requiresEvidence && input['__classified'] !== true) {
       const all = this.layer.decisionTrees();
@@ -206,7 +214,7 @@ export class XoExecutor {
               classification: c.findings,
             }),
           };
-        const inner = await this.runTool(name, { ...input, facts: c.facts, __classified: true }, caseText);
+        const inner = await this.runTool(name, { ...input, facts: c.facts, __classified: true }, caseText, signal);
         if (inner.isError) return inner;
         try {
           const parsed = JSON.parse(inner.content) as Record<string, unknown>;
@@ -231,7 +239,7 @@ export class XoExecutor {
       if (tree === undefined)
         return { isError: true, content: `unknown or missing tree_id; available: ${this.trees.map((t) => t.id).join(', ')}` };
       const facts = typeof input['facts'] === 'object' && input['facts'] !== null ? (input['facts'] as Record<string, unknown>) : {};
-      const r = await this.evalTree(tree, facts);
+      const r = await this.evalTree(tree, facts, signal);
       return r.ok
         ? { isError: false, content: JSON.stringify({ outcome: r.output, rules_applied: r.rules, trace: r.trace.map((x) => x.detail) }) }
         : { isError: true, content: JSON.stringify(r) };
@@ -346,7 +354,8 @@ export class XoExecutor {
         model: this.opts.model,
         systemPrompt: ctx.systemPrompt,
         tools: ctx.tools,
-        executeTool: (n, i) => this.runTool(n, i, input.text),
+        executeTool: (n, i, ctx) => this.runTool(n, i, input.text, ctx.signal),
+        ...(this.opts.maxWallClockMs !== undefined ? { maxWallClockMs: this.opts.maxWallClockMs } : {}),
         temperature: this.opts.temperature ?? 0,
         ...(this.opts.maxOutputTokens !== undefined ? { maxOutputTokens: this.opts.maxOutputTokens } : {}),
         ...(this.opts.maxTokensPerRequest !== undefined ? { maxTotalTokens: this.opts.maxTokensPerRequest } : {}),

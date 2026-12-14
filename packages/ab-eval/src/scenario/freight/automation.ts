@@ -48,7 +48,7 @@ export function freightClaimWorkflow(o: FreightAutomationOptions): {
       cache: true,
       temperature: 0,
       knowledgeK: 9,
-      evaluate: (tree, facts) => sandbox.evaluate(tree, facts),
+      evaluate: (tree, facts, signal) => sandbox.evaluate(tree, facts, signal),
       ...(o.provider !== undefined && o.model !== undefined ? { provider: o.provider, model: o.model } : {}),
       ...(o.maxModelCallsPerRun !== undefined ? { maxModelCalls: o.maxModelCallsPerRun } : {}),
     },
