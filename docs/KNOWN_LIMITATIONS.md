@@ -258,7 +258,7 @@ Each item names the workstream that owns the fix. None is fixed by UW-0 except w
 - [O3] One database per organization holds for the SQLite knowledge store; with `XO_KNOWLEDGE_STORE=postgres` the instance has one database, separated by tenant id.
 - [V1] Adding a person to a workspace makes them a member of its organization (role member); a workspace admin can therefore add people to the organization. Only its owners and admins change or remove organization roles.
 - [S8] Instance operators are named in `XO_INSTANCE_OPERATORS`; there is no route to change that list.
-- [O10] Organization and workspace listings scan files.
+- [O10] Workspace listings (a person's, an organisation's) read an index (`workspaces/index/`), 10,000 workspaces under 300 ms at the 95th percentile in a test; the organisations list and the API key store still scan their files.
 
 ## Sign-up and an organization's lifecycle (P-2)
 
@@ -269,7 +269,7 @@ Each item names the workstream that owns the fix. None is fixed by UW-0 except w
 
 - [O5] No real billing provider: with none configured, paid plans cannot be chosen. Razorpay or Stripe is chosen in wave T; `FakeBilling` is for tests only.
 - [O6] Model use is metered in calls against the plan, and in tokens and money per workspace, purpose and run (`GET /workspaces/:id/model-usage`, and the organisation's total in its usage). Money needs the operator's price table: none is shipped but a local model's (prices change; the operator sets them from the provider's list). The token counts are the provider's own report.
-- [O10] Storage is measured by walking the organization's directories at each new source; a large organization pays for that walk on every upload.
+- [O10] Storage is measured by walking the organization's directories at most every 30 seconds per folder, kept current in between by what the process stores; another process's uploads count at the next walk.
 - [O13] Workspaces from before organizations are not metered.
 
 ## From understanding to workflow (understanding workstream; ADR 0079)

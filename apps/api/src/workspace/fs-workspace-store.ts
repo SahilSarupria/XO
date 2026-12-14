@@ -17,6 +17,22 @@ function recordKey(workspaceId: string): string {
   return `${RECORD_PREFIX}${encodeURIComponent(workspaceId)}.json`;
 }
 
+/**
+ * O10 — indexes, so listing a person's or an organisation's workspaces reads only theirs, not every workspace of the instance.
+ * One empty marker per (person, workspace) and (organisation, workspace): adding or removing one is a single write, so two
+ * processes never lose each other's change. A marker is written BEFORE the record that needs it and removed AFTER the record
+ * that no longer does, so the index is always a superset; a reader checks each record it finds. An instance written before the
+ * index builds it once (`INDEX_COMPLETE`).
+ */
+const INDEX_PREFIX = 'workspaces/index/';
+const INDEX_COMPLETE = `${INDEX_PREFIX}complete-v1`;
+const byIdentity = (identityId: string, workspaceId?: string) =>
+  `${INDEX_PREFIX}by-identity/${encodeURIComponent(identityId)}/${workspaceId !== undefined ? encodeURIComponent(workspaceId) : ''}`;
+const byOrg = (orgId: string, workspaceId?: string) =>
+  `${INDEX_PREFIX}by-org/${encodeURIComponent(orgId)}/${workspaceId !== undefined ? encodeURIComponent(workspaceId) : ''}`;
+const peopleOf = (r: Pick<WorkspaceRecord, 'identityId' | 'members'>): Set<string> =>
+  new Set([r.identityId, ...(r.members ?? []).map((m) => m.identityId)]);
+
 function mintWorkspaceId(): string {
   return `ws_${randomUUID().replace(/-/g, '')}`;
 }
@@ -65,9 +81,60 @@ export class FsWorkspaceStore implements WorkspaceStore {
       storageKeyPrefix: `workspace-data/${workspaceId}/`,
     };
 
+    await this.indexAdd(record);
     const putResult = await this.store.put(recordKey(workspaceId), JSON.stringify(record), { contentType: 'application/json' });
     if (!putResult.ok) return err(putResult.error);
     return ok(record);
+  }
+
+  private async mark(key: string): Promise<void> {
+    const r = await this.store.put(key, '', { contentType: 'application/octet-stream' });
+    if (!r.ok) throw r.error;
+  }
+  private async unmark(key: string): Promise<void> {
+    await this.store.delete(key).catch(() => undefined);
+  }
+  private async indexAdd(r: WorkspaceRecord): Promise<void> {
+    for (const id of peopleOf(r)) await this.mark(byIdentity(id, r.workspaceId));
+    if (r.orgId !== undefined) await this.mark(byOrg(r.orgId, r.workspaceId));
+  }
+  private async indexRemove(r: WorkspaceRecord, keep?: WorkspaceRecord): Promise<void> {
+    const still = keep !== undefined ? peopleOf(keep) : new Set<string>();
+    for (const id of peopleOf(r)) if (!still.has(id)) await this.unmark(byIdentity(id, r.workspaceId));
+    if (r.orgId !== undefined && keep?.orgId !== r.orgId) await this.unmark(byOrg(r.orgId, r.workspaceId));
+  }
+
+  /** O10: builds the index from every record, once per instance (an instance written before it existed). */
+  private building: Promise<void> | undefined;
+  private async ensureIndex(): Promise<void> {
+    if (await this.store.has(INDEX_COMPLETE)) return;
+    this.building ??= (async () => {
+      const listed = await this.store.list(RECORD_PREFIX);
+      if (listed.ok)
+        for (const key of listed.value) {
+          const raw = await this.store.get(key);
+          const record = raw.ok ? decodeRecord(raw.value) : undefined;
+          if (record !== undefined) await this.indexAdd(record);
+        }
+      await this.mark(INDEX_COMPLETE);
+    })().finally(() => {
+      this.building = undefined;
+    });
+    await this.building;
+  }
+
+  /** The records an index prefix names, each read and checked (the index may name a workspace that has since left). */
+  private async fromIndex(prefix: string, keep: (r: WorkspaceRecord) => boolean): Promise<Result<readonly WorkspaceRecord[], XoError>> {
+    await this.ensureIndex();
+    const listed = await this.store.list(prefix);
+    if (!listed.ok) return ok([]);
+    const records: WorkspaceRecord[] = [];
+    for (const key of [...listed.value].sort()) {
+      const workspaceId = decodeURIComponent(key.slice(key.lastIndexOf('/') + 1));
+      const r = await this.get(workspaceId);
+      if (r.ok && keep(r.value)) records.push(r.value);
+    }
+    return ok(records);
   }
 
   async get(workspaceId: string): Promise<Result<WorkspaceRecord, NotFoundError>> {
@@ -88,57 +155,26 @@ export class FsWorkspaceStore implements WorkspaceStore {
     if (!isValidWorkspaceId(record.workspaceId)) return err(new XoError(ErrorCode.INVALID_ARGUMENT, 'not a workspace id'));
     if (await this.store.has(recordKey(record.workspaceId)))
       return err(new XoError(ErrorCode.ALREADY_EXISTS, `workspace ${record.workspaceId} already exists here`));
+    await this.indexAdd(record);
     const put = await this.store.put(recordKey(record.workspaceId), JSON.stringify(record), { contentType: 'application/json' });
     return put.ok ? ok(record) : err(put.error);
   }
 
   async remove(workspaceId: string): Promise<Result<void, XoError>> {
     if (!isValidWorkspaceId(workspaceId)) return ok(undefined);
+    const before = await this.get(workspaceId);
     const r = await this.store.delete(recordKey(workspaceId));
-    return r.ok || r.error.code === ErrorCode.STORAGE_OBJECT_NOT_FOUND ? ok(undefined) : err(r.error);
+    if (!(r.ok || r.error.code === ErrorCode.STORAGE_OBJECT_NOT_FOUND)) return err(r.error);
+    if (before.ok) await this.indexRemove(before.value);
+    return ok(undefined);
   }
 
   async listByOrg(orgId: string): Promise<Result<readonly WorkspaceRecord[], XoError>> {
-    const all = await this.listWhere((r) => r.orgId === orgId);
-    return all;
-  }
-
-  private async listWhere(keep: (r: WorkspaceRecord) => boolean): Promise<Result<readonly WorkspaceRecord[], XoError>> {
-    const listResult = await this.store.list(RECORD_PREFIX);
-    if (!listResult.ok) {
-      if (listResult.error.code === ErrorCode.STORAGE_OBJECT_NOT_FOUND) return ok([]);
-      return err(listResult.error);
-    }
-    const records: WorkspaceRecord[] = [];
-    for (const key of listResult.value) {
-      const raw = await this.store.get(key);
-      if (!raw.ok) continue;
-      const record = decodeRecord(raw.value);
-      if (record !== undefined && keep(record)) records.push(record);
-    }
-    return ok(records);
+    return this.fromIndex(byOrg(orgId), (r) => r.orgId === orgId);
   }
 
   async listByIdentity(identityId: string): Promise<Result<readonly WorkspaceRecord[], XoError>> {
-    const listResult = await this.store.list(RECORD_PREFIX);
-    if (!listResult.ok) {
-      // No `workspaces/by-id/` prefix yet at all just means nobody has
-      // ever created a workspace — that's "zero workspaces", a normal
-      // state for a brand-new identity, never an error a caller of
-      // `GET /workspaces` should have to handle specially.
-      if (listResult.error.code === ErrorCode.STORAGE_OBJECT_NOT_FOUND) return ok([]);
-      return err(listResult.error);
-    }
-
-    const records: WorkspaceRecord[] = [];
-    for (const key of listResult.value) {
-      const raw = await this.store.get(key);
-      if (!raw.ok) continue;
-      const record = decodeRecord(raw.value);
-      if (record !== undefined && (record.identityId === identityId || (record.members ?? []).some((m) => m.identityId === identityId)))
-        records.push(record);
-    }
-    return ok(records);
+    return this.fromIndex(byIdentity(identityId), (r) => peopleOf(r).has(identityId));
   }
 
   /** Per-workspace in-process write queue: two concurrent `update`s of one workspace apply one after the other rather than clobbering each other. */
@@ -163,8 +199,10 @@ export class FsWorkspaceStore implements WorkspaceStore {
       ...(patch.region !== undefined ? { region: patch.region } : {}),
       ...(patch.members !== undefined ? { members: patch.members } : {}),
     };
+    if (patch.members !== undefined) await this.indexAdd(next);
     const put = await this.store.put(recordKey(workspaceId), JSON.stringify(next), { contentType: 'application/json' });
     if (!put.ok) return err(put.error);
+    if (patch.members !== undefined) await this.indexRemove(current.value, next);
     return ok(next);
   }
 }
