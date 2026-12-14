@@ -214,6 +214,21 @@ unless `--force` is given, which moves the old folder aside rather than deleting
 **Limits.** Removing files does not erase bytes the storage medium may keep, nor copies in backups and snapshots. Where that matters,
 keep the data on an encrypted volume and destroy the volume or its key too.
 
+## Workspaces from before organizations (O13)
+
+Workspaces created before organizations existed have none: no organization governs them and nothing meters them. Move them in,
+with the API stopped or running:
+
+```sh
+npm run workspaces:adopt -w @xo/api -- --dry-run          # what would move, and the storage it adds to each organization
+npm run workspaces:adopt -w @xo/api                       # each into its owner's personal organization
+npm run workspaces:adopt -w @xo/api -- --into org_…       # or all into one organization
+```
+
+The workspace's owner and members become members of the organization, so no one loses access; each move is in the organization's
+audit log (`organization.workspace_adopted`). From then on the workspace counts towards the organization's storage, runs, model
+calls, sources and members. A workspace already in an organization is never moved.
+
 ## The container
 
 [`Dockerfile`](../Dockerfile) builds the one production image. It contains the API, the CLI and the built Studio, runs as a non-root

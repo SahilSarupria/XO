@@ -255,7 +255,7 @@ Each item names the workstream that owns the fix. None is fixed by UW-0 except w
 
 ## Organizations (P-1)
 
-- [O13] Workspaces created before P-1 have no organization and are checked by workspace roles only; moving them into an organization is not built.
+- [O13] Workspaces created before P-1 have no organization until the operator moves them (`npm run workspaces:adopt -w @xo/api`, `docs/INSTANCE.md`); until then they are checked by workspace roles only and not metered. Usage before the move is not counted against the organization.
 - [S8] Company domains (ADR 0077) join people as members, within the plan's member limit (V11); SAML sign-in is not built (OIDC providers, Microsoft Entra ID included, are).
 - [O3] One database per organization holds for the SQLite knowledge store; with `XO_KNOWLEDGE_STORE=postgres` the instance has one database, separated by tenant id.
 - [V1] Adding a person to a workspace makes them a member of its organization (role member); a workspace admin can therefore add people to the organization. Only its owners and admins change or remove organization roles.
@@ -272,7 +272,6 @@ Each item names the workstream that owns the fix. None is fixed by UW-0 except w
 - [O5] Billing is Razorpay (`XO_BILLING_PROVIDER=razorpay`, `docs/operations/BILLING.md`): a payment link per month bought, its signed webhook changes the plan, and each payment gets one GST tax invoice. Tested against a fake Razorpay only: a real test-mode account (keys and webhook secret) is the operator's to connect, and the invoice's SAC and the supplier's details are the operator's accountant's to set. A plan is bought one month at a time (no automatic renewal or subscription yet); Stripe is not offered.
 - [O6] Model use is metered in calls against the plan, and in tokens and money per workspace, purpose and run (`GET /workspaces/:id/model-usage`, and the organisation's total in its usage). Money needs the operator's price table: none is shipped but a local model's (prices change; the operator sets them from the provider's list). The token counts are the provider's own report.
 - [O10] Storage is measured by walking the organization's directories at most every 30 seconds per folder, kept current in between by what the process stores; another process's uploads count at the next walk.
-- [O13] Workspaces from before organizations are not metered.
 
 ## From understanding to workflow (understanding workstream; ADR 0079)
 

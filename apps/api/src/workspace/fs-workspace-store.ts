@@ -178,6 +178,38 @@ export class FsWorkspaceStore implements WorkspaceStore {
     return this.fromIndex(byIdentity(identityId), (r) => peopleOf(r).has(identityId));
   }
 
+  async listUnorganized(): Promise<Result<readonly WorkspaceRecord[], XoError>> {
+    const listed = await this.store.list(RECORD_PREFIX);
+    if (!listed.ok) return err(listed.error);
+    const out: WorkspaceRecord[] = [];
+    for (const key of listed.value) {
+      const raw = await this.store.get(key);
+      const record = raw.ok ? decodeRecord(raw.value) : undefined;
+      if (record !== undefined && record.orgId === undefined) out.push(record);
+    }
+    return ok(out.sort((a, b) => a.createdAt.localeCompare(b.createdAt)));
+  }
+
+  async adoptIntoOrganization(workspaceId: string, orgId: string): Promise<Result<WorkspaceRecord, NotFoundError | XoError>> {
+    const previous = this.queues.get(workspaceId) ?? Promise.resolve();
+    const run = previous.then(async (): Promise<Result<WorkspaceRecord, NotFoundError | XoError>> => {
+      const current = await this.get(workspaceId);
+      if (!current.ok) return err(current.error);
+      if (current.value.orgId !== undefined)
+        return err(new XoError(ErrorCode.PRECONDITION_FAILED, `workspace "${workspaceId}" already belongs to an organization`));
+      const next: WorkspaceRecord = { ...current.value, orgId };
+      await this.indexAdd(next);
+      const put = await this.store.put(recordKey(workspaceId), JSON.stringify(next), { contentType: 'application/json' });
+      if (!put.ok) return err(put.error);
+      return ok(next);
+    });
+    this.queues.set(
+      workspaceId,
+      run.catch(() => undefined),
+    );
+    return run;
+  }
+
   /** Per-workspace in-process write queue: two concurrent `update`s of one workspace apply one after the other rather than clobbering each other. */
   private readonly queues = new Map<string, Promise<unknown>>();
 

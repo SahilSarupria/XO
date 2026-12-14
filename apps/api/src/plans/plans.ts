@@ -192,7 +192,7 @@ async function bytesUnder(dir: string): Promise<number> {
  */
 const sizes = new Map<string, { at: number; bytes: number }>();
 const SIZE_TTL_MS = 30_000;
-async function bytesUnderCached(dir: string): Promise<number> {
+export async function bytesUnderCached(dir: string): Promise<number> {
   const hit = sizes.get(dir);
   if (hit !== undefined && Date.now() - hit.at < SIZE_TTL_MS) return hit.bytes;
   const bytes = await bytesUnder(dir);

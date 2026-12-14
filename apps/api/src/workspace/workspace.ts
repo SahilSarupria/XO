@@ -122,6 +122,12 @@ export interface WorkspaceStore {
   /** P-1: the workspaces of one organization. */
   listByOrg?(orgId: string): Promise<Result<readonly WorkspaceRecord[], XoError>>;
 
+  /** O13: the workspaces created before organizations (no `orgId`). */
+  listUnorganized?(): Promise<Result<readonly WorkspaceRecord[], XoError>>;
+
+  /** O13: puts a workspace that has no organization into one; refused for one that already has one (never moves it out). */
+  adoptIntoOrganization?(workspaceId: string, orgId: string): Promise<Result<WorkspaceRecord, NotFoundError | XoError>>;
+
   /** P-2: puts back an exported record under its own id (import); refused when the id is taken. */
   restore?(record: WorkspaceRecord): Promise<Result<WorkspaceRecord, XoError>>;
 
