@@ -97,6 +97,7 @@ import { proposeNeeds } from '../capabilities/propose.js';
 import { capabilityRuntime, lowerCapabilities } from '../capabilities/operations.js';
 import { addDestination, listDestinations, removeDestination } from '../goals/destinations.js';
 import { planMembers } from '../goals/members.js';
+import { goalOutcome } from '../goals/outcome.js';
 import { dryRunPlan, readTriggerState, recentRuns, recordRun, startPlanRun, writeTriggerState, type RunTrigger } from '../goals/runs.js';
 import { planDelivery, planRetryOf } from '../goals/retry.js';
 import {
@@ -575,9 +576,13 @@ export function registerConstructedWorkflowRoutes(
       const until = open.at(-1)?.data['until'];
       if (typeof until === 'number') waitingUntil = new Date(until).toISOString();
     }
+    // G13: once it has finished, the outcome against the goal itself, and what to do next
+    const outcome =
+      detail && finished && planOf(wf) !== undefined ? await goalOutcome(planContext(w, ''), wf, runId).catch(() => undefined) : undefined;
     return {
       runId,
       state: status.state,
+      ...(outcome !== undefined ? { outcome } : {}),
       ...(waitingUntil !== undefined ? { waitingUntil } : {}),
       ...(startedBy !== undefined ? { event: startedBy } : {}),
       ...(status.outputs !== undefined ? { outputs: status.outputs } : {}),

@@ -75,7 +75,7 @@ export interface RunBatch {
   readonly alert?: { readonly outcome: string };
   readonly filed?: number;
   /** Emails not drafted because the same email was sent (or may have been sent) before. */
-  readonly alreadySent?: readonly { readonly label: string; readonly at: string; readonly inDoubt: boolean }[];
+  readonly alreadySent?: readonly { readonly label: string; readonly at: string; readonly inDoubt: boolean; readonly bounced?: boolean }[];
 }
 
 export type MessageEvent =
@@ -451,11 +451,14 @@ export function planOperations(c: PlanContext, workflowId: string, stored: AnyBo
           if ((e.type === 'send_started' || e.type === 'uncertain') && !sent.has(e.fingerprint) && !failed.has(e.draftId))
             sent.set(e.fingerprint, { at: e.at, inDoubt: true });
         const drafts: PlanDraft[] = [];
-        const alreadySent: { label: string; at: string; inDoubt: boolean }[] = [];
+        // G13: an email held because the same one went before is not reached if that one bounced (it is not sent again either)
+        const bouncedPrints = new Set(events.filter((e) => e.type === 'bounced').map((e) => e.fingerprint));
+        const alreadySent: { label: string; at: string; inDoubt: boolean; bounced?: boolean }[] = [];
         for (const m of b.batch.messages) {
           const fingerprint = fingerprintOf(m);
           const before = sent.get(fingerprint);
-          if (before !== undefined) alreadySent.push({ label: m.label, ...before });
+          if (before !== undefined)
+            alreadySent.push({ label: m.label, ...before, ...(bouncedPrints.has(fingerprint) ? { bounced: true } : {}) });
           else drafts.push({ ...m, draftId: `pd_${randomBytes(10).toString('hex')}`, fingerprint });
         }
         // rows for a destination: one sent before (same destination, same content), or whose send is in doubt, is not prepared

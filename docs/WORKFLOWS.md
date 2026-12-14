@@ -231,3 +231,13 @@ change anything is recorded with its arguments and not made. The answer holds ev
 exactly as drafted, every change prepared for each row, each call it would place, and `cannotPreview`: in words, exactly what it
 could not show (a step needing a model it could not reach, a wait for an outside event, rows an outside read failed for). The
 dry run's journal is kept with the design as the record of what was shown.
+
+## The outcome against the goal (G13)
+
+A finished run of a plan built from a goal says how far it got towards the goal, not only which steps ran: the run view's
+`outcome` gives one sentence ("3 of 5 members had their email; 1 bounced; 1 no address."), the measure behind it (emails, changes,
+rows sent to a destination, or a report), the rows that fell short grouped by why (bounced, refused, in doubt, no address, held for a
+missing field, failed in the other system, left for a person), and what to do next: retry what failed with no effect, correct the
+rows in the source and run again (only those get an email; nothing is sent twice), check the other side for what is in doubt, or
+put a goal that was fully met on a schedule. An email that bounced is not counted as reached in later runs, and it is not sent again
+to the same address.

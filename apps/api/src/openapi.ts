@@ -3160,6 +3160,8 @@ export const openApiDocument = {
       get: {
         summary:
           'Where a constructed workflow’s run stands (ADR 0082; read role): waitingFor with the digest of what each approval shows, and (ADR 0097) cancellation, interrupted, failure, items, delivery, retryOf, retries, retriable',
+        description:
+          'G13: a finished run of a plan built from a goal carries `outcome`: the goal, a `headline` ("3 of 5 members had their email; 1 bounced; 1 no address."), the `measure` (`kind` emails, changes, calls or report; `target`, `reached`, `noun`), the `gaps` by reason with the rows’ labels (at most 20 each), `complete`, and `next` steps (`retry`, `fix_and_run_again`, `check_other_side`, `schedule`, `none`) with what to do.',
         'x-xo-permission': 'read',
         parameters: [
           { name: 'workspaceId', in: 'path', required: true, schema: { type: 'string' } },
