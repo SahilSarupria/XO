@@ -71,6 +71,9 @@ export function WorkSection(props: {
   /** S1-5: the workspace's named workflows, each with its own page. */
   entities?: readonly WorkflowSummaryView[] | undefined;
   onOpenWorkflowPage?: ((workflowId: string) => void) | undefined;
+  /** A desk another screen asked to open (Home's Workflows card); consumed once, then `onDeskOpened` clears it. */
+  openDesk?: string | undefined;
+  onDeskOpened?: () => void;
 }) {
   const here = useMemo(
     () => props.workflows.filter((w) => props.compilation !== undefined && w.compilationId === props.compilation.compilationId),
@@ -95,7 +98,13 @@ export function WorkSection(props: {
   const counts = useMemo(() => countFilters(summaries), [summaries]);
   const needs = useMemo(() => needItems(summaries), [summaries]);
 
-  const [extOpen, setExtOpen] = useState<string | undefined>(undefined);
+  const [extOpen, setExtOpen] = useState<string | undefined>(props.openDesk);
+  const { openDesk, onDeskOpened } = props;
+  useEffect(() => {
+    if (openDesk === undefined) return;
+    setExtOpen(openDesk);
+    onDeskOpened?.();
+  }, [openDesk, onDeskOpened]);
   const [extCount, setExtCount] = useState(0);
   const [filter, setFilter] = useState<FilterKey>('all');
   const [q, setQ] = useState('');

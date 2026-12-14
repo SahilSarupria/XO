@@ -152,7 +152,7 @@ describe('Workflow graph', () => {
     const user = await analysed(new FakeXo());
     await openGraph(user);
     await user.click(screen.getByRole('button', { name: 'Back to Workflows' }));
-    expect(await screen.findByRole('heading', { name: /^workflows$/i })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: /^workflows$/i, level: 1 })).toBeInTheDocument();
   });
 
   it('with no analysis yet, says so instead of drawing anything', async () => {

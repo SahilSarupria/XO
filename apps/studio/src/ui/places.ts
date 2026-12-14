@@ -24,10 +24,10 @@ export interface PlaceInfo {
 
 export const PLACES: readonly PlaceInfo[] = [
   { id: 'home', label: 'Home', hint: 'What needs you now', views: [{ section: 'home', label: 'Home' }], also: ['chat'] },
-  { id: 'inbox', label: 'Inbox', hint: 'Everything waiting for a person', views: [{ section: 'tasks', label: 'Inbox' }] },
+  { id: 'inbox', label: 'Approvals', hint: 'Everything waiting for a person', views: [{ section: 'tasks', label: 'Approvals' }] },
   {
     id: 'work',
-    label: 'Work',
+    label: 'Workflows',
     hint: 'Your workflows: start, preview, approve',
     views: [
       { section: 'work', label: 'Workflows' },

@@ -209,7 +209,7 @@ function Overview(props: Parameters<typeof WorkflowPage>[0] & { w: WorkflowDetai
         <div className="row">
           {w.pendingApprovals.length > 0 ? (
             <Button variant="primary" onClick={props.goToInbox}>
-              Decide in the Inbox
+              Decide in Approvals
             </Button>
           ) : (
             <Button
@@ -298,7 +298,7 @@ function Schedule(props: Parameters<typeof WorkflowPage>[0] & { w: WorkflowDetai
               ))}
             </ul>
             <Button variant="primary" onClick={props.goToInbox}>
-              Decide in the Inbox
+              Decide in Approvals
             </Button>
           </>
         )}

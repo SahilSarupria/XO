@@ -37,7 +37,7 @@ describe('section in the URL', () => {
     await user.click(screen.getByRole('button', { name: /^approvals/i }));
     expect(sectionOf(window.location)).toBe('tasks');
     window.history.back();
-    await screen.findByRole('heading', { name: /^workflows$/i });
+    await screen.findByRole('heading', { name: /^workflows$/i, level: 1 });
     expect(screen.getByRole('button', { name: /^workflows$/i })).toHaveAttribute('aria-current', 'page');
   });
 

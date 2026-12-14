@@ -1,4 +1,4 @@
-import { Suspense, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { Suspense, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { nextStep, summarize } from '../domain/review';
 import type { StartTarget } from '../domain/start';
 import { recordedNotes, standaloneExecutions } from '../domain/work';
@@ -91,7 +91,7 @@ const PAGE_LABEL: Record<View, string> = {
   xo: 'XO',
   workspaces: 'Workspaces',
   work: 'Workflows',
-  tasks: 'Inbox',
+  tasks: 'Approvals',
   activity: 'Activity',
   setup: 'My XOs',
   processes: 'Processes',
@@ -128,6 +128,8 @@ export function WorkspaceView(props: {
   const [view, setView, replaceView, openWorkflow, openRun] = useSectionRoute(ws);
   const [setupView, setSetupView] = useState<SetupView>('documents');
   const [settingsTab, setSettingsTab] = useState<SettingsTab>(props.initialSettingsTab ?? 'General');
+  const [deskToOpen, setDeskToOpen] = useState<string | undefined>(undefined);
+  const clearDeskToOpen = useCallback(() => setDeskToOpen(undefined), []);
   const [pickedCompilation, setPickedCompilation] = useState<string | undefined>();
   /** A Builder-only screen that was asked for in User mode: explained on Home instead of silently dropped. */
   const [blocked, setBlocked] = useState<Section | undefined>();
@@ -699,6 +701,8 @@ export function WorkspaceView(props: {
               <WorkSection
                 entities={loadedValue(entities.state)?.workflows}
                 onOpenWorkflowPage={(id) => openWorkflow(id)}
+                openDesk={deskToOpen}
+                onDeskOpened={clearDeskToOpen}
                 workspaceId={ws}
                 compilation={activeCompilation}
                 workflows={workflowList}
@@ -1006,6 +1010,10 @@ export function WorkspaceView(props: {
           readyForReview={summary?.readyForReview ?? 0}
           latestDocument={latestDocument}
           goTo={goToTarget}
+          onOpenDesk={(id) => {
+            setDeskToOpen(id);
+            goToTarget('workflows');
+          }}
           dock={dock}
           notices={notices}
           onCloseChat={() => {
@@ -1032,7 +1040,7 @@ export function WorkspaceView(props: {
     { id: 'setup', label: 'Go to Sources', run: () => setView(sourcesHome) },
     { id: 'knowledge', label: 'Go to Knowledge', run: () => setView('whatxoknows') },
     { id: 'create', label: 'Create XO', run: () => setView('create') },
-    { id: 'tasks', label: 'Go to Inbox', run: () => setView('tasks') },
+    { id: 'tasks', label: 'Go to Approvals', run: () => setView('tasks') },
     { id: 'executions', label: 'Go to Executions', run: () => setView('executions') },
     { id: 'library', label: 'Go to Library', run: () => setView('library') },
     { id: 'activity', label: 'Go to Activity', run: () => setView('activity') },

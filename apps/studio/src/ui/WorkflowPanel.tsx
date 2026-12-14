@@ -347,7 +347,7 @@ export function WorkflowPanel(props: {
             {latestActive !== undefined ? (
               // Disabled while a start settles, so the second click of a double click does not land on this button and navigate away.
               <Button variant="primary" disabled={busy} onClick={latestActive.pendingApprovals > 0 ? props.goToTasks : props.goToActivity}>
-                {latestActive.pendingApprovals > 0 ? 'Decide in the Inbox' : 'See progress'}
+                {latestActive.pendingApprovals > 0 ? 'Decide in Approvals' : 'See progress'}
               </Button>
             ) : active !== undefined && runView !== undefined ? (
               <Button

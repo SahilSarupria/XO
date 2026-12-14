@@ -24,7 +24,7 @@ async function waitingDecision(api: FakeXo) {
   await screen.findByText(/settlement amount must be recorded/i);
   await openScreen(user, 'Work');
   await user.click(await findStart(user));
-  await screen.findByRole('region', { name: 'Inbox' });
+  await screen.findByRole('region', { name: 'Approvals' });
   return user;
 }
 

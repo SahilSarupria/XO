@@ -94,7 +94,7 @@ describe('S1-5 a workflow has its own page', () => {
         .getAllByRole('tab')
         .map((t) => t.textContent),
     ).toEqual(['Overview', 'Runs', 'Learning', 'Schedule and approvals', 'Setup', 'History']);
-    expect(screen.getByRole('button', { name: 'Decide in the Inbox' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Decide in Approvals' })).toBeInTheDocument();
     await user.click(within(tabs).getByRole('tab', { name: 'Runs' }));
     expect(await screen.findByText('Done')).toBeInTheDocument();
     expect(window.location.pathname).toMatch(/\/runs$/);
@@ -124,7 +124,7 @@ describe('S1-5 a workflow has its own page', () => {
       }),
     ];
     await open(api, `/work/${ID}`);
-    expect(await screen.findByText('One decision waits for a person in the Inbox.')).toBeInTheDocument();
+    expect(await screen.findByText('One decision waits for a person in Approvals.')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Start this workflow' })).toBeNull();
   });
 });

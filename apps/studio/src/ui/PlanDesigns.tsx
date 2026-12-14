@@ -6,7 +6,7 @@
  * Once in use, a run gathers the records, drafts the emails, and waits: the person reads every email and approves or not. Nothing
  * goes while sending is off, and each email goes once.
  */
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { ApiProblem } from '../platform/client';
 import type {
   ClassificationView,
@@ -456,7 +456,18 @@ function ChangesToApprove(props: { summary: string; onDecide: (action: 'approve'
   );
 }
 
-export function PlanWorkflow(props: { workspaceId: string; workflow: ConstructedWorkflowView; canManage: boolean; startNow?: boolean }) {
+export function PlanWorkflow(props: {
+  workspaceId: string;
+  workflow: ConstructedWorkflowView;
+  canManage: boolean;
+  startNow?: boolean;
+  /** Opens this run at once (Approvals: the run that waits for a person). */
+  openRunId?: string;
+  /** Only the run and its decision: no starting, pausing or other runs (Approvals shows it this way). */
+  decideOnly?: boolean;
+  /** After a decision is recorded, so the screen around it can refresh. */
+  onDecided?: () => void;
+}) {
   const { client } = useSession();
   const w = props.workflow;
   const [run, setRun] = useState<ConstructedRunView | undefined>(undefined);
@@ -517,6 +528,7 @@ export function PlanWorkflow(props: { workspaceId: string; workflow: Constructed
     const again = await client.constructedRun(props.workspaceId, w.workflowId, run.runId);
     await show(again.ok ? again.value.run : r.value.run);
     runs.reload();
+    props.onDecided?.();
   };
   const setSending = async (state: 'on' | 'off') => {
     setProblem(undefined);
@@ -537,6 +549,12 @@ export function PlanWorkflow(props: { workspaceId: string; workflow: Constructed
     saveText(`${w.name.replace(/[^A-Za-z0-9 _-]+/g, '').trim() || 'table'}.csv`, r.value);
   };
 
+  const { openRunId } = props;
+  useEffect(() => {
+    if (openRunId !== undefined) void open(openRunId);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once, for the run asked for
+  }, [openRunId]);
+
   const waiting = run?.waitingFor[0];
   const drafts = emails?.drafts ?? [];
   const sendingOn = (emails?.sending.state ?? loadedValue(sendingNow.state)) === 'on';
@@ -548,7 +566,7 @@ export function PlanWorkflow(props: { workspaceId: string; workflow: Constructed
   ].filter((x) => x !== '');
   return (
     <div className="plan-run">
-      {auto !== undefined ? (
+      {auto !== undefined && props.decideOnly !== true ? (
         <div className="plan-sending" role="group" aria-label="When it runs">
           <span>
             {auto.paused
@@ -561,7 +579,7 @@ export function PlanWorkflow(props: { workspaceId: string; workflow: Constructed
           </Button>
         </div>
       ) : null}
-      {waitingRuns.length > 0 ? (
+      {waitingRuns.length > 0 && props.decideOnly !== true ? (
         <div className="plan-approve" role="group" aria-label="Runs waiting for you">
           <p>
             <strong>{plural(waitingRuns.length, 'run')} waiting for you.</strong>
@@ -575,16 +593,18 @@ export function PlanWorkflow(props: { workspaceId: string; workflow: Constructed
           </div>
         </div>
       ) : null}
-      <div className="cmp-actions">
-        <Button variant={run === undefined ? 'primary' : 'secondary'} onClick={() => start()}>
-          {run === undefined ? 'Run it now' : 'Run it again'}
-        </Button>
-        {run !== undefined && w.keepsTable === true ? (
-          <Button variant="quiet" onClick={() => download()}>
-            Download the table
+      {props.decideOnly === true ? null : (
+        <div className="cmp-actions">
+          <Button variant={run === undefined ? 'primary' : 'secondary'} onClick={() => start()}>
+            {run === undefined ? 'Run it now' : 'Run it again'}
           </Button>
-        ) : null}
-      </div>
+          {run !== undefined && w.keepsTable === true ? (
+            <Button variant="quiet" onClick={() => download()}>
+              Download the table
+            </Button>
+          ) : null}
+        </div>
+      )}
       {run !== undefined && emails === undefined && run.state !== 'completed' ? <Spinner label="Reading the run" /> : null}
       {run !== undefined && emails !== undefined ? (
         <div className="plan-result" aria-label="This run">

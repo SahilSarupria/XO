@@ -65,7 +65,7 @@ function Exceptions(props: { workspaceId: string; definitionId: string; onOpenIn
               {props.onOpenInbox !== undefined ? (
                 <div className="row">
                   <Button variant="secondary" onClick={props.onOpenInbox}>
-                    Open the Inbox
+                    Open Approvals
                   </Button>
                 </div>
               ) : null}

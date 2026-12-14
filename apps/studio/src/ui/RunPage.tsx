@@ -68,7 +68,7 @@ export function RunPage(props: {
           {run.pendingApprovals > 0 ? (
             <div className="row">
               <Button variant="secondary" onClick={props.onOpenTasks}>
-                Open in the Inbox
+                Open in Approvals
               </Button>
             </div>
           ) : null}

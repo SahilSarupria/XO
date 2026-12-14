@@ -89,7 +89,7 @@ describe('app frame', () => {
     expect(screen.getByRole('heading', { name: 'Home', level: 1 })).toBeInTheDocument();
     await openScreen(user, 'Work');
     expect(screen.getByRole('button', { name: 'Workflows' })).toHaveAttribute('aria-current', 'page');
-    expect(screen.getByRole('heading', { name: 'Work', level: 1 })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Workflows', level: 1 })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Home' })).not.toHaveAttribute('aria-current');
   });
 

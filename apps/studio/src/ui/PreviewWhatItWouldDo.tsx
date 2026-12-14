@@ -38,7 +38,7 @@ export function PreviewWhatItWouldDo(props: {
       return;
     }
     setNote(
-      `Nothing was sent, started or approved. The preview covers ${p.value.total} ${p.value.total === 1 ? 'item' : 'items'}; a reviewer can look at it in the Inbox.`,
+      `Nothing was sent, started or approved. The preview covers ${p.value.total} ${p.value.total === 1 ? 'item' : 'items'}; a reviewer can look at it in Approvals.`,
     );
   };
 

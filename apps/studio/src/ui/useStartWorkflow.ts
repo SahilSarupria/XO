@@ -62,7 +62,7 @@ export function useStartWorkflow(args: {
       info:
         p.value.counts.not_exact > 0
           ? `XO prepared a preview of ${p.value.total} items, but ${p.value.counts.not_exact} cannot be shown exactly, so it cannot be approved as a batch. Nothing was sent.`
-          : `Nothing was sent yet. XO prepared a preview of exactly what this would do (${p.value.total} ${p.value.total === 1 ? 'item' : 'items'}${exceptions > 0 ? `, ${exceptions} needing attention` : ''}${p.value.itemsSource !== undefined ? `, from ${p.value.itemsSource.label} in ${p.value.itemsSource.connectionName}${p.value.itemsSource.excludedRows > 0 ? `; ${p.value.itemsSource.excludedRows} left out` : ''}` : ''}). A reviewer approves it in the Inbox, and it starts from there.`,
+          : `Nothing was sent yet. XO prepared a preview of exactly what this would do (${p.value.total} ${p.value.total === 1 ? 'item' : 'items'}${exceptions > 0 ? `, ${exceptions} needing attention` : ''}${p.value.itemsSource !== undefined ? `, from ${p.value.itemsSource.label} in ${p.value.itemsSource.connectionName}${p.value.itemsSource.excludedRows > 0 ? `; ${p.value.itemsSource.excludedRows} left out` : ''}` : ''}). A reviewer approves it in Approvals, and it starts from there.`,
     });
   }
 

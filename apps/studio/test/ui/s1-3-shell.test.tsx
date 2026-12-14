@@ -58,7 +58,7 @@ describe('addresses', () => {
   });
 
   it('every screen belongs to exactly one of the seven places', () => {
-    expect(PLACES.map((p) => p.label)).toEqual(['Home', 'Inbox', 'Work', 'Sources', 'Knowledge', 'Activity', 'Settings']);
+    expect(PLACES.map((p) => p.label)).toEqual(['Home', 'Approvals', 'Workflows', 'Sources', 'Knowledge', 'Activity', 'Settings']);
     for (const s of SECTIONS) {
       const homes = PLACES.filter((p) => p.views.some((v) => v.section === s) || (p.also ?? []).includes(s));
       expect(
@@ -206,7 +206,7 @@ describe('phone bottom bar (under 600 px)', () => {
       removeEventListener: () => {},
     }));
 
-  it('holds Home, Inbox, Work, Activity and More; More opens every other place and the workspace menu', async () => {
+  it('holds Home, Approvals, Workflows, Activity and More; More opens every other place and the workspace menu', async () => {
     phone();
     const user = await open(new FakeXo());
     const bar = screen.getByRole('navigation', { name: 'Main places' });
@@ -214,11 +214,11 @@ describe('phone bottom bar (under 600 px)', () => {
       within(bar)
         .getAllByRole('button')
         .map((b) => b.querySelector('.bottom-label')?.textContent),
-    ).toEqual(['Home', 'Inbox', 'Work', 'Activity', 'More']);
+    ).toEqual(['Home', 'Approvals', 'Workflows', 'Activity', 'More']);
     expect(within(bar).getByRole('button', { name: 'Home' })).toHaveAttribute('aria-current', 'page');
     expect(screen.queryByRole('button', { name: 'Menu' })).not.toBeInTheDocument(); // the drawer button is replaced
     expect(document.documentElement.dataset['bottomBar']).toBe('on');
-    await user.click(within(bar).getByRole('button', { name: 'Work' }));
+    await user.click(within(bar).getByRole('button', { name: 'Workflows' }));
     expect(sectionOf(window.location)).toBe('work');
     const more = within(bar).getByRole('button', { name: 'More' });
     expect(more).toHaveAttribute('aria-expanded', 'false');

@@ -85,7 +85,7 @@ export function SchedulePicker(props: {
           schedule: { everyMinutes: m, certificateId: cert.value.certificateId },
         });
         if (!r.ok) return setProblem(r.problem);
-        setDone(`Done. ${describeEvery(m)}, while XO is running. Each run waits in the Inbox if it needs approval.`);
+        setDone(`Done. ${describeEvery(m)}, while XO is running. Each run waits in Approvals if it needs approval.`);
       }
       controls.reload();
       props.onChanged();

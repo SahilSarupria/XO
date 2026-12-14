@@ -216,7 +216,7 @@ export function describeProblem(p: ApiProblem): ProblemView {
     return {
       title: 'A person must approve this batch first',
       body: 'This workflow sends or changes things, so it starts only from a batch a reviewer approved. Nothing was sent.',
-      next: 'Prepare a preview of the batch; a reviewer approves it in the Inbox, then it can start.',
+      next: 'Prepare a preview of the batch; a reviewer approves it in Approvals, then it can start.',
     };
   }
   if (p.code === 'XO_BATCH_APPROVAL_REFUSED') {

@@ -6,6 +6,7 @@ import type { Workspace } from '../platform/wire';
 import type { AuditEntry, AuditResult } from '../platform/wire-studio';
 import { Badge, Button, EmptyState, formatWhen, loadedValue, ProblemNotice, Skeleton, useLoad } from './primitives';
 import { useSession } from './session';
+import { eventWords } from '../domain/auditWords';
 
 const RESULT: Record<AuditResult, { text: string; tone: 'success' | 'warning' | 'danger' | 'neutral' }> = {
   succeeded: { text: 'Completed', tone: 'success' },
@@ -16,41 +17,6 @@ const RESULT: Record<AuditResult, { text: string; tone: 'success' | 'warning' | 
   escalated: { text: 'Escalated', tone: 'warning' },
 };
 
-const EVENT: Record<string, string> = {
-  'workspace.created': 'Created workspace',
-  'workspace.updated': 'Updated workspace',
-  'member.added': 'Added a member',
-  'member.role_changed': 'Changed a role',
-  'member.removed': 'Removed a member',
-  'settings.updated': 'Changed settings',
-  'source.uploaded': 'Uploaded a document',
-  'source.imported': 'Imported a document from a link',
-  'source.extracted': 'Opened an attachment from an email',
-  'source.deleted': 'Deleted a document',
-  'source.synced': 'Read a file from a connected folder',
-  'source.retired': 'A document version stopped being current',
-  'source_connection.created': 'Connected a folder',
-  'source_connection.synced': 'Synced a connected folder',
-  'source_connection.changed': 'Changed a connected folder',
-  'source_connection.retired': 'Disconnected a folder',
-  'source_connection.role_decided': 'Confirmed what a file is',
-  'compilation.started': 'Analysed a document',
-  'capability.approved': 'Approved a capability',
-  'execution.created': 'Ran a capability',
-  'execution.test_run': 'Test run',
-  'human_task.resolved': 'Decided a review',
-  'human_task.info_requested': 'Asked for more information',
-  'workflow.started': 'Started a process',
-  'workflow.resumed': 'Resumed a process',
-  'workflow.definition_saved': 'Saved a workflow draft',
-  'workflow.definition_deleted': 'Deleted a workflow draft',
-  'xo.published': 'Published an XO',
-  'xo.installed': 'Installed an XO',
-  'xo.uninstalled': 'Uninstalled an XO',
-  'chat.message': 'Chatted with Ask XO',
-  'access.denied': 'Was refused',
-  'audit.exported': 'Exported the audit log',
-};
 const RUN_EVENTS = new Set(['execution.created', 'execution.test_run', 'workflow.started', 'workflow.resumed', 'compilation.started']);
 
 type Filter = 'all' | 'publishing' | 'denied' | 'runs';
@@ -157,7 +123,7 @@ export function AuditScreen(props: { workspace: Workspace; onManageMembers: () =
                           {e.actor.displayName ?? e.actor.identityId}
                           {e.actor.role !== undefined ? <span className="muted small"> · {e.actor.role}</span> : null}
                         </span>
-                        <span role="cell">{EVENT[e.event] ?? e.event}</span>
+                        <span role="cell">{eventWords(e.event)}</span>
                         <span role="cell" className="mono small">
                           {e.target?.label ?? e.target?.id ?? '—'}
                         </span>

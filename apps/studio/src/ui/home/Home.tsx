@@ -16,7 +16,11 @@ import type { Capability, Compilation, Source, Workflow, WorkflowRun } from '../
 import type { AuditEntry } from '../../platform/wire-studio';
 import type { WorkspaceRunView } from '../../platform/wire-workflows';
 import type { PlanWaitingView } from '../../platform/wire-constructed';
-import { formatWhen } from '../primitives';
+import { formatAgo, loadedValue, When } from '../primitives';
+import { eventWords } from '../../domain/auditWords';
+import { useQuery, wsKey } from '../../platform/query';
+import type { BusinessMapView } from '../../platform/wire-business';
+import type { ExtensionView } from '../../platform/wire-ledgers';
 import { ChatLog, ChatProblem, LIFECYCLE_WORDS } from '../ChatScreen';
 import { AnswerCard, AskTurns, type AskActions } from '../AskTurns';
 import { runTitle } from '../RunCard';
@@ -51,6 +55,8 @@ export interface HomeProps {
   readonly readyForReview: number;
   readonly latestDocument: string | undefined;
   readonly goTo: (target: StartTarget) => void;
+  /** Opens one desk (a workflow set up from a goal) on the Workflows page. */
+  readonly onOpenDesk?: (extensionId: string) => void;
   readonly onOpenRun: (run: WorkflowRun) => void;
   readonly goToActivity: () => void;
   /** Ask XO's state, shared with every other screen. */
@@ -61,11 +67,24 @@ export interface HomeProps {
   readonly notices?: ReactNode;
 }
 
-const STARTERS = [
-  'Send this week’s renewal notices',
-  'Check claim CL-4471 against its policy',
-  'Pay the invoices that match their purchase orders',
-] as const;
+/** Ways to start that fit any business; the workspace's own ideas (from its business map) come first when there are some. */
+const GENERAL_STARTERS: readonly Starter[] = [
+  { label: 'What needs my attention today?', ask: 'What needs my attention today?' },
+  { label: 'What could XO take off my plate?', ask: 'What work could XO take off my plate, from what it has read so far?' },
+  { label: 'What did XO understand from my documents?', ask: 'What did XO understand from my documents?' },
+];
+interface Starter {
+  readonly label: string;
+  readonly ask: string;
+}
+function startersFrom(map: BusinessMapView | undefined): readonly Starter[] {
+  const ideas = (map?.candidates ?? [])
+    .filter((c) => c.composable)
+    .sort((a, b) => a.rank - b.rank)
+    .slice(0, 2)
+    .map((c) => ({ label: `Automate “${c.title}”`, ask: c.goal }));
+  return [...ideas, ...GENERAL_STARTERS].slice(0, 3);
+}
 
 interface Need {
   readonly key: string;
@@ -101,11 +120,6 @@ function useAudit(workspaceId: string, enabled: boolean): { events: readonly Aud
   return s;
 }
 
-const words = (event: string): string => {
-  const t = event.replace(/[._-]+/g, ' ').trim();
-  return t.charAt(0).toUpperCase() + t.slice(1);
-};
-
 /**
  * Home (design: XO Forge Home). Closed: the greeting, the box you ask XO in, and below it your workspace (what needs you, what
  * is running, what XO knows, what XO wants to learn, what was recorded). Open: the conversation in the content area, with the
@@ -120,6 +134,10 @@ export function Home(props: HomeProps) {
   const snap = useHomeSnap({ enabled: !dock.open && !props.loading, dash, topOffset: 56 });
   const [away, setAway] = useState(false);
   const audit = useAudit(props.workspaceId, props.canAudit);
+  const { client } = useSession();
+  const desks = loadedValue(useQuery(wsKey(props.workspaceId, 'extensions'), () => client.extensions(props.workspaceId)).state) ?? [];
+  const map = loadedValue(useQuery(wsKey(props.workspaceId, 'business-map'), () => client.businessMap(props.workspaceId)).state);
+  const starters = useMemo(() => startersFrom(map), [map]);
 
   // The top bar and the floating box appear once the greeting has scrolled out of view.
   useEffect(() => {
@@ -135,7 +153,7 @@ export function Home(props: HomeProps) {
 
   const name = firstNameOf(props.email);
   const rt = props.runtimeRuns;
-  const model = useMemo(() => buildModel(props), [props]);
+  const model = useMemo(() => buildModel(props, desks), [props, desks]);
 
   // What the box may offer from an answer card depends on how careful XO was asked to be. Nothing here runs anything: a chat
   // answer only ever opens a screen or prepares a proposal, and the person approves on that screen.
@@ -216,10 +234,10 @@ export function Home(props: HomeProps) {
                   <h2>What should XO do?</h2>
                   <p>Describe an outcome, ask a question or check a decision. XO shows its plan and waits for you before it acts.</p>
                   <ul className="bare-list">
-                    {STARTERS.map((s) => (
-                      <li key={s}>
-                        <button type="button" className="hm-starter" onClick={() => send(s)}>
-                          {s}
+                    {starters.map((s) => (
+                      <li key={s.label}>
+                        <button type="button" className="hm-starter" title={s.ask} onClick={() => send(s.ask)}>
+                          {s.label}
                           <G name="send" size={16} />
                         </button>
                       </li>
@@ -298,8 +316,8 @@ export function Home(props: HomeProps) {
                 <p className="hm-step-n">Step 1 of 5</p>
                 <h2>Start by connecting something XO can learn from</h2>
                 <p>
-                  A folder of policies, a claims system or a shared drive works well. XO reads it and keeps the evidence for everything it
-                  finds.
+                  Your procedures, a spreadsheet you work from or a shared drive works well. XO reads it and keeps the evidence for
+                  everything it finds.
                 </p>
                 <button type="button" className="hm-primary" onClick={() => props.goTo('documents')}>
                   Connect a source
@@ -308,10 +326,10 @@ export function Home(props: HomeProps) {
               </div>
             ) : (
               <ul className="hm-starters bare-list" aria-label="Ways to start">
-                {STARTERS.map((s) => (
-                  <li key={s}>
-                    <button type="button" className="hm-starter-chip" onClick={() => startWith(s)}>
-                      {s}
+                {starters.map((s) => (
+                  <li key={s.label}>
+                    <button type="button" className="hm-starter-chip" title={s.ask} onClick={() => startWith(s.ask)}>
+                      {s.label}
                     </button>
                   </li>
                 ))}
@@ -379,7 +397,7 @@ export function Home(props: HomeProps) {
                 title="Workflows"
                 empty={
                   rows.length === 0 && !props.incomplete
-                    ? 'No workflows have run yet. Ask XO for an outcome above and it will show its plan first.'
+                    ? 'No workflows yet. Ask XO for an outcome above and it will show its plan first.'
                     : undefined
                 }
                 action={
@@ -431,7 +449,7 @@ export function Home(props: HomeProps) {
                   const k = knowledgeOf(s, props.compilations);
                   return (
                     <div key={s.sourceId} className="hm-row hm-row-src">
-                      <p className="hm-row-title hm-ellipsis" title={s.originalFilename}>
+                      <p className="hm-row-title hm-clamp" title={s.originalFilename}>
                         {s.originalFilename}
                       </p>
                       <Pill tone={k.tone}>{k.label}</Pill>
@@ -473,11 +491,11 @@ export function Home(props: HomeProps) {
                     </span>
                     <div>
                       <p className="hm-row-title">
-                        {words(e.event)}
+                        {eventWords(e.event)}
                         {e.target?.label !== undefined ? ` · ${e.target.label}` : ''}
                       </p>
-                      <p className="hm-mono">
-                        #{e.seq} · {formatWhen(e.at)}
+                      <p className="hm-row-sub">
+                        <When iso={e.at} />
                       </p>
                     </div>
                   </div>
@@ -610,7 +628,27 @@ function firstSentence(summary: string): string {
   return (end > 0 ? s.slice(0, end) : s).slice(0, 140);
 }
 
-function buildModel(p: HomeProps): { needs: Need[]; rows: Row[]; running: number; firstRun: boolean } {
+function deskRow(d: ExtensionView, p: HomeProps): Row {
+  const paused = d.lifecycle?.published === 'paused';
+  const pill = paused ? 'Paused' : d.unrouted > 0 ? 'Needs you' : d.lastRunAt !== undefined ? 'Up to date' : 'Ready';
+  const tone: Tone = paused ? 'pause' : d.unrouted > 0 ? 'wait' : 'ok';
+  return {
+    key: `desk-${d.extensionId}`,
+    name: tidyName(d.name, 60),
+    tone,
+    pill,
+    sub:
+      d.unrouted > 0
+        ? `${d.unrouted === 1 ? 'A document' : `${d.unrouted} documents`} XO could not place`
+        : d.lastRunAt !== undefined
+          ? `Brought up to date ${formatAgo(d.lastRunAt)}`
+          : 'Not brought up to date yet',
+    action: 'Open',
+    go: () => (p.onOpenDesk !== undefined ? p.onOpenDesk(d.extensionId) : p.goTo('workflows')),
+  };
+}
+
+function buildModel(p: HomeProps, desks: readonly ExtensionView[]): { needs: Need[]; rows: Row[]; running: number; firstRun: boolean } {
   const rt = p.runtimeRuns;
   const rtWaiting = rt.filter((r) => r.pendingApprovals > 0);
   const rtActive = rt.filter((r) => runtimeRunBucket(r) === 'running');
@@ -680,11 +718,12 @@ function buildModel(p: HomeProps): { needs: Need[]; rows: Row[]; running: number
       key: 'approval',
       title: blocked.length === 1 ? 'A workflow needs your approval first' : `${blocked.length} workflows need your approval first`,
       sub: 'XO will not run these steps until you approve them.',
-      action: 'Review rules',
+      action: 'Review and approve',
       go: () => p.goTo('rules'),
     });
 
   const rows: Row[] = [
+    ...desks.filter((d) => d.unrouted > 0).map((d) => deskRow(d, p)),
     ...rtWaiting.map((r): Row => ({
       key: r.runId,
       name: tidyName(r.name, 60),
@@ -740,7 +779,8 @@ function buildModel(p: HomeProps): { needs: Need[]; rows: Row[]; running: number
       action: 'Open',
       go: () => p.onOpenRun(r),
     })),
+    ...desks.filter((d) => d.unrouted === 0).map((d) => deskRow(d, p)),
   ];
-  const firstRun = !p.incomplete && p.runs.length === 0 && rt.length === 0 && p.sources.length === 0;
+  const firstRun = !p.incomplete && p.runs.length === 0 && rt.length === 0 && p.sources.length === 0 && desks.length === 0;
   return { needs, rows, running: inProgress.length + rtActive.length, firstRun };
 }

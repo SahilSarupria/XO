@@ -30,7 +30,7 @@ async function signedIn(api: FakeXo) {
 async function inbox(api: FakeXo) {
   const user = await signedIn(api);
   await openScreen(user, 'Tasks');
-  await screen.findByRole('region', { name: 'Inbox' });
+  await screen.findByRole('region', { name: 'Approvals' });
   return user;
 }
 
@@ -123,7 +123,7 @@ describe('the control surface', () => {
     };
     const user = await startPerItem(api);
     expect(
-      await screen.findByText(/from each client's certificate in Renewals; 1 left out\)\. A reviewer approves it in the Inbox/),
+      await screen.findByText(/from each client's certificate in Renewals; 1 left out\)\. A reviewer approves it in Approvals/),
     ).toBeInTheDocument();
     expect(api.previews.map((p) => p.items)).toEqual([{ connectionId: `scn_${'1'.repeat(24)}`, proposalId: `rol_${'2'.repeat(16)}` }]);
     // The reviewer sees where the items came from and who was left out, and why.
@@ -284,7 +284,7 @@ describe('the control surface', () => {
       decisions: [],
     });
     const user = await inbox(api);
-    const region = await screen.findByRole('region', { name: 'Inbox' });
+    const region = await screen.findByRole('region', { name: 'Approvals' });
     expect(region).toHaveAttribute('data-view', 'list');
     await user.click(within(await screen.findByRole('list', { name: /waiting for a person/i })).getByText('Check the overnight messages'));
     expect(region).toHaveAttribute('data-view', 'detail');

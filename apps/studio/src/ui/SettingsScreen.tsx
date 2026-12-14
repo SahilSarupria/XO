@@ -555,7 +555,7 @@ function NotificationsTab(props: { workspace: Workspace }) {
   const ed = useSettingsEditor(props.workspace);
   return (
     <>
-      <p className="muted small">Notifications appear inside Studio (in the Inbox). There is no email, push or webhook delivery.</p>
+      <p className="muted small">Notifications appear inside Studio, in Approvals. There is no email, push or webhook delivery.</p>
       <Feedback ed={ed} />
       {ed.current !== undefined ? <NotificationsForm key={ed.current.settings.revision} view={ed.current} ed={ed} /> : null}
     </>

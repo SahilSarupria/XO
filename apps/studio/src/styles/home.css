@@ -727,17 +727,27 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+/* Long names wrap to a second line before they are cut. */
+.hm-clamp {
+  display: -webkit-box;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
 .hm-row-sub {
   margin: 2px 0 0;
   font-size: 13px;
   color: var(--text-2);
 }
 .hm-row-src {
+  flex-wrap: wrap;
+  row-gap: 6px;
   padding: 10px 12px;
   justify-content: space-between;
 }
 .hm-row-src .hm-row-title {
-  flex: 1;
+  flex: 1 1 11rem;
   min-width: 0;
   font-weight: 500;
   font-size: 13.5px;

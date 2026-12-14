@@ -114,7 +114,7 @@ export function ActivitySection(props: {
         <p className="notice notice-warning" role="status">
           {waiting} {waiting === 1 ? 'decision is' : 'decisions are'} waiting for a person.{' '}
           <button type="button" className="crumb-link" onClick={props.onOpenTasks}>
-            Open the Inbox to decide
+            Open Approvals to decide
           </button>
         </p>
       ) : null}
@@ -204,8 +204,8 @@ export function ActivitySection(props: {
                   </p>
                   {r.pendingApprovals > 0 ? (
                     <div className="row">
-                      <Button variant="secondary" aria-label={`Open in the Inbox: ${tidyName(r.name)}`} onClick={props.onOpenTasks}>
-                        Open in the Inbox
+                      <Button variant="secondary" aria-label={`Open in Approvals: ${tidyName(r.name)}`} onClick={props.onOpenTasks}>
+                        Open in Approvals
                       </Button>
                     </div>
                   ) : null}

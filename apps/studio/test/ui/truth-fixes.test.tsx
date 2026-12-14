@@ -53,7 +53,7 @@ describe('S1-0 truth fixes', () => {
     const runs = await screen.findByRole('list', { name: 'Runs' });
     expect(within(runs).getByRole('heading', { name: 'Record before payment' })).toBeInTheDocument();
     expect(within(runs).getByText('Waiting for a person (1 decision)')).toBeInTheDocument();
-    expect(within(runs).getByRole('button', { name: /open in the inbox: record before payment/i })).toBeInTheDocument();
+    expect(within(runs).getByRole('button', { name: /open in approvals: record before payment/i })).toBeInTheDocument();
     expect(screen.queryByText('Nothing has been run yet')).not.toBeInTheDocument();
     expect(screen.queryByText(/planned \(P1\.0\)/)).not.toBeInTheDocument();
     expect(screen.queryByText(/not an audit record/i)).not.toBeInTheDocument();
@@ -94,7 +94,7 @@ describe('S1-0 truth fixes', () => {
     const panel = screen.getByRole('dialog');
     await waitFor(() => expect(within(panel).getByText(/waiting for a person \(1 decision\), started/i)).toBeInTheDocument());
     expect(within(panel).queryByText(/nothing is running/i)).not.toBeInTheDocument();
-    await waitFor(() => expect(within(panel).getByRole('button', { name: 'Decide in the Inbox' })).toBeEnabled());
+    await waitFor(() => expect(within(panel).getByRole('button', { name: 'Decide in Approvals' })).toBeEnabled());
     expect(within(panel).queryByRole('button', { name: /start this workflow/i })).not.toBeInTheDocument();
   });
 

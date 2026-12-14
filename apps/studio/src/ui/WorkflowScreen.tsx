@@ -154,7 +154,7 @@ export function WorkflowEditor(props: {
               className="chat-link"
               onClick={active.status === 'waiting_for_human' || active.status === 'interrupted' ? props.goToTasks : props.goToActivity}
             >
-              {active.status === 'waiting_for_human' || active.status === 'interrupted' ? 'Continue in Inbox' : 'See progress'}
+              {active.status === 'waiting_for_human' || active.status === 'interrupted' ? 'Continue in Approvals' : 'See progress'}
             </button>
           </p>
         ) : !ready.canStart && ready.reason !== undefined ? (

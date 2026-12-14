@@ -14,7 +14,8 @@ import type { Capability, Execution, WorkflowRun } from '../platform/wire';
 import { ActionNoticeView, Confirmation, useGuardedAction, type ActionNotice } from './actions';
 import { can, whyNot } from '../domain/access';
 import type { WorkspaceRole } from '../platform/wire';
-import { Badge, Button, EmptyState, formatWhen, loadedValue, useLoad } from './primitives';
+import { Badge, Button, EmptyState, formatAgo, formatWhen, loadedValue, ProblemNotice, Spinner, useLoad } from './primitives';
+import { PlanWorkflow } from './PlanDesigns';
 import { useQuery, wsKey } from '../platform/query';
 import { DoneList, InfoThread, NotificationsPanel } from './InboxExtras';
 import { NoteField } from './NoteField';
@@ -100,6 +101,13 @@ export function TasksSection(props: {
 
   /** One list for everything waiting on a person. The detail pane always shows the platform's own record for the chosen item. */
   const items: InboxItem[] = [
+    ...(props.planWaiting ?? []).map((w): InboxItem => ({
+      key: `plan:${w.runId}:${w.approvalId}`,
+      title: tidyName(w.name),
+      sub: `Changes to approve \u00b7 ${formatAgo(w.at)}`,
+      badge: 'Approve the changes',
+      plan: w,
+    })),
     ...(runtime?.standing.proposals ?? []).map((sp): InboxItem => ({
       key: `standing:${sp.standingApprovalId}`,
       title: 'Let a workflow run without asking each time',
@@ -166,12 +174,12 @@ export function TasksSection(props: {
   const justDecided = finished.filter((f) => !tasks.some((t) => t.workflowExecutionId === f.workflowExecutionId));
 
   return (
-    <div className="ib" role="region" aria-label="Inbox" data-view={view}>
+    <div className="ib" role="region" aria-label="Approvals" data-view={view}>
       <div className="ib-list">
-        <p className="ib-title">Inbox</p>
-        <div className="ib-chips" role="group" aria-label="Inbox view">
+        <h2 className="ib-title">Approvals</h2>
+        <div className="ib-chips" role="group" aria-label="Show">
           <button type="button" className="ib-chip" aria-pressed={tab === 'needs'} onClick={() => setTab('needs')}>
-            Needs review {items.length + (props.planWaiting ?? []).length}
+            Needs review {items.length}
           </button>
           {meta !== undefined ? (
             <button type="button" className="ib-chip" aria-pressed={tab === 'done'} onClick={() => setTab('done')}>
@@ -221,21 +229,6 @@ export function TasksSection(props: {
             ))}
           </ul>
         ) : null}
-        {tab === 'needs' && (props.planWaiting ?? []).length > 0 ? (
-          <>
-            <h2 className="ib-sub">Workflows built from a goal</h2>
-            <ul className="ib-rows" aria-label="Workflows waiting for a person">
-              {props.planWaiting!.map((w) => (
-                <li key={`${w.runId}-${w.approvalId}`}>
-                  <button type="button" className="ib-row" onClick={() => props.onOpenWork?.()}>
-                    <span className="ib-row-title">{w.name}</span>
-                    <span className="ib-row-sub">Changes to approve · {formatWhen(w.at)} · review them on the workflow’s card</span>
-                  </button>
-                </li>
-              ))}
-            </ul>
-          </>
-        ) : null}
         {tab === 'needs' && justDecided.length > 0 ? (
           <>
             <h2 className="ib-sub">Just decided</h2>
@@ -253,7 +246,7 @@ export function TasksSection(props: {
       </div>
       <div className="ib-detail">
         <button type="button" className="btn btn-quiet ib-back" onClick={() => setView('list')}>
-          Back to the Inbox
+          Back to Approvals
         </button>
         {tab === 'done' ? (
           <DoneDetail
@@ -266,16 +259,6 @@ export function TasksSection(props: {
             <p className="notice notice-warning small" role="status">
               Decisions could not be loaded, so XO cannot tell whether anything is waiting. Use Retry above.
             </p>
-          ) : (props.planWaiting ?? []).length > 0 ? (
-            <EmptyState title="Changes are waiting on a workflow">
-              {(props.planWaiting ?? []).length === 1 ? 'A workflow built from a goal waits' : 'Workflows built from a goal wait'} for you
-              to approve what it would change.{' '}
-              {props.onOpenWork !== undefined ? (
-                <button type="button" className="crumb-link" onClick={props.onOpenWork}>
-                  Open Workflows
-                </button>
-              ) : null}
-            </EmptyState>
           ) : (
             <EmptyState title="Nothing is waiting for you">
               When a process needs a decision, it will appear here.
@@ -328,6 +311,15 @@ export function TasksSection(props: {
                 role={props.role}
                 preparedByYou={selected.standing.preparedByYou}
                 onChanged={changed}
+              />
+            ) : null}
+            {selected.plan !== undefined ? (
+              <PlanApproval
+                key={selected.key}
+                workspaceId={props.workspaceId}
+                plan={selected.plan}
+                canManage={can(props.role, 'manage')}
+                onDecided={() => changed()}
               />
             ) : null}
             {selected.runtimeStep !== undefined ? (
@@ -396,6 +388,8 @@ interface InboxItem {
   readonly standing?: StandingInboxProposal;
   readonly runtimeStep?: InboxStep;
   readonly attention?: InboxAttention;
+  /** ADR 0095: a run of a workflow built from a goal, waiting for a person to approve what it would change. */
+  readonly plan?: PlanWaitingView;
   /** The platform's human-task id for this item, when it has one (what questions are attached to). */
   readonly executionId?: string;
 }
@@ -528,5 +522,24 @@ function MatchingWaiting(props: { workspaceId: string; onOpen: () => void }) {
         Open them
       </button>
     </p>
+  );
+}
+
+/** A run of a workflow built from a goal, waiting for a person: the same run view as on the workflow's card, to decide here. */
+function PlanApproval(props: { workspaceId: string; plan: PlanWaitingView; canManage: boolean; onDecided: () => void }) {
+  const { client } = useSession();
+  const list = useQuery(wsKey(props.workspaceId, 'constructed-workflows'), () => client.constructedWorkflows(props.workspaceId));
+  const w = (loadedValue(list.state) ?? []).find((x) => x.workflowId === props.plan.workflowId);
+  if (list.state.phase === 'error') return <ProblemNotice problem={list.state.problem} onRetry={list.reload} />;
+  if (w === undefined) return <Spinner label="Opening the run" />;
+  return (
+    <PlanWorkflow
+      workspaceId={props.workspaceId}
+      workflow={w}
+      canManage={props.canManage}
+      openRunId={props.plan.runId}
+      decideOnly
+      onDecided={props.onDecided}
+    />
   );
 }

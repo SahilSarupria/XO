@@ -35,7 +35,7 @@ export function nextStep(w: WorkflowDetailView): string {
   if (w.workspacePaused) return 'Everything in this workspace is paused. Resume it in Settings first.';
   if (w.paused) return 'This workflow is paused. Resume it to start work again.';
   if (w.pendingApprovals.length > 0)
-    return `${w.pendingApprovals.length === 1 ? 'One decision waits' : `${w.pendingApprovals.length} decisions wait`} for a person in the Inbox.`;
+    return `${w.pendingApprovals.length === 1 ? 'One decision waits' : `${w.pendingApprovals.length} decisions wait`} for a person in Approvals.`;
   switch (w.lifecycle) {
     case 'draft':
       return 'XO is still setting this up. It needs a check before it can start.';

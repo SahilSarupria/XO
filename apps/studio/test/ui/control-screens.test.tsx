@@ -30,7 +30,7 @@ async function signedIn(api: FakeXo) {
 async function inbox(api: FakeXo) {
   const user = await signedIn(api);
   await openScreen(user, 'Tasks');
-  await screen.findByRole('region', { name: 'Inbox' });
+  await screen.findByRole('region', { name: 'Approvals' });
   return user;
 }
 const DEF = `gwf_${'0'.repeat(23)}1`;
@@ -119,7 +119,7 @@ describe('UW-12b control screens', () => {
         )?.[1] ?? 0,
       );
     await user.click(within(screen.getByRole('navigation', { name: 'Workspace' })).getByRole('button', { name: /^Audit log/ }));
-    await waitFor(() => expect(screen.queryByRole('region', { name: 'Inbox' })).toBeNull());
+    await waitFor(() => expect(screen.queryByRole('region', { name: 'Approvals' })).toBeNull());
     const before = inboxCount();
     api.previews.push({ ...batch('bob'), previewId: `pvw_${'0'.repeat(23)}3`, root: 'sha256:rrrrrrrr3' });
     api.bumpInbox();

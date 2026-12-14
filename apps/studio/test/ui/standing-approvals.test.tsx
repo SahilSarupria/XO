@@ -72,7 +72,7 @@ const seed = (api: FakeXo, over: { proposedBy?: string; status?: 'proposed' | 'a
 };
 const openInbox = async (user: Awaited<ReturnType<typeof signedIn>>) => {
   await openScreen(user, 'Tasks');
-  await screen.findByRole('region', { name: 'Inbox' });
+  await screen.findByRole('region', { name: 'Approvals' });
 };
 
 describe('standing approvals', () => {
