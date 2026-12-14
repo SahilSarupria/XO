@@ -189,23 +189,61 @@ export interface KnowledgeRecordRow {
   readonly type: string;
   /** A short phrase naming what the record says: an entity's name, a claim's predicate, a relationship's type. */
   readonly label: string;
+  /** What the record says, in the words it was read from, when it has them (a claim's sentence, a capability's description). */
+  readonly text?: string;
+  /** A relationship's two ends, by record id. */
+  readonly from?: string;
+  readonly to?: string;
   readonly lifecycle: string;
   readonly evidence: number;
 }
+
+/** The sentence a claim carries: its value's rule, name or description, else its subject's literal. */
+function claimText(rec: Record<string, unknown>): string | undefined {
+  const o = rec['object'];
+  const value = o !== null && typeof o === 'object' ? (o as Record<string, unknown>)['value'] : undefined;
+  if (value !== null && typeof value === 'object') {
+    const v = value as Record<string, unknown>;
+    for (const k of ['rule', 'description', 'name', 'text']) if (typeof v[k] === 'string' && v[k] !== '') return v[k];
+  }
+  if (typeof value === 'string' && value !== '') return value;
+  const sub = rec['subject'];
+  if (sub !== null && typeof sub === 'object' && typeof (sub as Record<string, unknown>)['literal'] === 'string')
+    return (sub as Record<string, unknown>)['literal'] as string;
+  return undefined;
+}
+
 export function parseKnowledgeRecords(v: unknown): readonly KnowledgeRecordRow[] {
   return arr(obj(v, 'records')['records'], 'records.records').map((r, i): KnowledgeRecordRow => {
     const x = obj(r, `records[${i}]`);
     const entry = obj(x['entry'], `records[${i}].entry`);
     const rec = obj(x['record'], `records[${i}].record`);
     const kind = str(rec['kind'], 'kind');
+    const text = kind === 'claim' ? claimText(rec) : undefined;
+    const name = kind === 'claim' && rec['object'] !== null && typeof rec['object'] === 'object' ? claimName(rec) : undefined;
     return {
       recordId: str(entry['id'], 'id'),
       kind,
       type: str(kind === 'claim' ? rec['predicate'] : rec['type'], 'type'),
       label:
-        kind === 'entity' ? str(rec['canonicalName'], 'canonicalName') : str(kind === 'claim' ? rec['predicate'] : rec['type'], 'type'),
+        kind === 'entity'
+          ? str(rec['canonicalName'], 'canonicalName')
+          : (name ?? str(kind === 'claim' ? rec['predicate'] : rec['type'], 'type')),
+      ...(text !== undefined ? { text } : {}),
+      ...(kind === 'relationship' && typeof rec['from'] === 'string' ? { from: rec['from'] } : {}),
+      ...(kind === 'relationship' && typeof rec['to'] === 'string' ? { to: rec['to'] } : {}),
       lifecycle: str(entry['lifecycle'], 'lifecycle'),
       evidence: arr(rec['evidence'] ?? [], 'evidence').length,
     };
   });
+}
+
+/** A claim's own short name, when its value has one (a capability, a policy). */
+function claimName(rec: Record<string, unknown>): string | undefined {
+  const value = (rec['object'] as Record<string, unknown>)['value'];
+  if (value !== null && typeof value === 'object') {
+    const n = (value as Record<string, unknown>)['name'];
+    if (typeof n === 'string' && n !== '') return n;
+  }
+  return undefined;
 }

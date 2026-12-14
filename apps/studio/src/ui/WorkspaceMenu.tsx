@@ -125,19 +125,24 @@ export function WorkspaceMenu(props: {
               type="button"
               role="menuitemradio"
               aria-checked={w.id === props.activeId}
-              className="ws-menu-item"
+              className="ws-menu-item ws-menu-ws"
+              title={w.name}
               onClick={run(() => props.onSelectWorkspace(w.id))}
             >
+              <span className="ws-menu-initial" aria-hidden="true">
+                {(w.name.replace(/^sample:\s*/i, '').trim()[0] ?? '?').toUpperCase()}
+              </span>
+              <span className="ws-menu-text">
+                <span className="ws-menu-name">{w.name}</span>
+                {w.role !== undefined ? (
+                  <span className="ws-menu-role" aria-hidden="true">
+                    {w.role}
+                  </span>
+                ) : null}
+              </span>
               <span className="ws-menu-tick" aria-hidden="true">
                 {w.id === props.activeId ? '✓' : ''}
               </span>
-              {w.name}
-              {w.role !== undefined ? (
-                <span className="muted small" aria-hidden="true">
-                  {' '}
-                  · {w.role}
-                </span>
-              ) : null}
             </button>
           ))}
           <button type="button" role="menuitem" className="ws-menu-item" onClick={run(props.onNew)}>

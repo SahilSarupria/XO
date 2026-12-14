@@ -11,6 +11,7 @@ import { Button, ProblemNotice, Skeleton, formatBytes, formatWhen, loadedValue, 
 import { useSession } from './session';
 import { driveUnavailableLine } from '../domain/sourceConnections';
 import { Figure, FolderGlyph, MailGlyph, State, UploadGlyph, plural, type DeskTone } from './desk';
+import { FolderRootsNote } from './FolderRootsNote';
 
 type Go = (
   r:
@@ -244,8 +245,7 @@ export function SourcesOverview(props: { ws: string; role: WorkspaceRole | undef
                 </Button>
               ) : (
                 <span className="desk-unavailable">
-                  XO is not allowed to read folders on this computer yet. Set <code>XO_SOURCE_FOLDER_ROOTS</code> to the folders it may
-                  read, and restart.
+                  <FolderRootsNote />
                 </span>
               )}
             </div>

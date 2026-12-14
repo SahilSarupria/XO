@@ -34,6 +34,7 @@ import {
 import { Badge, Button, ProblemNotice, Skeleton, Spinner, formatBytes, formatWhen, loadedValue, useLoad } from './primitives';
 import { useSession } from './session';
 import { SourcesOverview } from './SourcesOverview';
+import { FolderRootsNote } from './FolderRootsNote';
 import { Card } from './kit';
 import { ScopesNote } from './ScopesNote';
 
@@ -131,8 +132,7 @@ function ConnectionList(props: { ws: string; role: WorkspaceRole | undefined; op
               </Button>
             ) : (
               <p className="small">
-                XO is not allowed to read folders on this computer yet. Start it with <code>npm run dev</code> (which allows your home
-                folder), or set <code>XO_SOURCE_FOLDER_ROOTS</code> in <code>.env</code> to the folders it may read, and restart.
+                <FolderRootsNote />
               </p>
             )}
           </div>
@@ -186,8 +186,8 @@ function ConnectDirectory(props: { ws: string }) {
   const dir = useLoad(() => client.connectDirectory(props.ws), [props.ws]);
   if (dir.state.phase === 'error' && dir.state.problem.kind === 'not_found') return null;
   return (
-    <details className="card sc-directory">
-      <summary>Everything XO can connect to</summary>
+    <details className="card sc-directory k-disclosure">
+      <summary className="k-disclosure-summary">Everything XO can connect to</summary>
       {dir.state.phase === 'loading' ? <Skeleton label="Loading the list" rows={2} /> : null}
       {dir.state.phase === 'error' ? <ProblemNotice problem={dir.state.problem} onRetry={dir.reload} /> : null}
       {dir.state.phase === 'ready'

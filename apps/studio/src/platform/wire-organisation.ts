@@ -19,6 +19,8 @@ export interface OrgThingView {
   readonly email?: string;
   readonly party: 'internal' | 'external' | 'mixed' | 'unknown';
   readonly confirmed: boolean;
+  /** Its columns, with the values a column takes when it has a few that repeat (a category). */
+  readonly columns: readonly { readonly header: string; readonly role?: string; readonly values?: readonly string[] }[];
 }
 export interface OrgDocumentKindView {
   readonly id: string;
@@ -92,6 +94,19 @@ export function parseOrganisation(v: unknown): OrganisationView {
       ...(email !== undefined ? { email } : {}),
       party,
       confirmed: e['confirmed'] === true,
+      columns: arr(e['attributes'] ?? [], `entityTypes[${i}].attributes`).map((x, j) => {
+        const a = obj(x, `entityTypes[${i}].attributes[${j}]`);
+        const role = optStr(a['role'], 'role');
+        const states =
+          a['states'] === undefined
+            ? undefined
+            : arr(a['states'], 'states').map((st, k) => str(obj(st, `states[${k}]`)['value'], 'states.value'));
+        return {
+          header: str(a['header'], `entityTypes[${i}].attributes[${j}].header`),
+          ...(role !== undefined ? { role } : {}),
+          ...(states !== undefined ? { values: states } : {}),
+        };
+      }),
     };
   });
   const documentKinds = arr(o['documentKinds'] ?? [], 'documentKinds').map((x, i): OrgDocumentKindView => {

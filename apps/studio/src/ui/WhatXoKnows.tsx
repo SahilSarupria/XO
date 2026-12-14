@@ -2,11 +2,12 @@ import { useState } from 'react';
 import { can, whyNot } from '../domain/access';
 import type { ApiProblem } from '../platform/client';
 import type { WorkspaceRole } from '../platform/wire';
-import type { ChangeSetView } from '../platform/wire-xo-knowledge';
+import type { ChangeSetView, KnowledgeRecordRow } from '../platform/wire-xo-knowledge';
 import { useGuardedAction } from './actions';
 import { HowXoSeesYourBusiness } from './HowXoSeesYourBusiness';
 import { OrganisationRules } from './OrganisationRules';
-import { Badge, Button, EmptyState, formatWhen, loadedValue, ProblemNotice, Skeleton, useLoad } from './primitives';
+import { Badge, Button, EmptyState, formatWhen, loadedValue, ProblemNotice, Skeleton, useLoad, When } from './primitives';
+import { Banner, Disclosure, Field, TextField } from './kit';
 import { useSession } from './session';
 
 /**
@@ -38,12 +39,12 @@ export function WhatXoKnows(props: { workspaceId: string; role?: WorkspaceRole }
     proposed.reload();
   };
   return (
-    <section className="section wk" aria-labelledby="wk-h">
+    <section className="section wxk" aria-labelledby="wk-h">
       <h2 id="wk-h">What XO knows</h2>
       {head.state.phase === 'error' && h === undefined ? <ProblemNotice problem={head.state.problem} onRetry={head.reload} /> : null}
       {h === undefined && head.state.phase !== 'error' ? <Skeleton label="Loading what XO knows" /> : null}
       {h !== undefined ? (
-        <p className="cc-lead" aria-label="Summary">
+        <p className="wxk-summary" aria-label="Summary">
           {h.records.entity} {h.records.entity === 1 ? 'thing' : 'things'}, {h.records.claim} {h.records.claim === 1 ? 'fact' : 'facts'} and{' '}
           {h.records.relationship} {h.records.relationship === 1 ? 'link' : 'links'} are known.{' '}
           {h.conflicts.open === 0
@@ -52,96 +53,180 @@ export function WhatXoKnows(props: { workspaceId: string; role?: WorkspaceRole }
         </p>
       ) : null}
 
-      <HowXoSeesYourBusiness workspaceId={ws} {...(props.role !== undefined ? { role: props.role } : {})} />
-      <OrganisationRules workspaceId={ws} canManage={can(props.role, 'manage')} />
-
       <form
-        className="cc-toolbar"
+        className="inline-add wxk-search"
         role="search"
         onSubmit={(e) => {
           e.preventDefault();
           if (query.trim() !== '') setSearched(query.trim());
         }}
       >
-        <label className="small">
-          Search what XO knows
-          <input value={query} onChange={(e) => setQuery(e.target.value)} />
-        </label>
+        <Field label="Search what XO knows">
+          <TextField value={query} onChange={(e) => setQuery(e.target.value)} placeholder="A name, a word, a rule…" autoComplete="off" />
+        </Field>
         <Button type="submit" disabled={query.trim() === ''}>
           Search
         </Button>
       </form>
       {searched !== undefined ? <SearchResults key={searched} workspaceId={ws} q={searched} /> : null}
 
-      {outcome !== undefined ? (
-        <p className="notice notice-success" role="status">
-          {outcome}
-        </p>
-      ) : null}
+      {outcome !== undefined ? <Banner tone="positive" title={outcome} /> : null}
 
-      <h3>Known</h3>
-      {recordRows.length === 0 ? (
-        records.state.phase === 'error' ? (
-          <ProblemNotice problem={records.state.problem} onRetry={records.reload} />
+      <HowXoSeesYourBusiness workspaceId={ws} {...(props.role !== undefined ? { role: props.role } : {})} />
+      <OrganisationRules workspaceId={ws} canManage={can(props.role, 'manage')} />
+
+      <section className="wxk-part" aria-labelledby="wxk-known-h">
+        <h3 id="wxk-known-h">Known</h3>
+        {recordRows.length === 0 ? (
+          records.state.phase === 'error' ? (
+            <ProblemNotice problem={records.state.problem} onRetry={records.reload} />
+          ) : records.state.phase === 'loading' ? (
+            <Skeleton label="Loading what is known" rows={3} />
+          ) : (
+            <p className="muted small">Nothing has been approved yet.</p>
+          )
         ) : (
-          <p className="muted small">Nothing has been approved yet.</p>
-        )
-      ) : (
-        <ul className="cc-args" aria-label="Known records">
-          {recordRows.slice(0, 50).map((r) => (
-            <li key={r.recordId}>
-              {r.label}{' '}
-              <span className="muted small">
-                ({r.kind}, {r.evidence} {r.evidence === 1 ? 'source' : 'sources'})
-              </span>
-            </li>
-          ))}
-        </ul>
-      )}
+          <Known rows={recordRows} />
+        )}
+      </section>
 
-      <h3>Disagreements</h3>
-      {conflictRows.length === 0 ? (
-        <p className="muted small">None.</p>
-      ) : (
-        <ul className="cc-args" aria-label="Disagreements">
-          {conflictRows.map((c) => (
-            <li key={c.id}>
-              {c.reason}{' '}
-              <Badge tone={c.status === 'unresolved' ? 'warning' : 'neutral'}>{c.status === 'unresolved' ? 'Open' : 'Settled'}</Badge>
-            </li>
-          ))}
-        </ul>
-      )}
+      <section className="wxk-part" aria-labelledby="wxk-dis-h">
+        <h3 id="wxk-dis-h">Disagreements</h3>
+        {conflictRows.length === 0 ? (
+          <p className="muted small">Nothing XO knows disagrees with anything else.</p>
+        ) : (
+          <ul className="wxk-rows" aria-label="Disagreements">
+            {conflictRows.map((c) => (
+              <li key={c.id} className="wxk-row">
+                <span className="wxk-row-text">{c.reason}</span>
+                <Badge tone={c.status === 'unresolved' ? 'warning' : 'neutral'}>{c.status === 'unresolved' ? 'Open' : 'Settled'}</Badge>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
 
-      <h3>Knowledge packs</h3>
-      {packRows.length === 0 ? (
-        <p className="muted small">No pack is installed. XO keeps what it knows but does not interpret it.</p>
-      ) : (
-        <ul className="cc-args" aria-label="Installed packs">
-          {packRows.map((p) => (
-            <li key={p.namespace}>
-              {p.packId} {p.version} <span className="muted small">({p.namespace})</span>
-            </li>
-          ))}
-        </ul>
-      )}
-      {can(props.role, 'manage') ? <AddPack workspaceId={ws} onAdded={() => packs.reload()} /> : null}
-
-      <h3>Waiting for review</h3>
-      {(loadedValue(proposed.state) ?? []).length === 0 ? (
-        <p className="muted small">No change is waiting.</p>
-      ) : (
-        <ul className="ib-rows" aria-label="Changes waiting for review">
-          {(loadedValue(proposed.state) ?? []).map((c) => (
-            <li key={c.changeSetId}>
-              <ChangeSetCard workspaceId={ws} role={props.role} changeSet={c} onChanged={reloadAll} />
-            </li>
-          ))}
-        </ul>
-      )}
+      <section className="wxk-part" aria-labelledby="wxk-rev-h">
+        <h3 id="wxk-rev-h">Waiting for review</h3>
+        {(loadedValue(proposed.state) ?? []).length === 0 ? (
+          <p className="muted small">No change is waiting.</p>
+        ) : (
+          <ul className="wxk-cards" aria-label="Changes waiting for review">
+            {(loadedValue(proposed.state) ?? []).map((c) => (
+              <li key={c.changeSetId}>
+                <ChangeSetCard workspaceId={ws} role={props.role} changeSet={c} onChanged={reloadAll} />
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
 
       <History workspaceId={ws} role={props.role} onChanged={() => reloadAll()} />
+
+      <section className="wxk-part" aria-labelledby="wxk-packs-h">
+        <h3 id="wxk-packs-h">Knowledge packs</h3>
+        <p className="muted small">A pack gives what XO knows its meaning: the kinds of things, facts and links it can hold.</p>
+        {packRows.length === 0 ? (
+          <p className="muted small">No pack is installed. XO keeps what it knows but does not interpret it.</p>
+        ) : (
+          <ul className="wxk-rows" aria-label="Installed packs">
+            {packRows.map((p) => (
+              <li key={p.namespace} className="wxk-row">
+                <span className="wxk-row-text">
+                  {p.packId} {p.version}
+                </span>
+                <span className="muted small">{p.namespace}</span>
+              </li>
+            ))}
+          </ul>
+        )}
+        {can(props.role, 'manage') ? (
+          <Disclosure summary="Add a knowledge pack">
+            <AddPack workspaceId={ws} onAdded={() => packs.reload()} />
+          </Disclosure>
+        ) : null}
+      </section>
     </section>
+  );
+}
+
+const SHOWN = 8;
+const LINK_WORDS: Readonly<Record<string, string>> = { REQUIRES: 'Needs', REFERENCES: 'Mentions', PART_OF: 'Part of', OWNS: 'Owns' };
+/** What a group of records is, in words, by the kind of record and the pack term it uses. */
+function groupOf(r: KnowledgeRecordRow): string | undefined {
+  if (r.kind === 'relationship') return undefined;
+  if (r.kind === 'entity') return 'Things XO knows about';
+  // rules of the organisation and words it uses are shown above, where they are set
+  if (r.type.startsWith('xo-policy:') || r.type.startsWith('xo-org:')) return undefined;
+  if (r.type === 'xo:constraint') return 'Rules from your documents';
+  if (r.type === 'xo:capability') return 'What the business does';
+  return 'Other facts';
+}
+const GROUP_ORDER = ['Rules from your documents', 'What the business does', 'Things XO knows about', 'Other facts'];
+
+/** What is known, grouped and in the words it was read from; each record's links are read as sentences under it. */
+function Known(props: { rows: readonly KnowledgeRecordRow[] }) {
+  const [open, setOpen] = useState<ReadonlySet<string>>(new Set());
+  const byId = new Map(props.rows.map((r) => [r.recordId, r]));
+  const links = new Map<string, { word: string; to: string }[]>();
+  for (const r of props.rows) {
+    if (r.kind !== 'relationship' || r.from === undefined || r.to === undefined) continue;
+    const target = byId.get(r.to);
+    if (target === undefined) continue;
+    const suffix = r.type.split('.').pop() ?? r.type;
+    const word = LINK_WORDS[suffix] ?? suffix.charAt(0) + suffix.slice(1).toLowerCase().replace(/_/g, ' ');
+    links.set(r.from, [...(links.get(r.from) ?? []), { word, to: target.text ?? target.label }]);
+  }
+  const groups = new Map<string, KnowledgeRecordRow[]>();
+  for (const r of props.rows) {
+    const g = groupOf(r);
+    if (g !== undefined) groups.set(g, [...(groups.get(g) ?? []), r]);
+  }
+  const ordered = GROUP_ORDER.filter((g) => groups.has(g));
+  if (ordered.length === 0) return <p className="muted small">What is known is shown above, where it is set.</p>;
+  return (
+    <ul className="wxk-groups" aria-label="Known records">
+      {ordered.map((g) => {
+        const rows = groups.get(g)!;
+        const all = open.has(g);
+        return (
+          <li key={g}>
+            <h4 className="wxk-group">
+              {g} <span className="muted">{rows.length}</span>
+            </h4>
+            <ul className="wxk-rows">
+              {(all ? rows : rows.slice(0, SHOWN)).map((r) => {
+                const own = new Map<string, string[]>();
+                for (const l of links.get(r.recordId) ?? []) own.set(l.word, [...(own.get(l.word) ?? []), l.to]);
+                return (
+                  <li key={r.recordId} className="wxk-row wxk-record">
+                    <span className="wxk-row-text">{r.text ?? r.label}</span>
+                    <span className="muted small">
+                      {r.text !== undefined && r.text !== r.label && !r.label.includes(':') ? `${r.label} · ` : ''}
+                      {r.evidence === 0 ? 'Told by a person' : `From ${r.evidence} ${r.evidence === 1 ? 'source' : 'sources'}`}
+                    </span>
+                    {[...own].map(([word, tos]) => (
+                      <span key={word} className="small wxk-links">
+                        {word}: {[...new Set(tos)].map((t) => `“${t}”`).join(', ')}
+                      </span>
+                    ))}
+                  </li>
+                );
+              })}
+            </ul>
+            {rows.length > SHOWN ? (
+              <button
+                type="button"
+                className="k-link small"
+                onClick={() => setOpen((s) => (all ? new Set([...s].filter((x) => x !== g)) : new Set([...s, g])))}
+              >
+                {all ? 'Show fewer' : `Show all ${rows.length}`}
+              </button>
+            ) : null}
+          </li>
+        );
+      })}
+    </ul>
   );
 }
 
@@ -193,17 +278,17 @@ function ChangeSetCard(props: {
       props.onChanged(message);
     });
   return (
-    <div className="ib-card" aria-label="A change waiting for review">
-      <p className="cc-lead">{originWords(c.origin)}</p>
+    <div className="wxk-card" aria-label="A change waiting for review">
+      <p className="wxk-card-title">{originWords(c.origin)}</p>
       <p className="muted small">
-        By {c.proposedBy} {formatWhen(c.proposedAt)}; {c.operations} {c.operations === 1 ? 'change' : 'changes'}.
+        By {c.proposedBy} <When iso={c.proposedAt} />; {c.operations} {c.operations === 1 ? 'change' : 'changes'}.
       </p>
       {preview.state.phase === 'error' && p === undefined ? (
         <ProblemNotice problem={preview.state.problem} onRetry={preview.reload} />
       ) : null}
       {p !== undefined ? (
         <>
-          <ul className="cc-args" aria-label="What it would change">
+          <ul className="wxk-diff" aria-label="What it would change">
             {p.diff.added > 0 ? <li>{p.diff.added} added</li> : null}
             {p.diff.superseded > 0 ? <li>{p.diff.superseded} replaced by newer facts</li> : null}
             {p.diff.retired > 0 ? <li>{p.diff.retired} retired</li> : null}
@@ -229,15 +314,12 @@ function ChangeSetCard(props: {
       ) : null}
       {problem !== undefined ? <ProblemNotice problem={problem} /> : null}
       {done !== undefined ? (
-        <p className="notice notice-success" role="status">
-          {done}
-        </p>
+        <Banner tone="positive" title={done} />
       ) : (
-        <div className="cc-actions">
-          <label className="small">
-            Reason
-            <input value={reason} onChange={(e) => setReason(e.target.value)} />
-          </label>
+        <div className="wxk-decide">
+          <Field label="Reason">
+            <TextField value={reason} onChange={(e) => setReason(e.target.value)} placeholder="What you checked" autoComplete="off" />
+          </Field>
           <Button
             variant="primary"
             onClick={() => decide('approve')}
@@ -257,7 +339,7 @@ function ChangeSetCard(props: {
 }
 
 function History(props: { workspaceId: string; role?: WorkspaceRole; onChanged: () => void }) {
-  const { client } = useSession();
+  const { client, mode } = useSession();
   const states = useLoad(() => client.xoKnowledgeStates(props.workspaceId), [client, props.workspaceId]);
   const list = loadedValue(states.state);
   const [target, setTarget] = useState<string | undefined>();
@@ -289,15 +371,16 @@ function History(props: { workspaceId: string; role?: WorkspaceRole; onChanged: 
   if (list === undefined)
     return states.state.phase === 'error' ? <ProblemNotice problem={states.state.problem} onRetry={states.reload} /> : null;
   return (
-    <>
+    <section className="wxk-part" aria-label="History">
       <h3>History</h3>
       {list.states.length === 0 ? <EmptyState title="No history yet">Each approved change appears here.</EmptyState> : null}
-      <ol className="cc-items" aria-label="Earlier states of what XO knows">
+      <ol className="wxk-rows" aria-label="Earlier states of what XO knows">
         {list.states.map((s, i) => (
-          <li key={s.stateId} className="cc-item">
-            <span className="small">
-              {i === 0 ? 'Now' : formatWhen(s.createdAt)} <span className="muted">({s.stateId.slice(0, 12)})</span>
-            </span>{' '}
+          <li key={s.stateId} className="wxk-row wxk-state">
+            <span className="wxk-row-text">
+              {i === 0 ? 'Now' : new Date(s.createdAt).getTime() < 86_400_000 ? 'When XO started' : <When iso={s.createdAt} />}
+              {mode === 'builder' ? <span className="muted small"> · {s.stateId.slice(0, 12)}</span> : null}
+            </span>
             <Button variant="quiet" onClick={() => verify(s.stateId)} disabled={busy}>
               Check it
             </Button>
@@ -315,30 +398,27 @@ function History(props: { workspaceId: string; role?: WorkspaceRole; onChanged: 
         ))}
       </ol>
       {target !== undefined ? (
-        <div className="cc-confirm" role="group" aria-label="Go back">
+        <div className="wxk-card" role="group" aria-label="Go back">
           <p className="small">
             This proposes going back to state {target.slice(0, 12)}. Everything approved since is set aside, not deleted, and someone else
             has to approve the change.
           </p>
-          <label className="small">
-            Why?
-            <input value={reason} onChange={(e) => setReason(e.target.value)} />
-          </label>
-          <Button variant="primary" onClick={rollback} disabled={reason.trim() === ''} pending={busy}>
-            Propose going back
-          </Button>
-          <Button variant="quiet" onClick={() => setTarget(undefined)}>
-            Not now
-          </Button>
+          <div className="wxk-decide">
+            <Field label="Why?">
+              <TextField value={reason} onChange={(e) => setReason(e.target.value)} autoComplete="off" />
+            </Field>
+            <Button variant="primary" onClick={rollback} disabled={reason.trim() === ''} pending={busy}>
+              Propose going back
+            </Button>
+            <Button variant="quiet" onClick={() => setTarget(undefined)}>
+              Not now
+            </Button>
+          </div>
         </div>
       ) : null}
       {problem !== undefined ? <ProblemNotice problem={problem} /> : null}
-      {note !== undefined ? (
-        <p className="notice notice-success" role="status">
-          {note}
-        </p>
-      ) : null}
-    </>
+      {note !== undefined ? <Banner tone="positive" title={note} /> : null}
+    </section>
   );
 }
 
@@ -355,12 +435,12 @@ function SearchResults(props: { workspaceId: string; q: string }) {
       </p>
     );
   return (
-    <ul className="cc-args" aria-label="Search results">
+    <ul className="wxk-rows" aria-label="Search results">
       {list.map((x) => (
-        <li key={x.recordId}>
-          {x.text}{' '}
+        <li key={x.recordId} className="wxk-row wxk-record">
+          <span className="wxk-row-text">{x.text}</span>
           <span className="muted small">
-            ({x.type}, {x.evidence} {x.evidence === 1 ? 'source' : 'sources'})
+            {x.evidence === 0 ? 'Told by a person' : `From ${x.evidence} ${x.evidence === 1 ? 'source' : 'sources'}`}
           </span>
         </li>
       ))}
@@ -377,9 +457,8 @@ function AddPack(props: { workspaceId: string; onAdded: () => void }) {
   const [added, setAdded] = useState<string | undefined>();
   return (
     <div className="stack">
-      <label className="small">
-        Add a knowledge pack from its file{' '}
-        <input
+      <Field label="Add a knowledge pack from its file" hint="A pack’s file is checked by XO before it is installed.">
+        <TextField
           type="file"
           accept=".json,application/json"
           disabled={busy}
@@ -404,17 +483,13 @@ function AddPack(props: { workspaceId: string; onAdded: () => void }) {
             props.onAdded();
           }}
         />
-      </label>
+      </Field>
       {notJson ? (
         <p className="k-error" role="alert">
           That file is not a knowledge pack: it is not JSON.
         </p>
       ) : null}
-      {added !== undefined ? (
-        <p role="status" className="small">
-          Added the pack in {added}.
-        </p>
-      ) : null}
+      {added !== undefined ? <Banner tone="positive" title={`Added the pack in ${added}.`} /> : null}
       {problem !== undefined ? <ProblemNotice problem={problem} /> : null}
     </div>
   );

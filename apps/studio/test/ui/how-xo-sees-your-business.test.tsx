@@ -161,11 +161,11 @@ describe('ADR 0094: your organisation’s rules', () => {
     await user.selectOptions(form.getByLabelText('XO must not do'), 'thing:records.record.create');
     await user.type(form.getByLabelText(/^When/), 'claims_last_year > 0');
     await user.type(form.getByLabelText('Because'), 'a person renews those');
-    await user.type(form.getByLabelText('In force from'), '2027-01-01');
+    await user.type(form.getByLabelText(/^In force from/), '2027-01-01');
     await user.click(form.getByRole('button', { name: 'Add the rule' }));
     const rule = await screen.findByLabelText('Rule: Claims mean a person');
     expect(rule).toHaveTextContent(
-      'XO does not do “Create a record in another system” when claims_last_year > 0, because a person renews those.',
+      'XO does not do “Create a record in another system” when Claims last year is more than 0, because a person renews those.',
     );
     expect(rule).toHaveTextContent('In force from 2027-01-01.');
     expect(api.xoRequests.at(-1)?.body).toEqual({
@@ -175,7 +175,11 @@ describe('ADR 0094: your organisation’s rules', () => {
       because: 'a person renews those',
       from: '2027-01-01',
     });
-    await user.click(within(rule).getByRole('button', { name: 'Retire' }));
+    await user.click(within(rule).getByRole('button', { name: 'More for Claims mean a person' }));
+    await user.click(screen.getByRole('menuitem', { name: 'Retire…' }));
+    await user.click(
+      within(screen.getByRole('alertdialog', { name: 'Retire “Claims mean a person”?' })).getByRole('button', { name: 'Retire the rule' }),
+    );
     await waitFor(() => expect(screen.queryByLabelText('Rule: Claims mean a person')).toBeNull());
   });
 });

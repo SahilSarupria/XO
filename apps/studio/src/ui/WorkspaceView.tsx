@@ -795,7 +795,6 @@ export function WorkspaceView(props: {
                   label="Sources views"
                   current={setupView}
                   items={[
-                    { id: 'xos', label: 'XOs', onSelect: () => setSetupView('xos') },
                     { id: 'documents', label: 'Documents', onSelect: () => setSetupView('documents') },
                     {
                       id: 'rules',
@@ -804,10 +803,11 @@ export function WorkspaceView(props: {
                       countLabel: 'ready for review',
                       onSelect: () => setSetupView('rules'),
                     },
+                    { id: 'xos', label: 'XOs', onSelect: () => setSetupView('xos') },
                   ]}
                 />
                 {mode === 'user' ? (
-                  <p className="muted small">
+                  <p className="muted small seg-caption">
                     Documents are what you gave XO. Rules are what XO worked out from them, shown with the evidence. Only you can approve a
                     rule.
                   </p>
