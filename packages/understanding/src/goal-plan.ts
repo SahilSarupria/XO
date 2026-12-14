@@ -55,7 +55,22 @@ export interface PlanDestination {
 }
 
 export type FilterTest =
-  'empty' | 'not_empty' | 'equals' | 'not_equals' | 'contains' | 'above' | 'below' | 'date_past' | 'date_within' | 'date_older_than';
+  | 'empty'
+  | 'not_empty'
+  | 'equals'
+  | 'not_equals'
+  | 'contains'
+  | 'above'
+  | 'below'
+  /** G2c: inclusive bounds (`at least`, `up to`, `between … and …`). */
+  | 'at_least'
+  | 'at_most'
+  | 'date_past'
+  | 'date_within'
+  | 'date_older_than'
+  /** G2c: before or after a calendar day (`value`, YYYY-MM-DD), that day itself excluded. */
+  | 'date_before'
+  | 'date_after';
 export const FILTER_TESTS: readonly FilterTest[] = [
   'empty',
   'not_empty',
@@ -64,9 +79,13 @@ export const FILTER_TESTS: readonly FilterTest[] = [
   'contains',
   'above',
   'below',
+  'at_least',
+  'at_most',
   'date_past',
   'date_within',
   'date_older_than',
+  'date_before',
+  'date_after',
 ];
 
 export interface NotPossible {
@@ -134,6 +153,8 @@ export interface ColumnFact {
   readonly date: number;
   /** Share of filled cells that read as a number. */
   readonly number: number;
+  /** G2c: the column's distinct values, when it has at most 50 (a status, a city, a category): what "in Pune" can name. */
+  readonly values?: readonly string[];
 }
 
 /** A cell as a number, or undefined: currency signs, grouping commas and a trailing Cr/Dr are allowed, nothing else. */
@@ -180,6 +201,7 @@ export function columnFacts(d: Dataset): ColumnFact[] {
       email: vals.filter((v) => addressesIn(v).length > 0).length / n,
       date: vals.filter((v) => dayNumber(v, order) !== undefined).length / n,
       number: vals.filter((v) => numberIn(v) !== undefined).length / n,
+      ...(c.distinct > 0 && c.distinct <= 50 ? { values: [...new Set(vals.map((v) => v.trim()))].slice(0, 50) } : {}),
     };
   });
 }
@@ -574,30 +596,189 @@ export const scale = (n: string, unit: string | undefined): number => {
           : x;
 };
 
-/** The conditions a goal states, bound to the columns they speak of. */
+const MONTH_NAMES = [
+  'january',
+  'february',
+  'march',
+  'april',
+  'may',
+  'june',
+  'july',
+  'august',
+  'september',
+  'october',
+  'november',
+  'december',
+];
+const MONTH = String.raw`(jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|jun(?:e)?|jul(?:y)?|aug(?:ust)?|sep(?:t(?:ember)?)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)`;
+/** A calendar day or a month a goal names: 2027-03-31, 31/03/2027 (day first), 31 March 2027, March 31, 2027, March 2027. */
+const DATE = String.raw`(\d{4}-\d{1,2}-\d{1,2}|\d{1,2}[/.-]\d{1,2}[/.-]\d{4}|\d{1,2}(?:st|nd|rd|th)?\s+${MONTH}\.?,?\s+\d{4}|${MONTH}\.?\s+\d{1,2}(?:st|nd|rd|th)?,?\s+\d{4}|${MONTH}\.?\s+\d{4})`;
+const monthOf = (m: string): number => MONTH_NAMES.findIndex((n) => n.startsWith(m.toLowerCase().slice(0, 3))) + 1;
+const iso = (y: number, mo: number, d: number): string | undefined => {
+  const t = Date.UTC(y, mo - 1, d);
+  const x = new Date(t);
+  return x.getUTCFullYear() === y && x.getUTCMonth() === mo - 1 && x.getUTCDate() === d ? x.toISOString().slice(0, 10) : undefined;
+};
+const shift = (day: string, by: number): string => new Date(Date.parse(`${day}T00:00:00Z`) + by * 86_400_000).toISOString().slice(0, 10);
+/** The first and last day a date phrase covers (one day, or a whole month). */
+export function daysOf(text: string): { first: string; last: string } | undefined {
+  const t = text
+    .trim()
+    .toLowerCase()
+    .replace(/(\d)(st|nd|rd|th)\b/g, '$1')
+    .replace(/[.,]/g, ' ')
+    .replace(/\s+/g, ' ');
+  let m: RegExpExecArray | null;
+  let day: string | undefined;
+  if ((m = /^(\d{4})-(\d{1,2})-(\d{1,2})$/.exec(t)) !== null) day = iso(+m[1]!, +m[2]!, +m[3]!);
+  else if (
+    (m = /^(\d{1,2})[/-](\d{1,2})[/-](\d{4})$/.exec(text.trim())) !== null ||
+    (m = /^(\d{1,2})\.(\d{1,2})\.(\d{4})$/.exec(text.trim())) !== null
+  )
+    day = iso(+m[3]!, +m[2]!, +m[1]!);
+  else if ((m = /^(\d{1,2}) ([a-z]+) (\d{4})$/.exec(t)) !== null && monthOf(m[2]!) > 0) day = iso(+m[3]!, monthOf(m[2]!), +m[1]!);
+  else if ((m = /^([a-z]+) (\d{1,2}) (\d{4})$/.exec(t)) !== null && monthOf(m[1]!) > 0) day = iso(+m[3]!, monthOf(m[1]!), +m[2]!);
+  else if ((m = /^([a-z]+) (\d{4})$/.exec(t)) !== null && monthOf(m[1]!) > 0) {
+    const first = iso(+m[2]!, monthOf(m[1]!), 1)!;
+    const next = monthOf(m[1]!) === 12 ? iso(+m[2]! + 1, 1, 1)! : iso(+m[2]!, monthOf(m[1]!) + 1, 1)!;
+    return { first, last: shift(next, -1) };
+  }
+  return day === undefined ? undefined : { first: day, last: day };
+}
+
+const UNITS = String.raw`(days?|weeks?|months?)`;
+const daysIn = (n: string, unit: string): number => Number(n) * (unit.startsWith('week') ? 7 : unit.startsWith('month') ? 30 : 1);
+
+/**
+ * The conditions a goal states, bound to the columns they speak of (G2c: comparisons, inclusive bounds, ranges, calendar dates and
+ * months, a value of a column, and several of them at once). Each condition is bound to the column its own clause names; when
+ * the clause names none, to the column the whole goal names best.
+ */
 export function filtersIn(goal: string, facts: readonly ColumnFact[]): PlanFilter[] {
   const out: PlanFilter[] = [];
+  const taken: [number, number][] = [];
+  const free = (a: number, b: number) => !taken.some(([x, y]) => a < y && b > x);
   const numbers = (f: ColumnFact) => f.number >= 0.6 && f.date < 0.5;
   const dates = (f: ColumnFact) => f.date >= 0.6;
-  let m: RegExpExecArray | null;
-  if ((m = new RegExp(String.raw`\b(?:over|above|more\s+than|greater\s+than|exceeding|at\s+least)\s+${NUMBER}`, 'i').exec(goal)) !== null) {
-    const c = namedColumn(goal, facts, numbers);
-    if (c !== undefined) out.push({ column: c.header, test: 'above', value: scale(m[1]!, m[2]) });
-  }
-  if ((m = new RegExp(String.raw`\b(?:under|below|less\s+than|up\s+to|at\s+most)\s+${NUMBER}`, 'i').exec(goal)) !== null) {
-    const c = namedColumn(goal, facts, numbers);
-    if (c !== undefined) out.push({ column: c.header, test: 'below', value: scale(m[1]!, m[2]) });
-  }
-  if ((m = /\b(?:within|in\s+the\s+next|next|in)\s+(\d{1,3})\s+days?\b/i.exec(goal)) !== null) {
-    const c = namedColumn(goal, facts, dates);
-    if (c !== undefined) out.push({ column: c.header, test: 'date_within', days: Number(m[1]) });
-  } else if ((m = /\b(?:older\s+than|more\s+than|over)\s+(\d{1,4})\s+days?\s+(?:old|ago|past)\b/i.exec(goal)) !== null) {
-    const c = namedColumn(goal, facts, dates);
-    if (c !== undefined) out.push({ column: c.header, test: 'date_older_than', days: Number(m[1]) });
-  } else if (/\b(?:overdue|past\s+due|expired|lapsed|ended|elapsed|missed)\b/i.test(goal)) {
-    const c = namedColumn(goal, facts, dates);
-    if (c !== undefined) out.push({ column: c.header, test: 'date_past' });
-  }
+  const bind = (at: number, ok: (f: ColumnFact) => boolean): ColumnFact | undefined => {
+    const words = new Set(wordsOfGoal(clauseAround(goal, at)));
+    const hit = facts
+      .filter(ok)
+      .map((f) => ({ f, n: wordsOfGoal(f.header).filter((w) => words.has(w)).length }))
+      .filter((x) => x.n > 0)
+      .sort((a, b) => b.n - a.n)[0]?.f;
+    return hit ?? namedColumn(goal, facts, ok);
+  };
+  const add = (f: PlanFilter, m: RegExpExecArray) => {
+    taken.push([m.index, m.index + m[0].length]);
+    if (!out.some((x) => x.column === f.column && x.test === f.test)) out.push(f);
+  };
+  const each = (re: string, fn: (m: RegExpExecArray) => void, whole = true) => {
+    const r = new RegExp(re, 'giu');
+    let m: RegExpExecArray | null;
+    while ((m = r.exec(goal)) !== null) if (!whole || free(m.index, m.index + m[0].length)) fn(m);
+  };
+  const notTime = String.raw`(?!\s*(?:${UNITS.slice(1, -1)}|am|pm|o'?clock|%)\b)`;
+
+  // dates first (their numbers are not amounts)
+  each(String.raw`\bbetween\s+${DATE}\s+(?:and|to|-)\s+${DATE}`, (m) => {
+    const a = daysOf(m[1]!);
+    const b = daysOf(m[5]!); // DATE holds four groups: the second date is the fifth
+    const c = bind(m.index, dates);
+    if (a === undefined || b === undefined || c === undefined) return;
+    add({ column: c.header, test: 'date_after', value: shift(a.first, -1) }, m);
+    out.push({ column: c.header, test: 'date_before', value: shift(b.last, 1) });
+  });
+  each(String.raw`\b(before|earlier\s+than|prior\s+to|until|till|by|after|later\s+than|since|from|in|during)\s+${DATE}`, (m) => {
+    const d = daysOf(m[2]!);
+    const c = bind(m.index, dates);
+    if (d === undefined || c === undefined) return;
+    const cue = m[1]!.toLowerCase().replace(/\s+/g, ' ');
+    if (cue === 'in' || cue === 'during') {
+      add({ column: c.header, test: 'date_after', value: shift(d.first, -1) }, m);
+      out.push({ column: c.header, test: 'date_before', value: shift(d.last, 1) });
+    } else if (['before', 'earlier than', 'prior to'].includes(cue)) add({ column: c.header, test: 'date_before', value: d.first }, m);
+    else if (['until', 'till', 'by'].includes(cue)) add({ column: c.header, test: 'date_before', value: shift(d.last, 1) }, m);
+    else if (['after', 'later than'].includes(cue)) add({ column: c.header, test: 'date_after', value: d.last }, m);
+    else add({ column: c.header, test: 'date_after', value: shift(d.first, -1) }, m); // since, from: that day included
+  });
+  each(String.raw`\b(?:within|in\s+the\s+next|next|in)\s+(\d{1,3})\s+${UNITS}\b(?!\s+(?:ago|old))`, (m) => {
+    const c = bind(m.index, dates);
+    if (c !== undefined) add({ column: c.header, test: 'date_within', days: daysIn(m[1]!, m[2]!) }, m);
+  });
+  each(String.raw`\b(?:older\s+than|more\s+than|over|at\s+least)\s+(\d{1,4})\s+${UNITS}\s*(?:old|ago|past)?\b`, (m) => {
+    const c = bind(m.index, dates);
+    if (c !== undefined) add({ column: c.header, test: 'date_older_than', days: daysIn(m[1]!, m[2]!) }, m);
+  });
+  each(String.raw`\b(?:overdue|past\s+due|expired|lapsed|ended|elapsed|missed)\b`, (m) => {
+    const c = bind(m.index, dates);
+    if (c !== undefined && !out.some((x) => x.column === c.header)) add({ column: c.header, test: 'date_past' }, m);
+  });
+
+  // amounts
+  each(String.raw`\bbetween\s+${NUMBER}\s+(?:and|to|-)\s+${NUMBER}${notTime}`, (m) => {
+    const c = bind(m.index, numbers);
+    if (c === undefined) return;
+    add({ column: c.header, test: 'at_least', value: scale(m[1]!, m[2]) }, m);
+    out.push({ column: c.header, test: 'at_most', value: scale(m[3]!, m[4]) });
+  });
+  const cmp: [string, FilterTest][] = [
+    [String.raw`\b(?:at\s+least|no\s+less\s+than|not\s+less\s+than|a\s+minimum\s+of|minimum\s+of)\s+${NUMBER}${notTime}`, 'at_least'],
+    [String.raw`\b(?:at\s+most|up\s+to|no\s+more\s+than|not\s+more\s+than|a\s+maximum\s+of|maximum\s+of)\s+${NUMBER}${notTime}`, 'at_most'],
+    [String.raw`\b(?:over|above|more\s+than|greater\s+than|higher\s+than|exceeding|in\s+excess\s+of)\s+${NUMBER}${notTime}`, 'above'],
+    [String.raw`\b(?:under|below|less\s+than|lower\s+than|fewer\s+than)\s+${NUMBER}${notTime}`, 'below'],
+    [String.raw`\b${NUMBER}\s+or\s+(?:more|above|over|higher)\b`, 'at_least'],
+    [String.raw`\b${NUMBER}\s+or\s+(?:less|below|under|lower|fewer)\b`, 'at_most'],
+  ];
+  for (const [re, test] of cmp)
+    each(re, (m) => {
+      const c = bind(m.index, numbers);
+      if (c !== undefined) add({ column: c.header, test, value: scale(m[1]!, m[2]) }, m);
+    });
+
+  // a value of a column: "whose Status is Open", "where city is not Pune", "in Pune", "from Mumbai", "except Pune"
+  each(
+    String.raw`\b(?:whose|where|with)\s+([\p{L}][\p{L}\p{N} ]{0,30}?)\s+(is\s+not|isn't|is|equals|=)\s+["'“]?([\p{L}\p{N}][\p{L}\p{N} &.'-]{0,40}?)["'”]?(?=[,.;:!?]|\s+(?:and|or|then|to|by|on|with|every|each)\b|$)`,
+    (m) => {
+      const named = new Set(wordsOfGoal(m[1]!));
+      const c = facts
+        .map((f) => ({ f, n: wordsOfGoal(f.header).filter((w) => named.has(w)).length }))
+        .filter((x) => x.n > 0)
+        .sort((a, b) => b.n - a.n)[0]?.f;
+      if (c === undefined) return;
+      const v = m[3]!.trim();
+      const known = c.values?.find((x) => x.toLowerCase() === v.toLowerCase()) ?? v;
+      add({ column: c.header, test: /not|n't/i.test(m[2]!) ? 'not_equals' : 'equals', value: known }, m);
+    },
+  );
+  const valued = facts.filter((f) => (f.values?.length ?? 0) > 0 && f.email < 0.3 && f.date < 0.5 && f.number < 0.6);
+  each(
+    String.raw`\b(not\s+in|not\s+from|except(?:\s+for)?|excluding|other\s+than|apart\s+from|in|from|at|based\s+in|located\s+in|marked(?:\s+as)?|labell?ed(?:\s+as)?|tagged(?:\s+as)?)\s+((?:[\p{L}\p{N}][\p{L}\p{N}&.'-]*)(?:\s+[\p{L}\p{N}][\p{L}\p{N}&.'-]*){0,3})`,
+    (m) => {
+      const words = m[2]!.split(/\s+/);
+      for (let k = words.length; k >= 1; k--) {
+        const phrase = words
+          .slice(0, k)
+          .join(' ')
+          .replace(/[.'-]+$/, '');
+        if (phrase.length < 2) continue;
+        const hits = valued.filter((f) => f.values!.some((v) => v.toLowerCase() === phrase.toLowerCase()));
+        if (hits.length === 0) continue;
+        const words2 = new Set(wordsOfGoal(clauseAround(goal, m.index)));
+        const c = [...hits].sort(
+          (a, b) => wordsOfGoal(b.header).filter((w) => words2.has(w)).length - wordsOfGoal(a.header).filter((w) => words2.has(w)).length,
+        )[0]!;
+        const value = c.values!.find((v) => v.toLowerCase() === phrase.toLowerCase())!;
+        const negative = /^(not|except|excluding|other|apart)/i.test(m[1]!);
+        // only the cue and the value itself must be free (the words after them may hold another condition)
+        if (!free(m.index, m.index + m[1]!.length + 1 + phrase.length)) return;
+        add({ column: c.header, test: negative ? 'not_equals' : 'equals', value }, m);
+        return;
+      }
+    },
+    false,
+  );
+
   // "without a X", "missing X", "no X", "X is blank": the record has no value in the column X names
   const missing =
     /\b(?:without(?:\s+an?)?|missing|with\s+no|no|lacking)\s+([\p{L}][\p{L}\p{N} ]{1,30}?)(?=[,.;:!?]|\s+(?:and|or|then|to|by|from|in|on|yet)\b|$)/iu.exec(

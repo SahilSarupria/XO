@@ -463,14 +463,21 @@ function keepRow(r: PlanRow, f: PlanFilter, now: number, order: () => DateOrder)
           .toLowerCase(),
       );
     case 'above':
-    case 'below': {
+    case 'below':
+    case 'at_least':
+    case 'at_most': {
       const a = numberIn(v);
       if (a === undefined || typeof f.value !== 'number') return false;
-      return f.test === 'above' ? a > f.value : a < f.value;
+      return f.test === 'above' ? a > f.value : f.test === 'below' ? a < f.value : f.test === 'at_least' ? a >= f.value : a <= f.value;
     }
     default: {
       const d = dayNumber(v, order());
       if (d === undefined) return false;
+      if (f.test === 'date_before' || f.test === 'date_after') {
+        const at = dayNumber(String(f.value ?? ''), 'YMD');
+        if (at === undefined) return false;
+        return f.test === 'date_before' ? d < at : d > at;
+      }
       if (f.test === 'date_past') return d < now;
       if (f.test === 'date_within') return d >= now && d <= now + (f.days ?? 0);
       return d < now - (f.days ?? 0);
@@ -1699,8 +1706,13 @@ export async function bindPlan(
           dropped.push(`the condition on ${q(s.column)}: no such column`);
           break;
         }
-        const value = (s.test === 'above' || s.test === 'below') && typeof s.value === 'string' ? numberIn(s.value) : s.value;
-        if ((s.test === 'above' || s.test === 'below') && (f.number < 0.6 || typeof value !== 'number')) {
+        const amount = s.test === 'above' || s.test === 'below' || s.test === 'at_least' || s.test === 'at_most';
+        const value = amount && typeof s.value === 'string' ? numberIn(s.value) : s.value;
+        if ((s.test === 'date_before' || s.test === 'date_after') && !/^\d{4}-\d{2}-\d{2}$/.test(String(s.value ?? ''))) {
+          dropped.push(`the date condition on ${q(h!)}: it needs a day (YYYY-MM-DD)`);
+          break;
+        }
+        if (amount && (f.number < 0.6 || typeof value !== 'number')) {
           dropped.push(`${q(h!)} ${s.test} ${String(s.value)}: ${q(h!)} does not hold amounts`);
           break;
         }
@@ -2158,6 +2170,14 @@ export function filterWords(f: PlanFilter): string {
       return `whose ${q(f.column)} falls within the next ${f.days} days`;
     case 'date_older_than':
       return `whose ${q(f.column)} is more than ${f.days} days ago`;
+    case 'at_least':
+      return `whose ${q(f.column)} is at least ${String(f.value)}`;
+    case 'at_most':
+      return `whose ${q(f.column)} is at most ${String(f.value)}`;
+    case 'date_before':
+      return `whose ${q(f.column)} is before ${String(f.value)}`;
+    case 'date_after':
+      return `whose ${q(f.column)} is after ${String(f.value)}`;
   }
 }
 
