@@ -791,6 +791,22 @@ export const SETTINGS: readonly SettingSpec[] = [
     description: 'S12: days a chat or an Ask conversation is kept after it was last used.',
   },
   {
+    name: 'XO_MODEL_FAILOVER_MS',
+    group: 'sign-in',
+    kind: int(1000, 600000),
+    defaultText: '10000',
+    description:
+      'A7: with a fallback model selected, how long the main provider has to answer before the call is abandoned and the fallback asked. With no fallback there is no such deadline.',
+  },
+  {
+    name: 'XO_MODEL_CIRCUIT_SECONDS',
+    group: 'sign-in',
+    kind: int(1, 3600),
+    defaultText: '60',
+    description:
+      'A7: after a provider fails, how long calls go to the other selected model first; then one call tries it again, and an answer restores it.',
+  },
+  {
     name: 'XO_RUN_MAX_ROWS',
     group: 'sign-in',
     kind: int(1, 200000),

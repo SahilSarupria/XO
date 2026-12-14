@@ -1,3 +1,4 @@
+import { attempt, circuitOpen } from '../chat/provider-health.js';
 import { mkdir, readFile, rename, writeFile } from 'node:fs/promises';
 import { recordModelUsage } from '../plans/model-usage.js';
 import { meterModelCall } from '../plans/enforce.js';
@@ -172,8 +173,8 @@ export function modelStepHost(deps: ModelStepHostDeps): ModelStepHost {
       let text: string;
       let finish: string;
       try {
-        const res = await runWithProtection({ scope: deps.workspace.workspaceId, scanner: async () => scanner }, () =>
-          chosen.provider.complete(request),
+        const res = await attempt(chosen.provider, chosen.choice.provider, request, { fallbackLeft: false, env: deps.env }, (call) =>
+          runWithProtection({ scope: deps.workspace.workspaceId, scanner: async () => scanner }, call),
         );
         // O6: tokens and money, per workspace, purpose and run (best effort; never fails the call)
         await recordModelUsage(deps.dataConfig, deps.workspace, {
@@ -232,8 +233,10 @@ export function chooseModel(
   providerFor: (id: string) => ModelProvider | undefined,
   mode: Mode,
 ): { readonly choice: ModelChoice; readonly provider: ModelProvider } | undefined {
-  for (const choice of [settings.model.primary, settings.model.fallback]) {
-    if (choice === null) continue;
+  // A7: a provider whose circuit is open (it failed just now) is passed over while another selected model can take the step
+  const choices = [settings.model.primary, settings.model.fallback].filter((c): c is ModelChoice => c !== null);
+  const ordered = [...choices.filter((c) => !circuitOpen(c.provider)), ...choices.filter((c) => circuitOpen(c.provider))];
+  for (const choice of ordered) {
     if (settings.airGapped && !LOCAL_PROVIDER_IDS.has(choice.provider)) continue;
     const provider = providerFor(choice.provider);
     const egress = provider === undefined ? undefined : egressOf(provider);

@@ -12,6 +12,7 @@
  *
  * Under `strict_local` (the default) no hosted model is reachable at all: the residency floor no workspace setting can lower.
  */
+import { attempt, byHealth } from './provider-health.js';
 import { recordModelUsage } from '../plans/model-usage.js';
 import {
   buildEgressRequest,
@@ -131,12 +132,13 @@ function plainRecord(r: GovernedCall['records'][number]): string {
 
 export async function governedText(deps: GovernedDeps, call: GovernedCall): Promise<GovernedResult> {
   const settings = await new FsSettingsStore(workspaceStateStore(deps.workspace, deps.dataConfig), deps.workspace.workspaceId).get();
-  const reachable = reachableModels(settings, deps.providerFor);
+  // A7: a provider failing just now is tried after the others; with a fallback left, the main one has the failover time to answer
+  const reachable = byHealth(reachableModels(settings, deps.providerFor));
   if (!(await meterModelCall(deps.dataConfig, deps.workspace)))
     throw new XoError(ErrorCode.PRECONDITION_FAILED, "this organization's plan has no model calls left this month");
   const dictionary = await buildDictionary(deps.workspace, deps.dataConfig);
   let lastProblem: unknown;
-  for (const { choice, reach } of reachable) {
+  for (const [index, { choice, reach }] of reachable.entries()) {
     const provider = deps.providerFor(choice.provider)!;
     let request: ProviderRequest;
     let restore = (s: string): string => s;
@@ -185,8 +187,8 @@ export async function governedText(deps: GovernedDeps, call: GovernedCall): Prom
     }
     const started = Date.now();
     try {
-      const res = await runWithProtection({ scope: deps.workspace.workspaceId, scanner: async () => dictionary.scanner }, () =>
-        provider.complete(request),
+      const res = await attempt(provider, choice.provider, request, { fallbackLeft: index < reachable.length - 1, env: deps.env }, (call) =>
+        runWithProtection({ scope: deps.workspace.workspaceId, scanner: async () => dictionary.scanner }, call),
       );
       // O6: tokens and money, per workspace, purpose and run (best effort; never fails the call)
       await recordModelUsage(deps.dataConfig, deps.workspace, {
