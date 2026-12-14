@@ -32,6 +32,14 @@ export interface OrganizationRecord {
   /** P-2: an owner asked for deletion. Until `purgeAfter` nothing is removed, every workspace is closed, and an owner may cancel or export. */
   /** P-3: the plan id (plans configuration); absent = the default (free) plan. */
   readonly plan?: string;
+  /** O5: who the organisation's tax invoices are made out to. */
+  readonly billing?: {
+    readonly legalName: string;
+    readonly gstin?: string;
+    readonly stateCode: string;
+    readonly address: string;
+    readonly email?: string;
+  };
   readonly deletion?: {
     readonly requestedAt: string;
     readonly requestedBy: string;

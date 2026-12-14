@@ -208,6 +208,10 @@ export const AUDIT_EVENTS = [
   'organization.deletion_cancelled',
   // P-3: the plan changed (by an owner for a free plan, or by the billing provider's signed event)
   'organization.plan_changed',
+  // O5: invoices (ids and totals only) and who they are made out to (no names or numbers)
+  'organization.invoice_issued',
+  'organization.invoice_not_issued',
+  'organization.billing_details_changed',
   // S9: a workspace of the organization was erased, with its certificate of deletion (ids and counts only)
   'organization.workspace_deleted',
   // S4: the organization's own key was installed (or supplied again), revoked, or every data key was rotated (ids only)

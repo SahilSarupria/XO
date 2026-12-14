@@ -3,7 +3,11 @@
  *   GET  /plans                              the plans, their prices and limits (any signed-in person; the website reads the same file)
  *   GET  /organizations/:orgId/usage         the plan, this month's meters, the gauges and the limits (any member)
  *   POST /organizations/:orgId/plan          { plan } owner: a free plan now; a paid one returns where to pay (202)
- *   POST /billing/webhook                    the provider's signed event changes the plan (public; refused unless genuine)
+ *   POST /billing/webhook                    the provider's signed event changes the plan (public; refused unless genuine); a payment
+ *                                            is invoiced (O5: a GST tax invoice, once per payment)
+ *   GET|PUT /organizations/:orgId/billing-details   who invoices are made out to (any member reads; an owner sets)
+ *   GET  /organizations/:orgId/invoices      the organisation's invoices (owner or admin)
+ *   GET  /organizations/:orgId/invoices/:invoiceId  one invoice (`?format=html` for the printable page)
  */
 import { AuthError, ErrorCode, NotFoundError, XoError } from '@xo/errors';
 import { errorToResponse } from '../http/error-mapping.js';
@@ -17,6 +21,7 @@ import type { BillingProvider } from './billing.js';
 import { organizationGauges } from './enforce.js';
 import { loadPlans, METERS, monthlyUsage, planIdOf } from './plans.js';
 import { loadPrices, money, sumUsage, workspaceModelUsage, type UsageLine } from './model-usage.js';
+import { chargeFor, getInvoice, GST_STATES, invoiceHtml, issueInvoice, listInvoices, supplierFromEnv, validGstin } from './invoices.js';
 
 export const BILLING_PUBLIC_PATHS: readonly string[] = ['/billing/webhook'];
 
@@ -25,6 +30,7 @@ export function registerPlanRoutes(
   dataConfig: WorkspaceDataConfig,
   billing: BillingProvider | undefined,
   workspaceStore?: WorkspaceStore,
+  env: Readonly<Record<string, string | undefined>> = process.env,
 ): void {
   const orgs = organizationStoreFor(dataConfig.dataRootDir);
   const guarded =
@@ -144,7 +150,15 @@ export function registerPlanRoutes(
       }
       if (billing === undefined)
         throw new XoError(ErrorCode.PRECONDITION_FAILED, 'paid plans are not available on this instance: billing is not set up');
-      const c = await billing.checkout({ orgId: org.orgId, planId });
+      // O5: the price for one month, with GST in rupees (an export in another currency is zero-rated)
+      const c = await billing.checkout({
+        orgId: org.orgId,
+        planId,
+        amount: chargeFor(plan.price),
+        currency: plan.price.currency,
+        description: `XO ${plan.name} plan, one month`,
+        ...(org.billing?.email !== undefined ? { email: org.billing.email } : {}),
+      });
       // nothing changes until the provider confirms the payment
       return json(202, { checkoutUrl: c.url, reference: c.reference, plan: planId, current: planIdOf(org, plans) });
     }),
@@ -169,7 +183,125 @@ export function registerPlanRoutes(
         target: { kind: 'organization', id: org.orgId },
         detail: { plan: next, through: 'billing', status: e.status },
       });
-      return json(200, { plan: next });
+      // O5: a payment is invoiced, once (a repeated delivery finds the invoice already issued)
+      let invoice: string | undefined;
+      if (e.status === 'active' && e.paid !== undefined) {
+        const supplier = supplierFromEnv(env);
+        if (supplier === undefined) {
+          await organizationAuditLog(dataConfig, org.orgId).append({
+            event: 'organization.invoice_not_issued',
+            result: 'failed',
+            actor: { identityId: `billing:${billing.name}`, kind: 'system' },
+            target: { kind: 'organization', id: org.orgId },
+            detail: { reason: 'supplier_not_configured' },
+          });
+        } else {
+          const r = await issueInvoice(dataConfig.dataRootDir, supplier, {
+            orgId: org.orgId,
+            planId: e.planId,
+            planName: plans.plans[e.planId]!.name,
+            paymentId: e.paid.paymentId,
+            reference: e.reference,
+            amount: e.paid.amount,
+            currency: e.paid.currency,
+            recipient: org.billing ?? { legalName: org.name },
+          });
+          invoice = r.invoice.invoiceId;
+          if (r.issued)
+            await organizationAuditLog(dataConfig, org.orgId).append({
+              event: 'organization.invoice_issued',
+              result: 'succeeded',
+              actor: { identityId: `billing:${billing.name}`, kind: 'system' },
+              target: { kind: 'organization', id: org.orgId },
+              detail: { invoiceId: r.invoice.invoiceId, total: r.invoice.total },
+            });
+        }
+      }
+      return json(200, { plan: next, ...(invoice !== undefined ? { invoice } : {}) });
+    }),
+  );
+
+  router.get(
+    '/organizations/:orgId/billing-details',
+    guarded(async (req) => {
+      const { org } = await memberOf(req);
+      return json(200, { billing: org.billing ?? null });
+    }),
+  );
+
+  router.put(
+    '/organizations/:orgId/billing-details',
+    guarded(async (req) => {
+      const { org, role } = await memberOf(req);
+      if (role !== 'owner') throw new XoError(ErrorCode.RUNTIME_PERMISSION_DENIED, 'only an owner can change the billing details');
+      const b = await req.json<Record<string, unknown>>();
+      if (!b.ok) throw b.error;
+      const v = b.value ?? {};
+      const str = (k: string, max: number, required: boolean): string | undefined => {
+        const x = v[k];
+        if (x === undefined || x === null || x === '') {
+          if (required) throw new XoError(ErrorCode.INVALID_ARGUMENT, `"${k}" is required`);
+          return undefined;
+        }
+        if (typeof x !== 'string' || x.trim().length > max)
+          throw new XoError(ErrorCode.INVALID_ARGUMENT, `"${k}" is at most ${max} characters`);
+        return x.trim();
+      };
+      const legalName = str('legalName', 200, true)!;
+      const address = str('address', 500, true)!;
+      const gstin = str('gstin', 15, false)?.toUpperCase();
+      const email = str('email', 254, false);
+      if (gstin !== undefined && !validGstin(gstin)) throw new XoError(ErrorCode.INVALID_ARGUMENT, '"gstin" is not a valid GSTIN');
+      const stateCode = str('stateCode', 2, gstin === undefined) ?? gstin!.slice(0, 2);
+      if (GST_STATES[stateCode] === undefined) throw new XoError(ErrorCode.INVALID_ARGUMENT, '"stateCode" is a two-digit GST state code');
+      if (gstin !== undefined && gstin.slice(0, 2) !== stateCode)
+        throw new XoError(ErrorCode.INVALID_ARGUMENT, 'the GSTIN is registered in another state than "stateCode"');
+      if (email !== undefined && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))
+        throw new XoError(ErrorCode.INVALID_ARGUMENT, '"email" is not an address');
+      const billing = {
+        legalName,
+        address,
+        stateCode,
+        ...(gstin !== undefined ? { gstin } : {}),
+        ...(email !== undefined ? { email } : {}),
+      };
+      await orgs.update(org.orgId, (o) => ({ ...o, billing }));
+      await organizationAuditLog(dataConfig, org.orgId).append({
+        event: 'organization.billing_details_changed',
+        result: 'succeeded',
+        actor: { identityId: req.identity!.identityId, kind: 'user', role },
+        target: { kind: 'organization', id: org.orgId },
+        detail: { registered: gstin !== undefined, stateCode },
+      });
+      return json(200, { billing });
+    }),
+  );
+
+  router.get(
+    '/organizations/:orgId/invoices',
+    guarded(async (req) => {
+      const { org, role } = await memberOf(req);
+      if (role !== 'owner' && role !== 'admin')
+        throw new XoError(ErrorCode.RUNTIME_PERMISSION_DENIED, 'invoices are for owners and admins');
+      return json(200, { invoices: await listInvoices(dataConfig.dataRootDir, org.orgId) });
+    }),
+  );
+
+  router.get(
+    '/organizations/:orgId/invoices/:invoiceId',
+    guarded(async (req) => {
+      const { org, role } = await memberOf(req);
+      if (role !== 'owner' && role !== 'admin')
+        throw new XoError(ErrorCode.RUNTIME_PERMISSION_DENIED, 'invoices are for owners and admins');
+      const inv = await getInvoice(dataConfig.dataRootDir, org.orgId, req.params['invoiceId'] ?? '');
+      if (inv === undefined) throw new NotFoundError(`invoice "${req.params['invoiceId'] ?? ''}"`);
+      if (req.query.get('format') === 'html')
+        return {
+          status: 200,
+          headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' },
+          body: invoiceHtml(inv),
+        };
+      return json(200, { invoice: inv });
     }),
   );
 }

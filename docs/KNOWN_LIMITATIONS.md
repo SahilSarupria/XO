@@ -268,7 +268,7 @@ Each item names the workstream that owns the fix. None is fixed by UW-0 except w
 
 ## Plans, quotas and metering (P-3)
 
-- [O5] No real billing provider: with none configured, paid plans cannot be chosen. Razorpay or Stripe is chosen in wave T; `FakeBilling` is for tests only.
+- [O5] Billing is Razorpay (`XO_BILLING_PROVIDER=razorpay`, `docs/operations/BILLING.md`): a payment link per month bought, its signed webhook changes the plan, and each payment gets one GST tax invoice. Tested against a fake Razorpay only: a real test-mode account (keys and webhook secret) is the operator's to connect, and the invoice's SAC and the supplier's details are the operator's accountant's to set. A plan is bought one month at a time (no automatic renewal or subscription yet); Stripe is not offered.
 - [O6] Model use is metered in calls against the plan, and in tokens and money per workspace, purpose and run (`GET /workspaces/:id/model-usage`, and the organisation's total in its usage). Money needs the operator's price table: none is shipped but a local model's (prices change; the operator sets them from the provider's list). The token counts are the provider's own report.
 - [O10] Storage is measured by walking the organization's directories at most every 30 seconds per folder, kept current in between by what the process stores; another process's uploads count at the next walk.
 - [O13] Workspaces from before organizations are not metered.

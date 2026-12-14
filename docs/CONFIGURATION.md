@@ -219,6 +219,16 @@ state. A storage setting for a feature that is off stays unset.
 | `XO_METRICS_TOKEN` (secret) | string |  |  | Bearer token a metrics scraper sends to GET /metrics. Unset: /metrics is off. |
 | `XO_CLIENT_ERRORS` | on \| off | on |  | Accept error reports from Studio at POST /client-errors (a template of the message, the route shape and the build; no content; instance log only). off removes the route. |
 | `XO_CONFIG_FILE` | path |  |  | A KEY=VALUE settings file read at start-up (environment variables win). Default: xo.env in the data directory. |
+| `XO_BILLING_PROVIDER` | razorpay |  |  | O5: the payment provider for paid plans. Unset: paid plans cannot be chosen. |
+| `RAZORPAY_KEY_ID` | string |  |  | O5: the Razorpay key id (rzp_test_… or rzp_live_…). |
+| `RAZORPAY_KEY_SECRET` (secret) | string |  |  | O5: the Razorpay key secret. |
+| `RAZORPAY_WEBHOOK_SECRET` (secret) | string |  |  | O5: the secret Razorpay signs webhooks to POST /billing/webhook with. |
+| `XO_BILLING_LEGAL_NAME` | string |  |  | O5: the supplier’s legal name on tax invoices. |
+| `XO_BILLING_GSTIN` | string |  |  | O5: the supplier’s GSTIN on tax invoices (checked). |
+| `XO_BILLING_ADDRESS` | string |  |  | O5: the supplier’s address on tax invoices. |
+| `XO_BILLING_SAC` | string |  |  | O5: the services accounting code (six digits) on tax invoices; the operator’s accountant chooses it. |
+| `XO_BILLING_INVOICE_PREFIX` | string | XO |  | O5: up to four letters or digits that start each invoice number (PREFIX/26-27/000001). |
+| `XO_BILLING_LUT` | string |  |  | O5: the letter of undertaking a zero-rated export invoice cites, if the operator has one. |
 
 ## Read by the command-line tools
 

@@ -10,11 +10,21 @@ export interface BillingEvent {
   readonly planId: string;
   readonly status: 'active' | 'cancelled';
   readonly reference: string;
+  /** O5: what was paid, in the currency's smallest unit (paise, cents), when the event is a payment (an invoice is issued for it). */
+  readonly paid?: { readonly amount: number; readonly currency: string; readonly paymentId: string };
 }
 
 export interface BillingProvider {
   readonly name: string;
-  checkout(input: { readonly orgId: string; readonly planId: string }): Promise<{ readonly url: string; readonly reference: string }>;
+  checkout(input: {
+    readonly orgId: string;
+    readonly planId: string;
+    /** O5: the plan's price for one period, in the currency's smallest unit. */
+    readonly amount?: number;
+    readonly currency?: string;
+    readonly description?: string;
+    readonly email?: string;
+  }): Promise<{ readonly url: string; readonly reference: string }>;
   /** The event a webhook carries, when its signature is genuine; otherwise undefined. */
   verify(rawBody: Uint8Array, headers: Readonly<Record<string, string | undefined>>): Promise<BillingEvent | undefined>;
 }

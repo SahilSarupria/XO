@@ -79,6 +79,7 @@ import { registerEmailSignupRoutes, SIGNUP_PUBLIC_PATHS } from './lifecycle/emai
 import { BILLING_PUBLIC_PATHS, registerPlanRoutes } from './plans/plan-routes.js';
 import { registerSampleRoutes } from './samples/sample-routes.js';
 import type { BillingProvider } from './plans/billing.js';
+import { billingFromEnv } from './plans/razorpay.js';
 import { planRateLimits } from './plans/plans.js';
 import { clientRateLimit, parseClientRateLimit, parseHsts, withSecurityHeaders } from './http/hardening.js';
 import { purgeDueOrganizations } from './lifecycle/organization-lifecycle.js';
@@ -313,6 +314,8 @@ function buildOidcFromEnv(deps: ServerDeps): OidcAuthDeps | undefined {
  * README.md's "Testing" section for why that's the approach taken).
  */
 export function buildRouter(deps: ServerDeps = {}): Router {
+  // O5: the billing provider the host gave, else the one the environment names (Razorpay), else none (paid plans unavailable)
+  const billing = deps.billing ?? billingFromEnv(deps.env ?? process.env);
   // P1.1 M4: consequential external effects may never run over volatile dispatch evidence in production. Checked FIRST so no other
   // configuration can mask it; `ledgerDurability` is derived from the ledger itself, never from a flag the host could set independently.
   if (deps.externalTools !== undefined && process.env['NODE_ENV'] === 'production' && deps.externalTools.ledgerDurability !== 'durable') {
@@ -496,7 +499,7 @@ export function buildRouter(deps: ServerDeps = {}): Router {
         ...(passwordBundle !== undefined ? PASSWORD_PUBLIC_PATHS : []),
         ...(emailSignup ? SIGNUP_PUBLIC_PATHS : []),
         ...(signinBundle !== undefined ? SIGNIN_PUBLIC_PATHS : []),
-        ...(deps.billing !== undefined ? BILLING_PUBLIC_PATHS : []),
+        ...(billing !== undefined ? BILLING_PUBLIC_PATHS : []),
         ...(systemMailCfg?.webhookSecret !== undefined ? SYSTEM_MAIL_PUBLIC_PATHS : []),
         ...SUPPORT_PUBLIC_PATHS,
         OAUTH_CALLBACK_PATH,
@@ -645,7 +648,7 @@ export function buildRouter(deps: ServerDeps = {}): Router {
   // O7: the mail provider's events (bounces, complaints) and the operator's view
   registerSystemMailRoutes(router, { config: systemMailCfg, dataRootDir, env: deps.env ?? process.env, log: (l) => deps.logger?.info(l) });
   // P-3: plans, usage, and the billing provider's webhook
-  registerPlanRoutes(router, workspaceDataConfig, deps.billing, workspaceStore);
+  registerPlanRoutes(router, workspaceDataConfig, billing, workspaceStore, deps.env ?? process.env);
   // P-6: sample workspaces, the website's "try it with a sample" entry
   registerSampleRoutes(router, workspaceDataConfig, workspaceStore);
   // P-2: organizations whose deletion grace period has passed are removed, hourly (and at start-up), by the instance
