@@ -344,8 +344,7 @@ Each item names the workstream that owns the fix. None is fixed by UW-0 except w
   - A kind of document is told by its top folder and the words its file names share, never by what its files say.
   - A folder is a kind only when it holds at least three files and there are fewer folders than a third of the files.
   - At most 24 lists are modelled. Owners are measured on the first 500 rows of a list and for kinds of up to 3,000 files.
-- [K18] **Inside and outside parties** are told only by email domains against the members' own domain. Public mail domains are never the
-  organisation's own. A workspace whose members have no address says "unknown".
+- [K18] Inside and outside parties are told by email domain against the members' own; with no member address, the organisation's own domain is inferred from where it lists its own people (staff lists, "assigned to", "owner" columns, a domain spread across lists), public mail services mark private individuals, and a list without addresses is told by its name (27 of 28 on the labelled set in `packages/understanding/test/parties.test.ts`). A list named for nobody in particular, with no addresses, stays unknown.
 - [K3] **Questions.** "No key" and "same things" can be answered only through the API, not in Studio.
 - [K8] **Learning words.**
   - Approving a workflow teaches one word for the list it reads ("each …") and one phrase for the files it attaches

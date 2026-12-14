@@ -206,7 +206,8 @@ export interface OrganisationModel {
   readonly relationships: readonly OrgRelationship[];
   readonly documentKinds: readonly OrgDocumentKind[];
   /** The organisation's own people: how many, and the email domains that are theirs. */
-  readonly people: { readonly members: number; readonly domains: readonly string[] };
+  /** `domainsInferred` (K18): no member has an address, so the domains were read from where the organisation lists its own people. */
+  readonly people: { readonly members: number; readonly domains: readonly string[]; readonly domainsInferred?: boolean };
   /** Every word that names something in the model, strongest first. */
   readonly vocabulary: readonly VocabularyEntry[];
   readonly questions: readonly OrgQuestion[];
@@ -438,19 +439,89 @@ function domainOf(address: string): string {
   return address.slice(address.lastIndexOf('@') + 1).toLowerCase();
 }
 
-function partyOf(addresses: readonly string[], internal: ReadonlySet<string>): { party: OrgEntityType['party']; basis: string } {
-  if (addresses.length === 0) return { party: 'unknown', basis: 'no email addresses to tell by' };
-  if (internal.size === 0)
-    return { party: 'unknown', basis: 'the workspace’s own email domain is not known yet (no members with an address)' };
+/** K18: words that name the organisation's own people, in a list's name or an address column's header. */
+const STAFF_WORDS =
+  /\b(?:staff|employees?|team(?:\s+members?)?|colleagues?|agents?|owners?|assigned(?:\s+to)?|assignees?|handled\s+by|handlers?|account\s+managers?|relationship\s+managers?|managers?|sales\s*(?:person|people|reps?)|reps?|advisers?|advisors?|executives?|prepared\s+by|approved\s+by|reviewers?|users?|our\s+contact|internal|people|personnel|workforce|hr)\b/i;
+/** K18: words that name parties outside the organisation. */
+const OUTSIDE_WORDS =
+  /\b(?:customers?|clients?|suppliers?|vendors?|leads?|prospects?|contacts?|partners?|buyers?|sellers?|counterpart(?:y|ies)|accounts?|companies|firms?|subscribers?|applicants?|candidates?|visitors?|guests?|enquir(?:y|ies)|inquir(?:y|ies))\b/i;
+
+/**
+ * K18: the organisation's own email domains when no member has an address: a domain (not a public mail service) used by the
+ * columns or lists that name its own people ("Account manager", "Staff"), or spread across several lists with several different
+ * people, and seldom in lists that name parties outside it.
+ */
+export function inferOwnDomains(
+  columns: readonly { readonly list: string; readonly header: string; readonly addresses: readonly string[] }[],
+): { domains: Set<string>; basis: string } {
+  const score = new Map<string, number>();
+  const lists = new Map<string, Set<string>>();
+  const people = new Map<string, Set<string>>();
+  const outside = new Map<string, number>();
+  const total = new Map<string, number>();
+  for (const c of columns) {
+    const staff = STAFF_WORDS.test(c.header) || (STAFF_WORDS.test(c.list) && !OUTSIDE_WORDS.test(c.header));
+    const out = !staff && (OUTSIDE_WORDS.test(c.header) || OUTSIDE_WORDS.test(c.list));
+    for (const a of c.addresses) {
+      const d = domainOf(a);
+      if (d === '' || PUBLIC_MAIL.has(d)) continue;
+      total.set(d, (total.get(d) ?? 0) + 1);
+      if (staff) score.set(d, (score.get(d) ?? 0) + 2);
+      if (out) outside.set(d, (outside.get(d) ?? 0) + 1);
+      lists.set(d, (lists.get(d) ?? new Set()).add(c.list));
+      people.set(d, (people.get(d) ?? new Set()).add(a.toLowerCase()));
+    }
+  }
+  const domains = new Set<string>();
+  for (const [d, n] of total) {
+    const s = (score.get(d) ?? 0) + ((lists.get(d)?.size ?? 0) >= 2 && (people.get(d)?.size ?? 0) >= 3 ? 2 : 0);
+    // a domain mostly met where outside parties are listed is theirs, however often it appears
+    if (s >= 2 && (outside.get(d) ?? 0) / n < 0.5) domains.add(d);
+  }
+  // one organisation seldom has more than a few domains: keep the three met most
+  const kept = new Set([...domains].sort((a, b) => (total.get(b) ?? 0) - (total.get(a) ?? 0)).slice(0, 3));
+  return {
+    domains: kept,
+    basis:
+      kept.size === 0
+        ? ''
+        : `the organisation’s own domain is taken to be ${[...kept].join(', ')}: it is where its own people are listed (no member has an address)`,
+  };
+}
+
+function partyOf(
+  addresses: readonly string[],
+  internal: ReadonlySet<string>,
+  names: { readonly list: string; readonly header?: string } = { list: '' },
+  inferred = '',
+): { party: OrgEntityType['party']; basis: string } {
+  // K18: with no address to tell by, what the list (or its address column) is called
+  const byName = (): { party: OrgEntityType['party']; basis: string } | undefined => {
+    const text = `${names.list} ${names.header ?? ''}`;
+    const staff = STAFF_WORDS.test(text);
+    const out = OUTSIDE_WORDS.test(text);
+    if (staff && !out) return { party: 'internal', basis: `the list is named for the organisation’s own people (“${names.list}”)` };
+    if (out && !staff) return { party: 'external', basis: `the list is named for parties outside the organisation (“${names.list}”)` };
+    return undefined;
+  };
+  if (addresses.length === 0) return byName() ?? { party: 'unknown', basis: 'no email addresses to tell by' };
+  const own = [...addresses].filter((a) => !PUBLIC_MAIL.has(domainOf(a)));
+  if (internal.size === 0) {
+    // everyone at a public mail service: individuals, not the organisation's staff
+    if (own.length === 0 && addresses.length >= 2)
+      return { party: 'external', basis: `all ${addresses.length} addresses are at public mail services, as private individuals’ are` };
+    return byName() ?? { party: 'unknown', basis: 'the workspace’s own email domain is not known yet (no members with an address)' };
+  }
   const ours = addresses.filter((a) => internal.has(domainOf(a))).length;
   const s = ours / addresses.length;
-  if (s >= 0.8) return { party: 'internal', basis: `${ours} of ${addresses.length} addresses are at the organisation’s own domain` };
+  const why = inferred !== '' ? ` (${inferred})` : '';
+  if (s >= 0.8) return { party: 'internal', basis: `${ours} of ${addresses.length} addresses are at the organisation’s own domain${why}` };
   if (s <= 0.2)
     return {
       party: 'external',
-      basis: `${addresses.length - ours} of ${addresses.length} addresses are outside the organisation’s domain`,
+      basis: `${addresses.length - ours} of ${addresses.length} addresses are outside the organisation’s domain${why}`,
     };
-  return { party: 'mixed', basis: `${ours} of ${addresses.length} addresses are at the organisation’s own domain` };
+  return { party: 'mixed', basis: `${ours} of ${addresses.length} addresses are at the organisation’s own domain${why}` };
 }
 
 function activityOf(c: Classified | undefined, records: number): OrgEntityType['activity'] {
@@ -594,7 +665,11 @@ const MAX_RECORDS_FOR_OWNERS = 500;
 export async function deriveOrganisation(input: OrganisationInput): Promise<OrganisationModel> {
   const threshold = input.layoutThreshold ?? 0.8;
   const knowledge = input.knowledge ?? {};
-  const internal = new Set((input.members ?? []).map((m) => domainOf(m.email)).filter((d) => d !== '' && !PUBLIC_MAIL.has(d)));
+  const memberDomains = new Set((input.members ?? []).map((m) => domainOf(m.email)).filter((d) => d !== '' && !PUBLIC_MAIL.has(d)));
+  let internal: ReadonlySet<string> = memberDomains;
+  let inferredBasis = '';
+  // K18: the parties are told apart after every list is read, so the organisation's own domain can be inferred from them all
+  const parties: { index: number; addresses: readonly string[]; list: string; header?: string }[] = [];
   const said = (layout: readonly string[]) =>
     (knowledge.entityTypes ?? [])
       .map((k) => ({ k, s: layoutSimilarity(k.layout, layout) }))
@@ -623,7 +698,14 @@ export async function deriveOrganisation(input: OrganisationInput): Promise<Orga
       .sort((a, b) => b.fact.email - a.fact.email || b.fact.filled - a.fact.filled)[0];
     const phone = named.find((c) => c.attribute.role === 'phone');
     const addresses = email !== undefined ? email.values.flatMap(addressesIn) : [];
-    const { party, basis: partyBasis } = partyOf(addresses, internal);
+    const { party, basis: partyBasis } = { party: 'unknown' as OrgEntityType['party'], basis: '' };
+    parties.push({
+      index: entityTypes.length,
+      addresses,
+      // what the list is called, with the column its records are named by ("Team member", "Client")
+      list: `${d.label}${label !== undefined ? ` (${label})` : ''}`,
+      ...(email !== undefined ? { header: email.attribute.header } : {}),
+    });
     const history = named.find((c) => c.attribute.timing?.kind === 'history');
     const statements = said(d.fingerprint.keys);
     const strongestName = statements.find((k) => k.name !== undefined && k.name.trim() !== '');
@@ -661,6 +743,33 @@ export async function deriveOrganisation(input: OrganisationInput): Promise<Orga
       ...(activityOf(history, records) !== undefined ? { activity: activityOf(history, records)! } : {}),
       confirmed: statements.some((k) => k.from === 'confirmed'),
     });
+  }
+  // K18: with no member addresses, the organisation's own domain is inferred from every address column of every list
+  if (internal.size === 0) {
+    const columns = input.datasets.slice(0, MAX_ENTITY_TYPES).flatMap((d) =>
+      (classified.get(d.id) ?? [])
+        .filter((c) => c.attribute.role === 'email')
+        .map((c) => {
+          const label = (classified.get(d.id) ?? []).find((x) => x.attribute.role === 'name')?.attribute.header;
+          return {
+            list: `${d.label}${label !== undefined ? ` (${label})` : ''}`,
+            header: c.attribute.header,
+            addresses: c.values.flatMap(addressesIn),
+          };
+        }),
+    );
+    const inferred = inferOwnDomains(columns);
+    internal = inferred.domains;
+    inferredBasis = inferred.basis;
+  }
+  for (const p of parties) {
+    const { party, basis } = partyOf(
+      p.addresses,
+      internal,
+      { list: p.list, ...(p.header !== undefined ? { header: p.header } : {}) },
+      inferredBasis,
+    );
+    entityTypes[p.index] = { ...entityTypes[p.index]!, party, partyBasis: basis };
   }
 
   // --- how things relate: a column of one list holding the values of another list's key
@@ -908,7 +1017,11 @@ export async function deriveOrganisation(input: OrganisationInput): Promise<Orga
     entityTypes: withRefs,
     relationships,
     documentKinds: kinds,
-    people: { members: (input.members ?? []).length, domains: [...internal].sort() },
+    people: {
+      members: (input.members ?? []).length,
+      domains: [...internal].sort(),
+      ...(inferredBasis !== '' ? { domainsInferred: true } : {}),
+    },
     vocabulary: vocab,
     questions,
     coverage: {
