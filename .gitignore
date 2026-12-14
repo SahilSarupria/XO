@@ -46,3 +46,7 @@ out/
 
 # P-6: Lighthouse CI reports
 .lighthouseci/
+
+# Python bytecode (D2 client tests)
+__pycache__/
+*.pyc
