@@ -43,6 +43,8 @@ export const AUDIT_EVENTS = [
   'inbound_hook.refused',
   'inbound_hook.delivered',
   // D4: subscriptions to XO's own events (ids and counts only; never the address or the secret)
+  // G4: counts only
+  'workflow_design.dry_run',
   'event_subscription.added',
   'event_subscription.changed',
   'event_subscription.removed',

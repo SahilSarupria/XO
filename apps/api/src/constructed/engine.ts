@@ -188,6 +188,8 @@ export async function engineRunner(
      * step fails with that reason, and nothing is repeated).
      */
     readonly guard?: (call: GuardedCall) => Promise<string | undefined>;
+    /** G4: a dry run (the runtime's preview): approvals count as given, waits as passed, and no call that changes anything is made. */
+    readonly preview?: boolean;
   },
 ): Promise<{ runner: WorkflowRunner; store: RunStore; authority: LeaseAuthority }> {
   const dir = engineDir(ctx, i.scope);
@@ -221,6 +223,14 @@ export async function engineRunner(
   const runner = new WorkflowRunner({
     component: i.component,
     workflowId: i.component.workflows[0]!.id,
+    ...(i.preview === true
+      ? {
+          preview: true,
+          // G4: a dry run reads (its rows, outside reads, decisions, judgments) and drafts into its own record; nothing else is made
+          previewRuns: (c: { connector: string; operation: string; sideEffect: string }) =>
+            c.sideEffect === 'read' || c.sideEffect === 'none' || (c.connector === 'xo' && c.operation === 'draft_messages'),
+        }
+      : {}),
     store: leased,
     lease: {
       client: authority,

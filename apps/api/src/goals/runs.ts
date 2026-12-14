@@ -165,3 +165,108 @@ export async function duePlan(c: PlanContext, wf: PlanWorkflowRef, now: Date): P
     return { due: 'new_documents', next: { ...prev, lastSeenAt: newest } };
   return { next: prev };
 }
+
+/**
+ * G4 — a dry run: what a run of this plan would do now, exactly, before anyone approves it. The plan runs in the runtime's preview
+ * (approvals count as given, waits as passed, every call that would change anything is journaled with its exact arguments and
+ * not made), in the design's own dry-run journal (kept, as the record of what was shown). It answers every row, every email as
+ * drafted, every change prepared for each row and every call it would make; and, in words, exactly what it cannot show (a step
+ * whose result needs a model the dry run could not ask, a wait for an outside event, rows a read could not reach).
+ */
+export interface DryRun {
+  readonly dryRunId: string;
+  readonly state: string;
+  readonly asOf: string;
+  readonly rows: {
+    readonly headers: readonly string[];
+    readonly items: readonly Readonly<Record<string, string>>[];
+    readonly total: number;
+  };
+  readonly messages: readonly {
+    readonly to: readonly string[];
+    readonly subject: string;
+    readonly body: string;
+    readonly attachments: readonly string[];
+  }[];
+  readonly notDrafted: readonly { readonly label: string; readonly why: string }[];
+  readonly alreadySent: number;
+  readonly alert?: { readonly subject: string; readonly body: string };
+  readonly changes: readonly { readonly use: string; readonly label: string; readonly inputs: Readonly<Record<string, string>> }[];
+  readonly leftOut: readonly { readonly use: string; readonly label: string; readonly why: string }[];
+  readonly wouldCall: readonly {
+    readonly step: string;
+    readonly connector: string;
+    readonly operation: string;
+    readonly sideEffect: string;
+  }[];
+  readonly cannotPreview: readonly string[];
+}
+
+const DRY_ROWS = 5000;
+
+/** `wf.workflowId` names the design's dry-run journal (`dry_<design>`), never a real workflow's. */
+export async function dryRunPlan(c: PlanContext, wf: PlanWorkflowRef, asOf: string): Promise<DryRun> {
+  if (!/^dry_[0-9a-f]{24}$/.test(wf.workflowId)) throw new Error('a dry run writes only to a dry-run journal');
+  const { readBatch } = await import('./operations.js');
+  const { readCapabilityRun } = await import('../capabilities/operations.js');
+  const ctx = { workspace: c.workspace, dataConfig: c.dataConfig, env: c.env };
+  const caps = capabilityRuntime(c, wf.workflowId, wf.trace.capabilities?.uses ?? [], {
+    ...(c.endpoints?.egress !== undefined ? { egress: c.endpoints.egress } : {}),
+  });
+  const { runner, store } = await engineRunner(ctx, {
+    scope: `constructed/${wf.workflowId}`,
+    definitionId: wf.workflowId,
+    component: wf.component,
+    operations: { ...planOperations(c, wf.workflowId, wf.trace.plan!), ...caps.xo },
+    connectors: caps.connectors,
+    guard: planGuard(c, wf.workflowId, asPipeline(wf.trace.plan!).destination),
+    preview: true,
+  });
+  const runId = `run_${randomBytes(16).toString('hex')}`;
+  const r = await runner.start({ inputs: { asOf }, runId });
+  const journal = await store.read(runId);
+  const b = await readBatch(c, wf.workflowId, runId);
+  const capRun = await readCapabilityRun(c, wf.workflowId, runId).catch(() => undefined);
+  const cannot: string[] = [];
+  for (const e of journal) {
+    const m = e.data['message'];
+    if ((e.data['code'] === 'PREVIEW_NOT_EXACT' || e.type === 'run_finished') && typeof m === 'string' && !cannot.includes(m))
+      cannot.push(m);
+  }
+  if (r.state === 'escalated' && r.escalation !== undefined && !cannot.includes(r.escalation.reason)) cannot.push(r.escalation.reason);
+  const batch = b?.batch;
+  if (batch?.judged?.noModel === true)
+    cannot.push(`${batch.judged.asked} row(s) need the model's judgment, and no model was reachable for the dry run`);
+  else if ((batch?.judged?.unanswered ?? 0) > 0) cannot.push(`${batch!.judged!.unanswered} row(s) the model did not answer in the dry run`);
+  for (const [use, x] of Object.entries(capRun?.reads ?? {}))
+    if (x.failed > 0)
+      cannot.push(`“${use}”: ${x.failed} row(s) could not be read from the outside system, so what follows for them is not shown`);
+  if (batch === undefined) cannot.push('the plan stopped before it gathered its rows');
+  const items = batch?.items ?? [];
+  return {
+    dryRunId: runId,
+    state: r.state,
+    asOf,
+    rows: { headers: batch?.headers ?? [], items: items.slice(0, DRY_ROWS).map((it) => ({ ...it.values })), total: items.length },
+    messages: (b?.drafts ?? batch?.messages ?? []).map((m) => ({
+      to: m.to,
+      subject: m.subject,
+      body: m.body,
+      attachments: m.attachments.map((a) => a.name),
+    })),
+    notDrafted: batch?.notDrafted ?? [],
+    alreadySent: b?.alreadySent?.length ?? 0,
+    ...(batch?.alert !== undefined ? { alert: { subject: batch.alert.subject, body: batch.alert.body } } : {}),
+    changes: (capRun?.prepared ?? []).map((p) => ({ use: p.use, label: p.label, inputs: p.inputs })),
+    leftOut: (capRun?.left ?? []).map((l) => ({ use: l.use, label: l.label, why: l.why })),
+    wouldCall: journal
+      .filter((e) => e.type === 'shadow_action')
+      .map((e) => ({
+        step: String(e.data['step']),
+        connector: String(e.data['connector']),
+        operation: String(e.data['operation']),
+        sideEffect: String(e.data['sideEffect']),
+      })),
+    cannotPreview: cannot,
+  };
+}

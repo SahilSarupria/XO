@@ -222,3 +222,12 @@ The moment is worked out when the approval is given and journaled (`plan_wait`),
 `waitingUntil`. The run carries on at the first sweep of waiting runs after that moment (every 5 minutes). A plan waits at most
 7 calendar days, or 5 working days; a longer wait is refused at design time with the reason. Public holidays are not yet
 skipped (only weekends).
+
+## A dry run before approval (G4)
+
+`POST /workspaces/{id}/workflow-designs/{designId}/dry-run` runs a design in the runtime's preview against the workspace as it is
+now: approvals count as given and waits as passed; reads, the model's judgments and drafts are made; every call that would send or
+change anything is recorded with its arguments and not made. The answer holds every row (up to 5,000, with the total), every email
+exactly as drafted, every change prepared for each row, each call it would place, and `cannotPreview`: in words, exactly what it
+could not show (a step needing a model it could not reach, a wait for an outside event, rows an outside read failed for). The
+dry run's journal is kept with the design as the record of what was shown.

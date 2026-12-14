@@ -3059,6 +3059,20 @@ export const openApiDocument = {
         responses: { '201': { description: '{ designs }' } },
       },
     },
+    '/workspaces/{workspaceId}/workflow-designs/{designId}/dry-run': {
+      post: {
+        summary:
+          'A dry run of a design before approval: every row, every email as drafted, every change and call, nothing done (G4; author role)',
+        'x-xo-permission': 'author',
+        description:
+          'Runs the design in the runtime’s preview against the workspace as it is now: approvals count as given and waits as passed; every call that would change anything is recorded with its arguments and not made. Answers `{ dryRun: { dryRunId, state, asOf, rows: { headers, items, total }, messages: [{ to, subject, body, attachments }], notDrafted, alreadySent, alert?, changes: [{ use, label, inputs }], leftOut, wouldCall: [{ step, connector, operation, sideEffect }], cannotPreview } }`. Rows are capped at 5,000 (`total` says how many). `cannotPreview` names, in words, exactly what could not be shown (a step that needs a model the dry run could not reach, a wait for an outside event, rows an outside read failed for). A design that is not a plan answers `state: not_run` with the reason. Audited with counts only.',
+        parameters: [
+          { name: 'workspaceId', in: 'path', required: true, schema: { type: 'string' } },
+          { name: 'designId', in: 'path', required: true, schema: { type: 'string' } },
+        ],
+        responses: { '200': { description: '{ dryRun }' }, '404': { description: 'No such design' } },
+      },
+    },
     '/workspaces/{workspaceId}/workflow-designs/{designId}/approve': {
       post: {
         summary: 'Approve and install a constructed workflow (ADR 0082; manage role)',

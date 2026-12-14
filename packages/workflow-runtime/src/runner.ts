@@ -162,6 +162,11 @@ export interface RunnerOptions {
    * outside event, escalates (`PREVIEW_NOT_EXACT`): what such an item would send cannot be shown exactly. Nothing is ever sent.
    */
   readonly preview?: boolean;
+  /**
+   * G4: in preview, the calls the host makes for real because they change nothing outside the run's own record (a read, a draft
+   * kept with the run). Every other call is journaled as a `shadow_action` and not made. Absent: every call is shadowed.
+   */
+  readonly previewRuns?: (call: { readonly connector: string; readonly operation: string; readonly sideEffect: string }) => boolean;
   readonly caps?: UsageCaps;
   /** Directory for extraction memoization. Identical normalized cases reuse validated facts instead of calling the model. */
   readonly memoDir?: string;
@@ -1955,7 +1960,10 @@ export class WorkflowRunner {
         return { ok: false, code: 'KEY_UNRESOLVED', message: 'idempotency key could not be rendered; refusing to call' };
       key = externalIdempotencyKey(this.wf, step.id, rendered);
     }
-    if (rec.shadow) {
+    if (
+      rec.shadow &&
+      !(rec.preview && this.o.previewRuns?.({ connector: step.connector, operation: step.operation, sideEffect: step.sideEffect }) === true)
+    ) {
       const declared = Object.fromEntries(Object.keys(step.outputs ?? {}).map((k) => [k, null]));
       await store.append(runId, 'shadow_action', {
         step: step.id,

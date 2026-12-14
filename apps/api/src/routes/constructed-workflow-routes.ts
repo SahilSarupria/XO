@@ -97,7 +97,7 @@ import { proposeNeeds } from '../capabilities/propose.js';
 import { capabilityRuntime, lowerCapabilities } from '../capabilities/operations.js';
 import { addDestination, listDestinations, removeDestination } from '../goals/destinations.js';
 import { planMembers } from '../goals/members.js';
-import { readTriggerState, recentRuns, recordRun, startPlanRun, writeTriggerState, type RunTrigger } from '../goals/runs.js';
+import { dryRunPlan, readTriggerState, recentRuns, recordRun, startPlanRun, writeTriggerState, type RunTrigger } from '../goals/runs.js';
 import { planDelivery, planRetryOf } from '../goals/retry.js';
 import {
   RUN_REF,
@@ -917,6 +917,44 @@ export function registerConstructedWorkflowRoutes(
       detail: { designs: out.length, kind: out[0]!.trace.kind, warnings: out[0]!.trace.warnings.length },
     });
     return json(201, { designs: out });
+  });
+
+  /**
+   * G4: a dry run of a design, before approval: every row it would work on now, every email exactly as drafted, every change it
+   * would make for each row and every call it would place; nothing is sent, changed or called. What it cannot show is listed.
+   */
+  router.post('/workspaces/:workspaceId/workflow-designs/:designId/dry-run', async (req) => {
+    const w = await requireOwnedWorkspace(req, workspaceStore);
+    await requirePermission(req, w, 'author', dataConfig, { action: 'dry-run a workflow design' });
+    const d = await designs(w, dataConfig).get(req.params['designId'] ?? '');
+    const today = new Date().toISOString().slice(0, 10);
+    if (d.trace.kind !== 'plan' || d.trace.plan === undefined)
+      return json(200, {
+        dryRun: {
+          state: 'not_run',
+          asOf: today,
+          cannotPreview: [
+            'this kind of design reads its requests when it runs (an approval flow or a ledger); its first run shows them, and nothing leaves before a person approves',
+          ],
+        },
+      });
+    const by = callerIdentityId(req);
+    const r = await serially(`dry:${d.designId}`, () =>
+      dryRunPlan(planContext(w, by), { workflowId: `dry_${d.designId.slice(3)}`, component: d.component, trace: d.trace as never }, today),
+    );
+    await recordAudit(req, w, dataConfig, {
+      event: 'workflow_design.dry_run',
+      result: 'succeeded',
+      target: { kind: 'workflow-design', id: d.designId },
+      detail: {
+        rows: r.rows.total,
+        messages: r.messages.length,
+        changes: r.changes.length,
+        calls: r.wouldCall.length,
+        notShown: r.cannotPreview.length,
+      },
+    });
+    return json(200, { dryRun: r });
   });
 
   router.post('/workspaces/:workspaceId/workflow-designs/:designId/approve', async (req) => {
