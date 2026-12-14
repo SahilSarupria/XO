@@ -10,17 +10,17 @@
  *   GET  /organizations/:orgId/invoices/:invoiceId  one invoice (`?format=html` for the printable page)
  */
 import { AuthError, ErrorCode, NotFoundError, XoError } from '@xo/errors';
-import { errorToResponse } from '../http/error-mapping.js';
-import type { Router } from '../http/router.js';
-import { json, type ApiRequest, type ApiResponse } from '../http/types.js';
-import { isValidOrgId, organizationStoreFor, orgRoleOf } from '../organizations/organization.js';
-import { organizationAuditLog } from '../routes/organization-routes.js';
-import type { WorkspaceDataConfig } from '../workspace/workspace-context.js';
-import type { WorkspaceStore } from '../workspace/workspace.js';
-import type { BillingProvider } from './billing.js';
-import { organizationGauges } from './enforce.js';
-import { loadPlans, METERS, monthlyUsage, planIdOf } from './plans.js';
-import { loadPrices, money, sumUsage, workspaceModelUsage, type UsageLine } from './model-usage.js';
+import { errorToResponse } from '../../http/error-mapping.js';
+import type { Router } from '../../http/router.js';
+import { json, type ApiRequest, type ApiResponse } from '../../http/types.js';
+import { isValidOrgId, organizationStoreFor, orgRoleOf } from '../../organizations/organization.js';
+import { organizationAuditLog } from '../../routes/organization-routes.js';
+import type { WorkspaceDataConfig } from '../../workspace/workspace-context.js';
+import type { WorkspaceStore } from '../../workspace/workspace.js';
+import type { BillingProvider } from '../billing.js';
+import { organizationGauges } from '../enforce.js';
+import { loadPlans, METERS, monthlyUsage, planIdOf } from '../plans.js';
+import { loadPrices, money, sumUsage, workspaceModelUsage, type UsageLine } from '../model-usage.js';
 import { chargeFor, getInvoice, GST_STATES, invoiceHtml, issueInvoice, listInvoices, supplierFromEnv, validGstin } from './invoices.js';
 
 export const BILLING_PUBLIC_PATHS: readonly string[] = ['/billing/webhook'];
@@ -99,7 +99,7 @@ export function registerPlanRoutes(
   router.get(
     '/workspaces/:workspaceId/model-usage',
     guarded(async (req) => {
-      const { requireOwnedWorkspace, requirePermission } = await import('../workspace/workspace-context.js');
+      const { requireOwnedWorkspace, requirePermission } = await import('../../workspace/workspace-context.js');
       if (workspaceStore === undefined) throw new NotFoundError('route');
       const w = await requireOwnedWorkspace(req, workspaceStore);
       await requirePermission(req, w, 'read', dataConfig);

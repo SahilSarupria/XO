@@ -10,7 +10,7 @@ export interface BillingEvent {
   readonly planId: string;
   readonly status: 'active' | 'cancelled';
   readonly reference: string;
-  /** O5: what was paid, in the currency's smallest unit (paise, cents), when the event is a payment (an invoice is issued for it). */
+  /** O5: what was paid, in the currency's smallest unit (paise, cents), when the event is a payment (each payment is invoiced). */
   readonly paid?: { readonly amount: number; readonly currency: string; readonly paymentId: string };
 }
 

@@ -76,7 +76,7 @@ import type { SessionGate } from './auth/session/gate.js';
 import { loadCredentialsConfig, OAUTH_CALLBACK_PATH, type CredentialsConfig } from './credentials/credentials.js';
 import { PASSWORD_PUBLIC_PATHS, registerPasswordAuthRoutes, registerSessionLifecycleRoutes } from './routes/auth-password-routes.js';
 import { registerEmailSignupRoutes, SIGNUP_PUBLIC_PATHS } from './lifecycle/email-signup.js';
-import { BILLING_PUBLIC_PATHS, registerPlanRoutes } from './plans/plan-routes.js';
+import { BILLING_PUBLIC_PATHS, registerPlanRoutes } from './plans/domain/plan-routes.js';
 import { registerSampleRoutes } from './samples/sample-routes.js';
 import type { BillingProvider } from './plans/billing.js';
 import { billingFromEnv } from './plans/razorpay.js';

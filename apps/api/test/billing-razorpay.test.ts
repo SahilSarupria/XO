@@ -13,7 +13,7 @@ import { mkdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { TestServer, withTempDir } from './test-helpers.js';
 import { RazorpayBilling } from '../src/plans/razorpay.js';
-import { chargeFor, financialYear, taxOf, validGstin } from '../src/plans/invoices.js';
+import { chargeFor, financialYear, taxOf, validGstin } from '../src/plans/domain/invoices.js';
 
 const SUPPLIER_GSTIN = '27AAPFU0939F1ZV';
 

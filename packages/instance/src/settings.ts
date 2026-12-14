@@ -604,13 +604,13 @@ export const SETTINGS: readonly SettingSpec[] = [
     group: 'operations',
     kind: STR,
     defaultText: 'XO',
-    description: 'O5: up to four letters or digits that start each invoice number (PREFIX/26-27/000001).',
+    description: 'O5: up to four letters or digits that start the numbers of tax invoices (PREFIX/26-27/000001).',
   },
   {
     name: 'XO_BILLING_LUT',
     group: 'operations',
     kind: STR,
-    description: 'O5: the letter of undertaking a zero-rated export invoice cites, if the operator has one.',
+    description: 'O5: the letter of undertaking cited on tax invoices for zero-rated exports, if the operator has one.',
   },
   {
     name: 'XO_SYNC_MAX_FILES',

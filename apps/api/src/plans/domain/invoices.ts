@@ -13,7 +13,7 @@
 import { randomBytes } from 'node:crypto';
 import { mkdir, readdir, readFile, rename, stat, unlink, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import { orgDir } from '../organizations/organization.js';
+import { orgDir } from '../../organizations/organization.js';
 
 export interface BillingDetails {
   readonly legalName: string;

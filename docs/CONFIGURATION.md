@@ -227,8 +227,8 @@ state. A storage setting for a feature that is off stays unset.
 | `XO_BILLING_GSTIN` | string |  |  | O5: the supplier’s GSTIN on tax invoices (checked). |
 | `XO_BILLING_ADDRESS` | string |  |  | O5: the supplier’s address on tax invoices. |
 | `XO_BILLING_SAC` | string |  |  | O5: the services accounting code (six digits) on tax invoices; the operator’s accountant chooses it. |
-| `XO_BILLING_INVOICE_PREFIX` | string | XO |  | O5: up to four letters or digits that start each invoice number (PREFIX/26-27/000001). |
-| `XO_BILLING_LUT` | string |  |  | O5: the letter of undertaking a zero-rated export invoice cites, if the operator has one. |
+| `XO_BILLING_INVOICE_PREFIX` | string | XO |  | O5: up to four letters or digits that start the numbers of tax invoices (PREFIX/26-27/000001). |
+| `XO_BILLING_LUT` | string |  |  | O5: the letter of undertaking cited on tax invoices for zero-rated exports, if the operator has one. |
 
 ## Read by the command-line tools
 
