@@ -1730,6 +1730,35 @@ export const openApiDocument = {
         responses: { '200': { description: '{ days, xos: [{ xo, last, before, dropped }] }' }, '401': { description: 'Not signed in' } },
       },
     },
+    '/workspaces/{workspaceId}/constructed-workflows/{workflowId}/upgrade': {
+      get: {
+        summary: 'What moving this workflow to the newest installed version of each XO it decides with changes (X10; read)',
+        'x-xo-permission': 'read',
+        parameters: [
+          { name: 'workspaceId', in: 'path', required: true, schema: { type: 'string' } },
+          { name: 'workflowId', in: 'path', required: true, schema: { type: 'string' } },
+        ],
+        responses: {
+          '200': { description: '{ workflowId, upgrades: [{ package, from, to, uses: [{ blockers, dryRun }], canUpgrade, digest }] }' },
+          '404': { description: 'Unknown workflow' },
+        },
+      },
+      post: {
+        summary: 'Move the workflow to the new version, naming the report looked at (X10; manage)',
+        'x-xo-permission': 'manage',
+        description:
+          'Body `{ package, digest }`. Refused (412) when the report changed since it was looked at, or the new version cannot stand in.',
+        parameters: [
+          { name: 'workspaceId', in: 'path', required: true, schema: { type: 'string' } },
+          { name: 'workflowId', in: 'path', required: true, schema: { type: 'string' } },
+        ],
+        responses: {
+          '200': { description: '{ workflowId, package, from, to, digest }' },
+          '404': { description: 'No upgrade waiting for that package' },
+          '412': { description: 'Not the report looked at, or the new version cannot stand in' },
+        },
+      },
+    },
     '/workspaces/{workspaceId}/constructed-workflows/{workflowId}/approval-policy': {
       get: {
         summary: 'Who approves this workflow’s runs, and how (V2; read)',

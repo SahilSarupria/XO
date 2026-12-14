@@ -33,7 +33,7 @@ const GOAL = 'Check which policies are eligible for renewal, then create a renew
 const DECISION = 'decisions.renewal_desk__renewal_eligibility.decide';
 
 /** A professional XO: one decision tree and one safety rule. */
-async function renewalDesk(): Promise<Buffer> {
+async function renewalDesk(version = '1.2.0', variant: 'as_is' | 'stricter' | 'asks_region' = 'as_is'): Promise<Buffer> {
   const trees = {
     trees: [
       {
@@ -42,11 +42,18 @@ async function renewalDesk(): Promise<Buffer> {
         inputs: [
           { name: 'days_to_renewal', type: 'number', description: 'days until the policy lapses' },
           { name: 'claims_last_year', type: 'number', description: 'claims made in the last year' },
+          ...(variant === 'asks_region' ? [{ name: 'region', type: 'string', description: 'where the policy is held' }] : []),
         ],
         start: 'window',
         nodes: {
           window: { type: 'branch', test: 'days_to_renewal <= 30', then: 'claims', else: 'not_due', rule: 'R1 renewal window' },
-          claims: { type: 'branch', test: 'claims_last_year <= 2', then: 'ok', else: 'refer', rule: 'R2 claims limit' },
+          claims: {
+            type: 'branch',
+            test: variant === 'stricter' ? 'claims_last_year <= 0' : 'claims_last_year <= 2',
+            then: 'ok',
+            else: 'refer',
+            rule: 'R2 claims limit',
+          },
           ok: { type: 'leaf', output: { eligible: true, reason: 'due, claims within the limit' } },
           refer: { type: 'leaf', output: { eligible: false, reason: 'too many claims: refer to a person' } },
           not_due: { type: 'leaf', output: { eligible: false, reason: 'not due yet' } },
@@ -67,7 +74,7 @@ async function renewalDesk(): Promise<Buffer> {
   };
   const enc = (v: unknown) => new TextEncoder().encode(JSON.stringify(v));
   const built = ManifestBuilder.create()
-    .setIdentity({ formatVersion: '1.0', name: 'renewal_desk', version: '1.2.0', creatorDid: 'did:xo:test-creator' })
+    .setIdentity({ formatVersion: '1.0', name: 'renewal_desk', version, creatorDid: 'did:xo:test-creator' })
     .setCompatibility({
       modelFamilies: [{ family: 'claude', minCapability: ['chat'], consumes: ['decision_trees'] }],
       fallbackPolicy: 'degrade_gracefully',
@@ -505,6 +512,71 @@ test('an application and a professional XO plug into one organisation: decide, a
         const otherOrg = (await server.request('GET', `${O}/organisation`)).json<{ statements: unknown[] }>();
         assert.equal(otherOrg.statements.length, 0);
         assert.equal((await server.request('POST', `${O}/organisation/snapshots/import`, { archive: 'bm90IGEgcGFja2FnZQ==' })).status, 400);
+
+        // X10: a stricter version of the XO: before installing it, the workflow is listed with a dry run of its recent rows on
+        // both versions; installing it changes nothing for the workflow until a person upgrades it, naming what they looked at
+        const v13 = (await server.request('POST', `${base}/registry/packages`, await renewalDesk('1.3.0', 'stricter'))).json<{
+          id: string;
+        }>().id;
+        type Up = {
+          workflowId: string;
+          from: string;
+          to: string;
+          canUpgrade: boolean;
+          digest: string;
+          uses: {
+            blockers: string[];
+            dryRun?: {
+              rows: number;
+              changed: number;
+              examples: { row: string; before: Record<string, string>; after: Record<string, string> }[];
+            };
+          }[];
+        };
+        const pre = await server.request('POST', `${base}/library/installs/preview`, { packageId: v13 });
+        assert.equal(pre.status, 200, pre.bodyText);
+        const pv = pre.json<{ installed: string[]; workflows: Up[] }>();
+        assert.deepEqual(pv.installed, ['1.2.0']);
+        assert.equal(pv.workflows.length, 1);
+        const upg = pv.workflows[0]!;
+        assert.deepEqual([upg.workflowId, upg.from, upg.to, upg.canUpgrade], [wf, '1.2.0', '1.3.0', true]);
+        const dry = upg.uses[0]!.dryRun!;
+        assert.ok(dry.rows >= 5, JSON.stringify(dry));
+        // Eli Park has one claim: eligible under 1.2.0, referred under 1.3.0
+        const eli = dry.examples.find((x) => /Eli Park/.test(x.row));
+        assert.ok(eli, JSON.stringify(dry.examples));
+        assert.equal(eli.before['Eligible'], 'yes');
+        assert.equal(eli.after['Eligible'], 'no');
+        assert.equal((await server.request('POST', `${base}/library/installs`, { packageId: v13 })).status, 201);
+        const waiting = (await server.request('GET', `${W}/upgrade`)).json<{ upgrades: Up[] }>().upgrades;
+        assert.equal(waiting.length, 1);
+        assert.equal(waiting[0]!.digest, upg.digest, 'the same report before and after installing');
+        assert.equal((await server.request('POST', `${W}/upgrade`, { package: 'renewal_desk', digest: 'f'.repeat(64) })).status, 412);
+        const moved = await server.request('POST', `${W}/upgrade`, { package: 'renewal_desk', digest: upg.digest });
+        assert.equal(moved.status, 200, moved.bodyText);
+        assert.deepEqual((await server.request('GET', `${W}/upgrade`)).json<{ upgrades: Up[] }>().upgrades, []);
+        const listed = (await server.request('GET', `${base}/constructed-workflows`))
+          .json<{
+            workflows: {
+              workflowId: string;
+              upgrades?: { from: string; to: string }[];
+              trace: { capabilities?: { uses: { means: { package?: { version: string } } }[] } };
+            }[];
+          }>()
+          .workflows.find((x) => x.workflowId === wf)!;
+        assert.deepEqual(
+          listed.upgrades?.map((u) => [u.from, u.to]),
+          [['1.2.0', '1.3.0']],
+        );
+        assert.equal(listed.trace.capabilities?.uses[0]!.means.package?.version, '1.3.0');
+        // a version that asks for a fact the workflow does not give cannot stand in
+        const v14 = (await server.request('POST', `${base}/registry/packages`, await renewalDesk('1.4.0', 'asks_region'))).json<{
+          id: string;
+        }>().id;
+        const blocked = (await server.request('POST', `${base}/library/installs/preview`, { packageId: v14 })).json<{ workflows: Up[] }>()
+          .workflows[0]!;
+        assert.equal(blocked.canUpgrade, false);
+        assert.match(blocked.uses[0]!.blockers.join(' '), /asks for “region”/);
       } finally {
         await server.stop();
       }

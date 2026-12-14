@@ -1,3 +1,6 @@
+import { bundlePackage, installedVersions } from '../capabilities/packages.js';
+import { upgradeReports } from '../capabilities/upgrade.js';
+import { listPolicies } from '../organisation/policies.js';
 import { RegistryClient, FsPackageRepository } from '@xo/registry';
 import { PackageInstaller, unpackArchive } from '@xo/package-sdk';
 import type { PackageRecord } from '@xo/registry-core';
@@ -191,6 +194,19 @@ export function registerLibraryRoutes(router: Router, workspaceStore: WorkspaceS
         'this workspace requires signed packages (Settings → Trust and signing); this package carries no signature entries',
       );
     }
+    const bundle = await candidateBundle(c, packageId);
+    const installed = await c.installer.install(bundle, force === true ? { force: true } : {});
+    if (!installed.ok) throw installed.error;
+    await recordAudit(req, workspace, dataConfig, {
+      event: 'xo.installed',
+      result: 'succeeded',
+      target: { kind: 'xo', id: packageId, label: `${record.value.manifest.name}@${record.value.manifest.version}` },
+    });
+    return json(201, installed.value);
+  }
+
+  /** The retained archive of a registry package, unpacked and matched against the registry's id for it. */
+  async function candidateBundle(c: ReturnType<typeof ctx>, packageId: string) {
     const bytes = await loadArchive(c.archives, packageId);
     if (bytes === undefined) {
       throw new XoError(
@@ -204,14 +220,41 @@ export function registerLibraryRoutes(router: Router, workspaceStore: WorkspaceS
     if (bundle.value.manifest.merkleRoot !== packageId) {
       throw new XoError(ErrorCode.CRYPTO_HASH_MISMATCH, 'the retained archive does not match the registry record for this package id');
     }
-    const installed = await c.installer.install(bundle.value, force === true ? { force: true } : {});
-    if (!installed.ok) throw installed.error;
-    await recordAudit(req, workspace, dataConfig, {
-      event: 'xo.installed',
-      result: 'succeeded',
-      target: { kind: 'xo', id: packageId, label: `${record.value.manifest.name}@${record.value.manifest.version}` },
+    return bundle.value;
+  }
+
+  // X10: before installing a new version, what it changes for every workflow that decides with an earlier one
+  async function preview(req: ApiRequest): Promise<ApiResponse> {
+    const workspace = await requireOwnedWorkspace(req, workspaceStore);
+    await requirePermission(req, workspace, 'read', dataConfig, { action: 'see what an upgrade changes' });
+    const b = await req.json<{ packageId?: unknown }>();
+    if (!b.ok) throw b.error;
+    const packageId = b.value?.packageId;
+    if (typeof packageId !== 'string' || packageId.length === 0)
+      throw new XoError(ErrorCode.INVALID_ARGUMENT, '"packageId" (string) is required');
+    const c = ctx(workspace);
+    const record = await c.registry.get(packageId);
+    if (!record.ok) throw record.error;
+    const candidate = bundlePackage(await candidateBundle(c, packageId));
+    const { name, version } = record.value.manifest;
+    const installedVersionsOf = (await installedVersions({ workspace, dataConfig })).get(name) ?? [];
+    if (candidate === undefined) return json(200, { package: { name, version }, installed: installedVersionsOf, workflows: [] });
+    const { constructedWorkflowsStore } = await import('./constructed-workflow-routes.js');
+    const workflows = await upgradeReports(
+      { workspace, dataConfig, env: process.env, by: callerIdentityId(req) },
+      candidate,
+      await constructedWorkflowsStore(workspace, dataConfig).list(),
+      await listPolicies(workspace, dataConfig),
+    );
+    return json(200, {
+      package: { name, version },
+      installed: installedVersionsOf,
+      workflows,
+      note:
+        workflows.length === 0
+          ? 'no workflow decides with an earlier version'
+          : 'installing it changes nothing for these workflows: each keeps its version until a person upgrades it',
     });
-    return json(201, installed.value);
   }
 
   async function uninstall(req: ApiRequest): Promise<ApiResponse> {
@@ -234,5 +277,6 @@ export function registerLibraryRoutes(router: Router, workspaceStore: WorkspaceS
   router.get('/workspaces/:workspaceId/library/packages/:packageId', guarded(getPackage));
   router.get('/workspaces/:workspaceId/library/installs', guarded(listInstalled));
   router.post('/workspaces/:workspaceId/library/installs', guarded(install));
+  router.post('/workspaces/:workspaceId/library/installs/preview', guarded(preview));
   router.delete('/workspaces/:workspaceId/library/installs/:name/:version', guarded(uninstall));
 }

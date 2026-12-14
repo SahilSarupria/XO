@@ -170,7 +170,7 @@ const numberOf = (v: string | undefined): number | undefined => {
 };
 
 /** A row's inputs for a use, from its columns (and the columns reads added). */
-function inputsOf(use: CapabilityUse, values: Readonly<Record<string, string>>, today: string): Record<string, string> {
+export function inputsOf(use: CapabilityUse, values: Readonly<Record<string, string>>, today: string): Record<string, string> {
   const out: Record<string, string> = {};
   for (const [k, v] of Object.entries(use.inputs) as [string, UseInput][]) {
     if ('column' in v) out[k] = values[v.column] ?? '';

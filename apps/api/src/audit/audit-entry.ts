@@ -224,6 +224,7 @@ export const AUDIT_EVENTS = [
   'xo.decision_overridden',
   'application.outcomes_reported',
   'organisation.policy_simulated',
+  'constructed_workflow.upgraded',
   'xo.quality_dropped',
   // S4: the organization's own key was installed (or supplied again), revoked, or every data key was rotated (ids only)
   'organization.key_installed',

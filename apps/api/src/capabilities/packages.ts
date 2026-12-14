@@ -92,54 +92,116 @@ export async function installedPackages(c: Ctx): Promise<LoadedPackage[]> {
   for (const r of records) if ((latest.get(r.name)?.installedAt ?? '') <= r.installedAt) latest.set(r.name, r);
   const out: LoadedPackage[] = [];
   for (const r of latest.values()) {
-    const key = `${c.workspace.workspaceId}:${r.name}@${r.version}:${r.manifestHash}`;
-    let loaded = cache.get(key);
-    if (loaded === undefined) {
-      loaded = null;
-      const v = await installer.loadVerified(r.name, r.version);
-      const judgments = v.ok ? judgmentsOf(v.value.manifest.capabilities ?? []) : [];
-      if (v.ok && (v.value.manifest.components['decision_trees'] !== undefined || judgments.length > 0)) {
-        const trees =
-          v.value.manifest.components['decision_trees'] !== undefined
-            ? (parseTrees(await component(installer, r.name, r.version, 'decision_trees')) ?? [])
-            : [];
-        const rules =
-          v.value.manifest.components['safety_rules'] !== undefined
-            ? parseSafetyRules(await component(installer, r.name, r.version, 'safety_rules'))
-            : [];
-        if (trees.length > 0 || judgments.length > 0)
-          loaded = {
-            name: r.name,
-            version: r.version,
-            judgments,
-            trees,
-            rules,
-            capabilities: packageCapabilities({
-              name: r.name,
-              version: r.version,
-              safetyRules: rules.length,
-              judgments,
-              decisions: trees.map((t) => ({
-                id: t.id,
-                description: t.description,
-                inputs: t.inputs.map((x) => ({
-                  name: x.name,
-                  type: x.type,
-                  description: x.description,
-                  ...(x.enum !== undefined ? { enum: x.enum } : {}),
-                  ...(x.evidenceCues !== undefined ? { evidenceCues: x.evidenceCues } : {}),
-                })),
-                outputs: outputsOf(t),
-              })),
-            }),
-          };
-      }
-      if (cache.size > 500) cache.clear();
-      cache.set(key, loaded);
-    }
+    const loaded = await loadInstalled(c, installer, r);
     if (loaded !== null) out.push(loaded);
   }
   return out.sort((a, b) => a.name.localeCompare(b.name));
+}
+
+/** X10: one installed version of a package, verified, or nothing (not installed, not verifying, or deciding nothing). */
+export async function installedVersion(c: Ctx, name: string, version: string): Promise<LoadedPackage | undefined> {
+  const installer = installerOf(c);
+  const r = (await installer.listAllInstalledRecords().catch(() => [])).find((x) => x.name === name && x.version === version);
+  return r === undefined ? undefined : ((await loadInstalled(c, installer, r)) ?? undefined);
+}
+
+/** X10: every installed version of each package name, oldest first. */
+export async function installedVersions(c: Ctx): Promise<Map<string, string[]>> {
+  const records = await installerOf(c)
+    .listAllInstalledRecords()
+    .catch(() => []);
+  const out = new Map<string, { v: string; at: string }[]>();
+  for (const r of records) out.set(r.name, [...(out.get(r.name) ?? []), { v: r.version, at: r.installedAt }]);
+  return new Map([...out].map(([n, vs]) => [n, vs.sort((a, b) => a.at.localeCompare(b.at)).map((x) => x.v)]));
+}
+
+async function loadInstalled(
+  c: Ctx,
+  installer: PackageInstaller,
+  r: { readonly name: string; readonly version: string; readonly manifestHash: string },
+): Promise<LoadedPackage | null> {
+  const key = `${c.workspace.workspaceId}:${r.name}@${r.version}:${r.manifestHash}`;
+  let loaded = cache.get(key);
+  if (loaded === undefined) {
+    loaded = null;
+    const v = await installer.loadVerified(r.name, r.version);
+    if (v.ok) {
+      const has = (k: ComponentKind) => v.value.manifest.components[k] !== undefined;
+      loaded = buildLoaded(
+        r.name,
+        r.version,
+        v.value.manifest.capabilities ?? [],
+        has('decision_trees') ? await component(installer, r.name, r.version, 'decision_trees') : undefined,
+        has('safety_rules') ? await component(installer, r.name, r.version, 'safety_rules') : undefined,
+      );
+    }
+    if (cache.size > 500) cache.clear();
+    cache.set(key, loaded);
+  }
+  return loaded;
+}
+
+/** X10: a package not installed yet (a candidate upgrade), from its bundle, as it would decide once installed. */
+export function bundlePackage(bundle: {
+  readonly manifest: { readonly name: string; readonly version: string; readonly capabilities?: readonly CapabilityDeclaration[] };
+  readonly components: readonly { readonly kind: ComponentKind; readonly data: Uint8Array }[];
+}): LoadedPackage | undefined {
+  const json = (k: ComponentKind): unknown => {
+    const c = bundle.components.find((x) => x.kind === k);
+    if (c === undefined) return undefined;
+    try {
+      return JSON.parse(new TextDecoder().decode(c.data)) as unknown;
+    } catch {
+      return undefined;
+    }
+  };
+  return (
+    buildLoaded(
+      bundle.manifest.name,
+      bundle.manifest.version,
+      bundle.manifest.capabilities ?? [],
+      json('decision_trees'),
+      json('safety_rules'),
+    ) ?? undefined
+  );
+}
+
+function buildLoaded(
+  name: string,
+  version: string,
+  declared: readonly CapabilityDeclaration[],
+  treesRaw: unknown,
+  rulesRaw: unknown,
+): LoadedPackage | null {
+  const judgments = judgmentsOf(declared);
+  const trees = treesRaw !== undefined ? (parseTrees(treesRaw) ?? []) : [];
+  const rules = rulesRaw !== undefined ? parseSafetyRules(rulesRaw) : [];
+  if (trees.length === 0 && judgments.length === 0) return null;
+  return {
+    name,
+    version,
+    judgments,
+    trees,
+    rules,
+    capabilities: packageCapabilities({
+      name,
+      version,
+      safetyRules: rules.length,
+      judgments,
+      decisions: trees.map((t) => ({
+        id: t.id,
+        description: t.description,
+        inputs: t.inputs.map((x) => ({
+          name: x.name,
+          type: x.type,
+          description: x.description,
+          ...(x.enum !== undefined ? { enum: x.enum } : {}),
+          ...(x.evidenceCues !== undefined ? { evidenceCues: x.evidenceCues } : {}),
+        })),
+        outputs: outputsOf(t),
+      })),
+    }),
+  };
 }
 
 const YES = new Set(['yes', 'y', 'true', '1']);
@@ -239,13 +301,16 @@ const outputsByHeader = (o: Readonly<Record<string, unknown>>) =>
 export async function pinnedPackage(c: Ctx, ref: { readonly name: string; readonly version: string }): Promise<LoadedPackage> {
   const pkg = (await installedPackages(c)).find((p) => p.name === ref.name);
   if (pkg === undefined) throw new ConnectorError('DENIED', `the XO “${ref.name}” is no longer installed`, 'none');
-  if (pkg.version !== ref.version)
-    throw new ConnectorError(
-      'DENIED',
-      `the XO “${ref.name}” is now ${pkg.version}, not the ${ref.version} this workflow was approved with; design it again to use the new version`,
-      'none',
-    );
-  return pkg;
+  if (pkg.version === ref.version) return pkg;
+  // X10: a newer version installed beside it: the workflow keeps deciding with the version it was approved with until a person
+  // upgrades it (after seeing what changes); once that version is uninstalled, it stops and says so
+  const pinned = await installedVersion(c, ref.name, ref.version);
+  if (pinned !== undefined) return pinned;
+  throw new ConnectorError(
+    'DENIED',
+    `the XO “${ref.name}” ${ref.version} this workflow was approved with is no longer installed (${pkg.version} is); upgrade the workflow to ${pkg.version} after looking at what changes`,
+    'none',
+  );
 }
 
 export interface DecisionAnswer {

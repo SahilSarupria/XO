@@ -1,3 +1,6 @@
+import { repinned, upgradeReports, type WorkflowUpgrade } from '../capabilities/upgrade.js';
+import { installedPackages } from '../capabilities/packages.js';
+import { listPolicies } from '../organisation/policies.js';
 import { agreeWithRun, overrideRow, xoQuality } from '../learning/xo-quality.js';
 import { decisionLedger } from '../learning/decisions.js';
 import { roleOf } from '../workspace/workspace.js';
@@ -45,7 +48,7 @@ import { queuedEvents } from '../goals/event-queue.js';
 import { enforceStartChecks } from '../workflow-controls/emergency-stops.js';
 import { StartRefusedError } from '../workflow-controls/service.js';
 import { createHash, randomBytes } from 'node:crypto';
-import { appendFile, mkdir, readFile } from 'node:fs/promises';
+import { appendFile, mkdir, readFile, rename, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { ErrorCode, NotFoundError, XoError } from '@xo/errors';
 import { caseViews, draftChaser, ledgerState } from '@xo/ledger';
@@ -222,6 +225,15 @@ export interface ConstructedWorkflow {
   readonly approvedAt: string;
   readonly approvedBy: string;
   readonly warningsAcknowledged: number;
+  /** X10: the XO versions this workflow was moved to, by whom, after seeing what changed (the report's digest). */
+  readonly upgrades?: readonly {
+    readonly at: string;
+    readonly by: string;
+    readonly package: string;
+    readonly from: string;
+    readonly to: string;
+    readonly report: string;
+  }[];
 }
 
 /** A design's digest: its component, and for a plan the plan its operations run, so approving pins both. */
@@ -243,12 +255,61 @@ const designs = (w: WorkspaceRecord, c: WorkspaceDataConfig) =>
     /^wd_[0-9a-f]{24}$/,
     'workflow design',
   );
+type WorkflowUpgradeEntry = NonNullable<ConstructedWorkflow['upgrades']>[number];
+
+/**
+ * A constructed workflow is written once, as approved, and never edited. X10: an upgrade a person approved to a new XO version is
+ * kept beside it, and applied whenever the workflow is read: its pins move to the new version, its history says who moved it and
+ * after which report, and its digest is of what now runs.
+ */
+class ConstructedWorkflowStore {
+  private readonly records: JsonRecordStore<ConstructedWorkflow>;
+  constructor(private readonly dir: string) {
+    this.records = new JsonRecordStore<ConstructedWorkflow>(
+      new LocalFsBlobStore(join(dir, 'constructed-workflows')),
+      /^cwf_[0-9a-f]{24}$/,
+      'constructed workflow',
+    );
+  }
+  put(id: string, wf: ConstructedWorkflow): Promise<void> {
+    return this.records.put(id, wf);
+  }
+  async get(id: string): Promise<ConstructedWorkflow> {
+    return this.applied(await this.records.get(id));
+  }
+  async list(): Promise<readonly ConstructedWorkflow[]> {
+    return Promise.all((await this.records.list()).map((wf) => this.applied(wf)));
+  }
+  private upgradesFile(id: string): string {
+    if (!/^cwf_[0-9a-f]{24}$/.test(id)) throw new NotFoundError(`constructed workflow "${id}"`);
+    return join(this.dir, 'constructed-workflow-upgrades', `${id}.json`);
+  }
+  /** Records an upgrade the person approved; the next read runs on it. */
+  async upgrade(id: string, entry: WorkflowUpgradeEntry): Promise<ConstructedWorkflow> {
+    await this.records.get(id);
+    const f = this.upgradesFile(id);
+    const had = await this.upgradesOf(id);
+    await mkdir(join(f, '..'), { recursive: true });
+    const tmp = `${f}.${randomBytes(6).toString('hex')}.tmp`;
+    await writeFile(tmp, JSON.stringify([...had, entry]));
+    await rename(tmp, f);
+    return this.get(id);
+  }
+  private async upgradesOf(id: string): Promise<WorkflowUpgradeEntry[]> {
+    return readFile(this.upgradesFile(id), 'utf8')
+      .then((t) => JSON.parse(t) as WorkflowUpgradeEntry[])
+      .catch(() => []);
+  }
+  private async applied(wf: ConstructedWorkflow): Promise<ConstructedWorkflow> {
+    const ups = await this.upgradesOf(wf.workflowId);
+    if (ups.length === 0) return wf;
+    let moved = wf;
+    for (const u of ups) moved = repinned(moved, u.package, u.to);
+    return { ...moved, digest: digestOf(moved.component, moved.trace.plan, moved.trace.capabilities), upgrades: ups };
+  }
+}
 export const constructedWorkflowsStore = (w: WorkspaceRecord, c: WorkspaceDataConfig) =>
-  new JsonRecordStore<ConstructedWorkflow>(
-    new LocalFsBlobStore(join(c.dataRootDir, w.workspaceId, 'constructed-workflows')),
-    /^cwf_[0-9a-f]{24}$/,
-    'constructed workflow',
-  );
+  new ConstructedWorkflowStore(join(c.dataRootDir, w.workspaceId));
 
 const bad = (m: string): never => {
   throw new XoError(ErrorCode.INVALID_ARGUMENT, m);
@@ -1261,6 +1322,63 @@ export function registerConstructedWorkflowRoutes(
       detail: { runId, row, decisions: n },
     });
     return json(200, { overridden: n, runId, row });
+  });
+
+  // X10: what moving this workflow to the newest installed version of each XO it decides with changes, and the move itself
+  const upgradesFor = async (w: WorkspaceRecord, wf: ConstructedWorkflow, by: string) => {
+    const newest = await installedPackages({ workspace: w, dataConfig });
+    const policies = await listPolicies(w, dataConfig);
+    const out: WorkflowUpgrade[] = [];
+    for (const pkg of newest) {
+      out.push(...(await upgradeReports({ workspace: w, dataConfig, env, by }, pkg, [wf], policies)));
+    }
+    return out;
+  };
+  router.get('/workspaces/:workspaceId/constructed-workflows/:workflowId/upgrade', async (req) => {
+    const w = await requireOwnedWorkspace(req, workspaceStore);
+    await requirePermission(req, w, 'read', dataConfig);
+    const wf = await constructedWorkflowsStore(w, dataConfig).get(req.params['workflowId'] ?? '');
+    return json(200, { workflowId: wf.workflowId, upgrades: await upgradesFor(w, wf, callerIdentityId(req)) });
+  });
+  router.post('/workspaces/:workspaceId/constructed-workflows/:workflowId/upgrade', async (req) => {
+    const w = await requireOwnedWorkspace(req, workspaceStore);
+    await requirePermission(req, w, 'manage', dataConfig, { action: 'upgrade a workflow to a new XO version' });
+    const store = constructedWorkflowsStore(w, dataConfig);
+    const wf = await store.get(req.params['workflowId'] ?? '');
+    const b = await body(req);
+    const by = callerIdentityId(req);
+    const report = (await upgradesFor(w, wf, by)).find((r) => r.package === b['package']);
+    if (report === undefined) throw new NotFoundError(`this workflow has no upgrade of “${String(b['package'])}” waiting`);
+    if (b['digest'] !== report.digest)
+      throw new XoError(
+        ErrorCode.PRECONDITION_FAILED,
+        'what this upgrade changes is not what you looked at; look at it again (GET …/upgrade)',
+      );
+    if (!report.canUpgrade)
+      throw new XoError(
+        ErrorCode.PRECONDITION_FAILED,
+        `the new version cannot stand in: ${report.uses.flatMap((u) => u.blockers).join('; ')}; design the workflow again from its goal`,
+      );
+    const next = await store.upgrade(wf.workflowId, {
+      at: new Date().toISOString(),
+      by,
+      package: report.package,
+      from: report.from,
+      to: report.to,
+      report: report.digest,
+    });
+    await recordAudit(req, w, dataConfig, {
+      event: 'constructed_workflow.upgraded',
+      result: 'succeeded',
+      target: { kind: 'constructed-workflow', id: wf.workflowId },
+      detail: {
+        package: report.package,
+        from: report.from,
+        to: report.to,
+        changed: report.uses.reduce((n, u) => n + (u.dryRun?.changed ?? 0), 0),
+      },
+    });
+    return json(200, { workflowId: wf.workflowId, package: report.package, from: report.from, to: report.to, digest: next.digest });
   });
 
   // X11: each XO's quality in production

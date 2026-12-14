@@ -526,6 +526,17 @@ export const studioPaths = {
       },
     },
   },
+  '/workspaces/{workspaceId}/library/installs/preview': {
+    post: {
+      summary: 'Before installing a new version: what it changes for each workflow that decides with an earlier one (X10)',
+      description:
+        'For every workflow built from a goal that uses the package at another version: whether the new version can stand in (the decision is still there, asks for nothing the workflow does not give, still answers every column the workflow uses), and a dry run of up to 100 recent rows on both versions with every changed decision. Installing changes nothing for those workflows; each keeps its version until a person upgrades it.',
+      'x-xo-permission': 'read',
+      parameters: [WS],
+      requestBody: body(obj({ packageId: str }, ['packageId'])),
+      responses: { '200': ok('{ package, installed, workflows, note }'), '400': R_400, ...standard(['404', ok('Unknown package')]) },
+    },
+  },
   '/workspaces/{workspaceId}/library/installs/{name}/{version}': {
     delete: {
       summary: 'Uninstall a package',
