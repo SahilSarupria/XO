@@ -100,6 +100,18 @@ A test checks four things:
 R8, R9, R15 and R16 are not titled in the plan text this was built from; they are marked `titleUnconfirmed` until they are
 confirmed from the A1 audit.
 
+## Release gate (E7)
+
+`npm run eval -- --check --baseline evaluation/report.json` fails when a ratified threshold or floor fails, when the thresholds
+or the register are invalid, or when any measure of a deterministic suite is worse than the committed scorecard on exactly the
+same labelled sets. It runs on every pull request (CI, `Scorecard gate`), before any package is published (`release.yml`), and
+before any image is released (`image-release.yml`, which also attaches the release's scorecard as `xo-scorecard.md`).
+
+- A suite whose labelled sets changed is not compared until its new report is committed; a live suite (a real model) is judged
+  by its thresholds only, since its numbers vary run to run.
+- An improvement is shown; commit it (`npm run eval -- --write`) so the gate holds the new level from then on.
+- An XO’s own benchmark is recorded in the product (`POST /workspaces/{id}/registry/packages/{id}/benchmarks`, X3); its scorecard is the workspace’s, not the release’s.
+
 ## Not yet
 
 - **Live-model evaluation (Q1).** It exists for customer intelligence (`npm run eval -w @xo/intelligence-eval -- --mode live`) but is

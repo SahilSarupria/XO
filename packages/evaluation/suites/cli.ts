@@ -6,15 +6,27 @@
 //   npm run eval -- --suite a,b           only these suites
 //   npm run eval -- --write               also write evaluation/report.json and evaluation/REPORT.md
 //   npm run eval -- --check               exit 1 if a RATIFIED threshold fails or the thresholds/register are invalid
+//   npm run eval -- --check --baseline evaluation/report.json
+//                                         E7: also exit 1 if a deterministic measure is worse than the committed scorecard
 //   npm run eval -- --commit <sha>        record the commit in the report
 //   npm run eval -- --set v1-vertical=<dir>  also measure a labelled set kept outside the repository (repeatable; see docs/EVALUATION.md)
 //
 // Thresholds (evaluation/thresholds.json) are proposals until the owner ratifies them; the register (evaluation/register.json) is
 // R1 to R18 with owners and status. Both are owner-controlled data, not code.
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
-import { buildEvaluationReport, renderReportMarkdown, validateThresholds, type RegisterItem, type Threshold } from '../src/index.js';
+import {
+  buildEvaluationReport,
+  compareReports,
+  renderRegressionCheck,
+  renderReportMarkdown,
+  validateThresholds,
+  type EvaluationReport,
+  type RegisterItem,
+  type Threshold,
+} from '../src/index.js';
 import { SUITES } from './index.js';
 
 const ROOT = fileURLToPath(new URL('../../../', import.meta.url));
@@ -26,6 +38,7 @@ const { values } = parseArgs({
     check: { type: 'boolean', default: false },
     commit: { type: 'string' },
     set: { type: 'string', multiple: true },
+    baseline: { type: 'string' },
   },
 });
 
@@ -66,6 +79,12 @@ const report = buildEvaluationReport({
   register,
   run: { ...(values.commit !== undefined ? { commit: values.commit } : {}) },
 });
+// E7: compared with the committed scorecard (read before --write replaces it)
+const baseline =
+  values.baseline !== undefined
+    ? (JSON.parse(readFileSync(resolve(process.env['INIT_CWD'] ?? ROOT, values.baseline), 'utf8')) as EvaluationReport)
+    : undefined;
+const regression = baseline !== undefined ? compareReports(baseline, report) : undefined;
 const markdown = renderReportMarkdown(report);
 if (values.write) {
   mkdirSync(`${ROOT}evaluation`, { recursive: true });
@@ -74,4 +93,9 @@ if (values.write) {
   process.stderr.write('wrote evaluation/report.json and evaluation/REPORT.md\n');
 }
 process.stdout.write(markdown);
-if (values.check && (report.verdict.failedRatified.length > 0 || report.verdict.problems.length > 0)) process.exit(1);
+if (regression !== undefined) process.stdout.write(`\n${renderRegressionCheck(regression)}`);
+if (
+  values.check &&
+  (report.verdict.failedRatified.length > 0 || report.verdict.problems.length > 0 || (regression?.regressions.length ?? 0) > 0)
+)
+  process.exit(1);

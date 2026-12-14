@@ -26,6 +26,10 @@ jobs:
       - run: npm run build
       - run: npm test
 
+      # E7: nothing is published whose scorecard falls below a ratified floor or below the committed scorecard
+      - name: Scorecard gate
+        run: npm run eval -- --check --baseline evaluation/report.json --commit "$GITHUB_SHA"
+
       # Opens/updates a "Version Packages" PR from any pending changesets
       # (docs/VERSIONING.md), or publishes once that PR is merged.
       - name: Create Release PR or Publish

@@ -76,6 +76,11 @@ jobs:
       - name: Studio bundle budgets
         run: npm run budget -w @xo/studio
 
+      # E7: the scorecard gate. Ratified thresholds and floors must hold, and no deterministic measure may be worse than the
+      # committed scorecard (evaluation/report.json) on the same labelled sets. An improvement is committed with --write.
+      - name: Scorecard gate
+        run: npm run eval -- --check --baseline evaluation/report.json
+
   # UW-17: the one production image, built and run as a user would run it (compose.yaml), then the instance smoke test against it.
   image:
     runs-on: ubuntu-latest

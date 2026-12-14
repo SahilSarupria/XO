@@ -29,6 +29,18 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22.x
+          cache: npm
+
+      # E7: the release's scorecard, gated (ratified floors, and no worse than the committed scorecard), published with it
+      - name: Scorecard
+        run: |
+          npm ci
+          npm run build
+          npm run --silent eval -- --check --baseline evaluation/report.json --commit "$GITHUB_SHA" > xo-scorecard.md
+
       - uses: docker/setup-buildx-action@v3
 
       - name: Build (not pushed yet)
@@ -107,4 +119,4 @@ jobs:
         run: |
           echo "${IMAGE}@${DIGEST}" > xo-instance.digest.txt
           gh release view "${GITHUB_REF_NAME}" > /dev/null 2>&1 || gh release create "${GITHUB_REF_NAME}" --verify-tag --notes "Image: ${IMAGE}@${DIGEST}"
-          gh release upload "${GITHUB_REF_NAME}" xo-instance.spdx.json xo-instance.digest.txt --clobber
+          gh release upload "${GITHUB_REF_NAME}" xo-instance.spdx.json xo-instance.digest.txt xo-scorecard.md --clobber
