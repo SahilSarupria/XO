@@ -250,3 +250,12 @@ each row's values and documents as the judgment would send them) and their cost 
 model, and people's minutes: saved (stated per item: 3 an email, 2 a change, 1 a look-up, 1 to 5 a judgment) and spent reviewing
 (a minute a run and ten seconds an item). A design on a schedule says the same per month. After a run, its `outcome.estimate` sets
 the estimate beside what the run measured (model use from the run's own record) and says whether it was within 30%.
+
+## Waiting for replies (RT11)
+
+"Email each client a request for their form, and if they have not replied in 3 working days, remind them" sends, then waits
+until a moment fixed when the emails went (working days skip Saturday, Sunday and the workspace's holidays, set with
+`PUT /workspaces/{id}/settings { "holidays": ["2027-01-26", …] }`), across restarts. When the wait ends XO looks in the workspace's
+mailbox messages for a reply to each email (In-Reply-To or References naming it), drafts a reminder in the same thread for each
+person who has not replied (an email that bounced gets none), and a person approves the reminders before they go. A reminder is
+never sent twice, and a later run does not remind about emails an earlier run sent.

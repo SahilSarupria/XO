@@ -581,3 +581,25 @@ test('G8: every recipient is checked and counted, mismatched name lists are refu
   const twice = parseSendArgs({ ...runInputs, attachments: [args.attachments[0], args.attachments[0]] });
   assert.equal(twice.attachments.length, 1);
 });
+
+test('RT11: a reply carries In-Reply-To and References; a value that is not one Message-ID is refused', async () => {
+  const { buildMessage, parseSendArgs } = await import('../src/mail/message.js');
+  const raw = buildMessage({
+    from: 'a@x.example',
+    to: ['b@x.example'],
+    cc: [],
+    subject: 'Re: Your form',
+    body: 'A reminder.',
+    messageId: '<m2@x.example>',
+    date: new Date('2026-12-14T00:00:00Z'),
+    attachments: [],
+    inReplyTo: '<m1@x.example>',
+  });
+  const text = Buffer.from(raw).toString('utf8');
+  assert.match(text, /\r\nIn-Reply-To: <m1@x\.example>\r\nReferences: <m1@x\.example>\r\n/);
+  assert.throws(
+    () => parseSendArgs({ to: 'b@x.example', subject: 's', body: 'b', inReplyTo: '<m1@x.example>\r\nBcc: e@evil.example' }),
+    /one Message-ID/,
+  );
+  assert.equal(parseSendArgs({ to: 'b@x.example', subject: 's', body: 'b', inReplyTo: '<m1@x.example>' }).inReplyTo, '<m1@x.example>');
+});

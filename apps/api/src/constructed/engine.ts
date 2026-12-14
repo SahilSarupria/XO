@@ -54,7 +54,10 @@ export type XoOperation =
   | 'prepare_effects'
   | 'invoke_capability'
   | 'decide'
-  | 'judge';
+  | 'judge'
+  | 'follow_up_when'
+  | 'draft_reminders'
+  | 'send_reminders';
 export const XO_OPERATIONS: Readonly<Record<XoOperation, 'read' | 'write' | 'irreversible'>> = {
   run_extension: 'write',
   draft_chasers: 'write',
@@ -77,6 +80,10 @@ export const XO_OPERATIONS: Readonly<Record<XoOperation, 'read' | 'write' | 'irr
   judge: 'read',
   // G2e: when a plan's wait before sending ends (read: it works out a moment, changes nothing)
   plan_wait: 'read',
+  // RT11: when the wait for replies ends; the reminders to those who did not reply (drafted, then sent once approved)
+  follow_up_when: 'read',
+  draft_reminders: 'write',
+  send_reminders: 'irreversible',
 };
 
 export type XoImplementation = Partial<
@@ -685,6 +692,8 @@ export function lowerGoalPlan(i: {
   readonly filing?: boolean;
   /** G2e: after the approval, wait (until the moment `plan_wait` works out) before sending. */
   readonly wait?: boolean;
+  /** RT11: after sending, wait for replies, then remind those who did not reply (after a person approves the reminders). */
+  readonly followUp?: boolean;
   /** ADR 0092: capability steps: reads that add columns, then changes a person approves together with everything else. */
   readonly capabilities?: LoweredCapabilities;
 }): WorkflowComponent {
@@ -825,6 +834,73 @@ export function lowerGoalPlan(i: {
       inputs: { decision: { from: 'steps.approve.decision', optional: true } },
     });
   }
+  // RT11: after the send, a wait for replies (a moment fixed when the emails went), then reminders to those who did not reply,
+  // which a person approves like any email
+  if (i.followUp === true && i.drafts && i.sends) {
+    ops.push('follow_up_when', 'draft_reminders', 'send_reminders');
+    steps.push({
+      ...act(
+        'follow_when',
+        'follow_up_when',
+        'read',
+        ['send'],
+        { until: { type: 'string' }, summary: { type: 'string' } },
+        { join: 'any' },
+      ),
+      inputs: { decision: { from: 'steps.approve.decision', optional: true } },
+    });
+    steps.push({
+      id: 'replies',
+      type: 'wait',
+      determinism: 'deterministic',
+      needs: ['follow_when'],
+      timeoutMs: 15 * DAY,
+      inputs: { until: { from: 'steps.follow_when.until' } },
+      for: { kind: 'timer', delayMs: 15 * DAY, untilInput: 'until' },
+      onTimeout: 'escalate',
+    });
+    steps.push({
+      ...act(
+        'remind_draft',
+        'draft_reminders',
+        'write',
+        ['replies'],
+        { count: { type: 'integer' }, summary: { type: 'string' } },
+        { join: 'any' },
+      ),
+      inputs: { decision: { from: 'steps.approve.decision', optional: true } },
+    });
+    steps.push({
+      id: 'remind_approve',
+      type: 'approve',
+      determinism: 'human',
+      needs: ['remind_draft'],
+      join: 'any',
+      runIf: 'count > 0',
+      timeoutMs: 7 * DAY,
+      roles: ['reviewer'],
+      onTimeout: 'escalate',
+      onError: 'escalate',
+      summary: 'Send these reminders? {{steps.remind_draft.summary}}',
+      inputs: {
+        summary: { from: 'steps.remind_draft.summary' },
+        count: { from: 'steps.remind_draft.count' },
+      },
+      evidence: ['summary'],
+      outputs: { decision: { type: 'enum', enum: ['approved', 'rejected'] } },
+    });
+    steps.push({
+      ...act(
+        'remind_send',
+        'send_reminders',
+        'irreversible',
+        ['remind_approve'],
+        { sent: { type: 'integer' }, summary: { type: 'string' } },
+        { join: 'any', runIf: "decision == 'approved'" },
+      ),
+      inputs: { decision: { from: 'steps.remind_approve.decision', optional: true } },
+    });
+  }
   // each change after the one approval, independent of the others; a failure or an unknown outcome goes to a person
   const compensations: Record<string, unknown>[] = [];
   for (const e of caps.effects) {
@@ -912,7 +988,7 @@ export function lowerGoalPlan(i: {
     ...((i.drafts && i.sends) || effects ? ['join_any'] : []),
     ...(compensations.length > 0 ? ['compensation'] : []),
     ...(ceilings.length > 0 ? ['authority_ceilings'] : []),
-    ...(waits ? ['wait_timer', 'wait_until'] : []),
+    ...(waits || (i.followUp === true && i.drafts && i.sends) ? ['wait_timer', 'wait_until'] : []),
   ];
   return checkComponent({
     ...BASE,

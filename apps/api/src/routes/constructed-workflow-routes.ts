@@ -837,6 +837,7 @@ export function registerConstructedWorkflowRoutes(
           alert: p.plan.alert !== undefined,
           filing: p.plan.filing !== undefined,
           wait: p.plan.wait !== undefined,
+          followUp: p.plan.followUp !== undefined,
           capabilities: lowered,
         });
         const capabilities: NonNullable<DesignTrace['capabilities']> = {

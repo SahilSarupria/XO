@@ -415,7 +415,7 @@
                     "timeoutMs": {
                       "type": "integer",
                       "minimum": 1,
-                      "maximum": 604800000
+                      "maximum": 2678400000
                     },
                     "retry": {
                       "type": "object",
@@ -604,7 +604,7 @@
                     "timeoutMs": {
                       "type": "integer",
                       "minimum": 1,
-                      "maximum": 604800000
+                      "maximum": 2678400000
                     },
                     "retry": {
                       "type": "object",
@@ -799,7 +799,7 @@
                     "timeoutMs": {
                       "type": "integer",
                       "minimum": 1,
-                      "maximum": 604800000
+                      "maximum": 2678400000
                     },
                     "retry": {
                       "type": "object",
@@ -1088,7 +1088,7 @@
                     "timeoutMs": {
                       "type": "integer",
                       "minimum": 1,
-                      "maximum": 604800000
+                      "maximum": 2678400000
                     },
                     "retry": {
                       "type": "object",
@@ -1268,7 +1268,7 @@
                     "timeoutMs": {
                       "type": "integer",
                       "minimum": 1,
-                      "maximum": 604800000
+                      "maximum": 2678400000
                     },
                     "retry": {
                       "type": "object",
@@ -1462,7 +1462,7 @@
                     "timeoutMs": {
                       "type": "integer",
                       "minimum": 1,
-                      "maximum": 604800000
+                      "maximum": 2678400000
                     },
                     "retry": {
                       "type": "object",
@@ -1652,7 +1652,7 @@
                     "timeoutMs": {
                       "type": "integer",
                       "minimum": 1,
-                      "maximum": 604800000
+                      "maximum": 2678400000
                     },
                     "retry": {
                       "type": "object",
@@ -1722,7 +1722,7 @@
                             "delayMs": {
                               "type": "integer",
                               "minimum": 1,
-                              "maximum": 604800000
+                              "maximum": 2678400000
                             },
                             "untilInput": {
                               "type": "string",
@@ -1876,7 +1876,7 @@
                     "timeoutMs": {
                       "type": "integer",
                       "minimum": 1,
-                      "maximum": 604800000
+                      "maximum": 2678400000
                     },
                     "retry": {
                       "type": "object",
@@ -2056,7 +2056,7 @@
                     "timeoutMs": {
                       "type": "integer",
                       "minimum": 1,
-                      "maximum": 604800000
+                      "maximum": 2678400000
                     },
                     "retry": {
                       "type": "object",
@@ -2236,7 +2236,7 @@
                     "timeoutMs": {
                       "type": "integer",
                       "minimum": 1,
-                      "maximum": 604800000
+                      "maximum": 2678400000
                     },
                     "retry": {
                       "type": "object",

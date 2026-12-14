@@ -58,6 +58,8 @@ export interface WorkspaceSettings {
   };
   /** S12: this workspace's retention, per category, in days (absent: the instance default). Enforced by the retention sweep. */
   readonly retention?: Partial<Record<RetentionCategory, number>>;
+  /** RT11: the workspace's own holidays (YYYY-MM-DD), skipped by waits counted in working days, beside Saturday and Sunday. */
+  readonly holidays?: readonly string[];
   readonly updatedAt?: string;
   readonly updatedBy?: string;
 }
@@ -117,6 +119,8 @@ export interface SettingsPatch {
   readonly modelSteps?: { readonly mode?: ModelStepMode; readonly dailyCalls?: number };
   /** S12: a category set to null goes back to the instance default. */
   readonly retention?: Partial<Record<RetentionCategory, number | null>>;
+  /** RT11: replaces the holiday list (an empty list clears it). */
+  readonly holidays?: readonly string[];
 }
 
 /** Parses an untrusted PUT body. Unknown fields anywhere are rejected, not ignored. */
@@ -124,7 +128,7 @@ export function parseSettingsPatch(body: unknown, availableLocations: readonly R
   const o = obj(body, 'body');
   rejectUnknown(
     o,
-    ['expectedRevision', 'runtime', 'model', 'airGapped', 'region', 'trust', 'notifications', 'modelSteps', 'retention'],
+    ['expectedRevision', 'runtime', 'model', 'airGapped', 'region', 'trust', 'notifications', 'modelSteps', 'retention', 'holidays'],
     'settings',
   );
   const patch: { -readonly [K in keyof SettingsPatch]: SettingsPatch[K] } = {};
@@ -213,6 +217,22 @@ export function parseSettingsPatch(body: unknown, availableLocations: readonly R
     }
     patch.retention = out;
   }
+  if (o['holidays'] !== undefined) {
+    const h = o['holidays'];
+    if (!Array.isArray(h) || h.length > 200) invalid('"holidays" is a list of at most 200 dates (YYYY-MM-DD)');
+    const days = new Set<string>();
+    for (const d of h as unknown[]) {
+      if (
+        typeof d !== 'string' ||
+        !/^\d{4}-\d{2}-\d{2}$/.test(d) ||
+        Number.isNaN(Date.parse(`${d}T00:00:00Z`)) ||
+        new Date(`${d}T00:00:00Z`).toISOString().slice(0, 10) !== d
+      )
+        invalid(`"holidays": ${JSON.stringify(d)} is not a date (YYYY-MM-DD)`);
+      days.add(d as string);
+    }
+    patch.holidays = [...days].sort();
+  }
   return patch;
 }
 
@@ -240,6 +260,7 @@ export function applySettingsPatch(current: WorkspaceSettings, patch: SettingsPa
       onWorkflowComplete: patch.notifications?.onWorkflowComplete ?? current.notifications.onWorkflowComplete,
     },
     ...retentionOf(current, patch),
+    ...((patch.holidays ?? current.holidays ?? []).length > 0 ? { holidays: patch.holidays ?? current.holidays } : {}),
     updatedAt: now.toISOString(),
     updatedBy,
   };
@@ -272,9 +293,10 @@ function modelStepsOf(current: WorkspaceSettings, patch: SettingsPatch): { model
   return { modelSteps: { mode, dailyCalls } };
 }
 
-function withoutModelSteps(s: WorkspaceSettings): Omit<WorkspaceSettings, 'modelSteps' | 'retention'> {
-  const { modelSteps: _dropped, retention: _r, ...rest } = s;
+function withoutModelSteps(s: WorkspaceSettings): Omit<WorkspaceSettings, 'modelSteps' | 'retention' | 'holidays'> {
+  const { modelSteps: _dropped, retention: _r, holidays: _h, ...rest } = s;
   void _r;
+  void _h;
   return rest;
 }
 

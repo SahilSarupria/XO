@@ -166,7 +166,12 @@ export interface BuildInput {
   readonly messageId: string;
   readonly date: Date;
   readonly attachments: readonly LoadedAttachment[];
+  /** RT11: the Message-ID this message answers (a reminder in the thread of the first email): `In-Reply-To` and `References`. */
+  readonly inReplyTo?: string;
 }
+
+/** RT11: one Message-ID, angle brackets included, with nothing that could end a header. */
+export const MESSAGE_ID = /^<[^<>\s@]{1,200}@[^<>\s]{1,200}>$/;
 
 /** A complete RFC 5322 message: text body plus attachments (multipart/mixed). Header values are checked for line breaks. */
 export function buildMessage(m: BuildInput): string {
@@ -181,6 +186,7 @@ export function buildMessage(m: BuildInput): string {
     `Subject: ${encodeWord(m.subject)}`,
     `Date: ${m.date.toUTCString()}`,
     `Message-ID: ${m.messageId}`,
+    ...(m.inReplyTo !== undefined && MESSAGE_ID.test(m.inReplyTo) ? [`In-Reply-To: ${m.inReplyTo}`, `References: ${m.inReplyTo}`] : []),
     'MIME-Version: 1.0',
   ];
   const text = ['Content-Type: text/plain; charset=UTF-8', 'Content-Transfer-Encoding: base64', '', wrap(b64(Buffer.from(m.body, 'utf8')))];
@@ -210,6 +216,8 @@ export interface MessageSendArgs {
   readonly subject: string;
   readonly body: string;
   readonly attachments: readonly AttachmentRef[];
+  /** RT11: the Message-ID of the email this one answers (the reminder's thread). */
+  readonly inReplyTo?: string;
 }
 
 const MAX_ATTACHMENTS = 10;
@@ -284,5 +292,8 @@ export function parseSendArgs(args: Readonly<Record<string, unknown>>): MessageS
     string[],
     string[],
   ];
-  return { to, cc, bcc, subject, body, attachments };
+  const inReplyTo = args['inReplyTo'];
+  if (inReplyTo !== undefined && (typeof inReplyTo !== 'string' || !MESSAGE_ID.test(inReplyTo)))
+    throw new ConnectorError('DENIED', 'inReplyTo must be one Message-ID in angle brackets', 'none');
+  return { to, cc, bcc, subject, body, attachments, ...(typeof inReplyTo === 'string' ? { inReplyTo } : {}) };
 }

@@ -25,6 +25,7 @@ import {
   asPipeline,
   executePlan,
   reportRows,
+  followUpWords,
   waitUntil,
   waitWords,
   type AnyBoundPlan,
@@ -57,6 +58,8 @@ export interface PlanDraft extends PlanMessage {
   readonly draftId: string;
   /** Same recipients, wording and files: the same email. */
   readonly fingerprint: string;
+  /** RT11: a reminder answers the email first sent (its Message-ID), so it lands in the same thread. */
+  readonly inReplyTo?: string;
 }
 
 export interface CallDraft extends PlanCall {
@@ -74,6 +77,9 @@ export interface RunBatch {
   readonly alreadyCalled?: number;
   readonly alert?: { readonly outcome: string };
   readonly filed?: number;
+  /** RT11: the reminders drafted after the wait for replies, and who had replied by then. */
+  readonly reminders?: readonly PlanDraft[];
+  readonly replied?: readonly string[];
   /** Emails not drafted because the same email was sent (or may have been sent) before. */
   readonly alreadySent?: readonly { readonly label: string; readonly at: string; readonly inDoubt: boolean; readonly bounced?: boolean }[];
 }
@@ -503,10 +509,78 @@ export function planOperations(c: PlanContext, workflowId: string, stored: AnyBo
     // G2e: the moment the wait before sending ends, worked out once (its output is journaled, so a restart keeps it)
     plan_wait: async () => {
       if (plan.wait === undefined) return { until: new Date().toISOString(), summary: 'No wait' };
-      const until = waitUntil(plan.wait, new Date());
+      const until = waitUntil(plan.wait, new Date(), await workspaceHolidays(c));
       return {
         until: until.toISOString(),
         summary: `Sending ${until.toISOString().slice(0, 16).replace('T', ' ')} UTC, after ${waitWords(plan.wait)}`,
+      };
+    },
+    // RT11: the wait for replies ends this long after the emails went (holidays and weekends skipped for working days)
+    follow_up_when: async (args) => {
+      if (plan.followUp === undefined || args['decision'] !== 'approved')
+        return { until: new Date().toISOString(), summary: 'No follow-up' };
+      const until = waitUntil(plan.followUp, new Date(), await workspaceHolidays(c));
+      return {
+        until: until.toISOString(),
+        summary: `Waiting for replies until ${until.toISOString().slice(0, 16).replace('T', ' ')} UTC (${followUpWords(plan.followUp)})`,
+      };
+    },
+    // RT11: for each email this run sent that did not bounce and has no reply in a connected mailbox, a reminder in its thread
+    draft_reminders: async (args, ctx) => {
+      if (plan.followUp === undefined || args['decision'] !== 'approved') return { count: 0, summary: 'No reminders: nothing was sent.' };
+      const b = await load(ctx.runId);
+      if (b.reminders !== undefined) return { count: b.reminders.length, summary: reminderSummary(b.reminders, b.replied ?? []) };
+      const events = await messageEvents(c, workflowId);
+      const bounced = new Set(events.filter((e) => e.type === 'bounced').map((e) => e.draftId));
+      const sent = new Map(
+        events.filter((e): e is Extract<MessageEvent, { type: 'sent' }> => e.type === 'sent').map((e) => [e.draftId, e] as const),
+      );
+      const went = (b.drafts ?? []).filter((d) => sent.has(d.draftId) && !bounced.has(d.draftId));
+      const first = went.reduce((m, d) => (sent.get(d.draftId)!.at < m ? sent.get(d.draftId)!.at : m), new Date().toISOString());
+      const answered = await repliedTo(c, new Set(went.map((d) => sent.get(d.draftId)!.messageId)), first);
+      const f = plan.followUp;
+      const reminders: PlanDraft[] = [];
+      const replied: string[] = [];
+      for (const d of went) {
+        const messageId = sent.get(d.draftId)!.messageId;
+        if (answered.has(messageId)) {
+          replied.push(d.label);
+          continue;
+        }
+        const subject = /^re:/i.test(d.subject) ? d.subject : `Re: ${d.subject}`.slice(0, 200);
+        const body = `${f.body.split('\n---\n')[0]}\n\n---\n${d.body}`;
+        reminders.push({
+          records: d.records,
+          label: d.label,
+          to: d.to,
+          subject,
+          body,
+          attachments: [],
+          draftId: `pd_${randomBytes(10).toString('hex')}`,
+          fingerprint: createHash('sha256').update(`reminder\u0000${d.fingerprint}`).digest('hex'),
+          ...(/^<[^<>\s]+>$/.test(messageId) ? { inReplyTo: messageId } : {}),
+        });
+      }
+      await writeBatch(c, workflowId, { ...b, reminders, replied });
+      return { count: reminders.length, summary: reminderSummary(reminders, replied) };
+    },
+    send_reminders: async (args, ctx) => {
+      if (args['decision'] !== 'approved') return { sent: 0, summary: 'No reminder was sent: they were not approved.' };
+      const b = await load(ctx.runId);
+      const outcomes: { label: string; outcome: string; why?: string }[] = [];
+      for (const r of (b.reminders ?? []).slice(0, 500)) outcomes.push({ label: r.label, ...(await sendOne(c, workflowId, ctx.runId, r)) });
+      const sentN = outcomes.filter((o) => o.outcome === 'sent').length;
+      const other = outcomes.filter((o) => o.outcome !== 'sent');
+      return {
+        sent: sentN,
+        summary: `${plural(sentN, 'reminder')} sent.${
+          other.length > 0
+            ? ` Not sent: ${other
+                .slice(0, 10)
+                .map((o) => `${o.label} (${o.why ?? o.outcome})`)
+                .join('; ')}.`
+            : ''
+        }`,
       };
     },
     send_messages: async (args, ctx) => {
@@ -705,6 +779,7 @@ export async function sendOne(c: PlanContext, workflowId: string, runId: string,
       subject: d.subject,
       body: d.body,
       attachments: d.attachments.map((x) => x.name),
+      ...(d.inReplyTo !== undefined ? { inReplyTo: d.inReplyTo } : {}),
     });
     await appendEvent(c, workflowId, { type: 'sent', at, draftId: d.draftId, fingerprint: d.fingerprint, messageId });
     return { outcome: 'sent', messageId };
@@ -773,6 +848,7 @@ export async function sendOne(c: PlanContext, workflowId: string, runId: string,
       subject: d.subject,
       body: d.body,
       attachments: d.attachments.map((a) => ({ filename: a.name, contentType: a.mediaType, sha256: a.sha256 })) as unknown as Json,
+      ...(d.inReplyTo !== undefined ? { inReplyTo: d.inReplyTo } : {}),
     },
     credential,
   });
@@ -847,4 +923,54 @@ export async function runMessages(c: PlanContext, workflowId: string, runId: str
     ...(b.alert !== undefined ? { alert: b.alert.outcome } : {}),
     ...(b.filed !== undefined ? { filed: b.filed } : {}),
   };
+}
+
+const reminderSummary = (reminders: readonly PlanDraft[], replied: readonly string[]): string =>
+  `${plural(reminders.length, 'reminder')} to those who have not replied${
+    reminders.length > 0
+      ? `: ${reminders
+          .slice(0, 10)
+          .map((r) => `${r.label} → ${r.to.join(', ')}`)
+          .join('; ')}${reminders.length > 10 ? ', …' : ''}`
+      : ''
+  }.${replied.length > 0 ? ` Replied: ${replied.slice(0, 10).join(', ')}${replied.length > 10 ? ', …' : ''}.` : ''}`;
+
+/** RT11: the workspace's own holidays (settings), for waits counted in working days. */
+export async function workspaceHolidays(c: Pick<PlanContext, 'workspace' | 'dataConfig'>): Promise<ReadonlySet<string>> {
+  const { FsSettingsStore } = await import('../settings/fs-settings-store.js');
+  const { workspaceStateStore } = await import('../workspace/workspace-context.js');
+  const settings = await new FsSettingsStore(workspaceStateStore(c.workspace, c.dataConfig), c.workspace.workspaceId)
+    .get()
+    .catch(() => undefined);
+  return new Set(settings?.holidays ?? []);
+}
+
+/**
+ * RT11: which of `messageIds` have a reply among the workspace's messages (each message a connected mailbox brought in is an
+ * `.eml` source): a message whose In-Reply-To or References names one of them, received after `since`. The newest 5,000 are read.
+ */
+export async function repliedTo(
+  c: Pick<PlanContext, 'workspace' | 'dataConfig'>,
+  messageIds: ReadonlySet<string>,
+  since: string,
+): Promise<Set<string>> {
+  const out = new Set<string>();
+  if (messageIds.size === 0) return out;
+  const { parseEmail } = await import('@xo/compiler');
+  const store = new FsSourceStore(workspaceSourcesStore(c.workspace, c.dataConfig));
+  const listed = await store.list();
+  if (!listed.ok) return out;
+  const emails = listed.value
+    .filter((r) => r.extension === '.eml' && r.retired === undefined && r.createdAt >= since.slice(0, 10))
+    .slice(-5000);
+  for (const r of emails) {
+    const bytes = await store.getContent(r.sourceId);
+    if (!bytes.ok) continue;
+    const m = parseEmail(bytes.value);
+    const header = (n: string) => m.headers.find((h) => h.name.toLowerCase() === n)?.value ?? '';
+    const ids = `${header('in-reply-to')} ${header('references')}`.match(/<[^<>\s]+>/g) ?? [];
+    for (const id of ids) if (messageIds.has(id)) out.add(id);
+    if (out.size === messageIds.size) break;
+  }
+  return out;
 }

@@ -109,6 +109,7 @@ export function smtpMailConnector(cfg: SmtpMailConfig, deps: MailDeps = {}): Con
           messageId: messageIdHeader,
           date: new Date(),
           attachments: files,
+          ...(a.inReplyTo !== undefined ? { inReplyTo: a.inReplyTo } : {}),
         });
         await governor.take(ctx.signal);
         try {
@@ -188,6 +189,7 @@ export function gmailConnector(cfg: GmailConfig, deps: MailDeps = {}): Connector
           messageId,
           date: new Date(),
           attachments: files,
+          ...(a.inReplyTo !== undefined ? { inReplyTo: a.inReplyTo } : {}),
         });
         await governor.take(ctx.signal);
         try {
@@ -309,6 +311,7 @@ export function graphConnector(cfg: GraphConfig, deps: MailDeps = {}): Connector
           messageId,
           date: new Date(),
           attachments: files,
+          ...(a.inReplyTo !== undefined ? { inReplyTo: a.inReplyTo } : {}),
         });
         if (Buffer.byteLength(raw) > GRAPH_MIME_LIMIT)
           throw new ConnectorError(

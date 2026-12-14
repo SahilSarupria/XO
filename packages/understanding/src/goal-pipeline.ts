@@ -205,6 +205,19 @@ export interface BoundPlan {
    * `at` (HH:MM) in `timezone` on the day it ends. At most 7 calendar days or 5 working days.
    */
   readonly wait?: { readonly days?: number; readonly workingDays?: number; readonly at: string; readonly timezone: string };
+  /**
+   * RT11: after sending, wait this long for a reply to each email (a message in a connected mailbox whose thread names the one
+   * sent), then remind only those who have not replied, after a person approves the reminders. At most 14 calendar days or
+   * 10 working days (holidays skipped as well as weekends).
+   */
+  readonly followUp?: {
+    readonly days?: number;
+    readonly workingDays?: number;
+    readonly at: string;
+    readonly timezone: string;
+    readonly subject: string;
+    readonly body: string;
+  };
   readonly report?: { readonly columns: readonly string[]; readonly title: string };
   readonly triggers?: { readonly schedule?: Schedule; readonly onNew?: boolean };
 }
@@ -260,6 +273,7 @@ export type ProposedStep =
   /** G2e: wait before sending, after the approval. */
   | { readonly op: 'wait'; readonly days: number; readonly working?: boolean }
   | { readonly op: 'send_messages' }
+  | { readonly op: 'follow_up'; readonly days: number; readonly working?: boolean }
   | {
       readonly op: 'alert';
       readonly to?: readonly string[];
@@ -290,6 +304,7 @@ export const STEP_OPS: readonly ProposedStep['op'][] = [
   'approve',
   'wait',
   'send_messages',
+  'follow_up',
   'alert',
   'call_destination',
   'file_documents',
@@ -1138,6 +1153,15 @@ export function slotsSince(s: Schedule, now: Date, afterKey: string | undefined,
 const WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 
 /** G2e: "3 working days (to 09:00 Asia/Kolkata)". */
+/** RT11: "3 working days (to 09:00, Asia/Kolkata)". */
+export function followUpWords(w: NonNullable<BoundPlan['followUp']>): string {
+  return waitWords({
+    ...(w.workingDays !== undefined ? { workingDays: w.workingDays } : { days: w.days ?? 0 }),
+    at: w.at,
+    timezone: w.timezone,
+  });
+}
+
 export function waitWords(w: NonNullable<BoundPlan['wait']>): string {
   const n = w.workingDays ?? w.days ?? 0;
   return `${n} ${w.workingDays !== undefined ? 'working ' : ''}day${n === 1 ? '' : 's'} (to ${w.at}, ${w.timezone === 'UTC' ? 'UTC' : w.timezone.replace(/_/g, ' ')})`;
@@ -1211,6 +1235,9 @@ const ONE_MESSAGE_PER =
 const NUMBER_WORDS = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten'];
 const WAIT_DAYS =
   /\b(?:wait(?:\s+for)?|after|in)\s+(\d{1,2}|one|two|three|four|five|six|seven|eight|nine|ten)\s+(working\s+|business\s+|work\s+)?days?\b/i;
+/** RT11: "if they have not replied in 3 working days, remind them", "remind anyone who hasn't answered after a week". */
+const FOLLOW_UP =
+  /\b(?:(?:if|when)\s+(?:they|he|she|it|anyone|someone|nobody|no\s*one|the\s+\p{L}+)?\s*(?:ha(?:ve|s)\s*n['’]?t|ha(?:ve|s)\s+not|do(?:es)?\s*n['’]?t|do(?:es)?\s+not|did\s*n['’]?t|did\s+not)\s+(?:replied|answered|responded|reply|answer|respond)|(?:if|when)\s+(?:there\s+is\s+)?no\s+(?:reply|answer|response)(?:\s+comes)?)\s+(?:with)?in\s+(\d{1,2}|one|two|three|four|five|six|seven|eight|nine|ten|a\s+week)\s*(working\s+|business\s+|work\s+)?(?:days?)?\b|\b(?:remind|chase|follow\s+up\s+with)\s+(?:those|anyone|everyone|the\s+ones|people|clients|customers)?\s*(?:who|that)\s+(?:have|has)\s*(?:n['’]?t|not)\s+(?:replied|answered|responded)\s+(?:after|within|in)\s+(\d{1,2}|one|two|three|four|five|six|seven|eight|nine|ten|a\s+week)\s*(working\s+|business\s+|work\s+)?(?:days?)?\b/iu;
 const TOP_N =
   /\b(?:top|largest|biggest|highest|most|lowest|smallest|least|oldest|newest|latest)\s+(\d{1,4})\b|\b(\d{1,4})\s+(?:largest|biggest|highest|lowest|smallest|oldest|newest|latest)\b/i;
 const DEDUPE = /\b(?:duplicates?|de-?dup\w*|unique)\b/i;
@@ -1559,13 +1586,20 @@ export function readGoal(goal: string, ws: PlanWorkspace, opts: { readonly timez
     const sends = SEND_VERB.test(withoutMe) && !(DRAFT_ONLY.test(goal) && !/\bsend\b/i.test(goal));
     if (sends) {
       if (APPROVE.test(goal)) steps.push({ op: 'approve' });
+      // RT11: "if they have not replied in 3 working days, remind them": a follow-up after the send, not a wait before it
+      const f = FOLLOW_UP.exec(goal);
+      const followDays = f === null ? undefined : (f[1] ?? f[3])!.toLowerCase();
       // G2e: "wait 3 working days, then send", "send it after two days"
-      const w = WAIT_DAYS.exec(goal);
+      const w = WAIT_DAYS.exec(f !== null ? goal.replace(f[0], ' ') : goal);
       if (w !== null) {
         const days = /^\d+$/.test(w[1]!) ? Number(w[1]) : NUMBER_WORDS.indexOf(w[1]!.toLowerCase());
         if (days > 0) steps.push({ op: 'wait', days, ...(w[2] !== undefined ? { working: true } : {}) });
       }
       steps.push({ op: 'send_messages' });
+      if (f !== null && followDays !== undefined) {
+        const days = /^\d+$/.test(followDays) ? Number(followDays) : /week/.test(followDays) ? 7 : NUMBER_WORDS.indexOf(followDays);
+        if (days > 0) steps.push({ op: 'follow_up', days, ...((f[2] ?? f[4]) !== undefined ? { working: true } : {}) });
+      }
     }
   }
   if (destination !== undefined) steps.push({ op: 'call_destination', destination: destination.id });
@@ -1695,6 +1729,7 @@ export async function bindPlan(
   };
   let message: BoundPlan['message'];
   let wait: BoundPlan['wait'];
+  let followUpDays: { days?: number; workingDays?: number } | undefined;
   let alert: BoundPlan['alert'];
   let destination: BoundPlan['destination'];
   let filing: BoundPlan['filing'];
@@ -1997,6 +2032,16 @@ export async function bindPlan(
         wait = { ...(working ? { workingDays: days } : { days }), at: '09:00', timezone: bo.timezone ?? 'UTC' };
         break;
       }
+      case 'follow_up': {
+        const days = Math.floor(s.days);
+        const working = s.working === true;
+        if (!Number.isFinite(days) || days < 1 || (working ? days > 10 : days > 14)) {
+          dropped.push(`waiting ${s.days} ${working ? 'working ' : ''}days for replies: a plan waits at most 14 days, or 10 working days`);
+          break;
+        }
+        followUpDays = { ...(working ? { workingDays: days } : { days }) };
+        break;
+      }
       case 'alert': {
         const members = ws.members ?? [];
         const to = (s.to ?? ['me'])
@@ -2076,6 +2121,18 @@ export async function bindPlan(
     ...(destination !== undefined ? { destination } : {}),
     ...(filing !== undefined ? { filing } : {}),
     ...(wait !== undefined && (message?.send === true || destination !== undefined) ? { wait } : {}),
+    // RT11: a reminder in the same thread, quoting what was sent; only emails can be replied to
+    ...(followUpDays !== undefined && message?.send === true
+      ? {
+          followUp: {
+            ...followUpDays,
+            at: '09:00',
+            timezone: bo.timezone ?? 'UTC',
+            subject: `Re: ${message.subject}`,
+            body: `A short reminder about my message below; I have not had a reply yet.\n\n---\n${message.body}`,
+          },
+        }
+      : {}),
     ...(report !== undefined ? { report } : {}),
     ...(triggers !== undefined ? { triggers } : {}),
   };
@@ -2370,6 +2427,10 @@ export function planWords(
       'Send exactly the approved emails, each only to its own row’s address, through the workspace’s email connection; an email already sent is never sent again',
     );
   }
+  if (plan.followUp !== undefined && plan.message?.send === true)
+    steps.push(
+      `Then wait ${followUpWords(plan.followUp)} for replies (a message in a connected mailbox answering the email); a person approves a reminder to each who has not replied, in the same thread`,
+    );
   if (plan.destination !== undefined) {
     steps.push(
       `Send each approved row (${plan.destination.fields.slice(0, 6).map(q).join(', ')}${plan.destination.fields.length > 6 ? ', …' : ''}) to ${q(plan.destination.name)}; a row already sent is not sent again`,
@@ -2603,7 +2664,8 @@ export function proposalFromModel(answer: string): { proposal?: PlanProposal; pr
       case 'send_messages':
         steps.push({ op });
         break;
-      case 'wait': {
+      case 'wait':
+      case 'follow_up': {
         const days = typeof s['days'] === 'number' ? s['days'] : Number.NaN;
         if (Number.isInteger(days) && days > 0) steps.push({ op, days, ...(s['working'] === true ? { working: true } : {}) });
         break;

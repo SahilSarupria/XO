@@ -45,6 +45,8 @@ export type Captured =
       readonly subject: string;
       readonly body: string;
       readonly attachments: readonly string[];
+      /** RT11: the Message-ID it answers (a reminder in its thread). */
+      readonly inReplyTo?: string;
     }
   | {
       readonly kind: 'call';

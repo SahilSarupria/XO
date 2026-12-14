@@ -70,7 +70,8 @@ const COMMON: S = {
   runIf: EXPR,
   inputs: REC(BINDING),
   outputs: REC(FIELD),
-  timeoutMs: INT(1, 604_800_000),
+  // RT11: a step may wait up to 31 days (a follow-up of ten working days with holidays, a month-end); was 7
+  timeoutMs: INT(1, 2_678_400_000),
   retry: RETRY,
   onError: { enum: ['fail', 'escalate', 'compensate', 'skip'] },
   idempotencyKey: TEXT(500),
@@ -113,7 +114,7 @@ const DECIDE_METHOD: S = {
 
 const WAIT_FOR: S = {
   oneOf: [
-    obj({ kind: str('timer'), delayMs: INT(1, 604_800_000), untilInput: ID_REF }, ['kind', 'delayMs']),
+    obj({ kind: str('timer'), delayMs: INT(1, 2_678_400_000), untilInput: ID_REF }, ['kind', 'delayMs']),
     obj({ kind: str('event'), name: TEXT(128), correlationKey: ID_REF }, ['kind', 'name', 'correlationKey']),
     obj({ kind: str('approval'), step: ID_REF }, ['kind', 'step']),
   ],
