@@ -70,6 +70,7 @@ export function usedFeatures(wf: WorkflowDef): WorkflowFeature[] {
     if (s.join === 'any') f.add('join_any');
     if (s.onError === 'skip') f.add('skip_on_error');
     if (s.type === 'wait') f.add(s.for.kind === 'timer' ? 'wait_timer' : 'wait_event');
+    if (s.type === 'wait' && s.for.kind === 'timer' && s.for.untilInput !== undefined) f.add('wait_until');
     if (s.type === 'decide' && s.method.kind === 'lookup') f.add('lookup');
     if (s.type === 'decide' && s.method.kind === 'rules') f.add('rules');
   }
@@ -629,6 +630,8 @@ function validateStep(
         ctx.err('WAIT_CORRELATION', sp, `correlationKey "${s.for.correlationKey}" is not a workflow input`);
       if (s.for.kind === 'timer' && s.for.delayMs > s.timeoutMs)
         ctx.err('WAIT_TIMER_EXCEEDS_TIMEOUT', sp, 'delayMs exceeds the step timeout, so the step could never complete');
+      if (s.for.kind === 'timer' && s.for.untilInput !== undefined && !(s.for.untilInput in (s.inputs ?? {})))
+        ctx.err('WAIT_UNTIL_INPUT', sp, `untilInput "${s.for.untilInput}" is not an input of this step`);
       break;
     case 'escalate':
       for (const [field, text] of [

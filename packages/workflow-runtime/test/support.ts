@@ -85,6 +85,7 @@ export const comp = (steps: any[], extra: any = {}, ops: any[] = []): WorkflowCo
     if (s.type === 'act' && s.compensatedBy) used.add('compensation');
     if (s.type === 'compensate') used.add('compensation');
     if (s.type === 'wait') used.add(s.for.kind === 'event' ? 'wait_event' : 'wait_timer');
+    if (s.type === 'wait' && s.for.kind === 'timer' && s.for.untilInput !== undefined) used.add('wait_until');
     if (s.type === 'approve') used.add('approve');
   }
   if (extra.authority) used.add('authority_ceilings');

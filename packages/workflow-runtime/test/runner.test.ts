@@ -86,6 +86,7 @@ const comp = (steps: any[], extra: any = {}, ops: any[] = []): WorkflowComponent
     if (s.type === 'act' && s.compensatedBy) used.add('compensation');
     if (s.type === 'compensate') used.add('compensation');
     if (s.type === 'wait') used.add('wait_timer');
+    if (s.type === 'wait' && s.for?.untilInput !== undefined) used.add('wait_until');
   }
   if (extra.authority) used.add('authority_ceilings');
   (c.workflows[0] as any).requiresFeatures = [...used].sort();
@@ -463,5 +464,57 @@ describe('timers', () => {
     const [b] = await h.mk().runner.tick();
     assert.equal(b?.state, 'completed');
     assert.equal(h.ext.calls.length, 1);
+  });
+
+  it('G2e: a wait until a moment a step gives is fixed when first reached, survives a new runner, and ends then', async () => {
+    let t = 1_000;
+    const wait = (inputs: Record<string, unknown>) => ({
+      id: 'cool',
+      type: 'wait',
+      determinism: 'deterministic',
+      needs: ['check'],
+      timeoutMs: 100_000,
+      inputs,
+      for: { kind: 'timer', delayMs: 50_000, untilInput: 'until' },
+      onTimeout: 'fail',
+    });
+    const c = comp([decide(), wait({ until: { from: 'input.claim' } }), pay({ needs: ['cool'] })]);
+    const h = await harness(c, external(), { now: () => t });
+    const at = new Date(1_000 + 20_000).toISOString();
+    const a = await h.mk().runner.start({ inputs: { amount: 5, claim: at } });
+    assert.equal(a.state, 'waiting');
+    t += 15_000;
+    assert.ok(
+      (await h.mk().runner.tick()).every((r) => r.state === 'waiting'),
+      'not yet',
+    );
+    t += 6_000;
+    const [b] = await h.mk().runner.tick(); // a new runner: the moment came from the journal
+    assert.equal(b?.state, 'completed');
+    // a moment already past: no wait; one that is not a moment: escalated
+    t += 1; // a run's id comes from the clock here
+    const past = await h.mk().runner.start({ inputs: { amount: 6, claim: new Date(0).toISOString() } });
+    assert.equal(past.state, 'completed');
+    t += 1;
+    const bad = await h.mk().runner.start({ inputs: { amount: 7, claim: 'next tuesday' } });
+    assert.equal(bad.state, 'escalated');
+    assert.equal(bad.escalation?.code, 'WAIT_UNTIL_INVALID');
+  });
+
+  it('G2e: untilInput must be one of the step’s inputs', () => {
+    const make = () =>
+      comp([
+        decide(),
+        {
+          id: 'cool',
+          type: 'wait',
+          determinism: 'deterministic',
+          needs: ['check'],
+          timeoutMs: 100_000,
+          for: { kind: 'timer', delayMs: 5_000, untilInput: 'until' },
+          onTimeout: 'fail',
+        },
+      ]);
+    assert.throws(make, (e: { actual?: unknown }) => JSON.stringify(e.actual).includes('WAIT_UNTIL_INPUT'));
   });
 });

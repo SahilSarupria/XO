@@ -1723,6 +1723,10 @@
                               "type": "integer",
                               "minimum": 1,
                               "maximum": 604800000
+                            },
+                            "untilInput": {
+                              "type": "string",
+                              "pattern": "^[a-z][a-z0-9_]{0,63}$"
                             }
                           },
                           "required": ["kind", "delayMs"],
@@ -2438,6 +2442,7 @@
                 "approve",
                 "wait_event",
                 "wait_timer",
+                "wait_until",
                 "compensation",
                 "model_extract",
                 "model_step",

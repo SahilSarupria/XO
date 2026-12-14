@@ -52,6 +52,7 @@ import type { EventInbox, EventScalar } from './events.js';
 export const RUNNER_FEATURES = [
   'approve',
   'wait_timer',
+  'wait_until',
   'wait_event',
   'for_each',
   'compensation',
@@ -1615,7 +1616,16 @@ export class WorkflowRunner {
           await this.o.store.append(runId, 'preview_wait', { step: step.id, delayMs: step.for.delayMs });
           return { kind: 'ok', outputs: {} };
         }
-        return sr.waitUntil !== undefined ? { kind: 'ok', outputs: {} } : { kind: 'wait', until: this.now() + step.for.delayMs };
+        if (sr.waitUntil !== undefined) return { kind: 'ok', outputs: {} };
+        const longest = this.now() + step.for.delayMs;
+        if (step.for.untilInput === undefined) return { kind: 'wait', until: longest };
+        // G2e: until a moment a step worked out (a number of working days, a date); journaled, so a restart keeps it
+        const raw = values[step.for.untilInput];
+        const at = typeof raw === 'number' ? raw : typeof raw === 'string' ? Date.parse(raw) : Number.NaN;
+        if (!Number.isFinite(at))
+          return { kind: 'escalate', code: 'WAIT_UNTIL_INVALID', message: `input "${step.for.untilInput}" is not a moment to wait until` };
+        if (at <= this.now()) return { kind: 'ok', outputs: {} };
+        return { kind: 'wait', until: Math.min(at, longest) };
       }
       case 'escalate': {
         const render = (t: string): string =>

@@ -113,7 +113,7 @@ const DECIDE_METHOD: S = {
 
 const WAIT_FOR: S = {
   oneOf: [
-    obj({ kind: str('timer'), delayMs: INT(1, 604_800_000) }, ['kind', 'delayMs']),
+    obj({ kind: str('timer'), delayMs: INT(1, 604_800_000), untilInput: ID_REF }, ['kind', 'delayMs']),
     obj({ kind: str('event'), name: TEXT(128), correlationKey: ID_REF }, ['kind', 'name', 'correlationKey']),
     obj({ kind: str('approval'), step: ID_REF }, ['kind', 'step']),
   ],

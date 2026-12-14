@@ -171,7 +171,17 @@ export interface BranchStep extends StepCommon {
 }
 
 export type WaitFor =
-  | { readonly kind: 'timer'; readonly delayMs: number }
+  | {
+      readonly kind: 'timer';
+      /** How long to wait; with `untilInput`, the longest it waits. */
+      readonly delayMs: number;
+      /**
+       * G2e: the step input that holds the moment to wait until (an ISO time or epoch milliseconds), fixed when the step first
+       * runs and journaled, so a restart resumes at the same moment. A moment already past ends the wait at once; one beyond
+       * `delayMs` waits `delayMs`. Needs the `wait_until` feature.
+       */
+      readonly untilInput?: string;
+    }
   | { readonly kind: 'event'; readonly name: string; readonly correlationKey: string }
   | { readonly kind: 'approval'; readonly step: string };
 
@@ -249,6 +259,7 @@ export const WORKFLOW_FEATURES = [
   'approve',
   'wait_event',
   'wait_timer',
+  'wait_until',
   'compensation',
   'model_extract',
   'model_step',

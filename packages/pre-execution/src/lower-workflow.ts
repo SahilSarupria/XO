@@ -769,6 +769,7 @@ export function lowerCandidateWorkflow(
       if (st.type === 'decide') features.add('rules');
       if (st.type === 'extract') features.add('model_extract');
       if (st.type === 'wait') features.add(st.for.kind === 'timer' ? 'wait_timer' : 'wait_event');
+      if (st.type === 'wait' && st.for.kind === 'timer' && st.for.untilInput !== undefined) features.add('wait_until');
       if (st.type === 'compensate') features.add('compensation');
     }
     if (overInput !== undefined) features.add('for_each');

@@ -21,7 +21,7 @@ A workflow has triggers (`webhook, cron, directory, batch_file, mcp_event, api`)
 
 Step types: `extract` (free text to facts; model allowed; `structuredFirst` bypasses the model when structured input is supplied; optional
 `quote_required` grounding), `model` (ADR 0055: classify, summarise, draft or read with a model; typed, bounded outputs; see below), `decide` (`tree | rules | formula | lookup`; never a model), `act` (typed connector call), `approve`
-(human gate; no auto-approve value exists), `branch`, `wait` (timer, external event, approval), `compensate` (undo action), `escalate`.
+(human gate; no auto-approve value exists), `branch`, `wait` (timer, external event, approval; a timer may wait until a moment a step input gives, `untilInput`, feature `wait_until`), `compensate` (undo action), `escalate`.
 Every step declares `determinism` (`deterministic|model_assisted|human`), `timeoutMs`, optional `retry`, `onError` (`fail|escalate|compensate`).
 
 ## Validation (fail closed, at load time)
