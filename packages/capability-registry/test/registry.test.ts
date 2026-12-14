@@ -442,3 +442,34 @@ test('ADR 0094: a question two installed XOs answer is put to both, and a change
   assert.equal(quote.agree![0]!.is, 'yes');
   assert.ok(p.said.some((x) => /XO acts only where they agree/.test(x)));
 });
+
+test('G3: "find the members due for renewal" over the workspace’s own Members list adds no read in another system', () => {
+  const CRM: WorkspaceMeans = {
+    ...NONE,
+    integrations: [
+      {
+        integrationId: 'int_bbbbbbbbbbbbbbbbbbbbbbbb',
+        name: 'ClubDesk',
+        system: 'crm',
+        operations: [{ operationId: 'op_find', capability: 'records.record.find', label: 'Find member', verified: true }],
+      },
+    ],
+  };
+  const resolved = resolveCapabilities(CRM);
+  const own = discover(
+    readNeeds('Find the members due for renewal').needs,
+    resolved,
+    { ...ROWS, columns: [...ROWS.columns, { header: 'Renewal Date', role: 'date' }], label: 'Members' },
+    CRM,
+  );
+  assert.ok(
+    own.every((d) => d.chosen?.capability.contract.id !== 'records.record.find'),
+    'the rows already are the members: no read elsewhere',
+  );
+  // asked for something the rows do not hold, the other system is read
+  const more = discover(readNeeds('Find the members’ loyalty points').needs, resolved, { ...ROWS, label: 'Members' }, CRM);
+  assert.equal(more[0]?.chosen?.capability.contract.id, 'records.record.find');
+  // named, the other system is read
+  const named = discover(readNeeds('Find each member in ClubDesk').needs, resolved, { ...ROWS, label: 'Members' }, CRM);
+  assert.equal(named[0]?.chosen?.capability.contract.id, 'records.record.find');
+});

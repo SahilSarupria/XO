@@ -42,9 +42,10 @@ Recorded, not fixed here:
 
 - **D8** Home's "Workflows" card says "No workflows have run yet" while a workflow built from a goal has run: it counts only
   compiled workflows' runs.
-- **D9** A goal-built workflow is named "Work on Policies" whatever the goal says.
+- **D9** A goal-built workflow is named "Work on Policies" whatever the goal says. (Fixed by G3: a design is named after its goal, in its own verb and object.)
 - **D10** "Find policies due for renewal" adds a read ("Find a record in another system through PolicyDesk") the goal did not
-  need: "find" is matched to the application's find operation.
+  need: "find" is matched to the application's find operation. (Fixed by G3: a read in another system is added only when the
+  clause names that system or asks for something the workspace's own list does not hold.)
 - **D11** The Library card shows the package's id ("renewal_specialist") and its model capability's description rather than the
   package's own description.
 - **D12** An organisation rule is shown with its raw condition (`product == 'Landlord'`).

@@ -32,9 +32,11 @@ export function rowShapeOf(plan: AnyBoundPlan, headers: readonly string[], org?:
   // when the organisation model does not know a column, its name is the only clue left; a goal's wording never sets a role
   const guess = (h: string): Role =>
     /e-?mail/i.test(h) ? 'email' : /phone|mobile/i.test(h) ? 'phone' : /\b(?:id|no|number|code|ref)\b/i.test(h) ? 'identifier' : 'text';
+  const label = entity?.name ?? (records !== undefined && 'label' in records ? (records.label as string) : undefined);
   return {
     columns: headers.map((h) => ({ header: h, role: roles.get(h) ?? guess(h) })),
     files: p.stages.some((s) => s.op === 'match_files'),
+    ...(label !== undefined ? { label } : {}),
   };
 }
 

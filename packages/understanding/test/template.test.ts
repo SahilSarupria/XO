@@ -53,3 +53,18 @@ test('G7: numeric comparisons, unless, contains; templates that cannot be read a
   assert.ok(p.ok);
   assert.deepEqual(p.ok ? p.fields.sort() : [], ['Amount', 'Member', 'Status']);
 });
+
+test('G3: a design is named after its goal, in its own verb and object', async () => {
+  const { goalName } = await import('../src/index.js');
+  assert.equal(
+    goalName('Check which policies are eligible for renewal and give me the list'),
+    'Check which policies are eligible for renewal',
+  );
+  assert.equal(goalName('Every day at 7am, tell me the total order value per customer'), 'Tell me the total order value per customer');
+  assert.equal(goalName('Please can you email every member a reminder'), 'Email every member a reminder');
+  assert.equal(
+    goalName('I want XO to reconcile April statements and then email the differences to accounts'),
+    'Reconcile April statements',
+  );
+  assert.equal(goalName('ok'), undefined);
+});

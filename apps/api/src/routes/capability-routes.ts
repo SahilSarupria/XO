@@ -114,6 +114,7 @@ export function registerCapabilityRoutes(
     const rows: RowShape = {
       columns: (list?.attributes ?? []).map((a) => ({ header: a.header, role: a.role as RowShape['columns'][number]['role'] })),
       files: list !== undefined && org.documentKinds.some((k) => k.belongsTo?.entityTypeId === list.id),
+      ...(list !== undefined ? { label: list.name } : {}),
     };
     const { means, resolved } = await workspaceCapabilities(ctx(w), callerIdentityId(req));
     const reading = readNeeds(goal);

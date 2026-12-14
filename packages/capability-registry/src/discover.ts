@@ -14,6 +14,8 @@ import type { CapabilityContract, ContractField, Means, ResolvedCapability, Role
 export interface RowShape {
   readonly columns: readonly { readonly header: string; readonly role: Role }[];
   readonly files?: boolean;
+  /** G3: what the rows are, in the business's words ("Policies"), when known. */
+  readonly label?: string;
 }
 
 export interface InputFit {
@@ -162,6 +164,31 @@ function scoresOf(c: CapabilityContract, m: Means | undefined, inputs: readonly 
 
 const STATE_POINTS = { authorized: 2, unverified: 1, available: 0.5, unavailable: 0 } as const;
 
+const FILLER = new Set([
+  'due',
+  'each',
+  'every',
+  'all',
+  'which',
+  'who',
+  'whose',
+  'that',
+  'are',
+  'is',
+  'for',
+  'with',
+  'their',
+  'own',
+  'list',
+]);
+
+/** G3: the rows already are what the clause asks for: its object's words are the rows' name or their columns'. */
+function rowsHold(rows: RowShape, object: ReadonlySet<string>): boolean {
+  if (rows.label === undefined || !wordsOf(rows.label).some((w) => object.has(w))) return false;
+  const have = new Set([...wordsOf(rows.label), ...rows.columns.flatMap((c) => wordsOf(c.header))]);
+  return [...object].every((w) => have.has(w) || FILLER.has(w));
+}
+
 /** Candidates for one need, best first. */
 export function candidatesFor(need: Need, resolved: readonly ResolvedCapability[], rows: RowShape, means?: WorkspaceMeans): Candidate[] {
   const object = new Set(wordsOf(need.object));
@@ -191,6 +218,16 @@ export function candidatesFor(need: Need, resolved: readonly ResolvedCapability[
     if (!(hasVerb && (hasObject || sysMatch))) continue;
     // a clause naming another system is not met by XO's own work
     if (need.system !== undefined && !sysMatch && r.means.every((m) => m.via === 'xo')) continue;
+    // G3: "find the policies due for renewal" over the workspace's own Policies is the rows XO already reads, not a read in another
+    // system: a read elsewhere is added only when the clause names that system or the business's own words for its operation
+    if (
+      c.sideEffect === 'none' &&
+      !sysMatch &&
+      !matched.includes('model') &&
+      r.means.every((m) => m.via !== 'xo') &&
+      rowsHold(rows, object)
+    )
+      continue;
     const inputs = fitInputs(c, rows);
     const usable = usableMeans(r);
     // prefer the means in the system the clause named

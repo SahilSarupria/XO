@@ -1942,6 +1942,29 @@ function fixPlaceholders(t: string, headers: readonly string[], what: string, dr
   });
 }
 
+/**
+ * G3: the goal's first instruction as a name: polite openers and who-asks dropped, the clause that says what to do kept, the
+ * request to show or send the result to the asker left out ("… and give me the list"). Undefined when no verb leads it.
+ */
+export function goalName(goal: string): string | undefined {
+  let g = goal
+    .replace(/\s+/g, ' ')
+    .trim()
+    .replace(/[.!?]+$/, '');
+  g = g.replace(/^(?:(?:please|kindly|hey xo|xo)[,\s]+)+/i, '');
+  g = g.replace(/^(?:can you|could you|would you|i (?:want|need|would like) (?:you |xo )?to|i want xo to|help me(?: to)?|let'?s)\s+/i, '');
+  g = g.replace(
+    /^(?:every|each) (?:day|week|month|morning|evening|monday|tuesday|wednesday|thursday|friday|saturday|sunday)(?: at [^,]+)?,\s*/i,
+    '',
+  );
+  // the first instruction: stop at "and then", a semicolon, or a request to hand the result to the asker
+  g = g.split(/;|\band then\b|\bthen\b(?= [a-z])/i)[0]!.trim();
+  g = g.replace(/,?\s+and (?:give|send|show|email|tell|report)(?: it| them)? (?:to )?(?:me|us)\b.*$/i, '').trim();
+  if (!/^[A-Za-z]{2,}/.test(g) || g.split(' ').length < 2) return undefined;
+  const name = g.charAt(0).toUpperCase() + g.slice(1);
+  return name.length <= 80 ? name : `${name.slice(0, 79).replace(/\s+\S*$/, '')}…`;
+}
+
 function nameOf(
   p: PlanProposal,
   goal: string,
@@ -1951,6 +1974,9 @@ function nameOf(
 ): string {
   const given = (p.name ?? '').trim();
   if (given.length >= 3) return given.slice(0, 80);
+  // G3: a design is named after its goal, in the goal's own verb and object
+  const fromGoal = goalName(goal);
+  if (fromGoal !== undefined) return fromGoal;
   const first = stages[0]!;
   const what = first.op === 'records' ? first.label : 'new documents';
   const thing = thingAsked(goal);
