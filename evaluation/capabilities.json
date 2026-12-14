@@ -866,6 +866,18 @@
       "level": "tested",
       "evidence": ["packages/understanding/test/approval-procedure-construct.test.ts", "apps/api/test/one-engine.test.ts"],
       "limits": "Only XO's own operations; actions in other systems need a bound connector (generated workflows). Synthetic data only."
+    },
+    {
+      "id": "capabilities.benchmark-vs-model",
+      "area": "capabilities",
+      "capability": "A benchmark against a general model on the same work (ADR 0086): generated months for invented senders in their own layouts, a computed truth, one answer shape and one scorer counting records right, wrong claims and fabrications; XO's arm runs through the real API and must be exact in CI with no model call and no question the second month",
+      "level": "tested",
+      "evidence": [
+        "apps/api/test/benchmark-vs-model.test.ts",
+        "packages/evaluation/sets/reconcile-bench",
+        "docs/adr/0086-benchmark-against-a-model.md"
+      ],
+      "limits": "The model arm runs only with a provider key (`npm run bench:vs-model -w @xo/api`) and its numbers are not yet in a published report. One domain, generated data: it says nothing yet about real documents or other domains."
     }
   ]
 }

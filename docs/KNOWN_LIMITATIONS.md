@@ -4,64 +4,59 @@ This is the single list of what is **not** true or **not** verified. What **is**
 
 ## Measurement
 
-- Nothing about accuracy, latency, cost, CPU or RAM is measured on real traffic or a live model. The only measured results are freight claims on one model and one offline second-domain run (ROADMAP section A).
-- Efficiency controls (request coalescing, prompt budget, layer reuse, `--low-resource`, agent wall-clock cap) are tested as mechanisms only. Savings are **not yet measured**. Token counts default to an estimate (characters / 4).
-- Every row in `ACCEPTANCE_CRITERIA.md` is a proposal, unmeasured.
-- Deferred by instruction: live evals, a second domain or provider, cost and hardware benchmarks.
+- [E3] Nothing about accuracy, latency, cost, CPU or RAM is measured on real traffic or a live model. The only measured results are freight claims on one model and one offline second-domain run (ROADMAP section A).
+- [E3] Efficiency controls (request coalescing, prompt budget, layer reuse, `--low-resource`, agent wall-clock cap) are tested as mechanisms only. Savings are **not yet measured**. Token counts default to an estimate (characters / 4).
+- [E11] Every row in `ACCEPTANCE_CRITERIA.md` is a proposal, unmeasured.
+- [E1] Deferred by instruction: live evals, a second domain or provider, cost and hardware benchmarks.
 
 ## Reliability and duplicates
 
-- XO is **not** an exactly-once system. A duplicate external effect is still possible when a destination lies about idempotency, a lookup lags, two runners share one run directory (guarded on one host, advisory only), or an effect happens outside a connector.
-- The single-writer guard is advisory, single-host, and not a distributed lease. A reused pid can make a stale lock look live.
-- The journal detects tampering, not whole-directory deletion. Anchors cover only entries up to the last anchor, and the sink must be outside an attacker's reach.
-- Connector rate limits (`XO_CONNECTOR_RATE_LIMITS`) are per process; email caps and pacing are shared (C7). The forEach conformance vectors (`packages/workflow-ir/conformance/foreach-vectors-1.0.json`, ten vectors: isolation, refusals, an unknown outcome, bounded concurrency, limits, a repeated start, cancel) run on every test run (`packages/workflow-runtime/test/foreach-conformance.test.ts`).
+- [RT5] XO is **not** an exactly-once system. A duplicate external effect is still possible when a destination lies about idempotency, a lookup lags, two runners share one run directory (guarded on one host, advisory only), or an effect happens outside a connector.
+- [RT5] The single-writer guard is advisory, single-host, and not a distributed lease. A reused pid can make a stale lock look live.
+- [RT5] The journal detects tampering, not whole-directory deletion. Anchors cover only entries up to the last anchor, and the sink must be outside an attacker's reach.
+- [C7] Connector rate limits (`XO_CONNECTOR_RATE_LIMITS`) are per process; email caps and pacing are shared (C7). The forEach conformance vectors (`packages/workflow-ir/conformance/foreach-vectors-1.0.json`, ten vectors: isolation, refusals, an unknown outcome, bounded concurrency, limits, a repeated start, cancel) run on every test run (`packages/workflow-runtime/test/foreach-conformance.test.ts`).
 
 ## Public site
 
-- The legal pages (terms, privacy, data processing) are placeholders until counsel writes them, and the prices are placeholders until launch.
-- "Try it with a sample workspace" links to sign-up with `plan=free&sample=<id>`. The API creates the sample workspace (`POST /organizations/{orgId}/sample-workspaces`), but Studio's sign-up still has to pass the sample on (S1).
-- The Lighthouse budgets are checked in CI on the static files, not on the hosted domain behind its CDN.
+- [M1] The legal pages (terms, privacy, data processing) are placeholders until counsel writes them, and the prices are placeholders until launch.
+- [U13] "Try it with a sample workspace" links to sign-up with `plan=free&sample=<id>`. The API creates the sample workspace (`POST /organizations/{orgId}/sample-workspaces`), but Studio's sign-up still has to pass the sample on (S1).
+- [O14] The Lighthouse budgets are checked in CI on the static files, not on the hosted domain behind its CDN.
 
 ## Security
 
-- Neither the API nor `xo serve` has had an independent security review. P-4 added per-credential limits, security headers on every response, certificate renewal without a restart, a signed rotating refusal log, CI scans and a threat model (`docs/security/THREAT_MODEL.md`); still open: limits are per process, bearer tokens replay if TLS is defeated, a holder of the log key can rewrite the whole log, and the ZAP and gitleaks jobs are informational until reviewed.
-- MCP stdio servers are confined by default on Linux. The bubblewrap path has not run on a real host here (its adversarial tests are skipped without bubblewrap). macOS and Windows have no confinement.
-- The SQLite driver is synchronous. SMTP is tested only against a fake server. (C8 closed: every connector that opens a socket by name, `http`, MCP over HTTP, SMTP and IMAP, vets the DNS answer and connects to that same answer, so rebinding cannot reach a private address; `packages/connectors/test/dns-rebinding.test.ts`. An `http` connector given its own injected `fetch` is the caller's transport and is not pinned.)
-- Quoted source sentences are scrubbed on every JSON answer (S18, `apps/api/src/protection/quote-scrub.ts`, applied where responses become bytes): credential-looking quotes are withheld, personal identifiers the pattern packs recognise become labels such as `[EMAIL]`, and the value a quote supports stays readable. Names are not masked in quotes (a quote must still say who decided), and downloads (exports, packages) are the customer's data, unscrubbed.
+- [S1] Neither the API nor `xo serve` has had an independent security review. P-4 added per-credential limits, security headers on every response, certificate renewal without a restart, a signed rotating refusal log, CI scans and a threat model (`docs/security/THREAT_MODEL.md`); still open: limits are per process, bearer tokens replay if TLS is defeated, a holder of the log key can rewrite the whole log, and the ZAP and gitleaks jobs are informational until reviewed.
+- [S17] MCP stdio servers are confined by default on Linux. The bubblewrap path has not run on a real host here (its adversarial tests are skipped without bubblewrap). macOS and Windows have no confinement.
+- [C1] The SQLite driver is synchronous. SMTP is tested only against a fake server. (C8 closed: every connector that opens a socket by name, `http`, MCP over HTTP, SMTP and IMAP, vets the DNS answer and connects to that same answer, so rebinding cannot reach a private address; `packages/connectors/test/dns-rebinding.test.ts`. An `http` connector given its own injected `fetch` is the caller's transport and is not pinned.)
+- [S18] Quoted source sentences are scrubbed on every JSON answer (S18, `apps/api/src/protection/quote-scrub.ts`, applied where responses become bytes): credential-looking quotes are withheld, personal identifiers the pattern packs recognise become labels such as `[EMAIL]`, and the value a quote supports stays readable. Names are not masked in quotes (a quote must still say who decided), and downloads (exports, packages) are the customer's data, unscrubbed.
 
 ## Automation reach
 
-- Reading approval documents works only for the few sentence shapes the extractor recognises; most policies still need a person to review what was compiled.
-- `LayerCache` reuses a loaded package by object identity; mutating a bundle after load is not detected.
-- An abandoned model call at the wall-clock cap is not cancelled and may still be billed. A running tool is not interrupted.
+- [K7] Reading approval documents works only for the few sentence shapes the extractor recognises; most policies still need a person to review what was compiled.
+- [accepted: a loaded bundle is treated as immutable; a changed bundle is a new install] `LayerCache` reuses a loaded package by object identity; mutating a bundle after load is not detected.
+- [A12] An abandoned model call at the wall-clock cap is not cancelled and may still be billed. A running tool is not interrupted.
 
 ## Reading documents (UW-3b; ADR 0027)
 
-- **A manual step is understood, not bound.** A procedure step with no declared operation (TaskTest.pdf's 8 steps) is reported as "Understood, manual step" and stays unresolved. It is not bound to the human-in-the-loop executor. Prose tasks in Aastha.pdf do resolve to human-in-the-loop, because they carry action knowledge references that steps do not. The two paths should agree on how a person-performed step runs; that decision is W2 (workflow execution).
-- **Table columns are matched by estimated glyph widths.** UW-3c matches a column on its left edge, its right edge or its centre. Right edges come from standard font metrics, so a table set in an unusual font, or with columns closer than about 4 pt, can still be rejected whole; its lines then stay as prose.
-- **Routing is a heuristic, and the language is English.** A section is routed when one kind holds at least 60% of the evidence. The threshold and the cue lists (instruction verbs, prohibition and modal phrases, heading cues) are English and uncalibrated. The document kind is reported as a proposal.
-- **Confidence is not calibrated.** Quality penalties (cross-column, label-glued, leaked marker, fragment, unbounded) lower a prior; they are not fitted to measured error rates.
-- **The model fallback for unrouted sections is a library function only.** `assistStructure` is off by default, enforces UW-14 residency and validates every proposal, but no product surface calls it yet.
-- **Rule-outcome capabilities keep title-cased outcome text** ("The Claim Must Be Routed To An Authorized Manager"). They are decision-tree outcome identifiers pinned by golden expectations; renaming them is a separate golden change.
-- **Real documents (UW-3c; ADR 0028).** On fourteen public-domain federal documents in six formats, the blind split reads 114/143 items right (79.7%), and 7 items are still lost without any report. Output precision is 114/168: XO still emits readings nobody labelled. Per format on the blind split: scanned PDF 16/21, PDF 22/29, Word 29/34, web page 20/27, Markdown 18/21. These are English documents about software delivery and administration; they are not a customer's documents. Do not claim that any source ingests correctly.
-- **OCR merges words.** A degraded scan can read "Fill in" as "Fillin"; the step is then not recognised and not reported (2 dev items).
-- **Bullets assert no order.** Unordered list items never become an ordered workflow; the order is a tie-break, reported as ambiguous precedence. A document that means an order but uses bullets needs a numbered list or an explicit precedence statement.
-- **Measured on a small corpus.** The `document-structure` benchmark suite has 7 documents: 6 written for this work (4 PDFs, 2 Markdown) and TaskTest.pdf. Real procedure documents from a pilot are not yet measured.
+- [C4] **A manual step is understood, not bound.** A procedure step with no declared operation (TaskTest.pdf's 8 steps) is reported as "Understood, manual step" and stays unresolved. It is not bound to the human-in-the-loop executor. Prose tasks in Aastha.pdf do resolve to human-in-the-loop, because they carry action knowledge references that steps do not. The two paths should agree on how a person-performed step runs; that decision is W2 (workflow execution).
+- [K7] **Table columns are matched by estimated glyph widths.** UW-3c matches a column on its left edge, its right edge or its centre. Right edges come from standard font metrics, so a table set in an unusual font, or with columns closer than about 4 pt, can still be rejected whole; its lines then stay as prose.
+- [K5] **Routing is a heuristic, and the language is English.** A section is routed when one kind holds at least 60% of the evidence. The threshold and the cue lists (instruction verbs, prohibition and modal phrases, heading cues) are English and uncalibrated. The document kind is reported as a proposal.
+- [K6] **Confidence is not calibrated.** Quality penalties (cross-column, label-glued, leaked marker, fragment, unbounded) lower a prior; they are not fitted to measured error rates.
+- [K19] **The model fallback for unrouted sections is a library function only.** `assistStructure` is off by default, enforces UW-14 residency and validates every proposal, but no product surface calls it yet.
+- [K7] **Rule-outcome capabilities keep title-cased outcome text** ("The Claim Must Be Routed To An Authorized Manager"). They are decision-tree outcome identifiers pinned by golden expectations; renaming them is a separate golden change.
+- [K7] **Real documents (UW-3c; ADR 0028).** On fourteen public-domain federal documents in six formats, the blind split reads 114/143 items right (79.7%), and 7 items are still lost without any report. Output precision is 114/168: XO still emits readings nobody labelled. Per format on the blind split: scanned PDF 16/21, PDF 22/29, Word 29/34, web page 20/27, Markdown 18/21. These are English documents about software delivery and administration; they are not a customer's documents. Do not claim that any source ingests correctly.
+- [G2h] **OCR merges words.** A degraded scan can read "Fill in" as "Fillin"; the step is then not recognised and not reported (2 dev items).
+- [accepted: an unordered list states no order, so XO does not invent one] **Bullets assert no order.** Unordered list items never become an ordered workflow; the order is a tie-break, reported as ambiguous precedence. A document that means an order but uses bullets needs a numbered list or an explicit precedence statement.
+- [K7] **Measured on a small corpus.** The `document-structure` benchmark suite has 7 documents: 6 written for this work (4 PDFs, 2 Markdown) and TaskTest.pdf. Real procedure documents from a pilot are not yet measured.
 
 ## Found in UW-0 (main `26f0052`; see `docs/baseline/UW0_BASELINE.md`)
 
 Each item names the workstream that owns the fix. None is fixed by UW-0 except where stated.
 
-- ~~**XOIR node hashes include `createdAt`**~~ Resolved in UW-1: content hashes exclude `createdAt` and are computed over the stored JSON form; every API load of a stored or client-supplied graph verifies hashes; graphs stored under the two earlier schemes still verify. A scheme-0 hash (oldest graphs) does not cover `producedBy`.
-- **Orphaned workflow runs** (`@xo/workflow-runtime`): a crash after a run's directory is created and before its first journal entry is durable leaves the run id unusable; `resume` and a second `start` both fail with `unknown run`. No effect has happened in that window. UW-7.
-- **Batch status**: a `forEach` run with one failed item reports the parent as `failed` even when the other items completed. UW-7 (partial completion).
-- **No cancel operation**: Workflow IR declares `cancellation.onCancel`, but the runner cannot cancel a run. UW-7 (ADR 0024).
-- **`workflow-runtime` approvals carry the content's digest only where the host supplies it**: the engine signs and journals an optional `subject` (the digest of what the reviewer was shown) but checks only its form. The constructed-workflow host supplies it, refuses decisions on anything else and binds its sends to it (ADR 0097). Generated runs bind through the digest-bound primitive (ADR 0014). UW-8.
-- **Authorization (UW-1, ADR 0010):** one authorization point now decides every workspace route; operator grants persist in `_instance/policy.json`; API keys expire and rotate. Remaining: package-scoped `PermissionStore` grants stay in-memory in the API (no API path creates them); the policy file is re-read every 10 s, so a revocation written there takes up to 10 s to apply (API-key revocation is immediate).
-- **Audit (UW-1):** per-workspace logs are hash-chained, externally anchored when `XO_AUDIT_ANCHOR_DIR` is set, and purgeable only by a recorded operator purge. The instance-level platform log (`FileAuditStore`, API/CLI/runtime events) is hash-chained line by line since S7 (HMAC with `XO_AUDIT_INTEGRITY_KEY`), its head is anchored after every append under scope `platform:instance`, and `GET /audit/verify` checks both; lines written before S7 are reported as unchained. See `docs/security/AUDIT_INTEGRITY.md`.
-- **Step-up (UW-1):** an OIDC access token without `auth_time` can never satisfy step-up, so API clients that approve must request tokens that carry it. API keys are exempt from step-up by design (not interactive).
-- **Trust boundary (UW-1):** the injection corpus checks are structural (where a payload sits, that it cannot escape its frame, that an obeying answer is refused or needs a human); they do not measure how often a live model is misled (UW-13). A document can state a harmful rule in plain words and the rule validator will accept the proposal; a named reviewer is the control (`specs/security/TRUST_BOUNDARY.md`).
-- **Evaluation (UW-13, wave W1 skeleton):**
+- [accepted: a revocation written to the policy file applies within 10 s; an API key is revoked at once] **Authorization (UW-1, ADR 0010):** one authorization point now decides every workspace route; operator grants persist in `_instance/policy.json`; API keys expire and rotate. Remaining: package-scoped `PermissionStore` grants stay in-memory in the API (no API path creates them); the policy file is re-read every 10 s, so a revocation written there takes up to 10 s to apply (API-key revocation is immediate).
+- [S7] **Audit (UW-1):** per-workspace logs are hash-chained, externally anchored when `XO_AUDIT_ANCHOR_DIR` is set, and purgeable only by a recorded operator purge. The instance-level platform log (`FileAuditStore`, API/CLI/runtime events) is hash-chained line by line since S7 (HMAC with `XO_AUDIT_INTEGRITY_KEY`), its head is anchored after every append under scope `platform:instance`, and `GET /audit/verify` checks both; lines written before S7 are reported as unchained. See `docs/security/AUDIT_INTEGRITY.md`.
+- [S20] **Step-up (UW-1):** an OIDC access token without `auth_time` can never satisfy step-up, so API clients that approve must request tokens that carry it. API keys are exempt from step-up by design (not interactive).
+- [E8] **Trust boundary (UW-1):** the injection corpus checks are structural (where a payload sits, that it cannot escape its frame, that an obeying answer is refused or needs a human); they do not measure how often a live model is misled (UW-13). A document can state a harmful rule in plain words and the rule validator will accept the proposal; a named reviewer is the control (`specs/security/TRUST_BOUNDARY.md`).
+- [E2] **Evaluation (UW-13, wave W1 skeleton):**
   - **Every labelled set in the harness is synthetic.** The document-kind set was written with the cue pack in view. The numbers show
     that the mechanisms work, not how XO does on real customer documents.
   - **No threshold is ratified.** Every threshold is a proposal until the owner ratifies it, so nothing gates on accuracy yet.
@@ -69,7 +64,7 @@ Each item names the workstream that owns the fix. None is fixed by UW-0 except w
   - **Not yet suites:** the benchmark package's cross-domain corpus, the V2 and V3 vertical runs and the agent baseline (generality wave; ADR 0053). The V1 vertical is measured by `v1-vertical` on a synthetic set whose labels follow from how it was built; the owner's sample is still needed. The generic-code-diff gate (G-1) is informational.
   - **A document whose person is on two rows is not listed as left out** (both rows are), so `document-exclusion-accuracy` is below 1 on the synthetic set.
   - **Four register titles are unconfirmed.** R8, R9, R15 and R16 are not titled in the plan text available.
-- **Source connections (UW-12a, ADR 0038):**
+- [K15] **Source connections (UW-12a, ADR 0038):**
   - **Cloud drives and the agent (ADR 0039).** Google Drive in production needs Google's restricted-scope verification and security
     assessment for `drive.readonly`. Google Slides, Forms and other native formats are not read; Docs and Sheets over 10 MB fail to
     export. The agent needs the computer on, and on macOS and Windows someone signed in (Linux starts it at boot).
@@ -81,7 +76,7 @@ Each item names the workstream that owns the fix. None is fixed by UW-0 except w
   - **Large folders sync in part.** Past 2,000 files, depth 8 or 2 GiB, a sync is partial and retires nothing for being absent.
   - **EI's device-code cloud manager is still in memory.** It is used by no product path; cloud connections will use the UW-9
     broker instead (ADR 0038 decision 6).
-- **Residency and egress (UW-14):**
+- [A10] **Residency and egress (UW-14):**
   - **Chat behaviour changed.** Chat with a hosted model (Anthropic, OpenAI, Gemini, Azure) is refused by default, because
     `strict_local` is the default residency. Use a local model (Ollama), or `XO_RESIDENCY=open` for development with test data.
   - **The leak guard knows the values it was given, and finds names it was not (UW-14c to 14e, ADR 0037; A2).** It knows the
@@ -109,7 +104,7 @@ Each item names the workstream that owns the fix. None is fixed by UW-0 except w
     run on the developer's machine, and residency does not govern them.
   - **Compliance artefacts (14f) are owner and counsel items.** These are the data-handling statement, processing agreement, provider
     terms review and legal position on masked data. They are not done.
-- **Instance packaging (UW-17):**
+- [O8] **Instance packaging (UW-17):**
   - **A deployment template exists (ADR 0054), for one instance only.** There is no high availability and one instance per customer. Off-site backups and the restore drill (P-5, `XO_BACKUP_STORE`) are tested against a folder store and a fake S3 server, not against a real bucket; uploads are single-part (up to 5 GiB). The vm target is written for Ubuntu 24.04 LTS images with cloud-init; Kubernetes needs 1.29 or later and a CSI storage class. CI renders both targets and validates the compose file; it does not start the rendered stack (that needs a pushed image digest and a public DNS name).
   - Storage is local only (files in one data directory). Postgres and object-storage adapters are not written yet.
   - The instance lock is a file on one host. Two hosts sharing one network volume would not see each other's lock.
@@ -125,7 +120,7 @@ Each item names the workstream that owns the fix. None is fixed by UW-0 except w
     is not built yet; the desktop app and the access-key sign-in work.
   - The production image was not built in the development environment (its network blocks the Docker registry). The CI `image` job
     builds it, smoke-tests it and takes a backup. The same build steps were run outside Docker and the result smoke-tested.
-- **Ingestion (UW-3):**
+- [K14] **Ingestion (UW-3):**
   - Photos are read by local OCR. Quality depends on the photo: a skewed, shadowed or low-resolution shot may read with low
     confidence or not at all, and then stays unread rather than guessed. Local OCR does not correct perspective; vision handles that
     better, but it sends the image off the machine and is off by default. Vision sends JPEG and PNG up to 5 MB only. HEIC (the
@@ -137,14 +132,14 @@ Each item names the workstream that owns the fix. None is fixed by UW-0 except w
   - Measured accuracy is on a synthetic labelled set (`docs/INGESTION.md`); accuracy on real customer documents needs a real labelled
     set (UW-13).
   - The API still has its own `.docx` reader beside the compiler's.
-- **Entity resolution (UW-5, ADR 0040):**
+- [K4] **Entity resolution (UW-5, ADR 0040):**
   - Accuracy is measured only on a synthetic labelled set of 72 cases written with the matcher in view (precision, recall and
     wrong-identity count all at their best value). Real name lists are not measured.
   - Names in non-Latin scripts and unusual transliterations are not covered; the nickname table is fixed.
   - A reordered name ("Rao Asha") resolves as a full-name match.
   - Resolution claims become executable only once an owner installs XO's `xo.entity-resolution` pack (G-4b); they then settle later resolutions of the same relationship, for the same refs.
   - There are no Studio screens; the API takes the item sets from the caller (batch preview wiring is UW-8).
-- **Email (UW-10 part a, ADR 0041):**
+- [C1] **Email (UW-10 part a, ADR 0041):**
   - Verified only against local fake SMTP, IMAP, Gmail and Graph servers. Real-provider behaviour (TLS/STARTTLS, OAuth, Message-ID
     handling, throttling, limits) was not verified.
   - Tier 1 (Gmail, Graph) looks up a sent message only with the optional `mail.lookup` capability (`gmail.readonly`, a Google
@@ -158,7 +153,7 @@ Each item names the workstream that owns the fix. None is fixed by UW-0 except w
   - Recipients: confirmed contact lists (re-confirm after the table changes) and explicit rules. UW-5 claims are not read as a recipient source.
   - (G8) One send takes several recipients, copies and blind copies, and up to ten attachments, from run inputs as well as steps: a list, a JSON list in a string, or a cell separated by commas or semicolons. Each address is checked and counted, and receives one copy. Verified on the fake SMTP server and fake Gmail; a real provider has not been run.
   - Email limits are instance-wide settings, not per connection. A connection revoked after a readiness certificate was issued is caught at use time, not by the certificate.
-- **Intent composition (UW-6, ADR 0043):**
+- [A11] **Intent composition (UW-6, ADR 0043):**
   - A bare instruction line planted in a source document compiles into a task for a person (or, if it sounds automated, an unbound capability that stops
     composition). It cannot act; each compiled capability must still be approved. Text alone cannot tell it from a genuine step.
   - Needs are matched by name, then by their words (G-2: every content word of the need, stemmed, in exactly one capability's
@@ -168,24 +163,24 @@ Each item names the workstream that owns the fix. None is fixed by UW-0 except w
   - Governed model steps (ADR 0055) are authored in Workflow IR; composition does not emit them yet, and Studio has no control for the
     `modelSteps` setting (set it with `PUT /workspaces/{id}/settings`). They were tested only with scripted providers.
   - Composition builds on compiled sources only; it does not compose a workflow from nothing.
-- **Automation, drift and reuse (UW-15, ADR 0044):**
+- [RT7] **Automation, drift and reuse (UW-15, ADR 0044):**
   - Schedules run on `@xo/automation`'s engine; webhooks stay on the API route (same policy layer, not the engine's ledger). The engine's schedule ledger is never compacted.
   - The scheduler lease covers processes sharing one local data directory; a network-shared directory or several machines need a distributed lease.
   - The drift gate checks a compilation's own tables and the tables named in `reads` when the workflow was generated. Naming them is explicit until the UW-8 batch preview fills them from the list a person picks; a workflow generated without `reads` is not checked against other tables.
   - Format checks need a dominant value shape (80% of at least three cells); amounts of varying width are type-checked only. Shapes describe how values are written.
   - Reuse is within one compilation (definitions are bound to it); the key also includes bindings, which is stricter than goal + schema + catalogue.
   - Exception item rates count distinct steps named by approval and escalation events; no Studio screen for the exceptions queue.
-- **Batch preview and approval (UW-8, ADR 0046):**
+- [G4] **Batch preview and approval (UW-8, ADR 0046):**
   - In production (`XO_RUN_APPROVAL=required`) a generated workflow that can send or change things starts only with a batch approval from someone other than whoever prepared it. Studio prepares the preview, and the approval and start are in its Inbox (UW-12b, ADR 0047).
   - A workflow whose sends depend on a model, an outside event or another call's result cannot be previewed exactly, so it cannot be batch-approved; in production it needs its own approval steps.
   - One approver; no delegation or quorum. A preview is held whole (bounded by the `forEach` limit) and kept 24 hours; previews and approvals are not swept.
   - The sending account is bound by the connection's `accountRef` (or user@host); a reconnected account with the same id is caught, an account change the provider does not report is not.
-- **Control surface, minimal (UW-12b, ADR 0047):**
+- [RT7] **Control surface, minimal (UW-12b, ADR 0047):**
   - The control inbox is computed on each read by walking the workspace's runs (no index); each list is capped at 200 entries. Fine for the first vertical's volumes; an index comes with the rest of UW-12b. A 25-second inbox request in the browser's network panel is the long-poll below waiting for a change, not a slow read; while it waits, the server recomputes the inbox about once a second.
   - The Inbox is live: it long-polls `GET …/control/inbox/changes` (at most 25 seconds a wait) and reloads when the tag differs. The loop ends when the Inbox closes, but a request already in flight is not aborted (its late answer is ignored), and a failed wait backs off for 5 seconds. The change feed of Workflow entities is not used for runtime items.
   - Studio shows evidence, outputs and observations for runs on the workflow runtime that the Pre-start check lists (the generated-workflow routes). It does not yet start a catalog workflow through its Workflow entity: that swap is made with the composed runner's removal (PR 8, ADR 0052). Practice mode is still offered beside "Preview what it would do" until then.
   - Studio's What XO knows lists at most 50 records (search finds the rest) and proposes going back to an earlier state but cannot compare two states. The mobile experience is the responsive Inbox, not a separate app.
-- **Runtime operations (RX-1, ADR 0048):**
+- [RT8] **Runtime operations (RX-1, ADR 0048):**
   - Emergency stops are in Studio under Settings → Operations (workflow, connector, operation; the instance stop is shown read-only) and over the API; the instance stop is set with `xo instance emergency-stop`. A held run still ages toward its run timeout.
   - The instance stop does not hold the older composed-workflow runner (development-only starts with no external calls).
   - Runs admitted before RX-1b have no manifest. The audit bundle holds full journals, so it needs the audit role.
@@ -193,19 +188,19 @@ Each item names the workstream that owns the fix. None is fixed by UW-0 except w
   - (RT9) A pack is revoked without uninstalling it: an emergency stop of scope `pack` refuses every start whose certificate pins it, with the reason, and holds a run already going before its next step (a certificate issued before RX-1d answers for every installed pack). The hold is per run, not per step that reads the pack. Constructed workflows (cwf_) do not pin packs.
   - Replay rebuilds a run from its journal; it does not re-execute decisions against new inputs.
   - The runbooks describe today's tools. (S9 closed: a workspace is erased through the API and an organization after its grace period, files and knowledge rows in SQLite and PostgreSQL included, with a signed certificate of deletion; `apps/api/test/erasure.test.ts`, `docs/runbooks/deletion.md`.)
-- **Steps by binding, and items from confirmed sources (V1-1, ADR 0049):**
-  - Which steps XO carries out is stated by the operator, with a binding with `arguments`. Arguments are an item or input field, or a constant; there is no text template, so a message body is the same for every item.
+- [G12] **Steps by binding, and items from confirmed sources (V1-1, ADR 0049):**
+  - Which steps XO carries out is stated by the operator, with a binding with `arguments`. Arguments are an item or input field, or a constant; message templates with fields and conditions (G7) are in plans XO builds from a goal, not yet in bindings.
   - Other steps of a batched procedure that stay a person's task wait for a person in each item unless the batch approver names them (ADR 0051).
   - Items come from a confirmed list or pairing of a source connection, not from a table uploaded directly as a source. A schedule names one through the API (ADR 0051); Studio's schedule editor does not offer the picker yet.
-  - Studio uses an item source only when exactly one fits. When several fit, the person rejects the others in Sources; there is no picker yet.
+  - When several item sources fit, Studio asks which one (its item-source picker); the schedule editor does not offer it yet.
   - A table is read in full at each preview and start. Batches are capped at 10,000 items.
-- **`cht_` chat routes are deprecated** (ADR 0013); workflows link to `cnv_` conversations (UW-2).
-- **One execution engine (ADR 0052).** The composed-workflow runner is removed; its routes answer 410. Historic composed executions stay readable but cannot be resumed, and `xo instance upgrade` refuses while some are unfinished unless `--accept-unfinished-composed` is given. Daily-cap counting still reads historic composed executions, and a stored practice mode reads as draft. Webhooks run on the API route, not the automation engine (ADR 0044).
-- **Knowledge rollback and branches (ADR 0050).** Rollback restores record content and lifecycle; conflicts are recomputed, not restored. A branch is the preview of a proposed change set; there is no three-way merge. A change set that resolves a conflict previews with a different digest than the state it creates.
-- **`@xo/intelligence-c6` is merged but not wired**; the API chat uses its own knowledge port. UW-4c.
-- **Capability contracts have no typed outputs or effect class**: extractors emit `outputs: []`. UW-7.
+- [D1] **`cht_` chat routes are deprecated** (ADR 0013); workflows link to `cnv_` conversations (UW-2).
+- [RT17] **One execution engine (ADR 0052).** The composed-workflow runner is removed; its routes answer 410. Historic composed executions stay readable but cannot be resumed, and `xo instance upgrade` refuses while some are unfinished unless `--accept-unfinished-composed` is given. Daily-cap counting still reads historic composed executions, and a stored practice mode reads as draft. Webhooks run on the API route, not the automation engine (ADR 0044).
+- [V8] **Knowledge rollback and branches (ADR 0050).** Rollback restores record content and lifecycle; conflicts are recomputed, not restored. A branch is the preview of a proposed change set; there is no three-way merge. A change set that resolves a conflict previews with a different digest than the state it creates.
+- [K12] **`@xo/intelligence-c6` is merged but not wired**; the API chat uses its own knowledge port. UW-4c.
+- [X17] **Capability contracts have no typed outputs or effect class**: extractors emit `outputs: []`. UW-7.
 
-- **Standing approvals (UW-16b, ADR 0051).**
+- [G12] **Standing approvals (UW-16b, ADR 0051).**
   - A policy pins at most 10,000 values per argument. An inline-input policy covers exactly that input; varying lists need a confirmed item source.
   - Period counts are kept per data directory (not shared between regions or copies) and in UTC.
   - The sample must be approved within 24 hours; a regenerated definition or a new certificate needs a new approval.
@@ -218,67 +213,63 @@ Each item names the workstream that owns the fix. None is fixed by UW-0 except w
 
 ## Control surface (UW-12b, API)
 
-- The inbox cache is per definition (batch listing) and per run, not per preview file: a change to any preview of a definition re-reads that definition's previews. It never disagrees with a full walk (tested).
-- Outputs of a batch list deliveries and documents per item; a batch's `result` bindings are not listed (the batch run's result is the list of item outcomes). Output types are inferred from the value or the operation name.
-- Delegation stores one record per step (latest wins; a stale `revision` is refused). Delegating does not notify anyone.
-- Request changes has no "withdraw": prepare a new preview.
-- The evidence view of a preview prepared before this change has no row or match (rows are recorded from now on).
+- [RT7] The inbox cache is per definition (batch listing) and per run, not per preview file: a change to any preview of a definition re-reads that definition's previews. It never disagrees with a full walk (tested).
+- [RT7] Outputs of a batch list deliveries and documents per item; a batch's `result` bindings are not listed (the batch run's result is the list of item outcomes). Output types are inferred from the value or the operation name.
+- [V2] Delegation stores one record per step (latest wins; a stale `revision` is refused). Delegating does not notify anyone.
+- [V12] Request changes has no "withdraw": prepare a new preview.
+- [V3] The evidence view of a preview prepared before this change has no row or match (rows are recorded from now on).
 
 ## Learning from runs (UW-11b)
 
-- Observations are listed for a person to choose from; none is proposed automatically.
-- A correction changes the next run only after an owner installs XO's `xo.run-learning` pack, and only on the exact record it was made on (G-4). A correction approved before the pack was installed must be reviewed again. Other observations (rejections, escalations, loose matches) do not change runs.
-- A correction does not change the source file, the run or its output. It is stored in the run folder with the customer's value, never in an audit event.
-- The observations of a run are read from the run folder on each request; the evidence view of a run claim scans the workspace's definitions to find the run.
+- [L8] Observations are listed for a person to choose from; none is proposed automatically.
+- [L8] A correction changes the next run only after an owner installs XO's `xo.run-learning` pack, and only on the exact record it was made on (G-4). A correction approved before the pack was installed must be reviewed again. Other observations (rejections, escalations, loose matches) do not change runs.
+- [L8] A correction does not change the source file, the run or its output. It is stored in the run folder with the customer's value, never in an audit event.
+- [L8] The observations of a run are read from the run folder on each request; the evidence view of a run claim scans the workspace's definitions to find the run.
 
 ## Known test failures
 
-- None on `26f0052` locally (7,145 tests, 0 failures, 4 opt-in skips; by-name list in `docs/baseline/tests-26f0052.tsv`). The earlier `packages/benchmark` `p09c-closure` (#147) and `baseline.test` (#35) failures and the `apps/api` 40 s cap no longer reproduce.
-- GitHub CI on `26f0052` failed on formatting, one flaky `@xo/xoir` test and the Studio visual path filters; all three are fixed on the UW-0 branch.
+- [U3] None on `26f0052` locally (7,145 tests, 0 failures, 4 opt-in skips; by-name list in `docs/baseline/tests-26f0052.tsv`). The earlier `packages/benchmark` `p09c-closure` (#147) and `baseline.test` (#35) failures and the `apps/api` 40 s cap no longer reproduce.
+- [U3] GitHub CI on `26f0052` failed on formatting, one flaky `@xo/xoir` test and the Studio visual path filters; all three are fixed on the UW-0 branch.
 
 ## Understanding the business (G-5)
 
-- The business map reads compiled procedures and connected folders only; it reads no mailbox, calendar or chat.
-- Who does a step is only what the document states; nobody is inferred.
-- A rule manual yields no understood steps, so its workflow candidate is not composable. Once its rules are read and reviewed, it is a decision candidate: a shadow decision run over one table, or, when its facts come from comparing two tables, a matching run (G-8) started by a person with the column roles. Column suggestions are only by shared words; a person can name others.
-- Person actions are a count, not time: XO does not know how long a step takes.
-- Matching a process to data is by shared words; a source can be placed on two processes that share as many words with it.
+- [K16] The business map reads compiled procedures and connected folders only; it reads no mailbox, calendar or chat.
+- [K16] Who does a step is only what the document states; nobody is inferred.
+- [U15] A rule manual yields no understood steps, so its workflow candidate is not composable. Once its rules are read and reviewed, it is a decision candidate: a shadow decision run over one table, or, when its facts come from comparing two tables, a matching run (G-8) started by a person with the column roles. Column suggestions are only by shared words; a person can name others.
+- [G5] Person actions are a count, not time: XO does not know how long a step takes.
+- [K16] Matching a process to data is by shared words; a source can be placed on two processes that share as many words with it.
 
 ## Learning loop (G-7)
 
-- An insight is an exact-value rewrite of one field in one workflow: no patterns, no normalisation, nothing shared across workflows.
-- Two runs can agree by chance on one meaning of an ambiguous value. Such an insight can be wrong until a person corrects what it rewrote; then it stops at once (in the benchmark: once, in one batch). The reviewer is the first defence.
-- A contradicted insight stops applying, but its claim stays approved until a reviewer retires it.
-- The improvement is measured on synthetic batches; real batches are a wave T measurement.
+- [K8] An insight is an exact-value rewrite of one field in one workflow: no patterns, no normalisation, nothing shared across workflows.
+- [L8] Two runs can agree by chance on one meaning of an ambiguous value. Such an insight can be wrong until a person corrects what it rewrote; then it stops at once (in the benchmark: once, in one batch). The reviewer is the first defence.
+- [L8] A contradicted insight stops applying, but its claim stays approved until a reviewer retires it.
+- [E4] The improvement is measured on synthetic batches; real batches are a wave T measurement.
 
 ## Organizations (P-1)
 
-- Workspaces created before P-1 have no organization and are checked by workspace roles only; moving them into an organization is not built.
-- Company domains (ADR 0077) join people as members only; joining does not check a plan's member limit, and SAML sign-in is not built (OIDC providers, Microsoft Entra ID included, are).
-- One database per organization holds for the SQLite knowledge store; with `XO_KNOWLEDGE_STORE=postgres` the instance has one database, separated by tenant id.
-- Adding a person to a workspace makes them a member of its organization (role member); a workspace admin can therefore add people to the organization. Only its owners and admins change or remove organization roles.
-- Instance operators are named in `XO_INSTANCE_OPERATORS`; there is no route to change that list.
-- Organization and workspace listings scan files.
+- [O13] Workspaces created before P-1 have no organization and are checked by workspace roles only; moving them into an organization is not built.
+- [S8] Company domains (ADR 0077) join people as members, within the plan's member limit (V11); SAML sign-in is not built (OIDC providers, Microsoft Entra ID included, are).
+- [O3] One database per organization holds for the SQLite knowledge store; with `XO_KNOWLEDGE_STORE=postgres` the instance has one database, separated by tenant id.
+- [V1] Adding a person to a workspace makes them a member of its organization (role member); a workspace admin can therefore add people to the organization. Only its owners and admins change or remove organization roles.
+- [S8] Instance operators are named in `XO_INSTANCE_OPERATORS`; there is no route to change that list.
+- [O10] Organization and workspace listings scan files.
 
 ## Sign-up and an organization's lifecycle (P-2)
 
-- No production mail adapter: without one, email sign-up is unavailable and invites return their code to the inviter only. The provider is chosen in wave T.
-- Invite codes are bearer codes: whoever holds one (and is signed in) can accept it within 7 days.
-- With `XO_KNOWLEDGE_STORE=postgres`, deleting an organization does not remove its knowledge rows.
-- (S15) `POST /organizations/:orgId/export?format=archive` streams a tar archive of any size while it downloads, and `POST /organizations/import` restores one as it uploads (an owner of the exported organisation, or the instance operator). A 2 GB organisation round-trips in about a minute on two cores (`XO_TEST_ORG_ARCHIVE_GB=2`, `apps/api/test/organization-archive.test.ts`). The archive is not encrypted: it is the customer's data, handed to them; the JSON form remains for small organisations. One file in an archive is at most 8 GiB.
-- The sign-up journey (J10) in Studio's visual suite is not built (Studio, S1).
+- [S15] `POST /organizations/:orgId/export?format=archive` streams a tar archive of any size while it downloads, and `POST /organizations/import` restores one as it uploads (an owner of the exported organisation, or the instance operator). A 2 GB organisation round-trips in about a minute on two cores (`XO_TEST_ORG_ARCHIVE_GB=2`, `apps/api/test/organization-archive.test.ts`). The archive is not encrypted: it is the customer's data, handed to them; the JSON form remains for small organisations. One file in an archive is at most 8 GiB.
+- [U1] The sign-up journey (J10) in Studio's visual suite is not built (Studio, S1).
 
 ## Plans, quotas and metering (P-3)
 
-- No real billing provider: with none configured, paid plans cannot be chosen. Razorpay or Stripe is chosen in wave T; `FakeBilling` is for tests only.
-- Model use is metered in calls, not tokens.
-- Storage is measured by walking the organization's directories at each new source; a large organization pays for that walk on every upload.
-- Workspaces from before organizations are not metered.
-- Studio does not yet show usage or the way to a larger plan (S1).
+- [O5] No real billing provider: with none configured, paid plans cannot be chosen. Razorpay or Stripe is chosen in wave T; `FakeBilling` is for tests only.
+- [O6] Model use is metered in calls, not tokens.
+- [O10] Storage is measured by walking the organization's directories at each new source; a large organization pays for that walk on every upload.
+- [O13] Workspaces from before organizations are not metered.
 
 ## From understanding to workflow (understanding workstream; ADR 0079)
 
-- **Composition, at three levels** (ADR 0079, ADR 0080).
+- [G10] **Composition, at three levels** (ADR 0079, ADR 0080).
   1. _Selecting an existing workflow from a goal_: goal words select pack patterns and the workspace's own approved designs (at
      least half a pattern's words). A goal that shares a word with another domain's pack offers both, the better fit first; the
      person picks. Without a model the Ask box recognises "create … workflow", "I want to automate …" and "Reconcile …", with
@@ -300,7 +291,7 @@ Each item names the workstream that owns the fix. None is fixed by UW-0 except w
      - One engine: blueprint extensions run as Workflow IR on `@xo/workflow-runtime` (journaled, held by emergency stops).
        Constructed definitions are serialised in one process (no cross-process leases yet); compiled and constructed definitions
        keep separate records and routes; Studio does not yet show constructed approvals and procedures.
-- **Construction** reads every distinct table of each document (up to 20 per document, 400 in all), from up to the last 200 sources.
+- [K17] **Construction** reads every distinct table of each document (up to 20 per document, 400 in all), from up to the last 200 sources.
   - Datasets are layouts at least 80% alike. A header variant that adds a few columns stays in its dataset; one that renames the
     key or amount columns becomes a separate dataset (checked on synthetic layouts only; real header variation is the blind test).
   - Points the data cannot settle are warnings that must be acknowledged before approval: amounts chosen by name only (columns
@@ -311,129 +302,127 @@ Each item names the workstream that owns the fix. None is fixed by UW-0 except w
   - A party column is used only when it holds one value for every reference row each reported document matches.
   - A constructed design's currency is read from symbols in the documents (₹/Rs, $, €, £), else `XXX` (no currency).
   - It is offered beside pack designs, never in place of them; a person approves one.
-- **Measured on synthetic data only.** Every test fixture is anonymized and synthetic, written without looking at the packs'
+- [E4] **Measured on synthetic data only.** Every test fixture is anonymized and synthetic, written without looking at the packs'
   names. The real pilot files are held back as a blind test, not yet run. Nothing here is production-validated.
-- **Role proposals** come from the schemas a pack declares and its vocabulary. A role whose required columns cannot be found by
+- [K1] **Role proposals** come from the schemas a pack declares and its vocabulary. A role whose required columns cannot be found by
   any tier is not proposed (below a score of 0.3), and the question says nothing fits. File names, subjects and kind cues are
   weak hints only (15% of a score).
-- **Layouts** are scoped to the workspace. The `scope` field can narrow a layout to a source, but nothing sets it yet.
+- [G2a] **Layouts** are scoped to the workspace. The `scope` field can narrow a layout to a source, but nothing sets it yet.
   - The fingerprint compares header sets (Jaccard ≥ 0.8). Two different layouts with the same headers in a different meaning
     would match; the mapping is then the confirmed one.
   - A layout is applied only if every header its mapping reads is present.
-- **Relationship and reconciliation.**
+- [G16] **Relationship and reconciliation.**
   - One relationship per workflow, confirmed by a person.
   - Exact normalised keys only (upper case, letters and digits). A key repeated on either side is ambiguous and held for a
     person.
   - A reported document is "awaiting reference" only when none of its keys is in the reference. A document with some keys
     found is reconciled, and its other keys are "not in the reference".
   - Results are recomputed in full on each run or decision (fine at the first pilot's volumes).
-- **Mapping model tier**: off unless `XO_MAPPING_MODEL_CALLS_PER_RUN` is set (at most 50).
+- [E12] **Mapping model tier**: off unless `XO_MAPPING_MODEL_CALLS_PER_RUN` is set (at most 50).
   - It runs through the governed blueprint model (plan meter, daily cap, tokenisation) and sees headers and value shapes,
     never a value.
   - It is tested with a scripted provider only.
-- **`.xlsb`** is read from its BIFF12 records: typed cells, number formats for dates, hidden sheets, merges. Rich-text runs,
+- [K14] **`.xlsb`** is read from its BIFF12 records: typed cells, number formats for dates, hidden sheets, merges. Rich-text runs,
   phonetic strings and formula text are not read (formula results are). It is tested on files written by a test encoder, not
   yet on one saved by Excel.
-- **Studio** answers a question with XO's proposal for a role as it is. Choosing different columns is done through the API
-  (`columnMaps`); Studio has no column picker yet.
-- (K13) **Domain words** are kept out of every package's generic code, the API and the CLI: the guard (`apps/api/test/domain-terms.test.ts`) reads every source file and finds none. They live only in packs, scenarios, evaluation sets and folders named `lexicon/` (the words an engine reads by, kept as data) or `domain/` (a pilot's or a demo's own content). Studio is guarded for the files listed in the test.
+- [K13] **Domain words** are kept out of every package's generic code, the API and the CLI: the guard (`apps/api/test/domain-terms.test.ts`) reads every source file and finds none. They live only in packs, scenarios, evaluation sets and folders named `lexicon/` (the words an engine reads by, kept as data) or `domain/` (a pilot's or a demo's own content). Studio is guarded for the files listed in the test.
 
 ## The organisation model (ADR 0091)
 
-- **What it reads.** It reads the workspace's lists and files only: no mailbox, calendar, chat or other system. Processes stay in
+- [K16] **What it reads.** It reads the workspace's lists and files only: no mailbox, calendar, chat or other system. Processes stay in
   the business map (G-5), which does not read the organisation model yet.
-- **Structure, not meaning.**
+- [K1] **Structure, not meaning.**
   - A column's role comes from the shapes of its values. A few generic English header words also count (phone, status, amount,
     price, total, fee and the like). A column of codes is told from a column of quantities only by its values.
   - A kind of document is told by its top folder and the words its file names share, never by what its files say.
   - A folder is a kind only when it holds at least three files and there are fewer folders than a third of the files.
   - At most 24 lists are modelled. Owners are measured on the first 500 rows of a list and for kinds of up to 3,000 files.
-- **Inside and outside parties** are told only by email domains against the members' own domain. Public mail domains are never the
+- [K18] **Inside and outside parties** are told only by email domains against the members' own domain. Public mail domains are never the
   organisation's own. A workspace whose members have no address says "unknown".
-- **Questions.** "No key" and "same things" can be answered only through the API, not in Studio.
-- **Learning words.**
+- [K3] **Questions.** "No key" and "same things" can be answered only through the API, not in Studio.
+- [K8] **Learning words.**
   - Approving a workflow teaches one word for the list it reads ("each …") and one phrase for the files it attaches
     ("their …"), and only when XO did not already know them from a person or an earlier workflow.
   - A word taught wrongly is forgotten in _What XO knows_. It is never corrected on its own.
-- **The model's guesses** are asked once per layout, at most eight lists per call. They are tested with a scripted provider only.
+- [E12] **The model's guesses** are asked once per layout, at most eight lists per call. They are tested with a scripted provider only.
   A guess is never knowledge: it stays a question until a person confirms it.
-- **The cache.** The model is kept in memory per workspace. A multi-process deployment derives it once per process.
-- **Validation.** Data is synthetic only. Nothing here is production-validated.
+- [K17] **The cache.** The model is kept in memory per workspace. A multi-process deployment derives it once per process.
+- [E4] **Validation.** Data is synthetic only. Nothing here is production-validated.
 
 ## The capability registry and declared integrations (ADR 0092)
 
-- **Real systems.** No named-vendor adapter is built: Salesforce, HubSpot, Zoho, QuickBooks, Xero, Tally, Stripe, Razorpay,
+- [C4] **Real systems.** No named-vendor adapter is built: Salesforce, HubSpot, Zoho, QuickBooks, Xero, Tally, Stripe, Razorpay,
   DocuSign and Twilio are listed as planned. A system with an HTTPS JSON API can be declared as an integration. Declared
   integrations are tested against a fake server on this machine, not against any vendor's sandbox.
-- **What a declared integration can speak.** JSON or form bodies (ADR 0093) over HTTPS, one key in `Authorization: Bearer` or one
+- [C13] **What a declared integration can speak.** JSON or form bodies (ADR 0093) over HTTPS, one key in `Authorization: Bearer` or one
   named header, and the declared paths only. There is no OAuth per integration (so Zoho's hourly tokens are not supported), no
   pagination, no multipart bodies, and no response other than JSON (outputs are read by JSON pointer, or the HTTP status).
-- **Checking an operation.** A read is checked by one live call. A change is checked only by a manager confirming the exact
+- [C10] **Checking an operation.** A read is checked by one live call. A change is checked only by a manager confirming the exact
   request XO would send; XO cannot know the system accepts it until the first approved run.
-- **Reading needs.** Needs are read deterministically from the goal's clauses, with the catalogue's verbs and generic objects plus
+- [E12] **Reading needs.** Needs are read deterministically from the goal's clauses, with the catalogue's verbs and generic objects plus
   the business's own operation names. Since ADR 0093, a model proposes contracts for clauses the rules cannot read, checked
   against the goal's words and the catalogue. The model's proposals are tested with a scripted model, not measured on real
   models, and a model picking the wrong (but grounded) contract is caught only by the person reviewing the design.
-- **Conditions and branches.** A condition on rows is yes or no on a flag a read added ("those who have paid", "the rest"). Other
+- [G2c] **Conditions and branches.** A condition on rows is yes or no on a flag a read added ("those who have paid", "the rest"). Other
   conditions stay with the plan's own filters. Independent changes run one after another (no concurrency across branches).
-- **Verification.**
+- [RT12] **Verification.**
   - A change is read back only when the same integration has a checked read operation for its contract's read-back. Otherwise it
     is checked by its receipt or status, and the run says so.
   - A read-back compares values by role (an amount with an amount, a status with a status).
-- **Undo.** It runs only when a person cancels a run, and only for changes whose undo the same integration declared and a manager
+- [RT12] **Undo.** It runs only when a person cancels a run, and only for changes whose undo the same integration declared and a manager
   checked. It is tested for its lowering, not end to end.
-- **Limits per run.** At most 500 rows are read through an integration, and at most 1,000 changes are prepared.
-- **Admission.** An emergency stop on an integration holds a run before its first call there. The run is not refused when it
-  starts, because constructed workflows are not admission-checked against connector stops.
-- **Waiting.** A plan cannot wait a set time between steps yet (`orchestration.wait.timer` is planned).
+- [G2f] **Limits per run.** At most 500 rows are read through an integration, and at most 1,000 changes are prepared.
+- [G14] **Admission.** An emergency stop on an integration, or on anything a constructed workflow calls, refuses the run when it
+  starts (G14), with the reason, and holds a run already going before its next call there.
+- [G2e] **Waiting.** A plan cannot wait a set time between steps yet (`orchestration.wait.timer` is planned).
 
 ## Installed XOs, Application XOs and organisation snapshots (ADR 0093)
 
-- **Real systems.** Stripe's wire format is tested against a fake that speaks it. The opt-in Stripe test-mode test
+- [C3] **Real systems.** Stripe's wire format is tested against a fake that speaks it. The opt-in Stripe test-mode test
   (`apps/api/test/stripe-sandbox.test.ts`, `XO_SANDBOX_STRIPE_KEY=sk_test_…`) has not been run against Stripe: the workspace it
   was written in cannot reach `api.stripe.com`. No benchmark yet compares XO with a general-purpose model on goals like these.
-- **Package capabilities.** Decision trees and (ADR 0094) `model` capabilities with an input schema become capabilities. A judgment
+- [X16] **Package capabilities.** Decision trees and (ADR 0094) `model` capabilities with an input schema become capabilities. A judgment
   uses the knowledge, worked examples and guidance the package declares for the workspace model's family, and judges at most 200
   rows a run. Hybrid and human-in-the-loop declarations do not feed goals yet. A decision's facts come from columns whose headers name them, or (X16) are computed
   from them: days until or since a date, whole years since a date (an age), and one amount minus another, against the run's date
   and shown in the design. Other derived facts (a ratio, a count of related rows) still need their own column. When a package is upgraded, workflows approved with the old version stop at that
   step and must be designed again.
-- **Several XOs.** ADR 0094 adds an order of authority (the organisation's rules, then each XO's safety rules, then its decision)
+- [V10] **Several XOs.** ADR 0094 adds an order of authority (the organisation's rules, then each XO's safety rules, then its decision)
   and asks every installed XO that answers the same question, acting only where their yes/no answers agree. Conflicts between
   numeric or text answers, and between rules with overlapping scopes or dates, are not detected; any applicable prohibition
   stops the row.
-- **Applications.** An application's operations must map to XO's catalogue contracts; it cannot add contracts of its own (on
+- [C9] **Applications.** An application's operations must map to XO's catalogue contracts; it cannot add contracts of its own (on
   purpose: one authority). Its entities map onto the organisation's lists by column names (at least half of the fields); a
   mapping is not confirmed by a person. An event's key focuses its run on that record; other event fields are not passed into
   the run. Manifests are checked daily by the scheduler. The per-application limit (600 requests a minute) is kept in memory
   on one instance.
-- **Snapshots.** Snapshots are private to the workspace and are moved by hand (download, then import). There is no registry
+- [X4] **Snapshots.** Snapshots are private to the workspace and are moved by hand (download, then import). There is no registry
   publication, marketplace or ecosystem distribution, and learning does not produce new XO versions. Importing proposes only
   the organisation's statements; integrations, applications and packages are listed for a manager to set up again. A signature
   is checked only when the exporter's public key is given (or it is the workspace's own).
 
 ## Organisation rules and judgments (ADR 0094)
 
-- **Rules.** A rule only prohibits; it cannot require a review, rewrite a value or allow what an XO forbids. Its condition names
+- [V10] **Rules.** A rule only prohibits; it cannot require a review, rewrite a value or allow what an XO forbids. Its condition names
   columns by their words joined with underscores; a misspelt column makes the rule fail closed (the row is left out and said),
   not silently pass.
-- **Judgments.** A model's verdict is only as good as the model and the package. "Not sure" is never acted on, and every verdict
+- [X9] **Judgments.** A model's verdict is only as good as the model and the package. "Not sure" is never acted on, and every verdict
   keeps its basis, but nothing here measures a package's accuracy (the benchmark suite a package carries is not run by XO yet).
-- **Audit.** The audit in ADR 0094 is by the author of the code, with tests as evidence; it is not an independent security review.
+- [S1] **Audit.** The audit in ADR 0094 is by the author of the code, with tests as evidence; it is not an independent security review.
 
 ## Is it a job for an XO, and XO proposals (ADR 0095)
 
-- **Classification reads the design.** A goal whose judgment the deterministic planner treats as a plain filter is called a
+- [G1] **Classification reads the design.** A goal whose judgment the deterministic planner treats as a plain filter is called a
   workflow; prose is detected only for long, mostly distinct sentences. With a model, the planner's own reading steps make judgment
   visible.
-- **Drafted XOs.** A drafted XO rests only on the approved claims and examples a person chose. It judges with the workspace's model:
+- [X1] **Drafted XOs.** A drafted XO rests only on the approved claims and examples a person chose. It judges with the workspace's model:
   without one its benchmark is not run (this is said) and it cannot answer once installed. Its benchmark score is recorded, not a
   pass mark.
-- **Open residency.** `open` (development only) now sends requests as written; what the leak guard finds is recorded, not refused.
+- [A10] **Open residency.** `open` (development only) now sends requests as written; what the leak guard finds is recorded, not refused.
   Use `masked_hosted` wherever data must not leave as itself.
-- **Chat.** A conversation is reopened from the address; Back to an earlier conversation in the browser's history opens the chat but
+- [A4] **Chat.** A conversation is reopened from the address; Back to an earlier conversation in the browser's history opens the chat but
   not that conversation.
 
 ## Inbound webhooks (C5)
 
-- `POST /hooks/:hookId` verifies Stripe, Slack, GitHub, Shopify, Razorpay, Svix and XO's own signatures over the exact bytes, refuses a delivery older than 5 minutes where the scheme carries a time, and accepts each event id once for 7 days (`apps/api/test/inbound-hooks.test.ts`). Each scheme is tested against signatures computed as the provider documents them, not against the providers themselves. A delivery starts a workflow XO built from a goal; it does not yet pass the delivery's fields into the run as inputs.
+- [G9] `POST /hooks/:hookId` verifies Stripe, Slack, GitHub, Shopify, Razorpay, Svix and XO's own signatures over the exact bytes, refuses a delivery older than 5 minutes where the scheme carries a time, and accepts each event id once for 7 days (`apps/api/test/inbound-hooks.test.ts`). Each scheme is tested against signatures computed as the provider documents them, not against the providers themselves. A delivery starts a workflow XO built from a goal; it does not yet pass the delivery's fields into the run as inputs.
