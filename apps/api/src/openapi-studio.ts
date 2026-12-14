@@ -677,6 +677,19 @@ export const studioPaths = {
   },
 
   // ---- S1-3b: the Ask box. One request, one typed answer; it starts, approves and changes nothing.
+  '/workspaces/{workspaceId}/ask/stream': {
+    post: {
+      summary:
+        'Ask, answered as server-sent events: each step as it happens (`event: step`), then the answer (`event: answer`) or `event: error` (A1)',
+      'x-xo-permission': 'read',
+      parameters: [WS],
+      requestBody: body(obj({ text: str, context: obj({}) }, ['text'])),
+      responses: {
+        '200': ok('text/event-stream: step events { kind, text, at }, then { answer, provenance } or { status, error }'),
+        ...standard(),
+      },
+    },
+  },
   '/workspaces/{workspaceId}/ask': {
     post: {
       summary: 'Ask XO from any screen: one typed answer (answer, analyse, start, navigate, compose, clarify or cannot)',

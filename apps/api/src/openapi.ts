@@ -1742,6 +1742,21 @@ export const openApiDocument = {
         },
       },
     },
+    '/workspaces/{workspaceId}/constructed-workflows/{workflowId}/runs/{runId}/events': {
+      get: {
+        summary: 'A run’s progress as server-sent events: its state each time it changes, until it ends or for five minutes (A1; read)',
+        'x-xo-permission': 'read',
+        parameters: [
+          { name: 'workspaceId', in: 'path', required: true, schema: { type: 'string' } },
+          { name: 'workflowId', in: 'path', required: true, schema: { type: 'string' } },
+          { name: 'runId', in: 'path', required: true, schema: { type: 'string' } },
+        ],
+        responses: {
+          '200': { description: 'text/event-stream of `event: run` with the run as GET …/runs/:runId gives it' },
+          '404': { description: 'No such run' },
+        },
+      },
+    },
     '/workspaces/{workspaceId}/tasks': {
       get: {
         summary:

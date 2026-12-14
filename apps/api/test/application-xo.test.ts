@@ -320,6 +320,11 @@ test('an application and a professional XO plug into one organisation: decide, a
         assert.deepEqual(unknownFact, { runs: 1, checked: 7, wouldStop: 0, couldNotCheck: 7 });
         assert.equal((await server.request('GET', `${base}/organisation/policies`)).status, 200);
 
+        // A1: a run's progress as server-sent events; a finished run sends its state once and ends
+        const evs = await server.request('GET', `${W}/runs/${a.runId}/events`);
+        assert.equal(evs.status, 200);
+        assert.match(evs.bodyText, /^event: run\ndata: \{/);
+
         // V3: every decision and withheld row in plain words, with what it went by
         type Ex = {
           rows: {

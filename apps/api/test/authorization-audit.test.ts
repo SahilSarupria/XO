@@ -23,6 +23,8 @@ const OPEN_TO_ANY_MEMBER: Readonly<Record<string, string>> = {
     'a read: installed XOs decide over facts the caller types; nothing is kept but ids and counts, nothing changes (experience-objects-audit.test.ts)',
   'POST /workspaces/{workspaceId}/ledgers/{ledgerId}/evidence':
     'a read: the ids travel in a body because a number can carry many; it needs the read role and changes nothing (ledgers.test.ts)',
+  'POST /workspaces/{workspaceId}/ask/stream':
+    'A1: the same question as POST /ask, its steps streamed; it acts under the same checks as /ask (each action it offers is its own route)',
   'POST /workspaces/{workspaceId}/ask':
     'conversation only: answers read what the caller may read; reading a document and preparing a start each need the author role and otherwise return a plain refusal; nothing starts; verified in ask-routes.test.ts',
   'POST /workspaces/{workspaceId}/chats': 'creates the caller’s own private chat; touches no workspace state',

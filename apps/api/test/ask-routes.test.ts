@@ -145,6 +145,24 @@ test('answer: a grounded reply carries its citations; ungrounded is said plainly
     );
     assert.deepEqual([p.provenance.xos, p.provenance.organisationRules], [[], 0]);
   });
+  // A1: the same question as a stream: the steps as they happen, then the answer
+  await withApp([pick({ kind: 'answer' }), route, grounded], async (e) => {
+    const r = await e.server.request('POST', `${e.base}/ask/stream`, {
+      text: 'What is the status of Project Alpha?',
+      context: { place: 'home' },
+    });
+    assert.equal(r.status, 200, r.bodyText);
+    const events = r.bodyText
+      .split('\n\n')
+      .filter((b) => b.trim() !== '')
+      .map((b) => ({ event: /^event: (\w+)/.exec(b)?.[1], data: JSON.parse(/\ndata: (.*)$/s.exec(b)![1]!) as Record<string, unknown> }));
+    const kinds = events.filter((x) => x.event === 'step').map((x) => x.data['kind']);
+    assert.ok(kinds.includes('reading') && kinds.includes('asking') && kinds.includes('checking'), JSON.stringify(kinds));
+    const last = events.at(-1)!;
+    assert.equal(last.event, 'answer');
+    assert.equal((last.data['answer'] as { kind: string }).kind, 'answer');
+    assert.ok(last.data['provenance'] !== undefined);
+  });
   // Nothing in the workspace matches: the model is not asked to answer, and the reply says so.
   const zebraRoute = j({
     route: 'ask',

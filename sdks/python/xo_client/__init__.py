@@ -617,6 +617,10 @@ class XoClient:
         """POST /workspaces/{workspaceId}/ask — Ask XO from any screen: one typed answer (answer, analyse, start, navigate, compose, clarify or cannot)"""
         return self.request("POST", "/workspaces/%s/ask" % (urllib.parse.quote(workspace_id, safe=""),), query, body)
 
+    def post_workspaces_ask_stream(self, workspace_id: str, query: Optional[Mapping[str, Any]] = None, body: Any = None) -> Any:
+        """POST /workspaces/{workspaceId}/ask/stream — Ask, answered as server-sent events: each step as it happens (`event: step`), then the answer (`event: answer`) or `event: error` (A1)"""
+        return self.request("POST", "/workspaces/%s/ask/stream" % (urllib.parse.quote(workspace_id, safe=""),), query, body)
+
     def post_workspaces_audit_bundles_verify(self, workspace_id: str, query: Optional[Mapping[str, Any]] = None, body: Any = None) -> Any:
         """POST /workspaces/{workspaceId}/audit-bundles/verify — Verify an audit bundle against this instance (RX-1b)"""
         return self.request("POST", "/workspaces/%s/audit-bundles/verify" % (urllib.parse.quote(workspace_id, safe=""),), query, body)
@@ -836,6 +840,14 @@ class XoClient:
     def post_workspaces_constructed_workflows_runs_cancel(self, workspace_id: str, workflow_id: str, run_id: str, query: Optional[Mapping[str, Any]] = None, body: Any = None) -> Any:
         """POST /workspaces/{workspaceId}/constructed-workflows/{workflowId}/runs/{runId}/cancel — Cancel a run of a constructed workflow through the engine (ADR 0097; author role)"""
         return self.request("POST", "/workspaces/%s/constructed-workflows/%s/runs/%s/cancel" % (urllib.parse.quote(workspace_id, safe=""), urllib.parse.quote(workflow_id, safe=""), urllib.parse.quote(run_id, safe="")), query, body)
+
+    def list_workspaces_constructed_workflows_runs_events(self, workspace_id: str, workflow_id: str, run_id: str, query: Optional[Mapping[str, Any]] = None) -> Any:
+        """GET /workspaces/{workspaceId}/constructed-workflows/{workflowId}/runs/{runId}/events — A run’s progress as server-sent events: its state each time it changes, until it ends or for five minutes (A1; read)"""
+        return self.request("GET", "/workspaces/%s/constructed-workflows/%s/runs/%s/events" % (urllib.parse.quote(workspace_id, safe=""), urllib.parse.quote(workflow_id, safe=""), urllib.parse.quote(run_id, safe="")), query)
+
+    def list_workspaces_constructed_workflows_runs_explain(self, workspace_id: str, workflow_id: str, run_id: str, query: Optional[Mapping[str, Any]] = None) -> Any:
+        """GET /workspaces/{workspaceId}/constructed-workflows/{workflowId}/runs/{runId}/explain — Every decision and every row left out of a run, in plain words, with the facts, XO version, rules and organisation rule it went by (V3; read)"""
+        return self.request("GET", "/workspaces/%s/constructed-workflows/%s/runs/%s/explain" % (urllib.parse.quote(workspace_id, safe=""), urllib.parse.quote(workflow_id, safe=""), urllib.parse.quote(run_id, safe="")), query)
 
     def list_workspaces_constructed_workflows_runs_messages(self, workspace_id: str, workflow_id: str, run_id: str, query: Optional[Mapping[str, Any]] = None) -> Any:
         """GET /workspaces/{workspaceId}/constructed-workflows/{workflowId}/runs/{runId}/messages — The emails of one run of a plan, and what happened to each (ADR 0089)"""
@@ -2092,6 +2104,10 @@ class XoClient:
     def post_workspaces_standing_approvals_withdraw_changes(self, workspace_id: str, id: str, query: Optional[Mapping[str, Any]] = None, body: Any = None) -> Any:
         """POST /workspaces/{workspaceId}/standing-approvals/{id}/withdraw-changes — Withdraw a request for changes to a standing approval (V12)"""
         return self.request("POST", "/workspaces/%s/standing-approvals/%s/withdraw-changes" % (urllib.parse.quote(workspace_id, safe=""), urllib.parse.quote(id, safe="")), query, body)
+
+    def list_workspaces_tasks(self, workspace_id: str, query: Optional[Mapping[str, Any]] = None) -> Any:
+        """GET /workspaces/{workspaceId}/tasks — The caller’s tasks: every approval they may decide now, with who has it and when it is due, theirs and the soonest first (V9; read)"""
+        return self.request("GET", "/workspaces/%s/tasks" % (urllib.parse.quote(workspace_id, safe=""),), query)
 
     def list_workspaces_understanding_layouts(self, workspace_id: str, query: Optional[Mapping[str, Any]] = None) -> Any:
         """GET /workspaces/{workspaceId}/understanding/layouts — The document layouts people confirmed (read role; ADR 0079)"""

@@ -761,6 +761,11 @@ export class XoClient {
     return this.request<T>('POST', `/workspaces/${encodeURIComponent(workspaceId)}/ask`, query, body);
   }
 
+  /** POST /workspaces/{workspaceId}/ask/stream — Ask, answered as server-sent events: each step as it happens (`event: step`), then the answer (`event: answer`) or `event: error` (A1) */
+  postWorkspacesAskStream<T = unknown>(workspaceId: string, query?: Query, body?: unknown): Promise<T> {
+    return this.request<T>('POST', `/workspaces/${encodeURIComponent(workspaceId)}/ask/stream`, query, body);
+  }
+
   /** POST /workspaces/{workspaceId}/audit-bundles/verify — Verify an audit bundle against this instance (RX-1b) */
   postWorkspacesAuditBundlesVerify<T = unknown>(workspaceId: string, query?: Query, body?: unknown): Promise<T> {
     return this.request<T>('POST', `/workspaces/${encodeURIComponent(workspaceId)}/audit-bundles/verify`, query, body);
@@ -1034,6 +1039,16 @@ export class XoClient {
   /** POST /workspaces/{workspaceId}/constructed-workflows/{workflowId}/runs/{runId}/cancel — Cancel a run of a constructed workflow through the engine (ADR 0097; author role) */
   postWorkspacesConstructedWorkflowsRunsCancel<T = unknown>(workspaceId: string, workflowId: string, runId: string, query?: Query, body?: unknown): Promise<T> {
     return this.request<T>('POST', `/workspaces/${encodeURIComponent(workspaceId)}/constructed-workflows/${encodeURIComponent(workflowId)}/runs/${encodeURIComponent(runId)}/cancel`, query, body);
+  }
+
+  /** GET /workspaces/{workspaceId}/constructed-workflows/{workflowId}/runs/{runId}/events — A run’s progress as server-sent events: its state each time it changes, until it ends or for five minutes (A1; read) */
+  listWorkspacesConstructedWorkflowsRunsEvents<T = unknown>(workspaceId: string, workflowId: string, runId: string, query?: Query): Promise<T> {
+    return this.request<T>('GET', `/workspaces/${encodeURIComponent(workspaceId)}/constructed-workflows/${encodeURIComponent(workflowId)}/runs/${encodeURIComponent(runId)}/events`, query);
+  }
+
+  /** GET /workspaces/{workspaceId}/constructed-workflows/{workflowId}/runs/{runId}/explain — Every decision and every row left out of a run, in plain words, with the facts, XO version, rules and organisation rule it went by (V3; read) */
+  listWorkspacesConstructedWorkflowsRunsExplain<T = unknown>(workspaceId: string, workflowId: string, runId: string, query?: Query): Promise<T> {
+    return this.request<T>('GET', `/workspaces/${encodeURIComponent(workspaceId)}/constructed-workflows/${encodeURIComponent(workflowId)}/runs/${encodeURIComponent(runId)}/explain`, query);
   }
 
   /** GET /workspaces/{workspaceId}/constructed-workflows/{workflowId}/runs/{runId}/messages — The emails of one run of a plan, and what happened to each (ADR 0089) */
@@ -2604,6 +2619,11 @@ export class XoClient {
   /** POST /workspaces/{workspaceId}/standing-approvals/{id}/withdraw-changes — Withdraw a request for changes to a standing approval (V12) */
   postWorkspacesStandingApprovalsWithdrawChanges<T = unknown>(workspaceId: string, id: string, query?: Query, body?: unknown): Promise<T> {
     return this.request<T>('POST', `/workspaces/${encodeURIComponent(workspaceId)}/standing-approvals/${encodeURIComponent(id)}/withdraw-changes`, query, body);
+  }
+
+  /** GET /workspaces/{workspaceId}/tasks — The caller’s tasks: every approval they may decide now, with who has it and when it is due, theirs and the soonest first (V9; read) */
+  listWorkspacesTasks<T = unknown>(workspaceId: string, query?: Query): Promise<T> {
+    return this.request<T>('GET', `/workspaces/${encodeURIComponent(workspaceId)}/tasks`, query);
   }
 
   /** GET /workspaces/{workspaceId}/understanding/layouts — The document layouts people confirmed (read role; ADR 0079) */

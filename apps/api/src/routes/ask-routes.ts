@@ -1,3 +1,6 @@
+import { PassThrough } from 'node:stream';
+import { noteStep, withProgress } from '../ask/progress.js';
+import { scrubResponseBody } from '../protection/quote-scrub.js';
 import { currentNoted, noteModelUse, provenanceOf, withProvenance } from '../ask/provenance.js';
 import { installedPackages } from '../capabilities/packages.js';
 import { listPolicies } from '../organisation/policies.js';
@@ -9,7 +12,7 @@ import { PackageInstaller } from '@xo/package-sdk';
 import type { PermissionManager } from '@xo/permissions';
 import type { Router } from '../http/router.js';
 import type { ApiRequest, ApiResponse } from '../http/types.js';
-import { json } from '../http/types.js';
+import { json, StreamBody } from '../http/types.js';
 import { errorToResponse } from '../http/error-mapping.js';
 import {
   callerIdentityId,
@@ -193,6 +196,7 @@ export function registerAskRoutes(
           const v = Reflect.get(target, prop, receiver) as unknown;
           if (prop !== 'complete' || typeof v !== 'function') return v;
           return async (req: { model: string }) => {
+            noteStep('asking', `Asking ${req.model}`);
             const res = await (v as (r: unknown) => Promise<unknown>).call(target, req);
             noteModelUse({ provider: id, model: req.model, reach: 'plain' });
             return res;
@@ -494,6 +498,7 @@ export function registerAskRoutes(
     } else if (documents.length > 0) {
       // a question about the files the person attached is a conversation about them: read and answered, nothing started or run
       usedModel = true;
+      noteStep('reading', 'Looking through the workspace’s knowledge');
       answer = await answerGrounded(req, workspace, text, here, scope, history, documents, save);
     } else {
       // Everything else needs the model to choose a kind. No model chosen, or none usable, is said in words, not thrown.
@@ -524,8 +529,14 @@ export function registerAskRoutes(
           },
         );
         // a request XO could not interpret is still a question: it is answered from the workspace's knowledge
-        if (!picked.ok) answer = await answerGrounded(req, workspace, text, here, scope, history, [], save);
-        else answer = await build(req, workspace, picked.value, text, context, here, entities, plain, scope, save, history);
+        noteStep('deciding', 'Working out what is asked');
+        if (!picked.ok) {
+          noteStep('reading', 'Looking through the workspace’s knowledge');
+          answer = await answerGrounded(req, workspace, text, here, scope, history, [], save);
+        } else {
+          noteStep('reading', 'Looking through the workspace’s knowledge');
+          answer = await build(req, workspace, picked.value, text, context, here, entities, plain, scope, save, history);
+        }
       }
     }
 
@@ -557,6 +568,7 @@ export function registerAskRoutes(
         ...(answer.kind === 'start' ? { ready: answer.ready } : {}),
       },
     });
+    noteStep('checking', 'Checking the answer against its sources');
     // A3: what the answer was made from
     const provenance = provenanceOf(answer as Parameters<typeof provenanceOf>[0], currentNoted(), {
       xos: (await installedPackages({ workspace, dataConfig }).catch(() => [])).map((p) => `${p.name}@${p.version}`),
@@ -673,5 +685,47 @@ export function registerAskRoutes(
   router.post(
     '/workspaces/:workspaceId/ask',
     guarded(async (req) => (await withProvenance(() => ask(req))).result),
+  );
+
+  // A1: the same answer as a stream of server-sent events: each step as it happens, then the answer (or the error)
+  router.post(
+    '/workspaces/:workspaceId/ask/stream',
+    guarded(async (req) => {
+      const workspace = await requireOwnedWorkspace(req, workspaceStore);
+      await requirePermission(req, workspace, 'read', dataConfig);
+      const out = new PassThrough();
+      const send = (event: string, data: unknown) => {
+        if (!out.writableEnded) out.write(`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`);
+      };
+      send('step', { kind: 'understanding', text: 'Reading the question', at: new Date().toISOString() });
+      void withProgress(
+        (st) => send('step', st),
+        async () => {
+          try {
+            const r = await withProvenance(() => ask(req));
+            const res = r.result;
+            // S18: the answer is scrubbed of quoted source sentences as any JSON answer is
+            if (res.status === 200) send('answer', scrubResponseBody(res.body));
+            else send('error', { status: res.status, body: scrubResponseBody(res.body) });
+          } catch (e) {
+            const status = e instanceof XoError ? 400 : 500;
+            send('error', {
+              status,
+              error: {
+                code: e instanceof XoError ? e.code : 'INTERNAL',
+                message: e instanceof XoError ? e.message : 'XO could not answer',
+              },
+            });
+          } finally {
+            out.end();
+          }
+        },
+      );
+      return {
+        status: 200,
+        headers: { 'content-type': 'text/event-stream; charset=utf-8', 'cache-control': 'no-store', 'x-accel-buffering': 'no' },
+        body: new StreamBody(out),
+      };
+    }),
   );
 }

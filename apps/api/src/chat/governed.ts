@@ -14,6 +14,7 @@
  */
 import { attempt, byHealth } from './provider-health.js';
 import { noteModelUse } from '../ask/provenance.js';
+import { noteStep } from '../ask/progress.js';
 import { recordModelUsage } from '../plans/model-usage.js';
 import {
   buildEgressRequest,
@@ -188,6 +189,7 @@ export async function governedText(deps: GovernedDeps, call: GovernedCall): Prom
     }
     const started = Date.now();
     try {
+      noteStep('asking', `Asking ${choice.model}${reach === 'typed' ? ' (protected values masked)' : ''}`);
       const res = await attempt(provider, choice.provider, request, { fallbackLeft: index < reachable.length - 1, env: deps.env }, (call) =>
         runWithProtection({ scope: deps.workspace.workspaceId, scanner: async () => dictionary.scanner }, call),
       );

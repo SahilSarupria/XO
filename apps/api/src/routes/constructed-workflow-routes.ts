@@ -1,3 +1,5 @@
+import { PassThrough } from 'node:stream';
+import { scrubResponseBody } from '../protection/quote-scrub.js';
 import { repinned, upgradeReports, type WorkflowUpgrade } from '../capabilities/upgrade.js';
 import { readCapabilityRun, readExplanations } from '../capabilities/operations.js';
 import { installedPackages } from '../capabilities/packages.js';
@@ -83,7 +85,7 @@ import {
 } from '../constructed/engine.js';
 import { extensionStore, type ExtensionRecord } from '../extensions/extensions.js';
 import type { Router } from '../http/router.js';
-import { json, type ApiRequest } from '../http/types.js';
+import { json, StreamBody, type ApiRequest } from '../http/types.js';
 import { sendChasers, type SendContext } from '../ledgers/sending.js';
 import { executableClaims } from '../learning/learned-corrections.js';
 import { JsonRecordStore } from '../pre-execution/record-store.js';
@@ -1204,6 +1206,52 @@ export function registerConstructedWorkflowRoutes(
       throw new NotFoundError('no such run');
     }
     return json(200, { run: await view(w, wf, engine, runId, true) });
+  });
+
+  // A1: a run's progress as server-sent events: its state each time it changes (reading, deciding, waiting for approval, done),
+  // for up to five minutes; a client reconnects for more
+  router.get('/workspaces/:workspaceId/constructed-workflows/:workflowId/runs/:runId/events', async (req) => {
+    const w = await requireOwnedWorkspace(req, workspaceStore);
+    await requirePermission(req, w, 'read', dataConfig);
+    const wf = await constructedWorkflowsStore(w, dataConfig).get(req.params['workflowId'] ?? '');
+    const engine = await engineFor(w, wf, callerIdentityId(req));
+    const runId = req.params['runId'] ?? '';
+    if (!RUN_REF.test(runId)) throw new NotFoundError('no such run');
+    try {
+      await engine.runner.status(runId);
+    } catch {
+      throw new NotFoundError('no such run');
+    }
+    const out = new PassThrough();
+    let closed = false;
+    out.on('close', () => {
+      closed = true;
+    });
+    void (async () => {
+      const until = Date.now() + 5 * 60_000;
+      let last = '';
+      try {
+        while (!closed && Date.now() < until) {
+          const v = (await view(w, wf, engine, runId, false)) as { state?: string } & Record<string, unknown>;
+          const now = JSON.stringify(v);
+          if (now !== last) {
+            last = now;
+            out.write(`event: run\ndata: ${JSON.stringify(scrubResponseBody(v))}\n\n`);
+          }
+          if (v.state === 'completed' || v.state === 'failed' || v.state === 'cancelled') break;
+          await new Promise((r) => setTimeout(r, 1000));
+        }
+      } catch {
+        out.write(`event: error\ndata: ${JSON.stringify({ message: 'the run could not be read' })}\n\n`);
+      } finally {
+        out.end();
+      }
+    })();
+    return {
+      status: 200,
+      headers: { 'content-type': 'text/event-stream; charset=utf-8', 'cache-control': 'no-store', 'x-accel-buffering': 'no' },
+      body: new StreamBody(out),
+    };
   });
 
   router.post('/workspaces/:workspaceId/constructed-workflows/:workflowId/runs/:runId/approvals/:approvalId', async (req) => {
