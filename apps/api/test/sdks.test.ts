@@ -73,3 +73,23 @@ test(
     }
   },
 );
+
+test('D6: the sample program (the quickstart as code) runs against XO to the end', async () => {
+  const server = await TestServer.start();
+  try {
+    const { spawn } = await import('node:child_process');
+    const out = await new Promise<{ code: number | null; text: string }>((resolve) => {
+      const p = spawn(process.execPath, [join(ROOT, 'sdks', 'samples', 'reminders', 'index.mjs')], {
+        env: { ...process.env, XO_API_URL: server.baseUrl, XO_API_KEY: server.apiKey },
+      });
+      let text = '';
+      p.stdout.on('data', (d) => (text += d));
+      p.stderr.on('data', (d) => (text += d));
+      p.on('close', (code) => resolve({ code, text }));
+    });
+    assert.equal(out.code, 0, out.text);
+    assert.match(out.text, /Sent 2 emails to the sandbox's outbox/);
+  } finally {
+    await server.stop();
+  }
+});

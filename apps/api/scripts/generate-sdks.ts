@@ -234,9 +234,43 @@ function python(ops: readonly Op[]): string {
   return lines.join('\n');
 }
 
+/** D6: the API reference for the developer site, grouped by what an operation is about, with each client's method name. */
+function reference(ops: readonly Op[]): string {
+  const area = (path: string): string => {
+    const segs = path.split('/').filter((x) => x !== '' && !x.startsWith('{'));
+    const first = segs[0] ?? '';
+    const key = first === 'workspaces' ? (segs[1] ?? 'workspaces') : first;
+    return key === '' ? 'service' : key;
+  };
+  const groups = new Map<string, Op[]>();
+  for (const o of ops) groups.set(area(o.path), [...(groups.get(area(o.path)) ?? []), o]);
+  const lines = [
+    '# XO API reference (version 1)',
+    '',
+    `<!-- ${HEADER} -->`,
+    '',
+    'Every path is under `/v1` and takes an API key as a bearer token (`Authorization: Bearer <key>`). An error answers',
+    '`{ "error": { "code", "message" } }` with its HTTP status. The machine-readable document is `GET /openapi.json`; the clients in',
+    '`sdks/` have one method per operation, named as in the tables (TypeScript, then Python).',
+    '',
+    `${ops.length} operations in ${groups.size} areas.`,
+    '',
+  ];
+  for (const name of [...groups.keys()].sort()) {
+    lines.push(`## ${name}`, '', '| Operation | What it does | TypeScript / Python |', '| --- | --- | --- |');
+    for (const o of groups.get(name)!) {
+      const what = o.summary.replace(/\|/g, '\\|');
+      lines.push(`| \`${o.method.toUpperCase()} ${o.path}\` | ${what} | \`${o.name}\` / \`${snake(o.name)}\` |`);
+    }
+    lines.push('');
+  }
+  return lines.join('\n');
+}
+
 const FILES = (ops: readonly Op[]): Record<string, string> => ({
   'sdks/typescript/src/index.ts': typescript(ops),
   'sdks/python/xo_client/__init__.py': python(ops),
+  'docs/developers/API_REFERENCE.md': reference(ops),
 });
 
 const check = process.argv.includes('--check');
@@ -256,4 +290,5 @@ for (const [rel, content] of Object.entries(files)) {
   }
 }
 if (check && stale > 0) process.exit(1);
-if (!check) process.stdout.write(`${operations().length} operations written to sdks/typescript and sdks/python\n`);
+if (!check)
+  process.stdout.write(`${operations().length} operations written to sdks/typescript, sdks/python and docs/developers/API_REFERENCE.md\n`);
