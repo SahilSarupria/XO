@@ -381,7 +381,7 @@ Each item names the workstream that owns the fix. None is fixed by UW-0 except w
   - A read-back compares values by role (an amount with an amount, a status with a status).
 - [RT12] **Undo.** It runs only when a person cancels a run, and only for changes whose undo the same integration declared and a manager
   checked. It is tested for its lowering, not end to end.
-- [G2f] **Limits per run.** At most 500 rows are read through an integration, and at most 1,000 changes are prepared.
+- [G2f] **Limits per run.** A run works on at most `XO_RUN_MAX_ROWS` rows (default 20,000; a 20,000-row run reads, decides and changes in about a minute on the test host). Reads go in batches of 500 and decisions in batches of 5,000, each kept before the next, so a restart goes on from the last batch; rows past the limit are left out with the reason and counted for the person who approves. Judgments by a model stay at 200 rows a run. One process runs a run's batches in turn; spreading one run over several workers waits for RT6.
 - [G14] **Admission.** An emergency stop on an integration, or on anything a constructed workflow calls, refuses the run when it
   starts (G14), with the reason, and holds a run already going before its next call there.
 - [G2e] **Waiting.** A plan cannot wait a set time between steps yet (`orchestration.wait.timer` is planned).

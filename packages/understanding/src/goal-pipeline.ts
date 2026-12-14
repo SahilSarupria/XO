@@ -393,6 +393,8 @@ export interface PlanBatch {
   readonly filings: readonly PlanFiling[];
   /** Files the documents step took as rows (for "only new" next time). */
   readonly documentsSeen: readonly string[];
+  /** G2f: rows past the run's limit, not taken (said to the person who approves the run). */
+  readonly overLimit?: number;
 }
 
 /** What the model is asked about one row. Values are the row's own; the caller masks them before they leave. */
@@ -423,9 +425,12 @@ export interface ExecuteOptions {
   readonly members?: readonly { readonly id: string; readonly email: string }[];
   /** G9: the fields of the event that started this run, read by `{event.<field>}`. */
   readonly event?: Readonly<Record<string, string>>;
+  /** G2f: the most rows a run takes from its lists or documents (default 5,000; a run sets its instance's limit). */
+  readonly rowLimit?: number;
 }
 
 const ROW_LIMIT = 5000;
+const ROW_LIMIT_MAX = 200_000;
 const LIST_FILE = /\.(?:xlsx|xlsb|xls|csv|json)$/i;
 const attachment = (f: PlanFile): PlanAttachment => ({
   sourceId: f.sourceId,
@@ -619,6 +624,8 @@ export async function executePlan(
   const o: ExecuteOptions = typeof todayOrOptions === 'string' ? { today: todayOrOptions } : todayOrOptions;
   const p = asPipeline(plan);
   const now = dayNumber(o.today, 'YMD') ?? 0;
+  const rowLimit = Math.min(Math.max(o.rowLimit ?? ROW_LIMIT, 1), ROW_LIMIT_MAX);
+  let overLimit = 0;
   let rows: PlanRow[] = [];
   let headers: string[] = [];
   let read = 0;
@@ -641,14 +648,19 @@ export async function executePlan(
         for (const x of d.documents) own.add(x.sourceId);
         const add = recordsOf(d).map((values) => ({ values, files: [] }));
         for (const h of d.profile.columns.map((c) => c.header)) if (!headers.includes(h)) headers.push(h);
-        rows = [...rows, ...add].slice(0, ROW_LIMIT);
+        rows = [...rows, ...add];
+        if (rows.length > rowLimit) {
+          overLimit += rows.length - rowLimit;
+          rows = rows.slice(0, rowLimit);
+        }
         if (s.op === 'records') read = add.length;
         break;
       }
       case 'documents': {
         const files = await documentsIn(ws, s, o.seen);
         documentsSeen = files.map((f) => f.sourceId);
-        rows = files.slice(0, ROW_LIMIT).map((f) => ({
+        overLimit += Math.max(0, files.length - rowLimit);
+        rows = files.slice(0, rowLimit).map((f) => ({
           values: {
             File: f.name,
             Folder: f.folder ?? '',
@@ -925,6 +937,7 @@ export async function executePlan(
     items,
     counts,
     lookupMissed,
+    ...(overLimit > 0 ? { overLimit } : {}),
     ...(fileFacts !== undefined ? { files: fileFacts } : {}),
     ...(checks.length > 0 ? { checks } : {}),
     ...(judged !== undefined ? { judged } : {}),

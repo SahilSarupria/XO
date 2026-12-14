@@ -28,33 +28,38 @@ export function xoDecisionRecords(
   rows: readonly { readonly outputs: Readonly<Record<string, string>>; readonly decided: boolean }[],
   tier: 'rule' | 'model',
   at: string,
+  /** The run's row number of the first of `rows` (a run decided in batches). */
+  offset = 0,
 ): DecisionRecord[] {
-  return rows.map((r, k) => ({
-    // a model-run judgment: one governed call per row judged; its price is accounted where the call is made, not here
-    ...(tier === 'model'
-      ? {
-          model: {
-            provider: 'governed',
-            priced: false,
-            calls: r.decided ? 1 : 0,
-            inputTokens: 0,
-            outputTokens: 0,
-            costMicros: 0,
-            latencyMs: 0,
-            bytesSent: 0,
-          },
-        }
-      : {}),
-    type: 'decision',
-    id: safe(`xd.${runId}.${useId}.${k}`),
-    at,
-    kind: XO_DECISION,
-    scope: scopeOf(packageName),
-    subject: safe(`${runId}.${k}`),
-    tier,
-    answer: digest(r.outputs),
-    decided: r.decided,
-  }));
+  return rows.map((r, j) => {
+    const k = offset + j;
+    return {
+      // a model-run judgment: one governed call per row judged; its price is accounted where the call is made, not here
+      ...(tier === 'model'
+        ? {
+            model: {
+              provider: 'governed',
+              priced: false,
+              calls: r.decided ? 1 : 0,
+              inputTokens: 0,
+              outputTokens: 0,
+              costMicros: 0,
+              latencyMs: 0,
+              bytesSent: 0,
+            },
+          }
+        : {}),
+      type: 'decision',
+      id: safe(`xd.${runId}.${useId}.${k}`),
+      at,
+      kind: XO_DECISION,
+      scope: scopeOf(packageName),
+      subject: safe(`${runId}.${k}`),
+      tier,
+      answer: digest(r.outputs),
+      decided: r.decided,
+    };
+  });
 }
 
 /** A person approved the run: what its XO decisions said is agreed with (each once; one already overridden stays overridden). */

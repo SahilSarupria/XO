@@ -63,10 +63,21 @@ export interface PreparedEffect {
   readonly fingerprint: string;
 }
 
+/** G2f: reads are made, and decisions given, in batches of these many rows; each batch is kept before the next. */
+const READ_BATCH = 500;
+const DECIDE_BATCH = 5000;
+/** G2f: the most rows one run works on (`XO_RUN_MAX_ROWS`, default 20,000); every row past it is accounted for, as left out. */
+export const runMaxRows = (env: Readonly<Record<string, string | undefined>>): number => {
+  const n = Number(env['XO_RUN_MAX_ROWS'] ?? 20_000);
+  return Number.isInteger(n) && n >= 1 && n <= 200_000 ? n : 20_000;
+};
+
 export interface CapabilityRun {
   /** Columns the reads added, per row (by its index in the run's batch). */
   readonly added: Readonly<Record<string, Readonly<Record<string, string>>>>;
-  readonly reads: Readonly<Record<string, { readonly read: number; readonly failed: number }>>;
+  readonly reads: Readonly<Record<string, { readonly read: number; readonly failed: number; readonly over?: number }>>;
+  /** G2f: how far a step that works in batches got (the next row, and its counts so far), so a restart goes on from there. */
+  readonly progress?: Readonly<Record<string, { readonly next: number; readonly ok: number; readonly failed: number }>>;
   readonly prepared?: readonly PreparedEffect[];
   readonly left?: readonly { readonly use: string; readonly label: string; readonly why: string; readonly person?: boolean }[];
   readonly results?: Readonly<
@@ -226,6 +237,7 @@ export function capabilityRuntime(
   opts: { readonly egress?: Partial<EgressPolicy> } = {},
 ): { readonly xo: XoImplementation; readonly connectors: Record<string, Connector> } {
   const byId = new Map(uses.map((u) => [u.id, u]));
+  const maxRows = runMaxRows(c.env);
   const useOf = (args: Readonly<Record<string, unknown>>) => {
     const u = byId.get(String(args['use']));
     if (u === undefined) throw new Error('this step names no capability of the workflow');
@@ -258,32 +270,54 @@ export function capabilityRuntime(
     const { i, o } = await integration(u);
     const b = await load(ctx.runId);
     const added: Record<string, Record<string, string>> = Object.fromEntries(Object.entries(run.added).map(([k, v]) => [k, { ...v }]));
-    let ok = 0;
-    let failed = 0;
-    for (let k = 0; k < Math.min(b.batch.items.length, 500); k++) {
-      const values = rowValues(run, b.batch.items, k);
-      const inputs = inputsOf(u, values, b.asOf);
-      let r: CallResult | undefined;
-      try {
-        r = await callOperation(c, i.integrationId, o.operationId, inputs, opts.egress !== undefined ? { egress: opts.egress } : {});
-      } catch {
-        r = undefined;
+    // G2f: every row up to the run's limit, in batches of 500; after each batch what was read is kept, so a restart goes on
+    const limit = Math.min(b.batch.items.length, maxRows);
+    const from = run.progress?.[u.id];
+    let ok = from?.ok ?? 0;
+    let failed = from?.failed ?? 0;
+    let current = run;
+    for (let start = from?.next ?? 0; start < limit; start += READ_BATCH) {
+      const end = Math.min(start + READ_BATCH, limit);
+      for (let k = start; k < end; k++) {
+        const values = rowValues(run, b.batch.items, k);
+        const inputs = inputsOf(u, values, b.asOf);
+        let r: CallResult | undefined;
+        try {
+          r = await callOperation(c, i.integrationId, o.operationId, inputs, opts.egress !== undefined ? { egress: opts.egress } : {});
+        } catch {
+          r = undefined;
+        }
+        const cols = added[String(k)] ?? {};
+        if (r?.ok === true) {
+          ok++;
+          for (const [out, col] of Object.entries(u.outputs)) cols[col] = r.outputs[out] ?? '';
+        } else {
+          failed++;
+          // a row XO could not read is left blank, never guessed; a condition on it does not pick it
+          for (const col of Object.values(u.outputs)) cols[col] = '';
+        }
+        added[String(k)] = cols;
       }
+      current = { ...current, added, progress: { ...current.progress, [u.id]: { next: end, ok, failed } } };
+      if (end < limit) await writeRun(c, workflowId, ctx.runId, current);
+    }
+    // rows past the run's limit are not read, and said: blank, so no condition picks them
+    const over = Math.max(0, b.batch.items.length - limit);
+    for (let k = limit; k < b.batch.items.length; k++) {
       const cols = added[String(k)] ?? {};
-      if (r?.ok === true) {
-        ok++;
-        for (const [out, col] of Object.entries(u.outputs)) cols[col] = r.outputs[out] ?? '';
-      } else {
-        failed++;
-        // a row XO could not read is left blank, never guessed; a condition on it does not pick it
-        for (const col of Object.values(u.outputs)) cols[col] = '';
-      }
+      for (const col of Object.values(u.outputs)) cols[col] = '';
       added[String(k)] = cols;
     }
-    await writeRun(c, workflowId, ctx.runId, { ...run, added, reads: { ...run.reads, [u.id]: { read: ok, failed } } });
+    const { [u.id]: _done, ...progress } = current.progress ?? {};
+    await writeRun(c, workflowId, ctx.runId, {
+      ...current,
+      added,
+      progress,
+      reads: { ...run.reads, [u.id]: { read: ok, failed, ...(over > 0 ? { over } : {}) } },
+    });
     return {
       read: ok,
-      summary: `${u.title} through ${i.name}: ${plural(ok, 'row')} read${failed > 0 ? `, ${plural(failed, 'row')} could not be read (left blank)` : ''}.`,
+      summary: `${u.title} through ${i.name}: ${plural(ok, 'row')} read${failed > 0 ? `, ${plural(failed, 'row')} could not be read (left blank)` : ''}${over > 0 ? `, ${plural(over, 'row')} past the ${maxRows.toLocaleString('en')} rows one run works on (not read)` : ''}.`,
     };
   };
 
@@ -297,28 +331,51 @@ export function capabilityRuntime(
     const b = await load(ctx.runId);
     const policies = await listPolicies(c.workspace, c.dataConfig);
     const added: Record<string, Record<string, string>> = Object.fromEntries(Object.entries(run.added).map(([k, v]) => [k, { ...v }]));
-    let decided = 0;
-    let withheld = 0;
-    const ledgerRows: { outputs: Readonly<Record<string, string>>; decided: boolean }[] = [];
-    for (let k = 0; k < Math.min(b.batch.items.length, 5000); k++) {
-      const values = rowValues(run, b.batch.items, k);
-      const r = decideRow(pkg, u.means.package.tree, inputsOf(u, values, b.asOf), { policies, row: values, today: b.asOf });
-      ledgerRows.push({ outputs: r.outputs, decided: r.decided && r.withheld === undefined });
-      const cols = added[String(k)] ?? {};
-      // a decision not given leaves its columns blank, so a condition on it picks nothing; why is kept with the row
-      for (const [out, col] of Object.entries(u.outputs)) cols[col] = r.outputs[out] ?? '';
-      added[String(k)] = cols;
-      if (r.decided && r.withheld === undefined) decided++;
-      else withheld++;
+    // G2f: every row up to the run's limit, in batches of 5,000, each batch kept (and its decisions recorded) before the next
+    const limit = Math.min(b.batch.items.length, maxRows);
+    const from = run.progress?.[u.id];
+    let decided = from?.ok ?? 0;
+    let withheld = from?.failed ?? 0;
+    let current = run;
+    for (let start = from?.next ?? 0; start < limit; start += DECIDE_BATCH) {
+      const end = Math.min(start + DECIDE_BATCH, limit);
+      const ledgerRows: { outputs: Readonly<Record<string, string>>; decided: boolean }[] = [];
+      for (let k = start; k < end; k++) {
+        const values = rowValues(run, b.batch.items, k);
+        const r = decideRow(pkg, u.means.package.tree, inputsOf(u, values, b.asOf), { policies, row: values, today: b.asOf });
+        ledgerRows.push({ outputs: r.outputs, decided: r.decided && r.withheld === undefined });
+        const cols = added[String(k)] ?? {};
+        // a decision not given leaves its columns blank, so a condition on it picks nothing; why is kept with the row
+        for (const [out, col] of Object.entries(u.outputs)) cols[col] = r.outputs[out] ?? '';
+        added[String(k)] = cols;
+        if (r.decided && r.withheld === undefined) decided++;
+        else withheld++;
+      }
+      current = { ...current, added, progress: { ...current.progress, [u.id]: { next: end, ok: decided, failed: withheld } } };
+      if (end < limit) await writeRun(c, workflowId, ctx.runId, current);
+      // X11: each row's decision, for the XO's quality in production (a digest of what it said, never the values); rows keep
+      // their place in the run (the batch's first row), so a decision is about the same row whichever batch it came in
+      await decisionLedger(c.workspace, c.dataConfig)
+        .append(xoDecisionRecords(pkg.name, ctx.runId, u.id, ledgerRows, 'rule', new Date().toISOString(), start))
+        .catch(() => undefined);
     }
-    await writeRun(c, workflowId, ctx.runId, { ...run, added, reads: { ...run.reads, [u.id]: { read: decided, failed: withheld } } });
-    // X11: each row's decision, for the XO's quality in production (a digest of what it said, never the values)
-    await decisionLedger(c.workspace, c.dataConfig)
-      .append(xoDecisionRecords(pkg.name, ctx.runId, u.id, ledgerRows, 'rule', new Date().toISOString()))
-      .catch(() => undefined);
+    const over = Math.max(0, b.batch.items.length - limit);
+    for (let k = limit; k < b.batch.items.length; k++) {
+      const cols = added[String(k)] ?? {};
+      for (const [out, col] of Object.entries(u.outputs))
+        cols[col] = out === 'Decided by' ? `not decided: past the ${maxRows} rows one run works on` : '';
+      added[String(k)] = cols;
+    }
+    const { [u.id]: _done, ...progress } = current.progress ?? {};
+    await writeRun(c, workflowId, ctx.runId, {
+      ...current,
+      added,
+      progress,
+      reads: { ...run.reads, [u.id]: { read: decided, failed: withheld, ...(over > 0 ? { over } : {}) } },
+    });
     return {
       read: decided,
-      summary: `${u.title} (${pkg.name} ${pkg.version}): ${plural(decided, 'row')} decided${withheld > 0 ? `, ${plural(withheld, 'row')} not decided (a fact missing, or withheld by the organisation’s rules or the XO’s safety rules)` : ''}.`,
+      summary: `${u.title} (${pkg.name} ${pkg.version}): ${plural(decided, 'row')} decided${withheld > 0 ? `, ${plural(withheld, 'row')} not decided (a fact missing, or withheld by the organisation’s rules or the XO’s safety rules)` : ''}${over > 0 ? `, ${plural(over, 'row')} past the ${maxRows.toLocaleString('en')} rows one run works on (not decided)` : ''}.`,
     };
   };
 
@@ -396,7 +453,16 @@ export function capabilityRuntime(
         const contract = contractById(u.capability)!;
         const op = u.means.via === 'integration' ? (await integration(u).catch(() => undefined))?.o : undefined;
         let runTotal = 0;
-        for (let k = 0; k < Math.min(b.batch.items.length, 1000); k++) {
+        // G2f: rows past the run's limit are left out, each with the reason (and those the run did not take from its list)
+        for (let k = maxRows; k < b.batch.items.length; k++)
+          left.push({ use: u.id, label: b.batch.items[k]!.label, why: `past the ${maxRows.toLocaleString('en')} rows one run works on` });
+        if ((b.batch.overLimit ?? 0) > 0)
+          left.push({
+            use: u.id,
+            label: plural(b.batch.overLimit!, 'more row'),
+            why: `past the ${maxRows.toLocaleString('en')} rows one run works on; they were not read`,
+          });
+        for (let k = 0; k < Math.min(b.batch.items.length, maxRows); k++) {
           const item = b.batch.items[k]!;
           const values = rowValues(run, b.batch.items, k);
           // ADR 0095: an installed XO that says a row needs a person (its decision's `needs_person`): never acted on, and named
@@ -511,10 +577,17 @@ export function capabilityRuntime(
     let failed = 0;
     let unknown = 0;
     const notes: string[] = [];
+    // the ledger once (G2f: a run of thousands of changes reads it once, not once per change); this run's own appends are tracked
+    const seen = new Map<string, Set<LedgerEvent['type']>>();
+    for (const e of await capabilityLedger(c, workflowId)) {
+      const t = seen.get(e.effectId) ?? new Set();
+      t.add(e.type);
+      seen.set(e.effectId, t);
+    }
     for (const p of mine) {
-      const ledger = await capabilityLedger(c, workflowId);
-      if (ledger.some((e) => e.effectId === p.effectId && (e.type === 'done' || e.type === 'unknown' || e.type === 'failed'))) continue;
-      if (ledger.some((e) => e.effectId === p.effectId && e.type === 'started')) {
+      const had = seen.get(p.effectId);
+      if (had !== undefined && (had.has('done') || had.has('unknown') || had.has('failed'))) continue;
+      if (had?.has('started') === true) {
         unknown++;
         notes.push(`${p.label}: started before and never known to finish`);
         continue;

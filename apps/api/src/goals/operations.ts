@@ -18,6 +18,7 @@ import { sendLedgerDir } from '../email/send-ledger.js';
 import { suppressedContacts } from '../protection/data-requests.js';
 import { createHash, randomBytes } from 'node:crypto';
 import { appendFile, mkdir, readdir, readFile, writeFile } from 'node:fs/promises';
+import { runMaxRows } from '../capabilities/operations.js';
 import { join } from 'node:path';
 import type { AdapterCredential } from '@xo/adapters';
 import { ConnectorError, CredentialError, type Json } from '@xo/connectors';
@@ -442,6 +443,7 @@ export function planOperations(c: PlanContext, workflowId: string, stored: AnyBo
       const view = await planWorkspace(c.workspace, c.dataConfig);
       const batch = await executePlan(plan, focus !== undefined ? focusWorkspace(view, focus) : view, {
         today: asOf,
+        rowLimit: runMaxRows(c.env),
         ...(started !== undefined
           ? { event: Object.fromEntries(Object.entries(started.fields).map(([k, v]) => [k, v === null ? '' : String(v)])) }
           : {}),

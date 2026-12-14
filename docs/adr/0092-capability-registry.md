@@ -165,4 +165,4 @@ gaps remained:
 - **Concurrency.** Independent changes are independent in the graph, and the engine runs them one after another. Concurrency
   exists only across the items of a batch.
 - **Waiting.** `orchestration.wait.timer` is planned: the engine can wait, but plans cannot say so yet.
-- **Batches.** A run reads at most 500 rows through an integration and prepares at most 1,000 changes.
+- **Batches.** A run reads at most 500 rows through an integration and prepares at most 1,000 changes. (G2f, 14 Dec 2026: superseded; a run works on up to `XO_RUN_MAX_ROWS` rows, default 20,000, in kept batches; see `docs/KNOWN_LIMITATIONS.md`.)

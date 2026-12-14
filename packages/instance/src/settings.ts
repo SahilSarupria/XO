@@ -791,6 +791,14 @@ export const SETTINGS: readonly SettingSpec[] = [
     description: 'S12: days a chat or an Ask conversation is kept after it was last used.',
   },
   {
+    name: 'XO_RUN_MAX_ROWS',
+    group: 'sign-in',
+    kind: int(1, 200000),
+    defaultText: '20000',
+    description:
+      'G2f: the most rows one run of a workflow built from a goal works on. Reads go in batches of 500 and decisions in batches of 5,000, each kept before the next; every row past the limit is accounted for as left out, with the reason.',
+  },
+  {
     name: 'XO_SIGNING_KEY_DELAY_HOURS',
     group: 'sign-in',
     kind: int(0, 2160),
