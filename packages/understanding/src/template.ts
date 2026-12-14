@@ -8,6 +8,8 @@
  *   {#if Column} … {else} … {/if}            when the column has a value
  *   {#if Column = value} … {/if}             also !=, >, <, >=, <=, contains ("value" may be quoted)
  *   {#unless Column} … {/unless}
+ *   {#each} … {/each}        G2b: once per row of the message's group (one email per client listing each of their rows)
+ *   {count}                  how many rows the message covers
  *
  * A field the template needs where it is used (not inside a branch that is not taken, and without a fallback) that the row leaves
  * empty is reported as missing: the item is held with that reason, never sent with a hole in it. Names are matched as the list
@@ -23,7 +25,8 @@ export type TemplateNode =
       readonly cond: Condition;
       readonly then: TemplateNode[];
       readonly else: TemplateNode[];
-    };
+    }
+  | { readonly kind: 'each'; readonly body: TemplateNode[] };
 
 export type Format = 'upper' | 'lower' | 'title' | 'money' | 'number' | 'date';
 const FORMATS: ReadonlySet<string> = new Set(['upper', 'lower', 'title', 'money', 'number', 'date']);
@@ -53,14 +56,15 @@ function condition(src: string): Condition | undefined {
 export function parseTemplate(t: string): ParsedTemplate {
   const root: TemplateNode[] = [];
   const stack: {
-    node: { kind: 'if'; negate: boolean; cond: Condition; then: TemplateNode[]; else: TemplateNode[] };
+    then: TemplateNode[];
+    else?: TemplateNode[];
     inElse: boolean;
     closer: string;
   }[] = [];
   const fields = new Set<string>();
   const out = (): TemplateNode[] => {
     const top = stack[stack.length - 1];
-    return top === undefined ? root : top.inElse ? top.node.else : top.node.then;
+    return top === undefined ? root : top.inElse ? top.else! : top.then;
   };
   let at = 0;
   for (const m of t.matchAll(TOKEN)) {
@@ -74,16 +78,23 @@ export function parseTemplate(t: string): ParsedTemplate {
       fields.add(cond.name);
       const node = { kind: 'if' as const, negate: open[1]!.toLowerCase() === 'unless', cond, then: [], else: [] };
       out().push(node);
-      stack.push({ node, inElse: false, closer: `/${open[1]!.toLowerCase()}` });
+      stack.push({ then: node.then, else: node.else, inElse: false, closer: `/${open[1]!.toLowerCase()}` });
+      continue;
+    }
+    if (/^#each$/i.test(inner)) {
+      if (stack.some((x) => x.closer === '/each')) return { ok: false, problem: '“{#each}” inside another “{#each}”' };
+      const node = { kind: 'each' as const, body: [] as TemplateNode[] };
+      out().push(node);
+      stack.push({ then: node.body, inElse: false, closer: '/each' });
       continue;
     }
     if (/^else$/i.test(inner)) {
       const top = stack[stack.length - 1];
-      if (top === undefined || top.inElse) return { ok: false, problem: '“{else}” with no “{#if …}” before it' };
+      if (top === undefined || top.inElse || top.else === undefined) return { ok: false, problem: '“{else}” with no “{#if …}” before it' };
       top.inElse = true;
       continue;
     }
-    if (/^\/(if|unless)$/i.test(inner)) {
+    if (/^\/(if|unless|each)$/i.test(inner)) {
       const top = stack.pop();
       if (top === undefined || top.closer !== inner.toLowerCase()) return { ok: false, problem: `“${m[0]}” closes nothing that is open` };
       continue;
@@ -168,16 +179,22 @@ function holds(c: Condition, value: string): boolean {
   }
 }
 
-/** The text for one row, and the fields it needed that the row leaves empty (then the item is held, not sent). */
+/**
+ * The text for one row, and the fields it needed that the row leaves empty (then the item is held, not sent). `rows` are the
+ * rows a grouped message covers, each as a lookup: `{#each}` repeats its body once per row, reading that row; outside it the
+ * template reads `value` (the first row). Without `rows`, `{#each}` reads `value` once.
+ */
 export function renderTemplate(
   nodes: readonly TemplateNode[],
   value: (name: string) => string | undefined,
+  rows?: readonly ((name: string) => string | undefined)[],
 ): { readonly text: string; readonly missing: readonly string[] } {
   const missing = new Set<string>();
-  const walk = (ns: readonly TemplateNode[]): string =>
+  const walk = (ns: readonly TemplateNode[], value: (name: string) => string | undefined): string =>
     ns
       .map((n) => {
         if (n.kind === 'text') return n.text;
+        if (n.kind === 'each') return (rows ?? [value]).map((row) => walk(n.body, (k) => row(k) ?? value(k))).join('');
         if (n.kind === 'field') {
           const v = (value(n.name) ?? '').trim();
           if (v === '') {
@@ -188,9 +205,9 @@ export function renderTemplate(
           return formatted(v, n.format);
         }
         const yes = holds(n.cond, value(n.cond.name) ?? '') !== n.negate;
-        return walk(yes ? n.then : n.else);
+        return walk(yes ? n.then : n.else, value);
       })
       .join('');
-  const text = walk(nodes);
+  const text = walk(nodes, value);
   return { text, missing: [...missing] };
 }

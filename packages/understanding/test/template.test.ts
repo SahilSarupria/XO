@@ -68,3 +68,17 @@ test('G3: a design is named after its goal, in its own verb and object', async (
   );
   assert.equal(goalName('ok'), undefined);
 });
+
+test('G2b: {#each} repeats once per row of a grouped message and {count} says how many; a row missing a field is named', () => {
+  const t = T('Hello {Client},\nYour {count} items:\n{#each}- {Item} ({Amount:money})\n{/each}Bye');
+  const rows = [
+    { Client: 'Asha', Item: 'P-1', Amount: '1000' },
+    { Client: 'Asha', Item: 'P-2', Amount: '250.5' },
+    { Client: 'Asha', Item: 'P-3', Amount: '' },
+  ].map((r) => (n: string) => (r as Record<string, string>)[n]);
+  const out = renderTemplate(t, (n) => (n === 'count' ? '3' : rows[0]!(n)), rows);
+  assert.equal(out.text, 'Hello Asha,\nYour 3 items:\n- P-1 (1,000.00)\n- P-2 (250.50)\n- P-3 ()\nBye');
+  assert.deepEqual(out.missing, ['Amount']);
+  assert.equal(parseTemplate('{#each}{#each}x{/each}{/each}').ok, false, 'not nested');
+  assert.equal(parseTemplate('{#each}x').ok, false, 'closed');
+});

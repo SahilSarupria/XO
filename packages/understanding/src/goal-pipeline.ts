@@ -186,6 +186,8 @@ export interface BoundPlan {
     readonly body: string;
     readonly attach: boolean;
     readonly send: boolean;
+    /** G2b: one message per value of this column (its rows listed with `{#each}`); absent: one per address. */
+    readonly groupBy?: string;
   };
   readonly alert?: {
     /** Workspace members, by id (resolved to their addresses at every run). */
@@ -240,7 +242,15 @@ export type ProposedStep =
       readonly labels?: readonly string[];
       readonly instruction?: string;
     }
-  | { readonly op: 'draft_messages'; readonly to: string; readonly subject: string; readonly body: string; readonly attach?: boolean }
+  | {
+      readonly op: 'draft_messages';
+      readonly to: string;
+      readonly subject: string;
+      readonly body: string;
+      readonly attach?: boolean;
+      /** G2b: one message per value of this column. */
+      readonly groupBy?: string;
+    }
   | { readonly op: 'approve' }
   | { readonly op: 'send_messages' }
   | {
@@ -785,13 +795,19 @@ export async function executePlan(
   let sharedAddresses = 0;
   if (p.message !== undefined) {
     const byAddress = new Map<string, number[]>();
+    const groupBy = p.message.groupBy;
     items.forEach((it, i) => {
       if (it.to.length === 0) return void notDrafted.push({ label: it.label, why: `no address in “${p.message!.to}”` });
       if (p.message!.attach && it.files.length === 0) return void notDrafted.push({ label: it.label, why: 'no file of theirs was found' });
-      const k = it.to
-        .map((x) => x.toLowerCase())
-        .sort()
-        .join(',');
+      // G2b: grouped by a column's value (one email per client), else by the address
+      const g = groupBy !== undefined ? (it.values[groupBy] ?? '').trim().toLowerCase().replace(/\s+/g, ' ') : '';
+      const k =
+        groupBy !== undefined && g !== ''
+          ? `g:${g}`
+          : it.to
+              .map((x) => x.toLowerCase())
+              .sort()
+              .join(',');
       byAddress.set(k, [...(byAddress.get(k) ?? []), i]);
     });
     // G7: the subject and body are templates (fields, formats, fallbacks, conditions); a field a message needs that its row
@@ -800,13 +816,15 @@ export async function executePlan(
     const bodyT = parseTemplate(p.message.body);
     for (const idx of byAddress.values()) {
       const first = items[idx[0]!]!;
-      const lookup = (name: string) =>
-        name === 'today' ? o.today : (first.values[name] ?? Object.entries(first.values).find(([k]) => same(k, name))?.[1]);
+      const of = (it: (typeof items)[number]) => (name: string) =>
+        it.values[name] ?? Object.entries(it.values).find(([k]) => same(k, name))?.[1];
+      const lookup = (name: string) => (name === 'today' ? o.today : name === 'count' ? String(idx.length) : of(first)(name));
+      const rows = idx.map((i) => of(items[i]!));
       let subject: string;
       let body: string;
       if (subjectT.ok && bodyT.ok) {
-        const s1 = renderTemplate(subjectT.nodes, lookup);
-        const b1 = renderTemplate(bodyT.nodes, lookup);
+        const s1 = renderTemplate(subjectT.nodes, lookup, rows);
+        const b1 = renderTemplate(bodyT.nodes, lookup, rows);
         const missing = [...new Set([...s1.missing, ...b1.missing])];
         if (missing.length > 0) {
           for (const i of idx)
@@ -825,10 +843,15 @@ export async function executePlan(
       if (idx.length > 1) sharedAddresses++;
       const files = new Map<string, PlanAttachment>();
       for (const i of idx) for (const f of items[i]!.files) files.set(f.sha256, f);
+      // a group's rows may give more than one address: each is written to once
+      const to =
+        groupBy !== undefined
+          ? [...new Map(idx.flatMap((i) => items[i]!.to).map((a) => [a.toLowerCase(), a])).values()].slice(0, 10)
+          : first.to;
       messages.push({
         records: idx,
         label: idx.length > 1 ? `${first.label} and ${idx.length - 1} more` : first.label,
-        to: first.to,
+        to,
         subject: subject.replace(/\s+/g, ' ').trim().slice(0, 200),
         body: body.replace(/\n{3,}/g, '\n\n'),
         attachments: p.message.attach ? [...files.values()] : [],
@@ -1066,6 +1089,9 @@ const EXTRACT =
 const DRAFT_REPLY = /\b(?:draft|write|prepare)\s+(?:a\s+)?(?:reply|response|answer)/i;
 const GROUP_BY =
   /\b(?:total|totals|sum|count|number|how\s+many|average)\b(?:\s+of)?\s+([\p{L}][\p{L}\p{N} ]{0,40}?)\s+(?:by|per|for\s+each|for\s+every|grouped\s+by)\s+([\p{L}][\p{L}\p{N} ]{1,40}?)(?=[,.;:!?]|\s+(?:and|then|every|each|in|on|from|to)\b|$)/iu;
+/** G2b: "one email per client (listing their policies)": one message for each value of a column, listing that value's rows. */
+const ONE_MESSAGE_PER =
+  /\b(?:one|a\s+single|a)\s+(?:e-?mail|message|mail|letter|note)\s+(?:per|for\s+each|for\s+every|to\s+each|to\s+every)\s+([\p{L}][\p{L}\p{N}-]{1,30})(?:\s+(?:listing|with|showing|covering|naming|that\s+lists)\s+(?:all\s+)?(?:of\s+)?(?:their|its|his|her)?\s*([\p{L}][\p{L}\p{N} -]{1,40}?))?(?=[,.;:!?]|\s+(?:and|then)\b|$)/iu;
 const TOP_N =
   /\b(?:top|largest|biggest|highest|most|lowest|smallest|least|oldest|newest|latest)\s+(\d{1,4})\b|\b(\d{1,4})\s+(?:largest|biggest|highest|lowest|smallest|oldest|newest|latest)\b/i;
 const DEDUPE = /\b(?:duplicates?|de-?dup\w*|unique)\b/i;
@@ -1172,7 +1198,8 @@ export function readGoal(goal: string, ws: PlanWorkspace, opts: { readonly timez
   const steps: ProposedStep[] = [];
   const toMe = TO_ME.test(goal) || ALERT_ME.test(goal);
   const withoutMe = goal.replace(TO_ME, ' ').replace(ALERT_ME, ' ');
-  const messageToRecords = MESSAGE_VERB.test(withoutMe) && TO_RECORDS.test(goal);
+  const perGroup = ONE_MESSAGE_PER.exec(goal);
+  const messageToRecords = (MESSAGE_VERB.test(withoutMe) && TO_RECORDS.test(goal)) || perGroup !== null;
   const thing = thingAsked(goal);
   const goalWords = new Set(wordsOfGoal(goal));
   const each = EACH.exec(goal)?.[1];
@@ -1381,7 +1408,35 @@ export function readGoal(goal: string, ws: PlanWorkspace, opts: { readonly timez
       '',
       'Kind regards',
     ];
-    steps.push({ op: 'draft_messages', to, subject, body: lines.join('\n'), attach: wantsFiles });
+    // G2b: one message per value of a column, its rows listed in it
+    const groupCol =
+      perGroup !== null
+        ? scope.find((f) => wordsOfGoal(f.header).some((w) => wordsOfGoal(perGroup[1]!).includes(w)) && f.header !== to)
+        : undefined;
+    if (groupCol !== undefined) {
+      const listing = perGroup![2] !== undefined ? wordsOfGoal(perGroup![2]) : [];
+      const others = scope.filter((f) => f.header !== groupCol.header && f.header !== to && f.email < 0.3);
+      const named = others.filter((f) => wordsOfGoal(f.header).some((w) => listing.includes(w)));
+      const cols = [...named, ...others.filter((f) => !named.includes(f))]
+        .slice(0, 4)
+        .map((f) => (f.date >= 0.6 ? `${f.header}:date` : f.header));
+      const what = perGroup![2]?.trim() || 'records';
+      const grouped = [
+        `Hello {${groupCol.header}},`,
+        '',
+        `These are your ${what} with us ({count}):`,
+        `{#each}- ${cols.map((c) => `{${c}}`).join(' · ')}\n{/each}`,
+        'Kind regards',
+      ];
+      steps.push({
+        op: 'draft_messages',
+        to,
+        subject: `Your ${what}`,
+        body: grouped.join('\n'),
+        attach: wantsFiles,
+        groupBy: groupCol.header,
+      });
+    } else steps.push({ op: 'draft_messages', to, subject, body: lines.join('\n'), attach: wantsFiles });
     const sends = SEND_VERB.test(withoutMe) && !(DRAFT_ONLY.test(goal) && !/\bsend\b/i.test(goal));
     if (sends) {
       if (APPROVE.test(goal)) steps.push({ op: 'approve' });
@@ -1780,12 +1835,16 @@ export async function bindPlan(
           );
         const subject = fixPlaceholders(s.subject, headersNow(), 'subject', dropped).replace(/\s+/g, ' ').trim().slice(0, 200);
         const body = fixPlaceholders(s.body, headersNow(), 'wording', dropped).trim().slice(0, 5000);
+        const groupBy = s.groupBy !== undefined ? header(s.groupBy) : undefined;
+        if (s.groupBy !== undefined && groupBy === undefined)
+          warnings.push(`one message per ${q(s.groupBy)} was asked for, but no column is called that: one message per address instead`);
         message = {
           to: address.header,
           subject: subject === '' ? 'A message for you' : subject,
           body: body === '' ? 'Hello,' : body,
           attach: (s.attach ?? stages.some((x) => x.op === 'match_files')) && now.items.some((i) => i.files.length > 0),
           send: false,
+          ...(groupBy !== undefined ? { groupBy } : {}),
         };
         break;
       }
@@ -1926,7 +1985,7 @@ function fixPlaceholders(t: string, headers: readonly string[], what: string, dr
   return t.replace(/\{([^{}]{1,120})\}/g, (all, inner: string) => {
     // G7: a condition names its column after `#if`/`#unless`; a field may carry a format and a fallback
     const cond = /^(#(?:if|unless)\s+)(.+?)(\s*(?:!=|>=|<=|=|>|<|\bcontains\b).*)?$/i.exec(inner);
-    if (/^(else|\/if|\/unless)$/i.test(inner.trim())) return all;
+    if (/^(else|\/if|\/unless|#each|\/each)$/i.test(inner.trim())) return all;
     const [prefix, h, suffix] =
       cond !== null
         ? [cond[1]!, cond[2]!.trim(), cond[3] ?? '']

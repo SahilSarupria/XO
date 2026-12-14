@@ -1314,7 +1314,9 @@ export function registerConstructedWorkflowRoutes(
     // G7: a template is checked as a whole: its conditions close, its formats exist, and every column it names is in the records
     const parsed = [parseTemplate(subject as string), parseTemplate(text as string)];
     for (const t of parsed) if (!t.ok) bad(`the wording cannot be read: ${t.problem}`);
-    const unknown = parsed.flatMap((t) => (t.ok ? t.fields : [])).filter((h) => h !== 'today' && !known.has(h.toLowerCase()));
+    const unknown = parsed
+      .flatMap((t) => (t.ok ? t.fields : []))
+      .filter((h) => h !== 'today' && h !== 'count' && !known.has(h.toLowerCase()));
     if (unknown.length > 0)
       bad(
         `the records have no column ${unknown.map((h) => `“${h}”`).join(', ')}: use the column names in braces exactly as the list writes them`,
