@@ -26,6 +26,8 @@ import {
   vaultKey,
   type KnownValueKind,
   type LeakVerdict,
+  currentProtection,
+  runWithProtection,
   type ProtectionContext,
 } from '@xo/ai-core';
 import { actorFromPrincipal, SYSTEM_ACTOR } from '@xo/audit';
@@ -240,6 +242,35 @@ async function dictionaryKey(workspace: WorkspaceRecord, config: WorkspaceDataCo
 }
 
 // ------------------------------------------------------------------------------------------------ the protection context
+
+/**
+ * A10 — the protection context for work no request carries: a scheduled run, a run started by an inbound webhook or an
+ * application's event, a run picked up after a restart, a sync. Its model calls are checked against the workspace's own values
+ * exactly as a request's are, so background work may use a hosted model in `masked_hosted` (before, it had no context and was
+ * refused there, and in `open` only the pattern packs checked it). The dictionary is cached per workspace and rebuilt when what
+ * it is built from changes. A request's own context, when there is one, is kept.
+ */
+const background = new Map<string, { readonly key: string; readonly built: Promise<BuiltDictionary> }>();
+export function backgroundProtection(workspace: WorkspaceRecord, config: WorkspaceDataConfig): ProtectionContext {
+  return {
+    scope: workspace.workspaceId,
+    scanner: async () => {
+      const key = await dictionaryKey(workspace, config);
+      const cacheKey = `${config.dataRootDir}\u0000${workspace.workspaceId}`;
+      const have = background.get(cacheKey);
+      if (have !== undefined && have.key === key) return (await have.built).scanner;
+      const built = buildDictionary(workspace, config);
+      background.set(cacheKey, { key, built });
+      built.catch(() => background.delete(cacheKey));
+      return (await built).scanner;
+    },
+  };
+}
+
+/** A10: runs `fn` in the workspace's protection context, unless it already runs in one (a request's). */
+export function withWorkspaceProtection<T>(workspace: WorkspaceRecord, config: WorkspaceDataConfig, fn: () => T): T {
+  return currentProtection()?.scope === workspace.workspaceId ? fn() : runWithProtection(backgroundProtection(workspace, config), fn);
+}
 
 export class DataProtection {
   private readonly cache = new Map<string, { readonly key: string; readonly built: Promise<BuiltDictionary> }>();

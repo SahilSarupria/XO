@@ -1,4 +1,5 @@
 import type { WorkspaceRecord } from '../workspace/workspace.js';
+import { withWorkspaceProtection } from '../protection/data-protection.js';
 import { recheckDomainClaims } from '../organizations/domains.js';
 import { readdir } from 'node:fs/promises';
 import type { EgressPolicy } from '@xo/connectors';
@@ -311,6 +312,13 @@ export async function releaseEngine(deps: SchedulerDeps): Promise<void> {
 
 /** Fires one due slot: records missed slots, or starts the run through the same gates as a manual start. */
 async function fireScheduled(deps: SchedulerDeps, f: ScheduleFire): Promise<'started' | 'skipped' | 'none'> {
+  // A10: a scheduled run's model calls are checked against this workspace's own values, as a request's are
+  const ws = await deps.workspaceStore.get(f.workspaceId);
+  if (!ws.ok) return 'none';
+  return withWorkspaceProtection(ws.value, deps.dataConfig, () => fireScheduledIn(deps, f));
+}
+
+async function fireScheduledIn(deps: SchedulerDeps, f: ScheduleFire): Promise<'started' | 'skipped' | 'none'> {
   const id = f.workspaceId;
   const now = new Date(f.at);
   const ws = await deps.workspaceStore.get(id);

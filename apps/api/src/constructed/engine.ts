@@ -34,6 +34,7 @@ import {
 import { approvalKeyring } from '../pre-execution/approval-keys.js';
 import { EmergencyStops } from '../workflow-controls/emergency-stops.js';
 import { emitEvent } from '../events/outbound.js';
+import { withWorkspaceProtection } from '../protection/data-protection.js';
 import type { WorkspaceDataConfig } from '../workspace/workspace-context.js';
 import type { WorkspaceRecord } from '../workspace/workspace.js';
 
@@ -249,7 +250,20 @@ export async function engineRunner(
     },
   });
   publishRunEnds(runner, where, i.definitionId);
+  protectRunner(runner, ctx);
   return { runner, store, authority };
+}
+
+/**
+ * A10: whatever drives a run (a request, the scheduler, a webhook, an application's event, recovery after a restart) does it in
+ * the workspace's protection context, so the run's model calls are checked against the workspace's own values before they leave.
+ */
+function protectRunner(runner: WorkflowRunner, ctx: { workspace: WorkspaceRecord; dataConfig: WorkspaceDataConfig }): void {
+  for (const k of ['start', 'resume', 'decideApproval', 'cancel', 'tick'] as const) {
+    const f = (runner[k] as (...a: unknown[]) => Promise<unknown>).bind(runner);
+    (runner as unknown as Record<string, unknown>)[k] = (...a: unknown[]) =>
+      withWorkspaceProtection(ctx.workspace, ctx.dataConfig, () => f(...a));
+  }
 }
 
 const ENDED = new Set(['completed', 'failed', 'escalated', 'cancelled', 'compensated']);

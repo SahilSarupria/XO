@@ -423,6 +423,7 @@ Each item names the workstream that owns the fix. None is fixed by UW-0 except w
 - [X1] **Drafted XOs.** A drafted XO rests only on the approved claims and examples a person chose. It judges with the workspace's model:
   without one its benchmark is not run (this is said) and it cannot answer once installed. Its benchmark score is recorded, not a
   pass mark.
+- [A10] **Background model work.** A run driven by no request (the scheduler, a webhook, an application's event, recovery after a restart) runs in its workspace's protection context, so in `masked_hosted` its model calls are checked against the workspace's own values and may reach a contracted hosted model; a call made outside any workspace is still refused there (`apps/api/test/background-protection.test.ts`).
 - [A10] **Open residency.** `open` (development only) now sends requests as written; what the leak guard finds is recorded, not refused.
   Use `masked_hosted` wherever data must not leave as itself.
 - [A4] **Chat.** A conversation is reopened from the address; Back to an earlier conversation in the browser's history opens the chat but
