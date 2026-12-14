@@ -1,3 +1,4 @@
+import { capture, isSandbox } from '../sandbox/sandbox.js';
 /**
  * ADR 0092 — declared integrations: another system a manager describes once (its https address, its key, and for each operation
  * the contract it fulfils, the method, the path, the fields it sends and where the answer's values are), so XO can use it through
@@ -415,6 +416,25 @@ export async function callOperation(
   const o = s.operations.find((x) => x.operationId === operationId);
   if (o === undefined) throw new ConnectorError('DENIED', 'the operation was removed from the integration', 'none');
   const contract = contractById(o.capability)!;
+  // D7: in a sandbox the call is captured, exactly as it would go, and answered 200 with empty outputs; nothing leaves
+  if (isSandbox(c.workspace)) {
+    const req = requestFor(o, inputs, contract);
+    await capture(c.workspace, c.dataConfig, {
+      kind: 'call',
+      at: new Date().toISOString(),
+      integration: s.name,
+      operation: o.label,
+      method: o.method,
+      path: req.path,
+      ...(req.query !== undefined ? { query: req.query as Record<string, string> } : {}),
+      ...(req.body !== undefined ? { body: req.body } : {}),
+    });
+    return {
+      status: 200,
+      ok: true,
+      outputs: Object.fromEntries(Object.entries(o.outputs).map(([k, p]) => [k, p === 'status' ? '200' : ''])),
+    };
+  }
   const secrets = await unseal(c, s);
   const base = new URL(secrets.baseUrl);
   const req = requestFor(o, inputs, contract);

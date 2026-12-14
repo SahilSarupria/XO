@@ -21,7 +21,7 @@ import { storeSourceBytes } from '../sources/ingest.js';
 import { inferMediaType } from '../sources/source.js';
 import { toWireRecord } from '../routes/workspace-routes.js';
 import type { WorkspaceDataConfig } from '../workspace/workspace-context.js';
-import type { WorkspaceStore } from '../workspace/workspace.js';
+import type { WorkspaceRecord, WorkspaceStore } from '../workspace/workspace.js';
 
 export const SAMPLES_DIR = fileURLToPath(new URL('../../config/samples/', import.meta.url));
 
@@ -96,20 +96,32 @@ export function registerSampleRoutes(router: Router, dataConfig: WorkspaceDataCo
         target: { kind: 'workspace', id: workspace.workspaceId, label: spec.name },
         detail: { sample: spec.id },
       });
-      const ctx = {
-        workspace,
-        dataConfig,
-        identityId,
-        audit: (entry: Parameters<typeof recordAudit>[3]) => recordAudit(req, workspace, dataConfig, entry),
-      };
-      const sources: { sourceId: string; filename: string }[] = [];
-      for (const f of spec.files) {
-        const bytes = new Uint8Array(await readFile(join(SAMPLES_DIR, spec.id, f)));
-        const ext = extname(f);
-        const s = await storeSourceBytes(ctx, f, ext, inferMediaType(ext, undefined), bytes, { kind: 'sample', sample: spec.id });
-        sources.push({ sourceId: s.sourceId, filename: f });
-      }
+      const sources = await storeSample(req, workspace, dataConfig, identityId, spec);
       return json(201, { workspace: toWireRecord(workspace, identityId), sources });
     }),
   );
+}
+
+/** Stores a sample's made-up documents in a workspace as ordinary sources (origin `sample`). */
+export async function storeSample(
+  req: ApiRequest,
+  workspace: WorkspaceRecord,
+  dataConfig: WorkspaceDataConfig,
+  identityId: string,
+  spec: SampleSpec,
+): Promise<{ sourceId: string; filename: string }[]> {
+  const ctx = {
+    workspace,
+    dataConfig,
+    identityId,
+    audit: (entry: Parameters<typeof recordAudit>[3]) => recordAudit(req, workspace, dataConfig, entry),
+  };
+  const sources: { sourceId: string; filename: string }[] = [];
+  for (const f of spec.files) {
+    const bytes = new Uint8Array(await readFile(join(SAMPLES_DIR, spec.id, f)));
+    const ext = extname(f);
+    const s = await storeSourceBytes(ctx, f, ext, inferMediaType(ext, undefined), bytes, { kind: 'sample', sample: spec.id });
+    sources.push({ sourceId: s.sourceId, filename: f });
+  }
+  return sources;
 }

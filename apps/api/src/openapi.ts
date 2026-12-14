@@ -1660,6 +1660,38 @@ export const openApiDocument = {
         },
       },
     },
+    '/organizations/{orgId}/sandboxes': {
+      post: {
+        summary: "A sandbox workspace in one call: a sample's made-up documents and fake connectors, nothing leaves it (any member) (D7)",
+        description:
+          "Body `{ sample?, days?, name? }` (sample: one of GET /samples, the first by default; days 1 to 30, 14 by default). Mail a workflow sends there is captured in the sandbox outbox and marked sent with a sandbox Message-ID; a call to an integration is captured and answered 200 with empty outputs; nothing is delivered or reaches the network. After `expiresAt` the sandbox is erased with a deletion certificate in the organization's log. Audited as workspace.created with detail.sandbox.",
+        parameters: [{ name: 'orgId', in: 'path', required: true, schema: { type: 'string' } }],
+        responses: {
+          '201': { description: '{ workspace, sources, sandbox: { expiresAt, fakeConnectors, outbox } }' },
+          '400': { description: 'Not a known sample, days out of range, or an unknown field' },
+          '401': { description: 'Not signed in' },
+          '402': { description: 'The plan has no room for the sample documents' },
+          '404': { description: 'Not a member' },
+          '412': { description: 'The organization is being deleted' },
+        },
+      },
+    },
+    '/workspaces/{workspaceId}/sandbox': {
+      get: {
+        summary: "What a sandbox's fake connectors captured, newest first (D7)",
+        description:
+          'Query `limit` (1 to 2000, default 200). `{ expiresAt, captured, total }`: each email as it would have gone (recipients, subject, body, attachment names, sandbox Message-ID, workflow and run), each integration call (method, path, query, body; never its key). 404 for a workspace that is not a sandbox.',
+        'x-xo-permission': 'read',
+        parameters: [{ name: 'workspaceId', in: 'path', required: true, schema: { type: 'string' } }],
+        responses: {
+          '200': { description: '{ expiresAt, captured, total }' },
+          '400': { description: 'limit out of range' },
+          '401': { description: 'Not signed in' },
+          '403': { description: 'Your role does not allow this' },
+          '404': { description: 'Unknown workspace, or not a sandbox' },
+        },
+      },
+    },
     '/plans': {
       get: {
         summary: 'The plans, their prices and limits (configuration: XO_PLANS_FILE or config/plans.json) (P-3)',

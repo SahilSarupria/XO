@@ -80,6 +80,7 @@ export function toWireRecord(record: WorkspaceRecord, callerIdentityId?: string,
     ...(record.orgId !== undefined ? { orgId: record.orgId } : {}),
     ...(record.name !== undefined ? { name: record.name } : {}),
     ...(record.sample !== undefined ? { sample: record.sample } : {}),
+    ...(record.sandbox !== undefined ? { sandbox: record.sandbox } : {}),
     kind: record.kind ?? 'team',
     ...(record.region !== undefined
       ? {

@@ -498,6 +498,12 @@ export async function tickWithLease(
   await deliverEvents(deps, now).catch((cause: unknown) => {
     deps.log?.(`scheduler: events not delivered: ${cause instanceof Error ? cause.message : String(cause)}`);
   });
+  // D7: sandboxes past their expiry are erased, with a deletion certificate (once an hour)
+  await import('../sandbox/expire.js')
+    .then(({ expireSandboxes }) => expireSandboxes(deps, now))
+    .catch((cause: unknown) => {
+      deps.log?.(`scheduler: sandboxes not expired: ${cause instanceof Error ? cause.message : String(cause)}`);
+    });
   // RT7: once a day, previews and approvals nothing can use any more are swept
   await housekeeping(deps, now).catch((cause: unknown) => {
     deps.log?.(`scheduler: housekeeping not done: ${cause instanceof Error ? cause.message : String(cause)}`);

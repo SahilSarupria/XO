@@ -78,6 +78,7 @@ import { PASSWORD_PUBLIC_PATHS, registerPasswordAuthRoutes, registerSessionLifec
 import { registerEmailSignupRoutes, SIGNUP_PUBLIC_PATHS } from './lifecycle/email-signup.js';
 import { BILLING_PUBLIC_PATHS, registerPlanRoutes } from './plans/domain/plan-routes.js';
 import { registerSampleRoutes } from './samples/sample-routes.js';
+import { registerSandboxRoutes } from './sandbox/sandbox-routes.js';
 import type { BillingProvider } from './plans/billing.js';
 import { billingFromEnv } from './plans/razorpay.js';
 import { planRateLimits } from './plans/plans.js';
@@ -651,6 +652,7 @@ export function buildRouter(deps: ServerDeps = {}): Router {
   registerPlanRoutes(router, workspaceDataConfig, billing, workspaceStore, deps.env ?? process.env);
   // P-6: sample workspaces, the website's "try it with a sample" entry
   registerSampleRoutes(router, workspaceDataConfig, workspaceStore);
+  registerSandboxRoutes(router, workspaceDataConfig, workspaceStore);
   // P-2: organizations whose deletion grace period has passed are removed, hourly (and at start-up), by the instance
   {
     const purge = () => {

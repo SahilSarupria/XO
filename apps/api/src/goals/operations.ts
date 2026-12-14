@@ -1,3 +1,4 @@
+import { capture, isSandbox, sandboxMessageId } from '../sandbox/sandbox.js';
 /**
  * ADR 0089, ADR 0090 — what XO does itself for a plan it built from a goal, run by run:
  *
@@ -676,6 +677,27 @@ type Outcome =
   | { readonly outcome: 'skipped' | 'stopped' | 'failed' | 'uncertain'; readonly why: string };
 
 export async function sendOne(c: PlanContext, workflowId: string, runId: string, d: PlanDraft): Promise<Outcome> {
+  // D7: in a sandbox the email is captured, exactly as it would go, and marked sent; nothing is delivered and no credential is needed
+  if (isSandbox(c.workspace)) {
+    const events = await messageEvents(c, workflowId);
+    if (events.some((e) => e.type === 'sent' && e.fingerprint === d.fingerprint))
+      return { outcome: 'skipped', why: 'this email was already sent' };
+    const messageId = sandboxMessageId();
+    const at = new Date().toISOString();
+    await capture(c.workspace, c.dataConfig, {
+      kind: 'mail',
+      at,
+      messageId,
+      workflowId,
+      runId,
+      to: d.to,
+      subject: d.subject,
+      body: d.body,
+      attachments: d.attachments.map((x) => x.name),
+    });
+    await appendEvent(c, workflowId, { type: 'sent', at, draftId: d.draftId, fingerprint: d.fingerprint, messageId });
+    return { outcome: 'sent', messageId };
+  }
   // re-read the switch before every email: switching it off stops the batch at the next one
   const sending = await readSending(c, workflowId);
   if (sending?.state !== 'on' || sending.credentialId === undefined) {

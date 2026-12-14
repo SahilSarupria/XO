@@ -50,3 +50,17 @@ Delete the `.xo-dev` folder and run `npm run setup` again. This removes all loca
 - **Anything else** — run `npm run doctor`.
 
 The dev access key is for local use only. Never reuse it, and never commit `.env` or `.xo-dev`.
+
+## A sandbox workspace (D7)
+
+To try the API against made-up data without anything leaving XO, make a sandbox with one call:
+
+```sh
+curl -X POST "$XO/organizations/$ORG/sandboxes" -H "authorization: Bearer $KEY" \
+  -H 'content-type: application/json' -d '{"sample":"certificates","days":7}'
+```
+
+The answer has the workspace, its sources (a sample's documents, `GET /samples` lists them) and when it expires (1 to 30 days,
+14 by default). In it, a workflow's emails are captured and marked sent (no mail connection needed) and calls to integrations are
+captured and answered `200` with empty outputs; `GET /workspaces/{id}/sandbox` shows everything captured. After it expires the
+scheduler erases it, with a deletion certificate in the organization's log.
