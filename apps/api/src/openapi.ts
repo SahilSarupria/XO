@@ -1676,6 +1676,34 @@ export const openApiDocument = {
         },
       },
     },
+    '/workspaces/{workspaceId}/constructed-workflows/{workflowId}/runs/{runId}/rows/{row}/override': {
+      post: {
+        summary: 'A person overrides what an XO decided on one row of a run; its quality counts the override (X11; review)',
+        'x-xo-permission': 'review',
+        parameters: [
+          { name: 'workspaceId', in: 'path', required: true, schema: { type: 'string' } },
+          { name: 'workflowId', in: 'path', required: true, schema: { type: 'string' } },
+          { name: 'runId', in: 'path', required: true, schema: { type: 'string' } },
+          { name: 'row', in: 'path', required: true, schema: { type: 'integer' } },
+        ],
+        responses: {
+          '200': { description: '{ overridden, runId, row }' },
+          '400': { description: 'Not a run id or row number' },
+          '404': { description: 'No XO decision on that row' },
+        },
+      },
+    },
+    '/workspaces/{workspaceId}/xo-quality': {
+      get: {
+        summary: 'How each installed XO does in production: 30-day agreement, override and abstention rates, and drops (X11; read)',
+        'x-xo-permission': 'read',
+        parameters: [
+          { name: 'workspaceId', in: 'path', required: true, schema: { type: 'string' } },
+          { name: 'days', in: 'query', required: false, schema: { type: 'integer' } },
+        ],
+        responses: { '200': { description: '{ days, xos: [{ xo, last, before, dropped }] }' }, '401': { description: 'Not signed in' } },
+      },
+    },
     '/workspaces/{workspaceId}/constructed-workflows/{workflowId}/approval-policy': {
       get: {
         summary: 'Who approves this workflow’s runs, and how (V2; read)',

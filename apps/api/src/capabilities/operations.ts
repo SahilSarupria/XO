@@ -1,3 +1,5 @@
+import { decisionLedger } from '../learning/decisions.js';
+import { xoDecisionRecords } from '../learning/xo-quality.js';
 /**
  * ADR 0092 — what a plan's capability steps do on each run, on the one engine:
  *
@@ -297,9 +299,11 @@ export function capabilityRuntime(
     const added: Record<string, Record<string, string>> = Object.fromEntries(Object.entries(run.added).map(([k, v]) => [k, { ...v }]));
     let decided = 0;
     let withheld = 0;
+    const ledgerRows: { outputs: Readonly<Record<string, string>>; decided: boolean }[] = [];
     for (let k = 0; k < Math.min(b.batch.items.length, 5000); k++) {
       const values = rowValues(run, b.batch.items, k);
       const r = decideRow(pkg, u.means.package.tree, inputsOf(u, values, b.asOf), { policies, row: values, today: b.asOf });
+      ledgerRows.push({ outputs: r.outputs, decided: r.decided && r.withheld === undefined });
       const cols = added[String(k)] ?? {};
       // a decision not given leaves its columns blank, so a condition on it picks nothing; why is kept with the row
       for (const [out, col] of Object.entries(u.outputs)) cols[col] = r.outputs[out] ?? '';
@@ -308,6 +312,10 @@ export function capabilityRuntime(
       else withheld++;
     }
     await writeRun(c, workflowId, ctx.runId, { ...run, added, reads: { ...run.reads, [u.id]: { read: decided, failed: withheld } } });
+    // X11: each row's decision, for the XO's quality in production (a digest of what it said, never the values)
+    await decisionLedger(c.workspace, c.dataConfig)
+      .append(xoDecisionRecords(pkg.name, ctx.runId, u.id, ledgerRows, 'rule', new Date().toISOString()))
+      .catch(() => undefined);
     return {
       read: decided,
       summary: `${u.title} (${pkg.name} ${pkg.version}): ${plural(decided, 'row')} decided${withheld > 0 ? `, ${plural(withheld, 'row')} not decided (a fact missing, or withheld by the organisation’s rules or the XO’s safety rules)` : ''}.`,
@@ -326,6 +334,7 @@ export function capabilityRuntime(
     const added: Record<string, Record<string, string>> = Object.fromEntries(Object.entries(run.added).map(([k, v]) => [k, { ...v }]));
     let judged = 0;
     let not = 0;
+    const ledgerRows: { outputs: Readonly<Record<string, string>>; decided: boolean }[] = [];
     const rows = Math.min(b.batch.items.length, 200);
     for (let k = 0; k < rows; k++) {
       const values = rowValues(run, b.batch.items, k);
@@ -343,6 +352,7 @@ export function capabilityRuntime(
       const cols = added[String(k)] ?? {};
       for (const [out, col] of Object.entries(u.outputs)) cols[col] = r.outputs[out] ?? '';
       added[String(k)] = cols;
+      ledgerRows.push({ outputs: r.outputs, decided: r.judged });
       if (r.judged) judged++;
       else not++;
     }
@@ -354,6 +364,9 @@ export function capabilityRuntime(
       not++;
     }
     await writeRun(c, workflowId, ctx.runId, { ...run, added, reads: { ...run.reads, [u.id]: { read: judged, failed: not } } });
+    await decisionLedger(c.workspace, c.dataConfig)
+      .append(xoDecisionRecords(pkg.name, ctx.runId, u.id, ledgerRows, 'model', new Date().toISOString()))
+      .catch(() => undefined);
     return {
       read: judged,
       summary: `${u.title} (${pkg.name} ${pkg.version}): ${plural(judged, 'row')} judged${not > 0 ? `, ${plural(not, 'row')} not judged (not sure, a fact missing, no model, or withheld by a rule)` : ''}.`,

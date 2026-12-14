@@ -1,3 +1,5 @@
+import { agreeWithRun, overrideRow, xoQuality } from '../learning/xo-quality.js';
+import { decisionLedger } from '../learning/decisions.js';
 import { roleOf } from '../workspace/workspace.js';
 import { openWorkspaceAuditLog } from '../audit/workspace-audit-log.js';
 import {
@@ -1229,6 +1231,8 @@ export function registerConstructedWorkflowRoutes(
       if (e instanceof ApprovalError && e.code === 'ALREADY_DECIDED') throw new XoError(ErrorCode.PRECONDITION_FAILED, e.message);
       throw e;
     }
+    // X11: approving a run agrees with the XO decisions it carried
+    if (action === 'approve') await agreeWithRun(w, dataConfig, runId, new Date().toISOString()).catch(() => 0);
     await recordAudit(req, w, dataConfig, {
       event: 'constructed_workflow.decided',
       result: 'succeeded',
@@ -1238,6 +1242,34 @@ export function registerConstructedWorkflowRoutes(
     // the decision may be on one item of a batch: the view is of the run the item belongs to
     const parent = (await engine.runner.status(runId).catch(() => undefined)) !== undefined ? runId : r.runId;
     return json(200, { run: await view(w, wf, engine, parent, true) });
+  });
+
+  // X11: a person overrides what an XO decided on one row of a run (its quality counts it); the run's own columns are not changed
+  router.post('/workspaces/:workspaceId/constructed-workflows/:workflowId/runs/:runId/rows/:row/override', async (req) => {
+    const w = await requireOwnedWorkspace(req, workspaceStore);
+    await requirePermission(req, w, 'review', dataConfig, { action: 'override an XO decision' });
+    const wf = await constructedWorkflowsStore(w, dataConfig).get(req.params['workflowId'] ?? '');
+    const runId = req.params['runId'] ?? '';
+    const row = Number(req.params['row']);
+    if (!/^run_[0-9a-f]{8,64}$/.test(runId) || !Number.isInteger(row) || row < 0 || row > 100_000) bad('a run id and a row number');
+    const n = await overrideRow(w, dataConfig, runId, row, new Date().toISOString());
+    if (n === 0) throw new NotFoundError(`no XO decision on row ${row} of run ${runId}`);
+    await recordAudit(req, w, dataConfig, {
+      event: 'xo.decision_overridden',
+      result: 'succeeded',
+      target: { kind: 'constructed-workflow', id: wf.workflowId },
+      detail: { runId, row, decisions: n },
+    });
+    return json(200, { overridden: n, runId, row });
+  });
+
+  // X11: each XO's quality in production
+  router.get('/workspaces/:workspaceId/xo-quality', async (req) => {
+    const w = await requireOwnedWorkspace(req, workspaceStore);
+    await requirePermission(req, w, 'read', dataConfig, { action: 'see how XOs do' });
+    const days = Math.min(Math.max(Number(req.query.get('days') ?? 30) || 30, 1), 365);
+    const { records } = await decisionLedger(w, dataConfig).read();
+    return json(200, { days, xos: xoQuality(records, new Date(), days) });
   });
 
   // V2: a workflow's approval policy (a quorum, who may decide, not the starter, a due time and who it escalates to)

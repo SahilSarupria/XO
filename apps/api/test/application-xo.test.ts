@@ -281,6 +281,22 @@ test('an application and a professional XO plug into one organisation: decide, a
         // the safety rule withheld the lapsed policy's decision, so no quote was made for it
         assert.deepEqual([...desk.state.quotes.keys()].sort(), ['P-1001', 'P-1005']);
 
+        // X11: the XO's five row decisions are counted; the withheld one is an abstention, the approval agrees with the rest
+        const q1 = (await server.request('GET', `${base}/xo-quality`)).json<{
+          xos: { xo: string; last: { decisions: number; abstained: number; agreed: number; overridden: number } }[];
+        }>().xos;
+        const desk1 = q1.find((x) => x.xo === 'xo:renewal_desk');
+        assert.ok(desk1, JSON.stringify(q1));
+        assert.deepEqual([desk1.last.decisions, desk1.last.abstained, desk1.last.agreed, desk1.last.overridden], [5, 1, 4, 0]);
+        // a reviewer overrides the decision on one row (Asha Rao's): agreement goes down, overrides up
+        const ov = await server.request('POST', `${W}/runs/${a.runId}/rows/0/override`, {});
+        assert.equal(ov.status, 200, ov.bodyText);
+        assert.equal((await server.request('POST', `${W}/runs/${a.runId}/rows/99/override`, {})).status, 404);
+        const desk2 = (await server.request('GET', `${base}/xo-quality`))
+          .json<{ xos: { xo: string; last: { agreed: number; overridden: number; agreementRate: number } }[] }>()
+          .xos.find((x) => x.xo === 'xo:renewal_desk')!;
+        assert.deepEqual([desk2.last.agreed, desk2.last.overridden, desk2.last.agreementRate], [3, 1, 0.75]);
+
         // 5. the application uses XO with its own key
         const asApp = (method: string, path: string, body?: unknown, key = appKey) =>
           server.request(method, path, body, { authorization: `Bearer ${key}` });

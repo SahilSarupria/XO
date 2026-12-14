@@ -502,6 +502,10 @@ export async function tickWithLease(
   await escalateDue(deps, now).catch((cause: unknown) => {
     deps.log?.(`scheduler: approvals not escalated: ${cause instanceof Error ? cause.message : String(cause)}`);
   });
+  // X11: each XO's agreement with people, checked once a day; a 10-point drop raises an alert
+  await checkQualityDue(deps, now).catch((cause: unknown) => {
+    deps.log?.(`scheduler: XO quality not checked: ${cause instanceof Error ? cause.message : String(cause)}`);
+  });
   // D7: sandboxes past their expiry are erased, with a deletion certificate (once an hour)
   await import('../sandbox/expire.js')
     .then(({ expireSandboxes }) => expireSandboxes(deps, now))
@@ -975,4 +979,29 @@ export async function escalateDue(deps: SchedulerDeps, now: Date, force = false)
     now,
     force,
   );
+}
+
+let lastQualityCheck = 0;
+/** X11: the daily XO quality check over every workspace. */
+export async function checkQualityDue(deps: SchedulerDeps, now: Date, force = false): Promise<number> {
+  if (!force && now.getTime() - lastQualityCheck < 86_400_000) return 0;
+  lastQualityCheck = now.getTime();
+  const { checkXoQuality, qualityDropDetail } = await import('../learning/xo-quality.js');
+  let n = 0;
+  const dirs = await readdir(deps.dataConfig.dataRootDir).catch(() => [] as string[]);
+  for (const id of dirs.filter(isValidWorkspaceId)) {
+    const ws = await deps.workspaceStore.get(id);
+    if (!ws.ok) continue;
+    const alerted = await checkXoQuality(ws.value, deps.dataConfig, now, async (q) => {
+      await openWorkspaceAuditLog(ws.value, deps.dataConfig).append({
+        event: 'xo.quality_dropped',
+        actor: { identityId: 'quality', kind: 'system' },
+        result: 'escalated',
+        target: { kind: 'xo', id: q.xo },
+        detail: qualityDropDetail(q),
+      });
+    });
+    n += alerted.length;
+  }
+  return n;
 }
