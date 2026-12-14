@@ -8,7 +8,7 @@
  */
 import { appendFile, mkdir, readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import { asPipeline, dueSlot, type AnyBoundPlan } from '@xo/understanding';
+import { asPipeline, dueSlot, slotsSince, type AnyBoundPlan } from '@xo/understanding';
 import type { WorkflowComponent } from '@xo/workflow-ir';
 import { engineDir, engineRunner, serially } from '../constructed/engine.js';
 import { currentSources } from './workspace-view.js';
@@ -39,6 +39,10 @@ export interface TriggerState {
   readonly lastFiredAt?: string;
   readonly lastOutcome?: string;
   readonly lastRunId?: string;
+  /** G15: when the scheduler first saw this plan (no slot before it is ever run). */
+  readonly watchingSince?: string;
+  /** G15: the slots passed while nothing was running, and what was done about them. */
+  readonly missed?: { readonly at: string; readonly slots: number; readonly ran?: string; readonly skipped: readonly string[] };
 }
 
 const dir = (c: PlanContext, workflowId: string) =>
@@ -147,7 +151,15 @@ export async function recordRun(
  * Whether a plan is due to run on its own now, and why. The first look only records where things stand (no run fires for a slot
  * or documents that were already there when the plan was set up).
  */
-export async function duePlan(c: PlanContext, wf: PlanWorkflowRef, now: Date): Promise<{ due?: RunTrigger; next: TriggerState }> {
+/** G15: how far back a missed slot is still run (the scheduler's own rule for hand-written workflows). */
+export const MISSED_SLOT_WINDOW_MS = 24 * 3_600_000;
+
+export async function duePlan(
+  c: PlanContext,
+  wf: PlanWorkflowRef,
+  now: Date,
+  missedSlots: 'run_latest' | 'skip' = 'run_latest',
+): Promise<{ due?: RunTrigger; next: TriggerState }> {
   const plan = asPipeline(wf.trace.plan!);
   const t = plan.triggers;
   const prev = await readTriggerState(c, wf.workflowId);
@@ -156,11 +168,52 @@ export async function duePlan(c: PlanContext, wf: PlanWorkflowRef, now: Date): P
     t?.onNew === true
       ? (await currentSources(c.workspace, c.dataConfig)).reduce((m, r) => (r.createdAt > m ? r.createdAt : m), '')
       : undefined;
-  if (prev === undefined)
-    return { next: { ...(slot !== undefined ? { lastSlot: slot } : {}), ...(newest !== undefined ? { lastSeenAt: newest } : {}) } };
+  const seen = newest !== undefined ? { lastSeenAt: newest } : {};
+  if (prev === undefined) return { next: { ...(slot !== undefined ? { lastSlot: slot } : {}), ...seen, watchingSince: now.toISOString() } };
   if (prev.paused === true) return { next: prev };
-  if (slot !== undefined && slot !== prev.lastSlot)
-    return { due: 'schedule', next: { ...prev, lastSlot: slot, ...(newest !== undefined ? { lastSeenAt: newest } : {}) } };
+  if (t?.schedule !== undefined) {
+    // G15: every slot passed since the last one fired (or since XO first watched this plan), newest first
+    const since = prev.lastSlot ?? undefined;
+    const from = prev.watchingSince !== undefined ? Date.parse(prev.watchingSince) : undefined;
+    const passed =
+      since !== undefined || from !== undefined
+        ? slotsSince(t.schedule, now, since ?? '').filter((x) => from === undefined || x.at.getTime() >= from)
+        : slot !== undefined
+          ? [{ key: slot, at: now }]
+          : [];
+    const latest = passed[0];
+    if (latest !== undefined) {
+      // the newest slot is due now if it is today's current slot; an older one was missed while nothing was running
+      const current = latest.key === slot;
+      const older = passed.slice(current ? 1 : 0);
+      const recent = now.getTime() - latest.at.getTime() <= MISSED_SLOT_WINDOW_MS;
+      const runIt = current || (missedSlots === 'run_latest' && recent);
+      const skipped = (runIt ? older.filter((x) => x.key !== latest.key) : older).map((x) => x.key);
+      const missed =
+        skipped.length > 0 || !current
+          ? {
+              missed: {
+                at: now.toISOString(),
+                slots: older.length,
+                ...(runIt && !current ? { ran: latest.key } : {}),
+                skipped: skipped.slice(0, 50),
+              },
+            }
+          : {};
+      if (runIt) return { due: 'schedule', next: { ...prev, lastSlot: latest.key, ...seen, ...missed } };
+      return {
+        next: {
+          ...prev,
+          lastSlot: latest.key,
+          ...seen,
+          ...missed,
+          lastOutcome: `skipped: missed ${older.length} slot${older.length === 1 ? '' : 's'} while XO was not running (${
+            missedSlots === 'skip' ? 'missed slots are not run here' : 'the latest ended more than 24 hours ago'
+          })`,
+        },
+      };
+    }
+  }
   if (newest !== undefined && newest !== '' && newest > (prev.lastSeenAt ?? ''))
     return { due: 'new_documents', next: { ...prev, lastSeenAt: newest } };
   return { next: prev };

@@ -784,7 +784,7 @@ export async function runDuePlans(deps: SchedulerDeps, now: Date): Promise<numbe
             }
           }
         }
-        const { due, next } = await duePlan(ctx, wf, now);
+        const { due, next } = await duePlan(ctx, wf, now, deps.missedSlots ?? 'run_latest');
         if (due === undefined) {
           await writeTriggerState(ctx, wf.workflowId, next);
           continue;
@@ -811,13 +811,15 @@ export async function runDuePlans(deps: SchedulerDeps, now: Date): Promise<numbe
         }
         const r = await startPlanRun(ctx, wf, due, now.toISOString().slice(0, 10));
         started++;
+        const late = due === 'schedule' && next.missed?.ran === next.lastSlot && next.missed?.at === now.toISOString();
         await writeTriggerState(ctx, wf.workflowId, {
           ...next,
           lastFiredAt: now.toISOString(),
           lastRunId: r.runId,
-          lastOutcome: `${due === 'schedule' ? 'on schedule' : 'new documents'}: ${r.state}`,
+          lastOutcome: `${due === 'schedule' ? (late ? `late, for the slot missed at ${next.lastSlot}` : 'on schedule') : 'new documents'}: ${r.state}`,
         });
-        await audited(r.runId, due, r.state);
+        // G15: a slot run late, and the slots passed over, are recorded with the run
+        await audited(r.runId, due, r.state, late ? { missedSlot: true, missedSlots: next.missed?.slots ?? 0 } : {});
       } catch (cause) {
         deps.log?.(`scheduler: plan ${wf.workflowId} in ${id} did not start: ${cause instanceof Error ? cause.message : String(cause)}`);
       }

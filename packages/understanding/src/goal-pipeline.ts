@@ -1081,6 +1081,60 @@ export function dueSlot(s: Schedule, now: Date): string | undefined {
   }
 }
 
+/** The instant a local date and time in `timeZone` names (the first, where a daylight change repeats an hour). */
+export function localInstant(y: number, mo: number, d: number, h: number, mi: number, timeZone: string): Date {
+  const want = Date.UTC(y, mo - 1, d, h, mi);
+  let t = want;
+  for (let i = 0; i < 3; i++) {
+    const p = partsIn(new Date(t), timeZone);
+    const got = Date.UTC(p.y, p.mo - 1, p.d, p.h, p.mi);
+    if (got === want) break;
+    t += want - got;
+  }
+  return new Date(t);
+}
+
+/**
+ * G15: the slots a schedule passed through after `afterKey` and up to `now`, newest first (at most `max`), each with its key (as
+ * `dueSlot` writes it) and its instant. A slot is in the list from its own time; `afterKey` itself is not. With no `afterKey`, the
+ * newest slot alone.
+ */
+export function slotsSince(s: Schedule, now: Date, afterKey: string | undefined, max = 400): { readonly key: string; readonly at: Date }[] {
+  const out: { key: string; at: Date }[] = [];
+  const [h, mi] = (s.at ?? '09:00').split(':').map(Number) as [number, number];
+  const pad = (n: number) => String(n).padStart(2, '0');
+  const today = partsIn(now, s.timezone);
+  const limit = afterKey === undefined ? 1 : max;
+  if (s.every === 'hour') {
+    const minute = s.at !== undefined ? mi : 0;
+    // local hours, newest first: from this hour (if its minute has come) back
+    let base = Date.UTC(today.y, today.mo - 1, today.d, today.h);
+    if (today.mi < minute) base -= 3_600_000;
+    for (let i = 0; i < 24 * 62 && out.length < limit; i++) {
+      const u = new Date(base - i * 3_600_000);
+      const key = `${u.getUTCFullYear()}-${pad(u.getUTCMonth() + 1)}-${pad(u.getUTCDate())}T${pad(u.getUTCHours())}`;
+      if (afterKey !== undefined && key <= afterKey) break;
+      out.push({ key, at: localInstant(u.getUTCFullYear(), u.getUTCMonth() + 1, u.getUTCDate(), u.getUTCHours(), minute, s.timezone) });
+    }
+    return out;
+  }
+  const afterTime = today.h > h || (today.h === h && today.mi >= mi);
+  // local dates, newest first, for up to about thirteen months (a monthly schedule's year and a little)
+  for (let i = 0; i < 400 && out.length < limit; i++) {
+    const u = new Date(Date.UTC(today.y, today.mo - 1, today.d) - i * 86_400_000);
+    if (i === 0 && !afterTime) continue;
+    const matches =
+      s.every === 'day' ||
+      (s.every === 'week' && u.getUTCDay() === (s.weekday ?? 1)) ||
+      (s.every === 'month' && u.getUTCDate() === (s.day ?? 1));
+    if (!matches) continue;
+    const key = `${u.getUTCFullYear()}-${pad(u.getUTCMonth() + 1)}-${pad(u.getUTCDate())}T${s.at ?? '09:00'}`;
+    if (afterKey !== undefined && key <= afterKey) break;
+    out.push({ key, at: localInstant(u.getUTCFullYear(), u.getUTCMonth() + 1, u.getUTCDate(), h, mi, s.timezone) });
+  }
+  return out;
+}
+
 const WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 
 /** G2e: "3 working days (to 09:00 Asia/Kolkata)". */

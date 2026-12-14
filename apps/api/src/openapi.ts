@@ -56,6 +56,8 @@ const GOAL_PLAN_PATHS: Record<string, Record<string, unknown>> = {
   '/workspaces/{workspaceId}/constructed-workflows/{workflowId}/triggers': {
     get: {
       summary: 'When a plan runs on its own: its schedule, new documents, paused or not (ADR 0090)',
+      description:
+        'Also `missed` (G15): the slots that passed while XO was not running, which one ran late (`ran`) and which were skipped, with `missedSlotPolicy` (`run_latest` or `skip`, the instance setting XO_SCHEDULE_MISSED_SLOTS).',
       'x-xo-permission': 'read',
       parameters: ['workspaceId', 'workflowId'].map((name) => ({ name, in: 'path', required: true, schema: { type: 'string' } })),
       responses: { '200': { description: '{ triggers }' } },

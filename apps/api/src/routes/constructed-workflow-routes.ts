@@ -1471,6 +1471,9 @@ export function registerConstructedWorkflowRoutes(
         paused: state?.paused === true,
         ...(state?.lastFiredAt !== undefined ? { lastFiredAt: state.lastFiredAt } : {}),
         ...(state?.lastOutcome !== undefined ? { lastOutcome: state.lastOutcome } : {}),
+        // G15: the slots that passed while XO was not running, and which one (if any) ran late
+        ...(state?.missed !== undefined ? { missed: state.missed } : {}),
+        missedSlotPolicy: env['XO_SCHEDULE_MISSED_SLOTS'] === 'skip' ? 'skip' : 'run_latest',
         // RT10: what is waiting for the current run to finish, oldest first (what started each and when; never its content)
         queued: (await queuedEvents(planContext(w, ''), wf.workflowId)).map((e) => ({
           trigger: e.trigger,

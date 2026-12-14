@@ -70,4 +70,4 @@ general steps that, combined, covers most of what businesses ask, with an honest
 - Filing moves no bytes: a folder in XO, not in another storage system.
 - Judgment reads up to 12,000 characters of a row's documents (its first three files); scans are not read (ADR 0069).
 - One source per plan (a list or the files); combining lists of different layouts is a lookup, not a join of many to many.
-- Schedules are checked on the scheduler's tick (30 seconds by default); a missed slot while XO was down is not run late.
+- Schedules are checked on the scheduler's tick (30 seconds by default). (G15, superseding the first version of this line) A slot missed while XO was down follows the instance's `XO_SCHEDULE_MISSED_SLOTS`, as hand-written workflows do: `run_latest` runs the most recent missed slot on restart if it ended within 24 hours (recorded as late) and records the slots before it as skipped; `skip` runs none. A slot from before XO first watched the plan never runs. The trigger view shows `missed` and the policy.
