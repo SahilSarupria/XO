@@ -316,7 +316,7 @@ test('capabilities: what cannot run here is said with what would close it, and a
       const d = made.json<{ designs: { trace: { notBuilt: string[]; capabilities?: { uses: unknown[] } } }[] }>().designs[0]!;
       assert.equal(d.trace.capabilities?.uses.length ?? 0, 0, 'nothing is invented to run');
       assert.ok(
-        d.trace.notBuilt.some((x) => /Integrations/.test(x)),
+        d.trace.notBuilt.some((x) => /Your systems/.test(x)),
         d.trace.notBuilt.join(' | '),
       );
     } finally {
