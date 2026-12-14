@@ -172,6 +172,10 @@ state. A storage setting for a feature that is off stays unset.
 | `XO_READINESS_CERTIFICATE` | required \| workspace | required in production, otherwise workspace |  | required: every workflow start must present a current readiness certificate (READY, or READY with declared conditions); Studio obtains one automatically. workspace: each workspace decides (trust.requireReadinessCertificate). Refused as workspace in production unless XO_ALLOW_UNCERTIFIED_STARTS=1. |
 | `XO_APPROVAL_SIGNING_KEY` (secret) | string |  |  | The Ed25519 private key (PKCS#8 DER, base64, one line) the platform signs approval decisions with on behalf of the reviewer. Required in production; in development a key is generated once and kept in the data directory. Rotate by setting a new key and restarting: every earlier public key stays in the keyring (<data>/approval-keys/), so earlier decisions keep verifying. |
 | `XO_ALLOW_UNCERTIFIED_STARTS` | 1 \| true \| 0 \| false |  |  | Allows XO_READINESS_CERTIFICATE=workspace in production (an explicit operator exception, recorded at start-up). |
+| `XO_SYNC_MAX_FILES` | integer 1–1000000 | 50000 |  | K15: files one source connection (a folder or a cloud drive) lists; past it a sync is partial and nothing is retired for being absent. |
+| `XO_SYNC_MAX_DEPTH` | integer 1–64 | 16 |  | K15: how many folders deep a source connection is listed. |
+| `XO_SYNC_MAX_FILE_MB` | integer 1–2048 | 50 |  | K15: a file larger than this is listed as too large and never read. |
+| `XO_SYNC_MAX_TOTAL_GB` | integer 1–10000 | 50 |  | K15: all files of one source connection together; the organisation’s plan storage still applies. |
 | `XO_EVENT_QUEUE_MAX` | integer 0–1000 | 10 |  | RT10: events (schedule slots, new documents, application events) queued behind a workflow run that still waits; one past it is refused with the reason. 0: none are queued. |
 | `XO_PROCEDURE_STEP_TIMEOUT_MS` | integer 1–9999999999 |  |  | Per-step timeout for procedures. Unset: none. |
 | `XO_API_RUNTIME_LOCATIONS` | string |  |  | Where workflows may run, as shown in settings. |

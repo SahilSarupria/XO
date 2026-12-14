@@ -31,12 +31,34 @@ export interface FolderLimits {
   readonly maxTotalBytes: number;
 }
 
+/** K15: a large shared drive (tens of thousands of files, deep folders) syncs in full. The operator can change each (`folderLimitsFrom`). */
 export const DEFAULT_FOLDER_LIMITS: FolderLimits = Object.freeze({
-  maxFiles: 2000,
-  maxDepth: 8,
+  maxFiles: 50_000,
+  maxDepth: 16,
   maxFileBytes: 50 * 1024 * 1024,
-  maxTotalBytes: 2 * 1024 * 1024 * 1024,
+  maxTotalBytes: 50 * 1024 * 1024 * 1024,
 });
+
+/**
+ * K15: the limits from the environment: `XO_SYNC_MAX_FILES`, `XO_SYNC_MAX_DEPTH`, `XO_SYNC_MAX_FILE_MB`, `XO_SYNC_MAX_TOTAL_GB`
+ * (each a whole number; anything else is refused at start-up by the settings check, and ignored here).
+ */
+export function folderLimitsFrom(env: Readonly<Record<string, string | undefined>>): FolderLimits {
+  const n = (k: string, min: number, max: number): number | undefined => {
+    const v = (env[k] ?? '').trim();
+    if (!/^\d+$/.test(v)) return undefined;
+    const x = Number(v);
+    return x >= min && x <= max ? x : undefined;
+  };
+  const mb = n('XO_SYNC_MAX_FILE_MB', 1, 2048);
+  const gb = n('XO_SYNC_MAX_TOTAL_GB', 1, 10_000);
+  return {
+    maxFiles: n('XO_SYNC_MAX_FILES', 1, 1_000_000) ?? DEFAULT_FOLDER_LIMITS.maxFiles,
+    maxDepth: n('XO_SYNC_MAX_DEPTH', 1, 64) ?? DEFAULT_FOLDER_LIMITS.maxDepth,
+    maxFileBytes: mb !== undefined ? mb * 1024 * 1024 : DEFAULT_FOLDER_LIMITS.maxFileBytes,
+    maxTotalBytes: gb !== undefined ? gb * 1024 * 1024 * 1024 : DEFAULT_FOLDER_LIMITS.maxTotalBytes,
+  };
+}
 
 export interface FolderItem {
   /** Path relative to the root, `/`-separated. */

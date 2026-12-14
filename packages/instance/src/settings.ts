@@ -576,6 +576,35 @@ export const SETTINGS: readonly SettingSpec[] = [
       'O6: model prices per million tokens (`provider/model` or `provider/*`), so model use is shown in money as well as tokens. A model with no price is counted in tokens only.',
   },
   {
+    name: 'XO_SYNC_MAX_FILES',
+    group: 'workflows',
+    kind: int(1, 1_000_000),
+    defaultText: '50000',
+    description:
+      'K15: files one source connection (a folder or a cloud drive) lists; past it a sync is partial and nothing is retired for being absent.',
+  },
+  {
+    name: 'XO_SYNC_MAX_DEPTH',
+    group: 'workflows',
+    kind: int(1, 64),
+    defaultText: '16',
+    description: 'K15: how many folders deep a source connection is listed.',
+  },
+  {
+    name: 'XO_SYNC_MAX_FILE_MB',
+    group: 'workflows',
+    kind: int(1, 2048),
+    defaultText: '50',
+    description: 'K15: a file larger than this is listed as too large and never read.',
+  },
+  {
+    name: 'XO_SYNC_MAX_TOTAL_GB',
+    group: 'workflows',
+    kind: int(1, 10_000),
+    defaultText: '50',
+    description: 'K15: all files of one source connection together; the organisation’s plan storage still applies.',
+  },
+  {
     name: 'XO_EVENT_QUEUE_MAX',
     group: 'workflows',
     kind: int(0, 1000),

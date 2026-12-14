@@ -25,6 +25,7 @@ import {
   type MailboxPort,
   MICROSOFT_DOWNLOAD_HOSTS,
   googleDriveReader,
+  folderLimitsFrom,
   localFolderReader,
   microsoftDriveReader,
   type CloudDriveProvider,
@@ -152,7 +153,7 @@ export async function readerFor(ctx: ReaderContext, c: SourceConnection): Promis
   switch (c.kind) {
     case 'local_folder':
       if (c.root === undefined) throw new XoError(ErrorCode.UNKNOWN, 'a local folder connection without a folder');
-      return localFolderReader(c.root, sourceFolderRoots(ctx.env), SUPPORTED_EXTENSIONS);
+      return localFolderReader(c.root, sourceFolderRoots(ctx.env), SUPPORTED_EXTENSIONS, folderLimitsFrom(ctx.env));
     case 'microsoft_drive':
     case 'google_drive': {
       const r = c.remote;
@@ -160,9 +161,14 @@ export async function readerFor(ctx: ReaderContext, c: SourceConnection): Promis
       const http = await driveHttp(ctx, r.credentialId, r.provider);
       if (r.provider === 'microsoft') {
         const [driveId, folderId] = r.folder.split(':');
-        return microsoftDriveReader({ driveId: driveId ?? '', folderId: folderId ?? '' }, http, SUPPORTED_EXTENSIONS);
+        return microsoftDriveReader(
+          { driveId: driveId ?? '', folderId: folderId ?? '' },
+          http,
+          SUPPORTED_EXTENSIONS,
+          folderLimitsFrom(ctx.env),
+        );
       }
-      return googleDriveReader({ folderId: r.folder }, http, SUPPORTED_EXTENSIONS);
+      return googleDriveReader({ folderId: r.folder }, http, SUPPORTED_EXTENSIONS, folderLimitsFrom(ctx.env));
     }
     case 'agent_folder':
       throw new FolderError('not_staged', 'the agent on the computer syncs this connection');

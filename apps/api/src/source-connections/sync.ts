@@ -22,7 +22,9 @@ import {
   type SyncReport,
 } from '@xo/connect';
 import { tabularFromCsv, tabularFromXlsx } from '@xo/compiler';
-import { createHash } from 'node:crypto';
+import { createHash, randomBytes } from 'node:crypto';
+import { mkdir, readFile, rm, stat, utimes, writeFile } from 'node:fs/promises';
+import { join } from 'node:path';
 import { ErrorCode, XoError } from '@xo/errors';
 import type { AuditActor, AuditEventInput } from '../audit/audit-entry.js';
 import { openWorkspaceAuditLog } from '../audit/workspace-audit-log.js';
@@ -122,7 +124,56 @@ export async function discoveryItems(deps: Pick<SyncDeps, 'workspace' | 'dataCon
 }
 
 export function syncConnection(deps: SyncDeps, connectionId: string, now = new Date(), reader?: SourceReader): Promise<SourceConnection> {
-  return serialized(`${deps.workspace.workspaceId}/${connectionId}`, () => syncOnce(deps, connectionId, now, reader));
+  return serialized(`${deps.workspace.workspaceId}/${connectionId}`, async () => {
+    // K15: one sync of a connection at a time across processes too (a lease file, renewed while the sync runs)
+    const lease = await syncLease(deps, connectionId);
+    if (lease === undefined)
+      throw new XoError(ErrorCode.PRECONDITION_FAILED, 'this connection is being synced by another XO process; try again when it finishes');
+    try {
+      return await syncOnce(deps, connectionId, now, reader);
+    } finally {
+      await lease();
+    }
+  });
+}
+
+/** How long a sync's lease lasts without being renewed (it is renewed every third of this while the sync runs). */
+export const SYNC_LEASE_MS = 60_000;
+
+/**
+ * K15: takes a connection's sync lease (`state/source-connection-leases/<id>.lease`, created exclusively), or undefined when
+ * another process holds a live one. A lease not renewed for {@link SYNC_LEASE_MS} (its process ended) is taken over.
+ * Returns the release.
+ */
+export async function syncLease(
+  deps: Pick<SyncDeps, 'workspace' | 'dataConfig'>,
+  connectionId: string,
+): Promise<(() => Promise<void>) | undefined> {
+  const dir = join(deps.dataConfig.dataRootDir, deps.workspace.workspaceId, 'state', 'source-connection-leases');
+  const file = join(dir, `${connectionId.replace(/[^A-Za-z0-9_-]/g, '_')}.lease`);
+  await mkdir(dir, { recursive: true });
+  const holder = `${process.pid}-${randomBytes(4).toString('hex')}`;
+  for (let attempt = 0; attempt < 2; attempt++) {
+    try {
+      await writeFile(file, holder, { flag: 'wx' });
+      const timer = setInterval(() => {
+        const t = new Date();
+        void utimes(file, t, t).catch(() => undefined);
+      }, SYNC_LEASE_MS / 3);
+      timer.unref();
+      return async () => {
+        clearInterval(timer);
+        // only our own lease is removed (one taken over after we stalled is not ours any more)
+        if ((await readFile(file, 'utf8').catch(() => '')) === holder) await rm(file, { force: true });
+      };
+    } catch (e) {
+      if ((e as NodeJS.ErrnoException).code !== 'EEXIST') throw e;
+      const st = await stat(file).catch(() => undefined);
+      if (st !== undefined && Date.now() - st.mtimeMs < SYNC_LEASE_MS) return undefined;
+      await rm(file, { force: true });
+    }
+  }
+  return undefined;
 }
 
 async function syncOnce(deps: SyncDeps, connectionId: string, now: Date, given: SourceReader | undefined): Promise<SourceConnection> {
@@ -182,8 +233,11 @@ async function syncOnce(deps: SyncDeps, connectionId: string, now: Date, given: 
   let added = 0;
   let changed = 0;
   let unchanged = 0;
+  // K15: by key, so a listing of tens of thousands of files is compared in one pass
+  const held = new Map(c.items.map((i) => [i.key, i]));
+  const listed = new Set(listing.items.map((f) => f.key));
   for (const f of listing.items) {
-    const prev = c.items.find((i) => i.key === f.key);
+    const prev = held.get(f.key);
     if (prev !== undefined && prev.sizeBytes === f.sizeBytes && prev.modifiedAt === f.modifiedAt) {
       items.push(prev);
       unchanged++;
@@ -257,7 +311,7 @@ async function syncOnce(deps: SyncDeps, connectionId: string, now: Date, given: 
   }
   let removed = 0;
   for (const prev of c.items) {
-    if (listing.items.some((f) => f.key === prev.key)) continue;
+    if (listed.has(prev.key)) continue;
     if (listing.truncated !== undefined || listing.window === true) {
       items.push(prev); // the listing stopped early, or shows only a window (a mailbox): absence proves nothing
       continue;

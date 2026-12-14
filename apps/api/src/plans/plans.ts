@@ -185,6 +185,26 @@ async function bytesUnder(dir: string): Promise<number> {
   return total;
 }
 
+/**
+ * K15: a folder's size, measured at most every 30 seconds (a walk of every file), and kept current in between by what this
+ * process stores (`noteStorageAdded`). A sync of tens of thousands of files checks the plan's storage before each file without
+ * walking the whole workspace each time.
+ */
+const sizes = new Map<string, { at: number; bytes: number }>();
+const SIZE_TTL_MS = 30_000;
+async function bytesUnderCached(dir: string): Promise<number> {
+  const hit = sizes.get(dir);
+  if (hit !== undefined && Date.now() - hit.at < SIZE_TTL_MS) return hit.bytes;
+  const bytes = await bytesUnder(dir);
+  sizes.set(dir, { at: Date.now(), bytes });
+  return bytes;
+}
+/** What was just stored in a workspace counts at once toward its organisation's storage (until the next measurement). */
+export function noteStorageAdded(root: string, workspaceId: string, bytes: number): void {
+  const hit = sizes.get(join(root, workspaceId));
+  if (hit !== undefined) hit.bytes += bytes;
+}
+
 export interface Gauges {
   readonly storageBytes: number;
   readonly connectedSources: number;
@@ -198,10 +218,10 @@ export async function gauges(
   workspaceIds: readonly string[],
   activeConnections: (workspaceId: string) => Promise<number>,
 ): Promise<Gauges> {
-  let storageBytes = await bytesUnder(orgDir(root, org.orgId));
+  let storageBytes = await bytesUnderCached(orgDir(root, org.orgId));
   let connectedSources = 0;
   for (const w of workspaceIds) {
-    storageBytes += await bytesUnder(join(root, w));
+    storageBytes += await bytesUnderCached(join(root, w));
     connectedSources += await activeConnections(w);
   }
   return { storageBytes, connectedSources, members: org.members.length };

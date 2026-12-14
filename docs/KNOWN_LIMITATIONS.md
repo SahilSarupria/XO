@@ -74,9 +74,10 @@ Each item names the workstream that owns the fix. None is fixed by UW-0 except w
   - **Discovery is rule-based.** It recognises a list by its name and email columns, and a document collection by its folder and
     file-name words. Name matching knows a fixed list of common short forms; an unknown nickname matches only as the start of the
     first name, and the surname is always needed.
-  - **Two instances on one data directory can sync the same connection at once.** The connection's record stays consistent; at worst
-    a changed file is stored twice with the same bytes.
-  - **Large folders sync in part.** Past 2,000 files, depth 8 or 2 GiB, a sync is partial and retires nothing for being absent.
+  - **Large folders (K15).** A sync lists up to 50,000 files, 16 folders deep, 50 GiB (`XO_SYNC_MAX_*`); past a limit it is partial
+    and retires nothing for being absent. A second sync opens only files whose size or time changed. Cloud drives are listed in full
+    at each sync (their change feeds are not used yet), and one sync of a connection runs at a time across processes sharing a data
+    directory (a lease file); hosts that do not share one need the distributed lease (O2).
   - **EI's device-code cloud manager is still in memory.** It is used by no product path; cloud connections will use the UW-9
     broker instead (ADR 0038 decision 6).
 - [A10] **Residency and egress (UW-14):**

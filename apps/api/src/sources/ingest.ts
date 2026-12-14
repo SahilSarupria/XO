@@ -3,6 +3,7 @@
  * (source-connections/sync.ts) all come through here, so every file gets the same checks at the door, the same ingest-time
  * measurements and the same audit entry, however it arrived.
  */
+import { noteStorageAdded } from '../plans/plans.js';
 import { checkStorage } from '../plans/enforce.js';
 import { createHash } from 'node:crypto';
 import { MimeError, parseEmail, tabularFromCsv, tabularFromXlsx } from '@xo/compiler';
@@ -181,6 +182,8 @@ export async function storeSourceBytes(
     await removeSources(ctx, children);
     throw created.error;
   }
+  // K15: counts toward the organisation's storage at once (the next measurement walks the folder again)
+  noteStorageAdded(ctx.dataConfig.dataRootDir, workspace.workspaceId, bytes.length);
   await ctx.audit({
     event:
       origin.kind === 'url'

@@ -44,7 +44,8 @@ const GRAPH = 'https://graph.microsoft.com/v1.0';
 const DRIVE_V3 = 'https://www.googleapis.com/drive/v3';
 /** Google's limit on exported Docs and Sheets. */
 export const GOOGLE_EXPORT_MAX_BYTES = 10 * 1024 * 1024;
-const MAX_PAGES = 200;
+/** K15: enough pages (200 entries each) for the largest listing the limits allow, folders included. */
+const MAX_PAGES = 5000;
 
 const hostMatches = (host: string, patterns: readonly string[]): boolean =>
   patterns.some((p) => (p.startsWith('*.') ? host.endsWith(p.slice(1)) && host.length > p.length - 1 : host === p));

@@ -136,16 +136,23 @@ export async function runDueSchedules(deps: SchedulerDeps, now: Date): Promise<{
         if (c.retiredAt !== undefined || c.paused || c.sync.mode !== 'interval' || c.kind === 'agent_folder') continue;
         const last = c.lastSync !== undefined ? Date.parse(c.lastSync.at) : 0;
         if (now.getTime() - last < c.sync.everyMinutes * 60_000) continue;
-        const synced = await syncConnection(
-          {
-            workspace: ws.value,
-            dataConfig: deps.dataConfig,
-            readerFor: (x) => readerFor({ workspace: ws.value, dataConfig: deps.dataConfig, env: deps.env ?? process.env }, x),
-            actor: { identityId: 'source-sync', kind: 'system' },
-          },
-          c.connectionId,
-          now,
-        );
+        let synced;
+        try {
+          synced = await syncConnection(
+            {
+              workspace: ws.value,
+              dataConfig: deps.dataConfig,
+              readerFor: (x) => readerFor({ workspace: ws.value, dataConfig: deps.dataConfig, env: deps.env ?? process.env }, x),
+              actor: { identityId: 'source-sync', kind: 'system' },
+            },
+            c.connectionId,
+            now,
+          );
+        } catch (cause) {
+          // K15: another process is syncing it now: its turn comes at the next tick; other connections go on
+          deps.log?.(`scheduler: ${c.connectionId} in ${id} not synced: ${cause instanceof Error ? cause.message : String(cause)}`);
+          continue;
+        }
         arrived += (synced.lastSync?.added ?? 0) + (synced.lastSync?.changed ?? 0);
       }
       // Phase 2.1 (ADR 0075): new documents arrived, so every installed extension takes them in (route, read, record, match,
