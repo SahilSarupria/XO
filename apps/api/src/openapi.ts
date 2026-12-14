@@ -1719,6 +1719,29 @@ export const openApiDocument = {
         },
       },
     },
+    '/workspaces/{workspaceId}/constructed-workflows/{workflowId}/runs/{runId}/explain': {
+      get: {
+        summary:
+          'Every decision and every row left out of a run, in plain words, with the facts, XO version, rules and organisation rule it went by (V3; read)',
+        'x-xo-permission': 'read',
+        parameters: [
+          { name: 'workspaceId', in: 'path', required: true, schema: { type: 'string' } },
+          { name: 'workflowId', in: 'path', required: true, schema: { type: 'string' } },
+          { name: 'runId', in: 'path', required: true, schema: { type: 'string' } },
+          { name: 'row', in: 'query', required: false, schema: { type: 'integer' } },
+          { name: 'from', in: 'query', required: false, schema: { type: 'integer' } },
+          { name: 'limit', in: 'query', required: false, schema: { type: 'integer' } },
+        ],
+        responses: {
+          '200': {
+            description:
+              '{ runId, rows: [{ row, label, decisions: [{ step, xo, decided, withheld?, answer, because, facts, rules, policy? }], leftOut?, evidence }], total, next? }',
+          },
+          '400': { description: 'Not a run id, or a row number out of range' },
+          '404': { description: 'No such run' },
+        },
+      },
+    },
     '/workspaces/{workspaceId}/tasks': {
       get: {
         summary:

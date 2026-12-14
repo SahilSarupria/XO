@@ -127,6 +127,48 @@ async function readRun(c: PlanContext, workflowId: string, runId: string): Promi
     return { added: {}, reads: {} };
   }
 }
+/** V3: one line per row a decision step worked on: what it said and why, in plain words, and what it went by. */
+export interface RowExplanation {
+  readonly row: number;
+  readonly use: string;
+  readonly step: string;
+  readonly xo: string;
+  readonly decided: boolean;
+  readonly withheld?: string;
+  readonly answer: Readonly<Record<string, string>>;
+  readonly because: readonly string[];
+  readonly facts: Readonly<Record<string, string>>;
+  readonly rules: readonly string[];
+  readonly policy?: string;
+}
+const explainFile = (c: PlanContext, workflowId: string, runId: string) =>
+  runFile(c, workflowId, runId).replace(/\.json$/, '.explain.jsonl');
+
+async function appendExplanations(c: PlanContext, workflowId: string, runId: string, lines: readonly RowExplanation[]): Promise<void> {
+  if (lines.length === 0) return;
+  const f = explainFile(c, workflowId, runId);
+  await mkdir(join(f, '..'), { recursive: true });
+  await appendFile(f, lines.map((l) => JSON.stringify(l)).join('\n') + '\n');
+}
+
+/** V3: a run's explanations, for rows `from` to `from + limit` (or one row). */
+export async function readExplanations(
+  c: PlanContext,
+  workflowId: string,
+  runId: string,
+  rows: { readonly from: number; readonly limit: number },
+): Promise<RowExplanation[]> {
+  const text = await readFile(explainFile(c, workflowId, runId), 'utf8').catch(() => '');
+  // a batch done again after a restart wrote its lines again: the last line for a row and step stands
+  const by = new Map<string, RowExplanation>();
+  for (const l of text.split('\n')) {
+    if (l === '') continue;
+    const e = JSON.parse(l) as RowExplanation;
+    if (e.row >= rows.from && e.row < rows.from + rows.limit) by.set(`${e.row} ${e.use}`, e);
+  }
+  return [...by.values()].sort((a, b) => a.row - b.row || a.use.localeCompare(b.use));
+}
+
 async function writeRun(c: PlanContext, workflowId: string, runId: string, r: CapabilityRun): Promise<void> {
   const f = runFile(c, workflowId, runId);
   await mkdir(join(f, '..'), { recursive: true });
@@ -340,10 +382,24 @@ export function capabilityRuntime(
     for (let start = from?.next ?? 0; start < limit; start += DECIDE_BATCH) {
       const end = Math.min(start + DECIDE_BATCH, limit);
       const ledgerRows: { outputs: Readonly<Record<string, string>>; decided: boolean }[] = [];
+      const explained: RowExplanation[] = [];
       for (let k = start; k < end; k++) {
         const values = rowValues(run, b.batch.items, k);
         const r = decideRow(pkg, u.means.package.tree, inputsOf(u, values, b.asOf), { policies, row: values, today: b.asOf });
         ledgerRows.push({ outputs: r.outputs, decided: r.decided && r.withheld === undefined });
+        explained.push({
+          row: k,
+          use: u.id,
+          step: u.title,
+          xo: `${pkg.name}@${pkg.version}`,
+          decided: r.decided && r.withheld === undefined,
+          ...(r.withheld !== undefined ? { withheld: r.withheld } : {}),
+          answer: Object.fromEntries(Object.entries(r.outputs).filter(([h]) => h !== 'Decided by')),
+          because: r.because ?? [],
+          facts: r.facts ?? {},
+          rules: r.rules ?? [],
+          ...(r.policy !== undefined ? { policy: r.policy } : {}),
+        });
         const cols = added[String(k)] ?? {};
         // a decision not given leaves its columns blank, so a condition on it picks nothing; why is kept with the row
         for (const [out, col] of Object.entries(u.outputs)) cols[col] = r.outputs[out] ?? '';
@@ -352,6 +408,7 @@ export function capabilityRuntime(
         else withheld++;
       }
       current = { ...current, added, progress: { ...current.progress, [u.id]: { next: end, ok: decided, failed: withheld } } };
+      await appendExplanations(c, workflowId, ctx.runId, explained);
       if (end < limit) await writeRun(c, workflowId, ctx.runId, current);
       // X11: each row's decision, for the XO's quality in production (a digest of what it said, never the values); rows keep
       // their place in the run (the batch's first row), so a decision is about the same row whichever batch it came in

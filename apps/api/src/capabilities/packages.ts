@@ -8,7 +8,15 @@
  * hashed against it on every read. A design records the package version it was made with; a run refuses to decide with any other
  * version, so what a person approved is what runs.
  */
-import { evaluateSafetyRules, evaluateTree, parseSafetyRules, parseTrees, type DecisionTree, type SafetyRule } from '@xo/capability-layer';
+import {
+  describeExpression,
+  evaluateSafetyRules,
+  evaluateTree,
+  parseSafetyRules,
+  parseTrees,
+  type DecisionTree,
+  type SafetyRule,
+} from '@xo/capability-layer';
 import { headerOf, packageCapabilities, type DecisionShape, type JudgmentShape, type PackageCapabilities } from '@xo/capability-registry';
 import { ConnectorError } from '@xo/connectors';
 import { factsOfRow, policyStops, type Policy } from '../organisation/policies.js';
@@ -271,6 +279,29 @@ export interface DecisionResult {
   readonly decided: boolean;
   /** Withheld by a safety rule, or a fact missing. */
   readonly withheld?: string;
+  /** V3: why, in plain words: each condition the decision went through and whether it held. */
+  readonly because?: readonly string[];
+  /** V3: the facts it read, as the row gave them. */
+  readonly facts?: Readonly<Record<string, string>>;
+  /** V3: the XO's rules it went by, and the organisation's rule that withheld it. */
+  readonly rules?: readonly string[];
+  readonly policy?: string;
+}
+
+/** V3: the path through a decision, as a person reads it. */
+function becauseOf(
+  trace: readonly { readonly test?: string; readonly result?: boolean; readonly rule?: string; readonly detail: string }[],
+): string[] {
+  return trace.map((t) => {
+    if (t.test === undefined) return t.detail;
+    let said: string;
+    try {
+      said = describeExpression(t.test);
+    } catch {
+      said = t.test;
+    }
+    return `${said}: ${t.result === true ? 'yes' : 'no'}${t.rule !== undefined ? ` (${t.rule})` : ''}`;
+  });
 }
 
 const cell = (v: unknown): string =>
@@ -295,6 +326,7 @@ export function decide(
   const tree = pkg.trees.find((t) => t.id === treeId);
   if (tree === undefined) throw new ConnectorError('DENIED', `“${pkg.name}” no longer has this decision`, 'none');
   const facts = factsOf(tree, inputs);
+  const read = Object.fromEntries(tree.inputs.map((i) => [headerOf(i.name), inputs[i.name] ?? '']));
   const r = evaluateTree(tree, facts);
   if (!r.ok) {
     const why =
@@ -303,7 +335,7 @@ export function decide(
         : r.error === 'invalid_facts'
           ? `not decided: ${r.problems.join('; ')}`
           : `not decided: ${r.message}`;
-    return { outputs: { 'Decided by': why }, decided: false, withheld: why };
+    return { outputs: { 'Decided by': why }, decided: false, withheld: why, because: [why], facts: read };
   }
   // the organisation's rules first: they outrank every installed XO's (ADR 0094)
   const capability = pkg.capabilities.contracts.find((c) => pkg.capabilities.trees[c.id] === treeId)?.id ?? '';
@@ -313,17 +345,34 @@ export function decide(
     { ...factsOfRow(opts.row ?? {}), ...facts, ...r.output },
     opts.today,
   );
+  const because = becauseOf(r.trace);
   if (stop !== undefined) {
     const why = `withheld by ${stop.why}`;
-    return { outputs: { 'Decided by': why }, decided: false, withheld: why };
+    return {
+      outputs: { 'Decided by': why },
+      decided: false,
+      withheld: why,
+      because: [...because, why],
+      facts: read,
+      rules: r.rules,
+      policy: stop.policy.policyId,
+    };
   }
   const gate = evaluateSafetyRules(pkg.rules, { output: { ...facts, ...r.output } });
   const warnings = gate.violations.filter((v) => v.action === 'warn').map((v) => v.message);
   if (!gate.allowed) {
     const blocked = gate.violations.filter((v) => v.action === 'block').map((v) => v.message);
     const why = `withheld by ${pkg.name}’s safety rules: ${blocked.join('; ')}`;
-    if (gate.override === undefined) return { outputs: { 'Decided by': why }, decided: false, withheld: why };
-    return { outputs: { ...outputsByHeader(gate.override), 'Decided by': why }, decided: true, withheld: why };
+    if (gate.override === undefined)
+      return { outputs: { 'Decided by': why }, decided: false, withheld: why, because: [...because, why], facts: read, rules: r.rules };
+    return {
+      outputs: { ...outputsByHeader(gate.override), 'Decided by': why },
+      decided: true,
+      withheld: why,
+      because: [...because, why],
+      facts: read,
+      rules: r.rules,
+    };
   }
   return {
     outputs: {
@@ -331,6 +380,9 @@ export function decide(
       'Decided by': [`${pkg.name} ${pkg.version}`, ...r.rules, ...warnings.map((w) => `warning: ${w}`)].join('; '),
     },
     decided: true,
+    because: [...because, ...warnings.map((w) => `warning: ${w}`)],
+    facts: read,
+    rules: r.rules,
   };
 }
 

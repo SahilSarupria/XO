@@ -81,6 +81,9 @@ export interface TreeStep {
   readonly node: string;
   readonly rule?: string;
   readonly detail: string;
+  /** V3: a branch's condition and whether it held, for explaining the decision in plain words. */
+  readonly test?: string;
+  readonly result?: boolean;
 }
 
 export type TreeEvaluation =
@@ -198,6 +201,8 @@ export function evaluateTree(tree: DecisionTree, facts: Readonly<Record<string, 
           node: current,
           ...(node.rule !== undefined ? { rule: node.rule } : {}),
           detail: `${node.note ?? node.test} → ${result}`,
+          test: node.test,
+          result,
         });
         current = result ? node.then : node.else;
       } else if (node.type === 'compute') {

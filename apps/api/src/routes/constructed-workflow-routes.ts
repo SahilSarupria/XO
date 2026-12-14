@@ -1,4 +1,5 @@
 import { repinned, upgradeReports, type WorkflowUpgrade } from '../capabilities/upgrade.js';
+import { readCapabilityRun, readExplanations } from '../capabilities/operations.js';
 import { installedPackages } from '../capabilities/packages.js';
 import { listPolicies } from '../organisation/policies.js';
 import { agreeWithRun, overrideRow, xoQuality } from '../learning/xo-quality.js';
@@ -1379,6 +1380,62 @@ export function registerConstructedWorkflowRoutes(
       },
     });
     return json(200, { workflowId: wf.workflowId, package: report.package, from: report.from, to: report.to, digest: next.digest });
+  });
+
+  // V3: every decision and every row left out of a run, in plain words, with what it went by
+  router.get('/workspaces/:workspaceId/constructed-workflows/:workflowId/runs/:runId/explain', async (req) => {
+    const w = await requireOwnedWorkspace(req, workspaceStore);
+    await requirePermission(req, w, 'read', dataConfig);
+    const wf = await constructedWorkflowsStore(w, dataConfig).get(req.params['workflowId'] ?? '');
+    const runId = req.params['runId'] ?? '';
+    if (!/^run_[0-9a-f]{8,64}$/.test(runId)) bad('a run id');
+    const num = (name: string, d: number, max: number) => {
+      const v = req.query.get(name);
+      const n = v === null ? d : Number(v);
+      if (!Number.isInteger(n) || n < 0 || n > max) bad(`"${name}" is a whole number up to ${max}`);
+      return n;
+    };
+    const row = req.query.get('row');
+    const from = row !== null ? num('row', 0, 200_000) : num('from', 0, 200_000);
+    const limit = row !== null ? 1 : Math.max(1, num('limit', 100, 1000));
+    const c = planContext(w, callerIdentityId(req));
+    const batch = await readBatchOf(c, wf.workflowId, runId).catch(() => undefined);
+    if (batch === undefined) throw new NotFoundError(`no run ${runId} of this workflow`);
+    const run = await readCapabilityRun(c, wf.workflowId, runId);
+    const lines = await readExplanations(c, wf.workflowId, runId, { from, limit });
+    const rows = new Map<number, Record<string, unknown>>();
+    const item = (k: number) => {
+      let r = rows.get(k);
+      if (r === undefined) {
+        const it = batch.batch.items[k];
+        r = {
+          row: k,
+          label: it?.label ?? `row ${k + 1}`,
+          decisions: [] as unknown[],
+          // what the row came from: its attached files, by id (open them with GET /workspaces/:id/sources/:sourceId)
+          evidence: { files: (it?.files ?? []).map((f) => ({ sourceId: f.sourceId, name: f.name })) },
+        };
+        rows.set(k, r);
+      }
+      return r;
+    };
+    for (const e of lines) (item(e.row)['decisions'] as unknown[]).push(e);
+    // rows left out of a change, each with its reason
+    const left = (run.left ?? []).filter((l) => {
+      const k = batch.batch.items.findIndex((i) => i.label === l.label);
+      return k >= from && k < from + limit;
+    });
+    for (const l of left) {
+      const k = batch.batch.items.findIndex((i) => i.label === l.label);
+      const r = item(k);
+      r['leftOut'] = [...((r['leftOut'] as unknown[]) ?? []), { step: l.use, why: l.why }];
+    }
+    return json(200, {
+      runId,
+      rows: [...rows.values()].sort((a, b) => (a['row'] as number) - (b['row'] as number)),
+      total: batch.batch.items.length,
+      ...(row === null && from + limit < batch.batch.items.length ? { next: from + limit } : {}),
+    });
   });
 
   // V9: the caller's tasks: every approval they may decide now, with who has it and when it is due, soonest first

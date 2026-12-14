@@ -320,6 +320,35 @@ test('an application and a professional XO plug into one organisation: decide, a
         assert.deepEqual(unknownFact, { runs: 1, checked: 7, wouldStop: 0, couldNotCheck: 7 });
         assert.equal((await server.request('GET', `${base}/organisation/policies`)).status, 200);
 
+        // V3: every decision and withheld row in plain words, with what it went by
+        type Ex = {
+          rows: {
+            label: string;
+            decisions: {
+              decided: boolean;
+              withheld?: string;
+              because: string[];
+              facts: Record<string, string>;
+              xo: string;
+              rules: string[];
+            }[];
+          }[];
+          total: number;
+        };
+        const ex = await server.request('GET', `${W}/runs/${a.runId}/explain`);
+        assert.equal(ex.status, 200, ex.bodyText);
+        const exv = ex.json<Ex>();
+        assert.equal(exv.rows.length, exv.total);
+        const asha = exv.rows.find((r) => /Asha Rao/.test(r.label))!.decisions[0]!;
+        assert.equal(asha.decided, true);
+        assert.equal(asha.xo, 'renewal_desk@1.2.0');
+        assert.ok(asha.because.includes('claims last year is at most 2: yes (R2 claims limit)'), JSON.stringify(asha.because));
+        assert.ok(Object.keys(asha.facts).length > 0);
+        const dina = exv.rows.find((r) => /Dina/.test(r.label))!.decisions[0]!;
+        assert.equal(dina.decided, false);
+        assert.match(dina.withheld ?? '', /never renewed automatically/);
+        assert.equal((await server.request('GET', `${W}/runs/${a.runId}/explain?row=0`)).json<Ex>().rows.length, 1);
+
         // X11: the XO's five row decisions are counted; the withheld one is an abstention, the approval agrees with the rest
         const q1 = (await server.request('GET', `${base}/xo-quality`)).json<{
           xos: { xo: string; last: { decisions: number; abstained: number; agreed: number; overridden: number } }[];
