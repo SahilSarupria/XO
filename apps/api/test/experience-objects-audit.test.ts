@@ -165,10 +165,18 @@ test('A, B, D: pinned decisions, the organisation’s rules first, upgrades that
         xos = (await t.server.request('GET', `${t.base}/xos`)).json<Xos>();
         assert.equal(xos.xos[0]!.version, '1.3.0');
         assert.equal(xos.xos[0]!.workflows[0]!.current, false, 'the workflow was approved with 1.2.0');
-        const stale = (await t.server.request('POST', `${t.base}/constructed-workflows/${wf1}/runs`, {})).json<{ run: Run }>().run;
-        assert.notEqual(stale.state, 'waiting', 'the decision step refuses to run with a version no one approved');
-        assert.notEqual(stale.state, 'completed');
+        // X10: the workflow keeps deciding with the 1.2.0 it was approved with (still installed beside 1.3.0) until a person
+        // upgrades it after seeing what changes; nothing new to do, so nothing more is created
+        const pinned = (await t.server.request('POST', `${t.base}/constructed-workflows/${wf1}/runs`, {})).json<{ run: Run }>().run;
+        assert.equal(pinned.state, 'completed', JSON.stringify(pinned));
         assert.deepEqual(desk.state.posts, ['P-1001'], 'nothing more was created');
+        const waitingUpgrade = (await t.server.request('GET', `${t.base}/constructed-workflows/${wf1}/upgrade`)).json<{
+          upgrades: { from: string; to: string }[];
+        }>().upgrades;
+        assert.deepEqual(
+          waitingUpgrade.map((u) => [u.from, u.to]),
+          [['1.2.0', '1.3.0']],
+        );
         const d2 = await t.design(GOAL);
         assert.equal(d2.trace.capabilities!.uses[0]!.means.package?.version, '1.3.0', 'a new design uses the new version');
 

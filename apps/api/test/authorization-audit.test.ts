@@ -36,6 +36,10 @@ const OPEN_TO_ANY_MEMBER: Readonly<Record<string, string>> = {
   'POST /workspaces/{workspaceId}/intelligence/conversations/{conversationId}/messages/{messageId}/feedback':
     'files a feedback claim in the review queue; changes no answer or knowledge',
   'POST /workspaces/{workspaceId}/notifications/read': 'moves the caller’s own read marker',
+  'POST /workspaces/{workspaceId}/organisation/policies/simulate':
+    'a read (V6): a rule is tried on past runs the caller may read; the rule is not stated and nothing changes (application-xo.test.ts)',
+  'POST /workspaces/{workspaceId}/library/installs/preview':
+    'a read (X10): what installing a version would change for each workflow, by a dry run; nothing is installed or changed (application-xo.test.ts)',
   'POST /workspaces/{workspaceId}/workflow-definitions/validate': 'pure analysis; stores nothing',
   'POST /workspaces/{workspaceId}/capabilities/discover':
     'ADR 0092: pure analysis of a goal against the capability contracts and the workspace’s means; builds nothing, stores nothing, calls no outside system (capabilities.test.ts)',
