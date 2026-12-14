@@ -163,7 +163,14 @@ test('a Viewer chatting changes nothing outside the chat and audit stores: no ap
 
     const changed = [...after.keys()].filter((k) => before.get(k) !== after.get(k)).concat([...before.keys()].filter((k) => !after.has(k)));
     // ADR 0087: a value chat protected from a hosted model is kept in chat's own token vault, so the reply can show it again
-    const outside = changed.filter((k) => !k.startsWith('state/chats/') && !k.startsWith('audit/') && !k.startsWith('token-vaults/chat-'));
+    // O6: each model call is metered (counts only) in the workspace's usage
+    const outside = changed.filter(
+      (k) =>
+        !k.startsWith('state/chats/') &&
+        !k.startsWith('audit/') &&
+        !k.startsWith('token-vaults/chat-') &&
+        !k.startsWith('state/model-usage/'),
+    );
     assert.deepEqual(outside, [], 'chat wrote outside its own thread and the audit log');
     assert.equal((await server.request('GET', `${base}/executions`)).json<{ executions: unknown[] }>().executions.length, 0);
     assert.equal((await server.request('GET', `${base}/sources`)).json<{ sources: unknown[] }>().sources.length, 0);
