@@ -1,5 +1,5 @@
 import { createHash, randomBytes, sign as edSign } from 'node:crypto';
-import { mkdir, readFile, readdir, rename, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, readdir, rename, rm, stat, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { ErrorCode, NotFoundError, XoError } from '@xo/errors';
 import { canonicalJson, type WorkflowComponent } from '@xo/workflow-ir';
@@ -469,6 +469,58 @@ export class BatchStore {
 
   async consumedBy(approvalId: string): Promise<ConsumedRecord | undefined> {
     return ID.test(approvalId) ? readJson<ConsumedRecord>(join(this.dir, 'consumed', `${approvalId}.json`)) : undefined;
+  }
+
+  /**
+   * RT7 — housekeeping. What a run started with is evidence and is kept (a used approval, its preview, its consumed record). What
+   * nothing can use any more goes:
+   *   - a preview never approved, a week after it expired (with any request for changes on it);
+   *   - an approval never used, 30 days after it expired (with its preview, its id index and any revocation);
+   *   - the scratch journals of previews (normally removed at once), a day old.
+   */
+  async sweep(
+    now: Date,
+    o: { readonly unapprovedAfterMs?: number; readonly unusedAfterMs?: number } = {},
+  ): Promise<{ previews: number; approvals: number; scratch: number }> {
+    const unapproved = o.unapprovedAfterMs ?? 7 * 86_400_000;
+    const unused = o.unusedAfterMs ?? 30 * 86_400_000;
+    let previews = 0;
+    let approvals = 0;
+    let scratch = 0;
+    for (const p of await this.listPreviews()) {
+      const expired = Date.parse(p.expiresAt);
+      if (!Number.isFinite(expired)) continue;
+      const approval = await this.getApprovalOfPreview(p.previewId);
+      if (approval === undefined) {
+        if (now.getTime() - expired < unapproved) continue;
+        await rm(join(this.dir, 'previews', `${p.previewId}.json`), { force: true });
+        await rm(join(this.dir, 'changes', `${p.previewId}.json`), { force: true });
+        previews++;
+        continue;
+      }
+      const approvalId = approval.payload.approvalId;
+      if ((await this.consumedBy(approvalId)) !== undefined) continue; // a run used it: evidence, kept
+      const approvalExpired = Date.parse(approval.payload.expiresAt);
+      if (!Number.isFinite(approvalExpired) || now.getTime() - Math.max(expired, approvalExpired) < unused) continue;
+      for (const f of [
+        join(this.dir, 'approvals', `${p.previewId}.json`),
+        join(this.dir, 'approval-ids', `${approvalId}.json`),
+        join(this.dir, 'revoked', `${approvalId}.json`),
+        join(this.dir, 'previews', `${p.previewId}.json`),
+        join(this.dir, 'changes', `${p.previewId}.json`),
+      ])
+        await rm(f, { force: true });
+      approvals++;
+    }
+    for (const n of await readdir(join(this.dir, 'scratch')).catch(() => [] as string[])) {
+      const d = join(this.dir, 'scratch', n);
+      const st = await stat(d).catch(() => undefined);
+      if (st !== undefined && now.getTime() - st.mtimeMs > 86_400_000) {
+        await rm(d, { recursive: true, force: true });
+        scratch++;
+      }
+    }
+    return { previews, approvals, scratch };
   }
 }
 

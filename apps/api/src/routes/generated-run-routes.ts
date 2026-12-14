@@ -1727,7 +1727,8 @@ export async function controlInbox(
       push(batches, { ...r.entry, preparedByYou: r.entry['createdBy'] === actorId });
     }
     const store = new RunStore(dir);
-    const ids = await store.list().catch(() => [] as string[]);
+    // RT7: only the runs still open (an index the journal keeps), not every run the definition ever had
+    const ids = await store.listOpen().catch(() => [] as string[]);
     if (ids.length === 0) continue;
     const itemOf = async (runId: string): Promise<Record<string, unknown>> => {
       if (!runId.startsWith('fe_')) return {};
@@ -1758,12 +1759,13 @@ export async function controlInbox(
         return m;
       })());
     for (const runId of ids) {
-      const perRun = await cache.memo<{ steps: Record<string, unknown>[]; attention: Record<string, unknown>[] }>(
+      const perRun = await cache.memo<{ steps: Record<string, unknown>[]; attention: Record<string, unknown>[]; finished?: boolean }>(
         `${definitionId}/runs/${runId}`,
         await folderIdentity(join(dir, runId)),
         async () => {
           const attn: Record<string, unknown>[] = [];
-          for (const e of effectsOf(await store.read(runId).catch(() => [])))
+          const journal = await store.read(runId).catch(() => []);
+          for (const e of effectsOf(journal))
             if (e.state === 'outcome_unknown' || e.state === 'reconciliation_required')
               attn.push({
                 ...named,
@@ -1776,9 +1778,14 @@ export async function controlInbox(
                 intentAt: e.intentAt,
                 detail: e.detail,
               });
-          return { steps: (await approvalsByRun()).get(runId) ?? [], attention: attn };
+          return { steps: (await approvalsByRun()).get(runId) ?? [], attention: attn, finished: journal.at(-1)?.type === 'run_finished' };
         },
       );
+      // RT7: a finished run with nothing left for anyone leaves the open list (an escalated one once it is reconciled)
+      if (perRun.finished === true && perRun.steps.length === 0 && perRun.attention.length === 0) {
+        await store.settle(runId).catch(() => undefined);
+        continue;
+      }
       for (const st of perRun.steps) {
         // Who a step is delegated to is read fresh: it can change without the run changing.
         const d = await readDelegation(dir, String(st['approvalId']));

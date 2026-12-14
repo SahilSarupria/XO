@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { canonicalJson } from '@xo/capability-layer';
 import type { Anchor, AnchorSink } from './anchor.js';
 import { acquireEngineLock, type LockHandle } from './lock.js';
-import { HashChainLedger } from './ledger.js';
+import { CHECKPOINT, HashChainLedger } from './ledger.js';
 import type { EmitResult, Trigger, TriggerEvent } from './triggers.js';
 
 export type Disposition = 'completed' | 'needs_human' | 'rejected';
@@ -55,6 +55,8 @@ export interface EngineOptions {
   readonly anchors?: { readonly sinks: readonly AnchorSink[]; readonly everyEntries?: number };
   /** Write each outcome to `outbox/<lane>/` (default true). A host that records outcomes itself turns it off so nothing piles up. */
   readonly outbox?: boolean;
+  /** RT7: when the ledger is compacted (see `compactIfDue`). */
+  readonly compaction?: { readonly afterEntries?: number; readonly keepKeysDays?: number; readonly keepArchives?: number };
 }
 
 interface Job {
@@ -84,6 +86,7 @@ export class AutomationEngine {
   private stopped = true;
   private lockHandle: LockHandle | undefined;
   private lastAnchoredSeq = 0;
+  private compacting = false;
   private readonly recent = new Map<string, number[]>();
   private idleWaiters: (() => void)[] = [];
   private readonly sleep: (ms: number) => Promise<void>;
@@ -121,8 +124,13 @@ export class AutomationEngine {
       this.lockHandle = undefined;
       throw e;
     }
-    for (const e of this.ledger.entries()) if (e.type === 'job.accepted') this.seen.add((e.data as { key: string }).key);
+    for (const e of this.ledger.entries()) {
+      if (e.type === 'job.accepted') this.seen.add((e.data as { key: string }).key);
+      // RT7: keys carried over by a compaction
+      if (e.type === CHECKPOINT) for (const [k] of (e.data as { keys?: [string, string][] }).keys ?? []) this.seen.add(k);
+    }
     this.stopped = false;
+    await this.compactIfDue();
     await this.ledger.append('engine.started', { workflows: this.opts.workflows.map((w) => w.id) });
     await this.recover();
     for (const wf of this.opts.workflows) for (const t of wf.triggers) await t.start((ev) => this.acceptTracked(wf, ev));
@@ -146,6 +154,41 @@ export class AutomationEngine {
       } catch {
         await rename(join(dir, f), join(dir, `${f}.corrupt`)).catch(() => undefined);
       }
+    }
+  }
+
+  /**
+   * RT7: once the ledger holds `compactAfterEntries` entries (default 50,000), its entries are archived under `ledger-archive/`
+   * and it starts again with a checkpoint that continues the chain and carries every idempotency key accepted in the last
+   * `keepKeysDays` (default 90), so at-most-once still holds for them. The newest `keepArchives` archives (default 12) are kept.
+   * Checked at start and after every settled job. Returns whether it compacted.
+   */
+  async compactIfDue(): Promise<boolean> {
+    if (this.compacting || this.ledger.entries().length < (this.opts.compaction?.afterEntries ?? 50_000)) return false;
+    this.compacting = true;
+    try {
+      const since = this.now().getTime() - (this.opts.compaction?.keepKeysDays ?? 90) * 86_400_000;
+      const archiveDir = join(this.opts.dir, 'ledger-archive');
+      await this.ledger.compact(
+        (all) => {
+          const keys = new Map<string, string>();
+          for (const e of all) {
+            if (e.type === CHECKPOINT)
+              for (const [k, at] of (e.data as { keys?: [string, string][] }).keys ?? []) if (Date.parse(at) >= since) keys.set(k, at);
+            if (e.type === 'job.accepted' && Date.parse(e.ts) >= since) keys.set((e.data as { key: string }).key, e.ts);
+          }
+          return { keys: [...keys.entries()], counters: { ...this.counters } };
+        },
+        (first, last) => join(archiveDir, `ledger.${String(first).padStart(12, '0')}-${String(last).padStart(12, '0')}.jsonl`),
+      );
+      const archives = (await readdir(archiveDir).catch(() => [] as string[]))
+        .filter((n) => /^ledger\.\d{12}-\d{12}\.jsonl$/.test(n))
+        .sort();
+      for (const old of archives.slice(0, Math.max(0, archives.length - (this.opts.compaction?.keepArchives ?? 12))))
+        await rm(join(archiveDir, old), { force: true });
+      return true;
+    } finally {
+      this.compacting = false;
     }
   }
 
@@ -259,6 +302,7 @@ export class AutomationEngine {
         await rm(join(this.opts.dir, 'state/pending', `${job.runId}.json`), { force: true });
         this.counters.completed++;
         await this.maybeAnchor();
+        await this.compactIfDue().catch(() => false);
         await job.event.onSettled?.('completed');
         return;
       } catch (e) {
@@ -280,6 +324,7 @@ export class AutomationEngine {
     await rm(join(this.opts.dir, 'state/pending', `${job.runId}.json`), { force: true });
     this.counters.failed++;
     await this.maybeAnchor();
+    await this.compactIfDue().catch(() => false);
     await job.event.onSettled?.('failed');
   }
 

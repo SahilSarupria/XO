@@ -1,4 +1,4 @@
-import { mkdir, open, readdir, readFile, rename, stat } from 'node:fs/promises';
+import { mkdir, open, readdir, readFile, rename, stat, unlink, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { canonicalJson, sha256Hex } from '@xo/workflow-ir';
 
@@ -146,13 +146,18 @@ export class RunStore implements RunStoreLike {
   /** At-most-once acceptance: creates the run directory atomically. Returns false if the run already exists. */
   async create(runId: string): Promise<boolean> {
     await mkdir(this.dir, { recursive: true });
+    const path = this.path(runId);
     try {
-      await mkdir(this.path(runId));
-      return true;
+      await mkdir(path);
     } catch (e) {
-      if ((e as NodeJS.ErrnoException).code === 'EEXIST') return false;
-      throw e;
+      if ((e as NodeJS.ErrnoException).code !== 'EEXIST') throw e;
+      // a directory with no entry yet (a crash between acceptance and the first entry) is recovered by a start: list it again
+      if ((await this.window(runId, 1).catch(() => [] as JournalEntry[])).length === 0) await this.markOpen(runId);
+      return false;
     }
+    // RT7: an open run is listed in `.open/` until it finishes
+    await this.markOpen(runId);
+    return true;
   }
 
   async append(runId: string, type: string, data: Readonly<Record<string, unknown>>): Promise<JournalEntry> {
@@ -184,7 +189,53 @@ export class RunStore implements RunStoreLike {
       await fh.close();
     }
     this.setTail(runId, { seq: entry.seq, hash: entry.hash });
+    // RT7: a finished run leaves the open list, except an escalated one (a person may still have to reconcile it: its reader
+    // settles it once nothing is left to do, `settle`)
+    if (type === 'run_finished' && data['state'] !== 'escalated') await this.settle(runId);
     return entry;
+  }
+
+  private openDir(): string {
+    return join(this.dir, '.open');
+  }
+  private async markOpen(runId: string): Promise<void> {
+    await mkdir(this.openDir(), { recursive: true });
+    await writeFile(join(this.openDir(), runId), '');
+  }
+
+  /** RT7: takes a run off the open list (it is finished and nothing about it waits for anyone). Its journal is untouched. */
+  async settle(runId: string): Promise<void> {
+    if (!RUN_ID.test(runId)) return;
+    await unlink(join(this.openDir(), runId)).catch((e: NodeJS.ErrnoException) => {
+      if (e.code !== 'ENOENT') throw e;
+    });
+  }
+
+  /**
+   * RT7: the runs that are not finished (or finished escalated and not yet settled), without walking every run. A store written
+   * before the list existed builds it once from the journals.
+   */
+  async listOpen(): Promise<string[]> {
+    const sentinel = join(this.openDir(), '.complete');
+    let built = true;
+    try {
+      await stat(sentinel);
+    } catch {
+      built = false;
+    }
+    if (!built) {
+      for (const id of await this.list()) {
+        const last = (await this.window(id, 1).catch(() => [] as JournalEntry[])).at(-1);
+        if (last?.type !== 'run_finished' || last.data['state'] === 'escalated') await this.markOpen(id);
+      }
+      await mkdir(this.openDir(), { recursive: true });
+      await writeFile(sentinel, '');
+    }
+    try {
+      return (await readdir(this.openDir())).filter((n) => RUN_ID.test(n)).sort();
+    } catch {
+      return [];
+    }
   }
 
   /** Truncates a torn final line (crash mid-append) so the next append starts on a clean line boundary. */

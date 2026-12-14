@@ -483,10 +483,46 @@ export async function tickWithLease(
   await deliverEvents(deps, now).catch((cause: unknown) => {
     deps.log?.(`scheduler: events not delivered: ${cause instanceof Error ? cause.message : String(cause)}`);
   });
+  // RT7: once a day, previews and approvals nothing can use any more are swept
+  await housekeeping(deps, now).catch((cause: unknown) => {
+    deps.log?.(`scheduler: housekeeping not done: ${cause instanceof Error ? cause.message : String(cause)}`);
+  });
   // ADR 0097: constructed runs nobody is driving (a process ended mid-step) are picked up, on the first tick this process holds
   // the lease and every few minutes after; in the background, so a long run being picked up never holds back a schedule
   recoverInBackground(deps, lease.holder, now);
   return { started: r.started + plans, skipped: r.skipped };
+}
+
+/**
+ * RT7: housekeeping, once a day per data directory: every generated workflow's batch previews and approvals that nothing can
+ * use any more (`BatchStore.sweep`: a used approval and its preview are evidence and stay). Returns what was removed.
+ */
+const lastHousekeeping = new Map<string, number>();
+export async function housekeeping(
+  deps: Pick<SchedulerDeps, 'dataConfig' | 'log'>,
+  now: Date,
+  force = false,
+): Promise<{ previews: number; approvals: number; scratch: number } | undefined> {
+  const root = deps.dataConfig.dataRootDir;
+  if (!force && now.getTime() - (lastHousekeeping.get(root) ?? 0) < 86_400_000) return undefined;
+  lastHousekeeping.set(root, now.getTime());
+  const { BatchStore, batchDir } = await import('../approvals/batch-approval.js');
+  const total = { previews: 0, approvals: 0, scratch: 0 };
+  const dirs = await readdir(root).catch(() => [] as string[]);
+  for (const id of dirs.filter(isValidWorkspaceId)) {
+    const base = join(root, id, 'generated-runs');
+    for (const def of await readdir(base).catch(() => [] as string[])) {
+      try {
+        const r = await new BatchStore(batchDir(join(base, def))).sweep(now);
+        total.previews += r.previews;
+        total.approvals += r.approvals;
+        total.scratch += r.scratch;
+      } catch (cause) {
+        deps.log?.(`housekeeping: ${id}/${def}: ${cause instanceof Error ? cause.message : String(cause)}`);
+      }
+    }
+  }
+  return total;
 }
 
 /** D4: each workspace with an event subscription: deliver what is due, then sweep its outbox once an hour. */

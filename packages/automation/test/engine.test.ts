@@ -98,6 +98,48 @@ describe('AutomationEngine', () => {
     assert.equal((await HashChainLedger.verifyFile(join(dir, 'ledger.jsonl'))).ok, true);
   });
 
+  it('RT7: compacts the ledger on schedule, keeps at-most-once for recent keys across a restart, and keeps the chain', async () => {
+    const dir = await tmp();
+    let runs = 0;
+    let now = Date.parse('2026-12-01T00:00:00Z');
+    const mk = (t: ManualTrigger) =>
+      new AutomationEngine({
+        dir,
+        sleep: noSleep,
+        now: () => new Date(now),
+        compaction: { afterEntries: 20, keepKeysDays: 30, keepArchives: 2 },
+        workflows: [{ id: 'w', triggers: [t], run: async () => (runs++, ok()) }],
+      });
+    const t1 = new ManualTrigger();
+    const e1 = mk(t1);
+    await e1.start();
+    await t1.fire('old');
+    await e1.idle();
+    now += 40 * 86_400_000; // 'old' is now past the keep window
+    for (let i = 0; i < 12; i++) await t1.fire(`k${i}`);
+    await e1.idle();
+    await e1.stop();
+    const live = (await readFile(join(dir, 'ledger.jsonl'), 'utf8')).trim().split('\n');
+    assert.ok(live.length <= 21, `compacted: ${live.length} entries left`);
+    assert.equal(JSON.parse(live[0]!).type, 'ledger.checkpoint');
+    assert.equal((await HashChainLedger.verifyFile(join(dir, 'ledger.jsonl'))).ok, true, 'the live part verifies from its checkpoint');
+    const archives = (await readdir(join(dir, 'ledger-archive'))).sort();
+    assert.ok(archives.length >= 1 && archives.length <= 2, archives.join(','));
+    for (const a of archives) assert.equal((await HashChainLedger.verifyFile(join(dir, 'ledger-archive', a))).ok, true, a);
+    // the archive's last hash is what the checkpoint continues
+    const lastArchived = (await readFile(join(dir, 'ledger-archive', archives.at(-1)!), 'utf8')).trim().split('\n').at(-1)!;
+    assert.equal(JSON.parse(live[0]!).prev, JSON.parse(lastArchived).hash);
+
+    const t2 = new ManualTrigger();
+    const e2 = mk(t2);
+    await e2.start();
+    assert.equal((await t2.fire('k3')).duplicate, true, 'a recent key still runs at most once after compaction and a restart');
+    assert.equal((await t2.fire('old')).accepted, true, 'a key past the keep window is forgotten');
+    await e2.idle();
+    await e2.stop();
+    assert.equal(runs, 14);
+  });
+
   it('retries transient failures with backoff, then dead-letters; permanent errors skip retries', async () => {
     const dir = await tmp();
     const t = new ManualTrigger();

@@ -70,8 +70,11 @@ export function verifyAgainstAnchors(entries: readonly LedgerEntry[], anchors: r
   const problems: string[] = [];
   const chain = verifyEntries(entries);
   if (!chain.ok) problems.push(`chain invalid at entry ${chain.brokenAt}: ${chain.reason}`);
+  // RT7: a compacted ledger starts at its checkpoint; anchors before it are checked against the archive, not here
+  const first = entries[0]?.seq ?? 1;
   for (const a of anchors) {
-    const e = entries[a.seq - 1];
+    if (a.seq < first) continue;
+    const e = entries[a.seq - first];
     if (e === undefined) problems.push(`anchor at seq ${a.seq} is beyond the ledger's end (${entries.length}) — ledger truncated`);
     else if (e.hash !== a.hash) problems.push(`anchor at seq ${a.seq} does not match the ledger — history was rewritten`);
   }
