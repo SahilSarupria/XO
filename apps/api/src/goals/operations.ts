@@ -427,7 +427,15 @@ export function planOperations(c: PlanContext, workflowId: string, stored: AnyBo
           ? { event: Object.fromEntries(Object.entries(started.fields).map(([k, v]) => [k, v === null ? '' : String(v)])) }
           : {}),
         ...(c.providerFor !== undefined && plan.stages.some((s) => s.op === 'judge')
-          ? { judge: modelJudge({ workspace: c.workspace, dataConfig: c.dataConfig, env: c.env, providerFor: c.providerFor }) }
+          ? {
+              judge: modelJudge({
+                workspace: c.workspace,
+                dataConfig: c.dataConfig,
+                env: c.env,
+                providerFor: c.providerFor,
+                runId: ctx.runId,
+              }),
+            }
           : {}),
         ...(seen !== undefined ? { seen } : {}),
         members,

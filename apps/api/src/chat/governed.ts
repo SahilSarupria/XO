@@ -60,6 +60,8 @@ export interface GovernedCall {
   readonly temperature?: number;
   /** Why the call is made, for the vault scope and the audit: `chat`, `ask`. */
   readonly purpose: string;
+  /** O6/G5: the run it is made for, so its tokens and cost are counted against that run. */
+  readonly runId?: string;
 }
 
 export interface GovernedResult {
@@ -192,6 +194,7 @@ export async function governedText(deps: GovernedDeps, call: GovernedCall): Prom
         provider: choice.provider,
         model: res.modelUsed,
         usage: res.usage,
+        ...(call.runId !== undefined ? { runId: call.runId } : {}),
       });
       const text = res.text.trim();
       if (text === '') {

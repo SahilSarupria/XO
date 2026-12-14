@@ -15,6 +15,8 @@
 import { asPipeline, type AnyBoundPlan } from '@xo/understanding';
 import { capabilityLedger, readCapabilityRun } from '../capabilities/operations.js';
 import { messageEvents, readBatch, type PlanContext } from './operations.js';
+import { divergence, type DesignEstimate } from './estimate.js';
+import { workspaceModelUsage } from '../plans/model-usage.js';
 
 export interface GoalOutcome {
   readonly goal: string;
@@ -35,6 +37,20 @@ export interface GoalOutcome {
     readonly action: 'retry' | 'fix_and_run_again' | 'check_other_side' | 'schedule' | 'none';
     readonly say: string;
   }[];
+  /** G5: the design's estimate beside what this run measured, and the largest divergence (0.3 is 30%). */
+  readonly estimate?: {
+    readonly estimated: EstimateFigures;
+    readonly measured: EstimateFigures;
+    readonly divergence: number;
+    readonly within30Percent: boolean;
+  };
+}
+
+export interface EstimateFigures {
+  readonly emails: number;
+  readonly externalCalls: number;
+  readonly modelCalls: number;
+  readonly modelTokens: number;
 }
 
 const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
@@ -58,7 +74,11 @@ export function nounOf(plan: AnyBoundPlan): string {
 
 export async function goalOutcome(
   c: PlanContext,
-  workflow: { readonly workflowId: string; readonly goal: string; readonly trace: { readonly plan?: AnyBoundPlan } },
+  workflow: {
+    readonly workflowId: string;
+    readonly goal: string;
+    readonly trace: { readonly plan?: AnyBoundPlan; readonly estimate?: DesignEstimate };
+  },
   runId: string,
 ): Promise<GoalOutcome | undefined> {
   if (workflow.trace.plan === undefined) return undefined;
@@ -202,5 +222,35 @@ export async function goalOutcome(
       : kind === 'report'
         ? `${plural(target, noun.replace(/s$/, ''), noun)} ${doneWords}.`
         : `${reached} of ${plural(target, noun.replace(/s$/, ''), noun)} ${doneWords}${rest !== '' ? `; ${rest}` : ''}.`;
-  return { goal: workflow.goal, headline, measure: { kind, target, reached, noun }, gaps, complete, next };
+  // G5: the estimate made before approval, against what this run did
+  let estimate: GoalOutcome['estimate'];
+  const e = workflow.trace.estimate;
+  if (e !== undefined) {
+    const usage = (await workspaceModelUsage(c.dataConfig, c.workspace.workspaceId, b.at.slice(0, 7)).catch(() => undefined))?.byRun[runId];
+    const caps = await readCapabilityRun(c, workflow.workflowId, runId);
+    const readsMade = Object.values(caps.reads).reduce((n, r) => n + r.read + r.failed, 0);
+    const estimated: EstimateFigures = {
+      emails: e.perRun.emails,
+      externalCalls: e.perRun.externalCalls.reads + e.perRun.externalCalls.changes + e.perRun.externalCalls.destinationRows,
+      modelCalls: e.perRun.model.calls,
+      modelTokens: e.perRun.model.inputTokens + e.perRun.model.outputTokens,
+    };
+    const measured: EstimateFigures = {
+      emails: (b.drafts ?? []).length + (b.alreadySent ?? []).length,
+      externalCalls: readsMade + (caps.prepared ?? []).length + (b.calls ?? []).length + (b.alreadyCalled ?? 0),
+      modelCalls: usage?.calls ?? 0,
+      modelTokens: (usage?.inputTokens ?? 0) + (usage?.outputTokens ?? 0),
+    };
+    const d = Math.max(...(Object.keys(estimated) as (keyof EstimateFigures)[]).map((k) => divergence(estimated[k], measured[k])));
+    estimate = { estimated, measured, divergence: Math.round(d * 1000) / 1000, within30Percent: d <= 0.3 };
+  }
+  return {
+    goal: workflow.goal,
+    headline,
+    measure: { kind, target, reached, noun },
+    gaps,
+    complete,
+    next,
+    ...(estimate !== undefined ? { estimate } : {}),
+  };
 }

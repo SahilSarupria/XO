@@ -241,3 +241,12 @@ missing field, failed in the other system, left for a person), and what to do ne
 rows in the source and run again (only those get an email; nothing is sent twice), check the other side for what is in doubt, or
 put a goal that was fully met on a schedule. An email that bounced is not counted as reached in later runs, and it is not sent again
 to the same address.
+
+## What a design will cost and save (G5)
+
+Every design built from a goal carries `trace.estimate`, read from today's rows before anyone approves it: per run, the rows, the
+emails, the calls to other systems (look-ups, changes, rows sent on), the model's calls and tokens (eight rows to a judgment call,
+each row's values and documents as the judgment would send them) and their cost when `XO_MODEL_PRICES_FILE` prices the workspace's
+model, and people's minutes: saved (stated per item: 3 an email, 2 a change, 1 a look-up, 1 to 5 a judgment) and spent reviewing
+(a minute a run and ten seconds an item). A design on a schedule says the same per month. After a run, its `outcome.estimate` sets
+the estimate beside what the run measured (model use from the run's own record) and says whether it was within 30%.

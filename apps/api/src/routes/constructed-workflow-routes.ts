@@ -1,3 +1,6 @@
+import { averageDocChars, estimatePlan, type DesignEstimate } from '../goals/estimate.js';
+import { loadPrices, priceOf } from '../plans/model-usage.js';
+import { FsSettingsStore } from '../settings/fs-settings-store.js';
 /**
  * ADR 0082 — workflows XO constructs on the canonical engine: approval workflows (who approves what, from approved knowledge and
  * the goal, applied to the workspace's requests) and multi-step procedures (the goal's own steps over an installed extension).
@@ -73,6 +76,7 @@ import {
   requirePermission,
   requirePrincipal,
   workspaceSourcesStore,
+  workspaceStateStore,
   type WorkspaceDataConfig,
 } from '../workspace/workspace-context.js';
 import type { WorkspaceRecord, WorkspaceStore } from '../workspace/workspace.js';
@@ -161,6 +165,8 @@ export interface DesignTrace {
    * ADR 0092: the plan's capability steps (reads that add columns, changes for the rows their condition picks), and what XO
    * could not do and why. The steps' inputs and conditions are pinned with the design by its digest.
    */
+  /** G5: what one run will cost and save, read from today's rows, with its assumptions. */
+  readonly estimate?: DesignEstimate;
   readonly capabilities?: {
     readonly uses: readonly CapabilityUse[];
     readonly gaps: readonly {
@@ -776,6 +782,15 @@ export function registerConstructedWorkflowRoutes(
         timezone = 'UTC';
       }
       const planned = await planGoal({ workspace: w, dataConfig, env, providerFor, goal: g, ws, timezone });
+      // G5: the workspace's model's price, when the instance knows it
+      const modelPrice = await (async () => {
+        const settings = await new FsSettingsStore(workspaceStateStore(w, dataConfig), w.workspaceId).get().catch(() => undefined);
+        const choice = settings?.model.primary;
+        if (choice === null || choice === undefined) return undefined;
+        const table = await loadPrices(env);
+        const pr = priceOf(table, choice.provider, choice.model);
+        return pr !== undefined ? { ...pr, currency: table.currency, model: `${choice.provider}/${choice.model}` } : undefined;
+      })();
       // ADR 0092: what the goal needs beyond XO's own steps, and the means this workspace may use for it
       const { means, resolved } = await workspaceCapabilities({ workspace: w, dataConfig, env }, by);
       if (planned.designs.length === 0)
@@ -834,6 +849,15 @@ export function registerConstructedWorkflowRoutes(
           })),
           proposed: cp.proposed.map((x) => ({ clause: x.need.clause, why: x.why })),
         };
+        // G5: what a run will cost and save, before anyone approves it
+        const docChars = p.plan.stages.some((x) => x.op === 'judge' && x.files) ? await averageDocChars(ws, p.batch) : undefined;
+        const estimate = estimatePlan({
+          plan: p.plan,
+          batch: p.batch,
+          uses: cp.uses,
+          ...(modelPrice !== undefined ? { price: modelPrice } : {}),
+          ...(docChars !== undefined ? { docChars } : {}),
+        });
         // ADR 0095: is this a job for an XO? read from the design itself, not from the goal's words
         const designId = `wd_${randomBytes(12).toString('hex')}`;
         const bound = p.plan as Partial<BoundPlan>;
@@ -865,6 +889,7 @@ export function registerConstructedWorkflowRoutes(
           digest: digestOf(component, p.plan, capabilities),
           trace: {
             kind: 'plan',
+            estimate,
             steps: [
               ...p.steps,
               ...cp.uses.map(

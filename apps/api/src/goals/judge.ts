@@ -34,6 +34,8 @@ export function modelJudge(deps: {
   readonly dataConfig: WorkspaceDataConfig;
   readonly env: Readonly<Record<string, string | undefined>>;
   readonly providerFor: ProviderFactory;
+  /** G5: the run the judgments are for (their model use is counted against it). */
+  readonly runId?: string;
 }): Judge {
   return async (r: JudgeRequest) => {
     const out = new Map<number, Record<string, string>>();
@@ -70,6 +72,7 @@ export function modelJudge(deps: {
             maxOutputTokens: r.task === 'draft' || r.task === 'summarise' ? 4000 : 1500,
             temperature: 0,
             purpose: 'judge',
+            ...(deps.runId !== undefined ? { runId: deps.runId } : {}),
           },
         );
         const body = res.text.trim().replace(/^```(?:json)?\s*|\s*```$/g, '');
