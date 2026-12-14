@@ -1624,7 +1624,7 @@ details summary {
 }
 .xo-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(18rem, 1fr));
   gap: var(--s-3);
   margin: 0;
   padding: 0;
@@ -1646,9 +1646,38 @@ details summary {
 .xo-card-text {
   flex: 1;
   margin: 0;
-  color: var(--text-muted);
-  font-size: 12.5px;
+  color: var(--text-2);
+  font-size: var(--fs-13);
   line-height: 1.5;
+}
+.xo-card-meta {
+  margin: 0;
+  font-size: var(--fs-12);
+  color: var(--text-3);
+}
+.xo-trust {
+  display: grid;
+  gap: 2px;
+  font-size: var(--fs-12);
+  color: var(--text-3);
+}
+.xo-card-more {
+  align-self: flex-start;
+}
+.xo-card-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s-2);
+  margin-top: auto;
+  padding-top: var(--s-3);
+  border-top: 1px solid var(--border);
+}
+.xo-card-buttons {
+  display: inline-flex;
+  gap: var(--s-1);
+  margin-left: auto;
 }
 .table {
   background: var(--surface-1);
@@ -2032,13 +2061,13 @@ details summary {
   flex-direction: column;
   gap: var(--s-3);
 }
-.audit-roles li {
-  padding: var(--s-2) var(--s-3);
-  margin-bottom: var(--s-2);
-  color: var(--text-faint);
-  background: var(--surface-2);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-sm);
+/* The audit log's table: who and what in words, when as a time ago (the exact time on hover). */
+[aria-label='Audit events'] .table-head,
+[aria-label='Audit events'] .table-row {
+  grid-template-columns: 7rem 8rem minmax(0, 1.3fr) minmax(0, 1fr) 6.5rem;
+}
+.audit-target {
+  overflow-wrap: anywhere;
 }
 @media (max-width: 64rem) {
   .audit-grid {
@@ -2054,9 +2083,6 @@ details summary {
   white-space: nowrap;
 }
 
-.audit-roles {
-  margin: var(--s-3) 0;
-}
 
 /* S1-0 (F10): keyboard hints mean nothing on a phone or a touch screen. */
 @media (max-width: 40rem), (hover: none) and (pointer: coarse) {

@@ -4,7 +4,7 @@ import { downloadText } from '../domain/download';
 import type { ApiProblem } from '../platform/client';
 import type { Workspace } from '../platform/wire';
 import type { AuditEntry, AuditResult } from '../platform/wire-studio';
-import { Badge, Button, EmptyState, formatWhen, loadedValue, ProblemNotice, Skeleton, useLoad } from './primitives';
+import { Badge, Button, EmptyState, loadedValue, ProblemNotice, Skeleton, useLoad, When } from './primitives';
 import { useSession } from './session';
 import { eventWords } from '../domain/auditWords';
 
@@ -36,7 +36,7 @@ const SEVEN_DAYS_MS = 7 * 24 * 60 * 60 * 1000;
  * not a compliance certificate.
  */
 export function AuditScreen(props: { workspace: Workspace; onManageMembers: () => void }) {
-  const { client } = useSession();
+  const { client, mode } = useSession();
   const ws = props.workspace.workspaceId;
   const role = props.workspace.role;
   const allowed = can(role, 'audit');
@@ -116,16 +116,24 @@ export function AuditScreen(props: { workspace: Workspace; onManageMembers: () =
                     const res = RESULT[e.result];
                     return (
                       <div key={e.seq} className="table-row" role="row">
-                        <span role="cell" className="mono muted small">
-                          {formatWhen(e.at)}
+                        <span role="cell" className="muted small">
+                          <When iso={e.at} />
                         </span>
                         <span role="cell">
                           {e.actor.displayName ?? e.actor.identityId}
                           {e.actor.role !== undefined ? <span className="muted small"> · {e.actor.role}</span> : null}
                         </span>
                         <span role="cell">{eventWords(e.event)}</span>
-                        <span role="cell" className="mono small">
-                          {e.target?.label ?? e.target?.id ?? '—'}
+                        <span role="cell" className="small audit-target">
+                          {e.target === undefined ? (
+                            <span className="muted">—</span>
+                          ) : e.target.label !== undefined ? (
+                            e.target.label
+                          ) : mode === 'builder' ? (
+                            <span className="mono">{e.target.id}</span>
+                          ) : (
+                            <span className="muted">{targetWords(e.target.kind)}</span>
+                          )}
                         </span>
                         <span role="cell">
                           <Badge tone={res.tone}>{res.text}</Badge>
@@ -203,14 +211,12 @@ function RolesCard(props: { workspaceId: string; onManage: () => void }) {
       {members.state.phase === 'loading' ? <Skeleton label="Loading roles" rows={2} /> : null}
       {members.state.phase === 'error' ? <ProblemNotice problem={members.state.problem} onRetry={members.reload} /> : null}
       {list !== undefined ? (
-        <ul className="bare-list audit-roles">
-          {(['admin', 'publisher', 'reviewer', 'viewer'] as const).map((r) => (
-            <li key={r} className="row between">
-              <span>{r[0]!.toUpperCase() + r.slice(1)}</span>
-              <span className="mono">{list.roleCounts[r]}</span>
-            </li>
-          ))}
-        </ul>
+        <p className="small" aria-label="Role counts">
+          {(['admin', 'publisher', 'reviewer', 'viewer'] as const)
+            .filter((r) => list.roleCounts[r] > 0)
+            .map((r) => `${list.roleCounts[r]} ${r}${list.roleCounts[r] === 1 ? '' : 's'}`)
+            .join(' · ') || 'No members yet.'}
+        </p>
       ) : null}
       <Button variant="quiet" onClick={props.onManage}>
         Manage members
@@ -260,3 +266,69 @@ function IntegrityCard(props: { workspaceId: string }) {
     </section>
   );
 }
+
+/** What an event acted on, when it names nothing a person would recognise: its kind, in words. */
+const TARGET_WORDS: Readonly<Record<string, string>> = {
+  workspace: 'This workspace',
+  workflow: 'A workflow',
+  constructed_workflow: 'A workflow',
+  workflow_definition: 'A workflow draft',
+  workflow_design: 'A workflow design',
+  workflow_run: 'A run',
+  run: 'A run',
+  execution: 'A run',
+  extension: 'A workflow',
+  ledger: 'A desk',
+  organization: 'The organization',
+  member: 'A member',
+  application: 'An application',
+  source: 'A document',
+  integration: 'An integration',
+  credential: 'A connected account',
+  invitation: 'An invitation',
+  invite: 'An invitation',
+  compilation: 'A reading of a document',
+  capability: 'Something XO can do',
+  xo: 'An XO',
+  template: 'A template',
+  human_task: 'A review',
+  destination: 'A destination',
+  conversation: 'A conversation',
+  chat: 'A conversation',
+  composition: 'A workflow from a goal',
+  audit_log: 'The audit log',
+  organisation_snapshot: 'A kept version of what XO knows',
+  organisation_policy: 'A rule',
+  knowledge_change_set: 'A change to what XO knows',
+  knowledge_claim: 'Something XO knows',
+  knowledge_pack: 'A knowledge pack',
+  document_kind: 'A kind of document',
+  email_attachment: 'An email attachment',
+  entity_type: 'A list the business keeps',
+  data_request: 'A data request',
+  confirm_rule: 'A rule to confirm',
+  resolve_conflict: 'A disagreement',
+  model_derivation: 'A model’s suggestion',
+  procedure_execution: 'A process',
+  procedure_step: 'A step of a process',
+  run_outcome: 'A run',
+  workflow_entity: 'A workflow',
+  workflow_execution: 'A run',
+  xo_decision: 'A decision by an XO',
+  xo_proposal: 'A proposed XO',
+  xoir_reconciliation: 'A reconciliation',
+  not_operational: 'Something not running',
+  knowledge_change: 'A change to what XO knows',
+  policy: 'A rule',
+  source_connection: 'A connected source',
+  standing_approval: 'A standing approval',
+  emergency_stop: 'An emergency stop',
+  document_schema: 'A kind of document',
+  event_subscription: 'An event address',
+  inbound_hook: 'An address other systems call',
+  account: 'An account',
+};
+const targetWords = (kind: string): string => {
+  const k = kind.replace(/-/g, '_');
+  return TARGET_WORDS[k] ?? k.replace(/_/g, ' ').replace(/^./, (c) => c.toUpperCase());
+};

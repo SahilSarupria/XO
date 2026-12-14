@@ -11,8 +11,9 @@ import {
 } from '../domain/work';
 import type { Capability, Execution, WorkflowRun, WorkspaceRole } from '../platform/wire';
 import type { WorkspaceRunView } from '../platform/wire-workflows';
+import type { PlanRunListItem } from '../platform/wire-constructed';
 import { Field, Select } from './kit';
-import { Badge, Button, EmptyState, formatWhen, loadedValue, ProblemNotice, Section, Skeleton, SubNav } from './primitives';
+import { Badge, Button, EmptyState, formatWhen, loadedValue, ProblemNotice, Section, Skeleton, SubNav, When } from './primitives';
 import { RunSummary, runTitle } from './RunCard';
 import { RunReplay } from './RunReplay';
 import { RunResults } from './RunResults';
@@ -86,9 +87,28 @@ export function ActivitySection(props: {
     earlier.filter((r) => r.status === 'waiting_for_human').length +
     single.filter((e) => e.status === 'waiting_for_human' && e.humanTask?.status === 'pending').length;
 
+  const plans = useQuery(wsKey(props.workspaceId, 'plan-runs-all'), async () => {
+    const wl = await client.constructedWorkflows(props.workspaceId);
+    if (!wl.ok) return wl;
+    const all = await Promise.all(
+      wl.value.map(async (w) => {
+        const r = await client.planRuns(props.workspaceId, w.workflowId);
+        return r.ok ? r.value.map((x): PlanRunRow => ({ ...x, name: w.name, workflowId: w.workflowId })) : [];
+      }),
+    );
+    return {
+      ok: true as const,
+      value: all
+        .flat()
+        .sort((a, b) => b.at.localeCompare(a.at))
+        .slice(0, PAGE),
+    };
+  });
+  const planRows = loadedValue(plans.state) ?? [];
   const runtimeLoading = runtime.state.phase === 'loading';
   const runtimeFailed = runtime.state.phase === 'error' && firstPage === undefined;
-  const nothingAtAll = !runtimeLoading && !runtimeFailed && !props.incomplete && live.length + earlier.length + single.length === 0;
+  const nothingAtAll =
+    !runtimeLoading && !runtimeFailed && !props.incomplete && live.length + earlier.length + single.length + planRows.length === 0;
   const filterItems: { id: RunBucket | 'all'; label: string }[] = [
     { id: 'all', label: 'All' },
     { id: 'attention', label: 'Needs attention' },
@@ -132,6 +152,33 @@ export function ActivitySection(props: {
         <>
           <ProblemNotice problem={runtime.state.problem} onRetry={runtime.reload} />
           <p className="muted small">The runs below were loaded earlier and may be out of date.</p>
+        </>
+      ) : null}
+      {planRows.length > 0 ? (
+        <>
+          <h3 className="subhead">Workflows built from a goal</h3>
+          <ul className="wxk-rows" aria-label="Runs of workflows built from a goal">
+            {planRows.map((r) => {
+              const st = PLAN_STATE[r.waiting ? 'waiting' : r.state] ?? { text: r.state.replace(/_/g, ' '), tone: 'neutral' as const };
+              return (
+                <li key={`${r.workflowId}-${r.runId}`} className="wxk-row">
+                  <span className="wxk-row-text">
+                    {tidyName(r.name)}
+                    <span className="muted small">
+                      {' '}
+                      · {TRIGGER_WORDS[r.trigger] ?? r.trigger.replace(/_/g, ' ')} · <When iso={r.at} />
+                    </span>
+                  </span>
+                  <Badge tone={st.tone}>{st.text}</Badge>
+                  {r.waiting ? (
+                    <Button variant="secondary" aria-label={`Open in Approvals: ${tidyName(r.name)}`} onClick={props.onOpenTasks}>
+                      Open in Approvals
+                    </Button>
+                  ) : null}
+                </li>
+              );
+            })}
+          </ul>
         </>
       ) : null}
       {live.length + earlier.length > 0 ? (
@@ -272,3 +319,25 @@ export function ActivitySection(props: {
     </Section>
   );
 }
+
+interface PlanRunRow extends PlanRunListItem {
+  readonly name: string;
+  readonly workflowId: string;
+}
+const PLAN_STATE: Readonly<Record<string, { text: string; tone: 'warning' | 'accent' | 'danger' | 'neutral' | 'success' }>> = {
+  waiting: { text: 'Waiting for you', tone: 'warning' },
+  running: { text: 'Running', tone: 'accent' },
+  completed: { text: 'Completed', tone: 'success' },
+  succeeded: { text: 'Completed', tone: 'success' },
+  failed: { text: 'Did not complete', tone: 'danger' },
+  cancelled: { text: 'Cancelled', tone: 'neutral' },
+  rejected: { text: 'Declined', tone: 'neutral' },
+};
+const TRIGGER_WORDS: Readonly<Record<string, string>> = {
+  manual: 'started by a person',
+  person: 'started by a person',
+  schedule: 'on its schedule',
+  event: 'on an event',
+  application: 'on an application’s event',
+  hook: 'called by another system',
+};

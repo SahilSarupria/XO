@@ -133,13 +133,15 @@ export function LibraryScreen(props: {
                   </h3>
                   <Badge tone="neutral">Analysed</Badge>
                 </div>
-                <p className="mono muted small">You · this workspace</p>
+                <p className="xo-card-meta">You · this workspace</p>
                 <p className="xo-card-text">Built from your own document. Open it to see the rules XO found.</p>
-                <div className="row between">
+                <div className="xo-card-foot">
                   <span className="muted small">Not published</span>
-                  <Button variant="secondary" aria-label={`Open ${x.label}`} onClick={() => props.onOpenMine(x.id)}>
-                    Open
-                  </Button>
+                  <span className="xo-card-buttons">
+                    <Button variant="secondary" aria-label={`Open ${x.label}`} onClick={() => props.onOpenMine(x.id)}>
+                      Open
+                    </Button>
+                  </span>
                 </div>
               </li>
             ))
@@ -153,11 +155,11 @@ export function LibraryScreen(props: {
               </h3>
               <Badge tone="neutral">v{item.version}</Badge>
             </div>
-            <p className="mono muted small">{item.madeByMe ? 'You' : shortDid(item.creatorDid)} · this workspace</p>
+            <p className="xo-card-meta">{item.madeByMe ? 'You' : shortDid(item.creatorDid)} · this workspace</p>
             <p className="xo-card-text">
               {item.summary ?? `${item.capabilities.length} ${item.capabilities.length === 1 ? 'capability' : 'capabilities'} declared`}
             </p>
-            <ul className="bare-list xo-trust small" aria-label={`What is recorded about ${item.name}`}>
+            <ul className="bare-list xo-trust" aria-label={`What is recorded about ${item.name}`}>
               <li>{item.trust.signed ? `Signature entries present (${item.trust.signerCount}) — not checked` : 'No signature entries'}</li>
               <li>
                 {item.trust.benchmarked
@@ -165,20 +167,22 @@ export function LibraryScreen(props: {
                   : 'No benchmark runs recorded'}
               </li>
             </ul>
+            <button
+              type="button"
+              className="k-link small xo-card-more"
+              aria-expanded={open === item.id}
+              aria-label={`Details for ${item.name}`}
+              onClick={() => setOpen(open === item.id ? undefined : item.id)}
+            >
+              {open === item.id ? 'Hide details' : 'Details'}
+            </button>
+            {open === item.id ? <PackageDetails workspaceId={ws} id={item.id} /> : null}
             {problems[item.id] !== undefined ? <ProblemNotice problem={problems[item.id]!} /> : null}
-            <div className="row between">
-              <span className="muted small">{item.installed ? 'Installed' : 'In your registry'}</span>
-              <span className="card-actions">
+            <div className="xo-card-foot">
+              {item.installed ? <Badge tone="success">Installed</Badge> : <span className="muted small">In your registry</span>}
+              <span className="xo-card-buttons">
                 <Button variant="quiet" aria-label={`Open ${item.name}`} onClick={() => props.onOpenPackage(item.id)}>
                   Open
-                </Button>
-                <Button
-                  variant="quiet"
-                  aria-expanded={open === item.id}
-                  aria-label={`Details for ${item.name}`}
-                  onClick={() => setOpen(open === item.id ? undefined : item.id)}
-                >
-                  Details
                 </Button>
                 {item.installed ? (
                   <Button
@@ -192,7 +196,7 @@ export function LibraryScreen(props: {
                   </Button>
                 ) : (
                   <Button
-                    variant="secondary"
+                    variant="primary"
                     disabled={!canInstall || busy === item.id}
                     title={installHint}
                     aria-label={`Install ${item.name}`}
@@ -203,7 +207,6 @@ export function LibraryScreen(props: {
                 )}
               </span>
             </div>
-            {open === item.id ? <PackageDetails workspaceId={ws} id={item.id} /> : null}
           </li>
         ))}
       </ul>
