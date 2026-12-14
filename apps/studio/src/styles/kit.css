@@ -743,6 +743,14 @@
 .k-dl[data-columns='2'] {
   grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
 }
+.k-dl[data-columns='stats'] {
+  grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
+  gap: var(--s-4);
+}
+.k-dl[data-columns='stats'] dd {
+  font-size: var(--fs-20);
+  font-weight: var(--fw-medium);
+}
 .k-dl-row {
   display: grid;
   gap: 2px;

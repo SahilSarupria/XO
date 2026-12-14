@@ -146,7 +146,7 @@ function Rename(props: { workspaceId: string; w: WorkflowDetailView; role: Works
   if (!editing)
     return (
       <Button
-        variant="secondary"
+        variant="quiet"
         {...(!allowed ? { disabledReason: whyNot(props.role, 'author', 'renaming workflows') } : {})}
         onClick={() => {
           setName(props.w.name);
@@ -239,6 +239,7 @@ function Overview(props: Parameters<typeof WorkflowPage>[0] & { w: WorkflowDetai
       </Card>
       <Card title="At a glance">
         <DescriptionList
+          columns="stats"
           items={[
             { term: 'Runs so far', value: String(w.runsTotal) },
             ...(w.runs[0] !== undefined
@@ -303,13 +304,7 @@ function Schedule(props: Parameters<typeof WorkflowPage>[0] & { w: WorkflowDetai
           </>
         )}
       </Card>
-      <Card title="Pause and resume">
-        <p>
-          {w.paused
-            ? 'This workflow is paused. Nothing will start until you resume it.'
-            : 'This workflow is on. You can pause it at any time.'}
-        </p>
-        <PauseButtons workspaceId={props.workspaceId} w={w} role={props.role} onChanged={props.onChanged} />
+      <Card>
         <ReadinessCertificatePanel
           workspaceId={props.workspaceId}
           compilationId=""
@@ -321,6 +316,14 @@ function Schedule(props: Parameters<typeof WorkflowPage>[0] & { w: WorkflowDetai
       </Card>
       <Card title="When it starts by itself">
         <SchedulePicker workspaceId={props.workspaceId} w={w} role={props.role} onChanged={props.onChanged} />
+      </Card>
+      <Card title="Pause and resume">
+        <p>
+          {w.paused
+            ? 'This workflow is paused. Nothing will start until you resume it.'
+            : 'This workflow is on. You can pause it at any time.'}
+        </p>
+        <PauseButtons workspaceId={props.workspaceId} w={w} role={props.role} onChanged={props.onChanged} />
       </Card>
     </div>
   );

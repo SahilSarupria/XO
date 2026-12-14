@@ -4,6 +4,12 @@
   flex-direction: column;
   gap: var(--s-4);
 }
+/* The workflow page sits inside the workspace's own padded column: no second inset. */
+.page.wfp {
+  max-width: none;
+  margin: 0;
+  padding: var(--s-2) 0 var(--s-7);
+}
 .wfp-panel {
   display: flex;
   flex-direction: column;
@@ -58,4 +64,26 @@
 /* ADR 0067: the workflows XO suggests from documents sit under the person's own, with their own heading */
 .wf-suggested-h {
   margin: var(--s-4) 0 var(--s-2);
+}
+.wfp .k-page-head {
+  margin-bottom: 0;
+}
+/* A button keeps its own width in a column of content; it never stretches across a card. */
+.wfp-panel .stack > .k-btn,
+.wfp-panel .stack > .k-btn-wrap,
+.wfp-panel .stack > .btn,
+.wfp-panel form > .k-btn,
+.wfp-panel form > .k-btn-wrap {
+  align-self: flex-start;
+}
+/* The pre-start check in its own card: no outer gap, a heading the size of the other cards' titles. */
+.k-card > .wr,
+.k-card .wr:first-child {
+  margin-top: 0;
+}
+.k-card .wr > .wp-head {
+  margin-top: 0;
+}
+.k-card .wr > .wp-head h3 {
+  font-size: var(--fs-16);
 }

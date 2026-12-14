@@ -40,7 +40,7 @@ describe('the pre-start check', () => {
     expect(api.certifyCalls).toBe(0);
     await user.click(panel().getByRole('button', { name: 'Check before starting' }));
     expect(await panel().findByText('Needs a person first')).toBeInTheDocument();
-    expect(panel().getByText(/not approved for its current contract/)).toBeInTheDocument();
+    expect(panel().getByText(/not approved yet for what it does now/)).toBeInTheDocument();
     expect(panel().getByText('Every step is approved').closest('li')).toHaveAttribute('data-outcome', 'review');
     expect(panel().getByText('The documents could be read').closest('li')).toHaveAttribute('data-outcome', 'pass');
   });
@@ -107,7 +107,7 @@ describe('the pre-start check', () => {
 
     await openWorkflow(user);
     await user.click(panel().getByRole('button', { name: 'Check before starting' }));
-    await user.click(await panel().findByRole('button', { name: 'Show runs on the workflow runtime' }));
+    await user.click(await panel().findByRole('button', { name: 'Show its runs' }));
     expect(await panel().findByText(/Waiting for a person: Record the settlement amount/)).toBeInTheDocument();
     await user.click(panel().getByRole('button', { name: 'Done as instructed' }));
     await waitFor(() => expect(api.generatedRuns[0]!.state).toBe('completed'));

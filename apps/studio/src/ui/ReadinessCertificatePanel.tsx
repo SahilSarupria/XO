@@ -18,6 +18,7 @@ import { useSession } from './session';
 import { RunResults } from './RunResults';
 import { Disclosure } from './kit';
 import { PreStartFixes } from './PreStartFixes';
+import { findingWords } from '../domain/readinessWords';
 
 const STATUS_LABEL: Record<ReadinessStatus, string> = {
   READY: 'Ready to start',
@@ -129,7 +130,7 @@ export function ReadinessCertificatePanel(props: {
                   {g.outcome !== 'pass' ? (
                     <ul className="wr-findings">
                       {g.findings.map((f) => (
-                        <li key={f}>{f}</li>
+                        <li key={f}>{findingWords(f)}</li>
                       ))}
                     </ul>
                   ) : null}
@@ -242,7 +243,7 @@ export function ReadinessCertificatePanel(props: {
         ) : null}
         {definitionId !== undefined ? (
           <Button onClick={() => loadRuns(definitionId)} disabled={busy}>
-            Show runs on the workflow runtime
+            Show its runs
           </Button>
         ) : null}
       </div>

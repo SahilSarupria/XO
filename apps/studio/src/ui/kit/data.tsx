@@ -162,7 +162,8 @@ export function WhoMark(props: { who: 'xo' | 'person'; showLabel?: boolean }) {
 }
 
 /** Label and value pairs (a record's facts). */
-export function DescriptionList(props: { items: readonly { term: string; value: ReactNode }[]; columns?: 1 | 2 }) {
+/** Terms and their values; `stats` lays short values side by side, each value larger than its term. */
+export function DescriptionList(props: { items: readonly { term: string; value: ReactNode }[]; columns?: 1 | 2 | 'stats' }) {
   return (
     <dl className="k-dl" data-columns={props.columns ?? 1}>
       {props.items.map((i) => (

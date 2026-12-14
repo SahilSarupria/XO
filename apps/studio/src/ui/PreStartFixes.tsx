@@ -12,6 +12,7 @@ import type { CompletenessView, RulingDecision, SourceQualityView } from '../pla
 import { Banner, Field, TextArea, TextField } from './kit';
 import { Badge, Button, ProblemNotice, Skeleton, loadedValue, useLoad } from './primitives';
 import { useSession } from './session';
+import { itemWords } from '../domain/readinessWords';
 
 type Dim = CompletenessView['dimensions'][number];
 const HEADINGS: Readonly<Record<Dim['id'], string>> = {
@@ -140,7 +141,7 @@ function Waivers(props: {
           <strong>{s.name}</strong>
           <ul className="small">
             {s.unwaived.map((f) => (
-              <li key={f.key}>{f.detail}</li>
+              <li key={f.key}>{itemWords(f.detail)}</li>
             ))}
           </ul>
           {props.reviewer ? (
@@ -236,9 +237,9 @@ function Ruling(props: {
           ];
   return (
     <li className="stack ps-item">
-      <p className="small">{props.item.detail}</p>
+      <p className="small">{itemWords(props.item.detail)}</p>
       {props.reviewer ? (
-        <div className="row" role="group" aria-label={`Decide: ${props.item.detail.slice(0, 80)}`}>
+        <div className="row" role="group" aria-label={`Decide: ${itemWords(props.item.detail).slice(0, 80)}`}>
           {choices.map((c) => (
             <Button
               key={c.kind}

@@ -1236,3 +1236,16 @@
   border-radius: 8px;
   cursor: pointer;
 }
+
+/* On a phone a row's text keeps the width; its action goes under it. */
+@media (max-width: 30rem) {
+  .hm-row {
+    flex-wrap: wrap;
+  }
+  .hm-row-text {
+    flex-basis: 100%;
+  }
+  .hm-row > .hm-btn {
+    margin-left: auto;
+  }
+}

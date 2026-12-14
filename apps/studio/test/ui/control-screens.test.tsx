@@ -231,7 +231,7 @@ describe('UW-12b control screens', () => {
     const panel = () => within(screen.getByRole('region', { name: 'Pre-start check' }));
     await user.click(panel().getByRole('button', { name: 'Check before starting' }));
     await panel().findByRole('button', { name: 'Check again' });
-    await user.click(panel().getByRole('button', { name: 'Show runs on the workflow runtime' }));
+    await user.click(panel().getByRole('button', { name: 'Show its runs' }));
     return { user, panel };
   };
 
