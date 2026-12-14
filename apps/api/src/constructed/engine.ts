@@ -33,6 +33,7 @@ import {
 } from '@xo/workflow-runtime';
 import { approvalKeyring } from '../pre-execution/approval-keys.js';
 import { EmergencyStops } from '../workflow-controls/emergency-stops.js';
+import { emitEvent } from '../events/outbound.js';
 import type { WorkspaceDataConfig } from '../workspace/workspace-context.js';
 import type { WorkspaceRecord } from '../workspace/workspace.js';
 
@@ -212,6 +213,7 @@ export async function engineRunner(
         : implementations,
     vault: new MapVault({}),
   });
+  const where = { dataRootDir: ctx.dataConfig.dataRootDir, workspaceId: ctx.workspace.workspaceId };
   const runner = new WorkflowRunner({
     component: i.component,
     workflowId: i.component.workflows[0]!.id,
@@ -232,10 +234,64 @@ export async function engineRunner(
           ? [{ id: i.reviewer.id, roles: ['reviewer'], publicKeyPem: keys.active.publicKeyPem }]
           : [],
       ),
-      ...(i.onApproval !== undefined ? { sink: i.onApproval } : {}),
+      // D4: a run reaching an approval is published (`approval.requested`), then handed to the caller's sink if any
+      sink: async (r: ApprovalRequest) => {
+        await emitEvent(where, {
+          type: 'approval.requested',
+          key: `approval:${r.approvalId}`,
+          data: { workflowId: i.definitionId, runId: r.runId, approvalId: r.approvalId, step: r.step },
+        }).catch(() => undefined);
+        await i.onApproval?.(r);
+      },
     },
   });
+  publishRunEnds(runner, where, i.definitionId);
   return { runner, store, authority };
+}
+
+const ENDED = new Set(['completed', 'failed', 'escalated', 'cancelled', 'compensated']);
+
+/**
+ * D4: whatever drives a run (a start, a resume, a decision, a timer tick, a cancel) and leaves it in an end state publishes
+ * `run.finished` once (the key is the run: a run seen ended twice is one event).
+ */
+function publishRunEnds(runner: WorkflowRunner, where: { dataRootDir: string; workspaceId: string }, workflowId: string): void {
+  const note = async (r: { runId: string; state: string } | undefined): Promise<void> => {
+    if (r === undefined || !ENDED.has(r.state)) return;
+    await emitEvent(where, {
+      type: 'run.finished',
+      key: `finished:${r.runId}`,
+      data: { workflowId, runId: r.runId, state: r.state },
+    }).catch(() => undefined);
+  };
+  const wrap = <K extends 'resume' | 'decideApproval' | 'cancel'>(k: K): void => {
+    const f = (runner[k] as (...a: unknown[]) => Promise<{ runId: string; state: string }>).bind(runner);
+    (runner as unknown as Record<string, unknown>)[k] = async (...a: unknown[]) => {
+      const r = await f(...a);
+      await note(r);
+      return r;
+    };
+  };
+  // `run.started` before the run takes its first step, so it comes before anything the run itself produces
+  const start = runner.start.bind(runner);
+  runner.start = async (req) => {
+    if (req.runId !== undefined)
+      await emitEvent(where, { type: 'run.started', key: `started:${req.runId}`, data: { workflowId, runId: req.runId } }).catch(
+        () => undefined,
+      );
+    const r = await start(req);
+    await note(r);
+    return r;
+  };
+  wrap('resume');
+  wrap('decideApproval');
+  wrap('cancel');
+  const tick = runner.tick.bind(runner);
+  runner.tick = async () => {
+    const rs = await tick();
+    for (const r of rs) await note(r);
+    return rs;
+  };
 }
 
 /** A call a guard is asked about (ADR 0097). */

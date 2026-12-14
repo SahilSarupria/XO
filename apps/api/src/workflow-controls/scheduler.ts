@@ -479,10 +479,47 @@ export async function tickWithLease(
   await syncDueApplications(deps, now).catch((cause: unknown) => {
     deps.log?.(`scheduler: applications not checked: ${cause instanceof Error ? cause.message : String(cause)}`);
   });
+  // D4: events waiting for a subscriber (retries included) are delivered, and old outbox segments swept
+  await deliverEvents(deps, now).catch((cause: unknown) => {
+    deps.log?.(`scheduler: events not delivered: ${cause instanceof Error ? cause.message : String(cause)}`);
+  });
   // ADR 0097: constructed runs nobody is driving (a process ended mid-step) are picked up, on the first tick this process holds
   // the lease and every few minutes after; in the background, so a long run being picked up never holds back a schedule
   recoverInBackground(deps, lease.holder, now);
   return { started: r.started + plans, skipped: r.skipped };
+}
+
+/** D4: each workspace with an event subscription: deliver what is due, then sweep its outbox once an hour. */
+const lastEventSweep = new Map<string, number>();
+export async function deliverEvents(deps: SchedulerDeps, now: Date): Promise<number> {
+  const { deliverDue, sweepOutbox } = await import('../events/outbound.js');
+  const { access } = await import('node:fs/promises');
+  let dirs: string[];
+  try {
+    dirs = (await readdir(deps.dataConfig.dataRootDir, { withFileTypes: true })).filter((e) => e.isDirectory()).map((e) => e.name);
+  } catch {
+    return 0;
+  }
+  const env = deps.env ?? process.env;
+  let delivered = 0;
+  for (const id of dirs.filter(isValidWorkspaceId)) {
+    try {
+      await access(join(deps.dataConfig.dataRootDir, id, 'state', 'events'));
+    } catch {
+      continue; // never subscribed
+    }
+    try {
+      delivered += await deliverDue({ workspace: { workspaceId: id }, dataConfig: deps.dataConfig, env });
+      const k = `${deps.dataConfig.dataRootDir}:${id}`;
+      if (now.getTime() - (lastEventSweep.get(k) ?? 0) > 3_600_000) {
+        lastEventSweep.set(k, now.getTime());
+        await sweepOutbox({ dataRootDir: deps.dataConfig.dataRootDir, workspaceId: id }, now);
+      }
+    } catch (cause) {
+      deps.log?.(`scheduler: events of ${id} not delivered: ${cause instanceof Error ? cause.message : String(cause)}`);
+    }
+  }
+  return delivered;
 }
 
 /** ADR 0097: how often the lease holder looks for constructed runs that nobody is driving. */

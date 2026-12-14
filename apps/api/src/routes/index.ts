@@ -1,5 +1,6 @@
 import { registerDataRequestRoutes } from './data-request-routes.js';
 import { registerInboundHookRoutes } from './inbound-hook-routes.js';
+import { registerEventSubscriptionRoutes } from './event-subscription-routes.js';
 import { registerEncryptionRoutes } from './encryption-routes.js';
 import { registerRetentionRoutes } from './retention-routes.js';
 import { registerErasureRoutes } from './erasure-routes.js';
@@ -379,6 +380,11 @@ export function registerRoutes(router: Router, deps: RegisterRoutesDeps): void {
     platformAnchors !== undefined ? { list: () => platformAnchors.list('platform:instance') } : undefined,
   );
   registerInboundHookRoutes(router, {
+    workspaceStore: deps.workspaceStore,
+    dataConfig: deps.workspaceDataConfig,
+    env: deps.env ?? process.env,
+  });
+  registerEventSubscriptionRoutes(router, {
     workspaceStore: deps.workspaceStore,
     dataConfig: deps.workspaceDataConfig,
     env: deps.env ?? process.env,

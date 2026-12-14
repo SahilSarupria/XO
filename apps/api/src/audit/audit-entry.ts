@@ -42,6 +42,11 @@ export const AUDIT_EVENTS = [
   'inbound_hook.removed',
   'inbound_hook.refused',
   'inbound_hook.delivered',
+  // D4: subscriptions to XO's own events (ids and counts only; never the address or the secret)
+  'event_subscription.added',
+  'event_subscription.changed',
+  'event_subscription.removed',
+  'event_subscription.secret_rotated',
   'source_connection.created',
   'source_connection.synced',
   'source_connection.changed',

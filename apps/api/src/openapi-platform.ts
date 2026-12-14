@@ -94,6 +94,107 @@ export const platformPaths = {
     },
   },
 
+  // ---- D4: subscriptions to XO's own events ---------------------------------------------------------------------------------
+  '/workspaces/{workspaceId}/event-types': {
+    get: {
+      ...op(
+        'The event types a subscription can name, and what each carries (read)',
+        '',
+        { '200': r('{ types: [{ type, meaning }], signing }') },
+        pathParam('workspaceId'),
+      ),
+      'x-xo-permission': 'read',
+    },
+  },
+  '/workspaces/{workspaceId}/event-subscriptions': {
+    post: {
+      ...op(
+        'Subscribe an endpoint to XO’s own events: runs started and finished, approvals requested and decided, questions, blocks (manage; recent sign-in)',
+        'Body `{ url, events, description? }`. `url` is https; `events` names types from `GET …/event-types`, or `["*"]`. Answers the subscription and its secret (`whsec_…`), shown once. Each delivery is a POST of `{ id, type, createdAt, workspaceId, data }` signed the Standard Webhooks way: headers `webhook-id`, `webhook-timestamp`, `webhook-signature: v1,<base64 HMAC-SHA256 of "id.timestamp.body">`, keyed with the base64 after `whsec_`. A 2xx answer is a delivery; anything else is retried after 30 s, 2 min, 10 min, 1 h, 6 h and 24 h, then given up. Three events given up in a row, or a 410 answer, disable the subscription. Delivery is at least once and in order: dedupe by `id`. Payloads hold ids, states and counts only. Events from before the subscription are not sent.',
+        {
+          '201': r('{ subscription, secret }'),
+          '400': r('Invalid url or events'),
+          '412': r('XO_CREDENTIALS_KEY is not set, or 20 subscriptions already'),
+        },
+        pathParam('workspaceId'),
+      ),
+      'x-xo-permission': 'manage',
+    },
+    get: {
+      ...op(
+        'The event subscriptions, never their secrets; a disabled one says why (read)',
+        '',
+        { '200': r('{ subscriptions }') },
+        pathParam('workspaceId'),
+      ),
+      'x-xo-permission': 'read',
+    },
+  },
+  '/workspaces/{workspaceId}/event-subscriptions/{subscriptionId}': {
+    patch: {
+      ...op(
+        'Change an event subscription: its types, description, address (recent sign-in) or whether it is enabled (manage)',
+        'Body `{ url?, events?, description?, enabled? }`. Enabling a subscription that was disabled for failing resumes from the event after the last one given up.',
+        { '200': r('{ subscription }'), '400': r('Invalid field'), '404': r('No such subscription') },
+        pathParam('workspaceId', 'subscriptionId'),
+      ),
+      'x-xo-permission': 'manage',
+    },
+    delete: {
+      ...op(
+        'Remove an event subscription and its delivery log (manage)',
+        '',
+        { '200': r('{ removed }'), '404': r('No such subscription') },
+        pathParam('workspaceId', 'subscriptionId'),
+      ),
+      'x-xo-permission': 'manage',
+    },
+  },
+  '/workspaces/{workspaceId}/event-subscriptions/{subscriptionId}/rotate-secret': {
+    post: {
+      ...op(
+        'A new signing secret, answered once; the old one keeps signing beside it for 24 hours (manage; recent sign-in)',
+        'During the overlap `webhook-signature` carries two signatures separated by a space; a verifier accepts either.',
+        { '200': r('{ secret, previousValidForHours }'), '404': r('No such subscription') },
+        pathParam('workspaceId', 'subscriptionId'),
+      ),
+      'x-xo-permission': 'manage',
+    },
+  },
+  '/workspaces/{workspaceId}/event-subscriptions/{subscriptionId}/test': {
+    post: {
+      ...op(
+        'Send a `ping` event now and answer what the endpoint did (manage)',
+        '',
+        { '200': r('{ delivery }'), '404': r('No such subscription') },
+        pathParam('workspaceId', 'subscriptionId'),
+      ),
+      'x-xo-permission': 'manage',
+    },
+  },
+  '/workspaces/{workspaceId}/event-subscriptions/{subscriptionId}/deliveries': {
+    get: {
+      ...op(
+        'The latest deliveries to a subscription, newest first: event, attempt, outcome, HTTP status, time taken (read)',
+        'Query `limit` (1 to 500, default 100). Never a response body.',
+        { '200': r('{ deliveries }'), '404': r('No such subscription') },
+        pathParam('workspaceId', 'subscriptionId'),
+      ),
+      'x-xo-permission': 'read',
+    },
+  },
+  '/workspaces/{workspaceId}/event-subscriptions/{subscriptionId}/redeliver': {
+    post: {
+      ...op(
+        'Send one event again now, whatever happened to it before (manage)',
+        'Body `{ eventId }`. Events are kept 7 days.',
+        { '200': r('{ delivery }'), '400': r('Invalid eventId'), '404': r('No such subscription or event') },
+        pathParam('workspaceId', 'subscriptionId'),
+      ),
+      'x-xo-permission': 'manage',
+    },
+  },
+
   // ---- O6: model use in tokens and money --------------------------------------------------------------------------------
   '/workspaces/{workspaceId}/model-usage': {
     get: {
