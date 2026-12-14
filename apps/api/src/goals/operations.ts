@@ -17,7 +17,7 @@ import { capture, isSandbox, sandboxMessageId } from '../sandbox/sandbox.js';
 import { sendLedgerDir } from '../email/send-ledger.js';
 import { suppressedContacts } from '../protection/data-requests.js';
 import { createHash, randomBytes } from 'node:crypto';
-import { appendFile, mkdir, readFile, writeFile } from 'node:fs/promises';
+import { appendFile, mkdir, readdir, readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import type { AdapterCredential } from '@xo/adapters';
 import { ConnectorError, CredentialError, type Json } from '@xo/connectors';
@@ -240,6 +240,19 @@ export async function readBatch(c: PlanContext, workflowId: string, runId: strin
   } catch {
     return undefined;
   }
+}
+/** V6: the runs a plan workflow gathered rows for, newest first, gathered at or after `since` (at most `max`). */
+export async function listRunBatches(c: PlanContext, workflowId: string, since: string, max = 500): Promise<RunBatch[]> {
+  const dir = join(dirOf(c, workflowId), 'batches');
+  const names = (await readdir(dir).catch(() => [] as string[])).filter((n) => n.endsWith('.json'));
+  const out: RunBatch[] = [];
+  for (const n of names) {
+    const b = await readFile(join(dir, n), 'utf8')
+      .then((t) => JSON.parse(t) as RunBatch)
+      .catch(() => undefined);
+    if (b !== undefined && b.at >= since) out.push(b);
+  }
+  return out.sort((a, b) => b.at.localeCompare(a.at)).slice(0, max);
 }
 export async function writeBatch(c: PlanContext, workflowId: string, b: RunBatch): Promise<void> {
   const f = batchFile(c, workflowId, b.runId);

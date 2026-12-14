@@ -1,3 +1,6 @@
+import { policyInWords, simulatePolicy } from '../organisation/policy-simulation.js';
+import type { Policy } from '../organisation/policies.js';
+const withWords = (ps: readonly Policy[]) => ps.map((p) => ({ ...p, inWords: policyInWords(p) }));
 /**
  * ADR 0091 — how XO understands the organisation, and how the organisation corrects it.
  *
@@ -125,7 +128,29 @@ export function registerOrganisationRoutes(
   router.get('/workspaces/:workspaceId/organisation/policies', async (req) => {
     const w = await requireOwnedWorkspace(req, workspaceStore);
     await requirePermission(req, w, 'read', dataConfig);
-    return json(200, { policies: await listPolicies(w, dataConfig) });
+    return json(200, { policies: withWords(await listPolicies(w, dataConfig)) });
+  });
+  // V6: a rule tried on last month's runs before it is stated; nothing is changed
+  router.post('/workspaces/:workspaceId/organisation/policies/simulate', async (req) => {
+    const w = await requireOwnedWorkspace(req, workspaceStore);
+    await requirePermission(req, w, 'read', dataConfig, { action: 'try a rule on past work' });
+    const input = checkPolicy(await body(req));
+    const days = Math.min(Math.max(Number(req.query.get('days') ?? 30) || 30, 1), 365);
+    const actor = requirePrincipal(req);
+    const { resolved } = await workspaceCapabilities({ workspace: w, dataConfig, env }, actor.id);
+    const family = new Map(resolved.map((r) => [r.contract.id, r.contract.family]));
+    const { constructedWorkflowsStore } = await import('./constructed-workflow-routes.js');
+    const workflows = await constructedWorkflowsStore(w, dataConfig).list();
+    const sim = await simulatePolicy({ workspace: w, dataConfig, env, by: actor.id }, input, workflows, (cap) => family.get(cap) ?? '', {
+      days,
+    });
+    await recordAudit(req, w, dataConfig, {
+      event: 'organisation.policy_simulated',
+      result: 'succeeded',
+      target: { kind: 'organisation-policy', id: 'simulation' },
+      detail: { days, workflows: sim.workflows.length, checked: sim.totals.checked, wouldStop: sim.totals.wouldStop },
+    });
+    return json(200, sim);
   });
   router.post('/workspaces/:workspaceId/organisation/policies', async (req) => {
     const w = await requireOwnedWorkspace(req, workspaceStore);
@@ -148,7 +173,7 @@ export function registerOrganisationRoutes(
       target: { kind: 'organisation-policy', id: r.policyId, label: input.name },
       detail: { applies: input.applies.kind, ...(r.changeSetId !== undefined ? { changeSetId: r.changeSetId } : {}) },
     });
-    return json(201, { policyId: r.policyId, policies: await listPolicies(w, dataConfig) });
+    return json(201, { policyId: r.policyId, inWords: policyInWords(input), policies: withWords(await listPolicies(w, dataConfig)) });
   });
   router.delete('/workspaces/:workspaceId/organisation/policies/:policyId', async (req) => {
     const w = await requireOwnedWorkspace(req, workspaceStore);
@@ -162,7 +187,7 @@ export function registerOrganisationRoutes(
       result: 'succeeded',
       target: { kind: 'organisation-policy', id },
     });
-    return json(200, { policies: await listPolicies(w, dataConfig) });
+    return json(200, { policies: withWords(await listPolicies(w, dataConfig)) });
   });
 
   // ADR 0093: the organisation as a private, versioned, signed package

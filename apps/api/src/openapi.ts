@@ -309,12 +309,22 @@ const APPLICATION_PATHS: Record<string, Record<string, unknown>> = {
       responses: { '200': { description: '{ import, note }' }, '412': { description: 'The signature does not verify' } },
     },
   },
+  '/workspaces/{workspaceId}/organisation/policies/simulate': {
+    post: {
+      summary: 'Try a rule on past work before stating it: what it would have stopped in each workflow’s runs (V6; read role)',
+      'x-xo-permission': 'read',
+      description:
+        'Body: a rule as for stating one. Query `days` (default 30, at most 365). Each workflow built from a goal is checked, for the steps the rule applies to, on the rows of its runs in that time, as the rule would be at run time. Returns `{ rule (in plain words), since, workflows: [{ workflowId, name, runs, checked, wouldStop, couldNotCheck, examples }], totals }`. Nothing is changed.',
+      parameters: [P('workspaceId'), { name: 'days', in: 'query', required: false, schema: { type: 'integer' } }],
+      responses: { '200': { description: 'The simulation' }, '400': { description: 'Not a rule XO can read' } },
+    },
+  },
   '/workspaces/{workspaceId}/organisation/policies': {
     get: {
       summary: 'The organisation’s own rules over what XO decides and does; they outrank every installed XO’s (ADR 0094; read role)',
       'x-xo-permission': 'read',
       parameters: [P('workspaceId')],
-      responses: { '200': { description: '{ policies }' } },
+      responses: { '200': { description: '{ policies } (V6: each with `inWords`, the rule as a person reads it)' } },
     },
     post: {
       summary: 'State a rule (approved knowledge, replacing the rule of the same name) (ADR 0094; manage role)',

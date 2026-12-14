@@ -279,3 +279,50 @@ export function evaluateExpression(source: string, scope: Scope): Value {
 export function assertExpressionParses(source: string): void {
   compile(source);
 }
+
+const SAID: Readonly<Record<string, string>> = {
+  '==': 'is',
+  '!=': 'is not',
+  '<=': 'is at most',
+  '>=': 'is at least',
+  '<': 'is less than',
+  '>': 'is more than',
+  '&&': 'and',
+  '||': 'or',
+  '!': 'not',
+  '+': 'plus',
+  '-': 'minus',
+  '*': 'times',
+  '/': 'divided by',
+  '%': 'modulo',
+  '?': 'then',
+  ':': 'otherwise',
+};
+
+/**
+ * V6: an expression as a person reads it: `claims_last_year > 3 && !renewed` → "claims last year is more than 3 and not
+ * renewed". Fact names lose their underscores, yes/no stand for true/false, text is quoted. Throws {@link ExpressionError}
+ * if it does not parse.
+ */
+export function describeExpression(source: string): string {
+  compile(source);
+  const words: string[] = [];
+  const toks = tokenize(source);
+  for (let k = 0; k < toks.length; k++) {
+    const t = toks[k]!;
+    if (t.t === 'num') words.push(String(t.v));
+    else if (t.t === 'str') words.push(`“${t.v}”`);
+    else if (t.t === 'id') {
+      const next = toks[k + 1];
+      if (t.v === 'true') words.push('yes');
+      else if (t.v === 'false') words.push('no');
+      else if (t.v === 'null') words.push('empty');
+      else if (next?.t === 'op' && next.v === '(') words.push(t.v.replace(/_/g, ' ') + ' of');
+      else words.push(t.v.replace(/_/g, ' '));
+    } else if (t.v === '(' || t.v === ')' || t.v === ',') {
+      // brackets are kept so the reading stays exact; a call reads "abs of (…)"
+      words.push(t.v === ',' ? ',' : t.v);
+    } else words.push(SAID[t.v] ?? t.v);
+  }
+  return words.join(' ').replace(/\( /g, '(').replace(/ \)/g, ')').replace(/ ,/g, ',');
+}

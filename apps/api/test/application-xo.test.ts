@@ -281,6 +281,38 @@ test('an application and a professional XO plug into one organisation: decide, a
         // the safety rule withheld the lapsed policy's decision, so no quote was made for it
         assert.deepEqual([...desk.state.quotes.keys()].sort(), ['P-1001', 'P-1005']);
 
+        // V6: a rule tried on this month's runs before it is stated: no quote for a policy with any claim last year would have
+        // stopped Eli Park's quote (one claim); a rule naming a fact the rows lack could not be checked, so it would stop both
+        const sim = await server.request('POST', `${base}/organisation/policies/simulate`, {
+          name: 'No quote after a claim',
+          applies: { kind: 'capability', id: 'records.record.create' },
+          when: 'claims_last_year > 0',
+          because: 'an underwriter looks at these',
+        });
+        assert.equal(sim.status, 200, sim.bodyText);
+        const sv = sim.json<{
+          rule: string;
+          workflows: { checked: number; wouldStop: number; couldNotCheck: number; examples: { row: string; outcome: string }[] }[];
+          totals: { wouldStop: number };
+        }>();
+        assert.equal(
+          sv.rule,
+          'XO does not use “records.record.create” when claims last year is more than 0, because an underwriter looks at these.',
+        );
+        assert.deepEqual([sv.workflows[0]!.checked, sv.workflows[0]!.wouldStop, sv.workflows[0]!.couldNotCheck], [2, 1, 0]);
+        assert.match(sv.workflows[0]!.examples[0]!.row, /Eli Park/);
+        const unknownFact = (
+          await server.request('POST', `${base}/organisation/policies/simulate`, {
+            name: 'Region check',
+            applies: { kind: 'any' },
+            when: "region == 'north'",
+            because: 'testing',
+          })
+        ).json<{ totals: { checked: number; wouldStop: number; couldNotCheck: number } }>().totals;
+        // every row the decision read (5) and the two quotes prepared: none has a region
+        assert.deepEqual(unknownFact, { runs: 1, checked: 7, wouldStop: 0, couldNotCheck: 7 });
+        assert.equal((await server.request('GET', `${base}/organisation/policies`)).status, 200);
+
         // X11: the XO's five row decisions are counted; the withheld one is an abstention, the approval agrees with the rest
         const q1 = (await server.request('GET', `${base}/xo-quality`)).json<{
           xos: { xo: string; last: { decisions: number; abstained: number; agreed: number; overridden: number } }[];
