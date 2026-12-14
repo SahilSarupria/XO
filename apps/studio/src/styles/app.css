@@ -1663,15 +1663,32 @@ details summary {
   margin: 0;
 }
 .settings {
-  display: flex;
-  flex-direction: column;
-  gap: var(--s-4);
+  display: grid;
+  grid-template-columns: 13rem minmax(0, 1fr);
+  align-items: start;
+  gap: var(--s-7);
 }
 .settings-body {
   display: flex;
   flex-direction: column;
   gap: var(--s-3);
-  max-width: 40rem;
+  min-width: 0;
+  max-width: 52rem;
+}
+.settings-body:focus:not(:focus-visible) {
+  outline: none;
+}
+.settings-title {
+  margin: 0 0 var(--s-2);
+  padding: 0;
+  font-size: var(--fs-24);
+  font-weight: var(--fw-strong);
+}
+@media (max-width: 60rem) {
+  .settings {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--s-4);
+  }
 }
 .settings-body h3 {
   margin: var(--s-3) 0 0;
@@ -2016,11 +2033,6 @@ details summary {
 .chip[aria-disabled='true'] {
   opacity: 0.55;
   cursor: not-allowed;
-}
-.settings-title {
-  padding: 0 var(--s-3) var(--s-3);
-  font-size: var(--text-xl);
-  font-weight: 650;
 }
 .pill-run,
 .pill-wait {
@@ -2934,4 +2946,446 @@ html[data-bottom-bar='on'] .cmdbar-kbd {
 }
 .dp-range {
   align-items: flex-end;
+}
+
+/* A field and the button that adds what it holds, on one line, the button level with the field. */
+.inline-add {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
+  gap: var(--s-2);
+}
+.inline-add-3 {
+  grid-template-columns: minmax(0, 1fr) minmax(10rem, 14rem) auto;
+}
+.inline-add .k-field-hint + * {
+  margin-top: 0;
+}
+@media (max-width: 40rem) {
+  .inline-add,
+  .inline-add-3 {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+/* Saving a form: said when there is something not yet saved. */
+.save-row {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--s-3);
+  padding-top: var(--s-3);
+  border-top: 1px solid var(--border);
+}
+.save-row[data-dirty] > span {
+  color: var(--attention);
+}
+
+/* A provider and its model side by side. */
+.field-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: var(--s-3);
+  align-items: start;
+}
+@media (max-width: 40rem) {
+  .field-row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.narrow-field .k-input {
+  max-width: 12rem;
+}
+/* The reason a save is not possible sits beside the button, not under it. */
+.save-row .k-btn-wrap {
+  flex-direction: row-reverse;
+  align-items: center;
+  gap: var(--s-3);
+}
+.save-row .k-btn-reason {
+  max-width: none;
+}
+.rt-status-head {
+  display: flex;
+  align-items: center;
+  gap: var(--s-2);
+}
+.rt-status-head h3 {
+  margin: 0;
+}
+.rt-status-spacer {
+  flex: 1;
+}
+.rt-status {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-2);
+}
+.rt-status p {
+  margin: 0;
+}
+
+.members-who {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s-2);
+}
+.members-role {
+  max-width: 11rem;
+}
+.members-add {
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) minmax(8rem, 10rem) auto;
+  align-items: end;
+  gap: var(--s-2);
+}
+@media (max-width: 48rem) {
+  .members-add {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.invite-row {
+  grid-template-columns: minmax(0, 16rem) auto;
+  justify-content: start;
+}
+
+/* Emergency stops (Settings → Operations). */
+.es h3 {
+  margin: 0 0 var(--s-1);
+}
+.es-none {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s-2);
+  margin: 0;
+  color: var(--positive);
+}
+.es-stops {
+  display: grid;
+  gap: var(--s-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.es-stop {
+  display: flex;
+  align-items: center;
+  gap: var(--s-4);
+  padding: var(--s-3) var(--s-4);
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--danger);
+  border-radius: var(--radius-sm);
+}
+.es-stop-text {
+  flex: 1;
+  min-width: 0;
+}
+.es-stop-text p {
+  margin: 0;
+}
+.es-form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr);
+  align-items: end;
+  gap: var(--s-3);
+  padding: var(--s-4);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+.es-form > :nth-child(3) {
+  grid-column: 1 / 2;
+}
+.es-form > button {
+  justify-self: start;
+}
+@media (max-width: 40rem) {
+  .es-form {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.es-confirm {
+  display: grid;
+  gap: var(--s-3);
+  padding: var(--s-4);
+  background: var(--attention-wash);
+  border-radius: var(--radius);
+}
+.es-confirm p {
+  margin: 0;
+}
+
+/* Settings → What XO can do: the catalogue as grouped rows, state on the right. */
+.cap h3 {
+  margin: 0 0 var(--s-1);
+}
+.cap-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s-2);
+}
+.cap-chip {
+  padding: var(--s-1) var(--s-3);
+  font: inherit;
+  font-size: var(--fs-13);
+  color: var(--text-2);
+  background: transparent;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-pill);
+  cursor: pointer;
+}
+.cap-chip:hover {
+  color: var(--text-1);
+  border-color: var(--border-strong);
+}
+.cap-chip[aria-pressed='true'] {
+  color: var(--text-1);
+  background: var(--surface-3);
+  border-color: var(--border-strong);
+}
+.cap-chip:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+.cap-group {
+  display: grid;
+  gap: var(--s-2);
+}
+.cap-family {
+  margin: var(--s-2) 0 0;
+  font-size: var(--fs-12);
+  font-weight: var(--fw-medium);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--text-3);
+}
+.cap-shared {
+  margin: 0;
+}
+.cap-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  overflow: hidden;
+}
+.cap-list > li + li {
+  border-top: 1px solid var(--border);
+}
+.cap-row {
+  display: flex;
+  align-items: center;
+  gap: var(--s-3);
+  padding: var(--s-3) var(--s-4);
+}
+.cap-row-main {
+  display: grid;
+  flex: 1;
+  gap: 2px;
+  min-width: 0;
+}
+.cap-title {
+  font-size: var(--fs-14);
+  color: var(--text-1);
+}
+.cap-effect {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s-1);
+  color: var(--text-2);
+}
+.cap-effect::before {
+  content: '';
+  width: 0.4rem;
+  height: 0.4rem;
+  border-radius: 50%;
+  background: var(--attention);
+}
+.cap-effect[data-effect='irreversible']::before {
+  background: var(--danger);
+}
+.cap-try {
+  padding: var(--s-4);
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+.cap-try-form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
+  gap: var(--s-2);
+}
+@media (max-width: 40rem) {
+  .cap-try-form {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.cap-needs {
+  display: grid;
+  gap: var(--s-2);
+  margin: 0;
+  padding-left: var(--s-5);
+}
+.cap-needs > li {
+  display: grid;
+  gap: var(--s-1);
+}
+
+/* Settings → Your systems: integrations and applications, one card each. */
+.ys h3 {
+  margin: 0 0 var(--s-1);
+}
+.ys-list {
+  display: grid;
+  gap: var(--s-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ys-card {
+  display: grid;
+  gap: var(--s-3);
+  padding: var(--s-4);
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+.ys-card-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--s-3);
+}
+.ys-card-head h4 {
+  display: flex;
+  align-items: center;
+  gap: var(--s-2);
+  margin: 0;
+  font-size: var(--fs-16);
+}
+.ys-card-head p {
+  margin: 2px 0 0;
+}
+.ys-ops {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+}
+.ys-ops > li + li {
+  border-top: 1px solid var(--border);
+}
+.ys-op {
+  display: grid;
+  gap: var(--s-2);
+  padding: var(--s-2) var(--s-3);
+}
+.ys-op-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s-3);
+}
+.ys-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: var(--s-3);
+  align-items: end;
+}
+.ys > section + section {
+  margin-top: var(--s-4);
+  padding-top: var(--s-5);
+  border-top: 1px solid var(--border);
+}
+.ys-wide {
+  grid-column: 1 / -1;
+}
+@media (max-width: 40rem) {
+  .ys-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.ys-check {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--s-2);
+}
+.ys-check > .k-field {
+  flex: 1 1 12rem;
+}
+.ys-request {
+  padding: var(--s-3);
+  background: var(--attention-wash);
+  border-radius: var(--radius-sm);
+}
+.ys-pre {
+  margin: 0;
+  padding: var(--s-3);
+  overflow-x: auto;
+  font-family: var(--font-mono);
+  font-size: var(--fs-12);
+  background: var(--surface-1);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+}
+.ys-key {
+  font-family: var(--font-mono);
+  word-break: break-all;
+}
+.ys-pending {
+  padding: var(--s-3);
+  background: var(--accent-wash);
+  border-radius: var(--radius-sm);
+}
+.ys-subscribe {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
+  align-items: end;
+  gap: var(--s-2);
+}
+.ys-actions {
+  padding-top: var(--s-2);
+  border-top: 1px solid var(--border);
+}
+
+/* Settings → Data and residency: kept versions. */
+.kv {
+  margin-top: var(--s-6);
+}
+.kv h3 {
+  margin: 0 0 var(--s-1);
+}
+.kv-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+.kv-list > li + li {
+  border-top: 1px solid var(--border);
+}
+.kv-row {
+  display: flex;
+  align-items: center;
+  gap: var(--s-3);
+  padding: var(--s-3) var(--s-4);
+}
+.kv-main {
+  display: grid;
+  flex: 1;
+  gap: 2px;
+}
+.narrow-select {
+  max-width: 24rem;
+}
+.retention-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
+  gap: var(--s-3);
+  align-items: end;
 }

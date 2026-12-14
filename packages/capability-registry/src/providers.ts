@@ -68,7 +68,7 @@ export const PROVIDERS: readonly Provider[] = [
     name: 'Gmail and Google Drive',
     via: 'mail',
     system: 'email',
-    connect: 'Sign in with Google under Settings → Email (to send) or Sources (to read a mailbox or a Drive folder).',
+    connect: 'Sign in with Google where a workflow sends email, or under Sources to read a mailbox or a Drive folder.',
     bindings: [
       b('communication.email.send', { kind: 'mail_sending', provider: 'google' }, 'fake_server', ['gmail.send']),
       b('communication.email.read', { kind: 'mailbox', provider: 'google' }, 'fake_server', ['gmail.readonly']),
@@ -80,7 +80,7 @@ export const PROVIDERS: readonly Provider[] = [
     name: 'Outlook and OneDrive (Microsoft 365)',
     via: 'mail',
     system: 'email',
-    connect: 'Sign in with Microsoft under Settings → Email (to send) or Sources (to read a mailbox or a OneDrive folder).',
+    connect: 'Sign in with Microsoft where a workflow sends email, or under Sources to read a mailbox or a OneDrive folder.',
     bindings: [
       b('communication.email.send', { kind: 'mail_sending', provider: 'microsoft' }, 'fake_server', ['Mail.Send']),
       b('communication.email.read', { kind: 'mailbox', provider: 'microsoft' }, 'fake_server', ['Mail.Read']),
@@ -92,7 +92,7 @@ export const PROVIDERS: readonly Provider[] = [
     name: 'Any mail server (SMTP and IMAP)',
     via: 'mail',
     system: 'email',
-    connect: 'Add the server’s address and a password under Settings → Email, or an IMAP mailbox under Sources.',
+    connect: 'Add the server’s address and a password where a workflow sends email, or an IMAP mailbox under Sources.',
     bindings: [
       b('communication.email.send', { kind: 'mail_sending', provider: 'smtp' }),
       b('communication.email.read', { kind: 'mailbox', provider: 'imap' }),
@@ -119,8 +119,7 @@ export const PROVIDERS: readonly Provider[] = [
     name: 'Your own system (a declared integration)',
     via: 'integration',
     system: 'any',
-    connect:
-      'A manager declares the system once under Settings → Integrations: its https address, its key, and for each operation the method, path and fields; XO checks each before using it.',
+    connect: 'A manager declares it once under Settings → Your systems, and XO checks each thing it does before using it.',
     bindings: EXTERNAL_CAPABILITIES.map((c) => b(c, { kind: 'integration' })),
   },
   // ---- named systems: contracts known, adapters not built (a declared integration reaches them today if they have an HTTPS API)

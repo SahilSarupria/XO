@@ -6,7 +6,8 @@ import type { WorkspaceRole } from '../platform/wire';
 import type { InboxBatch, StandingPeriod, StandingView } from '../platform/wire-control';
 import { useGuardedAction } from './actions';
 import { argLines } from './ControlCards';
-import { Badge, Button, formatWhen, loadedValue, ProblemNotice, useLoad } from './primitives';
+import { Badge, Button, formatWhen, loadedValue, ProblemNotice, Skeleton, useLoad } from './primitives';
+import { EmptyState } from './kit';
 import { useSession } from './session';
 
 /**
@@ -280,24 +281,36 @@ export function StandingApprovalsList(props: { workspaceId: string; role: Worksp
   const [problem, setProblem] = useState<ApiProblem | undefined>();
   const { run, busy } = useGuardedAction();
   const author = can(props.role, 'author');
+  const constructed = useLoad(() => client.constructedWorkflows(props.workspaceId), [client, props.workspaceId]);
+  const names = new Map((loadedValue(constructed.state) ?? []).map((w) => [w.workflowId, w.name]));
 
   return (
-    <section className="xoi-card sa-list" aria-labelledby="sa-h">
-      <h3 id="sa-h">Standing approvals</h3>
+    <section className="sa-list stack" aria-labelledby="sa-h">
+      <h3 id="sa-h" className="visually-hidden">
+        Standing approvals
+      </h3>
       <p className="muted small">
         Runs inside these bounds start without asking each time. Revoking stops new runs at once and any further send of a run already
         started.
       </p>
+      {load.state.phase === 'loading' ? <Skeleton label="Loading standing approvals" rows={2} /> : null}
       {load.state.phase === 'error' && list === undefined ? <ProblemNotice problem={load.state.problem} onRetry={load.reload} /> : null}
-      {list !== undefined && list.length === 0 ? <p className="muted">None yet. Ask for one from a workflow's page.</p> : null}
+      {list !== undefined && list.length === 0 ? (
+        <EmptyState title="No standing approvals yet">
+          Ask for one from a workflow’s page, after its check before starting. Until then, every run asks a person first.
+        </EmptyState>
+      ) : null}
       {problem !== undefined ? <Problem problem={problem} /> : null}
       <ul className="sa-items">
         {(list ?? []).map((s) => (
           <li key={s.standingApprovalId} className="sa-item" data-status={s.status}>
             <div className="cc-item-head">
-              <strong>{s.standingApprovalId}</strong>
+              <strong>{names.get(s.definitionId) ?? 'A workflow'}</strong>
               <Badge tone={TONE[s.status]}>{statusWords(s.status)}</Badge>
             </div>
+            <p className="muted small">
+              Reference <code>{s.standingApprovalId}</code>
+            </p>
             {s.usage !== undefined ? (
               <p className="small">
                 This {periodWord(s.usage.period)}: {s.usage.runs} of {s.limits.maxRunsPerPeriod} runs, {s.usage.items} of{' '}

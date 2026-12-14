@@ -1,6 +1,7 @@
 /**
- * ADR 0092 — Settings → What XO can do: what XO can do here and why, declaring another system with a sealed key,
- * declaring an operation, and checking it before XO uses it (a change is confirmed by its exact request; nothing is sent).
+ * ADR 0092 — Settings → What XO can do: what XO can do here and why; Settings → Your systems: declaring another system with a
+ * sealed key, declaring an operation, and checking it before XO uses it (a change is confirmed by its exact request; nothing is
+ * sent); Settings → Data and residency: kept versions.
  */
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -9,6 +10,10 @@ import { App } from '../../src/ui/App';
 import { withShell } from '../shell';
 import { FakeXo } from '../fakeXo';
 import { chooseFromMenu, workspaceReady, openCreated } from './nav';
+
+async function openTab(user: ReturnType<typeof userEvent.setup>, tab: string) {
+  await user.click(within(screen.getByRole('tablist', { name: 'Settings sections' })).getByRole('tab', { name: tab }));
+}
 
 async function open(api: FakeXo) {
   const user = userEvent.setup();
@@ -99,7 +104,8 @@ describe('What XO can do', () => {
       ),
     ];
     const user = await open(api);
-    const form = screen.getByRole('form', { name: 'Declare an integration' });
+    await openTab(user, 'Your systems');
+    const form = await screen.findByRole('form', { name: 'Declare an integration' });
     await user.type(within(form).getByLabelText('Name people will use'), 'Ledgerly');
     await user.selectOptions(within(form).getByLabelText('What kind of system'), 'accounting');
     await user.type(within(form).getByLabelText(/https address/), 'https://api.ledgerly.example/v1');
@@ -151,6 +157,7 @@ describe('ADR 0093: applications and kept versions', () => {
   it('attaches an application, shows its key once, applies an upgrade it shows, and keeps a version of the business', async () => {
     const api = new FakeXo();
     const user = await open(api);
+    await openTab(user, 'Your systems');
     await screen.findByText('No application yet.');
     const form = screen.getByRole('form', { name: 'Attach an application' });
     await user.type(within(form).getByLabelText('Its address'), 'https://desk.example.com/api');
@@ -171,8 +178,9 @@ describe('ADR 0093: applications and kept versions', () => {
     await user.click(screen.getByRole('button', { name: 'Apply 2.0.0' }));
     await waitFor(() => expect(api.applicationList[0]!['version']).toBe('2.0.0'));
 
-    await user.click(screen.getByRole('button', { name: 'Keep a version now' }));
-    await screen.findByText(/2 things said · 0 rules · 1 workflows · 1 applications/);
+    await openTab(user, 'Data and residency');
+    await user.click(await screen.findByRole('button', { name: 'Keep a version now' }));
+    await screen.findByText(/2 things said · 0 rules · 1 workflow · 1 application/);
   });
 });
 
@@ -229,7 +237,8 @@ describe('ADR 0094: expertise installed here, applications in full, kept version
     const api = new FakeXo();
     api.capabilityList = [];
     const user = await open(api);
-    const form = screen.getByRole('form', { name: 'Attach an application' });
+    await openTab(user, 'Your systems');
+    const form = await screen.findByRole('form', { name: 'Attach an application' });
     await user.type(within(form).getByLabelText('Its address'), 'https://desk.example.com/api');
     await user.click(within(form).getByRole('button', { name: 'Attach' }));
     const app = within(await screen.findByLabelText('Application: PolicyDesk'));
@@ -253,6 +262,8 @@ describe('ADR 0094: expertise installed here, applications in full, kept version
     expect(app.getByText(/Detach PolicyDesk\? Workflows that use it stop before it\./)).toBeInTheDocument();
     await user.click(app.getByRole('button', { name: 'Keep it' }));
 
+    await openTab(user, 'Data and residency');
+    await user.click(await screen.findByText('Take in a kept version'));
     const take = within(screen.getByRole('form', { name: 'Take in a kept version' }));
     await user.upload(take.getByLabelText('The file'), new File([new Uint8Array([1, 2, 3])], 'organisation-1.0.0.xo'));
     await user.click(take.getByRole('button', { name: 'Take it in for review' }));

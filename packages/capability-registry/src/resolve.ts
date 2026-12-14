@@ -31,7 +31,9 @@ function meansOf(p: Provider, x: ProviderBinding, c: CapabilityContract, w: Work
     case 'always':
       return one('authorized', 'XO does this itself');
     case 'model':
-      return w.model ? one('authorized', 'the workspace’s model does it') : one('available', 'choose a model under Settings → Model');
+      return w.model
+        ? one('authorized', 'the workspace’s model does it')
+        : one('available', 'choose a model under Settings → Models and runtime');
     case 'package':
       // ADR 0094: a judgment runs on the workspace's model with the package's knowledge; without a model it cannot run
       if (c.id.startsWith('judgments.'))
@@ -70,7 +72,7 @@ function meansOf(p: Provider, x: ProviderBinding, c: CapabilityContract, w: Work
               ? `“${i.name}” is stopped by an emergency stop`
               : o.verified
                 ? `through “${i.name}”, checked by a manager`
-                : `through “${i.name}”, not checked yet: a manager checks it under Settings → Integrations`,
+                : `through “${i.name}”, not checked yet: a manager checks it under Settings → Your systems`,
             integrationId: i.integrationId,
             operationId: o.operationId,
           });

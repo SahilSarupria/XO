@@ -69,7 +69,7 @@ export function InvitePanel(props: { workspaceId: string; role: WorkspaceRole | 
         Make a link and send it to them yourself: nothing is emailed from here. It works once and for 7 days. They sign in, open it and join
         with the role you choose.
       </p>
-      <div className="field-row">
+      <div className="inline-add invite-row">
         <Field label="What they can do">
           <Select
             value={role}

@@ -17,7 +17,7 @@ export {
   type MapperRow,
   type MapperValue,
 } from './forms';
-export { PageHeader, Tabs, tabPanelProps, Card, Disclosure, Banner, Breadcrumb, type TabItem, type BannerTone } from './layout';
+export { PageHeader, SideTabs, Tabs, tabPanelProps, Card, Disclosure, Banner, Breadcrumb, type TabItem, type BannerTone } from './layout';
 export { Sheet, Dialog, ToastProvider, useToast } from './overlay';
 export { ActionMenu, type MenuAction } from './menu';
 export {

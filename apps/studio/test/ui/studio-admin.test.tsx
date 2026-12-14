@@ -36,6 +36,7 @@ describe('members and roles', () => {
     expect(screen.queryByText(/send (an )?invit|invitation email/i)).not.toBeInTheDocument();
     expect(screen.getByText(/nothing is emailed from here/i)).toBeInTheDocument();
 
+    await user.click(screen.getByText('Add a person by identity ID'));
     await user.type(screen.getByLabelText('Identity ID'), 'rahul-identity');
     await user.type(screen.getByLabelText('Name (optional)'), 'Rahul');
     await user.selectOptions(screen.getByLabelText('Role'), 'publisher');
@@ -46,6 +47,10 @@ describe('members and roles', () => {
     await user.selectOptions(screen.getByLabelText('Role for Rahul'), 'viewer');
     await waitFor(() => expect(bodyOf(api, 'PATCH', /\/members\/rahul-identity$/)).toEqual({ role: 'viewer' }));
     await user.click(screen.getByRole('button', { name: 'Remove Rahul' }));
+    // removing asks first, naming who
+    const ask = await screen.findByRole('alertdialog', { name: 'Remove Rahul?' });
+    expect(api.calls.some((c) => c.method === 'DELETE' && /\/members\//.test(c.path))).toBe(false);
+    await user.click(within(ask).getByRole('button', { name: 'Remove from workspace' }));
     await waitFor(() => expect(within(screen.getByRole('table', { name: 'Members' })).queryByText('Rahul')).not.toBeInTheDocument());
   });
 
@@ -69,6 +74,7 @@ describe('members and roles', () => {
     const user = await open(api);
     await openSettingsTab(user, 'Members');
     await screen.findByRole('table', { name: 'Members' });
+    await user.click(screen.getByText('Add a person by identity ID'));
     await user.type(screen.getByLabelText('Identity ID'), 'sneaky');
     await user.click(screen.getByRole('button', { name: 'Add person' }));
     expect(await screen.findByRole('alert')).toHaveTextContent(/Your role does not allow this/);

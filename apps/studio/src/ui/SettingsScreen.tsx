@@ -7,12 +7,13 @@ import type { Workspace } from '../platform/wire';
 import type { RuntimeStatus, SettingsView } from '../platform/wire-studio';
 import { MembersPanel } from './MembersPanel';
 import { Destinations } from './Destinations';
-import { Capabilities } from './Capabilities';
+import { Capabilities, YourSystems } from './Capabilities';
+import { KeptVersions } from './Applications';
 import { OrganizationPanel } from './OrganizationPanel';
 import { PrivacyPanel } from './PrivacyPanel';
 import { ConnectedAccounts } from './ConnectedAccounts';
-import { Banner, Button, Checkbox, Field, RadioGroup, Select, TextField, Tabs, tabPanelProps } from './kit';
-import { Badge, formatWhen, loadedValue, ProblemNotice, Skeleton, useLoad } from './primitives';
+import { Banner, Button, Checkbox, Field, RadioGroup, Select, SideTabs, TextField, tabPanelProps } from './kit';
+import { Badge, loadedValue, ProblemNotice, Skeleton, useLoad, When } from './primitives';
 import { useSession, type Mode } from './session';
 import { useTheme, type Theme } from './theme';
 
@@ -28,11 +29,18 @@ export const SETTINGS_TABS = [
   'Notifications',
   'Destinations',
   'What XO can do',
+  'Your systems',
   'Standing approvals',
   'Operations',
 ] as const;
 export type Tab = (typeof SETTINGS_TABS)[number];
-const TABS = SETTINGS_TABS;
+/** The sections, grouped the way people look for them: this workspace, its data, what XO may do, and the organisation. */
+const GROUPS: readonly { label: string; tabs: readonly Tab[] }[] = [
+  { label: 'Workspace', tabs: ['General', 'Members', 'Notifications', 'Operations'] },
+  { label: 'Data and privacy', tabs: ['Privacy and data', 'Data and residency', 'Connected accounts', 'Destinations'] },
+  { label: 'What XO may do', tabs: ['Models and runtime', 'What XO can do', 'Your systems', 'Standing approvals', 'Trust and signing'] },
+  { label: 'Organization', tabs: ['Organization'] },
+];
 
 const LOCATIONS: ReadonlyArray<{ id: string; label: string }> = [
   { id: 'this_computer', label: 'This computer' },
@@ -57,14 +65,15 @@ export function SettingsScreen(props: { workspace: Workspace; initialTab?: Tab; 
         Settings
       </h2>
       <div className="settings">
-        <Tabs
+        <SideTabs
           label="Settings sections"
           idBase="st"
-          items={TABS.map((t) => ({ id: t, label: t }))}
+          groups={GROUPS.map((g) => ({ label: g.label, items: g.tabs.map((t) => ({ id: t, label: t })) }))}
           current={tab}
           onSelect={(t) => setTab(t as Tab)}
         />
-        <div {...tabPanelProps('st', tab)} className="settings-body k-tabpanel">
+        <div {...tabPanelProps('st', tab)} className="settings-body">
+          <h2 className="settings-title">{tab}</h2>
           {tab === 'General' ? <GeneralTab workspace={props.workspace} /> : null}
           {tab === 'Members' ? (
             <MembersPanel
@@ -82,7 +91,12 @@ export function SettingsScreen(props: { workspace: Workspace; initialTab?: Tab; 
           ) : null}
           {tab === 'Connected accounts' ? <ConnectedAccounts workspace={props.workspace} /> : null}
           {tab === 'Models and runtime' ? <ModelsTab workspace={props.workspace} /> : null}
-          {tab === 'Data and residency' ? <ResidencyTab workspace={props.workspace} /> : null}
+          {tab === 'Data and residency' ? (
+            <>
+              <ResidencyTab workspace={props.workspace} />
+              <KeptVersions workspaceId={props.workspace.workspaceId} canManage={can(props.workspace.role, 'manage')} />
+            </>
+          ) : null}
           {tab === 'Trust and signing' ? <TrustTab workspace={props.workspace} /> : null}
           {tab === 'Notifications' ? <NotificationsTab workspace={props.workspace} /> : null}
           {tab === 'Destinations' ? (
@@ -90,6 +104,9 @@ export function SettingsScreen(props: { workspace: Workspace; initialTab?: Tab; 
           ) : null}
           {tab === 'What XO can do' ? (
             <Capabilities workspaceId={props.workspace.workspaceId} canManage={can(props.workspace.role, 'manage')} />
+          ) : null}
+          {tab === 'Your systems' ? (
+            <YourSystems workspaceId={props.workspace.workspaceId} canManage={can(props.workspace.role, 'manage')} />
           ) : null}
           {tab === 'Standing approvals' ? (
             <StandingApprovalsList workspaceId={props.workspace.workspaceId} role={props.workspace.role} />
@@ -227,7 +244,10 @@ function SaveRow(props: {
   blockedReason?: string | undefined;
 }) {
   return (
-    <div className="card-actions">
+    <div className="save-row" data-dirty={props.dirty || undefined}>
+      {props.dirty && props.blockedReason === undefined && props.ed.editHint === undefined ? (
+        <span className="small">Not saved yet.</span>
+      ) : null}
       <Button
         variant="primary"
         onClick={props.onSave}
@@ -245,12 +265,16 @@ function RuntimeStatusCard(props: { workspaceId: string }) {
   const status = useLoad(() => client.getRuntimeStatus(props.workspaceId), [client, props.workspaceId]);
   const s: RuntimeStatus | undefined = loadedValue(status.state);
   return (
-    <section className="xoi-card" aria-labelledby="runtime-status-h">
-      <div className="row between">
+    <section className="xoi-card rt-status" aria-labelledby="runtime-status-h">
+      <div className="rt-status-head">
         <h3 id="runtime-status-h">Runtime status</h3>
         {s !== undefined ? (
           <Badge tone={STATUS_TONE[s.status]}>{s.status === 'online' ? 'Online' : s.status === 'degraded' ? 'Degraded' : 'Offline'}</Badge>
         ) : null}
+        <span className="rt-status-spacer" />
+        <Button variant="quiet" size="sm" onClick={status.reload}>
+          Check again
+        </Button>
       </div>
       {status.state.phase === 'loading' ? <Skeleton label="Checking the runtime" rows={2} /> : null}
       {status.state.phase === 'error' ? <ProblemNotice problem={status.state.problem} onRetry={status.reload} /> : null}
@@ -258,24 +282,25 @@ function RuntimeStatusCard(props: { workspaceId: string }) {
         <>
           <p className="small">
             {s.mountedPackages} {s.mountedPackages === 1 ? 'XO' : 'XOs'} installed · {s.capabilityCount}{' '}
-            {s.capabilityCount === 1 ? 'step it can do' : 'steps it can do'} · checked {formatWhen(s.checkedAt)}
+            {s.capabilityCount === 1 ? 'step it can do' : 'steps it can do'} · checked <When iso={s.checkedAt} />
           </p>
           <p className="muted small">
             “Online” means this server answered and the workspace runtime started. It does not say a model is reachable.
             {s.modelUsable ? ' A model is selected and has credentials on the server.' : ' No usable model is selected for this workspace.'}
           </p>
           {s.warnings.length > 0 ? (
-            <ul className="bare-list small" aria-label="Runtime warnings">
+            <ul className="bare-list stack" aria-label="Runtime warnings">
               {s.warnings.map((w) => (
-                <li key={w}>{w}</li>
+                <li key={w}>
+                  <Banner tone="attention" title="The server reports">
+                    {w}
+                  </Banner>
+                </li>
               ))}
             </ul>
           ) : null}
         </>
       ) : null}
-      <Button variant="quiet" onClick={status.reload}>
-        Check again
-      </Button>
     </section>
   );
 }
@@ -356,11 +381,13 @@ function ModelsForm(props: { view: SettingsView; ed: ReturnType<typeof useSettin
       </p>
       {modelField('Primary', primary, setPrimary)}
       {modelField('Fallback', fallback, setFallback)}
-      <Checkbox label="Air-gapped mode" checked={airGapped} disabled={off} onChange={setAirGapped} />
-      <p className="muted small">
-        Blocks importing from a link and any model that runs off this machine. Only a local model can be selected while it is on. It does
-        not stop the platform software itself from being reached by the network.
-      </p>
+      <Checkbox
+        label="Air-gapped mode"
+        hint="Blocks importing from a link and any model that runs off this machine. Only a local model can be selected while it is on. It does not stop the platform software itself from being reached by the network."
+        checked={airGapped}
+        disabled={off}
+        onChange={setAirGapped}
+      />
       <h3>Steps that ask a model</h3>
       <p className="muted small">
         Some steps can ask the model for help: reading a manual's rules, for example. What the model proposes is always checked, and a
@@ -381,20 +408,22 @@ function ModelsForm(props: { view: SettingsView; ed: ReturnType<typeof useSettin
           },
         ]}
       />
-      <Field
-        label="At most this many model calls a day"
-        hint="Across every step of this workspace. Past it, a step that would ask a model goes to a person until the next day."
-        error={callsValid ? undefined : 'A whole number from 1 to 100,000.'}
-      >
-        <TextField
-          type="number"
-          min={1}
-          max={100000}
-          value={dailyCalls}
-          disabled={off || stepMode === 'off'}
-          onChange={(e) => setDailyCalls(e.target.value)}
-        />
-      </Field>
+      <div className="narrow-field">
+        <Field
+          label="At most this many model calls a day"
+          hint="Across every step of this workspace. Past it, a step that would ask a model goes to a person until the next day."
+          error={callsValid ? undefined : 'A whole number from 1 to 100,000.'}
+        >
+          <TextField
+            type="number"
+            min={1}
+            max={100000}
+            value={dailyCalls}
+            disabled={off || stepMode === 'off'}
+            onChange={(e) => setDailyCalls(e.target.value)}
+          />
+        </Field>
+      </div>
       <SaveRow
         ed={props.ed}
         dirty={dirty}
@@ -426,7 +455,6 @@ function ResidencyTab(props: { workspace: Workspace }) {
   const regions = useLoad(() => client.listRegions(), [client]);
   return (
     <>
-      <h3>Data residency</h3>
       <Feedback ed={ed} />
       {ed.current !== undefined ? (
         <ResidencyForm
@@ -450,16 +478,19 @@ function ResidencyForm(props: {
   const [region, setRegion] = useState(props.view.settings.region ?? '');
   return (
     <>
-      <Banner tone="info" title={props.view.effect.residencyNote} />
+      <h3>Data residency</h3>
+      <p className="muted small">{props.view.effect.residencyNote}</p>
       {props.regionsProblem !== undefined ? <ProblemNotice problem={props.regionsProblem} /> : null}
-      <Field label="Required region">
-        <Select
-          value={region}
-          disabled={!props.ed.canEdit || props.ed.saving}
-          onChange={(e) => setRegion(e.target.value)}
-          options={[{ value: '', label: 'Not set' }, ...props.regions.map((r) => ({ value: r.id, label: r.label }))]}
-        />
-      </Field>
+      <div className="narrow-select">
+        <Field label="Required region">
+          <Select
+            value={region}
+            disabled={!props.ed.canEdit || props.ed.saving}
+            onChange={(e) => setRegion(e.target.value)}
+            options={[{ value: '', label: 'Not set' }, ...props.regions.map((r) => ({ value: r.id, label: r.label }))]}
+          />
+        </Field>
+      </div>
       <SaveRow
         ed={props.ed}
         dirty={region !== (props.view.settings.region ?? '') && region !== ''}
@@ -473,7 +504,6 @@ function TrustTab(props: { workspace: Workspace }) {
   const ed = useSettingsEditor(props.workspace);
   return (
     <>
-      <h3>Trust and signing</h3>
       <Feedback ed={ed} />
       {ed.current !== undefined ? <TrustForm key={ed.current.settings.revision} view={ed.current} ed={ed} /> : null}
     </>
@@ -490,18 +520,21 @@ function TrustForm(props: { view: SettingsView; ed: ReturnType<typeof useSetting
         disabled={!props.ed.canEdit || props.ed.saving}
         onChange={setRequired}
       />
-      <Banner tone="attention" title={props.view.effect.signedPackagesNote} />
+      <Banner tone="attention" title="What requiring a signature does">
+        {props.view.effect.signedPackagesNote}
+      </Banner>
+      <SaveRow
+        ed={props.ed}
+        dirty={required !== props.view.settings.requireSignedPackages}
+        onSave={() => void props.ed.save({ trust: { requireSignedPackages: required } })}
+      />
+      <h3>Not available on this server</h3>
       <Row
         label="Verifying who signed a package"
         status="Not available"
         note="XO does not check signatures or know whose key is whose, so a signed package is not shown as verified anywhere in Studio."
       />
       <Row label="Compiler attestation" status="Not available" note="This platform has no compiler-attestation facility." />
-      <SaveRow
-        ed={props.ed}
-        dirty={required !== props.view.settings.requireSignedPackages}
-        onSave={() => void props.ed.save({ trust: { requireSignedPackages: required } })}
-      />
     </>
   );
 }
@@ -522,7 +555,6 @@ function NotificationsTab(props: { workspace: Workspace }) {
   const ed = useSettingsEditor(props.workspace);
   return (
     <>
-      <h3>Notifications</h3>
       <p className="muted small">Notifications appear inside Studio (in the Inbox). There is no email, push or webhook delivery.</p>
       <Feedback ed={ed} />
       {ed.current !== undefined ? <NotificationsForm key={ed.current.settings.revision} view={ed.current} ed={ed} /> : null}

@@ -265,6 +265,17 @@
   padding: 0;
   border: 0;
 }
+.k-fieldset > legend {
+  margin-bottom: var(--s-2);
+}
+.k-check-box:disabled + .k-check-text {
+  display: grid;
+  gap: 2px;
+}
+.k-check-label {
+  color: var(--text-3);
+  cursor: not-allowed;
+}
 .k-check {
   display: flex;
   align-items: flex-start;
@@ -549,6 +560,7 @@
 }
 .k-banner-body {
   margin-top: var(--s-1);
+  font-size: var(--fs-14);
   color: var(--text-1);
 }
 .k-crumbs ol {
@@ -1165,4 +1177,73 @@
 }
 .k-tabpanel:focus:not(:focus-visible) {
   outline: none;
+}
+
+/* ---- side tabs (a page with many sections) ---- */
+.k-sidetabs {
+  position: sticky;
+  top: var(--s-4);
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-4);
+}
+.k-sidetabs-group {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.k-sidetabs-label {
+  padding: 0 var(--s-3) var(--s-1);
+  font-size: var(--fs-12);
+  font-weight: var(--fw-medium);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--text-3);
+}
+.k-sidetab {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s-2);
+  padding: var(--s-2) var(--s-3);
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--text-2);
+  font: inherit;
+  font-size: var(--fs-14);
+  text-align: left;
+  cursor: pointer;
+}
+.k-sidetab:hover {
+  background: var(--neutral-wash);
+  color: var(--text-1);
+}
+.k-sidetab[aria-selected='true'] {
+  background: var(--surface-3);
+  color: var(--text-1);
+  font-weight: var(--fw-medium);
+}
+.k-sidetab:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 1px;
+}
+@media (max-width: 60rem) {
+  .k-sidetabs {
+    position: static;
+    flex-direction: row;
+    overflow-x: auto;
+    scrollbar-width: none;
+    gap: var(--s-1);
+    border-bottom: 1px solid var(--border);
+  }
+  .k-sidetabs-group {
+    flex-direction: row;
+  }
+  .k-sidetabs-label {
+    display: none;
+  }
+  .k-sidetab {
+    white-space: nowrap;
+  }
 }

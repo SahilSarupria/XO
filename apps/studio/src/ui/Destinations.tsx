@@ -4,7 +4,8 @@
  */
 import { useState } from 'react';
 import type { ApiProblem } from '../platform/client';
-import { Button, ProblemNotice, loadedValue, useLoad } from './primitives';
+import { Button, ProblemNotice, Skeleton, loadedValue, useLoad } from './primitives';
+import { ActionMenu, Disclosure, Field, Select, TextField } from './kit';
 import { useSession } from './session';
 
 export function Destinations(props: { workspaceId: string; canManage: boolean }) {
@@ -30,60 +31,101 @@ export function Destinations(props: { workspaceId: string; canManage: boolean })
     list.reload();
   };
   return (
-    <section className="stack" aria-labelledby="dest-h">
-      <h3 id="dest-h">Destinations</h3>
+    <section className="stack ys" aria-labelledby="dest-h">
+      <h3 id="dest-h" className="visually-hidden">
+        Destinations
+      </h3>
       <p className="muted small">
         Places outside XO a workflow can send its rows to, after a person approves each run: a webhook that feeds another system or an
         automation service, or a chat channel. Workflows name a destination; they never choose an address.
       </p>
-      {items.length === 0 ? (
-        <p className="muted small">No destination yet.</p>
-      ) : (
-        <ul className="stack" aria-label="Destinations">
+      {list.state.phase === 'loading' ? <Skeleton label="Loading destinations" rows={2} /> : null}
+      {list.state.phase === 'error' ? <ProblemNotice problem={list.state.problem} onRetry={list.reload} /> : null}
+      {list.state.phase === 'ready' && items.length === 0 ? <p className="muted small">No destination yet.</p> : null}
+      {items.length > 0 ? (
+        <ul className="kv-list" aria-label="Destinations">
           {items.map((d) => (
-            <li key={d.destinationId} className="row">
-              <strong>{d.name}</strong>
-              <span className="muted small">
-                {d.kind === 'chat' ? 'chat channel' : 'webhook'} · {d.host}
-              </span>
+            <li key={d.destinationId} className="kv-row">
+              <div className="kv-main">
+                <strong>{d.name}</strong>
+                <span className="muted small">
+                  {d.kind === 'chat' ? 'Chat channel' : 'Webhook'} · {d.host}
+                </span>
+              </div>
               {props.canManage ? (
-                <Button variant="quiet" onClick={() => remove(d.destinationId)}>
-                  Remove {d.name}
-                </Button>
+                <ActionMenu
+                  label={`More for ${d.name}`}
+                  items={[
+                    {
+                      id: 'remove',
+                      label: 'Remove…',
+                      tone: 'danger',
+                      confirm: {
+                        title: `Remove ${d.name}?`,
+                        consequence: 'Workflows that send here stop before that step until it is added again.',
+                        confirmLabel: `Remove ${d.name}`,
+                      },
+                      onSelect: () => void remove(d.destinationId),
+                    },
+                  ]}
+                />
               ) : null}
             </li>
           ))}
         </ul>
-      )}
+      ) : null}
       {props.canManage ? (
-        <form
-          className="stack"
-          onSubmit={(e) => {
-            e.preventDefault();
-            void add();
-          }}
-        >
-          <label className="stack">
-            <span>Name people will use</span>
-            <input value={name} onChange={(e) => setName(e.target.value)} maxLength={60} placeholder="Order desk" />
-          </label>
-          <label className="stack">
-            <span>What it is</span>
-            <select value={kind} onChange={(e) => setKind(e.target.value === 'chat' ? 'chat' : 'webhook')}>
-              <option value="webhook">A webhook (each row sent as data)</option>
-              <option value="chat">A chat channel (each row as a message)</option>
-            </select>
-          </label>
-          <label className="stack">
-            <span>Its https address</span>
-            <input value={url} onChange={(e) => setUrl(e.target.value)} type="url" placeholder="https://" />
-          </label>
-          <div className="row">
-            <Button type="submit" variant="secondary" disabled={name.trim().length < 2 || !url.trim().startsWith('http')}>
-              Add destination
-            </Button>
-          </div>
-        </form>
+        list.state.phase === 'ready' ? (
+          <Disclosure summary="Add a destination" defaultOpen={items.length === 0}>
+            <form
+              className="stack"
+              aria-label="Add a destination"
+              onSubmit={(e) => {
+                e.preventDefault();
+                void add();
+              }}
+            >
+              <div className="ys-grid">
+                <Field label="Name people will use">
+                  <TextField
+                    value={name}
+                    onChange={(e) => setName(e.target.value)}
+                    maxLength={60}
+                    placeholder="Order desk"
+                    autoComplete="off"
+                  />
+                </Field>
+                <Field label="What it is">
+                  <Select
+                    value={kind}
+                    onChange={(e) => setKind(e.target.value === 'chat' ? 'chat' : 'webhook')}
+                    options={[
+                      { value: 'webhook', label: 'A webhook (each row sent as data)' },
+                      { value: 'chat', label: 'A chat channel (each row as a message)' },
+                    ]}
+                  />
+                </Field>
+                <div className="ys-wide">
+                  <Field label="Its https address" hint="Kept sealed: it is not shown again after it is added.">
+                    <TextField
+                      value={url}
+                      onChange={(e) => setUrl(e.target.value)}
+                      type="url"
+                      placeholder="https://"
+                      autoComplete="off"
+                      spellCheck={false}
+                    />
+                  </Field>
+                </div>
+              </div>
+              <div className="row">
+                <Button type="submit" variant="primary" disabled={name.trim().length < 2 || !url.trim().startsWith('http')}>
+                  Add destination
+                </Button>
+              </div>
+            </form>
+          </Disclosure>
+        ) : null
       ) : (
         <p className="muted small">Someone who manages this workspace adds destinations.</p>
       )}

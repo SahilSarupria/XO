@@ -11,7 +11,7 @@ import type { CapabilityState, CapabilityView, CheckOutcome, IntegrationView } f
 import { Applications } from './Applications';
 import { XoProposals } from './XoProposals';
 import { InstalledXos } from './InstalledXos';
-import { Field, TextArea } from './kit';
+import { ActionMenu, Disclosure, Field, Select, TextArea, TextField } from './kit';
 import { Badge, Button, ProblemNotice, Skeleton, loadedValue, useLoad } from './primitives';
 import { useSession } from './session';
 
@@ -34,32 +34,39 @@ const FAMILY_LABEL: Record<string, string> = {
   monitoring: 'Watching and reporting',
 };
 const SYSTEMS = ['crm', 'accounting', 'payments', 'documents', 'messaging', 'signing', 'storage', 'webhook', 'chat', 'any'] as const;
+const SYSTEM_WORDS: Record<(typeof SYSTEMS)[number], string> = {
+  crm: 'Customer records (CRM)',
+  accounting: 'Accounting',
+  payments: 'Payments',
+  documents: 'Documents',
+  messaging: 'Messaging',
+  signing: 'Signing',
+  storage: 'File storage',
+  webhook: 'A webhook',
+  chat: 'Chat',
+  any: 'Something else',
+};
 
 export function Capabilities(props: { workspaceId: string; canManage: boolean }) {
   const { client } = useSession();
   const ws = props.workspaceId;
   const caps = useLoad(() => client.capabilities(ws), [client, ws]);
-  const list = useLoad(() => client.integrations(ws), [client, ws]);
-  const [problem, setProblem] = useState<ApiProblem | undefined>();
   const [show, setShow] = useState<CapabilityState | 'all'>('all');
   const view = loadedValue(caps.state);
-  const integrations = loadedValue(list.state) ?? [];
-  const reload = () => {
-    caps.reload();
-    list.reload();
-  };
   const shown = (view?.capabilities ?? []).filter((c) => show === 'all' || c.state === show);
   const families = [...new Set(shown.map((c) => c.family))];
   return (
-    <section className="stack" aria-labelledby="cap-h">
+    <section className="stack cap" aria-labelledby="cap-h">
       <InstalledXos workspaceId={ws} />
       <XoProposals workspaceId={ws} />
       <GoalNeeds workspaceId={ws} />
-      <h3 id="cap-h">What XO can do here</h3>
-      <p className="muted small">
-        XO plans a goal from these: it works out what the goal needs first, then which of them can do it. Anything that changes another
-        system is approved by a person, every run, before it happens.
-      </p>
+      <div>
+        <h3 id="cap-h">What XO can do here</h3>
+        <p className="muted small">
+          XO plans a goal from these: it works out what the goal needs first, then which of them can do it. Anything that changes another
+          system is approved by a person, every run, before it happens.
+        </p>
+      </div>
       {view === undefined ? (
         caps.state.phase === 'error' ? (
           <ProblemNotice problem={caps.state.problem} onRetry={caps.reload} />
@@ -68,76 +75,123 @@ export function Capabilities(props: { workspaceId: string; canManage: boolean })
         )
       ) : (
         <>
-          <div className="row" role="group" aria-label="Show">
-            {(['all', 'authorized', 'unverified', 'available', 'unavailable'] as const).map((s) => (
-              <Button key={s} variant={show === s ? 'secondary' : 'quiet'} onClick={() => setShow(s)}>
-                {s === 'all' ? `All (${view.capabilities.length})` : `${STATE_LABEL[s]} (${view.counts[s]})`}
-              </Button>
-            ))}
+          <div className="cap-chips" role="group" aria-label="Show">
+            {(['all', 'authorized', 'unverified', 'available', 'unavailable'] as const)
+              .filter((s) => s === 'all' || s === show || view.counts[s] > 0)
+              .map((s) => (
+                <button key={s} type="button" className="cap-chip" aria-pressed={show === s} onClick={() => setShow(s)}>
+                  {s === 'all' ? `All (${view.capabilities.length})` : `${STATE_LABEL[s]} (${view.counts[s]})`}
+                </button>
+              ))}
           </div>
-          {families.map((f) => (
-            <div key={f} className="stack">
-              <h4>{FAMILY_LABEL[f] ?? f}</h4>
-              <ul className="stack" aria-label={FAMILY_LABEL[f] ?? f}>
-                {shown
-                  .filter((c) => c.family === f)
-                  .map((c) => (
+          {families.map((f) => {
+            const rows = shown.filter((c) => c.family === f);
+            const notes = new Set(rows.map((c) => noteOf(c)));
+            const shared = rows.length > 1 && notes.size === 1 ? [...notes][0] : undefined;
+            return (
+              <div key={f} className="cap-group">
+                <h4 className="cap-family">{FAMILY_LABEL[f] ?? f}</h4>
+                {shared !== undefined && shared !== '' ? <p className="muted small cap-shared">{shared}</p> : null}
+                <ul className="cap-list" aria-label={FAMILY_LABEL[f] ?? f}>
+                  {rows.map((c) => (
                     <li key={c.id}>
-                      <Capability c={c} />
+                      <Capability c={c} note={shared === undefined} />
                     </li>
                   ))}
-              </ul>
-            </div>
-          ))}
+                </ul>
+              </div>
+            );
+          })}
         </>
       )}
-
-      <h3 id="int-h">Integrations</h3>
-      <p className="muted small">
-        Another system XO may use: its address, its key, and for each thing it does, the request XO sends. XO keeps the address and key
-        sealed and checks each operation before using it.
-      </p>
-      {integrations.length === 0 ? <p className="muted small">No integration yet.</p> : null}
-      <ul className="stack" aria-label="Integrations">
-        {integrations.map((i) => (
-          <li key={i.integrationId} className="stack">
-            <Integration
-              i={i}
-              ws={ws}
-              canManage={props.canManage}
-              capabilities={view?.capabilities ?? []}
-              onChange={reload}
-              onProblem={setProblem}
-            />
-          </li>
-        ))}
-      </ul>
-      {props.canManage ? (
-        <Declare ws={ws} onAdded={reload} onProblem={setProblem} />
-      ) : (
-        <p className="muted small">Someone who manages this workspace declares integrations.</p>
-      )}
-      {problem !== undefined ? <ProblemNotice problem={problem} /> : null}
-      <Applications workspaceId={ws} canManage={props.canManage} onChange={reload} />
     </section>
   );
 }
 
-function Capability(props: { c: CapabilityView }) {
-  const c = props.c;
+/**
+ * Settings → Your systems: the systems a manager declares so XO can do more (each operation checked before XO uses it), and the
+ * applications that describe themselves to XO.
+ */
+export function YourSystems(props: { workspaceId: string; canManage: boolean }) {
+  const { client } = useSession();
+  const ws = props.workspaceId;
+  const caps = useLoad(() => client.capabilities(ws), [client, ws]);
+  const list = useLoad(() => client.integrations(ws), [client, ws]);
+  const [problem, setProblem] = useState<ApiProblem | undefined>();
+  const view = loadedValue(caps.state);
+  const integrations = loadedValue(list.state) ?? [];
+  const reload = () => {
+    caps.reload();
+    list.reload();
+  };
   return (
-    <div aria-label={`Capability: ${c.title}`}>
-      <strong>{c.title}</strong> <Badge tone={STATE_TONE[c.state]}>{STATE_LABEL[c.state]}</Badge>{' '}
-      {c.sideEffect !== 'none' ? (
-        <span className="muted small">
-          {c.sideEffect === 'irreversible' ? 'cannot be undone' : 'changes something'} · approved every run
-        </span>
-      ) : null}
-      {c.best !== undefined ? (
-        <p className="muted small">
-          {c.best.providerName}: {c.best.why}
-        </p>
-      ) : null}
+    <div className="stack ys">
+      <section className="stack" aria-labelledby="int-h">
+        <div>
+          <h3 id="int-h">Integrations</h3>
+          <p className="muted small">
+            Another system XO may use: its address, its key, and for each thing it does, the request XO sends. XO keeps the address and key
+            sealed and checks each operation before using it.
+          </p>
+        </div>
+        {list.state.phase === 'loading' ? <Skeleton label="Loading integrations" rows={2} /> : null}
+        {list.state.phase === 'error' ? <ProblemNotice problem={list.state.problem} onRetry={list.reload} /> : null}
+        {list.state.phase === 'ready' && integrations.length === 0 ? <p className="muted small">No integration yet.</p> : null}
+        {integrations.length > 0 ? (
+          <ul className="ys-list" aria-label="Integrations">
+            {integrations.map((i) => (
+              <li key={i.integrationId}>
+                <Integration
+                  i={i}
+                  ws={ws}
+                  canManage={props.canManage}
+                  capabilities={view?.capabilities ?? []}
+                  onChange={reload}
+                  onProblem={setProblem}
+                />
+              </li>
+            ))}
+          </ul>
+        ) : null}
+        {props.canManage ? (
+          list.state.phase === 'ready' ? (
+            <Disclosure summary="Declare an integration" defaultOpen={integrations.length === 0}>
+              <Declare ws={ws} onAdded={reload} onProblem={setProblem} />
+            </Disclosure>
+          ) : null
+        ) : (
+          <p className="muted small">Someone who manages this workspace declares integrations.</p>
+        )}
+        {problem !== undefined ? <ProblemNotice problem={problem} /> : null}
+      </section>
+      <Applications workspaceId={ws} canManage={props.canManage} onChange={reload} />
+    </div>
+  );
+}
+
+/** What stands behind a capability, in words: XO's own steps need no name; another provider is named. */
+function noteOf(c: CapabilityView): string {
+  if (c.best === undefined) return '';
+  const why = c.best.why.charAt(0).toUpperCase() + c.best.why.slice(1);
+  if (c.best.providerName === 'XO') return why === 'XO does this itself' ? 'Built into XO.' : why;
+  return `${c.best.providerName}: ${c.best.why}`;
+}
+
+function Capability(props: { c: CapabilityView; note: boolean }) {
+  const c = props.c;
+  const note = props.note ? noteOf(c) : '';
+  return (
+    <div className="cap-row" aria-label={`Capability: ${c.title}`}>
+      <div className="cap-row-main">
+        <span className="cap-title">{c.title}</span>
+        {c.sideEffect !== 'none' ? (
+          <span className="cap-effect small" data-effect={c.sideEffect}>
+            {c.sideEffect === 'irreversible' ? 'cannot be undone' : 'changes something'} · approved every run
+          </span>
+        ) : null}
+        {note !== '' ? <span className="muted small">{note}</span> : null}
+      </div>
+      <Badge tone={STATE_TONE[c.state]}>{STATE_LABEL[c.state]}</Badge>
     </div>
   );
 }
@@ -173,48 +227,57 @@ function Declare(props: { ws: string; onAdded: () => void; onProblem: (p: ApiPro
         })();
       }}
     >
-      <label className="stack">
-        <span>Name people will use</span>
-        <input value={name} onChange={(e) => setName(e.target.value)} maxLength={60} />
-      </label>
-      <label className="stack">
-        <span>What kind of system</span>
-        <select value={system} onChange={(e) => setSystem(e.target.value)}>
-          {SYSTEMS.map((s) => (
-            <option key={s} value={s}>
-              {s}
-            </option>
-          ))}
-        </select>
-      </label>
-      <label className="stack">
-        <span>Its https address (the paths go under it)</span>
-        <input value={url} onChange={(e) => setUrl(e.target.value)} type="url" placeholder="https://" />
-      </label>
-      <label className="stack">
-        <span>How its key is sent</span>
-        <select value={auth} onChange={(e) => setAuth(e.target.value as 'bearer' | 'header' | 'none')}>
-          <option value="bearer">Authorization: Bearer</option>
-          <option value="header">A header of its own</option>
-          <option value="none">No key</option>
-        </select>
-      </label>
-      {auth === 'header' ? (
-        <label className="stack">
-          <span>Header name</span>
-          <input value={header} onChange={(e) => setHeader(e.target.value)} />
-        </label>
-      ) : null}
-      {auth !== 'none' ? (
-        <label className="stack">
-          <span>Key (kept sealed, never shown again)</span>
-          <input value={key} onChange={(e) => setKey(e.target.value)} type="password" autoComplete="off" />
-        </label>
-      ) : null}
+      <div className="ys-grid">
+        <Field label="Name people will use">
+          <TextField value={name} onChange={(e) => setName(e.target.value)} maxLength={60} autoComplete="off" />
+        </Field>
+        <Field label="What kind of system">
+          <Select
+            value={system}
+            onChange={(e) => setSystem(e.target.value)}
+            options={SYSTEMS.map((x) => ({ value: x, label: SYSTEM_WORDS[x] }))}
+          />
+        </Field>
+        <div className="ys-wide">
+          <Field label="Its https address" hint="The paths of what it does go under it.">
+            <TextField
+              value={url}
+              onChange={(e) => setUrl(e.target.value)}
+              type="url"
+              placeholder="https://"
+              autoComplete="off"
+              spellCheck={false}
+            />
+          </Field>
+        </div>
+        <Field label="How its key is sent">
+          <Select
+            value={auth}
+            onChange={(e) => setAuth(e.target.value as 'bearer' | 'header' | 'none')}
+            options={[
+              { value: 'bearer', label: 'Authorization: Bearer' },
+              { value: 'header', label: 'A header of its own' },
+              { value: 'none', label: 'No key' },
+            ]}
+          />
+        </Field>
+        {auth === 'header' ? (
+          <Field label="Header name">
+            <TextField value={header} onChange={(e) => setHeader(e.target.value)} autoComplete="off" spellCheck={false} />
+          </Field>
+        ) : null}
+        {auth !== 'none' ? (
+          <div className={auth === 'header' ? 'ys-wide' : undefined}>
+            <Field label="Key (kept sealed, never shown again)">
+              <TextField value={key} onChange={(e) => setKey(e.target.value)} type="password" autoComplete="off" />
+            </Field>
+          </div>
+        ) : null}
+      </div>
       <div className="row">
         <Button
           type="submit"
-          variant="secondary"
+          variant="primary"
           disabled={name.trim().length < 2 || !url.trim().startsWith('http') || (auth !== 'none' && key.length < 8)}
         >
           Declare integration
@@ -236,59 +299,78 @@ function Integration(props: {
   const i = props.i;
   const titleOf = (id: string) => props.capabilities.find((c) => c.id === id)?.title ?? id;
   return (
-    <div aria-label={`Integration: ${i.name}`}>
-      <strong>{i.name}</strong>{' '}
-      <span className="muted small">
-        {i.system} · {i.host}
-      </span>{' '}
-      {props.canManage ? (
-        <Button
-          variant="quiet"
-          onClick={() =>
-            void (async () => {
-              const r = await client.removeIntegration(props.ws, i.integrationId);
-              if (!r.ok) return props.onProblem(r.problem);
-              props.onChange();
-            })()
-          }
-        >
-          Remove {i.name}
-        </Button>
-      ) : null}
+    <article className="ys-card" aria-label={`Integration: ${i.name}`}>
+      <header className="ys-card-head">
+        <div>
+          <h4>{i.name}</h4>
+          <p className="muted small">
+            {i.system} · {i.host}
+          </p>
+        </div>
+        {props.canManage ? (
+          <ActionMenu
+            label={`More for ${i.name}`}
+            items={[
+              {
+                id: 'remove',
+                label: 'Remove…',
+                tone: 'danger',
+                confirm: {
+                  title: `Remove ${i.name}?`,
+                  consequence: 'XO stops using it at once. Workflows that use it stop before the step that needs it.',
+                  confirmLabel: `Remove ${i.name}`,
+                },
+                onSelect: () =>
+                  void (async () => {
+                    const r = await client.removeIntegration(props.ws, i.integrationId);
+                    if (!r.ok) return props.onProblem(r.problem);
+                    props.onChange();
+                  })(),
+              },
+            ]}
+          />
+        ) : null}
+      </header>
       {i.operations.length === 0 ? <p className="muted small">No operations declared yet.</p> : null}
-      <ul className="stack" aria-label={`Operations of ${i.name}`}>
-        {i.operations.map((o) => (
-          <li key={o.operationId}>
-            <span>
-              {o.label}{' '}
-              <span className="muted small">
-                ({titleOf(o.capability)} · {o.method} {o.path})
-              </span>{' '}
-              <Badge tone={o.checked !== undefined ? 'success' : 'warning'}>{o.checked !== undefined ? 'Checked' : 'Not checked'}</Badge>
-            </span>
-            {props.canManage && o.checked === undefined ? (
-              <Check
-                ws={props.ws}
-                integrationId={i.integrationId}
-                operationId={o.operationId}
-                inputs={props.capabilities.find((c) => c.id === o.capability)?.inputs ?? []}
-                onDone={props.onChange}
-                onProblem={props.onProblem}
-              />
-            ) : null}
-          </li>
-        ))}
-      </ul>
-      {props.canManage ? (
-        <AddOperation
-          ws={props.ws}
-          integrationId={i.integrationId}
-          capabilities={props.capabilities}
-          onAdded={props.onChange}
-          onProblem={props.onProblem}
-        />
+      {i.operations.length > 0 ? (
+        <ul className="ys-ops" aria-label={`Operations of ${i.name}`}>
+          {i.operations.map((o) => (
+            <li key={o.operationId} className="ys-op">
+              <div className="ys-op-head">
+                <span>
+                  {o.label}{' '}
+                  <span className="muted small">
+                    ({titleOf(o.capability)} · <code>{o.method}</code> {o.path})
+                  </span>
+                </span>
+                <Badge tone={o.checked !== undefined ? 'success' : 'warning'}>{o.checked !== undefined ? 'Checked' : 'Not checked'}</Badge>
+              </div>
+              {props.canManage && o.checked === undefined ? (
+                <Check
+                  ws={props.ws}
+                  integrationId={i.integrationId}
+                  operationId={o.operationId}
+                  inputs={props.capabilities.find((c) => c.id === o.capability)?.inputs ?? []}
+                  onDone={props.onChange}
+                  onProblem={props.onProblem}
+                />
+              ) : null}
+            </li>
+          ))}
+        </ul>
       ) : null}
-    </div>
+      {props.canManage ? (
+        <Disclosure summary="Declare an operation" defaultOpen={i.operations.length === 0}>
+          <AddOperation
+            ws={props.ws}
+            integrationId={i.integrationId}
+            capabilities={props.capabilities}
+            onAdded={props.onChange}
+            onProblem={props.onProblem}
+          />
+        </Disclosure>
+      ) : null}
+    </article>
   );
 }
 
@@ -312,34 +394,36 @@ function Check(props: {
   };
   return (
     <form
-      className="stack"
+      className="stack ys-check-form"
       aria-label="Check this operation"
       onSubmit={(e) => {
         e.preventDefault();
         void send();
       }}
     >
-      {props.inputs.map((inp) => (
-        <label key={inp.name} className="stack">
-          <span>
-            Sample {inp.name}
-            {inp.required ? '' : ' (optional)'}
-          </span>
-          <input value={sample[inp.name] ?? ''} onChange={(e) => setSample({ ...sample, [inp.name]: e.target.value })} />
-        </label>
-      ))}
-      <div className="row">
+      <div className="ys-check">
+        {props.inputs.map((inp) => (
+          <Field key={inp.name} label={`Sample ${inp.name}`} optional={!inp.required}>
+            <TextField
+              value={sample[inp.name] ?? ''}
+              onChange={(e) => setSample({ ...sample, [inp.name]: e.target.value })}
+              autoComplete="off"
+            />
+          </Field>
+        ))}
         <Button type="submit" variant="secondary">
           Check
         </Button>
       </div>
       {outcome !== undefined && !outcome.verified ? (
-        <div className="stack" aria-label="The request XO would send">
+        <div className="stack ys-request" aria-label="The request XO would send">
           <p className="small">{outcome.why}</p>
-          <pre className="small">{outcome.request}</pre>
-          <Button variant="primary" onClick={() => void send(outcome.digest)}>
-            This is the request the system expects
-          </Button>
+          <pre className="ys-pre">{outcome.request}</pre>
+          <div className="row">
+            <Button variant="primary" onClick={() => void send(outcome.digest)}>
+              This is the request the system expects
+            </Button>
+          </div>
         </div>
       ) : null}
     </form>
@@ -396,40 +480,38 @@ function AddOperation(props: {
         })();
       }}
     >
-      <label className="stack">
-        <span>What it does</span>
-        <select value={capability} onChange={(e) => setCapability(e.target.value)}>
-          {external.map((c) => (
-            <option key={c.id} value={c.id}>
-              {c.title}
-            </option>
-          ))}
-        </select>
-      </label>
-      {chosen !== undefined ? (
-        <p className="muted small">
-          Inputs: {chosen.inputs.map((x) => `{${x.name}}${x.required ? '' : ' (optional)'}`).join(', ')}. Outputs:{' '}
-          {chosen.outputs.join(', ')}.
-        </p>
-      ) : null}
-      <label className="stack">
-        <span>Your name for it</span>
-        <input value={label} onChange={(e) => setLabel(e.target.value)} maxLength={80} />
-      </label>
-      <label className="stack">
-        <span>Path ({reads ? 'GET' : 'POST'})</span>
-        <input value={path} onChange={(e) => setPath(e.target.value)} />
-      </label>
-      <label className="stack">
-        <span>{reads ? 'Query fields' : 'Body fields'} (JSON, inputs in braces)</span>
-        <textarea value={fields} onChange={(e) => setFields(e.target.value)} rows={3} />
-      </label>
-      <label className="stack">
-        <span>Where each output is in the answer (JSON pointers)</span>
-        <textarea value={outputs} onChange={(e) => setOutputs(e.target.value)} rows={3} />
-      </label>
+      <div className="ys-grid">
+        <div className="ys-wide">
+          <Field
+            label="What it does"
+            hint={
+              chosen !== undefined
+                ? `Inputs: ${chosen.inputs.map((x) => `{${x.name}}${x.required ? '' : ' (optional)'}`).join(', ')}. Outputs: ${chosen.outputs.join(', ')}.`
+                : undefined
+            }
+          >
+            <Select
+              value={capability}
+              onChange={(e) => setCapability(e.target.value)}
+              options={external.map((c) => ({ value: c.id, label: c.title }))}
+            />
+          </Field>
+        </div>
+        <Field label="Your name for it">
+          <TextField value={label} onChange={(e) => setLabel(e.target.value)} maxLength={80} autoComplete="off" />
+        </Field>
+        <Field label={`Path (${reads ? 'GET' : 'POST'})`}>
+          <TextField value={path} onChange={(e) => setPath(e.target.value)} autoComplete="off" spellCheck={false} />
+        </Field>
+        <Field label={reads ? 'Query fields' : 'Body fields'} hint="JSON; an input goes in braces, like {reference}.">
+          <TextArea value={fields} onChange={(e) => setFields(e.target.value)} rows={3} spellCheck={false} />
+        </Field>
+        <Field label="Where each output is in the answer" hint="JSON pointers, one for each output.">
+          <TextArea value={outputs} onChange={(e) => setOutputs(e.target.value)} rows={3} spellCheck={false} />
+        </Field>
+      </div>
       <div className="row">
-        <Button type="submit" variant="quiet" disabled={label.trim() === '' || !path.startsWith('/')}>
+        <Button type="submit" variant="secondary" disabled={label.trim() === '' || !path.startsWith('/')}>
           Declare operation
         </Button>
       </div>
@@ -450,10 +532,13 @@ function GoalNeeds(props: { workspaceId: string }) {
   const stateWords = (s: string) => (s in STATE_LABEL ? STATE_LABEL[s as CapabilityState] : s);
   const tone = (s: string) => (s in STATE_TONE ? STATE_TONE[s as CapabilityState] : 'neutral');
   return (
-    <section className="stack" aria-labelledby="needs-h">
-      <h3 id="needs-h">What would a goal need?</h3>
+    <section className="stack cap-try" aria-labelledby="needs-h">
+      <div>
+        <h3 id="needs-h">What would a goal need?</h3>
+        <p className="muted small">Nothing is built or connected: XO only says what it would need and what it has.</p>
+      </div>
       <form
-        className="stack"
+        className="cap-try-form"
         aria-label="What would a goal need"
         onSubmit={(e) => {
           e.preventDefault();
@@ -467,14 +552,18 @@ function GoalNeeds(props: { workspaceId: string }) {
           });
         }}
       >
-        <Field label="The goal, in your words" hint="Nothing is built or connected: XO only says what it would need and what it has.">
-          <TextArea value={goal} rows={2} maxLength={2000} onChange={(e) => setGoal(e.target.value)} />
+        <Field label="The goal, in your words">
+          <TextArea
+            value={goal}
+            rows={2}
+            maxLength={2000}
+            placeholder="e.g. Email each member whose payment is late and update their status in the CRM"
+            onChange={(e) => setGoal(e.target.value)}
+          />
         </Field>
-        <div className="row">
-          <Button type="submit" pending={busy} disabled={goal.trim().length < 3}>
-            Show what it needs
-          </Button>
-        </div>
+        <Button type="submit" variant="primary" pending={busy} disabled={goal.trim().length < 3}>
+          Show what it needs
+        </Button>
       </form>
       {problem !== undefined ? <ProblemNotice problem={problem} /> : null}
       {found !== undefined ? (
@@ -488,9 +577,9 @@ function GoalNeeds(props: { workspaceId: string }) {
               .
             </p>
           ) : null}
-          <ol className="stack" aria-label="What it needs">
+          <ol className="cap-needs" aria-label="What it needs">
             {found.needs.map((n, i) => (
-              <li key={`${n.clause}-${i}`} className="stack">
+              <li key={`${n.clause}-${i}`}>
                 <span>
                   “{n.clause}”{n.byModel ? <span className="small muted"> — read by the model, checked</span> : null}
                 </span>

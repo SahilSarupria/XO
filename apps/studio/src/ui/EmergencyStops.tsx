@@ -7,6 +7,8 @@ import { useGuardedAction } from './actions';
 import { Button, formatWhen, loadedValue, ProblemNotice, Skeleton } from './primitives';
 import { useQuery, wsKey } from '../platform/query';
 import { useSession } from './session';
+import { Banner, Field, Select, TextField } from './kit';
+import { Icon } from './icons';
 
 const SCOPE_WORDS = { workflow: 'A workflow', connector: 'A connection', capability: 'One thing a connection does' } as const;
 const TARGET_HINT = {
@@ -108,33 +110,44 @@ export function EmergencyStops(props: { workspaceId: string; role?: WorkspaceRol
     });
   if (load.state.phase === 'error' && v === undefined) return <ProblemNotice problem={load.state.problem} onRetry={load.reload} />;
   if (v === undefined) return <Skeleton label="Loading emergency stops" />;
+  const scopeOptions = (Object.keys(SCOPE_WORDS) as (keyof typeof SCOPE_WORDS)[]).map((k) => ({ value: k, label: SCOPE_WORDS[k] }));
+  const targetOptions = [
+    { value: '', label: options[scope].length === 0 ? 'Nothing to pick yet' : 'Choose one' },
+    ...options[scope].map((o) => ({ value: o.value, label: o.label })),
+  ];
   return (
-    <section className="es" aria-label="Emergency stops">
-      <h3>Emergency stops</h3>
-      <p className="muted small">A stop works at once and holds until someone releases it. Runs that are already waiting stay waiting.</p>
+    <section className="es stack" aria-label="Emergency stops">
+      <div>
+        <h3>Emergency stops</h3>
+        <p className="muted small">A stop works at once and holds until someone releases it. Runs that are already waiting stay waiting.</p>
+      </div>
       {v.instance !== undefined ? (
-        <p className="notice notice-danger" role="status">
+        <Banner tone="danger" title="Stopped by whoever runs XO">
           Everything on this XO is stopped by whoever runs it{v.instance.reason !== undefined ? `: ${v.instance.reason}` : ''}. You cannot
           change this here.
-        </p>
+        </Banner>
       ) : null}
-      {v.workspacePaused ? <p className="notice notice-warning small">This workspace is also paused from Workflows.</p> : null}
+      {v.workspacePaused ? <Banner tone="attention" title="This workspace is also paused from Workflows." /> : null}
       {v.stops.length === 0 ? (
-        <p className="muted small">Nothing is stopped.</p>
+        <p className="es-none small">
+          <Icon name="check" /> Nothing is stopped.
+        </p>
       ) : (
-        <ul className="ib-rows" aria-label="Stops in place">
+        <ul className="es-stops" aria-label="Stops in place">
           {v.stops.map((s) => (
-            <li key={`${s.scope}:${s.target}`} className="cc-item">
-              <p className="small">
-                <strong>
-                  {SCOPE_WORDS[s.scope]}: {labelOf(s, names)}
-                </strong>{' '}
-                {whatItStops(s, labelOf(s, names))}
-              </p>
-              <p className="muted small">
-                Stopped by {mode === 'builder' ? s.by : 'a colleague'} {s.at !== '' ? formatWhen(s.at) : ''}
-                {s.reason !== undefined ? `: ${s.reason}` : ''}.
-              </p>
+            <li key={`${s.scope}:${s.target}`} className="es-stop">
+              <div className="es-stop-text">
+                <p className="small">
+                  <strong>
+                    {SCOPE_WORDS[s.scope]}: {labelOf(s, names)}
+                  </strong>{' '}
+                  {whatItStops(s, labelOf(s, names))}
+                </p>
+                <p className="muted small">
+                  Stopped by {mode === 'builder' ? s.by : 'a colleague'} {s.at !== '' ? formatWhen(s.at) : ''}
+                  {s.reason !== undefined ? `: ${s.reason}` : ''}.
+                </p>
+              </div>
               <Button
                 onClick={() => setConfirming({ action: 'release', scope: s.scope, target: s.target, label: labelOf(s, names) })}
                 disabled={!manage}
@@ -146,40 +159,30 @@ export function EmergencyStops(props: { workspaceId: string; role?: WorkspaceRol
           ))}
         </ul>
       )}
-      <div className="cc-confirm" role="group" aria-label="Stop something">
-        <label className="small">
-          What to stop
-          <select
+      <div className="es-form" role="group" aria-label="Stop something">
+        <Field label="What to stop">
+          <Select
             value={scope}
             onChange={(e) => {
               setScope(e.target.value as EmergencyStopView['scope']);
               setTarget('');
             }}
-          >
-            {(Object.keys(SCOPE_WORDS) as (keyof typeof SCOPE_WORDS)[]).map((k) => (
-              <option key={k} value={k}>
-                {SCOPE_WORDS[k]}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label className="small">
-          {TARGET_HINT[scope]}
-          <select value={target} onChange={(e) => setTarget(e.target.value)} disabled={options[scope].length === 0}>
-            <option value="">{options[scope].length === 0 ? 'Nothing to pick yet' : 'Choose one'}</option>
-            {options[scope].map((o) => (
-              <option key={o.value} value={o.value}>
-                {o.label}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label className="small">
-          Why (optional)
-          <input value={reason} onChange={(e) => setReason(e.target.value)} />
-        </label>
+            options={scopeOptions}
+          />
+        </Field>
+        <Field label={TARGET_HINT[scope]}>
+          <Select
+            value={target}
+            onChange={(e) => setTarget(e.target.value)}
+            disabled={options[scope].length === 0}
+            options={targetOptions}
+          />
+        </Field>
+        <Field label="Why" optional>
+          <TextField value={reason} maxLength={300} onChange={(e) => setReason(e.target.value)} autoComplete="off" />
+        </Field>
         <Button
-          variant="primary"
+          variant="danger"
           onClick={() =>
             setConfirming({
               action: 'engage',
@@ -195,26 +198,24 @@ export function EmergencyStops(props: { workspaceId: string; role?: WorkspaceRol
         </Button>
       </div>
       {confirming !== undefined ? (
-        <div className="cc-confirm" role="group" aria-label="Confirm">
+        <div className="es-confirm" role="group" aria-label="Confirm" data-action={confirming.action}>
           <p className="small">
             {confirming.action === 'engage'
               ? `This stops ${confirming.label} now. Nothing that depends on it will start or continue until you release it.`
               : `This lets ${confirming.label} work again. Runs that were refused are not restarted.`}
           </p>
-          <Button variant="primary" onClick={confirm} pending={busy}>
-            {confirming.action === 'engage' ? 'Yes, stop it' : 'Yes, release it'}
-          </Button>
-          <Button variant="quiet" onClick={() => setConfirming(undefined)} disabled={busy}>
-            Not now
-          </Button>
+          <div className="row">
+            <Button variant={confirming.action === 'engage' ? 'danger' : 'primary'} onClick={confirm} pending={busy}>
+              {confirming.action === 'engage' ? 'Yes, stop it' : 'Yes, release it'}
+            </Button>
+            <Button variant="quiet" onClick={() => setConfirming(undefined)} disabled={busy}>
+              Not now
+            </Button>
+          </div>
         </div>
       ) : null}
       {problem !== undefined ? <ProblemNotice problem={problem} /> : null}
-      {note !== undefined ? (
-        <p className="notice notice-success" role="status">
-          {note}
-        </p>
-      ) : null}
+      {note !== undefined ? <Banner tone="positive" title={note} /> : null}
     </section>
   );
 }

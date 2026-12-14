@@ -125,14 +125,16 @@ export function Checkbox(props: {
         aria-describedby={props.hint !== undefined ? `${id}-hint` : undefined}
         onChange={(e) => props.onChange(e.target.checked)}
       />
-      <label htmlFor={id} className="k-check-label">
-        {props.label}
+      <span className="k-check-text">
+        <label htmlFor={id} className="k-check-label">
+          {props.label}
+        </label>
         {props.hint !== undefined ? (
           <span id={`${id}-hint`} className="k-hint">
             {props.hint}
           </span>
         ) : null}
-      </label>
+      </span>
     </div>
   );
 }

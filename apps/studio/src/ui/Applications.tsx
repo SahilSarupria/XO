@@ -13,7 +13,8 @@
 import { useState } from 'react';
 import type { ApiProblem } from '../platform/client';
 import type { ApplicationDetail, ApplicationView, ImportOutcomeView } from '../platform/wire-applications';
-import { Badge, Button, ProblemNotice, loadedValue, useLoad } from './primitives';
+import { Badge, Button, ProblemNotice, loadedValue, useLoad, When } from './primitives';
+import { Banner, Disclosure, Field, Select, TextArea, TextField } from './kit';
 import { useSession } from './session';
 
 export function Applications(props: { workspaceId: string; canManage: boolean; onChange: () => void }) {
@@ -29,46 +30,53 @@ export function Applications(props: { workspaceId: string; canManage: boolean; o
   };
   return (
     <section className="stack" aria-labelledby="apps-h">
-      <h3 id="apps-h">Applications</h3>
-      <p className="muted small">
-        An application that describes itself to XO: what it keeps, what it can do and what it tells XO. What it can do arrives not checked;
-        check each one under Integrations before XO uses it.
-      </p>
-      {apps.length === 0 ? <p className="muted small">No application yet.</p> : null}
-      <ul className="stack" aria-label="Applications">
-        {apps.map((a) => (
-          <li key={a.applicationId}>
-            <Application
-              a={a}
-              ws={ws}
-              canManage={props.canManage}
-              onChange={changed}
-              onProblem={setProblem}
-              onKey={(key) => setShownKey({ name: a.name, key })}
-            />
-          </li>
-        ))}
-      </ul>
+      <div>
+        <h3 id="apps-h">Applications</h3>
+        <p className="muted small">
+          An application that describes itself to XO: what it keeps, what it can do and what it tells XO. What it can do arrives not
+          checked; each one is checked before XO uses it.
+        </p>
+      </div>
+      {list.state.phase === 'error' ? <ProblemNotice problem={list.state.problem} onRetry={list.reload} /> : null}
+      {list.state.phase === 'ready' && apps.length === 0 ? <p className="muted small">No application yet.</p> : null}
+      {apps.length > 0 ? (
+        <ul className="ys-list" aria-label="Applications">
+          {apps.map((a) => (
+            <li key={a.applicationId}>
+              <Application
+                a={a}
+                ws={ws}
+                canManage={props.canManage}
+                onChange={changed}
+                onProblem={setProblem}
+                onKey={(key) => setShownKey({ name: a.name, key })}
+              />
+            </li>
+          ))}
+        </ul>
+      ) : null}
       {shownKey !== undefined ? (
-        <div role="status" className="stack">
-          <strong>The key {shownKey.name} uses to ask XO</strong>
-          <code>{shownKey.key}</code>
-          <p className="muted small">Copy it into {shownKey.name} now: XO shows it this once.</p>
-        </div>
+        <Banner tone="positive" title={`The key ${shownKey.name} uses to ask XO`}>
+          <code className="ys-key">{shownKey.key}</code>
+          <p className="small">Copy it into {shownKey.name} now: XO shows it this once.</p>
+        </Banner>
       ) : null}
       {props.canManage ? (
-        <Attach
-          ws={ws}
-          onAttached={(name, key) => {
-            setShownKey({ name, key });
-            changed();
-          }}
-          onProblem={setProblem}
-        />
+        list.state.phase === 'ready' ? (
+          <Disclosure summary="Attach an application" defaultOpen={apps.length === 0}>
+            <Attach
+              ws={ws}
+              onAttached={(name, key) => {
+                setShownKey({ name, key });
+                changed();
+              }}
+              onProblem={setProblem}
+            />
+          </Disclosure>
+        ) : null
       ) : (
         <p className="muted small">Someone who manages this workspace attaches applications.</p>
       )}
-      <KeptVersions ws={ws} canManage={props.canManage} onProblem={setProblem} />
       {problem !== undefined ? <ProblemNotice problem={problem} /> : null}
     </section>
   );
@@ -101,20 +109,26 @@ function Application(props: {
     });
   const wfName = (id: string) => (loadedValue(workflows.state) ?? []).find((w) => w.workflowId === id)?.name ?? id;
   return (
-    <div className="stack" aria-label={`Application: ${a.name}`}>
-      <div>
-        <strong>{a.name}</strong> <Badge tone="neutral">{a.version}</Badge>{' '}
-        <span className="muted small">
-          {a.operations.length} things it can do · tells XO about {a.events.length === 0 ? 'nothing' : a.events.join(', ')}
-        </span>
-      </div>
+    <article className="ys-card stack" aria-label={`Application: ${a.name}`}>
+      <header className="ys-card-head">
+        <div>
+          <h4>
+            {a.name} <Badge tone="neutral">{a.version}</Badge>
+          </h4>
+          <p className="muted small">
+            {a.operations.length} {a.operations.length === 1 ? 'thing it can do' : 'things it can do'} · tells XO about{' '}
+            {a.events.length === 0 ? 'nothing' : a.events.join(', ')}
+          </p>
+        </div>
+      </header>
       {a.description !== undefined ? <p className="muted small">{a.description}</p> : null}
       {d !== undefined ? (
         <>
-          <ul aria-label={`What ${a.name} can do`}>
+          <ul className="ys-ops" aria-label={`What ${a.name} can do`}>
             {d.operations.map((o) => (
-              <li key={o.id}>
-                {o.label} <Badge tone={o.checked ? 'success' : 'warning'}>{o.checked ? 'Checked' : 'Not checked'}</Badge>
+              <li key={o.id} className="ys-op ys-op-head">
+                <span>{o.label}</span>
+                <Badge tone={o.checked ? 'success' : 'warning'}>{o.checked ? 'Checked' : 'Not checked'}</Badge>
               </li>
             ))}
           </ul>
@@ -129,7 +143,7 @@ function Application(props: {
           {d.waitingForCheck.length > 0 ? (
             <p className="small">
               {names(d.waitingForCheck)} {d.waitingForCheck.length === 1 ? 'stops' : 'stop'} before {a.name} until what changed is checked
-              under Integrations.
+              under Your systems → Integrations.
             </p>
           ) : null}
           {d.needsRedesign.length > 0 ? (
@@ -141,7 +155,7 @@ function Application(props: {
         </>
       ) : null}
       {a.pending !== undefined ? (
-        <div role="status" className="stack">
+        <div role="status" className="stack ys-pending">
           <strong>
             {a.name} {a.pending.version} is ready
           </strong>
@@ -195,7 +209,7 @@ function Application(props: {
         </div>
       ) : null}
       {props.canManage ? (
-        <div className="row">
+        <div className="row ys-actions">
           <Button variant="quiet" onClick={() => run(client.syncApplication(props.ws, a.applicationId))}>
             Look for changes
           </Button>
@@ -226,7 +240,7 @@ function Application(props: {
           )}
         </div>
       ) : null}
-    </div>
+    </article>
   );
 }
 
@@ -239,28 +253,17 @@ function Subscribe(props: {
   const [wf, setWf] = useState('');
   if (props.workflows.length === 0) return <p className="muted small">Approve a workflow first to start it from here.</p>;
   return (
-    <div className="row" role="group" aria-label="Start a workflow on an event">
-      <label className="small">
-        On
-        <select value={event} onChange={(e) => setEvent(e.target.value)}>
-          {props.events.map((e) => (
-            <option key={e} value={e}>
-              {e}
-            </option>
-          ))}
-        </select>
-      </label>
-      <label className="small">
-        start
-        <select value={wf} onChange={(e) => setWf(e.target.value)}>
-          <option value="">choose a workflow</option>
-          {props.workflows.map((w) => (
-            <option key={w.id} value={w.id}>
-              {w.name}
-            </option>
-          ))}
-        </select>
-      </label>
+    <div className="ys-subscribe" role="group" aria-label="Start a workflow on an event">
+      <Field label="On">
+        <Select value={event} onChange={(e) => setEvent(e.target.value)} options={props.events.map((e) => ({ value: e, label: e }))} />
+      </Field>
+      <Field label="Start">
+        <Select
+          value={wf}
+          onChange={(e) => setWf(e.target.value)}
+          options={[{ value: '', label: 'Choose a workflow' }, ...props.workflows.map((w) => ({ value: w.id, label: w.name }))]}
+        />
+      </Field>
       <Button variant="secondary" disabled={wf === '' || event === ''} onClick={() => props.onAdd(event, wf)}>
         Add
       </Button>
@@ -297,21 +300,31 @@ function Attach(props: { ws: string; onAttached: (name: string, key: string) => 
           });
       }}
     >
-      <label>
-        Its address
-        <input value={url} onChange={(e) => setUrl(e.target.value)} placeholder="https://app.example.com/api" required />
-      </label>
-      <label>
-        The header its key goes in (leave empty for a bearer key)
-        <input value={header} onChange={(e) => setHeader(e.target.value)} />
-      </label>
-      <label>
-        Its key
-        <input type="password" value={key} onChange={(e) => setKey(e.target.value)} autoComplete="off" />
-      </label>
-      <Button variant="primary" type="submit" disabled={busy || url.trim() === ''}>
-        Attach
-      </Button>
+      <div className="ys-grid">
+        <div className="ys-wide">
+          <Field label="Its address">
+            <TextField
+              value={url}
+              onChange={(e) => setUrl(e.target.value)}
+              placeholder="https://app.example.com/api"
+              required
+              autoComplete="off"
+              spellCheck={false}
+            />
+          </Field>
+        </div>
+        <Field label="The header its key goes in" hint="Leave it empty for a bearer key.">
+          <TextField value={header} onChange={(e) => setHeader(e.target.value)} autoComplete="off" spellCheck={false} />
+        </Field>
+        <Field label="Its key">
+          <TextField type="password" value={key} onChange={(e) => setKey(e.target.value)} autoComplete="off" />
+        </Field>
+      </div>
+      <div className="row">
+        <Button variant="primary" type="submit" disabled={busy || url.trim() === ''}>
+          Attach
+        </Button>
+      </div>
     </form>
   );
 }
@@ -343,7 +356,18 @@ function toBase64(buf: ArrayBuffer): string {
   return btoa(s);
 }
 
-function KeptVersions(props: { ws: string; canManage: boolean; onProblem: (p: ApiProblem) => void }) {
+/** Settings → Data and residency: signed copies of how XO understands the business, kept, downloaded and taken in. */
+export function KeptVersions(props: { workspaceId: string; canManage: boolean }) {
+  const [problem, setProblem] = useState<ApiProblem | undefined>();
+  return (
+    <>
+      <KeptVersionsList ws={props.workspaceId} canManage={props.canManage} onProblem={setProblem} />
+      {problem !== undefined ? <ProblemNotice problem={problem} /> : null}
+    </>
+  );
+}
+
+function KeptVersionsList(props: { ws: string; canManage: boolean; onProblem: (p: ApiProblem) => void }) {
   const { client } = useSession();
   const versions = useLoad(() => client.organisationSnapshots(props.ws), [client, props.ws]);
   const kept = loadedValue(versions.state) ?? [];
@@ -351,80 +375,100 @@ function KeptVersions(props: { ws: string; canManage: boolean; onProblem: (p: Ap
   const [publicKey, setPublicKey] = useState('');
   const [outcome, setOutcome] = useState<ImportOutcomeView | undefined>();
   return (
-    <div className="stack">
-      <h3 id="versions-h">Kept versions of how XO understands the business</h3>
-      <p className="muted small">
-        A signed copy of what XO has been told and shown about the business, kept here and never shared: your rules, what your lists are,
-        your workflows’ goals, and which applications and expertise you use. It holds no key, address, file name or record.
-      </p>
-      <ul className="stack" aria-label="Kept versions">
-        {kept.map((s) => (
-          <li key={s.version}>
-            <strong>{s.version}</strong> <span className="muted small">{new Date(s.createdAt).toLocaleString()}</span>{' '}
-            <span className="muted small">
-              {s.contents['statements'] ?? 0} things said · {s.contents['policies'] ?? 0} rules · {s.contents['workflows'] ?? 0} workflows ·{' '}
-              {s.contents['applications'] ?? 0} applications
-              {s.sameAs !== undefined ? ` · the same as ${s.sameAs}` : ''}
-            </span>{' '}
-            {props.canManage ? (
-              <Button
-                variant="quiet"
-                onClick={() =>
-                  void client
-                    .organisationSnapshotArchive(props.ws, s.version)
-                    .then((r) => (r.ok ? download(`organisation-${s.version}.xo`, r.value) : props.onProblem(r.problem)))
-                }
-              >
-                Download
-              </Button>
-            ) : null}
-          </li>
-        ))}
-      </ul>
+    <section className="stack kv" aria-labelledby="versions-h">
+      <div>
+        <h3 id="versions-h">Kept versions of how XO understands the business</h3>
+        <p className="muted small">
+          A signed copy of what XO has been told and shown about the business, kept here and never shared: your rules, what your lists are,
+          your workflows’ goals, and which applications and expertise you use. It holds no key, address, file name or record.
+        </p>
+      </div>
+      {versions.state.phase === 'error' ? <ProblemNotice problem={versions.state.problem} onRetry={versions.reload} /> : null}
+      {versions.state.phase === 'ready' && kept.length === 0 ? <p className="muted small">No version kept yet.</p> : null}
+      {kept.length > 0 ? (
+        <ul className="kv-list" aria-label="Kept versions">
+          {kept.map((s) => (
+            <li key={s.version} className="kv-row">
+              <div className="kv-main">
+                <span>
+                  <strong>{s.version}</strong>{' '}
+                  <span className="muted small">
+                    kept <When iso={s.createdAt} />
+                  </span>
+                </span>
+                <span className="muted small">
+                  {count(s.contents['statements'] ?? 0, 'thing said', 'things said')} ·{' '}
+                  {count(s.contents['policies'] ?? 0, 'rule', 'rules')} · {count(s.contents['workflows'] ?? 0, 'workflow', 'workflows')} ·{' '}
+                  {count(s.contents['applications'] ?? 0, 'application', 'applications')}
+                  {s.sameAs !== undefined ? ` · the same as ${s.sameAs}` : ''}
+                </span>
+              </div>
+              {props.canManage ? (
+                <Button
+                  variant="quiet"
+                  aria-label={`Download ${s.version}`}
+                  onClick={() =>
+                    void client
+                      .organisationSnapshotArchive(props.ws, s.version)
+                      .then((r) => (r.ok ? download(`organisation-${s.version}.xo`, r.value) : props.onProblem(r.problem)))
+                  }
+                >
+                  Download
+                </Button>
+              ) : null}
+            </li>
+          ))}
+        </ul>
+      ) : null}
       {props.canManage ? (
         <>
-          <Button
-            variant="secondary"
-            onClick={() =>
-              void client.takeOrganisationSnapshot(props.ws).then((r) => (r.ok ? versions.reload() : props.onProblem(r.problem)))
-            }
-          >
-            Keep a version now
-          </Button>
-          {kept[0]?.publicKeyPem !== undefined ? (
-            <details className="small">
-              <summary>The key another workspace uses to check these versions are yours</summary>
-              <pre>{kept[0].publicKeyPem}</pre>
-            </details>
-          ) : null}
-          <form
-            className="stack"
-            aria-label="Take in a kept version"
-            onSubmit={(e) => {
-              e.preventDefault();
-              if (file === undefined) return;
-              void readFile(file).then((buf) =>
-                client.importOrganisationSnapshot(props.ws, toBase64(buf), publicKey).then((r) => {
-                  if (!r.ok) return props.onProblem(r.problem);
-                  setOutcome(r.value);
-                  setFile(undefined);
-                }),
-              );
-            }}
-          >
-            <h4>Take in a kept version</h4>
-            <label>
-              The file
-              <input type="file" accept=".xo" onChange={(e) => setFile(e.target.files?.[0])} />
-            </label>
-            <label>
-              The key of the workspace it came from (to check it is theirs)
-              <textarea rows={3} value={publicKey} onChange={(e) => setPublicKey(e.target.value)} />
-            </label>
-            <Button variant="primary" type="submit" disabled={file === undefined}>
-              Take it in for review
+          <div className="row">
+            <Button
+              variant="secondary"
+              onClick={() =>
+                void client.takeOrganisationSnapshot(props.ws).then((r) => (r.ok ? versions.reload() : props.onProblem(r.problem)))
+              }
+            >
+              Keep a version now
             </Button>
-          </form>
+          </div>
+          {kept[0]?.publicKeyPem !== undefined ? (
+            <Disclosure summary="The key another workspace uses to check these versions are yours">
+              <pre className="ys-pre">{kept[0].publicKeyPem}</pre>
+            </Disclosure>
+          ) : null}
+          <Disclosure summary="Take in a kept version">
+            <form
+              className="stack"
+              aria-label="Take in a kept version"
+              onSubmit={(e) => {
+                e.preventDefault();
+                if (file === undefined) return;
+                void readFile(file).then((buf) =>
+                  client.importOrganisationSnapshot(props.ws, toBase64(buf), publicKey).then((r) => {
+                    if (!r.ok) return props.onProblem(r.problem);
+                    setOutcome(r.value);
+                    setFile(undefined);
+                  }),
+                );
+              }}
+            >
+              <p className="muted small">
+                What it holds waits for review under What XO knows; nothing in it is used until someone approves it.
+              </p>
+              <Field label="The file">
+                <TextField type="file" accept=".xo" onChange={(e) => setFile(e.target.files?.[0])} />
+              </Field>
+              <Field label="The key of the workspace it came from" hint="To check it is theirs." optional>
+                <TextArea rows={3} value={publicKey} onChange={(e) => setPublicKey(e.target.value)} spellCheck={false} />
+              </Field>
+              <div className="row">
+                <Button variant="primary" type="submit" disabled={file === undefined}>
+                  Take it in for review
+                </Button>
+              </div>
+            </form>
+          </Disclosure>
           {outcome !== undefined ? (
             <div role="status" className="stack" aria-label="What was taken in">
               <p className="small">
@@ -446,6 +490,8 @@ function KeptVersions(props: { ws: string; canManage: boolean; onProblem: (p: Ap
           ) : null}
         </>
       ) : null}
-    </div>
+    </section>
   );
 }
+
+const count = (n: number, one: string, many: string): string => `${n} ${n === 1 ? one : many}`;

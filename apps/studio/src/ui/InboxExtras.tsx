@@ -123,7 +123,7 @@ export function InfoThread(props: {
                 <p className="muted small">Not answered.</p>
               ) : (
                 <form
-                  className="field-row"
+                  className="inline-add"
                   onSubmit={(e) => {
                     e.preventDefault();
                     const text = (answers[r.requestId] ?? '').trim();
@@ -158,7 +158,7 @@ export function InfoThread(props: {
         <p className="muted small">This was decided, so no more questions can be asked.</p>
       ) : (
         <form
-          className="field-row"
+          className="inline-add"
           onSubmit={(e) => {
             e.preventDefault();
             const text = question.trim();

@@ -98,21 +98,21 @@ function ListEditor(props: {
   };
   return (
     <div className="stack" role="group" aria-label={props.label}>
-      <Field label={props.label} hint={props.hint}>
-        <TextField
-          value={text}
-          disabled={props.disabled}
-          placeholder={props.placeholder}
-          onChange={(e) => setText(e.target.value)}
-          onKeyDown={(e) => {
-            if (e.key === 'Enter') {
-              e.preventDefault();
-              add();
-            }
-          }}
-        />
-      </Field>
-      <div className="row">
+      <div className="inline-add">
+        <Field label={props.label} hint={props.hint}>
+          <TextField
+            value={text}
+            disabled={props.disabled}
+            placeholder={props.placeholder}
+            onChange={(e) => setText(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter') {
+                e.preventDefault();
+                add();
+              }
+            }}
+          />
+        </Field>
         <Button variant="secondary" disabled={props.disabled || text.trim() === ''} onClick={add}>
           Add
         </Button>
@@ -131,7 +131,7 @@ function ListEditor(props: {
           ))}
         </ul>
       ) : (
-        <p className="small muted">None.</p>
+        <p className="small muted">None yet.</p>
       )}
     </div>
   );
@@ -196,7 +196,7 @@ function ProtectionSettings(props: { workspaceId: string }) {
           rows={d.columns}
           columns={[
             { id: 'h', header: 'Column', primary: true, cell: (c) => c.header, sortValue: (c) => c.header },
-            { id: 't', header: 'In', cell: (c) => c.recordSet },
+            { id: 't', header: 'Table', cell: (c) => c.recordSet.replace(/^#/, 'Table ') },
             { id: 'k', header: 'Kind', cell: (c) => KIND_WORDS[c.kind as KnownValueKind] ?? c.kind },
             { id: 'n', header: 'Values', cell: (c) => c.values, sortValue: (c) => c.values },
           ]}
@@ -221,8 +221,11 @@ function ProtectionSettings(props: { workspaceId: string }) {
         placeholder="e.g. Product name"
       />
       <div className="stack" role="group" aria-label="Values to protect">
-        <div className="row">
-          <Field label="A value to protect" hint="Something in no spreadsheet: a client typed into a goal, a family name, a project code.">
+        <p className="small muted">
+          A value to protect that is in no spreadsheet: a client typed into a goal, a family name, a project code.
+        </p>
+        <div className="inline-add inline-add-3">
+          <Field label="A value to protect">
             <TextField value={value} maxLength={200} onChange={(e) => setValue(e.target.value)} autoComplete="off" />
           </Field>
           <Field label="Kind">
@@ -232,8 +235,6 @@ function ProtectionSettings(props: { workspaceId: string }) {
               onChange={(e) => setKind(e.target.value as KnownValueKind)}
             />
           </Field>
-        </div>
-        <div className="row">
           <Button
             variant="secondary"
             disabled={value.trim() === '' || values.some((x) => x.value === value.trim())}
@@ -258,8 +259,10 @@ function ProtectionSettings(props: { workspaceId: string }) {
           </ul>
         ) : null}
       </div>
-      <div className="row">
+      <div className="save-row" data-dirty={changed || undefined}>
+        {changed ? <span className="small">Not saved yet.</span> : null}
         <Button
+          variant={changed ? 'primary' : 'secondary'}
           disabled={!changed}
           pending={act.busy === 'save'}
           onClick={() =>
@@ -368,12 +371,12 @@ function Retention(props: { workspaceId: string; manage: boolean }) {
         XO removes these once they are older than their limit. This instance keeps nothing longer than {r.instance.maxDays} days. Leave a
         box empty to use the instance’s default.
       </p>
-      <div className="stack">
+      <div className="retention-grid">
         {RETENTION_CATEGORIES.map((c) => (
           <Field
             key={c}
             label={`${CATEGORY_WORDS[c].title} (days)`}
-            hint={`${CATEGORY_WORDS[c].what}. Default ${r.instance.defaults[c]}; kept now for ${r.effective[c]} days.`}
+            hint={`${CATEGORY_WORDS[c].what.charAt(0).toUpperCase()}${CATEGORY_WORDS[c].what.slice(1)}. Default ${r.instance.defaults[c]}; kept now for ${r.effective[c]} days.`}
             {...(bad === c ? { error: `A whole number of days, 1 to ${r.instance.maxDays}.` } : {})}
           >
             <TextField
@@ -387,8 +390,14 @@ function Retention(props: { workspaceId: string; manage: boolean }) {
         ))}
       </div>
       {props.manage ? (
-        <div className="row">
-          <Button disabled={!changed || bad !== undefined} pending={act.busy === 'save'} onClick={() => void save()}>
+        <div className="save-row" data-dirty={changed || undefined}>
+          {changed ? <span className="small">Not saved yet.</span> : null}
+          <Button
+            variant={changed ? 'primary' : 'secondary'}
+            disabled={!changed || bad !== undefined}
+            pending={act.busy === 'save'}
+            onClick={() => void save()}
+          >
             Save the limits
           </Button>
         </div>
@@ -473,8 +482,10 @@ function RecipientRules(props: { workspaceId: string; manage: boolean }) {
         placeholder="client.com"
       />
       {props.manage ? (
-        <div className="row">
+        <div className="save-row" data-dirty={changed || undefined}>
+          {changed ? <span className="small">Not saved yet.</span> : null}
           <Button
+            variant={changed ? 'primary' : 'secondary'}
             disabled={!changed}
             pending={act.busy === 'save'}
             onClick={() =>
@@ -528,21 +539,23 @@ function DeleteWorkspace(props: { workspace: Workspace; onGone?: () => void }) {
         Everything in this workspace is erased at once: its documents, knowledge, workflows, runs and settings. It cannot be undone. XO
         gives you a signed certificate of deletion. Export anything you need first.
       </p>
-      <ConfirmButton
-        variant="danger"
-        consequence={`${name} and everything in it is erased now, for everyone in it.`}
-        confirmLabel="Delete the workspace"
-        typeToConfirm={name}
-        onConfirm={() =>
-          void act
-            .run('delete', () => client.deleteWorkspace(props.workspace.workspaceId, name))
-            .then((r) => {
-              if (r !== undefined) setCert(r.certificate);
-            })
-        }
-      >
-        Delete this workspace
-      </ConfirmButton>
+      <div className="row">
+        <ConfirmButton
+          variant="danger"
+          consequence={`${name} and everything in it is erased now, for everyone in it.`}
+          confirmLabel="Delete the workspace"
+          typeToConfirm={name}
+          onConfirm={() =>
+            void act
+              .run('delete', () => client.deleteWorkspace(props.workspace.workspaceId, name))
+              .then((r) => {
+                if (r !== undefined) setCert(r.certificate);
+              })
+          }
+        >
+          Delete this workspace
+        </ConfirmButton>
+      </div>
       {act.problem !== undefined ? <ProblemNotice problem={act.problem} /> : null}
     </div>
   );

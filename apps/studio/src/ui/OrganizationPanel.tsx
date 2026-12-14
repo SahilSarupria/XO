@@ -78,7 +78,7 @@ function JoinOrCreate(props: { onChanged: () => void }) {
     <section className="xoi-card stack" aria-label="Join or start an organization">
       <h3>Join or start an organization</h3>
       <form
-        className="stack"
+        className="inline-add"
         onSubmit={(e) => {
           e.preventDefault();
           void act
@@ -95,14 +95,12 @@ function JoinOrCreate(props: { onChanged: () => void }) {
         <Field label="Invite code" hint="An owner or admin of the organization gives you this code. It works once, for 7 days.">
           <TextField value={code} onChange={(e) => setCode(e.target.value)} autoComplete="off" spellCheck={false} />
         </Field>
-        <div className="row">
-          <Button type="submit" disabled={code.trim().length < 20} pending={act.busy === 'join'}>
-            Join
-          </Button>
-        </div>
+        <Button type="submit" disabled={code.trim().length < 20} pending={act.busy === 'join'}>
+          Join
+        </Button>
       </form>
       <form
-        className="stack"
+        className="inline-add"
         onSubmit={(e) => {
           e.preventDefault();
           void act
@@ -118,11 +116,9 @@ function JoinOrCreate(props: { onChanged: () => void }) {
         <Field label="New organization's name" hint="You become its owner. Workspaces you create in it belong to it.">
           <TextField value={name} maxLength={120} onChange={(e) => setName(e.target.value)} />
         </Field>
-        <div className="row">
-          <Button type="submit" variant="secondary" disabled={name.trim() === ''} pending={act.busy === 'create'}>
-            Start the organization
-          </Button>
-        </div>
+        <Button type="submit" variant="secondary" disabled={name.trim() === ''} pending={act.busy === 'create'}>
+          Start the organization
+        </Button>
       </form>
       {note !== undefined ? (
         <p role="status" className="small">

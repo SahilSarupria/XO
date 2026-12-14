@@ -321,7 +321,7 @@ export async function governedBlueprintModel(
   if (mode === 'off')
     return {
       unavailable:
-        'XO did not use a model to adapt designs to your documents (model help is off under Settings → Models), so only the installed designs and what XO built itself were offered',
+        'XO did not use a model to adapt designs to your documents (model help is off under Settings → Models and runtime), so only the installed designs and what XO built itself were offered',
     };
   const providerFor = deps.dataConfig.models?.providerFor;
   if (providerFor === undefined) return { unavailable: 'this instance has no model configured' };

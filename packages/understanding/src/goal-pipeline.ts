@@ -2025,7 +2025,7 @@ export async function bindPlan(
   if (judged)
     warnings.push(
       bo.judge === undefined
-        ? 'the model fills some columns when it runs, and no model is chosen: choose one under Settings → Models, or those columns stay empty'
+        ? 'the model fills some columns when it runs, and no model is chosen: choose one under Settings → Models and runtime, or those columns stay empty'
         : 'the model fills some columns: read its answers on each run before anything goes out (its first answers are below)',
     );
   return {

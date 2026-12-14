@@ -199,3 +199,72 @@ export function Breadcrumb(props: { items: readonly { label: string; href?: stri
     </nav>
   );
 }
+
+/**
+ * Tabs down the side, in named groups: for a page with many sections (Settings). The same tab semantics as Tabs, vertical:
+ * Up and Down move between sections, Home and End jump; group names are labels, not stops.
+ */
+export function SideTabs(props: {
+  label: string;
+  groups: readonly { readonly label: string; readonly items: readonly TabItem[] }[];
+  current: string;
+  onSelect: (id: string) => void;
+  idBase: string;
+}) {
+  const refs = useRef(new Map<string, HTMLButtonElement>());
+  const flat = props.groups.flatMap((g) => g.items);
+  const move = (e: KeyboardEvent, index: number) => {
+    const n = flat.length;
+    const to =
+      e.key === 'ArrowDown'
+        ? (index + 1) % n
+        : e.key === 'ArrowUp'
+          ? (index - 1 + n) % n
+          : e.key === 'Home'
+            ? 0
+            : e.key === 'End'
+              ? n - 1
+              : -1;
+    if (to < 0) return;
+    e.preventDefault();
+    const id = flat[to]!.id;
+    props.onSelect(id);
+    refs.current.get(id)?.focus();
+  };
+  return (
+    <div className="k-sidetabs" role="tablist" aria-orientation="vertical" aria-label={props.label}>
+      {props.groups.map((g) => (
+        <div key={g.label} className="k-sidetabs-group" role="presentation">
+          <span className="k-sidetabs-label" aria-hidden="true">
+            {g.label}
+          </span>
+          {g.items.map((t) => {
+            const selected = t.id === props.current;
+            const index = flat.indexOf(t);
+            return (
+              <button
+                key={t.id}
+                ref={(el) => {
+                  if (el !== null) refs.current.set(t.id, el);
+                  else refs.current.delete(t.id);
+                }}
+                type="button"
+                role="tab"
+                id={`${props.idBase}-tab-${t.id}`}
+                aria-selected={selected}
+                aria-controls={`${props.idBase}-panel-${t.id}`}
+                tabIndex={selected ? 0 : -1}
+                className="k-sidetab"
+                onClick={() => props.onSelect(t.id)}
+                onKeyDown={(e) => move(e, index)}
+              >
+                {t.label}
+                {t.count !== undefined ? <span className="k-tab-count">{t.count}</span> : null}
+              </button>
+            );
+          })}
+        </div>
+      ))}
+    </div>
+  );
+}
