@@ -138,6 +138,19 @@ test('document schemas and readings: tables without a model, the rest only throu
       assert.equal(list.readings.length, 1, 'the latest reading per schema');
       assert.equal(list.readings[0]?.modelCalls, 1);
 
+      // O6: the call is metered in tokens and money, for the workspace and by purpose (a local model is priced at nothing)
+      const usage = (await server.request('GET', `${base}/model-usage`)).json<{
+        currency: string;
+        total: { calls: number; inputTokens: number; outputTokens: number; cost: number | null };
+        byPurpose: Record<string, { calls: number }>;
+        byModel: Record<string, { calls: number }>;
+      }>();
+      assert.equal(usage.total.calls, 1);
+      assert.equal(usage.total.inputTokens, 1);
+      assert.equal(usage.total.cost, 0);
+      assert.equal(usage.byPurpose['document-reading']?.calls, 1);
+      assert.equal(usage.byModel['ollama/m']?.calls, 1);
+
       // Audit: ids and counts only.
       const audit = await server.request('GET', `${base}/audit?limit=200`);
       if (audit.status === 200) {

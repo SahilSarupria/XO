@@ -94,6 +94,19 @@ export const platformPaths = {
     },
   },
 
+  // ---- O6: model use in tokens and money --------------------------------------------------------------------------------
+  '/workspaces/{workspaceId}/model-usage': {
+    get: {
+      ...op(
+        'This workspace’s model use in a month: calls, tokens and cost, by model, by purpose and by run (read)',
+        'Query `month` (YYYY-MM, default this month). Cost uses the operator’s price table (`config/model-prices.json` or `XO_MODEL_PRICES_FILE`, per million tokens); a model with no price is counted in `unpricedCalls` and its cost is null, never guessed. Counts only: no prompt or answer is kept. `GET /organizations/{orgId}/usage` adds the organisation’s total as `modelUsage`.',
+        { '200': r('{ month, currency, total, byModel, byPurpose, byRun }'), '400': r('Invalid month') },
+        pathParam('workspaceId'),
+      ),
+      'x-xo-permission': 'read',
+    },
+  },
+
   // ---- the instance's own audit log ------------------------------------------------------------------------------------------
   '/audit/events': {
     get: op(

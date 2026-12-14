@@ -1,0 +1,7 @@
+{
+  "note": "O6: model prices per million tokens, set by the operator from the provider's current price list (`provider/model`, or `provider/*` for every model of a provider). A model with no price is metered in tokens and shown as \"no price set\". Replace this file with XO_MODEL_PRICES_FILE.",
+  "currency": "USD",
+  "prices": {
+    "ollama/*": { "inputPerMillion": 0, "outputPerMillion": 0 }
+  }
+}

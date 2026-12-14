@@ -4,6 +4,7 @@
  * catalogue are tokenised before they leave and restored after; a denied, truncated or filtered answer is "{}" (refused by the
  * checks). The reply is only ever a proposal: `proposeByMeaning` checks it and a person chooses.
  */
+import { recordModelUsage } from '../plans/model-usage.js';
 import { meterModelCall } from '../plans/enforce.js';
 import { join } from 'node:path';
 import {
@@ -101,6 +102,13 @@ export async function governedNeedModel(deps: {
       const res = await runWithProtection({ scope: deps.workspace.workspaceId, scanner: async () => scanner }, () =>
         chosen.provider.complete(req),
       );
+      // O6: tokens and money, per workspace, purpose and run (best effort; never fails the call)
+      await recordModelUsage(deps.dataConfig, deps.workspace, {
+        purpose: 'need-matching',
+        provider: chosen.choice.provider,
+        model: res.modelUsed,
+        usage: res.usage,
+      });
       if (res.finishReason === 'length' || res.finishReason === 'content_filter') {
         refused++;
         return NOTHING;

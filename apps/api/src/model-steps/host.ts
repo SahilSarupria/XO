@@ -1,4 +1,5 @@
 import { mkdir, readFile, rename, writeFile } from 'node:fs/promises';
+import { recordModelUsage } from '../plans/model-usage.js';
 import { meterModelCall } from '../plans/enforce.js';
 import { randomBytes } from 'node:crypto';
 import { join } from 'node:path';
@@ -174,6 +175,14 @@ export function modelStepHost(deps: ModelStepHostDeps): ModelStepHost {
         const res = await runWithProtection({ scope: deps.workspace.workspaceId, scanner: async () => scanner }, () =>
           chosen.provider.complete(request),
         );
+        // O6: tokens and money, per workspace, purpose and run (best effort; never fails the call)
+        await recordModelUsage(deps.dataConfig, deps.workspace, {
+          purpose: 'model-step',
+          provider: chosen.choice.provider,
+          model: res.modelUsed,
+          usage: res.usage,
+          runId: req.runId,
+        });
         text = res.text;
         finish = res.finishReason;
       } catch (e) {

@@ -12,13 +12,20 @@ import { json, type ApiRequest, type ApiResponse } from '../http/types.js';
 import { isValidOrgId, organizationStoreFor, orgRoleOf } from '../organizations/organization.js';
 import { organizationAuditLog } from '../routes/organization-routes.js';
 import type { WorkspaceDataConfig } from '../workspace/workspace-context.js';
+import type { WorkspaceStore } from '../workspace/workspace.js';
 import type { BillingProvider } from './billing.js';
 import { organizationGauges } from './enforce.js';
 import { loadPlans, METERS, monthlyUsage, planIdOf } from './plans.js';
+import { loadPrices, money, sumUsage, workspaceModelUsage, type UsageLine } from './model-usage.js';
 
 export const BILLING_PUBLIC_PATHS: readonly string[] = ['/billing/webhook'];
 
-export function registerPlanRoutes(router: Router, dataConfig: WorkspaceDataConfig, billing: BillingProvider | undefined): void {
+export function registerPlanRoutes(
+  router: Router,
+  dataConfig: WorkspaceDataConfig,
+  billing: BillingProvider | undefined,
+  workspaceStore?: WorkspaceStore,
+): void {
   const orgs = organizationStoreFor(dataConfig.dataRootDir);
   const guarded =
     (h: (req: ApiRequest) => Promise<ApiResponse>) =>
@@ -55,11 +62,59 @@ export function registerPlanRoutes(router: Router, dataConfig: WorkspaceDataConf
       const g = await organizationGauges(dataConfig, org);
       const used = { runsPerMonth: m.runsPerMonth, modelCallsPerMonth: m.modelCallsPerMonth, ...g };
       const limits = plans.plans[planId]!.limits;
+      // O6: what model use cost this month, in tokens and money, across the organisation's workspaces
+      const records = (await dataConfig.listOrgWorkspaces?.(org.orgId)) ?? [];
+      const months = await Promise.all(records.map((w) => workspaceModelUsage(dataConfig, w.workspaceId, m.month)));
+      const prices = await loadPrices();
+      const models = sumUsage(months, m.month, prices.currency);
       return json(200, {
         plan: planId,
         planName: plans.plans[planId]!.name,
         month: m.month,
         meters: METERS.map((k) => ({ limit: k, used: used[k], allowed: limits[k] })),
+        modelUsage: {
+          currency: models.currency,
+          calls: models.total.calls,
+          inputTokens: models.total.inputTokens,
+          outputTokens: models.total.outputTokens,
+          cost: money(models.total.costMicros),
+          ...(models.total.unpriced !== undefined ? { unpricedCalls: models.total.unpriced } : {}),
+          byWorkspace: records.map((w, i) => ({
+            workspaceId: w.workspaceId,
+            calls: months[i]!.total.calls,
+            cost: money(months[i]!.total.costMicros),
+          })),
+        },
+      });
+    }),
+  );
+
+  // O6: one workspace's model use this month (or `?month=YYYY-MM`): by model, by purpose and by run, in tokens and money
+  router.get(
+    '/workspaces/:workspaceId/model-usage',
+    guarded(async (req) => {
+      const { requireOwnedWorkspace, requirePermission } = await import('../workspace/workspace-context.js');
+      if (workspaceStore === undefined) throw new NotFoundError('route');
+      const w = await requireOwnedWorkspace(req, workspaceStore);
+      await requirePermission(req, w, 'read', dataConfig);
+      const month = req.query.get('month') ?? new Date().toISOString().slice(0, 7);
+      if (!/^\d{4}-\d{2}$/.test(month)) throw new XoError(ErrorCode.INVALID_ARGUMENT, '"month" is YYYY-MM');
+      const u = await workspaceModelUsage(dataConfig, w.workspaceId, month);
+      const view = (l: UsageLine) => ({
+        calls: l.calls,
+        inputTokens: l.inputTokens,
+        outputTokens: l.outputTokens,
+        cost: money(l.costMicros),
+        ...(l.unpriced !== undefined ? { unpricedCalls: l.unpriced } : {}),
+      });
+      const map = (r: Readonly<Record<string, UsageLine>>) => Object.fromEntries(Object.entries(r).map(([k, v]) => [k, view(v)]));
+      return json(200, {
+        month,
+        currency: u.currency,
+        total: view(u.total),
+        byModel: map(u.byModel),
+        byPurpose: map(u.byPurpose),
+        byRun: map(u.byRun),
       });
     }),
   );

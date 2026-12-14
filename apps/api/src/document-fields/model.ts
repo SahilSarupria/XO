@@ -11,6 +11,7 @@
  * The plan's model-call quota and the workspace's daily cap count each document read. Audit records ids, the mode, the provider and
  * counts; never document text, a value or a quote.
  */
+import { recordModelUsage } from '../plans/model-usage.js';
 import {
   buildEgressRequest,
   defineResponseSchema,
@@ -165,6 +166,13 @@ export async function governedFieldModel(
         const res = await runWithProtection({ scope: deps.workspace.workspaceId, scanner: async () => dictionary.scanner }, () =>
           chosen.provider.complete(request),
         );
+        // O6: tokens and money (best effort)
+        await recordModelUsage(deps.dataConfig, deps.workspace, {
+          purpose: 'document-reading',
+          provider: chosen.choice.provider,
+          model: res.modelUsed,
+          usage: res.usage,
+        });
         text = res.text;
         finish = res.finishReason;
       } catch (e) {
@@ -280,6 +288,13 @@ export async function governedSpecModel(
           const res = await runWithProtection({ scope: deps.workspace.workspaceId, scanner: async () => dictionary.scanner }, () =>
             chosen.provider.complete(request),
           );
+          // O6: tokens and money (best effort)
+          await recordModelUsage(deps.dataConfig, deps.workspace, {
+            purpose: 'document-reading',
+            provider: chosen.choice.provider,
+            model: res.modelUsed,
+            usage: res.usage,
+          });
           await record('document-fields.read');
           return { answer: res.text, truncated: res.finishReason === 'length' || res.finishReason === 'content_filter' };
         } catch (e) {
@@ -391,6 +406,13 @@ export async function governedBlueprintModel(
           const res = await runWithProtection({ scope: deps.workspace.workspaceId, scanner: async () => dictionary.scanner }, () =>
             chosen.provider.complete(request),
           );
+          // O6: tokens and money (best effort)
+          await recordModelUsage(deps.dataConfig, deps.workspace, {
+            purpose: 'document-reading',
+            provider: chosen.choice.provider,
+            model: res.modelUsed,
+            usage: res.usage,
+          });
           text = res.text;
           finish = res.finishReason;
           measured = {

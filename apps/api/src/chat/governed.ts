@@ -12,6 +12,7 @@
  *
  * Under `strict_local` (the default) no hosted model is reachable at all: the residency floor no workspace setting can lower.
  */
+import { recordModelUsage } from '../plans/model-usage.js';
 import {
   buildEgressRequest,
   egressOf,
@@ -185,6 +186,13 @@ export async function governedText(deps: GovernedDeps, call: GovernedCall): Prom
       const res = await runWithProtection({ scope: deps.workspace.workspaceId, scanner: async () => dictionary.scanner }, () =>
         provider.complete(request),
       );
+      // O6: tokens and money, per workspace, purpose and run (best effort; never fails the call)
+      await recordModelUsage(deps.dataConfig, deps.workspace, {
+        purpose: call.purpose,
+        provider: choice.provider,
+        model: res.modelUsed,
+        usage: res.usage,
+      });
       const text = res.text.trim();
       if (text === '') {
         lastProblem = new XoError(ErrorCode.AI_ALL_PROVIDERS_FAILED, `the model returned an empty answer (finish: ${res.finishReason})`);

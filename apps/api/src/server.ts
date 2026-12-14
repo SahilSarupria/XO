@@ -645,7 +645,7 @@ export function buildRouter(deps: ServerDeps = {}): Router {
   // O7: the mail provider's events (bounces, complaints) and the operator's view
   registerSystemMailRoutes(router, { config: systemMailCfg, dataRootDir, env: deps.env ?? process.env, log: (l) => deps.logger?.info(l) });
   // P-3: plans, usage, and the billing provider's webhook
-  registerPlanRoutes(router, workspaceDataConfig, deps.billing);
+  registerPlanRoutes(router, workspaceDataConfig, deps.billing, workspaceStore);
   // P-6: sample workspaces, the website's "try it with a sample" entry
   registerSampleRoutes(router, workspaceDataConfig, workspaceStore);
   // P-2: organizations whose deletion grace period has passed are removed, hourly (and at start-up), by the instance

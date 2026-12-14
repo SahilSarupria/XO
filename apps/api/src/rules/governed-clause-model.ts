@@ -1,4 +1,5 @@
 import { join } from 'node:path';
+import { recordModelUsage } from '../plans/model-usage.js';
 import { meterModelCall } from '../plans/enforce.js';
 import {
   buildEgressRequest,
@@ -129,6 +130,13 @@ export async function governedClauseModel(deps: GovernedClauseModelDeps): Promis
       const res = await runWithProtection({ scope: deps.workspace.workspaceId, scanner: async () => scanner }, () =>
         chosen.provider.complete(req),
       );
+      // O6: tokens and money, per workspace, purpose and run (best effort; never fails the call)
+      await recordModelUsage(deps.dataConfig, deps.workspace, {
+        purpose: 'rule-reading',
+        provider: chosen.choice.provider,
+        model: res.modelUsed,
+        usage: res.usage,
+      });
       if (res.finishReason === 'length' || res.finishReason === 'content_filter') {
         refused++;
         return NOT_A_PROPOSAL;

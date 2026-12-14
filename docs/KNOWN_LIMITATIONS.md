@@ -263,7 +263,7 @@ Each item names the workstream that owns the fix. None is fixed by UW-0 except w
 ## Plans, quotas and metering (P-3)
 
 - [O5] No real billing provider: with none configured, paid plans cannot be chosen. Razorpay or Stripe is chosen in wave T; `FakeBilling` is for tests only.
-- [O6] Model use is metered in calls, not tokens.
+- [O6] Model use is metered in calls against the plan, and in tokens and money per workspace, purpose and run (`GET /workspaces/:id/model-usage`, and the organisation's total in its usage). Money needs the operator's price table: none is shipped but a local model's (prices change; the operator sets them from the provider's list). The token counts are the provider's own report.
 - [O10] Storage is measured by walking the organization's directories at each new source; a large organization pays for that walk on every upload.
 - [O13] Workspaces from before organizations are not metered.
 

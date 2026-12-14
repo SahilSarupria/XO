@@ -568,6 +568,14 @@ export const SETTINGS: readonly SettingSpec[] = [
       'S15: the largest organisation archive `POST /organizations/import` accepts, in GB (it is staged on the data volume while it is checked).',
   },
   {
+    name: 'XO_MODEL_PRICES_FILE',
+    group: 'models',
+    kind: PATH,
+    defaultText: 'apps/api/config/model-prices.json',
+    description:
+      'O6: model prices per million tokens (`provider/model` or `provider/*`), so model use is shown in money as well as tokens. A model with no price is counted in tokens only.',
+  },
+  {
     name: 'XO_EVENT_QUEUE_MAX',
     group: 'workflows',
     kind: int(0, 1000),
