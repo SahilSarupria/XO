@@ -216,6 +216,7 @@ export const AUDIT_EVENTS = [
   // S9: a workspace of the organization was erased, with its certificate of deletion (ids and counts only)
   'organization.workspace_deleted',
   'organization.workspace_adopted',
+  'audit.auditor_bundle_exported',
   // S4: the organization's own key was installed (or supplied again), revoked, or every data key was rotated (ids only)
   'organization.key_installed',
   'organization.key_revoked',

@@ -1,3 +1,5 @@
+import { buildAuditorBundle } from '../audit/auditor-bundle.js';
+import type { DataProtection } from '../protection/data-protection.js';
 import { ErrorCode, NotFoundError, XoError } from '@xo/errors';
 import { joinOrganization } from './organization-routes.js';
 import { requireRecentAuthentication } from '../auth/step-up.js';
@@ -86,7 +88,12 @@ function roleCounts(members: readonly MemberWire[]): Record<WorkspaceRole, numbe
   return counts;
 }
 
-export function registerWorkspaceAdminRoutes(router: Router, workspaceStore: WorkspaceStore, dataConfig: WorkspaceDataConfig): void {
+export function registerWorkspaceAdminRoutes(
+  router: Router,
+  workspaceStore: WorkspaceStore,
+  dataConfig: WorkspaceDataConfig,
+  extra: { readonly env?: Readonly<Record<string, string | undefined>>; readonly protection?: DataProtection } = {},
+): void {
   // ---- regions (declaration vocabulary)
   router.get(
     '/regions',
@@ -286,6 +293,31 @@ export function registerWorkspaceAdminRoutes(router: Router, workspaceStore: Wor
     return json(200, pack, { 'content-disposition': `attachment; filename="audit-${workspace.workspaceId}.json"` });
   }
 
+  // V5: the bundle a customer hands an auditor, signed, verifiable offline
+  async function auditorBundle(req: ApiRequest): Promise<ApiResponse> {
+    const workspace = await requireOwnedWorkspace(req, workspaceStore);
+    await requirePermission(req, workspace, 'audit', dataConfig, { action: 'export an auditor bundle' });
+    const raw = req.query.get('months');
+    const months = raw === null ? 12 : Number(raw);
+    if (!Number.isInteger(months) || months < 1 || months > 36) throw new XoError(ErrorCode.INVALID_ARGUMENT, '"months" is 1 to 36');
+    const bundle = await buildAuditorBundle({
+      workspace,
+      dataConfig,
+      env: extra.env ?? process.env,
+      log: auditLog(workspace),
+      ...(extra.protection !== undefined ? { protection: extra.protection } : {}),
+      months,
+    });
+    await recordAudit(req, workspace, dataConfig, {
+      event: 'audit.auditor_bundle_exported',
+      result: 'succeeded',
+      target: { kind: 'workspace', id: workspace.workspaceId },
+      detail: { entries: bundle.sections.history.entries.length, keyId: bundle.signature.keyId, months },
+    });
+    return json(200, bundle, { 'content-disposition': `attachment; filename="auditor-bundle-${workspace.workspaceId}.json"` });
+  }
+
+  router.get('/workspaces/:workspaceId/audit/auditor-bundle', guarded(auditorBundle));
   router.get('/workspaces/:workspaceId/audit/events', guarded(listAudit));
   router.get('/workspaces/:workspaceId/audit/verify', guarded(verifyAudit));
   router.get('/workspaces/:workspaceId/audit/export', guarded(exportAudit));

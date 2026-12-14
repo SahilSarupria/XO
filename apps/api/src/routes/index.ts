@@ -173,7 +173,10 @@ export function registerRoutes(router: Router, deps: RegisterRoutesDeps): void {
   registerRuntimeRoutes(router, deps.workspaceStore, deps.workspaceDataConfig);
   registerCompilerRoutes(router);
   registerWorkspaceRoutes(router, deps.workspaceStore, deps.workspaceDataConfig);
-  registerWorkspaceAdminRoutes(router, deps.workspaceStore, deps.workspaceDataConfig);
+  registerWorkspaceAdminRoutes(router, deps.workspaceStore, deps.workspaceDataConfig, {
+    ...(deps.env !== undefined ? { env: deps.env } : {}),
+    ...(deps.dataProtection !== undefined ? { protection: deps.dataProtection } : {}),
+  });
   registerSettingsRoutes(router, deps.workspaceStore, deps.workspaceDataConfig, deps.residency);
   registerNotificationRoutes(router, deps.workspaceStore, deps.workspaceDataConfig);
   registerInboxRoutes(router, deps.workspaceStore, deps.workspaceDataConfig);

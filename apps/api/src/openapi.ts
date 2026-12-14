@@ -1676,6 +1676,22 @@ export const openApiDocument = {
         },
       },
     },
+    '/workspaces/{workspaceId}/audit/auditor-bundle': {
+      get: {
+        summary: 'The bundle a customer hands an auditor: signed history, rules, approvals, model calls and masked fields (V5)',
+        description:
+          'Query `months` (1 to 36, default 12) of model use. Each section is digested (SHA-256 of canonical JSON) and the digests are signed with the instance’s Ed25519 approval key, whose public key and id are in the bundle. `scripts/verify-auditor-bundle.mjs` verifies it with Node alone, offline: the digests, the signature, the key id (compare it with the one the operator gives you), and the history’s hash chain. Masked fields are column names and counts, never values. Audited as audit.auditor_bundle_exported.',
+        'x-xo-permission': 'audit',
+        parameters: [{ name: 'workspaceId', in: 'path', required: true, schema: { type: 'string' } }],
+        responses: {
+          '200': { description: '{ format, workspaceId, generatedAt, sections, digests, signature, howToVerify }' },
+          '400': { description: 'months out of range' },
+          '401': { description: 'Not signed in' },
+          '403': { description: 'Your role does not allow this' },
+          '404': { description: 'Unknown workspace' },
+        },
+      },
+    },
     '/workspaces/{workspaceId}/sandbox': {
       get: {
         summary: "What a sandbox's fake connectors captured, newest first (D7)",
