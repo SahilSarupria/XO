@@ -101,7 +101,13 @@ test('masked_hosted (ADR 0087): a Studio conversation reaches gemini typed, read
   class Echo extends ScriptableTestProvider {
     override async complete(request: ProviderRequest) {
       this.callLog.push(request);
-      const ph = /(?<![A-Z])[A-Z]+_\d{4,6}(?!\d)/.exec(request.messages.filter((m) => m.role === 'user').map((m) => m.content).join('\n'))?.[0] ?? 'none';
+      const ph =
+        /(?<![A-Z])[A-Z]+_\d{4,6}(?!\d)/.exec(
+          request.messages
+            .filter((m) => m.role === 'user')
+            .map((m) => m.content)
+            .join('\n'),
+        )?.[0] ?? 'none';
       return reply(`The file lists ${ph}.`).response;
     }
   }
@@ -111,10 +117,15 @@ test('masked_hosted (ADR 0087): a Studio conversation reaches gemini typed, read
     { gemini: hosted },
     async ({ server, base }) => {
       await server.request('PUT', `${base}/settings`, { model: { primary: { provider: 'gemini', model: 'gemini-3.5-flash-lite' } } });
-      const up = await server.request('POST', `${base}/sources?filename=contacts.csv`, Buffer.from('Name,Email\nAsha Rao,asha.rao@harbourline-brokers.in\n'));
+      const up = await server.request(
+        'POST',
+        `${base}/sources?filename=contacts.csv`,
+        Buffer.from('Name,Email\nAsha Rao,asha.rao@harbourline-brokers.in\n'),
+      );
       assert.equal(up.status, 201, up.bodyText);
       const sourceId = up.json<{ sourceId: string }>().sourceId;
-      const cnv = (await server.request('POST', `${base}/intelligence/conversations`, {})).json<{ conversationId: string }>().conversationId;
+      const cnv = (await server.request('POST', `${base}/intelligence/conversations`, {})).json<{ conversationId: string }>()
+        .conversationId;
       const sent = await server.request('POST', `${base}/intelligence/conversations/${cnv}/turns`, {
         message: 'Who is in this file?',
         documents: [sourceId],
@@ -127,30 +138,54 @@ test('masked_hosted (ADR 0087): a Studio conversation reaches gemini typed, read
         userMessage: { documents?: { name: string }[] };
         assistantMessage: { content: string; protected?: { placeholders: number }; result: { notices: { code: string }[] } };
       }>();
-      assert.deepEqual(turn.userMessage.documents?.map((d) => d.name), ['contacts.csv']);
+      assert.deepEqual(
+        turn.userMessage.documents?.map((d) => d.name),
+        ['contacts.csv'],
+      );
       assert.ok((turn.assistantMessage.protected?.placeholders ?? 0) >= 1);
       assert.equal(/\b[A-Z]+_\d{4,6}\b/.test(turn.assistantMessage.content), false, 'the reply shows real values, not placeholders');
       assert.equal(turn.assistantMessage.result.notices[0]?.code, 'ungrounded_answer');
 
-      // without a document, the only (hosted) model still answers, governed
+      // without a document, the only (hosted) model still answers: the whole loop typed (A13), and when this model cannot
+      // follow its structured steps, the governed grounded answer; every call typed
       const plain = await server.request('POST', `${base}/intelligence/conversations/${cnv}/turns`, { message: 'Thanks. Anything else?' });
       assert.equal(plain.status, 201, plain.bodyText);
-      assert.equal(hosted.callLog.length, 2);
+      assert.ok(hosted.callLog.length >= 2);
+      const { isTypedEgressRequest } = await import('@xo/ai-core');
+      for (const c of hosted.callLog) assert.ok(isTypedEgressRequest(c));
     },
   );
 });
 
 test('masked_hosted (ADR 0087): Ask reaches a contracted hosted model as a typed request and can ask back', async () => {
-  const pick = { kind: 'clarify', workflowId: '', place: '', goal: '', reason: 'Which report?', choices: ['Open Activity', 'Set up a monthly report workflow'] };
+  const pick = {
+    kind: 'clarify',
+    workflowId: '',
+    place: '',
+    goal: '',
+    reason: 'Which report?',
+    choices: ['Open Activity', 'Set up a monthly report workflow'],
+  };
   const hosted = new ScriptableTestProvider('gemini', [
-    { kind: 'success', response: { text: JSON.stringify(pick), usage: { inputTokens: 1, outputTokens: 1 }, modelUsed: 'gemini-3.5-flash-lite', finishReason: 'stop' } },
+    {
+      kind: 'success',
+      response: {
+        text: JSON.stringify(pick),
+        usage: { inputTokens: 1, outputTokens: 1 },
+        modelUsed: 'gemini-3.5-flash-lite',
+        finishReason: 'stop',
+      },
+    },
   ]);
   await withChat(
     resolveResidency({ XO_RESIDENCY: 'masked_hosted', XO_HOSTED_MODEL_PROVIDERS: 'gemini' }),
     { gemini: hosted },
     async ({ server, base }) => {
       await server.request('PUT', `${base}/settings`, { model: { primary: { provider: 'gemini', model: 'gemini-3.5-flash-lite' } } });
-      const r = await server.request('POST', `${base}/ask`, { text: 'send the report to ravi@harbourline-brokers.in', context: { place: 'home' } });
+      const r = await server.request('POST', `${base}/ask`, {
+        text: 'send the report to ravi@harbourline-brokers.in',
+        context: { place: 'home' },
+      });
       assert.equal(r.status, 200, r.bodyText);
       const answer = r.json<{ answer: { kind: string; choices?: string[] } }>().answer;
       assert.equal(answer.kind, 'clarify');

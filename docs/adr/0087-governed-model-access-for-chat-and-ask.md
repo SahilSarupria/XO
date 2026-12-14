@@ -52,7 +52,10 @@ models outright.
 
 - Knowledge-grounded answers with citations still need a model that may receive ordinary requests (local, or `open` in
   development). Under `masked_hosted` the conversation answers from the conversation and attached documents only, and says so.
-  Extending the orchestrator's own calls to typed requests is follow-up work.
+  Extending the orchestrator's own calls to typed requests is follow-up work. **Done (A13, Dec 2026):** with only contracted hosted
+  models the whole loop runs through `apps/api/src/chat/typed-conversation.ts`: each orchestrator prompt and response schema is a
+  template defined at load, everything else goes as tokenised records, and a call with any other instructions is refused. A
+  model that cannot follow the structured steps falls back to the grounded governed answer.
 - Values the protection dictionary does not know (a client name that appears in no uploaded file and matches no built-in pack)
   are not masked. The data-protection settings screen is where a workspace adds them.
 - The data-protection canary test now accepts either outcome per channel (masked and sent, or refused by the leak guard), and

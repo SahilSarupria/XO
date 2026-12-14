@@ -1,4 +1,5 @@
 import { ConversationLayer } from '@xo/ai-core';
+import { typedConversationModel } from '../chat/typed-conversation.js';
 import { ErrorCode, NotFoundError, XoError } from '@xo/errors';
 import { PackageInstaller } from '@xo/package-sdk';
 import { IntelligenceOrchestrator, type CapabilityPort, type HistoryTurn, type KnowledgePort, type Principal } from '@xo/intelligence';
@@ -207,10 +208,10 @@ export function registerIntelligenceRoutes(
 
     let result: TurnResult;
     let protectedValues: number | undefined;
-    if (documents.length > 0 || usable.length === 0) {
-      // A turn about attached documents, or a workspace whose only model is a contracted hosted one, is answered through the governed
-      // call: the workspace's knowledge is searched here, and the evidence, conversation and documents go as records (tokenised for a
-      // hosted model). The answer cites the evidence it rests on; nothing is run.
+    if (documents.length > 0 || reachable.length === 0) {
+      // A turn about attached documents is answered through the governed call: the workspace's knowledge is searched here, and the
+      // evidence, conversation and documents go as records (tokenised for a hosted model). The answer cites the evidence it rests
+      // on; nothing is run. (With no reachable model at all, this is where the reason is given.)
       const g = await chatErrors(() =>
         groundedTurn(
           { workspace, dataConfig, env: process.env, providerFor, conversationId: conversation.conversationId },
@@ -227,8 +228,13 @@ export function registerIntelligenceRoutes(
       if (g.reply.typed) protectedValues = g.reply.placeholders;
       result = g.result;
     } else {
+      // A13: the whole loop (route, ask, decide, do, learn). A workspace whose only models are contracted hosted ones has every
+      // orchestrator call sent as a typed, tokenised request; one with a model that may receive ordinary requests uses that.
       const orchestrator = new IntelligenceOrchestrator({
-        model,
+        model:
+          usable.length > 0
+            ? model
+            : typedConversationModel({ workspace, dataConfig, env: process.env, providerFor, conversationId: conversation.conversationId }),
         knowledge: options.knowledge?.(workspace) ?? defaultKnowledgePort(workspace, dataConfig),
         ...(options.capabilities?.(workspace) !== undefined ? { capabilities: options.capabilities(workspace) as CapabilityPort } : {}),
         learning: new FsLearningPort(stateStore),
@@ -253,14 +259,31 @@ export function registerIntelligenceRoutes(
         modelCandidates: usable.map((c) => ({ providerId: c.provider, model: c.model })),
         traceId: `${conversation.conversationId}`,
       });
-      if (!turn.ok) {
+      if (!turn.ok && usable.length === 0 && turn.error.code !== ErrorCode.AI_INFERENCE_DENIED) {
+        // A13: a contracted hosted model that could not follow the loop's structured steps still answers, grounded, through the
+        // governed call (as before the loop was typed); every call stays typed either way.
+        const g = await chatErrors(() =>
+          groundedTurn(
+            { workspace, dataConfig, env: process.env, providerFor, conversationId: conversation.conversationId },
+            {
+              knowledge: options.knowledge?.(workspace) ?? defaultKnowledgePort(workspace, dataConfig),
+              principal,
+              question: message.trim(),
+              history: conversation.messages,
+              scope,
+              documents,
+            },
+          ),
+        );
+        if (g.reply.typed) protectedValues = g.reply.placeholders;
+        result = g.result;
+      } else if (!turn.ok) {
         // The layer's error text is already free of provider detail; still, only a fixed message is relayed.
         throw new XoError(
           ErrorCode.AI_ALL_PROVIDERS_FAILED,
-          `the model request failed (tried: ${usable.map((c) => c.provider).join(', ')}); nothing was saved`,
+          `the model request failed (tried: ${(usable.length > 0 ? usable.map((c) => c.provider) : reachable.map((r) => r.choice.provider)).join(', ')}); nothing was saved`,
         );
-      }
-      result = turn.value;
+      } else result = turn.value;
     }
 
     const retitle =
