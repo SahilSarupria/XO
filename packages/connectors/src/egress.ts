@@ -33,7 +33,8 @@ export interface EgressRequest {
   readonly url: string;
   readonly method: 'POST' | 'GET' | 'PUT' | 'PATCH' | 'DELETE';
   readonly headers: Readonly<Record<string, string>>;
-  readonly body?: string;
+  /** C13: bytes for a multipart upload. */
+  readonly body?: string | Uint8Array;
   readonly signal: AbortSignal;
   /** UW-12a: `bytes` keeps the response body as bytes (file downloads) in `bytes`; `body` is then empty. */
   readonly responseType?: 'text' | 'bytes';

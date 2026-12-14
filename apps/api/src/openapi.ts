@@ -143,7 +143,7 @@ const CAPABILITY_PATHS: Record<string, Record<string, unknown>> = {
       summary: 'Declare another system XO may use through the capability contracts (ADR 0092; manage role, recent sign-in)',
       'x-xo-permission': 'manage',
       description:
-        'Body `{ name, system, url, auth: { kind: "bearer"|"header"|"none", header? }, key? }`. The address and key are sealed and never shown again; every call goes through egress (https, public addresses, pinned, no redirects).',
+        'Body `{ name, system, url, auth: { kind: "bearer"|"header"|"oauth2"|"none", header?, tokenUrl?, clientId?, scope?, clientAuth? }, key?, refreshToken? }`. For `oauth2` (C13) the key is the client secret and `refreshToken` is required; XO refreshes the access token itself. The address, key and tokens are sealed and never shown again; every call goes through egress (https, public addresses, pinned, no redirects). An operation (PUT …/operations) may also declare `bodyFormat: "multipart"` with `files` (field → `{input}` naming a workspace document), `responseFormat` (`json`, `xml`, `text`; output pointer `/` is the whole text) and `pagination` (`cursorParam`, `nextCursor`, `items`, `maxPages`, `find: { field, equals }`).',
       parameters: [P('workspaceId')],
       responses: { '201': { description: '{ integration }' } },
     },

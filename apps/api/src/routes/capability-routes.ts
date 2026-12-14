@@ -147,9 +147,11 @@ export function registerCapabilityRoutes(
     await requirePermission(req, w, 'manage', dataConfig, { action: 'declare an integration' });
     await requireRecentAuthentication(req, w, dataConfig, 'declare an integration');
     const b = await body(req);
-    const auth = b['auth'] as { kind?: unknown; header?: unknown } | undefined;
+    const auth = b['auth'] as
+      { kind?: unknown; header?: unknown; tokenUrl?: unknown; clientId?: unknown; scope?: unknown; clientAuth?: unknown } | undefined;
     const kind = auth?.kind ?? 'bearer';
-    if (kind !== 'bearer' && kind !== 'header' && kind !== 'none') bad('"auth.kind" is bearer, header or none');
+    if (kind !== 'bearer' && kind !== 'header' && kind !== 'none' && kind !== 'oauth2')
+      bad('"auth.kind" is bearer, header, oauth2 or none');
     if (typeof b['url'] !== 'string' || b['url'].length > 2000) bad('"url" is the https address its operations’ paths go under');
     const i = await addIntegration(ctx(w), {
       name: typeof b['name'] === 'string' ? b['name'] : '',
@@ -158,8 +160,17 @@ export function registerCapabilityRoutes(
       auth:
         kind === 'header'
           ? { kind: 'header', header: typeof auth?.header === 'string' ? auth.header : '' }
-          : { kind: kind as 'bearer' | 'none' },
+          : kind === 'oauth2'
+            ? {
+                kind: 'oauth2',
+                tokenUrl: typeof auth?.tokenUrl === 'string' ? auth.tokenUrl : '',
+                clientId: typeof auth?.clientId === 'string' ? auth.clientId : '',
+                ...(typeof auth?.scope === 'string' ? { scope: auth.scope } : {}),
+                ...(auth?.clientAuth === 'basic' || auth?.clientAuth === 'form' ? { clientAuth: auth.clientAuth } : {}),
+              }
+            : { kind: kind as 'bearer' | 'none' },
       ...(typeof b['key'] === 'string' ? { key: b['key'] } : {}),
+      ...(typeof b['refreshToken'] === 'string' ? { refreshToken: b['refreshToken'] } : {}),
       by: callerIdentityId(req),
       allowPrivate: options.egress?.allowPrivateNetwork === true,
     });
@@ -210,7 +221,10 @@ export function registerCapabilityRoutes(
       path: typeof b['path'] === 'string' ? b['path'] : '',
       ...(query !== undefined ? { query } : {}),
       ...(reqBody !== undefined ? { body: reqBody } : {}),
-      ...(b['bodyFormat'] !== undefined ? { bodyFormat: b['bodyFormat'] } : {}),
+      ...(b['bodyFormat'] !== undefined ? { bodyFormat: b['bodyFormat'] as 'json' } : {}),
+      ...(record(b['files'], 'files') !== undefined ? { files: record(b['files'], 'files')! } : {}),
+      ...(b['responseFormat'] !== undefined ? { responseFormat: b['responseFormat'] as 'json' } : {}),
+      ...(b['pagination'] !== undefined ? { pagination: b['pagination'] as never } : {}),
       outputs: record(b['outputs'], 'outputs') ?? {},
       ...(maxAmount !== undefined ? { maxAmount } : {}),
       ...(maxRunTotal !== undefined ? { maxRunTotal } : {}),

@@ -22,7 +22,48 @@ export interface HttpConfig {
    * ADR 0093: how a body is sent. `json` (the default), or `form`: `application/x-www-form-urlencoded`, nested objects and arrays
    * in bracket notation (`metadata[ref]=…`, `items[0]=…`), as payment and older REST APIs take it.
    */
-  readonly bodyEncoding?: 'json' | 'form';
+  readonly bodyEncoding?: 'json' | 'form' | 'multipart';
+}
+
+/** C13: one file of a multipart upload, its bytes in base64 (handed over by XO, never chosen by a workflow). */
+export interface MultipartFile {
+  readonly field: string;
+  readonly filename: string;
+  readonly contentType: string;
+  readonly base64: string;
+}
+
+/** C13: a body as `multipart/form-data`: each text field a part, then each file. Names and file names are checked. */
+export function multipartEncode(
+  fields: Readonly<Record<string, Json>>,
+  files: readonly MultipartFile[],
+): { body: Buffer; contentType: string } {
+  const boundary = `----xo${Buffer.from(globalThis.crypto.getRandomValues(new Uint8Array(12))).toString('hex')}`;
+  const safe = (s: string, what: string): string => {
+    if (/["\r\n\u0000]/.test(s) || s.length === 0 || s.length > 200) throw new ConnectorError('DENIED', `multipart ${what} is not allowed`);
+    return s;
+  };
+  const parts: Buffer[] = [];
+  for (const [k, v] of Object.entries(fields)) {
+    if (v === null) continue;
+    if (typeof v === 'object') throw new ConnectorError('DENIED', `multipart field ${k} must be text`);
+    parts.push(
+      Buffer.from(`--${boundary}\r\nContent-Disposition: form-data; name="${safe(k, 'field name')}"\r\n\r\n${String(v)}\r\n`, 'utf8'),
+    );
+  }
+  for (const f of files) {
+    if (!/^[a-z]+\/[A-Za-z0-9.+-]+$/.test(f.contentType)) throw new ConnectorError('DENIED', 'multipart file content type is not allowed');
+    parts.push(
+      Buffer.from(
+        `--${boundary}\r\nContent-Disposition: form-data; name="${safe(f.field, 'field name')}"; filename="${safe(f.filename, 'file name')}"\r\nContent-Type: ${f.contentType}\r\n\r\n`,
+        'utf8',
+      ),
+      Buffer.from(f.base64, 'base64'),
+      Buffer.from('\r\n', 'utf8'),
+    );
+  }
+  parts.push(Buffer.from(`--${boundary}--\r\n`, 'utf8'));
+  return { body: Buffer.concat(parts), contentType: `multipart/form-data; boundary=${boundary}` };
 }
 
 /** A body as `application/x-www-form-urlencoded`, nested values in bracket notation; null values are left out. */
@@ -115,9 +156,18 @@ export function httpConnector(cfg: HttpConfig, deps: HttpDeps = {}): Connector {
         url.searchParams.set(k, String(v));
       }
     }
-    const headers: Record<string, string> = { accept: 'application/json, text/plain;q=0.5' };
-    let body: string | undefined;
-    if (write && args['body'] !== undefined) {
+    const headers: Record<string, string> = { accept: 'application/json, application/xml;q=0.8, text/plain;q=0.5' };
+    let body: string | Buffer | undefined;
+    if (write && cfg.bodyEncoding === 'multipart') {
+      const b = args['body'] ?? {};
+      if (typeof b !== 'object' || b === null || Array.isArray(b)) throw new ConnectorError('DENIED', 'a multipart body must be an object');
+      const files = args['files'];
+      if (files !== undefined && !Array.isArray(files)) throw new ConnectorError('DENIED', 'args.files must be a list');
+      const m = multipartEncode(b, (files ?? []) as unknown as MultipartFile[]);
+      body = m.body;
+      headers['content-type'] = m.contentType;
+      if (body.byteLength > (cfg.maxRequestBytes ?? 1_048_576)) throw new ConnectorError('DENIED', 'request body too large');
+    } else if (write && args['body'] !== undefined) {
       const b = args['body'];
       if (cfg.bodyEncoding === 'form') {
         if (typeof b !== 'object' || b === null || Array.isArray(b)) throw new ConnectorError('DENIED', 'a form body must be an object');

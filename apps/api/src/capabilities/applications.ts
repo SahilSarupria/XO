@@ -55,7 +55,10 @@ export interface AppOperation {
   readonly path: string;
   readonly query?: Readonly<Record<string, string>>;
   readonly body?: Readonly<Record<string, string>>;
-  readonly bodyFormat?: 'json' | 'form';
+  readonly bodyFormat?: 'json' | 'form' | 'multipart';
+  readonly files?: Readonly<Record<string, string>>;
+  readonly responseFormat?: 'json' | 'xml' | 'text';
+  readonly pagination?: NonNullable<IntegrationOperation['pagination']>;
   readonly outputs: Readonly<Record<string, string>>;
   readonly maxAmount?: number;
   readonly maxRunTotal?: number;

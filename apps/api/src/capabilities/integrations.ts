@@ -16,7 +16,18 @@ import { createCipheriv, createDecipheriv, createHash, randomBytes } from 'node:
 import { mkdir, readFile, rename, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { contractById, SYSTEM_KINDS, type CapabilityContract, type SystemKind } from '@xo/capability-registry';
-import { ConnectorError, httpConnector, tenantKey, type EgressPolicy, type Json, type OperationContext } from '@xo/connectors';
+import {
+  ConnectorError,
+  httpConnector,
+  tenantKey,
+  type EgressPolicy,
+  type Json,
+  type MultipartFile,
+  type OperationContext,
+} from '@xo/connectors';
+import { xmlToJson } from './xml.js';
+import { FsSourceStore } from '../sources/fs-source-store.js';
+import { workspaceSourcesStore } from '../workspace/workspace-context.js';
 import { ErrorCode, XoError } from '@xo/errors';
 import { engineDir } from '../constructed/engine.js';
 import { loadCredentialsConfig } from '../credentials/credentials.js';
@@ -42,7 +53,26 @@ export interface IntegrationOperation {
    * ADR 0093: how the body is sent: JSON (the default) or a form (`application/x-www-form-urlencoded`, as Stripe takes it). Field
    * names may use bracket notation (`metadata[ref]`).
    */
-  readonly bodyFormat?: 'json' | 'form';
+  readonly bodyFormat?: 'json' | 'form' | 'multipart';
+  /**
+   * C13: for a multipart upload, the file parts: field name → a template naming an input whose value is one of the workspace's
+   * documents (its source id or its file name). At most 5 files, 10 MB in all.
+   */
+  readonly files?: Readonly<Record<string, string>>;
+  /** C13: how the answer is read: JSON (the default), XML (read as JSON, so outputs are pointers), or text (output pointer `/`). */
+  readonly responseFormat?: 'json' | 'xml' | 'text';
+  /**
+   * C13: a read that pages with a cursor: the query parameter that carries it, where the next cursor is in each answer, and where
+   * the page's items are. Outputs are then read from `{ items, count }` (all pages), or, with `find`, from the first item whose
+   * field (a pointer into the item) equals the template's value, across pages. At most `maxPages` pages (default 20, at most 50).
+   */
+  readonly pagination?: {
+    readonly cursorParam: string;
+    readonly nextCursor: string;
+    readonly items: string;
+    readonly maxPages?: number;
+    readonly find?: { readonly field: string; readonly equals: string };
+  };
   /** Where each contract output is in the answer: a JSON pointer (`/data/id`), or `status` for the HTTP status. */
   readonly outputs: Readonly<Record<string, string>>;
   /** Money: the most one call may move, and the most one run may move. */
@@ -64,7 +94,22 @@ export interface Integration {
   /** For people: where it is (the host only). */
   readonly host: string;
   /** How the key is sent: `Authorization: Bearer`, a header of its own, or no key. */
-  readonly auth: { readonly kind: 'bearer' } | { readonly kind: 'header'; readonly header: string } | { readonly kind: 'none' };
+  readonly auth:
+    | { readonly kind: 'bearer' }
+    | { readonly kind: 'header'; readonly header: string }
+    | { readonly kind: 'none' }
+    /**
+     * C13: OAuth 2 with a refresh token (Zoho's hourly tokens, for example): XO exchanges the refresh token for an access token at
+     * `tokenUrl` (client id and secret in the form, or as Basic when `clientAuth` is `basic`), keeps it sealed until a minute before
+     * it expires, refreshes once on a 401, and keeps a rotated refresh token.
+     */
+    | {
+        readonly kind: 'oauth2';
+        readonly tokenUrl: string;
+        readonly clientId: string;
+        readonly scope?: string;
+        readonly clientAuth?: 'form' | 'basic';
+      };
   readonly operations: readonly IntegrationOperation[];
   readonly addedBy: string;
   readonly addedAt: string;
@@ -120,7 +165,12 @@ export async function getIntegration(c: Ctx, id: string): Promise<Integration | 
 
 interface Secrets {
   readonly baseUrl: string;
+  /** The API key or token; for OAuth 2, the client secret. */
   readonly key?: string;
+  /** C13: OAuth 2's refresh token, and the access token XO holds with when it expires. */
+  readonly refreshToken?: string;
+  readonly accessToken?: string;
+  readonly accessExpiresAt?: string;
 }
 async function seal(c: Ctx, id: string, s: Secrets): Promise<Stored['sealed']> {
   const iv = randomBytes(12);
@@ -167,6 +217,8 @@ export function checkOperation(
     ...placeholders(o.path),
     ...Object.values(o.query ?? {}).flatMap(placeholders),
     ...Object.values(o.body ?? {}).flatMap(placeholders),
+    ...Object.values(o.files ?? {}).flatMap(placeholders),
+    ...(o.pagination?.find !== undefined ? placeholders(o.pagination.find.equals) : []),
   ];
   for (const p of used) if (!inputs.has(p)) bad(`{${p}} is not an input of “${c.title}” (its inputs: ${[...inputs].join(', ')})`);
   for (const i of c.inputs.filter((x) => x.required))
@@ -180,12 +232,40 @@ export function checkOperation(
   const outputs = new Set(c.outputs.map((x) => x.name));
   for (const [k, p] of Object.entries(o.outputs ?? {})) {
     if (!outputs.has(k)) bad(`“${k}” is not an output of “${c.title}” (its outputs: ${[...outputs].join(', ')})`);
-    if (p !== 'status' && !/^(\/[^/~]*(~[01][^/~]*)*)+$/.test(p)) bad(`where “${k}” is must be a JSON pointer (/data/id) or status`);
+    if (p !== 'status' && p !== '/' && !/^(\/[^/~]*(~[01][^/~]*)*)+$/.test(p))
+      bad(`where “${k}” is must be a JSON pointer (/data/id), / (the whole answer) or status`);
   }
   // a receipt must be read from the answer, or XO could not tell it happened
   if (c.verification.kind === 'receipt' && (o.outputs ?? {})[c.verification.field] === undefined)
     bad(`say where “${c.verification.field}” is in the answer: XO checks it to know the change happened`);
-  if (o.bodyFormat !== undefined && o.bodyFormat !== 'json' && o.bodyFormat !== 'form') bad('"bodyFormat" is json or form');
+  if (o.bodyFormat !== undefined && !['json', 'form', 'multipart'].includes(o.bodyFormat)) bad('"bodyFormat" is json, form or multipart');
+  if (o.files !== undefined) {
+    if (o.bodyFormat !== 'multipart') bad('"files" go with "bodyFormat": "multipart"');
+    if (Object.keys(o.files).length === 0 || Object.keys(o.files).length > 5) bad('"files" names 1 to 5 file fields');
+    for (const [k, t] of Object.entries(o.files)) {
+      if (!/^[A-Za-z_][A-Za-z0-9_.-]{0,63}$/.test(k)) bad(`“${k}” is not a field name`);
+      const only = /^\{([^{}]{1,60})\}$/.exec(t);
+      if (only === null || !inputs.has(only[1]!))
+        bad(`the file “${k}” is one input in braces, naming a document (its inputs: ${[...inputs].join(', ')})`);
+    }
+  }
+  if (o.responseFormat !== undefined && !['json', 'xml', 'text'].includes(o.responseFormat)) bad('"responseFormat" is json, xml or text');
+  const POINTER = /^(\/[^/~]*(~[01][^/~]*)*)+$/;
+  if (o.pagination !== undefined) {
+    const g = o.pagination;
+    if (o.method !== 'GET') bad('only a read pages');
+    if (typeof g.cursorParam !== 'string' || !/^[A-Za-z_][A-Za-z0-9_.-]{0,63}$/.test(g.cursorParam))
+      bad('"pagination.cursorParam" is a query parameter name');
+    if (typeof g.nextCursor !== 'string' || !POINTER.test(g.nextCursor)) bad('"pagination.nextCursor" is a JSON pointer');
+    if (typeof g.items !== 'string' || !POINTER.test(g.items)) bad('"pagination.items" is a JSON pointer');
+    if (g.maxPages !== undefined && !(Number.isInteger(g.maxPages) && g.maxPages >= 1 && g.maxPages <= 50))
+      bad('"pagination.maxPages" is 1 to 50');
+    if (g.find !== undefined) {
+      if (typeof g.find.field !== 'string' || !POINTER.test(g.find.field)) bad('"pagination.find.field" is a JSON pointer into an item');
+      if (typeof g.find.equals !== 'string' || g.find.equals.length > 200) bad('"pagination.find.equals" is a template');
+      for (const p of placeholders(g.find.equals)) if (!inputs.has(p)) bad(`{${p}} is not an input of “${c.title}”`);
+    }
+  }
   if (c.moneyInput !== undefined) {
     if (!(typeof o.maxAmount === 'number' && o.maxAmount > 0 && Number.isFinite(o.maxAmount)))
       bad('an operation that moves money needs "maxAmount": the most one call may move');
@@ -199,7 +279,10 @@ export function checkOperation(
     path: o.path,
     ...(o.query !== undefined ? { query: o.query } : {}),
     ...(o.body !== undefined ? { body: o.body } : {}),
-    ...(o.bodyFormat === 'form' ? { bodyFormat: 'form' as const } : {}),
+    ...(o.bodyFormat === 'form' || o.bodyFormat === 'multipart' ? { bodyFormat: o.bodyFormat } : {}),
+    ...(o.files !== undefined ? { files: o.files } : {}),
+    ...(o.responseFormat !== undefined && o.responseFormat !== 'json' ? { responseFormat: o.responseFormat } : {}),
+    ...(o.pagination !== undefined ? { pagination: o.pagination } : {}),
     outputs: o.outputs ?? {},
     ...(o.maxAmount !== undefined ? { maxAmount: o.maxAmount } : {}),
     ...(o.maxRunTotal !== undefined ? { maxRunTotal: o.maxRunTotal } : {}),
@@ -214,6 +297,8 @@ export async function addIntegration(
     readonly url: string;
     readonly auth: Integration['auth'];
     readonly key?: string;
+    /** C13: OAuth 2's refresh token. */
+    readonly refreshToken?: string;
     readonly by: string;
     readonly allowPrivate?: boolean;
   },
@@ -228,6 +313,17 @@ export async function addIntegration(
   if (i.auth.kind !== 'none' && (typeof i.key !== 'string' || i.key.length < 8 || i.key.length > 4096))
     bad('"key" is the system’s API key or token');
   if (i.auth.kind === 'header' && !/^[A-Za-z][A-Za-z0-9-]{0,63}$/.test(i.auth.header)) bad('"auth.header" is a header name');
+  if (i.auth.kind === 'oauth2') {
+    const tp = destinationUrlProblem(i.auth.tokenUrl, i.allowPrivate === true);
+    if (tp !== undefined) bad(`"auth.tokenUrl": ${tp}`);
+    if (typeof i.auth.clientId !== 'string' || i.auth.clientId.length < 1 || i.auth.clientId.length > 300)
+      bad('"auth.clientId" is the client id');
+    if (i.auth.scope !== undefined && (typeof i.auth.scope !== 'string' || i.auth.scope.length > 1000)) bad('"auth.scope" is a scope list');
+    if (i.auth.clientAuth !== undefined && i.auth.clientAuth !== 'form' && i.auth.clientAuth !== 'basic')
+      bad('"auth.clientAuth" is form or basic');
+    if (typeof i.refreshToken !== 'string' || i.refreshToken.length < 8 || i.refreshToken.length > 4096)
+      bad('"refreshToken" is the OAuth refresh token');
+  }
   const all = await readAll(c);
   if (all.some((d) => d.name.toLowerCase() === i.name.trim().toLowerCase()))
     throw new XoError(ErrorCode.ALREADY_EXISTS, `an integration is already named “${i.name}”`);
@@ -238,13 +334,23 @@ export async function addIntegration(
     name: i.name.trim(),
     system: i.system as SystemKind,
     host: u.hostname,
-    auth: i.auth,
+    auth:
+      i.auth.kind === 'oauth2'
+        ? {
+            kind: 'oauth2',
+            tokenUrl: i.auth.tokenUrl,
+            clientId: i.auth.clientId,
+            ...(i.auth.scope !== undefined ? { scope: i.auth.scope } : {}),
+            ...(i.auth.clientAuth === 'basic' ? { clientAuth: 'basic' as const } : {}),
+          }
+        : i.auth,
     operations: [],
     addedBy: i.by,
     addedAt: new Date().toISOString(),
     sealed: await seal(c, id, {
       baseUrl: i.url.replace(/\/+$/, ''),
       ...(i.key !== undefined && i.auth.kind !== 'none' ? { key: i.key } : {}),
+      ...(i.auth.kind === 'oauth2' && i.refreshToken !== undefined ? { refreshToken: i.refreshToken } : {}),
     }),
   };
   await writeAll(c, [...all, stored]);
@@ -337,6 +443,8 @@ export function requestFor(o: IntegrationOperation, inputs: Inputs, contract: Ca
     ...(o.method !== 'GET' && Object.keys(body).length > 0 ? { body } : {}),
     // what a manager confirms includes how it is sent (left out for JSON, so earlier confirmations still match)
     ...(o.method !== 'GET' && o.bodyFormat === 'form' ? { format: 'form' as const } : {}),
+    ...(o.method !== 'GET' && o.bodyFormat === 'multipart' ? { format: 'multipart' as const } : {}),
+    ...(o.files !== undefined ? { files: Object.fromEntries(Object.entries(o.files).map(([k, t]) => [k, fill(t, inputs, false)])) } : {}),
   };
 }
 
@@ -440,48 +548,219 @@ export async function callOperation(
   const req = requestFor(o, inputs, contract);
   const prefix = base.pathname.replace(/\/+$/, '');
   const fullPath = `${prefix}${req.path}`;
-  const conn = httpConnector(
-    {
-      baseUrl: base.origin,
-      methods: [o.method],
-      pathPatterns: [fullPath],
-      maxResponseBytes: 1_048_576,
-      ...(s.auth.kind !== 'none' ? { bearerSecret: 'KEY' } : {}),
-      ...(s.auth.kind === 'header' ? { secretHeader: s.auth.header } : {}),
-      ...(opts.egress?.allowPrivateNetwork === true ? { allowPrivateNetwork: true } : {}),
-      ...(o.bodyFormat === 'form' ? { bodyEncoding: 'form' as const } : {}),
-    },
-    {},
-  );
+  const files = o.files !== undefined ? await filesFor(c, req.files ?? {}) : undefined;
+  const flags = new Set(contract.outputs.filter((x) => x.role === 'flag').map((x) => x.name));
   const ctl = new AbortController();
-  const timer = setTimeout(() => ctl.abort(), 20_000);
+  const timer = setTimeout(() => ctl.abort(), o.pagination !== undefined ? 60_000 : 20_000);
   const signal = opts.signal ?? ctl.signal;
-  try {
+  const attempt = async (token: string | undefined): Promise<{ status: number; ok: boolean; body: unknown }> => {
+    const conn = httpConnector(
+      {
+        baseUrl: base.origin,
+        methods: [o.method],
+        pathPatterns: [fullPath],
+        maxResponseBytes: 1_048_576,
+        ...(o.bodyFormat === 'multipart' ? { maxRequestBytes: 11 * 1_048_576 } : {}),
+        ...(s.auth.kind !== 'none' ? { bearerSecret: 'KEY' } : {}),
+        ...(s.auth.kind === 'header' ? { secretHeader: s.auth.header } : {}),
+        ...(opts.egress?.allowPrivateNetwork === true ? { allowPrivateNetwork: true } : {}),
+        ...(o.bodyFormat === 'form' || o.bodyFormat === 'multipart' ? { bodyEncoding: o.bodyFormat } : {}),
+      },
+      {},
+    );
     const ctx: OperationContext = {
       ...(opts.idempotencyKey !== undefined ? { idempotencyKey: opts.idempotencyKey } : {}),
       runId: 'capability',
       stepId: o.operationId,
       signal,
-      secret: () => secrets.key ?? '',
+      secret: () => token ?? secrets.key ?? '',
     };
-    const args: Record<string, Json> = { path: fullPath, ...(req.query !== undefined ? { query: req.query } : {}) };
-    const out = (
-      o.method === 'GET'
-        ? await conn.operations['get']!.execute(args, ctx)
-        : await conn.operations['send']!.execute({ ...args, method: o.method, ...(req.body !== undefined ? { body: req.body } : {}) }, ctx)
-    ) as {
-      status: number;
-      ok: boolean;
-      body: unknown;
+    const once = async (query: Readonly<Record<string, string>> | undefined) => {
+      const args: Record<string, Json> = { path: fullPath, ...(query !== undefined ? { query } : {}) };
+      const out = (
+        o.method === 'GET'
+          ? await conn.operations['get']!.execute(args, ctx)
+          : await conn.operations['send']!.execute(
+              {
+                ...args,
+                method: o.method,
+                ...(req.body !== undefined ? { body: req.body } : {}),
+                ...(files !== undefined ? { files: files as unknown as Json } : {}),
+              },
+              ctx,
+            )
+      ) as { status: number; ok: boolean; body: unknown };
+      return { ...out, body: readAnswer(out.body, o.responseFormat) };
     };
-    const flags = new Set(contract.outputs.filter((x) => x.role === 'flag').map((x) => x.name));
+    const g = o.pagination;
+    if (g === undefined) return once(req.query);
+    // C13: a cursor, page after page, until there is no next cursor, the item is found, or the page limit
+    const want = g.find !== undefined ? fill(g.find.equals, inputs, false) : undefined;
+    const items: unknown[] = [];
+    let cursor: string | undefined;
+    let last: { status: number; ok: boolean; body: unknown } | undefined;
+    for (let page = 0; page < (g.maxPages ?? 20); page++) {
+      last = await once({ ...(req.query ?? {}), ...(cursor !== undefined ? { [g.cursorParam]: cursor } : {}) });
+      if (!last.ok) return last;
+      const got = pointer(last.body, g.items);
+      const list = Array.isArray(got) ? got : [];
+      if (want !== undefined) {
+        const hit = list.find((it) => String(pointer(it, g.find!.field) ?? '') === want);
+        if (hit !== undefined) return { status: last.status, ok: true, body: hit };
+      } else items.push(...list.slice(0, 10_000 - items.length));
+      const next = pointer(last.body, g.nextCursor);
+      if (next === undefined || next === null || next === '' || list.length === 0) break;
+      cursor = String(next);
+    }
+    return want !== undefined
+      ? { status: last?.status ?? 200, ok: true, body: {} }
+      : { status: last?.status ?? 200, ok: true, body: { items, count: items.length } };
+  };
+  try {
+    let out: { status: number; ok: boolean; body: unknown };
+    if (s.auth.kind === 'oauth2') {
+      out = await attempt(await accessToken(c, s.integrationId, opts.egress, false));
+      // an access token the system no longer takes: refresh once and try again (a 401 means nothing was done)
+      if (out.status === 401) out = await attempt(await accessToken(c, s.integrationId, opts.egress, true));
+    } else out = await attempt(undefined);
     const outputs: Record<string, string> = {};
     for (const [k, p] of Object.entries(o.outputs))
-      outputs[k] = p === 'status' ? String(out.status) : cell(pointer(out.body, p), flags.has(k));
+      outputs[k] = p === 'status' ? String(out.status) : cell(p === '/' ? out.body : pointer(out.body, p), flags.has(k));
     return { status: out.status, ok: out.ok, outputs };
   } finally {
     clearTimeout(timer);
   }
+}
+
+/** C13: an answer as data: XML read into JSON, text kept as text, JSON as parsed. */
+function readAnswer(body: unknown, format: IntegrationOperation['responseFormat']): unknown {
+  if (format === 'xml' && typeof body === 'string') {
+    try {
+      return xmlToJson(body);
+    } catch (e) {
+      throw new ConnectorError('FAILED', `the answer is not XML XO can read: ${e instanceof Error ? e.message : String(e)}`);
+    }
+  }
+  if (format === 'text') return typeof body === 'string' ? body : JSON.stringify(body);
+  return body;
+}
+
+/** C13: the workspace documents a multipart upload attaches, each named by its source id or file name. */
+async function filesFor(c: Ctx, named: Readonly<Record<string, string>>): Promise<MultipartFile[]> {
+  const store = new FsSourceStore(workspaceSourcesStore(c.workspace, c.dataConfig));
+  const listed = await store.list();
+  const all = listed.ok ? listed.value.filter((r) => r.retired === undefined) : [];
+  const out: MultipartFile[] = [];
+  let total = 0;
+  for (const [field, ref] of Object.entries(named)) {
+    const r = all.find((x) => x.sourceId === ref) ?? [...all].reverse().find((x) => x.originalFilename === ref);
+    if (r === undefined) throw new ConnectorError('DENIED', `no document “${ref.slice(0, 80)}” to attach`, 'none');
+    const bytes = await store.getContent(r.sourceId);
+    if (!bytes.ok) throw new ConnectorError('DENIED', `the document “${r.originalFilename}” could not be read`, 'none');
+    total += bytes.value.byteLength;
+    if (total > 10 * 1_048_576) throw new ConnectorError('DENIED', 'the files to attach are over 10 MB', 'none');
+    out.push({
+      field,
+      filename: r.originalFilename.replace(/["\r\n\\]/g, '_').slice(0, 200),
+      contentType: /^[a-z]+\/[A-Za-z0-9.+-]+$/.test(r.mediaType) ? r.mediaType : 'application/octet-stream',
+      base64: Buffer.from(bytes.value).toString('base64'),
+    });
+  }
+  return out;
+}
+
+const tokenLocks = new Map<string, Promise<unknown>>();
+
+/**
+ * C13: the access token for an OAuth 2 integration: the one held while it has more than a minute left, else a fresh one from the
+ * refresh token (and a rotated refresh token kept). One refresh at a time per integration in this process.
+ */
+async function accessToken(c: Ctx, integrationId: string, egress: Partial<EgressPolicy> | undefined, force: boolean): Promise<string> {
+  const lockKey = `${c.dataConfig.dataRootDir}\u0000${c.workspace.workspaceId}\u0000${integrationId}`;
+  const run = (tokenLocks.get(lockKey) ?? Promise.resolve()).then(async () => {
+    const s = (await readAll(c)).find((x) => x.integrationId === integrationId);
+    if (s === undefined || s.auth.kind !== 'oauth2') throw new ConnectorError('DENIED', 'the integration was removed', 'none');
+    const auth = s.auth;
+    const secrets = await unseal(c, s);
+    if (!force && secrets.accessToken !== undefined && Date.parse(secrets.accessExpiresAt ?? '') - 60_000 > Date.now())
+      return secrets.accessToken;
+    if (secrets.refreshToken === undefined)
+      throw new ConnectorError('DENIED', 'the integration has no refresh token: connect it again', 'none');
+    const t = new URL(auth.tokenUrl);
+    const basic = auth.clientAuth === 'basic';
+    const conn = httpConnector(
+      {
+        baseUrl: t.origin,
+        methods: ['POST'],
+        pathPatterns: [t.pathname],
+        maxResponseBytes: 65_536,
+        bodyEncoding: 'form',
+        ...(basic ? { bearerSecret: 'BASIC', secretHeader: 'Authorization' } : {}),
+        ...(egress?.allowPrivateNetwork === true ? { allowPrivateNetwork: true } : {}),
+      },
+      {},
+    );
+    const ctl = new AbortController();
+    const timer = setTimeout(() => ctl.abort(), 15_000);
+    let out: { status: number; ok: boolean; body: unknown };
+    try {
+      out = (await conn.operations['send']!.execute(
+        {
+          path: t.pathname,
+          method: 'POST',
+          ...(t.search !== '' ? { query: Object.fromEntries(t.searchParams) } : {}),
+          body: {
+            grant_type: 'refresh_token',
+            refresh_token: secrets.refreshToken,
+            client_id: auth.clientId,
+            ...(!basic && secrets.key !== undefined ? { client_secret: secrets.key } : {}),
+            ...(auth.scope !== undefined ? { scope: auth.scope } : {}),
+          },
+        },
+        {
+          runId: 'oauth',
+          stepId: 'refresh',
+          signal: ctl.signal,
+          secret: () => `Basic ${Buffer.from(`${auth.clientId}:${secrets.key ?? ''}`).toString('base64')}`,
+        },
+      )) as { status: number; ok: boolean; body: unknown };
+    } finally {
+      clearTimeout(timer);
+    }
+    const b = (
+      typeof out.body === 'string'
+        ? (() => {
+            try {
+              return JSON.parse(out.body as string) as unknown;
+            } catch {
+              return {};
+            }
+          })()
+        : out.body
+    ) as Record<string, unknown>;
+    const token = typeof b?.['access_token'] === 'string' ? b['access_token'] : undefined;
+    if (!out.ok || token === undefined)
+      throw new ConnectorError(
+        'DENIED',
+        `the token endpoint answered ${out.status} without an access token: the integration must be connected again`,
+        'none',
+      );
+    const seconds = Number(b['expires_in'] ?? 3600);
+    const next: Secrets = {
+      ...secrets,
+      accessToken: token,
+      accessExpiresAt: new Date(Date.now() + (Number.isFinite(seconds) && seconds > 0 ? seconds : 3600) * 1000).toISOString(),
+      ...(typeof b['refresh_token'] === 'string' && b['refresh_token'].length >= 8 ? { refreshToken: b['refresh_token'] } : {}),
+    };
+    const sealed = await seal(c, integrationId, next);
+    await change(c, integrationId, (x) => ({ ...x, sealed }));
+    return token;
+  });
+  tokenLocks.set(
+    lockKey,
+    run.catch(() => undefined),
+  );
+  return run;
 }
 
 /**

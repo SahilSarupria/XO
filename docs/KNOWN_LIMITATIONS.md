@@ -362,9 +362,11 @@ Each item names the workstream that owns the fix. None is fixed by UW-0 except w
 - [C4] **Real systems.** No named-vendor adapter is built: Salesforce, HubSpot, Zoho, QuickBooks, Xero, Tally, Stripe, Razorpay,
   DocuSign and Twilio are listed as planned. A system with an HTTPS JSON API can be declared as an integration. Declared
   integrations are tested against a fake server on this machine, not against any vendor's sandbox.
-- [C13] **What a declared integration can speak.** JSON or form bodies (ADR 0093) over HTTPS, one key in `Authorization: Bearer` or one
-  named header, and the declared paths only. There is no OAuth per integration (so Zoho's hourly tokens are not supported), no
-  pagination, no multipart bodies, and no response other than JSON (outputs are read by JSON pointer, or the HTTP status).
+- [C13] **What a declared integration can speak.** JSON, form or multipart bodies over HTTPS; a key in `Authorization: Bearer` or a
+  named header, or OAuth 2 with a refresh token (refreshed before expiry and once on a 401, rotated tokens kept); cursor pagination
+  for reads (up to 50 pages); answers in JSON, XML (read as JSON, no document type declarations) or text. Not yet: page-number or
+  link-header pagination, the OAuth authorization-code step itself (the refresh token is pasted in once), XML request bodies,
+  and an upload over 10 MB.
 - [C10] **Checking an operation.** A read is checked by one live call. A change is checked only by a manager confirming the exact
   request XO would send; XO cannot know the system accepts it until the first approved run.
 - [E12] **Reading needs.** Needs are read deterministically from the goal's clauses, with the catalogue's verbs and generic objects plus
