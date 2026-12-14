@@ -747,7 +747,9 @@ export function filtersIn(goal: string, facts: readonly ColumnFact[]): PlanFilte
         .sort((a, b) => b.n - a.n)[0]?.f;
       if (c === undefined) return;
       const v = m[3]!.trim();
-      const known = c.values?.find((x) => x.toLowerCase() === v.toLowerCase()) ?? v;
+      // only a value the column holds: "whose indemnity clause is unlimited" asks for a reading of prose (a judgment), not a match
+      const known = c.values?.find((x) => x.toLowerCase() === v.toLowerCase());
+      if (known === undefined) return;
       add({ column: c.header, test: /not|n't/i.test(m[2]!) ? 'not_equals' : 'equals', value: known }, m);
     },
   );

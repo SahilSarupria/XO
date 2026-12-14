@@ -309,7 +309,7 @@ test('capabilities: what cannot run here is said with what would close it, and a
         .needs;
       assert.equal(needs[0]!.chosen, undefined);
       assert.equal(needs[0]!.candidates[0]!.capability, 'communication.text.send');
-      assert.match(needs[0]!.candidates[0]!.gaps.join(' '), /Integrations/);
+      assert.match(needs[0]!.candidates[0]!.gaps.join(' '), /Your systems/);
       assert.match(needs[1]!.proposed ?? '', /no capability/);
       const made = await server.request('POST', `${base}/workflow-designs`, { goal: 'Update each member’s status in the CRM' });
       assert.equal(made.status, 201, made.bodyText);
