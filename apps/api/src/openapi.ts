@@ -391,7 +391,23 @@ const APPLICATION_PATHS: Record<string, Record<string, unknown>> = {
       summary: 'One decision of an installed XO over the facts sent, with the rules that applied and its safety outcome (ADR 0093)',
       description:
         'Body `{ decision, facts }` or `{ decisions, facts }` (ADR 0094: several XOs at once, with where they agree). The organisation’s rules apply first. Only ids and counts are kept.',
-      responses: { '200': { description: '{ decision, package, version, decided, answer, withheld? }' } },
+      responses: {
+        '200': {
+          description:
+            '{ decision, package, version, decided, answer, withheld?, decisionId } (V4: report its outcome at /apps/v1/outcomes)',
+        },
+      },
+    },
+  },
+  '/apps/v1/outcomes': {
+    post: {
+      summary: 'How decisions the application asked for turned out; they count in each XO’s quality (V4, X11; the application’s own key)',
+      description:
+        'Body `{ outcomes: [{ decisionId, outcome }] }` (1 to 500) or one `{ decisionId, outcome }`; `outcome` is `confirmed` or `corrected`. A decision another application asked for is refused by id. The latest outcome stands.',
+      responses: {
+        '200': { description: '{ recorded, unknown }' },
+        '404': { description: 'None of the decisions is known to this application' },
+      },
     },
   },
   '/apps/v1/events': {

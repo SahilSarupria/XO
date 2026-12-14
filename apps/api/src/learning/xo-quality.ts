@@ -200,3 +200,74 @@ export function qualityDropDetail(q: XoQuality): Record<string, string | number>
     acted: q.last.agreed + q.last.overridden,
   };
 }
+
+/**
+ * V4: an application's decisions, asked with its own key, are recorded as the XO's decisions; each gets an id the application
+ * reports the outcome against (`POST /apps/v1/outcomes`). Returns the ids, in the order of the results.
+ */
+export async function recordAppDecisions(
+  w: WorkspaceRecord,
+  dc: WorkspaceDataConfig,
+  applicationId: string,
+  results: readonly {
+    readonly package: string;
+    readonly decided: boolean;
+    readonly withheld?: string;
+    readonly answer: Readonly<Record<string, string>>;
+  }[],
+  at: string,
+): Promise<string[]> {
+  const { randomBytes } = await import('node:crypto');
+  const ask = randomBytes(8).toString('hex');
+  const records: DecisionRecord[] = results.map((r, k) => ({
+    type: 'decision',
+    id: safe(`xa.${applicationId}.${ask}.${k}`),
+    at,
+    kind: XO_DECISION,
+    scope: scopeOf(r.package),
+    subject: safe(`app.${applicationId}.${ask}.${k}`),
+    tier: 'rule',
+    answer: digest(r.answer),
+    decided: r.decided && r.withheld === undefined,
+  }));
+  await decisionLedger(w, dc).append(records);
+  return records.map((r) => r.id);
+}
+
+export type AppOutcome = { readonly decisionId: string; readonly outcome: 'confirmed' | 'corrected' };
+
+/**
+ * V4: outcomes an application reports for decisions it asked for. A decision another application asked for, or one unknown, is
+ * refused by id; the latest outcome stands (a decision confirmed then corrected counts as corrected).
+ */
+export async function recordAppOutcomes(
+  w: WorkspaceRecord,
+  dc: WorkspaceDataConfig,
+  applicationId: string,
+  outcomes: readonly AppOutcome[],
+  at: string,
+): Promise<{ recorded: number; unknown: string[] }> {
+  const l = decisionLedger(w, dc);
+  const { records } = await l.read();
+  const prefix = safe(`xa.${applicationId}.`);
+  const mine = new Set(records.filter((r) => r.type === 'decision' && r.kind === XO_DECISION && r.id.startsWith(prefix)).map((r) => r.id));
+  const unknown: string[] = [];
+  const out: OutcomeRecord[] = [];
+  const stamp = Date.parse(at);
+  for (const o of outcomes) {
+    if (!mine.has(o.decisionId)) {
+      unknown.push(o.decisionId);
+      continue;
+    }
+    out.push({
+      type: 'outcome',
+      id: safe(`xo.${o.decisionId}.${o.outcome}.${stamp}`),
+      at,
+      decision: o.decisionId,
+      outcome: o.outcome,
+      ...(o.outcome === 'corrected' ? { answer: 'application' } : {}),
+    });
+  }
+  if (out.length > 0) await l.append(out);
+  return { recorded: out.length, unknown };
+}

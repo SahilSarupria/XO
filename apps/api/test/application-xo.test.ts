@@ -311,8 +311,10 @@ test('an application and a professional XO plug into one organisation: decide, a
         ).json<{
           decided: boolean;
           answer: Record<string, string>;
+          decisionId: string;
         }>();
         assert.equal(decided.decided, true);
+        assert.match(decided.decisionId, /^xa\./);
         assert.equal(decided.answer['Eligible'], 'no');
         assert.match(decided.answer['Decided by'] ?? '', /R2 claims limit/);
         const lapsed = (
@@ -323,6 +325,21 @@ test('an application and a professional XO plug into one organisation: decide, a
         }>();
         assert.equal(lapsed.decided, false);
         assert.match(lapsed.withheld ?? '', /never renewed automatically/);
+        // V4: the application reports how its decision turned out; it counts in the XO's quality; an unknown id is refused
+        const rep = await asApp('POST', '/apps/v1/outcomes', {
+          outcomes: [
+            { decisionId: decided.decisionId, outcome: 'corrected' },
+            { decisionId: 'xa.someone_else.0000.0', outcome: 'confirmed' },
+          ],
+        });
+        assert.equal(rep.status, 200, rep.bodyText);
+        assert.deepEqual(rep.json(), { recorded: 1, unknown: ['xa.someone_else.0000.0'] });
+        assert.equal((await asApp('POST', '/apps/v1/outcomes', { decisionId: 'xa.x.y.0', outcome: 'confirmed' })).status, 404);
+        assert.equal((await asApp('POST', '/apps/v1/outcomes', { decisionId: decided.decisionId, outcome: 'maybe' })).status, 400);
+        const desk3 = (await server.request('GET', `${base}/xo-quality`))
+          .json<{ xos: { xo: string; last: { decisions: number; abstained: number; overridden: number } }[] }>()
+          .xos.find((x) => x.xo === 'xo:renewal_desk')!;
+        assert.deepEqual([desk3.last.decisions, desk3.last.abstained, desk3.last.overridden], [7, 2, 2]);
         assert.equal((await asApp('GET', '/apps/v1/me', undefined, `${appKey.slice(0, -4)}AAAA`)).status, 401);
         assert.equal((await server.request('GET', '/apps/v1/me')).status, 401, 'a person’s key is not an application’s');
 

@@ -1,3 +1,4 @@
+import { recordAppDecisions, recordAppOutcomes, type AppOutcome } from '../learning/xo-quality.js';
 /**
  * ADR 0093 — Application XOs, both directions.
  *
@@ -91,7 +92,7 @@ export function factsOf(b: Record<string, unknown>): Record<string, string> {
   return inputs;
 }
 
-export const APP_PATHS = ['/apps/v1/me', '/apps/v1/decide', '/apps/v1/events', '/apps/v1/changed'] as const;
+export const APP_PATHS = ['/apps/v1/me', '/apps/v1/decide', '/apps/v1/outcomes', '/apps/v1/events', '/apps/v1/changed'] as const;
 
 const bad = (m: string): never => {
   throw new XoError(ErrorCode.INVALID_ARGUMENT, m);
@@ -405,9 +406,32 @@ export function registerApplicationRoutes(
       disagreements: composed.agreement.filter((x) => !x.agree).length,
       facts: Object.keys(inputs).length,
     });
+    // V4: each decision is recorded for its XO's track record; the application reports how it turned out by its id
+    const ids = await recordAppDecisions(w, dataConfig, a.applicationId, composed.results, new Date().toISOString());
+    const results = composed.results.map((r, k) => ({ ...r, decisionId: ids[k]! }));
     // one decision asked for by name: its answer at the top level, as before; several: every answer and where they agree
-    const one = typeof b['decision'] === 'string' ? composed.results[0]! : undefined;
-    return json(200, one !== undefined ? { ...one, agreement: composed.agreement } : composed);
+    const one = typeof b['decision'] === 'string' ? results[0]! : undefined;
+    return json(200, one !== undefined ? { ...one, agreement: composed.agreement } : { ...composed, results });
+  });
+
+  // V4: how the application's decisions turned out (a person on its screen, or its own system, agreed or changed them)
+  router.post('/apps/v1/outcomes', async (req) => {
+    const { w, a, actor } = await authenticate(req);
+    const b = await body(req);
+    const raw = Array.isArray(b['outcomes']) ? (b['outcomes'] as unknown[]) : b['decisionId'] !== undefined ? [b] : [];
+    if (raw.length === 0 || raw.length > 500) bad('"outcomes" is a list of 1 to 500 { decisionId, outcome }');
+    const outcomes: AppOutcome[] = raw.map((o, k) => {
+      const x = (typeof o === 'object' && o !== null ? o : {}) as Record<string, unknown>;
+      const decisionId =
+        typeof x['decisionId'] === 'string' && /^[A-Za-z0-9_.:@-]{1,128}$/.test(x['decisionId']) ? x['decisionId'] : undefined;
+      const outcome = x['outcome'] === 'confirmed' || x['outcome'] === 'corrected' ? x['outcome'] : undefined;
+      if (decisionId === undefined || outcome === undefined)
+        bad(`outcome ${k + 1}: "decisionId" is the id /apps/v1/decide gave, and "outcome" is confirmed or corrected`);
+      return { decisionId: decisionId!, outcome: outcome! };
+    });
+    const r = await recordAppOutcomes(w, dataConfig, a.applicationId, outcomes, new Date().toISOString());
+    await audit(w, actor, 'application.outcomes_reported', a, { recorded: r.recorded, unknown: r.unknown.length });
+    return json(r.recorded > 0 || r.unknown.length === 0 ? 200 : 404, r);
   });
 
   router.post('/apps/v1/events', async (req) => {
