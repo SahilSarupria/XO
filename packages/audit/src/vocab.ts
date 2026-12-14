@@ -56,6 +56,7 @@ export const AUDIT_EVENT_TYPES = [
   // UW-12b (ADR 0052): a waiting step was delegated to another reviewer; a reviewer asked for changes to a batch preview (ids only).
   'generated-workflow.approval.delegated',
   'generated-workflow.batch.changes-requested',
+  'generated-workflow.batch.changes-withdrawn',
   // UW-16 (ADR 0051): a standing approval was proposed, approved, refused, returned for changes, revoked, used, or fell back to a batch approval
   // (ids, counts, reason codes and booleans only).
   // UW-11b: a person recorded a correction to a run (ids and counts only; never the field or value).
@@ -64,6 +65,7 @@ export const AUDIT_EVENT_TYPES = [
   'standing-approval.approved',
   'standing-approval.refused',
   'standing-approval.changes-requested',
+  'standing-approval.changes-withdrawn',
   'standing-approval.revoked',
   'standing-approval.used',
   'standing-approval.fallback',

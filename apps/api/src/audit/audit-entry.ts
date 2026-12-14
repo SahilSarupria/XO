@@ -210,6 +210,7 @@ export const AUDIT_EVENTS = [
   'organization.plan_changed',
   // O5: invoices (ids and totals only) and who they are made out to (no names or numbers)
   'organization.invoice_issued',
+  'approval.delegated',
   'organization.invoice_not_issued',
   'organization.billing_details_changed',
   // S9: a workspace of the organization was erased, with its certificate of deletion (ids and counts only)

@@ -15,6 +15,8 @@ import type { WorkspaceRecord } from '../src/workspace/workspace.js';
 import { TestServer, withTempDir } from './test-helpers.js';
 import { people, sched } from './scheduled-batches-fixture.js';
 import { standing } from './standing-approvals-fixture.js';
+import { FakeMailSink } from '../src/lifecycle/system-mail.js';
+import { peopleStoreFor } from '../src/people/people-store.js';
 
 type Env = Parameters<Parameters<typeof sched>[0]>[0];
 
@@ -255,11 +257,14 @@ async function stepEnv(
     approvalId: string;
     ownerId: string;
     audit: NonProductionAuditSink;
+    dataDir: string;
   }) => Promise<void>,
+  extra: Partial<Parameters<typeof TestServer.start>[0]> = {},
 ): Promise<void> {
   await withTempDir('xo-api-delegate-', async (dir) => {
     const audit = new NonProductionAuditSink();
     const server = await TestServer.start({
+      ...extra,
       auditSink: audit,
       workspaceDataDir: join(dir, 'd'),
       workspacesDir: join(dir, 'w'),
@@ -304,6 +309,7 @@ async function stepEnv(
         approvalId: v.pendingApprovals[0]!.approvalId,
         ownerId: wsRec.identityId,
         audit,
+        dataDir: join(dir, 'd'),
       });
     } finally {
       await server.stop();
@@ -369,5 +375,101 @@ test('UW-12b: the same evidence, outputs and delegate routes exist for a Workflo
     const paths = (await e.server.request('GET', '/openapi.json')).json<{ paths: Record<string, unknown> }>().paths;
     for (const p of ['evidence', 'outputs', 'approvals/{approvalId}/delegate'])
       assert.ok(paths[`/workspaces/{workspaceId}/workflow-entities/{workflowId}/runs/{runId}/${p}`], `entity route ${p} is documented`);
+  });
+});
+
+test('V12: the person a step is handed to is told, in their notifications only and by mail; ids only in the audit', async () => {
+  const mail = new FakeMailSink();
+  await stepEnv(
+    async ({ server, ws, base, reviewer, runId, approvalId, dataDir }) => {
+      await peopleStoreFor(dataDir).setVerifiedEmail('reviewer-1', 'rhea@firm.example');
+      const done = await server.request('POST', `${base}/runs/${runId}/approvals/${approvalId}/delegate`, {
+        to: 'reviewer-1',
+        reason: 'the Mehta account is yours',
+      });
+      assert.equal(done.status, 200, done.bodyText);
+      assert.equal(done.json<{ notified: boolean }>().notified, true);
+      type N = { notifications: { kind: string; target?: { id: string } }[]; unread: number };
+      const theirs = (await server.request('GET', `/workspaces/${ws}/notifications`, undefined, reviewer)).json<N>();
+      const assigned = theirs.notifications.filter((n) => n.kind === 'assigned_to_you');
+      assert.equal(assigned.length, 1, 'the delegate sees it');
+      assert.equal(assigned[0]!.target?.id, runId);
+      const mine = (await server.request('GET', `/workspaces/${ws}/notifications`)).json<N>();
+      assert.equal(mine.notifications.filter((n) => n.kind === 'assigned_to_you').length, 0, 'no one else does');
+      // the mail goes out after the append, best effort
+      for (let i = 0; i < 50 && mail.sent.length === 0; i++) await new Promise((r) => setTimeout(r, 20));
+      assert.equal(mail.sent.length, 1);
+      assert.equal(mail.sent[0]!.to, 'rhea@firm.example');
+      assert.match(mail.sent[0]!.text, /https:\/\/xo\.example\.com\/workspaces\/.+\/inbox/);
+      assert.ok(!mail.sent[0]!.text.includes('Mehta'), 'the reason is not mailed');
+      const log = (await server.request('GET', `/workspaces/${ws}/audit?limit=50`)).bodyText;
+      assert.ok(!log.includes('rhea@') && !log.includes('Mehta'), 'no address and no reason in the audit');
+    },
+    { systemMail: mail, env: { XO_PUBLIC_BASE_URL: 'https://xo.example.com' } },
+  );
+});
+
+test('V12: a request for changes is withdrawn by the person who asked (or an admin); the preview can be approved again', async () => {
+  await sched(async (e) => {
+    const p = await preview(e);
+    const ask = await e.server.request(
+      'POST',
+      `${e.base}/previews/${p.previewId}/request-changes`,
+      { comment: 'Wrong subject' },
+      e.reviewer,
+    );
+    assert.equal(ask.status, 201, ask.bodyText);
+    const w = await e.server.request('POST', `${e.base}/previews/${p.previewId}/withdraw-changes`, {}, e.reviewer);
+    assert.equal(w.status, 200, w.bodyText);
+    assert.equal(w.json<{ approvable: boolean }>().approvable, true);
+    const view = (await e.server.request('GET', `${e.base}/previews/${p.previewId}`)).json<{
+      approvable: boolean;
+      changesRequested?: unknown;
+    }>();
+    assert.equal(view.changesRequested, undefined);
+    assert.equal(view.approvable, true);
+    assert.equal(
+      (await e.server.request('POST', `${e.base}/previews/${p.previewId}/withdraw-changes`, {}, e.reviewer)).status,
+      412,
+      'nothing left to withdraw',
+    );
+    const approve = await e.server.request('POST', `${e.base}/previews/${p.previewId}/approve`, { root: p.root }, e.reviewer);
+    assert.equal(approve.status, 201, approve.bodyText);
+    assert.equal(e.audit.events().filter((x) => x.type === 'generated-workflow.batch.changes-withdrawn').length, 1);
+  });
+});
+
+test("V12: someone else cannot withdraw another person's request for changes", async () => {
+  await sched(async (e) => {
+    const p = await preview(e);
+    assert.equal(
+      (await e.server.request('POST', `/workspaces/${e.ws}/members`, { identityId: 'reviewer-2', role: 'reviewer' })).status,
+      201,
+    );
+    const other = TestServer.authHeader((await e.server.issueAdditionalIdentity('reviewer-2')).apiKey);
+    await e.server.request('POST', `${e.base}/previews/${p.previewId}/request-changes`, { comment: 'x' }, e.reviewer);
+    const r = await e.server.request('POST', `${e.base}/previews/${p.previewId}/withdraw-changes`, {}, other);
+    assert.equal(r.status, 403, r.bodyText);
+    assert.match(r.bodyText, /only the person who asked/);
+  });
+});
+
+test('V12: a request for changes to a standing approval is withdrawn by its author; the proposal waits for a decision again', async () => {
+  await sched(async (e) => {
+    const s = await standing(e, { n: 2, approve: false });
+    const url = `/workspaces/${e.ws}/standing-approvals/${s.id}`;
+    const ask = await e.server.request('POST', `${url}/request-changes`, { comment: 'lower the daily limit' }, e.reviewer);
+    assert.equal(ask.status, 200, ask.bodyText);
+    assert.equal(
+      (await e.server.request('POST', `/workspaces/${e.ws}/members`, { identityId: 'reviewer-2', role: 'reviewer' })).status,
+      201,
+    );
+    const other = TestServer.authHeader((await e.server.issueAdditionalIdentity('reviewer-2')).apiKey);
+    assert.equal((await e.server.request('POST', `${url}/withdraw-changes`, {}, other)).status, 409, 'another reviewer did not ask');
+    const w = await e.server.request('POST', `${url}/withdraw-changes`, {}, e.reviewer);
+    assert.equal(w.status, 200, w.bodyText);
+    assert.equal(w.json<{ status: string }>().status, 'proposed');
+    assert.equal((await e.server.request('POST', `${url}/withdraw-changes`, {}, e.reviewer)).status, 409, 'nothing left to withdraw');
+    await s.approve();
   });
 });

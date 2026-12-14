@@ -1,3 +1,4 @@
+import { setNoticeMailer } from '../notifications/personal-notices.js';
 import { registerDataRequestRoutes } from './data-request-routes.js';
 import { registerInboundHookRoutes } from './inbound-hook-routes.js';
 import { registerEventSubscriptionRoutes } from './event-subscription-routes.js';
@@ -194,6 +195,13 @@ export function registerRoutes(router: Router, deps: RegisterRoutesDeps): void {
     ...(deps.systemMail !== undefined ? { mail: deps.systemMail } : {}),
     ...(publicBaseUrl !== undefined && publicBaseUrl !== '' ? { publicBaseUrl } : {}),
   };
+  // V12: notices to the one person an event concerns (a step handed to them) go by mail too, where the instance sends mail
+  setNoticeMailer(
+    deps.workspaceDataConfig.dataRootDir,
+    deps.systemMail !== undefined
+      ? { mail: deps.systemMail, ...(publicBaseUrl !== undefined && publicBaseUrl !== '' ? { publicBaseUrl } : {}) }
+      : undefined,
+  );
   registerInvitationRoutes(router, deps.workspaceStore, deps.workspaceDataConfig, invitationMail);
   registerMeRoutes(router, deps.workspaceStore, deps.workspaceDataConfig, invitationMail);
   registerAskRoutes(

@@ -19,6 +19,7 @@ import {
   approveStanding,
   proposeStanding,
   requestStandingChanges,
+  withdrawStandingChanges,
   revokeStanding,
   standingView,
   startUnderStanding,
@@ -179,6 +180,16 @@ export function registerStandingApprovalRoutes(
     );
   }
 
+  async function withdrawChanges(req: ApiRequest): Promise<ApiResponse> {
+    const correlationId = newCorrelationId();
+    const workspace = await auditedOwnedWorkspace(req, auditCtx, { action: 'standing-approval.request-changes', correlationId });
+    await requirePermission(req, workspace, 'review', dataConfig, { action: 'withdraw a request for changes' });
+    return json(
+      200,
+      await withdrawStandingChanges(deps, { workspace, actor: requirePrincipal(req), id: req.params['id'] ?? '', correlationId }),
+    );
+  }
+
   async function revoke(req: ApiRequest): Promise<ApiResponse> {
     const correlationId = newCorrelationId();
     const workspace = await auditedOwnedWorkspace(req, auditCtx, { action: 'standing-approval.revoke', correlationId });
@@ -257,6 +268,7 @@ export function registerStandingApprovalRoutes(
   router.get('/workspaces/:workspaceId/standing-approvals/:id', guarded(get));
   router.post('/workspaces/:workspaceId/standing-approvals/:id/approve', guarded(approve));
   router.post('/workspaces/:workspaceId/standing-approvals/:id/request-changes', guarded(requestChanges));
+  router.post('/workspaces/:workspaceId/standing-approvals/:id/withdraw-changes', guarded(withdrawChanges));
   router.post('/workspaces/:workspaceId/standing-approvals/:id/revoke', guarded(revoke));
   router.post('/workspaces/:workspaceId/standing-approvals/:id/runs', guarded(startRun));
   router.post('/workspaces/:workspaceId/generated-workflows/:definitionId/previews/:previewId/approval/revoke', guarded(revokeApproval));

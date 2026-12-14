@@ -9,6 +9,7 @@ import { roleAllows } from '../workspace/permissions.js';
 import { roleOf, type WorkspaceRecord } from '../workspace/workspace.js';
 import { RunStore } from '@xo/workflow-runtime';
 import { readDelegation, writeDelegation } from './delegation.js';
+import { openWorkspaceAuditLog } from '../audit/workspace-audit-log.js';
 
 /** UW-12b (ADR 0052 decision 3): delegating a waiting step, and asking for changes to a batch preview. */
 
@@ -70,7 +71,19 @@ export async function delegateStep(deps: RunnerDeps, d: DelegateStep): Promise<R
       revision: written.revision,
     },
   });
-  return { runId, approvalId, assignedTo: written.to, revision: written.revision };
+  // V12: the person it was handed to is told (in their notifications, and by mail where the instance sends mail); ids only
+  let notified = false;
+  if (written.to !== actor.id) {
+    await openWorkspaceAuditLog(workspace, deps.dataConfig).append({
+      event: 'approval.delegated',
+      actor: { identityId: actor.id, kind: 'user' },
+      result: 'succeeded',
+      target: { kind: 'run', id: runId },
+      detail: { to: written.to, approvalId, revision: written.revision },
+    });
+    notified = true;
+  }
+  return { runId, approvalId, assignedTo: written.to, revision: written.revision, notified };
 }
 
 export interface RequestBatchChanges {
@@ -113,4 +126,47 @@ export async function requestBatchChanges(deps: RunnerDeps, r: RequestBatchChang
     metadata: { previewId: preview.previewId },
   });
   return { previewId: preview.previewId, changesRequested: { by: record.by, at: record.at, comment: record.comment } };
+}
+
+export interface WithdrawBatchChanges {
+  readonly workspace: WorkspaceRecord;
+  readonly actor: AuthenticatedPrincipal;
+  readonly definition: WorkflowDefinitionRecord;
+  readonly previewId: string;
+  readonly correlationId: string;
+}
+
+/** V12: the person who asked for changes (or an admin) withdraws the request; the preview can be approved again. */
+export async function withdrawBatchChanges(deps: RunnerDeps, r: WithdrawBatchChanges): Promise<Record<string, unknown>> {
+  const { workspace, actor, definition } = r;
+  const dir = runsDir(deps.dataConfig, workspace.workspaceId, definition.definitionId);
+  const bs = new BatchStore(batchDir(dir));
+  const preview = await bs.getPreview(r.previewId);
+  if (preview.definitionId !== definition.definitionId || preview.standingSample === true)
+    throw new NotFoundError(`batch preview "${r.previewId}"`);
+  const current = await bs.changesRequested(preview.previewId);
+  if (current === undefined)
+    throw new XoError(ErrorCode.PRECONDITION_FAILED, 'no request for changes is open on this preview', {
+      context: { reason: 'no_changes_requested' },
+    });
+  if (current.by !== actor.id && roleOf(workspace, actor.id) !== 'admin')
+    throw new XoError(ErrorCode.RUNTIME_PERMISSION_DENIED, 'only the person who asked for changes, or an admin, may withdraw the request', {
+      context: { reason: 'not_requester' },
+    });
+  const at = new Date().toISOString();
+  const withdrawn = await bs.withdrawChanges(preview.previewId, actor.id, at);
+  if (withdrawn === undefined)
+    throw new XoError(ErrorCode.PRECONDITION_FAILED, 'the request for changes was already withdrawn', {
+      context: { reason: 'no_changes_requested' },
+    });
+  await deps.audit?.tryRecord({
+    action: 'generated-workflow.batch',
+    actor: actorFromPrincipal(actor),
+    correlationId: r.correlationId,
+    target: { kind: 'workflow', id: safeId(definition.candidateWorkflowId) ?? 'workflow', workspaceId: workspace.workspaceId },
+    type: 'generated-workflow.batch.changes-withdrawn',
+    outcome: 'completed',
+    metadata: { previewId: preview.previewId },
+  });
+  return { previewId: preview.previewId, withdrawn: { by: actor.id, at }, approvable: Date.parse(preview.expiresAt) > Date.now() };
 }

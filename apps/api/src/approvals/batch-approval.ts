@@ -463,6 +463,27 @@ export class BatchStore {
     }
   }
 
+  /**
+   * V12: the request for changes is withdrawn (the preview can be approved again). It is kept, beside the others withdrawn, with who
+   * withdrew it and when. Undefined when there was none (or someone withdrew it first).
+   */
+  async withdrawChanges(previewId: string, by: string, at: string): Promise<ChangesRequestedRecord | undefined> {
+    if (!ID.test(previewId)) return undefined;
+    const path = join(this.dir, 'changes', `${previewId}.json`);
+    const current = await readJson<ChangesRequestedRecord>(path);
+    if (current === undefined) return undefined;
+    await mkdir(join(this.dir, 'changes', 'withdrawn'), { recursive: true });
+    const kept = join(this.dir, 'changes', 'withdrawn', `${previewId}-${at.replace(/[^0-9]/g, '')}.json`);
+    try {
+      await rename(path, kept);
+    } catch (e) {
+      if ((e as NodeJS.ErrnoException).code === 'ENOENT') return undefined;
+      throw e;
+    }
+    await writeJson(`${kept}.by`, { withdrawnBy: by, withdrawnAt: at }, true).catch(() => undefined);
+    return current;
+  }
+
   async changesRequested(previewId: string): Promise<ChangesRequestedRecord | undefined> {
     return ID.test(previewId) ? readJson<ChangesRequestedRecord>(join(this.dir, 'changes', `${previewId}.json`)) : undefined;
   }

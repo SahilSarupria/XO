@@ -336,6 +336,22 @@ export class StandingStore {
     await createOnce(join(this.dir(id), 'changes-requested.json'), c);
   }
 
+  /** V12: the request for changes is withdrawn (the proposal waits for a decision again), kept beside it with who and when. */
+  async withdrawChanges(id: string, by: string, at: string): Promise<StandingChangesRequested | undefined> {
+    const path = join(this.dir(id), 'changes-requested.json');
+    const current = await readJson<StandingChangesRequested>(path);
+    if (current === undefined) return undefined;
+    const kept = join(this.dir(id), `changes-withdrawn-${at.replace(/[^0-9]/g, '')}.json`);
+    try {
+      await rename(path, kept);
+    } catch (e) {
+      if ((e as NodeJS.ErrnoException).code === 'ENOENT') return undefined;
+      throw e;
+    }
+    await writeFile(`${kept}.by`, JSON.stringify({ withdrawnBy: by, withdrawnAt: at }), { flag: 'wx' }).catch(() => undefined);
+    return current;
+  }
+
   /** A second revoke returns the first record. */
   async revoke(r: StandingRevocation): Promise<StandingRevocation> {
     const path = join(this.dir(r.standingApprovalId), 'revocation.json');

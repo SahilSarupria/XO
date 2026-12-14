@@ -35,7 +35,7 @@ import type { AuditService } from '../audit/audit-service.js';
 import { auditedOwnedWorkspace, newCorrelationId, safeId } from '../audit/audit-service.js';
 import { readDelegation } from '../control/delegation.js';
 import { InboxCache, etagOf, folderIdentity } from '../control/inbox-cache.js';
-import { delegateStep, requestBatchChanges } from '../control/outcomes.js';
+import { delegateStep, requestBatchChanges, withdrawBatchChanges } from '../control/outcomes.js';
 import { runEvidence, runOutputs } from '../control/run-views.js';
 import { observationsOf } from '../learning/observations.js';
 import { proposeFromObservations, recordCorrection } from '../learning/service.js';
@@ -2176,6 +2176,23 @@ export function registerGeneratedRunRoutes(
     );
   }
 
+  async function withdrawChanges(req: ApiRequest): Promise<ApiResponse> {
+    const correlationId = newCorrelationId();
+    const workspace = await auditedOwnedWorkspace(req, auditCtx, { action: 'generated-workflow.batch', correlationId });
+    await requirePermission(req, workspace, 'review', dataConfig, { action: 'withdraw a request for changes' });
+    const definition = await workspaceDefinitionsStore(workspace, dataConfig).get(req.params['definitionId'] ?? '');
+    return json(
+      200,
+      await withdrawBatchChanges(deps, {
+        workspace,
+        actor: requirePrincipal(req),
+        definition,
+        previewId: req.params['previewId'] ?? '',
+        correlationId,
+      }),
+    );
+  }
+
   /** UW-15 (UAC-36): how often this workflow needed a person over the last 30 days, and only the items still waiting for one. */
   async function exceptions(req: ApiRequest): Promise<ApiResponse> {
     const workspace = await requireOwnedWorkspace(req, workspaceStore);
@@ -2410,6 +2427,7 @@ export function registerGeneratedRunRoutes(
   router.get(`${RUN}/outputs`, guarded(outputs));
   router.post(`${RUN}/approvals/:approvalId/delegate`, guarded(delegate));
   router.post('/workspaces/:workspaceId/generated-workflows/:definitionId/previews/:previewId/request-changes', guarded(requestChanges));
+  router.post('/workspaces/:workspaceId/generated-workflows/:definitionId/previews/:previewId/withdraw-changes', guarded(withdrawChanges));
   router.get(`${RUN}/observations`, guarded(runObservations));
   router.post(`${RUN}/corrections`, guarded(correctRun));
   router.post(`${RUN}/learning-proposals`, guarded(proposeLearning));

@@ -221,8 +221,8 @@ Each item names the workstream that owns the fix. None is fixed by UW-0 except w
 
 - [RT7] The inbox cache is per definition (batch listing) and per run, not per preview file: a change to any preview of a definition re-reads that definition's previews. It never disagrees with a full walk (tested).
 - [RT7] Outputs of a batch list deliveries and documents per item; a batch's `result` bindings are not listed (the batch run's result is the list of item outcomes). Output types are inferred from the value or the operation name.
-- [V2] Delegation stores one record per step (latest wins; a stale `revision` is refused). Delegating does not notify anyone.
-- [V12] Request changes has no "withdraw": prepare a new preview.
+- [V2] Delegation stores one record per step (latest wins; a stale `revision` is refused). (V12) The person it is handed to sees it in their notifications (`assigned_to_you`, shown to them only) and gets a mail where the instance sends system mail and they have a verified address; the mail never carries the reason. Delegation exists for generated workflows and Workflow entities; approvals of plans built from goals are not delegated yet.
+- [V12] A request for changes (to a batch preview or a standing approval) is withdrawn by the person who asked or an admin (`withdraw-changes`); the withdrawn request is kept.
 - [V3] The evidence view of a preview prepared before this change has no row or match (rows are recorded from now on).
 
 ## Learning from runs (UW-11b)

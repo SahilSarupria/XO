@@ -9,6 +9,7 @@ import type { WorkspaceStore } from '../workspace/workspace.js';
 import type { AuditEntry } from '../audit/audit-entry.js';
 import { FsSettingsStore } from '../settings/fs-settings-store.js';
 import type { WorkspaceSettings } from '../settings/workspace-settings.js';
+import { concerns } from '../notifications/personal-notices.js';
 
 /**
  * In-app notifications, derived from the audit log and filtered by the workspace's notification settings. There is no
@@ -16,7 +17,7 @@ import type { WorkspaceSettings } from '../settings/workspace-settings.js';
  * disagree. Only a per-identity read marker is stored.
  */
 
-export type NotificationKind = 'escalation' | 'run_failure' | 'workflow_complete';
+export type NotificationKind = 'escalation' | 'run_failure' | 'workflow_complete' | 'assigned_to_you';
 
 export interface NotificationWire {
   readonly seq: number;
@@ -81,7 +82,10 @@ export function registerNotificationRoutes(router: Router, workspaceStore: Works
     const page = await log.list({ limit: 500 });
     const notifications: NotificationWire[] = [];
     for (const entry of page.entries) {
-      const kind = classify(entry, settings);
+      // V12: an event that concerns one person (a step handed to them) is shown to that person only, and always
+      const personal = concerns(entry);
+      if (personal !== undefined && personal !== identityId) continue;
+      const kind = personal !== undefined ? 'assigned_to_you' : classify(entry, settings);
       if (kind === undefined) continue;
       notifications.push({
         seq: entry.seq,

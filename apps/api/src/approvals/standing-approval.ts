@@ -446,6 +446,32 @@ export async function requestStandingChanges(deps: RunnerDeps, r: RequestStandin
   return standingView(await store.get(r.id), store, new Date());
 }
 
+/** V12: the person who asked for changes to a standing approval (or an admin) withdraws the request; it waits for a decision again. */
+export async function withdrawStandingChanges(
+  deps: RunnerDeps,
+  r: { readonly workspace: WorkspaceRecord; readonly actor: AuthenticatedPrincipal; readonly id: string; readonly correlationId: string },
+): Promise<Record<string, unknown>> {
+  const store = new StandingStore(deps.dataConfig.dataRootDir, r.workspace.workspaceId);
+  const rec = await store.get(r.id);
+  if (rec.changes === undefined || store.status(rec, new Date()) !== 'changes_requested')
+    refuse('no_changes_requested', 'no request for changes is open on this standing approval');
+  if (rec.changes!.by.id !== r.actor.id && roleOf(r.workspace, r.actor.id) !== 'admin')
+    refuse('not_requester', 'only the person who asked for changes, or an admin, may withdraw the request');
+  const at = new Date().toISOString();
+  if ((await store.withdrawChanges(r.id, r.actor.id, at)) === undefined)
+    refuse('no_changes_requested', 'the request for changes was already withdrawn');
+  await deps.audit?.tryRecord({
+    action: 'standing-approval.request-changes',
+    actor: actorFromPrincipal(r.actor),
+    correlationId: r.correlationId,
+    target: { kind: 'standing-approval', id: 'standing-approval', workspaceId: r.workspace.workspaceId } as never,
+    type: 'standing-approval.changes-withdrawn',
+    outcome: 'completed',
+    metadata: { standingApprovalId: r.id },
+  } as never);
+  return { standingApprovalId: r.id, withdrawn: { by: r.actor.id, at }, status: 'proposed' };
+}
+
 // ---------------------------------------------------------------------------------------------------------- use
 
 export interface StartUnderStanding {

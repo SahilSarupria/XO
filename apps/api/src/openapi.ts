@@ -4686,6 +4686,25 @@ export const openApiDocument = {
         },
       },
     },
+    '/workspaces/{workspaceId}/standing-approvals/{id}/withdraw-changes': {
+      post: {
+        summary: 'Withdraw a request for changes to a standing approval (V12)',
+        description:
+          'By the person who asked, or an admin. The proposal waits for a decision again; the withdrawn request is kept with who withdrew it and when. 409 `no_changes_requested` when none is open, `not_requester` for anyone else.',
+        'x-xo-permission': 'review',
+        parameters: [
+          { name: 'workspaceId', in: 'path', required: true, schema: { type: 'string' } },
+          { name: 'id', in: 'path', required: true, schema: { type: 'string' } },
+        ],
+        responses: {
+          '200': { description: '{ standingApprovalId, withdrawn: { by, at }, status }' },
+          '401': { description: 'Not signed in' },
+          '403': { description: 'Your role does not allow this' },
+          '404': { description: 'Unknown workspace or standing approval' },
+          '409': { description: 'XO_STANDING_APPROVAL_REFUSED (context.reason says why)' },
+        },
+      },
+    },
     '/workspaces/{workspaceId}/standing-approvals/{id}/revoke': {
       post: {
         summary: 'Revoke a standing approval (UW-16)',
@@ -5367,6 +5386,26 @@ export const openApiDocument = {
           '403': { description: 'Not allowed for this role, or the step is delegated to someone else' },
           '404': { description: 'Unknown run' },
           '409': { description: 'The step was delegated again since the caller looked' },
+        },
+      },
+    },
+    '/workspaces/{workspaceId}/generated-workflows/{definitionId}/previews/{previewId}/withdraw-changes': {
+      post: {
+        summary: 'Withdraw a request for changes to a batch preview (V12)',
+        description:
+          'By the person who asked, or an admin. The preview can be approved again while it has not expired (`approvable`); the withdrawn request is kept with who withdrew it and when.',
+        'x-xo-permission': 'review',
+        parameters: [
+          { name: 'workspaceId', in: 'path', required: true, schema: { type: 'string' } },
+          { name: 'definitionId', in: 'path', required: true, schema: { type: 'string' } },
+          { name: 'previewId', in: 'path', required: true, schema: { type: 'string' } },
+        ],
+        responses: {
+          '200': { description: '{ previewId, withdrawn: { by, at }, approvable }' },
+          '401': { description: 'Not signed in' },
+          '403': { description: 'Not the person who asked, nor an admin' },
+          '404': { description: 'Unknown preview' },
+          '412': { description: 'No request for changes is open' },
         },
       },
     },
