@@ -30,6 +30,7 @@
  */
 import { parseTemplate, renderTemplate } from './template.js';
 import { layoutSimilarity } from './layout.js';
+import { alignColumns, alignmentShare } from './align.js';
 import { dateOrderOf, dayNumber, type DateOrder } from './ledger-construct.js';
 import type { Dataset } from './construct.js';
 import {
@@ -139,13 +140,21 @@ export interface Schedule {
 export type Stage =
   | { readonly op: 'records'; readonly label: string; readonly layout: readonly string[] }
   | { readonly op: 'documents'; readonly words: readonly string[]; readonly extensions: readonly string[]; readonly onlyNew: boolean }
-  | { readonly op: 'combine'; readonly label: string; readonly layout: readonly string[] }
+  | {
+      readonly op: 'combine';
+      readonly label: string;
+      readonly layout: readonly string[];
+      /** G2a: the other list's headers that fill the first list's columns (a list of a different layout). */
+      readonly rename?: Readonly<Record<string, string>>;
+    }
   | {
       readonly op: 'lookup';
       readonly label: string;
       readonly layout: readonly string[];
       readonly match: { readonly record: string; readonly other: string };
       readonly columns: readonly string[];
+      /** G2a: one row for each matching row of the other list (many to many), not the first match only. */
+      readonly each?: boolean;
     }
   | ({ readonly op: 'filter' } & PlanFilter)
   | { readonly op: 'dedupe'; readonly columns: readonly string[] }
@@ -234,6 +243,7 @@ export type ProposedStep =
       readonly dataset: string;
       readonly match: { readonly record: string; readonly other: string };
       readonly columns: readonly string[];
+      readonly each?: boolean;
     }
   | { readonly op: 'filter'; readonly column: string; readonly test: FilterTest; readonly value?: string | number; readonly days?: number }
   | { readonly op: 'dedupe'; readonly columns: readonly string[] }
@@ -646,8 +656,11 @@ export async function executePlan(
           break;
         }
         for (const x of d.documents) own.add(x.sourceId);
-        const add = recordsOf(d).map((values) => ({ values, files: [] }));
-        for (const h of d.profile.columns.map((c) => c.header)) if (!headers.includes(h)) headers.push(h);
+        const rename = s.op === 'combine' ? (s.rename ?? {}) : {};
+        const renamed = (v: Record<string, string>) =>
+          Object.keys(rename).length === 0 ? v : Object.fromEntries(Object.entries(v).map(([k, x]) => [rename[k] ?? k, x]));
+        const add = recordsOf(d).map((values) => ({ values: renamed(values), files: [] }));
+        for (const h of d.profile.columns.map((c) => rename[c.header] ?? c.header)) if (!headers.includes(h)) headers.push(h);
         rows = [...rows, ...add];
         if (rows.length > rowLimit) {
           overLimit += rows.length - rowLimit;
@@ -677,16 +690,36 @@ export async function executePlan(
         const d = datasetFor(ws, s.layout);
         if (d === undefined) break;
         for (const x of d.documents) own.add(x.sourceId);
-        const by = new Map<string, Record<string, string>>();
+        const by = new Map<string, Record<string, string>[]>();
         for (const other of recordsOf(d)) {
           const k = compact(other[s.match.other] ?? '');
-          if (k.length >= 2 && !by.has(k)) by.set(k, other);
+          if (k.length >= 2) by.set(k, [...(by.get(k) ?? []), other]);
         }
-        for (const r of rows) {
-          const other = by.get(compact(r.values[s.match.record] ?? ''));
-          if (other === undefined) lookupMissed++;
-          for (const c of s.columns) if (isEmpty(r.values[c] ?? '')) r.values[c] = other?.[c] ?? '';
-        }
+        if (s.each === true) {
+          // G2a: one row for each matching row of the other list; a row with none is kept once, its columns blank
+          const out: PlanRow[] = [];
+          for (const r of rows) {
+            const matches = by.get(compact(r.values[s.match.record] ?? '')) ?? [];
+            if (matches.length === 0) {
+              lookupMissed++;
+              out.push({ ...r, values: { ...r.values, ...Object.fromEntries(s.columns.map((c) => [c, r.values[c] ?? ''])) } });
+              continue;
+            }
+            for (const other of matches) {
+              out.push({ ...r, values: { ...r.values, ...Object.fromEntries(s.columns.map((c) => [c, other[c] ?? ''])) } });
+            }
+          }
+          if (out.length > rowLimit) {
+            overLimit += out.length - rowLimit;
+            out.length = rowLimit;
+          }
+          rows = out;
+        } else
+          for (const r of rows) {
+            const other = by.get(compact(r.values[s.match.record] ?? ''))?.[0];
+            if (other === undefined) lookupMissed++;
+            for (const c of s.columns) if (isEmpty(r.values[c] ?? '')) r.values[c] = other?.[c] ?? '';
+          }
         for (const c of s.columns) if (!headers.includes(c)) headers.push(c);
         break;
       }
@@ -1255,6 +1288,9 @@ const TOP_N =
   /\b(?:top|largest|biggest|highest|most|lowest|smallest|least|oldest|newest|latest)\s+(\d{1,4})\b|\b(\d{1,4})\s+(?:largest|biggest|highest|lowest|smallest|oldest|newest|latest)\b/i;
 const DEDUPE = /\b(?:duplicates?|de-?dup\w*|unique)\b/i;
 const COMBINE = /\b(?:combine|merge|put\s+together|consolidate)\b/i;
+/** G2a: "each claim of …", "every item of their …", "all of their entries". */
+const EACH_OF =
+  /\b(?:(?:each|every|all(?:\s+of)?)\s+(?:(?:their|its|the)\s+)?([a-z]{3,30})\s+(?:of|for|from|on|under|against|in)\b|(?:each|every|all)\s+of\s+(?:its|their)\s+([a-z]{3,30}))/gi;
 const CHECK_HAS =
   /\b(?:check|make\s+sure|ensure|verify|see)\b[^.]{0,40}?\b(?:each|every|all)\b[^.]{0,40}?\b(?:has|have)\s+(?:a|an|the|their|its)?\s*([^.;]+)/i;
 /** Where a list of things ends and the next instruction begins: ", and email …", " then tell …". */
@@ -1409,8 +1445,28 @@ export function readGoal(goal: string, ws: PlanWorkspace, opts: { readonly timez
     scope = [...top!.facts];
     if (COMBINE.test(goal))
       for (const o of ws.datasets)
-        if (o.id !== top!.d.id && layoutSimilarity(o.fingerprint.keys, top!.d.fingerprint.keys) >= 0.5)
+        if (
+          o.id !== top!.d.id &&
+          (layoutSimilarity(o.fingerprint.keys, top!.d.fingerprint.keys) >= 0.5 ||
+            // G2a: a list of a different layout whose columns fill at least half of the first list's
+            alignmentShare(columnFacts(top!.d), alignColumns(columnFacts(top!.d), columnFacts(o))) >= 0.5)
+        )
           steps.push({ op: 'combine', dataset: o.id });
+    // G2a: "each claim of each policy": one row per matching row of a related list (many to many)
+    for (const m of goal.matchAll(EACH_OF)) {
+      const noun = singular((m[1] ?? m[2] ?? '').toLowerCase());
+      if (noun === '' || wordsOfGoal(top!.d.label).map(singular).includes(noun)) continue;
+      const o = ws.datasets.find((x) => x.id !== top!.d.id && wordsOfGoal(x.label).map(singular).includes(noun));
+      if (o === undefined || steps.some((x) => x.op === 'lookup' && x.dataset === o.id)) continue;
+      const r = relation(top!.d, o);
+      if (r === undefined) continue;
+      const own = new Set(columnFacts(top!.d).map((f) => f.header));
+      const cols = columnFacts(o)
+        .map((f) => f.header)
+        .filter((h) => h !== r.other && !own.has(h));
+      if (cols.length > 0)
+        steps.push({ op: 'lookup', dataset: o.id, match: { record: r.record, other: r.other }, columns: cols, each: true });
+    }
     if (top!.via !== undefined) {
       steps.push({
         op: 'lookup',
@@ -1760,7 +1816,15 @@ export async function bindPlan(
           dropped.push(`adding the rows of ${q(s.dataset)}: no such other list`);
           break;
         }
-        stages.push({ op: 'combine', label: d.label, layout: [...d.fingerprint.keys] });
+        // G2a: a list of another layout fills the first list's columns where they hold the same thing
+        const al = alignColumns(columnFacts(source), columnFacts(d));
+        const rename = Object.fromEntries(Object.entries(al.rename).filter(([a, b]) => a !== b));
+        stages.push({
+          op: 'combine',
+          label: d.label,
+          layout: [...d.fingerprint.keys],
+          ...(Object.keys(rename).length > 0 ? { rename } : {}),
+        });
         await refresh();
         break;
       }
@@ -1797,7 +1861,14 @@ export async function bindPlan(
           dropped.push(`matching ${q(rh)} to ${q(oh)} in ${d.label}: no value is in both`);
           break;
         }
-        stages.push({ op: 'lookup', label: d.label, layout: [...d.fingerprint.keys], match: { record: rh, other: oh }, columns: cols });
+        stages.push({
+          op: 'lookup',
+          label: d.label,
+          layout: [...d.fingerprint.keys],
+          match: { record: rh, other: oh },
+          columns: cols,
+          ...(s.each === true ? { each: true } : {}),
+        });
         await refresh();
         break;
       }
@@ -2347,11 +2418,23 @@ export function planWords(
         evidence.push(`${n(batch.read, 'document')} ${s.onlyNew ? 'not yet seen' : 'in the workspace'} today`);
         break;
       case 'combine':
-        steps.push(`Add the rows of ${q(s.label)}`);
+        steps.push(
+          `Add the rows of ${q(s.label)}${
+            s.rename !== undefined && Object.keys(s.rename).length > 0
+              ? ` (${Object.entries(s.rename)
+                  .map(([a, b]) => `its ${q(a)} as ${q(b)}`)
+                  .join(', ')})`
+              : ''
+          }`,
+        );
         evidence.push(`${n(c.rows - before, 'row')} added from ${q(s.label)}`);
         break;
       case 'lookup':
-        steps.push(`Bring in ${qs(s.columns)} from ${q(s.label)}, where ${q(s.match.other)} is the row’s ${q(s.match.record)}`);
+        steps.push(
+          s.each === true
+            ? `One row for each row of ${q(s.label)} whose ${q(s.match.other)} is the row’s ${q(s.match.record)}, with its ${qs(s.columns)}`
+            : `Bring in ${qs(s.columns)} from ${q(s.label)}, where ${q(s.match.other)} is the row’s ${q(s.match.record)}`,
+        );
         evidence.push(`${n(Math.max(0, c.rows - batch.lookupMissed), 'row')} found in ${q(s.label)}`);
         break;
       case 'filter':
@@ -2582,6 +2665,7 @@ export function proposalFromModel(answer: string): { proposal?: PlanProposal; pr
             dataset: str(s['dataset'])!,
             match: { record: str(m['record'])!, other: str(m['other'])! },
             columns: strs(s['columns']),
+            ...(s['each'] === true ? { each: true } : {}),
           });
         break;
       }

@@ -14,5 +14,6 @@ export * from './procedure-construct.js';
 export * from './issuer.js';
 export * from './explain.js';
 export * from './goal-pipeline.js';
+export { alignColumns, alignmentShare, type Alignment } from './align.js';
 export * from './organisation.js';
 export * from './template.js';
