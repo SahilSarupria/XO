@@ -1676,6 +1676,102 @@ export const openApiDocument = {
         },
       },
     },
+    '/workspaces/{workspaceId}/databases/plan': {
+      post: {
+        summary: 'Plan an XO-hosted database from the workspace’s lists (author)',
+        description:
+          'Body `{ sourceIds? }` (default every list). Answers the tables and typed columns XO would create, the notes it could not make exact, and a `digest` that creating requires.',
+        'x-xo-permission': 'author',
+        parameters: [{ name: 'workspaceId', in: 'path', required: true, schema: { type: 'string' } }],
+        responses: {
+          '200': { description: '{ plan, sources, digest }' },
+          '400': { description: 'Invalid sourceIds' },
+          '412': { description: 'No lists' },
+          '401': { description: 'Not signed in' },
+          '403': { description: 'Your role does not allow this' },
+          '404': { description: 'Unknown workspace or database' },
+        },
+      },
+    },
+    '/workspaces/{workspaceId}/databases': {
+      get: {
+        summary: 'The workspace’s XO-hosted databases (read)',
+        'x-xo-permission': 'read',
+        parameters: [{ name: 'workspaceId', in: 'path', required: true, schema: { type: 'string' } }],
+        responses: {
+          '200': { description: '{ databases }' },
+          '401': { description: 'Not signed in' },
+          '403': { description: 'Your role does not allow this' },
+          '404': { description: 'Unknown workspace or database' },
+        },
+      },
+      post: {
+        summary: 'Create an XO-hosted database exactly as planned (author)',
+        description:
+          'Body `{ name, digest, sourceIds? }`. Refused (412 plan_changed) if the lists changed since the plan; every cell is read back and the check is kept with the database. XO creates new files only. Audited as database.created (ids and counts).',
+        'x-xo-permission': 'author',
+        parameters: [{ name: 'workspaceId', in: 'path', required: true, schema: { type: 'string' } }],
+        responses: {
+          '201': { description: '{ database }' },
+          '400': { description: 'Invalid field' },
+          '412': { description: 'The plan changed, or no lists' },
+          '401': { description: 'Not signed in' },
+          '403': { description: 'Your role does not allow this' },
+          '404': { description: 'Unknown workspace or database' },
+        },
+      },
+    },
+    '/workspaces/{workspaceId}/databases/{databaseId}': {
+      get: {
+        summary: 'One XO-hosted database, with its plan and check (read)',
+        'x-xo-permission': 'read',
+        parameters: [
+          { name: 'workspaceId', in: 'path', required: true, schema: { type: 'string' } },
+          { name: 'databaseId', in: 'path', required: true, schema: { type: 'string' } },
+        ],
+        responses: {
+          '200': { description: '{ database }' },
+          '401': { description: 'Not signed in' },
+          '403': { description: 'Your role does not allow this' },
+          '404': { description: 'Unknown workspace or database' },
+        },
+      },
+    },
+    '/workspaces/{workspaceId}/databases/{databaseId}/tables/{table}': {
+      get: {
+        summary: 'Rows of a table of an XO-hosted database, read-only (read)',
+        description: 'Query `limit` (1 to 1000, default 100) and `offset`.',
+        'x-xo-permission': 'read',
+        parameters: [
+          { name: 'workspaceId', in: 'path', required: true, schema: { type: 'string' } },
+          { name: 'databaseId', in: 'path', required: true, schema: { type: 'string' } },
+          { name: 'table', in: 'path', required: true, schema: { type: 'string' } },
+        ],
+        responses: {
+          '200': { description: '{ table, columns, rows, total, limit, offset }' },
+          '400': { description: 'limit or offset out of range' },
+          '401': { description: 'Not signed in' },
+          '403': { description: 'Your role does not allow this' },
+          '404': { description: 'Unknown workspace or database' },
+        },
+      },
+    },
+    '/workspaces/{workspaceId}/databases/{databaseId}/file': {
+      get: {
+        summary: 'The SQLite file of an XO-hosted database (read)',
+        'x-xo-permission': 'read',
+        parameters: [
+          { name: 'workspaceId', in: 'path', required: true, schema: { type: 'string' } },
+          { name: 'databaseId', in: 'path', required: true, schema: { type: 'string' } },
+        ],
+        responses: {
+          '200': { description: 'application/vnd.sqlite3' },
+          '401': { description: 'Not signed in' },
+          '403': { description: 'Your role does not allow this' },
+          '404': { description: 'Unknown workspace or database' },
+        },
+      },
+    },
     '/workspaces/{workspaceId}/audit/auditor-bundle': {
       get: {
         summary: 'The bundle a customer hands an auditor: signed history, rules, approvals, model calls and masked fields (V5)',

@@ -43,6 +43,7 @@
     { "path": "../../packages/workflow-composer" },
     { "path": "../../packages/procedure" },
     { "path": "../../packages/intelligence" },
-    { "path": "../../packages/intelligence-c6" }
+    { "path": "../../packages/intelligence-c6" },
+    { "path": "../../packages/database-creator" }
   ]
 }

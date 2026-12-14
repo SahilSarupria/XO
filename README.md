@@ -53,7 +53,6 @@ packages/
     testing/            Shared test doubles and fixtures
     crypto/             SHA-256, Merkle root, Ed25519 signing
     storage/            Blob store interface + local-filesystem impl
-    graph-engine/       Knowledge-graph store + in-memory impl
   Compiler pipeline
     xoir/               XOIR — the intermediate representation
     compiler-core/      Compiler interfaces
@@ -64,7 +63,6 @@ packages/
   Packaging & runtime
     package-sdk/        Build/validate/sign/pack/install/diff `.xo` packages
     permissions/        Permission identity, policy, consent, grants, audit
-    runtime-core/       Runtime interfaces
     runtime/            Package mounting, execution pipeline, workflows
     registry-core/      Registry interfaces
     registry/           Local-filesystem registry + client facade

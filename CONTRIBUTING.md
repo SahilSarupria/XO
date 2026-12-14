@@ -12,7 +12,7 @@
 
 ## Adding a new package
 
-1. Copy the shape of an existing small package (`packages/di` is a good
+1. Copy the shape of an existing small package (`packages/errors` is a good
    template — one concern, one interface file, one implementation file).
 2. Register it in the root `tsconfig.json`'s `references` array.
 3. Add it to any `apps/cli/tsconfig.json`-style consumer's references if

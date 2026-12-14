@@ -217,6 +217,7 @@ export const AUDIT_EVENTS = [
   'organization.workspace_deleted',
   'organization.workspace_adopted',
   'audit.auditor_bundle_exported',
+  'database.created',
   // S4: the organization's own key was installed (or supplied again), revoked, or every data key was rotated (ids only)
   'organization.key_installed',
   'organization.key_revoked',

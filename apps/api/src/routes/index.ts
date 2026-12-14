@@ -1,3 +1,4 @@
+import { registerHostedDatabaseRoutes } from '../databases/hosted-databases.js';
 import { setNoticeMailer } from '../notifications/personal-notices.js';
 import { registerDataRequestRoutes } from './data-request-routes.js';
 import { registerInboundHookRoutes } from './inbound-hook-routes.js';
@@ -173,6 +174,8 @@ export function registerRoutes(router: Router, deps: RegisterRoutesDeps): void {
   registerRuntimeRoutes(router, deps.workspaceStore, deps.workspaceDataConfig);
   registerCompilerRoutes(router);
   registerWorkspaceRoutes(router, deps.workspaceStore, deps.workspaceDataConfig);
+  // the owner's database creator: XO-hosted databases built from the workspace's lists
+  registerHostedDatabaseRoutes(router, deps.workspaceStore, deps.workspaceDataConfig);
   registerWorkspaceAdminRoutes(router, deps.workspaceStore, deps.workspaceDataConfig, {
     ...(deps.env !== undefined ? { env: deps.env } : {}),
     ...(deps.dataProtection !== undefined ? { protection: deps.dataProtection } : {}),
