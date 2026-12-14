@@ -563,9 +563,22 @@ export function registerConstructedWorkflowRoutes(
         ).length;
       }
     }
+    // G2e: a run waiting for time (a plan's wait before sending) says until when
+    let waitingUntil: string | undefined;
+    if (status.state === 'waiting' && pending.length === 0) {
+      const waits = (await store.read(runId)).filter((e) => e.type === 'wait_started' || e.type === 'step_succeeded');
+      const open = waits.filter(
+        (e) =>
+          e.type === 'wait_started' &&
+          !waits.some((x) => x.type === 'step_succeeded' && x.seq > e.seq && x.data['step'] === e.data['step']),
+      );
+      const until = open.at(-1)?.data['until'];
+      if (typeof until === 'number') waitingUntil = new Date(until).toISOString();
+    }
     return {
       runId,
       state: status.state,
+      ...(waitingUntil !== undefined ? { waitingUntil } : {}),
       ...(startedBy !== undefined ? { event: startedBy } : {}),
       ...(status.outputs !== undefined ? { outputs: status.outputs } : {}),
       ...(status.escalation !== undefined ? { escalation: { code: status.escalation.code, reason: status.escalation.reason } } : {}),
@@ -803,6 +816,7 @@ export function registerConstructedWorkflowRoutes(
           report: p.plan.report !== undefined,
           alert: p.plan.alert !== undefined,
           filing: p.plan.filing !== undefined,
+          wait: p.plan.wait !== undefined,
           capabilities: lowered,
         });
         const capabilities: NonNullable<DesignTrace['capabilities']> = {

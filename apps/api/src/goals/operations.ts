@@ -24,6 +24,8 @@ import {
   asPipeline,
   executePlan,
   reportRows,
+  waitUntil,
+  waitWords,
   type AnyBoundPlan,
   type BoundPlan,
   type PlanBatch,
@@ -484,6 +486,15 @@ export function planOperations(c: PlanContext, workflowId: string, stored: AnyBo
       return {
         count: b.drafts.length + (b.calls ?? []).length,
         summary: `${approvalSummary(b.drafts, b, plan)}${await sendingNote(c, workflowId, b.drafts.length, plan)}`,
+      };
+    },
+    // G2e: the moment the wait before sending ends, worked out once (its output is journaled, so a restart keeps it)
+    plan_wait: async () => {
+      if (plan.wait === undefined) return { until: new Date().toISOString(), summary: 'No wait' };
+      const until = waitUntil(plan.wait, new Date());
+      return {
+        until: until.toISOString(),
+        summary: `Sending ${until.toISOString().slice(0, 16).replace('T', ' ')} UTC, after ${waitWords(plan.wait)}`,
       };
     },
     send_messages: async (args, ctx) => {

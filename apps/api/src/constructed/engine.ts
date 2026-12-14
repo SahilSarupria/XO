@@ -42,6 +42,7 @@ export type XoOperation =
   | 'run_extension'
   | 'draft_chasers'
   | 'send_chasers'
+  | 'plan_wait'
   | 'record_decision'
   | 'gather_records'
   | 'draft_messages'
@@ -73,6 +74,8 @@ export const XO_OPERATIONS: Readonly<Record<XoOperation, 'read' | 'write' | 'irr
   decide: 'read',
   // ADR 0094: an installed XO's model-run capability over each row, with its knowledge, on the workspace's model
   judge: 'read',
+  // G2e: when a plan's wait before sending ends (read: it works out a moment, changes nothing)
+  plan_wait: 'read',
 };
 
 export type XoImplementation = Partial<
@@ -656,6 +659,8 @@ export function lowerGoalPlan(i: {
   readonly report: boolean;
   readonly alert?: boolean;
   readonly filing?: boolean;
+  /** G2e: after the approval, wait (until the moment `plan_wait` works out) before sending. */
+  readonly wait?: boolean;
   /** ADR 0092: capability steps: reads that add columns, then changes a person approves together with everything else. */
   readonly capabilities?: LoweredCapabilities;
 }): WorkflowComponent {
@@ -746,6 +751,38 @@ export function lowerGoalPlan(i: {
       outputs: { decision: { type: 'enum', enum: ['approved', 'rejected'] } },
     });
   }
+  // G2e: the wait before sending: a moment worked out once the person approves (journaled), then a timer until it
+  const waits = i.wait === true && i.drafts && i.sends;
+  if (waits) {
+    ops.push('plan_wait');
+    steps.push({
+      ...act(
+        'when',
+        'plan_wait',
+        'read',
+        ['approve'],
+        { until: { type: 'string' }, summary: { type: 'string' } },
+        {
+          join: 'any',
+          runIf: "decision == 'approved'",
+        },
+      ),
+      inputs: { decision: { from: 'steps.approve.decision', optional: true } },
+    });
+    steps.push({
+      id: 'later',
+      type: 'wait',
+      determinism: 'deterministic',
+      needs: ['when'],
+      // skipped with `when` when nothing was approved
+      join: 'any',
+      runIf: "decision == 'approved'",
+      timeoutMs: 7 * DAY,
+      inputs: { until: { from: 'steps.when.until', optional: true }, decision: { from: 'steps.approve.decision', optional: true } },
+      for: { kind: 'timer', delayMs: 7 * DAY, untilInput: 'until' },
+      onTimeout: 'escalate',
+    });
+  }
   if (i.drafts && i.sends) {
     ops.push('send_messages');
     steps.push({
@@ -753,7 +790,7 @@ export function lowerGoalPlan(i: {
         'send',
         'send_messages',
         'irreversible',
-        ['approve'],
+        waits ? ['later'] : ['approve'],
         { sent: { type: 'integer' }, summary: { type: 'string' } },
         {
           // a run with nothing to send skips the approval, and the send with it
@@ -851,6 +888,7 @@ export function lowerGoalPlan(i: {
     ...((i.drafts && i.sends) || effects ? ['join_any'] : []),
     ...(compensations.length > 0 ? ['compensation'] : []),
     ...(ceilings.length > 0 ? ['authority_ceilings'] : []),
+    ...(waits ? ['wait_timer', 'wait_until'] : []),
   ];
   return checkComponent({
     ...BASE,

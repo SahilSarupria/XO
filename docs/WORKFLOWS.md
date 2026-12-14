@@ -212,3 +212,13 @@ event's fields: the body flattened to `name.with.dots` (up to 4 levels deep), sc
 work as for columns: `{event.data.object.amount:money}`), and the run's record (`GET …/runs/{runId}`) shows them under
 `event`. A run started by a person or a schedule has no event: a message that needs an event field is then held with the
 reason, never sent with a gap. An event queued behind a run that still waits (RT10) keeps its fields until its own run starts.
+
+## Waiting before sending (G2e)
+
+A goal that says "wait 3 working days, then send" (or "after two days") gives a plan that, once a person approves, waits
+before it sends: calendar days, or working days (Monday to Friday), ending at 09:00 in the workspace's time zone on that day.
+The moment is worked out when the approval is given and journaled (`plan_wait`), and the run waits on a timer until it
+(`wait` with `untilInput`, feature `wait_until`), so a restart keeps the same moment. `GET …/runs/{runId}` shows
+`waitingUntil`. The run carries on at the first sweep of waiting runs after that moment (every 5 minutes). A plan waits at most
+7 calendar days, or 5 working days; a longer wait is refused at design time with the reason. Public holidays are not yet
+skipped (only weekends).

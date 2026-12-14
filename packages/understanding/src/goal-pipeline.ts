@@ -200,6 +200,11 @@ export interface BoundPlan {
   };
   readonly destination?: { readonly id: string; readonly name: string; readonly event: string; readonly fields: readonly string[] };
   readonly filing?: { readonly folder: string };
+  /**
+   * G2e: after a person approves, wait this long before sending: `days` calendar days, or `workingDays` (Monday to Friday), to
+   * `at` (HH:MM) in `timezone` on the day it ends. At most 7 calendar days or 5 working days.
+   */
+  readonly wait?: { readonly days?: number; readonly workingDays?: number; readonly at: string; readonly timezone: string };
   readonly report?: { readonly columns: readonly string[]; readonly title: string };
   readonly triggers?: { readonly schedule?: Schedule; readonly onNew?: boolean };
 }
@@ -252,6 +257,8 @@ export type ProposedStep =
       readonly groupBy?: string;
     }
   | { readonly op: 'approve' }
+  /** G2e: wait before sending, after the approval. */
+  | { readonly op: 'wait'; readonly days: number; readonly working?: boolean }
   | { readonly op: 'send_messages' }
   | {
       readonly op: 'alert';
@@ -281,6 +288,7 @@ export const STEP_OPS: readonly ProposedStep['op'][] = [
   'judge',
   'draft_messages',
   'approve',
+  'wait',
   'send_messages',
   'alert',
   'call_destination',
@@ -1067,6 +1075,46 @@ export function dueSlot(s: Schedule, now: Date): string | undefined {
 }
 
 const WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+
+/** G2e: "3 working days (to 09:00 Asia/Kolkata)". */
+export function waitWords(w: NonNullable<BoundPlan['wait']>): string {
+  const n = w.workingDays ?? w.days ?? 0;
+  return `${n} ${w.workingDays !== undefined ? 'working ' : ''}day${n === 1 ? '' : 's'} (to ${w.at}, ${w.timezone === 'UTC' ? 'UTC' : w.timezone.replace(/_/g, ' ')})`;
+}
+
+/**
+ * G2e: the moment a wait that starts at `from` ends: that many calendar days later, or that many working days later (Saturday
+ * and Sunday, and any of `holidays` (YYYY-MM-DD), are skipped), at `at` in the wait's time zone.
+ */
+export function waitUntil(w: NonNullable<BoundPlan['wait']>, from: Date, holidays: ReadonlySet<string> = new Set()): Date {
+  const t = partsIn(from, w.timezone);
+  // calendar arithmetic on the local date, in UTC so no daylight change moves it
+  let day = Date.UTC(t.y, t.mo - 1, t.d);
+  const iso = (ms: number) => new Date(ms).toISOString().slice(0, 10);
+  if (w.workingDays !== undefined) {
+    let left = w.workingDays;
+    while (left > 0) {
+      day += 86_400_000;
+      const wd = new Date(day).getUTCDay();
+      if (wd !== 0 && wd !== 6 && !holidays.has(iso(day))) left--;
+    }
+  } else day += (w.days ?? 0) * 86_400_000;
+  const [h, mi] = w.at.split(':').map(Number) as [number, number];
+  const d = new Date(day);
+  return zonedTime(d.getUTCFullYear(), d.getUTCMonth() + 1, d.getUTCDate(), h, mi, w.timezone);
+}
+
+/** The instant that is `y-mo-d h:mi` on the wall clock of `timezone`. */
+function zonedTime(y: number, mo: number, d: number, h: number, mi: number, timezone: string): Date {
+  const guess = Date.UTC(y, mo - 1, d, h, mi);
+  // the zone's offset at the guess, then once more at the corrected instant (a daylight change between them)
+  const offset = (at: number) => {
+    const p = partsIn(new Date(at), timezone);
+    return Date.UTC(p.y, p.mo - 1, p.d, p.h, p.mi) - Math.floor(at / 60_000) * 60_000;
+  };
+  const first = guess - offset(guess);
+  return new Date(guess - offset(first));
+}
 export function scheduleWords(s: Schedule): string {
   const at = s.at ?? '09:00';
   const zone = s.timezone === 'UTC' ? 'UTC' : s.timezone.replace(/_/g, ' ');
@@ -1099,6 +1147,9 @@ const GROUP_BY =
 /** G2b: "one email per client (listing their policies)": one message for each value of a column, listing that value's rows. */
 const ONE_MESSAGE_PER =
   /\b(?:one|a\s+single|a)\s+(?:e-?mail|message|mail|letter|note)\s+(?:per|for\s+each|for\s+every|to\s+each|to\s+every)\s+([\p{L}][\p{L}\p{N}-]{1,30})(?:\s+(?:listing|with|showing|covering|naming|that\s+lists)\s+(?:all\s+)?(?:of\s+)?(?:their|its|his|her)?\s*([\p{L}][\p{L}\p{N} -]{1,40}?))?(?=[,.;:!?]|\s+(?:and|then)\b|$)/iu;
+const NUMBER_WORDS = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten'];
+const WAIT_DAYS =
+  /\b(?:wait(?:\s+for)?|after|in)\s+(\d{1,2}|one|two|three|four|five|six|seven|eight|nine|ten)\s+(working\s+|business\s+|work\s+)?days?\b/i;
 const TOP_N =
   /\b(?:top|largest|biggest|highest|most|lowest|smallest|least|oldest|newest|latest)\s+(\d{1,4})\b|\b(\d{1,4})\s+(?:largest|biggest|highest|lowest|smallest|oldest|newest|latest)\b/i;
 const DEDUPE = /\b(?:duplicates?|de-?dup\w*|unique)\b/i;
@@ -1447,6 +1498,12 @@ export function readGoal(goal: string, ws: PlanWorkspace, opts: { readonly timez
     const sends = SEND_VERB.test(withoutMe) && !(DRAFT_ONLY.test(goal) && !/\bsend\b/i.test(goal));
     if (sends) {
       if (APPROVE.test(goal)) steps.push({ op: 'approve' });
+      // G2e: "wait 3 working days, then send", "send it after two days"
+      const w = WAIT_DAYS.exec(goal);
+      if (w !== null) {
+        const days = /^\d+$/.test(w[1]!) ? Number(w[1]) : NUMBER_WORDS.indexOf(w[1]!.toLowerCase());
+        if (days > 0) steps.push({ op: 'wait', days, ...(w[2] !== undefined ? { working: true } : {}) });
+      }
       steps.push({ op: 'send_messages' });
     }
   }
@@ -1576,6 +1633,7 @@ export async function bindPlan(
     if (now!.items.length > 0) shown = now!;
   };
   let message: BoundPlan['message'];
+  let wait: BoundPlan['wait'];
   let alert: BoundPlan['alert'];
   let destination: BoundPlan['destination'];
   let filing: BoundPlan['filing'];
@@ -1861,6 +1919,18 @@ export async function bindPlan(
         if (message !== undefined) message = { ...message, send: true };
         else dropped.push('sending: there is nothing drafted to send');
         break;
+      case 'wait': {
+        const days = Math.floor(s.days);
+        const working = s.working === true;
+        if (!Number.isFinite(days) || days < 1 || (working ? days > 5 : days > 7)) {
+          dropped.push(
+            `waiting ${s.days} ${working ? 'working ' : ''}days: a plan waits at most 7 days, or 5 working days, before it sends`,
+          );
+          break;
+        }
+        wait = { ...(working ? { workingDays: days } : { days }), at: '09:00', timezone: bo.timezone ?? 'UTC' };
+        break;
+      }
       case 'alert': {
         const members = ws.members ?? [];
         const to = (s.to ?? ['me'])
@@ -1939,6 +2009,7 @@ export async function bindPlan(
     ...(alert !== undefined ? { alert } : {}),
     ...(destination !== undefined ? { destination } : {}),
     ...(filing !== undefined ? { filing } : {}),
+    ...(wait !== undefined && (message?.send === true || destination !== undefined) ? { wait } : {}),
     ...(report !== undefined ? { report } : {}),
     ...(triggers !== undefined ? { triggers } : {}),
   };
@@ -2219,6 +2290,7 @@ export function planWords(
     steps.push(
       `A person approves exactly what would leave the workspace: ${[plan.message?.send ? 'each email’s recipient, subject and attachments' : '', plan.destination !== undefined ? `each row sent to ${q(plan.destination.name)}` : ''].filter((x) => x !== '').join(', and ')}`,
     );
+  if (plan.wait !== undefined && leaves) steps.push(`Then wait ${waitWords(plan.wait)} before sending`);
   if (plan.message?.send === true) {
     steps.push(
       'Send exactly the approved emails, each only to its own row’s address, through the workspace’s email connection; an email already sent is never sent again',
@@ -2457,6 +2529,11 @@ export function proposalFromModel(answer: string): { proposal?: PlanProposal; pr
       case 'send_messages':
         steps.push({ op });
         break;
+      case 'wait': {
+        const days = typeof s['days'] === 'number' ? s['days'] : Number.NaN;
+        if (Number.isInteger(days) && days > 0) steps.push({ op, days, ...(s['working'] === true ? { working: true } : {}) });
+        break;
+      }
       case 'alert':
         steps.push({
           op,
