@@ -1,4 +1,5 @@
 import { capture, isSandbox } from '../sandbox/sandbox.js';
+import { logSecretRead } from '../secrets/read-log.js';
 /**
  * ADR 0092 — declared integrations: another system a manager describes once (its https address, its key, and for each operation
  * the contract it fulfils, the method, the path, the fields it sends and where the answer's values are), so XO can use it through
@@ -179,7 +180,9 @@ async function seal(c: Ctx, id: string, s: Secrets): Promise<Stored['sealed']> {
   const data = Buffer.concat([cipher.update(JSON.stringify(s), 'utf8'), cipher.final()]);
   return { iv: iv.toString('base64'), tag: cipher.getAuthTag().toString('base64'), data: data.toString('base64') };
 }
-async function unseal(c: Ctx, s: Stored): Promise<Secrets> {
+async function unseal(c: Ctx, s: Stored, purpose: string): Promise<Secrets> {
+  // S11: every read of an integration's secrets is logged (its id and why, never the secret)
+  await logSecretRead(c.dataConfig.dataRootDir, c.workspace.workspaceId, { kind: 'integration', id: s.integrationId, purpose });
   const de = createDecipheriv('aes-256-gcm', await key(c), Buffer.from(s.sealed.iv, 'base64'));
   de.setAAD(Buffer.from(s.integrationId));
   de.setAuthTag(Buffer.from(s.sealed.tag, 'base64'));
@@ -543,7 +546,7 @@ export async function callOperation(
       outputs: Object.fromEntries(Object.entries(o.outputs).map(([k, p]) => [k, p === 'status' ? '200' : ''])),
     };
   }
-  const secrets = await unseal(c, s);
+  const secrets = await unseal(c, s, 'call');
   const base = new URL(secrets.baseUrl);
   const req = requestFor(o, inputs, contract);
   const prefix = base.pathname.replace(/\/+$/, '');
@@ -681,7 +684,7 @@ async function accessToken(c: Ctx, integrationId: string, egress: Partial<Egress
     const s = (await readAll(c)).find((x) => x.integrationId === integrationId);
     if (s === undefined || s.auth.kind !== 'oauth2') throw new ConnectorError('DENIED', 'the integration was removed', 'none');
     const auth = s.auth;
-    const secrets = await unseal(c, s);
+    const secrets = await unseal(c, s, 'token');
     if (!force && secrets.accessToken !== undefined && Date.parse(secrets.accessExpiresAt ?? '') - 60_000 > Date.now())
       return secrets.accessToken;
     if (secrets.refreshToken === undefined)
@@ -775,7 +778,7 @@ export async function getFromIntegration(
 ): Promise<{ readonly status: number; readonly body: unknown }> {
   const s = (await readAll(c)).find((x) => x.integrationId === integrationId);
   if (s === undefined) throw new XoError(ErrorCode.NOT_FOUND, 'no such integration');
-  const secrets = await unseal(c, s);
+  const secrets = await unseal(c, s, 'read');
   const base = new URL(secrets.baseUrl);
   const fullPath = `${base.pathname.replace(/\/+$/, '')}${path}`;
   const conn = httpConnector(

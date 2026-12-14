@@ -1908,6 +1908,23 @@ export const openApiDocument = {
         },
       },
     },
+    '/workspaces/{workspaceId}/audit/secret-reads': {
+      get: {
+        summary: 'Every read of a connection secret, summed per secret and day: its id, kind, purposes, first and last read (S11; audit)',
+        'x-xo-permission': 'audit',
+        parameters: [
+          { name: 'workspaceId', in: 'path', required: true, schema: { type: 'string' } },
+          { name: 'days', in: 'query', required: false, schema: { type: 'integer' } },
+        ],
+        responses: {
+          '200': { description: '{ days, reads: [{ day, kind, id, reads, purposes, first, last }] }' },
+          '400': { description: 'days out of range (1 to 90)' },
+          '401': { description: 'Not signed in' },
+          '403': { description: 'Your role does not allow this' },
+          '404': { description: 'Unknown workspace' },
+        },
+      },
+    },
     '/workspaces/{workspaceId}/audit/auditor-bundle': {
       get: {
         summary: 'The bundle a customer hands an auditor: signed history, rules, approvals, model calls and masked fields (V5)',

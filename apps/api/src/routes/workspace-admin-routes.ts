@@ -1,3 +1,4 @@
+import { secretReads } from '../secrets/read-log.js';
 import { buildAuditorBundle } from '../audit/auditor-bundle.js';
 import type { DataProtection } from '../protection/data-protection.js';
 import { ErrorCode, NotFoundError, XoError } from '@xo/errors';
@@ -318,6 +319,19 @@ export function registerWorkspaceAdminRoutes(
   }
 
   router.get('/workspaces/:workspaceId/audit/auditor-bundle', guarded(auditorBundle));
+
+  // S11: every read of a connection secret, per secret and day (ids and purposes, never a secret)
+  router.get(
+    '/workspaces/:workspaceId/audit/secret-reads',
+    guarded(async (req) => {
+      const workspace = await requireOwnedWorkspace(req, workspaceStore);
+      await requirePermission(req, workspace, 'audit', dataConfig, { action: 'see who read connection secrets' });
+      const raw = req.query.get('days');
+      const days = raw === null ? 7 : Number(raw);
+      if (!Number.isInteger(days) || days < 1 || days > 90) throw new XoError(ErrorCode.INVALID_ARGUMENT, '"days" is 1 to 90');
+      return json(200, { days, reads: await secretReads(dataConfig.dataRootDir, workspace.workspaceId, days) });
+    }),
+  );
   router.get('/workspaces/:workspaceId/audit/events', guarded(listAudit));
   router.get('/workspaces/:workspaceId/audit/verify', guarded(verifyAudit));
   router.get('/workspaces/:workspaceId/audit/export', guarded(exportAudit));

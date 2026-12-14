@@ -137,6 +137,10 @@ export class CredentialStore {
     private readonly root: string,
     readonly tenantId: string,
     masterKey: Uint8Array,
+    private readonly opts: {
+      /** S11: told of every opening of a credential's secret part (its id only), before the secret is handed out. */
+      readonly onSecretRead?: (credentialId: string) => Promise<void> | void;
+    } = {},
   ) {
     this.key = tenantKey(masterKey, tenantId);
   }
@@ -169,7 +173,7 @@ export class CredentialStore {
   }
 
   /** The current version, opened. A credential of another tenant, or one that does not open, is `not_found` / `tampered`. */
-  async load(id: string): Promise<LoadedCredential> {
+  async load(id: string, opts: { readonly listing?: boolean } = {}): Promise<LoadedCredential> {
     let r: StoredCredential | undefined;
     // A version pruned between listing and reading (a concurrent write) is retried against the new listing.
     for (let attempt = 0; r === undefined; attempt++) {
@@ -182,7 +186,10 @@ export class CredentialStore {
       }
     }
     const { schema: _s, sealed: _x, ...record } = r;
-    return { record, secrets: unseal(this.key, r) };
+    const secrets = unseal(this.key, r);
+    // listing opens a record only to check it belongs here; the secret is not handed out, so it is not a read
+    if (r.sealed !== undefined && opts.listing !== true) await this.opts.onSecretRead?.(id);
+    return { record, secrets };
   }
 
   async list(): Promise<readonly CredentialPublic[]> {
@@ -196,7 +203,7 @@ export class CredentialStore {
     const out: CredentialPublic[] = [];
     for (const id of ids.sort()) {
       try {
-        out.push((await this.load(id)).record);
+        out.push((await this.load(id, { listing: true })).record);
       } catch (e) {
         if (!(e instanceof CredentialStoreError)) throw e; // a foreign or broken record is simply not listed
       }

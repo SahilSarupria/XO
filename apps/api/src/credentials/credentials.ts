@@ -15,6 +15,8 @@ import { CredentialBroker, CredentialStore, tenantKey, type CredentialEvent, typ
 import { ErrorCode, XoError } from '@xo/errors';
 import { SYSTEM_ACTOR } from '@xo/audit';
 import type { AuditService } from '../audit/audit-service.js';
+import { kmsConfig, unwrapInstanceKey } from '../secrets/kms.js';
+import { logSecretRead } from '../secrets/read-log.js';
 import type { WorkspaceRecord } from '../workspace/workspace.js';
 
 export const OAUTH_CALLBACK_PATH = '/oauth/callback';
@@ -33,6 +35,8 @@ export interface CredentialsConfig {
 const production = (env: Readonly<Record<string, string | undefined>>): boolean =>
   env['XO_ENV'] === 'production' || env['NODE_ENV'] === 'production';
 
+const unwrapped = new Map<string, Promise<Buffer>>();
+
 function parseKey(b64: string): Buffer {
   const k = Buffer.from(b64.trim(), 'base64');
   if (k.length !== 32 || k.toString('base64') !== b64.trim()) throw new Error('XO_CREDENTIALS_KEY must be 32 bytes, base64-encoded');
@@ -45,8 +49,22 @@ export async function loadCredentialsConfig(
   env: Readonly<Record<string, string | undefined>>,
 ): Promise<CredentialsConfig | undefined> {
   const configured = (env['XO_CREDENTIALS_KEY'] ?? '').trim();
+  const kms = kmsConfig(env);
   let masterKey: Buffer;
-  if (configured !== '') masterKey = parseKey(configured);
+  if (kms !== undefined) {
+    // S11: the instance key is kept only wrapped by the KMS; it is unwrapped into memory, once per process
+    if (configured !== '') throw new Error('set XO_CREDENTIALS_KEY or XO_KMS, not both: with a KMS the key is kept only wrapped');
+    const wrapped = (env['XO_CREDENTIALS_KEY_WRAPPED'] ?? '').trim();
+    if (wrapped === '') throw new Error('XO_KMS needs XO_CREDENTIALS_KEY_WRAPPED, the instance key wrapped by the KMS');
+    const cacheKey = `${kms.url} ${kms.key} ${wrapped}`;
+    let k = unwrapped.get(cacheKey);
+    if (k === undefined) {
+      k = unwrapInstanceKey(kms, wrapped);
+      unwrapped.set(cacheKey, k);
+      k.catch(() => unwrapped.delete(cacheKey));
+    }
+    masterKey = await k;
+  } else if (configured !== '') masterKey = parseKey(configured);
   else if (production(env)) return undefined;
   else {
     const file = join(dataRootDir, 'credentials.key');
@@ -101,7 +119,11 @@ export function workspaceBroker(
   audit?: AuditService,
 ): CredentialBroker {
   return new CredentialBroker({
-    store: new CredentialStore(join(dataRootDir, workspace.workspaceId, 'credentials'), workspace.workspaceId, c.masterKey),
+    store: new CredentialStore(join(dataRootDir, workspace.workspaceId, 'credentials'), workspace.workspaceId, c.masterKey, {
+      // S11: every read of a credential's secret is logged (its id, never the secret)
+      onSecretRead: (credentialId) =>
+        logSecretRead(dataRootDir, workspace.workspaceId, { kind: 'credential', id: credentialId, purpose: 'use' }),
+    }),
     clients: c.clients,
     ...(c.oauth !== undefined ? { oauth: c.oauth } : {}),
     ...(audit !== undefined
