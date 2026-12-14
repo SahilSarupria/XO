@@ -1,0 +1,110 @@
+# O11: the release supply chain. On a version tag the production image is built once, scanned (a known critical or high
+# vulnerability with a fix stops the release), given a software bill of materials (SPDX), pushed by digest, signed without a
+# long-lived key (Sigstore keyless, the workflow's own identity), and the bill of materials is attested to the image and attached
+# to the GitHub release. How to verify an image: docs/operations/SUPPLY_CHAIN.md.
+name: Image release
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency: image-release-${{ github.ref }}
+
+env:
+  REGISTRY: ghcr.io
+  IMAGE: ghcr.io/${{ github.repository_owner }}/xo-instance
+
+jobs:
+  release-image:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write # attach the SBOM to the release
+      packages: write # push to ghcr.io
+      id-token: write # Sigstore keyless signing
+      attestations: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: docker/setup-buildx-action@v3
+
+      - name: Build (not pushed yet)
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: Dockerfile
+          load: true
+          tags: xo-instance:candidate
+          provenance: false
+
+      # the gate: a critical or high vulnerability that has a fix stops the release
+      - name: Scan the image
+        uses: aquasecurity/trivy-action@0.28.0
+        with:
+          image-ref: xo-instance:candidate
+          severity: CRITICAL,HIGH
+          ignore-unfixed: true
+          exit-code: '1'
+          format: table
+
+      - name: Software bill of materials (SPDX)
+        uses: anchore/sbom-action@v0
+        with:
+          image: xo-instance:candidate
+          format: spdx-json
+          output-file: xo-instance.spdx.json
+          upload-artifact: true
+
+      - uses: docker/login-action@v3
+        with:
+          registry: ${{ env.REGISTRY }}
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Push by tag
+        id: push
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: Dockerfile
+          push: true
+          tags: |
+            ${{ env.IMAGE }}:${{ github.ref_name }}
+          provenance: mode=max
+          sbom: true
+
+      - uses: sigstore/cosign-installer@v3
+
+      - name: Sign the image by digest (keyless)
+        env:
+          DIGEST: ${{ steps.push.outputs.digest }}
+        run: cosign sign --yes "${IMAGE}@${DIGEST}"
+
+      - name: Attest the bill of materials to the image
+        env:
+          DIGEST: ${{ steps.push.outputs.digest }}
+        run: cosign attest --yes --type spdxjson --predicate xo-instance.spdx.json "${IMAGE}@${DIGEST}"
+
+      - name: Verify what was just published
+        env:
+          DIGEST: ${{ steps.push.outputs.digest }}
+        run: |
+          cosign verify "${IMAGE}@${DIGEST}" \
+            --certificate-identity-regexp "^https://github.com/${GITHUB_REPOSITORY}/.github/workflows/image-release.yml@" \
+            --certificate-oidc-issuer https://token.actions.githubusercontent.com > /dev/null
+          cosign verify-attestation "${IMAGE}@${DIGEST}" --type spdxjson \
+            --certificate-identity-regexp "^https://github.com/${GITHUB_REPOSITORY}/.github/workflows/image-release.yml@" \
+            --certificate-oidc-issuer https://token.actions.githubusercontent.com > /dev/null
+
+      - name: Attach the SBOM and the digest to the release
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          GH_TOKEN: ${{ github.token }}
+          DIGEST: ${{ steps.push.outputs.digest }}
+        run: |
+          echo "${IMAGE}@${DIGEST}" > xo-instance.digest.txt
+          gh release view "${GITHUB_REF_NAME}" > /dev/null 2>&1 || gh release create "${GITHUB_REF_NAME}" --verify-tag --notes "Image: ${IMAGE}@${DIGEST}"
+          gh release upload "${GITHUB_REF_NAME}" xo-instance.spdx.json xo-instance.digest.txt --clobber

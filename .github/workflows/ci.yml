@@ -90,6 +90,16 @@ jobs:
       - name: Build the production image
         run: docker compose build xo
 
+      # O11: the same gate the release has: a critical or high vulnerability with a fix fails the build
+      - name: Scan the image
+        uses: aquasecurity/trivy-action@0.28.0
+        with:
+          image-ref: xo-instance:local
+          severity: CRITICAL,HIGH
+          ignore-unfixed: true
+          exit-code: '1'
+          format: table
+
       - name: Production settings refuse to start without durable audit and package trust
         run: |
           set +e
