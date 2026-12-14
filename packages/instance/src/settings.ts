@@ -791,6 +791,14 @@ export const SETTINGS: readonly SettingSpec[] = [
     description: 'S12: days a chat or an Ask conversation is kept after it was last used.',
   },
   {
+    name: 'XO_SIGNING_KEY_DELAY_HOURS',
+    group: 'sign-in',
+    kind: int(0, 2160),
+    defaultText: '72',
+    description:
+      'X12: hours before a signer’s further key (a rotation) is in force for signing XOs; a first key is in force at once and a revoked key is refused at once.',
+  },
+  {
     name: 'XO_RETENTION_MAX_DAYS',
     group: 'sign-in',
     kind: int(1, 36500),

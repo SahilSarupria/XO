@@ -1,3 +1,10 @@
+import {
+  authorAndReviewer,
+  listSigningKeys,
+  registerSigningKey,
+  revokeSigningKey,
+  rotationDelayHours,
+} from '../capabilities/signing-keys.js';
 import { bundlePackage, installedVersions } from '../capabilities/packages.js';
 import { upgradeReports } from '../capabilities/upgrade.js';
 import { listPolicies } from '../organisation/policies.js';
@@ -194,6 +201,15 @@ export function registerLibraryRoutes(router: Router, workspaceStore: WorkspaceS
         'this workspace requires signed packages (Settings → Trust and signing); this package carries no signature entries',
       );
     }
+    // X12: an author's and a different reviewer's signatures, by keys this workspace holds and in force now
+    if (settings.trust.requireAuthorAndReviewer === true) {
+      const verdict = authorAndReviewer(record.value.manifest, await listSigningKeys(workspace, dataConfig));
+      if (!verdict.acceptable)
+        throw new XoError(
+          ErrorCode.PRECONDITION_FAILED,
+          `this workspace installs an XO only with its author’s and a reviewer’s signatures: ${verdict.reasons.join('; ')}`,
+        );
+    }
     const bundle = await candidateBundle(c, packageId);
     const installed = await c.installer.install(bundle, force === true ? { force: true } : {});
     if (!installed.ok) throw installed.error;
@@ -272,6 +288,78 @@ export function registerLibraryRoutes(router: Router, workspaceStore: WorkspaceS
     });
     return json(200, { uninstalled: `${name}@${version}` });
   }
+
+  // X12: the keys of the people who author and review XOs here
+  router.get(
+    '/workspaces/:workspaceId/signing-keys',
+    guarded(async (req) => {
+      const workspace = await requireOwnedWorkspace(req, workspaceStore);
+      await requirePermission(req, workspace, 'read', dataConfig);
+      const now = new Date().toISOString();
+      return json(200, {
+        delayHours: rotationDelayHours(process.env),
+        keys: (await listSigningKeys(workspace, dataConfig)).map((k) => ({
+          ...k,
+          inForce: k.status === 'active' && k.notBefore <= now,
+        })),
+      });
+    }),
+  );
+  router.post(
+    '/workspaces/:workspaceId/signing-keys',
+    guarded(async (req) => {
+      const workspace = await requireOwnedWorkspace(req, workspaceStore);
+      await requirePermission(req, workspace, 'author', dataConfig, { action: 'register a signing key' });
+      const b = await req.json<{ publicKeyPem?: unknown; signerDid?: unknown; comment?: unknown }>();
+      if (!b.ok) throw b.error;
+      const v = b.value ?? {};
+      const me = callerIdentityId(req);
+      const own = req.identity?.creatorDid ?? `did:xo:${me}`;
+      const signerDid = typeof v.signerDid === 'string' ? v.signerDid : own;
+      // a key for another signer (an outside author or reviewer) is a manager's to register
+      if (signerDid !== own) await requirePermission(req, workspace, 'manage', dataConfig, { action: 'register a key for another signer' });
+      const key = await registerSigningKey(
+        workspace,
+        dataConfig,
+        { signerDid, publicKeyPem: v.publicKeyPem, ...(typeof v.comment === 'string' ? { comment: v.comment } : {}) },
+        me,
+        rotationDelayHours(process.env),
+      );
+      await recordAudit(req, workspace, dataConfig, {
+        event: 'signing_key.registered',
+        result: 'succeeded',
+        target: { kind: 'signing-key', id: key.keyId },
+        detail: { signer: key.signerDid, inForceFrom: key.notBefore },
+      });
+      return json(201, { key });
+    }),
+  );
+  router.delete(
+    '/workspaces/:workspaceId/signing-keys/:keyId',
+    guarded(async (req) => {
+      const workspace = await requireOwnedWorkspace(req, workspaceStore);
+      await requirePermission(req, workspace, 'manage', dataConfig, { action: 'revoke a signing key' });
+      const key = await revokeSigningKey(workspace, dataConfig, req.params['keyId'] ?? '', callerIdentityId(req));
+      if (key === undefined) throw new XoError(ErrorCode.NOT_FOUND, 'no such key');
+      await recordAudit(req, workspace, dataConfig, {
+        event: 'signing_key.revoked',
+        result: 'succeeded',
+        target: { kind: 'signing-key', id: key.keyId },
+        detail: { signer: key.signerDid },
+      });
+      return json(200, { key });
+    }),
+  );
+  router.get(
+    '/workspaces/:workspaceId/library/packages/:packageId/signing',
+    guarded(async (req) => {
+      const workspace = await requireOwnedWorkspace(req, workspaceStore);
+      await requirePermission(req, workspace, 'read', dataConfig);
+      const record = await ctx(workspace).registry.get(req.params['packageId'] ?? '');
+      if (!record.ok) throw record.error;
+      return json(200, authorAndReviewer(record.value.manifest, await listSigningKeys(workspace, dataConfig)));
+    }),
+  );
 
   router.get('/workspaces/:workspaceId/library', guarded(listLibrary));
   router.get('/workspaces/:workspaceId/library/packages/:packageId', guarded(getPackage));

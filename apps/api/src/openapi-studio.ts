@@ -388,7 +388,7 @@ export const studioPaths = {
           model: obj({ primary: { ...modelChoice, nullable: true }, fallback: { ...modelChoice, nullable: true } }),
           airGapped: bool,
           region: str,
-          trust: obj({ requireSignedPackages: bool, requireReadinessCertificate: bool }),
+          trust: obj({ requireSignedPackages: bool, requireReadinessCertificate: bool, requireAuthorAndReviewer: bool }),
           notifications: obj({ onEscalation: bool, onRunFailure: bool, onWorkflowComplete: bool }),
         }),
       ),
@@ -524,6 +524,39 @@ export const studioPaths = {
         '412': R_412,
         ...standard(['404', ok('Unknown package, or workspace not accessible')]),
       },
+    },
+  },
+  '/workspaces/{workspaceId}/signing-keys': {
+    get: {
+      summary: 'The keys of the people who author and review XOs here, and whether each is in force (X12)',
+      'x-xo-permission': 'read',
+      parameters: [WS],
+      responses: { '200': ok('{ delayHours, keys: [{ keyId, signerDid, notBefore, status, inForce, … }] }'), ...standard() },
+    },
+    post: {
+      summary: 'Register an Ed25519 public key for signing XOs (X12)',
+      description:
+        'Body `{ publicKeyPem, signerDid?, comment? }`. Without `signerDid`, the key is the caller’s own; a key for another signer needs the manage role. A signer’s first key is in force at once; a further key only after `XO_SIGNING_KEY_DELAY_HOURS` (default 72).',
+      'x-xo-permission': 'author',
+      parameters: [WS],
+      requestBody: body(obj({ publicKeyPem: str, signerDid: str, comment: str }, ['publicKeyPem'])),
+      responses: { '201': ok('{ key }'), '400': R_400, '403': R_403, '409': ok('Already registered'), ...standard() },
+    },
+  },
+  '/workspaces/{workspaceId}/signing-keys/{keyId}': {
+    delete: {
+      summary: 'Revoke a signing key at once: every XO it signed stops being usable where author and reviewer are required (X12)',
+      'x-xo-permission': 'manage',
+      parameters: [WS, pathParam('keyId')],
+      responses: { '200': ok('{ key }'), '403': R_403, ...standard(['404', ok('No such key')]) },
+    },
+  },
+  '/workspaces/{workspaceId}/library/packages/{packageId}/signing': {
+    get: {
+      summary: 'Whether a package carries its author’s and a different reviewer’s signatures under this workspace’s keys, now (X12)',
+      'x-xo-permission': 'read',
+      parameters: [WS, pathParam('packageId')],
+      responses: { '200': ok('{ acceptable, author?, reviewer?, reasons }'), ...standard(['404', ok('Unknown package')]) },
     },
   },
   '/workspaces/{workspaceId}/library/installs/preview': {

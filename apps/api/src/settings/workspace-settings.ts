@@ -48,6 +48,11 @@ export interface WorkspaceSettings {
     readonly requireSignedPackages: boolean;
     /** PX-7: a workflow starts only with a current readiness certificate (READY or READY with declared conditions). */
     readonly requireReadinessCertificate?: boolean;
+    /**
+     * X12: an XO is installed and used only with an author's and a different reviewer's signatures, each by a key registered with
+     * this workspace (`/signing-keys`) and in force (a rotated key only after its delay).
+     */
+    readonly requireAuthorAndReviewer?: boolean;
   };
   /** ADR 0055: absent means off. */
   readonly modelSteps?: ModelStepSettings;
@@ -114,7 +119,11 @@ export interface SettingsPatch {
   readonly model?: { readonly primary?: ModelChoice | null; readonly fallback?: ModelChoice | null };
   readonly airGapped?: boolean;
   readonly region?: string;
-  readonly trust?: { readonly requireSignedPackages?: boolean; readonly requireReadinessCertificate?: boolean };
+  readonly trust?: {
+    readonly requireSignedPackages?: boolean;
+    readonly requireReadinessCertificate?: boolean;
+    readonly requireAuthorAndReviewer?: boolean;
+  };
   readonly notifications?: { readonly onEscalation?: boolean; readonly onRunFailure?: boolean; readonly onWorkflowComplete?: boolean };
   readonly modelSteps?: { readonly mode?: ModelStepMode; readonly dailyCalls?: number };
   /** S12: a category set to null goes back to the instance default. */
@@ -170,12 +179,14 @@ export function parseSettingsPatch(body: unknown, availableLocations: readonly R
   }
   if (o['trust'] !== undefined) {
     const t = obj(o['trust'], 'trust');
-    rejectUnknown(t, ['requireSignedPackages', 'requireReadinessCertificate'], 'trust');
+    rejectUnknown(t, ['requireSignedPackages', 'requireReadinessCertificate', 'requireAuthorAndReviewer'], 'trust');
     const req = bool(t, 'requireSignedPackages', 'trust');
     const cert = bool(t, 'requireReadinessCertificate', 'trust');
+    const pair = bool(t, 'requireAuthorAndReviewer', 'trust');
     patch.trust = {
       ...(req !== undefined ? { requireSignedPackages: req } : {}),
       ...(cert !== undefined ? { requireReadinessCertificate: cert } : {}),
+      ...(pair !== undefined ? { requireAuthorAndReviewer: pair } : {}),
     };
   }
   if (o['notifications'] !== undefined) {
@@ -251,6 +262,9 @@ export function applySettingsPatch(current: WorkspaceSettings, patch: SettingsPa
       requireSignedPackages: patch.trust?.requireSignedPackages ?? current.trust.requireSignedPackages,
       ...((patch.trust?.requireReadinessCertificate ?? current.trust.requireReadinessCertificate) === true
         ? { requireReadinessCertificate: true }
+        : {}),
+      ...((patch.trust?.requireAuthorAndReviewer ?? current.trust.requireAuthorAndReviewer) === true
+        ? { requireAuthorAndReviewer: true }
         : {}),
     },
     ...modelStepsOf(current, patch),

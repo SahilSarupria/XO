@@ -13,8 +13,15 @@ import { headerOf, packageCapabilities, type DecisionShape, type JudgmentShape, 
 import { ConnectorError } from '@xo/connectors';
 import { factsOfRow, policyStops, type Policy } from '../organisation/policies.js';
 import { PackageInstaller } from '@xo/package-sdk';
-import type { CapabilityDeclaration, ComponentKind } from '@xo/types';
-import { workspacePackagesStore, workspacePackageValidator, type WorkspaceDataConfig } from '../workspace/workspace-context.js';
+import type { CapabilityDeclaration, ComponentKind, XoManifest } from '@xo/types';
+import { FsSettingsStore } from '../settings/fs-settings-store.js';
+import { authorAndReviewer, listSigningKeys } from './signing-keys.js';
+import {
+  workspacePackagesStore,
+  workspacePackageValidator,
+  workspaceStateStore,
+  type WorkspaceDataConfig,
+} from '../workspace/workspace-context.js';
 import type { WorkspaceRecord } from '../workspace/workspace.js';
 
 interface Ctx {
@@ -90,19 +97,50 @@ export async function installedPackages(c: Ctx): Promise<LoadedPackage[]> {
   const records = await installer.listInstalled().catch(() => []);
   const latest = new Map<string, (typeof records)[number]>();
   for (const r of records) if ((latest.get(r.name)?.installedAt ?? '') <= r.installedAt) latest.set(r.name, r);
+  const gate = await signingGate(c);
   const out: LoadedPackage[] = [];
   for (const r of latest.values()) {
     const loaded = await loadInstalled(c, installer, r);
-    if (loaded !== null) out.push(loaded);
+    if (loaded !== null && (await gate(r))) out.push(loaded);
   }
   return out.sort((a, b) => a.name.localeCompare(b.name));
+}
+
+const manifests = new Map<string, XoManifest>();
+const cacheKey = (c: Ctx, r: { readonly name: string; readonly version: string; readonly manifestHash: string }) =>
+  `${c.workspace.workspaceId}:${r.name}@${r.version}:${r.manifestHash}`;
+
+/**
+ * X12: with the workspace's `requireAuthorAndReviewer` on, a package decides only while its author's and a different reviewer's
+ * signatures verify under the workspace's keys in force now (a key revoked since the install stops it at once).
+ */
+async function signingGate(
+  c: Ctx,
+): Promise<(r: { readonly name: string; readonly version: string; readonly manifestHash: string }) => Promise<boolean>> {
+  const settings = await new FsSettingsStore(workspaceStateStore(c.workspace, c.dataConfig), c.workspace.workspaceId)
+    .get()
+    .catch(() => undefined);
+  if (settings?.trust.requireAuthorAndReviewer !== true) return async () => true;
+  const keys = await listSigningKeys(c.workspace, c.dataConfig);
+  const now = new Date();
+  return async (r) => {
+    let m = manifests.get(cacheKey(c, r));
+    if (m === undefined) {
+      const v = await installerOf(c).loadVerified(r.name, r.version);
+      if (!v.ok) return false;
+      m = v.value.manifest;
+    }
+    return authorAndReviewer(m, keys, now).acceptable;
+  };
 }
 
 /** X10: one installed version of a package, verified, or nothing (not installed, not verifying, or deciding nothing). */
 export async function installedVersion(c: Ctx, name: string, version: string): Promise<LoadedPackage | undefined> {
   const installer = installerOf(c);
   const r = (await installer.listAllInstalledRecords().catch(() => [])).find((x) => x.name === name && x.version === version);
-  return r === undefined ? undefined : ((await loadInstalled(c, installer, r)) ?? undefined);
+  if (r === undefined) return undefined;
+  const loaded = await loadInstalled(c, installer, r);
+  return loaded !== null && (await (await signingGate(c))(r)) ? loaded : undefined;
 }
 
 /** X10: every installed version of each package name, oldest first. */
@@ -120,12 +158,14 @@ async function loadInstalled(
   installer: PackageInstaller,
   r: { readonly name: string; readonly version: string; readonly manifestHash: string },
 ): Promise<LoadedPackage | null> {
-  const key = `${c.workspace.workspaceId}:${r.name}@${r.version}:${r.manifestHash}`;
+  const key = cacheKey(c, r);
   let loaded = cache.get(key);
   if (loaded === undefined) {
     loaded = null;
     const v = await installer.loadVerified(r.name, r.version);
     if (v.ok) {
+      if (manifests.size > 500) manifests.clear();
+      manifests.set(key, v.value.manifest);
       const has = (k: ComponentKind) => v.value.manifest.components[k] !== undefined;
       loaded = buildLoaded(
         r.name,
@@ -300,7 +340,21 @@ const outputsByHeader = (o: Readonly<Record<string, unknown>>) =>
 /** The installed package a design's decision names, at the version the design was made with, or a refusal that says why. */
 export async function pinnedPackage(c: Ctx, ref: { readonly name: string; readonly version: string }): Promise<LoadedPackage> {
   const pkg = (await installedPackages(c)).find((p) => p.name === ref.name);
-  if (pkg === undefined) throw new ConnectorError('DENIED', `the XO “${ref.name}” is no longer installed`, 'none');
+  if (pkg === undefined) {
+    // X12: installed, but not signed by an author and a reviewer this workspace trusts (or a key was revoked since)
+    const there = (
+      await installerOf(c)
+        .listAllInstalledRecords()
+        .catch(() => [])
+    ).some((r) => r.name === ref.name);
+    throw new ConnectorError(
+      'DENIED',
+      there
+        ? `the XO “${ref.name}” is not signed by its author and a reviewer with keys this workspace holds in force`
+        : `the XO “${ref.name}” is no longer installed`,
+      'none',
+    );
+  }
   if (pkg.version === ref.version) return pkg;
   // X10: a newer version installed beside it: the workflow keeps deciding with the version it was approved with until a person
   // upgrades it (after seeing what changes); once that version is uninstalled, it stops and says so
