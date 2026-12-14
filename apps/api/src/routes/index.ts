@@ -188,6 +188,7 @@ export function registerRoutes(router: Router, deps: RegisterRoutesDeps): void {
     ...(deps.residency !== undefined ? { residency: deps.residency } : {}),
     ...(deps.chatProviderFactory !== undefined ? { providerFactory: deps.chatProviderFactory } : {}),
     ...(deps.intelligenceKnowledge !== undefined ? { knowledge: deps.intelligenceKnowledge } : {}),
+    ...(deps.connect !== undefined ? { connect: deps.connect } : {}),
     ...(deps.intelligenceCapabilities !== undefined ? { capabilities: deps.intelligenceCapabilities } : {}),
   });
   const publicBaseUrl = deps.env?.['XO_PUBLIC_BASE_URL']?.trim().replace(/\/+$/, '');
@@ -214,6 +215,7 @@ export function registerRoutes(router: Router, deps: RegisterRoutesDeps): void {
       ...(deps.chatProviderFactory !== undefined ? { providerFactory: deps.chatProviderFactory } : {}),
       ...(deps.residency !== undefined ? { residency: deps.residency } : {}),
       ...(deps.intelligenceKnowledge !== undefined ? { knowledge: deps.intelligenceKnowledge } : {}),
+      ...(deps.connect !== undefined ? { connect: deps.connect } : {}),
     },
     deps.env ?? process.env,
   );

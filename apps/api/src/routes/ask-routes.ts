@@ -1,3 +1,4 @@
+import type { ConnectService } from '@xo/connect';
 import { ConversationLayer, resolveResidency, type ResidencyPolicy } from '@xo/ai-core';
 import { ErrorCode, NotFoundError, XoError } from '@xo/errors';
 import { IntelligenceOrchestrator, type KnowledgePort, type Principal, type TurnResult } from '@xo/intelligence';
@@ -101,6 +102,8 @@ export interface AskRouteOptions {
   readonly residency?: ResidencyPolicy;
   /** Test seam / alternative deployments: the knowledge answers come from. Default: the same as customer chat. */
   readonly knowledge?: (workspace: WorkspaceRecord) => KnowledgePort;
+  /** K12: XO Connect, whose knowledge of connected systems the Ask box answers from too. */
+  readonly connect?: Pick<ConnectService, 'searchKnowledge'>;
 }
 
 const MAX_TEXT_CHARS = 2000;
@@ -222,7 +225,7 @@ export function registerAskRoutes(
     const stateStore = workspaceStateStore(workspace, dataConfig);
     const orchestrator = new IntelligenceOrchestrator({
       model,
-      knowledge: options.knowledge?.(workspace) ?? defaultKnowledgePort(workspace, dataConfig),
+      knowledge: options.knowledge?.(workspace) ?? defaultKnowledgePort(workspace, dataConfig, options.connect),
       learning: new FsLearningPort(stateStore),
     });
     // Where the person is shapes the question, so "why did this stop?" on a workflow is about that workflow.
@@ -621,7 +624,7 @@ export function registerAskRoutes(
       g = await groundedTurn(
         { workspace, dataConfig, env, providerFor, ...(save?.conversationId !== undefined ? { conversationId: save.conversationId } : {}) },
         {
-          knowledge: options.knowledge?.(workspace) ?? defaultKnowledgePort(workspace, dataConfig),
+          knowledge: options.knowledge?.(workspace) ?? defaultKnowledgePort(workspace, dataConfig, options.connect),
           principal,
           question: here !== undefined ? `About the workflow named "${here.name}": ${text}` : text,
           history,

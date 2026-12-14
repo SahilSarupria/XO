@@ -1,3 +1,5 @@
+import { C6KnowledgePort } from '@xo/intelligence-c6';
+import type { ConnectService } from '@xo/connect';
 import { ConversationLayer } from '@xo/ai-core';
 import { typedConversationModel } from '../chat/typed-conversation.js';
 import { ErrorCode, NotFoundError, XoError } from '@xo/errors';
@@ -49,6 +51,8 @@ export interface IntelligenceRouteOptions {
   readonly residency?: ResidencyPolicy;
   /** The C6 boundary, per workspace. Default: the interim adapter over XOs installed in the workspace (installed XOs plus uploaded files and what was compiled from them). */
   readonly knowledge?: (workspace: WorkspaceRecord) => KnowledgePort;
+  /** K12: XO Connect, whose knowledge of connected systems every conversation answers from too. */
+  readonly connect?: Pick<ConnectService, 'searchKnowledge'>;
   /** DO. Default: none — DO is reported unavailable. */
   readonly capabilities?: (workspace: WorkspaceRecord) => CapabilityPort | undefined;
 }
@@ -79,8 +83,28 @@ const summary = (c: Conversation) => ({
  * The knowledge every conversation answers from unless an instance wires its own (C6): what a reviewer approved first, then installed
  * XOs, then uploaded files and what was compiled from them. Shared with the Ask box (S1-3b) so both answer from the same ground.
  */
-export function defaultKnowledgePort(workspace: WorkspaceRecord, dataConfig: WorkspaceDataConfig): KnowledgePort {
+export function defaultKnowledgePort(
+  workspace: WorkspaceRecord,
+  dataConfig: WorkspaceDataConfig,
+  connect?: Pick<ConnectService, 'searchKnowledge'>,
+): KnowledgePort {
   return new CompositeKnowledgePort([
+    // K12: what XO Connect learned from the organisation's connected systems, through the C6 adapter (the same port every
+    // conversation and the Ask box use); C6 authorizes per principal, so a person sees only what they may, and a conflicted or
+    // single-source statement says so in the text the model reads
+    ...(connect !== undefined
+      ? [
+          {
+            name: 'connected systems',
+            port: new C6KnowledgePort({
+              sdk: {
+                query: (r) =>
+                  connect.searchKnowledge(r.principal, { query: r.query, ...(r.limit !== undefined ? { limit: r.limit } : {}) }) as never,
+              },
+            }),
+          },
+        ]
+      : []),
     // UW-4c: what a reviewer approved ranks first; unreviewed compiled output after it.
     { name: 'approved knowledge', port: new ApprovedKnowledgePort(() => workspaceKnowledgeBase(workspace, dataConfig)), tier: -1 },
     { name: 'installed XOs', port: new InstalledXoKnowledgePort(workspacePackagesStore(workspace, dataConfig)) },
@@ -216,7 +240,7 @@ export function registerIntelligenceRoutes(
         groundedTurn(
           { workspace, dataConfig, env: process.env, providerFor, conversationId: conversation.conversationId },
           {
-            knowledge: options.knowledge?.(workspace) ?? defaultKnowledgePort(workspace, dataConfig),
+            knowledge: options.knowledge?.(workspace) ?? defaultKnowledgePort(workspace, dataConfig, options.connect),
             principal,
             question: message.trim(),
             history: conversation.messages,
@@ -235,7 +259,7 @@ export function registerIntelligenceRoutes(
           usable.length > 0
             ? model
             : typedConversationModel({ workspace, dataConfig, env: process.env, providerFor, conversationId: conversation.conversationId }),
-        knowledge: options.knowledge?.(workspace) ?? defaultKnowledgePort(workspace, dataConfig),
+        knowledge: options.knowledge?.(workspace) ?? defaultKnowledgePort(workspace, dataConfig, options.connect),
         ...(options.capabilities?.(workspace) !== undefined ? { capabilities: options.capabilities(workspace) as CapabilityPort } : {}),
         learning: new FsLearningPort(stateStore),
       });
@@ -266,7 +290,7 @@ export function registerIntelligenceRoutes(
           groundedTurn(
             { workspace, dataConfig, env: process.env, providerFor, conversationId: conversation.conversationId },
             {
-              knowledge: options.knowledge?.(workspace) ?? defaultKnowledgePort(workspace, dataConfig),
+              knowledge: options.knowledge?.(workspace) ?? defaultKnowledgePort(workspace, dataConfig, options.connect),
               principal,
               question: message.trim(),
               history: conversation.messages,
