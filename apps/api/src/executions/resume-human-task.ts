@@ -85,7 +85,14 @@ import type { ExecutionAuthorization } from './authorization.js';
  * Decides, from the exact graph about to be resumed, whether the capability's approval still holds. Returns a denial message, or
  * `undefined` when approved. Required (not optional) so a caller cannot forget it.
  */
-export type ResumeApprovalGate = (compiledGraphJson: unknown) => Promise<string | undefined>;
+/**
+ * Whether the capability's approval still holds for the graph being resumed. A denial names its precise reason code (RT15, closing
+ * P1.5-3: `APPROVAL_STALE`, `APPROVAL_TARGET_MISMATCH`, … from `APPROVAL_REASON_CODES`), so the failed resume and its audit record
+ * say why; a denial without one keeps the generic `XO_RUNTIME_PERMISSION_DENIED`.
+ */
+export type ResumeApprovalGate = (
+  compiledGraphJson: unknown,
+) => Promise<{ readonly reasonCode?: string; readonly message: string } | string | undefined>;
 
 export async function attemptResume(
   compilationStore: CompilationStore,
@@ -110,7 +117,8 @@ export async function attemptResume(
   // since it was approved (or whose approval is missing/legacy/foreign) is not resumed — and neither decision is applied to it.
   const approvalDenial = await approvalGate(graphFound.value);
   if (approvalDenial !== undefined) {
-    return { kind: 'failed', errorCode: ErrorCode.RUNTIME_PERMISSION_DENIED, errorMessage: approvalDenial };
+    const d = typeof approvalDenial === 'string' ? { message: approvalDenial } : approvalDenial;
+    return { kind: 'failed', errorCode: d.reasonCode ?? ErrorCode.RUNTIME_PERMISSION_DENIED, errorMessage: d.message };
   }
 
   const outcome = await resumeCapabilityExecution(graphFound.value, capabilityId, originalInput, decision, decisionData, authorization);

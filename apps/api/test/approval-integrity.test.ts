@@ -426,13 +426,13 @@ test('human-task resume is an enforcement point: a stale approval is not resumed
       assert.equal(resolved.status, 200, resolved.bodyText);
       const rec = resolved.json<{ status: string; errorCode?: string; output?: unknown }>();
       assert.equal(rec.status, 'failed', decision);
-      assert.equal(rec.errorCode, 'XO_RUNTIME_PERMISSION_DENIED', decision);
-      // P1.0 F-1: the audit completion event carries the stored code (the coarse approval-denial code — the approval gate
-      // returns only a message) as reasonCode, outcome failed — never the message text.
+      // RT15 (closing P1.5-3): the resume says WHY the approval no longer holds — the capability changed since it was approved
+      assert.equal(rec.errorCode, 'APPROVAL_STALE', decision);
+      // P1.0 F-1: the audit completion event carries the stored code as reasonCode, outcome failed — never the message text.
       const done = events(env, 'humantask.resolved');
       assert.equal(done.length, 1, decision);
       assert.equal(done[0]?.outcome, 'failed', decision);
-      assert.equal(done[0]?.reasonCode, 'XO_RUNTIME_PERMISSION_DENIED', decision);
+      assert.equal(done[0]?.reasonCode, 'APPROVAL_STALE', decision);
       const stored = (resolved.json<{ errorMessage?: string }>().errorMessage ?? '').trim();
       if (stored.length > 0) assert.ok(!JSON.stringify(env.sink.events()).includes(stored), 'no error message text in audit');
     });

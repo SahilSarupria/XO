@@ -249,6 +249,8 @@ Only M7 hardening is owner-scheduled (P1.5). The other items are recorded so the
 | P1.5-6 | Decision-record §D key-migration helper (still unapproved).                                                                                                                                                                                                  | M1                 |
 | P1.5-7 | Approver role/permission model, separation of duties (decision record §C, undecided).                                                                                                                                                                        | M3                 |
 
+P1.5-3 to P1.5-6 were closed on 2026-12-14 by ADR 0099 (`docs/adr/0099-p15-deferrals-rt15.md`): P1.5-3 implemented, the other three decided.
+
 ## 10. Implementer decisions taken in this closure (IMPLEMENTER RECOMMENDATION, reversible)
 
 1. Kept `humantask.resolved` as the event type for failed and unsupported resolutions (outcome `failed` + `reasonCode`); no new event type or path.

@@ -59,7 +59,11 @@ export async function resolveHumanTaskExecution(
       { subject: resolver, permissionManager },
       async (graphJson) => {
         const compilation = await compilationStore.get(preCheck.value.compilationId);
-        if (!compilation.ok) return `the compilation for this task could not be read, so its approval cannot be verified`;
+        if (!compilation.ok)
+          return {
+            reasonCode: 'APPROVAL_STATE_UNAVAILABLE',
+            message: 'the compilation for this task could not be read, so its approval cannot be verified',
+          };
         const verdict = await verifyApproval(
           approvals.store,
           {
@@ -69,8 +73,8 @@ export async function resolveHumanTaskExecution(
           },
           deriveCapabilityApprovalStateFromJson(graphJson, preCheck.value.capabilityId, compilation.value.sourceDigestSha256),
         );
-        if (!verdict.ok) return `its approval could not be read (${verdict.error.message})`;
-        return verdict.value.approved ? undefined : verdict.value.message;
+        if (!verdict.ok) return { reasonCode: 'APPROVAL_MALFORMED', message: `its approval could not be read (${verdict.error.message})` };
+        return verdict.value.approved ? undefined : { reasonCode: verdict.value.reasonCode, message: verdict.value.message };
       },
     );
 
