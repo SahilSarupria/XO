@@ -498,6 +498,10 @@ export async function tickWithLease(
   await deliverEvents(deps, now).catch((cause: unknown) => {
     deps.log?.(`scheduler: events not delivered: ${cause instanceof Error ? cause.message : String(cause)}`);
   });
+  // V2: approvals waiting past their workflow's due time are escalated (every 10 minutes)
+  await escalateDue(deps, now).catch((cause: unknown) => {
+    deps.log?.(`scheduler: approvals not escalated: ${cause instanceof Error ? cause.message : String(cause)}`);
+  });
   // D7: sandboxes past their expiry are erased, with a deletion certificate (once an hour)
   await import('../sandbox/expire.js')
     .then(({ expireSandboxes }) => expireSandboxes(deps, now))
@@ -929,4 +933,46 @@ export async function runExtensionsAfterSync(
     }
   }
   return ran;
+}
+
+/** V2: the escalation sweep over every workspace's constructed workflows. */
+export async function escalateDue(deps: SchedulerDeps, now: Date, force = false): Promise<number> {
+  const { escalateOverdueApprovals } = await import('../approvals/approval-policy.js');
+  const { constructedWorkflowsStore, constructedEngine } = await import('../routes/constructed-workflow-routes.js');
+  const { resolveResidency } = await import('@xo/ai-core');
+  const { envProviderFactory, guardedFactory } = await import('../chat/model-provider.js');
+  const env = deps.env ?? process.env;
+  const residency = resolveResidency(env);
+  const providerFor = guardedFactory(envProviderFactory(env, residency), residency);
+  return escalateOverdueApprovals(
+    {
+      dataConfig: deps.dataConfig,
+      workspaces: async () => {
+        const out: WorkspaceRecord[] = [];
+        const dirs = await readdir(deps.dataConfig.dataRootDir).catch(() => [] as string[]);
+        for (const id of dirs.filter(isValidWorkspaceId)) {
+          const ws = await deps.workspaceStore.get(id);
+          if (ws.ok) out.push(ws.value);
+        }
+        return out;
+      },
+      workflows: (w) => constructedWorkflowsStore(w, deps.dataConfig).list(),
+      pending: async (w, workflowId) => {
+        const wf = await constructedWorkflowsStore(w, deps.dataConfig).get(workflowId);
+        const engine = await constructedEngine({ dataConfig: deps.dataConfig, env, audit: deps.audit, providerFor }, w, wf, 'escalation');
+        return engine.runner.listApprovals();
+      },
+      record: async (w, e) => {
+        await openWorkspaceAuditLog(w, deps.dataConfig).append({
+          event: 'approval.escalated',
+          actor: { identityId: 'escalation', kind: 'system' },
+          result: 'succeeded',
+          target: { kind: 'run', id: e.runId },
+          detail: { to: e.to, approvalId: e.approvalId, workflowId: e.workflowId, hours: e.hours },
+        });
+      },
+    },
+    now,
+    force,
+  );
 }

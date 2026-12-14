@@ -1676,6 +1676,59 @@ export const openApiDocument = {
         },
       },
     },
+    '/workspaces/{workspaceId}/constructed-workflows/{workflowId}/approval-policy': {
+      get: {
+        summary: 'Who approves this workflow’s runs, and how (V2; read)',
+        'x-xo-permission': 'read',
+        parameters: [
+          { name: 'workspaceId', in: 'path', required: true, schema: { type: 'string' } },
+          { name: 'workflowId', in: 'path', required: true, schema: { type: 'string' } },
+        ],
+        responses: {
+          '200': { description: '{ policy }' },
+          '401': { description: 'Not signed in' },
+          '404': { description: 'Unknown workflow' },
+        },
+      },
+      put: {
+        summary: 'Set who approves this workflow’s runs, and how (V2; manage, recent sign-in)',
+        description:
+          'Body `{ quorum (1 to 5), approvers?: [identityId], notStarter?, dueHours?, escalateTo? }`. With a quorum, an approval counts only from that many different people who approved what they were shown (the same digest); any one of them may reject. `notStarter`: the person who started a run may not approve it. `dueHours` with `escalateTo`: an approval still waiting is handed to that member once, and they are told. Everyone named must be a member.',
+        'x-xo-permission': 'manage',
+        parameters: [
+          { name: 'workspaceId', in: 'path', required: true, schema: { type: 'string' } },
+          { name: 'workflowId', in: 'path', required: true, schema: { type: 'string' } },
+        ],
+        responses: {
+          '200': { description: '{ policy }' },
+          '400': { description: 'Invalid policy' },
+          '401': { description: 'Not signed in' },
+          '403': { description: 'Your role does not allow this' },
+          '404': { description: 'Unknown workflow' },
+        },
+      },
+    },
+    '/workspaces/{workspaceId}/constructed-workflows/{workflowId}/runs/{runId}/approvals/{approvalId}/assign': {
+      post: {
+        summary: 'Hand a waiting approval to one member, who is told and alone decides it then (V2; review)',
+        description:
+          'Body `{ to }`. Once assigned, only that person or an admin may decide it or hand it on. Recorded as approval.delegated (ids only).',
+        'x-xo-permission': 'review',
+        parameters: [
+          { name: 'workspaceId', in: 'path', required: true, schema: { type: 'string' } },
+          { name: 'workflowId', in: 'path', required: true, schema: { type: 'string' } },
+          { name: 'runId', in: 'path', required: true, schema: { type: 'string' } },
+          { name: 'approvalId', in: 'path', required: true, schema: { type: 'string' } },
+        ],
+        responses: {
+          '200': { description: '{ assignedTo, runId, approvalId }' },
+          '400': { description: 'Not a member' },
+          '401': { description: 'Not signed in' },
+          '403': { description: 'Assigned to someone else' },
+          '404': { description: 'No such approval' },
+        },
+      },
+    },
     '/workspaces/{workspaceId}/databases/plan': {
       post: {
         summary: 'Plan an XO-hosted database from the workspace’s lists (author)',

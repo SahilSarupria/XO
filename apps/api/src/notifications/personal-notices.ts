@@ -21,7 +21,7 @@ export function setNoticeMailer(dataRootDir: string, m: NoticeMailer | undefined
 }
 
 /** The audit events that concern one person, and who (the `detail` field naming them). */
-export const PERSONAL_EVENTS: Readonly<Record<string, string>> = Object.freeze({ 'approval.delegated': 'to' });
+export const PERSONAL_EVENTS: Readonly<Record<string, string>> = Object.freeze({ 'approval.delegated': 'to', 'approval.escalated': 'to' });
 
 export function concerns(entry: { readonly event: string; readonly detail?: Readonly<Record<string, unknown>> }): string | undefined {
   const field = PERSONAL_EVENTS[entry.event];

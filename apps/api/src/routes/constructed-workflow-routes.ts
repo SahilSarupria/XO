@@ -1,3 +1,16 @@
+import { roleOf } from '../workspace/workspace.js';
+import { openWorkspaceAuditLog } from '../audit/workspace-audit-log.js';
+import {
+  addVote,
+  assign,
+  assignmentOf,
+  DEFAULT_POLICY,
+  mayDecide,
+  parsePolicy,
+  readPolicy,
+  votesOf,
+  writePolicy,
+} from '../approvals/approval-policy.js';
 import { averageDocChars, estimatePlan, type DesignEstimate } from '../goals/estimate.js';
 import { loadPrices, priceOf } from '../plans/model-usage.js';
 import { FsSettingsStore } from '../settings/fs-settings-store.js';
@@ -1159,6 +1172,46 @@ export function registerConstructedWorkflowRoutes(
         'what this approval covers has changed since you looked (a draft, a recipient, a file, the sending account or a prepared change); nothing was decided. Open the run again and decide on what it shows now',
       );
     }
+    // V2: who may decide, and how many must approve
+    const policy = await readPolicy(w, dataConfig, wf.workflowId);
+    const assigned = await assignmentOf(w, dataConfig, wf.workflowId, runId, approvalId);
+    const starter = (await recentRuns(planContext(w, reviewerId), wf.workflowId, 500)).find((x) => x.runId === runId)?.by;
+    const allowed = mayDecide(policy, { id: reviewerId, admin: roleOf(w, reviewerId) === 'admin' }, starter, assigned);
+    if (!allowed.ok) {
+      await recordAudit(req, w, dataConfig, {
+        event: 'constructed_workflow.decision_refused',
+        result: 'denied',
+        target: { kind: 'constructed-workflow', id: wf.workflowId },
+        detail: { runId, action: action as string, why: allowed.reason },
+      });
+      throw new XoError(ErrorCode.RUNTIME_PERMISSION_DENIED, allowed.why, { context: { reason: allowed.reason } });
+    }
+    const quorum = policy?.quorum ?? 1;
+    if (action === 'approve' && quorum > 1) {
+      const votes = (await votesOf(w, dataConfig, wf.workflowId, runId, approvalId)).filter((v) => v.digest === digest);
+      if (votes.some((v) => v.by === reviewerId))
+        throw new XoError(ErrorCode.PRECONDITION_FAILED, 'you have already approved this; another person must approve it too', {
+          context: { reason: 'already_voted' },
+        });
+      await addVote(w, dataConfig, wf.workflowId, runId, approvalId, {
+        by: reviewerId,
+        digest: digest as string,
+        at: new Date().toISOString(),
+      });
+      const have = votes.length + 1;
+      if (have < quorum) {
+        await recordAudit(req, w, dataConfig, {
+          event: 'constructed_workflow.vote_recorded',
+          result: 'succeeded',
+          target: { kind: 'constructed-workflow', id: wf.workflowId },
+          detail: { runId, have, need: quorum },
+        });
+        return json(202, {
+          run: await view(w, wf, engine, runId, true),
+          votes: { have, need: quorum, by: [...votes.map((v) => v.by), reviewerId] },
+        });
+      }
+    }
     let r;
     try {
       r = await serially(`cwf:${wf.workflowId}`, () =>
@@ -1185,6 +1238,69 @@ export function registerConstructedWorkflowRoutes(
     // the decision may be on one item of a batch: the view is of the run the item belongs to
     const parent = (await engine.runner.status(runId).catch(() => undefined)) !== undefined ? runId : r.runId;
     return json(200, { run: await view(w, wf, engine, parent, true) });
+  });
+
+  // V2: a workflow's approval policy (a quorum, who may decide, not the starter, a due time and who it escalates to)
+  router.get('/workspaces/:workspaceId/constructed-workflows/:workflowId/approval-policy', async (req) => {
+    const w = await requireOwnedWorkspace(req, workspaceStore);
+    await requirePermission(req, w, 'read', dataConfig);
+    const wf = await constructedWorkflowsStore(w, dataConfig).get(req.params['workflowId'] ?? '');
+    return json(200, { policy: (await readPolicy(w, dataConfig, wf.workflowId)) ?? DEFAULT_POLICY });
+  });
+  router.put('/workspaces/:workspaceId/constructed-workflows/:workflowId/approval-policy', async (req) => {
+    const w = await requireOwnedWorkspace(req, workspaceStore);
+    await requirePermission(req, w, 'manage', dataConfig, { action: 'set who approves a workflow' });
+    await requireRecentAuthentication(req, w, dataConfig, 'set who approves a workflow');
+    const wf = await constructedWorkflowsStore(w, dataConfig).get(req.params['workflowId'] ?? '');
+    const policy = parsePolicy(await body(req), callerIdentityId(req));
+    const members = new Set([w.identityId, ...(w.members ?? []).map((m) => m.identityId)]);
+    for (const id of [...(policy.approvers ?? []), ...(policy.escalateTo !== undefined ? [policy.escalateTo] : [])])
+      if (!members.has(id)) bad(`“${id}” is not a member of this workspace`);
+    await writePolicy(w, dataConfig, wf.workflowId, policy);
+    await recordAudit(req, w, dataConfig, {
+      event: 'constructed_workflow.approval_policy_set',
+      result: 'succeeded',
+      target: { kind: 'constructed-workflow', id: wf.workflowId },
+      detail: {
+        quorum: policy.quorum,
+        approvers: policy.approvers?.length ?? 0,
+        dueHours: policy.dueHours ?? 0,
+        notStarter: policy.notStarter === true,
+      },
+    });
+    return json(200, { policy });
+  });
+  // V2: an approval handed to one person, who is told; only they (or an admin) decide it then
+  router.post('/workspaces/:workspaceId/constructed-workflows/:workflowId/runs/:runId/approvals/:approvalId/assign', async (req) => {
+    const w = await requireOwnedWorkspace(req, workspaceStore);
+    await requirePermission(req, w, 'review', dataConfig, { action: 'hand an approval to someone' });
+    const wf = await constructedWorkflowsStore(w, dataConfig).get(req.params['workflowId'] ?? '');
+    const runId = req.params['runId'] ?? '';
+    const approvalId = req.params['approvalId'] ?? '';
+    const to = (await body(req))['to'];
+    if (typeof to !== 'string' || ![w.identityId, ...(w.members ?? []).map((m) => m.identityId)].includes(to))
+      bad('"to" is a member of this workspace');
+    const by = callerIdentityId(req);
+    const runner = await runnerFor(w, wf, by);
+    if (!(await runner.listApprovals()).some((a) => a.runId === runId && a.approvalId === approvalId))
+      throw new NotFoundError(`no pending approval ${approvalId} on run ${runId}`);
+    const current = await assignmentOf(w, dataConfig, wf.workflowId, runId, approvalId);
+    if (current !== undefined && current.to !== by && roleOf(w, by) !== 'admin')
+      throw new XoError(ErrorCode.RUNTIME_PERMISSION_DENIED, 'only the person it is assigned to, or an admin, may hand it on');
+    await assign(w, dataConfig, wf.workflowId, runId, approvalId, {
+      to: to as string,
+      by,
+      at: new Date().toISOString(),
+      why: 'reassigned',
+    });
+    await openWorkspaceAuditLog(w, dataConfig).append({
+      event: 'approval.delegated',
+      actor: { identityId: by, kind: 'user' },
+      result: 'succeeded',
+      target: { kind: 'run', id: runId },
+      detail: { to: to as string, approvalId, workflowId: wf.workflowId },
+    });
+    return json(200, { assignedTo: to, runId, approvalId });
   });
 
   /**
