@@ -84,7 +84,12 @@ test('V2: a quorum of two, not the starter, reassignment, and escalation after t
       assert.equal((await server.request('GET', `${base}/sandbox`)).json<{ total: number }>().total, 2);
 
       // escalation: a run waiting past four hours is handed to rev-c, who is told
-      await server.request('PUT', `${W}/approval-policy`, { quorum: 1, dueHours: 4, escalateTo: 'rev-c' });
+      await server.request('PUT', `${W}/approval-policy`, {
+        quorum: 1,
+        approvers: ['rev-a', 'rev-b', 'rev-c'],
+        dueHours: 4,
+        escalateTo: 'rev-c',
+      });
       await server.request('POST', `${base}/sources?filename=clients2.csv`, Buffer.from('Client,Email\nMeera Iyer,meera@a.example\n'));
       const run2 = (await server.request('POST', `${W}/runs`, {})).json<{ run: Run }>().run;
       const b = run2.waitingFor[0]!;
@@ -94,6 +99,25 @@ test('V2: a quorum of two, not the starter, reassignment, and escalation after t
         packageTrustPolicy: undefined as never,
       });
       assert.equal(await escalateDue(deps, new Date(Date.now() + 60_000), true), 0, 'not yet due');
+      // V9: the task is in each approver's list with its due time; not in the list of someone who may not decide it
+      type Task = { runId: string; approvalId: string; dueAt?: string; overdue?: boolean; mine: boolean; assignedTo?: string };
+      const tasksOf = async (who: string | undefined) =>
+        (await server.request('GET', `${base}/tasks`, undefined, who === undefined ? undefined : key[who])).json<{ tasks: Task[] }>().tasks;
+      const ta = (await tasksOf('rev-a')).find((t) => t.approvalId === b.approvalId);
+      assert.ok(ta !== undefined && ta.dueAt !== undefined && ta.overdue === false && ta.mine === false, JSON.stringify(ta));
+      assert.equal((await tasksOf(undefined)).length, 0, 'the owner is not an approver');
+      // V9: three quarters of the way to the due time, each approver is reminded, once
+      await escalateDue(deps, new Date(Date.now() + 3.5 * 3_600_000), true);
+      await escalateDue(deps, new Date(Date.now() + 3.6 * 3_600_000), true);
+      const reminded = (await server.request('GET', `${base}/audit/events?event=approval.reminded`)).json<{
+        entries: { detail?: { to?: string } }[];
+      }>();
+      const toWhom = reminded.events.map((e) => e.detail?.to).sort();
+      assert.deepEqual(toWhom, ['rev-a', 'rev-b', 'rev-c']);
+      const remindedA = (await server.request('GET', `${base}/notifications`, undefined, key['rev-a'])).json<{
+        notifications: { kind: string }[];
+      }>();
+      assert.ok(remindedA.notifications.some((n) => n.kind === 'assigned_to_you'));
       assert.equal(await escalateDue(deps, new Date(Date.now() + 5 * 3_600_000), true), 1);
       assert.equal(await escalateDue(deps, new Date(Date.now() + 6 * 3_600_000), true), 0, 'once');
       const theirs = (await server.request('GET', `${base}/notifications`, undefined, key['rev-c'])).json<{
@@ -103,6 +127,10 @@ test('V2: a quorum of two, not the starter, reassignment, and escalation after t
       const other = await decideAs('rev-a', b);
       assert.equal(other.status, 403, 'assigned to rev-c now');
       assert.match(other.bodyText, /assigned to someone else/);
+      // V9: once escalated, it is rev-c's task first, and gone from rev-a's list
+      const tc = (await tasksOf('rev-c'))[0]!;
+      assert.deepEqual([tc.approvalId, tc.mine, tc.assignedTo], [b.approvalId, true, 'rev-c']);
+      assert.equal((await tasksOf('rev-a')).length, 0);
 
       // rev-c hands it on to rev-b, who decides it
       const handed = await server.request('POST', `${W}/runs/${b.runId}/approvals/${b.approvalId}/assign`, { to: 'rev-b' }, key['rev-c']);

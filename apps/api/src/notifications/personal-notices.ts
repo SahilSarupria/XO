@@ -21,7 +21,12 @@ export function setNoticeMailer(dataRootDir: string, m: NoticeMailer | undefined
 }
 
 /** The audit events that concern one person, and who (the `detail` field naming them). */
-export const PERSONAL_EVENTS: Readonly<Record<string, string>> = Object.freeze({ 'approval.delegated': 'to', 'approval.escalated': 'to' });
+export const PERSONAL_EVENTS: Readonly<Record<string, string>> = Object.freeze({
+  'approval.delegated': 'to',
+  'approval.escalated': 'to',
+  // V9: three quarters of the way to an approval's due time, the person who has it is reminded
+  'approval.reminded': 'to',
+});
 
 export function concerns(entry: { readonly event: string; readonly detail?: Readonly<Record<string, unknown>> }): string | undefined {
   const field = PERSONAL_EVENTS[entry.event];
@@ -43,6 +48,23 @@ export async function mailPersonalNotice(
   if (person?.email === undefined) return false;
   const where = (w.workspaceName ?? 'a workspace').replace(/[\r\n]+/g, ' ').slice(0, 120);
   const link = m.publicBaseUrl !== undefined ? `${m.publicBaseUrl.replace(/\/+$/, '')}/workspaces/${w.workspaceId}/inbox` : undefined;
+  if (entry.event === 'approval.reminded') {
+    const due = typeof entry.detail?.['dueAt'] === 'string' ? new Date(entry.detail['dueAt']) : undefined;
+    await m.mail.send({
+      to: person.email,
+      subject: `An approval waiting for you in ${where} is due soon`,
+      text: [
+        `A step waiting for your decision in "${where}" is due${due !== undefined && !Number.isNaN(due.getTime()) ? ` at ${due.toISOString().slice(0, 16).replace('T', ' ')} UTC` : ' soon'}.`,
+        '',
+        link !== undefined
+          ? `Open your inbox to decide it, from a computer or a phone: ${link}`
+          : 'Open XO and look in your inbox to decide it.',
+        '',
+        'If it is not decided by then, it goes to the person your workspace names for overdue approvals.',
+      ].join('\n'),
+    });
+    return true;
+  }
   await m.mail.send({
     to: person.email,
     subject: `A step is waiting for you in ${where}`,

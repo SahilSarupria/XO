@@ -1719,6 +1719,22 @@ export const openApiDocument = {
         },
       },
     },
+    '/workspaces/{workspaceId}/tasks': {
+      get: {
+        summary:
+          'The caller’s tasks: every approval they may decide now, with who has it and when it is due, theirs and the soonest first (V9; read)',
+        'x-xo-permission': 'read',
+        parameters: [{ name: 'workspaceId', in: 'path', required: true, schema: { type: 'string' } }],
+        responses: {
+          '200': {
+            description:
+              '{ tasks: [{ kind, workflowId, workflow, runId, approvalId, summary, requestedAt, dueAt?, overdue?, assignedTo?, escalated?, mine }] }',
+          },
+          '401': { description: 'Not signed in' },
+          '404': { description: 'Unknown workspace' },
+        },
+      },
+    },
     '/workspaces/{workspaceId}/xo-quality': {
       get: {
         summary: 'How each installed XO does in production: 30-day agreement, override and abstention rates, and drops (X11; read)',

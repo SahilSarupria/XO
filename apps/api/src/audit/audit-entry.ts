@@ -227,6 +227,7 @@ export const AUDIT_EVENTS = [
   'constructed_workflow.upgraded',
   'signing_key.registered',
   'signing_key.revoked',
+  'approval.reminded',
   'xo.quality_dropped',
   // S4: the organization's own key was installed (or supplied again), revoked, or every data key was rotated (ids only)
   'organization.key_installed',

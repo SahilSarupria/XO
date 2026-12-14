@@ -975,6 +975,15 @@ export async function escalateDue(deps: SchedulerDeps, now: Date, force = false)
           detail: { to: e.to, approvalId: e.approvalId, workflowId: e.workflowId, hours: e.hours },
         });
       },
+      remind: async (w, e) => {
+        await openWorkspaceAuditLog(w, deps.dataConfig).append({
+          event: 'approval.reminded',
+          actor: { identityId: 'reminder', kind: 'system' },
+          result: 'succeeded',
+          target: { kind: 'run', id: e.runId },
+          detail: { to: e.to, approvalId: e.approvalId, workflowId: e.workflowId, dueAt: e.dueAt },
+        });
+      },
     },
     now,
     force,

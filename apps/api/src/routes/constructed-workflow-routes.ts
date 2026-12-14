@@ -1381,6 +1381,49 @@ export function registerConstructedWorkflowRoutes(
     return json(200, { workflowId: wf.workflowId, package: report.package, from: report.from, to: report.to, digest: next.digest });
   });
 
+  // V9: the caller's tasks: every approval they may decide now, with who has it and when it is due, soonest first
+  router.get('/workspaces/:workspaceId/tasks', async (req) => {
+    const w = await requireOwnedWorkspace(req, workspaceStore);
+    await requirePermission(req, w, 'read', dataConfig);
+    const me = callerIdentityId(req);
+    const admin = roleOf(w, me) === 'admin';
+    const tasks: Record<string, unknown>[] = [];
+    for (const wf of await constructedWorkflowsStore(w, dataConfig).list()) {
+      const engine = await engineFor(w, wf, me, { id: me });
+      const pending = await engine.runner.listApprovals();
+      if (pending.length === 0) continue;
+      const policy = await readPolicy(w, dataConfig, wf.workflowId);
+      const runs = await recentRuns(planContext(w, me), wf.workflowId, 500);
+      for (const a of pending) {
+        const assigned = await assignmentOf(w, dataConfig, wf.workflowId, a.runId, a.approvalId);
+        const starter = runs.find((x) => x.runId === a.runId)?.by;
+        if (!mayDecide(policy, { id: me, admin }, starter, assigned).ok) continue;
+        const dueAt =
+          policy?.dueHours !== undefined ? new Date(Date.parse(a.requestedAt) + policy.dueHours * 3_600_000).toISOString() : undefined;
+        tasks.push({
+          kind: 'approval',
+          workflowId: wf.workflowId,
+          workflow: wf.name,
+          runId: a.runId,
+          approvalId: a.approvalId,
+          summary: a.summary,
+          requestedAt: a.requestedAt,
+          ...(dueAt !== undefined ? { dueAt, overdue: dueAt < new Date().toISOString() } : {}),
+          ...(assigned !== undefined ? { assignedTo: assigned.to, escalated: assigned.why === 'escalated' } : {}),
+          mine: assigned?.to === me,
+        });
+      }
+    }
+    // assigned to me first, then by due time (none last), then oldest first
+    tasks.sort(
+      (x, y) =>
+        Number(y['mine']) - Number(x['mine']) ||
+        String(x['dueAt'] ?? '9999').localeCompare(String(y['dueAt'] ?? '9999')) ||
+        String(x['requestedAt']).localeCompare(String(y['requestedAt'])),
+    );
+    return json(200, { tasks });
+  });
+
   // X11: each XO's quality in production
   router.get('/workspaces/:workspaceId/xo-quality', async (req) => {
     const w = await requireOwnedWorkspace(req, workspaceStore);

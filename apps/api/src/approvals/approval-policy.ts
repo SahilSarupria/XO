@@ -194,6 +194,11 @@ export async function escalateOverdueApprovals(
       w: WorkspaceRecord,
       e: { runId: string; approvalId: string; workflowId: string; to: string; hours: number },
     ) => Promise<void>;
+    /** V9: a reminder to the person who has it (or each approver) when three quarters of its time has gone. */
+    readonly remind?: (
+      w: WorkspaceRecord,
+      e: { runId: string; approvalId: string; workflowId: string; to: string; dueAt: string },
+    ) => Promise<void>;
   },
   now: Date,
   force = false,
@@ -208,6 +213,23 @@ export async function escalateOverdueApprovals(
       if (p?.dueHours === undefined || p.escalateTo === undefined) continue;
       for (const a of await deps.pending(w, wf.workflowId).catch(() => [])) {
         const hours = (now.getTime() - Date.parse(a.requestedAt)) / 3_600_000;
+        if (hours >= p.dueHours * 0.75 && hours < p.dueHours && deps.remind !== undefined) {
+          // V9: once, three quarters of the way to its due time
+          const marker = join(dirOf(w, deps.dataConfig, wf.workflowId), `${key(a.runId, a.approvalId)}.reminded`);
+          const had = await readFile(marker, 'utf8').then(
+            () => true,
+            () => false,
+          );
+          if (!had) {
+            const holder = await assignmentOf(w, deps.dataConfig, wf.workflowId, a.runId, a.approvalId);
+            const to = holder !== undefined ? [holder.to] : (p.approvers ?? []);
+            const dueAt = new Date(Date.parse(a.requestedAt) + p.dueHours * 3_600_000).toISOString();
+            for (const t of to) await deps.remind(w, { runId: a.runId, approvalId: a.approvalId, workflowId: wf.workflowId, to: t, dueAt });
+            await mkdir(dirOf(w, deps.dataConfig, wf.workflowId), { recursive: true });
+            await writeFile(marker, now.toISOString());
+          }
+          continue;
+        }
         if (!(hours >= p.dueHours)) continue;
         const current = await assignmentOf(w, deps.dataConfig, wf.workflowId, a.runId, a.approvalId);
         if (current?.why === 'escalated') continue;
