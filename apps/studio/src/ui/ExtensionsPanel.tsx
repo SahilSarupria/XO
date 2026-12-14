@@ -325,17 +325,40 @@ export function LedgerView(props: {
               </Button>
             ))}
           </div>
-          <div className="stack">
-            {d.tiles.map((t, i) => (
-              <Tile
-                key={`${t.title}-${i}`}
-                tile={t}
-                currency={d.currency}
-                partial={partial}
-                onOpen={(title, ids) => setEvidence({ title, ids })}
-              />
-            ))}
-          </div>
+          {d.tiles.every(emptyTile) ? (
+            <p className="desk-note">
+              Nothing recorded yet. Payments and what is owed show here once XO records a document in this workflow.
+            </p>
+          ) : (
+            <>
+              <div className="dash-metrics">
+                {d.tiles
+                  .filter((t) => t.kind === 'metric')
+                  .map((t, i) => (
+                    <Tile
+                      key={`${t.title}-${i}`}
+                      tile={t}
+                      currency={d.currency}
+                      partial={partial}
+                      onOpen={(title, ids) => setEvidence({ title, ids })}
+                    />
+                  ))}
+              </div>
+              <div className="stack">
+                {d.tiles
+                  .filter((t) => t.kind !== 'metric')
+                  .map((t, i) => (
+                    <Tile
+                      key={`${t.title}-${i}`}
+                      tile={t}
+                      currency={d.currency}
+                      partial={partial}
+                      onOpen={(title, ids) => setEvidence({ title, ids })}
+                    />
+                  ))}
+              </div>
+            </>
+          )}
           {evidence !== undefined ? (
             <Evidence
               workspaceId={ws}
@@ -355,15 +378,17 @@ export function LedgerView(props: {
       {show('waiting') ? (
         <section className="stack" aria-labelledby="exc-h">
           <h4 id="exc-h">{props.section === undefined ? 'Waiting for a person' : 'Payments XO could not match'}</h4>
-          <MatchAgain
-            workspaceId={ws}
-            ledgerId={ledgerId}
-            onChanged={() => {
-              exceptions.reload();
-              dash.reload();
-              props.onChanged?.();
-            }}
-          />
+          {(loadedValue(exceptions.state) ?? []).length > 0 ? (
+            <MatchAgain
+              workspaceId={ws}
+              ledgerId={ledgerId}
+              onChanged={() => {
+                exceptions.reload();
+                dash.reload();
+                props.onChanged?.();
+              }}
+            />
+          ) : null}
           {(loadedValue(exceptions.state) ?? []).length === 0 && exceptions.state.phase === 'ready' ? (
             <p className="muted small">Nothing waits for a person.</p>
           ) : null}
@@ -528,11 +553,15 @@ function Evidence(props: {
   );
 }
 
+/** A tile with nothing in it: a zero from no items, no bars, no rows. */
+const emptyTile = (t: TileView) =>
+  t.kind === 'metric' ? t.value === 0 && t.count === 0 : t.kind === 'bars' ? t.bars.length === 0 : t.rows.length === 0;
+
 function Tile(props: { tile: TileView; currency: string; partial?: boolean; onOpen: (title: string, ids: readonly string[]) => void }) {
   const t = props.tile;
   if (t.kind === 'metric')
     return (
-      <div className="card stack" aria-label={t.title}>
+      <div className="dash-metric" aria-label={t.title}>
         <span className="muted small">{t.title}</span>
         {/* a zero over a partial intake is not a result: it says nothing was recorded yet, never "0" */}
         {props.partial === true && t.value === 0 && t.count === 0 ? (

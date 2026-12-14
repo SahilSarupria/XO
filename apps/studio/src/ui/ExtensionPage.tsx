@@ -17,6 +17,7 @@ import { RememberedLayouts } from './Understanding';
 import { StepsAndApprovals } from './StepsAndApprovals';
 import { STATE_LABEL, STATE_TONE, WorkflowLifecycle } from './WorkflowLifecycle';
 import { DeskProgress } from './DeskProgress';
+import { Icon } from './icons';
 
 /** A goal as written, as a sentence: capital first, full stop last. */
 const sentence = (t: string) => {
@@ -172,7 +173,9 @@ export function ExtensionPage(props: {
   // an XO without document understanding still has the workflow's payments, follow-ups and setup
   const unread = detail.state.phase === 'error' && detail.state.problem.kind === 'not_found';
   // a workflow that reconciles opens on where each party stands; one that tracks payments opens on its payments
-  const tab: Tab = chosen ?? (rec !== undefined ? 'overview' : 'payments');
+  // ... unless nothing is reconciled yet and something waits for a person: then it opens on what needs you
+  const tab: Tab =
+    chosen ?? (s.needs > 0 && (rec === undefined || s.reported === 0) ? 'needs' : rec !== undefined ? 'overview' : 'payments');
   const payments = { id: 'payments' as const, label: 'Payments' };
   const tabs: { id: Tab; label: string; count?: number; tone?: 'xo' }[] = [
     ...(rec !== undefined ? [{ id: 'overview' as const, label: `By ${rec.partyLabel.toLowerCase()}` }] : [payments]),
@@ -192,7 +195,7 @@ export function ExtensionPage(props: {
   return (
     <div className="desk" aria-label={e.name}>
       <button type="button" className="desk-back" onClick={props.onBack}>
-        Back to workflows
+        <Icon name="back" size={16} /> Workflows
       </button>
       <header className="desk-head">
         <div>

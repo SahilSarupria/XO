@@ -282,7 +282,11 @@ export function NeedsPanel(props: {
 }) {
   const d = props.d;
   const rec = d.reconciliation;
-  const gaps = d.coverage.gaps.filter((g) => g.kind !== 'awaiting_reference' && g.kind !== 'awaiting_confirmation');
+  // a document XO already asks about above is not listed again below
+  const asked = new Set(d.questions.map((q) => q.sourceId));
+  const gaps = d.coverage.gaps.filter(
+    (g) => g.kind !== 'awaiting_reference' && g.kind !== 'awaiting_confirmation' && !asked.has(g.sourceId),
+  );
   const nothing =
     gaps.length === 0 && d.questions.length === 0 && rec?.relationship.status !== 'awaiting_confirmation' && rec?.tolerance === undefined;
   return (

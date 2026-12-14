@@ -10,6 +10,19 @@ import { Button, ProblemNotice, Skeleton, formatWhen, loadedValue, useLoad } fro
 import { useSession } from './session';
 
 const day = (d: Date) => d.toISOString().slice(0, 10);
+/** The periods people ask about most, one click each; any other period is typed below them. */
+const PRESETS: readonly { label: string; range: (now: Date) => { from: string; asOf: string } }[] = [
+  { label: 'Last 7 days', range: (n) => ({ from: day(new Date(n.getTime() - 7 * 86_400_000)), asOf: day(n) }) },
+  { label: 'Last 28 days', range: (n) => ({ from: day(new Date(n.getTime() - 28 * 86_400_000)), asOf: day(n) }) },
+  { label: 'This month', range: (n) => ({ from: day(new Date(Date.UTC(n.getUTCFullYear(), n.getUTCMonth(), 1))), asOf: day(n) }) },
+  {
+    label: 'Last month',
+    range: (n) => ({
+      from: day(new Date(Date.UTC(n.getUTCFullYear(), n.getUTCMonth() - 1, 1))),
+      asOf: day(new Date(Date.UTC(n.getUTCFullYear(), n.getUTCMonth(), 0))),
+    }),
+  },
+];
 const pct = (n: number | null) => (n === null ? 'not measured' : `${Math.round(n * 100)}%`);
 const minutes = (n: number) => (n < 90 ? `${Math.round(n)} min` : `${(n / 60).toFixed(1)} h`);
 const CHANNEL_WORDS: Readonly<Record<string, string>> = {
@@ -62,8 +75,29 @@ export function DeskProgress(props: { workspaceId: string; ledgerId: string }) {
           <p className="desk-lede">Worked out from what this workflow recorded in the period, never from estimates alone.</p>
         </div>
       </div>
+      <div className="dp-presets" role="group" aria-label="Quick periods">
+        {PRESETS.map((p) => {
+          const r = p.range(new Date());
+          const on = period.from === r.from && period.asOf === r.asOf;
+          return (
+            <button
+              key={p.label}
+              type="button"
+              className="dp-preset"
+              aria-pressed={on}
+              onClick={() => {
+                setFrom(r.from);
+                setAsOf(r.asOf);
+                setPeriod(r);
+              }}
+            >
+              {p.label}
+            </button>
+          );
+        })}
+      </div>
       <form
-        className="row"
+        className="row dp-range"
         aria-label="Period"
         onSubmit={(e) => {
           e.preventDefault();

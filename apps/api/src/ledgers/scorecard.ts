@@ -79,7 +79,7 @@ export function scorecard(i: ScorecardInputs): Criterion[] {
       value: undoneByPerson,
       met: undoneByPerson === 0,
       basis:
-        'Matches a person undid in the period. The blind month is measured by the reconciliation evaluation on the labelled set (`npm run eval -- --set reconciliation=<dir>`).',
+        'Matches a person undid in the period. The blind month is measured separately, by the reconciliation evaluation on a labelled month.',
     },
     notMeasured(
       3,

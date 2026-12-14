@@ -9,7 +9,6 @@ import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { openApiDocument } from '../../../api/src/openapi';
 
-const CONNECT = '/connect/';
 const CLIENT = readFileSync(fileURLToPath(new URL('../../src/platform/client.ts', import.meta.url)), 'utf8');
 const shape = (path: string): string =>
   path
@@ -59,17 +58,10 @@ describe('Studio client against the API document', () => {
 
   it('every route the client calls is documented with that method', () => {
     const missing = found
-      .filter((c) => !c.path.startsWith('{}') && !c.path.startsWith(CONNECT))
+      .filter((c) => !c.path.startsWith('{}'))
       .filter((c) => !matches(c))
       .map((c) => `${c.method} ${c.path}`)
       .filter((v, i, a) => a.indexOf(v) === i);
     expect(missing).toEqual([]);
-  });
-
-  it('knows the one part of the API that is served but not yet in the document: Connect (/connect/...)', () => {
-    // Recorded in the readiness report as an API item. When Connect is documented this fails, so the exception is removed.
-    const connect = found.filter((c) => c.path.startsWith(CONNECT));
-    expect(connect.length).toBeGreaterThan(0);
-    expect(connect.every((c) => !matches(c))).toBe(true);
   });
 });

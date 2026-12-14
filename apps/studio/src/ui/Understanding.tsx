@@ -21,6 +21,7 @@ import {
   type QuestionView,
   type ResultView,
 } from '../platform/wire-understanding';
+import { Disclosure } from './kit';
 import { Badge, Button, ProblemNotice, Skeleton, formatWhen, loadedValue, useLoad } from './primitives';
 import { useSession } from './session';
 
@@ -216,12 +217,12 @@ export function Question(props: {
 }) {
   const q = props.question;
   return (
-    <article className="card stack" aria-label={q.filename}>
+    <article className="card stack q-card" aria-label={q.filename}>
       <div className="row">
-        <strong>{q.filename}</strong>
+        <h4 className="q-file">{q.filename}</h4>
         {q.kind === 'drift' ? <Badge tone="warning">Layout changed</Badge> : null}
       </div>
-      <p className="small">{q.why}</p>
+      <p className="small muted">{q.why}</p>
       {q.proposals.slice(0, 3).map((p, i) => (
         <Proposal
           key={p.schemaId}
@@ -233,9 +234,11 @@ export function Question(props: {
           {...(props.roles !== undefined ? { roles: props.roles } : {})}
         />
       ))}
-      <Button variant="quiet" pending={props.busy === `${q.sourceId}:aside`} onClick={props.onSetAside}>
-        It does not belong here
-      </Button>
+      <div className="q-foot">
+        <Button variant="quiet" pending={props.busy === `${q.sourceId}:aside`} onClick={props.onSetAside}>
+          It does not belong here
+        </Button>
+      </div>
     </article>
   );
 }
@@ -275,10 +278,10 @@ function Proposal(props: {
     return out;
   };
   return (
-    <div className="stack">
-      <div className="row">
-        <span>
-          {props.first ? 'Most likely' : 'Or'}: <strong>{p.label}</strong>
+    <div className="q-proposal" data-first={props.first || undefined}>
+      <div className="q-proposal-head">
+        <span className="q-proposal-title">
+          <span className="muted">{props.first ? 'Most likely' : 'Or'}</span> <strong>{p.label}</strong>
         </span>
         {p.strength === 'strong' ? <Badge tone="success">Strong match</Badge> : null}
         {props.roles?.reference === p.schemaId ? <Badge tone="accent">What the others are checked against</Badge> : null}
@@ -298,18 +301,13 @@ function Proposal(props: {
           </Button>
         ) : null}
       </div>
-      {p.description !== undefined ? <p className="small">{p.description}</p> : null}
-      <ul className="small muted">
-        {p.evidence.slice(0, 4).map((e) => (
-          <li key={e}>{e}</li>
-        ))}
-      </ul>
+      {p.description !== undefined ? <p className="small muted">{p.description}</p> : null}
       {p.missing.length > 0 && !choosing ? (
         <p className="small">
           It would still need: {p.missing.join(', ')}.{canChoose ? ' Choose the columns yourself to say where they are.' : ''}
         </p>
       ) : null}
-      <table className="small" aria-label={choosing ? `Columns for ${p.label}` : undefined}>
+      <table className="q-map" aria-label={choosing ? `Columns for ${p.label}` : undefined}>
         <thead>
           <tr>
             <th>Reads</th>
@@ -370,6 +368,15 @@ function Proposal(props: {
             <span className="small muted">Still to choose: {missingRequired.map((c) => c.label).join(', ')}.</span>
           ) : null}
         </div>
+      ) : null}
+      {p.evidence.length > 0 ? (
+        <Disclosure summary="Why XO thinks so">
+          <ul className="small muted">
+            {p.evidence.slice(0, 4).map((e) => (
+              <li key={e}>{e}</li>
+            ))}
+          </ul>
+        </Disclosure>
       ) : null}
     </div>
   );

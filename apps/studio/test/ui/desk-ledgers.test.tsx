@@ -61,7 +61,10 @@ function deskApi() {
       dashVersion += 1;
       return reply(200, { version: dashVersion });
     }
-    if (path === L && method === 'GET') return reply(200, { exceptions: [] });
+    if (path === L && method === 'GET')
+      return reply(200, {
+        exceptions: [{ id: 'exc_1', kind: 'unmatched_received', detail: 'A credit of 2,500 quotes no reference', receivedId: 'rcv_9' }],
+      });
     if (path === `${L}/match` && method === 'POST') return reply(200, { matched: 2, exceptions: 0 });
     if (path === `${L}/suggestions`) return reply(200, { suggestions: [] });
     if (path === '/workspaces/w1/credentials') return reply(200, { credentials: [] });

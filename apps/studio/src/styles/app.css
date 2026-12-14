@@ -2902,3 +2902,36 @@ html[data-bottom-bar='on'] .cmdbar-kbd {
   padding-top: var(--s-5);
   border-top: 1px solid var(--border);
 }
+
+/* How it is going: quick periods as chips, a custom period beside them. */
+.dp-presets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s-2);
+}
+.dp-preset {
+  padding: var(--s-1) var(--s-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: var(--text-2);
+  font: inherit;
+  font-size: var(--fs-13);
+  cursor: pointer;
+}
+.dp-preset:hover {
+  color: var(--text-1);
+  border-color: var(--border-strong);
+}
+.dp-preset[aria-pressed='true'] {
+  border-color: var(--accent);
+  background: var(--accent-wash);
+  color: var(--text-1);
+}
+.dp-preset:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+.dp-range {
+  align-items: flex-end;
+}

@@ -258,6 +258,9 @@
 /* ---- workflow page ----------------------------------------------------------------------------------------------------- */
 
 .desk-back {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s-1);
   background: none;
   border: 0;
   padding: 0;
@@ -289,6 +292,10 @@
   gap: var(--s-1);
   border-bottom: 1px solid var(--border);
   overflow-x: auto;
+  scrollbar-width: none;
+}
+.desk-tabs::-webkit-scrollbar {
+  display: none;
 }
 .desk-tab {
   background: none;
@@ -296,6 +303,7 @@
   border-bottom: 2px solid transparent;
   color: var(--text-2);
   font: inherit;
+  font-size: var(--fs-14);
   font-weight: var(--fw-medium);
   padding: var(--s-3) var(--s-3);
   cursor: pointer;
@@ -910,4 +918,82 @@
   .desk-trend-n {
     text-align: left;
   }
+}
+
+/* XO asks what a document is: each proposal a block of its own, the likeliest one marked; the columns it reads as a plain table. */
+.q-card {
+  gap: var(--s-3);
+}
+.q-file {
+  margin: 0;
+  font-size: var(--fs-16);
+}
+.q-card > p {
+  margin: 0;
+}
+.q-proposal {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-2);
+  padding: var(--s-3) var(--s-4);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface-2);
+}
+.q-proposal[data-first] {
+  border-color: var(--border-strong);
+}
+.q-proposal > p {
+  margin: 0;
+}
+.q-proposal-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s-2) var(--s-3);
+}
+.q-proposal-title {
+  margin-right: auto;
+}
+.q-map {
+  width: 100%;
+  max-width: 40rem;
+  border-collapse: collapse;
+  font-size: var(--fs-14);
+}
+.q-map th {
+  padding: 0 var(--s-3) var(--s-1) 0;
+  text-align: left;
+  font-size: var(--fs-12);
+  font-weight: var(--fw-medium);
+  color: var(--text-2);
+}
+.q-map td {
+  padding: var(--s-1) var(--s-3) var(--s-1) 0;
+  border-top: 1px solid var(--border);
+}
+.q-foot {
+  display: flex;
+  justify-content: flex-start;
+}
+
+/* A desk's dashboard: its numbers side by side, then its lists and charts at full width. */
+.dash-metrics {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
+  gap: var(--s-3);
+}
+.dash-metric {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--s-1);
+  padding: var(--s-3) var(--s-4);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface-1);
+}
+.dash-metric > strong {
+  font-size: var(--fs-20);
+  font-variant-numeric: tabular-nums;
 }

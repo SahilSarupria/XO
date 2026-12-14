@@ -170,7 +170,7 @@ describe('what XO understood', () => {
     // the dashboard's zero over a partial intake is not shown as ₹0
     await user.click(await screen.findByRole('tab', { name: 'Payments' }));
     const dash = within(await screen.findByRole('region', { name: 'Dashboard' }));
-    expect(await dash.findByText('— nothing recorded yet')).toBeInTheDocument();
+    expect(await dash.findByText(/Nothing recorded yet/)).toBeInTheDocument();
     expect(dash.queryByText('₹0')).not.toBeInTheDocument();
 
     // the gaps, why, and what to do next
