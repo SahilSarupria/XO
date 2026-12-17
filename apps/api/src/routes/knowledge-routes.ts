@@ -17,6 +17,8 @@ import {
   deriveClaimsFromText,
   executableKnowledge,
   isKnowledgeStoreEmpty,
+  KNOWLEDGE_SCHEMA_VERSION,
+  migrateKnowledgeSchema,
   reconcileXoirGraph,
   validatePackArtifact,
   type ChangeOperation,
@@ -95,18 +97,104 @@ export function forgetKnowledgeStore(workspaceId: string): void {
   for (const k of [...stores.keys()]) if (k.endsWith(`:${workspaceId}`)) stores.delete(k);
 }
 
-function driverFor(kind: 'sqlite' | 'postgres', target: string): Promise<SqlDriver> {
+/** O3: connections each process keeps to the knowledge database when `XO_KNOWLEDGE_DATABASE_POOL` is not set. */
+export const DEFAULT_KNOWLEDGE_POOL = 10;
+
+/**
+ * O3: the PostgreSQL pool. A request waits at most 10 s for a connection, then fails with the database's reason instead of hanging.
+ * An idle connection the database drops (a restart, a failover) is discarded by the pool and the next query opens a new one; the
+ * pool's `error` event is handled here, because unhandled it would end the process. Idle pools do not keep a process alive (the
+ * server's socket does), so commands and test processes exit when their work is done.
+ */
+function knowledgePool(url: string, size: number): pg.Pool {
+  const pool = new pg.Pool({
+    connectionString: url,
+    max: size,
+    connectionTimeoutMillis: 10_000,
+    idleTimeoutMillis: 30_000,
+    allowExitOnIdle: true,
+    application_name: 'xo',
+  });
+  pool.on('error', () => undefined);
+  return pool;
+}
+
+function driverFor(kind: 'sqlite' | 'postgres', target: string, poolSize = DEFAULT_KNOWLEDGE_POOL): Promise<SqlDriver> {
   const key = `${kind}:${target}`;
   let d = drivers.get(key);
   if (d === undefined) {
     d =
       kind === 'sqlite'
         ? mkdir(dirname(target), { recursive: true }).then(() => sqliteDriver(target))
-        : Promise.resolve(postgresDriver(new pg.Pool({ connectionString: target, max: 10 }), { ownsPool: true }));
+        : Promise.resolve(postgresDriver(knowledgePool(target, poolSize), { ownsPool: true }));
     d.catch(() => drivers.delete(key));
     drivers.set(key, d);
   }
   return d;
+}
+
+type KnowledgeStoreConfig = NonNullable<WorkspaceDataConfig['knowledgeStore']>;
+
+/** The database's own words for a failure, never the connection string (it holds the password). */
+function databaseReason(cause: unknown, url: string): string {
+  const message = cause instanceof Error ? cause.message : String(cause);
+  return (message.split(url).join('<XO_KNOWLEDGE_DATABASE_URL>') || 'unknown error').slice(0, 300);
+}
+
+/**
+ * O3: start-up with `XO_KNOWLEDGE_STORE=postgres`. The database is reached and its schema created or upgraded (under the schema
+ * lock, so many instances may start at once) before the instance takes a request; one it cannot use stops start-up with the reason.
+ */
+export async function prepareKnowledgeStore(config: KnowledgeStoreConfig): Promise<void> {
+  if (config.kind !== 'postgres') return;
+  const url = config.url ?? '';
+  try {
+    await migrateKnowledgeSchema(await driverFor('postgres', url, config.poolSize));
+  } catch (cause) {
+    throw new Error(`the knowledge database (XO_KNOWLEDGE_DATABASE_URL) cannot be used: ${databaseReason(cause, url)}`);
+  }
+}
+
+/**
+ * O3: the `knowledge-store` readiness check (PostgreSQL only; SQLite lives in the data folder the `storage` check covers). The
+ * database answers within `timeoutMs` and holds the schema this build writes.
+ */
+export async function knowledgeStoreCheck(
+  config: KnowledgeStoreConfig,
+  timeoutMs = 3000,
+): Promise<{ name: string; ok: boolean; detail?: string }> {
+  const url = config.url ?? '';
+  let timer: NodeJS.Timeout | undefined;
+  try {
+    const driver = await driverFor('postgres', url, config.poolSize);
+    const rows = await Promise.race([
+      driver.query<{ version: number | string }>('SELECT version FROM kb_schema'),
+      new Promise<never>((_, reject) => {
+        timer = setTimeout(() => reject(new Error(`no answer within ${timeoutMs / 1000} s`)), timeoutMs);
+        timer.unref();
+      }),
+    ]);
+    const version = rows.length === 0 ? 0 : Number(rows[0]!.version);
+    return version === KNOWLEDGE_SCHEMA_VERSION
+      ? { name: 'knowledge-store', ok: true, detail: `PostgreSQL answers, schema ${version}` }
+      : {
+          name: 'knowledge-store',
+          ok: false,
+          detail: `the knowledge database is at schema ${version}, this XO writes ${KNOWLEDGE_SCHEMA_VERSION}`,
+        };
+  } catch (cause) {
+    return { name: 'knowledge-store', ok: false, detail: `PostgreSQL: ${databaseReason(cause, url)}` };
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+/** O3: closes this process's knowledge databases (the instance's `stop()`); a later request opens them again. */
+export async function closeKnowledgeStores(): Promise<void> {
+  stores.clear();
+  const open = [...drivers.values()];
+  drivers.clear();
+  for (const d of open) await d.then((driver) => driver.close()).catch(() => undefined);
 }
 
 /**
@@ -147,7 +235,7 @@ export async function workspaceKnowledgeStore(workspace: WorkspaceRecord, config
   const key = `${kind}:${target}:${workspace.workspaceId}`;
   let s = stores.get(key);
   if (s === undefined) {
-    s = driverFor(kind, target)
+    s = driverFor(kind, target, config.knowledgeStore?.poolSize)
       .then((driver) => SqlKnowledgeStore.open(driver, workspace.workspaceId))
       .then(async (store) => {
         await importLegacyFileKnowledge(join(config.dataRootDir, workspace.workspaceId, 'knowledge'), store, kind);

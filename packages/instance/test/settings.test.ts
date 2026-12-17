@@ -149,6 +149,21 @@ test('an empty value means unset, as everywhere in XO: not checked, and filled f
   assert.equal(r.env['API_KEYS_DIR'], '/srv/xo/api-keys');
 });
 
+test('O3: an empty environment value does not hide the config file or the secrets file (compose passes ${X:-} through as "")', () => {
+  const r = resolveSettings(
+    { XO_TRUST_MODE: 'development', XO_KNOWLEDGE_STORE: 'postgres', XO_KNOWLEDGE_DATABASE_URL: '', XO_LOG_LEVEL: '' },
+    {
+      joinPath: (...p) => p.join('/'),
+      configFile: { path: '/srv/xo.env', text: 'XO_LOG_LEVEL=warn\n' },
+      secrets: { XO_KNOWLEDGE_DATABASE_URL: 'postgres://xo:pw@db:5432/xo' },
+    },
+  );
+  assert.deepEqual(r.errors, []);
+  assert.equal(r.env['XO_KNOWLEDGE_DATABASE_URL'], 'postgres://xo:pw@db:5432/xo');
+  assert.equal(r.sources['XO_KNOWLEDGE_DATABASE_URL'], 'secrets');
+  assert.equal(r.env['XO_LOG_LEVEL'], 'warn');
+});
+
 test('a value that may carry a credential (a URL, a string) is never echoed in a problem', () => {
   const r = resolve({ XO_API_OIDC_ISSUER: 'https://user:hunter2@idp.example', XO_OCR_VISION_MODEL: 'x\u0001' });
   assert.equal(r.errors.length, 2);

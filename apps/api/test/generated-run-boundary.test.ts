@@ -26,6 +26,7 @@ import {
 } from '../src/pre-execution/approval-keys.js';
 import { workspaceDefinitionsStore, type WorkflowDefinitionRecord } from '../src/routes/pre-execution-routes.js';
 import { TestServer, withTempDir } from './test-helpers.js';
+import { knowledgeStoreConfig } from '../src/knowledge/knowledge-store-config.js';
 
 const NO_OCR = { extraction: { pageTiers: [], ocr: { mode: 'off' as const } } };
 const PROCEDURE =
@@ -513,13 +514,19 @@ test('the file-store transition: knowledge kept in files is moved into SQL on fi
     assert.equal(head.status, 200, head.bodyText);
     assert.equal(head.json<{ stateId: string }>().stateId, state.stateId);
     const marker = JSON.parse(await readFile(join(root, ws, 'MIGRATED.json'), 'utf8')) as { migratedTo: string; states: number };
-    assert.equal(marker.migratedTo, 'sqlite');
+    // into the SQL store the instance runs with: SQLite by default, PostgreSQL in CI's postgres-path job (O3)
+    const store = knowledgeStoreConfig(process.env).kind;
+    assert.equal(marker.migratedTo, store);
     assert.equal(marker.states, 1);
-    // P-1: the workspace's organization has its own knowledge database
-    const orgs = await readdir(join(e.dir, 'd', '_orgs'));
-    assert.ok(
-      (await Promise.all(orgs.map(async (o) => (await readdir(join(e.dir, 'd', '_orgs', o))).includes('knowledge.sqlite')))).some(Boolean),
-    );
+    // P-1: with SQLite, the workspace's organization has its own knowledge database
+    if (store === 'sqlite') {
+      const orgs = await readdir(join(e.dir, 'd', '_orgs'));
+      assert.ok(
+        (await Promise.all(orgs.map(async (o) => (await readdir(join(e.dir, 'd', '_orgs', o))).includes('knowledge.sqlite')))).some(
+          Boolean,
+        ),
+      );
+    }
     await e.restart();
     assert.equal((await e.server.request('GET', `/workspaces/${ws}/knowledge/state`)).json<{ stateId: string }>().stateId, state.stateId);
   });

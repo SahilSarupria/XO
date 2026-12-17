@@ -41,6 +41,7 @@ state. A storage setting for a feature that is off stays unset.
 | `XO_EXTERNAL_EFFECTS_DIR` | path |  | `external-effects` | Durable evidence of every external effect dispatched (one filesystem, shared by every worker). |
 | `XO_KNOWLEDGE_STORE` | sqlite \| postgres \| file | sqlite |  | Where the Business Knowledge Base lives. sqlite: one database file in the data directory (knowledge.sqlite), for a single instance. postgres: XO_KNOWLEDGE_DATABASE_URL, for a hosted service with several API processes or machines. file: tenant folders of JSON files (development). |
 | `XO_KNOWLEDGE_DATABASE_URL` (secret) | string |  |  | PostgreSQL connection string for XO_KNOWLEDGE_STORE=postgres (backups and replication are the database's own). |
+| `XO_KNOWLEDGE_DATABASE_POOL` | integer 1–200 | 10 |  | O3: connections each XO process keeps to the knowledge database (XO_KNOWLEDGE_STORE=postgres). Processes times this must stay under the database's max_connections. |
 | `XO_INFERENCE_CACHE_DIR` | path |  | `inference-cache` | Cached model answers. |
 | `XO_SECRETS_FILE` | path |  | `secrets.enc` | Encrypted secrets file (xo secrets set). Its key is kept outside the data directory. |
 | `XO_SECRETS_KEY_FILE` | path |  |  | Where the key for the secrets file lives. Keep it out of the data directory and out of its backups. |

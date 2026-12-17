@@ -21,6 +21,8 @@ export function instanceReadiness(opts: {
   /** The instance data directory, when the instance has one. */
   readonly dataDir?: string;
   readonly scheduler: 'on' | 'off';
+  /** O3: the knowledge database, when the knowledge base is kept in one (`XO_KNOWLEDGE_STORE=postgres`). */
+  readonly knowledge?: () => Promise<ReadinessCheck>;
 }): ReadinessProbe {
   return async () => {
     const checks: ReadinessCheck[] = [];
@@ -58,6 +60,7 @@ export function instanceReadiness(opts: {
         checks.push({ name: 'schema', ok: false, detail: (cause as Error).message });
       }
     }
+    if (opts.knowledge !== undefined) checks.push(await opts.knowledge());
     checks.push({ name: 'scheduler', ok: true, detail: opts.scheduler === 'on' ? 'schedule triggers fire here' : 'off on this instance' });
     return checks;
   };

@@ -924,7 +924,7 @@ export const openApiDocument = {
         responses: {
           '200': {
             description:
-              'Every check passed (status "ok"). checks lists storage, schema, instance-lock and scheduler with a reason each. inference.state is unconfigured|configured|invalid; "configured" does NOT mean the provider is reachable (providerReachable is always "not_checked") or that inference works (inferenceVerified is always false). Never includes credentials.',
+              'Every check passed (status "ok"). checks lists storage, schema, instance-lock, knowledge-store (when the knowledge base is in PostgreSQL) and scheduler with a reason each. inference.state is unconfigured|configured|invalid; "configured" does NOT mean the provider is reachable (providerReachable is always "not_checked") or that inference works (inferenceVerified is always false). Never includes credentials.',
             content: {
               'application/json': {
                 schema: {

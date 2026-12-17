@@ -18,7 +18,8 @@ export function platformAuditKey(env: Readonly<Record<string, string | undefined
 import { EI_AUDIT_EXTENSION_SCHEMAS } from '@xo/connect';
 import { applySettingsToEnv, openInstance, type OpenedInstance } from '@xo/instance';
 import { loadConfig } from '../config.js';
-import { createHttpServer } from '../server.js';
+import { createHttpServer, knowledgeStoreConfig } from '../server.js';
+import { closeKnowledgeStores, DEFAULT_KNOWLEDGE_POOL, knowledgeStoreCheck, prepareKnowledgeStore } from '../routes/knowledge-routes.js';
 import { createAuthorizationPoint } from '../auth/authorization-point.js';
 import { auditAnchorSinkFromEnv } from '../audit/anchor.js';
 import { AuditService } from '../audit/audit-service.js';
@@ -139,6 +140,13 @@ export async function startInstance(opts: StartInstanceOptions = {}): Promise<Ru
       throw new Error('XO_BACKUP_STORE needs XO_DATA_DIR (an instance data folder to back up)');
     const refreshRecovery = opened.dataDir !== undefined ? registerRecoveryGauges(metrics, opened.dataDir) : undefined;
     await refreshRecovery?.();
+    // O3: a knowledge database is reached, and its schema made current, before the socket opens; its pool closes with the instance
+    // (after the server, since cleanups run in reverse).
+    const knowledge = knowledgeStoreConfig(env);
+    cleanups.push(() => closeKnowledgeStores());
+    await prepareKnowledgeStore(knowledge);
+    if (knowledge.kind === 'postgres')
+      logger.info('knowledge base in PostgreSQL', { poolSize: knowledge.poolSize ?? DEFAULT_KNOWLEDGE_POOL });
     let apiDataConfig: Parameters<typeof schedulerDepsFrom>[2]['dataConfig'];
     // ADR 0094: for trying applications and integrations that run on this machine or this network (development only). It lets
     // XO call private addresses and plain HTTP to them; it is refused in production, where every system is a public HTTPS host.
@@ -163,6 +171,7 @@ export async function startInstance(opts: StartInstanceOptions = {}): Promise<Ru
         workspaceDataDir: config.workspaceDataDir,
         ...(opened.dataDir !== undefined ? { dataDir: opened.dataDir } : {}),
         scheduler: schedulerOn ? 'on' : 'off',
+        ...(knowledge.kind === 'postgres' ? { knowledge: () => knowledgeStoreCheck(knowledge) } : {}),
       }),
     });
     // UW-14b: every prompt template has been defined by now (they are module-level constants). From here on, nothing arriving while

@@ -10,8 +10,9 @@
 #   docker compose exec xo xo instance backup --data /data --live --out /tmp/xo.tar.gz && docker compose cp xo:/tmp/xo.tar.gz ./
 #   node scripts/smoke-instance.mjs --url http://127.0.0.1:4000 --key <key>
 #
-# The backing services ADR 0006 plans for (Postgres, Redis, Neo4j) are not used by the instance yet; they start only with
-# `--profile backing` (and Neo4j with `--profile graph`).
+# The backing services ADR 0006 plans for start only with `--profile backing` (and Neo4j with `--profile graph`). Postgres can hold
+# the knowledge base (O3, docs/INSTANCE.md): set XO_KNOWLEDGE_STORE=postgres and
+# XO_KNOWLEDGE_DATABASE_URL=postgres://xo:xo_dev_only@postgres:5432/xo_registry. Redis and Neo4j are not used by the instance yet.
 
 services:
   xo:
@@ -35,6 +36,9 @@ services:
       XO_OCR: ${XO_OCR:-local}
       XO_RESIDENCY: ${XO_RESIDENCY:-strict_local}
       XO_HOSTED_MODEL_PROVIDERS: ${XO_HOSTED_MODEL_PROVIDERS:-}
+      XO_KNOWLEDGE_STORE: ${XO_KNOWLEDGE_STORE:-sqlite}
+      XO_KNOWLEDGE_DATABASE_URL: ${XO_KNOWLEDGE_DATABASE_URL:-}
+      XO_KNOWLEDGE_DATABASE_POOL: ${XO_KNOWLEDGE_DATABASE_POOL:-10}
     volumes:
       - xo_data:/data
       - xo_anchors:/anchors

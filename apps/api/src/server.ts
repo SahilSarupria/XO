@@ -103,6 +103,9 @@ import { registerRoutes, type RegisterRoutesDeps } from './routes/index.js';
 import type { StudioStatic } from './instance/studio-static.js';
 import type { InstanceMetrics } from './instance/metrics.js';
 import type { ReadinessProbe } from './instance/readiness.js';
+import { knowledgeStoreConfig } from './knowledge/knowledge-store-config.js';
+
+export { knowledgeStoreConfig };
 
 export interface ServerDeps {
   readonly logger?: Logger;
@@ -744,25 +747,6 @@ export function productionDefault<A extends string, B extends string>(
   if (v === values[0] || v === values[1]) return v as A | B;
   if (v !== undefined && v.trim() !== '') throw new Error(`${name} must be "${values[0]}" or "${values[1]}" (got "${v}")`);
   return env['NODE_ENV'] === 'production' || env['XO_ENV'] === 'production' ? values[0] : values[1];
-}
-
-/** `XO_KNOWLEDGE_STORE` (+ `XO_KNOWLEDGE_DATABASE_URL`): where the knowledge base lives. Invalid configuration fails start-up. */
-export function knowledgeStoreConfig(env: Readonly<Record<string, string | undefined>>): {
-  kind: 'sqlite' | 'postgres' | 'file';
-  url?: string;
-} {
-  const v = (env['XO_KNOWLEDGE_STORE'] ?? '').trim();
-  const kind = v === '' ? 'sqlite' : v;
-  if (kind !== 'sqlite' && kind !== 'postgres' && kind !== 'file')
-    throw new Error(`XO_KNOWLEDGE_STORE must be sqlite, postgres or file (got "${v}")`);
-  if (kind === 'postgres') {
-    const url = (env['XO_KNOWLEDGE_DATABASE_URL'] ?? '').trim();
-    if (url === '') throw new Error('XO_KNOWLEDGE_DATABASE_URL is required with XO_KNOWLEDGE_STORE=postgres');
-    return { kind, url };
-  }
-  if (kind === 'file' && (env['NODE_ENV'] === 'production' || env['XO_ENV'] === 'production'))
-    throw new Error('XO_KNOWLEDGE_STORE=file is for development; use sqlite or postgres in production');
-  return { kind };
 }
 
 export function createHttpServer(deps: ServerDeps = {}): Server {

@@ -19,6 +19,7 @@ import { FsWorkspaceStore } from '../src/workspace/fs-workspace-store.js';
 import { workspaceStateStore } from '../src/workspace/workspace-context.js';
 import type { WorkspaceRecord } from '../src/workspace/workspace.js';
 import { TestServer, withTempDir } from './test-helpers.js';
+import { knowledgeStoreConfig } from '../src/knowledge/knowledge-store-config.js';
 
 const NO_OCR = { extraction: { pageTiers: [], ocr: { mode: 'off' as const } } };
 const TEXT =
@@ -118,7 +119,12 @@ test('a certificate-requiring workspace: no trigger reaches the composed runner;
 
         const deps = {
           workspaceStore: new FsWorkspaceStore(new LocalFsBlobStore(workspacesDir)),
-          dataConfig: { dataRootDir: dataDir, packageTrustPolicy: PackageTrustPolicy.development() },
+          // the knowledge base the test server keeps (PostgreSQL in CI's postgres-path job), as the instance shares it
+          dataConfig: {
+            dataRootDir: dataDir,
+            packageTrustPolicy: PackageTrustPolicy.development(),
+            knowledgeStore: knowledgeStoreConfig(process.env),
+          },
           permissionManager: new PermissionManager({ policy: new RuleBasedPolicy([]) }),
           audit: new AuditService(new NonProductionAuditSink(undefined, { extensionSchemas: EI_AUDIT_EXTENSION_SCHEMAS })),
         };

@@ -43,6 +43,7 @@ import { startCertifiedTrigger } from './certified-trigger.js';
 import { ErrorCode, XoError } from '@xo/errors';
 import { randomUUID } from 'node:crypto';
 import { join } from 'node:path';
+import { knowledgeStoreConfig } from '../knowledge/knowledge-store-config.js';
 
 /**
  * Starts runs for workflows that have an "every N minutes" schedule and are practising or live.
@@ -894,6 +895,8 @@ export function schedulerDepsFrom(
     dataConfig: enforcement.dataConfig ?? {
       dataRootDir,
       packageTrustPolicy: enforcement.packageTrustPolicy,
+      // O3: the knowledge base the API keeps (a PostgreSQL one too), so certificates are checked against the same knowledge
+      knowledgeStore: knowledgeStoreConfig(process.env),
       ...(enforcement.auditAnchor !== undefined ? { auditAnchor: enforcement.auditAnchor } : {}),
     },
     permissionManager: enforcement.permissionManager,

@@ -489,6 +489,14 @@ export const SETTINGS: readonly SettingSpec[] = [
     secret: true,
     description: "PostgreSQL connection string for XO_KNOWLEDGE_STORE=postgres (backups and replication are the database's own).",
   },
+  {
+    name: 'XO_KNOWLEDGE_DATABASE_POOL',
+    group: 'storage',
+    kind: int(1, 200),
+    defaultText: '10',
+    description:
+      "O3: connections each XO process keeps to the knowledge database (XO_KNOWLEDGE_STORE=postgres). Processes times this must stay under the database's max_connections.",
+  },
   { name: 'XO_INFERENCE_CACHE_DIR', group: 'storage', kind: PATH, inDataDir: 'inference-cache', description: 'Cached model answers.' },
   {
     name: 'XO_SECRETS_FILE',
@@ -1233,6 +1241,9 @@ export function closestSetting(name: string): string | undefined {
 /** A setting that turns a feature on counts as on when set to anything but empty, 0, false or off. */
 const featureOn = (v: string | undefined): boolean => v !== undefined && !['', '0', 'false', 'off'].includes(v.trim().toLowerCase());
 
+/** An empty value means unset, wherever it comes from. */
+const isSet = (v: string | undefined): boolean => v !== undefined && v.trim() !== '';
+
 const looksLikeOurs = (name: string): boolean => name.startsWith('XO_') && !KNOWN_PREFIXES.some((p) => name.startsWith(p));
 
 export function resolveSettings(processEnv: Env, options: ResolveSettingsOptions): ResolvedSettings {
@@ -1250,7 +1261,7 @@ export function resolveSettings(processEnv: Env, options: ResolveSettingsOptions
     const parsed = parseEnvFile(options.configFile.text);
     for (const p of parsed.problems) warnings.push({ name: 'XO_CONFIG_FILE', message: `${options.configFile.path}: ${p}` });
     for (const [k, v] of Object.entries(parsed.values)) {
-      if (env[k] !== undefined) continue; // the environment wins
+      if (isSet(env[k])) continue; // the environment wins (an empty value is unset: compose passes `${X:-}` through as "")
       env[k] = v;
       sources[k] = 'config-file';
       if (settingSpec(k)?.secret === true)
@@ -1265,7 +1276,7 @@ export function resolveSettings(processEnv: Env, options: ResolveSettingsOptions
       warnings.push({ name: k, message: 'is in the secrets file but is not a secret setting; it is ignored' });
       continue;
     }
-    if (env[k] !== undefined) continue;
+    if (isSet(env[k])) continue;
     env[k] = v;
     sources[k] = 'secrets';
   }

@@ -114,7 +114,8 @@ Each item names the workstream that owns the fix. None is fixed by UW-0 except w
     terms review and legal position on masked data. They are not done.
 - [O8] **Instance packaging (UW-17):**
   - **A deployment template exists (ADR 0054), for one instance only.** There is no high availability and one instance per customer. Off-site backups and the restore drill (P-5, `XO_BACKUP_STORE`) are tested against a folder store and a fake S3 server, not against a real bucket; uploads are single-part (up to 5 GiB). The vm target is written for Ubuntu 24.04 LTS images with cloud-init; Kubernetes needs 1.29 or later and a CSI storage class. CI renders both targets and validates the compose file; it does not start the rendered stack (that needs a pushed image digest and a public DNS name).
-  - Storage is local only (files in one data directory). Postgres and object-storage adapters are not written yet.
+  - Storage is local (files in one data directory), apart from the knowledge base, which can live in PostgreSQL (O3). Object-storage
+    adapters are not written yet.
   - The instance lock is a file on one host. Two hosts sharing one network volume would not see each other's lock.
   - Backups are full or incremental (`--base`, O8); a `--live` backup is a point-in-time snapshot (small files read until stable, large
     append-only files cut at the snapshot, SQLite copied by SQLite). Off-site pushes (`xo instance offsite push`) are still full.
@@ -278,6 +279,12 @@ Each item names the workstream that owns the fix. None is fixed by UW-0 except w
 - [O13] Workspaces created before P-1 have no organization until the operator moves them (`npm run workspaces:adopt -w @xo/api`, `docs/INSTANCE.md`); until then they are checked by workspace roles only and not metered. Usage before the move is not counted against the organization.
 - [S8] Company domains (ADR 0077) join people as members, within the plan's member limit (V11); SAML sign-in is not built (OIDC providers, Microsoft Entra ID included, are).
 - [O3] One database per organization holds for the SQLite knowledge store; with `XO_KNOWLEDGE_STORE=postgres` the instance has one database, separated by tenant id.
+- [O3] The PostgreSQL knowledge store is tested in the production path: the BKB conformance suite, the instance start-up, readiness and
+  shutdown (`apps/api/test/knowledge-postgres-instance.test.ts`), and the whole API suite with `XO_KNOWLEDGE_STORE=postgres` (CI job
+  `postgres-path`). It is not yet run against a managed service (RDS, Cloud SQL) or through a connection pooler such as PgBouncer in
+  transaction mode, which the advisory locks would need checked.
+- [O3] `xo instance backup`, the off-site schedule and the restore drill do not include a PostgreSQL knowledge base: it is backed up with
+  the database's own tools (`docs/INSTANCE.md`).
 - [V1] Adding a person to a workspace makes them a member of its organization (role member); a workspace admin can therefore add people to the organization. Only its owners and admins change or remove organization roles.
 - [S8] Instance operators are named in `XO_INSTANCE_OPERATORS`; there is no route to change that list.
 - [O10] Workspace listings (a person's, an organisation's) read an index (`workspaces/index/`), 10,000 workspaces under 300 ms at the 95th percentile in a test; the organisations list and the API key store still scan their files.

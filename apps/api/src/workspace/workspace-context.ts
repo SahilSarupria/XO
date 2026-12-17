@@ -69,7 +69,12 @@ export interface WorkspaceDataConfig {
    * ADR 0030 — where the Business Knowledge Base lives (`XO_KNOWLEDGE_STORE`): `sqlite` (default, `<dataRootDir>/knowledge.sqlite`),
    * `postgres` (`XO_KNOWLEDGE_DATABASE_URL`, several API instances) or `file` (development).
    */
-  readonly knowledgeStore?: { readonly kind: 'sqlite' | 'postgres' | 'file'; readonly url?: string };
+  readonly knowledgeStore?: {
+    readonly kind: 'sqlite' | 'postgres' | 'file';
+    readonly url?: string;
+    /** O3 — `XO_KNOWLEDGE_DATABASE_POOL`: connections this process keeps to PostgreSQL (default 10). */
+    readonly poolSize?: number;
+  };
   /**
    * ADR 0055 — the residency-guarded provider factory governed model steps use (the same one chat and intent proposals use).
    * Absent: a model step escalates (MODEL_STEPS_UNAVAILABLE), whatever the workspace setting says.

@@ -128,12 +128,38 @@ else in it is refused.
 Without `XO_DATA_DIR`, the older layout of separate folders still works. It has no lock, metadata, migrations or backups, and start-up
 warns about it.
 
+### The knowledge base in PostgreSQL (O3)
+
+By default the Business Knowledge Base is a SQLite file in the data directory (one per organization). For a hosted service with
+several API processes or machines, keep it in PostgreSQL instead:
+
+```bash
+XO_KNOWLEDGE_STORE=postgres
+XO_KNOWLEDGE_DATABASE_URL=postgres://xo:<password>@db.internal:5432/xo   # a secret: xo secrets set XO_KNOWLEDGE_DATABASE_URL
+XO_KNOWLEDGE_DATABASE_POOL=10                                             # connections per XO process
+```
+
+- **Start-up.** The instance reaches the database and creates or upgrades its schema before it takes a request. Many instances may start
+  at once; the schema is made once, under a lock. A database it cannot reach, or one written by a newer XO, stops start-up with the
+  reason (never the connection string).
+- **Readiness.** `/readyz` adds a `knowledge-store` check: the database answers within 3 seconds and holds this XO's schema. A
+  database that restarts or fails over is reconnected on the next request; the instance keeps running.
+- **Connections.** Each process keeps up to `XO_KNOWLEDGE_DATABASE_POOL` connections (default 10). The processes together must stay
+  under the database's `max_connections`.
+- **One database for the instance.** Workspaces are separated by tenant id, and each workspace's writers are serialised across every
+  process by a transaction-scoped advisory lock.
+- **Backups are the database's.** `xo instance backup`, the off-site schedule and the restore drill cover the data directory, not
+  this database. Back it up with PostgreSQL's own tools (`pg_dump`, or base backups with WAL archiving) at the same times.
+
+With Compose, the `backing` profile starts a PostgreSQL for trying this:
+`XO_KNOWLEDGE_STORE=postgres XO_KNOWLEDGE_DATABASE_URL=postgres://xo:xo_dev_only@postgres:5432/xo_registry docker compose --profile backing up -d`.
+
 ## Health, readiness, metrics, logs
 
 | Endpoint       | Credential                  | Answers                                                                                                                 |
 | -------------- | --------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
 | `GET /health`  | none                        | The process is up.                                                                                                      |
-| `GET /readyz`  | none                        | 200 or 503 with check names only: `storage`, `schema`, `instance-lock`, `scheduler`.                                    |
+| `GET /readyz`  | none                        | 200 or 503 with check names only: `storage`, `schema`, `instance-lock`, `knowledge-store` (PostgreSQL), `scheduler`.    |
 | `GET /ready`   | an access key               | The same checks with their reasons, plus inference configuration.                                                       |
 | `GET /metrics` | `Bearer <XO_METRICS_TOKEN>` | Prometheus text: requests by method, route template and status class; durations; build and memory. Off without a token. |
 
@@ -299,6 +325,6 @@ referenced by Secret name; you create the Secrets. It is still one instance: no 
 
 These are recorded in [KNOWN_LIMITATIONS.md](KNOWN_LIMITATIONS.md).
 
-- **Storage is local only.** Postgres and object-storage adapters can be added behind the storage interfaces when a deployment needs
-  them.
+- **Storage is local, apart from the knowledge base.** The knowledge base can live in PostgreSQL (above); everything else is in the data
+  directory. Object-storage adapters can be added behind the storage interfaces when a deployment needs them.
 - **Leases are single-host.** The lock is a file on one host; a distributed lease sits behind the same `InstanceLock` interface.
