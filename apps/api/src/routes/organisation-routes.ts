@@ -250,7 +250,37 @@ export function registerOrganisationRoutes(
   router.get('/workspaces/:workspaceId/organisation', async (req) => {
     const w = await requireOwnedWorkspace(req, workspaceStore);
     await requirePermission(req, w, 'read', dataConfig);
-    return json(200, shown(await view(w, req)));
+    const v = await view(w, req);
+    // K16: one picture: the processes the business map read, with what each works on and who does it, in the organisation's terms
+    const { businessMapOf } = await import('./business-map-routes.js');
+    const map = await businessMapOf(w, dataConfig, await planMembers(w, callerIdentityId(req))).catch(() => undefined);
+    const processes = (map?.processes ?? []).map((p) => ({
+      processId: p.processId,
+      title: p.title,
+      sourceId: p.sourceId,
+      lists: p.lists.map((l) => ({ entityTypeId: l.entityTypeId, name: l.name, words: l.words, from: l.from })),
+      documentKinds: p.documentKinds.map((d) => ({ documentKindId: d.documentKindId, name: d.name, words: d.words, from: d.from })),
+      people: [
+        ...new Map(
+          p.steps
+            .flatMap((x) => (x.who === null ? [] : [x.who]))
+            .map((who) => [who.role, { role: who.role, ...(who.inOrganisation !== undefined ? { in: who.inOrganisation } : {}) }]),
+        ).values(),
+      ],
+    }));
+    const said = [
+      ...describeOrganisation(v.model),
+      ...processes
+        .filter((p) => p.lists.length > 0 || p.documentKinds.length > 0 || p.people.some((x) => x.in !== undefined))
+        .map((p) => {
+          const on = [...p.lists.map((l) => l.name), ...p.documentKinds.map((d) => d.name)];
+          const who = p.people
+            .filter((x) => x.in !== undefined)
+            .map((x) => `${x.role} (${x.in!.value !== undefined ? `${x.in!.people} of ${x.in!.list} by “${x.in!.column}”` : x.in!.list})`);
+          return `“${p.title}” works on ${on.length > 0 ? on.join(' and ') : 'nothing XO can name yet'}${who.length > 0 ? `; done by ${who.join(', ')}` : ''}`;
+        }),
+    ];
+    return json(200, { ...shown(v), said, processes });
   });
 
   router.post('/workspaces/:workspaceId/organisation/answers', async (req) => {

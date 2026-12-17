@@ -25,6 +25,7 @@ import { FsSourceConnectionStore } from '../source-connections/store.js';
 import { discoveryItems } from '../source-connections/sync.js';
 import { FsSourceStore } from '../sources/fs-source-store.js';
 import {
+  callerIdentityId,
   requireOwnedWorkspace,
   requirePermission,
   requirePrincipal,
@@ -34,6 +35,9 @@ import {
 } from '../workspace/workspace-context.js';
 import type { WorkspaceRecord, WorkspaceStore } from '../workspace/workspace.js';
 import { generateDefinition, parseGoal } from './pre-execution-routes.js';
+import { planMembers } from '../goals/members.js';
+import { workspaceOrganisation } from '../organisation/organisation.js';
+import type { PlanMember } from '@xo/understanding';
 
 const TEXT_EXTENSIONS = new Set(['.md', '.txt']);
 
@@ -53,7 +57,16 @@ function guarded(handler: (req: ApiRequest) => Promise<ApiResponse>): (req: ApiR
   };
 }
 
-export async function businessMapOf(workspace: WorkspaceRecord, dataConfig: WorkspaceDataConfig): Promise<BusinessMap> {
+/**
+ * The map, with its processes linked to the organisation model (K16): the lists and kinds of documents their words name, and
+ * where a role a step states is among the organisation's people. `members`: the workspace's people, which tell the organisation's
+ * own lists from outside parties.
+ */
+export async function businessMapOf(
+  workspace: WorkspaceRecord,
+  dataConfig: WorkspaceDataConfig,
+  members?: readonly PlanMember[],
+): Promise<BusinessMap> {
   const connections = (await new FsSourceConnectionStore(workspace, dataConfig).list()).filter((c) => c.retiredAt === undefined);
   const data: DataInput[] = [];
   const fromConnections = new Set<string>();
@@ -102,7 +115,16 @@ export async function businessMapOf(workspace: WorkspaceRecord, dataConfig: Work
     });
   }
   processes.sort((a, b) => a.sourceId.localeCompare(b.sourceId));
-  return buildBusinessMap({ processes, data, notScanned: NOT_SCANNED });
+  const organisation = await workspaceOrganisation(workspace, dataConfig, members !== undefined ? { members } : {}).then(
+    (v) => v.model,
+    () => undefined,
+  );
+  return buildBusinessMap({
+    processes,
+    data,
+    notScanned: organisation === undefined ? [...NOT_SCANNED, 'the organisation model: it could not be derived just now'] : NOT_SCANNED,
+    ...(organisation !== undefined ? { organisation } : {}),
+  });
 }
 
 const decisionRunsDir = (workspace: WorkspaceRecord, config: WorkspaceDataConfig): string =>
@@ -220,7 +242,7 @@ export function registerBusinessMapRoutes(
     guarded(async (req) => {
       const workspace = await requireOwnedWorkspace(req, workspaceStore);
       await requirePermission(req, workspace, 'read', dataConfig);
-      return json(200, await businessMapOf(workspace, dataConfig));
+      return json(200, await businessMapOf(workspace, dataConfig, await planMembers(workspace, callerIdentityId(req))));
     }),
   );
 
@@ -244,7 +266,7 @@ export function registerBusinessMapRoutes(
     guarded(async (req) => {
       const workspace = await requireOwnedWorkspace(req, workspaceStore);
       await requirePermission(req, workspace, 'author', dataConfig, { action: 'compose a workflow from the business map' });
-      const map = await businessMapOf(workspace, dataConfig);
+      const map = await businessMapOf(workspace, dataConfig, await planMembers(workspace, callerIdentityId(req)));
       const candidate = map.candidates.find((c) => c.candidateId === req.params['candidateId']);
       if (candidate === undefined) throw new NotFoundError('business-map candidate');
       if (!candidate.composable)

@@ -14,6 +14,7 @@
  * person approves, as for any goal.
  */
 import { createHash } from 'node:crypto';
+import { namedIn, roleInOrganisation, type OrganisationModel, type Provenance, type RoleInOrganisation } from '@xo/understanding';
 
 export interface MapCapability {
   readonly capabilityId: string;
@@ -48,6 +49,8 @@ export interface DataTable {
 export interface DataItem {
   readonly key: string;
   readonly name: string;
+  /** The workspace source the item was stored as: how a table is found again in the organisation model (K16). */
+  readonly sourceId?: string;
   readonly tables?: readonly DataTable[];
 }
 export interface DataProposal {
@@ -77,7 +80,12 @@ export interface ProcessStep {
   readonly capabilityId: string;
   readonly name: string;
   readonly understood: boolean;
-  readonly who: { readonly role: string; readonly derivation: string } | null;
+  readonly who: {
+    readonly role: string;
+    readonly derivation: string;
+    /** K16: where the stated role is among the organisation's own people, when its lists say (never guessed). */
+    readonly inOrganisation?: RoleInOrganisation;
+  } | null;
   readonly effect: string;
   readonly evidence: { readonly sourceId: string; readonly section: readonly string[]; readonly pages: readonly number[] };
 }
@@ -95,6 +103,32 @@ export interface Touch {
   /** The table's column headers, when the source is a table. */
   readonly columns?: readonly string[];
   readonly rows?: number;
+  /** K16: what the organisation calls the table's records, from its organisation model. */
+  readonly thing?: { readonly entityTypeId: string; readonly name: string; readonly from: Provenance };
+}
+
+/** K16: a list of the organisation (a thing it keeps) a process's own words name, from its organisation model. */
+export interface ProcessList {
+  readonly entityTypeId: string;
+  readonly name: string;
+  /** The process's words that name it, and how strongly each is known (a person's word over a file's name). */
+  readonly words: readonly string[];
+  readonly from: Provenance;
+  readonly records: number;
+  readonly party: OrganisationModel['entityTypes'][number]['party'];
+  /** The columns XO reads in it, by role ("email", "date"), so a person sees what the process could use. */
+  readonly roles: readonly { readonly header: string; readonly role: string }[];
+}
+
+/** K16: a kind of document a process's own words name. */
+export interface ProcessDocuments {
+  readonly documentKindId: string;
+  readonly name: string;
+  readonly words: readonly string[];
+  readonly from: Provenance;
+  readonly files: number;
+  /** Whose they are, when the model knows: a list's name. */
+  readonly belongTo?: string;
 }
 
 export interface MappedProcess {
@@ -106,6 +140,9 @@ export interface MappedProcess {
   readonly steps: readonly ProcessStep[];
   readonly people: readonly string[];
   readonly touches: readonly Touch[];
+  /** K16: the organisation's lists and kinds of documents its words name (empty when there is no organisation model). */
+  readonly lists: readonly ProcessList[];
+  readonly documentKinds: readonly ProcessDocuments[];
   readonly howOften: { readonly statement: string; readonly perDay: number | null; readonly itemsPerBatch: number | null };
 }
 
@@ -250,7 +287,13 @@ export function buildBusinessMap(input: {
   readonly processes: readonly ProcessInput[];
   readonly data: readonly DataInput[];
   readonly notScanned: readonly string[];
+  /** K16: the workspace's organisation model; processes are linked to its lists, documents and people through it. */
+  readonly organisation?: OrganisationModel;
 }): BusinessMap {
+  const org = input.organisation;
+  const thingOfSource = new Map<string, { entityTypeId: string; name: string; from: Provenance }>();
+  for (const e of org?.entityTypes ?? [])
+    for (const d of e.documents) thingOfSource.set(d.sourceId, { entityTypeId: e.id, name: e.name, from: e.nameFrom });
   // 1. Each proposal's words, and each process's words; a proposal goes to the processes sharing the most words with it.
   const proposals = input.data.flatMap((d) =>
     d.proposals.filter((p) => p.status !== 'rejected').map((p) => ({ d, p, ...proposalWords(d, p) })),
@@ -265,6 +308,11 @@ export function buildBusinessMap(input: {
         ].flatMap(wordsOf),
       ),
   );
+  const thingOf = (d: DataInput, p: DataProposal) => {
+    const key = p.target.itemKey ?? p.target.table?.itemKey;
+    const sourceId = key === undefined ? undefined : d.items.find((i) => i.key === key)?.sourceId;
+    return sourceId === undefined ? undefined : thingOfSource.get(sourceId);
+  };
   const touchesOf = new Map<number, Touch[]>();
   const unplaced: { connectionId: string; proposalId: string; label: string }[] = [];
   for (const x of proposals) {
@@ -291,6 +339,7 @@ export function buildBusinessMap(input: {
         itemNoun: noun,
         cadence: x.table !== undefined ? cadenceOf(x.table) : null,
         ...(x.table !== undefined ? { columns: x.table.columns.map((c) => c.header), rows: x.table.rows } : {}),
+        ...(thingOf(x.d, x.p) !== undefined ? { thing: thingOf(x.d, x.p)! } : {}),
       });
       touchesOf.set(i, list);
     });
@@ -304,7 +353,14 @@ export function buildBusinessMap(input: {
       understood: c.binding.status === 'resolved',
       who:
         c.humanTask?.actorRole !== undefined && c.humanTask.actorRole.derivation !== 'unassigned'
-          ? { role: c.humanTask.actorRole.value, derivation: c.humanTask.actorRole.derivation }
+          ? (() => {
+              const inOrg = org === undefined ? undefined : roleInOrganisation(org, c.humanTask!.actorRole!.value);
+              return {
+                role: c.humanTask!.actorRole!.value,
+                derivation: c.humanTask!.actorRole!.derivation,
+                ...(inOrg !== undefined ? { inOrganisation: inOrg } : {}),
+              };
+            })()
           : null,
       effect: c.effect.class,
       evidence: { sourceId: p.sourceId, section: c.evidence?.[0]?.sectionPath ?? [], pages: c.evidence?.[0]?.pages ?? [] },
@@ -327,6 +383,22 @@ export function buildBusinessMap(input: {
         : sized !== undefined
           ? { statement: `not stated; one batch is ${sized.items} (${sized.label})`, perDay: null, itemsPerBatch: sized.items }
           : { statement: 'not stated, and no connected data shares its words', perDay: null, itemsPerBatch: null };
+    // K16: the organisation's lists and kinds of documents the process's own words name
+    const named =
+      org === undefined
+        ? { lists: [], documents: [] }
+        : namedIn(
+            org,
+            [p.sourceName.replace(/\.[a-z0-9]+$/i, ''), p.text ?? '', ...p.capabilities.flatMap((c) => [c.name, c.description ?? ''])].join(
+              '\n',
+            ),
+          );
+    // a table in the procedure itself is its own content, not a list it works on
+    const own = {
+      lists: named.lists.filter((l) => !l.element.documents.some((d) => d.sourceId === p.sourceId)),
+      documents: named.documents.filter((d) => !d.element.sourceIds.includes(p.sourceId)),
+    };
+    const nameOfList = (id: string) => org?.entityTypes.find((e) => e.id === id)?.name;
     return {
       ...(p.rules !== undefined ? { rules: p.rules } : {}),
       processId: idFor('prc', [p.sourceId, p.compilationId]),
@@ -336,6 +408,25 @@ export function buildBusinessMap(input: {
       steps,
       people: [...new Set(steps.flatMap((s) => (s.who === null ? [] : [s.who.role])))].sort(),
       touches,
+      lists: own.lists.map((l) => ({
+        entityTypeId: l.element.id,
+        name: l.element.name,
+        words: l.words,
+        from: l.from,
+        records: l.element.records,
+        party: l.element.party,
+        roles: l.element.attributes.filter((a) => a.role !== 'text').map((a) => ({ header: a.header, role: a.role })),
+      })),
+      documentKinds: own.documents.map((d) => ({
+        documentKindId: d.element.id,
+        name: d.element.name,
+        words: d.words,
+        from: d.from,
+        files: d.element.files,
+        ...(d.element.belongsTo !== undefined && nameOfList(d.element.belongsTo.entityTypeId) !== undefined
+          ? { belongTo: nameOfList(d.element.belongsTo.entityTypeId)! }
+          : {}),
+      })),
       howOften,
     };
   });
@@ -369,9 +460,12 @@ export function buildBusinessMap(input: {
       r = Math.max(r, 1);
     }
     if (p.touches.some((t) => t.status !== 'confirmed')) reasons.push('a data source it uses is not confirmed yet');
+    // the records it works on: a confirmed source's noun, then the organisation's own word for a list it names (K16), then any noun
     const noun =
       p.touches.find((t) => t.itemNoun !== null && t.status === 'confirmed')?.itemNoun ??
-      p.touches.find((t) => t.itemNoun !== null)?.itemNoun;
+      (p.lists[0] !== undefined && p.lists[0].from !== 'derived' ? p.lists[0].words[0] : undefined) ??
+      p.touches.find((t) => t.itemNoun !== null)?.itemNoun ??
+      p.lists[0]?.words[0];
     const goalText = understood.length > 0 ? understood.map((s) => s.name).join('; ') : p.title;
     return {
       candidateId: idFor('cnd', p.processId),

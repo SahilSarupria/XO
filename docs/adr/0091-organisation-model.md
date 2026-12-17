@@ -116,8 +116,9 @@ conversations. The same goal now builds different workflows in differently organ
 
 ## Not yet
 
-- **Sources.** The model reads lists and files only: no mail, calendar, chat or other system yet. Processes stay in the business
-  map (G-5), which does not read the organisation model yet.
+- **Sources.** The model reads lists and files only: no mail, calendar, chat or other system yet. _Amended 17 Dec 2026 (K16):_ the
+  business map (G-5) now reads the model: each process names the lists and kinds of documents its words name, and where a role a step
+  states is among the organisation's own people; `GET /organisation` shows the processes in those terms.
 - **Meaning.** Roles and kinds of documents come from structure, not meaning. A column of codes is told from a column of
   quantities only by its values. A kind of document is told only by its folder and name words, not by what its files say.
 - **Questions not answerable in Studio yet:** "no key" and "same things" are shown as text only.

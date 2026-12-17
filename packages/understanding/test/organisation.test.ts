@@ -9,7 +9,9 @@ import {
   describeOrganisation,
   groupDatasets,
   isUninformativeName,
+  namedIn,
   organisationBrief,
+  roleInOrganisation,
   resolveDocumentKind,
   resolveEntityType,
   type ConstructionDoc,
@@ -313,4 +315,73 @@ test('a goal in the organisation’s own words: wrong list before it is understo
   const attached = b.batch.items.flatMap((i) => i.files.map((f) => f.sourceId)).sort();
   assert.deepEqual(attached, ['f1', 'f2', 'f3', 'f4']);
   assert.equal(b.batch.messages.length, 4);
+});
+
+test('K16: a process’s own words link it to the lists and documents they name, a person’s word first; a word two lists share links neither', async () => {
+  const before = await gym();
+  const layout = thing(before, 'Book1.xlsx').layout;
+  const plansId = before.documentKinds.find((k) => k.signature.folder === 'Plans')!.id;
+  const m = await gym({
+    entityTypes: [{ layout, name: 'Climbers', aliases: ['member'], from: 'confirmed' }],
+    documentKinds: [{ documentKindId: plansId, name: 'Training plans', from: 'confirmed' }],
+  });
+  const text = 'Renewals. Two weeks before the renewal date, remind each member and attach their training plan.';
+  const named = namedIn(m, text);
+  assert.deepEqual(
+    named.lists.map((l) => [l.element.name, l.words, l.from]),
+    [['Climbers', ['member'], 'confirmed']],
+  );
+  assert.deepEqual(
+    named.documents.map((d) => [d.element.name, d.from]),
+    [['Training plans', 'confirmed']],
+  );
+  // words that name nothing the organisation keeps link nothing
+  assert.deepEqual(namedIn(m, 'Clean the chalk buckets every Friday.').lists, []);
+  // a word two lists are both known by names neither
+  const ambiguous = await gym({
+    entityTypes: [
+      { layout, name: 'Climbers', aliases: ['regular'], from: 'confirmed' },
+      { layout: thing(before, 'coaches.xlsx').layout, name: 'Coaches', aliases: ['regular'], from: 'confirmed' },
+    ],
+  });
+  assert.deepEqual(namedIn(ambiguous, 'Call each regular').lists, []);
+  assert.deepEqual(
+    namedIn(ambiguous, 'Call each regular climber').lists.map((l) => l.element.name),
+    ['Climbers'],
+  );
+});
+
+test('K16: a role a step states is found among the organisation’s own people, by the value of a team column or a list’s name; never guessed', async () => {
+  const staff: ConstructionDoc = {
+    sourceId: 'l4',
+    filename: 'staff.xlsx',
+    rows: [
+      ['Name', 'Work Email', 'Team'],
+      ['Kiran', 'kiran@crag.example', 'Front desk'],
+      ['Lea', 'lea@crag.example', 'Accounts'],
+      ['Mo', 'mo@crag.example', 'Accounts'],
+      ['Nia', 'nia@crag.example', 'Coaching'],
+      ['Oz', 'oz@crag.example', 'Front desk'],
+      ['Pia', 'pia@crag.example', 'Coaching'],
+    ],
+  };
+  const m = await deriveOrganisation({
+    datasets: groupDatasets([book1, staff, sessions]),
+    files: [...files, file('l4', 'staff.xlsx')],
+    members,
+    asOf: TODAY,
+  });
+  const team = thing(m, 'staff.xlsx');
+  assert.equal(team.party, 'internal');
+  assert.deepEqual(roleInOrganisation(m, 'the accounts team'), {
+    entityTypeId: team.id,
+    list: team.name,
+    column: 'Team',
+    value: 'Accounts',
+    people: 2,
+  });
+  assert.equal(roleInOrganisation(m, 'Front Desk')?.value, 'Front desk');
+  // the members are outside parties: a role is never found among them, and a role no list holds is not guessed
+  assert.equal(roleInOrganisation(m, 'the compliance officer'), undefined);
+  assert.equal(roleInOrganisation(m, 'Active'), undefined);
 });

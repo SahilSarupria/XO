@@ -1153,6 +1153,95 @@ export function organisationBrief(model: OrganisationModel): OrganisationBrief {
   };
 }
 
+/** An element of the organisation model that a text names, with the words that name it and how strongly each is known. */
+export interface NamedIn<T> {
+  readonly element: T;
+  readonly words: readonly string[];
+  /** The strongest of those words' provenance. */
+  readonly from: Provenance;
+}
+
+/**
+ * K16 — what a text of the organisation's own (a procedure, a step, a person's goal) names in its model: the lists (things it keeps)
+ * and the kinds of documents whose words it uses, strongest first. A word that names two elements equally strongly names neither, so
+ * a shared word ("record") links nothing by itself.
+ */
+export function namedIn(
+  model: OrganisationModel,
+  text: string,
+): { readonly lists: readonly NamedIn<OrgEntityType>[]; readonly documents: readonly NamedIn<OrgDocumentKind>[] } {
+  const asked = new Set(wordsOfGoal(text));
+  const pick = <T extends { readonly id: string }>(kind: VocabularyEntry['refersTo']['kind'], elements: readonly T[]): NamedIn<T>[] => {
+    // for each word, the elements it names at its strongest level; kept only when that is one element
+    const byWord = new Map<string, VocabularyEntry[]>();
+    for (const v of model.vocabulary)
+      if (v.refersTo.kind === kind && asked.has(v.word)) byWord.set(v.word, [...(byWord.get(v.word) ?? []), v]);
+    const found = new Map<string, { words: string[]; from: Provenance }>();
+    for (const [word, entries] of byWord) {
+      const top = Math.max(...entries.map((e) => STRENGTH[e.from]));
+      const ids = [...new Set(entries.filter((e) => STRENGTH[e.from] === top).map((e) => e.refersTo.id))];
+      if (ids.length !== 1) continue;
+      const strongest = entries.find((e) => STRENGTH[e.from] === top)!.from;
+      const f = found.get(ids[0]!) ?? { words: [], from: strongest };
+      f.words.push(word);
+      if (STRENGTH[strongest] > STRENGTH[f.from]) f.from = strongest;
+      found.set(ids[0]!, f);
+    }
+    return [...found]
+      .flatMap(([id, f]) => {
+        const element = elements.find((e) => e.id === id);
+        return element === undefined ? [] : [{ element, words: f.words.sort(), from: f.from }];
+      })
+      .sort((a, b) => STRENGTH[b.from] - STRENGTH[a.from] || b.words.length - a.words.length || a.element.id.localeCompare(b.element.id));
+  };
+  return { lists: pick('entity-type', model.entityTypes), documents: pick('document-kind', model.documentKinds) };
+}
+
+/** Where a role a document states ("the accounts team") is in the organisation's own lists of its people. */
+export interface RoleInOrganisation {
+  readonly entityTypeId: string;
+  readonly list: string;
+  /** The column whose value is the role, and that value, when the role is a value (a team, a job title); absent when it is the list. */
+  readonly column?: string;
+  readonly value?: string;
+  /** How many of the organisation's people hold it. */
+  readonly people: number;
+}
+
+/**
+ * K16 — a role a step names, found among the organisation's own people: a list of its people (told by their email domain) whose
+ * category or status column holds a value with the role's words ("Accounts" for "the accounts team"), or a list of its people that
+ * the role's words name ("a manager" and a list called Managers). Undefined when none does, or when two do equally: who does a step
+ * is never guessed.
+ */
+export function roleInOrganisation(model: OrganisationModel, role: string): RoleInOrganisation | undefined {
+  const want = new Set(wordsOfGoal(role).filter((w) => !ROLE_FILLER.has(w)));
+  if (want.size === 0) return undefined;
+  const own = model.entityTypes.filter((e) => e.party === 'internal' || e.party === 'mixed');
+  const hits: (RoleInOrganisation & { score: number })[] = [];
+  for (const e of own)
+    for (const a of e.attributes) {
+      if ((a.role !== 'category' && a.role !== 'status') || a.states === undefined) continue;
+      for (const s of a.states) {
+        const got = wordsOfGoal(s.value).filter((w) => !ROLE_FILLER.has(w));
+        if (got.length === 0 || !got.every((w) => want.has(w))) continue;
+        hits.push({ entityTypeId: e.id, list: e.name, column: a.header, value: s.value, people: s.rows, score: got.length });
+      }
+    }
+  if (hits.length > 0) {
+    const best = Math.max(...hits.map((h) => h.score));
+    const top = hits.filter((h) => h.score === best);
+    if (top.length !== 1) return undefined;
+    const { score: _s, ...hit } = top[0]!;
+    return hit;
+  }
+  const lists = namedIn(model, role).lists.filter((l) => own.some((e) => e.id === l.element.id));
+  if (lists.length !== 1) return undefined;
+  return { entityTypeId: lists[0]!.element.id, list: lists[0]!.element.name, people: lists[0]!.element.records };
+}
+// words a role is written with that do not say which role ("the accounts team", "a member of staff")
+const ROLE_FILLER = new Set(['team', 'department', 'dept', 'staff', 'person', 'member', 'officer', 'desk', 'group', 'unit']);
+
 /** The model in a few sentences a person reads ("XO sees…"), strongest facts first. */
 export function describeOrganisation(model: OrganisationModel): string[] {
   const out: string[] = [];

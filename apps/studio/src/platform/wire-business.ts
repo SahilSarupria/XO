@@ -12,7 +12,12 @@ export interface ProcessStepView {
   readonly capabilityId: string;
   readonly name: string;
   readonly understood: boolean;
-  readonly who: { readonly role: string; readonly derivation: string } | null;
+  readonly who: {
+    readonly role: string;
+    readonly derivation: string;
+    /** K16: where the role is among the organisation's own people (a team column's value, or a list of them). */
+    readonly inOrganisation?: { readonly list: string; readonly column?: string; readonly value?: string; readonly people: number };
+  } | null;
   readonly effect: string;
   readonly section: readonly string[];
   readonly pages: readonly number[];
@@ -27,6 +32,19 @@ export interface TouchView {
   readonly itemNoun: string | null;
   readonly cadence: { readonly perDay: number; readonly basis: string } | null;
   readonly columns: readonly string[];
+  /** K16: what the organisation calls the table's records. */
+  readonly thing?: string;
+}
+/** K16: a list or kind of documents of the organisation the process's own words name. */
+export interface NamedView {
+  readonly name: string;
+  readonly words: readonly string[];
+  /** derived | guessed | learned | confirmed */
+  readonly from: string;
+  /** Records in a list; files of a kind of documents. */
+  readonly count: number;
+  /** A kind of documents' owner list. */
+  readonly belongTo?: string;
 }
 export interface ProcessView {
   readonly processId: string;
@@ -35,6 +53,8 @@ export interface ProcessView {
   readonly steps: readonly ProcessStepView[];
   readonly people: readonly string[];
   readonly touches: readonly TouchView[];
+  readonly lists: readonly NamedView[];
+  readonly documentKinds: readonly NamedView[];
   readonly howOften: string;
   readonly rules?: { readonly readingId: string; readonly inputs: readonly string[] };
 }
@@ -81,7 +101,28 @@ export function parseBusinessMap(v: unknown): BusinessMapView {
             capabilityId: str(s['capabilityId'], 'capabilityId'),
             name: str(s['name'], 'name'),
             understood: bool(s['understood'], 'understood'),
-            who: who === null ? null : { role: str(who['role'], 'who.role'), derivation: str(who['derivation'], 'who.derivation') },
+            who:
+              who === null
+                ? null
+                : {
+                    role: str(who['role'], 'who.role'),
+                    derivation: str(who['derivation'], 'who.derivation'),
+                    ...(who['inOrganisation'] !== undefined
+                      ? (() => {
+                          const o = obj(who['inOrganisation'], 'who.inOrganisation');
+                          const column = optStr(o['column'], 'inOrganisation.column');
+                          const value = optStr(o['value'], 'inOrganisation.value');
+                          return {
+                            inOrganisation: {
+                              list: str(o['list'], 'inOrganisation.list'),
+                              ...(column !== undefined ? { column } : {}),
+                              ...(value !== undefined ? { value } : {}),
+                              people: num(o['people'], 'inOrganisation.people'),
+                            },
+                          };
+                        })()
+                      : {}),
+                  },
             effect: str(s['effect'], 'effect'),
             section: ev['section'] === undefined ? [] : strArr(ev['section'], 'evidence.section'),
             pages: ev['pages'] === undefined ? [] : arr(ev['pages'], 'evidence.pages').map((n, k) => num(n, `pages[${k}]`)),
@@ -101,6 +142,27 @@ export function parseBusinessMap(v: unknown): BusinessMapView {
             itemNoun: optStr(t['itemNoun'] ?? undefined, 'itemNoun') ?? null,
             cadence: c === null ? null : { perDay: num(c['perDay'], 'cadence.perDay'), basis: str(c['basis'], 'cadence.basis') },
             columns: t['columns'] === undefined ? [] : strArr(t['columns'], 'columns'),
+            ...(t['thing'] !== undefined ? { thing: str(obj(t['thing'], 'thing')['name'], 'thing.name') } : {}),
+          };
+        }),
+        lists: arr(p['lists'] ?? [], 'lists').map((y, j) => {
+          const l = obj(y, `lists[${j}]`);
+          return {
+            name: str(l['name'], 'lists.name'),
+            words: strArr(l['words'] ?? [], 'lists.words'),
+            from: str(l['from'], 'lists.from'),
+            count: num(l['records'], 'lists.records'),
+          };
+        }),
+        documentKinds: arr(p['documentKinds'] ?? [], 'documentKinds').map((y, j) => {
+          const d = obj(y, `documentKinds[${j}]`);
+          const belongTo = optStr(d['belongTo'], 'documentKinds.belongTo');
+          return {
+            name: str(d['name'], 'documentKinds.name'),
+            words: strArr(d['words'] ?? [], 'documentKinds.words'),
+            from: str(d['from'], 'documentKinds.from'),
+            count: num(d['files'], 'documentKinds.files'),
+            ...(belongTo !== undefined ? { belongTo } : {}),
           };
         }),
         howOften: str(how['statement'], 'howOften.statement'),

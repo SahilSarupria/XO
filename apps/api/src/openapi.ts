@@ -448,9 +448,9 @@ const ORGANISATION_PATHS: Record<string, Record<string, unknown>> = {
         'The organisation model: things it keeps, how they relate, kinds of documents and whose, its words, open questions (ADR 0091; read role)',
       'x-xo-permission': 'read',
       description:
-        'Derived from the structure of the workspace’s lists and files, with what the organisation said laid over it. Every element says where it came from (`derived`, `guessed`, `learned`, `confirmed`). `said` is the model in sentences; `statements` is everything the organisation said, as knowledge claims.',
+        'Derived from the structure of the workspace’s lists and files, with what the organisation said laid over it. Every element says where it came from (`derived`, `guessed`, `learned`, `confirmed`). `said` is the model in sentences; `statements` is everything the organisation said, as knowledge claims. K16: `processes` are the business map’s processes in the organisation’s terms (the lists and kinds of documents each one’s words name, and where a role a step states is among the organisation’s own people), and `said` ends with a sentence for each.',
       parameters: [{ name: 'workspaceId', in: 'path', required: true, schema: { type: 'string' } }],
-      responses: { '200': { description: '{ organisation, said, statements }' } },
+      responses: { '200': { description: '{ organisation, said, statements, processes }' } },
     },
   },
   '/workspaces/{workspaceId}/organisation/answers': {
@@ -4628,7 +4628,7 @@ export const openApiDocument = {
       get: {
         summary: 'The process map of the workspace, with ranked automation candidates (G-5)',
         description:
-          'Built on each read from compiled procedures and manuals and the active source connections. Each process lists its steps (understood or not, effect class, evidence), the roles its document states, the data sources that share its words (the shared words listed), how often it happens (rows per day from an ISO-dated column, else one batch, else not stated). Candidates are ranked composable first, then person actions, then risk, each with reasons. `unplaced` lists data no process uses; `notScanned` what was not looked at. Read role.',
+          'Built on each read from compiled procedures and manuals and the active source connections. Each process lists its steps (understood or not, effect class, evidence), the roles its document states, the data sources that share its words (the shared words listed), how often it happens (rows per day from an ISO-dated column, else one batch, else not stated). K16: each process also has `lists` and `documentKinds`, the organisation model’s lists and kinds of documents its own words name (a word two of them share names neither; a table in the procedure itself is not one), with the words, how strongly each is known and the columns XO reads by role; a step’s `who.inOrganisation` says where the role it states is among the organisation’s own people (a team or title column’s value, or a list of them), never guessed; a touch’s `thing` is what the organisation calls its table’s records. Candidates are ranked composable first, then person actions, then risk, each with reasons. `unplaced` lists data no process uses; `notScanned` what was not looked at. Read role.',
         parameters: [{ name: 'workspaceId', in: 'path', required: true, schema: { type: 'string' } }],
         responses: { '200': { description: 'BusinessMap (schema xo.business-map.v1)' } },
       },

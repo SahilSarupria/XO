@@ -31,6 +31,18 @@ const EFFECT_WORDS: Readonly<Record<string, string>> = {
 };
 const STEPS_SHOWN = 6;
 const WHO: Readonly<Record<string, string>> = { human: 'a person', person: 'a person', system: 'XO', xo: 'XO' };
+/** K16: why a list or kind of documents is linked: the process's words that name it, and who said they mean it. */
+const namedBy = (words: readonly string[], from: string): string => {
+  const said = words.map((w) => `“${w}”`).join(', ');
+  return from === 'confirmed'
+    ? `your word ${said}, as a person confirmed`
+    : from === 'learned'
+      ? `your word ${said}, learned from an approved workflow`
+      : from === 'guessed'
+        ? `${said}, as XO guessed; confirm it under How XO sees your business`
+        : `${said}, from its file name`;
+};
+
 const howOften = (n: number | null) =>
   n === null ? 'How often: not known' : n < 1 ? `About ${Math.max(1, Math.round(n * 7))} a week` : `About ${Math.round(n)} a day`;
 const sentence = (s: string) => (s === '' ? s : s.charAt(0).toUpperCase() + s.slice(1));
@@ -368,7 +380,15 @@ function ProcessCard(props: { p: ProcessView }) {
               </span>
               <span className="bm-step-meta">
                 {[
-                  s.who !== null ? (WHO[s.who.role.toLowerCase()] ?? s.who.role) : undefined,
+                  s.who !== null
+                    ? `${WHO[s.who.role.toLowerCase()] ?? s.who.role}${
+                        s.who.inOrganisation !== undefined
+                          ? s.who.inOrganisation.value !== undefined
+                            ? ` (${s.who.inOrganisation.people} in ${s.who.inOrganisation.list})`
+                            : ` (${s.who.inOrganisation.list})`
+                          : ''
+                      }`
+                    : undefined,
                   EFFECT_WORDS[s.effect] ?? s.effect.replace(/_/g, ' '),
                   // the process's own title is the first heading of every step: said once, above
                   s.section.filter((h, i) => !(i === 0 && h === p.title)).join(' › ') || undefined,
@@ -386,8 +406,27 @@ function ProcessCard(props: { p: ProcessView }) {
           {all ? 'Show fewer steps' : `Show all ${p.steps.length} steps`}
         </button>
       ) : null}
-      {p.people.length > 0 || p.touches.length > 0 || p.rules !== undefined ? (
+      {p.people.length > 0 || p.touches.length > 0 || p.lists.length > 0 || p.documentKinds.length > 0 || p.rules !== undefined ? (
         <dl className="bm-process-facts">
+          {p.lists.length > 0 || p.documentKinds.length > 0 ? (
+            <div>
+              <dt>Works on</dt>
+              <dd>
+                <ul>
+                  {[
+                    ...p.lists.map((l) => ({ ...l, kind: 'list' as const })),
+                    ...p.documentKinds.map((d) => ({ ...d, kind: 'docs' as const })),
+                  ].map((x) => (
+                    <li key={`${x.kind}:${x.name}`}>
+                      {x.name} · {x.count} {x.kind === 'list' ? 'records' : 'files'}
+                      {x.kind === 'docs' && x.belongTo !== undefined ? `, each ${x.belongTo} record’s own` : ''}
+                      <span className="small muted"> · {namedBy(x.words, x.from)}</span>
+                    </li>
+                  ))}
+                </ul>
+              </dd>
+            </div>
+          ) : null}
           {p.people.length > 0 ? (
             <div>
               <dt>People</dt>
@@ -402,6 +441,7 @@ function ProcessCard(props: { p: ProcessView }) {
                   {p.touches.map((t) => (
                     <li key={`${t.connectionId}:${t.proposalId}`}>
                       {t.label}
+                      {t.thing !== undefined ? ` (${t.thing})` : ''}
                       {t.items !== null ? ` · ${t.items} ${t.itemNoun ?? 'items'}` : ''}
                       {t.cadence !== null ? ` · about ${Math.round(t.cadence.perDay * 10) / 10} a day` : ''}
                     </li>

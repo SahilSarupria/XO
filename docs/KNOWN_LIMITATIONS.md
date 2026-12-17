@@ -254,10 +254,13 @@ Each item names the workstream that owns the fix. None is fixed by UW-0 except w
 ## Understanding the business (G-5)
 
 - [K16] The business map reads compiled procedures and connected folders only; it reads no mailbox, calendar or chat.
-- [K16] Who does a step is only what the document states; nobody is inferred.
+- [K16] Who does a step is only what the document states; nobody is inferred. A stated role is placed among the organisation's own
+  people only when one of their lists holds it as a team or title value, or is named by it.
 - [U15] A rule manual yields no understood steps, so its workflow candidate is not composable. Once its rules are read and reviewed, it is a decision candidate: a shadow decision run over one table, or, when its facts come from comparing two tables, a matching run (G-8) started by a person with the column roles. Column suggestions are only by shared words; a person can name others.
 - [G5] Person actions are a count, not time: XO does not know how long a step takes.
-- [K16] Matching a process to data is by shared words; a source can be placed on two processes that share as many words with it.
+- [K16] Matching a process to data is by shared words; a source can be placed on two processes that share as many words with it. A
+  process is also linked to the organisation model's lists and kinds of documents by the words that name them; a word two lists are
+  equally known by links neither, and a list named only by its file name is linked by that name (shown as such, to confirm).
 
 ## Learning loop (G-7)
 
@@ -348,8 +351,9 @@ Each item names the workstream that owns the fix. None is fixed by UW-0 except w
 
 ## The organisation model (ADR 0091)
 
-- [K16] **What it reads.** It reads the workspace's lists and files only: no mailbox, calendar, chat or other system. Processes stay in
-  the business map (G-5), which does not read the organisation model yet.
+- [K16] **What it reads.** It reads the workspace's lists and files only: no mailbox, calendar, chat or other system. Processes come
+  from the business map (G-5), which reads the model; the organisation's read shows them, but approving a process does not yet teach
+  the model a word the way approving a workflow does.
 - [K1] **Structure, not meaning.**
   - A column's role comes from the shapes of its values. A few generic English header words also count (phone, status, amount,
     price, total, fee and the like). A column of codes is told from a column of quantities only by its values.

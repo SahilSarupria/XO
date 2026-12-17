@@ -26,7 +26,11 @@ const MAP = {
           capabilityId: 'cap_read',
           name: 'Read the bank statement',
           understood: true,
-          who: { role: 'Accounts assistant', derivation: 'named' },
+          who: {
+            role: 'Accounts assistant',
+            derivation: 'named',
+            inOrganisation: { entityTypeId: 'et_staff', list: 'Staff', column: 'Team', value: 'Accounts', people: 2 },
+          },
           effect: 'read',
           evidence: { sourceId: 'src_manual', section: ['Daily'], pages: [2] },
         },
@@ -53,7 +57,22 @@ const MAP = {
           cadence: { perDay: 2, basis: 'two files a day' },
           columns: ['Ref found', 'Days late', 'Narration'],
           rows: 3,
+          thing: { entityTypeId: 'et_lines', name: 'Bank lines', from: 'derived' },
         },
+      ],
+      lists: [
+        {
+          entityTypeId: 'et_payers',
+          name: 'Payers',
+          words: ['payer'],
+          from: 'confirmed',
+          records: 120,
+          party: 'external',
+          roles: [{ header: 'Email', role: 'email' }],
+        },
+      ],
+      documentKinds: [
+        { documentKindId: 'dk_adv', name: 'Remittance advices', words: ['advice'], from: 'derived', files: 30, belongTo: 'Payers' },
       ],
       howOften: { statement: 'About 2 statements a day.', perDay: 2, itemsPerBatch: 40 },
       rules: {
@@ -294,6 +313,19 @@ describe('your business', () => {
     expect(within(steps).getByText('Not understood')).toBeInTheDocument();
     expect(screen.getByText('Old archive.xlsx: no process mentions it.')).toBeInTheDocument();
     expect(screen.getByText('A scanned PDF with no text.')).toBeInTheDocument();
+  });
+
+  it('K16: says which of the organisation’s lists and documents a process works on, and where its people are', async () => {
+    const a = api();
+    render(view(a.fetch));
+    const card = within(await screen.findByRole('article', { name: 'Payment matching' }));
+    expect(card.getByText('Works on')).toBeInTheDocument();
+    expect(card.getByText(/^Payers · 120 records/)).toBeInTheDocument();
+    expect(card.getByText(/your word “payer”, as a person confirmed/)).toBeInTheDocument();
+    expect(card.getByText(/^Remittance advices · 30 files, each Payers record’s own/)).toBeInTheDocument();
+    expect(card.getByText(/“advice”, from its file name/)).toBeInTheDocument();
+    expect(card.getByText(/Accounts assistant \(2 in Staff\)/)).toBeInTheDocument();
+    expect(card.getByText(/Bank statement \(statement\.csv\) \(Bank lines\)/)).toBeInTheDocument();
   });
 
   it('makes a candidate a draft workflow through the compose path and opens it', async () => {
