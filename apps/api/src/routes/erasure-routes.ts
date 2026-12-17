@@ -27,10 +27,11 @@ import {
   residueChecks,
   verifyDeletionCertificate,
 } from '../lifecycle/erasure.js';
-import { instanceOperators, organizationStoreFor, orgRoleOf } from '../organizations/organization.js';
+import { organizationStoreFor, orgRoleOf } from '../organizations/organization.js';
 import { orgAudit } from './organization-routes.js';
 import type { WorkspaceDataConfig } from '../workspace/workspace-context.js';
 import type { WorkspaceStore } from '../workspace/workspace.js';
+import { isInstanceOperator } from '../instance/operators.js';
 
 export function registerErasureRoutes(
   router: Router,
@@ -135,7 +136,7 @@ export function registerErasureRoutes(
   router.get(
     '/instance/deletion-certificates',
     guarded(async (req) => {
-      if (!instanceOperators(deps.env).has(who(req))) throw new NotFoundError('route');
+      if (!(await isInstanceOperator(deps.env, dataConfig.dataRootDir, who(req)))) throw new NotFoundError('route');
       const all = await listDeletionCertificates(dataConfig.dataRootDir);
       return json(200, {
         certificates: all.map((c) => ({

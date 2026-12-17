@@ -95,6 +95,9 @@ export const AUDIT_EVENT_TYPES = [
   'organization.deleted',
   // S9: a workspace was erased at its owner's request, with a certificate of deletion (ids and counts only).
   'workspace.deleted',
+  // S8: an instance operator was added or removed through the API (identity ids only).
+  'instance.operator.added',
+  'instance.operator.removed',
   // P-3: a metered or gauged limit of an organization's plan refused something (ids, the limit and its numbers).
   'quota.exceeded',
   // G-5b: a decision run decided a table's records by reviewed rules, in shadow (ids and counts only).
@@ -199,6 +202,8 @@ export const AUDIT_TARGET_KINDS = [
   'standing-approval',
   // P-2: an organization (`org_…`).
   'organization',
+  // S8: an identity (an instance operator added or removed).
+  'identity',
 ] as const;
 
 export const AUDIT_LIFECYCLE_PHASES = ['attempt', 'terminal', 'standalone'] as const;

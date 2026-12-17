@@ -306,6 +306,21 @@ export class XoClient {
     return this.request<T>('PATCH', `/instance/incidents/${encodeURIComponent(incidentId)}`, query, body);
   }
 
+  /** GET /instance/operators — The instance operators, with where each is named (instance operators only; 404 for anyone else) (S8) */
+  listInstanceOperators<T = unknown>(query?: Query): Promise<T> {
+    return this.request<T>('GET', `/instance/operators`, query);
+  }
+
+  /** POST /instance/operators — Add an instance operator (body { identityId }; an operator with a recent sign-in) (S8) */
+  postInstanceOperators<T = unknown>(query?: Query, body?: unknown): Promise<T> {
+    return this.request<T>('POST', `/instance/operators`, query, body);
+  }
+
+  /** DELETE /instance/operators/{identityId} — Remove an instance operator added through the API (an operator with a recent sign-in) (S8) */
+  deleteInstanceOperators<T = unknown>(identityId: string, query?: Query): Promise<T> {
+    return this.request<T>('DELETE', `/instance/operators/${encodeURIComponent(identityId)}`, query);
+  }
+
   /** GET /instance/organizations — Instance operators only (XO_INSTANCE_OPERATORS): each organization's id, member and workspace counts. No names, no content. */
   listInstanceOrganizations<T = unknown>(query?: Query): Promise<T> {
     return this.request<T>('GET', `/instance/organizations`, query);

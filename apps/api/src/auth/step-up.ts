@@ -24,6 +24,24 @@ export function parseStepUpMaxAgeMinutes(raw: string | undefined): number {
 }
 
 /**
+ * S8: the same rule for an act on the instance itself (no workspace to record the refusal in): throws `XO_AUTH_STEP_UP_REQUIRED`
+ * (401) unless the caller's interactive sign-in is recent enough. An API key is not an interactive sign-in and is not asked.
+ */
+export function requireRecentSignIn(req: ApiRequest, action: string): void {
+  const auth = req.authentication;
+  if (auth === undefined || auth.credential === 'api-key') return;
+  const maxAgeMinutes = req.stepUpMaxAgeMinutes ?? DEFAULT_STEP_UP_MAX_AGE_MINUTES;
+  if (maxAgeMinutes === 0) return;
+  const at = auth.authenticatedAt !== undefined ? Date.parse(auth.authenticatedAt) : Number.NaN;
+  const now = Date.now();
+  if (Number.isFinite(at) && now - at <= maxAgeMinutes * 60_000 && at <= now + 60_000) return;
+  throw new AuthError(
+    ErrorCode.AUTH_STEP_UP_REQUIRED,
+    `sign in again to ${action}: this needs a sign-in from the last ${maxAgeMinutes} minutes`,
+  );
+}
+
+/**
  * Throws `XO_AUTH_STEP_UP_REQUIRED` (401) unless the caller's interactive sign-in is recent enough. The refusal is recorded in the
  * workspace audit log as `access.denied` with `deniedBy: 'step_up'`.
  */

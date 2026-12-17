@@ -40,7 +40,6 @@ import { errorToResponse } from '../http/error-mapping.js';
 import type { Router } from '../http/router.js';
 import { json, type ApiRequest, type ApiResponse } from '../http/types.js';
 import {
-  instanceOperators,
   isOrgRole,
   isValidOrgId,
   orgDir,
@@ -51,6 +50,7 @@ import {
 } from '../organizations/organization.js';
 import type { WorkspaceDataConfig } from '../workspace/workspace-context.js';
 import type { WorkspaceRecord, WorkspaceStore } from '../workspace/workspace.js';
+import { isInstanceOperator } from '../instance/operators.js';
 
 const ID = /^[A-Za-z0-9._:@-]{1,128}$/;
 
@@ -468,7 +468,7 @@ export function registerOrganizationRoutes(
     '/instance/organizations',
     guarded(async (req) => {
       // an instance operator runs the instance and sees ids and counts only; anyone else is told nothing is here
-      if (!instanceOperators(env).has(caller(req).id)) throw new NotFoundError('route');
+      if (!(await isInstanceOperator(env, dataConfig.dataRootDir, caller(req).id))) throw new NotFoundError('route');
       const list = await orgs.list();
       const out = [];
       for (const o of list) {

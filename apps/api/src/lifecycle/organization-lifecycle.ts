@@ -29,7 +29,6 @@ import { errorToResponse } from '../http/error-mapping.js';
 import type { Router } from '../http/router.js';
 import { json, StreamBody, type ApiRequest, type ApiResponse } from '../http/types.js';
 import {
-  instanceOperators,
   isOrgRole,
   isValidOrgId,
   orgDir,
@@ -49,6 +48,7 @@ import { isSealed } from '@xo/storage';
 import { SEALED_AREAS, sealedStore, type SealedArea } from '../protection/encryption.js';
 import { importMaxBytes, importStagedArchive, newStaging, organizationArchiveStream, stageArchive } from './org-archive.js';
 import { eraseWorkspace, issueDeletionCertificate, newCertificateId, residueChecks } from './erasure.js';
+import { isInstanceOperator } from '../instance/operators.js';
 
 const INVITE_TTL_MS = 7 * 86_400_000;
 const digest = (s: string | Uint8Array): string => createHash('sha256').update(s).digest('hex');
@@ -523,7 +523,7 @@ export function registerOrganizationLifecycleRoutes(
       const staging = await newStaging(dataConfig.dataRootDir);
       try {
         const { manifest, read } = await stageArchive(req.bodyStream(), staging, importMaxBytes(deps.env));
-        const operator = instanceOperators(deps.env).has(who.id);
+        const operator = await isInstanceOperator(deps.env, dataConfig.dataRootDir, who.id);
         const r = await importStagedArchive(
           dataConfig,
           deps.workspaceStore,

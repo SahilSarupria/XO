@@ -1592,6 +1592,43 @@ export const openApiDocument = {
         },
       },
     },
+    '/instance/operators': {
+      get: {
+        summary: 'The instance operators, with where each is named (instance operators only; 404 for anyone else) (S8)',
+        responses: {
+          '200': { description: '{ operators: [{ identityId, source: "setting"|"added", addedBy?, addedAt? }] }' },
+          '404': { description: 'Not an operator' },
+        },
+      },
+      post: {
+        summary: 'Add an instance operator (body { identityId }; an operator with a recent sign-in) (S8)',
+        description:
+          'Recorded in the instance audit (instance.operator.added) before it takes effect; an audit outage refuses it. Takes effect at once on every process sharing the data folder. At most 50 operators are added this way; XO_INSTANCE_OPERATORS names any number.',
+        responses: {
+          '201': { description: '{ operator: { identityId, source: "added", addedBy, addedAt } }' },
+          '400': { description: 'identityId is not an identity id' },
+          '401': { description: 'A recent sign-in is needed (XO_AUTH_STEP_UP_REQUIRED)' },
+          '404': { description: 'Not an operator' },
+          '409': { description: 'Already an operator' },
+          '412': { description: '50 operators have been added already' },
+          '503': { description: 'The instance audit could not record it; nothing changed' },
+        },
+      },
+    },
+    '/instance/operators/{identityId}': {
+      delete: {
+        summary: 'Remove an instance operator added through the API (an operator with a recent sign-in) (S8)',
+        description:
+          'Operators named in XO_INSTANCE_OPERATORS are removed by changing that setting, never here; the last operator cannot be removed. Recorded in the instance audit (instance.operator.removed).',
+        responses: {
+          '200': { description: '{ removed: identityId }' },
+          '401': { description: 'A recent sign-in is needed (XO_AUTH_STEP_UP_REQUIRED)' },
+          '404': { description: 'Not an operator, or no such added operator' },
+          '412': { description: 'Named in XO_INSTANCE_OPERATORS, or the last operator' },
+          '503': { description: 'The instance audit could not record it; nothing changed' },
+        },
+      },
+    },
     '/invites/accept': {
       post: {
         summary: 'Accept an organization invite (any signed-in person; body { code }) (P-2)',

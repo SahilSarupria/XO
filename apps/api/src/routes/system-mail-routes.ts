@@ -19,7 +19,7 @@ import {
   verifyWebhookSignature,
   type SystemMailConfig,
 } from '../lifecycle/system-mail-providers.js';
-import { instanceOperators } from '../organizations/organization.js';
+import { isInstanceOperator } from '../instance/operators.js';
 
 export const SYSTEM_MAIL_PUBLIC_PATHS = ['/system-mail/events'] as const;
 
@@ -83,7 +83,7 @@ export function registerSystemMailRoutes(
   router.get(
     '/instance/system-mail',
     guarded(async (req) => {
-      if (!instanceOperators(deps.env).has(req.identity?.identityId ?? '')) throw new NotFoundError('route');
+      if (!(await isInstanceOperator(deps.env, deps.dataRootDir, req.identity?.identityId))) throw new NotFoundError('route');
       const c = deps.config;
       return json(200, {
         configured: c !== undefined,
@@ -95,7 +95,7 @@ export function registerSystemMailRoutes(
   router.delete(
     '/instance/system-mail/suppressions',
     guarded(async (req) => {
-      if (!instanceOperators(deps.env).has(req.identity?.identityId ?? '')) throw new NotFoundError('route');
+      if (!(await isInstanceOperator(deps.env, deps.dataRootDir, req.identity?.identityId))) throw new NotFoundError('route');
       const r = await req.json();
       if (!r.ok) throw r.error;
       const address = (r.value as { address?: unknown } | null)?.address;

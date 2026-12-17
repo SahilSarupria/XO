@@ -90,6 +90,7 @@ import type { SystemMail } from './lifecycle/system-mail.js';
 import { createSystemMail, MailSuppressions, systemMailConfig } from './lifecycle/system-mail-providers.js';
 import { registerSystemMailRoutes, SYSTEM_MAIL_PUBLIC_PATHS } from './routes/system-mail-routes.js';
 import { registerSupportRoutes, SUPPORT_PUBLIC_PATHS } from './routes/support-routes.js';
+import { registerInstanceOperatorRoutes } from './routes/instance-operator-routes.js';
 import { registerAuthSessionRoutes } from './routes/auth-session-routes.js';
 import { SIGNIN_PUBLIC_PATHS, registerSigninRoutes } from './routes/auth-signin-routes.js';
 import { loadSigninConfig } from './auth/signin/config.js';
@@ -649,6 +650,8 @@ export function buildRouter(deps: ServerDeps = {}): Router {
     startedAt: new Date(),
     ...(deps.oncallEgress !== undefined ? { oncallEgress: deps.oncallEgress } : {}),
   });
+  // S8: the instance's operators, changed without a restart (XO_INSTANCE_OPERATORS names the ones it starts with)
+  registerInstanceOperatorRoutes(router, { dataRootDir, env: deps.env ?? process.env, audit });
   // O7: the mail provider's events (bounces, complaints) and the operator's view
   registerSystemMailRoutes(router, { config: systemMailCfg, dataRootDir, env: deps.env ?? process.env, log: (l) => deps.logger?.info(l) });
   // P-3: plans, usage, and the billing provider's webhook

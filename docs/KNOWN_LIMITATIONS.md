@@ -286,7 +286,7 @@ Each item names the workstream that owns the fix. None is fixed by UW-0 except w
 - [O3] `xo instance backup`, the off-site schedule and the restore drill do not include a PostgreSQL knowledge base: it is backed up with
   the database's own tools (`docs/INSTANCE.md`).
 - [V1] Adding a person to a workspace makes them a member of its organization (role member); a workspace admin can therefore add people to the organization. Only its owners and admins change or remove organization roles.
-- [S8] Instance operators are named in `XO_INSTANCE_OPERATORS`; there is no route to change that list.
+- [S8] Instance operators are named in `XO_INSTANCE_OPERATORS` and added or removed by an operator through `/instance/operators` (step-up, in the instance audit). Those named in the setting change only with the setting. An added identity id is checked for its shape, not for whether anyone holds it yet.
 - [O10] Workspace listings (a person's, an organisation's) read an index (`workspaces/index/`), 10,000 workspaces under 300 ms at the 95th percentile in a test; the organisations list and the API key store still scan their files.
 
 ## Sign-up and an organization's lifecycle (P-2)

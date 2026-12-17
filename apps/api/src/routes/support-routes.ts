@@ -34,10 +34,11 @@ import { errorToResponse } from '../http/error-mapping.js';
 import type { Router } from '../http/router.js';
 import { json, type ApiRequest, type ApiResponse } from '../http/types.js';
 import type { SystemMail } from '../lifecycle/system-mail.js';
-import { instanceOperators, isValidOrgId, organizationStoreFor, orgRoleOf } from '../organizations/organization.js';
+import { isValidOrgId, organizationStoreFor, orgRoleOf } from '../organizations/organization.js';
 import { orgAudit } from './organization-routes.js';
 import type { WorkspaceDataConfig } from '../workspace/workspace-context.js';
 import type { WorkspaceMember, WorkspaceStore } from '../workspace/workspace.js';
+import { isInstanceOperator } from '../instance/operators.js';
 
 export const SUPPORT_PUBLIC_PATHS = ['/status'] as const;
 
@@ -171,9 +172,9 @@ export function registerSupportRoutes(
     if (req.identity === undefined) throw new AuthError(ErrorCode.AUTH_TOKEN_INVALID, 'sign in first');
     return req.identity.identityId;
   };
-  const operator = (req: ApiRequest): string => {
+  const operator = async (req: ApiRequest): Promise<string> => {
     const id = me(req);
-    if (!instanceOperators(env).has(id)) throw new NotFoundError('route');
+    if (!(await isInstanceOperator(env, dataConfig.dataRootDir, id))) throw new NotFoundError('route');
     return id;
   };
   async function body(req: ApiRequest): Promise<Record<string, unknown>> {
@@ -256,7 +257,7 @@ export function registerSupportRoutes(
   router.post(
     '/instance/incidents',
     guarded(async (req) => {
-      operator(req);
+      await operator(req);
       const b = await body(req);
       const impact = b['impact'];
       if (impact !== 'minor' && impact !== 'major' && impact !== 'critical')
@@ -278,7 +279,7 @@ export function registerSupportRoutes(
   router.patch(
     '/instance/incidents/:incidentId',
     guarded(async (req) => {
-      operator(req);
+      await operator(req);
       const id = req.params['incidentId'] ?? '';
       if (!/^inc_[0-9a-f]{16}$/.test(id)) throw new NotFoundError(`incident "${id}"`);
       const cur = await readJson<Incident>(join(incidentsDir, `${id}.json`));
@@ -398,7 +399,7 @@ export function registerSupportRoutes(
   router.get(
     '/instance/support/requests',
     guarded(async (req) => {
-      operator(req);
+      await operator(req);
       const now = Date.now();
       return json(200, {
         requests: (await readAll<SupportRequest>(requestsDir)).map((r) => ({
@@ -412,7 +413,7 @@ export function registerSupportRoutes(
   router.patch(
     '/instance/support/requests/:requestId',
     guarded(async (req) => {
-      const by = operator(req);
+      const by = await operator(req);
       const id = req.params['requestId'] ?? '';
       if (!/^sup_[0-9a-f]{16}$/.test(id)) throw new NotFoundError(`support request "${id}"`);
       const cur = await readJson<SupportRequest>(join(requestsDir, `${id}.json`));

@@ -253,6 +253,18 @@ class XoClient:
         """PATCH /instance/incidents/{incidentId} — Update an incident: { status, message } (instance operators) (O9)"""
         return self.request("PATCH", "/instance/incidents/%s" % (urllib.parse.quote(incident_id, safe=""),), query, body)
 
+    def list_instance_operators(self, query: Optional[Mapping[str, Any]] = None) -> Any:
+        """GET /instance/operators — The instance operators, with where each is named (instance operators only; 404 for anyone else) (S8)"""
+        return self.request("GET", "/instance/operators", query)
+
+    def post_instance_operators(self, query: Optional[Mapping[str, Any]] = None, body: Any = None) -> Any:
+        """POST /instance/operators — Add an instance operator (body { identityId }; an operator with a recent sign-in) (S8)"""
+        return self.request("POST", "/instance/operators", query, body)
+
+    def delete_instance_operators(self, identity_id: str, query: Optional[Mapping[str, Any]] = None) -> Any:
+        """DELETE /instance/operators/{identityId} — Remove an instance operator added through the API (an operator with a recent sign-in) (S8)"""
+        return self.request("DELETE", "/instance/operators/%s" % (urllib.parse.quote(identity_id, safe=""),), query)
+
     def list_instance_organizations(self, query: Optional[Mapping[str, Any]] = None) -> Any:
         """GET /instance/organizations — Instance operators only (XO_INSTANCE_OPERATORS): each organization's id, member and workspace counts. No names, no content."""
         return self.request("GET", "/instance/organizations", query)
