@@ -3,7 +3,7 @@
  * Each section is a view of the same extension detail; every action is the one the platform already offers.
  */
 import { Fragment, useState } from 'react';
-import type { ExtensionDetail, PartyView } from '../platform/wire-understanding';
+import type { ExtensionDetail, PartyView, ReconciliationView } from '../platform/wire-understanding';
 import { CATEGORY_LABEL } from '../platform/wire-understanding';
 import { Button, ProblemNotice } from './primitives';
 import type { ApiProblem } from '../platform/client';
@@ -277,27 +277,37 @@ export function NeedsPanel(props: {
   onSetAside: (sourceId: string) => void;
   /** A document the workflow could not record or place: use its reading as it is, or set it aside as not part of this work. */
   onDecideDocument?: (sourceId: string, decision: 'accept_reading' | 'not_relevant') => void;
-  onRelationship: (referenceColumn: string, reportedColumn: string) => void;
-  onTolerance: (tolerance: number) => void;
+  /** `relationship`: a further relationship's id (G16); absent for the workflow's first. */
+  onRelationship: (referenceColumn: string, reportedColumn: string, relationship?: string) => void;
+  onTolerance: (tolerance: number, relationship?: string) => void;
 }) {
   const d = props.d;
   const rec = d.reconciliation;
+  // every relationship the workflow reconciles, its first first: each is decided on its own
+  const recs = [...(rec !== undefined ? [rec] : []), ...d.alsoReconciliations];
+  const named = recs.length > 1;
   // a document XO already asks about above is not listed again below
   const asked = new Set(d.questions.map((q) => q.sourceId));
   const gaps = d.coverage.gaps.filter(
     (g) => g.kind !== 'awaiting_reference' && g.kind !== 'awaiting_confirmation' && !asked.has(g.sourceId),
   );
   const nothing =
-    gaps.length === 0 && d.questions.length === 0 && rec?.relationship.status !== 'awaiting_confirmation' && rec?.tolerance === undefined;
+    gaps.length === 0 &&
+    d.questions.length === 0 &&
+    recs.every((r) => r.relationship.status !== 'awaiting_confirmation' && r.tolerance === undefined);
+  const titled = (r: ReconciliationView, words: string) =>
+    named && r.relationshipName !== undefined ? `${r.relationshipName}: ${words}` : words;
   return (
     <div className="desk-panel">
       {props.problem !== undefined ? <ProblemNotice problem={props.problem} /> : null}
       {nothing ? <p className="desk-note">Nothing waits for you. XO will ask here when a document needs a decision.</p> : null}
-      {rec?.request !== undefined ? (
-        <p className="desk-need-request" role="status">
-          <strong>Needed:</strong> {rec.request}
-        </p>
-      ) : null}
+      {recs
+        .filter((r) => r.request !== undefined)
+        .map((r) => (
+          <p key={`req-${r.relationshipId ?? 'main'}`} className="desk-need-request" role="status">
+            <strong>Needed:</strong> {titled(r, r.request!)}
+          </p>
+        ))}
       {d.questions.length > 0 ? (
         <section className="desk-panel" aria-label="XO asks">
           <h3>What these documents are</h3>
@@ -325,37 +335,40 @@ export function NeedsPanel(props: {
           ))}
         </section>
       ) : null}
-      {rec?.relationship.status === 'awaiting_confirmation' ? (
-        <section className="desk-panel" aria-label="How the data relates">
-          <h3>
-            How {rec.reportedName} relates to {rec.referenceName}
-          </h3>
-          <p className="desk-note">XO proposes this from the identifiers they share. Nothing is compared until you confirm.</p>
-          {rec.relationship.proposals.length === 0 ? <p className="desk-note">They share no identifiers XO could find.</p> : null}
-          <ul className="desk-needs">
-            {rec.relationship.proposals.map((p) => (
-              <li key={`${p.referenceColumn}-${p.reportedColumn}`} className="desk-need">
-                <span className="desk-need-mark" aria-hidden="true" />
-                <strong>
-                  {p.referenceColumn === p.reportedColumn
-                    ? `${p.referenceColumn.replace(/_/g, ' ')} in both`
-                    : `${p.referenceColumn.replace(/_/g, ' ')} ↔ ${p.reportedColumn.replace(/_/g, ' ')}`}
-                  : {p.matched} shared
-                </strong>
-                <span className="desk-need-why">
-                  {p.onlyInReference} only in {rec.referenceName}, {p.onlyInReported} only in {rec.reportedName}
-                  {p.ambiguous > 0 ? `, ${p.ambiguous} appear more than once` : ''}.
-                </span>
-                <span className="desk-need-next">
-                  <Button pending={props.busy === 'rel'} onClick={() => props.onRelationship(p.referenceColumn, p.reportedColumn)}>
-                    Confirm this
-                  </Button>
-                </span>
-              </li>
-            ))}
-          </ul>
-        </section>
-      ) : null}
+      {recs
+        .filter((r) => r.relationship.status === 'awaiting_confirmation')
+        .map((r) => (
+          <section key={`rel-${r.relationshipId ?? 'main'}`} className="desk-panel" aria-label={titled(r, 'How the data relates')}>
+            <h3>{titled(r, `How ${r.reportedName} relates to ${r.referenceName}`)}</h3>
+            <p className="desk-note">XO proposes this from the identifiers they share. Nothing is compared until you confirm.</p>
+            {r.relationship.proposals.length === 0 ? <p className="desk-note">They share no identifiers XO could find.</p> : null}
+            <ul className="desk-needs">
+              {r.relationship.proposals.map((p) => (
+                <li key={`${p.referenceColumn}-${p.reportedColumn}`} className="desk-need">
+                  <span className="desk-need-mark" aria-hidden="true" />
+                  <strong>
+                    {p.referenceColumn === p.reportedColumn
+                      ? `${p.referenceColumn.replace(/_/g, ' ')} in both`
+                      : `${p.referenceColumn.replace(/_/g, ' ')} ↔ ${p.reportedColumn.replace(/_/g, ' ')}`}
+                    : {p.matched} shared
+                  </strong>
+                  <span className="desk-need-why">
+                    {p.onlyInReference} only in {r.referenceName}, {p.onlyInReported} only in {r.reportedName}
+                    {p.ambiguous > 0 ? `, ${p.ambiguous} appear more than once` : ''}.
+                  </span>
+                  <span className="desk-need-next">
+                    <Button
+                      pending={props.busy === `rel:${r.relationshipId ?? 'main'}`}
+                      onClick={() => props.onRelationship(p.referenceColumn, p.reportedColumn, r.relationshipId)}
+                    >
+                      Confirm this
+                    </Button>
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </section>
+        ))}
       {gaps.length > 0 ? (
         <section className="desk-panel" aria-label="Documents XO could not use">
           <h3>Documents XO could not use fully</h3>
@@ -399,25 +412,31 @@ export function NeedsPanel(props: {
           {d.layoutsApplied === 1 ? '1 document was' : `${d.layoutsApplied} documents were`} placed by a layout a person confirmed before.
         </p>
       ) : null}
-      {rec?.tolerance !== undefined ? (
-        <section className="desk-panel" aria-label="Rounding">
-          <h3>Rounding</h3>
-          <p className="desk-note">{rec.tolerance.evidence}.</p>
-          <div>
-            <Button pending={props.busy === 'tol'} onClick={() => props.onTolerance(rec.tolerance!.tolerance)}>
-              Accept this tolerance
-            </Button>
-          </div>
-        </section>
-      ) : null}
+      {recs
+        .filter((r) => r.tolerance !== undefined)
+        .map((r) => (
+          <section key={`tol-${r.relationshipId ?? 'main'}`} className="desk-panel" aria-label={titled(r, 'Rounding')}>
+            <h3>{titled(r, 'Rounding')}</h3>
+            <p className="desk-note">{r.tolerance!.evidence}.</p>
+            <div>
+              <Button
+                pending={props.busy === `tol:${r.relationshipId ?? 'main'}`}
+                onClick={() => props.onTolerance(r.tolerance!.tolerance, r.relationshipId)}
+              >
+                Accept this tolerance
+              </Button>
+            </div>
+          </section>
+        ))}
     </div>
   );
 }
 
-/** Every record, by result, each pointing at its rows. */
+/** Every record, by result, each pointing at its rows: for each relationship the workflow reconciles (G16). */
 export function RecordsPanel(props: { d: ExtensionDetail; workspaceId: string }) {
   const rec = props.d.reconciliation;
-  if (rec === undefined || rec.counts === undefined)
+  const recs = [...(rec !== undefined ? [rec] : []), ...props.d.alsoReconciliations];
+  if (recs.every((r) => r.counts === undefined))
     return (
       <p className="desk-note">
         No records are compared yet. They appear here once the documents and {rec?.referenceName ?? 'the reference'} are related.
@@ -425,38 +444,70 @@ export function RecordsPanel(props: { d: ExtensionDetail; workspaceId: string })
     );
   return (
     <div className="desk-panel">
-      <p className="desk-note">{rec.coverageLabel}</p>
-      <ul className="desk-counts" aria-label="Results">
-        {Object.entries(rec.counts)
-          .filter(([, n]) => n > 0)
-          .map(([k, n]) => (
-            <li key={k}>
-              <strong>{n}</strong> {CATEGORY_LABEL[k] ?? k}
-            </li>
-          ))}
-      </ul>
-      <ResultsList workspaceId={props.workspaceId} extensionId={props.d.extensionId} />
-      {rec.held.length > 0 || rec.duplicates.length > 0 ? (
-        <section className="desk-panel" aria-label="Rows and files left out">
-          <h3>Left out, and why</h3>
-          <ul className="desk-needs">
-            {rec.held.map((h) => (
-              <li key={`h-${h.filename}`} className="desk-need">
-                <span className="desk-need-mark" data-tone="open" aria-hidden="true" />
-                <strong>{h.filename}</strong>
-                <span className="desk-need-why">{h.what}.</span>
-              </li>
-            ))}
-            {rec.duplicates.map((h) => (
-              <li key={`d-${h.filename}`} className="desk-need">
-                <span className="desk-need-mark" data-tone="open" aria-hidden="true" />
-                <strong>{h.filename}</strong>
-                <span className="desk-need-why">Has the same records as {h.sameAs}, so it is counted once.</span>
-              </li>
-            ))}
-          </ul>
-        </section>
-      ) : null}
+      {recs.map((r) => (
+        <RelationshipRecords
+          key={r.relationshipId ?? 'main'}
+          rec={r}
+          {...(recs.length > 1 ? { title: r.relationshipName ?? `${r.reportedName} against ${r.referenceName}` } : {})}
+          workspaceId={props.workspaceId}
+          extensionId={props.d.extensionId}
+        />
+      ))}
     </div>
+  );
+}
+
+function RelationshipRecords(props: { rec: ReconciliationView; title?: string; workspaceId: string; extensionId: string }) {
+  const rec = props.rec;
+  const body =
+    rec.counts === undefined ? (
+      <p className="desk-note">{rec.coverageLabel}</p>
+    ) : (
+      <>
+        <p className="desk-note">{rec.coverageLabel}</p>
+        {rec.sinceLast !== undefined ? <p className="desk-note">{rec.sinceLast}</p> : null}
+        <ul className="desk-counts" aria-label="Results">
+          {Object.entries(rec.counts)
+            .filter(([, n]) => n > 0)
+            .map(([k, n]) => (
+              <li key={k}>
+                <strong>{n}</strong> {CATEGORY_LABEL[k] ?? k}
+              </li>
+            ))}
+        </ul>
+        <ResultsList
+          workspaceId={props.workspaceId}
+          extensionId={props.extensionId}
+          {...(rec.relationshipId !== undefined ? { relationshipId: rec.relationshipId } : {})}
+        />
+        {rec.held.length > 0 || rec.duplicates.length > 0 ? (
+          <section className="desk-panel" aria-label="Rows and files left out">
+            <h3>Left out, and why</h3>
+            <ul className="desk-needs">
+              {rec.held.map((h) => (
+                <li key={`h-${h.filename}`} className="desk-need">
+                  <span className="desk-need-mark" data-tone="open" aria-hidden="true" />
+                  <strong>{h.filename}</strong>
+                  <span className="desk-need-why">{h.what}.</span>
+                </li>
+              ))}
+              {rec.duplicates.map((h) => (
+                <li key={`d-${h.filename}`} className="desk-need">
+                  <span className="desk-need-mark" data-tone="open" aria-hidden="true" />
+                  <strong>{h.filename}</strong>
+                  <span className="desk-need-why">Has the same records as {h.sameAs}, so it is counted once.</span>
+                </li>
+              ))}
+            </ul>
+          </section>
+        ) : null}
+      </>
+    );
+  if (props.title === undefined) return body;
+  return (
+    <section className="desk-panel" aria-label={props.title}>
+      <h3>{props.title}</h3>
+      {body}
+    </section>
   );
 }

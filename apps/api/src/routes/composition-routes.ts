@@ -11,15 +11,17 @@
  * A candidate is offered only if it passes the fixed checks. One that made a false match in shadow cannot be approved. Approving
  * one with no labelled month is allowed only when the person says so, and the extension records it.
  */
-import { randomBytes } from 'node:crypto';
+import { createHash, randomBytes } from 'node:crypto';
 import { lifecycleOf, lifecycleView, runJournal, trackedRun } from '../extensions/lifecycle.js';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import {
   checkBlueprint,
   digestOf,
+  MAIN_RELATIONSHIP,
   modelCandidate,
   patternCandidates,
+  relationshipsOf,
   shadowScore,
   type Blueprint,
   type Labels,
@@ -56,7 +58,6 @@ import { applyMatches, intakeSource, ledgerStore, stampFor } from './ledger-rout
 import { linkReplies } from './case-routes.js';
 import { governedBlueprintModel } from '../document-fields/model.js';
 import { readableSource, SCANNED } from '../document-fields/input.js';
-import type { StoredReading } from '../document-fields/store.js';
 import type { SourceRecord } from '../sources/source.js';
 import type { DocumentSchema } from '@xo/document-fields';
 import { MAP_COLUMNS_SYSTEM } from '../document-fields/model.js';
@@ -85,13 +86,26 @@ import {
   type Unreadable,
 } from '../understanding/understand.js';
 import {
+  decisionsOf,
   getReconciliation,
+  getReconciliations,
+  getSummaries,
+  planDigest,
+  pruneReconciliations,
   putReconciliation,
+  putSummaries,
   queryLinesOf,
   reconcileDocuments,
+  sinceLastOf,
+  summarise,
+  summaryPlans,
+  withDecisions,
+  type DocSummary,
   type Dispute,
   type ReconciliationRecord,
+  type SummaryPlan,
 } from '../understanding/reconciliation.js';
+import { stampOf } from '../document-fields/store.js';
 import { coverageOf } from '../understanding/coverage-of.js';
 import { constructDesigns, type ConstructionTrace } from '../understanding/construct-design.js';
 import { engineRunner, lowerExtension } from '../constructed/engine.js';
@@ -200,17 +214,26 @@ async function runOnEngine(ctx: Parameters<typeof runExtension>[0], extensionId:
   );
 }
 
-/** A relationship a person confirmed in another workflow that reconciles the same two kinds of document, marked with where from. */
-async function sharedRelationship(exts: ReturnType<typeof extensionStore>, e: ExtensionRecord): Promise<ExtensionRecord['relationship']> {
-  const r = e.blueprint.reconcile;
-  if (r === undefined) return undefined;
-  for (const o of await exts.list()) {
-    const or = o.blueprint.reconcile;
-    if (o.extensionId === e.extensionId || o.relationship === undefined || o.relationship.from !== undefined || or === undefined) continue;
-    if (or.reference.schema === r.reference.schema && or.reported.schema === r.reported.schema)
-      return { ...o.relationship, from: o.extensionId };
-  }
-  return undefined;
+/**
+ * Decide once (ADR 0084): each relationship of this workflow a person has not decided, confirmed by a person in another workflow
+ * that reconciles the same two kinds of document, marked with where from. The record unchanged when there is none.
+ */
+async function withSharedRelationships(exts: ReturnType<typeof extensionStore>, e: ExtensionRecord): Promise<ExtensionRecord> {
+  const open = relationshipsOf(e.blueprint).filter((r) => decisionsOf(e, r.id).relationship === undefined);
+  if (open.length === 0) return e;
+  const others = (await exts.list()).filter((o) => o.extensionId !== e.extensionId);
+  let next = e;
+  for (const mine of open)
+    for (const o of others) {
+      const theirs = relationshipsOf(o.blueprint).find(
+        (r) => r.spec.reference.schema === mine.spec.reference.schema && r.spec.reported.schema === mine.spec.reported.schema,
+      );
+      const d = theirs === undefined ? undefined : decisionsOf(o, theirs.id).relationship;
+      if (d === undefined || d.from !== undefined) continue;
+      next = withDecisions(next, mine.id, { ...decisionsOf(next, mine.id), relationship: { ...d, from: o.extensionId } });
+      break;
+    }
+  return next;
 }
 
 /** A run's counts for the run journal (ADR 0088): numbers only. */
@@ -241,7 +264,10 @@ export interface RunResult {
   /** Documents placed by a remembered layout, visibly: which claim, how similar. */
   readonly appliedLayouts: readonly { readonly sourceId: string; readonly claimId: string; readonly similarity: number }[];
   readonly coverage: CoverageSummary;
+  /** The first relationship's result. */
   readonly reconciliation?: ReconciliationRecord;
+  /** G16: the results of the workflow's further relationships, in the blueprint's order. */
+  readonly alsoReconciliations?: readonly ReconciliationRecord[];
   /** Model calls made to propose column mappings (0 unless the instance allows them). */
   readonly modelMappingCalls: number;
   /** ADR 0082: the Workflow IR run this was, on the canonical runtime (absent when run without the engine). */
@@ -556,11 +582,11 @@ async function runExtensionNow(ctx: Parameters<typeof runExtension>[0], extensio
     lastRunAt: new Date().toISOString(),
   };
   // decide once: how two kinds of document relate, confirmed by a person in another workflow reading the same two, holds here too
-  const related = next.relationship ?? (await sharedRelationship(exts, next));
-  if (related !== undefined && next.relationship === undefined) next = { ...next, relationship: related };
-  const reconciliation = await reconcileExtension(ctx, next, listed.value);
+  next = await withSharedRelationships(exts, next);
+  const reconciliations = await reconcileExtension(ctx, next, listed.value);
+  const reconciliation = reconciliations?.[0];
   await exts.put(next);
-  if (reconciliation !== undefined) casesChanged += await queryCasesFrom(ctx, ext.ledgerId, reconciliation, asOf);
+  if (reconciliations !== undefined) casesChanged += await queryCasesFrom(ctx, ext.ledgerId, reconciliations, asOf);
   const current = new Map(listed.value.filter((x) => x.retired === undefined).map((x) => [x.sourceId, x.originalFilename]));
   return {
     read,
@@ -573,9 +599,10 @@ async function runExtensionNow(ctx: Parameters<typeof runExtension>[0], extensio
     questions,
     unreadable,
     appliedLayouts,
-    coverage: coverageOf(next, reconciliation, current),
+    coverage: coverageOf(next, reconciliations, current),
     modelMappingCalls: modelCalls,
-    ...(reconciliation !== undefined ? { reconciliation } : {}),
+    ...(reconciliation !== undefined && reconciliation.relationshipId === undefined ? { reconciliation } : {}),
+    ...((reconciliations ?? []).length > 1 ? { alsoReconciliations: reconciliations!.slice(1) } : {}),
     ...(left > 0 ? { stopped: { remaining: left } } : {}),
   };
 }
@@ -583,17 +610,19 @@ async function runExtensionNow(ctx: Parameters<typeof runExtension>[0], extensio
 /**
  * What a reconciliation found differs becomes a query case per party, and its formal letter is drafted at once for every party
  * with an address. Nothing is sent: a letter waits for a person to approve it, and is checked again before it goes. Returns how
- * many case events were written.
+ * many case events were written. Letters come from the workflow's first relationship (its statements against its reference): a
+ * further relationship's differences are shown and can be disputed, but are not written to a party.
  */
 export async function queryCasesFrom(
   ctx: { readonly workspace: WorkspaceRecord; readonly dataConfig: WorkspaceDataConfig },
   ledgerId: string,
-  reconciliation: ReconciliationRecord,
+  reconciliations: readonly ReconciliationRecord[],
   asOf: string,
 ): Promise<number> {
+  const reconciliation = reconciliations.find((r) => r.relationshipId === undefined);
   const store = ledgerStore(ctx.workspace, ctx.dataConfig);
   const d = await store.get(ledgerId);
-  if (reconciliation.parties === undefined || d?.followUp === undefined) return 0;
+  if (reconciliation?.parties === undefined || d?.followUp === undefined) return 0;
   const followUp = d.followUp;
   return store.appendCases(d.ledgerId, (ledger, cases) => {
     const st = ledgerState(ledger, d.policy, asOf);
@@ -616,14 +645,18 @@ function unreadableWhy(extension: string, problem: string): string {
   return `${problem}. Supply it in a format XO reads (PDF, Word, Excel .xlsx or .xlsb, CSV, email or an image), or set it aside.`;
 }
 
-/** Reconciles an extension's placed reference and reported documents, and stores the result. Undefined when it reconciles nothing. */
+/**
+ * Reconciles every relationship of an extension (G16) and stores each result, the first relationship's first. A document whose
+ * reading and use are unchanged since the last run is not loaded again: its summary is reused, and only new and changed
+ * documents are read and summarised. Undefined when it reconciles nothing.
+ */
 export async function reconcileExtension(
   ctx: { readonly workspace: WorkspaceRecord; readonly dataConfig: WorkspaceDataConfig },
   ext: ExtensionRecord,
   listed?: readonly SourceRecord[],
-): Promise<ReconciliationRecord | undefined> {
-  const spec = ext.blueprint.reconcile;
-  if (spec === undefined) return undefined;
+): Promise<ReconciliationRecord[] | undefined> {
+  const slots = relationshipsOf(ext.blueprint);
+  if (slots.length === 0) return undefined;
   const all =
     listed ??
     (await (async () => {
@@ -635,26 +668,10 @@ export async function reconcileExtension(
   const accepted = new Set(ext.accepted ?? []);
   const store = documentFieldsStore(ctx.workspace, ctx.dataConfig);
   const names = [...byId.values()].map((x) => x.originalFilename);
-  const docs = async (schemaId: string) => {
-    const out: { sourceId: string; filename: string; reading: StoredReading; accepted?: boolean; issuer?: string }[] = [];
-    for (const [sourceId, p] of Object.entries(ext.placedAs ?? {})) {
-      const rec = byId.get(sourceId);
-      if (p.schemaId !== schemaId || rec === undefined || dismissed.has(sourceId)) continue;
-      const reading = (await store.readings(sourceId)).find((x) => x.schemaId === schemaId);
-      if (reading === undefined || !usableReading(reading, accepted.has(sourceId))) continue;
-      const issuer = issuerFor(ext.blueprint, rec.originalFilename, names);
-      out.push({
-        sourceId,
-        filename: rec.originalFilename,
-        reading,
-        ...(accepted.has(sourceId) ? { accepted: true } : {}),
-        ...(issuer !== undefined ? { issuer } : {}),
-      });
-    }
-    return out.sort((a, b) => a.filename.localeCompare(b.filename) || a.sourceId.localeCompare(b.sourceId));
-  };
-  // disputed records: a person's, and those a party's reply to its letter disputes (read from the case log, never stored twice)
-  const disputes: Dispute[] = (ext.disputes ?? []).map((x) => ({ key: x.key, from: 'person', why: x.why, at: x.at, by: x.by }));
+  const schemas = await installedSchemas(ctx, ext.blueprint);
+  // disputed records the parties' replies to their letters dispute (read from the case log, never stored twice): letters are
+  // drawn from the first relationship, so its replies dispute only its records
+  const replies: Dispute[] = [];
   const ledgers = ledgerStore(ctx.workspace, ctx.dataConfig);
   const ledger = await ledgers.get(ext.ledgerId);
   if (ledger?.followUp !== undefined) {
@@ -663,26 +680,99 @@ export async function reconcileExtension(
     for (const c of caseViews(await ledgers.caseEvents(ledger.ledgerId), st, ledger.followUp, day))
       if (c.kind === 'query' && c.status === 'disputed' && c.lastReply !== undefined)
         for (const l of c.lines ?? [])
-          disputes.push({
+          replies.push({
             key: l.reference,
             from: 'reply',
             why: `${c.party} replied${c.lastReply.quote !== undefined ? `: “${c.lastReply.quote}”` : ' disputing it'}`,
             at: c.lastReply.receivedAt,
           });
   }
-  const rec = reconcileDocuments({
-    extensionId: ext.extensionId,
-    ...(disputes.length > 0 ? { disputes } : {}),
-    blueprint: ext.blueprint,
-    schemas: await installedSchemas(ctx, ext.blueprint),
-    reference: await docs(spec.reference.schema),
-    reported: await docs(spec.reported.schema),
-    ...(ext.relationship !== undefined ? { relationship: ext.relationship } : {}),
-    ...(ext.tolerance !== undefined ? { toleranceMinor: ext.tolerance.minor } : {}),
-    at: new Date().toISOString(),
-  });
-  if (rec !== undefined) await putReconciliation(ctx.workspace, ctx.dataConfig, rec);
-  return rec;
+  const out: ReconciliationRecord[] = [];
+  for (const slot of slots) {
+    const decided = decisionsOf(ext, slot.id);
+    const plans = summaryPlans(slot.spec, schemas, decided.relationship);
+    const cached = await getSummaries(ctx.workspace, ctx.dataConfig, ext.extensionId, slot.id);
+    const stats = { read: 0, reused: 0, removed: 0 };
+    const used = new Set<string>();
+    const summaries = async (plan: SummaryPlan): Promise<DocSummary[]> => {
+      const pd = planDigest(plan);
+      const docs: DocSummary[] = [];
+      for (const [sourceId, p] of Object.entries(ext.placedAs ?? {})) {
+        const rec = byId.get(sourceId);
+        if (p.schemaId !== plan.side.schema || rec === undefined || dismissed.has(sourceId)) continue;
+        const isAccepted = accepted.has(sourceId);
+        const issuer = issuerFor(ext.blueprint, rec.originalFilename, names);
+        const fingerprint = (stamp: string) =>
+          createHash('sha256')
+            .update(JSON.stringify([sourceId, rec.originalFilename, rec.digestSha256, isAccepted, issuer ?? null, stamp, pd]))
+            .digest('hex')
+            .slice(0, 32);
+        let stamp = await store.readingStamp(sourceId, plan.side.schema);
+        const prior = cached.get(sourceId);
+        if (stamp !== undefined && prior !== undefined && prior.fingerprint === fingerprint(stamp)) {
+          stats.reused++;
+          used.add(sourceId);
+          docs.push(prior);
+          continue;
+        }
+        const reading = await store.reading(sourceId, plan.side.schema);
+        if (reading === undefined) continue;
+        // a reading stored before stamps gets one, so the next run need not load it to know it is unchanged
+        if (stamp === undefined) {
+          await store.putStamp(reading).catch(() => undefined);
+          stamp = stampOf(reading);
+        }
+        stats.read++;
+        used.add(sourceId);
+        docs.push(
+          summarise(
+            {
+              sourceId,
+              filename: rec.originalFilename,
+              reading,
+              ...(isAccepted ? { accepted: true } : {}),
+              ...(issuer !== undefined ? { issuer } : {}),
+            },
+            plan,
+            fingerprint(stamp),
+          ),
+        );
+      }
+      return docs.sort((a, b) => a.filename.localeCompare(b.filename) || a.sourceId.localeCompare(b.sourceId));
+    };
+    const reference = await summaries(plans.reference);
+    const reported = await summaries(plans.reported);
+    stats.removed = [...cached.keys()].filter((k) => !used.has(k)).length;
+    // a person's disputes on this relationship's records; on the first, also what the parties' replies dispute
+    const disputes: Dispute[] = [
+      ...(ext.disputes ?? [])
+        .filter((x) => (x.relationship ?? MAIN_RELATIONSHIP) === slot.id)
+        .map((x): Dispute => ({ key: x.key, from: 'person', why: x.why, at: x.at, by: x.by })),
+      ...(slot.id === MAIN_RELATIONSHIP ? replies : []),
+    ];
+    const previous = await getReconciliation(ctx.workspace, ctx.dataConfig, ext.extensionId, slot.id);
+    const rec = reconcileDocuments({
+      extensionId: ext.extensionId,
+      spec: slot.spec,
+      ...(slot.id !== MAIN_RELATIONSHIP ? { relationshipId: slot.id } : {}),
+      ...(slot.name !== undefined ? { relationshipName: slot.name } : {}),
+      ...(disputes.length > 0 ? { disputes } : {}),
+      schemas,
+      reference,
+      reported,
+      ...(decided.relationship !== undefined ? { relationship: decided.relationship } : {}),
+      ...(decided.tolerance !== undefined ? { toleranceMinor: decided.tolerance.minor } : {}),
+      at: new Date().toISOString(),
+    });
+    if (rec === undefined) continue;
+    const since = sinceLastOf(previous, rec, stats);
+    const result = since !== undefined ? { ...rec, sinceLast: since } : rec;
+    await putReconciliation(ctx.workspace, ctx.dataConfig, result);
+    await putSummaries(ctx.workspace, ctx.dataConfig, ext.extensionId, slot.id, [...reference, ...reported]);
+    out.push(result);
+  }
+  await pruneReconciliations(ctx.workspace, ctx.dataConfig, ext);
+  return out;
 }
 
 export function registerCompositionRoutes(
@@ -947,7 +1037,7 @@ export function registerCompositionRoutes(
     const out = [];
     for (const e of exts) {
       const { blueprint, lifecycle: _l, ...rest } = e;
-      const recon = blueprint.reconcile !== undefined ? await getReconciliation(w, dataConfig, rest.extensionId) : undefined;
+      const recon = await getReconciliations(w, dataConfig, e);
       // every extension says how much it understood, so no surface can show an empty result as a result
       out.push({ ...rest, goal: blueprint.goal, lifecycle: lifecycleView(lifecycleOf(e)), coverage: coverageOf(e, recon, current) });
     }
@@ -1043,7 +1133,7 @@ export function registerCompositionRoutes(
         ...(decision === 'not_relevant' ? { dismissed: [...(ext.dismissed ?? []), { sourceId, by, at }] } : {}),
       };
       await exts.put(next);
-      if (next.blueprint.reconcile !== undefined) await reconcileExtension({ workspace: w, dataConfig }, next);
+      await reconcileExtension({ workspace: w, dataConfig }, next);
       return next;
     });
     await recordAudit(req, w, dataConfig, {

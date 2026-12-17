@@ -99,6 +99,8 @@ export interface ExtensionRecord {
   readonly relationship?: RelationshipDecision;
   /** A tolerance a person accepted (minor units), from XO's proposal. */
   readonly tolerance?: { readonly minor: number; readonly by: string; readonly at: string };
+  /** G16: the decisions on each further relationship the blueprint reconciles (`alsoReconcile`), by its id. */
+  readonly alsoDecisions?: Readonly<Record<string, RelationshipDecisions>>;
   /** Records a person marked as disputed, by their key, with why (ADR 0083). Cleared by a person, never by XO. */
   readonly disputes?: readonly RecordDispute[];
   /** Documents a person said were placed wrongly (ADR 0084): asked about again, ignoring layouts, names and earlier answers. */
@@ -107,7 +109,15 @@ export interface ExtensionRecord {
   readonly lifecycle?: Lifecycle;
 }
 
+/** What a person decided on one relationship: how its two sides relate, and the tolerance accepted. */
+export interface RelationshipDecisions {
+  readonly relationship?: RelationshipDecision;
+  readonly tolerance?: { readonly minor: number; readonly by: string; readonly at: string };
+}
+
 export interface RecordDispute {
+  /** The relationship whose result the record is in; absent for the first (`reconcile`). */
+  readonly relationship?: string;
   readonly key: string;
   readonly why: string;
   readonly by: string;

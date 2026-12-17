@@ -20,6 +20,10 @@ export interface StoredReading extends DocumentReading {
 }
 
 const dec = new TextDecoder();
+const stampKey = (sourceId: string, schemaId: string) => `readings/${sourceId}/${schemaId}.stamp`;
+/** When and from which bytes a reading was made, and with which mapping: equal stamps, the same reading. */
+export const stampOf = (r: StoredReading): string =>
+  JSON.stringify([r.readAt, r.sourceDigestSha256, r.schemaVersion, r.mapping?.id ?? null]);
 
 export class DocumentFieldsStore {
   constructor(private readonly blobs: LocalFsBlobStore) {}
@@ -60,9 +64,33 @@ export class DocumentFieldsStore {
     return 'created';
   }
 
+  /**
+   * Stores a reading, and beside it a small stamp (when and from which bytes it was read, and with which mapping) that says
+   * whether it changed without loading it (G16). The stamp is removed first and written last: a reading whose stamp is missing
+   * is loaded to find out, never taken as unchanged.
+   */
   async putReading(r: StoredReading): Promise<void> {
+    await this.blobs.delete(stampKey(r.sourceId, r.schemaId));
     const res = await this.blobs.put(`readings/${r.sourceId}/${r.schemaId}.json`, JSON.stringify(r));
     if (!res.ok) throw res.error;
+    await this.putStamp(r);
+  }
+
+  /** Writes the stamp of a stored reading (also for one stored before stamps). */
+  async putStamp(r: StoredReading): Promise<void> {
+    const res = await this.blobs.put(stampKey(r.sourceId, r.schemaId), stampOf(r));
+    if (!res.ok) throw res.error;
+  }
+
+  /** The stamp of a source's reading as a schema, or undefined when there is none (no reading, or one stored before stamps). */
+  async readingStamp(sourceId: string, schemaId: string): Promise<string | undefined> {
+    const r = await this.blobs.get(stampKey(sourceId, schemaId));
+    return r.ok ? dec.decode(r.value) : undefined;
+  }
+
+  /** A source's reading as one schema. */
+  async reading(sourceId: string, schemaId: string): Promise<StoredReading | undefined> {
+    return this.json<StoredReading>(`readings/${sourceId}/${schemaId}.json`);
   }
 
   async readings(sourceId: string): Promise<StoredReading[]> {

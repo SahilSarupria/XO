@@ -281,9 +281,15 @@ function nearMatches(missing: readonly ReconResult[], unexpected: readonly Recon
       const why = nearKey(m.key, u.key);
       if (why !== undefined) pairs.push({ m, u, why });
     }
-  const count = (k: string, side: 'm' | 'u') => pairs.filter((p) => p[side].key === k).length;
+  const tally = (side: 'm' | 'u') => {
+    const n = new Map<string, number>();
+    for (const p of pairs) n.set(p[side].key, (n.get(p[side].key) ?? 0) + 1);
+    return n;
+  };
+  const byMissing = tally('m');
+  const byUnexpected = tally('u');
   return pairs
-    .filter((p) => count(p.m.key, 'm') === 1 && count(p.u.key, 'u') === 1)
+    .filter((p) => byMissing.get(p.m.key) === 1 && byUnexpected.get(p.u.key) === 1)
     .map((p) => ({
       referenceKey: p.m.key,
       reportedKey: p.u.key,

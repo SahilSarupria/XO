@@ -33,7 +33,7 @@ import { ledgerStore } from './ledger-routes.js';
 import { suggestionsFor } from './suggestion-routes.js';
 import { extensionStore } from '../extensions/extensions.js';
 import { coverageOf } from '../understanding/coverage-of.js';
-import { getReconciliation } from '../understanding/reconciliation.js';
+import { getReconciliations } from '../understanding/reconciliation.js';
 import { FsSourceStore } from '../sources/fs-source-store.js';
 import type { CoverageSummary } from '@xo/understanding';
 
@@ -122,11 +122,7 @@ export function registerDashboardRoutes(
       const current = new Map(
         (listed.ok ? listed.value : []).filter((x) => x.retired === undefined).map((x) => [x.sourceId, x.originalFilename]),
       );
-      coverage = coverageOf(
-        ext,
-        ext.blueprint.reconcile !== undefined ? await getReconciliation(w, dataConfig, ext.extensionId) : undefined,
-        current,
-      );
+      coverage = coverageOf(ext, await getReconciliations(w, dataConfig, ext), current);
     }
     return json(200, {
       version: spec.version,

@@ -13,16 +13,16 @@
  * The mode is inferred from structure: a document placed as the blueprint's reported schema (one row per record, no payment event)
  * is reconciled here; one placed as a receipt goes to the ledger's payment matching as before.
  */
-import { mkdir, readFile, writeFile } from 'node:fs/promises';
+import { createHash, randomBytes } from 'node:crypto';
+import { mkdir, readFile, readdir, rename, rm, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import type { Blueprint, ReconcileSide, ReconcileSpec } from '@xo/blueprints';
-import type { DocumentSchema } from '@xo/document-fields';
+import { MAIN_RELATIONSHIP, relationshipsOf, type Blueprint, type ReconcileSide, type ReconcileSpec } from '@xo/blueprints';
+import type { DocumentSchema, ReadValue } from '@xo/document-fields';
 import {
   explainDifference,
   fromMinor,
   keyOf,
   patternOf,
-  overlapOf,
   proposeJoins,
   reconcile,
   toMinor,
@@ -33,7 +33,8 @@ import {
 } from '@xo/understanding';
 import type { QueryLine } from '@xo/ledger';
 import type { StoredReading } from '../document-fields/store.js';
-import { heldInWords, usableRows } from '../document-fields/usable.js';
+import { heldInWords, usableReading, usableRows } from '../document-fields/usable.js';
+import type { ExtensionRecord, RelationshipDecisions } from '../extensions/extensions.js';
 import type { WorkspaceDataConfig } from '../workspace/workspace-context.js';
 import type { WorkspaceRecord } from '../workspace/workspace.js';
 
@@ -107,6 +108,10 @@ export interface PartyView {
 
 export interface ReconciliationRecord {
   readonly extensionId: string;
+  /** G16: which of the workflow's relationships this is; absent for the first (`reconcile`). */
+  readonly relationshipId?: string;
+  /** What a further relationship reconciles, in words ("Bank credits against the register"). */
+  readonly relationshipName?: string;
   readonly at: string;
   readonly mode: string;
   readonly referenceName: string;
@@ -150,12 +155,53 @@ export interface ReconciliationRecord {
   readonly duplicates?: readonly { readonly sourceId: string; readonly filename: string; readonly sameAs: string }[];
   /** Rows held for a person, and totals left out, per document. */
   readonly held?: readonly { readonly sourceId: string; readonly filename: string; readonly what: string }[];
+  /**
+   * G16: what this run did beside the last: the documents read and summarised (new or changed) and those reused unread, and
+   * which records are new, changed or gone since the last result. Absent on a first result.
+   */
+  readonly sinceLast?: SinceLast;
+}
+
+export interface SinceLast {
+  readonly documents: { readonly read: number; readonly reused: number; readonly removed: number };
+  /** Compared with the last result of the same relationship; absent when either was not reconciled. */
+  readonly records?: { readonly new: number; readonly changed: number; readonly unchanged: number; readonly gone: number };
+  /** In one sentence, for a person. */
+  readonly sentence: string;
+}
+
+/** What a person decided on one relationship of a workflow: the first's on the record itself, a further one's by its id. */
+export function decisionsOf(ext: ExtensionRecord, relationshipId: string): RelationshipDecisions {
+  if (relationshipId === MAIN_RELATIONSHIP)
+    return {
+      ...(ext.relationship !== undefined ? { relationship: ext.relationship } : {}),
+      ...(ext.tolerance !== undefined ? { tolerance: ext.tolerance } : {}),
+    };
+  return ext.alsoDecisions?.[relationshipId] ?? {};
+}
+
+/** The record with one relationship's decisions replaced (a decision left out is cleared). */
+export function withDecisions(ext: ExtensionRecord, relationshipId: string, d: RelationshipDecisions): ExtensionRecord {
+  if (relationshipId === MAIN_RELATIONSHIP) {
+    const { relationship: _r, tolerance: _t, ...rest } = ext;
+    return {
+      ...rest,
+      ...(d.relationship !== undefined ? { relationship: d.relationship } : {}),
+      ...(d.tolerance !== undefined ? { tolerance: d.tolerance } : {}),
+    };
+  }
+  const { [relationshipId]: _old, ...others } = ext.alsoDecisions ?? {};
+  const kept = d.relationship !== undefined || d.tolerance !== undefined ? { [relationshipId]: d } : {};
+  const all = { ...others, ...kept };
+  const { alsoDecisions: _a, ...rest } = ext;
+  return Object.keys(all).length > 0 ? { ...rest, alsoDecisions: all } : rest;
 }
 
 /** How a letter to the party names the two sides. */
 const LETTER_NAMES = { referenceName: 'our records', reportedName: 'your statement' } as const;
 
-interface DocRows {
+/** A placed document with its stored reading, as a relationship reads it. */
+export interface DocRows {
   readonly sourceId: string;
   readonly filename: string;
   readonly reading: StoredReading;
@@ -165,11 +211,167 @@ interface DocRows {
   readonly issuer?: string;
 }
 
-function rowsOf(d: DocRows, table: string, side: ReconcileSide, keyColumn: string): CompareRow[] {
+/**
+ * G16 — one document as one relationship uses it, summarised once from its reading. A re-run reuses the summary of every
+ * document whose fingerprint is unchanged (its reading, how it is used, and the relationship's columns) without loading its
+ * reading again: only new and changed documents are read and summarised.
+ */
+export interface DocSummary {
+  readonly sourceId: string;
+  readonly filename: string;
+  /** What it was summarised from. The same fingerprint gives the same summary. */
+  readonly fingerprint: string;
+  /** False when its reading cannot be used yet (it waits for a person): it takes no part, and is reused as such. */
+  readonly usable: boolean;
+  /** Rows used, of the relationship's table. */
+  readonly records: number;
+  /** Equal for two documents with the same records row for row (one file saved twice); empty with no rows. */
+  readonly signature: string;
+  /** Rows held for a person and totals left out, in words, unless a person accepted the reading. */
+  readonly held?: string;
+  /** Who it is from: the one party its rows name, else its sender by file name, else its file name. */
+  readonly forWhat: string;
+  /** Minor units: the amounts of its rows, in total. */
+  readonly total: number;
+  /** By the confirmed key column: its rows to compare, the keys as compared, how each key is written, its other amounts. */
+  readonly rows?: readonly CompareRow[];
+  readonly keys?: readonly string[];
+  readonly written?: readonly (readonly [string, string | null])[];
+  readonly companions?: Readonly<Record<string, readonly (readonly [string, number | null])[]>>;
+  /** While no relationship is confirmed: the values of every identifier column, for proposing one. */
+  readonly candidates?: Readonly<Record<string, readonly (string | null)[]>>;
+}
+
+/** What a side is summarised with: its spec, the key column the relationship uses (none until confirmed), other amounts. */
+export interface SummaryPlan {
+  readonly side: ReconcileSide;
+  readonly keyColumn?: string;
+  readonly companions: readonly string[];
+  /** Identifier columns, read while no relationship is confirmed. */
+  readonly candidates?: readonly string[];
+}
+
+/** How each side of a relationship is summarised, given its decision. Part of every document's fingerprint. */
+export function summaryPlans(
+  spec: ReconcileSpec,
+  schemas: readonly DocumentSchema[],
+  relationship?: Pick<RelationshipDecision, 'referenceColumn' | 'reportedColumn'>,
+): { readonly reference: SummaryPlan; readonly reported: SummaryPlan } {
+  const schemaOf = (id: string) => schemas.find((s) => s.id === id);
+  const plan = (side: ReconcileSide, key: string | undefined, companions: readonly string[]): SummaryPlan => {
+    const s = schemaOf(side.schema);
+    return {
+      side,
+      ...(key !== undefined ? { keyColumn: key } : {}),
+      companions,
+      ...(key === undefined && s !== undefined ? { candidates: keyColumns(s, side.table) } : {}),
+    };
+  };
+  return {
+    reference: plan(
+      spec.reference,
+      relationship?.referenceColumn,
+      (spec.compare ?? []).map((c) => c.reference),
+    ),
+    reported: plan(
+      spec.reported,
+      relationship?.reportedColumn,
+      (spec.compare ?? []).map((c) => c.reported),
+    ),
+  };
+}
+
+/** The part of a fingerprint that comes from the plan: a new decision or a changed spec summarises every document again. */
+export const planDigest = (p: SummaryPlan): string => createHash('sha256').update(JSON.stringify(p)).digest('hex').slice(0, 24);
+
+const valueOf = (row: Readonly<Record<string, ReadValue>>, column: string): string | null =>
+  row[column] === undefined ? null : String(row[column]!.value);
+
+/** A document summarised for one side of a relationship. */
+export function summarise(d: DocRows, plan: SummaryPlan, fingerprint: string): DocSummary {
+  const { side } = plan;
+  const usable = usableReading(d.reading, d.accepted === true);
+  const used = usable ? usableRows(d.reading, side.table, d.accepted) : [];
+  const parties =
+    side.party === undefined
+      ? []
+      : [
+          ...new Set(
+            used
+              .map(({ row }) => row[side.party!]?.value)
+              .filter((v) => v !== undefined)
+              .map(String),
+          ),
+        ];
+  const sig = used
+    .map(({ row }) => `${row[side.key]?.value ?? ''}|${row[side.amount]?.value ?? ''}`)
+    .sort()
+    .join('\n');
+  const held = d.accepted === true || !usable ? undefined : heldInWords(d.reading, side.table);
+  const base = {
+    sourceId: d.sourceId,
+    filename: d.filename,
+    fingerprint,
+    usable,
+    records: used.length,
+    signature: sig === '' ? '' : createHash('sha256').update(sig).digest('hex'),
+    ...(held !== undefined ? { held } : {}),
+    forWhat: parties.length === 1 ? parties[0]! : (d.issuer ?? d.filename),
+    total: used.reduce((t, { row }) => {
+      const v = row[side.amount]?.value;
+      return t + (typeof v === 'number' ? toMinor(v) : 0);
+    }, 0),
+  };
+  if (!usable) return base;
+  if (plan.keyColumn === undefined)
+    return {
+      ...base,
+      candidates: Object.fromEntries((plan.candidates ?? []).map((c) => [c, used.map(({ row }) => valueOf(row, c))])),
+    };
+  const kc = plan.keyColumn;
+  const companions: Record<string, (readonly [string, number | null])[]> = {};
+  for (const c of plan.companions) {
+    const list: (readonly [string, number | null])[] = [];
+    for (const { row } of used) {
+      const k = row[kc]?.value;
+      if (k === undefined) continue;
+      const v = row[c]?.value;
+      list.push([keyOf(String(k)), typeof v === 'number' ? toMinor(v) : null]);
+    }
+    companions[c] = list;
+  }
+  return {
+    ...base,
+    rows: rowsOf(d, used, side, kc),
+    keys: [
+      ...new Set(
+        used
+          .map(({ row }) => valueOf(row, kc))
+          .filter((v): v is string => v !== null)
+          .map(keyOf)
+          .filter((k) => k.length >= 2),
+      ),
+    ],
+    written: used
+      .filter(({ row }) => row[kc]?.value !== undefined)
+      .map(({ row }) => {
+        const dv = side.detail !== undefined ? row[side.detail]?.value : undefined;
+        return [String(row[kc]!.value), dv !== undefined && String(dv).trim() !== '' ? String(dv) : null] as const;
+      }),
+    companions,
+  };
+}
+
+function rowsOf(
+  d: DocRows,
+  used: readonly { readonly row: Readonly<Record<string, ReadValue>>; readonly index: number }[],
+  side: ReconcileSide,
+  keyColumn: string,
+): CompareRow[] {
   const out: CompareRow[] = [];
-  usableRows(d.reading, table, d.accepted).forEach(({ row, index: i }) => {
+  for (const { row, index: i } of used) {
     const key = row[keyColumn]?.value;
-    if (key === undefined || String(key).trim() === '') return;
+    if (key === undefined || String(key).trim() === '') continue;
     const amount = row[side.amount]?.value;
     const party = (side.party !== undefined ? row[side.party]?.value : undefined) ?? d.issuer;
     const detail = side.detail !== undefined ? row[side.detail]?.value : undefined;
@@ -184,35 +386,15 @@ function rowsOf(d: DocRows, table: string, side: ReconcileSide, keyColumn: strin
         ...(d.reading.mapping !== undefined ? { mapping: d.reading.mapping.id } : {}),
       },
     });
-  });
+  }
   return out;
 }
 
-const columnValues = (docs: readonly DocRows[], table: string, column: string): (string | undefined)[] =>
-  docs.flatMap((d) =>
-    usableRows(d.reading, table, d.accepted).map(({ row: r }) => (r[column] === undefined ? undefined : String(r[column]!.value))),
-  );
-
-/** Each record's other amounts (minor units), by key, where the key is on one row only. */
-function amountsByKey(docs: readonly DocRows[], table: string, key: string, column: string): Map<string, number> {
+/** Each record's other amounts (minor units), by key, where the key is on one row only across the documents. */
+function amountsByKey(docs: readonly DocSummary[], column: string): Map<string, number> {
   const seen = new Map<string, number | null>();
-  for (const d of docs)
-    for (const { row } of usableRows(d.reading, table, d.accepted)) {
-      const k = row[key]?.value;
-      const v = row[column]?.value;
-      if (k === undefined) continue;
-      const kk = keyOf(String(k));
-      seen.set(kk, seen.has(kk) || typeof v !== 'number' ? null : toMinor(v));
-    }
+  for (const d of docs) for (const [kk, v] of d.companions?.[column] ?? []) seen.set(kk, seen.has(kk) || v === null ? null : v);
   return new Map([...seen].filter((e): e is [string, number] => e[1] !== null));
-}
-
-/** Two documents with the same records, row for row: one file saved twice (the same statement as .xlsx and .xlsb). */
-function signatureOf(d: DocRows, table: string, key: string, amount: string): string {
-  return usableRows(d.reading, table, d.accepted)
-    .map(({ row }) => `${row[key]?.value ?? ''}|${row[amount]?.value ?? ''}`)
-    .sort()
-    .join('\n');
 }
 
 /** Identifier-like columns of a schema table: the candidates for a join key. */
@@ -222,24 +404,43 @@ const keyColumns = (s: DocumentSchema, table: string): string[] =>
     ?.columns.filter((c) => c.type === 'identifier' || c.type === 'text')
     .map((c) => c.name) ?? [];
 
+/** Summarises readings and reconciles them: for a caller that holds every reading (no reuse). */
+export function reconcileReadings(
+  i: Omit<Parameters<typeof reconcileDocuments>[0], 'reference' | 'reported'> & {
+    readonly reference: readonly DocRows[];
+    readonly reported: readonly DocRows[];
+  },
+): ReconciliationRecord | undefined {
+  const plans = summaryPlans(i.spec, i.schemas, i.relationship);
+  return reconcileDocuments({
+    ...i,
+    reference: i.reference.map((d) => summarise(d, plans.reference, '')),
+    reported: i.reported.map((d) => summarise(d, plans.reported, '')),
+  });
+}
+
 export function reconcileDocuments(i: {
   readonly extensionId: string;
-  readonly blueprint: Blueprint;
+  /** The relationship reconciled: the blueprint's `reconcile`, or one of its `alsoReconcile` with its id and name. */
+  readonly spec: ReconcileSpec;
+  readonly relationshipId?: string;
+  readonly relationshipName?: string;
   readonly schemas: readonly DocumentSchema[];
-  readonly reference: readonly DocRows[];
-  readonly reported: readonly DocRows[];
+  /** Summarised with `summaryPlans(spec, schemas, relationship)`. Unusable ones take no part. */
+  readonly reference: readonly DocSummary[];
+  readonly reported: readonly DocSummary[];
   readonly relationship?: RelationshipDecision;
   readonly toleranceMinor?: number;
   readonly at: string;
   /** Disputed records: a person's take precedence over a reply's for the same key. */
   readonly disputes?: readonly Dispute[];
 }): ReconciliationRecord | undefined {
-  const spec = i.blueprint.reconcile;
-  if (spec === undefined) return undefined;
+  const spec = i.spec;
   const sp: ReconcileSpec = spec;
   const refSchema = i.schemas.find((s) => s.id === spec.reference.schema);
   const repSchema = i.schemas.find((s) => s.id === spec.reported.schema);
   if (refSchema === undefined || repSchema === undefined) return undefined;
+  const referenceDocs = i.reference.filter((d) => d.usable);
   const referenceName = spec.referenceName ?? `the ${refSchema.label.toLowerCase()}`;
   const reportedName = spec.reportedName ?? `the ${repSchema.label.toLowerCase()}`;
   const partyLabel =
@@ -249,70 +450,48 @@ export function reconcileDocuments(i: {
   const mode = `record by record: each ${repSchema.label.toLowerCase()} row (one per record, no payment event) against ${referenceName}`;
   // one file saved twice is one document: the later copy is counted once, and said
   const duplicates: { sourceId: string; filename: string; sameAs: string }[] = [];
-  const firstBySignature = new Map<string, DocRows>();
-  const reported: DocRows[] = [];
-  for (const d of i.reported) {
-    const sig = signatureOf(d, spec.reported.table, spec.reported.key, spec.reported.amount);
-    const first = sig === '' ? undefined : firstBySignature.get(sig);
+  const firstBySignature = new Map<string, DocSummary>();
+  const reported: DocSummary[] = [];
+  for (const d of i.reported.filter((x) => x.usable)) {
+    const first = d.signature === '' ? undefined : firstBySignature.get(d.signature);
     if (first !== undefined) duplicates.push({ sourceId: d.sourceId, filename: d.filename, sameAs: first.filename });
     else {
-      if (sig !== '') firstBySignature.set(sig, d);
+      if (d.signature !== '') firstBySignature.set(d.signature, d);
       reported.push(d);
     }
   }
-  const held = [...i.reference.map((d) => [d, spec.reference.table] as const), ...reported.map((d) => [d, spec.reported.table] as const)]
-    .map(([d, t]) => ({ sourceId: d.sourceId, filename: d.filename, what: d.accepted === true ? undefined : heldInWords(d.reading, t) }))
-    .filter((x): x is { sourceId: string; filename: string; what: string } => x.what !== undefined);
+  const held = [...referenceDocs, ...reported]
+    .filter((d) => d.held !== undefined)
+    .map((d) => ({ sourceId: d.sourceId, filename: d.filename, what: d.held! }));
   const extras = {
     ...(duplicates.length > 0 ? { duplicates } : {}),
     ...(held.length > 0 ? { held } : {}),
   };
-  const rowsIn = (d: DocRows) => usableRows(d.reading, spec.reported.table, d.accepted).length;
-  const reportedRecords = reported.reduce((s, d) => s + rowsIn(d), 0);
+  const reportedRecords = reported.reduce((s, d) => s + d.records, 0);
   const base = {
     extensionId: i.extensionId,
+    ...(i.relationshipId !== undefined ? { relationshipId: i.relationshipId } : {}),
+    ...(i.relationshipName !== undefined ? { relationshipName: i.relationshipName } : {}),
     at: i.at,
     mode,
     referenceName,
     reportedName,
     ...(partyLabel !== undefined ? { partyLabel } : {}),
     ...((repSchema.currency ?? refSchema.currency) !== undefined ? { currency: (repSchema.currency ?? refSchema.currency)! } : {}),
-    documents: { reference: i.reference.length, reported: reported.length, reconciled: 0, awaitingReference: 0 },
+    documents: { reference: referenceDocs.length, reported: reported.length, reconciled: 0, awaitingReference: 0 },
     records: { reported: reportedRecords, reconciled: 0 },
   };
-  const forWhat = (d: DocRows): string => {
-    const party = spec.reported.party;
-    const names =
-      party === undefined
-        ? []
-        : [
-            ...new Set(
-              usableRows(d.reading, spec.reported.table, d.accepted)
-                .map(({ row: r }) => r[party]?.value)
-                .filter((v) => v !== undefined)
-                .map(String),
-            ),
-          ];
-    return names.length === 1 ? names[0]! : (d.issuer ?? d.filename);
-  };
+  const forWhat = (d: DocSummary): string => d.forWhat;
   // a document with no reference is placed under its party with its totals: shown, not dropped (ADR 0083)
-  const placedParties = (docs: readonly DocRows[]): PartyView[] => {
-    const by = new Map<string, DocRows[]>();
+  const placedParties = (docs: readonly DocSummary[]): PartyView[] => {
+    const by = new Map<string, DocSummary[]>();
     for (const d of docs) by.set(forWhat(d), [...(by.get(forWhat(d)) ?? []), d]);
     return [...by].map(([party, ds]) => ({
       party,
       documents: ds.map((d) => ({ sourceId: d.sourceId, filename: d.filename })),
       reconciled: false,
-      records: ds.reduce((s, d) => s + rowsIn(d), 0),
-      reportedTotal: ds.reduce(
-        (s, d) =>
-          s +
-          usableRows(d.reading, spec.reported.table, d.accepted).reduce((t, { row }) => {
-            const v = row[spec.reported.amount]?.value;
-            return t + (typeof v === 'number' ? toMinor(v) : 0);
-          }, 0),
-        0,
-      ),
+      records: ds.reduce((s, d) => s + d.records, 0),
+      reportedTotal: ds.reduce((s, d) => s + d.total, 0),
       matched: 0,
       differences: [],
       disputed: 0,
@@ -320,12 +499,12 @@ export function reconcileDocuments(i: {
       overTotal: 0,
     }));
   };
-  const requestsFor = (docs: readonly DocRows[]): ReferenceRequest[] =>
+  const requestsFor = (docs: readonly DocSummary[]): ReferenceRequest[] =>
     docs.map((d) => ({
       sourceId: d.sourceId,
       filename: d.filename,
       forWhat: forWhat(d),
-      records: rowsIn(d),
+      records: d.records,
     }));
   const sentence = (req: readonly ReferenceRequest[]): string | undefined =>
     req.length === 0
@@ -339,7 +518,7 @@ export function reconcileDocuments(i: {
       requests: [],
       ...extras,
     };
-  if (i.reference.length === 0) {
+  if (referenceDocs.length === 0) {
     const requests = requestsFor(reported);
     return {
       ...base,
@@ -354,18 +533,16 @@ export function reconcileDocuments(i: {
   }
   const declared = { referenceColumn: spec.reference.key, reportedColumn: spec.reported.key };
   if (i.relationship === undefined) {
+    const values = (docs: readonly DocSummary[], column: string) =>
+      docs.flatMap((d) => (d.candidates?.[column] ?? []).map((v) => (v === null ? undefined : v)));
     const proposals = proposeJoins(
       {
         rows: 0,
-        columns: Object.fromEntries(
-          keyColumns(refSchema, spec.reference.table).map((c) => [c, columnValues(i.reference, spec.reference.table, c)]),
-        ),
+        columns: Object.fromEntries(keyColumns(refSchema, spec.reference.table).map((c) => [c, values(referenceDocs, c)])),
       },
       {
         rows: 0,
-        columns: Object.fromEntries(
-          keyColumns(repSchema, spec.reported.table).map((c) => [c, columnValues(reported, spec.reported.table, c)]),
-        ),
+        columns: Object.fromEntries(keyColumns(repSchema, spec.reported.table).map((c) => [c, values(reported, c)])),
       },
       { reference: keyColumns(refSchema, spec.reference.table), reported: keyColumns(repSchema, spec.reported.table) },
     ).slice(0, 3);
@@ -379,13 +556,13 @@ export function reconcileDocuments(i: {
   }
   const rc = i.relationship.referenceColumn;
   const pc = i.relationship.reportedColumn;
-  const refValues = columnValues(i.reference, spec.reference.table, rc);
-  const covered: DocRows[] = [];
-  const uncovered: DocRows[] = [];
-  for (const d of reported) (overlapOf(refValues, columnValues([d], spec.reported.table, pc)).matched > 0 ? covered : uncovered).push(d);
+  const refKeys = new Set(referenceDocs.flatMap((d) => d.keys ?? []));
+  const covered: DocSummary[] = [];
+  const uncovered: DocSummary[] = [];
+  for (const d of reported) ((d.keys ?? []).some((k) => refKeys.has(k)) ? covered : uncovered).push(d);
   const requests = requestsFor(uncovered);
-  const referenceRows = i.reference.flatMap((d) => rowsOf(d, spec.reference.table, spec.reference, rc));
-  const reportedRows = covered.flatMap((d) => rowsOf(d, spec.reported.table, spec.reported, pc));
+  const referenceRows = referenceDocs.flatMap((d) => d.rows ?? []);
+  const reportedRows = covered.flatMap((d) => d.rows ?? []);
   const tol = Math.max(0, i.toleranceMinor ?? 0);
   const result = reconcile(referenceRows, reportedRows, { tolerance: tol });
   const reconciledRecords = result.results
@@ -415,24 +592,20 @@ export function reconcileDocuments(i: {
   /** The reconciled parties, each difference explained: the arithmetic only, and a pattern where most share one. */
   function partyViews(): PartyView[] {
     const written = new Map<string, string>();
-    const note = (docs: readonly DocRows[], table: string, column: string, detailColumn?: string) => {
+    const note = (docs: readonly DocSummary[]) => {
       for (const d of docs)
-        for (const { row } of usableRows(d.reading, table, d.accepted)) {
-          const k = row[column]?.value;
-          if (k === undefined) continue;
-          if (!written.has(keyOf(String(k)))) written.set(keyOf(String(k)), String(k));
+        for (const [k, dv] of d.written ?? []) {
+          if (!written.has(keyOf(k))) written.set(keyOf(k), k);
           // a record told apart by its detail is written as both ("P-1 / E-2")
-          const dv = detailColumn !== undefined ? row[detailColumn]?.value : undefined;
-          if (dv !== undefined && String(dv).trim() !== '')
-            written.set(`${keyOf(String(k))}/${keyOf(String(dv))}`, `${String(k)} / ${String(dv)}`);
+          if (dv !== null) written.set(`${keyOf(k)}/${keyOf(dv)}`, `${k} / ${dv}`);
         }
     };
-    note(covered, sp.reported.table, pc, sp.reported.detail);
-    note(i.reference, sp.reference.table, rc, sp.reference.detail);
+    note(covered);
+    note(referenceDocs);
     const companions = (sp.compare ?? []).map((c) => ({
       label: c.label,
-      expected: amountsByKey(i.reference, sp.reference.table, rc, c.reference),
-      reported: amountsByKey(covered, sp.reported.table, pc, c.reported),
+      expected: amountsByKey(referenceDocs, c.reference),
+      reported: amountsByKey(covered, c.reported),
     }));
     // whose each record is: the sender of the statement it is on; a record only in the reference goes to the sender its
     // reference party is matched with elsewhere (the register may spell out a name the file abbreviates)
@@ -564,21 +737,140 @@ export function queryLinesOf(r: ReconciliationRecord): { party: string; lines: Q
     }));
 }
 
-const file = (w: WorkspaceRecord, dc: WorkspaceDataConfig, extensionId: string) =>
-  join(dc.dataRootDir, w.workspaceId, 'extensions', 'results', `${extensionId}.json`);
+const resultsDir = (w: WorkspaceRecord, dc: WorkspaceDataConfig) => join(dc.dataRootDir, w.workspaceId, 'extensions', 'results');
+const RELATIONSHIP_ID = /^[a-z][a-z0-9_]{0,39}$/;
+const EXTENSION_ID = /^ext_[0-9a-f]{20}$/;
+/** The first relationship keeps the file it always had; a further one is stored beside it. */
+const file = (w: WorkspaceRecord, dc: WorkspaceDataConfig, extensionId: string, relationshipId?: string) =>
+  join(
+    resultsDir(w, dc),
+    relationshipId === undefined || relationshipId === MAIN_RELATIONSHIP ? `${extensionId}.json` : `${extensionId}~${relationshipId}.json`,
+  );
+const summariesFile = (w: WorkspaceRecord, dc: WorkspaceDataConfig, extensionId: string, relationshipId?: string) =>
+  join(resultsDir(w, dc), `${extensionId}~${relationshipId ?? MAIN_RELATIONSHIP}.summaries.json`);
 
-export async function putReconciliation(w: WorkspaceRecord, dc: WorkspaceDataConfig, r: ReconciliationRecord): Promise<void> {
-  await mkdir(join(dc.dataRootDir, w.workspaceId, 'extensions', 'results'), { recursive: true });
-  await writeFile(file(w, dc, r.extensionId), JSON.stringify(r));
+/** Written whole or not at all: a reader never sees half a file. */
+async function writeAtomically(path: string, text: string): Promise<void> {
+  const tmp = `${path}.${randomBytes(6).toString('hex')}.tmp`;
+  try {
+    await writeFile(tmp, text);
+    await rename(tmp, path);
+  } catch (e) {
+    await rm(tmp, { force: true }).catch(() => undefined);
+    throw e;
+  }
 }
 
+export async function putReconciliation(w: WorkspaceRecord, dc: WorkspaceDataConfig, r: ReconciliationRecord): Promise<void> {
+  await mkdir(resultsDir(w, dc), { recursive: true });
+  await writeAtomically(file(w, dc, r.extensionId, r.relationshipId), JSON.stringify(r));
+}
+
+/** The latest result of one relationship of a workflow: its first (`reconcile`) when no relationship is named. */
 export async function getReconciliation(
   w: WorkspaceRecord,
   dc: WorkspaceDataConfig,
   extensionId: string,
+  relationshipId?: string,
 ): Promise<ReconciliationRecord | undefined> {
-  if (!/^ext_[0-9a-f]{20}$/.test(extensionId)) return undefined;
-  return readFile(file(w, dc, extensionId), 'utf8')
+  if (!EXTENSION_ID.test(extensionId)) return undefined;
+  if (relationshipId !== undefined && !RELATIONSHIP_ID.test(relationshipId)) return undefined;
+  return readFile(file(w, dc, extensionId, relationshipId), 'utf8')
     .then((t) => JSON.parse(t) as ReconciliationRecord)
     .catch(() => undefined);
+}
+
+/** The latest result of every relationship the workflow's blueprint reconciles, its first first. */
+export async function getReconciliations(
+  w: WorkspaceRecord,
+  dc: WorkspaceDataConfig,
+  ext: { readonly extensionId: string; readonly blueprint: Blueprint },
+): Promise<ReconciliationRecord[]> {
+  const out: ReconciliationRecord[] = [];
+  for (const r of relationshipsOf(ext.blueprint)) {
+    const rec = await getReconciliation(w, dc, ext.extensionId, r.id);
+    if (rec !== undefined) out.push(rec);
+  }
+  return out;
+}
+
+/** The summaries the last run left for one relationship, by source id: reused for every document whose fingerprint is unchanged. */
+export async function getSummaries(
+  w: WorkspaceRecord,
+  dc: WorkspaceDataConfig,
+  extensionId: string,
+  relationshipId?: string,
+): Promise<Map<string, DocSummary>> {
+  if (!EXTENSION_ID.test(extensionId)) return new Map();
+  try {
+    const t = JSON.parse(await readFile(summariesFile(w, dc, extensionId, relationshipId), 'utf8')) as {
+      readonly version: number;
+      readonly summaries: readonly DocSummary[];
+    };
+    return t.version === SUMMARIES_VERSION ? new Map(t.summaries.map((x) => [x.sourceId, x])) : new Map();
+  } catch {
+    return new Map();
+  }
+}
+const SUMMARIES_VERSION = 1;
+
+export async function putSummaries(
+  w: WorkspaceRecord,
+  dc: WorkspaceDataConfig,
+  extensionId: string,
+  relationshipId: string | undefined,
+  summaries: readonly DocSummary[],
+): Promise<void> {
+  await mkdir(resultsDir(w, dc), { recursive: true });
+  await writeAtomically(summariesFile(w, dc, extensionId, relationshipId), JSON.stringify({ version: SUMMARIES_VERSION, summaries }));
+}
+
+/** Removes the stored results and summaries of relationships the workflow no longer reconciles. */
+export async function pruneReconciliations(
+  w: WorkspaceRecord,
+  dc: WorkspaceDataConfig,
+  ext: { readonly extensionId: string; readonly blueprint: Blueprint },
+): Promise<void> {
+  const keep = new Set(relationshipsOf(ext.blueprint).map((r) => r.id));
+  const names = await readdir(resultsDir(w, dc)).catch(() => [] as string[]);
+  for (const n of names) {
+    const m = new RegExp(`^${ext.extensionId}~([a-z][a-z0-9_]{0,39})(\\.summaries)?\\.json$`).exec(n);
+    if (m !== null && !keep.has(m[1]!)) await rm(join(resultsDir(w, dc), n), { force: true });
+  }
+}
+
+/**
+ * What changed since the last result of the same relationship: documents read or reused, and records by key. A record is
+ * unchanged when its category, both amounts and the rows it came from are the same.
+ */
+export function sinceLastOf(
+  previous: ReconciliationRecord | undefined,
+  next: ReconciliationRecord,
+  documents: SinceLast['documents'],
+): SinceLast | undefined {
+  if (previous === undefined) return undefined;
+  const sig = (r: Reconciliation['results'][number]) =>
+    JSON.stringify([r.category, r.expected ?? null, r.reported ?? null, r.reference, r.reportedRows]);
+  let records: SinceLast['records'];
+  if (previous.result !== undefined && next.result !== undefined) {
+    const before = new Map(previous.result.results.map((r) => [r.key, sig(r)]));
+    const after = new Map(next.result.results.map((r) => [r.key, sig(r)]));
+    let added = 0;
+    let changed = 0;
+    let unchanged = 0;
+    for (const [k, v] of after) {
+      const b = before.get(k);
+      if (b === undefined) added++;
+      else if (b === v) unchanged++;
+      else changed++;
+    }
+    records = { new: added, changed, unchanged, gone: [...before.keys()].filter((k) => !after.has(k)).length };
+  }
+  const n = (x: number, one: string, many = `${one}s`) => `${x} ${x === 1 ? one : many}`;
+  const docs = `${n(documents.read, 'document')} read, ${n(documents.reused, 'document')} reused unread${documents.removed > 0 ? `, ${n(documents.removed, 'document')} no longer used` : ''}`;
+  const recs =
+    records === undefined
+      ? ''
+      : `; ${n(records.new, 'record')} new, ${records.changed} changed, ${records.gone} gone, ${records.unchanged} unchanged`;
+  return { documents, ...(records !== undefined ? { records } : {}), sentence: `Since the last run: ${docs}${recs}.` };
 }

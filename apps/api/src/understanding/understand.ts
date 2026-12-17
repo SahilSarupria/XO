@@ -12,7 +12,7 @@
  * decides by itself what a first-time document is: a person confirms, and the confirmation is remembered.
  */
 import { proposeDocumentKinds, type CanonicalSource } from '@xo/compiler';
-import { routeDocument, type Blueprint, type DocumentShape } from '@xo/blueprints';
+import { relationshipsOf, routeDocument, type Blueprint, type DocumentShape } from '@xo/blueprints';
 import type { DocumentInput, DocumentReading, DocumentSchema } from '@xo/document-fields';
 import {
   DEFAULT_LAYOUT_THRESHOLD,
@@ -43,8 +43,8 @@ export function issuerColumnsOf(b: Blueprint): Record<string, Record<string, str
       const table = rule.as === 'expected' ? rule.table : rule.table;
       if (table !== undefined) add(schemaId, table, rule.party.column);
     }
-  for (const side of [b.reconcile?.reference, b.reconcile?.reported])
-    if (side?.party !== undefined) add(side.schema, side.table, side.party);
+  for (const r of relationshipsOf(b))
+    for (const side of [r.spec.reference, r.spec.reported]) if (side.party !== undefined) add(side.schema, side.table, side.party);
   return out;
 }
 

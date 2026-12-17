@@ -22,6 +22,7 @@
 import { lifecycleOf, lifecycleView } from '../extensions/lifecycle.js';
 import { ErrorCode, NotFoundError, XoError } from '@xo/errors';
 import type { DocumentSchema } from '@xo/document-fields';
+import { MAIN_RELATIONSHIP, relationshipsOf } from '@xo/blueprints';
 import { fingerprintOf, headerKey, matchLayout, profileDocument, type ConfirmedLayout, type DocumentProfile } from '@xo/understanding';
 import { answerRecords, decisionLedger, placementCases, replay, SET_ASIDE, structureOf, valueReport } from '../learning/decisions.js';
 import type { AuditService } from '../audit/audit-service.js';
@@ -33,7 +34,13 @@ import { json, type ApiRequest } from '../http/types.js';
 import { FsSourceStore } from '../sources/fs-source-store.js';
 import { coverageOf } from '../understanding/coverage-of.js';
 import { confirmedLayouts, forgetLayout, rememberLayout } from '../understanding/layouts.js';
-import { getReconciliation } from '../understanding/reconciliation.js';
+import {
+  decisionsOf,
+  getReconciliation,
+  getReconciliations,
+  withDecisions,
+  type ReconciliationRecord,
+} from '../understanding/reconciliation.js';
 import { issuerColumnsOf, issuerFor, type Placement } from '../understanding/understand.js';
 import {
   callerIdentityId,
@@ -105,9 +112,20 @@ export function registerUnderstandingRoutes(
     const l = await new FsSourceStore(workspaceSourcesStore(w, dataConfig)).list();
     return new Map((l.ok ? l.value : []).filter((x) => x.retired === undefined).map((x) => [x.sourceId, x.originalFilename]));
   };
+  /** A relationship's result as a workflow's page shows it: the counts and totals, not every record (those are under results). */
+  const brief = (recon: ReconciliationRecord) => ({
+    ...recon,
+    result: undefined,
+    counts: recon.result?.counts,
+    totals: recon.result?.totals,
+    toleranceProposal: recon.result?.toleranceProposal,
+  });
   const view = async (w: WorkspaceRecord, e: ExtensionRecord) => {
-    const recon = await getReconciliation(w, dataConfig, e.extensionId);
+    const recons = await getReconciliations(w, dataConfig, e);
+    const recon = recons.find((r) => r.relationshipId === undefined);
+    const also = recons.filter((r) => r.relationshipId !== undefined);
     const { blueprint, lifecycle: _l, ...rest } = e;
+    const slots = relationshipsOf(blueprint);
     return {
       ...rest,
       goal: blueprint.goal,
@@ -122,6 +140,18 @@ export function registerUnderstandingRoutes(
             },
           }
         : {}),
+      // G16: every relationship the workflow reconciles, its first first, each decided on its own
+      ...(slots.length > 1
+        ? {
+            relationships: slots.map((r) => ({
+              id: r.id,
+              ...(r.name !== undefined ? { name: r.name } : {}),
+              reference: r.spec.reference.schema,
+              reported: r.spec.reported.schema,
+              referenceName: r.spec.referenceName ?? 'the reference',
+            })),
+          }
+        : {}),
       schemas: blueprint.schemas.map((s) => ({
         id: s.id,
         label: s.label,
@@ -131,19 +161,19 @@ export function registerUnderstandingRoutes(
           columns: t.columns.map((c) => ({ name: c.name, label: c.label, type: c.type, required: c.required === true })),
         })),
       })),
-      coverage: coverageOf(e, recon, await current(w)),
-      ...(recon !== undefined
-        ? {
-            reconciliation: {
-              ...recon,
-              result: undefined,
-              counts: recon.result?.counts,
-              totals: recon.result?.totals,
-              toleranceProposal: recon.result?.toleranceProposal,
-            },
-          }
-        : {}),
+      coverage: coverageOf(e, recons, await current(w)),
+      ...(recon !== undefined ? { reconciliation: brief(recon) } : {}),
+      ...(also.length > 0 ? { alsoReconciliations: also.map(brief) } : {}),
     };
+  };
+  /** The relationship a request names (`relationship`, its id), or the workflow's first when it names none. */
+  const slotOf = (e: ExtensionRecord, v: unknown) => {
+    const slots = relationshipsOf(e.blueprint);
+    if (slots.length === 0) throw new XoError(ErrorCode.PRECONDITION_FAILED, 'this workflow does not reconcile two datasets');
+    const id = v === undefined || v === null ? MAIN_RELATIONSHIP : typeof v === 'string' ? v : bad('"relationship" is a relationship’s id');
+    const slot = slots.find((r) => r.id === id);
+    if (slot === undefined) bad(`"relationship" names one of this workflow’s relationships: ${slots.map((r) => r.id).join(', ')}`);
+    return slot!;
   };
   const ctxOf = (w: WorkspaceRecord, req: ApiRequest) => ({
     workspace: w,
@@ -383,13 +413,15 @@ export function registerUnderstandingRoutes(
     const extensionId = req.params['extensionId'] ?? '';
     const decision = b['decision'];
     if (decision !== 'confirm' && decision !== 'clear') bad('"decision" is confirm or clear');
+    let relationshipId: string = MAIN_RELATIONSHIP;
     await withExtensionLock(extensionId, async () => {
       const e = await extension(w, extensionId);
-      const spec = e.blueprint.reconcile;
-      if (spec === undefined) throw new XoError(ErrorCode.PRECONDITION_FAILED, 'this workflow does not reconcile two datasets');
+      const slot = slotOf(e, b['relationship']);
+      relationshipId = slot.id;
+      const spec = slot.spec;
+      const { relationship: _r, ...kept } = decisionsOf(e, slot.id);
       if (decision === 'clear') {
-        const { relationship: _r, ...rest } = e;
-        await extensionStore(w, dataConfig).put(rest);
+        await extensionStore(w, dataConfig).put(withDecisions(e, slot.id, kept));
         return;
       }
       const col = (side: 'reference' | 'reported', name: unknown) => {
@@ -399,25 +431,29 @@ export function registerUnderstandingRoutes(
           bad(`"${side}Column" names an identifier column of the ${side} dataset`);
         return name as string;
       };
-      await extensionStore(w, dataConfig).put({
-        ...e,
-        relationship: {
-          referenceColumn: col('reference', b['referenceColumn']),
-          reportedColumn: col('reported', b['reportedColumn']),
-          by: callerIdentityId(req),
-          at: new Date().toISOString(),
-        },
-      });
+      await extensionStore(w, dataConfig).put(
+        withDecisions(e, slot.id, {
+          ...kept,
+          relationship: {
+            referenceColumn: col('reference', b['referenceColumn']),
+            reportedColumn: col('reported', b['reportedColumn']),
+            by: callerIdentityId(req),
+            at: new Date().toISOString(),
+          },
+        }),
+      );
     });
     const decided = await extension(w, extensionId);
-    const rec = await reconcileExtension({ workspace: w, dataConfig }, decided);
-    if (rec !== undefined) await queryCasesFrom({ workspace: w, dataConfig }, decided.ledgerId, rec, today());
+    const recs = await reconcileExtension({ workspace: w, dataConfig }, decided);
+    if (recs !== undefined) await queryCasesFrom({ workspace: w, dataConfig }, decided.ledgerId, recs, today());
+    const rec = recs?.find((r) => (r.relationshipId ?? MAIN_RELATIONSHIP) === relationshipId);
     await recordAudit(req, w, dataConfig, {
       event: 'extension.relationship_decided',
       result: 'succeeded',
       target: { kind: 'extension', id: extensionId },
       detail: {
         decision: decision as string,
+        ...(relationshipId !== MAIN_RELATIONSHIP ? { relationship: relationshipId } : {}),
         reconciled: rec?.records.reconciled ?? 0,
         awaitingReference: rec?.documents.awaitingReference ?? 0,
       },
@@ -437,17 +473,32 @@ export function registerUnderstandingRoutes(
     const key = typeof b['key'] === 'string' ? b['key'] : bad('"key" is the record’s key, as the results give it');
     const why = typeof b['why'] === 'string' && b['why'].trim() !== '' ? b['why'].trim().slice(0, 500) : bad('"why" says why, in words');
     const by = callerIdentityId(req);
+    let relationshipId: string = MAIN_RELATIONSHIP;
     await withExtensionLock(extensionId, async () => {
       const e = await extension(w, extensionId);
-      const recon = await getReconciliation(w, dataConfig, extensionId);
+      relationshipId = slotOf(e, b['relationship']).id;
+      const recon = await getReconciliation(w, dataConfig, extensionId, relationshipId);
       const differs = (recon?.parties ?? []).some((p) => p.differences.some((x) => x.key === key));
       if (decision === 'dispute' && !differs)
         throw new XoError(ErrorCode.PRECONDITION_FAILED, 'only a record the latest reconciliation found differs can be disputed');
-      const rest = (e.disputes ?? []).filter((x) => x.key !== key);
+      const same = (x: { relationship?: string; key: string }) => x.key === key && (x.relationship ?? MAIN_RELATIONSHIP) === relationshipId;
+      const rest = (e.disputes ?? []).filter((x) => !same(x));
       if (decision === 'clear' && rest.length === (e.disputes ?? []).length) throw new NotFoundError('that record is not disputed');
       await extensionStore(w, dataConfig).put({
         ...e,
-        disputes: decision === 'dispute' ? [...rest, { key, why, by, at: new Date().toISOString() }] : rest,
+        disputes:
+          decision === 'dispute'
+            ? [
+                ...rest,
+                {
+                  ...(relationshipId !== MAIN_RELATIONSHIP ? { relationship: relationshipId } : {}),
+                  key,
+                  why,
+                  by,
+                  at: new Date().toISOString(),
+                },
+              ]
+            : rest,
       });
     });
     await reconcileExtension({ workspace: w, dataConfig }, await extension(w, extensionId));
@@ -455,7 +506,7 @@ export function registerUnderstandingRoutes(
       event: decision === 'dispute' ? 'extension.record_disputed' : 'extension.dispute_cleared',
       result: 'succeeded',
       target: { kind: 'extension', id: extensionId },
-      detail: {},
+      detail: relationshipId !== MAIN_RELATIONSHIP ? { relationship: relationshipId } : {},
     });
     return json(200, { extension: await view(w, await extension(w, extensionId)) });
   });
@@ -467,30 +518,34 @@ export function registerUnderstandingRoutes(
     const extensionId = req.params['extensionId'] ?? '';
     const decision = b['decision'];
     if (decision !== 'accept' && decision !== 'exact') bad('"decision" is accept or exact');
+    let relationshipId: string = MAIN_RELATIONSHIP;
     await withExtensionLock(extensionId, async () => {
       const e = await extension(w, extensionId);
+      relationshipId = slotOf(e, b['relationship']).id;
+      const { tolerance: _t, ...kept } = decisionsOf(e, relationshipId);
       if (decision === 'exact') {
-        const { tolerance: _t, ...rest } = e;
-        await extensionStore(w, dataConfig).put(rest);
+        await extensionStore(w, dataConfig).put(withDecisions(e, relationshipId, kept));
         return;
       }
       // only the tolerance XO proposed, with its evidence, can be accepted: a person never widens it to make records match
-      const proposed = (await getReconciliation(w, dataConfig, extensionId))?.result?.toleranceProposal;
+      const proposed = (await getReconciliation(w, dataConfig, extensionId, relationshipId))?.result?.toleranceProposal;
       if (proposed === undefined || b['tolerance'] !== proposed.tolerance)
         throw new XoError(ErrorCode.PRECONDITION_FAILED, 'accept only the tolerance XO currently proposes, as "tolerance" (minor units)');
-      await extensionStore(w, dataConfig).put({
-        ...e,
-        tolerance: { minor: proposed.tolerance, by: callerIdentityId(req), at: new Date().toISOString() },
-      });
+      await extensionStore(w, dataConfig).put(
+        withDecisions(e, relationshipId, {
+          ...kept,
+          tolerance: { minor: proposed.tolerance, by: callerIdentityId(req), at: new Date().toISOString() },
+        }),
+      );
     });
     const decided = await extension(w, extensionId);
-    const rec = await reconcileExtension({ workspace: w, dataConfig }, decided);
-    if (rec !== undefined) await queryCasesFrom({ workspace: w, dataConfig }, decided.ledgerId, rec, today());
+    const recs = await reconcileExtension({ workspace: w, dataConfig }, decided);
+    if (recs !== undefined) await queryCasesFrom({ workspace: w, dataConfig }, decided.ledgerId, recs, today());
     await recordAudit(req, w, dataConfig, {
       event: 'extension.tolerance_decided',
       result: 'succeeded',
       target: { kind: 'extension', id: extensionId },
-      detail: { decision: decision as string },
+      detail: { decision: decision as string, ...(relationshipId !== MAIN_RELATIONSHIP ? { relationship: relationshipId } : {}) },
     });
     return json(200, { extension: await view(w, await extension(w, extensionId)) });
   });
@@ -613,9 +668,14 @@ export function registerUnderstandingRoutes(
     const w = await requireOwnedWorkspace(req, workspaceStore);
     await requirePermission(req, w, 'read', dataConfig);
     const e = await extension(w, req.params['extensionId'] ?? '');
-    const recon = await getReconciliation(w, dataConfig, e.extensionId);
-    const coverage = coverageOf(e, recon, await current(w));
-    return json(200, { coverage, reconciliation: recon ?? null });
+    const recons = await getReconciliations(w, dataConfig, e);
+    const coverage = coverageOf(e, recons, await current(w));
+    const also = recons.filter((r) => r.relationshipId !== undefined);
+    return json(200, {
+      coverage,
+      reconciliation: recons.find((r) => r.relationshipId === undefined) ?? null,
+      ...(also.length > 0 ? { alsoReconciliations: also } : {}),
+    });
   });
 
   router.get('/workspaces/:workspaceId/understanding/layouts', async (req) => {

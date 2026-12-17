@@ -3649,7 +3649,7 @@ export const openApiDocument = {
         summary: 'One extension: what it understood, what it asks, and its reconciliation (read role; ADR 0079)',
         'x-xo-permission': 'read',
         description:
-          'The extension with `coverage` (status complete | incomplete | empty, a headline, and every gap: unreadable, unplaced, awaiting_confirmation, not_recorded, awaiting_reference, each with why and what to do next), `questions` (documents XO could not place by itself, each with ranked role proposals, their evidence and proposed column mapping, and `documentTables`: the document’s tables by their headers, never a value, so a person can choose columns), `placedAs` (how each document was placed: person, layout or routing, and the layout claim and similarity when a remembered layout was applied), and `reconciliation` (relationship, counts, totals with their coverage label, missing-reference requests). Never a zero shown as a result while coverage is incomplete.',
+          'The extension with `coverage` (status complete | incomplete | empty, a headline, and every gap: unreadable, unplaced, awaiting_confirmation, not_recorded, awaiting_reference, each with why and what to do next), `questions` (documents XO could not place by itself, each with ranked role proposals, their evidence and proposed column mapping, and `documentTables`: the document’s tables by their headers, never a value, so a person can choose columns), `placedAs` (how each document was placed: person, layout or routing, and the layout claim and similarity when a remembered layout was applied), and `reconciliation` (relationship, counts, totals with their coverage label, missing-reference requests), and, for a workflow that reconciles more than one relationship (G16), `relationships` (each id, name and roles) and `alsoReconciliations`. Never a zero shown as a result while coverage is incomplete.',
         parameters: [
           { name: 'workspaceId', in: 'path', required: true, schema: { type: 'string' } },
           { name: 'extensionId', in: 'path', required: true, schema: { type: 'string' } },
@@ -3680,7 +3680,7 @@ export const openApiDocument = {
         summary: 'Confirm how the reference and the reported dataset relate (author role; ADR 0079)',
         'x-xo-permission': 'author',
         description:
-          'Body `{ decision: confirm | clear, referenceColumn?, reportedColumn? }`. XO proposes the join from the overlap of normalised identifiers, with counts (matched, only in the reference, only in the reported, ambiguous); nothing is reconciled until a person confirms it. Exact normalised identifiers only; duplicates are held as ambiguous. Audited with counts only.',
+          'Body `{ decision: confirm | clear, referenceColumn?, reportedColumn?, relationship? }`. XO proposes the join from the overlap of normalised identifiers, with counts (matched, only in the reference, only in the reported, ambiguous); nothing is reconciled until a person confirms it. Exact normalised identifiers only; duplicates are held as ambiguous; keys that differ slightly are offered as `nearMatches` for review, never matched. A workflow that reconciles more than one relationship (G16, `relationships` on the extension) names the one decided by `relationship` (its id; the first, `main`, when absent); each is confirmed on its own. 400 when `relationship` names none of them. Audited with counts only.',
         parameters: [
           { name: 'workspaceId', in: 'path', required: true, schema: { type: 'string' } },
           { name: 'extensionId', in: 'path', required: true, schema: { type: 'string' } },
@@ -3693,7 +3693,7 @@ export const openApiDocument = {
         summary: 'Accept XO’s proposed amount tolerance, or go back to exact (author role; ADR 0079)',
         'x-xo-permission': 'author',
         description:
-          'Body `{ decision: accept | exact, tolerance? }`. Amounts agree exactly after rounding to the minor unit by default. XO may propose a tolerance from the data (most differences are rounding), with its evidence; only that proposed value can be accepted (`tolerance`, minor units), never a wider one. Audited.',
+          'Body `{ decision: accept | exact, tolerance?, relationship? }`. Amounts agree exactly after rounding to the minor unit by default. XO may propose a tolerance from the data (most differences are rounding), with its evidence; only that proposed value can be accepted (`tolerance`, minor units), never a wider one. Each relationship of a workflow has its own tolerance (`relationship`, its id; the first when absent). Audited.',
         parameters: [
           { name: 'workspaceId', in: 'path', required: true, schema: { type: 'string' } },
           { name: 'extensionId', in: 'path', required: true, schema: { type: 'string' } },
@@ -3769,7 +3769,7 @@ export const openApiDocument = {
         summary: 'Mark a reconciled record disputed, or clear the dispute (author role; ADR 0083)',
         'x-xo-permission': 'author',
         description:
-          "Body `{ decision: dispute | clear, key, why }`. Only a record the latest reconciliation found differs can be disputed. It stays a difference, marked with who disputed it and why, by sender and in the counts. A party's reply that disputes its letter marks that letter's records disputed too, from the case log. Audited with ids only.",
+          "Body `{ decision: dispute | clear, key, why, relationship? }`. Only a record the latest reconciliation of that relationship (its id; the first when absent) found differs can be disputed. It stays a difference, marked with who disputed it and why, by sender and in the counts. A party's reply that disputes its letter marks that letter's records disputed too, from the case log. Audited with ids only.",
         parameters: [
           { name: 'workspaceId', in: 'path', required: true, schema: { type: 'string' } },
           { name: 'extensionId', in: 'path', required: true, schema: { type: 'string' } },
@@ -3786,12 +3786,12 @@ export const openApiDocument = {
         summary: 'The reconciliation, record by record, with its coverage (read role; ADR 0079)',
         'x-xo-permission': 'read',
         description:
-          'Answers `{ coverage, reconciliation }`: every result (matched, underpaid, overpaid, missing_from_reported, unexpected_in_reported, ambiguous) with expected and reported amounts in minor units and the source rows and mapping behind it; totals labelled with their coverage ("Reconciled N of M reported records; K documents from J senders with nothing to check against yet, placed and totalled"); and the specific reference input still needed. `parties` (ADR 0083): every sender, reconciled (matched count, each difference with its explanation, short and over totals, the pattern most differences share) or placed with its record count and total; `held` rows and left-out totals per document; `duplicates` counted once. A disputed difference carries `disputed` (who, why, from a person or a reply).',
+          'Answers `{ coverage, reconciliation }`: every result (matched, underpaid, overpaid, missing_from_reported, unexpected_in_reported, ambiguous) with expected and reported amounts in minor units and the source rows and mapping behind it; totals labelled with their coverage ("Reconciled N of M reported records; K documents from J senders with nothing to check against yet, placed and totalled"); and the specific reference input still needed. `parties` (ADR 0083): every sender, reconciled (matched count, each difference with its explanation, short and over totals, the pattern most differences share) or placed with its record count and total; `held` rows and left-out totals per document; `duplicates` counted once. A disputed difference carries `disputed` (who, why, from a person or a reply). G16: `alsoReconciliations` holds the same for each further relationship the workflow reconciles (its `relationshipId` and `relationshipName`); `sinceLast` says how many documents were read and how many reused unread (unchanged since the last run), and which records are new, changed or gone. Query letters are drawn from the first relationship only.',
         parameters: [
           { name: 'workspaceId', in: 'path', required: true, schema: { type: 'string' } },
           { name: 'extensionId', in: 'path', required: true, schema: { type: 'string' } },
         ],
-        responses: { '200': { description: '{ coverage, reconciliation }' } },
+        responses: { '200': { description: '{ coverage, reconciliation, alsoReconciliations? }' } },
       },
     },
     '/workspaces/{workspaceId}/understanding/layouts': {

@@ -37,7 +37,7 @@ This is the single list of what is **not** true or **not** verified. What **is**
 - [K7] Reading approval documents works only for the few sentence shapes the extractor recognises; most policies still need a person to review what was compiled.
 - [accepted: a loaded bundle is treated as immutable; a changed bundle is a new install] `LayerCache` reuses a loaded package by object identity; mutating a bundle after load is not detected.
 - [D6] The developer site is `docs/developers/` in the repository (quickstart, reference generated from the API, guides for applications and packages, a sample program that a test runs end to end); publishing it at an address of its own, and the 30-minute measurement with a new developer, are not done.
-- [G16] Reconciliation offers near-key pairs for review (a typo, look-alike characters, two characters swapped, the same number under another prefix; only a pair whose keys have no other near key), never matching them by itself. Two relationships in one workflow and recomputing only new items on a re-run are not built; each run recomputes the whole reconciliation, which takes well under a second for a month's statements.
+- [G16] Reconciliation offers near-key pairs for review (a typo, look-alike characters, two characters swapped, the same number under another prefix; only a pair whose keys have no other near key), never matching them by itself. Pairing compares every record only in the reference with every record only in the reported data, so its cost grows with the square of the differences (not of the records). Query letters to a party come from a workflow's first relationship only: a further relationship's differences are shown and can be disputed, but are not written to the party. A design XO constructs from documents (ADR 0080) has one relationship; a second comes from a pattern or a model's proposal.
 - [V9] Tasks are approvals: each has the person who holds it (assigned, reassigned or escalated), a due time from its workflow's approval policy, a reminder by mail and in the app three quarters of the way there, and escalation at the due time (`GET /workspaces/{id}/tasks`, the caller's own, theirs and the soonest first). Deciding from a phone is the same API through Studio's responsive inbox, which the reminder links to; a phone app (U4) and tasks that are not approvals ("call this client") are not built.
 - [A7] Failover between the workspace's main and fallback model is tested with scripted providers (a hang, an error, recovery); the live test against two real providers waits for the model keys (E1). Each process keeps its own view of a provider's health, so after a failure each API process finds out on its own. Model steps pass over a provider whose circuit is open but do not retry a failed step on the fallback within the same step (the step is refused and said, as before).
 - [A12] At the wall-clock cap the running model call is aborted (its HTTP request cancelled; XO never reads or counts its tokens) and a running tool gets the abort (the decision-tree sandbox kills its worker at once). A vendor may still charge for work it did before the cancellation reached it; XO cannot see that. A tool that ignores its signal is abandoned, not stopped.
@@ -325,12 +325,12 @@ Each item names the workstream that owns the fix. None is fixed by UW-0 except w
     would match; the mapping is then the confirmed one.
   - A layout is applied only if every header its mapping reads is present.
 - [G16] **Relationship and reconciliation.**
-  - One relationship per workflow, confirmed by a person.
+  - Up to five relationships per workflow (`reconcile` and up to four `alsoReconcile`), each confirmed by a person on its own.
   - Exact normalised keys only (upper case, letters and digits). A key repeated on either side is ambiguous and held for a
     person.
   - A reported document is "awaiting reference" only when none of its keys is in the reference. A document with some keys
     found is reconciled, and its other keys are "not in the reference".
-  - Results are recomputed in full on each run or decision (fine at the first pilot's volumes).
+  - A re-run reads and summarises only documents whose reading or use changed; the others' summaries are reused unread. Deciding whether a document changed reads one small stamp per placed document, and every record is classified again (cheap: no document is read for it).
 - [E12] **Mapping model tier**: off unless `XO_MAPPING_MODEL_CALLS_PER_RUN` is set (at most 50).
   - It runs through the governed blueprint model (plan meter, daily cap, tokenisation) and sees headers and value shapes,
     never a value.

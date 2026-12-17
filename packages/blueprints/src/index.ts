@@ -74,6 +74,27 @@ export interface Blueprint {
    * reference may name a party column, so a reference for one party never makes another's records "missing".
    */
   readonly reconcile?: ReconcileSpec;
+  /**
+   * G16: further relationships the same workflow reconciles, beside `reconcile` (the statement against the register, and the
+   * bank's credits against the same register, say). Each is confirmed by a person on its own, has its own tolerance and results,
+   * and never changes another's. At most four, each with its own id.
+   */
+  readonly alsoReconcile?: readonly AlsoReconcile[];
+}
+
+/** One further relationship: a reconciliation with an id (lower case) and a name a person reads ("Bank credits against the register"). */
+export interface AlsoReconcile extends ReconcileSpec {
+  readonly id: string;
+  readonly name: string;
+}
+
+/** The id of the first relationship, `reconcile`, wherever one id names any relationship of a workflow. */
+export const MAIN_RELATIONSHIP = 'main';
+
+/** Every relationship a blueprint reconciles, the first (`reconcile`) first. Empty when it reconciles nothing. */
+export function relationshipsOf(b: Blueprint): { readonly id: string; readonly name?: string; readonly spec: ReconcileSpec }[] {
+  if (b.reconcile === undefined) return [];
+  return [{ id: MAIN_RELATIONSHIP, spec: b.reconcile }, ...(b.alsoReconcile ?? []).map(({ id, name, ...spec }) => ({ id, name, spec }))];
 }
 
 export interface ReconcileSide {
@@ -140,6 +161,34 @@ export function checkBlueprint(b: unknown): string[] {
   const rec = x['reconcile'] as Record<string, unknown> | undefined;
   const reconciled = new Set<string>();
   if (rec !== undefined) out.push(...reconcileProblems(rec, schemas, reconciled));
+  const also = x['alsoReconcile'];
+  if (also !== undefined) {
+    if (rec === undefined) out.push('alsoReconcile adds to reconcile, which is missing');
+    if (!Array.isArray(also) || also.length === 0 || also.length > 4) out.push('alsoReconcile is a list of one to four relationships');
+    else {
+      const ids = new Set<string>();
+      for (const [i, a] of (also as unknown[]).entries()) {
+        const r = (typeof a === 'object' && a !== null ? a : {}) as Record<string, unknown>;
+        const id = r['id'];
+        if (typeof id !== 'string' || !/^[a-z][a-z0-9_]{0,39}$/.test(id) || id === MAIN_RELATIONSHIP)
+          out.push(`alsoReconcile[${i}].id is a lower-case identifier other than "${MAIN_RELATIONSHIP}"`);
+        else if (ids.has(id)) out.push(`alsoReconcile[${i}].id repeats ${id}`);
+        else ids.add(id);
+        if (typeof r['name'] !== 'string' || r['name'].trim() === '' || r['name'].length > 120)
+          out.push(`alsoReconcile[${i}].name says what it reconciles, in words`);
+        out.push(...reconcileProblems(r, schemas, reconciled).map((p) => p.replace(/^reconcile\./, `alsoReconcile[${i}].`)));
+        // the same two kinds of document may be reconciled twice on other amounts (a fee and a tax), never on the same ones
+        const same = (o: Record<string, unknown> | undefined, side: string) => {
+          const a = o?.[side] as Record<string, unknown> | undefined;
+          const b = r[side] as Record<string, unknown> | undefined;
+          return a !== undefined && b !== undefined && ['schema', 'table', 'key', 'amount'].every((k) => a[k] === b[k]);
+        };
+        for (const o of [rec, ...(also as unknown[]).slice(0, i)] as (Record<string, unknown> | undefined)[])
+          if (o !== undefined && same(o, 'reference') && same(o, 'reported'))
+            out.push(`alsoReconcile[${i}] repeats a relationship: the same columns of the same two kinds of document`);
+      }
+    }
+  }
   for (const s of schemas) {
     const r = routing[s.id];
     if (r === undefined || ![r.filename, r.subject, r.from, r.words, r.layouts].some((l) => Array.isArray(l) && l.length > 0))

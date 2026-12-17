@@ -3,8 +3,10 @@ import { describe, it } from 'node:test';
 import {
   checkBlueprint,
   digestOf,
+  MAIN_RELATIONSHIP,
   modelCandidate,
   patternCandidates,
+  relationshipsOf,
   routeDocument,
   shadowScore,
   type Blueprint,
@@ -135,6 +137,52 @@ describe('composing an extension (Phase 2.1)', () => {
     };
     assert.deepEqual(checkBlueprint(broken), ['ledger.intake.pack.remittance: amount is a text, not money or number']);
     assert.match(checkBlueprint({ ...pattern, routing: {} }).join(), /routing for pack.invoice_register/);
+  });
+
+  it('G16: a blueprint may reconcile further relationships, each with its own id and name, never one twice', () => {
+    const reference = { schema: 'pack.invoice_register', table: 'invoices', key: 'number', amount: 'amount', party: 'customer' };
+    const reported = { schema: 'pack.remittance', table: 'lines', key: 'number', amount: 'amount' };
+    const both: Blueprint = {
+      ...pattern,
+      reconcile: { reference, reported },
+      alsoReconcile: [{ id: 'by_amount', name: 'Remitted lines against the register, by amount', reference, reported: { ...reported } }],
+    };
+    // the same columns of the same two documents twice is one relationship, refused
+    assert.match(checkBlueprint(both).join(), /alsoReconcile\[0\] repeats a relationship/);
+    // the same two kinds of document on other columns is a second relationship
+    const twice: Blueprint = {
+      ...pattern,
+      schemas: pattern.schemas.map((s) =>
+        s.id !== 'pack.invoice_register'
+          ? s
+          : {
+              ...s,
+              tables: s.tables.map((t) => ({ ...t, columns: [...t.columns, { name: 'tax', type: 'money' as const, label: 'Tax' }] })),
+            },
+      ),
+      reconcile: { reference, reported },
+      alsoReconcile: [{ id: 'tax', name: 'Tax remitted', reference: { ...reference, amount: 'tax' }, reported }],
+    };
+    assert.deepEqual(checkBlueprint(twice), []);
+    assert.deepEqual(
+      relationshipsOf(twice).map((r) => [r.id, r.name ?? null, r.spec.reference.amount]),
+      [
+        [MAIN_RELATIONSHIP, null, 'amount'],
+        ['tax', 'Tax remitted', 'tax'],
+      ],
+    );
+    assert.deepEqual(relationshipsOf(pattern), []);
+    const problems = (also: unknown, withMain = true) =>
+      checkBlueprint({ ...twice, ...(withMain ? {} : { reconcile: undefined }), alsoReconcile: also }).join(' | ');
+    assert.match(problems([{ ...twice.alsoReconcile![0]!, id: MAIN_RELATIONSHIP }]), /id is a lower-case identifier other than "main"/);
+    assert.match(problems([twice.alsoReconcile![0]!, twice.alsoReconcile![0]!]), /alsoReconcile\[1\]\.id repeats tax/);
+    assert.match(problems([{ ...twice.alsoReconcile![0]!, name: ' ' }]), /alsoReconcile\[0\]\.name says what it reconciles/);
+    assert.match(
+      problems([{ ...twice.alsoReconcile![0]!, reported: { ...reported, amount: 'number' } }]),
+      /alsoReconcile\[0\]\.amount|alsoReconcile\[0\]\.reported\.amount is not an amount column/,
+    );
+    assert.match(problems(twice.alsoReconcile, false), /alsoReconcile adds to reconcile, which is missing/);
+    assert.match(problems([]), /a list of one to four relationships/);
   });
 
   it('routes documents by the blueprint, and leaves alone what it cannot tell', () => {

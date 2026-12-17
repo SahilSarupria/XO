@@ -18,7 +18,7 @@
 import { randomBytes } from 'node:crypto';
 import { mkdir, readdir, readFile, rename, rm, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import { checkBlueprint, digestOf, routeDocument, type Blueprint } from '@xo/blueprints';
+import { checkBlueprint, digestOf, relationshipsOf, routeDocument, type Blueprint } from '@xo/blueprints';
 import { ErrorCode, XoError } from '@xo/errors';
 import { FsSourceStore } from '../sources/fs-source-store.js';
 import { workspaceSourcesStore, type WorkspaceDataConfig } from '../workspace/workspace-context.js';
@@ -379,6 +379,8 @@ export interface Dependencies {
   readonly ledger: { readonly ledgerId: string; readonly name: string; readonly exists: boolean };
   readonly followUp?: { readonly parties: number; readonly needsSendingAccount: boolean };
   readonly reconcile?: { readonly reference: string; readonly reported: string };
+  /** G16: the further relationships it reconciles, by id. */
+  readonly alsoReconcile?: readonly { readonly id: string; readonly reference: string; readonly reported: string }[];
   /** Workflows and templates made from this one. */
   readonly derived: readonly { readonly kind: 'workflow' | 'template'; readonly id: string; readonly name: string }[];
   readonly basedOn?: { readonly kind: 'duplicate' | 'template'; readonly from: string; readonly name?: string };
@@ -433,6 +435,9 @@ export async function dependenciesOf(
     ...(bp.reconcile !== undefined
       ? { reconcile: { reference: bp.reconcile.reference.schema, reported: bp.reconcile.reported.schema } }
       : {}),
+    ...(bp.alsoReconcile !== undefined && bp.alsoReconcile.length > 0
+      ? { alsoReconcile: bp.alsoReconcile.map((r) => ({ id: r.id, reference: r.reference.schema, reported: r.reported.schema })) }
+      : {}),
     derived: [
       ...all
         .filter((x) => x.lifecycle?.origin?.from === e.extensionId)
@@ -450,9 +455,12 @@ export function needsOf(bp: Blueprint): DependencyNeeds {
   const ids = new Set(bp.schemas.map((s) => s.id));
   const missing: string[] = [];
   for (const r of Object.keys(bp.routing)) if (!ids.has(r)) missing.push(`routing names "${r}", which the design does not read`);
-  if (bp.reconcile !== undefined)
-    for (const side of [bp.reconcile.reference, bp.reconcile.reported])
-      if (!ids.has(side.schema)) missing.push(`the reconciliation reads "${side.schema}", which the design does not read`);
+  for (const r of relationshipsOf(bp))
+    for (const side of [r.spec.reference, r.spec.reported])
+      if (!ids.has(side.schema))
+        missing.push(
+          `the reconciliation${r.name !== undefined ? ` "${r.name}"` : ''} reads "${side.schema}", which the design does not read`,
+        );
   return { missing };
 }
 

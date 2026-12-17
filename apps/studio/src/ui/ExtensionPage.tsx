@@ -44,7 +44,9 @@ export function standing(d: ExtensionDetail | undefined, lettersWaiting: number)
   const needs =
     (d?.questions.length ?? 0) +
     (d?.coverage.gaps.filter((g) => g.kind !== 'awaiting_reference' && g.kind !== 'awaiting_confirmation').length ?? 0) +
-    (rec?.relationship.status === 'awaiting_confirmation' ? 1 : 0);
+    [...(rec !== undefined ? [rec] : []), ...(d?.alsoReconciliations ?? [])].filter(
+      (r) => r.relationship.status === 'awaiting_confirmation',
+    ).length;
   return {
     segments: [
       { tone: 'agree', n: segs.agree, label: 'agree' },
@@ -280,23 +282,47 @@ export function ExtensionPage(props: {
           <div role="tabpanel" id={`panel-${tab}`} aria-labelledby={`tab-${tab}`} className="desk-panel">
             {problem !== undefined && tab !== 'needs' ? <ProblemNotice problem={problem} /> : null}
             {tab === 'overview' ? (
-              rec !== undefined && rec.parties.length > 0 ? (
-                <PartyTable
-                  parties={rec.parties}
-                  referenceName={rec.referenceName}
-                  partyLabel={rec.partyLabel}
-                  {...(rec.currency !== undefined ? { currency: rec.currency } : {})}
-                  busy={busy}
-                  onDispute={(decision, key, why) =>
-                    void act(`dispute:${key}`, () => client.disputeRecord(ws, e.extensionId, decision, key, why))
-                  }
-                />
-              ) : (
-                <p className="desk-note">
-                  {rec?.coverageLabel ??
-                    'Nothing is reconciled yet. Run the workflow on your documents, and answer what XO asks under Needs you.'}
-                </p>
-              )
+              <>
+                {rec !== undefined && rec.parties.length > 0 ? (
+                  <PartyTable
+                    parties={rec.parties}
+                    referenceName={rec.referenceName}
+                    partyLabel={rec.partyLabel}
+                    {...(rec.currency !== undefined ? { currency: rec.currency } : {})}
+                    busy={busy}
+                    onDispute={(decision, key, why) =>
+                      void act(`dispute:${key}`, () => client.disputeRecord(ws, e.extensionId, decision, key, why))
+                    }
+                  />
+                ) : (
+                  <p className="desk-note">
+                    {rec?.coverageLabel ??
+                      'Nothing is reconciled yet. Run the workflow on your documents, and answer what XO asks under Needs you.'}
+                  </p>
+                )}
+                {/* G16: each further relationship the workflow reconciles, by sender, under its own name */}
+                {(d?.alsoReconciliations ?? []).map((r) => (
+                  <section key={r.relationshipId} className="desk-panel" aria-label={r.relationshipName ?? r.relationshipId}>
+                    <h3>{r.relationshipName ?? `${r.reportedName} against ${r.referenceName}`}</h3>
+                    {r.parties.length > 0 ? (
+                      <PartyTable
+                        parties={r.parties}
+                        referenceName={r.referenceName}
+                        partyLabel={r.partyLabel}
+                        {...(r.currency !== undefined ? { currency: r.currency } : {})}
+                        busy={busy}
+                        onDispute={(decision, key, why) =>
+                          void act(`dispute:${r.relationshipId}:${key}`, () =>
+                            client.disputeRecord(ws, e.extensionId, decision, key, why, r.relationshipId),
+                          )
+                        }
+                      />
+                    ) : (
+                      <p className="desk-note">{r.coverageLabel}</p>
+                    )}
+                  </section>
+                ))}
+              </>
             ) : null}
             {tab === 'needs' ? (
               <>
@@ -323,8 +349,10 @@ export function ExtensionPage(props: {
                         client.decideWaitingDocument(ws, e.extensionId, sourceId, decision),
                       )
                     }
-                    onRelationship={(a, b) => void act('rel', () => client.confirmRelationship(ws, e.extensionId, a, b))}
-                    onTolerance={(t) => void act('tol', () => client.acceptTolerance(ws, e.extensionId, t))}
+                    onRelationship={(a, b, rel) =>
+                      void act(`rel:${rel ?? 'main'}`, () => client.confirmRelationship(ws, e.extensionId, a, b, rel))
+                    }
+                    onTolerance={(t, rel) => void act(`tol:${rel ?? 'main'}`, () => client.acceptTolerance(ws, e.extensionId, t, rel))}
                   />
                 ) : null}
                 <LedgerView workspaceId={ws} extension={e} section="waiting" onChanged={() => setTick((t) => t + 1)} />

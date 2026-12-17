@@ -78,7 +78,8 @@ export function UnderstandingView(props: { workspaceId: string; extensionId: str
   };
   if (d === undefined) return detail.state.phase === 'loading' ? <Skeleton label="Loading what XO understood" rows={1} /> : null;
   const files = Object.fromEntries(d.questions.map((q) => [q.sourceId, q.filename]));
-  const rec = d.reconciliation;
+  // every relationship the workflow reconciles, its first first (G16)
+  const all = [...(d.reconciliation !== undefined ? [d.reconciliation] : []), ...d.alsoReconciliations];
   return (
     <div className="stack" aria-label="Understanding">
       <CoverageBanner coverage={d.coverage} files={files} />
@@ -115,22 +116,23 @@ export function UnderstandingView(props: { workspaceId: string; extensionId: str
           ))}
         </section>
       ) : null}
-      {rec !== undefined ? (
-        <section className="stack" aria-label="Reconciliation">
-          <h4>Reconciliation</h4>
-          <p>{rec.coverageLabel}</p>
-          {rec.request !== undefined ? (
+      {all.map((r) => (
+        <section key={r.relationshipId ?? 'main'} className="stack" aria-label={r.relationshipName ?? 'Reconciliation'}>
+          <h4>{all.length > 1 ? (r.relationshipName ?? 'Reconciliation') : 'Reconciliation'}</h4>
+          <p>{r.coverageLabel}</p>
+          {r.sinceLast !== undefined ? <p className="small muted">{r.sinceLast}</p> : null}
+          {r.request !== undefined ? (
             <p role="status" className="small">
-              <strong>Needed:</strong> {rec.request}
+              <strong>Needed:</strong> {r.request}
             </p>
           ) : null}
-          {rec.relationship.status === 'awaiting_confirmation' ? (
+          {r.relationship.status === 'awaiting_confirmation' ? (
             <div className="stack card" aria-label="How the data relates">
               <p className="small">
                 XO proposes how the two datasets relate, from the identifiers they share. Nothing is compared until you confirm.
               </p>
-              {rec.relationship.proposals.length === 0 ? <p className="small">They share no identifiers XO could find.</p> : null}
-              {rec.relationship.proposals.map((p) => (
+              {r.relationship.proposals.length === 0 ? <p className="small">They share no identifiers XO could find.</p> : null}
+              {r.relationship.proposals.map((p) => (
                 <div key={`${p.referenceColumn}-${p.reportedColumn}`} className="row">
                   <span>
                     {p.referenceColumn.replace(/_/g, ' ')} ↔ {p.reportedColumn.replace(/_/g, ' ')}: {p.matched} shared, {p.onlyInReference}{' '}
@@ -138,10 +140,10 @@ export function UnderstandingView(props: { workspaceId: string; extensionId: str
                     {p.ambiguous > 0 ? `, ${p.ambiguous} appear more than once` : ''}
                   </span>
                   <Button
-                    pending={busy === 'rel'}
+                    pending={busy === `rel:${r.relationshipId ?? 'main'}`}
                     onClick={() =>
-                      void act('rel', () =>
-                        client.confirmRelationship(props.workspaceId, d.extensionId, p.referenceColumn, p.reportedColumn),
+                      void act(`rel:${r.relationshipId ?? 'main'}`, () =>
+                        client.confirmRelationship(props.workspaceId, d.extensionId, p.referenceColumn, p.reportedColumn, r.relationshipId),
                       )
                     }
                   >
@@ -151,35 +153,43 @@ export function UnderstandingView(props: { workspaceId: string; extensionId: str
               ))}
             </div>
           ) : null}
-          {rec.counts !== undefined ? (
+          {r.counts !== undefined ? (
             <ul className="row" aria-label="Results">
-              {Object.entries(rec.counts).map(([k, n]) => (
+              {Object.entries(r.counts).map(([k, n]) => (
                 <li key={k} className="card small">
                   <strong>{n}</strong> {CATEGORY_LABEL[k] ?? k}
                 </li>
               ))}
             </ul>
           ) : null}
-          {rec.counts !== undefined ? <ResultsList workspaceId={props.workspaceId} extensionId={d.extensionId} /> : null}
-          {rec.parties.length > 0 ? (
+          {r.counts !== undefined ? (
+            <ResultsList
+              workspaceId={props.workspaceId}
+              extensionId={d.extensionId}
+              {...(r.relationshipId !== undefined ? { relationshipId: r.relationshipId } : {})}
+            />
+          ) : null}
+          {r.parties.length > 0 ? (
             <BySender
-              parties={rec.parties}
+              parties={r.parties}
               busy={busy}
               onDispute={(decision, key, why) =>
-                void act(`dispute:${key}`, () => client.disputeRecord(props.workspaceId, d.extensionId, decision, key, why))
+                void act(`dispute:${r.relationshipId ?? 'main'}:${key}`, () =>
+                  client.disputeRecord(props.workspaceId, d.extensionId, decision, key, why, r.relationshipId),
+                )
               }
             />
           ) : null}
-          {rec.held.length > 0 || rec.duplicates.length > 0 ? (
+          {r.held.length > 0 || r.duplicates.length > 0 ? (
             <div className="stack" aria-label="Rows and files left out">
               <h5>Left out, and why</h5>
               <ul className="stack small">
-                {rec.held.map((h) => (
+                {r.held.map((h) => (
                   <li key={`h-${h.filename}`}>
                     <strong>{h.filename}</strong>: {h.what}.
                   </li>
                 ))}
-                {rec.duplicates.map((h) => (
+                {r.duplicates.map((h) => (
                   <li key={`d-${h.filename}`}>
                     <strong>{h.filename}</strong> has the same records as {h.sameAs}: counted once.
                   </li>
@@ -187,20 +197,24 @@ export function UnderstandingView(props: { workspaceId: string; extensionId: str
               </ul>
             </div>
           ) : null}
-          {rec.tolerance !== undefined ? (
+          {r.tolerance !== undefined ? (
             <div className="row small">
-              <span>{rec.tolerance.evidence}.</span>
+              <span>{r.tolerance.evidence}.</span>
               <Button
                 variant="secondary"
-                pending={busy === 'tol'}
-                onClick={() => act('tol', () => client.acceptTolerance(props.workspaceId, d.extensionId, rec.tolerance!.tolerance))}
+                pending={busy === `tol:${r.relationshipId ?? 'main'}`}
+                onClick={() =>
+                  act(`tol:${r.relationshipId ?? 'main'}`, () =>
+                    client.acceptTolerance(props.workspaceId, d.extensionId, r.tolerance!.tolerance, r.relationshipId),
+                  )
+                }
               >
                 Accept this tolerance
               </Button>
             </div>
           ) : null}
         </section>
-      ) : null}
+      ))}
       <RememberedLayouts workspaceId={props.workspaceId} />
     </div>
   );
@@ -496,16 +510,16 @@ function BySender(props: {
   );
 }
 
-export function ResultsList(props: { workspaceId: string; extensionId: string }) {
+export function ResultsList(props: { workspaceId: string; extensionId: string; relationshipId?: string }) {
   const { client } = useSession();
   const [open, setOpen] = useState(false);
   const [category, setCategory] = useState('');
   const results = useLoad(
     () =>
       open
-        ? client.extensionResults(props.workspaceId, props.extensionId)
+        ? client.extensionResults(props.workspaceId, props.extensionId, props.relationshipId)
         : Promise.resolve({ ok: true as const, value: [] as ResultView[] }),
-    [props.workspaceId, props.extensionId, open],
+    [props.workspaceId, props.extensionId, props.relationshipId, open],
   );
   const sources = useLoad(
     () => (open ? client.listSources(props.workspaceId) : Promise.resolve({ ok: true as const, value: [] })),

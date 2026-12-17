@@ -90,30 +90,44 @@ export interface ExtensionDetail {
   readonly coverage: CoverageView;
   readonly questions: readonly QuestionView[];
   readonly layoutsApplied: number;
-  readonly reconciliation?: {
-    readonly relationship: {
-      readonly status: string;
-      readonly proposals: readonly JoinView[];
-      readonly referenceColumn?: string;
-      readonly reportedColumn?: string;
-    };
-    readonly coverageLabel: string;
-    readonly request?: string;
-    readonly counts?: Readonly<Record<string, number>>;
-    readonly tolerance?: { readonly tolerance: number; readonly evidence: string };
-    readonly records: { readonly reported: number; readonly reconciled: number; readonly disputed: number };
-    readonly referenceName: string;
-    /** What the reported documents are called ("the monthly statement"). */
-    readonly reportedName: string;
-    /** What a party is called ("Supplier"), from the pack; "Sender" when nothing names it. */
-    readonly partyLabel: string;
-    /** The currency amounts are in (an ISO code), when known. */
-    readonly currency?: string;
-    /** By sender: reconciled with every difference explained, or placed and totalled while its reference is missing. */
-    readonly parties: readonly PartyView[];
-    readonly held: readonly { readonly filename: string; readonly what: string }[];
-    readonly duplicates: readonly { readonly filename: string; readonly sameAs: string }[];
+  /** The first relationship's result. */
+  readonly reconciliation?: ReconciliationView;
+  /** G16: every relationship the workflow reconciles, its first first (only when there is more than one). */
+  readonly relationships: readonly { readonly id: string; readonly name?: string }[];
+  /** G16: the further relationships' results, in that order. */
+  readonly alsoReconciliations: readonly ReconciliationView[];
+}
+
+/** One relationship's result, as a workflow's page shows it. */
+export interface ReconciliationView {
+  /** Which relationship (absent for the first), and what it reconciles in words. */
+  readonly relationshipId?: string;
+  readonly relationshipName?: string;
+  /** What this run did beside the last: documents read and reused unread, records new, changed and gone. */
+  readonly sinceLast?: string;
+
+  readonly relationship: {
+    readonly status: string;
+    readonly proposals: readonly JoinView[];
+    readonly referenceColumn?: string;
+    readonly reportedColumn?: string;
   };
+  readonly coverageLabel: string;
+  readonly request?: string;
+  readonly counts?: Readonly<Record<string, number>>;
+  readonly tolerance?: { readonly tolerance: number; readonly evidence: string };
+  readonly records: { readonly reported: number; readonly reconciled: number; readonly disputed: number };
+  readonly referenceName: string;
+  /** What the reported documents are called ("the monthly statement"). */
+  readonly reportedName: string;
+  /** What a party is called ("Supplier"), from the pack; "Sender" when nothing names it. */
+  readonly partyLabel: string;
+  /** The currency amounts are in (an ISO code), when known. */
+  readonly currency?: string;
+  /** By sender: reconciled with every difference explained, or placed and totalled while its reference is missing. */
+  readonly parties: readonly PartyView[];
+  readonly held: readonly { readonly filename: string; readonly what: string }[];
+  readonly duplicates: readonly { readonly filename: string; readonly sameAs: string }[];
 }
 
 export interface PartyView {
@@ -225,10 +239,7 @@ const join = (v: unknown, path: string): JoinView => {
 export function parseExtensionDetail(v: unknown): ExtensionDetail {
   const e = obj(obj(v, 'body')['extension'], 'extension');
   const r = e['reconciliation'] === undefined ? undefined : obj(e['reconciliation'], 'reconciliation');
-  const rel = r === undefined ? undefined : obj(r['relationship'], 'reconciliation.relationship');
-  const tol = r?.['toleranceProposal'] === undefined ? undefined : obj(r['toleranceProposal'], 'toleranceProposal');
   const placed = e['placedAs'] === undefined ? {} : obj(e['placedAs'], 'placedAs');
-  const request = r === undefined ? undefined : optStr(r['request'], 'reconciliation.request');
   const roles = e['reconcileRoles'] === undefined ? undefined : obj(e['reconcileRoles'], 'reconcileRoles');
   const labels = new Map(
     arr(e['schemas'] ?? [], 'schemas').map((s, i) => {
@@ -274,45 +285,66 @@ export function parseExtensionDetail(v: unknown): ExtensionDetail {
       };
     }),
     layoutsApplied: Object.values(placed).filter((p) => (p as Json)['how'] === 'layout').length,
-    ...(r !== undefined && rel !== undefined
-      ? {
-          reconciliation: {
-            relationship: {
-              status: str(rel['status'], 'relationship.status'),
-              proposals: arr(rel['proposals'] ?? [], 'relationship.proposals').map((p, i) => join(p, `relationship.proposals[${i}]`)),
-              ...(typeof rel['referenceColumn'] === 'string' ? { referenceColumn: rel['referenceColumn'] } : {}),
-              ...(typeof rel['reportedColumn'] === 'string' ? { reportedColumn: rel['reportedColumn'] } : {}),
-            },
-            coverageLabel: str(r['coverageLabel'], 'reconciliation.coverageLabel'),
-            ...(request !== undefined ? { request } : {}),
-            ...(r['counts'] !== undefined ? { counts: obj(r['counts'], 'counts') as Record<string, number> } : {}),
-            ...(tol !== undefined
-              ? { tolerance: { tolerance: num(tol['tolerance'], 'tolerance'), evidence: str(tol['evidence'], 'evidence') } }
-              : {}),
-            records: (() => {
-              const x = r['records'] === undefined ? {} : obj(r['records'], 'records');
-              return {
-                reported: typeof x['reported'] === 'number' ? x['reported'] : 0,
-                reconciled: typeof x['reconciled'] === 'number' ? x['reconciled'] : 0,
-                disputed: typeof x['disputed'] === 'number' ? x['disputed'] : 0,
-              };
-            })(),
-            referenceName: typeof r['referenceName'] === 'string' ? r['referenceName'] : 'the reference',
-            reportedName: typeof r['reportedName'] === 'string' ? r['reportedName'] : 'the documents',
-            partyLabel: typeof r['partyLabel'] === 'string' && r['partyLabel'] !== '' ? r['partyLabel'] : 'Sender',
-            ...(typeof r['currency'] === 'string' ? { currency: r['currency'] } : {}),
-            parties: arr(r['parties'] ?? [], 'reconciliation.parties').map((p, i) => parseParty(p, `parties[${i}]`)),
-            held: arr(r['held'] ?? [], 'reconciliation.held').map((h, i) => {
-              const x = obj(h, `held[${i}]`);
-              return { filename: str(x['filename'], 'filename'), what: str(x['what'], 'what') };
-            }),
-            duplicates: arr(r['duplicates'] ?? [], 'reconciliation.duplicates').map((h, i) => {
-              const x = obj(h, `duplicates[${i}]`);
-              return { filename: str(x['filename'], 'filename'), sameAs: str(x['sameAs'], 'sameAs') };
-            }),
-          },
-        }
+    ...(r !== undefined ? { reconciliation: parseReconciliation(r, 'reconciliation') } : {}),
+    relationships: arr(e['relationships'] ?? [], 'relationships').map((x, i) => {
+      const o = obj(x, `relationships[${i}]`);
+      const name = optStr(o['name'], `relationships[${i}].name`);
+      return { id: str(o['id'], `relationships[${i}].id`), ...(name !== undefined ? { name } : {}) };
+    }),
+    alsoReconciliations: arr(e['alsoReconciliations'] ?? [], 'alsoReconciliations').map((x, i) =>
+      parseReconciliation(obj(x, `alsoReconciliations[${i}]`), `alsoReconciliations[${i}]`),
+    ),
+  };
+}
+
+/** One relationship's result as the extension carries it. */
+function parseReconciliation(r: Json, path: string): ReconciliationView {
+  const rel = obj(r['relationship'], `${path}.relationship`);
+  const tol =
+    r['toleranceProposal'] === undefined || r['toleranceProposal'] === null ? undefined : obj(r['toleranceProposal'], 'toleranceProposal');
+  const request = optStr(r['request'], `${path}.request`);
+  const relationshipId = optStr(r['relationshipId'], `${path}.relationshipId`);
+  const relationshipName = optStr(r['relationshipName'], `${path}.relationshipName`);
+  const since =
+    r['sinceLast'] === undefined ? undefined : optStr(obj(r['sinceLast'], `${path}.sinceLast`)['sentence'], `${path}.sinceLast.sentence`);
+  return {
+    ...(relationshipId !== undefined ? { relationshipId } : {}),
+    ...(relationshipName !== undefined ? { relationshipName } : {}),
+    ...(since !== undefined ? { sinceLast: since } : {}),
+
+    relationship: {
+      status: str(rel['status'], 'relationship.status'),
+      proposals: arr(rel['proposals'] ?? [], 'relationship.proposals').map((p, i) => join(p, `relationship.proposals[${i}]`)),
+      ...(typeof rel['referenceColumn'] === 'string' ? { referenceColumn: rel['referenceColumn'] } : {}),
+      ...(typeof rel['reportedColumn'] === 'string' ? { reportedColumn: rel['reportedColumn'] } : {}),
+    },
+    coverageLabel: str(r['coverageLabel'], 'reconciliation.coverageLabel'),
+    ...(request !== undefined ? { request } : {}),
+    ...(r['counts'] !== undefined ? { counts: obj(r['counts'], 'counts') as Record<string, number> } : {}),
+    ...(tol !== undefined
+      ? { tolerance: { tolerance: num(tol['tolerance'], 'tolerance'), evidence: str(tol['evidence'], 'evidence') } }
       : {}),
+    records: (() => {
+      const x = r['records'] === undefined ? {} : obj(r['records'], 'records');
+      return {
+        reported: typeof x['reported'] === 'number' ? x['reported'] : 0,
+        reconciled: typeof x['reconciled'] === 'number' ? x['reconciled'] : 0,
+        disputed: typeof x['disputed'] === 'number' ? x['disputed'] : 0,
+      };
+    })(),
+    referenceName: typeof r['referenceName'] === 'string' ? r['referenceName'] : 'the reference',
+    reportedName: typeof r['reportedName'] === 'string' ? r['reportedName'] : 'the documents',
+    partyLabel: typeof r['partyLabel'] === 'string' && r['partyLabel'] !== '' ? r['partyLabel'] : 'Sender',
+    ...(typeof r['currency'] === 'string' ? { currency: r['currency'] } : {}),
+    parties: arr(r['parties'] ?? [], 'reconciliation.parties').map((p, i) => parseParty(p, `parties[${i}]`)),
+    held: arr(r['held'] ?? [], 'reconciliation.held').map((h, i) => {
+      const x = obj(h, `held[${i}]`);
+      return { filename: str(x['filename'], 'filename'), what: str(x['what'], 'what') };
+    }),
+    duplicates: arr(r['duplicates'] ?? [], 'reconciliation.duplicates').map((h, i) => {
+      const x = obj(h, `duplicates[${i}]`);
+      return { filename: str(x['filename'], 'filename'), sameAs: str(x['sameAs'], 'sameAs') };
+    }),
   };
 }
 
@@ -342,10 +374,19 @@ const refs = (v: unknown, path: string) =>
     const r = obj(x, `${path}[${i}]`);
     return { sourceId: str(r['sourceId'], `${path}[${i}].sourceId`), row: num(r['row'], `${path}[${i}].row`) };
   });
-export function parseResults(v: unknown): ResultView[] {
+/** The records of one relationship's result: the first's, or a further one's by its id (G16). */
+export function parseResults(v: unknown, relationshipId?: string): ResultView[] {
   const b = obj(v, 'body');
-  if (b['reconciliation'] === null || b['reconciliation'] === undefined) return [];
-  return arr(obj(b['reconciliation'], 'reconciliation')['results'] ?? [], 'results').map((x, i) => {
+  const found =
+    relationshipId === undefined
+      ? b['reconciliation']
+      : arr(b['alsoReconciliations'] ?? [], 'alsoReconciliations').find(
+          (x) => obj(x, 'alsoReconciliation')['relationshipId'] === relationshipId,
+        );
+  if (found === null || found === undefined) return [];
+  const rec = obj(found, 'reconciliation');
+  const result = rec['result'] === undefined ? rec : obj(rec['result'], 'reconciliation.result');
+  return arr(result['results'] ?? [], 'results').map((x, i) => {
     const r = obj(x, `results[${i}]`);
     const n = (k: string) => (typeof r[k] === 'number' ? { [k]: r[k] as number } : {});
     return {

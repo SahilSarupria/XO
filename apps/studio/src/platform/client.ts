@@ -2039,8 +2039,9 @@ export class XoClient {
     );
     return r.ok ? this.extensionDetail(ws, extensionId) : r;
   }
-  extensionResults(ws: string, extensionId: string): Promise<Result<ResultView[]>> {
-    return this.call('GET', `/workspaces/${enc(ws)}/extensions/${enc(extensionId)}/results`, parseResults);
+  /** One relationship's records: the workflow's first, or a further one's by its id (G16). */
+  extensionResults(ws: string, extensionId: string, relationshipId?: string): Promise<Result<ResultView[]>> {
+    return this.call('GET', `/workspaces/${enc(ws)}/extensions/${enc(extensionId)}/results`, (v) => parseResults(v, relationshipId));
   }
   rememberedLayouts(ws: string): Promise<Result<RememberedLayoutView[]>> {
     return this.call('GET', `/workspaces/${enc(ws)}/understanding/layouts`, parseLayouts);
@@ -2073,12 +2074,19 @@ export class XoClient {
       this.json(answer),
     );
   }
-  confirmRelationship(ws: string, extensionId: string, referenceColumn: string, reportedColumn: string): Promise<Result<ExtensionDetail>> {
+  /** Confirms how two datasets relate: the workflow's first relationship, or a further one by its id (G16). */
+  confirmRelationship(
+    ws: string,
+    extensionId: string,
+    referenceColumn: string,
+    reportedColumn: string,
+    relationship?: string,
+  ): Promise<Result<ExtensionDetail>> {
     return this.call(
       'POST',
       `/workspaces/${enc(ws)}/extensions/${enc(extensionId)}/relationship`,
       parseExtensionDetail,
-      this.json({ decision: 'confirm', referenceColumn, reportedColumn }),
+      this.json({ decision: 'confirm', referenceColumn, reportedColumn, ...(relationship !== undefined ? { relationship } : {}) }),
     );
   }
   /** Marks a record that differs as disputed, with why; or clears a person's dispute (ADR 0083). */
@@ -2088,20 +2096,21 @@ export class XoClient {
     decision: 'dispute' | 'clear',
     key: string,
     why: string,
+    relationship?: string,
   ): Promise<Result<ExtensionDetail>> {
     return this.call(
       'POST',
       `/workspaces/${enc(ws)}/extensions/${enc(extensionId)}/disputes`,
       parseExtensionDetail,
-      this.json({ decision, key, why }),
+      this.json({ decision, key, why, ...(relationship !== undefined ? { relationship } : {}) }),
     );
   }
-  acceptTolerance(ws: string, extensionId: string, tolerance: number): Promise<Result<ExtensionDetail>> {
+  acceptTolerance(ws: string, extensionId: string, tolerance: number, relationship?: string): Promise<Result<ExtensionDetail>> {
     return this.call(
       'POST',
       `/workspaces/${enc(ws)}/extensions/${enc(extensionId)}/tolerance`,
       parseExtensionDetail,
-      this.json({ decision: 'accept', tolerance }),
+      this.json({ decision: 'accept', tolerance, ...(relationship !== undefined ? { relationship } : {}) }),
     );
   }
   /** What a workflow's decisions cost and saved (ADR 0084); without an id, the whole workspace's. */
