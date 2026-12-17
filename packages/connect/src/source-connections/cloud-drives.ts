@@ -35,14 +35,18 @@ export type CloudDriveProvider = 'microsoft' | 'google';
 /** Hosts each provider's API and downloads live on. The egress allowlist for a drive connection is exactly this. */
 export const DRIVE_API_HOSTS: Readonly<Record<CloudDriveProvider, readonly string[]>> = {
   microsoft: ['graph.microsoft.com'],
-  google: ['www.googleapis.com'],
+  // docs.google.com: a native file's export link, which exports past the export API's 10 MB (K14)
+  google: ['www.googleapis.com', 'docs.google.com'],
 };
+/** K14: where the Google Forms API lives; reached only with the connection's `forms.read` permission. */
+export const GOOGLE_FORMS_HOSTS: readonly string[] = ['forms.googleapis.com'];
 /** Where Microsoft's pre-authenticated download addresses point: SharePoint (work and school) and OneDrive personal storage. */
 export const MICROSOFT_DOWNLOAD_HOSTS: readonly string[] = ['*.sharepoint.com', '*.files.1drv.com', '*.1drv.com'];
 
 const GRAPH = 'https://graph.microsoft.com/v1.0';
 const DRIVE_V3 = 'https://www.googleapis.com/drive/v3';
-/** Google's limit on exported Docs and Sheets. */
+const FORMS_V1 = 'https://forms.googleapis.com/v1';
+/** Google's limit on the export API (files.export). A native file's export link has no such limit and is used first (K14). */
 export const GOOGLE_EXPORT_MAX_BYTES = 10 * 1024 * 1024;
 /** K15: enough pages (200 entries each) for the largest listing the limits allow, folders included. */
 const MAX_PAGES = 5000;
@@ -192,6 +196,7 @@ export function microsoftDriveReader(
 const GOOGLE_ID = /^[A-Za-z0-9_-]{1,200}$/;
 const FOLDER_MIME = 'application/vnd.google-apps.folder';
 const SHORTCUT_MIME = 'application/vnd.google-apps.shortcut';
+const FORM_MIME = 'application/vnd.google-apps.form';
 /** Native Google files XO can read, exported to the format it reads them as. */
 const EXPORTS: Readonly<Record<string, { readonly mime: string; readonly extension: string }>> = {
   'application/vnd.google-apps.document': {
@@ -202,7 +207,88 @@ const EXPORTS: Readonly<Record<string, { readonly mime: string; readonly extensi
     mime: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
     extension: '.xlsx',
   },
+  // K14: slides as a PDF, which keeps each slide's text in reading order
+  'application/vnd.google-apps.presentation': { mime: 'application/pdf', extension: '.pdf' },
 };
+
+/** A CSV field, quoted when it must be (RFC 4180). */
+const csvField = (v: string): string => (/[",\r\n]/.test(v) ? `"${v.replace(/"/g, '""')}"` : v);
+
+/**
+ * K14 — a Google Form, read as its responses: one row per response (when it was submitted, the respondent's email when the form
+ * collects it, then every question in the form's order), as a CSV. A question asked as a grid becomes one column per row of the
+ * grid. Needs the connection's `forms.read` permission; without it, the form is not read and the person is told to connect again.
+ */
+export async function googleFormResponses(id: string, name: string, forms: DriveHttp | undefined, maxBytes: number): Promise<Uint8Array> {
+  const permission = (e: unknown): never => {
+    if (e instanceof FolderError && e.code === 'credential_unusable')
+      throw new FolderError(
+        'credential_unusable',
+        `${name}: reading a Google Form's responses needs permission to read form responses; connect Google Drive again to grant it`,
+      );
+    throw e;
+  };
+  if (forms === undefined) permission(new FolderError('credential_unusable', 'no forms permission'));
+  const form = obj(await forms!.getJson(`${FORMS_V1}/forms/${id}`).catch(permission));
+  const columns: { id: string; title: string }[] = [];
+  for (const raw of Array.isArray(form['items']) ? form['items'] : []) {
+    const item = obj(raw);
+    const title = (str(item['title']) ?? '').trim();
+    const q = obj(obj(item['questionItem'])['question']);
+    const qid = str(q['questionId']);
+    if (qid !== undefined) columns.push({ id: qid, title: title || `Question ${columns.length + 1}` });
+    const group = obj(item['questionGroupItem']);
+    for (const g of Array.isArray(group['questions']) ? group['questions'] : []) {
+      const gq = obj(g);
+      const gid = str(gq['questionId']);
+      const row = (str(obj(gq['rowQuestion'])['title']) ?? '').trim();
+      if (gid !== undefined) columns.push({ id: gid, title: [title, row].filter(Boolean).join(': ') || `Question ${columns.length + 1}` });
+    }
+  }
+  const rows: { at: string; email?: string; answers: Record<string, string> }[] = [];
+  let token: string | undefined;
+  let pages = 0;
+  let size = 0;
+  do {
+    if (++pages > MAX_PAGES) throw new FolderError('remote_unavailable', `${name}: it has more responses than XO reads from one form`);
+    const page = obj(
+      await forms!
+        .getJson(`${FORMS_V1}/forms/${id}/responses?pageSize=5000${token !== undefined ? `&pageToken=${encodeURIComponent(token)}` : ''}`)
+        .catch(permission),
+    );
+    for (const raw of Array.isArray(page['responses']) ? page['responses'] : []) {
+      const r = obj(raw);
+      const answers: Record<string, string> = {};
+      for (const [qid, a] of Object.entries(obj(r['answers']))) {
+        const ans = obj(a);
+        const text = (Array.isArray(obj(ans['textAnswers'])['answers']) ? (obj(ans['textAnswers'])['answers'] as unknown[]) : [])
+          .map((x) => str(obj(x)['value']) ?? '')
+          .filter((x) => x !== '');
+        const files = (
+          Array.isArray(obj(ans['fileUploadAnswers'])['answers']) ? (obj(ans['fileUploadAnswers'])['answers'] as unknown[]) : []
+        )
+          .map((x) => str(obj(x)['fileName']) ?? '')
+          .filter((x) => x !== '');
+        answers[qid] = [...text, ...files].join('; ');
+        size += answers[qid]!.length;
+      }
+      const email = str(r['respondentEmail']);
+      rows.push({ at: str(r['lastSubmittedTime']) ?? str(r['createTime']) ?? '', ...(email !== undefined ? { email } : {}), answers });
+      if (size > maxBytes) throw new FolderError('remote_unavailable', `${name}: its responses are larger than ${maxBytes} bytes`);
+    }
+    token = str(page['nextPageToken']);
+  } while (token !== undefined);
+  rows.sort((a, b) => a.at.localeCompare(b.at));
+  const withEmail = rows.some((r) => r.email !== undefined);
+  const header = ['Submitted at', ...(withEmail ? ['Respondent email'] : []), ...columns.map((c) => c.title)];
+  const lines = [
+    header.map(csvField).join(','),
+    ...rows.map((r) => [r.at, ...(withEmail ? [r.email ?? ''] : []), ...columns.map((c) => r.answers[c.id] ?? '')].map(csvField).join(',')),
+  ];
+  const bytes = Buffer.from(`${lines.join('\r\n')}\r\n`, 'utf8');
+  if (bytes.length > maxBytes) throw new FolderError('remote_unavailable', `${name}: its responses are larger than ${maxBytes} bytes`);
+  return new Uint8Array(bytes);
+}
 
 export interface GoogleDriveLocation {
   /** The folder's id; `root` for My Drive. */
@@ -214,6 +300,8 @@ export function googleDriveReader(
   http: DriveHttp,
   extensions: ReadonlySet<string>,
   limits: FolderLimits = DEFAULT_FOLDER_LIMITS,
+  /** K14: the Forms API, with the connection's `forms.read` permission; without it a form is listed but not read. */
+  forms?: DriveHttp,
 ): SourceReader {
   if (!GOOGLE_ID.test(at.folderId)) throw new FolderError('root_invalid', 'that is not a folder id');
   return {
@@ -246,22 +334,29 @@ export function googleDriveReader(
             if (mime === FOLDER_MIME) {
               if (l.enter(name, dir.depth + 1)) queue.push({ id, prefix: `${dir.prefix}${safe}/`, depth: dir.depth + 1 });
             } else if (mime === SHORTCUT_MIME) l.skip('shortcut_not_followed');
-            else if (mime.startsWith('application/vnd.google-apps.')) {
+            else if (mime === FORM_MIME) {
+              // K14: a form is read as its responses, a CSV
+              const asName = `${safe} (responses).csv`;
+              stop = !l.file({
+                key: `${dir.prefix}${asName}`,
+                name: asName,
+                sizeBytes: 0,
+                modifiedAt: str(f['modifiedTime']) ?? '',
+                ref: `form:${id}`,
+              });
+            } else if (mime.startsWith('application/vnd.google-apps.')) {
               const ex = EXPORTS[mime];
               if (ex === undefined) l.skip('native_not_exportable');
               else {
                 const asName = safe.toLowerCase().endsWith(ex.extension) ? safe : `${safe}${ex.extension}`;
-                // Native files have no stored size; Google exports at most 10 MB.
-                stop = !l.file(
-                  {
-                    key: `${dir.prefix}${asName}`,
-                    name: asName,
-                    sizeBytes: 0,
-                    modifiedAt: str(f['modifiedTime']) ?? '',
-                    ref: `export:${id}:${mime}`,
-                  },
-                  Math.min(limits.maxFileBytes, GOOGLE_EXPORT_MAX_BYTES),
-                );
+                // Native files have no stored size; they are exported through their export link, held to the file limit
+                stop = !l.file({
+                  key: `${dir.prefix}${asName}`,
+                  name: asName,
+                  sizeBytes: 0,
+                  modifiedAt: str(f['modifiedTime']) ?? '',
+                  ref: `export:${id}:${mime}`,
+                });
               }
             } else
               stop = !l.file({
@@ -280,12 +375,27 @@ export function googleDriveReader(
       return l.done();
     },
     async read(item) {
-      const m = /^(media|export):([A-Za-z0-9_-]{1,200})(?::(.+))?$/.exec(item.ref ?? '');
+      const m = /^(media|export|form):([A-Za-z0-9_-]{1,200})(?::(.+))?$/.exec(item.ref ?? '');
       if (m === null) throw new FolderError('item_missing', `${item.name} has no drive id`);
       const id = m[2]!;
       if (m[1] === 'media') return http.getBytes(`${DRIVE_V3}/files/${id}?alt=media&supportsAllDrives=true`, limits.maxFileBytes);
+      if (m[1] === 'form') return googleFormResponses(id, item.name, forms, limits.maxFileBytes);
       const ex = EXPORTS[m[3] ?? ''];
       if (ex === undefined) throw new FolderError('item_missing', `${item.name} cannot be exported`);
+      // K14: the file's own export link exports past the export API's 10 MB; the export API is the fallback
+      const meta = obj(await http.getJson(`${DRIVE_V3}/files/${id}?fields=exportLinks&supportsAllDrives=true`));
+      const link = str(obj(meta['exportLinks'])[ex.mime]);
+      if (link !== undefined) {
+        let u: URL;
+        try {
+          u = new URL(link);
+        } catch {
+          throw new FolderError('remote_unavailable', `${item.name}: Google gave an export address that is not one`);
+        }
+        if (u.protocol !== 'https:' || u.hostname.toLowerCase() !== 'docs.google.com')
+          throw new FolderError('remote_unavailable', `${item.name}: the export address is not on Google's export host`);
+        return http.getBytes(u.toString(), limits.maxFileBytes);
+      }
       return http.getBytes(
         `${DRIVE_V3}/files/${id}/export?mimeType=${encodeURIComponent(ex.mime)}`,
         Math.min(limits.maxFileBytes, GOOGLE_EXPORT_MAX_BYTES),

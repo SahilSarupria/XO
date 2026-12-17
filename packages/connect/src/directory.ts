@@ -107,6 +107,19 @@ export const CONNECTOR_DIRECTORY: readonly DirectoryEntry[] = Object.freeze([
     setup: { via: 'source_connection', kind: 'google_drive' },
     requires: ['credentials_key', 'oauth_client_google'],
   }),
+  e({
+    id: 'documents.google_forms',
+    name: 'Google Forms',
+    category: 'documents',
+    direction: 'reads',
+    connectWith: 'sign_in',
+    provider: 'google',
+    capability: 'forms.read',
+    does: 'Reads the answers people gave to the Google Forms in the Drive folder you choose, one row per response (K14).',
+    never: 'Changes a form, its questions or its answers.',
+    setup: { via: 'source_connection', kind: 'google_drive' },
+    requires: ['credentials_key', 'oauth_client_google'],
+  }),
   // ---- mailboxes XO reads ----
   e({
     id: 'mail_in.imap',

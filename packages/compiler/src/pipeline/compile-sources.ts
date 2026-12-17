@@ -12,6 +12,7 @@ import { needsRecovery, recoverUnreadPages } from '../extraction/router.js';
 import { proposeDocumentKinds, type DocumentKindProposal } from '../sources/kind-proposals.js';
 import { extractDimensions, sniffMimeType, type ImageSourceInput } from '../sources/image-frontend.js';
 import { imageAsRecoverableDocument } from '../extraction/image-document.js';
+import { heicToPng } from '../extraction/heic.js';
 import type { ExtractionBudget, ExtractionLedger, PageTier, RecoveryCache } from '../extraction/types.js';
 import { NodePdfLoader } from '../pdf/pdf-loader.js';
 import type { PdfSourceInput } from '../sources/pdf-frontend.js';
@@ -62,6 +63,8 @@ export interface SourceCompilationReport {
   readonly sourceType: SourceType;
   readonly sourcePath: string;
   readonly semanticExtractionAvailable: boolean;
+  /** Why the text of a source with no semantic extraction was not read (no tier could read the photo, HEIC decoding is off, ...). */
+  readonly notReadBecause?: string;
   /** Number of `ExperienceUnit`s this source contributed to the shared extraction run — always `0` for a source with `semanticExtractionAvailable: false` (e.g. an image), which is the honest, non-silent way that outcome is represented (Stage 8 §22). Also `0` for a `document`-kind source whose quality state is `'blocked'` — see `qualityState` below. */
   readonly unitCount: number;
   /**
@@ -209,6 +212,11 @@ export interface CompileSourcesOptions {
   readonly confirmedRules?: readonly ConfirmedRule[];
   /** Recovery tiers for pages the text reader cannot read (scans, outlined text). With none configured such pages stay unaccounted, exactly as before. */
   readonly pageTiers?: readonly PageTier[];
+  /**
+   * K14: whether HEIC photos are decoded (with libheif, an optional dependency) so the tiers can read them. Default true; false
+   * leaves them unread, with the reason.
+   */
+  readonly readHeic?: boolean;
   /** Spend limits for recovery. Default: free and local tiers only, no model spend. */
   readonly extractionBudget?: ExtractionBudget;
   /** Reused across calls so a page is never recovered twice. */
@@ -292,10 +300,23 @@ async function withRecoveredPages(
   ) {
     const mimeType = image.mimeType ?? sniffMimeType(image.bytes);
     if (mimeType === undefined || image.bytes.length === 0) return input;
-    const wrapped = imageAsRecoverableDocument(image.sourcePath, mimeType, extractDimensions(image.bytes, mimeType));
+    // K14: a HEIC photo is decoded to a PNG for the tiers; the source keeps the bytes it arrived as
+    let readable = image.bytes;
+    let readableType = mimeType;
+    let dimensions = extractDimensions(image.bytes, mimeType);
+    if (mimeType === 'image/heic') {
+      if (options.readHeic === false)
+        return { ...image, mimeType, notReadBecause: 'HEIC photos are not read on this server (its operator turned HEIC decoding off)' };
+      const decoded = await heicToPng(image.bytes);
+      if (!decoded.ok) return { ...image, mimeType, notReadBecause: decoded.why };
+      readable = decoded.png;
+      readableType = 'image/png';
+      dimensions = { width: decoded.width, height: decoded.height };
+    }
+    const wrapped = imageAsRecoverableDocument(image.sourcePath, readableType, dimensions);
     const { document, ledger } = await recoverUnreadPages(
       wrapped,
-      image.bytes,
+      readable,
       options.pageTiers!,
       options.extractionBudget,
       options.recoveryCache,
@@ -438,12 +459,14 @@ export async function compileSources(
       if (interpretation.statements.length === 0) continue;
     }
     if (source.content.kind !== 'document') {
+      const notRead = source.metadata['textRecovery'];
       sourceReports.push({
         sourceId: source.sourceId,
         sourceType: source.sourceType,
         sourcePath: source.sourcePath,
         semanticExtractionAvailable: false,
         unitCount: 0,
+        ...(notRead !== undefined ? { notReadBecause: notRead } : {}),
         kindProposals: proposeDocumentKinds(source), // file name only: a photo named certificate.jpg still gets a proposal to confirm
       });
       options.logger?.info('Source has no semantic extraction available; it will not contribute XOIR content', {
@@ -591,7 +614,10 @@ export async function compileSources(
           ? 'None of the supplied sources could be compiled: prompt source(s) await confirmation (set confirmedBy after reviewing the interpretation) — nothing to compile'
           : promptReports.length > 0 && promptReports.every((p) => p.interpretation.statements.length === 0)
             ? 'None of the supplied sources could be compiled: the prompt source(s) contain no rule-shaped statements (only purpose statements or unrecognised text) — nothing to compile'
-            : 'None of the supplied sources have extractable document content — nothing to compile',
+            : `None of the supplied sources have extractable document content — nothing to compile${(() => {
+                const why = sourceReports.filter((r) => r.notReadBecause !== undefined).map((r) => `${r.sourcePath}: ${r.notReadBecause}`);
+                return why.length > 0 ? ` (${why.join('; ')})` : '';
+              })()}`,
         {
           context: { sources: sourceReports, ...(promptReports.length > 0 ? { promptInterpretations: promptReports } : {}) },
         },

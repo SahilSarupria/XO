@@ -94,7 +94,7 @@ test('Microsoft: folders are walked and paged on Graph only; shortcuts, OneNote,
 const D = 'https://www.googleapis.com/drive/v3/files';
 const q = (id: string) => `${D}?q=${encodeURIComponent(`'${id}' in parents and trashed = false`)}`;
 
-test('Google: folders are walked and paged; Docs and Sheets are exported; shortcuts and Slides are counted; ids cannot break the query', async () => {
+test('Google: folders are walked and paged; Docs, Sheets and Slides are exported; shortcuts and drawings are counted; ids cannot break the query', async () => {
   const { http, calls } = fake(
     {
       [`${q('root1')}`]: {
@@ -103,9 +103,12 @@ test('Google: folders are walked and paged; Docs and Sheets are exported; shortc
           { id: 'f2', name: 'Certificates', mimeType: 'application/vnd.google-apps.folder' },
           { id: 'f3', name: 'Elsewhere', mimeType: 'application/vnd.google-apps.shortcut' },
           { id: 'f4', name: 'Deck', mimeType: 'application/vnd.google-apps.presentation' },
+          { id: 'f7', name: 'Sketch', mimeType: 'application/vnd.google-apps.drawing' },
         ],
         nextPageToken: 'tok2',
       },
+      // no export link: the export API is used
+      [`${D}/f1?fields=exportLinks`]: {},
       [`${q('f2')}`]: {
         files: [
           { id: 'f5', name: 'asha rao.pdf', mimeType: 'application/pdf', size: '42', modifiedTime: '2026-11-16T10:00:00Z' },
@@ -122,7 +125,7 @@ test('Google: folders are walked and paged; Docs and Sheets are exported; shortc
   const l = await r.list();
   assert.deepEqual(
     l.items.map((i) => i.key),
-    ['Certificates/asha rao.pdf', 'Certificates/Letter.docx', 'Clients.xlsx'],
+    ['Certificates/asha rao.pdf', 'Certificates/Letter.docx', 'Clients.xlsx', 'Deck.pdf'],
   );
   assert.equal(l.skipped.shortcut_not_followed, 1);
   assert.equal(l.skipped.native_not_exportable, 1);
@@ -157,4 +160,132 @@ test('limits stop a drive listing and say so; folder choices are folders only', 
     { ref: 'sd1', name: 'Team', kind: 'drive' },
   ]);
   assert.deepEqual(await listDriveFolders('google', g.http, 'sd1'), [{ ref: 'c1', name: 'Clients', kind: 'folder' }]);
+});
+
+test("K14 Google: native files export through their export link past the 10 MB export limit, on Google's export host only", async () => {
+  const sizes: number[] = [];
+  const LINK = 'https://docs.google.com/feeds/download/presentations/Export?id=s1&exportFormat=pdf';
+  const { http, calls } = fake(
+    {
+      [`${q('root1')}`]: {
+        files: [
+          {
+            id: 's1',
+            name: 'Quarterly review',
+            mimeType: 'application/vnd.google-apps.presentation',
+            modifiedTime: '2026-12-01T10:00:00Z',
+          },
+          { id: 'd1', name: 'Handbook', mimeType: 'application/vnd.google-apps.document', modifiedTime: '2026-12-01T10:00:00Z' },
+        ],
+      },
+      [`${D}/s1?fields=exportLinks`]: { exportLinks: { 'application/pdf': LINK } },
+      [`${D}/d1?fields=exportLinks`]: {
+        exportLinks: { 'application/vnd.openxmlformats-officedocument.wordprocessingml.document': 'https://evil.example/x.docx' },
+      },
+    },
+    { [LINK]: '%PDF-1.7 slides' },
+  );
+  const spy: DriveHttp = {
+    ...http,
+    getBytes: (url, max) => {
+      sizes.push(max);
+      return http.getBytes(url, max);
+    },
+  };
+  const r = googleDriveReader({ folderId: 'root1' }, spy, EXT, { ...DEFAULT_FOLDER_LIMITS, maxFileBytes: 50 * 1024 * 1024 });
+  const l = await r.list();
+  assert.deepEqual(
+    l.items.map((i) => i.name),
+    ['Handbook.docx', 'Quarterly review.pdf'],
+  );
+  assert.equal(new TextDecoder().decode(await r.read(l.items[1]!)), '%PDF-1.7 slides');
+  assert.deepEqual(sizes, [50 * 1024 * 1024], "held to the file limit, not the export API's 10 MB");
+  assert.ok(calls.some((c) => c.url === LINK && c.auth));
+  await assert.rejects(
+    r.read(l.items[0]!),
+    (e: unknown) => e instanceof FolderError && /not on Google's export host/.test(e.message),
+    'an export address off docs.google.com is never fetched',
+  );
+  assert.ok(!calls.some((c) => c.url.includes('evil.example')));
+});
+
+test("K14 Google: a Form is read as its responses (CSV, in the form's order, grids by row); without the forms permission it says to connect again", async () => {
+  const F = 'https://forms.googleapis.com/v1/forms/frm1';
+  const { http } = fake({
+    [`${q('root1')}`]: {
+      files: [{ id: 'frm1', name: 'Site inspection', mimeType: 'application/vnd.google-apps.form', modifiedTime: '2026-12-02T09:00:00Z' }],
+    },
+  });
+  const forms = fake({
+    [F]: {
+      formId: 'frm1',
+      info: { title: 'Site inspection' },
+      items: [
+        { itemId: 'i1', title: 'Site', questionItem: { question: { questionId: 'q1' } } },
+        { itemId: 'i2', title: 'Notes, if any', questionItem: { question: { questionId: 'q2' } } },
+        {
+          itemId: 'i3',
+          title: 'Checks',
+          questionGroupItem: {
+            questions: [
+              { questionId: 'g1', rowQuestion: { title: 'Fire exits' } },
+              { questionId: 'g2', rowQuestion: { title: 'Lighting' } },
+            ],
+          },
+        },
+        { itemId: 'i4', title: 'Photo', questionItem: { question: { questionId: 'q3' } } },
+        { itemId: 'i5', title: 'A section header' },
+      ],
+    },
+    [`${F}/responses`]: {
+      responses: [
+        {
+          responseId: 'r2',
+          lastSubmittedTime: '2026-12-03T11:00:00Z',
+          respondentEmail: 'b@example.test',
+          answers: {
+            q1: { questionId: 'q1', textAnswers: { answers: [{ value: 'Depot 4' }] } },
+            g1: { questionId: 'g1', textAnswers: { answers: [{ value: 'Pass' }] } },
+            g2: { questionId: 'g2', textAnswers: { answers: [{ value: 'Fail' }] } },
+            q3: { questionId: 'q3', fileUploadAnswers: { answers: [{ fileId: 'x', fileName: 'exit.jpg' }] } },
+          },
+        },
+        {
+          responseId: 'r1',
+          lastSubmittedTime: '2026-12-02T10:00:00Z',
+          answers: {
+            q1: { questionId: 'q1', textAnswers: { answers: [{ value: 'Depot 1' }] } },
+            q2: { questionId: 'q2', textAnswers: { answers: [{ value: 'Door "B" sticks, needs oil' }] } },
+          },
+        },
+      ],
+    },
+  });
+  const r = googleDriveReader({ folderId: 'root1' }, http, EXT, DEFAULT_FOLDER_LIMITS, forms.http);
+  const l = await r.list();
+  assert.deepEqual(
+    l.items.map((i) => [i.name, i.extension]),
+    [['Site inspection (responses).csv', '.csv']],
+  );
+  const csv = new TextDecoder().decode(await r.read(l.items[0]!));
+  assert.equal(
+    csv,
+    [
+      'Submitted at,Respondent email,Site,"Notes, if any",Checks: Fire exits,Checks: Lighting,Photo',
+      '2026-12-02T10:00:00Z,,Depot 1,"Door ""B"" sticks, needs oil",,,',
+      '2026-12-03T11:00:00Z,b@example.test,Depot 4,,Pass,Fail,exit.jpg',
+      '',
+    ].join('\r\n'),
+  );
+  // a connection made before forms were read has no forms permission: the form is not read, and the person is told why
+  const refused: DriveHttp = {
+    ...forms.http,
+    getJson: async () => {
+      throw new FolderError('credential_unusable', 'missing scope');
+    },
+  };
+  await assert.rejects(
+    googleDriveReader({ folderId: 'root1' }, http, EXT, DEFAULT_FOLDER_LIMITS, refused).read(l.items[0]!),
+    (e: unknown) => e instanceof FolderError && /permission to read form responses; connect Google Drive again/.test(e.message),
+  );
 });

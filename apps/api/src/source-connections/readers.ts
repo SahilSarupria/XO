@@ -14,6 +14,7 @@
  */
 import {
   DRIVE_API_HOSTS,
+  GOOGLE_FORMS_HOSTS,
   FolderError,
   MAILBOX_API_HOSTS,
   MAILBOX_LIMITS,
@@ -84,7 +85,13 @@ export async function driveHttp(
   if (cfg === undefined)
     throw new FolderError('credential_unusable', 'connections are not configured on this instance (XO_CREDENTIALS_KEY)');
   const broker = workspaceBroker(ctx.workspace, ctx.dataConfig.dataRootDir, cfg, ctx.audit);
-  const need = { scopes: OAUTH_PROVIDERS[provider].capabilityScopes[over.capability ?? 'files.read'], purpose: 'source-connection:read' };
+  const scopes = OAUTH_PROVIDERS[provider].capabilityScopes[over.capability ?? 'files.read'];
+  if (scopes === undefined)
+    throw new FolderError(
+      'credential_unusable',
+      `${OAUTH_PROVIDERS[provider].displayName} has no permission for ${over.capability ?? 'files.read'}`,
+    );
+  const need = { scopes, purpose: 'source-connection:read' };
   const apiHosts = over.hosts ?? DRIVE_API_HOSTS[provider];
   const jsonMax = over.jsonMax ?? JSON_MAX;
   const policy = (hosts: readonly string[], max: number): EgressPolicy => ({
@@ -168,7 +175,9 @@ export async function readerFor(ctx: ReaderContext, c: SourceConnection): Promis
           folderLimitsFrom(ctx.env),
         );
       }
-      return googleDriveReader({ folderId: r.folder }, http, SUPPORTED_EXTENSIONS, folderLimitsFrom(ctx.env));
+      // K14: a Google Form is read through the Forms API, with the connection's forms permission (checked when it is used)
+      const forms = await driveHttp(ctx, r.credentialId, 'google', { capability: 'forms.read', hosts: GOOGLE_FORMS_HOSTS });
+      return googleDriveReader({ folderId: r.folder }, http, SUPPORTED_EXTENSIONS, folderLimitsFrom(ctx.env), forms);
     }
     case 'agent_folder':
       throw new FolderError('not_staged', 'the agent on the computer syncs this connection');

@@ -14,6 +14,7 @@ import { TABULAR_LIMITS, type TabularLimits } from './limits.js';
 import { cellRef, parseA1 } from './refs.js';
 import type { SheetGrid, TabularCell, TabularFinding } from './types.js';
 import { readXlsbParts, XlsbRefusal } from './xlsb.js';
+import { cfbKind, isCfb, readCfb } from '../sources/cfb.js';
 
 export interface XlsxWorkbook {
   readonly sheets: readonly SheetGrid[];
@@ -103,6 +104,8 @@ export function readXlsxWorkbook(
 ): Result<XlsxWorkbook, SourceError> {
   const limits: TabularLimits = { ...TABULAR_LIMITS, ...options.limits };
   try {
+    // K14: a workbook in a compound file is not one XO can read as it is; say which kind it is, so a person knows what to do
+    if (isCfb(bytes)) throw new Refusal(compoundWorkbookWhy(bytes));
     // an Excel binary workbook (.xlsb) has the same container and xl/workbook.bin instead of xl/workbook.xml (ADR 0079)
     if (isBinaryWorkbook(bytes)) return ok(readXlsbParts(bytes, limits));
     return ok(read(bytes, limits));
@@ -113,6 +116,20 @@ export function readXlsxWorkbook(
         : (cause as Error).message;
     return err(new SourceError(ErrorCode.PRECONDITION_FAILED, `cannot read this workbook: ${message}`));
   }
+}
+
+/** Why a workbook kept in a compound file cannot be read, in words a person can act on. */
+function compoundWorkbookWhy(bytes: Uint8Array): string {
+  let kind: ReturnType<typeof cfbKind> = 'other';
+  try {
+    kind = cfbKind(readCfb(bytes));
+  } catch {
+    // an unreadable compound file is still not a workbook XO reads
+  }
+  if (kind === 'encrypted-office')
+    return 'it is password-protected (Excel encrypted it). Open it in Excel, remove the password, save it and supply it again';
+  if (kind === 'xls') return 'it is an old Excel 97–2003 workbook (.xls). Save it as .xlsx and supply it again';
+  return 'it is an older Office file, not an Excel workbook XO reads. Save it as .xlsx and supply it again';
 }
 
 /** True when the archive is an Excel binary workbook (it has xl/workbook.bin and no xl/workbook.xml). */

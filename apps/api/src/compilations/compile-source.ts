@@ -64,6 +64,7 @@ export async function compileSourceRecord(
     const set = await compileSourceSet([{ entry: sourceSetEntryOf(source), input }], configuration, {
       ...(extraction !== undefined && extraction.pageTiers.length > 0 ? { pageTiers: extraction.pageTiers } : {}),
       ...(extraction?.extractionBudget !== undefined ? { extractionBudget: extraction.extractionBudget } : {}),
+      ...(extraction?.readHeic === false ? { readHeic: false } : {}),
     });
     if (!set.ok) {
       await store.markFailed(compilationId, { errorCode: set.error.code, errorMessage: set.error.message });

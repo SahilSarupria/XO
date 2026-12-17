@@ -139,6 +139,8 @@ export const SUPPORTED_EXTENSIONS: ReadonlySet<string> = new Set([
   '.xlsx',
   '.xlsb',
   '.eml',
+  // K14: Outlook's own message file, read into the same email as an .eml
+  '.msg',
   '.html',
   '.htm',
   '.json',
@@ -150,6 +152,9 @@ export const SUPPORTED_EXTENSIONS: ReadonlySet<string> = new Set([
   '.jpeg',
   '.gif',
   '.webp',
+  // K14: the iPhone camera's own format, decoded for reading (XO_HEIC)
+  '.heic',
+  '.heif',
 ]);
 
 const DEFAULT_MEDIA_TYPE_BY_EXTENSION: Readonly<Record<string, string>> = {
@@ -158,6 +163,7 @@ const DEFAULT_MEDIA_TYPE_BY_EXTENSION: Readonly<Record<string, string>> = {
   '.xlsx': 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
   '.xlsb': 'application/vnd.ms-excel.sheet.binary.macroEnabled.12',
   '.eml': 'message/rfc822',
+  '.msg': 'application/vnd.ms-outlook',
   '.html': 'text/html',
   '.htm': 'text/html',
   '.json': 'application/json',
@@ -169,6 +175,8 @@ const DEFAULT_MEDIA_TYPE_BY_EXTENSION: Readonly<Record<string, string>> = {
   '.jpeg': 'image/jpeg',
   '.gif': 'image/gif',
   '.webp': 'image/webp',
+  '.heic': 'image/heic',
+  '.heif': 'image/heif',
 };
 
 /** Falls back to this extension's documented default when the caller's `Content-Type` is absent or not a plausible `type/subtype` shape — never trusts it blindly, but also never invents a mismatch when the caller simply didn't send one. */
@@ -216,6 +224,7 @@ export const EXTENSION_FOR_MEDIA_TYPE: Readonly<Record<string, string>> = {
   'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet': '.xlsx',
   'application/vnd.ms-excel.sheet.binary.macroEnabled.12': '.xlsb',
   'message/rfc822': '.eml',
+  'application/vnd.ms-outlook': '.msg',
   'text/html': '.html',
   'text/plain': '.txt',
   'text/markdown': '.md',
@@ -225,4 +234,6 @@ export const EXTENSION_FOR_MEDIA_TYPE: Readonly<Record<string, string>> = {
   'image/jpeg': '.jpg',
   'image/gif': '.gif',
   'image/webp': '.webp',
+  'image/heic': '.heic',
+  'image/heif': '.heif',
 };

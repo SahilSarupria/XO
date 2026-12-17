@@ -383,7 +383,11 @@ function AddDrive(props: { ws: string; provider: DriveProvider; onDone: (id: str
               <a className="btn btn-primary" href={consent.authorizationUrl} target="_blank" rel="noopener noreferrer">
                 Open {PROVIDER_LABEL[props.provider]} to allow read-only access
               </a>
-              <ScopesNote workspaceId={props.ws} provider={props.provider} capability="files.read" />
+              <ScopesNote
+                workspaceId={props.ws}
+                provider={props.provider}
+                capability={props.provider === 'google' ? ['files.read', 'forms.read'] : 'files.read'}
+              />
               <p className="muted small" role="status">
                 Waiting for you to allow access. This page carries on by itself once you have; the link works until{' '}
                 {formatWhen(consent.expiresAt)}.

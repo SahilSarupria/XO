@@ -5,10 +5,14 @@ import type { CanonicalSource } from './types.js';
 import { DocumentSourceFrontend } from './document-frontend.js';
 import { computeSourceId } from './source-id.js';
 import { MimeError, parseEmail, type ParsedEmail } from './mime.js';
+import { MsgError, msgToEml } from './msg.js';
 
-/** An email message (.eml, RFC 5322) as raw bytes. */
+/**
+ * An email message as raw bytes: RFC 5322 (.eml), or Outlook's own message file (.msg, K14), which is read into the same email
+ * (`msgToEml`) and is otherwise treated exactly alike.
+ */
 export interface EmlSourceInput {
-  readonly kind: 'eml';
+  readonly kind: 'eml' | 'msg';
   readonly bytes: Uint8Array;
   readonly sourcePath: string;
 }
@@ -16,7 +20,7 @@ export interface EmlSourceInput {
 function isEmlSourceInput(input: unknown): input is EmlSourceInput {
   if (typeof input !== 'object' || input === null) return false;
   const c = input as Partial<EmlSourceInput>;
-  return c.kind === 'eml' && c.bytes instanceof Uint8Array && typeof c.sourcePath === 'string';
+  return (c.kind === 'eml' || c.kind === 'msg') && c.bytes instanceof Uint8Array && typeof c.sourcePath === 'string';
 }
 
 /** The text the document pipeline reads: the envelope as labelled lines, then the body. */
@@ -54,9 +58,9 @@ export class EmlSourceFrontend implements SourceFrontend<EmlSourceInput> {
   ingest(input: EmlSourceInput, context?: SourceIngestContext): Result<CanonicalSource, SourceError> {
     let email: ParsedEmail;
     try {
-      email = parseEmail(input.bytes);
+      email = parseEmail(input.kind === 'msg' ? msgToEml(input.bytes).eml : input.bytes);
     } catch (cause) {
-      const message = cause instanceof MimeError ? cause.message : (cause as Error).message;
+      const message = cause instanceof MimeError || cause instanceof MsgError ? cause.message : (cause as Error).message;
       return err(
         new SourceError(ErrorCode.PRECONDITION_FAILED, `could not read this email: ${message}`, {
           context: { sourcePath: input.sourcePath },
@@ -74,7 +78,11 @@ export class EmlSourceFrontend implements SourceFrontend<EmlSourceInput> {
     const doc = this.documents.ingest({ kind: 'document', text, sourcePath: input.sourcePath }, context);
     if (!doc.ok) return doc;
     if (doc.value.content.kind !== 'document') return doc;
-    const meta: Record<string, string> = { format: 'eml', bodySource: email.bodySource, attachmentCount: String(email.attachments.length) };
+    const meta: Record<string, string> = {
+      format: input.kind,
+      bodySource: email.bodySource,
+      attachmentCount: String(email.attachments.length),
+    };
     for (const [k, v] of [
       ['from', email.from],
       ['to', email.to],

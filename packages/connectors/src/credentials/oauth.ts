@@ -21,8 +21,8 @@ import { ConnectorError } from '../types.js';
  * `mail.read` (Phase 1.1, ADR 0068): read the messages of a mailbox, with their attachments, to bring them in as sources. Never
  * sends, moves, flags or deletes.
  */
-export type OAuthCapability = 'message.send' | 'files.read' | 'mail.lookup' | 'mail.read';
-export const OAUTH_CAPABILITIES: readonly OAuthCapability[] = ['message.send', 'files.read', 'mail.lookup', 'mail.read'];
+export type OAuthCapability = 'message.send' | 'files.read' | 'mail.lookup' | 'mail.read' | 'forms.read';
+export const OAUTH_CAPABILITIES: readonly OAuthCapability[] = ['message.send', 'files.read', 'mail.lookup', 'mail.read', 'forms.read'];
 
 export interface OAuthClientConfig {
   readonly clientId: string;
@@ -42,7 +42,8 @@ export interface OAuthProvider {
   revokeUrl?: string;
   /** Scopes that identify the account and make offline (refresh) access possible. */
   readonly identityScopes: readonly string[];
-  readonly capabilityScopes: Readonly<Record<OAuthCapability, readonly string[]>>;
+  /** A capability a provider has no scope for is absent: asking for it is refused. */
+  readonly capabilityScopes: Readonly<Partial<Record<OAuthCapability, readonly string[]>>>;
   /** Extra authorization parameters (offline access, forced consent). */
   readonly authorizeParams: Readonly<Record<string, string>>;
   /** OpenID scopes a provider may report though they were implied (never counted as "more than asked for"). */
@@ -74,6 +75,10 @@ export const GOOGLE: OAuthProvider = {
     'mail.lookup': ['https://www.googleapis.com/auth/gmail.readonly'],
     // mail.read: messages.list and messages.get with format=raw. gmail.readonly is the narrowest scope that returns the raw message.
     'mail.read': ['https://www.googleapis.com/auth/gmail.readonly'],
+    // forms.read (K14): forms.responses.list, so a Google Form in a connected folder is read as its responses. drive.readonly reads
+    // a form's questions but not its responses; forms.responses.readonly is the one read-only scope that does (Forms API reference,
+    // 2026-12). Google classes it as SENSITIVE.
+    'forms.read': ['https://www.googleapis.com/auth/forms.responses.readonly'],
   },
   // offline: a refresh token; consent: Google issues the refresh token only on a consent screen. No include_granted_scopes: a
   // grant never silently picks up scopes from an earlier consent.

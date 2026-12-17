@@ -7,6 +7,8 @@
  * base64. A charset the platform cannot decode is read as UTF-8 and reported, never silently mangled.
  */
 import { createHash } from 'node:crypto';
+import { messageToEml } from './msg.js';
+import { readTnef } from './tnef.js';
 
 export const MIME_LIMITS = { maxDepth: 10, maxParts: 500, maxHeaderBytes: 256 * 1024 } as const;
 
@@ -175,6 +177,8 @@ export function parseEmail(bytes: Uint8Array, options: ParseEmailOptions = {}): 
 
   let plain: { text: string; part: string } | undefined;
   let html: { text: string; part: string } | undefined;
+  // K14: the body an Outlook winmail.dat carries, used only when the email itself has none
+  let wrapped: { text: string; part: string; source: 'text/plain' | 'text/html' } | undefined;
   const attachments: EmailAttachment[] = [];
   let parts = 0;
 
@@ -223,6 +227,37 @@ export function parseEmail(bytes: Uint8Array, options: ParseEmailOptions = {}): 
       return;
     }
     if (ct.type === 'message/rfc822') findings.push(`part ${where} is an attached email; its text is not part of this message's body`);
+    // K14: Outlook's TNEF wrapper (winmail.dat) holds the real attachments and often the body: it is opened, not listed
+    if (ct.type === 'application/ms-tnef' || ct.type === 'application/vnd.ms-tnef' || /^winmail\.dat$/i.test(filename ?? '')) {
+      try {
+        const t = readTnef(decoded);
+        t.attachments.forEach((a, i) => {
+          const content = a.message !== undefined ? messageToEml(a.message) : (a.data ?? Buffer.alloc(0));
+          const name =
+            a.message !== undefined
+              ? `${(a.filename ?? a.message.subject ?? 'Attached message').replace(/\.(msg|eml)$/i, '')}.eml`
+              : a.filename;
+          attachments.push({
+            ...(name !== undefined ? { filename: name } : {}),
+            contentType: a.message !== undefined ? 'message/rfc822' : (a.contentType ?? 'application/octet-stream'),
+            size: content.length,
+            sha256: createHash('sha256').update(content).digest('hex'),
+            part: `${where}.${i + 1}`,
+            inline: a.hidden && a.contentId !== undefined,
+            ...(options.withContent === true ? { content: new Uint8Array(content) } : {}),
+          });
+        });
+        if (t.body !== undefined) wrapped ??= { text: t.body, part: where, source: 'text/plain' };
+        else if (t.html !== undefined) wrapped ??= { text: htmlToText(t.html), part: where, source: 'text/html' };
+        findings.push(
+          `part ${where} is Outlook's TNEF wrapper (winmail.dat); it was opened: ${t.attachments.length} attachment(s)${t.body !== undefined || t.html !== undefined ? ' and its body' : ''}`,
+          ...t.findings.map((f) => `in the winmail.dat: ${f}`),
+        );
+        return;
+      } catch (e) {
+        findings.push(`part ${where} looks like Outlook's TNEF wrapper (winmail.dat) but could not be opened: ${(e as Error).message}`);
+      }
+    }
     const inline = disposition.type !== 'attachment' && header(part.headers, 'content-id') !== undefined;
     attachments.push({
       ...(filename !== undefined ? { filename: decodeEncodedWords(filename, findings) } : {}),
@@ -236,7 +271,8 @@ export function parseEmail(bytes: Uint8Array, options: ParseEmailOptions = {}): 
   };
   walk({ headers, body }, '', 0);
 
-  const chosen = plain ?? html;
+  const empty = (x: { text: string } | undefined) => x === undefined || x.text.trim() === '';
+  const chosen = !empty(plain) ? plain : !empty(html) ? html : (wrapped ?? plain ?? html);
   const get = (n: string) => header(headers, n);
   return {
     headers,
@@ -247,7 +283,8 @@ export function parseEmail(bytes: Uint8Array, options: ParseEmailOptions = {}): 
     ...(get('subject') !== undefined ? { subject: get('subject')! } : {}),
     ...(get('message-id') !== undefined ? { messageId: get('message-id')! } : {}),
     body: (chosen?.text ?? '').replace(/\r\n/g, '\n').trim(),
-    bodySource: plain !== undefined ? 'text/plain' : html !== undefined ? 'text/html' : 'none',
+    bodySource:
+      chosen === undefined ? 'none' : chosen === plain ? 'text/plain' : chosen === html ? 'text/html' : (wrapped?.source ?? 'none'),
     ...(chosen !== undefined ? { bodyPart: chosen.part } : {}),
     attachments,
     findings,

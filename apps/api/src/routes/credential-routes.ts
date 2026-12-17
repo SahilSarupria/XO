@@ -157,7 +157,10 @@ export function registerCredentialRoutes(
           provider: p.id,
           displayName: p.displayName,
           configured: c.clients[p.id] !== undefined,
-          capabilities: OAUTH_CAPABILITIES.map((cap) => ({ capability: cap, scopes: requestedScopes(p, [cap]) })),
+          capabilities: OAUTH_CAPABILITIES.filter((cap) => p.capabilityScopes[cap] !== undefined).map((cap) => ({
+            capability: cap,
+            scopes: requestedScopes(p, [cap]),
+          })),
           providerRevocation: p.revokeUrl !== undefined,
         })),
         basic: BASIC_PROVIDERS.map((p) => ({ provider: p, capabilities: [...BASIC_CAPABILITIES] })),

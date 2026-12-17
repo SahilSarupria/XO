@@ -73,8 +73,8 @@ Each item names the workstream that owns the fix. None is fixed by UW-0 except w
   - **Four register titles are unconfirmed.** R8, R9, R15 and R16 are not titled in the plan text available.
 - [K15] **Source connections (UW-12a, ADR 0038):**
   - **Cloud drives and the agent (ADR 0039).** Google Drive in production needs Google's restricted-scope verification and security
-    assessment for `drive.readonly`. Google Slides, Forms and other native formats are not read; Docs and Sheets over 10 MB fail to
-    export. The agent needs the computer on, and on macOS and Windows someone signed in (Linux starts it at boot).
+    assessment for `drive.readonly`, and reading Google Forms adds `forms.responses.readonly` (sensitive). Google Drawings, Sites
+    and other native formats are not read (Docs, Sheets, Slides and Forms are). The agent needs the computer on, and on macOS and Windows someone signed in (Linux starts it at boot).
   - **Discovery is rule-based.** It recognises a list by its name and email columns, and a document collection by its folder and
     file-name words. Name matching knows a fixed list of common short forms; an unknown nickname matches only as the start of the
     first name, and the surname is always needed.
@@ -132,11 +132,17 @@ Each item names the workstream that owns the fix. None is fixed by UW-0 except w
 - [K14] **Ingestion (UW-3):**
   - Photos are read by local OCR. Quality depends on the photo: a skewed, shadowed or low-resolution shot may read with low
     confidence or not at all, and then stays unread rather than guessed. Local OCR does not correct perspective; vision handles that
-    better, but it sends the image off the machine and is off by default. Vision sends JPEG and PNG up to 5 MB only. HEIC (the
-    iPhone camera's own format) is not accepted: phone browsers usually convert it to JPEG on upload, but a `.heic` file sent as-is
-    is refused (or, as an email attachment, listed as not opened).
+    better, but it sends the image off the machine and is off by default. Vision sends JPEG and PNG up to 5 MB only. HEIC photos
+    are decoded on the machine with libheif (`libheif-js`, LGPL-3.0, an optional dependency) and then read like any photo. HEIC is
+    HEVC-compressed; an owner who does not want an HEVC decoder on the server sets `XO_HEIC=off`, and HEIC photos then stay unread
+    with the reason. An iPhone photo saved as a grid of tiles is decoded by libheif but is not among the real sample files.
   - Email attachments are opened at upload. An email uploaded before UW-3 shipped keeps its old listing until it is uploaded again.
-    `.msg` (Outlook's own format) and TNEF (`winmail.dat`) are not read.
+    An Outlook `.msg` is read into the same email as an `.eml`; an embedded OLE object in it (not a file) is listed as not read. A
+    `winmail.dat` is opened and its files become the email's attachments; one that fails its checksum or is not TNEF stays listed
+    as an attachment, with the reason.
+  - Google Slides (exported as PDF), Google Forms (read as their responses, a CSV) and Docs and Sheets past 10 MB (exported
+    through the file's export link) are tested against Google's documented answers only, not yet against a real Google account;
+    reading a form needs the `forms.read` permission, so a Google Drive connected before it must be connected again.
   - A headerless table of plain text is taken as having a header.
   - Measured accuracy is on a synthetic labelled set (`docs/INGESTION.md`); accuracy on real customer documents needs a real labelled
     set (UW-13).
@@ -336,8 +342,8 @@ Each item names the workstream that owns the fix. None is fixed by UW-0 except w
     never a value.
   - It is tested with a scripted provider only.
 - [K14] **`.xlsb`** is read from its BIFF12 records: typed cells, number formats for dates, hidden sheets, merges. Rich-text runs,
-  phonetic strings and formula text are not read (formula results are). It is tested on files written by a test encoder, not
-  yet on one saved by Excel.
+  phonetic strings and formula text are not read (formula results are). A workbook Excel encrypted, or an Excel 97–2003 `.xls`,
+  is refused with what to do.
 - [K13] **Domain words** are kept out of every package's generic code, the API and the CLI: the guard (`apps/api/test/domain-terms.test.ts`) reads every source file and finds none. They live only in packs, scenarios, evaluation sets and folders named `lexicon/` (the words an engine reads by, kept as data) or `domain/` (a pilot's or a demo's own content). Studio is guarded for the files listed in the test.
 
 ## The organisation model (ADR 0091)

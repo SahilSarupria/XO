@@ -58,6 +58,8 @@ export interface CompileRuntime {
   readonly pageTiers?: readonly PageTier[];
   readonly extractionBudget?: ExtractionBudget;
   readonly recoveryCache?: RecoveryCache;
+  /** K14: false when this instance does not decode HEIC photos (`XO_HEIC=off`); they then stay unread, with the reason. */
+  readonly readHeic?: boolean;
   /** Fixed clock for reproducible node timestamps (they are not part of any content hash). */
   readonly now?: () => string;
 }
@@ -95,6 +97,7 @@ export function toCompileSourcesOptions(config: CompileConfiguration, runtime: C
     ...(ocrOn ? { pageTiers: runtime.pageTiers! } : {}),
     ...(ocrOn && runtime.extractionBudget !== undefined ? { extractionBudget: runtime.extractionBudget } : {}),
     ...(runtime.recoveryCache !== undefined ? { recoveryCache: runtime.recoveryCache } : {}),
+    ...(runtime.readHeic === false ? { readHeic: false } : {}),
     ...(runtime.now !== undefined ? { now: runtime.now } : {}),
   };
 }

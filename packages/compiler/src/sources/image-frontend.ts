@@ -7,6 +7,7 @@ import type { LoadedPdfDocument } from '../pdf/pdf-loader.js';
 import { parseDocument } from '../document/document-parser.js';
 import { markRecoveredText } from '../document/recovered-text.js';
 import { computePdfCoverage } from '../pdf/pdf-coverage.js';
+import { isHeic } from '../extraction/heic.js';
 
 export interface ImageSourceInput {
   readonly kind: 'image';
@@ -20,6 +21,8 @@ export interface ImageSourceInput {
    * binary source whose coverage says the text was not read.
    */
   readonly preloaded?: LoadedPdfDocument;
+  /** K14 — why the reading tiers could not be given the image (a HEIC photo with no decoder on this server, say). */
+  readonly notReadBecause?: string;
 }
 
 function isImageSourceInput(input: unknown): input is ImageSourceInput {
@@ -49,6 +52,7 @@ export function sniffMimeType(bytes: Uint8Array): string | undefined {
     bytes[11] === 0x50
   )
     return 'image/webp';
+  if (isHeic(bytes)) return 'image/heic';
   return undefined;
 }
 
@@ -166,7 +170,14 @@ export class ImageSourceFrontend implements SourceFrontend<ImageSourceInput> {
       sourceType: 'image',
       sourcePath: input.sourcePath,
       content: { kind: 'binary', mimeType, byteLength: input.bytes.length, ...(dimensions !== undefined ? { dimensions } : {}) },
-      metadata: { mimeType, ...(input.preloaded !== undefined ? { textRecovery: 'no tier could read text from this image' } : {}) },
+      metadata: {
+        mimeType,
+        ...(input.notReadBecause !== undefined
+          ? { textRecovery: input.notReadBecause }
+          : input.preloaded !== undefined
+            ? { textRecovery: 'no tier could read text from this image' }
+            : {}),
+      },
       semanticExtractionAvailable: false,
     });
   }

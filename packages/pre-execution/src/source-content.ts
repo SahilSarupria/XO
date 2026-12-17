@@ -10,7 +10,21 @@
  * entry count, per-entry and total inflated size, compression ratio, nesting, and paths that would leave the extraction root.
  */
 
-export type DetectedFormat = 'pdf' | 'zip' | 'png' | 'jpeg' | 'gif' | 'webp' | 'tiff' | 'bmp' | 'heic' | 'text' | 'utf16-text' | 'binary';
+export type DetectedFormat =
+  | 'pdf'
+  | 'zip'
+  /** A compound file (MS-CFB): an Outlook message, or an Office file that is password-protected or from Office 97–2003. */
+  | 'cfb'
+  | 'png'
+  | 'jpeg'
+  | 'gif'
+  | 'webp'
+  | 'tiff'
+  | 'bmp'
+  | 'heic'
+  | 'text'
+  | 'utf16-text'
+  | 'binary';
 
 export type SourceRejectionCode =
   'SOURCE_EMPTY' | 'SOURCE_TOO_LARGE' | 'SOURCE_UNSUPPORTED' | 'SOURCE_SIGNATURE_MISMATCH' | 'SOURCE_ARCHIVE_UNSAFE';
@@ -34,9 +48,11 @@ const IMAGES: readonly DetectedFormat[] = ['png', 'jpeg', 'gif', 'webp', 'tiff',
 /** What each supported extension may contain. One table, published in docs/INGESTION.md. */
 export const EXPECTED_CONTENT: Readonly<Record<string, readonly DetectedFormat[]>> = {
   '.pdf': ['pdf'],
-  '.docx': ['zip'],
-  '.xlsx': ['zip'],
-  '.xlsb': ['zip'],
+  // an Office file that is password-protected is a compound file: let through, so its reader says so in words
+  '.docx': ['zip', 'cfb'],
+  '.xlsx': ['zip', 'cfb'],
+  '.xlsb': ['zip', 'cfb'],
+  '.msg': ['cfb'],
   '.zip': ['zip'],
   '.png': IMAGES,
   '.jpg': IMAGES,
@@ -89,6 +105,7 @@ export function detectFormat(bytes: Uint8Array): DetectedFormat {
   const head = ascii(bytes, 0, 1024);
   if (head.includes('%PDF-')) return 'pdf';
   if (startsWith(bytes, [0x50, 0x4b, 0x03, 0x04]) || startsWith(bytes, [0x50, 0x4b, 0x05, 0x06])) return 'zip';
+  if (startsWith(bytes, [0xd0, 0xcf, 0x11, 0xe0, 0xa1, 0xb1, 0x1a, 0xe1])) return 'cfb';
   if (startsWith(bytes, [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])) return 'png';
   if (startsWith(bytes, [0xff, 0xd8, 0xff])) return 'jpeg';
   if (ascii(bytes, 0, 6) === 'GIF87a' || ascii(bytes, 0, 6) === 'GIF89a') return 'gif';
@@ -148,6 +165,8 @@ function describe(format: DetectedFormat): string {
       return 'a PDF';
     case 'zip':
       return 'a ZIP container';
+    case 'cfb':
+      return 'an Office compound file';
     case 'text':
       return 'text';
     case 'utf16-text':

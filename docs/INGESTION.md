@@ -12,6 +12,7 @@ What XO reads, how faithfully, and what it refuses. Everything here runs on the 
 | Excel binary (.xlsb) | `tabular/xlsb.ts` (through the .xlsx frontend) | The same typed cells as .xlsx, read from the BIFF12 records (ADR 0079).                                                                            |
 | CSV                  | `sources/structured-frontend.ts`, `tabular/`   | Record sets; one field block per value, naming its cell.                                                                                           |
 | Email (.eml)         | `sources/eml-frontend.ts`, `sources/mime.ts`   | Envelope (from, to, cc, date, subject, message id) and the readable body. Attachments are opened as sources of their own at upload (below).        |
+| Outlook (.msg)       | `sources/msg.ts`, `sources/cfb.ts`             | Read into the same email as an .eml (K14): envelope, body (text, HTML or the compressed RTF), attachments, attached messages as emails.            |
 | HTML, Markdown       | `sources/structured-blocks/`                   | WHATWG HTML (parse5) and CommonMark + GitHub tables and task lists (markdown-it) into one block model (UW-3c, ADR 0028).                           |
 | JSON, text           | existing frontends                             | Unchanged.                                                                                                                                         |
 | Images               | `sources/image-frontend.ts`                    | A photo or scan is read by the same recovery tiers as a scanned PDF page (below); its text is marked as recovered. Unread, it stays binary.        |
@@ -76,7 +77,12 @@ the owner's to ratify.
 - quoted-printable and base64;
 - the declared charset (one the platform cannot decode is read as UTF-8 and reported).
 
-The body is the `text/plain` part when there is one; otherwise the HTML reduced to text, with scripts and styles removed.
+The body is the `text/plain` part when it has text; otherwise the HTML reduced to text, with scripts and styles removed.
+
+**Outlook (K14).** An Outlook `.msg` is a compound file (MS-CFB) of MAPI properties. `sources/msg.ts` reads it (8-bit text in the
+code page of the message's locale; the body from its text, its HTML, or its compressed RTF, `sources/rtf.ts`) and writes it out as
+an RFC 5322 message, so everything below applies to it unchanged. A `winmail.dat` (`application/ms-tnef`, `sources/tnef.ts`) in an
+email is opened: its files become the email's attachments, and its body is used when the email has none.
 
 ### Attachments
 
@@ -160,14 +166,15 @@ contradicts the extension is refused with a structured code in the error's `cont
 | `SOURCE_SIGNATURE_MISMATCH` | The bytes are not what the extension holds (a `.pdf` of HTML, a renamed binary). |
 | `SOURCE_ARCHIVE_UNSAFE`     | A `.zip` given to the CLI breaks the archive limits (below).                     |
 
-| Extension                                                                  | Must contain                                                          | Support                                          |
-| -------------------------------------------------------------------------- | --------------------------------------------------------------------- | ------------------------------------------------ |
-| `.pdf`                                                                     | A PDF header in the first 1 KiB                                       | Supported (text layer, layout, OCR when enabled) |
-| `.docx`, `.xlsx`, `.xlsb`                                                  | A ZIP container (then the Word or workbook reader checks the parts)   | Supported                                        |
-| `.png`, `.jpg`, `.jpeg`, `.gif`, `.webp`, `.tif`, `.tiff`, `.bmp`, `.heic` | Any image signature; the record takes the detected image's media type | Supported through OCR; HEIC is refused by OCR    |
-| `.eml`                                                                     | Text                                                                  | Supported, with attachments                      |
-| `.html`, `.htm`, `.md`, `.txt`, `.csv`, `.json`                            | Text (UTF-8, Windows-1252 or UTF-16 with a byte-order mark)           | Supported                                        |
-| `.zip` (CLI only)                                                          | A ZIP container, held to the archive limits                           | Supported as a folder of sources                 |
+| Extension                                                                           | Must contain                                                                                                                                                              | Support                                                  |
+| ----------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------- |
+| `.pdf`                                                                              | A PDF header in the first 1 KiB                                                                                                                                           | Supported (text layer, layout, OCR when enabled)         |
+| `.docx`, `.xlsx`, `.xlsb`                                                           | A ZIP container (then the Word or workbook reader checks the parts); a compound file is let through so its reader can say it is password-protected or from Office 97–2003 | Supported                                                |
+| `.png`, `.jpg`, `.jpeg`, `.gif`, `.webp`, `.tif`, `.tiff`, `.bmp`, `.heic`, `.heif` | Any image signature; the record takes the detected image's media type                                                                                                     | Supported through OCR; HEIC is decoded first (`XO_HEIC`) |
+| `.eml`                                                                              | Text                                                                                                                                                                      | Supported, with attachments                              |
+| `.msg`                                                                              | A compound file (MS-CFB)                                                                                                                                                  | Supported, with attachments (K14)                        |
+| `.html`, `.htm`, `.md`, `.txt`, `.csv`, `.json`                                     | Text (UTF-8, Windows-1252 or UTF-16 with a byte-order mark)                                                                                                               | Supported                                                |
+| `.zip` (CLI only)                                                                   | A ZIP container, held to the archive limits                                                                                                                               | Supported as a folder of sources                         |
 
 **Archive limits** (`DEFAULT_ARCHIVE_LIMITS`), checked against the declared sizes before anything is inflated, and again
 by the hardened reader, which refuses an entry that inflates to a size other than its header declares:

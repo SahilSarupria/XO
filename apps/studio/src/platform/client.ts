@@ -2917,7 +2917,8 @@ export class XoClient {
       'POST',
       `/workspaces/${enc(ws)}/credentials/oauth`,
       parseConsent,
-      this.json({ provider, capabilities: ['files.read'] }),
+      // K14: on Google, also the read-only permission for form responses, so a Google Form in the folder is read as its answers
+      this.json({ provider, capabilities: provider === 'google' ? ['files.read', 'forms.read'] : ['files.read'] }),
     );
   }
   /** The workflows created from one of the caller's own conversations. */

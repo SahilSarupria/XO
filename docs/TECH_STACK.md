@@ -66,6 +66,17 @@ code covers the need, and documents the production alternative inline:
 | CLI argument parsing | Hand-rolled `parseArgs`                                  | `commander`/`clipanion`, once real subcommands with nested flags exist |
 | Testing              | `node:test`                                              | Unchanged — this is a real, not provisional, choice; see below         |
 
+### Optional readers (loaded only when used)
+
+| Reader            | Package                    | Licence    | Without it                                                      |
+| ----------------- | -------------------------- | ---------- | --------------------------------------------------------------- |
+| Local OCR         | `tesseract.js`             | Apache-2.0 | Scans and photos stay unread, saying so                         |
+| HEIC photos (K14) | `libheif-js` (WebAssembly) | LGPL-3.0   | HEIC photos stay unread, saying so; `XO_HEIC=off` does the same |
+
+Outlook `.msg`, `winmail.dat` (TNEF), compressed RTF and the compound file format are read by XO's own code, with no dependency.
+`libheif-js` is used unmodified as a separate package, as the LGPL allows; HEIC is HEVC-compressed, which is why an owner can turn
+it off.
+
 ## Testing: Node's built-in test runner
 
 `node:test` + `node:assert/strict` is stable, ships with Node, and needs

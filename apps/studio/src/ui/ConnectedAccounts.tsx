@@ -16,6 +16,7 @@ const CAPABILITY_WORDS: Readonly<Record<string, string>> = {
   'message.send': 'send email',
   'message.read': 'read email',
   'files.read': 'read files',
+  'forms.read': 'read form responses',
   'files.write': 'write files',
   'calendar.read': 'read calendars',
 };

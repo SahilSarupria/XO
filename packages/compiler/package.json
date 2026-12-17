@@ -43,6 +43,7 @@
   "optionalDependencies": {
     "@hyzyla/pdfium": "^3.0.0",
     "@tesseract.js-data/eng": "^1.0.0",
+    "libheif-js": "^1.19.8",
     "tesseract.js": "^7.0.0"
   }
 }

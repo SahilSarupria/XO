@@ -553,7 +553,7 @@ test('UW-3 upload: a broken workbook, a hostile workbook and a broken CSV are re
   await withServer({}, async ({ server, base }) => {
     const cases: [string, Buffer, RegExp][] = [
       // PX-1: text is not a ZIP container, so the content check refuses it before the workbook reader runs.
-      ['fake.xlsx', Buffer.from('name,amount\n1,2'), /not what a \\?"\.xlsx\\?" file holds \(a ZIP container\)/],
+      ['fake.xlsx', Buffer.from('name,amount\n1,2'), /not what a \\?"\.xlsx\\?" file holds \(a ZIP container or an Office compound file\)/],
       ['bomb.xlsx', zip({ 'xl/workbook.xml': '<!DOCTYPE x [<!ENTITY a "a">]><workbook/>' }), /DOCTYPE/],
       ['open.csv', Buffer.from('a,b\n"never closed,1'), /cannot read this \.csv: a quoted field that starts on line 2 is never closed/],
       ['bin.csv', Buffer.from([0x50, 0x4b, 0x03, 0x04, 0x00, 0x00]), /the content is a ZIP container, not what a \\?"\.csv\\?" file holds/],

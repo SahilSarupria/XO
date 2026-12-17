@@ -80,7 +80,7 @@ export function emailTierOf(c: {
   if (c.provider !== 'google' && c.provider !== 'microsoft') return undefined;
   const provider = OAUTH_PROVIDERS[c.provider];
   const granted = new Set(c.scopes.map((s) => provider.normalizeScope(s).toLowerCase()));
-  const lookup = provider.capabilityScopes['mail.lookup'].every((s) => granted.has(s.toLowerCase()));
+  const lookup = (provider.capabilityScopes['mail.lookup'] ?? []).every((s) => granted.has(s.toLowerCase()));
   const name = c.provider === 'google' ? 'Gmail' : 'Microsoft 365 or Outlook';
   return {
     tier: 'native_api',

@@ -158,6 +158,7 @@ state. A storage setting for a feature that is off stays unset.
 | --- | --- | --- | --- | --- |
 | `XO_OCR` | local \| off | local |  | Read scanned pages and photos on this machine. |
 | `XO_OCR_WORKERS` | integer 1–16 | 2 |  | OCR worker threads. |
+| `XO_HEIC` | on \| off | on |  | Decode HEIC photos (iPhone) with libheif so they can be read; off leaves them unread, saying why. |
 | `XO_OCR_VISION_PROVIDER` | string |  |  | Vision reading provider (off unless set). |
 | `XO_OCR_VISION_MODEL` | string |  |  | Vision reading model. |
 | `XO_OCR_VISION_SENDS_IMAGES` | yes |  |  | Confirms page images and photos may be sent to the vision provider. |

@@ -1,5 +1,5 @@
 import { inflateRawSync } from 'node:zlib';
-import { readDocx, type DocxDocument } from '@xo/compiler';
+import { cfbKind, isCfb, readCfb, readDocx, type DocxDocument } from '@xo/compiler';
 
 /**
  * Reading an uploaded `.docx` at the door. The file is a ZIP from an untrusted user, so this API first holds it to its own
@@ -96,6 +96,20 @@ const READ_PARTS = /^word\/(?:document|numbering|styles|footnotes|endnotes)\.xml
  * step uses on these bytes, so what the uploader is told here (notes, counts, a refusal) is what compiling will do.
  */
 export function extractDocxText(bytes: Uint8Array): DocxExtraction {
+  // K14: a Word file in a compound file is password-protected or from Word 97–2003: said so, so a person knows what to do
+  if (isCfb(bytes)) {
+    let kind: ReturnType<typeof cfbKind> = 'other';
+    try {
+      kind = cfbKind(readCfb(bytes));
+    } catch {
+      // still not a document XO reads
+    }
+    throw new DocxError(
+      kind === 'encrypted-office'
+        ? 'it is password-protected (Word encrypted it). Open it in Word, remove the password, save it and supply it again'
+        : 'it is an old Word 97–2003 document (.doc) or another older Office file. Save it as .docx and supply it again',
+    );
+  }
   const zip = Buffer.from(bytes.buffer, bytes.byteOffset, bytes.byteLength);
   const entries = readEntries(zip);
   if (!entries.some((e) => e.name === 'word/document.xml')) throw new DocxError('not a Word document: word/document.xml is missing');

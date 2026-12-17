@@ -94,6 +94,26 @@ function wideString(d: Buffer, at: number, limits: TabularLimits): { value: stri
   return { value: d.toString('utf16le', at + 4, end), end };
 }
 
+/**
+ * A sheet declaration (BrtBundleSh): its state and tab id, then its relationship id and its name. Workbooks saved by Excel 2007
+ * carry four more bytes before the strings (POI reads them the same way): the layout that reads the record exactly, to its last
+ * byte, is the one used.
+ */
+function sheetDeclaration(d: Buffer, limits: TabularLimits): { rid: string | null; name: string | null } {
+  let first: unknown;
+  for (const at of [8, 12]) {
+    try {
+      const rid = wideString(d, at, limits);
+      const name = wideString(d, rid.end, limits);
+      if (name.end === d.length) return { rid: rid.value, name: name.value };
+    } catch (e) {
+      first ??= e;
+    }
+  }
+  if (first instanceof XlsbRefusal) throw first;
+  throw new XlsbRefusal('a sheet declaration cannot be read');
+}
+
 /** An RK number: 30 bits of an integer or of the high half of a double, optionally divided by 100. */
 export function rkValue(rk: number): number {
   const x100 = (rk & 1) !== 0;
@@ -136,9 +156,8 @@ export function readXlsbParts(bytes: Uint8Array, limits: TabularLimits = TABULAR
     if (r.type === BRT.BUNDLE_SH) {
       if (r.data.length < 8) throw new XlsbRefusal('a sheet declaration is cut off');
       const state = r.data.readUInt32LE(0);
-      const rid = wideString(r.data, 8, limits);
-      const name = wideString(r.data, rid.end, limits);
-      decls.push({ name: name.value ?? `Sheet${decls.length + 1}`, rid: rid.value ?? '', hidden: state === 1 || state === 2 });
+      const { rid, name } = sheetDeclaration(r.data, limits);
+      decls.push({ name: name ?? `Sheet${decls.length + 1}`, rid: rid ?? '', hidden: state === 1 || state === 2 });
     }
   }
   if (decls.length > limits.maxSheets) throw new XlsbRefusal(`it has ${decls.length} sheets (limit ${limits.maxSheets})`);

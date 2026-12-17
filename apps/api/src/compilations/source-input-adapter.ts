@@ -30,6 +30,9 @@ export function buildCompilerSourceInput(extension: string, bytes: Uint8Array, s
       return { kind: 'xlsx', bytes, sourcePath };
     case '.eml':
       return { kind: 'eml', bytes, sourcePath };
+    case '.msg':
+      // K14: Outlook's message file is read into the same email as an .eml (the compiler's email frontend converts it)
+      return { kind: 'msg', bytes, sourcePath };
     case '.html':
     case '.htm':
       return { kind: 'html', html: new TextDecoder().decode(bytes), sourcePath };
@@ -45,6 +48,8 @@ export function buildCompilerSourceInput(extension: string, bytes: Uint8Array, s
     case '.jpeg':
     case '.gif':
     case '.webp':
+    case '.heic':
+    case '.heif':
       return { kind: 'image', bytes, sourcePath };
     case '.txt':
     case '.md':

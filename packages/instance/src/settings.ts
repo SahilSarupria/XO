@@ -1032,6 +1032,13 @@ export const SETTINGS: readonly SettingSpec[] = [
     description: 'Read scanned pages and photos on this machine.',
   },
   { name: 'XO_OCR_WORKERS', group: 'reading', kind: int(1, 16), defaultText: '2', description: 'OCR worker threads.' },
+  {
+    name: 'XO_HEIC',
+    group: 'reading',
+    kind: { type: 'enum', values: ['on', 'off'] },
+    defaultText: 'on',
+    description: 'Decode HEIC photos (iPhone) with libheif so they can be read; off leaves them unread, saying why.',
+  },
   { name: 'XO_OCR_VISION_PROVIDER', group: 'reading', kind: STR, description: 'Vision reading provider (off unless set).' },
   { name: 'XO_OCR_VISION_MODEL', group: 'reading', kind: STR, description: 'Vision reading model.' },
   {

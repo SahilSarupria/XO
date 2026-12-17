@@ -6,7 +6,7 @@
 import { noteStorageAdded } from '../plans/plans.js';
 import { checkStorage } from '../plans/enforce.js';
 import { createHash } from 'node:crypto';
-import { MimeError, parseEmail, tabularFromCsv, tabularFromXlsx } from '@xo/compiler';
+import { MimeError, MsgError, msgToEml, parseEmail, tabularFromCsv, tabularFromXlsx } from '@xo/compiler';
 import { ErrorCode, XoError } from '@xo/errors';
 import { classifySourceContent, MEDIA_TYPE_BY_FORMAT } from '@xo/pre-execution';
 import type { AuditEventInput } from '../audit/audit-entry.js';
@@ -99,16 +99,25 @@ export async function storeSourceBytes(
       f.ref !== undefined ? `${f.ref}: ${f.message}` : f.message,
     );
     if (notes.length > 0) ingestNotes = notes.length > 20 ? [...notes.slice(0, 20), `and ${notes.length - 20} more`] : notes;
-  } else if (extension === '.eml') {
+  } else if (extension === '.eml' || extension === '.msg') {
+    // K14: an Outlook message file is read into the same email as an .eml; its attachments are opened the same way
     let email;
+    let converted: readonly string[] = [];
     try {
-      email = parseEmail(bytes, { withContent: true });
+      if (extension === '.msg') {
+        const m = msgToEml(bytes);
+        converted = m.findings;
+        email = parseEmail(m.eml, { withContent: true });
+      } else email = parseEmail(bytes, { withContent: true });
     } catch (cause) {
-      if (cause instanceof MimeError) throw new XoError(ErrorCode.INVALID_ARGUMENT, `cannot read this .eml: ${cause.message}`);
+      if (cause instanceof MimeError || cause instanceof MsgError)
+        throw new XoError(ErrorCode.INVALID_ARGUMENT, `cannot read this ${extension}: ${cause.message}`);
+      if (extension === '.msg' && cause instanceof RangeError)
+        throw new XoError(ErrorCode.INVALID_ARGUMENT, 'cannot read this .msg: it is damaged (a part runs past the end of the file)');
       throw cause;
     }
     stats = { words: email.body.split(/\s+/).filter(Boolean).length, attachments: email.attachments.length };
-    const notes = [...email.findings];
+    const notes = [...converted, ...email.findings];
     // UW-3: every attachment the server can read is opened now, as a source of its own linked back to this email, so a certificate
     // forwarded as an attachment is read and compiled like any upload. The email's id is minted first so each attachment can name it.
     sourceId = newSourceId();

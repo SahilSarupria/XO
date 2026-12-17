@@ -9,6 +9,9 @@ import { providerLocality, resolveResidency, type ResidencyPolicy } from '@xo/ai
  * - `XO_OCR` = `local` (default) | `off`. Local reading: a second PDF reader (pdfium) for pages whose text layer is unreadable, then
  *   OCR on this machine (tesseract) for scans and photos. Nothing leaves the machine. Both engines are optional dependencies; where
  *   they are not installed the tiers report themselves unavailable and pages stay visibly unaccounted.
+ * - `XO_HEIC` = `on` (default) | `off`. HEIC photos (the iPhone camera's format) are decoded on this machine with libheif (an optional
+ *   dependency, LGPL-3.0) before they are read. HEIC is HEVC-compressed; an owner who does not want an HEVC decoder turns it off,
+ *   and HEIC photos then stay unread with the reason.
  * - Vision (off unless configured): `XO_OCR_VISION_PROVIDER` (a provider configured for this server, e.g. `anthropic`),
  *   `XO_OCR_VISION_MODEL`, `XO_OCR_VISION_SENDS_IMAGES=yes` (required: page images and photos are sent to that provider), and
  *   `XO_OCR_MAX_COST_USD` (per document; default 0, which means the model is never called). It runs only where local reading did not
@@ -17,6 +20,8 @@ import { providerLocality, resolveResidency, type ResidencyPolicy } from '@xo/ai
 export interface CompileExtraction {
   readonly pageTiers: readonly PageTier[];
   readonly extractionBudget?: ExtractionBudget;
+  /** K14: false when HEIC photos are not decoded on this instance (`XO_HEIC=off`). */
+  readonly readHeic?: boolean;
   /** PX-1: what these tiers are, as data for the compile configuration (`@xo/pre-execution`). */
   readonly ocr?: { readonly mode: 'off' | 'local' | 'local+vision'; readonly visionModel?: string; readonly maxCostUsd?: number };
 }
@@ -29,6 +34,8 @@ export function extractionFromEnv(
   const factory = providers ?? envProviderFactory(env, residency);
   const mode = (env['XO_OCR'] ?? 'local').trim().toLowerCase();
   if (mode !== 'local' && mode !== 'off') throw new Error(`XO_OCR must be "local" or "off" (got "${env['XO_OCR']}")`);
+  const heic = (env['XO_HEIC'] ?? 'on').trim().toLowerCase();
+  if (heic !== 'on' && heic !== 'off') throw new Error(`XO_HEIC must be "on" or "off" (got "${env['XO_HEIC']}")`);
   const tiers: PageTier[] = [];
   if (mode === 'local') {
     const workers = Number(env['XO_OCR_WORKERS'] ?? '2');
@@ -72,5 +79,5 @@ export function extractionFromEnv(
       : mode === 'local'
         ? { mode: 'local' as const }
         : { mode: 'off' as const };
-  return { pageTiers: tiers, extractionBudget: { maxCostUsd }, ocr };
+  return { pageTiers: tiers, extractionBudget: { maxCostUsd }, ocr, ...(heic === 'off' ? { readHeic: false } : {}) };
 }

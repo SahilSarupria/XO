@@ -19,3 +19,7 @@ export * from './zip-reader.js';
 export * from './eml-frontend.js';
 export * from './mime.js';
 export * from './kind-proposals.js';
+export * from './cfb.js';
+export * from './msg.js';
+export * from './tnef.js';
+export * from './rtf.js';

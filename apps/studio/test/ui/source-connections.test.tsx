@@ -93,9 +93,10 @@ describe('Connect: the workspace’s folders and drives (UW-12a)', () => {
       const link = await screen.findByRole('link', { name: 'Open Google to allow read-only access' });
       expect(link).toHaveAttribute('href', 'https://accounts.google.com/o/oauth2/v2/auth?state=s1&scope=openid');
       expect(link).toHaveAttribute('rel', 'noopener noreferrer');
+      // K14: on Google, read-only form responses too, so a Google Form in the folder is read as its answers
       expect(sources.calls.find((c) => c.path.endsWith('/credentials/oauth'))?.body).toEqual({
         provider: 'google',
-        capabilities: ['files.read'],
+        capabilities: ['files.read', 'forms.read'],
       });
 
       sources.consentCompletes('google');

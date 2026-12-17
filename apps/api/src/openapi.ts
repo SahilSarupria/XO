@@ -5991,7 +5991,7 @@ export const openApiDocument = {
       post: {
         summary: 'Upload a source document into this workspace',
         description:
-          'Body is the raw file bytes (Content-Type header describes them); original filename is passed as ?filename=. Only formats @xo/compiler supports are accepted (pdf/docx/xlsx/eml/html/htm/json/csv/txt/md/png/jpg/jpeg/gif/webp) — see sources/source.ts SUPPORTED_EXTENSIONS. .docx, .xlsx, .csv and .eml are read at the door: a broken or hostile file is a 400 with the reason. For large files on unreliable networks use the resumable /uploads routes.',
+          'Body is the raw file bytes (Content-Type header describes them); original filename is passed as ?filename=. Only formats @xo/compiler supports are accepted (pdf/docx/xlsx/xlsb/eml/msg/html/htm/json/csv/txt/md/png/jpg/jpeg/gif/webp/heic/heif) — see sources/source.ts SUPPORTED_EXTENSIONS. .docx, .xlsx, .xlsb, .csv, .eml and .msg are read at the door: a broken or hostile file is a 400 with the reason, and a password-protected Office file says so. An Outlook .msg is read as an email, its attachments opened as sources like an .eml’s; a winmail.dat in an email is opened and its files are the attachments (K14). A HEIC photo is decoded for reading unless XO_HEIC=off. For large files on unreliable networks use the resumable /uploads routes.',
         parameters: [
           { name: 'workspaceId', in: 'path', required: true, schema: { type: 'string' } },
           { name: 'filename', in: 'query', required: true, schema: { type: 'string' } },

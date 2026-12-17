@@ -81,8 +81,11 @@ stored as a workspace source:
   listing, a record, an audit line or a URL.
 - **Microsoft downloads.** Graph gives each file a short-lived, pre-authenticated download address. XO fetches it **without** the
   token, and only if it is on Microsoft storage (`*.sharepoint.com`, `*.1drv.com`, `*.files.1drv.com`).
-- **Google Docs and Sheets** are exported as Word and Excel files (the export is limited to 10 MB). Slides, Forms and other Google
-  formats are counted as `native_not_exportable`.
+- **Google Docs, Sheets and Slides** are exported as Word, Excel and PDF files, through each file's export link (on
+  `docs.google.com` only), which is held to the file limit rather than the export API's 10 MB; the export API is the fallback.
+  **Google Forms** are read as their responses, a CSV with one row per response (K14), through the Forms API
+  (`forms.googleapis.com`) with the connection's `forms.read` permission. Drawings, Sites and other Google formats are counted as
+  `native_not_exportable`.
 - **Shortcuts are not followed.** Google shortcuts and OneDrive "shared with me" items point at files outside the chosen folder, so
   they are counted (`shortcut_not_followed`) and never read.
 - **Trash is left out.** Google lists trashed files unless asked not to; XO asks not to.
@@ -259,7 +262,8 @@ can be connected again.
   (mostly English and Indian names); a nickname it does not know matches only if it is the start of the name.
 - **The agent needs the computer on** (and, on macOS and Windows, someone signed in). Changes made meanwhile are sent when it next
   runs.
-- **Native Google formats other than Docs and Sheets** are not read, and Docs or Sheets over the 10 MB export limit fail.
+- **Native Google formats other than Docs, Sheets, Slides and Forms** are not read. Slides, Forms and exports past 10 MB are tested
+  against Google's documented answers, not yet against a real account.
 
 ## Provider facts and where they come from
 
@@ -273,7 +277,10 @@ Checked on 2026-11-17:
 - **Google Drive, listing:** `files.list` returns trashed files unless the query says `trashed = false`; shared drives need
   `supportsAllDrives` and `includeItemsFromAllDrives`. Source: Google, "Search for files and folders".
 - **Google Drive, download:** `alt=media` works only for files stored in Drive; Docs, Sheets and Slides need `files.export`, limited
-  to 10 MB. Source: Google, "Download and export files".
+  to 10 MB, or the file's `exportLinks`. Source: Google, "Download and export files".
+- **Google Forms, responses:** `forms.responses.list` needs `drive`, `drive.file` or `forms.responses.readonly`; without a page
+  size it returns up to 5,000 responses a page, with `nextPageToken` for the rest. Source: Google, Forms API reference,
+  `forms.responses.list` (checked 2026-12-17).
 - **Google Drive, scope:** `drive.readonly` is a _restricted_ scope. An app using it in production needs Google's verification and a
   yearly security assessment. Source: Google, "Choose Google Drive API scopes".
 
