@@ -492,12 +492,14 @@ export async function constructedEngine(
   reviewer?: { id: string },
 ) {
   const pc = planContextOf(deps, w, by);
-  // ADR 0092: a plan's capability steps, each declared integration its own connector
+  // ADR 0092: a plan's capability steps, each declared integration its own connector; RT12: a cancel stops the changes not started
+  let journal: { cancelRequest?(runId: string): Promise<unknown> } | undefined;
   const caps = capabilityRuntime(pc, wf.workflowId, wf.trace.capabilities?.uses ?? [], {
     ...(deps.endpoints?.egress !== undefined ? { egress: deps.endpoints.egress } : {}),
+    cancelRequested: async (runId) => (await journal?.cancelRequest?.(runId)) !== undefined,
   });
   const plan = wf.trace.kind === 'plan' && wf.trace.plan !== undefined ? asPipeline(wf.trace.plan) : undefined;
-  return engineRunner(
+  const engine = await engineRunner(
     { workspace: w, dataConfig: deps.dataConfig, env: deps.env },
     {
       scope: `constructed/${wf.workflowId}`,
@@ -509,6 +511,8 @@ export async function constructedEngine(
       ...(plan !== undefined ? { guard: planGuard(pc, wf.workflowId, plan.destination) } : {}),
     },
   );
+  journal = engine.store;
+  return engine;
 }
 
 export function registerConstructedWorkflowRoutes(

@@ -145,11 +145,17 @@ const STEP: S = {
       ['task', 'instruction'],
     ),
     step('decide', { method: DECIDE_METHOD }, ['method']),
-    step('act', { connector: ID_REF, operation: ID_REF, sideEffect: { enum: ['read', 'write', 'irreversible'] }, compensatedBy: ID_REF }, [
-      'connector',
-      'operation',
-      'sideEffect',
-    ]),
+    step(
+      'act',
+      {
+        connector: ID_REF,
+        operation: ID_REF,
+        sideEffect: { enum: ['read', 'write', 'irreversible'] },
+        compensatedBy: ID_REF,
+        keepOnCancel: { const: true },
+      },
+      ['connector', 'operation', 'sideEffect'],
+    ),
     step(
       'approve',
       {

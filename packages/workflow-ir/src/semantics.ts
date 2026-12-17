@@ -20,7 +20,8 @@ import type { Step, WorkflowDef } from './types.js';
  *      escalate  -> run `escalated` (hands the case to a human); steps not started are `cancelled`
  *      compensate-> run `compensating`: completed steps that declare `compensatedBy` are
  *                   compensated in reverse completion order; success => `compensated`;
- *                   a missing compensation or a failed one => `escalated`
+ *                   a missing compensation or a failed one => `escalated` (a write marked
+ *                   `keepOnCancel`, the run's own record, needs none and is kept)
  *  - Cancellation behaves as a failure with `cancellation.onCancel` as the policy.
  */
 
@@ -110,6 +111,7 @@ export function compensationPlan(
   for (const id of [...completionOrder].reverse()) {
     const s = byId.get(id);
     if (s === undefined || s.type !== 'act' || s.sideEffect === 'read') continue;
+    if (s.keepOnCancel === true && s.sideEffect === 'write' && s.compensatedBy === undefined) continue; // the run's own record, kept
     if (s.compensatedBy !== undefined) compensate.push(s.compensatedBy);
     else uncompensatable.push(id);
   }

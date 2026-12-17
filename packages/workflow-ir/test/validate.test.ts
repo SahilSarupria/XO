@@ -234,6 +234,42 @@ describe('Workflow IR validation (fail closed)', () => {
     assert.ok(codes(d).includes('NEEDS_COMPENSATION_STEP'));
   });
 
+  it('RT12: keepOnCancel is for a write that is the run’s own record, never with an undo, never on a read or an irreversible step', () => {
+    assert.deepEqual(codes(mutate((x) => (x.workflows[0].steps[1].keepOnCancel = true))), []);
+    assert.ok(
+      codes(
+        mutate((x) => {
+          x.workflows[0].steps[1].keepOnCancel = true;
+          x.workflows[0].steps[1].sideEffect = 'irreversible';
+          x.connectors[0].operations[0].sideEffect = 'irreversible';
+        }),
+      ).includes('BAD_KEEP_ON_CANCEL'),
+    );
+    assert.ok(
+      codes(
+        mutate((x) => {
+          x.connectors[0].operations.push({ name: 'recall', sideEffect: 'write' });
+          x.workflows[0].steps[1].keepOnCancel = true;
+          x.workflows[0].steps[1].compensatedBy = 'undo';
+          x.workflows[0].steps.push({
+            id: 'undo',
+            type: 'compensate',
+            determinism: 'deterministic',
+            compensates: 'notify',
+            connector: 'mail',
+            operation: 'recall',
+            sideEffect: 'write',
+            idempotencyKey: 'undo:{{run.id}}',
+            inputs: { who: { from: 'input.who' } },
+            timeoutMs: 1000,
+          });
+          x.workflows[0].requiresFeatures = ['compensation', 'rules'];
+        }),
+      ).includes('BAD_KEEP_ON_CANCEL'),
+    );
+    // the schema allows only `true`
+    assert.ok(codes(mutate((x) => (x.workflows[0].steps[1].keepOnCancel = false))).length > 0);
+  });
   it('refuses oversized collections via the schema (bounded by construction)', () => {
     const d = mutate((x) => {
       x.workflows[0].steps = Array.from({ length: 257 }, (_, i) => ({ ...x.workflows[0].steps[0], id: `s${i}` }));

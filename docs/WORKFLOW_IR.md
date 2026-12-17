@@ -73,6 +73,10 @@ completed, failed, escalated, cancelled, compensating, compensated`. Only transi
 6. **Failure**: after retries, `onError` applies. `fail`: run `failed`. `escalate`: run `escalated` (a person takes the case). `compensate`: completed
    steps with `compensatedBy` run their compensation in reverse completion order; a missing or failed compensation escalates.
    **Irreversible steps cannot be undone**; a compensation declared for one is a best-effort semantic reversal and the validator warns.
+   A `write` act step may declare `keepOnCancel: true` when its effect is the run's own record (a report kept with the run): it needs no
+   compensation and is kept, so it neither runs an undo nor stops a cancelled run ending `compensated`. It cannot be combined with
+   `compensatedBy`, and it is refused on `read` and `irreversible` steps. A runtime that does not know the flag treats the step as one
+   that cannot be undone and escalates, the safe side.
 7. **Cancellation** follows `cancellation.onCancel` (`compensate` or `abandon`); in-flight steps are cancelled cooperatively.
 8. **Timeouts**: every step has one. Approval and wait timeouts escalate; nothing times out into a decision.
 9. **Determinism of decisions**: `decide` is pure (no clock, randomness, I/O, model). Numbers are IEEE-754 binary64. For tree steps a `null`

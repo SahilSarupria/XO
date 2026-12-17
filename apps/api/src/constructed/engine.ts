@@ -966,7 +966,10 @@ export function lowerGoalPlan(i: {
   }
   if (i.report) {
     ops.push('write_report');
-    steps.push(act('report', 'write_report', 'write', [i.drafts ? 'draft' : 'gather'], { rows: { type: 'integer' } }));
+    // the run's own table, kept with it: a cancel keeps it (RT12), it is not a change to undo
+    steps.push(
+      act('report', 'write_report', 'write', [i.drafts ? 'draft' : 'gather'], { rows: { type: 'integer' } }, { keepOnCancel: true }),
+    );
   }
   const capConnectors = new Map<string, { name: string; sideEffect: 'read' | 'write' | 'irreversible' }[]>();
   const declare = (connector: string, name: string, sideEffect: 'read' | 'write' | 'irreversible') => {

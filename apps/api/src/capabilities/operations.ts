@@ -83,6 +83,10 @@ export interface CapabilityRun {
   readonly results?: Readonly<
     Record<string, { readonly done: number; readonly failed: number; readonly unknown: number; readonly summary: string }>
   >;
+  /** RT12: a person cancelled the run while its changes were being made: the rest were not started. */
+  readonly cancelled?: { readonly notStarted: Readonly<Record<string, number>> };
+  /** RT12: per change, what the cancel undid and how each undo was checked. */
+  readonly undone?: Readonly<Record<string, { readonly undone: number; readonly readBack: number; readonly summary: string }>>;
 }
 
 export type LedgerEvent =
@@ -113,7 +117,15 @@ export type LedgerEvent =
       readonly fingerprint: string;
       readonly why: string;
     }
-  | { readonly type: 'undone'; readonly at: string; readonly runId: string; readonly effectId: string; readonly fingerprint: string };
+  | {
+      readonly type: 'undone';
+      readonly at: string;
+      readonly runId: string;
+      readonly effectId: string;
+      readonly fingerprint: string;
+      /** RT12: read back afterwards and no longer there as made, or only the system's acceptance (absent on older entries). */
+      readonly checked?: 'read_back' | 'status_only';
+    };
 
 /** What a plan's capability steps kept for one run: the columns its reads added, and the changes it prepared. */
 export async function readCapabilityRun(c: PlanContext, workflowId: string, runId: string): Promise<CapabilityRun> {
@@ -276,7 +288,14 @@ export function capabilityRuntime(
   c: PlanContext,
   workflowId: string,
   uses: readonly CapabilityUse[],
-  opts: { readonly egress?: Partial<EgressPolicy> } = {},
+  opts: {
+    readonly egress?: Partial<EgressPolicy>;
+    /**
+     * RT12: whether a person has asked to cancel the run. Asked before each change starts, so a cancel stops the changes not yet
+     * started (the engine checks only between steps, and one step makes every change of a kind).
+     */
+    readonly cancelRequested?: (runId: string) => Promise<boolean>;
+  } = {},
 ): { readonly xo: XoImplementation; readonly connectors: Record<string, Connector> } {
   const byId = new Map(uses.map((u) => [u.id, u]));
   const maxRows = runMaxRows(c.env);
@@ -641,9 +660,19 @@ export function capabilityRuntime(
       t.add(e.type);
       seen.set(e.effectId, t);
     }
+    // RT12: a cancel stops the changes not yet started (asked before each one: a small read, so a cancel lets no further change start)
+    let notStarted = 0;
+    let cancelled = false;
     for (const p of mine) {
       const had = seen.get(p.effectId);
       if (had !== undefined && (had.has('done') || had.has('unknown') || had.has('failed'))) continue;
+      if (!cancelled && opts.cancelRequested !== undefined) cancelled = await opts.cancelRequested(ctx.runId).catch(() => false);
+      if (cancelled) {
+        if (had?.has('started') !== true) {
+          notStarted++;
+          continue;
+        }
+      }
       if (had?.has('started') === true) {
         unknown++;
         notes.push(`${p.label}: started before and never known to finish`);
@@ -694,12 +723,16 @@ export function capabilityRuntime(
         notes.push(`${p.label}: ${outcome.why}`);
       }
     }
-    const summary = `${u.title} through ${u.means.name}: ${plural(done, 'done', 'done')}${failed > 0 ? `, ${failed} failed` : ''}${unknown > 0 ? `, ${unknown} unknown (not tried again)` : ''}.${
+    const summary = `${u.title} through ${u.means.name}: ${plural(done, 'done', 'done')}${failed > 0 ? `, ${failed} failed` : ''}${unknown > 0 ? `, ${unknown} unknown (not tried again)` : ''}${notStarted > 0 ? `, ${notStarted} not started (the run was cancelled)` : ''}.${
       notes.length > 0 ? ` ${notes.slice(0, 10).join('; ')}${notes.length > 10 ? ` …and ${notes.length - 10} more` : ''}.` : ''
     }`;
     const result = { done, failed, unknown, summary };
     const latest = await readRun(c, workflowId, ctx.runId);
-    await writeRun(c, workflowId, ctx.runId, { ...latest, results: { ...(latest.results ?? {}), [u.id]: result } });
+    await writeRun(c, workflowId, ctx.runId, {
+      ...latest,
+      results: { ...(latest.results ?? {}), [u.id]: result },
+      ...(notStarted > 0 ? { cancelled: { notStarted: { ...(latest.cancelled?.notStarted ?? {}), [u.id]: notStarted } } } : {}),
+    });
     return result;
   };
 
@@ -807,45 +840,80 @@ export function capabilityRuntime(
     return { kind: 'failed', why: 'nothing here can do it' };
   };
 
-  // ---- undo: when a person cancels a run, what this run did is undone where the contract allows
+  // ---- undo: when a person cancels a run, what this run did is undone where the contract allows, and checked
   const undo = async (args: Readonly<Record<string, unknown>>, ctx: { runId: string }): Promise<Json> => {
     const u = useOf(args);
-    if (u.undo === undefined || u.means.integrationId === undefined) return { undone: 0 };
+    if (u.undo === undefined || u.means.integrationId === undefined) return { undone: 0, readBack: 0, summary: 'Nothing to undo.' };
+    const { i } = await integration(u);
     const run = await readRun(c, workflowId, ctx.runId);
     const ledger = await capabilityLedger(c, workflowId);
+    const contract = contractById(u.capability)!;
+    const undoContract = contractById(u.undo.capability)!;
+    const v = contract.verification;
+    const reader = v.kind === 'read_back' ? i.operations.find((x) => x.capability === v.using && x.verified !== undefined) : undefined;
     let undone = 0;
+    let readBack = 0;
     for (const p of (run.prepared ?? []).filter((x) => x.use === u.id)) {
       const done = ledger.find((e) => e.effectId === p.effectId && e.type === 'done');
-      if (done === undefined || ledger.some((e) => e.effectId === p.effectId && e.type === 'undone')) continue;
-      const inputs = {
-        ...p.inputs,
-        ...(done.type === 'done' ? Object.fromEntries(Object.entries(done.receipt).map(([k, v]) => [k, v])) : {}),
-      };
-      const undoContract = contractById(u.undo.capability)!;
-      // the undo's own inputs, by role, from what the change returned
-      const undoInputs: Record<string, string> = { ...inputs };
-      for (const inp of undoContract.inputs)
-        if (undoInputs[inp.name] === undefined || undoInputs[inp.name] === '') {
-          const fromReceipt = Object.entries(done.type === 'done' ? done.receipt : {}).find(([k]) =>
-            contractById(u.capability)!.outputs.some((o) => o.name === k && o.role === inp.role),
-          );
-          if (fromReceipt !== undefined) undoInputs[inp.name] = fromReceipt[1];
-        }
+      if (done === undefined || done.type !== 'done') continue;
+      if (ledger.some((e) => e.effectId === p.effectId && e.type === 'undone')) {
+        undone++;
+        continue;
+      }
+      // RT12: the undo names what the change made by what the system returned for it (the identifier it gave the new record), and
+      // only otherwise by what the change was asked with
+      const undoInputs: Record<string, string> = { ...p.inputs, ...done.receipt };
+      for (const inp of undoContract.inputs) {
+        const fromReceipt = Object.entries(done.receipt).find(
+          ([k, val]) => val !== '' && contract.outputs.some((o) => o.name === k && o.role === inp.role),
+        );
+        if (fromReceipt !== undefined) undoInputs[inp.name] = fromReceipt[1];
+      }
       const r = await callOperation(c, u.means.integrationId, u.undo.operationId!, undoInputs, {
         idempotencyKey: `undo_${p.effectId}`,
         ...(opts.egress !== undefined ? { egress: opts.egress } : {}),
       });
       if (!r.ok) throw new Error(`undoing it for ${p.label} was refused (status ${r.status})`);
+      // RT12: read it back: undone only when the system no longer shows the change as it was made
+      let checked: 'read_back' | 'status_only' = 'status_only';
+      if (reader !== undefined) {
+        let back: CallResult;
+        try {
+          back = await callOperation(
+            c,
+            i.integrationId,
+            reader.operationId,
+            p.inputs,
+            opts.egress !== undefined ? { egress: opts.egress } : {},
+          );
+        } catch (e) {
+          throw new Error(`${p.label} was undone, and reading it back failed (${e instanceof Error ? e.message.slice(0, 120) : 'error'})`);
+        }
+        const gone = !back.ok && (back.status === 404 || back.status === 410);
+        if (!gone) {
+          if (!back.ok) throw new Error(`${p.label} was undone, and reading it back was refused (status ${back.status})`);
+          if (readBackMismatch(contract, contractById(v.kind === 'read_back' ? v.using : u.capability)!, p.inputs, back) === undefined)
+            throw new Error(`${p.label} was undone, but reading it back still shows the change as it was made`);
+        }
+        checked = 'read_back';
+        readBack++;
+      }
       await record(c, workflowId, {
         type: 'undone',
         at: new Date().toISOString(),
         runId: ctx.runId,
         effectId: p.effectId,
         fingerprint: p.fingerprint,
+        checked,
       });
       undone++;
     }
-    return { undone };
+    const summary = `${u.title} through ${u.means.name}: ${plural(undone, 'undone', 'undone')}${
+      undone === 0 ? '' : readBack === undone ? ', each read back and no longer there as made' : `, ${readBack} read back`
+    }.`;
+    const latest = await readRun(c, workflowId, ctx.runId);
+    await writeRun(c, workflowId, ctx.runId, { ...latest, undone: { ...(latest.undone ?? {}), [u.id]: { undone, readBack, summary } } });
+    return { undone, readBack, summary };
   };
 
   // one connector per integration, with the operations its uses call

@@ -398,7 +398,12 @@ Each item names the workstream that owns the fix. None is fixed by UW-0 except w
     is checked by its receipt or status, and the run says so.
   - A read-back compares values by role (an amount with an amount, a status with a status).
 - [RT12] **Undo.** It runs only when a person cancels a run, and only for changes whose undo the same integration declared and a manager
-  checked. It is tested for its lowering, not end to end.
+  checked. A cancel stops the changes not yet started; one already sent finishes or fails as the other system answers. Each undo names
+  the record by the identifier the system returned for it, and is read back afterwards when the integration has a checked read: one
+  the system accepts but still shows is handed to a person. Tested end to end through the API against a records system on this
+  machine (`apps/api/test/undo-end-to-end.test.ts`); not yet against a vendor's test mode, whose search-by-reference may lag a
+  read-back (Stripe's search is eventually consistent), so a vendor whose records are found only that way may need a person to
+  confirm.
 - [G2f] **Limits per run.** A run works on at most `XO_RUN_MAX_ROWS` rows (default 20,000; a 20,000-row run reads, decides and changes in about a minute on the test host). Reads go in batches of 500 and decisions in batches of 5,000, each kept before the next, so a restart goes on from the last batch; rows past the limit are left out with the reason and counted for the person who approves. Judgments by a model stay at 200 rows a run. One process runs a run's batches in turn; spreading one run over several workers waits for RT6.
 - [G14] **Admission.** An emergency stop on an integration, or on anything a constructed workflow calls, refuses the run when it
   starts (G14), with the reason, and holds a run already going before its next call there.

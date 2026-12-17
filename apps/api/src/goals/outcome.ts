@@ -155,13 +155,18 @@ export async function goalOutcome(
       kind = 'changes';
       const ledger = await capabilityLedger(c, workflow.workflowId);
       const state = (id: string) => [...ledger].reverse().find((e) => e.effectId === id && e.type !== 'undone')?.type;
+      // RT12: a change the run undid when a person cancelled it is not counted as made
+      const undoneIds = new Set(ledger.filter((e) => e.type === 'undone' && e.runId === runId).map((e) => e.effectId));
+      const cancelled = caps.cancelled !== undefined || undoneIds.size > 0;
       const made: string[] = [];
+      const undone: string[] = [];
       const failed: string[] = [];
       const doubt: string[] = [];
       const waiting: string[] = [];
       for (const p of prepared) {
         const s = state(p.effectId);
-        if (s === 'done') made.push(p.label);
+        if (undoneIds.has(p.effectId)) undone.push(p.label);
+        else if (s === 'done') made.push(p.label);
         else if (s === 'failed') failed.push(p.label);
         else if (s === 'started' || s === 'unknown') doubt.push(p.label);
         else waiting.push(p.label);
@@ -172,7 +177,8 @@ export async function goalOutcome(
       doneWords = 'were changed';
       gap('failed in the other system (no effect)', failed);
       gap('in doubt (check the other system)', doubt);
-      gap('not made yet (waiting for approval)', waiting);
+      gap('made, then undone when the run was cancelled', undone);
+      gap(cancelled ? 'not made (the run was cancelled first)' : 'not made yet (waiting for approval)', waiting);
       gap('left for a person', left);
       if (failed.length > 0) next.push({ action: 'retry', say: `Retry the ${plural(failed.length, 'change')} that failed.` });
       if (doubt.length > 0)

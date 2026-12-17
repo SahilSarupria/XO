@@ -78,25 +78,27 @@ export async function recentRuns(
 }
 
 export async function planRunner(c: PlanContext, wf: PlanWorkflowRef, reviewer?: { id: string }) {
-  // ADR 0092: the plan's capability steps, each declared integration its own connector
+  // ADR 0092: the plan's capability steps, each declared integration its own connector; RT12: a cancel stops the changes not started
+  let journal: { cancelRequest?(runId: string): Promise<unknown> } | undefined;
   const caps = capabilityRuntime(c, wf.workflowId, wf.trace.capabilities?.uses ?? [], {
     ...(c.endpoints?.egress !== undefined ? { egress: c.endpoints.egress } : {}),
+    cancelRequested: async (runId) => (await journal?.cancelRequest?.(runId)) !== undefined,
   });
-  return (
-    await engineRunner(
-      { workspace: c.workspace, dataConfig: c.dataConfig, env: c.env },
-      {
-        scope: `constructed/${wf.workflowId}`,
-        definitionId: wf.workflowId,
-        component: wf.component,
-        operations: { ...planOperations(c, wf.workflowId, wf.trace.plan!), ...caps.xo },
-        connectors: caps.connectors,
-        ...(reviewer !== undefined ? { reviewer } : {}),
-        // ADR 0097: the send and each change go on only while they are what a person approved
-        guard: planGuard(c, wf.workflowId, asPipeline(wf.trace.plan!).destination),
-      },
-    )
-  ).runner;
+  const engine = await engineRunner(
+    { workspace: c.workspace, dataConfig: c.dataConfig, env: c.env },
+    {
+      scope: `constructed/${wf.workflowId}`,
+      definitionId: wf.workflowId,
+      component: wf.component,
+      operations: { ...planOperations(c, wf.workflowId, wf.trace.plan!), ...caps.xo },
+      connectors: caps.connectors,
+      ...(reviewer !== undefined ? { reviewer } : {}),
+      // ADR 0097: the send and each change go on only while they are what a person approved
+      guard: planGuard(c, wf.workflowId, asPipeline(wf.trace.plan!).destination),
+    },
+  );
+  journal = engine.store;
+  return engine.runner;
 }
 
 /** Starts a run of a plan and records who or what started it. */

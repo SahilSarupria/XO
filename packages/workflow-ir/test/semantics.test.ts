@@ -88,6 +88,16 @@ describe('compensation order', () => {
     ]);
     assert.deepEqual(compensationPlan(w, ['a', 'r', 'b', 'c']), { compensate: ['uc', 'ua'], uncompensatable: ['b'] });
   });
+  it('RT12: keeps a write that is the run’s own record, and only a write', () => {
+    const w = wf([
+      { id: 'report', type: 'act', sideEffect: 'write', keepOnCancel: true },
+      { id: 'change', type: 'act', sideEffect: 'write', compensatedBy: 'undo' },
+      { id: 'send', type: 'act', sideEffect: 'irreversible', keepOnCancel: true },
+    ]);
+    assert.deepEqual(compensationPlan(w, ['report', 'change']), { compensate: ['undo'], uncompensatable: [] });
+    // an irreversible step is never called kept, whatever it says
+    assert.deepEqual(compensationPlan(w, ['report', 'send']), { compensate: [], uncompensatable: ['send'] });
+  });
 });
 
 describe('identities and keys', () => {

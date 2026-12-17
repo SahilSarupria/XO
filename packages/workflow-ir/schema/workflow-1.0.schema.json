@@ -1161,6 +1161,9 @@
                     "compensatedBy": {
                       "type": "string",
                       "pattern": "^[a-z][a-z0-9_]{0,63}$"
+                    },
+                    "keepOnCancel": {
+                      "const": true
                     }
                   },
                   "required": ["id", "type", "determinism", "timeoutMs", "connector", "operation", "sideEffect"],

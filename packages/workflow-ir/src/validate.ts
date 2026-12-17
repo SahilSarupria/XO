@@ -583,6 +583,14 @@ function validateStep(
             'irreversible steps cannot be truly undone; the compensation is a best-effort semantic reversal (for example a correction message)',
           );
       }
+      if (s.keepOnCancel === true && (s.sideEffect !== 'write' || s.compensatedBy !== undefined))
+        ctx.err(
+          'BAD_KEEP_ON_CANCEL',
+          sp,
+          s.compensatedBy !== undefined
+            ? 'a step kept on cancel is not also undone: drop keepOnCancel or compensatedBy'
+            : 'keepOnCancel is for a write that is the run’s own record; a read has nothing to keep and an irreversible step cannot be called kept',
+        );
       if (s.sideEffect === 'irreversible' && s.onError === 'compensate')
         ctx.warn('ONERROR_COMPENSATE_IRREVERSIBLE', sp, 'onError "compensate" cannot undo this step itself');
       break;

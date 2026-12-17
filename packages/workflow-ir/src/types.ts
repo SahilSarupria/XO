@@ -148,6 +148,11 @@ export interface ActStep extends StepCommon {
   readonly sideEffect: SideEffect;
   /** Id of a `compensate` step that undoes this action. */
   readonly compensatedBy?: string;
+  /**
+   * RT12: the write is the run's own record (its report, say), kept when the run is cancelled: it needs no undo, so it neither runs
+   * a compensation nor keeps a cancelled run from ending `compensated`. Only for `write` steps without `compensatedBy`.
+   */
+  readonly keepOnCancel?: true;
 }
 
 export type ReviewerRole = 'publisher' | 'reviewer' | 'installer' | 'auditor';
