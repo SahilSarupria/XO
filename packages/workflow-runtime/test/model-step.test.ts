@@ -6,7 +6,7 @@ import { join } from 'node:path';
 import { describe, it } from 'node:test';
 import { ConnectorHost, MapVault } from '@xo/connectors';
 import { validateWorkflowComponent, type WorkflowComponent } from '@xo/workflow-ir';
-import { ModelStepRefused, RunStore, WorkflowRunner, type ModelStepHost } from '../src/index.js';
+import { explainRun, ModelStepRefused, RunStore, WorkflowRunner, type ModelStepHost } from '../src/index.js';
 
 const component = (): WorkflowComponent => {
   const c = {
@@ -68,6 +68,38 @@ const answering = (values: Record<string, unknown>, modelCalls = 1, seen: unknow
 });
 
 describe('ADR 0055: the engine and a model step', () => {
+  it('RT17 (R1): the model that answered is journaled with the step, and the explanation names it; a bad report is not kept', async () => {
+    for (const [reported, kept] of [
+      [
+        { provider: 'anthropic', model: 'claude-x-20261001' },
+        { provider: 'anthropic', model: 'claude-x-20261001' },
+      ],
+      [{ provider: '', model: 'm' }, undefined],
+      [{ provider: 7, model: 'm' }, undefined],
+    ] as const) {
+      const host: ModelStepHost = {
+        run: async () => ({ values: { kind: 'other', reason: 'x' }, modelCalls: 1, model: reported as never }),
+      };
+      const c = component();
+      const dir = await mkdtemp(join(tmpdir(), 'xo-model-step-id-'));
+      const store = new RunStore(join(dir, 'runs'));
+      const r = await new WorkflowRunner({
+        component: c,
+        workflowId: 'wf',
+        store,
+        connectors: new ConnectorHost({ component: c, policy: { connectors: {} }, implementations: {}, vault: new MapVault({}) }),
+        modelSteps: host,
+      }).start({ inputs: { note: 'n' } });
+      assert.equal(r.state, 'completed');
+      const x = await explainRun(store, c.workflows[0]!, r.runId);
+      const step = x.steps.find((s) => s.step === 'sort')!;
+      assert.equal(step.modelCalls, 1);
+      assert.deepEqual(step.model, kept);
+      const succeeded = (await store.read(r.runId)).find((e) => e.type === 'step_succeeded')!;
+      assert.deepEqual((succeeded.data as { model?: unknown }).model, kept);
+    }
+  });
+
   it('passes the step to the host with its inputs, typed outputs and budget, and returns the checked values', async () => {
     const seen: unknown[] = [];
     const r = await (

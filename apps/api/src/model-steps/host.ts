@@ -172,6 +172,7 @@ export function modelStepHost(deps: ModelStepHostDeps): ModelStepHost {
 
       let text: string;
       let finish: string;
+      let answeredBy = chosen.choice.model;
       try {
         const res = await attempt(chosen.provider, chosen.choice.provider, request, { fallbackLeft: false, env: deps.env }, (call) =>
           runWithProtection({ scope: deps.workspace.workspaceId, scanner: async () => scanner }, call),
@@ -186,6 +187,7 @@ export function modelStepHost(deps: ModelStepHostDeps): ModelStepHost {
         });
         text = res.text;
         finish = res.finishReason;
+        answeredBy = res.modelUsed || chosen.choice.model;
       } catch (e) {
         const denial = getInferenceDenial(e);
         if (denial !== undefined) return refuse(req, 'MODEL_STEP_DENIED', `the model call was refused: ${denial.reason}`, about);
@@ -222,7 +224,7 @@ export function modelStepHost(deps: ModelStepHostDeps): ModelStepHost {
         }
       }
       await record(deps, req, 'model-step.completed', 'completed', { ...about, placeholders, restored });
-      return { values: parsed, modelCalls: 1 };
+      return { values: parsed, modelCalls: 1, model: { provider: chosen.choice.provider, model: answeredBy } };
     },
   };
 }

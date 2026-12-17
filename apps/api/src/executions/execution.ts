@@ -98,6 +98,11 @@ export interface ExecutionRecord {
   /** P0.9B — copied from the runtime result: the executed graph's `XoirGraph.contentHash()` and the executed contract's `computeContractContentHash`. Absent on records written before P0.9B. */
   readonly graphHash?: string;
   readonly contractContentHash?: string;
+  /**
+   * RT17 (R1): the execution strategy that ran it, as the authoritative decision point chose it from the contract's resolved binding
+   * (`deterministic_rule`, `human_in_the_loop`, `external_tool`, …). Absent on records written before it was kept.
+   */
+  readonly strategy?: string;
   readonly status: ExecutionStatus;
   readonly requestedAt: string;
   /** The moment `status` most recently became terminal-for-this-phase: originally, the moment of `succeeded`/`failed`/`waiting_for_human`; after a resume, `humanTask.resolvedAt` is the more precise "when did this finally conclude" timestamp — this field is left as originally set (the "waiting since" moment) rather than overwritten, so both timestamps remain independently inspectable. */
@@ -133,6 +138,7 @@ export type ExecutionOutcomeInput =
       readonly sourceXoirNodeIds?: readonly string[];
       readonly graphHash?: string;
       readonly contractContentHash?: string;
+      readonly strategy?: string;
     }
   | {
       readonly status: 'waiting_for_human';
@@ -142,6 +148,7 @@ export type ExecutionOutcomeInput =
       readonly sourceXoirNodeIds?: readonly string[];
       readonly graphHash?: string;
       readonly contractContentHash?: string;
+      readonly strategy?: string;
     }
   | { readonly status: 'failed'; readonly errorCode: string; readonly errorMessage: string };
 

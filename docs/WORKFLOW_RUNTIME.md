@@ -155,6 +155,25 @@ It reads the journal and the workflow document only; **it does not recover which
 the operator's connector grants, an optional manifest and load receipt, a Merkle root over run head hashes, and an Ed25519 signature. `xo flow audit-verify bundle.json --pubkey <pem>`
 re-checks the signature, the root and every hash chain with nothing else (exit 3 on any problem). Key management is the operator's job.
 
+The same explanation is served for a run of a workflow built from a goal: `GET /workspaces/{id}/constructed-workflows/{id}/runs/{runId}/steps`
+(a batch lists its items, each a run of its own read the same way). Since RT17 it also carries, per step, `method` (how a decide step decided:
+`rules`, `formula`, `lookup` or `tree:<id>`, from the declaration), `model` (the model that answered a model step, as the host reported it and
+the journal kept it), `failure` (the code a step stopped or was held with), and for one item of a batch, `batch` (its run, place and item).
+
+## Runtime roadmap R1 to R3: accepted (RT17)
+
+The runtime roadmap's first three items are proved through the API, on both paths a customer reaches, by
+`apps/api/test/runtime-r1-r3-acceptance.test.ts`:
+
+| Item | What it promises                                              | The capability run (`POST /executions`)                                                                                                                                                                                  | The engine (an approval workflow built from a goal)                                                                                                                                                                                                    |
+| ---- | ------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| R1   | Execution metadata on every step; one strategy decision point | The record keeps `strategy` (the binding's implementation class the decision point chose), the contract and binding ids, the graph and contract digests, the source nodes and the initiator                              | Every step's type is its declaration's, never chosen at run time; each records its attempts, rules fired, how it decided, each call's digests and idempotency key, and who decided an approval, read from the verified journal                         |
+| R2   | Inputs refused against their contract                         | An input the contract's schema refuses (a wrong type, a missing field) fails with `XO_RUNTIME_CAPABILITY_INPUT_INVALID` before any strategy runs                                                                         | A request with no amount is given no stand-in: the rules refuse to compare nothing, and the request is held for a person. A run's own inputs are checked against the workflow's declared inputs before it starts (`RunInputError`, the engine's tests) |
+| R3   | Confidence and authorisation gating                           | An automated capability below the 0.7 floor is refused (422) and leaves no record; a low-confidence one a person decides is held for them; one needing a permission nobody granted is refused (403) and leaves no record | A request above a band waits for a person; someone without the right to decide (a Viewer) cannot move it, and nothing is recorded for it until someone who may decides                                                                                 |
+
+The engine has no confidence number of its own to gate on: a model's answer is held for a person when it is outside its declared contract,
+unsupported by its source, or the model says it is not sure (ADR 0055, ADR 0094), not when a score is low.
+
 ## Duplicate-call window (what is guaranteed, what is not)
 
 The journal is a transactional outbox: `call_intent` is durable **before** an external write is sent and `call_outcome` after. The window is an intent with no outcome

@@ -1742,6 +1742,24 @@ export const openApiDocument = {
         },
       },
     },
+    '/workspaces/{workspaceId}/constructed-workflows/{workflowId}/runs/{runId}/steps': {
+      get: {
+        summary: 'What every step of a run did, from its verified journal (RT17; read)',
+        description:
+          'Each step in the order it started: its type and determinism (the strategy its declaration fixed), state, attempts, outputs, rules fired, `method` (how a decide step decided), `model` (the model that answered a model step), connector call digests and idempotency key, `failure` (the code a step stopped or was held with) and provenance; the approvals with who decided them; model calls; escalation and result; the journal’s entry count (its hash chain is verified while reading; a chain that does not verify is refused with 422). A batch run lists its `items`, each a run read the same way.',
+        'x-xo-permission': 'read',
+        parameters: [
+          { name: 'workspaceId', in: 'path', required: true, schema: { type: 'string' } },
+          { name: 'workflowId', in: 'path', required: true, schema: { type: 'string' } },
+          { name: 'runId', in: 'path', required: true, schema: { type: 'string' } },
+        ],
+        responses: {
+          '200': { description: '{ run: RunExplanation, items?: [{ index, runId, state }] }' },
+          '404': { description: 'No such run' },
+          '422': { description: 'The run’s journal does not verify' },
+        },
+      },
+    },
     '/workspaces/{workspaceId}/constructed-workflows/{workflowId}/runs/{runId}/events': {
       get: {
         summary: 'A run’s progress as server-sent events: its state each time it changes, until it ends or for five minutes (A1; read)',
@@ -4839,7 +4857,7 @@ export const openApiDocument = {
       get: {
         summary: 'Why a run did what it did (RX-1e)',
         description:
-          "Read role. The engine's explanation, from the verified journal and the definition: each step in the order it started with its state, attempts, outputs, rules fired, provenance and call digests; approvals; model calls; escalation and result; plus `text`, the same in plain lines.",
+          "Read role. The engine's explanation, from the verified journal and the definition: each step in the order it started with its state, attempts, outputs, rules fired, how a decision decided, the model that answered a model step, why a step stopped, provenance and call digests; approvals; model calls; escalation and result; plus `text`, the same in plain lines.",
         'x-xo-permission': 'read',
         parameters: [
           { name: 'workspaceId', in: 'path', required: true, schema: { type: 'string' } },

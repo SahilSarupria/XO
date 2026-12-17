@@ -1071,6 +1071,11 @@ export class XoClient {
     return this.request<T>('POST', `/workspaces/${encodeURIComponent(workspaceId)}/constructed-workflows/${encodeURIComponent(workflowId)}/runs/${encodeURIComponent(runId)}/rows/${encodeURIComponent(row)}/override`, query, body);
   }
 
+  /** GET /workspaces/{workspaceId}/constructed-workflows/{workflowId}/runs/{runId}/steps — What every step of a run did, from its verified journal (RT17; read) */
+  listWorkspacesConstructedWorkflowsRunsSteps<T = unknown>(workspaceId: string, workflowId: string, runId: string, query?: Query): Promise<T> {
+    return this.request<T>('GET', `/workspaces/${encodeURIComponent(workspaceId)}/constructed-workflows/${encodeURIComponent(workflowId)}/runs/${encodeURIComponent(runId)}/steps`, query);
+  }
+
   /** GET /workspaces/{workspaceId}/constructed-workflows/{workflowId}/sending — Whether a plan sends its approved emails, and through which connection (ADR 0089) */
   listWorkspacesConstructedWorkflowsSending<T = unknown>(workspaceId: string, workflowId: string, query?: Query): Promise<T> {
     return this.request<T>('GET', `/workspaces/${encodeURIComponent(workspaceId)}/constructed-workflows/${encodeURIComponent(workflowId)}/sending`, query);

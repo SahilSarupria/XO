@@ -18,6 +18,7 @@ import { AuditService } from '../src/audit/audit-service.js';
 import { guardedFactory } from '../src/chat/model-provider.js';
 import { FsWorkspaceStore } from '../src/workspace/fs-workspace-store.js';
 import { fallbackWorkspaceManager } from '../src/workspace/authorizer.js';
+import { RunStore } from '@xo/workflow-runtime';
 import { runnerFor, type RunnerDeps } from '../src/routes/generated-run-routes.js';
 import { workspaceDefinitionsStore, type WorkflowDefinitionRecord } from '../src/routes/pre-execution-routes.js';
 import { TestServer, withTempDir } from './test-helpers.js';
@@ -160,7 +161,9 @@ async function setup(
     return r as never;
   };
   const settings = async (body: object) => (await server.request('PUT', `/workspaces/${ws}/settings`, body)).status;
-  return { server, ws, run, sink, settings };
+  const journal = (runId: string) =>
+    new RunStore(join(deps.dataConfig.dataRootDir, ws, 'generated-runs', definition.definitionId)).read(runId);
+  return { server, ws, run, sink, settings, journal };
 }
 
 const modelEvents = (sink: RecordingSink) => sink.drafts.filter((d) => d.type.startsWith('model-step.'));
@@ -205,6 +208,9 @@ test('ADR 0055: local mode sends the real inputs to a model on this network only
       assert.equal(ollama.seen.length, 1);
       assert.equal(ollama.seen[0]!.temperature, 0);
       assert.ok(JSON.stringify(ollama.seen[0]!.messages).includes('ravi.kumar@acme.in'), 'a local model sees the real record');
+      // RT17 (R1): the step's journal entry names the model that answered (the id the provider reported)
+      const done = (await e.journal((r as { runId: string }).runId)).find((x) => x.type === 'step_succeeded');
+      assert.deepEqual((done?.data as { model?: unknown } | undefined)?.model, { provider: 'ollama', model: 'm' });
       // An answer outside the declared enum escalates, whatever the model said.
       const bad = scripted('ollama', () => ({ values: { kind: 'furious', body: 'x', reason: 'x' } }));
       ollama.complete = bad.complete;

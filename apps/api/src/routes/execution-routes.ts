@@ -353,6 +353,7 @@ export function registerExecutionRoutes(
             ...(outcome.sourceXoirNodeIds !== undefined ? { sourceXoirNodeIds: outcome.sourceXoirNodeIds } : {}),
             ...(outcome.graphHash !== undefined ? { graphHash: outcome.graphHash } : {}),
             ...(outcome.contractContentHash !== undefined ? { contractContentHash: outcome.contractContentHash } : {}),
+            ...(outcome.strategy !== undefined ? { strategy: outcome.strategy } : {}),
           });
           break;
         case 'invalid_input':

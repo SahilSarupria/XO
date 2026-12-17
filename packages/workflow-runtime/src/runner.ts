@@ -95,7 +95,12 @@ export interface ModelStepHost {
     /** The step's model-call budget; the host must never make more calls and must report the true count. */
     readonly maxModelCalls: number;
     /** Untrusted until the engine checks each value against the step's declared outputs. */
-  }): Promise<{ readonly values: Readonly<Record<string, unknown>>; readonly modelCalls: number }>;
+  }): Promise<{
+    readonly values: Readonly<Record<string, unknown>>;
+    readonly modelCalls: number;
+    /** RT17 (R1): the model that answered (provider and the model id it reported), journaled with the step's outputs. */
+    readonly model?: { readonly provider: string; readonly model: string };
+  }>;
 }
 
 export interface Escalation {
@@ -1507,6 +1512,7 @@ export class WorkflowRunner {
           outputs: r.outputs,
           modelCalls: r.modelCalls ?? 0,
           ...(r.rulesFired !== undefined ? { rulesFired: r.rulesFired } : {}),
+          ...(r.model !== undefined ? { model: { provider: r.model.provider, model: r.model.model } } : {}),
         });
         return undefined;
       }
@@ -1744,6 +1750,7 @@ export class WorkflowRunner {
         kind: 'ok',
         outputs: Object.fromEntries(Object.keys(fields).map((k) => [k, (r.values[k] ?? null) as Scalar])),
         modelCalls: r.modelCalls,
+        ...(validModel(r.model) ? { model: { provider: r.model.provider.slice(0, 80), model: r.model.model.slice(0, 120) } } : {}),
       };
     } catch (e) {
       // an answer that cannot be trusted is a case for a person, not a retry and not a guess
@@ -2064,13 +2071,25 @@ export class WorkflowRunner {
 }
 
 type StepOutcome =
-  | { kind: 'ok'; outputs: Record<string, unknown>; modelCalls?: number; rulesFired?: string[] }
+  | {
+      kind: 'ok';
+      outputs: Record<string, unknown>;
+      modelCalls?: number;
+      rulesFired?: string[];
+      model?: { readonly provider: string; readonly model: string };
+    }
   | { kind: 'wait'; until: number }
   | { kind: 'event_wait'; name: string; correlation: string; deadline: number }
   | { kind: 'approval'; request: ApprovalRequest }
   | { kind: 'fail'; code: string; message: string }
   | { kind: 'cancelled'; request: CancelRequest }
   | { kind: 'escalate'; code: string; message: string; extra?: Partial<Escalation> };
+
+/** A host's report of the model that answered, when it is one (anything else is not journaled). */
+function validModel(m: unknown): m is { provider: string; model: string } {
+  const o = m as { provider?: unknown; model?: unknown } | undefined;
+  return typeof o?.provider === 'string' && o.provider !== '' && typeof o.model === 'string' && o.model !== '';
+}
 
 export { replayRun as _replayRun };
 

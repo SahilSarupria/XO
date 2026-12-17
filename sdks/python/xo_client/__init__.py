@@ -865,6 +865,10 @@ class XoClient:
         """POST /workspaces/{workspaceId}/constructed-workflows/{workflowId}/runs/{runId}/rows/{row}/override — A person overrides what an XO decided on one row of a run; its quality counts the override (X11; review)"""
         return self.request("POST", "/workspaces/%s/constructed-workflows/%s/runs/%s/rows/%s/override" % (urllib.parse.quote(workspace_id, safe=""), urllib.parse.quote(workflow_id, safe=""), urllib.parse.quote(run_id, safe=""), urllib.parse.quote(row, safe="")), query, body)
 
+    def list_workspaces_constructed_workflows_runs_steps(self, workspace_id: str, workflow_id: str, run_id: str, query: Optional[Mapping[str, Any]] = None) -> Any:
+        """GET /workspaces/{workspaceId}/constructed-workflows/{workflowId}/runs/{runId}/steps — What every step of a run did, from its verified journal (RT17; read)"""
+        return self.request("GET", "/workspaces/%s/constructed-workflows/%s/runs/%s/steps" % (urllib.parse.quote(workspace_id, safe=""), urllib.parse.quote(workflow_id, safe=""), urllib.parse.quote(run_id, safe="")), query)
+
     def list_workspaces_constructed_workflows_sending(self, workspace_id: str, workflow_id: str, query: Optional[Mapping[str, Any]] = None) -> Any:
         """GET /workspaces/{workspaceId}/constructed-workflows/{workflowId}/sending — Whether a plan sends its approved emails, and through which connection (ADR 0089)"""
         return self.request("GET", "/workspaces/%s/constructed-workflows/%s/sending" % (urllib.parse.quote(workspace_id, safe=""), urllib.parse.quote(workflow_id, safe="")), query)

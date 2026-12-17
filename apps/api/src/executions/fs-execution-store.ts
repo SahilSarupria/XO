@@ -101,6 +101,7 @@ export class FsExecutionStore implements ExecutionStore {
             ...(outcome.sourceXoirNodeIds !== undefined ? { sourceXoirNodeIds: outcome.sourceXoirNodeIds } : {}),
             ...(outcome.graphHash !== undefined ? { graphHash: outcome.graphHash } : {}),
             ...(outcome.contractContentHash !== undefined ? { contractContentHash: outcome.contractContentHash } : {}),
+            ...(outcome.strategy !== undefined ? { strategy: outcome.strategy } : {}),
             // A `waiting_for_human` execution becomes a pending human
             // task at the exact moment it's completed — no separate
             // "create the human task" step, since this execution IS the

@@ -43,6 +43,8 @@ export type CapabilityExecutionOutcome =
       readonly sourceXoirNodeIds?: readonly string[];
       readonly graphHash?: string;
       readonly contractContentHash?: string;
+      /** RT17 (R1): the strategy that decided it, the resolved binding's implementation class (`deterministic_rule`, `human_in_the_loop`, …). */
+      readonly strategy?: string;
     }
   | {
       readonly kind: 'waiting_for_human';
@@ -52,6 +54,8 @@ export type CapabilityExecutionOutcome =
       readonly sourceXoirNodeIds?: readonly string[];
       readonly graphHash?: string;
       readonly contractContentHash?: string;
+      /** RT17 (R1): the strategy that decided it, the resolved binding's implementation class (`deterministic_rule`, `human_in_the_loop`, …). */
+      readonly strategy?: string;
     }
   | { readonly kind: 'unresolved'; readonly status: 'unresolved' | 'ambiguous' | 'denied'; readonly reason: string }
   | { readonly kind: 'invalid_input'; readonly issues: readonly { readonly path: string; readonly message: string }[] }
@@ -439,6 +443,7 @@ export async function executeApprovedCapability(
       ...(execResult.value.sourceXoirNodeIds !== undefined ? { sourceXoirNodeIds: execResult.value.sourceXoirNodeIds } : {}),
       ...(execResult.value.graphHash !== undefined ? { graphHash: execResult.value.graphHash } : {}),
       ...(execResult.value.contractContentHash !== undefined ? { contractContentHash: execResult.value.contractContentHash } : {}),
+      strategy: binding.implementationClass,
     };
     return isEscalation ? { kind: 'waiting_for_human', ...shared } : { kind: 'succeeded', ...shared };
   } catch (cause) {

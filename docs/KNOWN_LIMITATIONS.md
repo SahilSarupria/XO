@@ -211,6 +211,10 @@ Each item names the workstream that owns the fix. None is fixed by UW-0 except w
   - When several item sources fit, Studio asks which one (its item-source picker); the schedule editor does not offer it yet.
   - A table is read in full at each preview and start. Batches are capped at 10,000 items.
 - [D1] **`cht_` chat routes are deprecated** (ADR 0013); workflows link to `cnv_` conversations (UW-2).
+- [RT17] **Runtime roadmap R1 to R3.** Proved through the API (docs/WORKFLOW_RUNTIME.md). A run journaled before RT17 shows no
+  `model` on its model steps and no `batch` on its items; a capability execution recorded before it has no `strategy`. The step view
+  is an API (`…/runs/{runId}/steps`); Studio does not show it yet. A model step's `model` is what the provider reported answering,
+  which for some providers is an alias.
 - [RT17] **One execution engine (ADR 0052).** The composed-workflow runner is removed; its routes answer 410. Historic composed executions stay readable but cannot be resumed, and `xo instance upgrade` refuses while some are unfinished unless `--accept-unfinished-composed` is given. Daily-cap counting still reads historic composed executions, and a stored practice mode reads as draft. Webhooks run on the API route, not the automation engine (ADR 0044).
 - [V8] **Knowledge rollback and branches (ADR 0050).** Rollback restores record content and lifecycle; conflicts are recomputed, not restored. A branch is the preview of a proposed change set; there is no three-way merge. A change set that resolves a conflict previews with a different digest than the state it creates.
 - [K12] Conversations and the Ask box answer from one knowledge port; where XO Connect runs it includes connected systems through `@xo/intelligence-c6`, authorized per principal. That part is not scoped to the workspace: a person sees in every workspace's chat what Connect lets them see. C6 search is lexical (keywords), and the answer says so.

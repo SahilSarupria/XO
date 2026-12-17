@@ -68,7 +68,7 @@ import {
   type ApprovalRule,
 } from '@xo/understanding';
 import type { WorkflowComponent } from '@xo/workflow-ir';
-import { ApprovalError, itemRunId, type ApprovalRequest } from '@xo/workflow-runtime';
+import { ApprovalError, explainRun, itemRunId, type ApprovalRequest } from '@xo/workflow-runtime';
 import type { Json } from '@xo/connectors';
 import type { AuditService } from '../audit/audit-service.js';
 import { recordAudit } from '../audit/record.js';
@@ -1154,8 +1154,10 @@ export function registerConstructedWorkflowRoutes(
           const v = id.value.trim();
           const a = amountNumber(amounts[i]?.value ?? '');
           if (v === '' || decided.has(v) || items.has(v)) return;
-          // a request with no amount is still a request: no rule covers it, so it goes to a person
-          items.set(v, { id: v, amount: a ?? -1, ...(who[i] !== undefined ? { requester: who[i]!.value } : {}) });
+          // a request with no amount is still a request: no rule can be applied to it, so it goes to a person. RT17: its amount is
+          // null (no number), which the rules refuse to compare and the engine holds for a person; a stand-in number such as -1
+          // would be compared as one and pass under the lowest band unapproved
+          items.set(v, { id: v, amount: a ?? null, ...(who[i] !== undefined ? { requester: who[i]!.value } : {}) });
         });
       }
       if (items.size === 0) return json(200, { run: null, why: 'there are no requests XO has not decided yet' });
@@ -1428,6 +1430,42 @@ export function registerConstructedWorkflowRoutes(
       },
     });
     return json(200, { workflowId: wf.workflowId, package: report.package, from: report.from, to: report.to, digest: next.digest });
+  });
+
+  // RT17 (R1): what every step of a run did, as its verified journal records it: the strategy its declaration fixed (type,
+  // determinism, how a decision decided), attempts, rules fired, the model that answered a model step, each connector call's
+  // request and response digests and idempotency key, who decided an approval, and why a step stopped. A batch's items are runs
+  // of their own: the parent lists them, and each is read the same way.
+  router.get('/workspaces/:workspaceId/constructed-workflows/:workflowId/runs/:runId/steps', async (req) => {
+    const w = await requireOwnedWorkspace(req, workspaceStore);
+    await requirePermission(req, w, 'read', dataConfig);
+    const wf = await constructedWorkflowsStore(w, dataConfig).get(req.params['workflowId'] ?? '');
+    const runId = req.params['runId'] ?? '';
+    if (!RUN_REF.test(runId)) throw new NotFoundError('no such run');
+    const { store, runner } = await engineFor(w, wf, callerIdentityId(req));
+    const def = wf.component.workflows[0];
+    if (def === undefined) throw new NotFoundError('no such run');
+    let run: Awaited<ReturnType<typeof explainRun>>;
+    try {
+      run = await explainRun(store, def, runId);
+    } catch (e) {
+      if (e instanceof Error && e.name === 'JournalCorruptError')
+        throw new XoError(ErrorCode.SERIALIZATION_INTEGRITY_FAILED, `this run's journal does not verify: ${e.message}`);
+      throw new NotFoundError('no such run');
+    }
+    const started = (await store.read(runId)).find((e) => e.type === 'run_started');
+    const fanout = (started?.data['fanout'] as { count?: unknown } | undefined)?.count;
+    const items: { index: number; runId: string; state: string }[] = [];
+    if (typeof fanout === 'number')
+      for (let i = 0; i < Math.min(fanout, 1000); i++) {
+        const id = itemRunId(runId, i);
+        const state = await runner.status(id).then(
+          (st) => st.state as string,
+          () => 'not started',
+        );
+        items.push({ index: i, runId: id, state });
+      }
+    return json(200, { run, ...(typeof fanout === 'number' ? { items } : {}) });
   });
 
   // V3: every decision and every row left out of a run, in plain words, with what it went by

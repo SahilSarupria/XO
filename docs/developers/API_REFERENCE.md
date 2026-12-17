@@ -6,7 +6,7 @@ Every path is under `/v1` and takes an API key as a bearer token (`Authorization
 `{ "error": { "code", "message" } }` with its HTTP status. The machine-readable document is `GET /openapi.json`; the clients in
 `sdks/` have one method per operation, named as in the tables (TypeScript, then Python).
 
-581 operations in 106 areas.
+582 operations in 106 areas.
 
 ## agent
 
@@ -217,6 +217,7 @@ Every path is under `/v1` and takes an API key as a bearer token (`Authorization
 | `GET /workspaces/{workspaceId}/constructed-workflows/{workflowId}/runs/{runId}/report` | The table one run of a plan kept, as CSV (ADR 0089) | `listWorkspacesConstructedWorkflowsRunsReport` / `list_workspaces_constructed_workflows_runs_report` |
 | `POST /workspaces/{workspaceId}/constructed-workflows/{workflowId}/runs/{runId}/retry` | Run again only what failed in a finished run, as a new run with its own approval (ADR 0097; author role) | `postWorkspacesConstructedWorkflowsRunsRetry` / `post_workspaces_constructed_workflows_runs_retry` |
 | `POST /workspaces/{workspaceId}/constructed-workflows/{workflowId}/runs/{runId}/rows/{row}/override` | A person overrides what an XO decided on one row of a run; its quality counts the override (X11; review) | `postWorkspacesConstructedWorkflowsRunsRowsOverride` / `post_workspaces_constructed_workflows_runs_rows_override` |
+| `GET /workspaces/{workspaceId}/constructed-workflows/{workflowId}/runs/{runId}/steps` | What every step of a run did, from its verified journal (RT17; read) | `listWorkspacesConstructedWorkflowsRunsSteps` / `list_workspaces_constructed_workflows_runs_steps` |
 | `GET /workspaces/{workspaceId}/constructed-workflows/{workflowId}/sending` | Whether a plan sends its approved emails, and through which connection (ADR 0089) | `listWorkspacesConstructedWorkflowsSending` / `list_workspaces_constructed_workflows_sending` |
 | `PUT /workspaces/{workspaceId}/constructed-workflows/{workflowId}/sending` | Switch a plan’s sending on (manage role, recent sign-in, an email connection) or off (author role) (ADR 0089) | `putWorkspacesConstructedWorkflowsSending` / `put_workspaces_constructed_workflows_sending` |
 | `GET /workspaces/{workspaceId}/constructed-workflows/{workflowId}/triggers` | When a plan runs on its own: its schedule, new documents, paused or not (ADR 0090) | `listWorkspacesConstructedWorkflowsTriggers` / `list_workspaces_constructed_workflows_triggers` |
