@@ -253,7 +253,9 @@ export function registerOrganisationRoutes(
     const v = await view(w, req);
     // K16: one picture: the processes the business map read, with what each works on and who does it, in the organisation's terms
     const { businessMapOf } = await import('./business-map-routes.js');
-    const map = await businessMapOf(w, dataConfig, await planMembers(w, callerIdentityId(req))).catch(() => undefined);
+    const map = await businessMapOf(w, dataConfig, await planMembers(w, callerIdentityId(req)), { organisation: v.model }).catch(
+      () => undefined,
+    );
     const processes = (map?.processes ?? []).map((p) => ({
       processId: p.processId,
       title: p.title,

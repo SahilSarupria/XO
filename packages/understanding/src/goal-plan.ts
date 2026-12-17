@@ -273,20 +273,45 @@ interface FileView {
 }
 
 export const stripExt = (n: string) => n.replace(/\.[a-z0-9]{1,5}$/i, '');
+// K17: a file's view is worked out once per file, however many lists and columns it is tried against
+const views = new WeakMap<PlanFile, FileView>();
 const fileView = (f: PlanFile): FileView => {
+  const had = views.get(f);
+  if (had !== undefined) return had;
   const hay = `${f.folder ?? ''} ${stripExt(f.name)}`;
-  return { file: f, tokens: new Set(tokens(hay)), compact: compact(hay) };
+  const v = { file: f, tokens: new Set(tokens(hay)), compact: compact(hay) };
+  views.set(f, v);
+  return v;
 };
 
-/** How specifically a value names a file (0: not at all): every word of the value is in the name or folder, or its letters and digits are. */
-function nameScore(value: string, f: FileView): number {
-  // an identifier ("A-1", "B 12") keeps its one-letter parts: they are what tells it apart
+/** A value's parts, worked out once: the words that must all be in a name, its letters and digits, and every word it has. */
+interface ValueView {
+  readonly record: number;
+  /** The words a name must hold (an identifier keeps its one-letter parts); empty when the value is too short to name a file. */
+  readonly words: readonly string[];
+  readonly compact: string;
+  /** Too short to name anything (fewer than 2 letters and digits for an identifier, 3 otherwise). */
+  readonly short: boolean;
+  readonly all: ReadonlySet<string>;
+}
+
+function valueView(record: number, value: string): ValueView {
   const id = /\d/.test(value);
-  const vt = tokens(value).filter((t) => id || t.length >= 2);
   const c = compact(value);
-  if (c.length < (id ? 2 : 3)) return 0;
-  if (vt.length > 0 && vt.every((t) => f.tokens.has(t))) return vt.join('').length;
-  if (c.length >= 5 && f.compact.includes(c)) return c.length;
+  return {
+    record,
+    words: tokens(value).filter((t) => id || t.length >= 2),
+    compact: c,
+    short: c.length < (id ? 2 : 3),
+    all: new Set(tokens(value)),
+  };
+}
+
+/** How specifically a value names a file (0: not at all): every word of the value is in the name or folder, or its letters and digits are. */
+function nameScore(v: ValueView, f: FileView): number {
+  if (v.short) return 0;
+  if (v.words.length > 0 && v.words.every((t) => f.tokens.has(t))) return v.words.join('').length;
+  if (v.compact.length >= 5 && f.compact.includes(v.compact)) return v.compact.length;
   return 0;
 }
 
@@ -306,15 +331,17 @@ interface Assignment {
   readonly ambiguous: PlanFile[];
 }
 
+/** A file's own words: those that tell it apart (not what most files share), at least two long or with a digit. */
+const ownWords = (f: FileView, common: ReadonlySet<string>): string[] =>
+  [...f.tokens].filter((t) => !common.has(t) && (t.length >= 2 || /\d/.test(t)));
+
 /**
  * The other way round, weaker: every distinctive word of a file's name is in the record's value ("Shah Raj.pdf" for "Raj Kumar
  * Shah"). Words most files share (a folder's name, the kind of document, a year) do not count, and at least two must remain.
  */
-function reverseScore(value: string, f: FileView, common: ReadonlySet<string>): number {
-  const own = [...f.tokens].filter((t) => !common.has(t) && (t.length >= 2 || /\d/.test(t)));
+function reverseScore(v: ValueView, own: readonly string[]): number {
   if (own.length < 2) return 0;
-  const vt = new Set(tokens(value));
-  return own.every((t) => vt.has(t)) ? own.join('').length / 2 : 0;
+  return own.every((t) => v.all.has(t)) ? own.join('').length / 2 : 0;
 }
 
 /** Words that a fifth or more of the files share (at least three files): they say what kind of file it is, not whose. */
@@ -325,29 +352,129 @@ function commonWords(files: readonly FileView[]): Set<string> {
   return new Set([...df].filter(([, k]) => k >= limit).map(([t]) => t));
 }
 
-/** Each file goes to the one record whose value names it most specifically; a file two records fit equally goes to neither. */
-function assignByName(values: readonly (readonly string[])[], files: readonly FileView[], taken: Set<string>): Assignment {
-  const out: Assignment = { files: new Map(), foundBy: new Map(), ambiguous: [] };
+const GRAM = 5;
+
+/**
+ * K17: the files indexed once, so a value finds the files it could name without being tried against every file: by its rarest word
+ * (every word of a value must be in a name), by the rarest run of five letters and digits of its compact form (a name holding the
+ * value holds every such run), and each file by its rarest own word (every one of which a value must hold for the reverse match).
+ */
+interface FileIndex {
+  readonly files: readonly FileView[];
+  readonly common: ReadonlySet<string>;
+  readonly own: readonly (readonly string[])[];
+  readonly byWord: ReadonlyMap<string, readonly number[]>;
+  readonly byGram: ReadonlyMap<string, readonly number[]>;
+  readonly byOwn: ReadonlyMap<string, readonly number[]>;
+}
+
+function indexFiles(files: readonly FileView[]): FileIndex {
   const common = commonWords(files);
-  for (const f of files) {
+  const push = (m: Map<string, number[]>, k: string, i: number) => {
+    const l = m.get(k);
+    if (l === undefined) m.set(k, [i]);
+    else if (l[l.length - 1] !== i) l.push(i);
+  };
+  const byWord = new Map<string, number[]>();
+  const byGram = new Map<string, number[]>();
+  files.forEach((f, i) => {
+    for (const t of f.tokens) push(byWord, t, i);
+    for (let p = 0; p + GRAM <= f.compact.length; p++) push(byGram, f.compact.slice(p, p + GRAM), i);
+  });
+  const own = files.map((f) => ownWords(f, common));
+  const byOwn = new Map<string, number[]>();
+  own.forEach((ws, i) => {
+    if (ws.length < 2) return;
+    // filed under its rarest own word (fewest files hold it), so a value looks in few places
+    const rarest = ws.reduce((a, b) => ((byWord.get(b)?.length ?? 0) < (byWord.get(a)?.length ?? 0) ? b : a));
+    push(byOwn, rarest, i);
+  });
+  return { files, common, own, byWord, byGram, byOwn };
+}
+
+/** Each file goes to the one record whose value names it most specifically; a file two records fit equally goes to neither. */
+function assignByName(values: readonly (readonly string[])[], index: FileIndex, taken: Set<string>): Assignment {
+  const out: Assignment = { files: new Map(), foundBy: new Map(), ambiguous: [] };
+  // per file: the best score and the records that reach it
+  const best = new Map<number, { score: number; who: number[] }>();
+  const offer = (fi: number, record: number, score: number) => {
+    if (score === 0) return;
+    const b = best.get(fi);
+    if (b === undefined) best.set(fi, { score, who: [record] });
+    else if (score > b.score) best.set(fi, { score, who: [record] });
+    else if (score === b.score && !b.who.includes(record)) b.who.push(record);
+  };
+  values.forEach((vs, record) => {
+    // a record's score for a file is the best of its values
+    const mine = new Map<number, number>();
+    for (const raw of vs) {
+      if (raw === '') continue;
+      const v = valueView(record, raw);
+      const seen = new Set<number>();
+      const score = (fi: number) => {
+        if (seen.has(fi)) return;
+        seen.add(fi);
+        const f = index.files[fi]!;
+        const s = nameScore(v, f) || reverseScore(v, index.own[fi]!);
+        if (s > (mine.get(fi) ?? 0)) mine.set(fi, s);
+      };
+      if (!v.short) {
+        if (v.words.length > 0) {
+          const rarest = v.words.reduce((a, b) => ((index.byWord.get(b)?.length ?? 0) < (index.byWord.get(a)?.length ?? 0) ? b : a));
+          for (const fi of index.byWord.get(rarest) ?? []) score(fi);
+        }
+        if (v.compact.length >= 5) {
+          // every run of five in the value is in a name that holds it: look among the files holding its rarest one (none: no file)
+          let fewest: readonly number[] | undefined;
+          for (let p = 0; p + GRAM <= v.compact.length; p++) {
+            const fs = index.byGram.get(v.compact.slice(p, p + GRAM));
+            if (fs === undefined) {
+              fewest = [];
+              break;
+            }
+            if (fewest === undefined || fs.length < fewest.length) fewest = fs;
+          }
+          for (const fi of fewest ?? []) score(fi);
+        }
+      }
+      for (const t of v.all) for (const fi of index.byOwn.get(t) ?? []) score(fi);
+    }
+    for (const [fi, s] of mine) offer(fi, record, s);
+  });
+  // in the files' own order, as before
+  for (const fi of [...best.keys()].sort((a, b) => a - b)) {
+    const f = index.files[fi]!;
     if (taken.has(f.file.sourceId)) continue;
-    let best = 0;
-    let who: number[] = [];
-    values.forEach((vs, i) => {
-      const s = Math.max(0, ...vs.map((v) => (v === '' ? 0 : nameScore(v, f) || reverseScore(v, f, common))));
-      if (s === 0) return;
-      if (s > best) [best, who] = [s, [i]];
-      else if (s === best) who.push(i);
-    });
-    if (who.length === 1) {
-      const list = out.files.get(who[0]!) ?? [];
+    const b = best.get(fi)!;
+    if (b.who.length === 1) {
+      const r = b.who[0]!;
+      const list = out.files.get(r) ?? [];
       list.push(f.file);
-      out.files.set(who[0]!, list);
-      out.foundBy.set(who[0]!, 'name');
+      out.files.set(r, list);
+      out.foundBy.set(r, 'name');
       taken.add(f.file.sourceId);
-    } else if (who.length > 1) out.ambiguous.push(f.file);
+    } else out.ambiguous.push(f.file);
   }
   return out;
+}
+
+/** K17: the files a match looks among, and their index, once per list of files and words (a model tries many lists against them). */
+const indexes = new WeakMap<
+  readonly PlanFile[],
+  Map<string, { readonly all: readonly FileView[]; readonly views: readonly FileView[]; readonly index: FileIndex }>
+>();
+function filesFor(files: readonly PlanFile[], words: readonly string[]) {
+  let byWords = indexes.get(files);
+  if (byWords === undefined) indexes.set(files, (byWords = new Map()));
+  const k = words.join('\u0000');
+  const had = byWords.get(k);
+  if (had !== undefined) return had;
+  const all = files.map(fileView);
+  const named = words.length > 0 ? all.filter((v) => hasWord([...v.tokens], words)) : all;
+  const views = named.length > 0 ? named : all;
+  const made = { all, views, index: indexFiles(views) };
+  byWords.set(k, made);
+  return made;
 }
 
 export interface FileMatch {
@@ -399,9 +526,8 @@ export async function matchFiles(
   words: readonly string[] = [],
 ): Promise<FileMatch> {
   // the kind of file the goal names ("their own X"): by name and folder when any file is named so, else by what a file says
-  const all = files.map(fileView);
-  const named = words.length > 0 ? all.filter((v) => hasWord([...v.tokens], words)) : all;
-  const views = named.length > 0 ? named : all;
+  const { all, views, index } = filesFor(files, words);
+  const named = words.length > 0 && views !== all ? views : words.length > 0 ? [] : all;
   const taken = new Set<string>();
   const perRecord = new Map<number, PlanFile[]>();
   const foundBy = new Map<number, 'name' | 'text'>();
@@ -409,7 +535,7 @@ export async function matchFiles(
   const used: string[] = [];
   for (const col of columns) {
     const open = records.map((r, i) => (perRecord.has(i) ? [] : [r[col] ?? '']));
-    const a = assignByName(open, views, taken);
+    const a = assignByName(open, index, taken);
     if (a.files.size > 0) used.push(col);
     for (const [i, fs] of a.files) {
       perRecord.set(i, fs);

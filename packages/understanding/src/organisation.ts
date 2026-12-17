@@ -38,7 +38,7 @@ import {
 } from './goal-plan.js';
 import { dateOrderOf, dayNumber } from './ledger-construct.js';
 import { layoutSimilarity } from './layout.js';
-import { overlapOf } from './relate.js';
+import { keyOf as comparedKey } from './relate.js';
 
 // ---------------------------------------------------------------------------------------------------------------------------
 // The model
@@ -657,9 +657,14 @@ function arrivalOf(files: readonly PlanFile[]): OrgDocumentKind['arrival'] {
 // ---------------------------------------------------------------------------------------------------------------------------
 // Deriving the model
 
-const MAX_ENTITY_TYPES = 24;
-const MAX_FILES_FOR_OWNERS = 3000;
-const MAX_RECORDS_FOR_OWNERS = 500;
+/**
+ * K17: bounds that only keep a pathological workspace from exhausting memory; a real business stays far inside them. Lists, the
+ * records owners are measured on and the files of a kind are all read in full up to them.
+ */
+export const ORGANISATION_LIMITS = { lists: 500, recordsForOwners: 200_000, filesForOwners: 200_000 } as const;
+const MAX_ENTITY_TYPES = ORGANISATION_LIMITS.lists;
+const MAX_FILES_FOR_OWNERS = ORGANISATION_LIMITS.filesForOwners;
+const MAX_RECORDS_FOR_OWNERS = ORGANISATION_LIMITS.recordsForOwners;
 
 /** The organisation model of a workspace: derived from its lists and files, with what the organisation has said laid over it. */
 export async function deriveOrganisation(input: OrganisationInput): Promise<OrganisationModel> {
@@ -776,10 +781,37 @@ export async function deriveOrganisation(input: OrganisationInput): Promise<Orga
   const relationships: OrgRelationship[] = [];
   const said3 = new Map((knowledge.relationships ?? []).map((r) => [r.relationshipId, r.status]));
   const byId = new Map(input.datasets.map((d) => [d.id, d]));
+  // K17: each column's compared values worked out once, not once per pair of lists (100 lists are 9,900 pairs)
+  const keysMemo = new Map<string, ReadonlySet<string>>();
+  const keysOfColumn = (d: Dataset, factKey: string): ReadonlySet<string> => {
+    const k = `${d.id}\u0000${factKey}`;
+    let set = keysMemo.get(k);
+    if (set === undefined) {
+      set = new Set((d.values[factKey] ?? []).map((v) => comparedKey(v.value)).filter((x) => x.length >= 2));
+      keysMemo.set(k, set);
+    }
+    return set;
+  };
+  const distinctMemo = new Map<Classified, number>();
+  const distinctOf = (c: Classified): number => {
+    let n = distinctMemo.get(c);
+    if (n === undefined) {
+      n = new Set(c.values.map((v) => v.toUpperCase().replace(/[^A-Z0-9]/g, '')).filter((v) => v.length >= 2)).size;
+      distinctMemo.set(c, n);
+    }
+    return n;
+  };
+  const shared = (a: ReadonlySet<string>, b: ReadonlySet<string>): number => {
+    const [small, large] = a.size <= b.size ? [a, b] : [b, a];
+    let n = 0;
+    for (const x of small) if (large.has(x)) n++;
+    return n;
+  };
   for (const to of entityTypes) {
     if (to.key === undefined) continue;
     const toD = byId.get(to.datasetId)!;
     const toKey = classified.get(to.datasetId)!.find((c) => c.attribute.header === to.key)!;
+    const toKeys = keysOfColumn(toD, toKey.fact.key);
     for (const from of entityTypes) {
       if (from.id === to.id) continue;
       const fromD = byId.get(from.datasetId)!;
@@ -787,15 +819,12 @@ export async function deriveOrganisation(input: OrganisationInput): Promise<Orga
       for (const c of classified.get(from.datasetId)!) {
         if (!['identifier', 'name', 'text', 'category', 'email', 'quantity'].includes(c.attribute.role)) continue;
         if (c.attribute.role === 'quantity' && toKey.attribute.role !== 'identifier') continue;
-        const o = overlapOf(
-          (toD.values[toKey.fact.key] ?? []).map((v) => v.value),
-          (fromD.values[c.fact.key] ?? []).map((v) => v.value),
-        );
+        const matched = shared(toKeys, keysOfColumn(fromD, c.fact.key));
+        if (matched < 2) continue;
         // most of the pointing column's values must be keys of the other list
-        const fromDistinct = new Set(c.values.map((v) => v.toUpperCase().replace(/[^A-Z0-9]/g, '')).filter((v) => v.length >= 2)).size;
-        const pointing = fromDistinct === 0 ? 0 : o.matched / fromDistinct;
-        if (o.matched >= 2 && pointing >= 0.6 && (best === undefined || o.matched > best.shared))
-          best = { c, shared: o.matched, overlap: r2(pointing) };
+        const fromDistinct = distinctOf(c);
+        const pointing = fromDistinct === 0 ? 0 : matched / fromDistinct;
+        if (pointing >= 0.6 && (best === undefined || matched > best.shared)) best = { c, shared: matched, overlap: r2(pointing) };
       }
       if (best === undefined) continue;
       // when both columns are the keys of their lists the two lists are one-to-one; keep that pair once

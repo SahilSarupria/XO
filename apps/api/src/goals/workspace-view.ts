@@ -3,7 +3,7 @@
  * reads them) and every current file, with the folder it came from when that is known, and its text on demand.
  */
 import { dirname } from 'node:path/posix';
-import { groupDatasets, type PlanFile, type PlanWorkspace } from '@xo/understanding';
+import { groupDatasets, ORGANISATION_LIMITS, type PlanFile, type PlanWorkspace } from '@xo/understanding';
 import { documentInputOf } from '../document-fields/input.js';
 import { FsSourceStore } from '../sources/fs-source-store.js';
 import type { SourceRecord } from '../sources/source.js';
@@ -36,15 +36,18 @@ export async function planWorkspace(
   sources?: readonly SourceRecord[],
 ): Promise<PlanWorkspace> {
   const current = sources ?? (await currentSources(w, dc));
-  // lists live in spreadsheets mostly; other documents may hold a table too. Spreadsheets go last so none is left out when a
-  // workspace holds many other files (the reader takes the last 200)
-  const tabular = current.filter((r) => LISTS.has(r.extension));
+  // lists live in spreadsheets mostly; other documents may hold a table too. K17: every spreadsheet up to the organisation model's
+  // bound on lists, the latest 40 other documents, and every file up to its bound on files
+  const tabular = current.filter((r) => LISTS.has(r.extension)).slice(-ORGANISATION_LIMITS.lists);
   const others = current.filter((r) => !LISTS.has(r.extension) && r.extension !== '.eml').slice(-40);
-  const { docs } = await documentsOf(w, dc, [...others, ...tabular.slice(-160)]);
+  const { docs } = await documentsOf(w, dc, [...others, ...tabular], {
+    sources: others.length + tabular.length,
+    tables: Math.max(400, ORGANISATION_LIMITS.lists * 2),
+  });
   const store = new FsSourceStore(workspaceSourcesStore(w, dc));
   const files: PlanFile[] = current
     .filter((r) => r.extension !== '.eml')
-    .slice(-5000)
+    .slice(-ORGANISATION_LIMITS.filesForOwners)
     .map((r) => {
       const folder = folderOf(r);
       return {

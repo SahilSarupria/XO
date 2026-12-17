@@ -119,11 +119,14 @@ export async function documentsOf(
   w: WorkspaceRecord,
   dc: WorkspaceDataConfig,
   sources: readonly SourceRecord[],
+  /** K17: how many of the latest sources are read, and how many tables kept in all (200 and 400 unless the caller needs more). */
+  limits: { readonly sources?: number; readonly tables?: number } = {},
 ): Promise<{ docs: ConstructionDoc[]; text: string }> {
   const store = new FsSourceStore(workspaceSourcesStore(w, dc));
   const docs: ConstructionDoc[] = [];
+  const maxTables = limits.tables ?? 400;
   let text = '';
-  for (const r of sources.slice(-200)) {
+  for (const r of sources.slice(-(limits.sources ?? 200))) {
     if (r.extension === '.eml') continue;
     const bytes = await store.getContent(r.sourceId);
     if (!bytes.ok) continue;
@@ -139,7 +142,7 @@ export async function documentsOf(
       if ((byLayout.get(id)?.records ?? -1) < p.records) byLayout.set(id, { table, records: p.records });
     }
     for (const { table } of [...byLayout.values()].slice(0, 20)) {
-      if (docs.length >= 400) break;
+      if (docs.length >= maxTables) break;
       docs.push({
         sourceId: r.sourceId,
         filename: r.originalFilename,

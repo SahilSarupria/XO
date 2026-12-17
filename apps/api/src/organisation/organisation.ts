@@ -36,7 +36,7 @@ import { planWorkspace, currentSources } from '../goals/workspace-view.js';
 import { executableClaims } from '../learning/learned-corrections.js';
 import { XO_ORGANISATION_PACK } from '../learning/xo-packs.js';
 import { workspaceKnowledgeBase } from '../routes/knowledge-routes.js';
-import type { WorkspaceDataConfig } from '../workspace/workspace-context.js';
+import { workspaceStateStore, type WorkspaceDataConfig } from '../workspace/workspace-context.js';
 import type { WorkspaceRecord } from '../workspace/workspace.js';
 
 export const ORG = {
@@ -243,6 +243,32 @@ export async function guessListNames(deps: GuessDeps, model: OrganisationModel):
 
 const cache = new Map<string, { readonly key: string; readonly model: OrganisationModel }>();
 
+/**
+ * K17: the model is also kept with the workspace's state (sealed when encryption at rest is on), under the same digest, so every
+ * process serving the workspace uses the one derivation: the first to need it derives and writes it, whole, at once; the others
+ * read it. Bump `DERIVATION` when deriving changes, so a model made by earlier code is never served.
+ */
+const DERIVATION = 'organisation-model/2';
+const MODEL_KEY = 'organisation/model.json';
+
+async function sharedModel(w: WorkspaceRecord, dc: WorkspaceDataConfig, key: string): Promise<OrganisationModel | undefined> {
+  const got = await workspaceStateStore(w, dc).get(MODEL_KEY);
+  if (!got.ok) return undefined;
+  try {
+    const p = JSON.parse(new TextDecoder().decode(got.value)) as { derivation?: unknown; key?: unknown; model?: OrganisationModel };
+    return p.derivation === DERIVATION && p.key === key && p.model !== undefined ? p.model : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+async function shareModel(w: WorkspaceRecord, dc: WorkspaceDataConfig, key: string, model: OrganisationModel): Promise<void> {
+  // a cache: a write that fails leaves the next process to derive it again, nothing worse
+  await workspaceStateStore(w, dc)
+    .replace(MODEL_KEY, JSON.stringify({ derivation: DERIVATION, key, model }), { contentType: 'application/json' })
+    .catch(() => undefined);
+}
+
 export interface OrganisationView {
   readonly model: OrganisationModel;
   readonly statements: readonly OrgStatement[];
@@ -250,7 +276,7 @@ export interface OrganisationView {
 
 /**
  * The workspace's organisation model. Derived again only when its documents, what it said, its guesses, its members or the day
- * change (the model is kept per workspace in memory, by a digest of those).
+ * change (the model is kept by a digest of those: in memory, and K17 with the workspace for every process).
  */
 export async function workspaceOrganisation(
   w: WorkspaceRecord,
@@ -275,6 +301,11 @@ export async function workspaceOrganisation(
     .digest('hex');
   const hit = cache.get(w.workspaceId);
   if (hit !== undefined && hit.key === key) return { model: hit.model, statements };
+  const shared = await sharedModel(w, dataConfig, key);
+  if (shared !== undefined) {
+    cache.set(w.workspaceId, { key, model: shared });
+    return { model: shared, statements };
+  }
   const ws = opts.ws ?? (await planWorkspace(w, dataConfig, sources));
   const model = await deriveOrganisation({
     datasets: ws.datasets,
@@ -284,6 +315,7 @@ export async function workspaceOrganisation(
     knowledge: knowledgeOf(statements, guesses),
   });
   cache.set(w.workspaceId, { key, model });
+  await shareModel(w, dataConfig, key, model);
   return { model, statements };
 }
 

@@ -40,6 +40,9 @@ function decodeRecord(bytes: Uint8Array): SourceRecord | undefined {
  * field recorded onto each `SourceRecord` for the caller's own
  * bookkeeping/response shape.
  */
+/** Records read at once when listing. */
+const LIST_READ_AHEAD = 64;
+
 export class FsSourceStore implements SourceStore {
   constructor(private readonly store: BlobStore) {}
 
@@ -121,13 +124,16 @@ export class FsSourceStore implements SourceStore {
       return err(listed.error);
     }
 
+    // K17: read a few dozen records at a time (a workspace of 50,000 files is listed in seconds, not one read after another)
+    const keys = listed.value.filter((key) => key.endsWith('/metadata.json'));
     const records: SourceRecord[] = [];
-    for (const key of listed.value) {
-      if (!key.endsWith('/metadata.json')) continue;
-      const raw = await this.store.get(key);
-      if (!raw.ok) continue;
-      const record = decodeRecord(raw.value);
-      if (record !== undefined) records.push(record);
+    for (let i = 0; i < keys.length; i += LIST_READ_AHEAD) {
+      const read = await Promise.all(keys.slice(i, i + LIST_READ_AHEAD).map((key) => this.store.get(key)));
+      for (const raw of read) {
+        if (!raw.ok) continue;
+        const record = decodeRecord(raw.value);
+        if (record !== undefined) records.push(record);
+      }
     }
     records.sort((a, b) => a.createdAt.localeCompare(b.createdAt));
     return ok(records);

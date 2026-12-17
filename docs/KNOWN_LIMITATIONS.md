@@ -318,6 +318,7 @@ Each item names the workstream that owns the fix. None is fixed by UW-0 except w
        Constructed definitions are serialised in one process (no cross-process leases yet); compiled and constructed definitions
        keep separate records and routes; Studio does not yet show constructed approvals and procedures.
 - [K17] **Construction** reads every distinct table of each document (up to 20 per document, 400 in all), from up to the last 200 sources.
+  The organisation model reads more: every spreadsheet up to 500, and up to 1,000 tables.
   - Datasets are layouts at least 80% alike. A header variant that adds a few columns stays in its dataset; one that renames the
     key or amount columns becomes a separate dataset (checked on synthetic layouts only; real header variation is the blind test).
   - Points the data cannot settle are warnings that must be acknowledged before approval: amounts chosen by name only (columns
@@ -363,7 +364,6 @@ Each item names the workstream that owns the fix. None is fixed by UW-0 except w
     price, total, fee and the like). A column of codes is told from a column of quantities only by its values.
   - A kind of document is told by its top folder and the words its file names share, never by what its files say.
   - A folder is a kind only when it holds at least three files and there are fewer folders than a third of the files.
-  - At most 24 lists are modelled. Owners are measured on the first 500 rows of a list and for kinds of up to 3,000 files.
 - [K18] Inside and outside parties are told by email domain against the members' own; with no member address, the organisation's own domain is inferred from where it lists its own people (staff lists, "assigned to", "owner" columns, a domain spread across lists), public mail services mark private individuals, and a list without addresses is told by its name (27 of 28 on the labelled set in `packages/understanding/test/parties.test.ts`). A list named for nobody in particular, with no addresses, stays unknown.
 - [K3] **Questions.** "No key" and "same things" can be answered only through the API, not in Studio.
 - [K8] **Learning words.**
@@ -372,7 +372,14 @@ Each item names the workstream that owns the fix. None is fixed by UW-0 except w
   - A word taught wrongly is forgotten in _What XO knows_. It is never corrected on its own.
 - [E12] **The model's guesses** are asked once per layout, at most eight lists per call. They are tested with a scripted provider only.
   A guess is never knowledge: it stays a question until a person confirms it.
-- [K17] **The cache.** The model is kept in memory per workspace. A multi-process deployment derives it once per process.
+- [K17] **Size.** Up to 500 lists are modelled; owners are measured on every record (up to 200,000) and for kinds of any size (up to
+  200,000 files). 100 lists and 50,000 files are modelled in about 15 s (`packages/understanding/test/organisation-scale.test.ts`,
+  every test run) and in about 40 s through the API (`apps/api/test/organisation-scale.test.ts`, run with `XO_SCALE_TESTS=1`), most
+  of it listing the workspace's sources, which the file store reads one record file each.
+- [K17] **The cache.** The model is kept with the workspace's state under the digest of what it was derived from (sealed when
+  encryption at rest is on), and in memory per process: one process derives it and every other reads it. Two processes needing a
+  new model at the same moment both derive it (the same model; the last write stands). Reading it still lists the workspace's
+  sources to check the digest (about 25 s for 50,000 files).
 - [E4] **Validation.** Data is synthetic only. Nothing here is production-validated.
 
 ## The capability registry and declared integrations (ADR 0092)

@@ -37,7 +37,7 @@ import type { WorkspaceRecord, WorkspaceStore } from '../workspace/workspace.js'
 import { generateDefinition, parseGoal } from './pre-execution-routes.js';
 import { planMembers } from '../goals/members.js';
 import { workspaceOrganisation } from '../organisation/organisation.js';
-import type { PlanMember } from '@xo/understanding';
+import type { OrganisationModel, PlanMember } from '@xo/understanding';
 
 const TEXT_EXTENSIONS = new Set(['.md', '.txt']);
 
@@ -66,6 +66,8 @@ export async function businessMapOf(
   workspace: WorkspaceRecord,
   dataConfig: WorkspaceDataConfig,
   members?: readonly PlanMember[],
+  /** K17: the organisation model the caller already has (so the workspace's sources are not listed again for it). */
+  known?: { readonly organisation?: OrganisationModel },
 ): Promise<BusinessMap> {
   const connections = (await new FsSourceConnectionStore(workspace, dataConfig).list()).filter((c) => c.retiredAt === undefined);
   const data: DataInput[] = [];
@@ -115,10 +117,12 @@ export async function businessMapOf(
     });
   }
   processes.sort((a, b) => a.sourceId.localeCompare(b.sourceId));
-  const organisation = await workspaceOrganisation(workspace, dataConfig, members !== undefined ? { members } : {}).then(
-    (v) => v.model,
-    () => undefined,
-  );
+  const organisation =
+    known?.organisation ??
+    (await workspaceOrganisation(workspace, dataConfig, members !== undefined ? { members } : {}).then(
+      (v) => v.model,
+      () => undefined,
+    ));
   return buildBusinessMap({
     processes,
     data,
