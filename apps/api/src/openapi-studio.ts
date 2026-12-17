@@ -497,9 +497,46 @@ export const studioPaths = {
       'x-xo-permission': 'read',
       parameters: [WS, pathParam('packageId')],
       responses: {
-        '200': ok('Library item plus components, signatures, benchmarks, runs, installable'),
+        '200': ok('Library item plus components, signatures, benchmarks, runs, installable, onYourModel, suiteRunning'),
         ...standard(['404', ok('Unknown package, or workspace not accessible')]),
       },
+    },
+  },
+  '/workspaces/{workspaceId}/library/packages/{packageId}/suite-runs': {
+    get: {
+      summary: 'This XO’s test suite runs on this workspace’s model, newest first, without the answers (X3)',
+      'x-xo-permission': 'read',
+      parameters: [WS, pathParam('packageId')],
+      responses: {
+        '200': ok(
+          '{ runs: [{ runId, status, startedAt, finishedAt, model, progress, complete, scored, withXo, alone, reproduced, why }] }',
+        ),
+        ...standard(['404', ok('Unknown package')]),
+      },
+    },
+    post: {
+      summary: 'Run this XO’s own test suite on the workspace’s model, with the XO and without it, before installing it (X3)',
+      description:
+        'Body `{ model? }`: one of the workspace’s selected models (`{ provider, model }`); its first reachable one when left out. Each task (at most `XO_SUITE_MAX_TASKS`, default 40, chosen the same way every time) is asked twice at temperature 0 through the governed path: alone, and with what the XO gives a model for it (its safety rules before and after). Answers are scored against the suite’s expected answers without a model. A task whose own words are in what the XO gave the model, or whose model call failed, is not scored and is listed with the reason. The run goes on in the background (202); a rerun on the same model and tasks says which answers it reproduced. 412 when no model is reachable, the XO cannot be opened, or its suite has no runnable task; 409 while a run of it is going.',
+      'x-xo-permission': 'author',
+      parameters: [WS, pathParam('packageId')],
+      requestBody: body(obj({ model: obj({ provider: str, model: str }, ['provider', 'model']) })),
+      responses: {
+        '202': ok('{ run, note }'),
+        '400': R_400,
+        '403': R_403,
+        '409': ok('A run of this XO’s suite is going'),
+        '412': R_412,
+        ...standard(['404', ok('Unknown package')]),
+      },
+    },
+  },
+  '/workspaces/{workspaceId}/library/packages/{packageId}/suite-runs/{runId}': {
+    get: {
+      summary: 'One test suite run: every task, both answers and whether each was right, the scores, and what a rerun reproduced (X3)',
+      'x-xo-permission': 'read',
+      parameters: [WS, pathParam('packageId'), pathParam('runId')],
+      responses: { '200': ok('{ run }'), ...standard(['404', ok('Unknown package or run')]) },
     },
   },
   '/workspaces/{workspaceId}/library/installs': {
@@ -567,7 +604,11 @@ export const studioPaths = {
       'x-xo-permission': 'read',
       parameters: [WS],
       requestBody: body(obj({ packageId: str }, ['packageId'])),
-      responses: { '200': ok('{ package, installed, workflows, note }'), '400': R_400, ...standard(['404', ok('Unknown package')]) },
+      responses: {
+        '200': ok('{ package, installed, workflows, onYourModel, note }'),
+        '400': R_400,
+        ...standard(['404', ok('Unknown package')]),
+      },
     },
   },
   '/workspaces/{workspaceId}/library/installs/{name}/{version}': {

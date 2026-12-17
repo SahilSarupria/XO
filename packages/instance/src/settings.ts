@@ -933,6 +933,14 @@ export const SETTINGS: readonly SettingSpec[] = [
       'ADR 0094: lets XO call applications and integrations on private addresses (this machine, this network), plain HTTP included, for trying them out. Development only: refused in production.',
   },
   {
+    name: 'XO_SUITE_MAX_TASKS',
+    group: 'models',
+    kind: int(1, 200),
+    defaultText: '40',
+    description:
+      "X3: tasks of an XO's test suite asked in one run on the workspace's model (each is asked twice: with the XO and without it). A longer suite is sampled the same way every time, a task from each category in turn.",
+  },
+  {
     name: 'XO_TOKEN_VAULT_RETENTION_DAYS',
     group: 'models',
     kind: int(1, 3650),

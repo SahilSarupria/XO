@@ -22,7 +22,14 @@ const sampleMetadata: XoMetadata = {
 };
 
 export function buildFixtureBundle(
-  overrides: { readonly name?: string; readonly version?: string; readonly creatorDid?: string; readonly knowledgeGraph?: object } = {},
+  overrides: {
+    readonly name?: string;
+    readonly version?: string;
+    readonly creatorDid?: string;
+    readonly knowledgeGraph?: object;
+    /** X3: the package's own test suite (empty by default). */
+    readonly benchmarkSuite?: object;
+  } = {},
 ): PackageBundle {
   const name = overrides.name ?? 'xo_api_test_fixture';
   const version = overrides.version ?? '1.0.0';
@@ -39,7 +46,9 @@ export function buildFixtureBundle(
     .addComponent({
       kind: 'benchmark_suite',
       path: 'evaluation/benchmark_suite.json',
-      data: new TextEncoder().encode('{"categories":[]}'),
+      data: new TextEncoder().encode(
+        overrides.benchmarkSuite !== undefined ? JSON.stringify(overrides.benchmarkSuite) : '{"categories":[]}',
+      ),
       required: true,
     });
   if (overrides.knowledgeGraph !== undefined) {

@@ -36,6 +36,16 @@ export interface FakeLibraryItem {
   overallScore: number | null;
   byCategory: Record<string, number>;
   installable: boolean;
+  /** X3: its own tests, each with whether the model gets it right alone and with the XO; absent: a suite with nothing to run. */
+  suite?: Array<{ id: string; category: string; alone: boolean; withXo: boolean }>;
+}
+/** X3: a run of an XO's tests; it finishes on the second look, the way a background run would. */
+interface FakeSuiteRun {
+  packageId: string;
+  runId: string;
+  startedAt: string;
+  looks: number;
+  tasks: Array<{ id: string; category: string; alone: boolean; withXo: boolean }>;
 }
 interface FakeChat {
   threadId: string;
@@ -141,6 +151,7 @@ export class StudioFake {
   staleNextSettingsWrite = false;
   notifications: Array<{ seq: number; at: string; kind: string; event: string; read: boolean }> = [];
   library: FakeLibraryItem[] = [];
+  suiteRuns: FakeSuiteRun[] = [];
   installs: Array<{ name: string; version: string }> = [];
   chats: FakeChat[] = [];
   /** UW-2: workflow summaries keyed by the conversation they were created from. */
@@ -592,6 +603,43 @@ export class StudioFake {
         catalog: 'workspace',
       });
     }
+    if ((m = rest.match(/^\/library\/packages\/([^/]+)\/suite-runs(?:\/([^/]+))?$/))) {
+      const id = decodeURIComponent(m[1]!);
+      const item = this.library.find((i) => i.id === id);
+      if (method === 'POST' && m[2] === undefined) {
+        const d = deny('author', 'run an XO’s test suite on the workspace’s model');
+        if (d) return d;
+        if (item === undefined) return err(404, 'XO_NOT_FOUND', 'package not found');
+        if (item.suite === undefined || item.suite.length === 0)
+          return err(412, 'XO_PRECONDITION_FAILED', 'this XO’s test suite has no task with an expected answer that XO can run');
+        const going = this.suiteRuns.find((r) => r.packageId === id && r.looks < 1);
+        if (going !== undefined)
+          return err(409, 'XO_ALREADY_EXISTS', 'a run of this XO’s test suite is already going; wait for it to finish');
+        const run: FakeSuiteRun = {
+          packageId: id,
+          runId: `sr_${String(++this.n).padStart(24, '0')}`,
+          startedAt: new Date(Date.UTC(2026, 11, 1, 9, this.suiteRuns.length)).toISOString(),
+          looks: 0,
+          tasks: item.suite.map((t) => ({ ...t })),
+        };
+        this.suiteRuns.push(run);
+        return reply(202, { run: this.suiteSummary(run), note: `asking ${run.tasks.length} tasks twice` });
+      }
+      if (item === undefined) return err(404, 'XO_NOT_FOUND', 'package not found');
+      if (method === 'GET' && m[2] === undefined)
+        return reply(200, {
+          runs: this.suiteRuns
+            .filter((r) => r.packageId === id)
+            .reverse()
+            .map((r) => this.suiteSummary(r)),
+        });
+      if (method === 'GET') {
+        const run = this.suiteRuns.find((r) => r.packageId === id && r.runId === m![2]);
+        if (run === undefined) return err(404, 'XO_NOT_FOUND', 'this test suite run');
+        run.looks++;
+        return reply(200, { run: this.suiteRun(run) });
+      }
+    }
     if (method === 'GET' && (m = rest.match(/^\/library\/packages\/([^/]+)$/))) {
       const item = this.library.find((i) => i.id === decodeURIComponent(m![1]!));
       if (item === undefined) return err(404, 'XO_NOT_FOUND', 'package not found');
@@ -606,6 +654,10 @@ export class StudioFake {
         },
         signatures: item.signed ? [{ signerDid: 'did:xo:signer', role: 'creator' }] : [],
         installable: item.installable,
+        suiteRunning: (() => {
+          const going = this.suiteRuns.find((r) => r.packageId === item.id && r.looks < 1);
+          return going === undefined ? null : this.suiteSummary(going);
+        })(),
       });
     }
     if (method === 'GET' && rest === '/library/installs') return reply(200, { installs: this.installs });
@@ -1174,6 +1226,76 @@ export class StudioFake {
         overallScore: i.overallScore,
         independentlyVerified: false,
       },
+      onYourModel: (() => {
+        const done = this.suiteRuns.filter((r) => r.packageId === i.id && r.looks >= 1);
+        return done.length === 0 ? null : this.suiteSummary(done[done.length - 1]!);
+      })(),
+    };
+  }
+  private suiteScores(run: FakeSuiteRun) {
+    const of = run.tasks.length;
+    const pc = (n: number) => Math.round((n / of) * 1000) / 10;
+    const alone = run.tasks.filter((t) => t.alone).length;
+    const withXo = run.tasks.filter((t) => t.withXo).length;
+    return { scored: of, alone: { correct: alone, percent: pc(alone) }, withXo: { correct: withXo, percent: pc(withXo) } };
+  }
+  private suiteSummary(run: FakeSuiteRun) {
+    const finished = run.looks >= 1;
+    const s = this.suiteScores(run);
+    const earlier = this.suiteRuns.filter((r) => r.packageId === run.packageId && r.runId < run.runId && r.looks >= 1);
+    return {
+      runId: run.runId,
+      status: finished ? 'finished' : 'running',
+      startedAt: run.startedAt,
+      finishedAt: finished ? run.startedAt : null,
+      model: 'ollama/m',
+      progress: { done: finished ? run.tasks.length : 0, of: run.tasks.length },
+      complete: finished,
+      scored: finished ? s.scored : 0,
+      withXo: finished ? s.withXo.percent : null,
+      alone: finished ? s.alone.percent : null,
+      reproduced: finished && earlier.length > 0 ? { sameAnswers: run.tasks.length * 2, of: run.tasks.length * 2, sameScores: true } : null,
+      why: null,
+    };
+  }
+  private suiteRun(run: FakeSuiteRun) {
+    const finished = run.looks >= 1;
+    const arm = (right: boolean) => ({ asked: 'd', correct: right, answer: right ? 'yes' : 'no', answerDigest: right ? 'y' : 'n' });
+    const byCategory: Record<string, { scored: number; alone: number; withXo: number }> = {};
+    for (const t of run.tasks) {
+      const c = (byCategory[t.category] ??= { scored: 0, alone: 0, withXo: 0 });
+      c.scored++;
+      if (t.alone) c.alone++;
+      if (t.withXo) c.withXo++;
+    }
+    const s = this.suiteScores(run);
+    return {
+      runId: run.runId,
+      packageId: run.packageId,
+      package: { name: 'x', version: '1.0.0' },
+      suite: {
+        name: 'its tests',
+        digest: 'd',
+        methodology: null,
+        tasks: run.tasks.length,
+        asked: run.tasks.length,
+        unusable: 0,
+        taskIds: run.tasks.map((t) => t.id),
+      },
+      model: { provider: 'ollama', model: 'm', family: 'generic', reach: 'plain' },
+      by: 'owner',
+      startedAt: run.startedAt,
+      heartbeatAt: run.startedAt,
+      status: finished ? 'finished' : 'running',
+      progress: { done: finished ? run.tasks.length : 0, of: run.tasks.length },
+      results: finished ? run.tasks.map((t) => ({ id: t.id, category: t.category, alone: arm(t.alone), withXo: arm(t.withXo) })) : [],
+      ...(finished
+        ? {
+            finishedAt: run.startedAt,
+            scores: { ...s, byCategory, notScored: [] },
+            answeredBy: ['ollama/m'],
+          }
+        : {}),
     };
   }
   /** A stand-in for the platform's analysis with the same rules (one manual trigger, supported kinds only, capabilities name a compilation, a branch follows a capability). The real behaviour is checked by the contract test. */

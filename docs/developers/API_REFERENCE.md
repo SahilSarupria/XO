@@ -6,7 +6,7 @@ Every path is under `/v1` and takes an API key as a bearer token (`Authorization
 `{ "error": { "code", "message" } }` with its HTTP status. The machine-readable document is `GET /openapi.json`; the clients in
 `sdks/` have one method per operation, named as in the tables (TypeScript, then Python).
 
-578 operations in 106 areas.
+581 operations in 106 areas.
 
 ## agent
 
@@ -599,6 +599,9 @@ Every path is under `/v1` and takes an API key as a bearer token (`Authorization
 | `DELETE /workspaces/{workspaceId}/library/installs/{name}/{version}` | Uninstall a package | `deleteWorkspacesLibraryInstalls` / `delete_workspaces_library_installs` |
 | `GET /workspaces/{workspaceId}/library/packages/{packageId}` | Package inspector: manifest summary, components, signers, benchmark runs and per-category scores | `getWorkspacesLibraryPackages` / `get_workspaces_library_packages` |
 | `GET /workspaces/{workspaceId}/library/packages/{packageId}/signing` | Whether a package carries its author’s and a different reviewer’s signatures under this workspace’s keys, now (X12) | `listWorkspacesLibraryPackagesSigning` / `list_workspaces_library_packages_signing` |
+| `GET /workspaces/{workspaceId}/library/packages/{packageId}/suite-runs` | This XO’s test suite runs on this workspace’s model, newest first, without the answers (X3) | `listWorkspacesLibraryPackagesSuiteRuns` / `list_workspaces_library_packages_suite_runs` |
+| `POST /workspaces/{workspaceId}/library/packages/{packageId}/suite-runs` | Run this XO’s own test suite on the workspace’s model, with the XO and without it, before installing it (X3) | `postWorkspacesLibraryPackagesSuiteRuns` / `post_workspaces_library_packages_suite_runs` |
+| `GET /workspaces/{workspaceId}/library/packages/{packageId}/suite-runs/{runId}` | One test suite run: every task, both answers and whether each was right, the scores, and what a rerun reproduced (X3) | `getWorkspacesLibraryPackagesSuiteRuns` / `get_workspaces_library_packages_suite_runs` |
 
 ## matching-runs
 

@@ -43,10 +43,15 @@ const FAMILY: Readonly<Record<string, ModelFamily>> = {
   gemini: 'gemini',
 };
 
+/** The model family a provider's models are, as packages declare what each family consumes. */
+export function familyOfProvider(provider: string): ModelFamily {
+  return FAMILY[provider] ?? 'generic';
+}
+
 /** The model family the workspace's chosen model is, as packages declare what each family consumes. */
 export async function workspaceFamily(deps: Pick<GovernedDeps, 'workspace' | 'dataConfig'>): Promise<ModelFamily> {
   const settings = await new FsSettingsStore(workspaceStateStore(deps.workspace, deps.dataConfig), deps.workspace.workspaceId).get();
-  return FAMILY[settings.model.primary?.provider ?? ''] ?? 'generic';
+  return familyOfProvider(settings.model.primary?.provider ?? '');
 }
 
 const layers = new Map<string, { layer: CapabilityLayer; consumed: readonly string[] }>();

@@ -1,5 +1,6 @@
 import type { BlobStore } from '@xo/storage';
-import { ErrorCode } from '@xo/errors';
+import { ErrorCode, XoError } from '@xo/errors';
+import { unpackArchive, type PackageBundle } from '@xo/package-sdk';
 import type { BenchmarkRun } from '@xo/registry-core';
 
 /** Raw `.xo` archives, keyed by package id (the manifest's merkle root). Written by registry publish, read by install. */
@@ -17,6 +18,24 @@ export async function loadArchive(store: BlobStore, packageId: string): Promise<
     throw raw.error;
   }
   return raw.value;
+}
+
+/** The retained archive of a registry package, unpacked and matched against the registry's id for it. */
+export async function retainedBundle(store: BlobStore, packageId: string): Promise<PackageBundle> {
+  const bytes = await loadArchive(store, packageId);
+  if (bytes === undefined) {
+    throw new XoError(
+      ErrorCode.PRECONDITION_FAILED,
+      'the original package archive was not retained for this package (it was published before archives were kept); re-publish it to make it installable',
+    );
+  }
+  const bundle = await unpackArchive(bytes);
+  if (!bundle.ok) throw bundle.error;
+  // Defense in depth: what we are about to use must be exactly what the registry vouches for.
+  if (bundle.value.manifest.merkleRoot !== packageId) {
+    throw new XoError(ErrorCode.CRYPTO_HASH_MISMATCH, 'the retained archive does not match the registry record for this package id');
+  }
+  return bundle.value;
 }
 
 /** Who published each package into this workspace (the registry records the creator DID, not the publishing identity). */

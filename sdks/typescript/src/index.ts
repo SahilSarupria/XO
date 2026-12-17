@@ -2086,6 +2086,21 @@ export class XoClient {
     return this.request<T>('GET', `/workspaces/${encodeURIComponent(workspaceId)}/library/packages/${encodeURIComponent(packageId)}/signing`, query);
   }
 
+  /** GET /workspaces/{workspaceId}/library/packages/{packageId}/suite-runs — This XO’s test suite runs on this workspace’s model, newest first, without the answers (X3) */
+  listWorkspacesLibraryPackagesSuiteRuns<T = unknown>(workspaceId: string, packageId: string, query?: Query): Promise<T> {
+    return this.request<T>('GET', `/workspaces/${encodeURIComponent(workspaceId)}/library/packages/${encodeURIComponent(packageId)}/suite-runs`, query);
+  }
+
+  /** POST /workspaces/{workspaceId}/library/packages/{packageId}/suite-runs — Run this XO’s own test suite on the workspace’s model, with the XO and without it, before installing it (X3) */
+  postWorkspacesLibraryPackagesSuiteRuns<T = unknown>(workspaceId: string, packageId: string, query?: Query, body?: unknown): Promise<T> {
+    return this.request<T>('POST', `/workspaces/${encodeURIComponent(workspaceId)}/library/packages/${encodeURIComponent(packageId)}/suite-runs`, query, body);
+  }
+
+  /** GET /workspaces/{workspaceId}/library/packages/{packageId}/suite-runs/{runId} — One test suite run: every task, both answers and whether each was right, the scores, and what a rerun reproduced (X3) */
+  getWorkspacesLibraryPackagesSuiteRuns<T = unknown>(workspaceId: string, packageId: string, runId: string, query?: Query): Promise<T> {
+    return this.request<T>('GET', `/workspaces/${encodeURIComponent(workspaceId)}/library/packages/${encodeURIComponent(packageId)}/suite-runs/${encodeURIComponent(runId)}`, query);
+  }
+
   /** GET /workspaces/{workspaceId}/matching-runs — The workspace's shadow matching runs, newest first (G-8b) */
   listWorkspacesMatchingRuns<T = unknown>(workspaceId: string, query?: Query): Promise<T> {
     return this.request<T>('GET', `/workspaces/${encodeURIComponent(workspaceId)}/matching-runs`, query);

@@ -1677,6 +1677,18 @@ class XoClient:
         """GET /workspaces/{workspaceId}/library/packages/{packageId}/signing — Whether a package carries its author’s and a different reviewer’s signatures under this workspace’s keys, now (X12)"""
         return self.request("GET", "/workspaces/%s/library/packages/%s/signing" % (urllib.parse.quote(workspace_id, safe=""), urllib.parse.quote(package_id, safe="")), query)
 
+    def list_workspaces_library_packages_suite_runs(self, workspace_id: str, package_id: str, query: Optional[Mapping[str, Any]] = None) -> Any:
+        """GET /workspaces/{workspaceId}/library/packages/{packageId}/suite-runs — This XO’s test suite runs on this workspace’s model, newest first, without the answers (X3)"""
+        return self.request("GET", "/workspaces/%s/library/packages/%s/suite-runs" % (urllib.parse.quote(workspace_id, safe=""), urllib.parse.quote(package_id, safe="")), query)
+
+    def post_workspaces_library_packages_suite_runs(self, workspace_id: str, package_id: str, query: Optional[Mapping[str, Any]] = None, body: Any = None) -> Any:
+        """POST /workspaces/{workspaceId}/library/packages/{packageId}/suite-runs — Run this XO’s own test suite on the workspace’s model, with the XO and without it, before installing it (X3)"""
+        return self.request("POST", "/workspaces/%s/library/packages/%s/suite-runs" % (urllib.parse.quote(workspace_id, safe=""), urllib.parse.quote(package_id, safe="")), query, body)
+
+    def get_workspaces_library_packages_suite_runs(self, workspace_id: str, package_id: str, run_id: str, query: Optional[Mapping[str, Any]] = None) -> Any:
+        """GET /workspaces/{workspaceId}/library/packages/{packageId}/suite-runs/{runId} — One test suite run: every task, both answers and whether each was right, the scores, and what a rerun reproduced (X3)"""
+        return self.request("GET", "/workspaces/%s/library/packages/%s/suite-runs/%s" % (urllib.parse.quote(workspace_id, safe=""), urllib.parse.quote(package_id, safe=""), urllib.parse.quote(run_id, safe="")), query)
+
     def list_workspaces_matching_runs(self, workspace_id: str, query: Optional[Mapping[str, Any]] = None) -> Any:
         """GET /workspaces/{workspaceId}/matching-runs — The workspace's shadow matching runs, newest first (G-8b)"""
         return self.request("GET", "/workspaces/%s/matching-runs" % (urllib.parse.quote(workspace_id, safe=""),), query)

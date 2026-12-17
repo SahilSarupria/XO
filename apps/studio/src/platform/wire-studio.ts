@@ -9,6 +9,7 @@
  */
 import { arr, bool, num, obj, optStr, str, strArr, WORKSPACE_ROLES, WireParseError, type WorkspaceRole } from './wire';
 import { parseAskReply, type AskAnswer } from './wire-ask';
+import { parseOptionalSuiteRunSummary, type SuiteRunSummary } from './wire-suite';
 
 type Json = Record<string, unknown>;
 const role = (v: unknown, path: string): WorkspaceRole => {
@@ -440,6 +441,8 @@ export interface LibraryItem {
   readonly installed: boolean;
   readonly madeByMe: boolean;
   readonly trust: LibraryTrust;
+  /** X3: the newest finished run of its own tests on this workspace's model (with it, and the model alone). */
+  readonly onYourModel: SuiteRunSummary | null;
 }
 export function parseLibraryItem(v: unknown, path = 'item'): LibraryItem {
   const o = obj(v, path);
@@ -465,6 +468,7 @@ export function parseLibraryItem(v: unknown, path = 'item'): LibraryItem {
       overallScore: t['overallScore'] === null ? null : num(t['overallScore'], `${path}.trust.overallScore`),
       independentlyVerified: literalFalse(t['independentlyVerified'], `${path}.trust.independentlyVerified`),
     },
+    onYourModel: parseOptionalSuiteRunSummary(o['onYourModel'], `${path}.onYourModel`),
   };
 }
 export interface LibraryList {
@@ -484,6 +488,8 @@ export interface LibraryDetail extends LibraryItem {
   readonly runs: number;
   readonly signers: readonly string[];
   readonly installable: boolean;
+  /** A run of its tests going now. */
+  readonly suiteRunning: SuiteRunSummary | null;
 }
 export function parseLibraryDetail(v: unknown): LibraryDetail {
   const o = obj(v, 'body');
@@ -495,6 +501,7 @@ export function parseLibraryDetail(v: unknown): LibraryDetail {
     runs: num(b['runs'], 'benchmarks.runs'),
     signers: list(o['signatures'], 'signatures', (s, p) => str(obj(s, p)['signerDid'], `${p}.signerDid`)),
     installable: bool(o['installable'], 'installable'),
+    suiteRunning: parseOptionalSuiteRunSummary(o['suiteRunning'], 'suiteRunning'),
   };
 }
 export interface Install {

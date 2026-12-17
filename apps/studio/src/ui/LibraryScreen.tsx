@@ -7,6 +7,7 @@ import type { Workspace } from '../platform/wire';
 import type { LibraryDetail, LibraryItem } from '../platform/wire-studio';
 import { Badge, Button, EmptyState, loadedValue, ProblemNotice, Skeleton, useLoad } from './primitives';
 import { useSession } from './session';
+import { SuiteOnYourModel } from './SuiteOnYourModel';
 
 const FILTERS = ['All', 'Installed', 'Made by me'] as const;
 type Filter = (typeof FILTERS)[number];
@@ -25,6 +26,7 @@ const swatch = (name: string): string => SWATCHES[[...name].reduce((n, c) => n +
  *    signed package is NEVER shown as verified.
  *  - A score is the mean of the latest benchmark run in each category. Runs do not record who ran them, so a score is
  *    never shown as independently verified.
+ *  - X3: "On your model" is XO's own measurement: the XO's tests run here on this workspace's model, with it and without it.
  */
 export function LibraryScreen(props: {
   workspace: Workspace;
@@ -166,6 +168,12 @@ export function LibraryScreen(props: {
                   ? `Benchmark score ${item.trust.overallScore ?? '—'} — recorded by the publisher, not independently verified`
                   : 'No benchmark runs recorded'}
               </li>
+              {item.onYourModel !== null ? (
+                <li>
+                  On your model: {item.onYourModel.withXo ?? '—'}% with it, {item.onYourModel.alone ?? '—'}% alone (
+                  {item.onYourModel.scored} {item.onYourModel.scored === 1 ? 'task' : 'tasks'})
+                </li>
+              ) : null}
             </ul>
             <button
               type="button"
@@ -176,7 +184,16 @@ export function LibraryScreen(props: {
             >
               {open === item.id ? 'Hide details' : 'Details'}
             </button>
-            {open === item.id ? <PackageDetails workspaceId={ws} id={item.id} /> : null}
+            {open === item.id ? (
+              <PackageDetails
+                workspaceId={ws}
+                id={item.id}
+                name={item.name}
+                canRun={canInstall}
+                cannotRunWhy={canInstall ? undefined : whyNot(props.workspace.role, 'author', 'running an XO’s tests on your model')}
+                onTested={library.reload}
+              />
+            ) : null}
             {problems[item.id] !== undefined ? <ProblemNotice problem={problems[item.id]!} /> : null}
             <div className="xo-card-foot">
               {item.installed ? <Badge tone="success">Installed</Badge> : <span className="muted small">In your registry</span>}
@@ -221,14 +238,22 @@ export function LibraryScreen(props: {
       ) : null}
       <p className="muted small">
         This library is this workspace&apos;s own registry: there is no public catalog, price or rating. A signature entry is shown as
-        present, never as verified, because XO cannot check who signed a package. A score comes from benchmark runs the publisher recorded;
-        XO does not record who ran them.
+        present, never as verified, because XO cannot check who signed a package. A benchmark score comes from runs the publisher recorded;
+        XO does not record who ran them. “On your model” is different: XO ran the XO’s own tests on this workspace’s model itself, with the
+        XO and without it.
       </p>
     </section>
   );
 }
 
-function PackageDetails(props: { workspaceId: string; id: string }) {
+function PackageDetails(props: {
+  workspaceId: string;
+  id: string;
+  name: string;
+  canRun: boolean;
+  cannotRunWhy: string | undefined;
+  onTested: () => void;
+}) {
   const { client } = useSession();
   const detail = useLoad(() => client.getLibraryPackage(props.workspaceId, props.id), [client, props.workspaceId, props.id]);
   const d: LibraryDetail | undefined = loadedValue(detail.state);
@@ -256,6 +281,19 @@ function PackageDetails(props: { workspaceId: string; id: string }) {
               ? 'No signature entries.'
               : `Signature entries from ${d.signers.length} ${d.signers.length === 1 ? 'signer' : 'signers'} are present but not checked.`}
           </p>
+          <SuiteOnYourModel
+            workspaceId={props.workspaceId}
+            packageId={props.id}
+            packageName={props.name}
+            latest={d.onYourModel}
+            running={d.suiteRunning}
+            canRun={props.canRun && d.installable}
+            cannotRunWhy={props.cannotRunWhy ?? (d.installable ? undefined : 'The original package file was not kept for this XO')}
+            onFinished={() => {
+              detail.reload();
+              props.onTested();
+            }}
+          />
           {d.installable ? null : (
             <p className="notice notice-warning small">
               The original package file was not kept for this XO, so it cannot be installed from here. Publish it again to make it

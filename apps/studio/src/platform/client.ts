@@ -24,6 +24,7 @@ import {
   type DestinationView,
 } from './wire-constructed';
 import { parseOrganisation, type OrganisationAnswer, type OrganisationView } from './wire-organisation';
+import { parseSuiteRunDetail, parseSuiteRunList, parseSuiteRunStarted, type SuiteRunDetail, type SuiteRunSummary } from './wire-suite';
 import {
   parseCapabilities,
   parseCheck,
@@ -920,6 +921,16 @@ export class XoClient {
   }
   getLibraryPackage(ws: string, packageId: string): Promise<Result<LibraryDetail>> {
     return this.call('GET', `/workspaces/${enc(ws)}/library/packages/${enc(packageId)}`, parseLibraryDetail);
+  }
+  /** X3: run the XO's own tests on the workspace's model, with it and without it (it goes on in the background). */
+  startSuiteRun(ws: string, packageId: string): Promise<Result<{ run: SuiteRunSummary; note: string }>> {
+    return this.call('POST', `/workspaces/${enc(ws)}/library/packages/${enc(packageId)}/suite-runs`, parseSuiteRunStarted, this.json({}));
+  }
+  listSuiteRuns(ws: string, packageId: string): Promise<Result<SuiteRunSummary[]>> {
+    return this.call('GET', `/workspaces/${enc(ws)}/library/packages/${enc(packageId)}/suite-runs`, parseSuiteRunList);
+  }
+  getSuiteRun(ws: string, packageId: string, runId: string): Promise<Result<SuiteRunDetail>> {
+    return this.call('GET', `/workspaces/${enc(ws)}/library/packages/${enc(packageId)}/suite-runs/${enc(runId)}`, parseSuiteRunDetail);
   }
   listInstalls(ws: string): Promise<Result<Install[]>> {
     return this.call('GET', `/workspaces/${enc(ws)}/library/installs`, parseInstalls);

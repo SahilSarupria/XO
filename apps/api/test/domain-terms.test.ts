@@ -44,6 +44,8 @@ const GUARDED = [
   'apps/studio/src/ui/OrganisationRules.tsx',
   'apps/studio/src/ui/Applications.tsx',
   'apps/studio/src/platform/wire-applications.ts',
+  'apps/studio/src/ui/SuiteOnYourModel.tsx',
+  'apps/studio/src/platform/wire-suite.ts',
 ];
 
 /** K13: where domain words belong (data, not engine code). */

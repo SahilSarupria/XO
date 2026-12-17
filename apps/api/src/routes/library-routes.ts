@@ -9,7 +9,7 @@ import { bundlePackage, installedVersions } from '../capabilities/packages.js';
 import { upgradeReports } from '../capabilities/upgrade.js';
 import { listPolicies } from '../organisation/policies.js';
 import { RegistryClient, FsPackageRepository } from '@xo/registry';
-import { PackageInstaller, unpackArchive } from '@xo/package-sdk';
+import { PackageInstaller } from '@xo/package-sdk';
 import type { PackageRecord } from '@xo/registry-core';
 import { ErrorCode, XoError } from '@xo/errors';
 import type { Router } from '../http/router.js';
@@ -30,7 +30,8 @@ import {
 import type { WorkspaceRecord, WorkspaceStore } from '../workspace/workspace.js';
 import { recordAudit } from '../audit/record.js';
 import { FsSettingsStore } from '../settings/fs-settings-store.js';
-import { loadArchive, readPublishers, summarizeBenchmarks, type BenchmarkSummary } from '../library/package-meta.js';
+import { loadArchive, readPublishers, retainedBundle, summarizeBenchmarks, type BenchmarkSummary } from '../library/package-meta.js';
+import { suiteRunState, type SuiteRunSummary } from '../library/suite-runs.js';
 
 /**
  * The Library: what this workspace's registry holds, joined with what is installed and what benchmark runs exist.
@@ -74,6 +75,8 @@ interface LibraryItem {
     readonly overallScore: number | null;
     readonly independentlyVerified: false;
   };
+  /** X3: the newest finished run of its own test suite on this workspace's model (with it, and the model alone), if any. */
+  readonly onYourModel: SuiteRunSummary | null;
 }
 
 function toItem(
@@ -82,6 +85,7 @@ function toItem(
   publishers: Readonly<Record<string, string>>,
   me: { identityId: string; creatorDid?: string },
   bench: BenchmarkSummary,
+  onYourModel: SuiteRunSummary | null,
 ): LibraryItem {
   const m = record.manifest;
   const caps = m.capabilities ?? [];
@@ -103,6 +107,7 @@ function toItem(
       overallScore: bench.overall,
       independentlyVerified: false,
     },
+    onYourModel,
   };
 }
 
@@ -135,7 +140,7 @@ export function registerLibraryRoutes(router: Router, workspaceStore: WorkspaceS
     const items: LibraryItem[] = [];
     for (const record of records) {
       const bench = summarizeBenchmarks(await c.registry.listBenchmarksForPackage(record.id));
-      items.push(toItem(record, installed, publishers, me, bench));
+      items.push(toItem(record, installed, publishers, me, bench, (await suiteRunState(c.state, record.id)).latest));
     }
     const filtered = items.filter((i) => (scope === 'installed' ? i.installed : scope === 'mine' ? i.madeByMe : true));
     filtered.sort((a, b) => (a.publishedAt < b.publishedAt ? 1 : a.publishedAt > b.publishedAt ? -1 : 0));
@@ -160,10 +165,12 @@ export function registerLibraryRoutes(router: Router, workspaceStore: WorkspaceS
       identityId: callerIdentityId(req),
       ...(req.identity?.creatorDid !== undefined ? { creatorDid: req.identity.creatorDid } : {}),
     };
-    const item = toItem(found.value, installed, await readPublishers(c.state), me, bench);
+    const suite = await suiteRunState(c.state, id);
+    const item = toItem(found.value, installed, await readPublishers(c.state), me, bench, suite.latest);
     const manifest = found.value.manifest;
     return json(200, {
       ...item,
+      suiteRunning: suite.running,
       formatVersion: manifest.formatVersion,
       components: Object.entries(manifest.components).map(([kind, entry]) => ({ kind, path: entry.path, required: entry.required })),
       signatures: (manifest.signatures ?? []).map((sig) => ({ signerDid: sig.signerDid, role: sig.role })),
@@ -222,22 +229,7 @@ export function registerLibraryRoutes(router: Router, workspaceStore: WorkspaceS
   }
 
   /** The retained archive of a registry package, unpacked and matched against the registry's id for it. */
-  async function candidateBundle(c: ReturnType<typeof ctx>, packageId: string) {
-    const bytes = await loadArchive(c.archives, packageId);
-    if (bytes === undefined) {
-      throw new XoError(
-        ErrorCode.PRECONDITION_FAILED,
-        'the original package archive was not retained for this package (it was published before archives were kept); re-publish it to make it installable',
-      );
-    }
-    const bundle = await unpackArchive(bytes);
-    if (!bundle.ok) throw bundle.error;
-    // Defense in depth: what we are about to install must be exactly what the registry vouches for.
-    if (bundle.value.manifest.merkleRoot !== packageId) {
-      throw new XoError(ErrorCode.CRYPTO_HASH_MISMATCH, 'the retained archive does not match the registry record for this package id');
-    }
-    return bundle.value;
-  }
+  const candidateBundle = (c: ReturnType<typeof ctx>, packageId: string) => retainedBundle(c.archives, packageId);
 
   // X10: before installing a new version, what it changes for every workflow that decides with an earlier one
   async function preview(req: ApiRequest): Promise<ApiResponse> {
@@ -254,7 +246,9 @@ export function registerLibraryRoutes(router: Router, workspaceStore: WorkspaceS
     const candidate = bundlePackage(await candidateBundle(c, packageId));
     const { name, version } = record.value.manifest;
     const installedVersionsOf = (await installedVersions({ workspace, dataConfig })).get(name) ?? [];
-    if (candidate === undefined) return json(200, { package: { name, version }, installed: installedVersionsOf, workflows: [] });
+    const onYourModel = (await suiteRunState(c.state, packageId)).latest;
+    if (candidate === undefined)
+      return json(200, { package: { name, version }, installed: installedVersionsOf, workflows: [], onYourModel });
     const { constructedWorkflowsStore } = await import('./constructed-workflow-routes.js');
     const workflows = await upgradeReports(
       { workspace, dataConfig, env: process.env, by: callerIdentityId(req) },
@@ -266,6 +260,7 @@ export function registerLibraryRoutes(router: Router, workspaceStore: WorkspaceS
       package: { name, version },
       installed: installedVersionsOf,
       workflows,
+      onYourModel,
       note:
         workflows.length === 0
           ? 'no workflow decides with an earlier version'

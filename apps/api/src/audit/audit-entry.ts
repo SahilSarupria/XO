@@ -181,6 +181,8 @@ export const AUDIT_EVENTS = [
   'xo.published',
   'xo.installed',
   'xo.uninstalled',
+  /** X3: an XO's test suite started on the workspace's model (the run id, the number of tasks and the provider; never a task or an answer). */
+  'xo.suite_run_started',
   'chat.message',
   'intelligence.turn',
   'intelligence.feedback',

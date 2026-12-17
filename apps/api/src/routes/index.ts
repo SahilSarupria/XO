@@ -66,6 +66,7 @@ import { registerSettingsRoutes } from './settings-routes.js';
 import { registerNotificationRoutes } from './notification-routes.js';
 import { registerInboxRoutes } from './inbox-routes.js';
 import { registerLibraryRoutes } from './library-routes.js';
+import { registerSuiteRunRoutes } from './suite-run-routes.js';
 import { registerChatRoutes, type ChatRouteOptions } from './chat-routes.js';
 import { registerIntelligenceRoutes, type IntelligenceRouteOptions } from './intelligence-routes.js';
 import { registerAskRoutes } from './ask-routes.js';
@@ -184,6 +185,10 @@ export function registerRoutes(router: Router, deps: RegisterRoutesDeps): void {
   registerNotificationRoutes(router, deps.workspaceStore, deps.workspaceDataConfig);
   registerInboxRoutes(router, deps.workspaceStore, deps.workspaceDataConfig);
   registerLibraryRoutes(router, deps.workspaceStore, deps.workspaceDataConfig);
+  registerSuiteRunRoutes(router, deps.workspaceStore, deps.workspaceDataConfig, deps.env ?? process.env, {
+    ...(deps.chatProviderFactory !== undefined ? { providerFactory: deps.chatProviderFactory } : {}),
+    ...(deps.residency !== undefined ? { residency: deps.residency } : {}),
+  });
   registerWorkflowDefinitionRoutes(router, deps.workspaceStore, deps.workspaceDataConfig);
   registerTestCaseRoutes(router, deps.workspaceStore, deps.workspaceDataConfig, deps.permissionManager, deps.audit);
   registerChatRoutes(router, deps.workspaceStore, deps.workspaceDataConfig, {

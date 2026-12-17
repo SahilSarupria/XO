@@ -12,7 +12,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { LocalFsBlobStore } from '@xo/storage';
-import { ScriptableTestProvider } from '@xo/ai-core';
+import { ScriptableTestProvider, type ProviderRequest, type ProviderResponse } from '@xo/ai-core';
 import { packBundle } from '@xo/package-sdk';
 import { PackageTrustPolicy } from '@xo/package-sdk';
 import { createHttpServer } from '../../../api/src/server';
@@ -35,6 +35,16 @@ let viewer: XoClient;
 let ownerKey: string;
 let ws: string;
 
+/** X3: a task from an XO's test suite is answered "yes"; everything else follows the script. */
+class SuiteAwareProvider extends ScriptableTestProvider {
+  override async complete(request: ProviderRequest): Promise<ProviderResponse> {
+    const system = String(request.messages.find((m) => m.role === 'system')?.content ?? '');
+    if (system.includes('You answer one task from a test suite'))
+      return { text: '{"answer": "yes"}', usage: { inputTokens: 1, outputTokens: 1 }, modelUsed: 'm', finishReason: 'stop' };
+    return super.complete(request);
+  }
+}
+
 const must = <T>(r: Result<T>): T => {
   if (!r.ok) throw new Error(`expected ok, got ${r.problem.kind}: ${r.problem.message}`);
   return r.value;
@@ -55,7 +65,7 @@ beforeAll(async () => {
   ownerKey = await issue('owner');
   const viewerKey = await issue('viewer-1');
   // The chat is the intelligence conversation: one routing call (structured), then the reply for the route it picked.
-  const provider = new ScriptableTestProvider('anthropic', [
+  const provider = new SuiteAwareProvider('anthropic', [
     {
       kind: 'success',
       response: {
@@ -367,6 +377,42 @@ describe('library and installs', () => {
     expect(must(await owner.listLibrary(ws, { scope: 'installed' })).items).toHaveLength(1);
     expect(must(await owner.listInstalls(ws))).toHaveLength(1);
     expect(must(await owner.uninstallPackage(ws, 'burglary_policy', '1.0.0')).uninstalled).toContain('burglary_policy');
+  });
+
+  it('X3: runs an XO’s own tests on the workspace’s model before install, and the Library shows both scores', async () => {
+    const suite = {
+      items: [
+        { id: 'T1', category: 'cover', input: 'Is a burst pipe covered?', expected: 'yes' },
+        { id: 'T2', category: 'cover', input: 'Is wear and tear covered?', expected: 'no' },
+      ],
+    };
+    const archive = Buffer.from(await packBundle(buildFixtureBundle({ name: 'suite_policy', benchmarkSuite: suite })));
+    const pub = await fetch(`${base}/workspaces/${ws}/registry/packages`, {
+      method: 'POST',
+      headers: { authorization: `Bearer ${ownerKey}` },
+      body: archive,
+    });
+    expect(pub.status).toBe(201);
+    const id = ((await pub.json()) as { id: string }).id;
+    expect(must(await owner.getLibraryPackage(ws, id))).toMatchObject({ onYourModel: null, suiteRunning: null });
+    expect(must(await owner.listSuiteRuns(ws, id))).toEqual([]);
+    denied(await viewer.startSuiteRun(ws, id));
+    const started = must(await owner.startSuiteRun(ws, id));
+    expect(started.run).toMatchObject({ status: 'running', progress: { done: 0, of: 2 }, model: 'anthropic/m' });
+    let detail = must(await owner.getSuiteRun(ws, id, started.run.runId));
+    for (let i = 0; i < 200 && detail.summary.status === 'running'; i++) {
+      await new Promise((r) => setTimeout(r, 20));
+      detail = must(await owner.getSuiteRun(ws, id, started.run.runId));
+    }
+    expect(detail.summary).toMatchObject({ status: 'finished', complete: true, scored: 2, withXo: 50, alone: 50 });
+    expect(detail.results.map((r) => [r.id, r.alone.correct, r.withXo.correct])).toEqual([
+      ['T1', true, true],
+      ['T2', false, false],
+    ]);
+    expect(detail.byCategory).toEqual([{ category: 'cover', scored: 2, alone: 1, withXo: 1 }]);
+    expect(must(await owner.listSuiteRuns(ws, id)).map((r) => r.runId)).toEqual([started.run.runId]);
+    expect(must(await owner.getLibraryPackage(ws, id)).onYourModel).toMatchObject({ runId: started.run.runId, withXo: 50, alone: 50 });
+    expect(must(await viewer.listLibrary(ws)).items.find((i) => i.id === id)?.onYourModel?.scored).toBe(2);
   });
 });
 

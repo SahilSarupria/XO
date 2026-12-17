@@ -65,6 +65,11 @@ export interface GovernedCall {
   readonly purpose: string;
   /** O6/G5: the run it is made for, so its tokens and cost are counted against that run. */
   readonly runId?: string;
+  /**
+   * X3: ask only this one of the workspace's selected models, never another in its place: a measurement names the model it was
+   * made on, so it must not move to the fallback halfway through.
+   */
+  readonly onlyModel?: { readonly provider: string; readonly model: string };
 }
 
 export interface GovernedResult {
@@ -135,7 +140,15 @@ function plainRecord(r: GovernedCall['records'][number]): string {
 export async function governedText(deps: GovernedDeps, call: GovernedCall): Promise<GovernedResult> {
   const settings = await new FsSettingsStore(workspaceStateStore(deps.workspace, deps.dataConfig), deps.workspace.workspaceId).get();
   // A7: a provider failing just now is tried after the others; with a fallback left, the main one has the failover time to answer
-  const reachable = byHealth(reachableModels(settings, deps.providerFor));
+  const only = call.onlyModel;
+  const reachable = byHealth(reachableModels(settings, deps.providerFor)).filter(
+    (r) => only === undefined || (r.choice.provider === only.provider && r.choice.model === only.model),
+  );
+  if (reachable.length === 0)
+    throw new XoError(
+      ErrorCode.PRECONDITION_FAILED,
+      `${only!.provider}/${only!.model} is no longer a model this workspace can reach (its selection in Settings, or where data may go, changed)`,
+    );
   if (!(await meterModelCall(deps.dataConfig, deps.workspace)))
     throw new XoError(ErrorCode.PRECONDITION_FAILED, "this organization's plan has no model calls left this month");
   const dictionary = await buildDictionary(deps.workspace, deps.dataConfig);

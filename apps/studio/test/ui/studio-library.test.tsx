@@ -137,6 +137,73 @@ describe('Library', () => {
     expect(api.studio.installs).toEqual([]);
   });
 
+  it('X3: runs the XO’s own tests on your model before install and shows its score next to the model’s alone; a rerun says it reproduced them', async () => {
+    const api = new FakeXo();
+    api.studio.library.push(
+      item({
+        id: 'a',
+        name: 'returns-desk',
+        suite: [
+          { id: 'T1', category: 'window', alone: true, withXo: true },
+          { id: 'T2', category: 'late', alone: false, withXo: true },
+          { id: 'T3', category: 'damage', alone: false, withXo: true },
+        ],
+      }),
+    );
+    const user = await open(api);
+    expect(within(card('returns-desk')).queryByText(/On your model:/)).not.toBeInTheDocument();
+    await user.click(await screen.findByRole('button', { name: 'Details for returns-desk' }));
+    const panel = await screen.findByRole('region', { name: 'returns-desk on your model' });
+    expect(within(panel).getByText(/Not tested on your model yet/)).toBeInTheDocument();
+    await user.click(within(panel).getByRole('button', { name: 'Run its tests on your model' }));
+    expect(await within(panel).findByRole('progressbar', { name: 'Asking your model' })).toBeInTheDocument();
+    expect(within(panel).getByRole('button', { name: 'Running…' })).toBeDisabled();
+
+    const scores = await within(panel).findByRole('group', { name: 'Scores on its own tests' }, { timeout: 4000 });
+    expect(within(scores).getByText('With this XO').parentElement).toHaveTextContent('100%');
+    expect(within(scores).getByText('Your model alone').parentElement).toHaveTextContent('33.3%');
+    expect(within(panel).getByText(/3 tasks scored on ollama\/m/)).toBeInTheDocument();
+    expect(await within(card('returns-desk')).findByText(/On your model: 100% with it, 33.3% alone \(3 tasks\)/)).toBeInTheDocument();
+
+    await user.click(within(panel).getByText('Every task'));
+    const table = await within(panel).findByRole('table', { name: 'Every task, with this XO and without it' });
+    const t2 = within(table).getByRole('rowheader', { name: 'T2' }).closest('tr')!;
+    expect(
+      within(t2)
+        .getAllByRole('cell')
+        .map((c) => c.textContent),
+    ).toEqual(['late', 'Wrong', 'Right']);
+
+    await user.click(within(panel).getByRole('button', { name: 'Run the tests again' }));
+    expect(
+      await within(panel).findByText(/A rerun gave the same 6 answers as the run before it/, undefined, { timeout: 4000 }),
+    ).toBeInTheDocument();
+    expect(api.studio.suiteRuns).toHaveLength(2);
+  });
+
+  it('X3: an XO whose suite has nothing to run says why', async () => {
+    const api = new FakeXo();
+    api.studio.library.push(item({ id: 'a', name: 'no-tests' }));
+    const user = await open(api);
+    await user.click(await screen.findByRole('button', { name: 'Details for no-tests' }));
+    const panel = await screen.findByRole('region', { name: 'no-tests on your model' });
+    await user.click(within(panel).getByRole('button', { name: 'Run its tests on your model' }));
+    expect(await within(panel).findByText(/test suite has no task with an expected answer/)).toBeInTheDocument();
+  });
+
+  it('X3: a Viewer sees the scores but cannot start a run', async () => {
+    const viewer = new FakeXo();
+    viewer.studio.role = 'viewer';
+    viewer.studio.library.push(item({ id: 'b', name: 'viewer-xo', suite: [{ id: 'T1', category: 'x', alone: true, withXo: true }] }));
+    const u2 = await open(viewer);
+    await u2.click(await screen.findByRole('button', { name: 'Details for viewer-xo' }));
+    const run = within(await screen.findByRole('region', { name: 'viewer-xo on your model' })).getByRole('button', {
+      name: 'Run its tests on your model',
+    });
+    expect(run).toBeDisabled();
+    expect(run).toHaveAttribute('title', expect.stringMatching(/running an XO’s tests on your model/));
+  });
+
   it('empty library, and a failure with retry instead of an empty list', async () => {
     const api = new FakeXo();
     api.failing.add('/library');

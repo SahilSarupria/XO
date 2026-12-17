@@ -1679,6 +1679,88 @@ details summary {
   gap: var(--s-1);
   margin-left: auto;
 }
+/* X3: an XO's own tests on this workspace's model, with it and without it */
+.suite {
+  display: grid;
+  gap: var(--s-2);
+  margin-top: var(--s-3);
+  padding-top: var(--s-3);
+  border-top: 1px solid var(--border);
+}
+.suite-title {
+  margin: 0;
+  font-size: var(--fs-13);
+  font-weight: 500;
+}
+.suite-scores {
+  display: grid;
+  gap: var(--s-1);
+}
+.suite-score {
+  display: grid;
+  grid-template-columns: 8.5rem 1fr 3.5rem;
+  align-items: center;
+  gap: var(--s-2);
+  font-size: var(--fs-13);
+}
+.suite-score-label {
+  color: var(--text-2);
+}
+.suite-score-value {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.suite-bar {
+  height: 0.5rem;
+  border-radius: var(--radius-pill);
+  background: var(--surface-3);
+  overflow: hidden;
+}
+.suite-fill {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--text-3);
+  transition: width var(--motion-slow);
+}
+.suite-fill.is-xo {
+  background: var(--accent);
+}
+.suite-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s-2);
+}
+.suite-tasks {
+  display: grid;
+  gap: var(--s-2);
+  overflow-x: auto;
+}
+.suite-tasks td[data-tone='right'] {
+  color: var(--positive);
+}
+.suite-tasks td[data-tone='wrong'] {
+  color: var(--danger);
+}
+.suite-tasks td[data-tone='none'] {
+  color: var(--text-3);
+}
+.suite-note {
+  display: block;
+  color: var(--text-3);
+  font-size: var(--fs-12);
+  font-weight: 400;
+}
+@media (max-width: 37.4rem) {
+  .suite-score {
+    grid-template-columns: 1fr 3.5rem;
+  }
+  .suite-bar {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+}
 .table {
   background: var(--surface-1);
   border: 1px solid var(--border);
@@ -2082,7 +2164,6 @@ details summary {
 .pill-wait {
   white-space: nowrap;
 }
-
 
 /* S1-0 (F10): keyboard hints mean nothing on a phone or a touch screen. */
 @media (max-width: 40rem), (hover: none) and (pointer: coarse) {

@@ -110,7 +110,9 @@ before any image is released (`image-release.yml`, which also attaches the relea
 - A suite whose labelled sets changed is not compared until its new report is committed; a live suite (a real model) is judged
   by its thresholds only, since its numbers vary run to run.
 - An improvement is shown; commit it (`npm run eval -- --write`) so the gate holds the new level from then on.
-- An XO’s own benchmark is recorded in the product (`POST /workspaces/{id}/registry/packages/{id}/benchmarks`, X3); its scorecard is the workspace’s, not the release’s.
+- An XO’s own test suite runs in the product on the workspace’s model, with the XO and without it, before install
+  (`POST /workspaces/{id}/library/packages/{id}/suite-runs`, X3); a publisher can also record a benchmark run
+  (`POST /workspaces/{id}/registry/packages/{id}/benchmarks`). Either is the workspace’s scorecard, not the release’s.
 
 ## Not yet
 

@@ -431,7 +431,17 @@ Each item names the workstream that owns the fix. None is fixed by UW-0 except w
   columns by their words joined with underscores; a misspelt column makes the rule fail closed (the row is left out and said),
   not silently pass.
 - [X9] **Judgments.** A model's verdict is only as good as the model and the package. "Not sure" is never acted on, and every verdict
-  keeps its basis, but nothing here measures a package's accuracy (the benchmark suite a package carries is not run by XO yet).
+  keeps its basis. A package's accuracy is measured only by its own test suite (X3, below), on tasks its publisher chose.
+- [X3] **An XO's tests on your model.** Before install, the Library runs the XO's own test suite on the workspace's model, with the XO
+  and without it (`…/library/packages/{id}/suite-runs`), and shows both scores. The XO is given to the model the way an installed
+  XO's judgments get it (guidance, knowledge and worked examples as context, its safety rules before and after); its decision trees
+  are not run as tools here, so an XO whose strength is a decision tree its model would call scores lower here than in the
+  offline evaluation (`packages/ab-eval`). The tasks and their expected answers are the publisher's: a suite can be easy, narrow or
+  written to flatter the XO, and XO cannot tell; a task whose own words are in what the XO gives the model is left out of both
+  scores. Scoring compares values (text evened out, numbers by value, objects field by field); an answer that is right in other
+  words is counted wrong. A rerun at temperature 0 reproduced every answer with the scripted models in the tests; hosted models do
+  not promise the same answer twice, and a rerun says which answers differed. Runs go on in the server process: a restart stops one
+  (it is shown as stopped). Not yet run against a live provider (E1).
 - [S1] **Audit.** The audit in ADR 0094 is by the author of the code, with tests as evidence; it is not an independent security review.
 
 ## Is it a job for an XO, and XO proposals (ADR 0095)
