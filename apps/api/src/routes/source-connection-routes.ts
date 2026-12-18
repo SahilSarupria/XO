@@ -61,6 +61,7 @@ import {
   type WorkspaceDataConfig,
 } from '../workspace/workspace-context.js';
 import type { WorkspaceRecord, WorkspaceStore } from '../workspace/workspace.js';
+import { readConnection } from '../people/directory-connection.js';
 
 const MIN_INTERVAL_MINUTES = 15;
 const MAX_INTERVAL_MINUTES = 7 * 24 * 60;
@@ -422,6 +423,7 @@ export function registerSourceConnectionRoutes(
         accounts = [];
       }
     }
+    const people = await readConnection(dataConfig, w);
     const entries = CONNECTOR_DIRECTORY.map((d) => {
       const a = directoryAvailability(d, facts);
       let connected: number | undefined;
@@ -432,6 +434,7 @@ export function registerSourceConnectionRoutes(
         connected = accounts.filter(
           (c) => c.state === 'active' && c.provider === d.provider && c.capabilities.includes('message.send'),
         ).length;
+      else if (d.setup.via === 'people_directory') connected = people?.provider === d.setup.provider ? 1 : 0;
       return {
         ...d,
         available: a.available,

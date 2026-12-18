@@ -124,7 +124,8 @@ export interface Assignment {
   readonly to: string;
   readonly by: string;
   readonly at: string;
-  readonly why: 'reassigned' | 'escalated';
+  /** K9: `directory` — the rule's words, read against the workspace's directory, named this person. */
+  readonly why: 'reassigned' | 'escalated' | 'directory';
 }
 
 export async function assignmentOf(

@@ -312,6 +312,9 @@ export function registerScimRoutes(
     ...(f.name !== undefined ? { name: f.name } : {}),
     ...(f.displayName !== undefined ? { displayName: f.displayName } : {}),
     ...(f.emails !== undefined ? { emails: f.emails } : {}),
+    ...(f.title !== undefined ? { title: f.title } : {}),
+    ...(f.department !== undefined ? { department: f.department } : {}),
+    ...(f.managerId !== undefined ? { managerId: f.managerId } : {}),
     ...(u.identityId !== undefined ? { identityId: u.identityId } : {}),
     created: u.created,
     lastModified: new Date().toISOString(),
@@ -325,6 +328,9 @@ export function registerScimRoutes(
     ...(u.name !== undefined ? { name: u.name } : {}),
     ...(u.displayName !== undefined ? { displayName: u.displayName } : {}),
     ...(u.emails !== undefined ? { emails: u.emails } : {}),
+    ...(u.title !== undefined ? { title: u.title } : {}),
+    ...(u.department !== undefined ? { department: u.department } : {}),
+    ...(u.managerId !== undefined ? { managerId: u.managerId } : {}),
   });
 
   router.get(

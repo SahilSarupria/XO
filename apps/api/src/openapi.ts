@@ -1912,10 +1912,84 @@ export const openApiDocument = {
         responses: {
           '200': {
             description:
-              '{ tasks: [{ kind, workflowId, workflow, runId, approvalId, summary, requestedAt, dueAt?, overdue?, assignedTo?, escalated?, mine }] }',
+              '{ tasks: [{ kind, workflowId, workflow, runId, approvalId, summary, requestedAt, dueAt?, overdue?, assignedTo?, escalated?, byDirectory? (K9: assigned to the person the rule means), routing? (K9: why the directory could not name one), mine }] }',
           },
           '401': { description: 'Not signed in' },
           '404': { description: 'Unknown workspace' },
+        },
+      },
+    },
+    '/workspaces/{workspaceId}/directory': {
+      get: {
+        summary:
+          'The workspace’s people directory: where it comes from, when it was read, its teams and their leads, who is away now (K9; review)',
+        'x-xo-permission': 'review',
+        parameters: [{ name: 'workspaceId', in: 'path', required: true, schema: { type: 'string' } }],
+        responses: {
+          '200': {
+            description:
+              '{ connection?: { provider, credentialId, connectedBy, connectedAt, lastSync? }, source: google|microsoft|scim|null, syncedAt?, people?, inactive?, awayChecked?, teams: [{ name, members, lead?: { name?, email }, noLead? }], away: [{ name?, email, until }] }',
+          },
+          '401': { description: 'Not signed in' },
+          '403': { description: 'Your role does not allow this' },
+          '404': { description: 'Unknown workspace' },
+        },
+      },
+      put: {
+        summary: 'Connect Google Workspace or Microsoft Entra ID as the people directory, and read it now (K9; manage, recent sign-in)',
+        description:
+          'Body `{ provider: google | microsoft, credentialId }`: an account connected with the directory.read capability. A directory that cannot be read is not connected (412 with the reason). Recorded as directory.connected. Read again every six hours.',
+        'x-xo-permission': 'manage',
+        parameters: [{ name: 'workspaceId', in: 'path', required: true, schema: { type: 'string' } }],
+        responses: {
+          '200': { description: '{ provider, people, teams, syncedAt }' },
+          '400': { description: 'Not such an account' },
+          '401': { description: 'Not signed in, or a recent sign-in is needed' },
+          '403': { description: 'Your role does not allow this' },
+          '404': { description: 'Unknown workspace' },
+          '412': { description: 'The directory could not be read (reason: credential_unusable, not_permitted, unavailable, too_large)' },
+        },
+      },
+      delete: {
+        summary: 'Disconnect the people directory and forget its copy (K9; manage, recent sign-in)',
+        'x-xo-permission': 'manage',
+        parameters: [{ name: 'workspaceId', in: 'path', required: true, schema: { type: 'string' } }],
+        responses: {
+          '200': { description: '{ disconnected: true }' },
+          '401': { description: 'Not signed in, or a recent sign-in is needed' },
+          '403': { description: 'Your role does not allow this' },
+          '404': { description: 'Unknown workspace, or no directory connected' },
+        },
+      },
+    },
+    '/workspaces/{workspaceId}/directory/sync': {
+      post: {
+        summary: 'Read the connected directory again now; a failure keeps the last copy (K9; manage)',
+        'x-xo-permission': 'manage',
+        parameters: [{ name: 'workspaceId', in: 'path', required: true, schema: { type: 'string' } }],
+        responses: {
+          '200': { description: '{ people, teams, syncedAt }' },
+          '401': { description: 'Not signed in' },
+          '403': { description: 'Your role does not allow this' },
+          '404': { description: 'Unknown workspace' },
+          '412': { description: 'No directory connected, or it could not be read' },
+        },
+      },
+    },
+    '/workspaces/{workspaceId}/directory/route': {
+      post: {
+        summary: 'Who a rule’s words mean for one request, by the directory (K9; review)',
+        description:
+          'Body `{ approver: "the team lead", team?, requester? }`. Answers `{ person: { name?, email }, how: team_lead|manager|title, passedOver: [people away now] }` or `{ unresolved: why }`. Changes nothing.',
+        'x-xo-permission': 'review',
+        parameters: [{ name: 'workspaceId', in: 'path', required: true, schema: { type: 'string' } }],
+        responses: {
+          '200': { description: '{ person, how, passedOver } or { unresolved }' },
+          '400': { description: 'No approver words' },
+          '401': { description: 'Not signed in' },
+          '403': { description: 'Your role does not allow this' },
+          '404': { description: 'Unknown workspace' },
+          '412': { description: 'The workspace has no directory' },
         },
       },
     },

@@ -1077,6 +1077,26 @@ class XoClient:
         """DELETE /workspaces/{workspaceId}/destinations/{destinationId} — Remove a destination (ADR 0090; manage role)"""
         return self.request("DELETE", "/workspaces/%s/destinations/%s" % (urllib.parse.quote(workspace_id, safe=""), urllib.parse.quote(destination_id, safe="")), query)
 
+    def list_workspaces_directory(self, workspace_id: str, query: Optional[Mapping[str, Any]] = None) -> Any:
+        """GET /workspaces/{workspaceId}/directory — The workspace’s people directory: where it comes from, when it was read, its teams and their leads, who is away now (K9; review)"""
+        return self.request("GET", "/workspaces/%s/directory" % (urllib.parse.quote(workspace_id, safe=""),), query)
+
+    def put_workspaces_directory(self, workspace_id: str, query: Optional[Mapping[str, Any]] = None, body: Any = None) -> Any:
+        """PUT /workspaces/{workspaceId}/directory — Connect Google Workspace or Microsoft Entra ID as the people directory, and read it now (K9; manage, recent sign-in)"""
+        return self.request("PUT", "/workspaces/%s/directory" % (urllib.parse.quote(workspace_id, safe=""),), query, body)
+
+    def delete_workspaces_directory(self, workspace_id: str, query: Optional[Mapping[str, Any]] = None) -> Any:
+        """DELETE /workspaces/{workspaceId}/directory — Disconnect the people directory and forget its copy (K9; manage, recent sign-in)"""
+        return self.request("DELETE", "/workspaces/%s/directory" % (urllib.parse.quote(workspace_id, safe=""),), query)
+
+    def post_workspaces_directory_route(self, workspace_id: str, query: Optional[Mapping[str, Any]] = None, body: Any = None) -> Any:
+        """POST /workspaces/{workspaceId}/directory/route — Who a rule’s words mean for one request, by the directory (K9; review)"""
+        return self.request("POST", "/workspaces/%s/directory/route" % (urllib.parse.quote(workspace_id, safe=""),), query, body)
+
+    def post_workspaces_directory_sync(self, workspace_id: str, query: Optional[Mapping[str, Any]] = None, body: Any = None) -> Any:
+        """POST /workspaces/{workspaceId}/directory/sync — Read the connected directory again now; a failure keeps the last copy (K9; manage)"""
+        return self.request("POST", "/workspaces/%s/directory/sync" % (urllib.parse.quote(workspace_id, safe=""),), query, body)
+
     def list_workspaces_discovery(self, workspace_id: str, query: Optional[Mapping[str, Any]] = None) -> Any:
         """GET /workspaces/{workspaceId}/discovery — What the active source connections hold, as proposals, and the message XO would open a conversation with (UW-12a; read role)"""
         return self.request("GET", "/workspaces/%s/discovery" % (urllib.parse.quote(workspace_id, safe=""),), query)

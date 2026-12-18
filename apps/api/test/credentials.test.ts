@@ -93,6 +93,9 @@ test('connect with OAuth: PKCE, least-privilege scopes, tokens sealed, nothing s
       { capability: 'mail.read', scopes: ['openid', 'email', 'https://www.googleapis.com/auth/gmail.readonly'] },
       // K14 added a fifth, Google only: reading the responses of a Google Form in a connected folder. Read-only.
       { capability: 'forms.read', scopes: ['openid', 'email', 'https://www.googleapis.com/auth/forms.responses.readonly'] },
+      // K9 added a sixth: reading the Workspace directory (people, titles, departments, managers), so approvals reach the right
+      // person. Read-only, an administrator's consent, asked for separately.
+      { capability: 'directory.read', scopes: ['openid', 'email', 'https://www.googleapis.com/auth/admin.directory.user.readonly'] },
     ]);
     assert.equal(providers.oauth.find((p) => p.provider === 'microsoft')?.configured, false);
 

@@ -7,7 +7,7 @@
  * without an entry. The entries are static facts; whether each is available is decided per instance (`directoryAvailability`).
  */
 
-export type ConnectorCategory = 'documents' | 'mail_in' | 'mail_out' | 'actions';
+export type ConnectorCategory = 'documents' | 'mail_in' | 'mail_out' | 'actions' | 'people';
 export type ConnectWith = 'server_folder' | 'computer_agent' | 'sign_in' | 'password' | 'workflow_setting' | 'upload';
 
 /** What the instance must have for an entry to be usable. */
@@ -19,6 +19,7 @@ export type ConnectorSetup =
   | { readonly via: 'source_connection'; readonly kind: string; readonly protocol?: string }
   | { readonly via: 'email_sending'; readonly provider: string }
   | { readonly via: 'workflow_binding'; readonly kind: string }
+  | { readonly via: 'people_directory'; readonly provider: 'google' | 'microsoft' }
   | { readonly via: 'upload' };
 
 export interface DirectoryEntry {
@@ -175,6 +176,33 @@ export const CONNECTOR_DIRECTORY: readonly DirectoryEntry[] = Object.freeze([
     never: 'Sends, labels, archives or deletes a message.',
     setup: { via: 'source_connection', kind: 'mailbox', protocol: 'gmail_api' },
     requires: ['credentials_key', 'oauth_client_google'],
+  }),
+  // ---- people (K9): who leads which team, so an approval reaches the person its rule means ----
+  e({
+    id: 'people.google_workspace',
+    name: 'Google Workspace directory',
+    category: 'people',
+    direction: 'reads',
+    connectWith: 'sign_in',
+    provider: 'google',
+    capability: 'directory.read',
+    does: 'Reads who works here, their title, team and manager, through a Workspace administrator’s Google sign-in.',
+    never: 'Changes a user, reads a mailbox or a calendar, or keeps an account that is suspended.',
+    setup: { via: 'people_directory', provider: 'google' },
+    requires: ['credentials_key', 'oauth_client_google'],
+  }),
+  e({
+    id: 'people.microsoft_entra',
+    name: 'Microsoft Entra ID directory',
+    category: 'people',
+    direction: 'reads',
+    connectWith: 'sign_in',
+    provider: 'microsoft',
+    capability: 'directory.read',
+    does: 'Reads who works here, their title, team and manager, and whether the people others report to are out of office.',
+    never: 'Changes a user, or reads a message or a calendar event: only free and busy.',
+    setup: { via: 'people_directory', provider: 'microsoft' },
+    requires: ['credentials_key', 'oauth_client_microsoft'],
   }),
   // ---- sending mail ----
   e({

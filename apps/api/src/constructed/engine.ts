@@ -518,6 +518,9 @@ export function lowerApproval(i: {
               approver: { from: 'steps.route.approver' },
               id: { from: 'item.id' },
               amount: { from: 'item.amount' },
+              // K9: who asked and their team, so the rule's words ("the team lead", "their manager") reach the right person
+              requester: { from: 'item.requester', optional: true },
+              team: { from: 'item.team', optional: true },
             },
             evidence: ['approver', 'id', 'amount'],
             outputs: { decision: { type: 'enum', enum: ['approved', 'rejected'] } },

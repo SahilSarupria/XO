@@ -244,6 +244,9 @@ export const AUDIT_EVENTS = [
   'organization.scim_user_provisioned',
   'organization.scim_user_changed',
   'organization.scim_user_deleted',
+  // K9: a workspace connected or disconnected its people directory (the provider and counts only)
+  'directory.connected',
+  'directory.disconnected',
 ] as const;
 
 export type AuditEventType = (typeof AUDIT_EVENTS)[number];

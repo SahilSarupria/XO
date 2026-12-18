@@ -499,6 +499,10 @@ export async function tickWithLease(
   await deliverEvents(deps, now).catch((cause: unknown) => {
     deps.log?.(`scheduler: events not delivered: ${cause instanceof Error ? cause.message : String(cause)}`);
   });
+  // K9: connected directories are refreshed (every six hours) and waiting approvals reach the person their rule means
+  await routeByDirectoryDue(deps, now).catch((cause: unknown) => {
+    deps.log?.(`scheduler: approvals not routed by the directory: ${cause instanceof Error ? cause.message : String(cause)}`);
+  });
   // V2: approvals waiting past their workflow's due time are escalated (every 10 minutes)
   await escalateDue(deps, now).catch((cause: unknown) => {
     deps.log?.(`scheduler: approvals not escalated: ${cause instanceof Error ? cause.message : String(cause)}`);
@@ -940,6 +944,49 @@ export async function runExtensionsAfterSync(
     }
   }
   return ran;
+}
+
+const lastDirectoryPass = new Map<string, number>();
+/**
+ * K9: every 10 minutes, each workspace's connected directory is refreshed when due (every six hours; a failure keeps the last copy
+ * and says why), then the approvals waiting in its constructed workflows are routed by it. A workspace with no directory, and no
+ * SCIM provisioning in its organization, is passed over at once.
+ */
+export async function routeByDirectoryDue(deps: SchedulerDeps, now: Date, force = false): Promise<number> {
+  const root = deps.dataConfig.dataRootDir;
+  if (!force && now.getTime() - (lastDirectoryPass.get(root) ?? 0) < 600_000) return 0;
+  lastDirectoryPass.set(root, now.getTime());
+  const { directoryDue, directoryFor, syncDirectory } = await import('../people/directory-connection.js');
+  const { routeApprovalsByDirectory } = await import('../approvals/directory-routing.js');
+  const { constructedWorkflowsStore, constructedEngine } = await import('../routes/constructed-workflow-routes.js');
+  const { resolveResidency } = await import('@xo/ai-core');
+  const { envProviderFactory, guardedFactory } = await import('../chat/model-provider.js');
+  const env = deps.env ?? process.env;
+  const residency = resolveResidency(env);
+  const providerFor = guardedFactory(envProviderFactory(env, residency), residency);
+  let routed = 0;
+  const dirs = await readdir(root).catch(() => [] as string[]);
+  for (const id of dirs.filter(isValidWorkspaceId)) {
+    const ws = await deps.workspaceStore.get(id);
+    if (!ws.ok) continue;
+    const w = ws.value;
+    if (await directoryDue(deps.dataConfig, w, now))
+      await syncDirectory(
+        { workspace: w, dataConfig: deps.dataConfig, ...(deps.audit !== undefined ? { audit: deps.audit } : {}) },
+        now,
+      ).catch((cause: unknown) =>
+        deps.log?.(`scheduler: directory of ${w.workspaceId} not refreshed: ${cause instanceof Error ? cause.message : String(cause)}`),
+      );
+    if ((await directoryFor(deps.dataConfig, w, now)) === undefined) continue;
+    for (const wf of await constructedWorkflowsStore(w, deps.dataConfig)
+      .list()
+      .catch(() => [])) {
+      if (wf.trace.kind !== 'approval') continue;
+      const engine = await constructedEngine({ dataConfig: deps.dataConfig, env, audit: deps.audit, providerFor }, w, wf, 'directory');
+      routed += await routeApprovalsByDirectory(deps.dataConfig, w, wf.workflowId, await engine.runner.listApprovals(), now);
+    }
+  }
+  return routed;
 }
 
 /** V2: the escalation sweep over every workspace's constructed workflows. */

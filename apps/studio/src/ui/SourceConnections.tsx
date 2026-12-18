@@ -178,6 +178,7 @@ const CATEGORY_TITLE: Readonly<Record<DirectoryEntry['category'], string>> = {
   mail_in: 'Mailboxes XO reads',
   mail_out: 'Sending mail',
   actions: 'Systems a workflow step can use',
+  people: 'Who leads which team',
 };
 
 /** Phase 1.1 (ADR 0068): everything XO can connect to, what it does there, what it never does, and what is connected. */
@@ -191,7 +192,7 @@ function ConnectDirectory(props: { ws: string }) {
       {dir.state.phase === 'loading' ? <Skeleton label="Loading the list" rows={2} /> : null}
       {dir.state.phase === 'error' ? <ProblemNotice problem={dir.state.problem} onRetry={dir.reload} /> : null}
       {dir.state.phase === 'ready'
-        ? (['documents', 'mail_in', 'mail_out', 'actions'] as const).map((cat) => {
+        ? (['documents', 'mail_in', 'mail_out', 'actions', 'people'] as const).map((cat) => {
             const entries = (loadedValue(dir.state) ?? []).filter((e) => e.category === cat);
             return (
               <section key={cat} className="stack" aria-label={CATEGORY_TITLE[cat]}>

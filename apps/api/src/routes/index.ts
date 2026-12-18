@@ -86,6 +86,7 @@ import { describeInferenceReadiness, type ResidencyPolicy } from '@xo/ai-core';
 import { registerConnectRoutes } from './connect-routes.js';
 import type { ConnectService } from '@xo/connect';
 import { registerScimRoutes } from './scim-routes.js';
+import { registerDirectoryRoutes } from './directory-routes.js';
 
 export interface RegisterRoutesDeps {
   readonly workspaceStore: WorkspaceStore;
@@ -321,6 +322,8 @@ export function registerRoutes(router: Router, deps: RegisterRoutesDeps): void {
     deps.env ?? process.env,
     ...(deps.domainTxtResolver !== undefined ? [deps.domainTxtResolver] : []),
   );
+  // K9: the workspace's people directory, so an approval reaches the person its rule means
+  registerDirectoryRoutes(router, deps.workspaceStore, deps.workspaceDataConfig, deps.audit);
   // S8: SCIM 2.0 provisioning (an owner's tokens; the directory's /scim/v2 Users)
   registerScimRoutes(router, { workspaceStore: deps.workspaceStore, dataConfig: deps.workspaceDataConfig, env: deps.env ?? process.env });
   // S3: data principals' requests (access, correction, erasure)

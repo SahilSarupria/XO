@@ -48,12 +48,17 @@ For a server without OAuth (SMTP or IMAP with an app password), use `POST /works
 XO asks for capabilities, never for scope names. Each capability maps to the narrowest scope that does the job, plus the identity
 scopes needed to know which account was connected:
 
-| Capability     | Google                                                                     | Microsoft                                                |
-| -------------- | -------------------------------------------------------------------------- | -------------------------------------------------------- |
-| `message.send` | `openid email https://www.googleapis.com/auth/gmail.send`                  | `openid email offline_access Mail.Send` (delegated)      |
-| `files.read`   | `openid email https://www.googleapis.com/auth/drive.readonly`              | `openid email offline_access Files.Read.All` (delegated) |
-| `mail.lookup`  | `openid email https://www.googleapis.com/auth/gmail.readonly` (restricted) | `openid email offline_access Mail.ReadBasic` (delegated) |
-| `mail.read`    | `openid email https://www.googleapis.com/auth/gmail.readonly` (restricted) | `openid email offline_access Mail.Read` (delegated)      |
+| Capability       | Google                                                                                                   | Microsoft                                                                                  |
+| ---------------- | -------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
+| `message.send`   | `openid email https://www.googleapis.com/auth/gmail.send`                                                | `openid email offline_access Mail.Send` (delegated)                                        |
+| `files.read`     | `openid email https://www.googleapis.com/auth/drive.readonly`                                            | `openid email offline_access Files.Read.All` (delegated)                                   |
+| `mail.lookup`    | `openid email https://www.googleapis.com/auth/gmail.readonly` (restricted)                               | `openid email offline_access Mail.ReadBasic` (delegated)                                   |
+| `mail.read`      | `openid email https://www.googleapis.com/auth/gmail.readonly` (restricted)                               | `openid email offline_access Mail.Read` (delegated)                                        |
+| `directory.read` | `openid email https://www.googleapis.com/auth/admin.directory.user.readonly` (a Workspace administrator) | `openid email offline_access User.Read.All Calendars.ReadBasic` (delegated, admin consent) |
+
+`directory.read` (K9) reads the organization's people (address, name, title, department, manager, whether the account is on) and,
+with Microsoft, the free/busy "out of office" of the people others report to over the next 14 days. It is used only by the
+workspace's people directory (`PUT /workspaces/{ws}/directory`), so an approval reaches the person its rule means.
 
 `mail.read` (Phase 1.1, ADR 0068) reads a mailbox's messages as sources (`docs/SOURCE_CONNECTIONS.md#mailboxes`). Password
 credentials (`POST …/credentials/basic`) take the providers `smtp`, `imap` and `pop3`; reading mail needs `message.read`.

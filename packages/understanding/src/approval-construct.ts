@@ -28,6 +28,8 @@ export interface ApprovalPlan {
   readonly key: string;
   readonly amount: string;
   readonly requester?: string;
+  /** K9: the column naming each request's team, when the requests have one (the directory finds that team's lead). */
+  readonly team?: string;
   readonly rules: readonly ApprovalRule[];
   /** How the requests in the documents fall under the rules today. */
   readonly bands: readonly { readonly rule: ApprovalRule; readonly rows: number }[];
@@ -123,6 +125,7 @@ const keyLike = (c: ColumnProfile): boolean =>
 const amountLike = (c: ColumnProfile): boolean => c.dominant === 'decimal' || c.dominant === 'integer';
 const AMOUNT_WORDS = /\b(?:amount|value|total|cost|price|sum|spend|net|gross)\b/i;
 const REQUESTER_WORDS = /\b(?:request\w*|raised|submitted|by|owner|employee|name|from|who)\b/i;
+const TEAM_WORDS = /\b(?:team|department|dept|division|unit|group|function|squad|practice)\b/i;
 
 export const amountNumber = (v: string): number | undefined => {
   const n = v.replace(/[^0-9.\-]/g, '');
@@ -167,8 +170,16 @@ export function constructApproval(docs: readonly ConstructionDoc[], rules: reado
       why: `${requests.label} has no amount column besides its identifier`,
       next: 'Supply the requests with an amount on each row.',
     };
+  const team = requests.profile.columns.find(
+    (c) => c.key !== key.key && c.key !== amount.key && (c.dominant === 'text' || c.dominant === 'code') && TEAM_WORDS.test(c.header),
+  );
   const requester = requests.profile.columns.find(
-    (c) => c.key !== key.key && c.key !== amount.key && (c.dominant === 'text' || c.dominant === 'code') && REQUESTER_WORDS.test(c.header),
+    (c) =>
+      c.key !== key.key &&
+      c.key !== amount.key &&
+      c.key !== team?.key &&
+      (c.dominant === 'text' || c.dominant === 'code') &&
+      REQUESTER_WORDS.test(c.header),
   );
   const values = (requests.values[amount.key] ?? []).map((v) => amountNumber(v.value));
   const sorted = [...rules].sort((a, b) => (a.above ?? -Infinity) - (b.above ?? -Infinity) || (a.upTo ?? Infinity) - (b.upTo ?? Infinity));
@@ -200,6 +211,7 @@ export function constructApproval(docs: readonly ConstructionDoc[], rules: reado
       key: key.key,
       amount: amount.key,
       ...(requester !== undefined ? { requester: requester.key } : {}),
+      ...(team !== undefined ? { team: team.key } : {}),
       rules: sorted,
       bands,
       uncovered,

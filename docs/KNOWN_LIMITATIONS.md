@@ -323,9 +323,18 @@ Each item names the workstream that owns the fix. None is fixed by UW-0 except w
      - Approval workflows and multi-step procedures are constructed on the canonical engine (ADR 0082). Who approves what comes
        only from sentences in the goal or approved knowledge; a procedure uses only XO's own operations (update, draft, approve,
        send chasers, escalate), and a send always follows an approval a person decides.
-     - One engine: blueprint extensions run as Workflow IR on `@xo/workflow-runtime` (journaled, held by emergency stops).
-       Constructed definitions are serialised in one process (no cross-process leases yet); compiled and constructed definitions
-       keep separate records and routes; Studio does not yet show constructed approvals and procedures.
+- [K9] **Who a rule means.** A workspace's people directory (Google Workspace or Microsoft Entra ID through a connected account,
+  else its organization's SCIM provisioning) turns a rule's words into a person: "the team lead" (the person most of a team
+  reports to: the request's team column, or the requester's team), "their manager" (the requester's), "the head of Finance", or a
+  title held by exactly one person. The approval is assigned to them (`approval.delegated`, by directory); someone away is passed
+  over to whom they report to. When no one can be named (two candidates, no such team, not a member who may approve), the
+  approval waits for any reviewer, as before, and the task says why. Out of office comes only from Microsoft's free/busy (Google
+  offers none to a directory reader), for the people others report to, over 14 days, refreshed every six hours. Constructed
+  approval workflows built before K9 carry no team or requester to their approvals: build them again to route by team. Tested
+  against a fake Graph with three teams (`apps/api/test/directory-approvals.test.ts`), not yet a live tenant.
+  - One engine: blueprint extensions run as Workflow IR on `@xo/workflow-runtime` (journaled, held by emergency stops).
+    Constructed definitions are serialised in one process (no cross-process leases yet); compiled and constructed definitions
+    keep separate records and routes; Studio does not yet show constructed approvals and procedures.
 - [K17] **Construction** reads every distinct table of each document (up to 20 per document, 400 in all), from up to the last 200 sources.
   The organisation model reads more: every spreadsheet up to 500, and up to 1,000 tables.
   - Datasets are layouts at least 80% alike. A header variant that adds a few columns stays in its dataset; one that renames the

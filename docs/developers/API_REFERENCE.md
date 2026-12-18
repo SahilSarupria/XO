@@ -6,7 +6,7 @@ Every path is under `/v1` and takes an API key as a bearer token (`Authorization
 `{ "error": { "code", "message" } }` with its HTTP status. The machine-readable document is `GET /openapi.json`; the clients in
 `sdks/` have one method per operation, named as in the tables (TypeScript, then Python).
 
-599 operations in 107 areas.
+604 operations in 108 areas.
 
 ## agent
 
@@ -295,6 +295,16 @@ Every path is under `/v1` and takes an API key as a bearer token (`Authorization
 | `GET /workspaces/{workspaceId}/destinations` | Places outside XO a workflow may send rows to (ADR 0090) | `listWorkspacesDestinations` / `list_workspaces_destinations` |
 | `POST /workspaces/{workspaceId}/destinations` | Name a destination: a webhook or a chat channel (ADR 0090; manage role, recent sign-in) | `postWorkspacesDestinations` / `post_workspaces_destinations` |
 | `DELETE /workspaces/{workspaceId}/destinations/{destinationId}` | Remove a destination (ADR 0090; manage role) | `deleteWorkspacesDestinations` / `delete_workspaces_destinations` |
+
+## directory
+
+| Operation | What it does | TypeScript / Python |
+| --- | --- | --- |
+| `GET /workspaces/{workspaceId}/directory` | The workspace’s people directory: where it comes from, when it was read, its teams and their leads, who is away now (K9; review) | `listWorkspacesDirectory` / `list_workspaces_directory` |
+| `PUT /workspaces/{workspaceId}/directory` | Connect Google Workspace or Microsoft Entra ID as the people directory, and read it now (K9; manage, recent sign-in) | `putWorkspacesDirectory` / `put_workspaces_directory` |
+| `DELETE /workspaces/{workspaceId}/directory` | Disconnect the people directory and forget its copy (K9; manage, recent sign-in) | `deleteWorkspacesDirectory` / `delete_workspaces_directory` |
+| `POST /workspaces/{workspaceId}/directory/route` | Who a rule’s words mean for one request, by the directory (K9; review) | `postWorkspacesDirectoryRoute` / `post_workspaces_directory_route` |
+| `POST /workspaces/{workspaceId}/directory/sync` | Read the connected directory again now; a failure keeps the last copy (K9; manage) | `postWorkspacesDirectorySync` / `post_workspaces_directory_sync` |
 
 ## discovery
 

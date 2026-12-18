@@ -21,8 +21,20 @@ import { ConnectorError } from '../types.js';
  * `mail.read` (Phase 1.1, ADR 0068): read the messages of a mailbox, with their attachments, to bring them in as sources. Never
  * sends, moves, flags or deletes.
  */
-export type OAuthCapability = 'message.send' | 'files.read' | 'mail.lookup' | 'mail.read' | 'forms.read';
-export const OAUTH_CAPABILITIES: readonly OAuthCapability[] = ['message.send', 'files.read', 'mail.lookup', 'mail.read', 'forms.read'];
+/**
+ * `directory.read` (K9): read the organization's people (name, work address, title, department, manager, whether the account is
+ * on) and, with Microsoft, whether they are out of office in the coming days, so an approval reaches the right person. Never
+ * writes, never reads a mailbox or a calendar's events.
+ */
+export type OAuthCapability = 'message.send' | 'files.read' | 'mail.lookup' | 'mail.read' | 'forms.read' | 'directory.read';
+export const OAUTH_CAPABILITIES: readonly OAuthCapability[] = [
+  'message.send',
+  'files.read',
+  'mail.lookup',
+  'mail.read',
+  'forms.read',
+  'directory.read',
+];
 
 export interface OAuthClientConfig {
   readonly clientId: string;
@@ -79,6 +91,9 @@ export const GOOGLE: OAuthProvider = {
     // a form's questions but not its responses; forms.responses.readonly is the one read-only scope that does (Forms API reference,
     // 2026-12). Google classes it as SENSITIVE.
     'forms.read': ['https://www.googleapis.com/auth/forms.responses.readonly'],
+    // directory.read (K9): users.list with projection=full (organizations, relations) in the Admin SDK Directory API. The consenting
+    // person must be a Workspace administrator with the Users > Read privilege; admin.directory.user.readonly is the read-only scope.
+    'directory.read': ['https://www.googleapis.com/auth/admin.directory.user.readonly'],
   },
   // offline: a refresh token; consent: Google issues the refresh token only on a consent screen. No include_granted_scopes: a
   // grant never silently picks up scopes from an earlier consent.
@@ -113,6 +128,10 @@ export const MICROSOFT: OAuthProvider = {
     'files.read': ['Files.Read.All'],
     'mail.lookup': ['Mail.ReadBasic'],
     'mail.read': ['Mail.Read'],
+    // directory.read (K9): GET /users with jobTitle, department, accountEnabled and $expand=manager needs User.Read.All (delegated,
+    // admin consent); out of office comes from POST /me/calendar/getSchedule, whose least-privileged delegated permission is
+    // Calendars.ReadBasic (free/busy and "oof", never an event's subject or body).
+    'directory.read': ['User.Read.All', 'Calendars.ReadBasic'],
   },
   authorizeParams: { prompt: 'select_account' },
   implicitScopes: ['openid', 'email', 'profile', 'offline_access'],

@@ -1336,6 +1336,31 @@ export class XoClient {
     return this.request<T>('DELETE', `/workspaces/${encodeURIComponent(workspaceId)}/destinations/${encodeURIComponent(destinationId)}`, query);
   }
 
+  /** GET /workspaces/{workspaceId}/directory — The workspace’s people directory: where it comes from, when it was read, its teams and their leads, who is away now (K9; review) */
+  listWorkspacesDirectory<T = unknown>(workspaceId: string, query?: Query): Promise<T> {
+    return this.request<T>('GET', `/workspaces/${encodeURIComponent(workspaceId)}/directory`, query);
+  }
+
+  /** PUT /workspaces/{workspaceId}/directory — Connect Google Workspace or Microsoft Entra ID as the people directory, and read it now (K9; manage, recent sign-in) */
+  putWorkspacesDirectory<T = unknown>(workspaceId: string, query?: Query, body?: unknown): Promise<T> {
+    return this.request<T>('PUT', `/workspaces/${encodeURIComponent(workspaceId)}/directory`, query, body);
+  }
+
+  /** DELETE /workspaces/{workspaceId}/directory — Disconnect the people directory and forget its copy (K9; manage, recent sign-in) */
+  deleteWorkspacesDirectory<T = unknown>(workspaceId: string, query?: Query): Promise<T> {
+    return this.request<T>('DELETE', `/workspaces/${encodeURIComponent(workspaceId)}/directory`, query);
+  }
+
+  /** POST /workspaces/{workspaceId}/directory/route — Who a rule’s words mean for one request, by the directory (K9; review) */
+  postWorkspacesDirectoryRoute<T = unknown>(workspaceId: string, query?: Query, body?: unknown): Promise<T> {
+    return this.request<T>('POST', `/workspaces/${encodeURIComponent(workspaceId)}/directory/route`, query, body);
+  }
+
+  /** POST /workspaces/{workspaceId}/directory/sync — Read the connected directory again now; a failure keeps the last copy (K9; manage) */
+  postWorkspacesDirectorySync<T = unknown>(workspaceId: string, query?: Query, body?: unknown): Promise<T> {
+    return this.request<T>('POST', `/workspaces/${encodeURIComponent(workspaceId)}/directory/sync`, query, body);
+  }
+
   /** GET /workspaces/{workspaceId}/discovery — What the active source connections hold, as proposals, and the message XO would open a conversation with (UW-12a; read role) */
   listWorkspacesDiscovery<T = unknown>(workspaceId: string, query?: Query): Promise<T> {
     return this.request<T>('GET', `/workspaces/${encodeURIComponent(workspaceId)}/discovery`, query);

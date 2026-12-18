@@ -135,7 +135,7 @@ export interface MailAccount {
 export interface DirectoryEntry {
   readonly id: string;
   readonly name: string;
-  readonly category: 'documents' | 'mail_in' | 'mail_out' | 'actions';
+  readonly category: 'documents' | 'mail_in' | 'mail_out' | 'actions' | 'people';
   readonly direction: 'reads' | 'acts';
   readonly does: string;
   readonly never: string;
@@ -394,7 +394,7 @@ export function parseDirectory(v: unknown): DirectoryEntry[] {
     return {
       id: str(d['id'], `${at}.id`),
       name: str(d['name'], `${at}.name`),
-      category: oneOf(d['category'], ['documents', 'mail_in', 'mail_out', 'actions'] as const, `${at}.category`),
+      category: oneOf(d['category'], ['documents', 'mail_in', 'mail_out', 'actions', 'people'] as const, `${at}.category`),
       direction: oneOf(d['direction'], ['reads', 'acts'] as const, `${at}.direction`),
       does: str(d['does'], `${at}.does`),
       never: str(d['never'], `${at}.never`),

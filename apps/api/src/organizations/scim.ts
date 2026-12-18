@@ -8,6 +8,8 @@
 import type { ScimUser } from './scim-store.js';
 
 export const SCIM_USER = 'urn:ietf:params:scim:schemas:core:2.0:User';
+/** K9: the enterprise extension's department and manager are kept (who leads a team, who a person reports to). */
+export const SCIM_ENTERPRISE = 'urn:ietf:params:scim:schemas:extension:enterprise:2.0:User';
 export const SCIM_LIST = 'urn:ietf:params:scim:api:messages:2.0:ListResponse';
 export const SCIM_ERROR = 'urn:ietf:params:scim:api:messages:2.0:Error';
 export const SCIM_PATCH = 'urn:ietf:params:scim:api:messages:2.0:PatchOp';
@@ -44,6 +46,9 @@ export interface UserFields {
   readonly name?: ScimUser['name'];
   readonly displayName?: string;
   readonly emails?: ScimUser['emails'];
+  readonly title?: string;
+  readonly department?: string;
+  readonly managerId?: string;
 }
 
 const MAX = 256;
@@ -110,6 +115,15 @@ export function userFields(body: unknown): UserFields {
   const name = nameOf(o['name']);
   const displayName = text(o['displayName'], 'displayName');
   const emails = emailsOf(o['emails']);
+  const title = text(o['title'], 'title');
+  const ext = o[SCIM_ENTERPRISE];
+  const e = typeof ext === 'object' && ext !== null && !Array.isArray(ext) ? (ext as Record<string, unknown>) : {};
+  const department = text(e['department'] ?? o['department'], 'department');
+  const manager = e['manager'] ?? o['managerId'];
+  const managerId = text(
+    typeof manager === 'object' && manager !== null ? (manager as Record<string, unknown>)['value'] : manager,
+    'manager',
+  );
   return {
     userName,
     active: o['active'] === undefined ? true : bool(o['active'], 'active'),
@@ -117,6 +131,9 @@ export function userFields(body: unknown): UserFields {
     ...(name !== undefined ? { name } : {}),
     ...(displayName !== undefined ? { displayName } : {}),
     ...(emails !== undefined ? { emails } : {}),
+    ...(title !== undefined ? { title } : {}),
+    ...(department !== undefined ? { department } : {}),
+    ...(managerId !== undefined ? { managerId } : {}),
   };
 }
 
@@ -150,10 +167,36 @@ export function applyPatch(user: UserFields, body: unknown): UserFields {
 function setPath(u: Record<string, unknown>, rawPath: string, op: 'add' | 'replace' | 'remove', value: unknown): Record<string, unknown> {
   let path = rawPath.trim();
   if (path.toLowerCase().startsWith(`${SCIM_USER.toLowerCase()}:`)) path = path.slice(SCIM_USER.length + 1);
-  if (path.startsWith('urn:')) return u; // an extension (enterprise, a vendor's): not kept here
-  const key = path.toLowerCase();
   const next = { ...u };
-  const simple: Record<string, string> = { username: 'userName', externalid: 'externalId', displayname: 'displayName', active: 'active' };
+  // K9: the enterprise extension's department and manager are kept; any other extension attribute is not
+  const ent = `${SCIM_ENTERPRISE.toLowerCase()}:`;
+  if (path.toLowerCase().startsWith(ent)) {
+    const attr = path.slice(ent.length).toLowerCase();
+    if (attr === 'department') {
+      if (op === 'remove') delete next['department'];
+      else next['department'] = value;
+    } else if (attr === 'manager' || attr === 'manager.value') {
+      const v = typeof value === 'object' && value !== null ? (value as Record<string, unknown>)['value'] : value;
+      if (op === 'remove' || v === undefined || v === null || v === '') delete next['managerId'];
+      else next['managerId'] = v;
+    }
+    return next;
+  }
+  if (path.toLowerCase() === SCIM_ENTERPRISE.toLowerCase()) {
+    if (typeof value === 'object' && value !== null)
+      for (const [k, v] of Object.entries(value as Record<string, unknown>))
+        Object.assign(next, setPath(next, `${SCIM_ENTERPRISE}:${k}`, op, v));
+    return next;
+  }
+  if (path.startsWith('urn:')) return u; // another extension (a vendor's): not kept here
+  const key = path.toLowerCase();
+  const simple: Record<string, string> = {
+    username: 'userName',
+    externalid: 'externalId',
+    displayname: 'displayName',
+    active: 'active',
+    title: 'title',
+  };
   if (simple[key] !== undefined) {
     if (op === 'remove') {
       if (key === 'username') throw new ScimError(400, 'userName cannot be removed', 'mutability');
@@ -227,14 +270,23 @@ export function parseFilter(filter: string | undefined): ((u: ScimUser) => boole
 
 export function userResource(u: ScimUser, base: string): Record<string, unknown> {
   return {
-    schemas: [SCIM_USER],
+    schemas: u.department !== undefined || u.managerId !== undefined ? [SCIM_USER, SCIM_ENTERPRISE] : [SCIM_USER],
     id: u.id,
     ...(u.externalId !== undefined ? { externalId: u.externalId } : {}),
     userName: u.userName,
     ...(u.name !== undefined ? { name: u.name } : {}),
     ...(u.displayName !== undefined ? { displayName: u.displayName } : {}),
     ...(u.emails !== undefined ? { emails: u.emails } : {}),
+    ...(u.title !== undefined ? { title: u.title } : {}),
     active: u.active,
+    ...(u.department !== undefined || u.managerId !== undefined
+      ? {
+          [SCIM_ENTERPRISE]: {
+            ...(u.department !== undefined ? { department: u.department } : {}),
+            ...(u.managerId !== undefined ? { manager: { value: u.managerId } } : {}),
+          },
+        }
+      : {}),
     meta: {
       resourceType: 'User',
       created: u.created,

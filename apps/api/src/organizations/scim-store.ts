@@ -34,6 +34,10 @@ export interface ScimUser {
   readonly name?: { readonly givenName?: string; readonly familyName?: string; readonly formatted?: string };
   readonly displayName?: string;
   readonly emails?: readonly { readonly value: string; readonly type?: string; readonly primary?: boolean }[];
+  /** K9: the job title, and the enterprise extension's department and manager (another provisioned user's id). */
+  readonly title?: string;
+  readonly department?: string;
+  readonly managerId?: string;
   /** Set once the person has signed in and joined: the XO identity this user is. */
   readonly identityId?: string;
   readonly created: string;

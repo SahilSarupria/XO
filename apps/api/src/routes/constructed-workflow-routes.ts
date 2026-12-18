@@ -153,6 +153,7 @@ import {
 } from '../goals/operations.js';
 import { planWorkspace } from '../goals/workspace-view.js';
 import { planGuard, preparedDigest, shownDigest } from '../constructed/approval-binding.js';
+import { routeApprovalsByDirectory, routingNoteOf } from '../approvals/directory-routing.js';
 
 export type ConstructedKind = 'approval' | 'procedure' | 'plan';
 
@@ -169,6 +170,8 @@ export interface DesignTrace {
     readonly key: string;
     readonly amount: string;
     readonly requester?: string;
+    /** K9: the column naming each request's team. */
+    readonly team?: string;
   };
   readonly extensionId?: string;
   /** Plan (ADR 0089): the bound plan the operations run, who proposed it, what was dropped and examples of what it drafts. */
@@ -828,6 +831,7 @@ export function registerConstructedWorkflowRoutes(
             key: p.key,
             amount: p.amount,
             ...(p.requester !== undefined ? { requester: p.requester } : {}),
+            ...(p.team !== undefined ? { team: p.team } : {}),
           },
         },
         createdAt: new Date().toISOString(),
@@ -1154,6 +1158,7 @@ export function registerConstructedWorkflowRoutes(
         const ids = d.values[rq.key] ?? [];
         const amounts = d.values[rq.amount] ?? [];
         const who = rq.requester !== undefined ? (d.values[rq.requester] ?? []) : [];
+        const teams = rq.team !== undefined ? (d.values[rq.team] ?? []) : [];
         ids.forEach((id, i) => {
           const v = id.value.trim();
           const a = amountNumber(amounts[i]?.value ?? '');
@@ -1161,7 +1166,13 @@ export function registerConstructedWorkflowRoutes(
           // a request with no amount is still a request: no rule can be applied to it, so it goes to a person. RT17: its amount is
           // null (no number), which the rules refuse to compare and the engine holds for a person; a stand-in number such as -1
           // would be compared as one and pass under the lowest band unapproved
-          items.set(v, { id: v, amount: a ?? null, ...(who[i] !== undefined ? { requester: who[i]!.value } : {}) });
+          const team = teams[i]?.value.trim();
+          items.set(v, {
+            id: v,
+            amount: a ?? null,
+            ...(who[i] !== undefined ? { requester: who[i]!.value } : {}),
+            ...(team !== undefined && team !== '' ? { team } : {}),
+          });
         });
       }
       if (items.size === 0) return json(200, { run: null, why: 'there are no requests XO has not decided yet' });
@@ -1186,6 +1197,10 @@ export function registerConstructedWorkflowRoutes(
         ? await startPlanRun(planContext(w, by), wf, 'person', asOf)
         : await startOther(w, wf, by, inputs, 'person');
     const engine = await engineFor(w, wf, by);
+    // K9: each waiting approval goes to the person its rule means, when the workspace's directory can tell (a batch's approvals are
+    // its items' own runs; never fails the start)
+    if (wf.trace.kind === 'approval')
+      await routeApprovalsByDirectory(dataConfig, w, wf.workflowId, await engine.runner.listApprovals()).catch(() => undefined);
     await recordAudit(req, w, dataConfig, {
       event: 'constructed_workflow.run_started',
       result: 'succeeded',
@@ -1556,7 +1571,16 @@ export function registerConstructedWorkflowRoutes(
           summary: a.summary,
           requestedAt: a.requestedAt,
           ...(dueAt !== undefined ? { dueAt, overdue: dueAt < new Date().toISOString() } : {}),
-          ...(assigned !== undefined ? { assignedTo: assigned.to, escalated: assigned.why === 'escalated' } : {}),
+          ...(assigned !== undefined
+            ? {
+                assignedTo: assigned.to,
+                escalated: assigned.why === 'escalated',
+                ...(assigned.why === 'directory' ? { byDirectory: true } : {}),
+              }
+            : {}),
+          ...(await routingNoteOf(dataConfig, w, wf.workflowId, a.runId, a.approvalId).then((n) =>
+            n?.unresolved !== undefined ? { routing: n.unresolved } : {},
+          )),
           mine: assigned?.to === me,
         });
       }
