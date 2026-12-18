@@ -6,7 +6,7 @@ Every path is under `/v1` and takes an API key as a bearer token (`Authorization
 `{ "error": { "code", "message" } }` with its HTTP status. The machine-readable document is `GET /openapi.json`; the clients in
 `sdks/` have one method per operation, named as in the tables (TypeScript, then Python).
 
-608 operations in 108 areas.
+609 operations in 108 areas.
 
 ## agent
 
@@ -492,6 +492,7 @@ Every path is under `/v1` and takes an API key as a bearer token (`Authorization
 | Operation | What it does | TypeScript / Python |
 | --- | --- | --- |
 | `GET /instance/deletion-certificates` | Every certificate of deletion (instance operators only; 404 for anyone else) (S9) | `listInstanceDeletionCertificates` / `list_instance_deletion_certificates` |
+| `GET /instance/goal-releases` | Which kinds of goal this instance has released, and what each rests on (any signed-in person) (G2j) | `listInstanceGoalReleases` / `list_instance_goal_releases` |
 | `POST /instance/incidents` | Post an incident: { title, impact: minor \| major \| critical, message } (instance operators) (O9) | `postInstanceIncidents` / `post_instance_incidents` |
 | `PATCH /instance/incidents/{incidentId}` | Update an incident: { status, message } (instance operators) (O9) | `patchInstanceIncidents` / `patch_instance_incidents` |
 | `GET /instance/operators` | The instance operators, with where each is named (instance operators only; 404 for anyone else) (S8) | `listInstanceOperators` / `list_instance_operators` |

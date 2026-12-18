@@ -10,6 +10,10 @@
 //                                         E7: also exit 1 if a deterministic measure is worse than the committed scorecard
 //   npm run eval -- --commit <sha>        record the commit in the report
 //   npm run eval -- --set v1-vertical=<dir>  also measure a labelled set kept outside the repository (repeatable; see docs/EVALUATION.md)
+//   npm run eval -- --release-goals --set goal-kinds=<dir>
+//                                         G2j: write apps/api/goal-releases.json from a blind set of real goals (a kind is released
+//                                         only when its 30 or more goals pass its threshold; without --set, from the in-repo set,
+//                                         which releases nothing)
 //
 // Thresholds (evaluation/thresholds.json) are proposals until the owner ratifies them; the register (evaluation/register.json) is
 // R1 to R18 with owners and status. Both are owner-controlled data, not code.
@@ -27,6 +31,7 @@ import {
   type RegisterItem,
   type Threshold,
 } from '../src/index.js';
+import { goalReleases } from './goal-kinds.js';
 import { SUITES } from './index.js';
 
 const ROOT = fileURLToPath(new URL('../../../', import.meta.url));
@@ -39,6 +44,7 @@ const { values } = parseArgs({
     commit: { type: 'string' },
     set: { type: 'string', multiple: true },
     baseline: { type: 'string' },
+    'release-goals': { type: 'boolean', default: false },
   },
 });
 
@@ -91,6 +97,18 @@ if (values.write) {
   writeFileSync(`${ROOT}evaluation/report.json`, `${JSON.stringify(report, null, 2)}\n`);
   writeFileSync(`${ROOT}evaluation/REPORT.md`, markdown);
   process.stderr.write('wrote evaluation/report.json and evaluation/REPORT.md\n');
+}
+if (values['release-goals']) {
+  // G2j: the release record this build ships; only a real blind set can release a kind
+  const releases = await goalReleases(externalSets, thresholds, {
+    at: new Date().toISOString().slice(0, 10),
+    ...(values.commit !== undefined ? { commit: values.commit } : {}),
+  });
+  writeFileSync(`${ROOT}apps/api/goal-releases.json`, `${JSON.stringify(releases, null, 2)}\n`);
+  const released = Object.entries(releases.kinds).filter(([, r]) => r?.released === true);
+  process.stderr.write(
+    `wrote apps/api/goal-releases.json: ${released.length === 0 ? 'no kind of goal released' : `released ${released.map(([k]) => k).join(', ')}`}\n`,
+  );
 }
 process.stdout.write(markdown);
 if (regression !== undefined) process.stdout.write(`\n${renderRegressionCheck(regression)}`);

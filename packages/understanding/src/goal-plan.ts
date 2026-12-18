@@ -643,6 +643,10 @@ export const NOT_POSSIBLE: readonly [RegExp, string][] = [
   [/\b(?:call|phone|ring)\s+(?:each|every|them|the|our)\b/i, 'phone calls are made by people; XO can list who to call'],
   [/\b(?:print|post\s+(?:a\s+)?letters?|courier)\b/i, 'printing and post are done by people; XO can list what to print'],
   [
+    /\bbook\w*\s+(?:\w+\s+){0,3}(?:flights?|trains?|tickets?|hotels?|rooms?|cabs?|taxis?|travel)\b/i,
+    'booking travel needs a travel service; XO does not book, it can list who needs what',
+  ],
+  [
     /\b(?:get|collect|obtain|request|gather)\s+(?:\w+\s+){0,2}(?:e-?)?signatures?\b|\be-?sign\b|\b(?:have|get|ask)\s+(?:them|each|every\s+\w+|\w+)\s+(?:to\s+)?sign\b/i,
     'collecting signatures needs a signing service connection',
   ],
@@ -907,6 +911,51 @@ export function filtersIn(goal: string, facts: readonly ColumnFact[]): PlanFilte
         return;
       }
     },
+    false,
+  );
+
+  // G2j: a value used as a word for the rows: "every paused member", "the active members", "bookings that are not paid",
+  // "members who are on hold". Only a value a sorting column holds (a state or a category), as whole words
+  const sorting = valued.filter((f) => (f.values?.length ?? 0) <= 12);
+  const valueAt = (phrase: string) => {
+    const p = phrase.toLowerCase().replace(/[.'-]+$/, '');
+    const hits = sorting.filter((f) => f.values!.some((v) => v.toLowerCase() === p));
+    return hits.length === 1 ? { column: hits[0]!.header, value: hits[0]!.values!.find((v) => v.toLowerCase() === p)! } : undefined;
+  };
+  const phrased = (m: RegExpExecArray, at: number, text: string, negated: boolean) => {
+    const words = text.split(/\s+/);
+    for (let k = Math.min(3, words.length); k >= 1; k--) {
+      const phrase = words.slice(0, k).join(' ');
+      // "unpaid", "non-active": the value's own "not" ("Not paid"), or not the value
+      const un = !negated && k === 1 ? /^(?:un|non-?)(\p{L}{3,})$/iu.exec(phrase) : null;
+      if (un !== null) {
+        const whole = valueAt(`not ${un[1]!}`);
+        const plain = whole === undefined ? valueAt(un[1]!) : undefined;
+        const hit = whole ?? plain;
+        if (hit !== undefined && free(at, at + phrase.length)) {
+          add({ column: hit.column, test: whole !== undefined ? 'equals' : 'not_equals', value: hit.value }, m);
+          return;
+        }
+      }
+      const whole = valueAt(negated ? `not ${phrase}` : phrase);
+      const plain = negated ? valueAt(phrase) : undefined;
+      const hit = whole ?? plain;
+      if (hit === undefined) continue;
+      if (!free(at, at + phrase.length)) return;
+      add({ column: hit.column, test: whole === undefined && negated ? 'not_equals' : 'equals', value: hit.value }, m);
+      return;
+    }
+  };
+  each(
+    String.raw`\b(?:that|who|which)\s+(?:[\p{L}]+\s+)?(?:are|is|were|was)\s+(not\s+)?((?:[\p{L}][\p{L}\p{N}'-]*)(?:\s+[\p{L}][\p{L}\p{N}'-]*){0,2})`,
+    (m) => phrased(m, m.index + m[0]!.length - m[2]!.length, m[2]!, m[1] !== undefined),
+    false,
+  );
+  each(
+    String.raw`\b(?:each|every|all|the|any|our|my)\s+(?=((?:[\p{L}][\p{L}\p{N}'-]*)(?:\s+[\p{L}][\p{L}\p{N}'-]*){0,2})\s+[\p{L}])`,
+    // a word for the rows is written in lower case ("every paused member"); a capitalised word is a name ("our Pune folks"), read by
+    // "in Pune" or left to the model
+    (m) => (m[1]! === m[1]!.toLowerCase() ? phrased(m, m.index + m[0]!.length, m[1]!, false) : undefined),
     false,
   );
 

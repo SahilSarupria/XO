@@ -11,6 +11,7 @@ import { v1VerticalSuite } from './v1-vertical.js';
 import { reconciliationSuite } from './reconciliation.js';
 import { unseenNamesSuite } from './unseen-names.js';
 import { organisationReadingSuite } from './organisation-reading.js';
+import { goalKindsSuite } from './goal-kinds.js';
 
 /** Every suite of the harness. Adding one: write a Suite, add it here, give its measures proposed thresholds (evaluation/thresholds.json). */
 export const SUITES: readonly Suite[] = [
@@ -26,4 +27,5 @@ export const SUITES: readonly Suite[] = [
   reconciliationSuite,
   unseenNamesSuite,
   organisationReadingSuite,
+  goalKindsSuite,
 ];

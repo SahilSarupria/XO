@@ -31,6 +31,7 @@ import { recordAudit } from '../audit/record.js';
 import type { ProviderFactory } from '../chat/model-provider.js';
 import { lowerCapabilities } from '../capabilities/operations.js';
 import { classifyGoal, isProse, type ClassifyInput } from '../capabilities/classify.js';
+import { kindsOfDesign, releaseFor } from '../goals/goal-release.js';
 import { lowerGoalPlan } from '../constructed/engine.js';
 import { editsByModel, workspaceModelPrice } from '../goals/design-edit.js';
 import { listDestinations } from '../goals/destinations.js';
@@ -373,7 +374,8 @@ export function registerDesignEditRoutes(
       name: d.name,
       component,
       digest: digestOf(component, next, d.trace.capabilities),
-      trace,
+      // G2j: a changed design can be of other kinds of goal than the one it changes
+      trace: { ...trace, release: releaseFor(kindsOfDesign(trace), env) },
       createdAt: at,
       createdBy: by,
       edit,

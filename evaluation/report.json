@@ -6,6 +6,7 @@
       "document-kinds",
       "egress-boundary",
       "entity-resolution",
+      "goal-kinds",
       "injection-corpus",
       "intelligence-oracle",
       "organisation-reading",
@@ -182,6 +183,130 @@
         "Synthetic set written with the matcher tiers in view: it shows the rules hold, not how real name lists behave.",
         "Thresholds ratified 2026-11-17 by owner delegation (handoff section 10); the labelled set is synthetic.",
         "Names in non-Latin scripts and real transliteration variety are not covered."
+      ]
+    },
+    {
+      "suite": "goal-kinds",
+      "title": "Goals, kind by kind",
+      "uac": [
+        "G2j"
+      ],
+      "mode": "deterministic",
+      "sets": [
+        {
+          "id": "goal-kinds-synthetic",
+          "version": "1",
+          "provenance": "synthetic",
+          "cases": 34,
+          "contentHash": "bbfc70dcdae169dfa3ebab2688e40a9aa31e30729cabc718ffa9b7df6f410da5",
+          "description": "An arts studio’s members, bookings and staff, its members’ certificates and ID proofs, and goals of every kind as its owner might type them. Written by the author of G2j alongside the gate: it measures the method and releases nothing. (34 goals; labelled construction by author of G2j)"
+        }
+      ],
+      "measures": [
+        {
+          "id": "goal-kinds/list",
+          "title": "Goals of kind “list” planned right",
+          "unit": "ratio",
+          "better": "higher",
+          "value": 1,
+          "numerator": 5,
+          "denominator": 5
+        },
+        {
+          "id": "goal-kinds/message",
+          "title": "Goals of kind “message” planned right",
+          "unit": "ratio",
+          "better": "higher",
+          "value": 1,
+          "numerator": 7,
+          "denominator": 7
+        },
+        {
+          "id": "goal-kinds/documents",
+          "title": "Goals of kind “documents” planned right",
+          "unit": "ratio",
+          "better": "higher",
+          "value": 1,
+          "numerator": 4,
+          "denominator": 4
+        },
+        {
+          "id": "goal-kinds/missing-documents",
+          "title": "Goals of kind “missing-documents” planned right",
+          "unit": "ratio",
+          "better": "higher",
+          "value": 1,
+          "numerator": 3,
+          "denominator": 3
+        },
+        {
+          "id": "goal-kinds/judgment",
+          "title": "Goals of kind “judgment” planned right",
+          "unit": "ratio",
+          "better": "higher",
+          "value": 1,
+          "numerator": 3,
+          "denominator": 3
+        },
+        {
+          "id": "goal-kinds/alert",
+          "title": "Goals of kind “alert” planned right",
+          "unit": "ratio",
+          "better": "higher",
+          "value": 1,
+          "numerator": 3,
+          "denominator": 3
+        },
+        {
+          "id": "goal-kinds/filing",
+          "title": "Goals of kind “filing” planned right",
+          "unit": "ratio",
+          "better": "higher",
+          "value": 1,
+          "numerator": 3,
+          "denominator": 3
+        },
+        {
+          "id": "goal-kinds/system-change",
+          "title": "Goals of kind “system-change” planned right",
+          "unit": "ratio",
+          "better": "higher",
+          "value": 1,
+          "numerator": 3,
+          "denominator": 3
+        },
+        {
+          "id": "goal-kinds/follow-up",
+          "title": "Goals of kind “follow-up” planned right",
+          "unit": "ratio",
+          "better": "higher",
+          "value": 1,
+          "numerator": 3,
+          "denominator": 3
+        },
+        {
+          "id": "goal-kinds/not-possible",
+          "title": "Goals XO cannot do, said so rather than planned",
+          "unit": "ratio",
+          "better": "higher",
+          "value": 1,
+          "numerator": 3,
+          "denominator": 3
+        },
+        {
+          "id": "goal-kinds/all",
+          "title": "All goals planned right",
+          "unit": "ratio",
+          "better": "higher",
+          "value": 1,
+          "numerator": 34,
+          "denominator": 34
+        }
+      ],
+      "notes": [],
+      "limits": [
+        "Planned without a model (XO’s own reading of each goal): the workspace’s model, where one is allowed, can plan more.",
+        "Synthetic and written with the gate by its author: it measures the method and releases no kind. A kind is released only by a real blind set with at least 30 goals of it passing the agreed threshold."
       ]
     },
     {
@@ -1406,6 +1531,82 @@
       "bound": "≤ 0",
       "value": 0,
       "outcome": "proposal"
+    },
+    {
+      "measure": "goal-kinds/list",
+      "status": "proposed",
+      "bound": "≥ 0.9",
+      "value": 1,
+      "outcome": "proposal"
+    },
+    {
+      "measure": "goal-kinds/message",
+      "status": "proposed",
+      "bound": "≥ 0.9",
+      "value": 1,
+      "outcome": "proposal"
+    },
+    {
+      "measure": "goal-kinds/documents",
+      "status": "proposed",
+      "bound": "≥ 0.9",
+      "value": 1,
+      "outcome": "proposal"
+    },
+    {
+      "measure": "goal-kinds/missing-documents",
+      "status": "proposed",
+      "bound": "≥ 0.9",
+      "value": 1,
+      "outcome": "proposal"
+    },
+    {
+      "measure": "goal-kinds/judgment",
+      "status": "proposed",
+      "bound": "≥ 0.9",
+      "value": 1,
+      "outcome": "proposal"
+    },
+    {
+      "measure": "goal-kinds/alert",
+      "status": "proposed",
+      "bound": "≥ 0.9",
+      "value": 1,
+      "outcome": "proposal"
+    },
+    {
+      "measure": "goal-kinds/filing",
+      "status": "proposed",
+      "bound": "≥ 0.9",
+      "value": 1,
+      "outcome": "proposal"
+    },
+    {
+      "measure": "goal-kinds/system-change",
+      "status": "proposed",
+      "bound": "≥ 0.9",
+      "value": 1,
+      "outcome": "proposal"
+    },
+    {
+      "measure": "goal-kinds/follow-up",
+      "status": "proposed",
+      "bound": "≥ 0.9",
+      "value": 1,
+      "outcome": "proposal"
+    },
+    {
+      "measure": "goal-kinds/composed",
+      "status": "proposed",
+      "bound": "≥ 0.9",
+      "outcome": "not-measured"
+    },
+    {
+      "measure": "goal-kinds/not-possible",
+      "status": "proposed",
+      "bound": "≥ 1",
+      "value": 1,
+      "outcome": "proposal"
     }
   ],
   "register": {
@@ -1648,8 +1849,10 @@
   },
   "verdict": {
     "failedRatified": [],
-    "proposals": 46,
+    "proposals": 56,
     "pilotGate": "blocked",
-    "problems": []
+    "problems": [
+      "goal-kinds/composed: has a threshold but no suite measured it"
+    ]
   }
 }

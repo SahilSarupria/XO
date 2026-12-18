@@ -1,0 +1,155 @@
+{
+  "format": "xo-goal-releases/1",
+  "kinds": {
+    "list": {
+      "set": {
+        "id": "goal-kinds-synthetic",
+        "version": "1",
+        "contentHash": "bbfc70dcdae169dfa3ebab2688e40a9aa31e30729cabc718ffa9b7df6f410da5",
+        "provenance": "synthetic",
+        "labelledWith": "construction"
+      },
+      "goals": 5,
+      "passed": 5,
+      "threshold": 0.9,
+      "at": "2026-12-18",
+      "released": false,
+      "why": "its goals are synthetic: only real goals release a kind"
+    },
+    "message": {
+      "set": {
+        "id": "goal-kinds-synthetic",
+        "version": "1",
+        "contentHash": "bbfc70dcdae169dfa3ebab2688e40a9aa31e30729cabc718ffa9b7df6f410da5",
+        "provenance": "synthetic",
+        "labelledWith": "construction"
+      },
+      "goals": 7,
+      "passed": 7,
+      "threshold": 0.9,
+      "at": "2026-12-18",
+      "released": false,
+      "why": "its goals are synthetic: only real goals release a kind"
+    },
+    "documents": {
+      "set": {
+        "id": "goal-kinds-synthetic",
+        "version": "1",
+        "contentHash": "bbfc70dcdae169dfa3ebab2688e40a9aa31e30729cabc718ffa9b7df6f410da5",
+        "provenance": "synthetic",
+        "labelledWith": "construction"
+      },
+      "goals": 4,
+      "passed": 4,
+      "threshold": 0.9,
+      "at": "2026-12-18",
+      "released": false,
+      "why": "its goals are synthetic: only real goals release a kind"
+    },
+    "missing-documents": {
+      "set": {
+        "id": "goal-kinds-synthetic",
+        "version": "1",
+        "contentHash": "bbfc70dcdae169dfa3ebab2688e40a9aa31e30729cabc718ffa9b7df6f410da5",
+        "provenance": "synthetic",
+        "labelledWith": "construction"
+      },
+      "goals": 3,
+      "passed": 3,
+      "threshold": 0.9,
+      "at": "2026-12-18",
+      "released": false,
+      "why": "its goals are synthetic: only real goals release a kind"
+    },
+    "judgment": {
+      "set": {
+        "id": "goal-kinds-synthetic",
+        "version": "1",
+        "contentHash": "bbfc70dcdae169dfa3ebab2688e40a9aa31e30729cabc718ffa9b7df6f410da5",
+        "provenance": "synthetic",
+        "labelledWith": "construction"
+      },
+      "goals": 3,
+      "passed": 3,
+      "threshold": 0.9,
+      "at": "2026-12-18",
+      "released": false,
+      "why": "its goals are synthetic: only real goals release a kind"
+    },
+    "alert": {
+      "set": {
+        "id": "goal-kinds-synthetic",
+        "version": "1",
+        "contentHash": "bbfc70dcdae169dfa3ebab2688e40a9aa31e30729cabc718ffa9b7df6f410da5",
+        "provenance": "synthetic",
+        "labelledWith": "construction"
+      },
+      "goals": 3,
+      "passed": 3,
+      "threshold": 0.9,
+      "at": "2026-12-18",
+      "released": false,
+      "why": "its goals are synthetic: only real goals release a kind"
+    },
+    "filing": {
+      "set": {
+        "id": "goal-kinds-synthetic",
+        "version": "1",
+        "contentHash": "bbfc70dcdae169dfa3ebab2688e40a9aa31e30729cabc718ffa9b7df6f410da5",
+        "provenance": "synthetic",
+        "labelledWith": "construction"
+      },
+      "goals": 3,
+      "passed": 3,
+      "threshold": 0.9,
+      "at": "2026-12-18",
+      "released": false,
+      "why": "its goals are synthetic: only real goals release a kind"
+    },
+    "system-change": {
+      "set": {
+        "id": "goal-kinds-synthetic",
+        "version": "1",
+        "contentHash": "bbfc70dcdae169dfa3ebab2688e40a9aa31e30729cabc718ffa9b7df6f410da5",
+        "provenance": "synthetic",
+        "labelledWith": "construction"
+      },
+      "goals": 3,
+      "passed": 3,
+      "threshold": 0.9,
+      "at": "2026-12-18",
+      "released": false,
+      "why": "its goals are synthetic: only real goals release a kind"
+    },
+    "follow-up": {
+      "set": {
+        "id": "goal-kinds-synthetic",
+        "version": "1",
+        "contentHash": "bbfc70dcdae169dfa3ebab2688e40a9aa31e30729cabc718ffa9b7df6f410da5",
+        "provenance": "synthetic",
+        "labelledWith": "construction"
+      },
+      "goals": 3,
+      "passed": 3,
+      "threshold": 0.9,
+      "at": "2026-12-18",
+      "released": false,
+      "why": "its goals are synthetic: only real goals release a kind"
+    },
+    "composed": {
+      "set": {
+        "id": "goal-kinds-synthetic",
+        "version": "1",
+        "contentHash": "bbfc70dcdae169dfa3ebab2688e40a9aa31e30729cabc718ffa9b7df6f410da5",
+        "provenance": "synthetic",
+        "labelledWith": "construction"
+      },
+      "goals": 0,
+      "passed": 0,
+      "threshold": 0.9,
+      "at": "2026-12-18",
+      "released": false,
+      "why": "its goals are synthetic: only real goals release a kind"
+    }
+  }
+}

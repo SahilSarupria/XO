@@ -101,14 +101,17 @@ import {
 } from '../workspace/workspace-context.js';
 import type { WorkspaceRecord, WorkspaceStore } from '../workspace/workspace.js';
 import { runExtension } from './composition-routes.js';
+import { kindsOfDesign, releaseFor } from '../goals/goal-release.js';
 import { ledgerStore } from './ledger-routes.js';
 import { resolveResidency, type ResidencyPolicy } from '@xo/ai-core';
 import {
   asPipeline,
   executePlan,
+  GOAL_KIND_WORDS,
   parseTemplate,
   scheduleWords,
   type AnyBoundPlan,
+  type DesignRelease,
   type BoundPlan,
   type GoalTerms,
   type PlanChange,
@@ -207,6 +210,8 @@ export interface DesignTrace {
    * factors it rests on, in words; and, when it is the last, the proposal (never more than a proposal) that records the gap.
    */
   readonly classification?: GoalClassification & { readonly proposalId?: string; readonly proposalStage?: string; readonly seen?: number };
+  /** G2j: the kinds of goal it is, whether each is released in this instance, and whether it may be approved. */
+  readonly release?: DesignRelease;
 }
 
 export interface WorkflowDesign {
@@ -1144,14 +1149,21 @@ export function registerConstructedWorkflowRoutes(
         });
       }
     }
-    for (const d of out) await designs(w, dataConfig).put(d.designId, d);
+    // G2j: each design says which kinds of goal it is and whether they are released here
+    const proposed = out.map((d) => ({ ...d, trace: { ...d.trace, release: releaseFor(kindsOfDesign(d.trace), env) } }));
+    for (const d of proposed) await designs(w, dataConfig).put(d.designId, d);
     await recordAudit(req, w, dataConfig, {
       event: 'workflow_design.proposed',
       result: 'succeeded',
-      target: { kind: 'workflow-design', id: out[0]!.designId },
-      detail: { designs: out.length, kind: out[0]!.trace.kind, warnings: out[0]!.trace.warnings.length },
+      target: { kind: 'workflow-design', id: proposed[0]!.designId },
+      detail: {
+        designs: proposed.length,
+        kind: proposed[0]!.trace.kind,
+        warnings: proposed[0]!.trace.warnings.length,
+        unreleased: proposed[0]!.trace.release.kinds.filter((k) => !k.released).length,
+      },
     });
-    return json(201, { designs: out });
+    return json(201, { designs: proposed });
   });
 
   /**
@@ -1204,6 +1216,23 @@ export function registerConstructedWorkflowRoutes(
         ErrorCode.PRECONDITION_FAILED,
         `this design has points to check: ${d.trace.warnings.join('; ')}. Check them, then approve with acknowledgeWarnings: true`,
       );
+    // G2j: a kind of goal not yet released is refused here when the instance enforces its release gate (read now, not when designed)
+    const release = releaseFor(kindsOfDesign(d.trace), env);
+    if (!release.approvable) {
+      const held = release.kinds.filter((k) => !k.released);
+      await recordAudit(req, w, dataConfig, {
+        event: 'workflow_design.release_refused',
+        result: 'denied',
+        target: { kind: 'workflow-design', id: d.designId },
+        detail: { kinds: held.length },
+      });
+      throw new XoError(
+        ErrorCode.PRECONDITION_FAILED,
+        `this instance releases a kind of goal only after it passes its own test of real goals, and ${held
+          .map((k) => `${GOAL_KIND_WORDS[k.kind]} has not (${k.why})`)
+          .join('; ')}: it cannot be approved here yet`,
+      );
+    }
     const by = callerIdentityId(req);
     const at = new Date().toISOString();
     const store = constructedWorkflowsStore(w, dataConfig);
@@ -1241,7 +1270,7 @@ export function registerConstructedWorkflowRoutes(
         name: d.name,
         component: d.component,
         digest: d.digest,
-        trace: d.trace,
+        trace: { ...d.trace, release },
         approvedAt: at,
         approvedBy: by,
         warningsAcknowledged: d.trace.warnings.length,

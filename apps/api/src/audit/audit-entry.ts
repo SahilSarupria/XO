@@ -81,6 +81,8 @@ export const AUDIT_EVENTS = [
   // ADR 0082: workflows XO constructs on the canonical engine (approvals, procedures): proposed, approved, run and decided
   'workflow_design.proposed',
   'workflow_design.approved',
+  // G2j: an approval refused because the design's kind of goal is not yet released and the instance enforces its release gate
+  'workflow_design.release_refused',
   'constructed_workflow.run_started',
   'constructed_workflow.start_refused',
   'constructed_workflow.decided',

@@ -11,6 +11,7 @@ import type { ApiProblem } from '../platform/client';
 import type {
   ClassificationView,
   ConstructedRunView,
+  DesignReleaseView,
   ConstructedWorkflowView,
   PlanEmailView,
   PlanRunView,
@@ -211,6 +212,7 @@ export function PlanDesignCard(props: {
       ) : null}
 
       {d.classification !== undefined ? <DoesItNeedAnXo c={d.classification} /> : null}
+      {d.release !== undefined && !d.release.released && d.release.gate !== 'off' ? <NotYetReleased r={d.release} /> : null}
 
       {d.email !== undefined && examples.length > 0 && !editing ? (
         <section className="plan-examples" aria-label="Emails it would send">
@@ -329,7 +331,11 @@ export function PlanDesignCard(props: {
       {problem !== undefined ? <ProblemNotice problem={problem} /> : null}
       {props.canManage ? (
         <div className="cmp-actions">
-          <Button variant={props.first ? 'primary' : 'secondary'} disabled={needsCheck || editing || changing} onClick={() => use()}>
+          <Button
+            variant={props.first ? 'primary' : 'secondary'}
+            disabled={needsCheck || editing || changing || d.release?.approvable === false}
+            onClick={() => use()}
+          >
             {d.edit?.replaces !== undefined ? 'Use this version instead' : 'Use this workflow'}
           </Button>
           {!changing && !editing ? (
@@ -367,6 +373,42 @@ const SITUATION_WORDS: Readonly<Record<ClassificationView['situation'], string>>
 };
 
 /** ADR 0095: whether the goal is a job for an XO, and why, in the factors XO read from the design itself. */
+/** Each kind of goal, in a person's words (the platform's GOAL_KIND_WORDS). */
+const KIND_WORDS: Readonly<Record<string, string>> = {
+  list: 'finding, counting or listing records',
+  message: 'writing to each record',
+  documents: 'sending each record its own files',
+  'missing-documents': 'finding who is missing which documents',
+  judgment: 'a model reading each record and deciding',
+  alert: 'telling your own people what was found',
+  filing: 'filing documents as they arrive',
+  'system-change': 'changing another system',
+  'follow-up': 'following up those who did not reply',
+  composed: 'a workflow composed from your procedures',
+};
+
+/** G2j: this kind of goal has not passed its release test here; with the gate enforced it cannot be used yet. */
+function NotYetReleased(props: { r: DesignReleaseView }) {
+  const held = props.r.kinds.filter((k) => !k.released);
+  return (
+    <div className="plan-found" role="group" aria-label="Release test">
+      <p className="plan-found-head">
+        Release test <Badge tone={props.r.approvable ? 'warning' : 'danger'}>{props.r.approvable ? 'Not yet passed' : 'Held'}</Badge>
+      </p>
+      <p>
+        {props.r.approvable
+          ? 'XO has not yet passed its test of real goals for this kind of work. Check what it would do closely before using it.'
+          : 'This instance uses a kind of work only after XO passes its test of real goals for it. This one has not, so it cannot be used yet.'}
+      </p>
+      <ul aria-label="Kinds of work not yet released">
+        {held.map((k) => (
+          <li key={k.kind}>{sentence(KIND_WORDS[k.kind] ?? k.kind)}</li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
 function DoesItNeedAnXo(props: { c: ClassificationView }) {
   const c = props.c;
   return (

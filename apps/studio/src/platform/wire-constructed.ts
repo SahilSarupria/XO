@@ -44,8 +44,16 @@ export interface WorkflowDesignView {
   readonly classification?: ClassificationView;
   /** G6: an earlier design changed, and what that changed. */
   readonly edit?: DesignEditView;
+  /** G2j: the kinds of goal it is, whether each has passed its release test here, and whether it may be approved. */
+  readonly release?: DesignReleaseView;
   /** The workflow it was approved as. */
   readonly approvedAs?: string;
+}
+export interface DesignReleaseView {
+  readonly gate: 'off' | 'warn' | 'enforce';
+  readonly released: boolean;
+  readonly approvable: boolean;
+  readonly kinds: readonly { readonly kind: string; readonly released: boolean; readonly why: string }[];
 }
 /** G6: what a change of a design changed: each step, the email and the schedule, and today's rows. */
 export interface DesignEditView {
@@ -271,9 +279,29 @@ export function parseDesign(x: unknown, at = 'design'): WorkflowDesignView {
       ? { classification: parseClassification(t['classification'], `${at}.trace.classification`) }
       : {}),
     ...(d['edit'] !== undefined ? { edit: parseDesignEdit(d['edit'], `${at}.edit`) } : {}),
+    ...(t['release'] !== undefined ? { release: parseRelease(t['release'], `${at}.trace.release`) } : {}),
     ...(d['approved'] !== undefined
       ? { approvedAs: str(obj(d['approved'], `${at}.approved`)['workflowId'], `${at}.approved.workflowId`) }
       : {}),
+  };
+}
+
+const GATES = ['off', 'warn', 'enforce'] as const;
+function parseRelease(v: unknown, at: string): DesignReleaseView {
+  const r = obj(v, at);
+  const gate = GATES.find((g) => g === r['gate']) ?? 'warn';
+  return {
+    gate,
+    released: r['released'] === true,
+    approvable: r['approvable'] !== false,
+    kinds: arr(r['kinds'] ?? [], `${at}.kinds`).map((k, i) => {
+      const o = obj(k, `${at}.kinds[${i}]`);
+      return {
+        kind: str(o['kind'], `${at}.kinds[${i}].kind`),
+        released: o['released'] === true,
+        why: str(o['why'] ?? '', `${at}.kinds[${i}].why`),
+      };
+    }),
   };
 }
 

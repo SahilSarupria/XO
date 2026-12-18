@@ -7,8 +7,11 @@ Format xo-evaluation/1; Node 22.
 ## Verdict
 
 - Ratified thresholds failed: none.
-- Thresholds awaiting the owner's ratification: 46. A proposal is shown beside its measure and is never a gate (UAC-19).
+- Thresholds awaiting the owner's ratification: 56. A proposal is shown beside its measure and is never a gate (UAC-19).
 - First pilot with real data: **blocked** by R1, R2, R3, R4, R6, R8, R9, R10, R11, R12, R13, R15, R16, R17 (UAC-20).
+
+**Problems:**
+- goal-kinds/composed: has a threshold but no suite measured it
 
 ## Proposing what kind of document a source is (`document-kinds`)
 
@@ -59,6 +62,30 @@ Evidence for UAC-5, UAC-19. Mode: deterministic.
 - Synthetic set written with the matcher tiers in view: it shows the rules hold, not how real name lists behave.
 - Thresholds ratified 2026-11-17 by owner delegation (handoff section 10); the labelled set is synthetic.
 - Names in non-Latin scripts and real transliteration variety are not covered.
+
+## Goals, kind by kind (`goal-kinds`)
+
+Evidence for G2j. Mode: deterministic.
+
+- Labelled set `goal-kinds-synthetic` v1: 34 cases, synthetic, sha256 `bbfc70dcdae169df…`. An arts studio’s members, bookings and staff, its members’ certificates and ID proofs, and goals of every kind as its owner might type them. Written by the author of G2j alongside the gate: it measures the method and releases nothing. (34 goals; labelled construction by author of G2j)
+
+| Measure | Value | Threshold |
+| --- | --- | --- |
+| Goals of kind “list” planned right | 100.0% (5/5) | ≥ 0.9 (proposed) |
+| Goals of kind “message” planned right | 100.0% (7/7) | ≥ 0.9 (proposed) |
+| Goals of kind “documents” planned right | 100.0% (4/4) | ≥ 0.9 (proposed) |
+| Goals of kind “missing-documents” planned right | 100.0% (3/3) | ≥ 0.9 (proposed) |
+| Goals of kind “judgment” planned right | 100.0% (3/3) | ≥ 0.9 (proposed) |
+| Goals of kind “alert” planned right | 100.0% (3/3) | ≥ 0.9 (proposed) |
+| Goals of kind “filing” planned right | 100.0% (3/3) | ≥ 0.9 (proposed) |
+| Goals of kind “system-change” planned right | 100.0% (3/3) | ≥ 0.9 (proposed) |
+| Goals of kind “follow-up” planned right | 100.0% (3/3) | ≥ 0.9 (proposed) |
+| Goals XO cannot do, said so rather than planned | 100.0% (3/3) | ≥ 1 (proposed) |
+| All goals planned right | 100.0% (34/34) |  |
+
+**Limits:**
+- Planned without a model (XO’s own reading of each goal): the workspace’s model, where one is allowed, can plan more.
+- Synthetic and written with the gate by its author: it measures the method and releases no kind. A kind is released only by a real blind set with at least 30 goals of it passing the agreed threshold.
 
 ## Prompt injection in documents (`injection-corpus`)
 

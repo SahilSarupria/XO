@@ -964,6 +964,22 @@ export const SETTINGS: readonly SettingSpec[] = [
       'S5: where this instance runs (GET /regions). Checked at start-up against the cloud the machine is on (AWS, Google Cloud, Azure, Oracle Cloud); GET /instance/residency lists every outside service and where it processes.',
   },
   {
+    name: 'XO_GOAL_RELEASE_GATE',
+    group: 'models',
+    kind: { type: 'enum', values: ['off', 'warn', 'enforce'] },
+    defaultText: 'warn',
+    description:
+      'G2j: whether a workflow built from a goal of a kind not yet released (no passing blind set of 30 real goals of that kind) may be approved. warn: it may, and its design says the kind is not yet released. enforce: approval is refused until the kind is released. off: kinds are not checked.',
+  },
+  {
+    name: 'XO_GOAL_RELEASES',
+    group: 'models',
+    kind: PATH,
+    defaultText: 'apps/api/goal-releases.json',
+    description:
+      'G2j: the release record of kinds of goal (format xo-goal-releases/1), written by `npm run eval -- --release-goals --set goal-kinds=<folder>` from a blind set of real goals. GET /instance/goal-releases shows what it releases.',
+  },
+  {
     name: 'XO_DATA_RESIDENCY',
     group: 'models',
     kind: { type: 'enum', values: ['state', 'enforce'] },

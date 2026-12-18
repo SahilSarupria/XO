@@ -296,6 +296,11 @@ export class XoClient {
     return this.request<T>('GET', `/instance/deletion-certificates`, query);
   }
 
+  /** GET /instance/goal-releases — Which kinds of goal this instance has released, and what each rests on (any signed-in person) (G2j) */
+  listInstanceGoalReleases<T = unknown>(query?: Query): Promise<T> {
+    return this.request<T>('GET', `/instance/goal-releases`, query);
+  }
+
   /** POST /instance/incidents — Post an incident: { title, impact: minor | major | critical, message } (instance operators) (O9) */
   postInstanceIncidents<T = unknown>(query?: Query, body?: unknown): Promise<T> {
     return this.request<T>('POST', `/instance/incidents`, query, body);

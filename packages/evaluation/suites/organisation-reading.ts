@@ -60,7 +60,7 @@ const IN_REPO = fileURLToPath(new URL('../sets/organisation-reading/', import.me
 const sha = (b: Uint8Array | string) => createHash('sha256').update(b).digest('hex');
 const inside = (child: string, parent: string) => child === parent || child.startsWith(parent.endsWith(sep) ? parent : parent + sep);
 
-function rowsOf(grid: SheetGrid): string[][] {
+export function rowsOf(grid: SheetGrid): string[][] {
   const width = Math.max(0, ...grid.rows.flatMap((r) => r.cells.map((c) => c.column)));
   return grid.rows.map((r) => {
     const row = Array.from({ length: width }, () => '');

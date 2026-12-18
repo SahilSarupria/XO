@@ -245,6 +245,10 @@ class XoClient:
         """GET /instance/deletion-certificates — Every certificate of deletion (instance operators only; 404 for anyone else) (S9)"""
         return self.request("GET", "/instance/deletion-certificates", query)
 
+    def list_instance_goal_releases(self, query: Optional[Mapping[str, Any]] = None) -> Any:
+        """GET /instance/goal-releases — Which kinds of goal this instance has released, and what each rests on (any signed-in person) (G2j)"""
+        return self.request("GET", "/instance/goal-releases", query)
+
     def post_instance_incidents(self, query: Optional[Mapping[str, Any]] = None, body: Any = None) -> Any:
         """POST /instance/incidents — Post an incident: { title, impact: minor | major | critical, message } (instance operators) (O9)"""
         return self.request("POST", "/instance/incidents", query, body)

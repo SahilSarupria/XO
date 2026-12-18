@@ -241,6 +241,19 @@ row's documents reads the first 60,000 characters of its first three files (12,0
 parts of 12,000 characters, each small enough to be masked as one record, and a call carries at most 60,000 characters of documents
 and eight rows. A row whose documents run past that is named in the design's points to check.
 
+## Releasing a kind of goal (G2j)
+
+Every design says which kinds of goal it is, read from what its plan does (finding and listing, writing to each record, sending each
+record its files, finding who is missing what, a model's judgment, telling your own people, filing, changing another system,
+following up, or a workflow composed from procedures), and whether each kind is released in this instance (`trace.release`). A kind is
+released only by its own blind set: at least 30 real goals of that kind, labelled by someone who had not seen XO's plans, passing the
+agreed rate (`goal-kinds/<kind>` in `evaluation/thresholds.json`, 90% until the owner agrees another). The evaluation harness writes
+the release record from such a set (`npm run eval -- --release-goals --set goal-kinds=<dir>`), into `apps/api/goal-releases.json`,
+which ships with the build; an operator may point `XO_GOAL_RELEASES` at another. A record that claims a release without the set to
+show for it is not honoured. `XO_GOAL_RELEASE_GATE` decides what a design of a kind not yet released does: `warn` (the default) lets
+it be approved and says so on the design, `enforce` refuses its approval (412, audited `workflow_design.release_refused`), `off` does
+not check. `GET /instance/goal-releases` lists every kind with what it rests on.
+
 ## Changing a design (G6)
 
 A design built from a goal is changed without building it again. `POST /workspaces/{id}/workflow-designs/{designId}/edits` takes

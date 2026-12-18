@@ -1299,7 +1299,7 @@ const WAIT_DAYS =
   /\b(?:wait(?:\s+for)?|after|in)\s+(\d{1,2}|one|two|three|four|five|six|seven|eight|nine|ten)\s+(working\s+|business\s+|work\s+)?days?\b/i;
 /** RT11: "if they have not replied in 3 working days, remind them", "remind anyone who hasn't answered after a week". */
 const FOLLOW_UP =
-  /\b(?:(?:if|when)\s+(?:they|he|she|it|anyone|someone|nobody|no\s*one|the\s+\p{L}+)?\s*(?:ha(?:ve|s)\s*n['’]?t|ha(?:ve|s)\s+not|do(?:es)?\s*n['’]?t|do(?:es)?\s+not|did\s*n['’]?t|did\s+not)\s+(?:replied|answered|responded|reply|answer|respond)|(?:if|when)\s+(?:there\s+is\s+)?no\s+(?:reply|answer|response)(?:\s+comes)?)\s+(?:with)?in\s+(\d{1,2}|one|two|three|four|five|six|seven|eight|nine|ten|a\s+week)\s*(working\s+|business\s+|work\s+)?(?:days?)?\b|\b(?:remind|chase|follow\s+up\s+with)\s+(?:those|anyone|everyone|the\s+ones|people|clients|customers)?\s*(?:who|that)\s+(?:have|has)\s*(?:n['’]?t|not)\s+(?:replied|answered|responded)\s+(?:after|within|in)\s+(\d{1,2}|one|two|three|four|five|six|seven|eight|nine|ten|a\s+week)\s*(working\s+|business\s+|work\s+)?(?:days?)?\b/iu;
+  /\b(?:(?:if|when)\s+(?:they|he|she|it|anyone|someone|nobody|no\s*one|the\s+\p{L}+)?\s*(?:ha(?:ve|s)\s*n['’]?t|ha(?:ve|s)\s+not|do(?:es)?\s*n['’]?t|do(?:es)?\s+not|did\s*n['’]?t|did\s+not)\s+(?:replied|answered|responded|reply|answer|respond)|(?:if|when)\s+(?:there\s+is\s+)?no\s+(?:reply|answer|response)(?:\s+comes)?)\s+(?:with)?in\s+(\d{1,2}|one|two|three|four|five|six|seven|eight|nine|ten|a\s+week)\s*(working\s+|business\s+|work\s+)?(?:days?)?\b|\b(?:remind|chase|follow\s+up\s+with)\s+(?:those|anyone|everyone|the\s+ones|people|clients|customers)?\s*(?:who|that)\s+(?:have|has)\s*(?:n['’]?t|not)\s+(?:replied|answered|responded)\s+(?:after|within|in)\s+(\d{1,2}|one|two|three|four|five|six|seven|eight|nine|ten|a\s+week)\s*(working\s+|business\s+|work\s+)?(?:days?)?\b|\bfollow\s+up\s+(?:after|in|within)\s+(\d{1,2}|one|two|three|four|five|six|seven|eight|nine|ten|a\s+week)\s*(working\s+|business\s+|work\s+)?(?:days?)?\s+(?:with|on)\s+(?:those|anyone|everyone|people|the\s+ones)\s+(?:who|that)\s+(?:have|has)\s*(?:n['’]?t|not)\s+(?:yet\s+)?(?:replied|answered|responded)\b/iu;
 const TOP_N =
   /\b(?:top|largest|biggest|highest|most|lowest|smallest|least|oldest|newest|latest)\s+(\d{1,4})\b|\b(\d{1,4})\s+(?:largest|biggest|highest|lowest|smallest|oldest|newest|latest)\b/i;
 const DEDUPE = /\b(?:duplicates?|de-?dup\w*|unique)\b/i;
@@ -1313,6 +1313,14 @@ const CHECK_HAS =
 const NEXT_ACTION =
   /,?\s+(?:(?:and|then)\s+)+(?=(?:e-?mail|send|tell|notify|remind|chase|list|give|ask|let|post|file|report|show|alert)\b)/i;
 const MISSING_DOCS = /\bmissing\s+(?:any\s+)?(documents?|files?|papers?|paperwork|forms?)\b/i;
+/** G2j: what a record lacks ("missing their ID proof", "have no certificate", "without a signed form", "not sent their form"). */
+const LACKS =
+  /\b(?:missing|lacking|without|(?:has|have|had)\s+no|(?:has|have)\s*(?:not|n't)\s+(?:yet\s+)?(?:sent|given|submitted|uploaded|got))\s+(?:(?:a|an|the|any)\s+)?([^.;?!]+)/i;
+/** G2j: one folder named for every document ("into the Received folder", "in a folder called Received"). */
+const FILE_IN_FOLDER =
+  /\b(?:file|move|put|save|keep)\b[^.]{0,60}?\b(?:into|in|to)\s+(?:the\s+|a\s+|our\s+)?(?:([\p{L}\p{N}][\p{L}\p{N} &'-]{0,40}?)\s+folder\b|folder\s+(?:called|named)\s+["'“]?([\p{L}\p{N}][\p{L}\p{N} &'-]{0,40}?)["'”]?(?=[,.;:!?]|\s+(?:and|then)\b|$))/iu;
+/** G2j: words that say the goal writes to people, not only hands rows to another system. */
+const WRITES = /\b(?:e-?mail\w*|write\s+to|message|letter|remind\w*|tell|notify|inform)\b/i;
 const FILE_INTO =
   /\b(?:file|move|put|sort|organi[sz]e)\b[^.]{0,60}?\b(?:into|in)\s+(?:a\s+)?folders?\s+(?:by|per|for\s+each|named\s+(?:after|by))\s+([\p{L}][\p{L}\p{N} ]{1,40}?)(?=[,.;:!?]|\s+(?:and|then)\b|$)/iu;
 const ALERT_ME =
@@ -1411,7 +1419,9 @@ export function readGoal(goal: string, ws: PlanWorkspace, opts: { readonly timez
   const toMe = TO_ME.test(goal) || ALERT_ME.test(goal);
   const withoutMe = goal.replace(TO_ME, ' ').replace(ALERT_ME, ' ');
   const perGroup = ONE_MESSAGE_PER.exec(goal);
-  const messageToRecords = (MESSAGE_VERB.test(withoutMe) && TO_RECORDS.test(goal)) || perGroup !== null;
+  // G2j: "send the paused members to the CRM" hands the rows to the place it names; it writes to nobody unless it says so
+  const handOnly = destination !== undefined && !WRITES.test(withoutMe);
+  const messageToRecords = (!handOnly && MESSAGE_VERB.test(withoutMe) && TO_RECORDS.test(goal)) || perGroup !== null;
   const thing = thingAsked(goal);
   const goalWords = new Set(wordsOfGoal(goal));
   const each = EACH.exec(goal)?.[1];
@@ -1560,13 +1570,23 @@ export function readGoal(goal: string, ws: PlanWorkspace, opts: { readonly timez
   // files: each record's own, or whether each has every kind it needs
   const check = CHECK_HAS.exec(goal);
   const missingDocs = MISSING_DOCS.test(goal);
-  if (!fromDocuments && (check !== null || missingDocs)) {
+  // G2j: "missing their ID proof", "have no certificate", "without a signed form": kinds of file the workspace's own files name
+  const lacks = LACKS.exec(goal);
+  const fileWords = new Set(ws.files.flatMap((f) => wordsOfGoal(f.name.replace(/\.[a-z0-9]{1,5}$/i, ''))));
+  const scopeWords = new Set(scope.flatMap((f) => wordsOfGoal(f.header)));
+  const lacked =
+    lacks !== null
+      ? labelsIn(lacks[1]!.split(NEXT_ACTION)[0]!.replace(/\b(?:their|his|her|its|any|own)\b/gi, ' '))
+          .map((label) => ({ label: label.trim(), words: wordsOfGoal(label).filter((w) => !GENERIC_FILE.has(w)) }))
+          .filter((k) => k.words.length > 0 && k.words.every((w) => fileWords.has(w)) && !k.words.some((w) => scopeWords.has(w)))
+      : [];
+  if (!fromDocuments && (check !== null || missingDocs || lacked.length > 0)) {
     const kinds =
       check !== null
         ? labelsIn(check[1]!.split(NEXT_ACTION)[0]!)
             .map((label) => ({ label, words: wordsOfGoal(label).filter((w) => !GENERIC_FILE.has(w)) }))
             .filter((k) => k.words.length > 0)
-        : [];
+        : lacked;
     if (kinds.length > 0) {
       steps.push({ op: 'check_files', kinds });
       steps.push({ op: 'filter', column: 'Missing', test: 'not_empty' });
@@ -1674,7 +1694,7 @@ export function readGoal(goal: string, ws: PlanWorkspace, opts: { readonly timez
       if (APPROVE.test(goal)) steps.push({ op: 'approve' });
       // RT11: "if they have not replied in 3 working days, remind them": a follow-up after the send, not a wait before it
       const f = FOLLOW_UP.exec(goal);
-      const followDays = f === null ? undefined : (f[1] ?? f[3])!.toLowerCase();
+      const followDays = f === null ? undefined : (f[1] ?? f[3] ?? f[5])!.toLowerCase();
       // G2e: "wait 3 working days, then send", "send it after two days"
       const w = WAIT_DAYS.exec(f !== null ? goal.replace(f[0], ' ') : goal);
       if (w !== null) {
@@ -1684,12 +1704,18 @@ export function readGoal(goal: string, ws: PlanWorkspace, opts: { readonly timez
       steps.push({ op: 'send_messages' });
       if (f !== null && followDays !== undefined) {
         const days = /^\d+$/.test(followDays) ? Number(followDays) : /week/.test(followDays) ? 7 : NUMBER_WORDS.indexOf(followDays);
-        if (days > 0) steps.push({ op: 'follow_up', days, ...((f[2] ?? f[4]) !== undefined ? { working: true } : {}) });
+        if (days > 0) steps.push({ op: 'follow_up', days, ...((f[2] ?? f[4] ?? f[6]) !== undefined ? { working: true } : {}) });
       }
     }
   }
   if (destination !== undefined) steps.push({ op: 'call_destination', destination: destination.id });
   const fileInto = FILE_INTO.exec(goal);
+  // G2j: "file new certificates into the Certificates folder", "put them in a folder called Received": one folder for all
+  const fileInFolder = fileInto === null ? FILE_IN_FOLDER.exec(goal) : null;
+  if (fileInFolder !== null) {
+    const folder = (fileInFolder[1] ?? fileInFolder[2] ?? '').trim().replace(/[{}]/g, '');
+    if (folder !== '') steps.push({ op: 'file_documents', folder: folder.slice(0, 120) });
+  }
   if (fileInto !== null) {
     const col = fromDocuments
       ? ((steps.find((s): s is Extract<ProposedStep, { op: 'judge' }> => s.op === 'judge')?.into ?? []).find((c) =>
@@ -1703,7 +1729,8 @@ export function readGoal(goal: string, ws: PlanWorkspace, opts: { readonly timez
     steps.push({ op: 'alert', to: ['me'], onlyWhenFound: found });
   }
   const wantsReport = REPORT.test(goal);
-  if (wantsReport || (!messageToRecords && !toMe && destination === undefined && fileInto === null)) steps.push({ op: 'report' });
+  if (wantsReport || (!messageToRecords && !toMe && destination === undefined && fileInto === null && fileInFolder === null))
+    steps.push({ op: 'report' });
 
   // when it runs
   const schedule = scheduleIn(goal, opts.timezone ?? 'UTC');

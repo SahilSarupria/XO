@@ -1691,6 +1691,14 @@ export const openApiDocument = {
         responses: { '200': { description: 'The residency report' }, '401': { description: 'Not signed in' } },
       },
     },
+    '/instance/goal-releases': {
+      get: {
+        summary: 'Which kinds of goal this instance has released, and what each rests on (any signed-in person) (G2j)',
+        description:
+          'Answers { gate: off|warn|enforce, source: shipped|operator, minGoals, kinds: [{ kind, words, released, why, goals?, passed?, threshold?, set?: { id, version, contentHash, provenance, labelledWith }, at? }], problems }. A kind is released only by a blind set of at least minGoals real goals of it passing its threshold. With gate enforce, a design of a kind not released cannot be approved (POST …/workflow-designs/{designId}/approve answers 412); with warn, its design says so.',
+        responses: { '200': { description: 'The release record of kinds of goal' }, '401': { description: 'Not signed in' } },
+      },
+    },
     '/instance/operators': {
       get: {
         summary: 'The instance operators, with where each is named (instance operators only; 404 for anyone else) (S8)',
@@ -3700,7 +3708,7 @@ export const openApiDocument = {
         summary: 'Approve and install a constructed workflow (ADR 0082; manage role)',
         'x-xo-permission': 'manage',
         description:
-          'Body `{ digest, acknowledgeWarnings? }`. A design with warnings needs acknowledgeWarnings: true (412 otherwise, naming each). G6: a changed design (`edit`) of a workflow in use replaces it: the old workflow records `replacedBy` and starts no more runs (runs it started finish), its pause, sending connection, documents seen and waiting events carry over, and webhooks and application events go to the new one. Refused (412) when that workflow was replaced by another changed version since, or an emergency stop holds it. Audited.',
+          'Body `{ digest, acknowledgeWarnings? }`. A design with warnings needs acknowledgeWarnings: true (412 otherwise, naming each). G6: a changed design (`edit`) of a workflow in use replaces it: the old workflow records `replacedBy` and starts no more runs (runs it started finish), its pause, sending connection, documents seen and waiting events carry over, and webhooks and application events go to the new one. Refused (412) when that workflow was replaced by another changed version since, or an emergency stop holds it. G2j: refused (412) when the instance enforces its release gate (XO_GOAL_RELEASE_GATE=enforce) and a kind of goal the design is has not been released (GET /instance/goal-releases); each design’s `trace.release` says its kinds and whether each is released. Audited.',
         parameters: [
           { name: 'workspaceId', in: 'path', required: true, schema: { type: 'string' } },
           { name: 'designId', in: 'path', required: true, schema: { type: 'string' } },

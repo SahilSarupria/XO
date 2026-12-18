@@ -409,6 +409,72 @@
       "max": 0,
       "status": "proposed",
       "rationale": "K1: reading meaning asks no more questions than XO asked before it."
+    },
+    {
+      "measure": "goal-kinds/list",
+      "min": 0.9,
+      "status": "proposed",
+      "rationale": "G2j: a kind of goal (“list”) is released only when a blind set of at least 30 real goals of it passes this rate. Proposed; the owner agrees the rate per kind."
+    },
+    {
+      "measure": "goal-kinds/message",
+      "min": 0.9,
+      "status": "proposed",
+      "rationale": "G2j: a kind of goal (“message”) is released only when a blind set of at least 30 real goals of it passes this rate. Proposed; the owner agrees the rate per kind."
+    },
+    {
+      "measure": "goal-kinds/documents",
+      "min": 0.9,
+      "status": "proposed",
+      "rationale": "G2j: a kind of goal (“documents”) is released only when a blind set of at least 30 real goals of it passes this rate. Proposed; the owner agrees the rate per kind."
+    },
+    {
+      "measure": "goal-kinds/missing-documents",
+      "min": 0.9,
+      "status": "proposed",
+      "rationale": "G2j: a kind of goal (“missing-documents”) is released only when a blind set of at least 30 real goals of it passes this rate. Proposed; the owner agrees the rate per kind."
+    },
+    {
+      "measure": "goal-kinds/judgment",
+      "min": 0.9,
+      "status": "proposed",
+      "rationale": "G2j: a kind of goal (“judgment”) is released only when a blind set of at least 30 real goals of it passes this rate. Proposed; the owner agrees the rate per kind."
+    },
+    {
+      "measure": "goal-kinds/alert",
+      "min": 0.9,
+      "status": "proposed",
+      "rationale": "G2j: a kind of goal (“alert”) is released only when a blind set of at least 30 real goals of it passes this rate. Proposed; the owner agrees the rate per kind."
+    },
+    {
+      "measure": "goal-kinds/filing",
+      "min": 0.9,
+      "status": "proposed",
+      "rationale": "G2j: a kind of goal (“filing”) is released only when a blind set of at least 30 real goals of it passes this rate. Proposed; the owner agrees the rate per kind."
+    },
+    {
+      "measure": "goal-kinds/system-change",
+      "min": 0.9,
+      "status": "proposed",
+      "rationale": "G2j: a kind of goal (“system-change”) is released only when a blind set of at least 30 real goals of it passes this rate. Proposed; the owner agrees the rate per kind."
+    },
+    {
+      "measure": "goal-kinds/follow-up",
+      "min": 0.9,
+      "status": "proposed",
+      "rationale": "G2j: a kind of goal (“follow-up”) is released only when a blind set of at least 30 real goals of it passes this rate. Proposed; the owner agrees the rate per kind."
+    },
+    {
+      "measure": "goal-kinds/composed",
+      "min": 0.9,
+      "status": "proposed",
+      "rationale": "G2j: a kind of goal (“composed”) is released only when a blind set of at least 30 real goals of it passes this rate. Proposed; the owner agrees the rate per kind."
+    },
+    {
+      "measure": "goal-kinds/not-possible",
+      "min": 1,
+      "status": "proposed",
+      "rationale": "G2j: a goal XO cannot do is said so, never planned as something else."
     }
   ]
 }
