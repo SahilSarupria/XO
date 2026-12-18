@@ -277,7 +277,8 @@ Each item names the workstream that owns the fix. None is fixed by UW-0 except w
 ## Organizations (P-1)
 
 - [O13] Workspaces created before P-1 have no organization until the operator moves them (`npm run workspaces:adopt -w @xo/api`, `docs/INSTANCE.md`); until then they are checked by workspace roles only and not metered. Usage before the move is not counted against the organization.
-- [S8] Company domains (ADR 0077) join people as members, within the plan's member limit (V11); SAML sign-in is not built (OIDC providers, Microsoft Entra ID included, are).
+- [S8] Company domains (ADR 0077) join people as members, within the plan's member limit (V11). Single sign-on connections are OpenID Connect or SAML 2.0 (`docs/studio/SIGN_IN_API_CONTRACT.md`).
+- [S8] SAML sign-in is started from XO only (IdP-initiated sign-in is refused), with unsigned requests, and does not accept encrypted assertions or single logout. It is tested against signed responses shaped like Okta's and Entra ID's (`apps/api/test/signin-saml.test.ts`), not yet against a customer's own identity provider (S20).
 - [O3] One database per organization holds for the SQLite knowledge store; with `XO_KNOWLEDGE_STORE=postgres` the instance has one database, separated by tenant id.
 - [O3] The PostgreSQL knowledge store is tested in the production path: the BKB conformance suite, the instance start-up, readiness and
   shutdown (`apps/api/test/knowledge-postgres-instance.test.ts`), and the whole API suite with `XO_KNOWLEDGE_STORE=postgres` (CI job

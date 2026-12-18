@@ -62,6 +62,14 @@ export const SETTINGS: readonly SettingSpec[] = [
       'The address people use to reach this instance (https, except on loopback). Printed by xo up, used for links, and its /auth/callback is an allowed sign-in return address.',
   },
   {
+    name: 'XO_PUBLIC_API_URL',
+    group: 'server',
+    kind: { type: 'url', httpsUnlessLoopback: true },
+    defaultText: 'XO_PUBLIC_BASE_URL + /api',
+    description:
+      "S8: the API's own public address, when it is not XO_PUBLIC_BASE_URL/api (the API served apart from Studio). A SAML identity provider posts to it.",
+  },
+  {
     name: 'XO_API_CLIENT_RATE_LIMIT_PER_MINUTE',
     group: 'server',
     kind: int(0, 1000000),

@@ -25,6 +25,17 @@ async function body(req: ApiRequest): Promise<Record<string, unknown>> {
   return b;
 }
 
+/** S8: where a SAML identity provider posts, and the metadata it is configured from (`/auth/saml/{connectionId}/…`). */
+export const SAML_PUBLIC_PREFIX = '/auth/saml/';
+/** A SAMLResponse is a few kilobytes; a signed one with a certificate chain, rarely more than 100 KB. */
+const MAX_SAML_POST_BYTES = 1_000_000;
+
+const page = (status: number, text: string): ApiResponse => ({
+  status,
+  headers: { 'content-type': 'text/plain; charset=utf-8', ...noStore },
+  body: Buffer.from(text, 'utf8'),
+});
+
 export const SIGNIN_PUBLIC_PATHS: readonly string[] = [
   '/auth/providers',
   '/auth/email-link',
@@ -63,6 +74,36 @@ export function registerSigninRoutes(router: Router, signin: SigninBundle, optio
   router.post('/auth/oauth/complete', async (req): Promise<ApiResponse> => {
     const b = await body(req);
     return json(201, await signin.oauth.complete(clientKey(req), { state: b['state'], code: b['code'] }), noStore);
+  });
+
+  // S8: the browser arrives here from the identity provider, with a form post (not JSON): a page for a person, not an API answer
+  router.post('/auth/saml/:connectionId/acs', async (req): Promise<ApiResponse> => {
+    const raw =
+      req.rawBodyLimited !== undefined ? await req.rawBodyLimited(MAX_SAML_POST_BYTES).catch(() => undefined) : await req.rawBody();
+    if (raw === undefined || raw.length > MAX_SAML_POST_BYTES) return page(413, 'The sign-in response was too large.');
+    const form = new URLSearchParams(raw.toString('utf8'));
+    try {
+      const { location } = await signin.oauth.samlAcs(clientKey(req), req.params['connectionId'] ?? '', {
+        SAMLResponse: form.get('SAMLResponse') ?? undefined,
+        RelayState: form.get('RelayState') ?? undefined,
+      });
+      return { status: 303, headers: { location, ...noStore } };
+    } catch (e) {
+      if (e instanceof XoError && e.code === ErrorCode.AUTH_RATE_LIMITED)
+        return page(429, 'Too many sign-ins from here. Wait a minute and try again.');
+      if (e instanceof XoError && e.code === ErrorCode.AUTH_CHALLENGE_INVALID)
+        return page(400, 'This sign-in has expired, was already used, or was not started from XO. Go back to XO and sign in again.');
+      throw e;
+    }
+  });
+  router.get('/auth/saml/:connectionId/metadata', async (req): Promise<ApiResponse> => {
+    const c = await signin.sso.get(req.params['connectionId'] ?? '');
+    if (c === undefined || c.protocol !== 'saml') throw new XoError(ErrorCode.NOT_FOUND, 'no SAML connection by that id');
+    return {
+      status: 200,
+      headers: { 'content-type': 'application/samlmetadata+xml; charset=utf-8', ...noStore },
+      body: Buffer.from(signin.saml.metadata(c), 'utf8'),
+    };
   });
 
   // With Google sign-in on, its own route already issues challenges (from the same directory); without it, this one does.

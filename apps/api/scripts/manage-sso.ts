@@ -1,12 +1,15 @@
 #!/usr/bin/env node
 /**
- * Single sign-on connections (one OpenID Connect provider per company) for the Studio "Single sign-on" method.
- * An operator tool, like `manage-oidc-bindings.ts`. The client secret is never stored: `--secret-env` names the
- * environment variable the API reads it from.
+ * Single sign-on connections (one identity provider per company) for the Studio "Single sign-on" method.
+ * An operator tool, like `manage-oidc-bindings.ts`. For OpenID Connect the client secret is never stored: `--secret-env` names
+ * the environment variable the API reads it from. SAML 2.0 (S8) needs no secret: the provider's entity id, sign-in URL and the
+ * certificate(s) it signs with. Give the provider this connection's metadata: `GET <api>/auth/saml/<id>/metadata`.
  *
  * Usage:
  *   node --import tsx scripts/manage-sso.ts add --id <slug> --domains a.com,b.com --issuer <url> --client-id <id> --secret-env <ENV_NAME> \
  *        --authorization-endpoint <url> --token-endpoint <url> [--jwks-uri <url>] [--scopes "openid email"] [--name <text>] [--auto-provision true] [--dir <dir>]
+ *   node --import tsx scripts/manage-sso.ts add-saml --id <slug> --domains a.com,b.com --entity-id <idp entity id> --sso-url <url> \
+ *        --cert-files idp.pem[,next.pem] [--email-attribute <name>] [--name <text>] [--auto-provision true] [--dir <dir>]
  *   node --import tsx scripts/manage-sso.ts list   [--dir <dir>]
  *   node --import tsx scripts/manage-sso.ts remove --id <slug> [--dir <dir>]
  *
@@ -72,16 +75,51 @@ async function main(): Promise<void> {
     if (taken !== undefined) throw new Error(`a domain is already served by connection "${taken.id}"`);
     await save(dir, file, [...all.filter((x) => x.id !== c.id), c]);
     console.log(`saved connection ${c.id} for ${c.domains.join(', ')}`);
-    if (process.env[c.clientSecretEnv] === undefined) console.log(`note: ${c.clientSecretEnv} is not set in this shell; the API process needs it.`);
+    if (c.protocol === 'oidc' && process.env[c.clientSecretEnv] === undefined)
+      console.log(`note: ${c.clientSecretEnv} is not set in this shell; the API process needs it.`);
+  } else if (command === 'add-saml') {
+    const certs = await Promise.all(
+      (f['cert-files'] ?? '')
+        .split(',')
+        .filter((p) => p.trim() !== '')
+        .map((p) => readFile(p.trim(), 'utf8')),
+    );
+    const c = checkConnection({
+      id: f['id'],
+      name: f['name'],
+      protocol: 'saml',
+      domains: (f['domains'] ?? '').split(',').map((d) => d.trim()),
+      idpEntityId: f['entity-id'],
+      idpSsoUrl: f['sso-url'],
+      idpCertificates: certs,
+      ...(f['email-attribute'] !== undefined ? { emailAttribute: f['email-attribute'] } : {}),
+      autoProvision: f['auto-provision'] === 'true',
+    });
+    const taken = all.find((x) => x.id !== c.id && x.domains.some((d) => c.domains.includes(d)));
+    if (taken !== undefined) throw new Error(`a domain is already served by connection "${taken.id}"`);
+    await save(dir, file, [...all.filter((x) => x.id !== c.id), c]);
+    console.log(`saved SAML connection ${c.id} for ${c.domains.join(', ')}`);
+    console.log(
+      `give the identity provider: <api>/auth/saml/${c.id}/metadata (entity id <api>/auth/saml/${c.id}, ACS <api>/auth/saml/${c.id}/acs)`,
+    );
   } else if (command === 'list') {
-    for (const c of all) console.log(`${c.id}  ${c.domains.join(',')}  ${c.issuer}  secret from ${c.clientSecretEnv}`);
+    for (const c of all)
+      console.log(
+        c.protocol === 'saml'
+          ? `${c.id}  ${c.domains.join(',')}  SAML ${c.idpEntityId}  ${c.idpCertificates.length} certificate(s)`
+          : `${c.id}  ${c.domains.join(',')}  ${c.issuer}  secret from ${c.clientSecretEnv}`,
+      );
   } else if (command === 'remove') {
     if (f['id'] === undefined) throw new Error('--id is required');
     if (!all.some((x) => x.id === f['id'])) throw new Error('no such connection');
-    await save(dir, file, all.filter((x) => x.id !== f['id']));
+    await save(
+      dir,
+      file,
+      all.filter((x) => x.id !== f['id']),
+    );
     console.log(`removed ${f['id']}`);
   } else {
-    throw new Error('usage: manage-sso.ts add|list|remove (see the header of this file)');
+    throw new Error('usage: manage-sso.ts add|add-saml|list|remove (see the header of this file)');
   }
 }
 

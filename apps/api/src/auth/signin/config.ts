@@ -22,6 +22,11 @@ export interface SigninConfig {
   readonly bindingsDir: string;
   /** `https://studio.example.com` (no trailing slash), from `XO_PUBLIC_BASE_URL`. */
   readonly publicBaseUrl?: string;
+  /**
+   * S8: the API's own public address (no trailing slash), where a SAML identity provider posts: `XO_PUBLIC_API_URL`, else
+   * `${XO_PUBLIC_BASE_URL}/api` (the instance serves Studio and the API on one origin).
+   */
+  readonly publicApiUrl?: string;
   readonly github?: { readonly clientId: string; readonly clientSecret: string };
   readonly selfSignup: boolean;
   readonly selfSignupMaxPerDay: number;
@@ -47,11 +52,27 @@ export function loadSigninConfig(env: Readonly<Record<string, string | undefined
   const id = token(env, 'XO_API_GITHUB_CLIENT_ID');
   const secret = token(env, 'XO_API_GITHUB_CLIENT_SECRET');
   if ((id === undefined) !== (secret === undefined))
-    throw bad(id === undefined ? 'XO_API_GITHUB_CLIENT_ID' : 'XO_API_GITHUB_CLIENT_SECRET', 'GitHub sign-in needs both the client id and the client secret');
+    throw bad(
+      id === undefined ? 'XO_API_GITHUB_CLIENT_ID' : 'XO_API_GITHUB_CLIENT_SECRET',
+      'GitHub sign-in needs both the client id and the client secret',
+    );
   let publicBaseUrl: string | undefined;
   if (!unset(env['XO_PUBLIC_BASE_URL'])) {
     const u = new URL((env['XO_PUBLIC_BASE_URL'] as string).trim());
     publicBaseUrl = `${u.origin}${u.pathname.replace(/\/+$/, '')}`;
+  }
+  let publicApiUrl = publicBaseUrl === undefined ? undefined : `${publicBaseUrl}/api`;
+  if (!unset(env['XO_PUBLIC_API_URL'])) {
+    let u: URL;
+    try {
+      u = new URL((env['XO_PUBLIC_API_URL'] as string).trim());
+    } catch {
+      throw bad('XO_PUBLIC_API_URL', 'must be an absolute URL');
+    }
+    const loopback = ['localhost', '127.0.0.1', '[::1]'].includes(u.hostname);
+    if (u.protocol !== 'https:' && !(u.protocol === 'http:' && loopback)) throw bad('XO_PUBLIC_API_URL', 'must use https');
+    if (u.search !== '' || u.hash !== '') throw bad('XO_PUBLIC_API_URL', 'must not carry a query or a fragment');
+    publicApiUrl = `${u.origin}${u.pathname.replace(/\/+$/, '')}`;
   }
   const max = Number((env['XO_API_SELF_SIGNUP_MAX_PER_DAY'] ?? '').trim());
   return {
@@ -59,6 +80,7 @@ export function loadSigninConfig(env: Readonly<Record<string, string | undefined
     sessionsDir: unset(env['XO_API_SESSIONS_DIR']) ? DEFAULT_SESSIONS_DIR : (env['XO_API_SESSIONS_DIR'] as string).trim(),
     bindingsDir: unset(env['XO_API_OIDC_BINDINGS_DIR']) ? DEFAULT_BINDINGS_DIR : (env['XO_API_OIDC_BINDINGS_DIR'] as string).trim(),
     ...(publicBaseUrl !== undefined ? { publicBaseUrl } : {}),
+    ...(publicApiUrl !== undefined ? { publicApiUrl } : {}),
     ...(id !== undefined && secret !== undefined ? { github: { clientId: id, clientSecret: secret } } : {}),
     selfSignup: /^(1|true)$/i.test((env['XO_API_SELF_SIGNUP'] ?? '').trim()),
     selfSignupMaxPerDay: Number.isInteger(max) && max >= 1 ? max : DEFAULT_SELF_SIGNUP_MAX_PER_DAY,

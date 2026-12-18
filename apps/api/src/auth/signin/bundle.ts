@@ -13,7 +13,8 @@ import type { SessionAuthConfig } from '../session/config.js';
 import { GOOGLE_ISSUER } from '../session/config.js';
 import { EmailLinkService } from './email-link.js';
 import type { SigninConfig } from './config.js';
-import { OAuthLoginService } from './oauth.js';
+import { OAUTH_FLOW_TTL_MS, OAuthLoginService } from './oauth.js';
+import { SamlSso } from './saml.js';
 import { githubProvider, oidcProvider, type LoginProvider } from './providers.js';
 import { FsSigningKeyStore, SigningKeyService } from './signing-keys.js';
 import { SsoRegistry, type SsoConnection } from './sso.js';
@@ -32,6 +33,8 @@ export interface SigninBundle {
   readonly oauth: OAuthLoginService;
   readonly keys: SigningKeyService;
   readonly sso: SsoRegistry;
+  /** S8: SAML 2.0 connections (service-provider metadata, the assertion consumer). */
+  readonly saml: SamlSso;
   readonly completer: SessionAuthService;
   readonly challenges: FsChallengeStore;
   /** A login challenge, rate limited; the same kind Google sign-in issues. */
@@ -119,7 +122,7 @@ export function createSigninAuth(config: SigninConfig, d: SigninDeps): SigninBun
 
   async function ssoProvider(connectionId: string): Promise<LoginProvider | undefined> {
     const c: SsoConnection | undefined = await sso.get(connectionId);
-    if (c === undefined) return undefined;
+    if (c === undefined || c.protocol !== 'oidc') return undefined; // SAML connections sign in through auth/signin/saml.ts
     const secret = env[c.clientSecretEnv];
     if (secret === undefined || secret.trim() === '') return undefined; // the operator has not provided the secret: not set up
     const cfg: SessionAuthConfig = {
@@ -167,6 +170,7 @@ export function createSigninAuth(config: SigninConfig, d: SigninDeps): SigninBun
     verifyLimit: createRateLimiter({ windowMs: MINUTE, max: 20, now }),
     now,
   });
+  const saml = new SamlSso({ dir: config.dir, publicApiUrl: config.publicApiUrl, flowTtlMs: OAUTH_FLOW_TTL_MS, now });
   const oauth = new OAuthLoginService({
     dir: config.dir,
     completer,
@@ -175,6 +179,7 @@ export function createSigninAuth(config: SigninConfig, d: SigninDeps): SigninBun
     google,
     sso,
     ssoProvider,
+    saml,
     startLimit: createRateLimiter({ windowMs: MINUTE, max: 20, now }),
     completeLimit: createRateLimiter({ windowMs: MINUTE, max: 20, now }),
     now,
@@ -193,6 +198,7 @@ export function createSigninAuth(config: SigninConfig, d: SigninDeps): SigninBun
     oauth,
     keys,
     sso,
+    saml,
     completer,
     challenges,
     async createChallenge(clientKey) {

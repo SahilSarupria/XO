@@ -71,8 +71,36 @@ The provider sends the browser to `redirectUri?code=…&state=…` (or `?error=�
 - `503 XO_AUTH_PROVIDER_UNAVAILABLE` the provider could not be reached.
 
 Identities: Google `(https://accounts.google.com, sub)` exactly as today; GitHub `(https://github.com, <numeric user id>)`;
-single sign-on `(<connection issuer>, sub)`. A GitHub or single sign-on identity that proves a verified company-domain address
-joins that organization (ADR 0077). Nothing the provider issues is kept.
+single sign-on `(<connection issuer>, sub)`, or `(saml:<idp entity id>, NameID)` for a SAML connection. A GitHub or single
+sign-on identity that proves a verified company-domain address joins that organization (ADR 0077). Nothing the provider issues
+is kept.
+
+### SAML 2.0 connections (S8)
+
+Studio does nothing different: `start` with `provider: "sso"` returns the identity provider's sign-in URL (an AuthnRequest,
+HTTP-Redirect binding, with `RelayState` = `state`). The provider posts to the API, not to Studio:
+
+`POST /auth/saml/{connectionId}/acs` (form: `SAMLResponse`, `RelayState`), unauthenticated, rate limited.
+
+- `303` to `redirectUri?code=xosaml.…&state=…`; Studio's callback page calls `complete` with them as with any provider. The
+  code is single use, lives 10 minutes and redeems only with its own `state`.
+- `303` to `redirectUri?error=<code>&state=…` when the response is refused: `saml_invalid` (signature, issuer, audience, time,
+  or it does not answer this sign-in's request), `saml_wrong_domain`, `saml_no_address`, `saml_transient_id`, `saml_not_set_up`.
+  Never the provider's own text.
+- `400` (a short text page, no redirect) when `RelayState` names no pending sign-in for that connection: expired, already used,
+  or started at the provider (IdP-initiated sign-in is not accepted).
+- `413` over 1 MB; `429` rate limited.
+
+`GET /auth/saml/{connectionId}/metadata`: the service-provider metadata to configure the identity provider with
+(`application/samlmetadata+xml`): entity id `<api>/auth/saml/{connectionId}`, ACS `<api>/auth/saml/{connectionId}/acs`, where
+`<api>` is `XO_PUBLIC_API_URL`, else `${XO_PUBLIC_BASE_URL}/api`. `404` for an unknown or non-SAML connection; `501` when neither
+address is set.
+
+The assertion must be signed with one of the connection's certificates (up to 4, for a rotation), come from its entity id, name
+this connection as its audience, be inside its time window (2 minutes of skew) and at most 10 minutes old, answer the request
+this browser's sign-in sent (consumed once, shared by every process using `XO_API_SIGNIN_DIR`), carry an assertion id not seen
+before, a non-transient NameID, and an address at one of the connection's domains. Encrypted assertions and signed requests are
+not offered.
 
 ## 4. Signing key
 
