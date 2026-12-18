@@ -38,16 +38,50 @@ describe('confinement planning (injected host)', () => {
     assert.match(p.notProtected.join('\n'), /read every file this user can read/);
     assert.ok(p.prefix.includes('-n') && p.prefix.includes('--kill-child'));
   });
+  it('C12: on macOS the system sandbox confines files and network, with a profile that denies by default', () => {
+    const p = planConfinement(
+      { readOnlyPaths: ['/opt/srv'], writablePaths: ['/var/srv-data'] },
+      { platform: 'darwin', probe: only('sandbox-exec') },
+    );
+    assert.equal(p.kind, 'macos-sandbox');
+    assert.deepEqual(p.prefix.slice(0, 2), ['sandbox-exec', '-p']);
+    const profile = p.prefix[2]!;
+    assert.equal(p.prefix.length, 3, 'the server command follows the profile');
+    assert.match(profile, /^\(version 1\)\n\(deny default\)/);
+    assert.match(profile, /\(allow file-read\* [^\n]*\(subpath "\/opt\/srv"\)/);
+    assert.match(profile, /\(allow file-write\* [^\n]*\(subpath "\/private\/var\/srv-data"\)/, 'paths as macOS resolves them');
+    assert.doesNotMatch(profile, /\(allow file-write\* [^\n]*\/opt\/srv/, 'read-only paths are not writable');
+    assert.doesNotMatch(profile, /network/, 'no network by default');
+    assert.doesNotMatch(profile, /\(subpath "\/Users/, 'home directories are not readable');
+    assert.match(
+      planConfinement({ network: 'host' }, { platform: 'darwin', probe: only('sandbox-exec') }).prefix[2]!,
+      /\(allow network\*\)/,
+    );
+    assert.match(p.notProtected.join('\n'), /can see other processes/);
+    // a quote in a path cannot end the profile's string early
+    const odd = planConfinement({ readOnlyPaths: ['/opt/a"b'] }, { platform: 'darwin', probe: only('sandbox-exec') }).prefix[2]!;
+    assert.match(odd, /\(subpath "\/opt\/a\\"b"\)/);
+    assert.throws(() => planConfinement({}, { platform: 'darwin', probe: () => false }), /sandbox-exec\) does not work/);
+  });
+  it('C12: Windows refuses unless the operator opts in, naming the ways that do confine', () => {
+    assert.throws(
+      () => planConfinement({}, { platform: 'win32', probe: () => true }),
+      /WSL with bubblewrap, in a container, or behind an operator wrapper/,
+    );
+  });
   it('other platforms and bare hosts refuse unless the operator opts in; the opt-in is recorded with the reason and what is unprotected', () => {
-    for (const platform of ['darwin', 'win32']) {
-      assert.throws(() => planConfinement({}, { platform, probe: () => true }), /Linux only|cannot confine/);
-      const p = planConfinement({ allowUnconfined: true }, { platform, probe: () => true });
+    for (const [platform, probe] of [
+      ['darwin', () => false],
+      ['win32', () => true],
+    ] as const) {
+      assert.throws(() => planConfinement({}, { platform, probe }), /cannot confine/);
+      const p = planConfinement({ allowUnconfined: true }, { platform, probe });
       assert.equal(p.kind, 'none');
       assert.equal(p.operatorOptOut, true);
       assert.match(p.notProtected.join('\n'), /read and write whatever that user can/);
       const rec = confinementRecord(p);
       assert.equal(rec['operatorOptOut'], true);
-      assert.match(String(rec['reason']), new RegExp(platform));
+      assert.match(String(rec['reason']), platform === 'darwin' ? /macOS sandbox/ : /Windows/);
     }
     assert.throws(() => planConfinement({}, { platform: 'linux', probe: () => false }), /neither bubblewrap nor/);
     const off = planConfinement({ disable: true }, { platform: 'linux', probe: only('bwrap') });
@@ -95,6 +129,9 @@ const real = {
       stdio: 'ignore',
     }).status === 0,
 };
+const macosSandbox =
+  process.platform === 'darwin' &&
+  spawnSync('sandbox-exec', ['-p', '(version 1)(allow default)', '/usr/bin/true'], { stdio: 'ignore' }).status === 0;
 const skip = (ok: boolean, what: string): string | false =>
   ok ? false : `skipped: ${what} cannot run on this host (adversarial confinement tests need it)`;
 
@@ -155,6 +192,17 @@ describe('confinement, adversarially, on the real host', () => {
       const o = await runHostile(plan.prefix);
       assert.equal(o['net'], false);
       assert.equal(o['signalled'], false);
+      assert.equal(o['secret'], null);
+    },
+  );
+  it(
+    'C12 macOS sandbox: no network, and the secret file cannot be read; node itself runs from its own folder',
+    { skip: skip(macosSandbox, 'the macOS sandbox (sandbox-exec)') },
+    async () => {
+      const plan = planConfinement({ readOnlyPaths: [process.execPath.replace(/\/bin\/node$/, '')] }, { platform: 'darwin' });
+      assert.equal(plan.kind, 'macos-sandbox');
+      const o = await runHostile(plan.prefix);
+      assert.equal(o['net'], false);
       assert.equal(o['secret'], null);
     },
   );
