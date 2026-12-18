@@ -458,7 +458,7 @@ const ORGANISATION_PATHS: Record<string, Record<string, unknown>> = {
       summary: 'Tell XO what a list’s rows are, what a kind of document is and whose, or whether two lists relate (ADR 0091; author role)',
       'x-xo-permission': 'author',
       description:
-        'Body `{ about: "entity-type", entityTypeId, name?, aliases? }`, `{ about: "document-kind", documentKindId, name?, aliases?, owner?: { entityTypeId, columns? }, shared? }` or `{ about: "relationship", relationshipId, status: "confirmed"|"rejected" }`. Recorded as approved knowledge (the answer is the review), replacing the earlier answer about the same thing. Audited.',
+        'Body `{ about: "entity-type", entityTypeId, name?, aliases? }`, `{ about: "document-kind", documentKindId, name?, aliases?, owner?: { entityTypeId, columns? }, shared? }` `{ about: "relationship", relationshipId, status: "confirmed"|"rejected" }`, `{ about: "key", entityTypeId, column }` (K3: the column that tells one row from another, refused when its values repeat; `null`: no single column does) or `{ about: "same-things", entityTypeId, otherEntityTypeId, same }` (K3: two lists hold the same things; the model links them with `sameAs` and each list’s name becomes a word for the other). Recorded as approved knowledge (the answer is the review), replacing the earlier answer about the same thing. Audited.',
       parameters: [{ name: 'workspaceId', in: 'path', required: true, schema: { type: 'string' } }],
       responses: {
         '201': { description: '{ claimId, organisation, said, statements }' },

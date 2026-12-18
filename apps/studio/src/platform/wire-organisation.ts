@@ -15,6 +15,12 @@ export interface OrgThingView {
   readonly files: readonly string[];
   readonly records: number;
   readonly key?: string;
+  /** K3: a person named the key. */
+  readonly keyConfirmed?: boolean;
+  /** K3: a person said no single column tells these rows apart. */
+  readonly noKey?: boolean;
+  /** K3: other lists a person said hold the same things. */
+  readonly sameAs?: readonly string[];
   readonly label?: string;
   readonly email?: string;
   readonly party: 'internal' | 'external' | 'mixed' | 'unknown';
@@ -42,6 +48,8 @@ export interface OrgQuestionView {
   readonly id: string;
   readonly kind: string;
   readonly thingId?: string;
+  /** K3: the other list, for "are these the same things". */
+  readonly otherThingId?: string;
   readonly documentKindId?: string;
   readonly question: string;
   readonly why: string;
@@ -90,6 +98,9 @@ export function parseOrganisation(v: unknown): OrganisationView {
       files: arr(e['documents'] ?? [], 'documents').map((d, j) => str(obj(d, `documents[${j}]`)['filename'], 'filename')),
       records: num(e['records'], `entityTypes[${i}].records`),
       ...(key !== undefined ? { key } : {}),
+      ...(e['keyFrom'] === 'confirmed' ? { keyConfirmed: true } : {}),
+      ...(e['noKey'] === true ? { noKey: true } : {}),
+      ...(e['sameAs'] !== undefined ? { sameAs: strArr(e['sameAs'], `entityTypes[${i}].sameAs`) } : {}),
       ...(label !== undefined ? { label } : {}),
       ...(email !== undefined ? { email } : {}),
       party,
@@ -138,10 +149,12 @@ export function parseOrganisation(v: unknown): OrganisationView {
     const about = obj(q['about'] ?? {}, `questions[${i}].about`);
     const thingId = optStr(about['entityTypeId'], 'about.entityTypeId');
     const documentKindId = optStr(about['documentKindId'], 'about.documentKindId');
+    const otherThingId = optStr(about['otherEntityTypeId'], 'about.otherEntityTypeId');
     return {
       id: str(q['id'], `questions[${i}].id`),
       kind: str(q['kind'], `questions[${i}].kind`),
       ...(thingId !== undefined ? { thingId } : {}),
+      ...(otherThingId !== undefined ? { otherThingId } : {}),
       ...(documentKindId !== undefined ? { documentKindId } : {}),
       question: str(q['question'], `questions[${i}].question`),
       why: str(q['why'] ?? '', `questions[${i}].why`),
@@ -180,4 +193,8 @@ export type OrganisationAnswer =
       readonly aliases?: readonly string[];
       readonly owner?: { readonly entityTypeId: string };
       readonly shared?: boolean;
-    };
+    }
+  /** K3: the column that tells the rows apart, or null when no single column does. */
+  | { readonly about: 'key'; readonly entityTypeId: string; readonly column: string | null }
+  /** K3: whether two lists hold the same things. */
+  | { readonly about: 'same-things'; readonly entityTypeId: string; readonly otherEntityTypeId: string; readonly same: boolean };

@@ -127,6 +127,99 @@ describe('How XO sees your business', () => {
     expect(await screen.findByText(/Shared, not anyone’s own/)).toBeInTheDocument();
   });
 
+  it('K3: which column tells the rows apart, and whether two lists hold the same things, are answered on the screen', async () => {
+    const api = seeded();
+    api.organisation.entityTypes.push(
+      {
+        id: 'et_0000000000000002',
+        name: 'Visits',
+        nameFrom: 'derived',
+        nameUninformative: false,
+        aliases: [],
+        documents: [{ filename: 'visits.csv' }],
+        records: 30,
+        party: 'unknown',
+        confirmed: false,
+      },
+      {
+        id: 'et_0000000000000003',
+        name: 'Roster',
+        nameFrom: 'derived',
+        nameUninformative: false,
+        aliases: [],
+        documents: [{ filename: 'roster.csv' }],
+        records: 42,
+        key: 'Pupil No',
+        party: 'unknown',
+        confirmed: false,
+      },
+    );
+    api.organisation.questions = [
+      {
+        id: 'q_3',
+        kind: 'no-key',
+        about: { entityTypeId: 'et_0000000000000002' },
+        question: 'Which column of “Visits” tells one row from another?',
+        why: 'no column is filled and different on every row',
+        suggestions: ['Ref'],
+      },
+      {
+        id: 'q_4',
+        kind: 'same-things',
+        about: { entityTypeId: 'et_0000000000000001', otherEntityTypeId: 'et_0000000000000003' },
+        question: 'Are “Sheet1” and “Roster” lists of the same things? (42 share a “Pupil No”)',
+        why: 'they share most of their identifiers and several columns',
+        suggestions: [],
+      },
+    ];
+    const user = await open(api);
+    const key = screen
+      .getAllByLabelText('A question about your business')
+      .find((x) => within(x).queryByText(/Which column of “Visits”/) !== null)!;
+    await user.click(within(key).getByRole('button', { name: '“Ref”' }));
+    await waitFor(() => expect(api.organisation.answers).toEqual([{ about: 'key', entityTypeId: 'et_0000000000000002', column: 'Ref' }]));
+    expect(await screen.findByText('Saved. XO tells the rows apart by “Ref”.')).toBeInTheDocument();
+    const things = screen.getByRole('list', { name: 'Things your business keeps' });
+    expect(within(things).getByText(/30 rows in visits\.csv; each told apart by “Ref” \(you said\)/)).toBeInTheDocument();
+
+    const same = screen
+      .getAllByLabelText('A question about your business')
+      .find((x) => within(x).queryByText(/lists of the same things/) !== null)!;
+    await user.click(within(same).getByRole('button', { name: 'Yes, the same things' }));
+    await waitFor(() =>
+      expect(api.organisation.answers.at(-1)).toEqual({
+        about: 'same-things',
+        entityTypeId: 'et_0000000000000001',
+        otherEntityTypeId: 'et_0000000000000003',
+        same: true,
+      }),
+    );
+    expect(await screen.findByText('Saved. XO treats them as the same things.')).toBeInTheDocument();
+    expect(
+      within(screen.getByRole('list', { name: 'Things your business keeps' })).getByText('The same things as “Roster” (you said).'),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole('list', { name: 'Questions about your business' })).toBeNull();
+  });
+
+  it('K3: “no single column does” is an answer too', async () => {
+    const api = seeded();
+    api.organisation.entityTypes[0]!['key'] = undefined;
+    api.organisation.questions = [
+      {
+        id: 'q_3',
+        kind: 'no-key',
+        about: { entityTypeId: 'et_0000000000000001' },
+        question: 'Which column of “Sheet1” tells one row from another?',
+        why: 'no column is filled and different on every row',
+        suggestions: [],
+      },
+    ];
+    const user = await open(api);
+    await user.click(screen.getByRole('button', { name: 'No single column does' }));
+    await waitFor(() => expect(api.organisation.answers).toEqual([{ about: 'key', entityTypeId: 'et_0000000000000001', column: null }]));
+    expect(await screen.findByText(/no single column tells them apart \(you said\)/)).toBeInTheDocument();
+  });
+
   it('with nothing kept yet, says what to add', async () => {
     await open(new FakeXo());
     expect(screen.getByLabelText('What XO sees')).toHaveTextContent('No lists yet.');

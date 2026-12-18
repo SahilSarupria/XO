@@ -98,7 +98,23 @@ export function answerOf(b: Readonly<Record<string, unknown>>): OrgAnswer {
     if (status !== 'confirmed' && status !== 'rejected') bad('"status" is "confirmed" or "rejected"');
     return { about, relationshipId: id!, status: status as 'confirmed' | 'rejected' };
   }
-  return bad('"about" is "entity-type", "document-kind" or "relationship"');
+  if (about === 'key') {
+    const id = str(b['entityTypeId']);
+    if (id === undefined || !ID.entity.test(id)) bad('"entityTypeId" is the id of a list, as GET …/organisation gives it');
+    const column = b['column'];
+    if (column !== null && (typeof column !== 'string' || column.trim() === '' || column.length > 200))
+      bad('"column" is the column that tells one row from another, or null when no single column does');
+    return { about, entityTypeId: id!, column: column === null ? null : (column as string).trim() };
+  }
+  if (about === 'same-things') {
+    const id = str(b['entityTypeId']);
+    const other = str(b['otherEntityTypeId']);
+    if (id === undefined || !ID.entity.test(id) || other === undefined || !ID.entity.test(other))
+      bad('"entityTypeId" and "otherEntityTypeId" are the ids of two lists, as GET …/organisation gives them');
+    if (typeof b['same'] !== 'boolean') bad('"same" is true (the same things) or false (different things)');
+    return { about, entityTypeId: id!, otherEntityTypeId: other!, same: b['same'] as boolean };
+  }
+  return bad('"about" is "entity-type", "document-kind", "relationship", "key" or "same-things"');
 }
 
 export function registerOrganisationRoutes(

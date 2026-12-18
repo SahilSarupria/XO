@@ -255,11 +255,57 @@ export const XO_POLICY_PACK: PackArtifact = makePackArtifact({
   },
 });
 
+/**
+ * K3 — what a person answered to XO's two structural questions about lists (namespace `xo-org-answers`): which column tells one
+ * row from another, or that no single column does (`key`, about a layout); and whether two lists hold the same things
+ * (`same-things`, about two layouts). Kept in a pack of its own so workspaces with `xo-org` installed take it without an upgrade.
+ */
+export const XO_ORGANISATION_ANSWERS_PACK: PackArtifact = makePackArtifact({
+  schema: PACK_SCHEMA,
+  packId: 'xo.organisation-answers',
+  namespace: 'xo-org-answers',
+  version: '1.0.0',
+  compatibility: { core: '1' },
+  dependencies: [],
+  publisher: { id: 'xo', name: 'XO' },
+  contributions: {
+    entityTypes: [],
+    relationshipTypes: [],
+    predicates: [
+      {
+        name: 'key',
+        description: 'the rows of lists laid out like this are told apart by this column, or by no single column',
+        schema: {
+          type: 'object',
+          additionalProperties: false,
+          required: ['fingerprint', 'keys', 'column'],
+          properties: {
+            fingerprint: { type: 'string', pattern: '^lay_[0-9a-f]{24}$' },
+            keys: KEYS,
+            column: { type: ['string', 'null'], maxLength: 200 },
+          },
+        },
+      },
+      {
+        name: 'same-things',
+        description: 'lists laid out like these two do, or do not, hold the same things',
+        schema: {
+          type: 'object',
+          additionalProperties: false,
+          required: ['keys', 'otherKeys', 'same'],
+          properties: { keys: KEYS, otherKeys: KEYS, same: { type: 'boolean' } },
+        },
+      },
+    ],
+  },
+});
+
 /** XO's own packs, installable by id (`POST /workspaces/:ws/knowledge/packs { "builtin": "<packId>" }`). */
 export const BUILTIN_PACKS: Readonly<Record<string, PackArtifact>> = {
   [XO_RUN_PACK.manifest.packId]: XO_RUN_PACK,
   [XO_RESOLUTION_PACK.manifest.packId]: XO_RESOLUTION_PACK,
   [XO_UNDERSTANDING_PACK.manifest.packId]: XO_UNDERSTANDING_PACK,
   [XO_ORGANISATION_PACK.manifest.packId]: XO_ORGANISATION_PACK,
+  [XO_ORGANISATION_ANSWERS_PACK.manifest.packId]: XO_ORGANISATION_ANSWERS_PACK,
   [XO_POLICY_PACK.manifest.packId]: XO_POLICY_PACK,
 };

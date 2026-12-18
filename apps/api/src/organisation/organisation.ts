@@ -34,7 +34,7 @@ import { governedText } from '../chat/governed.js';
 import type { ProviderFactory } from '../chat/model-provider.js';
 import { planWorkspace, currentSources } from '../goals/workspace-view.js';
 import { executableClaims } from '../learning/learned-corrections.js';
-import { XO_ORGANISATION_PACK } from '../learning/xo-packs.js';
+import { XO_ORGANISATION_ANSWERS_PACK, XO_ORGANISATION_PACK } from '../learning/xo-packs.js';
 import { workspaceKnowledgeBase } from '../routes/knowledge-routes.js';
 import { workspaceStateStore, type WorkspaceDataConfig } from '../workspace/workspace-context.js';
 import type { WorkspaceRecord } from '../workspace/workspace.js';
@@ -44,7 +44,17 @@ export const ORG = {
   documentKind: 'xo-org:document-kind',
   relationship: 'xo-org:relationship',
   term: 'xo-org:term',
+  // K3: answers to "which column tells the rows apart" and "are these the same things"
+  key: 'xo-org-answers:key',
+  sameThings: 'xo-org-answers:same-things',
 } as const;
+/** The pack that owns a predicate, installed before the first statement of it. */
+const packFor = (predicate: string) => (predicate.startsWith('xo-org-answers:') ? XO_ORGANISATION_ANSWERS_PACK : XO_ORGANISATION_PACK);
+const ensurePacks = async (kb: Awaited<ReturnType<typeof workspaceKnowledgeBase>>, actor: Actor, predicates: Iterable<string>) => {
+  // xo-org first: the organisation's statements are read only once it is installed
+  for (const pack of new Set([XO_ORGANISATION_PACK, ...[...predicates].map(packFor)]))
+    if ((await kb.packs()).get(pack.manifest.namespace) === undefined) await kb.installPack(pack, actor);
+};
 
 type Actor = { readonly id: string; readonly kind: string };
 
@@ -70,7 +80,7 @@ const strings = (v: unknown): string[] => (Array.isArray(v) ? v.filter((x): x is
 export async function organisationStatements(w: WorkspaceRecord, dataConfig: WorkspaceDataConfig): Promise<OrgStatement[]> {
   const kb = await workspaceKnowledgeBase(w, dataConfig);
   if ((await kb.packs()).get(XO_ORGANISATION_PACK.manifest.namespace) === undefined) return [];
-  return (await executableClaims(w, dataConfig, (c) => c.predicate.startsWith('xo-org:')))
+  return (await executableClaims(w, dataConfig, (c) => c.predicate.startsWith('xo-org:') || c.predicate.startsWith('xo-org-answers:')))
     .map((c) => ({
       claimId: c.id,
       subject: 'literal' in c.subject ? c.subject.literal : c.subject.entityId,
@@ -90,8 +100,18 @@ export function knowledgeOf(statements: readonly OrgStatement[], guesses: Guesse
   const documentKinds: NonNullable<OrganisationKnowledge['documentKinds']>[number][] = [];
   const relationships: NonNullable<OrganisationKnowledge['relationships']>[number][] = [];
   const terms: NonNullable<OrganisationKnowledge['terms']>[number][] = [];
+  const keys: NonNullable<OrganisationKnowledge['keys']>[number][] = [];
+  const sameThings: NonNullable<OrganisationKnowledge['sameThings']>[number][] = [];
   for (const s of statements) {
     const v = s.value;
+    if (s.predicate === ORG.key && (typeof v['column'] === 'string' || v['column'] === null)) {
+      keys.push({ layout: strings(v['keys']), column: v['column'] as string | null });
+      continue;
+    }
+    if (s.predicate === ORG.sameThings && typeof v['same'] === 'boolean') {
+      sameThings.push({ layouts: [strings(v['keys']), strings(v['otherKeys'])], same: v['same'] });
+      continue;
+    }
     if (s.predicate === ORG.entityType) {
       entityTypes.push({
         layout: strings(v['keys']),
@@ -121,7 +141,7 @@ export function knowledgeOf(statements: readonly OrgStatement[], guesses: Guesse
   }
   for (const g of Object.values(guesses.lists))
     if (g.name !== null) entityTypes.push({ layout: g.keys, name: g.name, aliases: g.aliases, from: 'guessed' });
-  return { entityTypes, documentKinds, relationships, terms };
+  return { entityTypes, documentKinds, relationships, terms, keys, sameThings };
 }
 
 // ---------------------------------------------------------------------------------------------------------------------------
@@ -338,7 +358,11 @@ export type OrgAnswer =
       readonly owner?: { readonly entityTypeId: string; readonly columns?: readonly string[] };
       readonly shared?: boolean;
     }
-  | { readonly about: 'relationship'; readonly relationshipId: string; readonly status: 'confirmed' | 'rejected' };
+  | { readonly about: 'relationship'; readonly relationshipId: string; readonly status: 'confirmed' | 'rejected' }
+  /** K3: the column that tells the rows of a list apart, or null: no single column does. */
+  | { readonly about: 'key'; readonly entityTypeId: string; readonly column: string | null }
+  /** K3: whether two lists hold the same things. */
+  | { readonly about: 'same-things'; readonly entityTypeId: string; readonly otherEntityTypeId: string; readonly same: boolean };
 
 export class AnswerProblem extends Error {}
 
@@ -368,7 +392,7 @@ async function writeStatement(
   },
 ): Promise<{ readonly claimId: string; readonly changeSetId?: string }> {
   const kb = await workspaceKnowledgeBase(w, dataConfig);
-  if ((await kb.packs()).get(XO_ORGANISATION_PACK.manifest.namespace) === undefined) await kb.installPack(XO_ORGANISATION_PACK, actor);
+  await ensurePacks(kb, actor, [input.predicate]);
   const record: ClaimRecord = {
     kind: 'claim',
     id: idOf('clm', { tenantId: w.workspaceId, predicate: input.predicate, subject: input.subject, value: input.value }),
@@ -439,7 +463,7 @@ export async function proposeImportedStatements(
   basis: string,
 ): Promise<{ readonly changeSetId?: string; readonly proposed: number; readonly alreadyHeld: number; readonly refused: number }> {
   const kb = await workspaceKnowledgeBase(w, dataConfig);
-  if ((await kb.packs()).get(XO_ORGANISATION_PACK.manifest.namespace) === undefined) await kb.installPack(XO_ORGANISATION_PACK, actor);
+  await ensurePacks(kb, actor, [ORG.entityType, ...items.map((it) => it.predicate).filter((p) => p.startsWith('xo-org-answers:'))]);
   const held = new Set((await organisationStatements(w, dataConfig)).map((s) => s.claimId));
   const known = await knownRecordIds(w, dataConfig);
   const allowed = new Set<string>(Object.values(ORG));
@@ -617,6 +641,62 @@ export async function rememberAnswer(
       basis,
       ...(earlier !== undefined ? { replaces: earlier.claimId } : {}),
       ref: `organisation:document-kind:${k.id}`,
+    });
+  }
+  if (answer.about === 'key') {
+    const e = model.entityTypes.find((x) => x.id === answer.entityTypeId);
+    if (e === undefined) throw new AnswerProblem('no list of the workspace has that id now');
+    let column: string | null = null;
+    if (answer.column !== null) {
+      const a = e.attributes.find((x) => x.header.toLowerCase() === answer.column!.trim().toLowerCase());
+      if (a === undefined) throw new AnswerProblem(`“${e.name}” has no column “${answer.column}”`);
+      // a column that repeats cannot tell rows apart: XO would match a file or another list's row to the wrong one
+      if (a.distinct < 0.8)
+        throw new AnswerProblem(
+          `“${a.header}” repeats on some rows of “${e.name}” (${Math.round(a.distinct * 100)}% of its values are different), so it cannot tell one row from another; choose another column, or say none does`,
+        );
+      column = a.header;
+    }
+    const fingerprint = fingerprintOf(e.layout);
+    const earlier = statements.find((s) => s.predicate === ORG.key && layoutSimilarity(strings(s.value['keys']), e.layout) >= 0.8);
+    return writeStatement(w, dataConfig, actor, {
+      predicate: ORG.key,
+      subject: `key ${fingerprint}`,
+      value: { fingerprint, keys: [...e.layout], column },
+      text:
+        column !== null
+          ? `The rows of lists laid out like “${e.documents[0]?.filename ?? e.name}” are told apart by “${column}”.`
+          : `No single column tells the rows of lists laid out like “${e.documents[0]?.filename ?? e.name}” apart.`,
+      basis,
+      ...(earlier !== undefined ? { replaces: earlier.claimId } : {}),
+      ref: `organisation:key:${fingerprint}`,
+    });
+  }
+  if (answer.about === 'same-things') {
+    const a = model.entityTypes.find((x) => x.id === answer.entityTypeId);
+    const b = model.entityTypes.find((x) => x.id === answer.otherEntityTypeId);
+    if (a === undefined || b === undefined) throw new AnswerProblem('both lists must be lists of the workspace now');
+    if (a.id === b.id) throw new AnswerProblem('name two different lists');
+    const [x, y] = [a, b].sort((p, q) => fingerprintOf(p.layout).localeCompare(fingerprintOf(q.layout)));
+    const pairOf = (v: Readonly<Record<string, unknown>>) => {
+      const k = strings(v['keys']);
+      const o = strings(v['otherKeys']);
+      return (
+        (layoutSimilarity(k, x!.layout) >= 0.8 && layoutSimilarity(o, y!.layout) >= 0.8) ||
+        (layoutSimilarity(k, y!.layout) >= 0.8 && layoutSimilarity(o, x!.layout) >= 0.8)
+      );
+    };
+    const earlier = statements.find((s) => s.predicate === ORG.sameThings && pairOf(s.value));
+    return writeStatement(w, dataConfig, actor, {
+      predicate: ORG.sameThings,
+      subject: `same things ${fingerprintOf(x!.layout)} ${fingerprintOf(y!.layout)}`,
+      value: { keys: [...x!.layout], otherKeys: [...y!.layout], same: answer.same },
+      text: answer.same
+        ? `“${a.name}” and “${b.name}” are lists of the same things.`
+        : `“${a.name}” and “${b.name}” are lists of different things, though they share identifiers.`,
+      basis,
+      ...(earlier !== undefined ? { replaces: earlier.claimId } : {}),
+      ref: `organisation:same-things:${fingerprintOf(x!.layout)}:${fingerprintOf(y!.layout)}`,
     });
   }
   const r = model.relationships.find((x) => x.id === answer.relationshipId);

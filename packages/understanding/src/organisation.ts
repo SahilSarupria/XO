@@ -124,6 +124,12 @@ export interface OrgEntityType {
   readonly records: number;
   /** The column that tells one record from another, when one does. */
   readonly key?: string;
+  /** K3: a person named the key (otherwise it is the column XO found filled and different on every row). */
+  readonly keyFrom?: 'confirmed';
+  /** K3: a person said no single column tells these rows apart (so XO does not ask again). */
+  readonly noKey?: true;
+  /** K3: other lists a person said hold the same things. */
+  readonly sameAs?: readonly string[];
   /** The column people name a record by. */
   readonly label?: string;
   readonly contact?: { readonly email?: string; readonly phone?: string };
@@ -258,11 +264,25 @@ export interface TermKnowledge {
   readonly from: 'learned' | 'confirmed';
 }
 
+/** K3: the column that tells one row of a list from another, as a person said (null: no single column does). */
+export interface KeyKnowledge {
+  readonly layout: readonly string[];
+  readonly column: string | null;
+}
+
+/** K3: whether two lists hold the same things, as a person said. */
+export interface SameThingsKnowledge {
+  readonly layouts: readonly [readonly string[], readonly string[]];
+  readonly same: boolean;
+}
+
 export interface OrganisationKnowledge {
   readonly entityTypes?: readonly EntityTypeKnowledge[];
   readonly documentKinds?: readonly DocumentKindKnowledge[];
   readonly relationships?: readonly RelationshipKnowledge[];
   readonly terms?: readonly TermKnowledge[];
+  readonly keys?: readonly KeyKnowledge[];
+  readonly sameThings?: readonly SameThingsKnowledge[];
 }
 
 export interface OrganisationInput {
@@ -696,7 +716,15 @@ export async function deriveOrganisation(input: OrganisationInput): Promise<Orga
         : c,
     );
     classified.set(d.id, named);
-    const key = keyOf(named, records);
+    const found = keyOf(named, records);
+    // K3: what a person said tells the rows apart comes before what XO found; "no single column" leaves none
+    const keySaid = (knowledge.keys ?? [])
+      .map((k) => ({ k, s: layoutSimilarity(k.layout, d.fingerprint.keys) }))
+      .filter((x) => x.s >= threshold)
+      .sort((a, b) => b.s - a.s)[0]?.k;
+    const keyNamed =
+      keySaid !== undefined && keySaid.column !== null ? named.find((c) => c.attribute.header === keySaid.column) : undefined;
+    const key = keySaid === undefined ? found : keySaid.column === null ? undefined : (keyNamed ?? found);
     const label = named.find((c) => c.attribute.role === 'name')?.attribute.header;
     const email = [...named]
       .filter((c) => c.attribute.role === 'email')
@@ -733,6 +761,8 @@ export async function deriveOrganisation(input: OrganisationInput): Promise<Orga
       documents: d.documents.map((x) => ({ sourceId: x.sourceId, filename: x.filename, records: x.records })),
       records,
       ...(key !== undefined ? { key: key.attribute.header } : {}),
+      ...(keyNamed !== undefined ? { keyFrom: 'confirmed' as const } : {}),
+      ...(keySaid !== undefined && keySaid.column === null ? { noKey: true as const } : {}),
       ...(label !== undefined ? { label } : {}),
       ...(email !== undefined || phone !== undefined
         ? {
@@ -844,8 +874,41 @@ export async function deriveOrganisation(input: OrganisationInput): Promise<Orga
   }
   const live = relationships.filter((r) => r.status !== 'rejected');
   // a column that points at another list is a reference
+  // K3: two lists a person said hold (or do not hold) the same things
+  const bestFor = (layout: readonly string[]) =>
+    entityTypes
+      .map((e) => ({ e, s: layoutSimilarity(layout, e.layout) }))
+      .filter((x) => x.s >= threshold)
+      .sort((a, b) => b.s - a.s)[0]?.e;
+  const pairsAnswered = new Set<string>();
+  const sameAs = new Map<string, Set<string>>();
+  for (const k of knowledge.sameThings ?? []) {
+    const a = bestFor(k.layouts[0]);
+    const b = bestFor(k.layouts[1]);
+    if (a === undefined || b === undefined || a.id === b.id) continue;
+    pairsAnswered.add([a.id, b.id].sort().join('|'));
+    if (!k.same) continue;
+    for (const [x, y] of [
+      [a, b],
+      [b, a],
+    ] as const)
+      sameAs.set(x.id, (sameAs.get(x.id) ?? new Set()).add(y.id));
+  }
   const withRefs = entityTypes.map((e) => ({
     ...e,
+    ...(sameAs.has(e.id) ? { sameAs: [...sameAs.get(e.id)!].sort() } : {}),
+    // the other list's name is a word for these things too
+    ...(sameAs.has(e.id)
+      ? {
+          aliases: mergeAliases(
+            [...e.aliases],
+            [...sameAs.get(e.id)!]
+              .map((id) => entityTypes.find((x) => x.id === id)!.name.toLowerCase())
+              .filter((w) => w !== e.name.toLowerCase()),
+            'confirmed',
+          ),
+        }
+      : {}),
     attributes: e.attributes.map((a) => {
       const r = live.find((x) => x.from.entityTypeId === e.id && x.from.header === a.header && x.cardinality === 'many-to-one');
       if (r === undefined || a.header === e.key) return a;
@@ -980,7 +1043,7 @@ export async function deriveOrganisation(input: OrganisationInput): Promise<Orga
         weight: e.records,
       });
     }
-    if (e.key === undefined && e.records >= 5)
+    if (e.key === undefined && e.noKey !== true && e.records >= 5)
       ask({
         kind: 'no-key',
         about: { entityTypeId: e.id },
@@ -1029,6 +1092,7 @@ export async function deriveOrganisation(input: OrganisationInput): Promise<Orga
           ((x.from.entityTypeId === a.id && x.to.entityTypeId === b.id) || (x.from.entityTypeId === b.id && x.to.entityTypeId === a.id)),
       );
       if (r === undefined || r.overlap < 0.8 || layoutSimilarity(a.layout, b.layout) < 0.3) continue;
+      if (pairsAnswered.has([a.id, b.id].sort().join('|'))) continue;
       ask({
         kind: 'same-things',
         about: { entityTypeId: a.id, otherEntityTypeId: b.id },

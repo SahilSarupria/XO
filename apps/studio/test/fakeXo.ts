@@ -1798,6 +1798,36 @@ export class FakeXo {
           recordedAt: '2026-12-12T10:00:00.000Z',
           value: { how: 'confirmed' },
         });
+      } else if (a['about'] === 'key') {
+        const e = this.organisation.entityTypes.find((x) => x['id'] === a['entityTypeId']);
+        if (e === undefined) return err(400, 'XO_INVALID_ARGUMENT', 'no list of the workspace has that id now');
+        if (a['column'] === null) Object.assign(e, { key: undefined, keyFrom: undefined, noKey: true });
+        else Object.assign(e, { key: a['column'], keyFrom: 'confirmed', noKey: undefined });
+        this.organisation.questions = this.organisation.questions.filter(
+          (q) => !(q['kind'] === 'no-key' && q['about']?.['entityTypeId'] === e['id']),
+        );
+        this.organisation.statements.unshift({
+          claimId: `clm_${this.organisation.statements.length + 1}`,
+          text: a['column'] === null ? 'No single column tells the rows apart.' : `The rows are told apart by “${a['column']}”.`,
+          recordedAt: '2026-12-12T10:00:00.000Z',
+          value: {},
+        });
+      } else if (a['about'] === 'same-things') {
+        const one = this.organisation.entityTypes.find((x) => x['id'] === a['entityTypeId']);
+        const other = this.organisation.entityTypes.find((x) => x['id'] === a['otherEntityTypeId']);
+        if (one === undefined || other === undefined)
+          return err(400, 'XO_INVALID_ARGUMENT', 'both lists must be lists of the workspace now');
+        if (a['same'] === true) {
+          one['sameAs'] = [other['id']];
+          other['sameAs'] = [one['id']];
+        }
+        this.organisation.questions = this.organisation.questions.filter((q) => q['kind'] !== 'same-things');
+        this.organisation.statements.unshift({
+          claimId: `clm_${this.organisation.statements.length + 1}`,
+          text: `“${one['name']}” and “${other['name']}” are lists of ${a['same'] === true ? 'the same' : 'different'} things.`,
+          recordedAt: '2026-12-12T10:00:00.000Z',
+          value: {},
+        });
       } else {
         const k = this.organisation.documentKinds.find((x) => x['id'] === a['documentKindId']);
         if (k === undefined) return err(400, 'XO_INVALID_ARGUMENT', 'no kind of document of the workspace has that id now');

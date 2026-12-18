@@ -58,6 +58,7 @@ export function HowXoSeesYourBusiness(props: { workspaceId: string; role?: Works
       </section>
     );
   const thingName = (id: string) => o.things.find((t) => t.id === id)?.name ?? 'a list';
+  const names = new Map(o.things.map((t) => [t.id, t.name]));
   const unnamed = o.things.filter((t) => t.nameUninformative).length;
   return (
     <section className="section" aria-labelledby="org-h">
@@ -98,7 +99,7 @@ export function HowXoSeesYourBusiness(props: { workspaceId: string; role?: Works
         <ul className="cc-items" aria-label="Things your business keeps">
           {o.things.map((t) => (
             <li key={t.id} className="cc-item">
-              <Thing t={t} disabled={!author || busy} title={denied} onAnswer={answer} />
+              <Thing t={t} names={names} disabled={!author || busy} title={denied} onAnswer={answer} />
             </li>
           ))}
         </ul>
@@ -184,6 +185,8 @@ const words = (s: string) =>
 
 function Thing(props: {
   t: OrgThingView;
+  /** List names by id, for "the same things as …". */
+  names: ReadonlyMap<string, string>;
   disabled: boolean;
   title: string | undefined;
   onAnswer: (a: OrganisationAnswer, done: string) => void;
@@ -204,11 +207,17 @@ function Thing(props: {
       <Badge tone={t.nameFrom === 'confirmed' ? 'success' : t.nameFrom === 'guessed' ? 'warning' : 'neutral'}>{FROM[t.nameFrom]}</Badge>
       <p className="muted small">
         {t.records} {t.records === 1 ? 'row' : 'rows'} in {t.files.join(', ')}
-        {t.key !== undefined ? `; each told apart by “${t.key}”` : ''}
+        {t.key !== undefined ? `; each told apart by “${t.key}”${t.keyConfirmed === true ? ' (you said)' : ''}` : ''}
+        {t.noKey === true ? '; no single column tells them apart (you said)' : ''}
         {t.email !== undefined ? `; reached by “${t.email}”` : ''}
         {party !== undefined ? `; ${party}` : ''}
       </p>
       {t.aliases.length > 0 ? <p className="small">Also called: {t.aliases.map((a) => a.word).join(', ')}</p> : null}
+      {(t.sameAs ?? []).length > 0 ? (
+        <p className="small">
+          The same things as {t.sameAs!.map((id) => `“${props.names.get(id) ?? 'another list'}”`).join(' and ')} (you said).
+        </p>
+      ) : null}
       {editing ? (
         <NameForm
           label={`What one row of ${t.files[0] ?? t.name} is`}
@@ -299,6 +308,61 @@ function Question(props: {
             onClick={() => props.onAnswer({ about: 'document-kind', documentKindId: q.documentKindId!, shared: true }, 'Saved.')}
           >
             No, they are shared
+          </Button>
+        </div>
+      ) : null}
+      {q.kind === 'no-key' && q.thingId !== undefined ? (
+        <div className="cc-actions" role="group" aria-label="The column that tells one row from another">
+          {q.suggestions.map((c) => (
+            <Button
+              key={c}
+              variant="primary"
+              disabled={props.disabled}
+              title={props.title}
+              onClick={() =>
+                props.onAnswer({ about: 'key', entityTypeId: q.thingId!, column: c }, `Saved. XO tells the rows apart by “${c}”.`)
+              }
+            >
+              “{c}”
+            </Button>
+          ))}
+          <Button
+            disabled={props.disabled}
+            title={props.title}
+            onClick={() =>
+              props.onAnswer({ about: 'key', entityTypeId: q.thingId!, column: null }, 'Saved. XO will not ask about this list again.')
+            }
+          >
+            No single column does
+          </Button>
+        </div>
+      ) : null}
+      {q.kind === 'same-things' && q.thingId !== undefined && q.otherThingId !== undefined ? (
+        <div className="cc-actions">
+          <Button
+            variant="primary"
+            disabled={props.disabled}
+            title={props.title}
+            onClick={() =>
+              props.onAnswer(
+                { about: 'same-things', entityTypeId: q.thingId!, otherEntityTypeId: q.otherThingId!, same: true },
+                'Saved. XO treats them as the same things.',
+              )
+            }
+          >
+            Yes, the same things
+          </Button>
+          <Button
+            disabled={props.disabled}
+            title={props.title}
+            onClick={() =>
+              props.onAnswer(
+                { about: 'same-things', entityTypeId: q.thingId!, otherEntityTypeId: q.otherThingId!, same: false },
+                'Saved. XO keeps them apart.',
+              )
+            }
+          >
+            No, different things
           </Button>
         </div>
       ) : null}
