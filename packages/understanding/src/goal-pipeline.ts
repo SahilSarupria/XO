@@ -394,7 +394,13 @@ export interface PlanBatch {
   };
   readonly checks?: readonly { readonly label: string; readonly missing: number }[];
   /** Rows the model was asked about, and how many it could not answer (or no model was there to ask). */
-  readonly judged?: { readonly asked: number; readonly unanswered: number; readonly noModel: boolean };
+  readonly judged?: {
+    readonly asked: number;
+    readonly unanswered: number;
+    readonly noModel: boolean;
+    /** G2h: rows whose documents run past what a judgment reads (`JUDGED_DOCUMENT_CHARS`, or more than three files). */
+    readonly longDocuments?: number;
+  };
   readonly messages: readonly PlanMessage[];
   readonly notDrafted: readonly { readonly label: string; readonly why: string }[];
   readonly sharedAddresses: number;
@@ -812,6 +818,7 @@ export async function executePlan(
       case 'judge': {
         const limit = o.judgeLimit ?? rows.length;
         const ask = rows.slice(0, limit);
+        let longDocuments = 0;
         let answers: ReadonlyMap<number, Readonly<Record<string, string>>> = new Map();
         if (o.judge !== undefined && ask.length > 0) {
           const items: JudgeItem[] = [];
@@ -819,8 +826,9 @@ export async function executePlan(
             const fields: Record<string, string> = {};
             for (const c of s.from.length > 0 ? s.from : headers)
               if ((r.values[c] ?? '') !== '') fields[c] = (r.values[c] ?? '').slice(0, 2000);
-            const text = s.files && ws.textOf !== undefined ? await filesText(ws, r.files) : undefined;
-            items.push({ key: i, fields, ...(text !== undefined && text !== '' ? { text } : {}) });
+            const read = s.files && ws.textOf !== undefined ? await filesText(ws, r.files) : undefined;
+            if (read?.cut === true) longDocuments++;
+            items.push({ key: i, fields, ...(read !== undefined && read.text !== '' ? { text: read.text } : {}) });
           }
           try {
             answers = await o.judge({
@@ -851,6 +859,7 @@ export async function executePlan(
           asked: (judged?.asked ?? 0) + ask.length,
           unanswered: (judged?.unanswered ?? 0) + unanswered,
           noModel: o.judge === undefined,
+          ...((judged?.longDocuments ?? 0) + longDocuments > 0 ? { longDocuments: (judged?.longDocuments ?? 0) + longDocuments } : {}),
         };
         break;
       }
@@ -1059,13 +1068,20 @@ async function filesOfKind(ws: PlanWorkspace, own: ReadonlySet<string>, words: r
   return out;
 }
 
-async function filesText(ws: PlanWorkspace, files: readonly PlanAttachment[]): Promise<string> {
+/** G2h: how much of a row's documents a judgment reads (its first three files, in full up to this many characters). */
+export const JUDGED_DOCUMENT_CHARS = 60_000;
+
+/** The text a judgment reads for a row's files, and whether it had to stop before the end of them. */
+async function filesText(ws: PlanWorkspace, files: readonly PlanAttachment[]): Promise<{ text: string; cut: boolean }> {
   const parts: string[] = [];
+  let cut = files.length > 3;
   for (const f of files.slice(0, 3)) {
     const t = await ws.textOf?.(f.sourceId);
-    if (t !== undefined && t.trim() !== '') parts.push(`${f.name}:\n${t.slice(0, 6000)}`);
+    if (t !== undefined && t.trim() !== '') parts.push(`${f.name}:\n${t}`);
   }
-  return parts.join('\n\n').slice(0, 12_000);
+  const all = parts.join('\n\n');
+  if (all.length > JUDGED_DOCUMENT_CHARS) cut = true;
+  return { text: all.slice(0, JUDGED_DOCUMENT_CHARS), cut };
 }
 
 /** A run's table: the plan's columns (or every column), then each row's files and its address. */
@@ -1732,6 +1748,19 @@ export interface BindOptions {
 }
 
 /** Binds a proposal to the workspace, step by step, and measures what it would do today. */
+/**
+ * G2h: a judgment that reads each row's files needs them found first. A step that finds the files, proposed after such a judgment
+ * ("extract the renewal date from the contract file of each member"), is moved to just before it.
+ */
+function filesFoundFirst(steps: readonly ProposedStep[]): readonly ProposedStep[] {
+  const reads = steps.findIndex((s) => s.op === 'judge' && s.files === true);
+  const finds = steps.findIndex((s) => s.op === 'match_files');
+  if (reads < 0 || finds < 0 || finds < reads) return steps;
+  const out = steps.filter((_s, i) => i !== finds);
+  out.splice(reads, 0, steps[finds]!);
+  return out;
+}
+
 export async function bindPlan(
   p: PlanProposal,
   ws: PlanWorkspace,
@@ -1806,7 +1835,7 @@ export async function bindPlan(
   let report: BoundPlan['report'];
   let triggers: BoundPlan['triggers'];
   let judged = false;
-  for (const s of p.steps) {
+  for (const s of filesFoundFirst(p.steps)) {
     switch (s.op) {
       case 'records':
       case 'documents':
@@ -2497,6 +2526,10 @@ export function planWords(
         );
         if (batch.judged !== undefined && !batch.judged.noModel)
           evidence.push(`the model answered ${batch.judged.asked - batch.judged.unanswered} of the first ${batch.judged.asked} rows today`);
+        if ((batch.judged?.longDocuments ?? 0) > 0)
+          warnings.push(
+            `${batch.judged!.longDocuments} ${batch.judged!.longDocuments === 1 ? 'row has' : 'rows have'} documents longer than the model reads (the first ${JUDGED_DOCUMENT_CHARS.toLocaleString('en-US')} characters of up to three files): what comes after is not read`,
+          );
         break;
     }
   });

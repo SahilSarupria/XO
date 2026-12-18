@@ -232,6 +232,15 @@ exactly as drafted, every change prepared for each row, each call it would place
 could not show (a step needing a model it could not reach, a wait for an outside event, rows an outside read failed for). The
 dry run's journal is kept with the design as the record of what was shown.
 
+## Scans and long documents (G2h)
+
+When XO looks for each row's own files by what they say, a scanned PDF or a photo (no text layer) is read by the instance's page
+reading, the same tiers a compilation uses (local OCR unless `XO_OCR=off`; a vision model only where the operator allowed it), and
+what it read is kept for the workspace by the file's content, so each scan is read once. A step where the workspace's model reads a
+row's documents reads the first 60,000 characters of its first three files (12,000 before); a long document goes to the model in
+parts of 12,000 characters, each small enough to be masked as one record, and a call carries at most 60,000 characters of documents
+and eight rows. A row whose documents run past that is named in the design's points to check.
+
 ## Changing a design (G6)
 
 A design built from a goal is changed without building it again. `POST /workspaces/{id}/workflow-designs/{designId}/edits` takes

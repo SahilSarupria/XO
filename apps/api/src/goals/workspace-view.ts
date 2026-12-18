@@ -2,6 +2,8 @@
  * ADR 0089 — the workspace as the goal planner sees it: the lists in its documents (datasets, read the same way construction
  * reads them) and every current file, with the folder it came from when that is known, and its text on demand.
  */
+import { join } from 'node:path';
+import { mayBeScanned, readScanned } from './scanned-text.js';
 import { dirname } from 'node:path/posix';
 import { groupDatasets, ORGANISATION_LIMITS, type PlanFile, type PlanWorkspace } from '@xo/understanding';
 import { documentInputOf } from '../document-fields/input.js';
@@ -70,12 +72,24 @@ export async function planWorkspace(
         if (r === undefined || r.byteSize > 20 * 1024 * 1024) return undefined;
         const bytes = await store.getContent(id);
         if (!bytes.ok) return undefined;
+        let text: string | undefined;
         try {
           const input = documentInputOf(r.extension, bytes.value, r.originalFilename);
-          return 'problem' in input ? undefined : input.text;
+          text = 'problem' in input ? undefined : input.text;
         } catch {
-          return undefined;
+          text = undefined;
         }
+        // G2h: a scan or a photo has no text layer: the instance's OCR reads it (once; kept by content hash)
+        if ((text === undefined || text.trim() === '') && mayBeScanned(r.extension)) {
+          const scanned = await readScanned(
+            join(dc.dataRootDir, w.workspaceId, 'document-text'),
+            { extension: r.extension, name: r.originalFilename },
+            bytes.value,
+            dc.extraction,
+          );
+          if (scanned !== undefined) return scanned.text;
+        }
+        return text;
       })();
       texts.set(id, t);
     }

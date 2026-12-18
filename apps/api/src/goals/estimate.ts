@@ -7,7 +7,7 @@
  * After a run, `measured` is set beside it (the model's tokens from O6's per-run record, the emails and calls from the run), so
  * the estimate can be checked: within 30% is the bar.
  */
-import { asPipeline, type AnyBoundPlan, type PlanBatch, type PlanWorkspace } from '@xo/understanding';
+import { asPipeline, JUDGED_DOCUMENT_CHARS, type AnyBoundPlan, type PlanBatch, type PlanWorkspace } from '@xo/understanding';
 import type { CapabilityUse } from '@xo/capability-registry';
 
 export interface DesignEstimate {
@@ -111,7 +111,10 @@ export function estimatePlan(i: {
             0,
           ) / sample.length;
     const avgDocs = s.files ? chars(' '.repeat(Math.round(i.docChars ?? 6000))) + 8 : 0;
-    const n = Math.ceil(asked / JUDGE_BATCH);
+    // G2h: a call carries at most 60,000 characters of documents, so long documents mean fewer rows a call
+    const docChars = s.files ? (i.docChars ?? 6000) : 0;
+    const perCall = docChars > 0 ? Math.max(1, Math.min(JUDGE_BATCH, Math.floor(JUDGED_DOCUMENT_CHARS / docChars))) : JUDGE_BATCH;
+    const n = Math.ceil(asked / perCall);
     calls += n;
     inputTokens += Math.round(n * (TEMPLATE_TOKENS + chars(s.instruction) + 20) + asked * (avgValues + avgDocs + RECORD_OVERHEAD_TOKENS));
     outputTokens += Math.round(asked * s.into.length * (OUTPUT_PER_ANSWER[s.task] ?? 40) + n * 10);
@@ -176,7 +179,7 @@ export function estimatePlan(i: {
 export const divergence = (estimated: number, measured: number): number =>
   measured === 0 ? (estimated === 0 ? 0 : 1) : Math.abs(estimated - measured) / measured;
 
-/** The average text a judgment reads for a row's documents (as the judge builds it: up to 3 files, 6,000 characters each, 12,000 in all), on up to 20 rows. */
+/** The average text a judgment reads for a row's documents (as the judge builds it: up to 3 files, `JUDGED_DOCUMENT_CHARS` in all), on up to 20 rows. */
 export async function averageDocChars(ws: PlanWorkspace, batch: PlanBatch): Promise<number | undefined> {
   if (ws.textOf === undefined) return undefined;
   const sample = batch.items.slice(0, 20);
@@ -186,9 +189,9 @@ export async function averageDocChars(ws: PlanWorkspace, batch: PlanBatch): Prom
     const parts: string[] = [];
     for (const f of r.files.slice(0, 3)) {
       const t = await ws.textOf(f.sourceId);
-      if (t !== undefined && t.trim() !== '') parts.push(`${f.name}:\n${t.slice(0, 6000)}`);
+      if (t !== undefined && t.trim() !== '') parts.push(`${f.name}:\n${t}`);
     }
-    total += parts.join('\n\n').slice(0, 12_000).length;
+    total += parts.join('\n\n').slice(0, JUDGED_DOCUMENT_CHARS).length;
   }
   return total / sample.length;
 }
