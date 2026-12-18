@@ -887,6 +887,13 @@ const LIFECYCLE_PATHS: Record<string, Record<string, unknown>> = {
   },
 };
 
+/** S8: what every SCIM route can answer (SCIM's own shapes, application/scim+json). */
+const SCIM_RESPONSES = {
+  '200': { description: 'SCIM (application/scim+json)' },
+  '401': { description: 'No valid provisioning token (SCIM error)' },
+  '429': { description: 'Too many failed token checks from this address' },
+};
+
 export const openApiDocument = {
   openapi: '3.0.3',
   info: {
@@ -1589,6 +1596,90 @@ export const openApiDocument = {
         responses: {
           '200': { description: '{ certificates: [{ certificateId, subject, erasedAt, complete, workspaces }] }' },
           '404': { description: 'Not an operator' },
+        },
+      },
+    },
+    '/organizations/{orgId}/scim-tokens': {
+      get: {
+        summary: 'Provisioning (SCIM) for the organization: on or off, its tokens (never the secrets) and the base URL (owners) (S8)',
+        responses: {
+          '200': { description: '{ enabled, scimBaseUrl, provisionedUsers, tokens: [{ tokenId, createdBy, createdAt, lastUsedAt? }] }' },
+          '403': { description: 'Not an owner' },
+          '404': { description: 'Not a member of the organization' },
+        },
+      },
+      post: {
+        summary: 'Create a provisioning token for the organization’s directory, shown once (owners, recent sign-in) (S8)',
+        description:
+          'Provisioning turns on with the first token: from then on, only users the directory provisioned and keeps active join by the organization’s verified domains, and deactivating or deleting one removes them from the organization and its workspaces. At most 5 tokens. Recorded in the organization’s audit log (organization.scim_token_created).',
+        responses: {
+          '201': { description: '{ tokenId, token: "xoscim_…", createdAt, scimBaseUrl }' },
+          '401': { description: 'A recent sign-in is needed (XO_AUTH_STEP_UP_REQUIRED)' },
+          '403': { description: 'Not an owner' },
+          '404': { description: 'Not a member of the organization' },
+          '412': { description: 'Five tokens already, or the organization is being deleted' },
+        },
+      },
+    },
+    '/organizations/{orgId}/scim-tokens/{tokenId}': {
+      delete: {
+        summary: 'Revoke a provisioning token; revoking the last turns provisioning off (owners, recent sign-in) (S8)',
+        responses: {
+          '200': { description: '{ revoked }' },
+          '401': { description: 'A recent sign-in is needed (XO_AUTH_STEP_UP_REQUIRED)' },
+          '403': { description: 'Not an owner' },
+          '404': { description: 'Not a member, or no such token' },
+        },
+      },
+    },
+    '/scim/v2/ServiceProviderConfig': {
+      get: { summary: 'SCIM 2.0: what this service provider supports (provisioning token) (S8)', responses: SCIM_RESPONSES },
+    },
+    '/scim/v2/ResourceTypes': { get: { summary: 'SCIM 2.0: the resource types (User only) (S8)', responses: SCIM_RESPONSES } },
+    '/scim/v2/ResourceTypes/{id}': { get: { summary: 'SCIM 2.0: one resource type (S8)', responses: SCIM_RESPONSES } },
+    '/scim/v2/Schemas': { get: { summary: 'SCIM 2.0: the User attributes XO keeps (S8)', responses: SCIM_RESPONSES } },
+    '/scim/v2/Schemas/{id}': { get: { summary: 'SCIM 2.0: one schema (S8)', responses: SCIM_RESPONSES } },
+    '/scim/v2/Users': {
+      get: {
+        summary:
+          'SCIM 2.0: the provisioned users (filter attribute eq "value" on userName, externalId, id, emails.value; startIndex, count up to 200) (S8)',
+        responses: { ...SCIM_RESPONSES, '400': { description: 'invalidFilter' } },
+      },
+      post: {
+        summary: 'SCIM 2.0: provision a user (they join when they first sign in through a verified domain) (S8)',
+        responses: {
+          ...SCIM_RESPONSES,
+          '201': { description: 'The User, with Location' },
+          '400': { description: 'invalidValue / invalidSyntax' },
+          '409': { description: 'uniqueness: that userName is provisioned already' },
+        },
+      },
+    },
+    '/scim/v2/Users/{id}': {
+      get: { summary: 'SCIM 2.0: one provisioned user (S8)', responses: { ...SCIM_RESPONSES, '404': { description: 'No such user' } } },
+      put: {
+        summary: 'SCIM 2.0: replace a user; active false removes them from the organization and its workspaces (S8)',
+        responses: {
+          ...SCIM_RESPONSES,
+          '404': { description: 'No such user' },
+          '409': { description: 'uniqueness, the last owner, or no seat left to reactivate' },
+        },
+      },
+      patch: {
+        summary: 'SCIM 2.0: change a user (PatchOp; the forms Okta and Entra ID send) (S8)',
+        responses: {
+          ...SCIM_RESPONSES,
+          '404': { description: 'No such user' },
+          '409': { description: 'uniqueness, the last owner, or no seat left to reactivate' },
+        },
+      },
+      delete: {
+        summary: 'SCIM 2.0: delete a user; they leave the organization and its workspaces (S8)',
+        responses: {
+          '204': { description: 'Deleted' },
+          '401': { description: 'No valid provisioning token' },
+          '404': { description: 'No such user' },
+          '409': { description: 'The organization’s last owner' },
         },
       },
     },

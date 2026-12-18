@@ -79,11 +79,16 @@ export interface DomainJoin {
     readonly email?: string;
     readonly emailVerified?: boolean;
     readonly hostedDomain?: string;
-  }): Promise<{ readonly orgId: string } | undefined>;
+  }): Promise<{ readonly orgId: string; readonly scimUserId?: string } | undefined>;
   /** V11: whether the organization has a seat left for one more member (its plan's member limit). */
   room?(orgId: string): Promise<{ readonly ok: boolean; readonly reason?: string }>;
   /** Adds the identity as a member when it is not one already and the plan has a seat; never changes an existing role. */
-  join(identityId: string, orgId: string): Promise<void | { readonly joined: boolean; readonly reason?: string }>;
+  join(
+    identityId: string,
+    orgId: string,
+    /** S8: the provisioned (SCIM) user this sign-in matched, when the organization's directory provisions it. */
+    via?: { readonly scimUserId?: string },
+  ): Promise<void | { readonly joined: boolean; readonly reason?: string }>;
 }
 
 export interface SelfSignupEvent {
@@ -195,11 +200,11 @@ export class SessionAuthService {
         throw new AuthError(ErrorCode.AUTH_PROVIDER_UNAVAILABLE, 'sign-in cannot be completed right now; try again shortly');
       if (outcome === 'revoked') throw new AuthError(ErrorCode.AUTH_IDENTITY_UNBOUND, UNBOUND_MESSAGE);
       const made = await this.deps.bindings.find(login.issuer, login.subject);
-      if (made.ok && made.value !== undefined) await this.deps.domainJoin!.join(made.value.identityId, join.orgId);
+      if (made.ok && made.value !== undefined) await this.deps.domainJoin!.join(made.value.identityId, join.orgId, join);
       return this.issue(login);
     }
     if (join !== undefined && found.value !== undefined && found.value.revokedAt === undefined)
-      await this.deps.domainJoin!.join(found.value.identityId, join.orgId);
+      await this.deps.domainJoin!.join(found.value.identityId, join.orgId, join);
     if (found.value === undefined && selfSignup) {
       // Self sign-up: the identity is already verified (signature, issuer, audience, nonce). It gets its OWN
       // personal identity, derived from (issuer, sub), and NO organisation: organisations are created or joined

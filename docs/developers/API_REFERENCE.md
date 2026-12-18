@@ -6,7 +6,7 @@ Every path is under `/v1` and takes an API key as a bearer token (`Authorization
 `{ "error": { "code", "message" } }` with its HTTP status. The machine-readable document is `GET /openapi.json`; the clients in
 `sdks/` have one method per operation, named as in the tables (TypeScript, then Python).
 
-585 operations in 106 areas.
+599 operations in 107 areas.
 
 ## agent
 
@@ -722,6 +722,9 @@ Every path is under `/v1` and takes an API key as a bearer token (`Authorization
 | `POST /organizations/{orgId}/plan` | Change the plan (owner) (P-3) | `postOrganizationsPlan` / `post_organizations_plan` |
 | `POST /organizations/{orgId}/sample-workspaces` | Open a sample as a new workspace of the organization, with its made-up documents as sources (any member) (P-6) | `postOrganizationsSampleWorkspaces` / `post_organizations_sample_workspaces` |
 | `POST /organizations/{orgId}/sandboxes` | A sandbox workspace in one call: a sample's made-up documents and fake connectors, nothing leaves it (any member) (D7) | `postOrganizationsSandboxes` / `post_organizations_sandboxes` |
+| `GET /organizations/{orgId}/scim-tokens` | Provisioning (SCIM) for the organization: on or off, its tokens (never the secrets) and the base URL (owners) (S8) | `listOrganizationsScimTokens` / `list_organizations_scim_tokens` |
+| `POST /organizations/{orgId}/scim-tokens` | Create a provisioning token for the organization’s directory, shown once (owners, recent sign-in) (S8) | `postOrganizationsScimTokens` / `post_organizations_scim_tokens` |
+| `DELETE /organizations/{orgId}/scim-tokens/{tokenId}` | Revoke a provisioning token; revoking the last turns provisioning off (owners, recent sign-in) (S8) | `deleteOrganizationsScimTokens` / `delete_organizations_scim_tokens` |
 | `GET /organizations/{orgId}/support-access` | Support grants, live and past (owner or admin) (O9) | `listOrganizationsSupportAccess` / `list_organizations_support_access` |
 | `POST /organizations/{orgId}/support-access` | Let a named XO support engineer in, time-boxed: { supportIdentityId, role?, hours, reason, ticket } (owner; recent sign-in) (O9) | `postOrganizationsSupportAccess` / `post_organizations_support_access` |
 | `DELETE /organizations/{orgId}/support-access/{grantId}` | End a support grant now (owner) (O9) | `deleteOrganizationsSupportAccess` / `delete_organizations_support_access` |
@@ -876,6 +879,22 @@ Every path is under `/v1` and takes an API key as a bearer token (`Authorization
 | Operation | What it does | TypeScript / Python |
 | --- | --- | --- |
 | `GET /workspaces/{workspaceId}/sandbox` | What a sandbox's fake connectors captured, newest first (D7) | `listWorkspacesSandbox` / `list_workspaces_sandbox` |
+
+## scim
+
+| Operation | What it does | TypeScript / Python |
+| --- | --- | --- |
+| `GET /scim/v2/ResourceTypes` | SCIM 2.0: the resource types (User only) (S8) | `listScimV2ResourceTypes` / `list_scim_v2_resource_types` |
+| `GET /scim/v2/ResourceTypes/{id}` | SCIM 2.0: one resource type (S8) | `getScimV2ResourceTypes` / `get_scim_v2_resource_types` |
+| `GET /scim/v2/Schemas` | SCIM 2.0: the User attributes XO keeps (S8) | `listScimV2Schemas` / `list_scim_v2_schemas` |
+| `GET /scim/v2/Schemas/{id}` | SCIM 2.0: one schema (S8) | `getScimV2Schemas` / `get_scim_v2_schemas` |
+| `GET /scim/v2/ServiceProviderConfig` | SCIM 2.0: what this service provider supports (provisioning token) (S8) | `listScimV2ServiceProviderConfig` / `list_scim_v2_service_provider_config` |
+| `GET /scim/v2/Users` | SCIM 2.0: the provisioned users (filter attribute eq "value" on userName, externalId, id, emails.value; startIndex, count up to 200) (S8) | `listScimV2Users` / `list_scim_v2_users` |
+| `POST /scim/v2/Users` | SCIM 2.0: provision a user (they join when they first sign in through a verified domain) (S8) | `postScimV2Users` / `post_scim_v2_users` |
+| `GET /scim/v2/Users/{id}` | SCIM 2.0: one provisioned user (S8) | `getScimV2Users` / `get_scim_v2_users` |
+| `PUT /scim/v2/Users/{id}` | SCIM 2.0: replace a user; active false removes them from the organization and its workspaces (S8) | `putScimV2Users` / `put_scim_v2_users` |
+| `PATCH /scim/v2/Users/{id}` | SCIM 2.0: change a user (PatchOp; the forms Okta and Entra ID send) (S8) | `patchScimV2Users` / `patch_scim_v2_users` |
+| `DELETE /scim/v2/Users/{id}` | SCIM 2.0: delete a user; they leave the organization and its workspaces (S8) | `deleteScimV2Users` / `delete_scim_v2_users` |
 
 ## settings
 

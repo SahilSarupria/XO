@@ -238,6 +238,12 @@ export const AUDIT_EVENTS = [
   // O9: the owner let XO support in (time-boxed, for a ticket), or ended it
   'organization.support_access_granted',
   'organization.support_access_ended',
+  // S8: SCIM provisioning: tokens (ids only) and the directory's changes to a provisioned user (ids and the active flag only)
+  'organization.scim_token_created',
+  'organization.scim_token_revoked',
+  'organization.scim_user_provisioned',
+  'organization.scim_user_changed',
+  'organization.scim_user_deleted',
 ] as const;
 
 export type AuditEventType = (typeof AUDIT_EVENTS)[number];

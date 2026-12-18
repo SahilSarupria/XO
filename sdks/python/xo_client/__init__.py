@@ -437,6 +437,18 @@ class XoClient:
         """POST /organizations/{orgId}/sandboxes — A sandbox workspace in one call: a sample's made-up documents and fake connectors, nothing leaves it (any member) (D7)"""
         return self.request("POST", "/organizations/%s/sandboxes" % (urllib.parse.quote(org_id, safe=""),), query, body)
 
+    def list_organizations_scim_tokens(self, org_id: str, query: Optional[Mapping[str, Any]] = None) -> Any:
+        """GET /organizations/{orgId}/scim-tokens — Provisioning (SCIM) for the organization: on or off, its tokens (never the secrets) and the base URL (owners) (S8)"""
+        return self.request("GET", "/organizations/%s/scim-tokens" % (urllib.parse.quote(org_id, safe=""),), query)
+
+    def post_organizations_scim_tokens(self, org_id: str, query: Optional[Mapping[str, Any]] = None, body: Any = None) -> Any:
+        """POST /organizations/{orgId}/scim-tokens — Create a provisioning token for the organization’s directory, shown once (owners, recent sign-in) (S8)"""
+        return self.request("POST", "/organizations/%s/scim-tokens" % (urllib.parse.quote(org_id, safe=""),), query, body)
+
+    def delete_organizations_scim_tokens(self, org_id: str, token_id: str, query: Optional[Mapping[str, Any]] = None) -> Any:
+        """DELETE /organizations/{orgId}/scim-tokens/{tokenId} — Revoke a provisioning token; revoking the last turns provisioning off (owners, recent sign-in) (S8)"""
+        return self.request("DELETE", "/organizations/%s/scim-tokens/%s" % (urllib.parse.quote(org_id, safe=""), urllib.parse.quote(token_id, safe="")), query)
+
     def list_organizations_support_access(self, org_id: str, query: Optional[Mapping[str, Any]] = None) -> Any:
         """GET /organizations/{orgId}/support-access — Support grants, live and past (owner or admin) (O9)"""
         return self.request("GET", "/organizations/%s/support-access" % (urllib.parse.quote(org_id, safe=""),), query)
@@ -544,6 +556,50 @@ class XoClient:
     def list_samples(self, query: Optional[Mapping[str, Any]] = None) -> Any:
         """GET /samples — The sample workspaces a new organization can open (made-up documents) (P-6)"""
         return self.request("GET", "/samples", query)
+
+    def list_scim_v2_resource_types(self, query: Optional[Mapping[str, Any]] = None) -> Any:
+        """GET /scim/v2/ResourceTypes — SCIM 2.0: the resource types (User only) (S8)"""
+        return self.request("GET", "/scim/v2/ResourceTypes", query)
+
+    def get_scim_v2_resource_types(self, id: str, query: Optional[Mapping[str, Any]] = None) -> Any:
+        """GET /scim/v2/ResourceTypes/{id} — SCIM 2.0: one resource type (S8)"""
+        return self.request("GET", "/scim/v2/ResourceTypes/%s" % (urllib.parse.quote(id, safe=""),), query)
+
+    def list_scim_v2_schemas(self, query: Optional[Mapping[str, Any]] = None) -> Any:
+        """GET /scim/v2/Schemas — SCIM 2.0: the User attributes XO keeps (S8)"""
+        return self.request("GET", "/scim/v2/Schemas", query)
+
+    def get_scim_v2_schemas(self, id: str, query: Optional[Mapping[str, Any]] = None) -> Any:
+        """GET /scim/v2/Schemas/{id} — SCIM 2.0: one schema (S8)"""
+        return self.request("GET", "/scim/v2/Schemas/%s" % (urllib.parse.quote(id, safe=""),), query)
+
+    def list_scim_v2_service_provider_config(self, query: Optional[Mapping[str, Any]] = None) -> Any:
+        """GET /scim/v2/ServiceProviderConfig — SCIM 2.0: what this service provider supports (provisioning token) (S8)"""
+        return self.request("GET", "/scim/v2/ServiceProviderConfig", query)
+
+    def list_scim_v2_users(self, query: Optional[Mapping[str, Any]] = None) -> Any:
+        """GET /scim/v2/Users — SCIM 2.0: the provisioned users (filter attribute eq "value" on userName, externalId, id, emails.value; startIndex, count up to 200) (S8)"""
+        return self.request("GET", "/scim/v2/Users", query)
+
+    def post_scim_v2_users(self, query: Optional[Mapping[str, Any]] = None, body: Any = None) -> Any:
+        """POST /scim/v2/Users — SCIM 2.0: provision a user (they join when they first sign in through a verified domain) (S8)"""
+        return self.request("POST", "/scim/v2/Users", query, body)
+
+    def get_scim_v2_users(self, id: str, query: Optional[Mapping[str, Any]] = None) -> Any:
+        """GET /scim/v2/Users/{id} — SCIM 2.0: one provisioned user (S8)"""
+        return self.request("GET", "/scim/v2/Users/%s" % (urllib.parse.quote(id, safe=""),), query)
+
+    def put_scim_v2_users(self, id: str, query: Optional[Mapping[str, Any]] = None, body: Any = None) -> Any:
+        """PUT /scim/v2/Users/{id} — SCIM 2.0: replace a user; active false removes them from the organization and its workspaces (S8)"""
+        return self.request("PUT", "/scim/v2/Users/%s" % (urllib.parse.quote(id, safe=""),), query, body)
+
+    def patch_scim_v2_users(self, id: str, query: Optional[Mapping[str, Any]] = None, body: Any = None) -> Any:
+        """PATCH /scim/v2/Users/{id} — SCIM 2.0: change a user (PatchOp; the forms Okta and Entra ID send) (S8)"""
+        return self.request("PATCH", "/scim/v2/Users/%s" % (urllib.parse.quote(id, safe=""),), query, body)
+
+    def delete_scim_v2_users(self, id: str, query: Optional[Mapping[str, Any]] = None) -> Any:
+        """DELETE /scim/v2/Users/{id} — SCIM 2.0: delete a user; they leave the organization and its workspaces (S8)"""
+        return self.request("DELETE", "/scim/v2/Users/%s" % (urllib.parse.quote(id, safe=""),), query)
 
     def post_signup_email(self, query: Optional[Mapping[str, Any]] = None, body: Any = None) -> Any:
         """POST /signup/email — Self-serve sign-up by email: send a code (public; XO_API_SELF_SIGNUP=1 with password sign-in and a mail service) (P-2)"""

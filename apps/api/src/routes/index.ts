@@ -85,6 +85,7 @@ import type { ExternalToolWiring } from '@xo/runtime';
 import { describeInferenceReadiness, type ResidencyPolicy } from '@xo/ai-core';
 import { registerConnectRoutes } from './connect-routes.js';
 import type { ConnectService } from '@xo/connect';
+import { registerScimRoutes } from './scim-routes.js';
 
 export interface RegisterRoutesDeps {
   readonly workspaceStore: WorkspaceStore;
@@ -320,6 +321,8 @@ export function registerRoutes(router: Router, deps: RegisterRoutesDeps): void {
     deps.env ?? process.env,
     ...(deps.domainTxtResolver !== undefined ? [deps.domainTxtResolver] : []),
   );
+  // S8: SCIM 2.0 provisioning (an owner's tokens; the directory's /scim/v2 Users)
+  registerScimRoutes(router, { workspaceStore: deps.workspaceStore, dataConfig: deps.workspaceDataConfig, env: deps.env ?? process.env });
   // S3: data principals' requests (access, correction, erasure)
   registerDataRequestRoutes(router, deps.workspaceStore, deps.workspaceDataConfig, deps.env ?? process.env);
   // S4: the organization's keys (its own key installed, revoked, rotated)

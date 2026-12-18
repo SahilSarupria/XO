@@ -536,6 +536,21 @@ export class XoClient {
     return this.request<T>('POST', `/organizations/${encodeURIComponent(orgId)}/sandboxes`, query, body);
   }
 
+  /** GET /organizations/{orgId}/scim-tokens — Provisioning (SCIM) for the organization: on or off, its tokens (never the secrets) and the base URL (owners) (S8) */
+  listOrganizationsScimTokens<T = unknown>(orgId: string, query?: Query): Promise<T> {
+    return this.request<T>('GET', `/organizations/${encodeURIComponent(orgId)}/scim-tokens`, query);
+  }
+
+  /** POST /organizations/{orgId}/scim-tokens — Create a provisioning token for the organization’s directory, shown once (owners, recent sign-in) (S8) */
+  postOrganizationsScimTokens<T = unknown>(orgId: string, query?: Query, body?: unknown): Promise<T> {
+    return this.request<T>('POST', `/organizations/${encodeURIComponent(orgId)}/scim-tokens`, query, body);
+  }
+
+  /** DELETE /organizations/{orgId}/scim-tokens/{tokenId} — Revoke a provisioning token; revoking the last turns provisioning off (owners, recent sign-in) (S8) */
+  deleteOrganizationsScimTokens<T = unknown>(orgId: string, tokenId: string, query?: Query): Promise<T> {
+    return this.request<T>('DELETE', `/organizations/${encodeURIComponent(orgId)}/scim-tokens/${encodeURIComponent(tokenId)}`, query);
+  }
+
   /** GET /organizations/{orgId}/support-access — Support grants, live and past (owner or admin) (O9) */
   listOrganizationsSupportAccess<T = unknown>(orgId: string, query?: Query): Promise<T> {
     return this.request<T>('GET', `/organizations/${encodeURIComponent(orgId)}/support-access`, query);
@@ -669,6 +684,61 @@ export class XoClient {
   /** GET /samples — The sample workspaces a new organization can open (made-up documents) (P-6) */
   listSamples<T = unknown>(query?: Query): Promise<T> {
     return this.request<T>('GET', `/samples`, query);
+  }
+
+  /** GET /scim/v2/ResourceTypes — SCIM 2.0: the resource types (User only) (S8) */
+  listScimV2ResourceTypes<T = unknown>(query?: Query): Promise<T> {
+    return this.request<T>('GET', `/scim/v2/ResourceTypes`, query);
+  }
+
+  /** GET /scim/v2/ResourceTypes/{id} — SCIM 2.0: one resource type (S8) */
+  getScimV2ResourceTypes<T = unknown>(id: string, query?: Query): Promise<T> {
+    return this.request<T>('GET', `/scim/v2/ResourceTypes/${encodeURIComponent(id)}`, query);
+  }
+
+  /** GET /scim/v2/Schemas — SCIM 2.0: the User attributes XO keeps (S8) */
+  listScimV2Schemas<T = unknown>(query?: Query): Promise<T> {
+    return this.request<T>('GET', `/scim/v2/Schemas`, query);
+  }
+
+  /** GET /scim/v2/Schemas/{id} — SCIM 2.0: one schema (S8) */
+  getScimV2Schemas<T = unknown>(id: string, query?: Query): Promise<T> {
+    return this.request<T>('GET', `/scim/v2/Schemas/${encodeURIComponent(id)}`, query);
+  }
+
+  /** GET /scim/v2/ServiceProviderConfig — SCIM 2.0: what this service provider supports (provisioning token) (S8) */
+  listScimV2ServiceProviderConfig<T = unknown>(query?: Query): Promise<T> {
+    return this.request<T>('GET', `/scim/v2/ServiceProviderConfig`, query);
+  }
+
+  /** GET /scim/v2/Users — SCIM 2.0: the provisioned users (filter attribute eq "value" on userName, externalId, id, emails.value; startIndex, count up to 200) (S8) */
+  listScimV2Users<T = unknown>(query?: Query): Promise<T> {
+    return this.request<T>('GET', `/scim/v2/Users`, query);
+  }
+
+  /** POST /scim/v2/Users — SCIM 2.0: provision a user (they join when they first sign in through a verified domain) (S8) */
+  postScimV2Users<T = unknown>(query?: Query, body?: unknown): Promise<T> {
+    return this.request<T>('POST', `/scim/v2/Users`, query, body);
+  }
+
+  /** GET /scim/v2/Users/{id} — SCIM 2.0: one provisioned user (S8) */
+  getScimV2Users<T = unknown>(id: string, query?: Query): Promise<T> {
+    return this.request<T>('GET', `/scim/v2/Users/${encodeURIComponent(id)}`, query);
+  }
+
+  /** PUT /scim/v2/Users/{id} — SCIM 2.0: replace a user; active false removes them from the organization and its workspaces (S8) */
+  putScimV2Users<T = unknown>(id: string, query?: Query, body?: unknown): Promise<T> {
+    return this.request<T>('PUT', `/scim/v2/Users/${encodeURIComponent(id)}`, query, body);
+  }
+
+  /** PATCH /scim/v2/Users/{id} — SCIM 2.0: change a user (PatchOp; the forms Okta and Entra ID send) (S8) */
+  patchScimV2Users<T = unknown>(id: string, query?: Query, body?: unknown): Promise<T> {
+    return this.request<T>('PATCH', `/scim/v2/Users/${encodeURIComponent(id)}`, query, body);
+  }
+
+  /** DELETE /scim/v2/Users/{id} — SCIM 2.0: delete a user; they leave the organization and its workspaces (S8) */
+  deleteScimV2Users<T = unknown>(id: string, query?: Query): Promise<T> {
+    return this.request<T>('DELETE', `/scim/v2/Users/${encodeURIComponent(id)}`, query);
   }
 
   /** POST /signup/email — Self-serve sign-up by email: send a code (public; XO_API_SELF_SIGNUP=1 with password sign-in and a mail service) (P-2) */

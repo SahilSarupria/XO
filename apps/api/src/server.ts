@@ -91,6 +91,7 @@ import { createSystemMail, MailSuppressions, systemMailConfig } from './lifecycl
 import { registerSystemMailRoutes, SYSTEM_MAIL_PUBLIC_PATHS } from './routes/system-mail-routes.js';
 import { registerSupportRoutes, SUPPORT_PUBLIC_PATHS } from './routes/support-routes.js';
 import { registerInstanceOperatorRoutes } from './routes/instance-operator-routes.js';
+import { SCIM_PUBLIC_PREFIX } from './routes/scim-routes.js';
 import { registerAuthSessionRoutes } from './routes/auth-session-routes.js';
 import { SAML_PUBLIC_PREFIX, SIGNIN_PUBLIC_PATHS, registerSigninRoutes } from './routes/auth-signin-routes.js';
 import { loadSigninConfig } from './auth/signin/config.js';
@@ -514,7 +515,8 @@ export function buildRouter(deps: ServerDeps = {}): Router {
       ],
       // C5: inbound webhooks prove themselves by their system's signature over the bytes received, never by a credential
       // S8: a SAML identity provider posts to its connection's ACS; the sign-in's state and request id are the binding
-      extraPublicPrefixes: [HOOK_PUBLIC_PREFIX, ...(signinBundle !== undefined ? [SAML_PUBLIC_PREFIX] : [])],
+      // S8: SCIM requests prove themselves with the organization's provisioning token, checked by those routes
+      extraPublicPrefixes: [HOOK_PUBLIC_PREFIX, SCIM_PUBLIC_PREFIX, ...(signinBundle !== undefined ? [SAML_PUBLIC_PREFIX] : [])],
     }),
   );
   // UW-1 (ADR 0010): the instance's single authorization point (see auth/authorization-point.ts). A host that also runs the scheduler
