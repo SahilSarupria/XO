@@ -560,6 +560,15 @@ export interface TurnView {
   readonly proposal?: { readonly capabilityName: string; readonly inputs: readonly { readonly name: string; readonly value: string }[] };
   readonly learning?: { readonly recorded: boolean; readonly reviewRequired: boolean };
 }
+/** A5: a document sent with a message: whether OCR read it, and the record it is about (or the several it names). */
+export interface SentDocumentView {
+  readonly sourceId: string;
+  readonly name: string;
+  readonly truncated: boolean;
+  readonly ocr?: boolean;
+  readonly linked?: { readonly list: string; readonly by: string; readonly value: string; readonly label?: string };
+  readonly names?: readonly string[];
+}
 export interface ChatMessage {
   readonly messageId: string;
   readonly role: 'user' | 'assistant';
@@ -568,7 +577,7 @@ export interface ChatMessage {
   readonly model?: { readonly provider: string; readonly model: string };
   readonly attachedXos?: readonly string[];
   /** ADR 0087: uploaded documents attached to a person's message (names only; their text stays on the platform). */
-  readonly documents?: readonly { readonly sourceId: string; readonly name: string; readonly truncated: boolean }[];
+  readonly documents?: readonly SentDocumentView[];
   /** ADR 0087: the answer came from a hosted model reached with this many protected values replaced by placeholders. */
   readonly protectedValues?: number;
   readonly result?: TurnView;
@@ -686,10 +695,23 @@ export function parseChatMessage(v: unknown, path = 'message'): ChatMessage {
       ? {
           documents: list(o['documents'], `${path}.documents`, (d, p) => {
             const dd = obj(d, p);
+            const linked = dd['linked'] !== undefined ? obj(dd['linked'], `${p}.linked`) : undefined;
             return {
               sourceId: str(dd['sourceId'], `${p}.sourceId`),
               name: str(dd['name'], `${p}.name`),
               truncated: dd['truncated'] === true,
+              ...(dd['ocr'] === true ? { ocr: true } : {}),
+              ...(linked !== undefined
+                ? {
+                    linked: {
+                      list: str(linked['list'], `${p}.linked.list`),
+                      by: str(linked['by'], `${p}.linked.by`),
+                      value: str(linked['value'], `${p}.linked.value`),
+                      ...(typeof linked['label'] === 'string' ? { label: linked['label'] } : {}),
+                    },
+                  }
+                : {}),
+              ...(Array.isArray(dd['names']) ? { names: dd['names'].filter((x): x is string => typeof x === 'string') } : {}),
             };
           }),
         }

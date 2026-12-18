@@ -188,6 +188,8 @@ export class StudioFake {
   /** When set, saving bindings is refused the way the platform asks for a recent sign-in. */
   stepUpRequired = false;
   askBodies: Array<Record<string, unknown>> = [];
+  /** A5: link the first document sent with a message to a record (as the platform does when one is clear). */
+  linkFirstDocument = false;
   /** ADR 0087: answers come from a hosted model with this many values hidden. */
   chatProtected: number | undefined;
   drafts: FakeDraft[] = [];
@@ -285,7 +287,17 @@ export class StudioFake {
       at,
       // ADR 0087: the platform keeps the names of the files sent with a message
       ...(documents !== undefined && documents.length > 0
-        ? { documents: documents.map((id) => ({ sourceId: id, name: `${id}.csv`, truncated: false })) }
+        ? {
+            documents: documents.map((id, i) => ({
+              sourceId: id,
+              name: `${id}.csv`,
+              truncated: false,
+              // A5: the first file sent is read from an image and linked to a record, when the test asks for it
+              ...(i === 0 && this.linkFirstDocument
+                ? { ocr: true, linked: { list: 'Members', by: 'Member No', value: 'M-1', label: 'Asha Rao' } }
+                : {}),
+            })),
+          }
         : {}),
     };
     const bot = {

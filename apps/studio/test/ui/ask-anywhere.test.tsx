@@ -151,6 +151,7 @@ describe('Ask XO answers, one kind at a time', () => {
   it('files (ADR 0087): files attached with a question go with it; the message shows them, and the answer says what the hosted model never saw', async () => {
     const api = new FakeXo();
     api.studio.chatProtected = 4;
+    api.studio.linkFirstDocument = true;
     const user = await home(api);
     const clip = await screen.findByRole('button', { name: 'Attach files for XO to read' });
     const input = clip.parentElement!.querySelector('input[type=file]') as HTMLInputElement;
@@ -168,6 +169,8 @@ describe('Ask XO answers, one kind at a time', () => {
     );
     const sent = await within(panel).findByRole('list', { name: 'Files sent with this message' });
     expect(within(sent).getAllByRole('listitem')).toHaveLength(2);
+    // A5: a photo read by OCR and linked to the record it is about says so
+    expect(within(sent).getAllByRole('listitem')[0]).toHaveTextContent('· read from the image · about Asha Rao in Members');
     expect(await within(panel).findByText('4 protected values were hidden from the hosted model and restored here.')).toBeInTheDocument();
   });
 });

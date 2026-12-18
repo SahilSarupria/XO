@@ -6,6 +6,12 @@ import { workspaceSourcesStore, type WorkspaceDataConfig } from '../workspace/wo
 import type { WorkspaceRecord } from '../workspace/workspace.js';
 import type { TurnResult } from '@xo/intelligence';
 import { governedText, type GovernedDeps, type GovernedResult } from './governed.js';
+import { join } from 'node:path';
+import type { Dataset, OrganisationModel } from '@xo/understanding';
+import { mayBeScanned, readScanned } from '../goals/scanned-text.js';
+import { planWorkspace } from '../goals/workspace-view.js';
+import { workspaceOrganisation } from '../organisation/organisation.js';
+import { linkDocument } from './document-link.js';
 
 /**
  * ADR 0087 — one chat turn through the governed call: the conversation so far, reference notes, attached documents and the
@@ -26,6 +32,12 @@ export interface DocumentRef {
   readonly sourceId: string;
   readonly name: string;
   readonly truncated: boolean;
+  /** A5: read by OCR (a scan or a photo with no text layer). */
+  readonly ocr?: true;
+  /** A5: the record it is about, when one is clear: the list, what it was found by, and what the record is called. */
+  readonly linked?: { readonly list: string; readonly by: string; readonly value: string; readonly label?: string };
+  /** A5: it names several records (up to three, by name): it is not linked to any. */
+  readonly names?: readonly string[];
 }
 export interface ChatDocument {
   readonly name: string;
@@ -60,12 +72,28 @@ export async function readDocuments(
       throw new XoError(ErrorCode.INVALID_ARGUMENT, `"documents": ${id.slice(0, 40)} is not a document in this workspace`);
     const input = documentInputOf(rec.value.extension, bytes.value, rec.value.originalFilename);
     let text: string;
+    let ocr = false;
     if ('problem' in input) text = `XO could not read this document: ${input.problem}`;
     else {
       const tables = (input.tables ?? []).map(
         (t, n) => `Table ${n + 1}${t.name !== undefined ? ` (${t.name})` : ''}:\n${t.rows.map((r) => r.join(' | ')).join('\n')}`,
       );
       text = [input.text.trim(), ...tables].filter((x) => x !== '').join('\n\n');
+    }
+    // A5: a photo or a scan has no text layer: the instance's OCR reads it, as it does when planning (kept by content)
+    if (('problem' in input || text.trim() === '') && mayBeScanned(rec.value.extension)) {
+      const scanned = await readScanned(
+        join(dataConfig.dataRootDir, workspace.workspaceId, 'document-text'),
+        { extension: rec.value.extension, name: rec.value.originalFilename },
+        bytes.value,
+        dataConfig.extraction,
+      );
+      if (scanned !== undefined) {
+        text = scanned.text;
+        ocr = true;
+      } else if (!('problem' in input))
+        text =
+          'XO found no text in this document: it may be a scan or a photo, and this server reads none (its OCR is off or found nothing).';
     }
     const truncated = text.length > MAX_DOCUMENT_CHARS;
     out.push({
@@ -74,10 +102,47 @@ export async function readDocuments(
         file_name: rec.value.originalFilename,
         text: truncated ? `${text.slice(0, MAX_DOCUMENT_CHARS)}\n[the rest of the document is not included]` : text,
       },
-      ref: { sourceId: id, name: rec.value.originalFilename, truncated },
+      ref: { sourceId: id, name: rec.value.originalFilename, truncated, ...(ocr ? { ocr: true as const } : {}) },
     });
   }
-  return out;
+  return linkDocuments(workspace, dataConfig, out);
+}
+
+/**
+ * A5: each document linked to the record it is about, when one is clear; the record's values go with it to the model, so it can
+ * answer about that record ("when does this member's cover end?"). Linking never fails a message: without lists, nothing links.
+ */
+async function linkDocuments(workspace: WorkspaceRecord, dataConfig: WorkspaceDataConfig, docs: ChatDocument[]): Promise<ChatDocument[]> {
+  if (docs.length === 0) return docs;
+  let view: { model: OrganisationModel; datasets: readonly Dataset[] };
+  try {
+    const ws = await planWorkspace(workspace, dataConfig);
+    view = { model: (await workspaceOrganisation(workspace, dataConfig, { ws })).model, datasets: ws.datasets };
+  } catch {
+    return docs;
+  }
+  return docs.map((d) => {
+    const link = linkDocument(view.model, view.datasets, { name: d.ref.name, text: d.fields['text'] ?? '' });
+    if ('several' in link) return { ...d, ref: { ...d.ref, names: link.several } };
+    if (!('linked' in link)) return d;
+    const l = link.linked;
+    return {
+      ...d,
+      fields: {
+        ...d.fields,
+        about_record: `This document is about the record of “${l.list}” whose “${l.by.column}” is “${l.by.value}”${l.label !== undefined ? ` (${l.label})` : ''}. Its values: ${Object.entries(
+          l.values,
+        )
+          .map(([k, v]) => `${k}: ${v}`)
+          .join('; ')
+          .slice(0, 2000)}`,
+      },
+      ref: {
+        ...d.ref,
+        linked: { list: l.list, by: l.by.column, value: l.by.value, ...(l.label !== undefined ? { label: l.label } : {}) },
+      },
+    };
+  });
 }
 
 /** Earlier turns as one record (a typed request has no assistant role); the newest kept when the conversation is long. */

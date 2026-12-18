@@ -268,3 +268,8 @@
     transition: none;
   }
 }
+
+/* A5: the record a document sent in chat is about */
+.att-link {
+  color: var(--text-2);
+}

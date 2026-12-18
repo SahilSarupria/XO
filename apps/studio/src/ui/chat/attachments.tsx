@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState, type ClipboardEvent, type DragEvent, type ReactNode } from 'react';
 import type { UploadOutcome } from '../useChat';
+import type { SentDocumentView } from '../../platform/wire-studio';
 
 /**
  * ADR 0087 — files attached to a chat message. Each file is uploaded to the workspace as soon as it is picked (so sending is quick and
@@ -295,9 +296,7 @@ export function DropArea(props: { attachments: Attachments; className?: string; 
 }
 
 /** Under a person's message: the files that went with it. */
-export function SentDocuments(props: {
-  documents: readonly { readonly sourceId: string; readonly name: string; readonly truncated: boolean }[];
-}) {
+export function SentDocuments(props: { documents: readonly SentDocumentView[] }) {
   if (props.documents.length === 0) return null;
   return (
     <ul className="att-sent" aria-label="Files sent with this message">
@@ -312,6 +311,15 @@ export function SentDocuments(props: {
           </span>
           {d.name}
           {d.truncated ? <span className="att-cut"> · first part</span> : null}
+          {d.ocr === true ? <span className="att-cut"> · read from the image</span> : null}
+          {d.linked !== undefined ? (
+            <span className="att-link">
+              {' '}
+              · about {d.linked.label ?? d.linked.value} in {d.linked.list}
+            </span>
+          ) : d.names !== undefined && d.names.length > 0 ? (
+            <span className="att-cut"> · names {d.names.join(', ')}; not linked to one</span>
+          ) : null}
         </li>
       ))}
     </ul>
