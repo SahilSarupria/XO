@@ -175,6 +175,21 @@ describe('settings', () => {
     expect(bodyOf(api, 'PUT', /\/settings$/)).toMatchObject({ region: 'in-mumbai' });
   });
 
+  it('an instance that keeps data in India offers only Indian regions', async () => {
+    const api = new FakeXo();
+    api.studio.residencyEnforcedIn = 'IN';
+    const user = await open(api);
+    await openSettingsTab(user, 'Data and residency');
+    expect(await screen.findByText('This instance keeps customer data in IN.')).toBeInTheDocument();
+    const select = await screen.findByLabelText('Required region');
+    const offered = [...select.querySelectorAll('option')].map((o) => o.getAttribute('value'));
+    expect(offered).toEqual(['', 'in-mumbai', 'in-hyderabad']);
+    await user.selectOptions(select, 'in-hyderabad');
+    await user.click(screen.getByRole('button', { name: 'Save changes' }));
+    await screen.findByText('Saved.');
+    expect(bodyOf(api, 'PUT', /\/settings$/)).toMatchObject({ region: 'in-hyderabad' });
+  });
+
   it('trust: signature requirement is a presence check, and Studio never presents anything as verified', async () => {
     const api = new FakeXo();
     const user = await open(api);

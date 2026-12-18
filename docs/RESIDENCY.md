@@ -114,6 +114,56 @@ XO_RESIDENCY=open                            # development only
 For local development with a hosted model (for example, trying chat against Anthropic on your laptop with test data only), set
 `XO_RESIDENCY=open`. On a real instance use a local model, or `masked_hosted` for planning once UW-6 uses it.
 
+## Where the instance runs, and where every service it uses processes (S5)
+
+`XO_RESIDENCY` above decides what a model may see. A customer in a regulated country also asks a second question: **in which country
+does my data sit and get processed?** An instance answers it with a declared region.
+
+```bash
+XO_INSTANCE_REGION=in-mumbai        # one of GET /regions (India: in-mumbai, in-hyderabad, in-delhi, in-pune, in-chennai)
+XO_DATA_RESIDENCY=enforce           # state (default) | enforce
+```
+
+**Verified, not only declared.** At start-up the instance asks the cloud it runs on where it is: AWS (IMDSv2, the token first), Google
+Cloud, Azure and Oracle Cloud metadata services, each with a short timeout. Their region becomes a country (`ap-south-1`, `asia-south1`,
+`centralindia`, `ap-mumbai-1` are India). On a company's own server no cloud can answer; the operator attests it with
+`XO_INSTANCE_LOCATION_ATTESTED=1`, and the report says it is attested, never verified.
+
+**Every service, stated.** `GET /instance/residency` (any signed-in person) lists each outside service this instance is configured to
+use: what XO sends it, whether that is customer data, where it processes and how XO knows (`this_instance`, `endpoint` when the address
+names a region, `provider_statement` with the provider's own page, `operator_statement`, or `unknown`). Nothing is sent to find out, and
+no credential or address beyond a host name appears.
+
+| Service                            | What it receives                                                         | Where it processes (as of December 2026)                                                                                  |
+| ---------------------------------- | ------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------- |
+| This instance and its own database | Everything                                                               | Where it runs (verified or attested)                                                                                      |
+| Ollama on the instance's network   | Everything a model step sends                                            | On the instance                                                                                                           |
+| Anthropic                          | Typed requests only (`masked_hosted`); data as written only under `open` | Global by default, United States on request; no India option                                                              |
+| OpenAI                             | As above                                                                 | Regional processing in India needs an eligible project and its regional endpoint; stated by the operator once in place    |
+| Google Gemini                      | As above                                                                 | Global endpoint                                                                                                           |
+| Azure OpenAI                       | As above                                                                 | The resource's region (`AZURE_OPENAI_REGION=centralindia`) for a Standard deployment; Global deployments are global       |
+| System mail                        | People's addresses and messages                                          | Postmark and Resend: United States; SendGrid: global; SMTP: the host's region when it names one (Amazon SES), else stated |
+| Google and Microsoft sign-in       | A sign-in exchange, no customer data                                     | Global                                                                                                                    |
+| Knowledge database (postgres)      | Organisation knowledge                                                   | The host's region (Amazon RDS, Cloud SQL), the instance's network, or stated                                              |
+| Backups (S3), KMS (Vault)          | Encrypted copies; keys                                                   | The bucket's region; Vault's address or stated                                                                            |
+| Razorpay                           | Billing, no customer data                                                | India (payment data is stored in India by RBI rule)                                                                       |
+
+`XO_PROCESSING_LOCATIONS=mail=IN,knowledge-database=IN` states what XO cannot see into, once a contract says so. The statement is the
+operator's and is shown as such.
+
+**Enforced.** With `enforce`, the instance does not start unless the machine is verified (or attested) in the region's country and every
+service that receives customer data processes there; each problem is named. Hosted models receive only typed requests under
+`masked_hosted`, so they do not stop an India instance; under `open` they would. A workspace may then declare only a region in the same
+country (`POST /workspaces`, `PATCH .../settings`), and its settings say the region is enforced.
+
+### Deploying in India
+
+- AWS `ap-south-1` (Mumbai) or `ap-south-2` (Hyderabad); Google Cloud `asia-south1` (Mumbai) or `asia-south2` (Delhi); Azure
+  `centralindia` (Pune), `southindia` (Chennai) or `westindia` (Mumbai); Oracle Cloud `ap-mumbai-1` or `ap-hyderabad-1`.
+- Models: Ollama on the instance (`XO_RESIDENCY=strict_local`), or `masked_hosted` with a contracted provider.
+- Mail: SMTP through Amazon SES in `ap-south-1` (`email-smtp.ap-south-1.amazonaws.com`) is placed by its address.
+- Knowledge database, backups and KMS in the same region; S3 with `XO_BACKUP_S3_REGION=ap-south-1`.
+
 ## Protection of the workspace's own values (UW-14c to 14e, [ADR 0037](adr/0037-data-protection-and-leak-guard.md))
 
 ### The leak guard (14e)

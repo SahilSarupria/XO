@@ -6,7 +6,7 @@ Every path is under `/v1` and takes an API key as a bearer token (`Authorization
 `{ "error": { "code", "message" } }` with its HTTP status. The machine-readable document is `GET /openapi.json`; the clients in
 `sdks/` have one method per operation, named as in the tables (TypeScript, then Python).
 
-604 operations in 108 areas.
+605 operations in 108 areas.
 
 ## agent
 
@@ -498,6 +498,7 @@ Every path is under `/v1` and takes an API key as a bearer token (`Authorization
 | `POST /instance/operators` | Add an instance operator (body { identityId }; an operator with a recent sign-in) (S8) | `postInstanceOperators` / `post_instance_operators` |
 | `DELETE /instance/operators/{identityId}` | Remove an instance operator added through the API (an operator with a recent sign-in) (S8) | `deleteInstanceOperators` / `delete_instance_operators` |
 | `GET /instance/organizations` | Instance operators only (XO_INSTANCE_OPERATORS): each organization's id, member and workspace counts. No names, no content. | `listInstanceOrganizations` / `list_instance_organizations` |
+| `GET /instance/residency` | Where this instance runs, and where each outside service it uses processes what XO sends it (any signed-in person) (S5) | `listInstanceResidency` / `list_instance_residency` |
 | `GET /instance/support/requests` | Every support request, with overdue first responses flagged (instance operators) (M7) | `listInstanceSupportRequests` / `list_instance_support_requests` |
 | `PATCH /instance/support/requests/{requestId}` | Update a support request: { status, note } (instance operators) (M7) | `patchInstanceSupportRequests` / `patch_instance_support_requests` |
 | `GET /instance/system-mail` | Whether system mail is configured, the provider and the sender (instance operators only) (O7) | `listInstanceSystemMail` / `list_instance_system_mail` |

@@ -472,10 +472,13 @@ function ResidencyTab(props: { workspace: Workspace }) {
 function ResidencyForm(props: {
   view: SettingsView;
   ed: ReturnType<typeof useSettingsEditor>;
-  regions: readonly { id: string; label: string }[];
+  regions: readonly { id: string; label: string; country?: string }[];
   regionsProblem: ApiProblem | undefined;
 }) {
   const [region, setRegion] = useState(props.view.settings.region ?? '');
+  // S5: an instance that keeps data in one country offers only that country's regions
+  const country = props.view.effect.residencyCountry;
+  const offered = country === null ? props.regions : props.regions.filter((r) => r.country === country);
   return (
     <>
       <h3>Data residency</h3>
@@ -487,7 +490,7 @@ function ResidencyForm(props: {
             value={region}
             disabled={!props.ed.canEdit || props.ed.saving}
             onChange={(e) => setRegion(e.target.value)}
-            options={[{ value: '', label: 'Not set' }, ...props.regions.map((r) => ({ value: r.id, label: r.label }))]}
+            options={[{ value: '', label: 'Not set' }, ...offered.map((r) => ({ value: r.id, label: r.label }))]}
           />
         </Field>
       </div>

@@ -269,6 +269,10 @@ class XoClient:
         """GET /instance/organizations — Instance operators only (XO_INSTANCE_OPERATORS): each organization's id, member and workspace counts. No names, no content."""
         return self.request("GET", "/instance/organizations", query)
 
+    def list_instance_residency(self, query: Optional[Mapping[str, Any]] = None) -> Any:
+        """GET /instance/residency — Where this instance runs, and where each outside service it uses processes what XO sends it (any signed-in person) (S5)"""
+        return self.request("GET", "/instance/residency", query)
+
     def list_instance_support_requests(self, query: Optional[Mapping[str, Any]] = None) -> Any:
         """GET /instance/support/requests — Every support request, with overdue first responses flagged (instance operators) (M7)"""
         return self.request("GET", "/instance/support/requests", query)

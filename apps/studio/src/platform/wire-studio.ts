@@ -182,6 +182,8 @@ export interface SettingsEffect {
   readonly signedPackagesNote: string;
   readonly residencyNote: string;
   readonly residencyEnforced: boolean;
+  /** S5: with enforced residency, the country a workspace's region must be in (older servers: null). */
+  readonly residencyCountry: string | null;
 }
 export interface SettingsView {
   readonly settings: WorkspaceSettings;
@@ -245,17 +247,24 @@ export function parseSettingsView(v: unknown): SettingsView {
       signedPackagesNote: str(sign['note'], 'effect.trust.requireSignedPackages.note'),
       residencyNote: str(eRes['note'], 'effect.residency.note'),
       residencyEnforced: bool(eRes['enforced'], 'effect.residency.enforced'),
+      residencyCountry: eRes['mode'] === 'enforce' && typeof eRes['instanceCountry'] === 'string' ? eRes['instanceCountry'] : null,
     },
   };
 }
 export interface Region {
   readonly id: string;
   readonly label: string;
+  /** S5: ISO country code (older servers: absent). */
+  readonly country?: string;
 }
 export function parseRegions(v: unknown): Region[] {
   return list(obj(v, 'body')['regions'], 'regions', (r, path) => {
     const o = obj(r, path);
-    return { id: str(o['id'], `${path}.id`), label: str(o['label'], `${path}.label`) };
+    return {
+      id: str(o['id'], `${path}.id`),
+      label: str(o['label'], `${path}.label`),
+      ...(typeof o['country'] === 'string' ? { country: o['country'] } : {}),
+    };
   });
 }
 export type RuntimeState = 'online' | 'degraded' | 'offline';

@@ -130,6 +130,8 @@ export class StudioFake {
   ];
   chainOk = true;
   retentionDays: number | null = null;
+  /** S5: the country this instance enforces residency in (null: not enforced). */
+  residencyEnforcedIn: string | null = null;
   settings = {
     revision: 0,
     runtime: { location: 'this_computer' },
@@ -362,8 +364,9 @@ export class StudioFake {
     if (method === 'GET' && path === '/regions')
       return reply(200, {
         regions: [
-          { id: 'in-mumbai', label: 'India (Mumbai)' },
-          { id: 'eu-frankfurt', label: 'EU (Frankfurt)' },
+          { id: 'in-mumbai', label: 'India (Mumbai)', country: 'IN' },
+          { id: 'in-hyderabad', label: 'India (Hyderabad)', country: 'IN' },
+          { id: 'eu-frankfurt', label: 'EU (Frankfurt)', country: 'DE' },
         ],
       });
     if (method === 'POST' && path === '/invitations/accept') {
@@ -1189,12 +1192,23 @@ export class StudioFake {
         runtime: { enforced: false, note: 'n', availableLocations: this.availableLocations },
         model: { enforced: true, note: 'n', providers: this.providers },
         airGapped: { enforced: true, note: 'n' },
-        residency: {
-          enforced: false,
-          declared: this.settings.region,
-          label: null,
-          note: 'Declarative. It is recorded on the workspace and in audit exports; the server does not prove or control where bytes are physically stored.',
-        },
+        residency:
+          this.residencyEnforcedIn === null
+            ? {
+                enforced: false,
+                declared: this.settings.region,
+                label: null,
+                note: 'Declarative. It is recorded on the workspace and in audit exports; the server does not prove or control where bytes are physically stored.',
+              }
+            : {
+                enforced: true,
+                declared: this.settings.region,
+                label: null,
+                mode: 'enforce',
+                instanceRegion: 'in-mumbai',
+                instanceCountry: this.residencyEnforcedIn,
+                note: `This instance keeps customer data in ${this.residencyEnforcedIn}.`,
+              },
         trust: {
           requireSignedPackages: {
             enforced: true,

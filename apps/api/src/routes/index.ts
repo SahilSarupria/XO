@@ -176,14 +176,14 @@ export function registerRoutes(router: Router, deps: RegisterRoutesDeps): void {
   registerPackageRoutes(router, deps.workspaceStore, deps.workspaceDataConfig);
   registerRuntimeRoutes(router, deps.workspaceStore, deps.workspaceDataConfig);
   registerCompilerRoutes(router);
-  registerWorkspaceRoutes(router, deps.workspaceStore, deps.workspaceDataConfig);
+  registerWorkspaceRoutes(router, deps.workspaceStore, deps.workspaceDataConfig, deps.env ?? process.env);
   // the owner's database creator: XO-hosted databases built from the workspace's lists
   registerHostedDatabaseRoutes(router, deps.workspaceStore, deps.workspaceDataConfig);
   registerWorkspaceAdminRoutes(router, deps.workspaceStore, deps.workspaceDataConfig, {
     ...(deps.env !== undefined ? { env: deps.env } : {}),
     ...(deps.dataProtection !== undefined ? { protection: deps.dataProtection } : {}),
   });
-  registerSettingsRoutes(router, deps.workspaceStore, deps.workspaceDataConfig, deps.residency);
+  registerSettingsRoutes(router, deps.workspaceStore, deps.workspaceDataConfig, deps.residency, deps.env ?? process.env);
   registerNotificationRoutes(router, deps.workspaceStore, deps.workspaceDataConfig);
   registerInboxRoutes(router, deps.workspaceStore, deps.workspaceDataConfig);
   registerLibraryRoutes(router, deps.workspaceStore, deps.workspaceDataConfig);

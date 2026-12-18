@@ -7,6 +7,7 @@ import { errorToResponse } from '../http/error-mapping.js';
 import type { ApiKeyIdentity } from '../auth/identity.js';
 import { roleOf, type WorkspaceKind, type WorkspaceRecord, type WorkspaceRole, type WorkspaceStore } from '../workspace/workspace.js';
 import { isKnownRegion, regionLabel } from '../workspace/regions.js';
+import { workspaceRegionProblem } from '../residency/residency.js';
 import { recordAudit } from '../audit/record.js';
 import { peopleStoreFor } from '../people/people-store.js';
 import { organizationAdmits, organizationStoreFor, orgRoleOf } from '../organizations/organization.js';
@@ -132,7 +133,11 @@ function parseCreateBody(body: CreateWorkspaceBody): {
   };
 }
 
-function makeHandlers(workspaceStore: WorkspaceStore, dataConfig: WorkspaceDataConfig | undefined) {
+function makeHandlers(
+  workspaceStore: WorkspaceStore,
+  dataConfig: WorkspaceDataConfig | undefined,
+  env: Readonly<Record<string, string | undefined>>,
+) {
   async function createWorkspace(req: ApiRequest): Promise<ApiResponse> {
     const identity = requireIdentity(req);
 
@@ -144,6 +149,9 @@ function makeHandlers(workspaceStore: WorkspaceStore, dataConfig: WorkspaceDataC
       const bodyResult = await req.json<CreateWorkspaceBody>();
       if (!bodyResult.ok) throw bodyResult.error;
       parsed = parseCreateBody(bodyResult.value);
+      // S5: with enforced residency, a workspace declares only a region in the instance's country
+      const problem = parsed.region !== undefined ? workspaceRegionProblem(env, parsed.region) : undefined;
+      if (problem !== undefined) throw new XoError(ErrorCode.INVALID_ARGUMENT, `"region": ${problem}`);
     }
 
     // P-1: every new workspace belongs to an organization: the one named (the caller must be a member, else 404, never "it exists"),
@@ -228,8 +236,13 @@ function guarded(handler: (req: ApiRequest) => Promise<ApiResponse>): (req: ApiR
   };
 }
 
-export function registerWorkspaceRoutes(router: Router, workspaceStore: WorkspaceStore, dataConfig?: WorkspaceDataConfig): void {
-  const { createWorkspace, listWorkspaces, getWorkspace } = makeHandlers(workspaceStore, dataConfig);
+export function registerWorkspaceRoutes(
+  router: Router,
+  workspaceStore: WorkspaceStore,
+  dataConfig?: WorkspaceDataConfig,
+  env: Readonly<Record<string, string | undefined>> = process.env,
+): void {
+  const { createWorkspace, listWorkspaces, getWorkspace } = makeHandlers(workspaceStore, dataConfig, env);
   router.post('/workspaces', guarded(createWorkspace));
   router.get('/workspaces', guarded(listWorkspaces));
   router.get('/workspaces/:workspaceId', guarded(getWorkspace));

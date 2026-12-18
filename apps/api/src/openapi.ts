@@ -1683,6 +1683,14 @@ export const openApiDocument = {
         },
       },
     },
+    '/instance/residency': {
+      get: {
+        summary: 'Where this instance runs, and where each outside service it uses processes what XO sends it (any signed-in person) (S5)',
+        description:
+          'Answers { mode: none|state|enforce, region, regionLabel, country, instance: { verified, cloud?, cloudRegion?, country?, reason?, attested }, services: [{ id, kind, name, receives, customerData, where, country?, basis: this_instance|endpoint|provider_statement|operator_statement|unknown, source?, inCountry }], outside: [ids] }. Only configured services are listed; nothing is sent to find out.',
+        responses: { '200': { description: 'The residency report' }, '401': { description: 'Not signed in' } },
+      },
+    },
     '/instance/operators': {
       get: {
         summary: 'The instance operators, with where each is named (instance operators only; 404 for anyone else) (S8)',

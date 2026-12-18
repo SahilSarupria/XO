@@ -19,6 +19,8 @@ import { EI_AUDIT_EXTENSION_SCHEMAS } from '@xo/connect';
 import { applySettingsToEnv, openInstance, type OpenedInstance } from '@xo/instance';
 import { loadConfig } from '../config.js';
 import { createHttpServer, knowledgeStoreConfig } from '../server.js';
+import { checkInstanceLocation, type LocationCheck } from '../residency/instance-location.js';
+import { residencyMode, residencyProblems, setInstanceLocation } from '../residency/residency.js';
 import { closeKnowledgeStores, DEFAULT_KNOWLEDGE_POOL, knowledgeStoreCheck, prepareKnowledgeStore } from '../routes/knowledge-routes.js';
 import { createAuthorizationPoint } from '../auth/authorization-point.js';
 import { auditAnchorSinkFromEnv } from '../audit/anchor.js';
@@ -43,6 +45,8 @@ export interface StartInstanceOptions {
   readonly logger?: Logger;
   /** Overrides PORT/HOST (tests use port 0). */
   readonly listen?: { readonly port: number; readonly host: string };
+  /** S5, tests: where the machine is, instead of asking the cloud metadata services. */
+  readonly locate?: () => Promise<LocationCheck>;
 }
 
 export interface RunningInstance {
@@ -140,6 +144,19 @@ export async function startInstance(opts: StartInstanceOptions = {}): Promise<Ru
       throw new Error('XO_BACKUP_STORE needs XO_DATA_DIR (an instance data folder to back up)');
     const refreshRecovery = opened.dataDir !== undefined ? registerRecoveryGauges(metrics, opened.dataDir) : undefined;
     await refreshRecovery?.();
+    // S5: with a declared region, where this machine is (asked of its cloud) and, with enforce, a refusal to start outside it
+    if (residencyMode(env) !== 'none') {
+      const check = await (opts.locate ?? checkInstanceLocation)();
+      setInstanceLocation(check);
+      logger.info(
+        'instance location',
+        check.verified
+          ? { cloud: check.cloud, region: check.cloudRegion, country: check.country ?? 'unknown' }
+          : { verified: false, reason: check.reason },
+      );
+      const problems = residencyProblems(env, check);
+      if (problems.length > 0) throw new Error(`data residency (XO_DATA_RESIDENCY=enforce) stops start-up:\n - ${problems.join('\n - ')}`);
+    }
     // O3: a knowledge database is reached, and its schema made current, before the socket opens; its pool closes with the instance
     // (after the server, since cleanups run in reverse).
     const knowledge = knowledgeStoreConfig(env);

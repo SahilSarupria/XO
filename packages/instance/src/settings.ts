@@ -941,6 +941,61 @@ export const SETTINGS: readonly SettingSpec[] = [
       'Where data may go when a model is asked something. strict_local: no hosted model or vision call is possible (models on this server only). masked_hosted: contracted hosted providers, typed requests only (schemas, synthetic records, filtered intent). open: anything; development only, refused in production.',
   },
   {
+    name: 'XO_INSTANCE_REGION',
+    group: 'models',
+    kind: {
+      type: 'enum',
+      values: [
+        'in-mumbai',
+        'in-hyderabad',
+        'in-delhi',
+        'in-pune',
+        'in-chennai',
+        'eu-frankfurt',
+        'eu-ireland',
+        'us-east',
+        'us-west',
+        'ap-singapore',
+        'uk-london',
+      ],
+    },
+    defaultText: '(none)',
+    description:
+      'S5: where this instance runs (GET /regions). Checked at start-up against the cloud the machine is on (AWS, Google Cloud, Azure, Oracle Cloud); GET /instance/residency lists every outside service and where it processes.',
+  },
+  {
+    name: 'XO_DATA_RESIDENCY',
+    group: 'models',
+    kind: { type: 'enum', values: ['state', 'enforce'] },
+    defaultText: 'state',
+    description:
+      'S5, with XO_INSTANCE_REGION. state: where each service processes is stated. enforce: start-up stops unless the machine is verified (or attested) in the region’s country and every service that receives customer data processes there; a workspace may declare only a region in that country.',
+  },
+  {
+    name: 'XO_INSTANCE_LOCATION_ATTESTED',
+    group: 'models',
+    kind: FLAG_1,
+    defaultText: '0',
+    description:
+      'S5: 1 when the operator attests the machine is in XO_INSTANCE_REGION’s country and no cloud can say (a company’s own server). Stated as the operator’s, never as verified.',
+  },
+  {
+    name: 'XO_PROCESSING_LOCATIONS',
+    group: 'models',
+    kind: STR,
+    defaultText: '(none)',
+    description:
+      'S5: the operator’s statement for services XO cannot see into, as id=COUNTRY pairs (mail=IN,knowledge-database=IN,backups=IN). Ids are those of GET /instance/residency.',
+  },
+  {
+    name: 'AZURE_OPENAI_REGION',
+    group: 'models',
+    kind: STR,
+    defaultText: '(none)',
+    description:
+      'S5: the Azure region of the Azure OpenAI resource (centralindia), for a Standard (regional) deployment, so its processing location can be stated.',
+  },
+  {
     name: 'XO_ALLOW_PRIVATE_SYSTEMS',
     group: 'models',
     kind: { type: 'enum', values: ['true', 'false'] },
@@ -1360,6 +1415,8 @@ export function resolveSettings(processEnv: Env, options: ResolveSettingsOptions
       name: 'XO_ALLOW_PRIVATE_SYSTEMS',
       message: 'is for development only and is refused in production (every system XO calls is a public HTTPS host)',
     });
+  if (env['XO_DATA_RESIDENCY'] === 'enforce' && (env['XO_INSTANCE_REGION'] ?? '').trim() === '')
+    errors.push({ name: 'XO_DATA_RESIDENCY', message: 'enforce needs XO_INSTANCE_REGION: the region whose country data must stay in' });
   if (env['XO_RESIDENCY'] === 'masked_hosted' && (env['XO_HOSTED_MODEL_PROVIDERS'] ?? '').trim() === '')
     errors.push({
       name: 'XO_HOSTED_MODEL_PROVIDERS',

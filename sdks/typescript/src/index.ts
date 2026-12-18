@@ -326,6 +326,11 @@ export class XoClient {
     return this.request<T>('GET', `/instance/organizations`, query);
   }
 
+  /** GET /instance/residency — Where this instance runs, and where each outside service it uses processes what XO sends it (any signed-in person) (S5) */
+  listInstanceResidency<T = unknown>(query?: Query): Promise<T> {
+    return this.request<T>('GET', `/instance/residency`, query);
+  }
+
   /** GET /instance/support/requests — Every support request, with overdue first responses flagged (instance operators) (M7) */
   listInstanceSupportRequests<T = unknown>(query?: Query): Promise<T> {
     return this.request<T>('GET', `/instance/support/requests`, query);

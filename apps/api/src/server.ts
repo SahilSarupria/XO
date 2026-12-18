@@ -92,6 +92,7 @@ import { registerSystemMailRoutes, SYSTEM_MAIL_PUBLIC_PATHS } from './routes/sys
 import { registerSupportRoutes, SUPPORT_PUBLIC_PATHS } from './routes/support-routes.js';
 import { registerInstanceOperatorRoutes } from './routes/instance-operator-routes.js';
 import { SCIM_PUBLIC_PREFIX } from './routes/scim-routes.js';
+import { registerResidencyRoutes } from './routes/residency-routes.js';
 import { registerAuthSessionRoutes } from './routes/auth-session-routes.js';
 import { SAML_PUBLIC_PREFIX, SIGNIN_PUBLIC_PATHS, registerSigninRoutes } from './routes/auth-signin-routes.js';
 import { loadSigninConfig } from './auth/signin/config.js';
@@ -653,6 +654,8 @@ export function buildRouter(deps: ServerDeps = {}): Router {
     startedAt: new Date(),
     ...(deps.oncallEgress !== undefined ? { oncallEgress: deps.oncallEgress } : {}),
   });
+  // S5: where this instance runs and where each outside service processes
+  registerResidencyRoutes(router, deps.env ?? process.env);
   // S8: the instance's operators, changed without a restart (XO_INSTANCE_OPERATORS names the ones it starts with)
   registerInstanceOperatorRoutes(router, { dataRootDir, env: deps.env ?? process.env, audit });
   // O7: the mail provider's events (bounces, complaints) and the operator's view

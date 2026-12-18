@@ -1,3 +1,4 @@
+import { ErrorCode, XoError } from '@xo/errors';
 import type { Router } from '../http/router.js';
 import { checkResidency, providerLocality, type ResidencyPolicy } from '@xo/ai-core';
 import { openWorkspaceAuditLog } from '../audit/workspace-audit-log.js';
@@ -14,6 +15,8 @@ import {
 } from '../workspace/workspace-context.js';
 import type { WorkspaceRecord, WorkspaceStore } from '../workspace/workspace.js';
 import { regionLabel } from '../workspace/regions.js';
+import { countryOfRegion } from '../residency/instance-location.js';
+import { residencyMode, workspaceRegionProblem } from '../residency/residency.js';
 import { recordAudit } from '../audit/record.js';
 import { FsSettingsStore } from '../settings/fs-settings-store.js';
 import {
@@ -79,7 +82,38 @@ export function availableRuntimeLocations(env: Readonly<Record<string, string | 
 }
 
 /** Says, per setting, whether the server enforces it or merely records it. Nothing here is aspirational. */
-function describeEffect(workspace: WorkspaceRecord, settings: WorkspaceSettings, residency?: ResidencyPolicy) {
+/**
+ * S5: what the workspace's declared region means here. Enforced only when the instance enforces residency and the region is in its
+ * country; otherwise recorded on the workspace and in audit exports, and the instance's own region is said beside it.
+ */
+function residencyCapability(workspace: WorkspaceRecord, env: Readonly<Record<string, string | undefined>>) {
+  const mode = residencyMode(env);
+  const instanceRegion = (env['XO_INSTANCE_REGION'] ?? '').trim() || null;
+  const here = instanceRegion === null ? undefined : countryOfRegion(instanceRegion);
+  const declared = workspace.region ?? null;
+  const sameCountry = declared !== null && here !== undefined && countryOfRegion(declared) === here;
+  return {
+    enforced: mode === 'enforce' && (declared === null || sameCountry),
+    declared,
+    label: declared !== null ? (regionLabel(declared) ?? null) : null,
+    instanceRegion,
+    instanceCountry: here ?? null,
+    mode,
+    note:
+      mode === 'enforce'
+        ? `This instance keeps customer data in ${here}: it runs there and every service that receives customer data processes there (GET /instance/residency).`
+        : mode === 'state'
+          ? 'This instance states where it runs and where each outside service processes (GET /instance/residency), and does not refuse a service outside its region.'
+          : 'Declarative. It is recorded on the workspace and in audit exports; this instance declares no region of its own.',
+  };
+}
+
+function describeEffect(
+  workspace: WorkspaceRecord,
+  settings: WorkspaceSettings,
+  residency: ResidencyPolicy | undefined,
+  env: Readonly<Record<string, string | undefined>>,
+) {
   return {
     runtime: {
       enforced: false,
@@ -96,12 +130,7 @@ function describeEffect(workspace: WorkspaceRecord, settings: WorkspaceSettings,
       note: 'Blocks URL import and chat calls to off-box model providers for this workspace.',
       blocks: ['source.import_url', 'chat.off_box_provider'],
     },
-    residency: {
-      enforced: false,
-      declared: workspace.region ?? null,
-      label: workspace.region !== undefined ? (regionLabel(workspace.region) ?? null) : null,
-      note: 'Declarative. It is recorded on the workspace and in audit exports; the server does not prove or control where bytes are physically stored.',
-    },
+    residency: residencyCapability(workspace, env),
     trust: {
       requireSignedPackages: {
         enforced: true,
@@ -131,6 +160,7 @@ export function registerSettingsRoutes(
   workspaceStore: WorkspaceStore,
   dataConfig: WorkspaceDataConfig,
   residency?: ResidencyPolicy,
+  env: Readonly<Record<string, string | undefined>> = process.env,
 ): void {
   const settingsStoreFor = (workspace: WorkspaceRecord) =>
     new FsSettingsStore(workspaceStateStore(workspace, dataConfig), workspace.workspaceId);
@@ -140,7 +170,7 @@ export function registerSettingsRoutes(
     const settings = await settingsStoreFor(workspace).get();
     return json(200, {
       settings: { ...settings, residency: { region: workspace.region ?? null } },
-      effect: describeEffect(workspace, settings, residency),
+      effect: describeEffect(workspace, settings, residency, env),
     });
   }
 
@@ -150,6 +180,9 @@ export function registerSettingsRoutes(
     const bodyResult = await req.json();
     if (!bodyResult.ok) throw bodyResult.error;
     const patch = parseSettingsPatch(bodyResult.value, availableRuntimeLocations());
+    // S5: with enforced residency, a workspace declares only a region in the instance's country
+    const regionProblem = patch.region !== undefined ? workspaceRegionProblem(env, patch.region) : undefined;
+    if (regionProblem !== undefined) throw new XoError(ErrorCode.INVALID_ARGUMENT, `"region": ${regionProblem}`);
     const actor = callerIdentityId(req);
 
     const before = await settingsStoreFor(workspace).get();
@@ -179,7 +212,7 @@ export function registerSettingsRoutes(
     });
     return json(200, {
       settings: { ...next, residency: { region: updatedWorkspace.region ?? null } },
-      effect: describeEffect(updatedWorkspace, next, residency),
+      effect: describeEffect(updatedWorkspace, next, residency, env),
     });
   }
 
