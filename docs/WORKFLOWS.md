@@ -232,6 +232,26 @@ exactly as drafted, every change prepared for each row, each call it would place
 could not show (a step needing a model it could not reach, a wait for an outside event, rows an outside read failed for). The
 dry run's journal is kept with the design as the record of what was shown.
 
+## Changing a design (G6)
+
+A design built from a goal is changed without building it again. `POST /workspaces/{id}/workflow-designs/{designId}/edits` takes
+the change in words (`{ "instruction": "skip the Pune branch and send on Mondays at 9" }`) or field by field from the editor
+(`{ "changes": [...] }`, see `GET .../editor`). XO reads the words itself first, using the rows to tell which column a value such as
+"Pune" belongs to (a value two columns hold is asked about, never guessed): leave rows out or keep only some, change a limit ("over
+50,000 instead"), order and keep the first N, when it runs, keep as drafts or send, attach files, the subject, a wait before sending
+and a reminder to those who do not reply. A request XO does not fully read goes to the workspace's model, which sees the steps, the
+email, the column names with what each holds and the request (no cell value); its proposal is checked like any change, and a value
+it names must be one a row has. A request is applied whole or not at all.
+
+The change is a new design beside the old one, worked out again (today's rows, the emails it would draft, its cost, its digest), with
+`edit`: what each part of the request was read as, each change (a step added, removed or changed; sending, files, subject, wording;
+the schedule, the wait, the reminder) and today's rows before and after, naming up to five rows left out or added. It needs approval
+like any design. Approving a change of a workflow in use replaces that workflow: the old one records `replacedBy` and starts no more
+runs (runs it started finish, a retry included), its pause, sending connection, documents already seen and waiting events move to
+the new one, and webhooks and application events that named it start the new one. Approving is refused when that workflow was
+replaced by another change since, or while an emergency stop holds it. Each design is approved once (the approval is claimed
+exclusively), so two people approving at the same moment cannot install it twice.
+
 ## The outcome against the goal (G13)
 
 A finished run of a plan built from a goal says how far it got towards the goal, not only which steps ran: the run view's

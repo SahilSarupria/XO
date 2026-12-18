@@ -197,3 +197,121 @@
 .plan-table td {
   min-width: 4ch;
 }
+
+/* G6: changing a workflow in words or field by field, and what a change changed */
+.plan-change {
+  display: grid;
+  gap: var(--s-3);
+  padding: var(--s-3) var(--s-4);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--bg);
+}
+.plan-fields fieldset {
+  display: grid;
+  gap: var(--s-2);
+  margin: 0;
+  padding: var(--s-2) 0 0;
+  border: 0;
+  border-top: 1px solid var(--border);
+}
+.plan-fields legend {
+  padding: 0;
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--text-1);
+}
+.plan-field-list {
+  display: grid;
+  gap: var(--s-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.plan-field-list li,
+.plan-field-add {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s-2);
+  font-size: 13.5px;
+}
+.plan-field-list li[data-removed='true'] .plan-field-words {
+  color: var(--text-3);
+  text-decoration: line-through;
+}
+.plan-field-words {
+  flex: 1 1 16em;
+  min-width: 0;
+  color: var(--text-1);
+}
+.plan-fields select,
+.plan-fields input:not([type='radio']):not([type='checkbox']) {
+  padding: 6px 8px;
+  font: inherit;
+  font-size: 13.5px;
+  color: var(--text-1);
+  background: var(--bg);
+  border: 1px solid var(--border-strong, var(--border));
+  border-radius: var(--radius);
+}
+.plan-fields input[inputmode='numeric'] {
+  width: 7em;
+}
+.plan-fields label.plan-field-inline,
+.plan-fields label.plan-field-check {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s-2);
+  font-weight: 400;
+}
+.plan-change-summary {
+  display: grid;
+  gap: var(--s-2);
+  padding: var(--s-3) var(--s-4);
+  border-left: 3px solid var(--accent);
+  background: var(--bg-sunken);
+  border-radius: var(--radius);
+  font-size: 13.5px;
+}
+.plan-change-summary p {
+  margin: 0;
+}
+.plan-diff {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.plan-diff li {
+  display: flex;
+  gap: var(--s-2);
+  align-items: baseline;
+  overflow-wrap: anywhere;
+}
+.plan-diff-kind {
+  flex: 0 0 auto;
+  min-width: 5.5em;
+  font-size: 12px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
+  color: var(--text-3);
+}
+.plan-diff li[data-kind='added'] .plan-diff-kind {
+  color: var(--success);
+}
+.plan-diff li[data-kind='removed'] .plan-diff-kind {
+  color: var(--danger);
+}
+.plan-diff del {
+  color: var(--text-3);
+}
+.plan-diff ins {
+  text-decoration: none;
+  font-weight: 600;
+}
+.plan-diff-rows {
+  color: var(--text-2);
+}

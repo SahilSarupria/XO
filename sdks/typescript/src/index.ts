@@ -2891,6 +2891,11 @@ export class XoClient {
     return this.request<T>('POST', `/workspaces/${encodeURIComponent(workspaceId)}/workflow-designs`, query, body);
   }
 
+  /** GET /workspaces/{workspaceId}/workflow-designs/{designId} — One workflow design, with what it changed when it is a changed version (G6; read role) */
+  getWorkspacesWorkflowDesigns<T = unknown>(workspaceId: string, designId: string, query?: Query): Promise<T> {
+    return this.request<T>('GET', `/workspaces/${encodeURIComponent(workspaceId)}/workflow-designs/${encodeURIComponent(designId)}`, query);
+  }
+
   /** POST /workspaces/{workspaceId}/workflow-designs/{designId}/approve — Approve and install a constructed workflow (ADR 0082; manage role) */
   postWorkspacesWorkflowDesignsApprove<T = unknown>(workspaceId: string, designId: string, query?: Query, body?: unknown): Promise<T> {
     return this.request<T>('POST', `/workspaces/${encodeURIComponent(workspaceId)}/workflow-designs/${encodeURIComponent(designId)}/approve`, query, body);
@@ -2899,6 +2904,16 @@ export class XoClient {
   /** POST /workspaces/{workspaceId}/workflow-designs/{designId}/dry-run — A dry run of a design before approval: every row, every email as drafted, every change and call, nothing done (G4; author role) */
   postWorkspacesWorkflowDesignsDryRun<T = unknown>(workspaceId: string, designId: string, query?: Query, body?: unknown): Promise<T> {
     return this.request<T>('POST', `/workspaces/${encodeURIComponent(workspaceId)}/workflow-designs/${encodeURIComponent(designId)}/dry-run`, query, body);
+  }
+
+  /** GET /workspaces/{workspaceId}/workflow-designs/{designId}/editor — What can be changed in a plan design, field by field (G6; read role) */
+  listWorkspacesWorkflowDesignsEditor<T = unknown>(workspaceId: string, designId: string, query?: Query): Promise<T> {
+    return this.request<T>('GET', `/workspaces/${encodeURIComponent(workspaceId)}/workflow-designs/${encodeURIComponent(designId)}/editor`, query);
+  }
+
+  /** POST /workspaces/{workspaceId}/workflow-designs/{designId}/edits — Change a design in plain words or field by field: a new design to approve, with what changed (G6; author role) */
+  postWorkspacesWorkflowDesignsEdits<T = unknown>(workspaceId: string, designId: string, query?: Query, body?: unknown): Promise<T> {
+    return this.request<T>('POST', `/workspaces/${encodeURIComponent(workspaceId)}/workflow-designs/${encodeURIComponent(designId)}/edits`, query, body);
   }
 
   /** POST /workspaces/{workspaceId}/workflow-designs/{designId}/wording — Other wording for a plan’s emails: the same plan as a new design with its own digest (ADR 0089; author role) */

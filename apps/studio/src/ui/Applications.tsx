@@ -202,7 +202,9 @@ function Application(props: {
           {props.canManage ? (
             <Subscribe
               events={a.events}
-              workflows={(loadedValue(workflows.state) ?? []).map((w) => ({ id: w.workflowId, name: w.name }))}
+              workflows={(loadedValue(workflows.state) ?? [])
+                .filter((w) => w.replacedBy === undefined)
+                .map((w) => ({ id: w.workflowId, name: w.name }))}
               onAdd={(event, workflowId) => run(client.subscribeApplication(props.ws, a.applicationId, event, workflowId))}
             />
           ) : null}

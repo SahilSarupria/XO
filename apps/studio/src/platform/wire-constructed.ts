@@ -42,7 +42,93 @@ export interface WorkflowDesignView {
   readonly parts?: readonly DesignPartView[];
   /** ADR 0095: a job for an installed XO, a workflow alone, or judgment no installed XO gives; and why. */
   readonly classification?: ClassificationView;
+  /** G6: an earlier design changed, and what that changed. */
+  readonly edit?: DesignEditView;
+  /** The workflow it was approved as. */
+  readonly approvedAs?: string;
 }
+/** G6: what a change of a design changed: each step, the email and the schedule, and today's rows. */
+export interface DesignEditView {
+  readonly from: string;
+  readonly read: 'words' | 'model' | 'editor';
+  readonly instruction?: string;
+  readonly understood: readonly string[];
+  readonly changes: readonly {
+    readonly kind: 'added' | 'removed' | 'changed';
+    readonly what: string;
+    readonly before?: string;
+    readonly after?: string;
+  }[];
+  readonly rows: {
+    readonly before: number;
+    readonly after: number;
+    readonly left: number;
+    readonly added: number;
+    readonly leftExamples: readonly string[];
+    readonly addedExamples: readonly string[];
+    readonly emails?: { readonly before: number; readonly after: number };
+  };
+  /** The workflow in use that approving this replaces. */
+  readonly replaces?: string;
+}
+/** G6: what can be changed in a plan design, field by field. */
+export interface DesignEditorView {
+  readonly steps: readonly {
+    readonly at: number;
+    readonly op: string;
+    readonly words: string;
+    readonly removable: boolean;
+    readonly filter?: { readonly column: string; readonly test: string; readonly value?: string | number; readonly days?: number };
+    readonly sort?: { readonly column: string; readonly descending: boolean; readonly limit?: number };
+  }[];
+  readonly columns: readonly { readonly column: string; readonly holds: 'amount' | 'date' | 'text'; readonly values?: readonly string[] }[];
+  readonly email?: {
+    readonly subject: string;
+    readonly body: string;
+    readonly send: boolean;
+    readonly attach: boolean;
+    readonly canAttach: boolean;
+  };
+  readonly schedule: {
+    readonly every: string;
+    readonly at?: string;
+    readonly weekday?: number;
+    readonly day?: number;
+    readonly timezone?: string;
+  } | null;
+  readonly wait: { readonly days?: number; readonly workingDays?: number } | null;
+  readonly followUp: { readonly days?: number; readonly workingDays?: number } | null;
+  readonly canWait: boolean;
+  readonly canFollowUp: boolean;
+}
+/** G6: one change made in the editor, as the API reads it. */
+export type DesignChange =
+  | {
+      readonly op: 'add_filter';
+      readonly filter: { readonly column: string; readonly test: string; readonly value?: string | number; readonly days?: number };
+    }
+  | {
+      readonly op: 'change_filter';
+      readonly at: number;
+      readonly filter: { readonly column: string; readonly test: string; readonly value?: string | number; readonly days?: number };
+    }
+  | { readonly op: 'remove_step'; readonly at: number }
+  | { readonly op: 'sort'; readonly column: string; readonly descending: boolean; readonly limit?: number }
+  | {
+      readonly op: 'schedule';
+      readonly schedule: {
+        readonly every: string;
+        readonly at?: string;
+        readonly weekday?: number;
+        readonly day?: number;
+        readonly timezone?: string;
+      } | null;
+    }
+  | { readonly op: 'sending'; readonly send: boolean }
+  | { readonly op: 'attach'; readonly attach: boolean }
+  | { readonly op: 'wording'; readonly subject?: string; readonly body?: string }
+  | { readonly op: 'wait'; readonly wait: { readonly days?: number; readonly workingDays?: number } | null }
+  | { readonly op: 'follow_up'; readonly followUp: { readonly days?: number; readonly workingDays?: number } | null };
 export interface DesignPartView {
   readonly title: string;
   readonly by: string;
@@ -69,6 +155,12 @@ export interface ConstructedWorkflowView {
   readonly destination?: string;
   /** ADR 0090: runs on its own (in words), when it does. */
   readonly runsOnItsOwn?: boolean;
+  /** G6: the design it was approved from (a change starts there). */
+  readonly designId?: string;
+  /** G6: a changed version took its place; it starts no more runs. */
+  readonly replacedBy?: string;
+  /** G6: the version it replaced. */
+  readonly replaces?: string;
 }
 /** One approval a run waits for: what it says, and the digest of what the person is shown (sent back with their decision). */
 export interface WaitingApproval {
@@ -178,6 +270,135 @@ export function parseDesign(x: unknown, at = 'design'): WorkflowDesignView {
     ...(t['classification'] !== undefined
       ? { classification: parseClassification(t['classification'], `${at}.trace.classification`) }
       : {}),
+    ...(d['edit'] !== undefined ? { edit: parseDesignEdit(d['edit'], `${at}.edit`) } : {}),
+    ...(d['approved'] !== undefined
+      ? { approvedAs: str(obj(d['approved'], `${at}.approved`)['workflowId'], `${at}.approved.workflowId`) }
+      : {}),
+  };
+}
+
+const READS = ['words', 'model', 'editor'] as const;
+const KINDS = ['added', 'removed', 'changed'] as const;
+export function parseDesignEdit(v: unknown, at = 'edit'): DesignEditView {
+  const e = obj(v, at);
+  const read = str(e['read'], `${at}.read`);
+  if (!(READS as readonly string[]).includes(read)) throw new WireParseError(`${at}.read`, READS.join(' | '));
+  const r = obj(e['rows'], `${at}.rows`);
+  const emails = r['emails'] === undefined ? undefined : obj(r['emails'], `${at}.rows.emails`);
+  const instruction = optStr(e['instruction'], `${at}.instruction`);
+  const replaces = optStr(e['replaces'], `${at}.replaces`);
+  return {
+    from: str(e['from'], `${at}.from`),
+    read: read as DesignEditView['read'],
+    ...(instruction !== undefined ? { instruction } : {}),
+    understood: strArr(e['understood'] ?? [], `${at}.understood`),
+    changes: arr(e['changes'] ?? [], `${at}.changes`).map((x, i) => {
+      const c = obj(x, `${at}.changes[${i}]`);
+      const kind = str(c['kind'], `${at}.changes[${i}].kind`);
+      if (!(KINDS as readonly string[]).includes(kind)) throw new WireParseError(`${at}.changes[${i}].kind`, KINDS.join(' | '));
+      const before = optStr(c['before'], `${at}.changes[${i}].before`);
+      const after = optStr(c['after'], `${at}.changes[${i}].after`);
+      return {
+        kind: kind as DesignEditView['changes'][number]['kind'],
+        what: str(c['what'], `${at}.changes[${i}].what`),
+        ...(before !== undefined ? { before } : {}),
+        ...(after !== undefined ? { after } : {}),
+      };
+    }),
+    rows: {
+      before: num(r['before'], `${at}.rows.before`),
+      after: num(r['after'], `${at}.rows.after`),
+      left: num(r['left'], `${at}.rows.left`),
+      added: num(r['added'], `${at}.rows.added`),
+      leftExamples: strArr(r['leftExamples'] ?? [], `${at}.rows.leftExamples`),
+      addedExamples: strArr(r['addedExamples'] ?? [], `${at}.rows.addedExamples`),
+      ...(emails !== undefined
+        ? { emails: { before: num(emails['before'], 'emails.before'), after: num(emails['after'], 'emails.after') } }
+        : {}),
+    },
+    ...(replaces !== undefined ? { replaces } : {}),
+  };
+}
+
+const HOLDS = ['amount', 'date', 'text'] as const;
+export function parseDesignEditor(v: unknown): DesignEditorView {
+  const b = obj(v, 'body');
+  const period = (x: unknown, at: string) => {
+    if (x === null || x === undefined) return null;
+    const o = obj(x, at);
+    return {
+      ...(typeof o['days'] === 'number' ? { days: o['days'] } : {}),
+      ...(typeof o['workingDays'] === 'number' ? { workingDays: o['workingDays'] } : {}),
+    };
+  };
+  const email = b['email'] === undefined ? undefined : obj(b['email'], 'email');
+  const schedule = b['schedule'] === null || b['schedule'] === undefined ? null : obj(b['schedule'], 'schedule');
+  return {
+    steps: arr(b['steps'], 'steps').map((x, i) => {
+      const s = obj(x, `steps[${i}]`);
+      const f = s['filter'] === undefined ? undefined : obj(s['filter'], `steps[${i}].filter`);
+      const o = s['sort'] === undefined ? undefined : obj(s['sort'], `steps[${i}].sort`);
+      return {
+        at: num(s['at'], `steps[${i}].at`),
+        op: str(s['op'], `steps[${i}].op`),
+        words: str(s['words'], `steps[${i}].words`),
+        removable: bool(s['removable'], `steps[${i}].removable`),
+        ...(f !== undefined
+          ? {
+              filter: {
+                column: str(f['column'], 'filter.column'),
+                test: str(f['test'], 'filter.test'),
+                ...(typeof f['value'] === 'string' || typeof f['value'] === 'number' ? { value: f['value'] } : {}),
+                ...(typeof f['days'] === 'number' ? { days: f['days'] } : {}),
+              },
+            }
+          : {}),
+        ...(o !== undefined
+          ? {
+              sort: {
+                column: str(o['column'], 'sort.column'),
+                descending: o['descending'] === true,
+                ...(typeof o['limit'] === 'number' ? { limit: o['limit'] } : {}),
+              },
+            }
+          : {}),
+      };
+    }),
+    columns: arr(b['columns'], 'columns').map((x, i) => {
+      const c = obj(x, `columns[${i}]`);
+      const holds = str(c['holds'], `columns[${i}].holds`);
+      if (!(HOLDS as readonly string[]).includes(holds)) throw new WireParseError(`columns[${i}].holds`, HOLDS.join(' | '));
+      return {
+        column: str(c['column'], `columns[${i}].column`),
+        holds: holds as DesignEditorView['columns'][number]['holds'],
+        ...(c['values'] !== undefined ? { values: strArr(c['values'], `columns[${i}].values`) } : {}),
+      };
+    }),
+    ...(email !== undefined
+      ? {
+          email: {
+            subject: str(email['subject'], 'email.subject'),
+            body: str(email['body'], 'email.body'),
+            send: bool(email['send'], 'email.send'),
+            attach: email['attach'] === true,
+            canAttach: email['canAttach'] === true,
+          },
+        }
+      : {}),
+    schedule:
+      schedule === null
+        ? null
+        : {
+            every: str(schedule['every'], 'schedule.every'),
+            ...(typeof schedule['at'] === 'string' ? { at: schedule['at'] } : {}),
+            ...(typeof schedule['weekday'] === 'number' ? { weekday: schedule['weekday'] } : {}),
+            ...(typeof schedule['day'] === 'number' ? { day: schedule['day'] } : {}),
+            ...(typeof schedule['timezone'] === 'string' ? { timezone: schedule['timezone'] } : {}),
+          },
+    wait: period(b['wait'], 'wait'),
+    followUp: period(b['followUp'], 'followUp'),
+    canWait: b['canWait'] === true,
+    canFollowUp: b['canFollowUp'] === true,
   };
 }
 
@@ -351,6 +572,11 @@ export function parseConstructedWorkflows(v: unknown): ConstructedWorkflowView[]
         ? { destination: str(obj(plan['destination'], 'destination')['name'], 'destination.name') }
         : {}),
       ...(plan?.['triggers'] !== undefined ? { runsOnItsOwn: true } : {}),
+      ...(typeof w['designId'] === 'string' ? { designId: w['designId'] } : {}),
+      ...(w['replacedBy'] !== undefined
+        ? { replacedBy: str(obj(w['replacedBy'], `workflows[${i}].replacedBy`)['workflowId'], `workflows[${i}].replacedBy.workflowId`) }
+        : {}),
+      ...(typeof w['replaces'] === 'string' ? { replaces: w['replaces'] } : {}),
     };
   });
 }

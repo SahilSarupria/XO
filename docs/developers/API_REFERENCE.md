@@ -6,7 +6,7 @@ Every path is under `/v1` and takes an API key as a bearer token (`Authorization
 `{ "error": { "code", "message" } }` with its HTTP status. The machine-readable document is `GET /openapi.json`; the clients in
 `sdks/` have one method per operation, named as in the tables (TypeScript, then Python).
 
-605 operations in 108 areas.
+608 operations in 108 areas.
 
 ## agent
 
@@ -1075,8 +1075,11 @@ Every path is under `/v1` and takes an API key as a bearer token (`Authorization
 | Operation | What it does | TypeScript / Python |
 | --- | --- | --- |
 | `POST /workspaces/{workspaceId}/workflow-designs` | Design a workflow from a goal: an approval workflow, a procedure, or a plan of XO’s own steps (ADR 0082, 0089; author role) | `postWorkspacesWorkflowDesigns` / `post_workspaces_workflow_designs` |
+| `GET /workspaces/{workspaceId}/workflow-designs/{designId}` | One workflow design, with what it changed when it is a changed version (G6; read role) | `getWorkspacesWorkflowDesigns` / `get_workspaces_workflow_designs` |
 | `POST /workspaces/{workspaceId}/workflow-designs/{designId}/approve` | Approve and install a constructed workflow (ADR 0082; manage role) | `postWorkspacesWorkflowDesignsApprove` / `post_workspaces_workflow_designs_approve` |
 | `POST /workspaces/{workspaceId}/workflow-designs/{designId}/dry-run` | A dry run of a design before approval: every row, every email as drafted, every change and call, nothing done (G4; author role) | `postWorkspacesWorkflowDesignsDryRun` / `post_workspaces_workflow_designs_dry_run` |
+| `GET /workspaces/{workspaceId}/workflow-designs/{designId}/editor` | What can be changed in a plan design, field by field (G6; read role) | `listWorkspacesWorkflowDesignsEditor` / `list_workspaces_workflow_designs_editor` |
+| `POST /workspaces/{workspaceId}/workflow-designs/{designId}/edits` | Change a design in plain words or field by field: a new design to approve, with what changed (G6; author role) | `postWorkspacesWorkflowDesignsEdits` / `post_workspaces_workflow_designs_edits` |
 | `POST /workspaces/{workspaceId}/workflow-designs/{designId}/wording` | Other wording for a plan’s emails: the same plan as a new design with its own digest (ADR 0089; author role) | `postWorkspacesWorkflowDesignsWording` / `post_workspaces_workflow_designs_wording` |
 
 ## workflow-entities

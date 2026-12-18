@@ -757,6 +757,8 @@ export async function runDuePlans(deps: SchedulerDeps, now: Date): Promise<numbe
     }
     for (const wf of workflows) {
       if (wf.trace.kind !== 'plan' || wf.trace.plan === undefined) continue;
+      // G6: a replaced version runs on no schedule and takes no event; its changed version does
+      if (wf.replacedBy !== undefined) continue;
       const ctx = { workspace: ws.value, dataConfig: deps.dataConfig, env, by: 'trigger-schedule', providerFor };
       try {
         const { enqueueEvent, requeueFront, takeNextEvent } = await import('../goals/event-queue.js');

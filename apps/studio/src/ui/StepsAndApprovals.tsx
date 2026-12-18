@@ -48,7 +48,8 @@ export function StepsAndApprovals(props: {
     list.reload();
     props.onInstalled?.();
   };
-  const workflows = loadedValue(list.state) ?? [];
+  // G6: a version a changed one replaced is not in use
+  const workflows = (loadedValue(list.state) ?? []).filter((w) => w.replacedBy === undefined);
   const { onCount } = props;
   useEffect(() => {
     if (list.state.phase === 'ready') onCount?.(workflows.length);
@@ -140,7 +141,7 @@ export function StepsAndApprovals(props: {
                   <strong>{w.name}</strong>
                   <span className="muted small">approved {formatWhen(w.approvedAt)}</span>
                 </div>
-                <PlanWorkflow workspaceId={props.workspaceId} workflow={w} canManage={props.canManage} />
+                <PlanWorkflow workspaceId={props.workspaceId} workflow={w} canManage={props.canManage} onReplaced={() => list.reload()} />
               </li>
             ) : (
               <Installed key={w.workflowId} workspaceId={props.workspaceId} workflow={w} canManage={props.canManage} />

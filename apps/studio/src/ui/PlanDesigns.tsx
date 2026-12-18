@@ -21,6 +21,7 @@ import { Badge, Button, ProblemNotice, Spinner, loadedValue, useLoad } from './p
 import { useSession } from './session';
 import { useAutoGrow } from './autogrow';
 import { RunActions, RunFacts, runEnded } from './RunControl';
+import { ChangeSummary, DesignChanger } from './DesignChanger';
 import '../styles/compose.css';
 import '../styles/plans.css';
 
@@ -130,6 +131,7 @@ export function PlanDesignCard(props: {
   const [body, setBody] = useState(d.email?.body ?? '');
   const [problem, setProblem] = useState<ApiProblem | undefined>(undefined);
   const [moreExamples, setMoreExamples] = useState(false);
+  const [changing, setChanging] = useState(false);
   const bodyBox = useRef<HTMLTextAreaElement>(null);
   useAutoGrow(bodyBox, body, 320);
   const id = `plan-${d.designId}`;
@@ -141,6 +143,21 @@ export function PlanDesignCard(props: {
     const r = await client.approveDesign(props.workspaceId, d.designId, d.digest, d.warnings.length > 0);
     if (!r.ok) return setProblem(r.problem);
     props.onInstalled(r.value);
+  };
+  // G6: a changed version replaces this card's design until it is approved or the person goes back
+  const changed = (next: WorkflowDesignView) => {
+    setD(next);
+    setChecked(false);
+    setChanging(false);
+    setSubject(next.email?.subject ?? '');
+    setBody(next.email?.body ?? '');
+  };
+  const back = async () => {
+    if (d.edit === undefined) return;
+    setProblem(undefined);
+    const r = await client.design(props.workspaceId, d.edit.from);
+    if (!r.ok) return setProblem(r.problem);
+    changed(r.value);
   };
   const reword = async () => {
     setProblem(undefined);
@@ -158,6 +175,7 @@ export function PlanDesignCard(props: {
           {d.origin === 'model' ? 'Planned with your model, checked against your documents' : 'Built by XO from your goal'}
         </span>
       </header>
+      {d.edit !== undefined ? <ChangeSummary edit={d.edit} onBack={() => void back()} /> : null}
       <ol className="cmp-steps plan-steps" aria-label="What it does">
         {d.steps.map((s) => (
           <li key={s}>{sentence(s)}</li>
@@ -305,12 +323,20 @@ export function PlanDesignCard(props: {
           </label>
         </div>
       ) : null}
+      {changing ? (
+        <DesignChanger workspaceId={props.workspaceId} designId={d.designId} onChanged={changed} onClose={() => setChanging(false)} />
+      ) : null}
       {problem !== undefined ? <ProblemNotice problem={problem} /> : null}
       {props.canManage ? (
         <div className="cmp-actions">
-          <Button variant={props.first ? 'primary' : 'secondary'} disabled={needsCheck || editing} onClick={() => use()}>
-            Use this workflow
+          <Button variant={props.first ? 'primary' : 'secondary'} disabled={needsCheck || editing || changing} onClick={() => use()}>
+            {d.edit?.replaces !== undefined ? 'Use this version instead' : 'Use this workflow'}
           </Button>
+          {!changing && !editing ? (
+            <Button variant="quiet" onClick={() => setChanging(true)}>
+              Change it
+            </Button>
+          ) : null}
           {d.email?.sends === true || d.destination !== undefined ? (
             <span className="cmp-hint">Nothing leaves the workspace until you approve each run.</span>
           ) : null}
@@ -467,6 +493,8 @@ export function PlanWorkflow(props: {
   decideOnly?: boolean;
   /** After a decision is recorded, so the screen around it can refresh. */
   onDecided?: () => void;
+  /** G6: after a changed version was approved in its place, so the list around it can refresh. */
+  onReplaced?: () => void;
 }) {
   const { client } = useSession();
   const w = props.workflow;
@@ -557,6 +585,8 @@ export function PlanWorkflow(props: {
 
   const waiting = run?.waitingFor[0];
   const drafts = emails?.drafts ?? [];
+  const [changing, setChanging] = useState(false);
+  const [changedDesign, setChangedDesign] = useState<WorkflowDesignView | undefined>(undefined);
   const sendingOn = (emails?.sending.state ?? loadedValue(sendingNow.state)) === 'on';
   const outcome = typeof run?.outputs?.['outcome'] === 'string' ? (run.outputs['outcome'] as string) : undefined;
   const calls = emails?.calls ?? [];
@@ -566,6 +596,11 @@ export function PlanWorkflow(props: {
   ].filter((x) => x !== '');
   return (
     <div className="plan-run">
+      {w.replacedBy !== undefined ? (
+        <p className="cmp-hint" role="note">
+          A changed version replaced this workflow: it starts no more runs. Runs it had started finish as they were.
+        </p>
+      ) : null}
       {auto !== undefined && props.decideOnly !== true ? (
         <div className="plan-sending" role="group" aria-label="When it runs">
           <span>
@@ -593,7 +628,7 @@ export function PlanWorkflow(props: {
           </div>
         </div>
       ) : null}
-      {props.decideOnly === true ? null : (
+      {props.decideOnly === true || w.replacedBy !== undefined ? null : (
         <div className="cmp-actions">
           <Button variant={run === undefined ? 'primary' : 'secondary'} onClick={() => start()}>
             {run === undefined ? 'Run it now' : 'Run it again'}
@@ -603,8 +638,37 @@ export function PlanWorkflow(props: {
               Download the table
             </Button>
           ) : null}
+          {props.canManage && w.designId !== undefined && !changing && changedDesign === undefined ? (
+            <Button variant="quiet" onClick={() => setChanging(true)}>
+              Change this workflow
+            </Button>
+          ) : null}
         </div>
       )}
+      {changing && w.designId !== undefined ? (
+        <DesignChanger
+          workspaceId={props.workspaceId}
+          designId={w.designId}
+          onChanged={(d) => {
+            setChangedDesign(d);
+            setChanging(false);
+          }}
+          onClose={() => setChanging(false)}
+        />
+      ) : null}
+      {changedDesign !== undefined ? (
+        <PlanDesignCard
+          key={changedDesign.designId}
+          workspaceId={props.workspaceId}
+          design={changedDesign}
+          first
+          canManage={props.canManage}
+          onInstalled={() => {
+            setChangedDesign(undefined);
+            props.onReplaced?.();
+          }}
+        />
+      ) : null}
       {run !== undefined && emails === undefined && run.state !== 'completed' ? <Spinner label="Reading the run" /> : null}
       {run !== undefined && emails !== undefined ? (
         <div className="plan-result" aria-label="This run">

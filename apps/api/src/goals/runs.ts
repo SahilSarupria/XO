@@ -18,6 +18,7 @@ import { randomBytes } from 'node:crypto';
 import { planOperations, writeFocus, writeRunEvent, type PlanContext, type RunEvent, type RunFocus } from './operations.js';
 import { planGuard } from '../constructed/approval-binding.js';
 import { writeRetry, type RetryRecord } from '../constructed/run-control.js';
+import { StartRefusedError } from '../workflow-controls/service.js';
 
 export interface PlanWorkflowRef {
   readonly workflowId: string;
@@ -27,6 +28,8 @@ export interface PlanWorkflowRef {
     readonly plan?: AnyBoundPlan;
     readonly capabilities?: { readonly uses: readonly CapabilityUse[] };
   };
+  /** G6: a newer version took this workflow's place; it starts no run (a retry finishes what a run it started approved). */
+  readonly replacedBy?: { readonly workflowId: string };
 }
 
 export type RunTrigger = 'person' | 'schedule' | 'new_documents' | 'application_event' | 'webhook' | 'retry';
@@ -113,6 +116,11 @@ export async function startPlanRun(
   /** G9: the event that started it; its fields are the run's inputs (`{event.<field>}`) and shown in its record. */
   event?: RunEvent,
 ) {
+  if (wf.replacedBy !== undefined && trigger !== 'retry')
+    throw new StartRefusedError(
+      'replaced',
+      `this workflow was replaced by a changed version (${wf.replacedBy.workflowId}); its runs start there`,
+    );
   const runner = await planRunner(c, wf);
   // the run's id is chosen first: a focused run is told its rows (ADR 0094), and a retry what to run again, under it
   const runId = `run_${randomBytes(16).toString('hex')}`;

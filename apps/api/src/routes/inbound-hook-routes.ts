@@ -72,7 +72,7 @@ export function registerInboundHookRoutes(
       const workflowId = v['workflowId'];
       if (typeof workflowId !== 'string') throw new XoError(ErrorCode.INVALID_ARGUMENT, '"workflowId" names the workflow it starts');
       const { constructedWorkflowsStore } = await import('./constructed-workflow-routes.js');
-      const wf = await constructedWorkflowsStore(w, dataConfig).get(workflowId);
+      const wf = await constructedWorkflowsStore(w, dataConfig).current(workflowId); // G6: the version in use
       if (wf.trace.kind !== 'plan')
         throw new XoError(ErrorCode.INVALID_ARGUMENT, 'an inbound webhook starts a workflow XO built from a goal');
       const r = await addHook(
@@ -157,7 +157,7 @@ export function registerInboundHookRoutes(
       const { planRunner, recentRuns, startPlanRun } = await import('../goals/runs.js');
       const { enqueueEvent } = await import('../goals/event-queue.js');
       const { enforceStartChecks } = await import('../workflow-controls/emergency-stops.js');
-      const wf = await constructedWorkflowsStore(w, dataConfig).get(d.hook.target.workflowId);
+      const wf = await constructedWorkflowsStore(w, dataConfig).current(d.hook.target.workflowId); // G6: a replaced version’s events go to the version in use
       const pc = { workspace: w, dataConfig, env, by: `inbound-hook:${id}` };
       // G9: the delivery's fields are the run's inputs (`{event.<field>}`), kept with the run; JSON, or a form's fields
       const { eventFields } = await import('../goals/operations.js');

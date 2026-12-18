@@ -86,6 +86,9 @@ export const AUDIT_EVENTS = [
   'constructed_workflow.decided',
   // ADR 0089: plans built from a goal
   'workflow_design.revised',
+  // G6: a design changed in words or in the editor, and a changed version approved in place of the workflow in use
+  'workflow_design.edited',
+  'constructed_workflow.replaced',
   'constructed_workflow.sending_changed',
   // ADR 0090
   'constructed_workflow.triggers_changed',

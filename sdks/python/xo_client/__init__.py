@@ -2321,6 +2321,10 @@ class XoClient:
         """POST /workspaces/{workspaceId}/workflow-designs — Design a workflow from a goal: an approval workflow, a procedure, or a plan of XO’s own steps (ADR 0082, 0089; author role)"""
         return self.request("POST", "/workspaces/%s/workflow-designs" % (urllib.parse.quote(workspace_id, safe=""),), query, body)
 
+    def get_workspaces_workflow_designs(self, workspace_id: str, design_id: str, query: Optional[Mapping[str, Any]] = None) -> Any:
+        """GET /workspaces/{workspaceId}/workflow-designs/{designId} — One workflow design, with what it changed when it is a changed version (G6; read role)"""
+        return self.request("GET", "/workspaces/%s/workflow-designs/%s" % (urllib.parse.quote(workspace_id, safe=""), urllib.parse.quote(design_id, safe="")), query)
+
     def post_workspaces_workflow_designs_approve(self, workspace_id: str, design_id: str, query: Optional[Mapping[str, Any]] = None, body: Any = None) -> Any:
         """POST /workspaces/{workspaceId}/workflow-designs/{designId}/approve — Approve and install a constructed workflow (ADR 0082; manage role)"""
         return self.request("POST", "/workspaces/%s/workflow-designs/%s/approve" % (urllib.parse.quote(workspace_id, safe=""), urllib.parse.quote(design_id, safe="")), query, body)
@@ -2328,6 +2332,14 @@ class XoClient:
     def post_workspaces_workflow_designs_dry_run(self, workspace_id: str, design_id: str, query: Optional[Mapping[str, Any]] = None, body: Any = None) -> Any:
         """POST /workspaces/{workspaceId}/workflow-designs/{designId}/dry-run — A dry run of a design before approval: every row, every email as drafted, every change and call, nothing done (G4; author role)"""
         return self.request("POST", "/workspaces/%s/workflow-designs/%s/dry-run" % (urllib.parse.quote(workspace_id, safe=""), urllib.parse.quote(design_id, safe="")), query, body)
+
+    def list_workspaces_workflow_designs_editor(self, workspace_id: str, design_id: str, query: Optional[Mapping[str, Any]] = None) -> Any:
+        """GET /workspaces/{workspaceId}/workflow-designs/{designId}/editor — What can be changed in a plan design, field by field (G6; read role)"""
+        return self.request("GET", "/workspaces/%s/workflow-designs/%s/editor" % (urllib.parse.quote(workspace_id, safe=""), urllib.parse.quote(design_id, safe="")), query)
+
+    def post_workspaces_workflow_designs_edits(self, workspace_id: str, design_id: str, query: Optional[Mapping[str, Any]] = None, body: Any = None) -> Any:
+        """POST /workspaces/{workspaceId}/workflow-designs/{designId}/edits — Change a design in plain words or field by field: a new design to approve, with what changed (G6; author role)"""
+        return self.request("POST", "/workspaces/%s/workflow-designs/%s/edits" % (urllib.parse.quote(workspace_id, safe=""), urllib.parse.quote(design_id, safe="")), query, body)
 
     def post_workspaces_workflow_designs_wording(self, workspace_id: str, design_id: str, query: Optional[Mapping[str, Any]] = None, body: Any = None) -> Any:
         """POST /workspaces/{workspaceId}/workflow-designs/{designId}/wording — Other wording for a plan’s emails: the same plan as a new design with its own digest (ADR 0089; author role)"""

@@ -995,7 +995,7 @@ function labelOfHeaders(headers: readonly string[], rows: readonly PlanRow[]): s
 }
 
 /** Facts about a column from its values (for columns a step made). */
-function factOf(header: string, raw: readonly string[]): ColumnFact {
+export function factOf(header: string, raw: readonly string[]): ColumnFact {
   const vals = raw.filter((v) => v !== '');
   const n = Math.max(1, vals.length);
   const order = dateOrderOf(vals).order;
@@ -1305,7 +1305,8 @@ const WHEN_FOUND = /\b(?:if|when(?:ever)?|in\s+case)\b[^.]{0,80}\b(?:any|there\s
 const DESTINATION =
   /\b(?:post|push|send|add|create|log|record)\b[^.]{0,60}?\b(?:to|in|into|on)\s+(?:the\s+|our\s+)?([\p{L}][\p{L}\p{N} -]{1,40}?)(?=[,.;:!?]|\s+(?:and|then|for|every|each|when)\b|$)/giu;
 
-function scheduleIn(goal: string, timezone: string): Schedule | undefined {
+/** The schedule a sentence states ("every Monday at 9", "daily", "on the 1st of every month"), in `timezone`. */
+export function scheduleIn(goal: string, timezone: string): Schedule | undefined {
   const at = (() => {
     const m = /\b(?:at|by)\s+(\d{1,2})(?::(\d{2}))?\s*(am|pm)?\b/i.exec(goal);
     if (m === null) return undefined;

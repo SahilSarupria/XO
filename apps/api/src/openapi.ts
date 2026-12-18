@@ -3654,12 +3654,53 @@ export const openApiDocument = {
         responses: { '200': { description: '{ dryRun }' }, '404': { description: 'No such design' } },
       },
     },
+    '/workspaces/{workspaceId}/workflow-designs/{designId}': {
+      get: {
+        summary: 'One workflow design, with what it changed when it is a changed version (G6; read role)',
+        'x-xo-permission': 'read',
+        parameters: [
+          { name: 'workspaceId', in: 'path', required: true, schema: { type: 'string' } },
+          { name: 'designId', in: 'path', required: true, schema: { type: 'string' } },
+        ],
+        responses: { '200': { description: '{ design }' }, '404': { description: 'No such design' } },
+      },
+    },
+    '/workspaces/{workspaceId}/workflow-designs/{designId}/editor': {
+      get: {
+        summary: 'What can be changed in a plan design, field by field (G6; read role)',
+        'x-xo-permission': 'read',
+        description:
+          'Answers `{ designId, steps: [{ at, op, words, removable, filter?, sort? }], columns: [{ column, holds: amount|date|text, values? }], email?: { to, subject, body, send, attach, canAttach }, schedule, wait, followUp, canWait, canFollowUp }`: every column a condition can be put on (with its values when it has at most 50). Plans only (412 for approval and procedure designs).',
+        parameters: [
+          { name: 'workspaceId', in: 'path', required: true, schema: { type: 'string' } },
+          { name: 'designId', in: 'path', required: true, schema: { type: 'string' } },
+        ],
+        responses: { '200': { description: 'The editor' }, '412': { description: 'Not a plan' } },
+      },
+    },
+    '/workspaces/{workspaceId}/workflow-designs/{designId}/edits': {
+      post: {
+        summary: 'Change a design in plain words or field by field: a new design to approve, with what changed (G6; author role)',
+        'x-xo-permission': 'author',
+        description:
+          'Body `{ instruction, timezone? }` (the change in words, up to 1,000 characters: “skip the Pune branch”, “only those over 50,000”, “send on Mondays at 9”, “keep them as drafts”, “wait 2 working days”, “remind them after 3 days”, “change the subject to …”, “the top 10 by Amount”) or `{ changes: [...] }` from the editor: `add_filter { filter }`, `change_filter { at, filter }`, `remove_step { at }`, `sort { column, descending, limit? }`, `schedule { schedule | null }`, `sending { send }`, `attach { attach }`, `wording { subject?, body? }`, `wait { wait | null }`, `follow_up { followUp | null }`. Words XO reads itself are read from the rows (which column “Pune” is a value of); a request it does not fully understand goes to the workspace’s model, whose proposal is checked like any change (a value it names must be one a row has). A request is never half applied: what is not understood is refused (400) with each part and why. Answers 201 `{ design, edit: { from, read: words|model|editor, understood, changes: [{ kind, part, what, before?, after? }], rows: { before, after, left, added, leftExamples, addedExamples, emails? }, replaces? } }`; the new design has its own digest and needs approval. 412 for a version replaced since. Audited with counts only.',
+        parameters: [
+          { name: 'workspaceId', in: 'path', required: true, schema: { type: 'string' } },
+          { name: 'designId', in: 'path', required: true, schema: { type: 'string' } },
+        ],
+        responses: {
+          '201': { description: '{ design, edit }' },
+          '400': { description: 'Not understood, or a change that cannot be made' },
+          '412': { description: 'Not a plan, or a version replaced since' },
+        },
+      },
+    },
     '/workspaces/{workspaceId}/workflow-designs/{designId}/approve': {
       post: {
         summary: 'Approve and install a constructed workflow (ADR 0082; manage role)',
         'x-xo-permission': 'manage',
         description:
-          'Body `{ digest, acknowledgeWarnings? }`. A design with warnings needs acknowledgeWarnings: true (412 otherwise, naming each). Audited.',
+          'Body `{ digest, acknowledgeWarnings? }`. A design with warnings needs acknowledgeWarnings: true (412 otherwise, naming each). G6: a changed design (`edit`) of a workflow in use replaces it: the old workflow records `replacedBy` and starts no more runs (runs it started finish), its pause, sending connection, documents seen and waiting events carry over, and webhooks and application events go to the new one. Refused (412) when that workflow was replaced by another changed version since, or an emergency stop holds it. Audited.',
         parameters: [
           { name: 'workspaceId', in: 'path', required: true, schema: { type: 'string' } },
           { name: 'designId', in: 'path', required: true, schema: { type: 'string' } },

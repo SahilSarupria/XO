@@ -292,7 +292,7 @@ export function registerApplicationRoutes(
     const b = await body(req);
     const event = typeof b['event'] === 'string' ? b['event'] : bad('"event" is an event the application declared');
     const workflowId = typeof b['workflowId'] === 'string' ? b['workflowId'] : bad('"workflowId" is an approved workflow');
-    const wf = await constructedWorkflowsStore(w, dataConfig).get(workflowId);
+    const wf = await constructedWorkflowsStore(w, dataConfig).current(workflowId); // G6: the version in use
     if (wf.trace.kind !== 'plan') bad('only a workflow XO built from a goal can start on an application’s event');
     const a = await subscribe(ctx(w), req.params['applicationId'] ?? '', event, wf.workflowId, callerIdentityId(req));
     await recordAudit(req, w, dataConfig, {
@@ -500,7 +500,7 @@ export function registerApplicationRoutes(
     for (const s of a.subscriptions.filter((x) => x.event === event)) {
       let wf;
       try {
-        wf = await constructedWorkflowsStore(w, dataConfig).get(s.workflowId);
+        wf = await constructedWorkflowsStore(w, dataConfig).current(s.workflowId); // G6: the version in use
       } catch {
         skipped.push({ workflowId: s.workflowId, why: 'the workflow no longer exists' });
         continue;

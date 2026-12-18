@@ -20,8 +20,7 @@ import {
   writePolicy,
 } from '../approvals/approval-policy.js';
 import { averageDocChars, estimatePlan, type DesignEstimate } from '../goals/estimate.js';
-import { loadPrices, priceOf } from '../plans/model-usage.js';
-import { FsSettingsStore } from '../settings/fs-settings-store.js';
+import { workspaceModelPrice } from '../goals/design-edit.js';
 /**
  * ADR 0082 — workflows XO constructs on the canonical engine: approval workflows (who approves what, from approved knowledge and
  * the goal, applied to the workspace's requests) and multi-step procedures (the goal's own steps over an installed extension).
@@ -47,11 +46,12 @@ import { FsSettingsStore } from '../settings/fs-settings-store.js';
  * knowledge could not settle must be acknowledged. Nothing is sent without an approval step a person decided, and only what that
  * step showed is sent.
  */
-import { queuedEvents } from '../goals/event-queue.js';
-import { enforceStartChecks } from '../workflow-controls/emergency-stops.js';
+import { enqueueEvent, queuedEvents, takeNextEvent } from '../goals/event-queue.js';
+import { enforceStartChecks, readStops } from '../workflow-controls/emergency-stops.js';
+import { registerDesignEditRoutes, workflowChangedBy } from './design-edit-routes.js';
 import { StartRefusedError } from '../workflow-controls/service.js';
 import { createHash, randomBytes } from 'node:crypto';
-import { appendFile, mkdir, readFile, rename, writeFile } from 'node:fs/promises';
+import { appendFile, mkdir, readFile, rename, rm, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { ErrorCode, NotFoundError, XoError } from '@xo/errors';
 import { caseViews, draftChaser, ledgerState } from '@xo/ledger';
@@ -97,7 +97,6 @@ import {
   requirePermission,
   requirePrincipal,
   workspaceSourcesStore,
-  workspaceStateStore,
   type WorkspaceDataConfig,
 } from '../workspace/workspace-context.js';
 import type { WorkspaceRecord, WorkspaceStore } from '../workspace/workspace.js';
@@ -112,7 +111,9 @@ import {
   type AnyBoundPlan,
   type BoundPlan,
   type GoalTerms,
+  type PlanChange,
   type PlanMessage,
+  type RowChanges,
 } from '@xo/understanding';
 import { guessListNames, learnFromApprovedPlan, workspaceOrganisation } from '../organisation/organisation.js';
 import type { CapabilityUse } from '@xo/capability-registry';
@@ -218,6 +219,25 @@ export interface WorkflowDesign {
   readonly createdAt: string;
   readonly createdBy: string;
   readonly approved?: { readonly workflowId: string; readonly at: string; readonly by: string };
+  /** G6: this design is an earlier one changed (in words, or in the editor), and what that changed. */
+  readonly edit?: DesignEdit;
+}
+
+export interface DesignEdit {
+  /** The design it changes. */
+  readonly from: string;
+  readonly at: string;
+  readonly by: string;
+  /** The person's words, when the change was asked for in words. */
+  readonly instruction?: string;
+  /** Who read the change: XO's reading of the words, the workspace's model (checked by XO), or the editor's fields. */
+  readonly read: 'words' | 'model' | 'editor';
+  /** What each part of the request was read as. */
+  readonly understood: readonly string[];
+  readonly changes: readonly PlanChange[];
+  readonly rows: RowChanges;
+  /** The workflow in use that approving this replaces, when the change began from one. */
+  readonly replaces?: string;
 }
 
 export interface ConstructedWorkflow {
@@ -240,10 +260,21 @@ export interface ConstructedWorkflow {
     readonly to: string;
     readonly report: string;
   }[];
+  /** G6: the workflow this one replaced when its changed design was approved. */
+  readonly replaces?: string;
+  /** G6: the workflow that replaced this one; it no longer starts runs (runs it had started finish). */
+  readonly replacedBy?: WorkflowReplacement;
+}
+
+export interface WorkflowReplacement {
+  readonly workflowId: string;
+  readonly designId: string;
+  readonly at: string;
+  readonly by: string;
 }
 
 /** A design's digest: its component, and for a plan the plan its operations run, so approving pins both. */
-const digestOf = (c: WorkflowComponent, plan?: AnyBoundPlan, capabilities?: DesignTrace['capabilities']): string =>
+export const digestOf = (c: WorkflowComponent, plan?: AnyBoundPlan, capabilities?: DesignTrace['capabilities']): string =>
   createHash('sha256')
     .update(
       plan === undefined
@@ -255,12 +286,52 @@ const digestOf = (c: WorkflowComponent, plan?: AnyBoundPlan, capabilities?: Desi
           ),
     )
     .digest('hex');
-const designs = (w: WorkspaceRecord, c: WorkspaceDataConfig) =>
-  new JsonRecordStore<WorkflowDesign>(
-    new LocalFsBlobStore(join(c.dataRootDir, w.workspaceId, 'workflow-designs')),
-    /^wd_[0-9a-f]{24}$/,
-    'workflow design',
-  );
+/**
+ * Designs are written once. Their approval is kept beside them, written exclusively: a design is approved at most once, even by
+ * two people at the same moment, and every read says whether (and as which workflow) it was.
+ */
+class WorkflowDesignStore {
+  private readonly records: JsonRecordStore<WorkflowDesign>;
+  constructor(private readonly dir: string) {
+    this.records = new JsonRecordStore<WorkflowDesign>(
+      new LocalFsBlobStore(join(dir, 'workflow-designs')),
+      /^wd_[0-9a-f]{24}$/,
+      'workflow design',
+    );
+  }
+  put(id: string, d: WorkflowDesign): Promise<void> {
+    return this.records.put(id, d);
+  }
+  async get(id: string): Promise<WorkflowDesign> {
+    const d = await this.records.get(id);
+    const approved = await readFile(this.approvalFile(id), 'utf8')
+      .then((t) => JSON.parse(t) as NonNullable<WorkflowDesign['approved']>)
+      .catch(() => undefined);
+    return approved !== undefined ? { ...d, approved } : d;
+  }
+  private approvalFile(id: string): string {
+    if (!/^wd_[0-9a-f]{24}$/.test(id)) throw new NotFoundError(`workflow design "${id}"`);
+    return join(this.dir, 'workflow-design-approvals', `${id}.json`);
+  }
+  /** Claims the design's one approval; refused when it was approved already. */
+  async approve(id: string, approved: NonNullable<WorkflowDesign['approved']>): Promise<void> {
+    await this.records.get(id);
+    const f = this.approvalFile(id);
+    await mkdir(join(f, '..'), { recursive: true });
+    try {
+      await writeFile(f, JSON.stringify(approved), { flag: 'wx' });
+    } catch (e) {
+      if ((e as NodeJS.ErrnoException).code !== 'EEXIST') throw e;
+      const was = (await this.get(id)).approved;
+      throw new XoError(ErrorCode.PRECONDITION_FAILED, `this design was approved as ${was?.workflowId ?? 'a workflow'}`);
+    }
+  }
+  /** Gives the claim back when installing the workflow it named failed. */
+  async withdrawApproval(id: string): Promise<void> {
+    await rm(this.approvalFile(id), { force: true });
+  }
+}
+export const designs = (w: WorkspaceRecord, c: WorkspaceDataConfig) => new WorkflowDesignStore(join(c.dataRootDir, w.workspaceId));
 type WorkflowUpgradeEntry = NonNullable<ConstructedWorkflow['upgrades']>[number];
 
 /**
@@ -308,10 +379,52 @@ class ConstructedWorkflowStore {
   }
   private async applied(wf: ConstructedWorkflow): Promise<ConstructedWorkflow> {
     const ups = await this.upgradesOf(wf.workflowId);
-    if (ups.length === 0) return wf;
+    const replacedBy = await this.replacementOf(wf.workflowId);
+    const withReplacement = (x: ConstructedWorkflow) => (replacedBy !== undefined ? { ...x, replacedBy } : x);
+    if (ups.length === 0) return withReplacement(wf);
     let moved = wf;
     for (const u of ups) moved = repinned(moved, u.package, u.to);
-    return { ...moved, digest: digestOf(moved.component, moved.trace.plan, moved.trace.capabilities), upgrades: ups };
+    return withReplacement({ ...moved, digest: digestOf(moved.component, moved.trace.plan, moved.trace.capabilities), upgrades: ups });
+  }
+  private replacementFile(id: string): string {
+    if (!/^cwf_[0-9a-f]{24}$/.test(id)) throw new NotFoundError(`constructed workflow "${id}"`);
+    return join(this.dir, 'constructed-workflow-replacements', `${id}.json`);
+  }
+  private async replacementOf(id: string): Promise<WorkflowReplacement | undefined> {
+    return readFile(this.replacementFile(id), 'utf8')
+      .then((t) => JSON.parse(t) as WorkflowReplacement)
+      .catch(() => undefined);
+  }
+  /**
+   * G6: records that `id` is replaced. Written once (exclusively): a second replacement of the same workflow is refused, so two
+   * changed versions approved at once cannot both take its place.
+   */
+  async replace(id: string, by: WorkflowReplacement): Promise<void> {
+    await this.records.get(id);
+    const f = this.replacementFile(id);
+    await mkdir(join(f, '..'), { recursive: true });
+    try {
+      await writeFile(f, JSON.stringify(by), { flag: 'wx' });
+    } catch (e) {
+      if ((e as NodeJS.ErrnoException).code === 'EEXIST') {
+        const was = await this.replacementOf(id);
+        throw new XoError(
+          ErrorCode.PRECONDITION_FAILED,
+          `the workflow this changes was replaced by ${was?.workflowId ?? 'a newer version'}: change the version in use`,
+        );
+      }
+      throw e;
+    }
+  }
+  /** G6: the version in use of a workflow: itself, or the last of the versions that replaced it. */
+  async current(id: string): Promise<ConstructedWorkflow> {
+    let wf = await this.get(id);
+    for (let hops = 0; wf.replacedBy !== undefined && hops < 100; hops++) {
+      const next = await this.get(wf.replacedBy.workflowId).catch(() => undefined);
+      if (next === undefined) break;
+      wf = next;
+    }
+    return wf;
   }
 }
 export const constructedWorkflowsStore = (w: WorkspaceRecord, c: WorkspaceDataConfig) =>
@@ -319,6 +432,14 @@ export const constructedWorkflowsStore = (w: WorkspaceRecord, c: WorkspaceDataCo
 
 const bad = (m: string): never => {
   throw new XoError(ErrorCode.INVALID_ARGUMENT, m);
+};
+/** G6: a replaced version's settings are no longer used; its changed version's are. */
+const refuseReplaced = (wf: ConstructedWorkflow): void => {
+  if (wf.replacedBy !== undefined)
+    throw new XoError(
+      ErrorCode.PRECONDITION_FAILED,
+      `this workflow was replaced by a changed version (${wf.replacedBy.workflowId}): its settings are changed there`,
+    );
 };
 const today = () => new Date().toISOString().slice(0, 10);
 
@@ -553,6 +674,9 @@ export function registerConstructedWorkflowRoutes(
     if (typeof b.value !== 'object' || Array.isArray(b.value)) bad('the body must be an object');
     return b.value;
   };
+
+  // G6: a design changed in words or in the editor, as a new design that needs approval again
+  registerDesignEditRoutes(router, { workspaceStore, dataConfig, env, providerFor });
 
   const engineDeps: ConstructedEngineDeps = {
     dataConfig,
@@ -870,14 +994,7 @@ export function registerConstructedWorkflowRoutes(
       }
       const planned = await planGoal({ workspace: w, dataConfig, env, providerFor, goal: g, ws, timezone });
       // G5: the workspace's model's price, when the instance knows it
-      const modelPrice = await (async () => {
-        const settings = await new FsSettingsStore(workspaceStateStore(w, dataConfig), w.workspaceId).get().catch(() => undefined);
-        const choice = settings?.model.primary;
-        if (choice === null || choice === undefined) return undefined;
-        const table = await loadPrices(env);
-        const pr = priceOf(table, choice.provider, choice.model);
-        return pr !== undefined ? { ...pr, currency: table.currency, model: `${choice.provider}/${choice.model}` } : undefined;
-      })();
+      const modelPrice = await workspaceModelPrice(w, dataConfig, env);
       // ADR 0092: what the goal needs beyond XO's own steps, and the means this workspace may use for it
       const { means, resolved } = await workspaceCapabilities({ workspace: w, dataConfig, env }, by);
       if (planned.designs.length === 0)
@@ -1089,20 +1206,78 @@ export function registerConstructedWorkflowRoutes(
       );
     const by = callerIdentityId(req);
     const at = new Date().toISOString();
-    const wf: ConstructedWorkflow = {
-      workflowId: `cwf_${randomBytes(12).toString('hex')}`,
-      designId: d.designId,
-      goal: d.goal,
-      name: d.name,
-      component: d.component,
-      digest: d.digest,
-      trace: d.trace,
-      approvedAt: at,
-      approvedBy: by,
-      warningsAcknowledged: d.trace.warnings.length,
+    const store = constructedWorkflowsStore(w, dataConfig);
+    // G6: a changed version of a workflow in use takes its place: approved once, over the version still in use, never past a stop
+    const replaces = d.edit !== undefined ? await workflowChangedBy(w, dataConfig, d) : undefined;
+    const workflowId = `cwf_${randomBytes(12).toString('hex')}`;
+    const install = async () => {
+      if (replaces !== undefined) {
+        const old = await store.get(replaces);
+        if (old.replacedBy !== undefined)
+          throw new XoError(
+            ErrorCode.PRECONDITION_FAILED,
+            `the workflow this changes was replaced by ${old.replacedBy.workflowId} since: change the version in use`,
+          );
+        const stopped = (await readStops(dataConfig.dataRootDir, w.workspaceId)).find(
+          (x) => x.scope === 'workflow' && x.target === replaces,
+        );
+        if (stopped !== undefined)
+          throw new XoError(
+            ErrorCode.PRECONDITION_FAILED,
+            'an emergency stop holds the workflow this replaces: lift it first, so the changed version does not start past it',
+          );
+      }
+      // the design's one approval is claimed first: a second approval at the same moment is refused, never installed twice
+      await designs(w, dataConfig).approve(d.designId, { workflowId, at, by });
+      if (replaces !== undefined)
+        await store.replace(replaces, { workflowId, designId: d.designId, at, by }).catch(async (e: unknown) => {
+          await designs(w, dataConfig).withdrawApproval(d.designId);
+          throw e;
+        });
+      const wf: ConstructedWorkflow = {
+        workflowId,
+        designId: d.designId,
+        goal: d.goal,
+        name: d.name,
+        component: d.component,
+        digest: d.digest,
+        trace: d.trace,
+        approvedAt: at,
+        approvedBy: by,
+        warningsAcknowledged: d.trace.warnings.length,
+        ...(replaces !== undefined ? { replaces } : {}),
+      };
+      await store.put(wf.workflowId, wf);
+      if (replaces !== undefined) {
+        // what the person set on the workflow in use carries over: paused or not, its sending connection, the documents it has
+        // already seen, and the events waiting for it
+        const ctx = planContext(w, by);
+        const triggers = await readTriggerState(ctx, replaces);
+        if (triggers !== undefined)
+          await writeTriggerState(ctx, workflowId, {
+            ...(triggers.paused === true ? { paused: true } : {}),
+            ...(triggers.lastSlot !== undefined ? { lastSlot: triggers.lastSlot } : {}),
+            ...(triggers.lastSeenAt !== undefined ? { lastSeenAt: triggers.lastSeenAt } : {}),
+            watchingSince: at,
+          });
+        const sending = await readSending(ctx, replaces);
+        if (sending !== undefined) await writeSending(ctx, workflowId, sending);
+        let moved = 0;
+        for (let e = await takeNextEvent(ctx, replaces); e !== undefined; e = await takeNextEvent(ctx, replaces)) {
+          const { id: _id, at: _at, ...event } = e;
+          const q = await enqueueEvent(ctx, workflowId, event);
+          if (q.queued) moved++;
+        }
+        await recordAudit(req, w, dataConfig, {
+          event: 'constructed_workflow.replaced',
+          result: 'succeeded',
+          target: { kind: 'constructed-workflow', id: replaces },
+          detail: { by: workflowId, designId: d.designId, eventsMoved: moved },
+        });
+      }
+      return wf;
     };
-    await constructedWorkflowsStore(w, dataConfig).put(wf.workflowId, wf);
-    await designs(w, dataConfig).put(d.designId, { ...d, approved: { workflowId: wf.workflowId, at, by } });
+    const wf = replaces !== undefined ? await serially(`replace:${w.workspaceId}:${replaces}`, install) : await install();
     await recordAudit(req, w, dataConfig, {
       event: 'workflow_design.approved',
       result: 'succeeded',
@@ -1825,6 +2000,7 @@ export function registerConstructedWorkflowRoutes(
   // workflow can switch it off, at once (a batch stops at its next email).
   router.put('/workspaces/:workspaceId/constructed-workflows/:workflowId/sending', async (req) => {
     const { w, wf } = await planWorkflow(req, 'author', 'switch a workflow’s sending off');
+    refuseReplaced(wf);
     const b = await body(req);
     const state = b['state'];
     if (state !== 'on' && state !== 'off') bad('"state" is on or off');
@@ -1998,6 +2174,7 @@ export function registerConstructedWorkflowRoutes(
   // Automatic runs paused or resumed (a person can always run it); the schedule itself is part of the approved plan.
   router.put('/workspaces/:workspaceId/constructed-workflows/:workflowId/triggers', async (req) => {
     const { w, wf } = await planWorkflow(req, 'author', 'pause or resume a workflow’s automatic runs');
+    refuseReplaced(wf);
     const b = await body(req);
     if (typeof b['paused'] !== 'boolean') bad('"paused" is true or false');
     const ctx = planContext(w, callerIdentityId(req));

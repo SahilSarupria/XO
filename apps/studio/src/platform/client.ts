@@ -8,6 +8,9 @@ import {
   type DecisionView,
   type WorkflowDesignView,
   parseDesign,
+  parseDesignEditor,
+  type DesignChange,
+  type DesignEditorView,
   parsePlanRun,
   type PlanRunView,
   parsePlanTriggers,
@@ -1799,6 +1802,28 @@ export class XoClient {
       `/workspaces/${enc(ws)}/workflow-designs/${enc(designId)}/wording`,
       (b) => parseDesign(obj(b, 'body')['design']),
       this.json({ subject, body }),
+    );
+  }
+  /** G6: one design (with what it changed, when it is a changed version). */
+  design(ws: string, designId: string): Promise<Result<WorkflowDesignView>> {
+    return this.call('GET', `/workspaces/${enc(ws)}/workflow-designs/${enc(designId)}`, (b) => parseDesign(obj(b, 'body')['design']));
+  }
+  /** G6: what can be changed in a plan design, field by field. */
+  designEditor(ws: string, designId: string): Promise<Result<DesignEditorView>> {
+    return this.call('GET', `/workspaces/${enc(ws)}/workflow-designs/${enc(designId)}/editor`, parseDesignEditor);
+  }
+  /** G6: a change in words or from the editor: a new design to review and approve, with what it changed. */
+  editDesign(
+    ws: string,
+    designId: string,
+    change: { readonly instruction: string } | { readonly changes: readonly DesignChange[] },
+  ): Promise<Result<WorkflowDesignView>> {
+    const timezone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+    return this.call(
+      'POST',
+      `/workspaces/${enc(ws)}/workflow-designs/${enc(designId)}/edits`,
+      (b) => parseDesign(obj(b, 'body')['design']),
+      this.json({ ...change, timezone }),
     );
   }
   planRun(ws: string, workflowId: string, runId: string): Promise<Result<PlanRunView>> {
