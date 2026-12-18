@@ -251,6 +251,7 @@ function Kind(props: { k: OrgDocumentKindView; owner: string | undefined }) {
         ({k.files} {k.files === 1 ? 'file' : 'files'})
       </span>
       <p className="muted small">
+        {k.toldBy === 'content' ? 'Told apart by what they say, not by their names. ' : ''}
         {k.shared
           ? 'Shared, not anyone’s own.'
           : k.belongsTo !== undefined && props.owner !== undefined

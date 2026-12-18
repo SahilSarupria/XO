@@ -1,0 +1,9 @@
+Item code,Item,Category,Qty,Unit price,Reorder level,Supplier,Website
+00410,Clay 5kg,Ceramics,40,320,10,Mitti Supplies,mitti.example
+00411,Glaze blue,Ceramics,12,540,4,Mitti Supplies,mitti.example
+00412,Glaze white,Ceramics,9,540,4,Mitti Supplies,mitti.example
+00413,Kiln shelf,Kiln,6,2100,2,Kilnworks,kilnworks.example
+00414,Brush set,Painting,25,450,8,Rangrez,rangrez.example
+00415,Canvas A3,Painting,60,90,20,Rangrez,rangrez.example
+00416,Easel,Painting,4,3200,1,Rangrez,rangrez.example
+00417,Apron,Studio,18,380,6,Rangrez,rangrez.example

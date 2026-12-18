@@ -381,11 +381,15 @@ Each item names the workstream that owns the fix. None is fixed by UW-0 except w
 - [K16] **What it reads.** It reads the workspace's lists and files only: no mailbox, calendar, chat or other system. Processes come
   from the business map (G-5), which reads the model; the organisation's read shows them, but approving a process does not yet teach
   the model a word the way approving a workflow does.
-- [K1] **Structure, not meaning.**
-  - A column's role comes from the shapes of its values. A few generic English header words also count (phone, status, amount,
-    price, total, fee and the like). A column of codes is told from a column of quantities only by its values.
-  - A kind of document is told by its top folder and the words its file names share, never by what its files say.
+- [K1] **Reading meaning.**
+  - A column's role comes from its values and its header together: the header's words are generic business English ("ID", "Qty",
+    "Notes", "Due date", "Paid?"); a header in another language, or a trade's own word for a column, counts only through its values.
+  - A kind of document is told by what its files say only where their names and folders say nothing, only from text had without
+    recognising an image (a text layer, or a scan OCR already read for a plan or a compilation), and only for documents written on a
+    form (labels and headings): letters and other prose stay where their names put them. Up to the latest 1,000 such files are read.
   - A folder is a kind only when it holds at least three files and there are fewer folders than a third of the files.
+  - Measured on a synthetic set written with K1 (`organisation-reading`: 46 of 46 columns and 4 of 4 kinds right, against 35 and 1
+    before K1, with no more questions). The acceptance, a blind set of 30 real workbooks, is not yet run.
 - [K18] Inside and outside parties are told by email domain against the members' own; with no member address, the organisation's own domain is inferred from where it lists its own people (staff lists, "assigned to", "owner" columns, a domain spread across lists), public mail services mark private individuals, and a list without addresses is told by its name (27 of 28 on the labelled set in `packages/understanding/test/parties.test.ts`). A list named for nobody in particular, with no addresses, stays unknown.
 - [K8] **Learning words.**
   - Approving a workflow teaches one word for the list it reads ("each …") and one phrase for the files it attaches

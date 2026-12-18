@@ -54,6 +54,15 @@ const seeded = () => {
       examples: ['P-01.pdf'],
       belongsTo: { entityTypeId: 'et_0000000000000001', columns: ['Pupil No'], recordsWithFile: 40, records: 42, from: 'derived' },
     },
+    {
+      id: 'dk_0000000000000002',
+      name: 'Quotation',
+      nameFrom: 'derived',
+      aliases: [],
+      files: 4,
+      examples: ['scan_001.pdf'],
+      toldBy: 'content',
+    },
   ];
   api.organisation.questions = [
     {
@@ -81,7 +90,7 @@ describe('How XO sees your business', () => {
     const api = seeded();
     const user = await open(api);
     expect(screen.getByLabelText('What XO sees')).toHaveTextContent(
-      '1 list of things your business keeps (1 not yet named), and 1 kind of document; 40 of 40 files are matched to whoever they belong to.',
+      '1 list of things your business keeps (1 not yet named), and 2 kinds of document; 40 of 44 files are matched to whoever they belong to.',
     );
     const things = screen.getByRole('list', { name: 'Things your business keeps' });
     expect(within(things).getByText('Sheet1 (not named yet)')).toBeInTheDocument();
@@ -92,6 +101,8 @@ describe('How XO sees your business', () => {
     ).toBeInTheDocument();
     const kinds = screen.getByRole('list', { name: 'Kinds of documents' });
     expect(within(kinds).getByText(/Each belongs to one of Sheet1, found by “Pupil No”: 40 of 42 have one/)).toBeInTheDocument();
+    // K1: a kind told apart by what its files say, not by their names
+    expect(within(kinds).getByLabelText('Documents: Quotation')).toHaveTextContent(/Told apart by what they say, not by their names/);
 
     const questions = screen.getByRole('list', { name: 'Questions about your business' });
     const first = within(questions).getAllByLabelText('A question about your business')[0]!;

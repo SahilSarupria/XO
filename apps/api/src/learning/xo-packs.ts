@@ -300,6 +300,40 @@ export const XO_ORGANISATION_ANSWERS_PACK: PackArtifact = makePackArtifact({
   },
 });
 
+/**
+ * K1 — the form a kind of document told by its content is written on (namespace `xo-org-forms`): the words its documents share,
+ * recorded beside what a person said about that kind, so the statement still finds the kind when new documents move its signature a
+ * little. Kept in a pack of its own so workspaces with `xo-org` installed take it without an upgrade.
+ */
+export const XO_ORGANISATION_FORMS_PACK: PackArtifact = makePackArtifact({
+  schema: PACK_SCHEMA,
+  packId: 'xo.organisation-forms',
+  namespace: 'xo-org-forms',
+  version: '1.0.0',
+  compatibility: { core: '1' },
+  dependencies: [],
+  publisher: { id: 'xo', name: 'XO' },
+  contributions: {
+    entityTypes: [],
+    relationshipTypes: [],
+    predicates: [
+      {
+        name: 'form',
+        description: 'the kind of document with this id is written on a form with these words',
+        schema: {
+          type: 'object',
+          additionalProperties: false,
+          required: ['documentKindId', 'content'],
+          properties: {
+            documentKindId: { type: 'string', pattern: '^dk_[0-9a-f]{16}$' },
+            content: { type: 'array', items: { type: 'string', minLength: 1, maxLength: 60 } },
+          },
+        },
+      },
+    ],
+  },
+});
+
 /** XO's own packs, installable by id (`POST /workspaces/:ws/knowledge/packs { "builtin": "<packId>" }`). */
 export const BUILTIN_PACKS: Readonly<Record<string, PackArtifact>> = {
   [XO_RUN_PACK.manifest.packId]: XO_RUN_PACK,
@@ -307,5 +341,6 @@ export const BUILTIN_PACKS: Readonly<Record<string, PackArtifact>> = {
   [XO_UNDERSTANDING_PACK.manifest.packId]: XO_UNDERSTANDING_PACK,
   [XO_ORGANISATION_PACK.manifest.packId]: XO_ORGANISATION_PACK,
   [XO_ORGANISATION_ANSWERS_PACK.manifest.packId]: XO_ORGANISATION_ANSWERS_PACK,
+  [XO_ORGANISATION_FORMS_PACK.manifest.packId]: XO_ORGANISATION_FORMS_PACK,
   [XO_POLICY_PACK.manifest.packId]: XO_POLICY_PACK,
 };

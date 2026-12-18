@@ -121,6 +121,19 @@ conversations. The same goal now builds different workflows in differently organ
   states is among the organisation's own people; `GET /organisation` shows the processes in those terms.
 - **Meaning.** Roles and kinds of documents come from structure, not meaning. A column of codes is told from a column of
   quantities only by its values. A kind of document is told only by its folder and name words, not by what its files say.
+  _Amended 19 Dec 2026 (K1):_ a column's role now comes from its values and its header together. The values decide what they can
+  (addresses, dates, phone numbers, percentages, a yes or no); the header, in words every business uses ("ID", "Qty", "Notes",
+  "Due date", "Paid?"), settles what values cannot (whole numbers that are codes or quantities, repeating words that are categories
+  or free text, words that name each row); a code's leading zeros mark it as one. When the two disagree the values win and the
+  column's `basis` says so; `headerSays` records what the header alone said. Files whose names and folders say nothing ("scan_…",
+  "IMG_…", a folder called "Documents", only their type) are read for what they say, without recognising an image (a text layer, or a
+  scan OCR already read for something else): documents on one form (sharing its labels and headings, whatever is filled in) become
+  a kind of their own (`toldBy: content`), named by the heading they carry and no other kind does. Up to the latest 1,000 such
+  files are read. What was said about a kind still applies when content takes it over (the kind that took most of its files), and
+  when its form drifts a little (the form's words are recorded beside the statement, in the `xo-org-forms` pack). Kinds told by
+  content ask whose they are no more often than their files were asked about before: the largest first, the next once one is
+  answered. Measured by the `organisation-reading` suite, now and as before K1; the acceptance is a blind set of 30 real workbooks
+  (`--set organisation-reading=<folder>`).
 - **Questions not answerable in Studio yet:** "no key" and "same things" are shown as text only.
 - **Capabilities.** What XO can act through (connections, destinations) is not part of the model yet. A capability registry for
   outside systems is the natural next workstream, and it would attach here.

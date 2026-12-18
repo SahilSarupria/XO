@@ -1,0 +1,108 @@
+{
+  "format": "xo-organisation-reading-set/1",
+  "id": "organisation-reading-synthetic",
+  "version": "1",
+  "provenance": "synthetic",
+  "labelledBy": "author of K1",
+  "labelledWith": "construction",
+  "asOf": "2026-06-15",
+  "description": "Six lists of a small arts studio, exported as their owners keep them, and fifteen documents a scanner named, labelled by what each column and document is. Written by the author of K1 alongside it: a measure of the method, not the acceptance (that needs a blind set of 30 real workbooks).",
+  "workbooks": [
+    {
+      "path": "lists/Book1.csv",
+      "columns": {
+        "Member Code": "identifier",
+        "Full Name": "name",
+        "Email": "email",
+        "Mobile": "phone",
+        "Joined on": "date",
+        "Plan": "category",
+        "Status": "status",
+        "Monthly Fee": "money",
+        "Notes": "text",
+        "Is active": "flag"
+      }
+    },
+    {
+      "path": "lists/export (3).csv",
+      "columns": {
+        "Booking No": "identifier",
+        "Member Code": ["reference", "identifier"],
+        "Session date": "date",
+        "Seats": "quantity",
+        "Paid?": "flag",
+        "Amount": "money",
+        "Remarks": "text"
+      }
+    },
+    {
+      "path": "lists/stock.csv",
+      "columns": {
+        "Item code": "identifier",
+        "Item": "name",
+        "Category": "category",
+        "Qty": "quantity",
+        "Unit price": "money",
+        "Reorder level": "quantity",
+        "Supplier": "category",
+        "Website": "url"
+      }
+    },
+    {
+      "path": "lists/staff.csv",
+      "columns": {
+        "Emp ID": "identifier",
+        "Name": "name",
+        "Work email": "email",
+        "Department": "category",
+        "Phone": "phone",
+        "Start date": "date",
+        "Salary": "money"
+      }
+    },
+    {
+      "path": "lists/visits.csv",
+      "columns": {
+        "Visit #": "identifier",
+        "Site pincode": "identifier",
+        "Visited by": ["category", "reference"],
+        "Duration hours": "quantity",
+        "Rating": "quantity",
+        "Outcome": "status",
+        "Feedback": "text"
+      }
+    },
+    {
+      "path": "lists/Sheet2.csv",
+      "columns": {
+        "Ref": "identifier",
+        "Customer": ["name", "reference"],
+        "Discount %": "percent",
+        "Total": "money",
+        "Due date": "date",
+        "Created by": ["category", "reference"],
+        "Comments": "text"
+      }
+    }
+  ],
+  "documents": {
+    "folder": "documents",
+    "kinds": {
+      "scan_001.txt": "quotation",
+      "scan_002.txt": "quotation",
+      "scan_003.txt": "quotation",
+      "scan_004.txt": "quotation",
+      "scan_011.txt": "delivery note",
+      "scan_012.txt": "delivery note",
+      "scan_013.txt": "delivery note",
+      "scan_014.txt": "delivery note",
+      "WhatsApp Image 2026-05-01.txt": "membership form",
+      "WhatsApp Image 2026-05-02.txt": "membership form",
+      "WhatsApp Image 2026-05-03.txt": "membership form",
+      "WhatsApp Image 2026-05-04.txt": "membership form",
+      "scan_021.txt": "letter",
+      "scan_022.txt": "letter",
+      "scan_023.txt": "letter"
+    }
+  }
+}

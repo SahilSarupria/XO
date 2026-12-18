@@ -28,8 +28,11 @@ export interface PlanFile {
 export interface PlanWorkspace {
   readonly datasets: readonly Dataset[];
   readonly files: readonly PlanFile[];
-  /** A file's text, for matching by what a file says when its name and folder do not settle it. */
-  readonly textOf?: (sourceId: string) => Promise<string | undefined>;
+  /**
+   * A file's text, for matching by what a file says when its name and folder do not settle it. `recognise: false` (K1): only text had
+   * without recognising an image (a text layer, or a scan already read).
+   */
+  readonly textOf?: (sourceId: string, opts?: { readonly recognise?: boolean }) => Promise<string | undefined>;
   /** ADR 0090: the people of the workspace a plan may alert; `me` is the person asking. */
   readonly members?: readonly PlanMember[];
   /** ADR 0090: places outside XO a plan may send records to (a webhook, a chat channel), named by a manager. */

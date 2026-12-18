@@ -29,7 +29,8 @@
     "@xo/document-fields": "0.1.0",
     "@xo/intelligence-eval": "0.1.0",
     "@xo/knowledge-base": "0.1.0",
-    "@xo/ledger": "0.1.0"
+    "@xo/ledger": "0.1.0",
+    "@xo/understanding": "0.1.0"
   },
   "devDependencies": {
     "tsx": "^4.16.0",

@@ -3,7 +3,7 @@
  * reads them) and every current file, with the folder it came from when that is known, and its text on demand.
  */
 import { join } from 'node:path';
-import { mayBeScanned, readScanned } from './scanned-text.js';
+import { cachedScanned, mayBeScanned, readScanned } from './scanned-text.js';
 import { dirname } from 'node:path/posix';
 import { groupDatasets, ORGANISATION_LIMITS, type PlanFile, type PlanWorkspace } from '@xo/understanding';
 import { documentInputOf } from '../document-fields/input.js';
@@ -64,8 +64,10 @@ export async function planWorkspace(
       };
     });
   const texts = new Map<string, Promise<string | undefined>>();
-  const textOf = (id: string): Promise<string | undefined> => {
-    let t = texts.get(id);
+  const textOf = (id: string, opts: { readonly recognise?: boolean } = {}): Promise<string | undefined> => {
+    const recognise = opts.recognise !== false;
+    const at = `${recognise ? 'r' : 't'}:${id}`;
+    let t = texts.get(at);
     if (t === undefined) {
       const r = current.find((x) => x.sourceId === id);
       t = (async () => {
@@ -79,19 +81,18 @@ export async function planWorkspace(
         } catch {
           text = undefined;
         }
-        // G2h: a scan or a photo has no text layer: the instance's OCR reads it (once; kept by content hash)
+        // G2h: a scan or a photo has no text layer: the instance's OCR reads it (once; kept by content hash). K1: without
+        // recognising, only what an earlier reading found
         if ((text === undefined || text.trim() === '') && mayBeScanned(r.extension)) {
-          const scanned = await readScanned(
-            join(dc.dataRootDir, w.workspaceId, 'document-text'),
-            { extension: r.extension, name: r.originalFilename },
-            bytes.value,
-            dc.extraction,
-          );
+          const cacheDir = join(dc.dataRootDir, w.workspaceId, 'document-text');
+          const scanned = recognise
+            ? await readScanned(cacheDir, { extension: r.extension, name: r.originalFilename }, bytes.value, dc.extraction)
+            : await cachedScanned(cacheDir, bytes.value);
           if (scanned !== undefined) return scanned.text;
         }
         return text;
       })();
-      texts.set(id, t);
+      texts.set(at, t);
     }
     return t;
   };

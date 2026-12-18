@@ -30,6 +30,7 @@ import {
   AnswerProblem,
   forgetStatement,
   guessListNames,
+  isFormRecord,
   rememberAnswer,
   workspaceOrganisation,
   type OrgAnswer,
@@ -137,7 +138,8 @@ export function registerOrganisationRoutes(
   const shown = (v: Awaited<ReturnType<typeof view>>) => ({
     organisation: v.model,
     said: describeOrganisation(v.model),
-    statements: v.statements,
+    // K1: a kind's recorded form is how XO finds it again, not something a person said
+    statements: v.statements.filter((s) => !isFormRecord(s.predicate)),
   });
 
   // ADR 0094: the organisation's own rules over what XO decides and does; they outrank every installed XO's

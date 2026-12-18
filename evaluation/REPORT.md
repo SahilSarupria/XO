@@ -7,7 +7,7 @@ Format xo-evaluation/1; Node 22.
 ## Verdict
 
 - Ratified thresholds failed: none.
-- Thresholds awaiting the owner's ratification: 43. A proposal is shown beside its measure and is never a gate (UAC-19).
+- Thresholds awaiting the owner's ratification: 46. A proposal is shown beside its measure and is never a gate (UAC-19).
 - First pilot with real data: **blocked** by R1, R2, R3, R4, R6, R8, R9, R10, R11, R12, R13, R15, R16, R17 (UAC-20).
 
 ## Proposing what kind of document a source is (`document-kinds`)
@@ -99,6 +99,28 @@ Evidence for UAC-17, UAC-19. Mode: deterministic.
 **Limits:**
 - Oracle mode: the answers come from a deterministic stand-in. Live-model evaluation (Q1) runs through `npm run eval -w @xo/intelligence-eval -- --mode live` and is not part of this report.
 - A synthetic organisation; no real customer corpus.
+
+## Reading what lists and documents mean (`organisation-reading`)
+
+Evidence for K1. Mode: deterministic.
+
+- Labelled set `organisation-reading-synthetic` v1: 61 cases, synthetic, sha256 `b84c225badcbe7a1…`. Six lists of a small arts studio, exported as their owners keep them, and fifteen documents a scanner named, labelled by what each column and document is. Written by the author of K1 alongside it: a measure of the method, not the acceptance (that needs a blind set of 30 real workbooks). (6 lists, 46 columns, 15 documents; labelled construction by author of K1)
+
+| Measure | Value | Threshold |
+| --- | --- | --- |
+| Columns given the right role | 100.0% (46/46) | ≥ 0.9 (proposed) |
+| Columns given the right role, as before K1 | 76.1% (35/46) |  |
+| Kinds of document told apart | 100.0% (4/4) | ≥ 0.8 (proposed) |
+| Kinds of document told apart, as before K1 | 25.0% (1/4) |  |
+| Questions asked beyond those asked before K1 | 0 | ≤ 0 (proposed) |
+
+**Notes:**
+- Questions: 5 now, 5 before K1.
+
+**Limits:**
+- The in-repo set is synthetic and was written by the author of K1 alongside it: it measures the method, not the acceptance.
+- The acceptance (register K1) is a blind set of 30 real workbooks, at least 90% of columns and 80% of kinds of document right, with no more questions than before K1.
+- Documents are read from text (.txt, .md, PDFs with a text layer); a photo or scan nobody has read counts as a document with no text.
 
 ## Finding protected values before a model request leaves (`pii-detection`)
 

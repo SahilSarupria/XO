@@ -29,6 +29,15 @@ export interface ScannedReading {
 export const mayBeScanned = (extension: string): boolean =>
   extension.toLowerCase() === '.pdf' || IMAGES[extension.toLowerCase()] !== undefined;
 
+/** K1: what an earlier reading found in this file (by its content hash), without reading it again; undefined if it was never read. */
+export async function cachedScanned(cacheDir: string, bytes: Uint8Array): Promise<ScannedReading | undefined> {
+  const sha = createHash('sha256').update(bytes).digest('hex');
+  const had = await readFile(join(cacheDir, `${sha}.json`), 'utf8')
+    .then((t) => JSON.parse(t) as ScannedReading)
+    .catch(() => undefined);
+  return had !== undefined && typeof had.text === 'string' ? had : undefined;
+}
+
 /**
  * The text of a scan or a photo, read by the instance's tiers, or undefined when there is nothing to read this way (the file has a
  * text layer, no tier is configured, or nothing could be read). Never throws.

@@ -391,6 +391,24 @@
       "min": 0.8,
       "status": "proposed",
       "rationale": "Toward the pilot's gate 4 (80% of exact cases closed with no person): the rules match at least 80% of labelled payment-to-reference pairs by themselves."
+    },
+    {
+      "measure": "organisation-reading/column-roles",
+      "min": 0.9,
+      "status": "proposed",
+      "rationale": "K1 (register): on a blind set of 30 real workbooks, at least 90% of columns get the right role. The in-repo set is synthetic and written with K1; ratify against the blind set."
+    },
+    {
+      "measure": "organisation-reading/kinds-told",
+      "min": 0.8,
+      "status": "proposed",
+      "rationale": "K1: at least 80% of kinds of document (of three or more documents) are told apart, where their names and folders do not tell them."
+    },
+    {
+      "measure": "organisation-reading/questions-added",
+      "max": 0,
+      "status": "proposed",
+      "rationale": "K1: reading meaning asks no more questions than XO asked before it."
     }
   ]
 }

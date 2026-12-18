@@ -28,6 +28,7 @@ export interface OrgThingView {
   /** Its columns, with the values a column takes when it has a few that repeat (a category). */
   readonly columns: readonly { readonly header: string; readonly role?: string; readonly values?: readonly string[] }[];
 }
+const TOLD_BY = ['folder', 'file-names', 'content', 'file-type'] as const;
 export interface OrgDocumentKindView {
   readonly id: string;
   readonly name: string;
@@ -35,6 +36,8 @@ export interface OrgDocumentKindView {
   readonly aliases: readonly { readonly word: string; readonly from: Provenance }[];
   readonly files: number;
   readonly examples: readonly string[];
+  /** K1: what tells these files apart: their folder, their names, what they say, or only their type. */
+  readonly toldBy?: 'folder' | 'file-names' | 'content' | 'file-type';
   readonly belongsTo?: {
     readonly thingId: string;
     readonly columns: readonly string[];
@@ -130,6 +133,7 @@ export function parseOrganisation(v: unknown): OrganisationView {
       aliases: aliasesOf(k['aliases'], `documentKinds[${i}].aliases`),
       files: num(k['files'], `documentKinds[${i}].files`),
       examples: strArr(k['examples'] ?? [], `documentKinds[${i}].examples`),
+      ...(TOLD_BY.includes(k['toldBy'] as never) ? { toldBy: k['toldBy'] as NonNullable<OrgDocumentKindView['toldBy']> } : {}),
       ...(bt !== undefined
         ? {
             belongsTo: {

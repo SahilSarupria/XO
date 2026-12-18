@@ -37,6 +37,8 @@ import {
   type PlanMember,
 } from './goal-plan.js';
 import { dateOrderOf, dayNumber } from './ledger-construct.js';
+import { contentSimilarity, kindsByContent, readContent, type ContentReading } from './content-kinds.js';
+import { headerSays, type HeaderReading } from './header-words.js';
 import { layoutSimilarity } from './layout.js';
 import { keyOf as comparedKey } from './relate.js';
 
@@ -106,6 +108,8 @@ export interface OrgAttribute {
   readonly refersTo?: { readonly entityTypeId: string; readonly header: string };
   /** Why XO reads the column so, in words. */
   readonly basis: string;
+  /** K1: what the header alone says the column is, when it says something every business shares ("ID", "Qty", "Notes"). */
+  readonly headerSays?: AttributeRole;
 }
 
 export interface OrgEntityType {
@@ -162,8 +166,18 @@ export interface OrgDocumentKind {
   readonly name: string;
   readonly nameFrom: Provenance;
   readonly aliases: readonly { readonly word: string; readonly from: Provenance }[];
-  /** How its files are told apart: the folder they are in, words their names share, their types. */
-  readonly signature: { readonly folder?: string; readonly words: readonly string[]; readonly extensions: readonly string[] };
+  /**
+   * How its files are told apart: the folder they are in, words their names share, their types; K1: or the words of the form they
+   * share (`content`), for files their names and folders do not tell apart.
+   */
+  readonly signature: {
+    readonly folder?: string;
+    readonly words: readonly string[];
+    readonly extensions: readonly string[];
+    readonly content?: readonly string[];
+  };
+  /** K1: what tells its files apart from the others: their folder, the words of their names, what they say, or only their type. */
+  readonly toldBy: 'folder' | 'file-names' | 'content' | 'file-type';
   readonly files: number;
   readonly sourceIds: readonly string[];
   /** Up to three file names, for people of the workspace to recognise the kind (never shown to a model). */
@@ -248,6 +262,8 @@ export interface DocumentKindKnowledge {
   readonly owner?: { readonly layout: readonly string[]; readonly columns: readonly string[] };
   /** They belong to no one in particular (shared documents). */
   readonly shared?: boolean;
+  /** K1: the words of the form, for a kind told by content: found again by them when its documents change the signature a little. */
+  readonly content?: readonly string[];
   readonly from: Exclude<Provenance, 'derived'>;
 }
 
@@ -260,7 +276,8 @@ export interface RelationshipKnowledge {
 export interface TermKnowledge {
   readonly word: string;
   readonly refersTo:
-    { readonly kind: 'entity-type'; readonly layout: readonly string[] } | { readonly kind: 'document-kind'; readonly id: string };
+    | { readonly kind: 'entity-type'; readonly layout: readonly string[] }
+    | { readonly kind: 'document-kind'; readonly id: string; readonly content?: readonly string[] };
   readonly from: 'learned' | 'confirmed';
 }
 
@@ -294,6 +311,13 @@ export interface OrganisationInput {
   readonly knowledge?: OrganisationKnowledge;
   /** Similarity at which a statement about a layout still applies to a list (default 0.8, as for remembered layouts). */
   readonly layoutThreshold?: number;
+  /**
+   * K1: a file's text where it can be had without recognising an image (a text layer, or a scan already read): kinds of document are
+   * told by it when names and folders do not tell them. Without it, kinds come from names and folders only.
+   */
+  readonly textOf?: (sourceId: string) => Promise<string | undefined>;
+  /** K1, for measuring only: read as XO read before K1 (roles from values, kinds from names and folders), to compare against. */
+  readonly structureOnly?: true;
 }
 
 // ---------------------------------------------------------------------------------------------------------------------------
@@ -319,14 +343,9 @@ export function isUninformativeName(name: string): boolean {
   return words.every((w) => BLAND.has(w.replace(/\d+$/, '')) || /^\d/.test(w) || w.length <= 2);
 }
 
-const PHONE_HEADER = /\b(?:phone|mobile|cell|tel|telephone|whatsapp|contact\s+(?:no|number))\b/i;
 const PHONE = /^\+?[\d\s().-]{7,22}$/;
 const URL = /^(?:https?:\/\/|www\.)\S+$/i;
-/** Generic business English for money; a domain's own words for an amount come in as headers, matched by shape. */
-const MONEY_HEADER =
-  /\b(?:amount|amt|price|cost|costs|total|fee|fees|balance|value|paid|due|revenue|salary|wage|wages|charge|charges|budget|spend|payment|payments|income|expense|expenses|outstanding|owed|net|gross|tax|refund|deposit|rent)\b/i;
 const CURRENCY = /^\s*(?:[$€£¥₹]|rs\.?|inr|usd|eur|gbp|aud|cad|sgd|aed)\s*\d|\d\s*(?:[$€£¥₹]|inr|usd|eur|gbp)\s*$/i;
-const STATUS_HEADER = /\b(?:status|state|stage|phase|progress|outcome|result)\b/i;
 const FLAG_VALUES = new Set(['yes', 'no', 'y', 'n', 'true', 'false', '1', '0', 'x', 'done', 'pending', 'active', 'inactive', 'on', 'off']);
 const PUBLIC_MAIL = new Set([
   'gmail.com',
@@ -385,56 +404,141 @@ interface Classified {
   readonly values: readonly string[];
 }
 
-/** What a column is, from its values' shapes and, for a few generic roles, its header. */
-function classify(d: Dataset, f: ColumnFact, records: number, asOf: string): Classified {
+const ROLE_WORDS: Readonly<Record<AttributeRole, string>> = {
+  identifier: 'a code',
+  name: 'a name',
+  email: 'an email address',
+  phone: 'a phone number',
+  url: 'a web address',
+  money: 'an amount of money',
+  quantity: 'a quantity',
+  percent: 'a percentage',
+  date: 'a date',
+  status: 'a state',
+  category: 'a category',
+  flag: 'a yes or no',
+  reference: 'a reference',
+  text: 'free text',
+};
+/** Roles a header and the values may name differently and still agree. */
+const AGREES: Partial<Record<AttributeRole, readonly AttributeRole[]>> = {
+  identifier: ['reference'],
+  status: ['category', 'flag'],
+  category: ['status', 'name'],
+  flag: ['status', 'category'],
+  money: ['quantity'],
+  quantity: ['money'],
+  name: ['text'],
+  text: ['name'],
+};
+const DOMAIN_LIKE = /^(?:[a-z0-9-]+\.)+[a-z]{2,}(?:\/\S*)?$/i;
+
+/** What XO read from a header before K1, kept only to measure K1 against: phone numbers, money and states, nothing else. */
+function headerBeforeK1(header: string): HeaderReading | undefined {
+  if (/\b(?:phone|mobile|cell|tel|telephone|whatsapp|contact\s+(?:no|number))\b/i.test(header)) return { role: 'phone', word: '' };
+  if (
+    /\b(?:amount|amt|price|cost|costs|total|fee|fees|balance|value|paid|due|revenue|salary|wage|wages|charge|charges|budget|spend|payment|payments|income|expense|expenses|outstanding|owed|net|gross|tax|refund|deposit|rent)\b/i.test(
+      header,
+    )
+  )
+    return { role: 'money', word: '' };
+  if (/\b(?:status|state|stage|phase|progress|outcome|result)\b/i.test(header)) return { role: 'status', word: '' };
+  return undefined;
+}
+
+/**
+ * K1 — what a column is, from its values and its header together. The values' shapes decide what they can decide (addresses, dates,
+ * phone numbers, percentages, a yes or no); the header settles what values alone cannot (whole numbers that are codes or quantities, a
+ * few repeating words that are categories or free text, words that name each row). When the two disagree the values win, and the
+ * basis says so.
+ */
+function classify(d: Dataset, f: ColumnFact, records: number, asOf: string, structureOnly = false): Classified {
   const vals = filledValues(d, f);
   const n = Math.max(1, vals.length);
   const share = (p: (v: string) => boolean) => vals.filter(p).length / n;
-  const base = { header: f.header, filled: r2(f.filled), distinct: r2(f.distinct) };
-  const out = (role: AttributeRole, basis: string, extra: Partial<OrgAttribute> = {}): Classified => ({
-    attribute: { ...base, role, basis, ...extra },
-    fact: f,
-    values: vals,
-  });
-  if (vals.length === 0) return out('text', 'no values yet');
+  const hs: HeaderReading | undefined = structureOnly ? headerBeforeK1(f.header) : headerSays(f.header);
+  const said = hs?.role;
+  const base = {
+    header: f.header,
+    filled: r2(f.filled),
+    distinct: r2(f.distinct),
+    ...(said !== undefined && !structureOnly ? { headerSays: said } : {}),
+  };
+  const out = (role: AttributeRole, basis: string, extra: Partial<OrgAttribute> = {}): Classified => {
+    const disagrees = said !== undefined && said !== role && !(AGREES[said] ?? []).includes(role);
+    const why = disagrees ? `${basis}; its header (“${f.header}”) suggests ${ROLE_WORDS[said]}, but its values do not` : basis;
+    return { attribute: { ...base, role, basis: why, ...extra }, fact: f, values: vals };
+  };
+  const byHeader = `its header (“${f.header}”) says`;
+  if (vals.length === 0)
+    return out(said ?? 'text', said !== undefined ? `no values yet; ${byHeader} it is ${ROLE_WORDS[said]}` : 'no values yet');
   if (f.email >= 0.5) return out('email', `${Math.round(f.email * 100)}% of its values are email addresses`);
+  if (said === 'email' && f.email >= 0.3)
+    return out('email', `${Math.round(f.email * 100)}% of its values are email addresses and ${byHeader} it is one`);
   if (share((v) => URL.test(v)) >= 0.6) return out('url', 'its values are web addresses');
-  if (f.date >= 0.6) {
+  if (said === 'url' && share((v) => URL.test(v) || DOMAIN_LIKE.test(v)) >= 0.6)
+    return out('url', `its values are site names and ${byHeader} it is a web address`);
+  if (f.date >= 0.6 || (said === 'date' && f.date >= 0.3)) {
     const timing = timingOf(vals, asOf);
-    return out('date', `${Math.round(f.date * 100)}% of its values are dates`, timing !== undefined ? { timing } : {});
+    return out(
+      'date',
+      f.date >= 0.6
+        ? `${Math.round(f.date * 100)}% of its values are dates`
+        : `${Math.round(f.date * 100)}% of its values are dates and ${byHeader} it is one`,
+      timing !== undefined ? { timing } : {},
+    );
   }
   const phoneShaped = share((v) => PHONE.test(v) && v.replace(/\D/g, '').length >= 7 && /[\s()+.-]/.test(v));
-  if (PHONE_HEADER.test(f.header) && share((v) => v.replace(/\D/g, '').length >= 7) >= 0.6)
+  if (said === 'phone' && share((v) => v.replace(/\D/g, '').length >= 7) >= 0.6)
     return out('phone', 'its header says it is a phone number and its values are long runs of digits');
   if (phoneShaped >= 0.6) return out('phone', 'its values are written like phone numbers');
   if (f.dominant === 'percent') return out('percent', 'its values are percentages');
   const counts = distinctCounts(vals);
   const values = [...counts.keys()];
+  const statesOf = () =>
+    [...counts]
+      .map(([value, rows]) => ({ value: vals.find((v) => v.toLowerCase() === value) ?? value, rows }))
+      .sort((a, b) => b.rows - a.rows);
   if (counts.size <= 2 && values.every((v) => FLAG_VALUES.has(v)) && vals.length >= 2) {
     const states = [...counts].map(([value, rows]) => ({ value, rows })).sort((a, b) => b.rows - a.rows);
     return out('flag', 'it holds a yes or no', { states });
   }
+  if (said === 'flag' && counts.size <= 3 && vals.length >= 2 && f.number < 0.6)
+    return out('flag', `${counts.size} values and ${byHeader} it is a yes or no`, { states: statesOf() });
   if (f.number >= 0.6) {
-    const money = share((v) => CURRENCY.test(v)) >= 0.2 || MONEY_HEADER.test(f.header);
+    const money = share((v) => CURRENCY.test(v)) >= 0.2 || said === 'money';
     const integers = vals.every((v) => Number.isInteger(numberIn(v) ?? 0.5));
+    if (said === 'percent' && vals.every((v) => (numberIn(v) ?? -1) >= 0 && (numberIn(v) ?? 101) <= 100))
+      return out('percent', `its values are numbers from 0 to 100 and ${byHeader} they are percentages`);
+    // a code keeps its leading zeros ("00417", "040"); an amount or a count never has them
+    if (!money && !structureOnly && share((v) => /^0\d/.test(v.trim())) >= 0.2)
+      return out('identifier', 'its values keep leading zeros, as codes do');
+    if (!money && said === 'identifier' && integers)
+      return out('identifier', `its values are whole numbers and ${byHeader} they are codes`);
+    if (!money && said === 'quantity') return out('quantity', `its values are numbers and ${byHeader} it counts or measures`);
     // a run of unique whole numbers is a numbering, not a quantity
     if (!money && integers && f.distinct >= 0.95 && f.filled >= 0.9 && records >= 5)
       return out('identifier', 'every value is a different whole number');
     return money
-      ? out('money', CURRENCY.test(vals[0] ?? '') ? 'its values carry a currency' : 'its values are amounts and its header names money')
+      ? out('money', CURRENCY.test(vals[0] ?? '') ? 'its values carry a currency' : `its values are amounts and ${byHeader} it is money`)
       : out('quantity', 'its values are numbers');
   }
-  // a column whose few values repeat across many rows sorts the rows: a status or a category
+  // free text whose few values happen to repeat ("ok", "call back") is still free text when its header says so
   const repeats = counts.size <= 12 && counts.size < vals.length && vals.length >= Math.max(4, counts.size * 2);
+  if (repeats && said === 'text') return out('text', `${byHeader} it is free text, though a few of its values repeat`);
+  // a column whose few values repeat across many rows sorts the rows: a status or a category
   if (repeats && f.dominant !== 'identifier') {
-    const states = [...counts]
-      .map(([value, rows]) => ({ value: vals.find((v) => v.toLowerCase() === value) ?? value, rows }))
-      .sort((a, b) => b.rows - a.rows);
-    return STATUS_HEADER.test(f.header)
-      ? out('status', `${counts.size} values repeat across the rows and its header says it is a state`, { states })
-      : out('category', `${counts.size} values repeat across the rows`, { states });
+    const states = statesOf();
+    return said === 'status'
+      ? out('status', `${counts.size} values repeat across the rows and ${byHeader} it is a state`, { states })
+      : said === 'category'
+        ? out('category', `${counts.size} values repeat across the rows and ${byHeader} it sorts them`, { states })
+        : out('category', `${counts.size} values repeat across the rows`, { states });
   }
   if ((f.dominant === 'identifier' || f.dominant === 'code') && f.distinct >= 0.5) return out('identifier', 'its values are codes');
+  if (said === 'identifier' && f.distinct >= 0.9 && vals.every((v) => !/\s/.test(v)))
+    return out('identifier', `its values differ on every row and ${byHeader} they are codes`);
+  if (said === 'name' && f.distinct >= 0.5) return out('name', `its values are words and ${byHeader} they name each row`);
   return out('text', 'its values are words');
 }
 
@@ -593,7 +697,42 @@ const fileWords = (f: PlanFile): FileWords => {
  * fewer folders than files a third over (folders named per record are owners, not kinds). Within it (or among unfiled files),
  * the words three or more files share, and that not every file shares, tell kinds apart; what is left is grouped by file type.
  */
-function documentKindsOf(files: readonly PlanFile[]): { signature: OrgDocumentKind['signature']; files: PlanFile[] }[] {
+interface FileGroup {
+  readonly signature: OrgDocumentKind['signature'];
+  readonly files: PlanFile[];
+  readonly toldBy: OrgDocumentKind['toldBy'];
+  /** K1, a kind told by content: the heading or label its documents carry. */
+  readonly title?: string;
+  /** K1: the id of the kind whose files this took over (so what was said about it still applies). */
+  readonly succeeds?: string;
+  /** K1: what is left of a kind some of whose files went to kinds told by content. */
+  readonly remainder?: true;
+}
+
+/**
+ * K1: kinds told by content ask about their files no more often than those files were asked about before they were told apart: one
+ * question for each kind they came from that held three or more files. The largest kinds are asked first; the next is asked once one
+ * is answered.
+ */
+interface ContentSplit {
+  readonly groups: FileGroup[];
+  readonly budget: number;
+}
+
+/** K1: words in file and folder names that say only how a file was made or kept ("scan", "IMG", "WhatsApp Image", "Documents"). */
+const BLAND_FILE = new Set(
+  'scan scanned scans img image images photo photos pic pics picture pictures doc docs document documents file files page pages copy screenshot screen shot whatsapp dsc pxl cam camscanner untitled attachment attachments upload uploads uploaded download downloads export exported print printout new misc miscellaneous other others inbox desktop folder general received sent mobile phone camera'.split(
+    ' ',
+  ),
+);
+const blandWords = (ws: readonly string[]) => ws.every((w) => BLAND_FILE.has(w) || BLAND.has(w) || w.length <= 2);
+/** Whether a group's files are told apart only by their type, or by names and folders that say nothing (K1: what they say may). */
+const untold = (g: FileGroup): boolean =>
+  g.toldBy === 'file-type' ||
+  (g.toldBy === 'folder' && (isUninformativeName(g.signature.folder!) || blandWords(tokens(g.signature.folder!)))) ||
+  (g.toldBy === 'file-names' && blandWords(g.signature.words));
+
+function documentKindsOf(files: readonly PlanFile[]): FileGroup[] {
   const views = files.map(fileWords);
   const tops = new Map<string, number>();
   for (const v of views) if (v.top !== undefined) tops.set(v.top, (tops.get(v.top) ?? 0) + 1);
@@ -649,13 +788,89 @@ function documentKindsOf(files: readonly PlanFile[]): { signature: OrgDocumentKi
   return out.map((g) => ({
     signature: { ...g.signature, extensions: [...new Set(g.files.map((f) => f.extension.toLowerCase()))].sort() },
     files: g.files,
+    toldBy: g.signature.folder !== undefined ? 'folder' : g.signature.words.length > 0 ? 'file-names' : 'file-type',
   }));
 }
 
+/**
+ * K1 — the files names and folders do not tell apart, told apart by what they say. Their text (where it is had without recognising an
+ * image) is read for the form it is written on; documents on one form become a kind of their own, named by the heading they carry.
+ * Files that fit no such kind stay where their names put them. A kind whose every file went to kinds told by content is succeeded
+ * by the largest of them, so what was said about it still applies.
+ */
+async function withContentKinds(
+  groups: readonly FileGroup[],
+  textOf: (sourceId: string) => Promise<string | undefined>,
+): Promise<ContentSplit> {
+  const pool = groups
+    .filter(untold)
+    .flatMap((g) => g.files)
+    .sort((a, b) => (b.receivedAt ?? '').localeCompare(a.receivedAt ?? '') || a.sourceId.localeCompare(b.sourceId))
+    .slice(0, ORGANISATION_LIMITS.filesForContent);
+  if (pool.length < 3) return { groups: [...groups], budget: 0 };
+  const readings: ContentReading[] = [];
+  let next = 0;
+  const worker = async (): Promise<void> => {
+    while (next < pool.length) {
+      const f = pool[next++]!;
+      const text = await textOf(f.sourceId).catch(() => undefined);
+      const r = text !== undefined ? readContent(f.sourceId, text) : undefined;
+      if (r !== undefined) readings.push(r);
+    }
+  };
+  await Promise.all(Array.from({ length: Math.min(8, pool.length) }, worker));
+  const found = kindsByContent(readings);
+  if (found.length === 0) return { groups: [...groups], budget: 0 };
+  const kindOf = new Map<string, number>();
+  for (const [i, k] of found.entries()) for (const id of k.sourceIds) kindOf.set(id, i);
+  const byId = new Map(pool.map((f) => [f.sourceId, f]));
+  const out: FileGroup[] = [];
+  const vanished: { id: string; files: readonly PlanFile[] }[] = [];
+  let budget = 0;
+  for (const g of groups) {
+    const left = g.files.filter((f) => !kindOf.has(f.sourceId));
+    if (left.length < g.files.length && g.files.length >= 3) budget++;
+    if (left.length === g.files.length) out.push(g);
+    else if (left.length > 0)
+      out.push({
+        ...g,
+        files: left,
+        signature: { ...g.signature, extensions: [...new Set(left.map((f) => f.extension.toLowerCase()))].sort() },
+        remainder: true,
+      });
+    else vanished.push({ id: documentKindId(g.signature), files: g.files });
+  }
+  const made = found.map((k) => {
+    const files = k.sourceIds.map((id) => byId.get(id)!);
+    return {
+      signature: { words: [], extensions: [...new Set(files.map((f) => f.extension.toLowerCase()))].sort(), content: k.content },
+      files,
+      toldBy: 'content' as const,
+      ...(k.title !== undefined ? { title: k.title } : k.label !== undefined ? { title: `Documents with “${k.label}”` } : {}),
+    };
+  });
+  // the kind a vanished kind's files mostly went to carries on what was said about it
+  const successors = new Map<number, string>();
+  for (const v of vanished) {
+    const n = new Map<number, number>();
+    for (const f of v.files) n.set(kindOf.get(f.sourceId)!, (n.get(kindOf.get(f.sourceId)!) ?? 0) + 1);
+    const [best, count] = [...n].sort((a, b) => b[1] - a[1] || a[0] - b[0])[0]!;
+    if (count * 2 >= v.files.length && !successors.has(best)) successors.set(best, v.id);
+  }
+  return { groups: [...out, ...made.map((m, i) => (successors.has(i) ? { ...m, succeeds: successors.get(i)! } : m))], budget };
+}
+
 const documentKindId = (s: OrgDocumentKind['signature']) =>
-  `dk_${sha(JSON.stringify([s.folder ?? '', [...s.words].sort(), s.folder !== undefined ? [] : [...s.extensions].sort()])).slice(0, 16)}`;
+  s.content !== undefined
+    ? `dk_${sha(JSON.stringify(['content', [...s.content].sort()])).slice(0, 16)}`
+    : `dk_${sha(JSON.stringify([s.folder ?? '', [...s.words].sort(), s.folder !== undefined ? [] : [...s.extensions].sort()])).slice(0, 16)}`;
 
 const kindName = (s: OrgDocumentKind['signature']): string => {
+  if (s.content !== undefined)
+    return `Documents about ${s.content
+      .slice(0, 2)
+      .map((w) => `“${w}”`)
+      .join(' and ')}`;
   if (s.folder !== undefined) return s.folder;
   if (s.words.length > 0) return s.words.join(' ');
   const t = s.extensions.map((e) => e.replace(/^\./, '').toUpperCase()).join(', ');
@@ -679,9 +894,10 @@ function arrivalOf(files: readonly PlanFile[]): OrgDocumentKind['arrival'] {
 
 /**
  * K17: bounds that only keep a pathological workspace from exhausting memory; a real business stays far inside them. Lists, the
- * records owners are measured on and the files of a kind are all read in full up to them.
+ * records owners are measured on and the files of a kind are all read in full up to them. K1: of the files their names and folders do
+ * not tell apart, the latest 1,000 are read for what they say.
  */
-export const ORGANISATION_LIMITS = { lists: 500, recordsForOwners: 200_000, filesForOwners: 200_000 } as const;
+export const ORGANISATION_LIMITS = { lists: 500, recordsForOwners: 200_000, filesForOwners: 200_000, filesForContent: 1_000 } as const;
 const MAX_ENTITY_TYPES = ORGANISATION_LIMITS.lists;
 const MAX_FILES_FOR_OWNERS = ORGANISATION_LIMITS.filesForOwners;
 const MAX_RECORDS_FOR_OWNERS = ORGANISATION_LIMITS.recordsForOwners;
@@ -708,7 +924,7 @@ export async function deriveOrganisation(input: OrganisationInput): Promise<Orga
   for (const d of input.datasets.slice(0, MAX_ENTITY_TYPES)) {
     const facts = columnFacts(d);
     const records = recordsOf(d).length;
-    const cs = facts.map((f) => classify(d, f, records, input.asOf));
+    const cs = facts.map((f) => classify(d, f, records, input.asOf, input.structureOnly === true));
     const labelHeader = labelColumn(facts);
     const named = cs.map((c) =>
       c.attribute.header === labelHeader && (c.attribute.role === 'text' || c.attribute.role === 'category') && c.fact.distinct >= 0.3
@@ -725,7 +941,10 @@ export async function deriveOrganisation(input: OrganisationInput): Promise<Orga
     const keyNamed =
       keySaid !== undefined && keySaid.column !== null ? named.find((c) => c.attribute.header === keySaid.column) : undefined;
     const key = keySaid === undefined ? found : keySaid.column === null ? undefined : (keyNamed ?? found);
-    const label = named.find((c) => c.attribute.role === 'name')?.attribute.header;
+    // the column records are named by; K1: otherwise the first whose header says it names them
+    const label = (
+      named.find((c) => c.attribute.role === 'name' && c.attribute.header === labelHeader) ?? named.find((c) => c.attribute.role === 'name')
+    )?.attribute.header;
     const email = [...named]
       .filter((c) => c.attribute.role === 'email')
       .sort((a, b) => b.fact.email - a.fact.email || b.fact.filled - a.fact.filled)[0];
@@ -927,16 +1146,29 @@ export async function deriveOrganisation(input: OrganisationInput): Promise<Orga
   const docFiles = input.files.filter((f) => !listIds.has(f.sourceId) && f.extension.toLowerCase() !== '.eml');
   const kinds: OrgDocumentKind[] = [];
   const rowsOf = new Map(input.datasets.map((d) => [d.id, recordsOf(d).slice(0, MAX_RECORDS_FOR_OWNERS)]));
-  for (const g of documentKindsOf(docFiles)) {
+  const byName = documentKindsOf(docFiles);
+  const split: ContentSplit =
+    input.textOf !== undefined && input.structureOnly !== true
+      ? await withContentKinds(byName, input.textOf)
+      : { groups: byName, budget: 0 };
+  const groups = split.groups;
+  const remainders = new Set(groups.filter((g) => g.remainder === true).map((g) => documentKindId(g.signature)));
+  for (const g of groups) {
     const id = documentKindId(g.signature);
+    // what was said about this kind: by its id, by the id of the kind it took over (K1), or by the words of its form (K1)
+    const sameKind = (kid: string, content: readonly string[] | undefined) =>
+      kid === id ||
+      (g.succeeds !== undefined && kid === g.succeeds) ||
+      (g.signature.content !== undefined && content !== undefined && contentSimilarity(g.signature.content, content) >= 0.6);
     const statements = (knowledge.documentKinds ?? [])
-      .filter((k) => k.documentKindId === id)
+      .filter((k) => sameKind(k.documentKindId, k.content))
       .sort((a, b) => STRENGTH[b.from] - STRENGTH[a.from]);
     const strongestName = statements.find((k) => k.name !== undefined && k.name.trim() !== '');
     let aliases: { word: string; from: Provenance }[] = [];
     for (const k of [...statements].reverse()) aliases = mergeAliases(aliases, k.aliases ?? [], k.from);
     for (const t of knowledge.terms ?? [])
-      if (t.refersTo.kind === 'document-kind' && t.refersTo.id === id) aliases = mergeAliases(aliases, [t.word], t.from);
+      if (t.refersTo.kind === 'document-kind' && sameKind(t.refersTo.id, t.refersTo.content))
+        aliases = mergeAliases(aliases, [t.word], t.from);
     const shared = statements.find((k) => k.shared !== undefined)?.shared === true;
     const ownerSaid = statements.find((k) => k.owner !== undefined);
     let belongsTo: OrgDocumentKind['belongsTo'];
@@ -975,13 +1207,14 @@ export async function deriveOrganisation(input: OrganisationInput): Promise<Orga
         };
       }
     }
-    const name = strongestName?.name?.trim() ?? kindName(g.signature);
+    const name = strongestName?.name?.trim() ?? g.title ?? kindName(g.signature);
     kinds.push({
       id,
       name,
       nameFrom: strongestName?.from ?? 'derived',
       aliases: aliases.filter((a) => a.word !== name.toLowerCase()),
       signature: g.signature,
+      toldBy: g.toldBy,
       files: g.files.length,
       sourceIds: g.files.map((f) => f.sourceId),
       examples: g.files.slice(0, 3).map((f) => f.name),
@@ -1056,8 +1289,16 @@ export async function deriveOrganisation(input: OrganisationInput): Promise<Orga
         weight: e.records / 2,
       });
   }
+  // K1: what is left of a kind split by content asks as before; the kinds told by content share what remains of its question
+  const asks = (k: OrgDocumentKind) =>
+    k.shared !== true && ((k.belongsTo === undefined && k.files >= 3) || (k.belongsTo !== undefined && k.belongsTo.from === 'derived'));
+  let contentQuestions = Math.max(0, split.budget - kinds.filter((k) => remainders.has(k.id) && asks(k)).length);
   for (const k of kinds) {
     if (k.shared === true) continue;
+    if (k.toldBy === 'content' && asks(k)) {
+      if (contentQuestions === 0) continue;
+      contentQuestions--;
+    }
     if (k.belongsTo === undefined && k.files >= 3)
       ask({
         kind: 'whose-documents',
@@ -1367,7 +1608,7 @@ export function describeOrganisation(model: OrganisationModel): string[] {
       k.belongsTo !== undefined
         ? `, ${k.belongsTo.recordsWithFile} of ${k.belongsTo.records} ${nameOf(k.belongsTo.entityTypeId)} have their own`
         : '';
-    out.push(`${k.files} files in “${k.name}”${owner}`);
+    out.push(`${k.files} files in “${k.name}”${k.toldBy === 'content' ? ' (told by what they say)' : ''}${owner}`);
   }
   return out;
 }
@@ -1389,6 +1630,8 @@ export interface GoalTerms {
   readonly documentKind?: {
     readonly documentKindId: string;
     readonly name: string;
+    /** K1: the words of the form, for a kind told by content. */
+    readonly content?: readonly string[];
     readonly word?: string;
     readonly known?: Provenance;
   };
@@ -1474,6 +1717,7 @@ export function goalTerms(
           documentKind: {
             documentKindId: kind.id,
             name: kind.name,
+            ...(kind.signature.content !== undefined ? { content: kind.signature.content } : {}),
             ...(thingWord !== undefined ? { word: thingWord } : {}),
             ...(thingWord !== undefined && wordsOfGoal(thingWord).every((w) => knownAs(w, kind.id) !== undefined)
               ? { known: knownAs(wordsOfGoal(thingWord)[0]!, kind.id)! }

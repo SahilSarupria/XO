@@ -17,11 +17,12 @@
  * it as a question to confirm.
  */
 import { createHash } from 'node:crypto';
-import { mkdir, readFile, rename, writeFile } from 'node:fs/promises';
+import { mkdir, readdir, readFile, rename, writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import { defineResponseSchema, defineTemplate } from '@xo/ai-core';
 import { idOf, type ChangeOperation, type ClaimRecord } from '@xo/knowledge-base';
 import {
+  contentSimilarity,
   deriveOrganisation,
   layoutSimilarity,
   type GoalTerms,
@@ -34,7 +35,7 @@ import { governedText } from '../chat/governed.js';
 import type { ProviderFactory } from '../chat/model-provider.js';
 import { planWorkspace, currentSources } from '../goals/workspace-view.js';
 import { executableClaims } from '../learning/learned-corrections.js';
-import { XO_ORGANISATION_ANSWERS_PACK, XO_ORGANISATION_PACK } from '../learning/xo-packs.js';
+import { XO_ORGANISATION_ANSWERS_PACK, XO_ORGANISATION_FORMS_PACK, XO_ORGANISATION_PACK } from '../learning/xo-packs.js';
 import { workspaceKnowledgeBase } from '../routes/knowledge-routes.js';
 import { workspaceStateStore, type WorkspaceDataConfig } from '../workspace/workspace-context.js';
 import type { WorkspaceRecord } from '../workspace/workspace.js';
@@ -47,9 +48,17 @@ export const ORG = {
   // K3: answers to "which column tells the rows apart" and "are these the same things"
   key: 'xo-org-answers:key',
   sameThings: 'xo-org-answers:same-things',
+  form: 'xo-org-forms:form',
 } as const;
 /** The pack that owns a predicate, installed before the first statement of it. */
-const packFor = (predicate: string) => (predicate.startsWith('xo-org-answers:') ? XO_ORGANISATION_ANSWERS_PACK : XO_ORGANISATION_PACK);
+const packFor = (predicate: string) =>
+  predicate.startsWith('xo-org-answers:')
+    ? XO_ORGANISATION_ANSWERS_PACK
+    : predicate.startsWith('xo-org-forms:')
+      ? XO_ORGANISATION_FORMS_PACK
+      : XO_ORGANISATION_PACK;
+/** K1: a form record is how XO finds a kind again, not something a person said; it is not listed among what they said. */
+export const isFormRecord = (predicate: string): boolean => predicate.startsWith('xo-org-forms:');
 const ensurePacks = async (kb: Awaited<ReturnType<typeof workspaceKnowledgeBase>>, actor: Actor, predicates: Iterable<string>) => {
   // xo-org first: the organisation's statements are read only once it is installed
   for (const pack of new Set([XO_ORGANISATION_PACK, ...[...predicates].map(packFor)]))
@@ -80,7 +89,13 @@ const strings = (v: unknown): string[] => (Array.isArray(v) ? v.filter((x): x is
 export async function organisationStatements(w: WorkspaceRecord, dataConfig: WorkspaceDataConfig): Promise<OrgStatement[]> {
   const kb = await workspaceKnowledgeBase(w, dataConfig);
   if ((await kb.packs()).get(XO_ORGANISATION_PACK.manifest.namespace) === undefined) return [];
-  return (await executableClaims(w, dataConfig, (c) => c.predicate.startsWith('xo-org:') || c.predicate.startsWith('xo-org-answers:')))
+  return (
+    await executableClaims(
+      w,
+      dataConfig,
+      (c) => c.predicate.startsWith('xo-org:') || c.predicate.startsWith('xo-org-answers:') || c.predicate.startsWith('xo-org-forms:'),
+    )
+  )
     .map((c) => ({
       claimId: c.id,
       subject: 'literal' in c.subject ? c.subject.literal : c.subject.entityId,
@@ -96,6 +111,11 @@ export async function organisationStatements(w: WorkspaceRecord, dataConfig: Wor
 /** The statements and guesses as the derivation reads them. */
 export function knowledgeOf(statements: readonly OrgStatement[], guesses: Guesses): OrganisationKnowledge {
   const how = (v: Readonly<Record<string, unknown>>) => (v['how'] === 'learned' ? 'learned' : 'confirmed') as 'learned' | 'confirmed';
+  // K1: the form each kind told by content is written on, so what was said about it finds it again
+  const forms = new Map<unknown, string[]>();
+  for (const s of [...statements].reverse())
+    if (s.predicate === ORG.form && typeof s.value['documentKindId'] === 'string')
+      forms.set(s.value['documentKindId'], strings(s.value['content']));
   const entityTypes: NonNullable<OrganisationKnowledge['entityTypes']>[number][] = [];
   const documentKinds: NonNullable<OrganisationKnowledge['documentKinds']>[number][] = [];
   const relationships: NonNullable<OrganisationKnowledge['relationships']>[number][] = [];
@@ -127,6 +147,7 @@ export function knowledgeOf(statements: readonly OrgStatement[], guesses: Guesse
         aliases: strings(v['aliases']),
         ...(owner !== undefined ? { owner: { layout: strings(owner.keys), columns: strings(owner.columns) } } : {}),
         ...(typeof v['shared'] === 'boolean' ? { shared: v['shared'] } : {}),
+        ...(forms.has(v['documentKindId']) ? { content: forms.get(v['documentKindId'])! } : {}),
         from: how(v),
       });
     } else if (s.predicate === ORG.relationship && typeof v['relationshipId'] === 'string') {
@@ -134,7 +155,15 @@ export function knowledgeOf(statements: readonly OrgStatement[], guesses: Guesse
         relationships.push({ relationshipId: v['relationshipId'], status: v['status'] });
     } else if (s.predicate === ORG.term && typeof v['word'] === 'string') {
       if (typeof v['documentKindId'] === 'string')
-        terms.push({ word: v['word'], refersTo: { kind: 'document-kind', id: v['documentKindId'] }, from: how(v) });
+        terms.push({
+          word: v['word'],
+          refersTo: {
+            kind: 'document-kind',
+            id: v['documentKindId'],
+            ...(forms.has(v['documentKindId']) ? { content: forms.get(v['documentKindId'])! } : {}),
+          },
+          from: how(v),
+        });
       else if (Array.isArray(v['keys']))
         terms.push({ word: v['word'], refersTo: { kind: 'entity-type', layout: strings(v['keys']) }, from: how(v) });
     }
@@ -268,7 +297,7 @@ const cache = new Map<string, { readonly key: string; readonly model: Organisati
  * process serving the workspace uses the one derivation: the first to need it derives and writes it, whole, at once; the others
  * read it. Bump `DERIVATION` when deriving changes, so a model made by earlier code is never served.
  */
-const DERIVATION = 'organisation-model/2';
+const DERIVATION = 'organisation-model/3';
 const MODEL_KEY = 'organisation/model.json';
 
 async function sharedModel(w: WorkspaceRecord, dc: WorkspaceDataConfig, key: string): Promise<OrganisationModel | undefined> {
@@ -308,6 +337,8 @@ export async function workspaceOrganisation(
   const guesses = await readGuesses(w, dataConfig);
   const sources = await currentSources(w, dataConfig);
   const members = opts.members ?? opts.ws?.members ?? [];
+  // K1: scans read since (by a plan or a compilation) can tell kinds of document by what they say, so they count in the key
+  const readScans = (await readdir(join(dataConfig.dataRootDir, w.workspaceId, 'document-text')).catch(() => [] as string[])).sort();
   const key = createHash('sha256')
     .update(
       JSON.stringify([
@@ -316,6 +347,7 @@ export async function workspaceOrganisation(
         statements.map((s) => s.claimId),
         guesses,
         members.map((m) => m.email),
+        readScans,
       ]),
     )
     .digest('hex');
@@ -327,16 +359,52 @@ export async function workspaceOrganisation(
     return { model: shared, statements };
   }
   const ws = opts.ws ?? (await planWorkspace(w, dataConfig, sources));
+  const textOf = ws.textOf;
   const model = await deriveOrganisation({
     datasets: ws.datasets,
     files: ws.files,
     members,
     asOf,
+    // K1: kinds of document told by what they say where names do not tell them; an image is never recognised for this
+    ...(textOf !== undefined ? { textOf: (id: string) => textOf(id, { recognise: false }) } : {}),
     knowledge: knowledgeOf(statements, guesses),
   });
   cache.set(w.workspaceId, { key, model });
   await shareModel(w, dataConfig, key, model);
   return { model, statements };
+}
+
+/** K1: the words of the form recorded for a kind of document, if one was. */
+const formOf = (statements: readonly OrgStatement[], documentKindId: string): string[] | undefined => {
+  const f = statements.find((s) => s.predicate === ORG.form && s.value['documentKindId'] === documentKindId);
+  return f !== undefined ? strings(f.value['content']) : undefined;
+};
+
+/** K1: records the form of a kind told by content, beside what was said about it (once per kind and form). */
+async function recordForm(
+  w: WorkspaceRecord,
+  dataConfig: WorkspaceDataConfig,
+  actor: Actor,
+  documentKindId: string,
+  name: string,
+  content: readonly string[],
+  basis: string,
+): Promise<void> {
+  const words = [...new Set(content)].slice(0, 24);
+  if (words.length === 0) return;
+  const had = formOf(await organisationStatements(w, dataConfig), documentKindId);
+  if (had !== undefined && had.join(' ') === words.join(' ')) return;
+  await writeStatement(w, dataConfig, actor, {
+    predicate: ORG.form,
+    subject: `document kind ${documentKindId}`,
+    value: { documentKindId, content: words },
+    text: `The files in “${name}” are written on a form with ${words
+      .slice(0, 6)
+      .map((x) => `“${x}”`)
+      .join(', ')}.`,
+    basis,
+    ref: `organisation:form:${documentKindId}`,
+  });
 }
 
 /** Forgets the cached model of a workspace (after a statement is written or retired). */
@@ -463,7 +531,10 @@ export async function proposeImportedStatements(
   basis: string,
 ): Promise<{ readonly changeSetId?: string; readonly proposed: number; readonly alreadyHeld: number; readonly refused: number }> {
   const kb = await workspaceKnowledgeBase(w, dataConfig);
-  await ensurePacks(kb, actor, [ORG.entityType, ...items.map((it) => it.predicate).filter((p) => p.startsWith('xo-org-answers:'))]);
+  await ensurePacks(kb, actor, [
+    ORG.entityType,
+    ...items.map((it) => it.predicate).filter((p) => p.startsWith('xo-org-answers:') || p.startsWith('xo-org-forms:')),
+  ]);
   const held = new Set((await organisationStatements(w, dataConfig)).map((s) => s.claimId));
   const known = await knownRecordIds(w, dataConfig);
   const allowed = new Set<string>(Object.values(ORG));
@@ -583,8 +654,16 @@ export async function rememberAnswer(
     const k = model.documentKinds.find((x) => x.id === answer.documentKindId);
     if (k === undefined) throw new AnswerProblem('no kind of document of the workspace has that id now');
     const earlier = statements.find(
-      (s) => s.predicate === ORG.documentKind && s.value['documentKindId'] === k.id && s.value['how'] !== 'learned',
+      (s) =>
+        s.predicate === ORG.documentKind &&
+        s.value['how'] !== 'learned' &&
+        (s.value['documentKindId'] === k.id ||
+          (k.signature.content !== undefined &&
+            typeof s.value['documentKindId'] === 'string' &&
+            formOf(statements, s.value['documentKindId']) !== undefined &&
+            contentSimilarity(k.signature.content, formOf(statements, s.value['documentKindId'])!) >= 0.6)),
     );
+    if (k.signature.content !== undefined) await recordForm(w, dataConfig, actor, k.id, k.name, k.signature.content, basis);
     const name =
       answer.name !== undefined
         ? cleanName(answer.name)
@@ -779,6 +858,7 @@ export async function learnFromApprovedPlan(
     const word = cleanWord(k.word);
     if (word !== undefined) {
       const value = { word, documentKindId: k.documentKindId, how: 'learned' };
+      if (k.content !== undefined) await recordForm(w, dataConfig, actor, k.documentKindId, k.name, k.content, basis);
       const r = await writeStatement(w, dataConfig, actor, {
         predicate: ORG.term,
         subject: `word ${word}`,

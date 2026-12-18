@@ -17,4 +17,6 @@ export * from './goal-pipeline.js';
 export * from './plan-edit.js';
 export { alignColumns, alignmentShare, type Alignment } from './align.js';
 export * from './organisation.js';
+export * from './content-kinds.js';
+export * from './header-words.js';
 export * from './template.js';
