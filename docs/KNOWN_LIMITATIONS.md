@@ -179,8 +179,7 @@ Each item names the workstream that owns the fix. None is fixed by UW-0 except w
     name; a tie asks which). A need named with other words gets a meaning proposal only when the workspace has model steps on
     (G-2b, ADR 0060), and a person must choose it; its live precision and recall are not measured yet, and the labelled set is not blind.
   - Free text needs a selected model that may take a typed request (in `strict_local`, a local one); otherwise 501. It goes only through the UW-14 guard and the typed boundary. Model behaviour was tested only with stand-in providers.
-  - Governed model steps (ADR 0055) are authored in Workflow IR; composition does not emit them yet, and Studio has no control for the
-    `modelSteps` setting (set it with `PUT /workspaces/{id}/settings`). They were tested only with scripted providers.
+  - Governed model steps (ADR 0055): with model steps on (Settings → Models and runtime), composition gives a person's task that is a judgment a model step first (classify into the categories the task names, summarise, draft a reply, read a value from a document), and the person checks its answer in the task. A judgment worded otherwise stays the person's task. They were tested only with scripted providers.
   - Composition builds on compiled sources only; it does not compose a workflow from nothing.
 - [RT7] **Automation, drift and reuse (UW-15, ADR 0044):**
   - Schedules run on `@xo/automation`'s engine; webhooks stay on the API route (same policy layer, not the engine's ledger). The engine's schedule ledger is compacted past 50,000 entries (RT7): older entries go to `ledger-archive/` (the newest 12 kept) and a checkpoint continues the chain with the idempotency keys of the last 90 days; anchors from before the checkpoint are checked against the archive by hand.

@@ -161,8 +161,13 @@ export async function generateDefinition(
   readonly reused?: boolean;
 }> {
   const ctx = await loadPreExecutionContext(workspace, dataConfig, compilationId, goal.needs ?? [], goal.needChoices);
+  // A11 (ADR 0055): with model steps on, a person's task that is a judgment gets a governed model step first
+  const modelSteps =
+    ((await new FsSettingsStore(workspaceStateStore(workspace, dataConfig), workspace.workspaceId).get().catch(() => undefined))?.modelSteps
+      ?.mode ?? 'off') !== 'off';
   // UW-15: the same goal over the same schema with the same catalogue reuses the definition composed before instead of recomposing.
   const key = reuseKey({
+    ...(modelSteps ? { modelSteps: true as const } : {}),
     goalDigest: goalDigest(goal),
     schemaDigest: await compiledSchemaDigest(workspace, dataConfig, compilationId),
     catalogueVersion: catalogueVersion(ctx.inventory),
@@ -198,6 +203,7 @@ export async function generateDefinition(
       ...(goal.intake !== undefined ? { intake: goal.intake } : {}),
       ...(goal.forEach !== undefined ? { forEach: goal.forEach } : {}),
       ...(workflowId !== undefined ? { workflowId } : {}),
+      ...(modelSteps ? { modelSteps } : {}),
       priorFindings,
     },
   );
@@ -223,6 +229,7 @@ export async function generateDefinition(
   const candidate = ctx.workflows.find((w) => w.id === candidateId);
   if (candidate === undefined) throw new NotFoundError(`workflow "${candidateId}" in compilation "${compilationId}"`);
   const lowered = lowerCandidateWorkflow(ctx.graph, candidate, ctx.inventory, {
+    ...(modelSteps ? { modelSteps } : {}),
     sourceNames: sourceNamesOf(ctx.artifact),
     connectorBindings: ctx.connectorBindings,
     ...(goal.intake !== undefined ? { intake: goal.intake } : {}),

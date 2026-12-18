@@ -354,6 +354,8 @@ export function reuseKey(parts: {
   readonly workflowId?: string;
   /** UW-15: digest of the tables the workflow reads besides its compilation's sources; absent when none (earlier keys unchanged). */
   readonly readsDigest?: Digest;
+  /** A11: model steps were on, so judgments were composed as model steps; absent when off (earlier keys unchanged). */
+  readonly modelSteps?: true;
 }): Digest {
   return digestOf({ v: 1, ...parts, workflowId: parts.workflowId ?? null });
 }

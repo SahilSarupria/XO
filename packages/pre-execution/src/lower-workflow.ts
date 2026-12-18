@@ -54,7 +54,57 @@ export const GENERATION_CONSTRUCTS = {
     'a goal that says cases arrive as text: one quoted, model-assisted reading of the facts the rules need; structured input bypasses the model',
   escalate:
     'after a human task, when the person reports it was not done (the workflow stops and goes back to a person); and by the runtime on a decide step with no matching rule, a timeout, or an unknown outcome',
+  model:
+    'A11 (ADR 0055): a human task whose instruction is a judgment (classify into named categories, summarise, draft a reply, read a value), when the workspace lets steps ask a model: the model answers first, through the governed host, and the person checks its answer in the task',
 } as const;
+
+/** A11: what a judgment task asks of the model, read from its instruction; undefined when it is not one. */
+export interface Judgment {
+  readonly task: 'classify' | 'summarise' | 'draft' | 'read';
+  readonly output: string;
+  readonly spec:
+    | { readonly type: 'enum'; readonly enum: readonly string[]; readonly description: string }
+    | { readonly type: 'string'; readonly maxBytes: number; readonly description: string };
+}
+
+const CLASSIFY = /\b(?:classify|categori[sz]e|triage|grade|sort)\b[^.;]*?\b(?:as|into)\s+(?:one\s+of\s+)?(?:either\s+)?([^.;]+)/i;
+const SUMMARISE = /\bsummari[sz]e\b/i;
+const DRAFT = /\b(?:draft|write|prepare|compose)\b[^.;]*?\b(?:reply|response|letter|e-?mail|message|note|answer)\b/i;
+const READ =
+  /\b(?:read|find|extract|note|record|look\s+up|pick\s+out)\s+(?:the\s+)?([a-z][a-z' -]{1,40}?)\s+(?:from|in|on|of)\s+(?:the\s+|its\s+|their\s+|each\s+)?(?:document|form|letter|email|e-mail|message|report|file|attachment|text|request|application)/i;
+
+export function judgmentOf(instruction: string): Judgment | undefined {
+  const c = CLASSIFY.exec(instruction);
+  if (c !== null) {
+    const labels = [
+      ...new Set(
+        c[1]!
+          .split(/\s*(?:,|\bor\b|\band\b|\/)\s*/i)
+          .map((l) =>
+            l
+              .trim()
+              .replace(/^["“'‘]|["”'’]$/g, '')
+              .trim(),
+          )
+          .filter((l) => l !== '' && l.length <= 40 && /^[\p{L}\p{N}][\p{L}\p{N} '-]*$/u.test(l)),
+      ),
+    ];
+    if (labels.length >= 2 && labels.length <= 12)
+      return { task: 'classify', output: 'category', spec: { type: 'enum', enum: labels, description: 'the category the model chose' } };
+  }
+  if (DRAFT.test(instruction))
+    return { task: 'draft', output: 'draft', spec: { type: 'string', maxBytes: 8000, description: 'the text the model drafted' } };
+  if (SUMMARISE.test(instruction))
+    return { task: 'summarise', output: 'summary', spec: { type: 'string', maxBytes: 4000, description: 'the model’s summary' } };
+  const r = READ.exec(instruction);
+  if (r !== null) {
+    const what = r[1]!.trim();
+    const output = identifierOf(what);
+    if (output !== '' && output !== 'decision')
+      return { task: 'read', output, spec: { type: 'string', maxBytes: 2000, description: `${what}, as the document states it` } };
+  }
+  return undefined;
+}
 
 /** The operator's statement of how a declared operation is carried out (ADR 0030): which connector, which effect, which undo. */
 export interface ConnectorBinding {
@@ -200,6 +250,11 @@ export interface LowerOptions {
   readonly connectorBindings?: ReadonlyMap<string, ConnectorBinding>;
   /** How cases arrive (`text`: an extract step reads the facts) and whether the work repeats per item (`forEach`). */
   readonly intake?: 'structured' | 'text';
+  /**
+   * A11 (ADR 0055): the workspace lets steps ask a model (its `modelSteps` setting is not off). A person's task that is a judgment
+   * then gets a `model` step first, and the person checks the model's answer in the task. Absent or false: the task is the person's.
+   */
+  readonly modelSteps?: boolean;
   /** The item the work is done for, as the goal names it ("order"); the run fans out over input `<item>_items`. */
   readonly forEach?: string;
 }
@@ -563,6 +618,41 @@ export function lowerCandidateWorkflow(
         inputs[f] = { from: ref(f) };
         declareInput(f, { type: 'string', description: name, required: true });
       }
+      // A11: a judgment the workspace lets a model make first; the person then checks its answer before the task counts as done
+      const judgment = options.modelSteps === true ? judgmentOf(t.instruction) : undefined;
+      let checks: string | undefined;
+      if (judgment !== undefined) {
+        const modelId = `${p.id}_model`.slice(0, 64);
+        steps.push({
+          id: modelId,
+          type: 'model',
+          determinism: 'model_assisted',
+          ...(needs.size > 0 ? { needs: [...needs] } : {}),
+          ...(Object.keys(inputs).length > 0 ? { inputs: { ...inputs } } : {}),
+          ...runIf,
+          task: judgment.task,
+          instruction: sanitizeSummary(t.instruction).slice(0, 2000),
+          outputs: { [judgment.output]: judgment.spec as never },
+          ...(judgment.spec.type === 'string' ? { restore: [judgment.output] } : {}),
+          maxModelCalls: 1,
+          timeoutMs: STEP_TIMEOUT_DECIDE_MS,
+          description: sanitizeSummary(
+            `The workspace’s model ${judgment.task === 'read' ? 'reads' : `${judgment.task}s`} first: ${p.cs.capabilityName}`,
+          ),
+          ...prov,
+        });
+        rationale.push({
+          stepId: modelId,
+          capabilityId: p.cs.capabilityId,
+          capabilityName: p.cs.capabilityName,
+          construct: 'model',
+          reason: GENERATION_CONSTRUCTS.model,
+        });
+        needs.clear();
+        needs.add(modelId);
+        inputs[judgment.output] = { from: `steps.${modelId}.${judgment.output}`, optional: true };
+        checks = judgment.output;
+      }
       const deadline = statedDeadlineMs(text);
       steps.push({
         id: p.id,
@@ -571,11 +661,13 @@ export function lowerCandidateWorkflow(
         ...(needs.size > 0 ? { needs: [...needs] } : {}),
         ...(Object.keys(inputs).length > 0 ? { inputs } : {}),
         ...runIf,
-        ...(t.requiredInputs.length > 0 ? { evidence: t.requiredInputs.map(identifierOf) } : {}),
+        ...(t.requiredInputs.length > 0 || checks !== undefined
+          ? { evidence: [...t.requiredInputs.map(identifierOf), ...(checks !== undefined ? [checks] : [])] }
+          : {}),
         roles: ['reviewer'],
         outputs: { decision: { type: 'enum', enum: ['approved', 'rejected'], description: 'approved: the task is done as instructed' } },
         summary: sanitizeSummary(
-          `${t.instruction}${t.doneWhen !== undefined ? ` Done when: ${t.doneWhen}` : ''} (role: ${t.actorRole.derivation === 'stated' ? t.actorRole.value : 'not stated in the source'})`,
+          `${checks !== undefined ? `Check the model’s ${checks} (in the evidence), then: ` : ''}${t.instruction}${t.doneWhen !== undefined ? ` Done when: ${t.doneWhen}` : ''} (role: ${t.actorRole.derivation === 'stated' ? t.actorRole.value : 'not stated in the source'})`,
         ),
         onTimeout: 'escalate',
         timeoutMs: deadline ?? STEP_TIMEOUT_HUMAN_MS,
@@ -768,6 +860,7 @@ export function lowerCandidateWorkflow(
       if (st.type === 'approve') features.add('approve');
       if (st.type === 'decide') features.add('rules');
       if (st.type === 'extract') features.add('model_extract');
+      if (st.type === 'model') features.add('model_step');
       if (st.type === 'wait') features.add(st.for.kind === 'timer' ? 'wait_timer' : 'wait_event');
       if (st.type === 'wait' && st.for.kind === 'timer' && st.for.untilInput !== undefined) features.add('wait_until');
       if (st.type === 'compensate') features.add('compensation');
