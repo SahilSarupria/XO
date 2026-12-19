@@ -6,7 +6,7 @@ Every path is under `/v1` and takes an API key as a bearer token (`Authorization
 `{ "error": { "code", "message" } }` with its HTTP status. The machine-readable document is `GET /openapi.json`; the clients in
 `sdks/` have one method per operation, named as in the tables (TypeScript, then Python).
 
-610 operations in 108 areas.
+611 operations in 108 areas.
 
 ## agent
 
@@ -196,6 +196,7 @@ Every path is under `/v1` and takes an API key as a bearer token (`Authorization
 
 | Operation | What it does | TypeScript / Python |
 | --- | --- | --- |
+| `GET /workspaces/{workspaceId}/constructed-runs/recent` | The latest runs of every workflow built from a goal, newest first (G10) | `listWorkspacesConstructedRunsRecent` / `list_workspaces_constructed_runs_recent` |
 | `GET /workspaces/{workspaceId}/constructed-runs/waiting` | Every run of a workflow built from a goal that waits for a person, newest first (ADR 0095; read role) | `listWorkspacesConstructedRunsWaiting` / `list_workspaces_constructed_runs_waiting` |
 
 ## constructed-workflows

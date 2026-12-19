@@ -188,6 +188,7 @@ export function WorkspaceView(props: {
   const controlInbox = useQuery(wsKey(ws, 'control-inbox'), () => client.controlInbox(ws));
   // ADR 0095: workflows built from a goal that wait for a person (optional: an older platform simply has none)
   const planWaiting = useQuery(wsKey(ws, 'plan-waiting'), () => client.planWaiting(ws));
+  const planRuns = useQuery(wsKey(ws, 'plan-runs-recent'), () => client.recentPlanRuns(ws));
   // Mode, triggers, limit, sign-off and the workspace pause. Optional: a platform that does not report them, or a failed read, leaves the page as it was.
   const controls = useQuery(wsKey(ws, 'controls'), () => client.getWorkflowControls(ws));
   const entities = useQuery(wsKey(ws, 'workflow-entities'), () => client.listWorkflowEntities(ws, { limit: 50 }));
@@ -257,7 +258,7 @@ export function WorkspaceView(props: {
   function refreshAll() {
     if (queries !== undefined) queries.invalidate(wsKey(ws, ''));
     else
-      [sources, compilations, executions, workflows, runs, runtimeRuns, controlInbox, planWaiting, caps, controls].forEach((q) =>
+      [sources, compilations, executions, workflows, runs, runtimeRuns, controlInbox, planWaiting, planRuns, caps, controls].forEach((q) =>
         q.reload(),
       );
   }
@@ -288,6 +289,7 @@ export function WorkspaceView(props: {
         control.attention.length +
         control.standing.proposals.filter((p) => !p.preparedByYou).length;
   const planWaitingList = loadedValue(planWaiting.state) ?? [];
+  const planRunList = loadedValue(planRuns.state) ?? [];
   const taskCount =
     runList.filter((r) => r.status === 'waiting_for_human' || r.status === 'interrupted').length +
     standalonePending +
@@ -1018,6 +1020,7 @@ export function WorkspaceView(props: {
           runs={runList}
           runtimeRuns={runtimeRunList}
           planWaiting={planWaitingList}
+          planRuns={planRunList}
           standalonePending={standalonePending}
           next={step}
           incomplete={homeIncomplete}

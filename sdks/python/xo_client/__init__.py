@@ -877,6 +877,10 @@ class XoClient:
         """PUT /workspaces/{workspaceId}/connector-bindings — Replace the workspace connector bindings (ADR 0030)"""
         return self.request("PUT", "/workspaces/%s/connector-bindings" % (urllib.parse.quote(workspace_id, safe=""),), query, body)
 
+    def list_workspaces_constructed_runs_recent(self, workspace_id: str, query: Optional[Mapping[str, Any]] = None) -> Any:
+        """GET /workspaces/{workspaceId}/constructed-runs/recent — The latest runs of every workflow built from a goal, newest first (G10)"""
+        return self.request("GET", "/workspaces/%s/constructed-runs/recent" % (urllib.parse.quote(workspace_id, safe=""),), query)
+
     def list_workspaces_constructed_runs_waiting(self, workspace_id: str, query: Optional[Mapping[str, Any]] = None) -> Any:
         """GET /workspaces/{workspaceId}/constructed-runs/waiting — Every run of a workflow built from a goal that waits for a person, newest first (ADR 0095; read role)"""
         return self.request("GET", "/workspaces/%s/constructed-runs/waiting" % (urllib.parse.quote(workspace_id, safe=""),), query)

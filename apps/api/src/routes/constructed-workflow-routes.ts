@@ -2161,6 +2161,39 @@ export function registerConstructedWorkflowRoutes(
     return json(200, { waiting: waiting.slice(0, 100) });
   });
 
+  // G10: the latest runs of every workflow built from a goal, newest first, so Home and Activity read one list, not one per workflow
+  router.get('/workspaces/:workspaceId/constructed-runs/recent', async (req) => {
+    const w = await requireOwnedWorkspace(req, workspaceStore);
+    await requirePermission(req, w, 'read', dataConfig);
+    const by = callerIdentityId(req);
+    const limit = Math.min(100, Math.max(1, Number.parseInt(req.query.get('limit') ?? '50', 10) || 50));
+    const runs: { workflowId: string; name: string; runId: string; at: string; trigger: string; state: string; waiting: number }[] = [];
+    for (const wf of (await constructedWorkflowsStore(w, dataConfig).list()).slice(0, 200)) {
+      const recent = await recentRuns(planContext(w, by), wf.workflowId).catch(() => []);
+      if (recent.length === 0) continue;
+      const engine = await engineFor(w, wf, by).catch(() => undefined);
+      if (engine === undefined) continue;
+      for (const r of recent.slice(0, 10)) {
+        try {
+          const v = await view(w, wf, engine, r.runId);
+          runs.push({
+            workflowId: wf.workflowId,
+            name: wf.name,
+            runId: r.runId,
+            at: r.at,
+            trigger: r.trigger,
+            state: v.state,
+            waiting: v.waitingFor.length,
+          });
+        } catch {
+          // a run the engine no longer knows is left out
+        }
+      }
+    }
+    runs.sort((a, b) => b.at.localeCompare(a.at));
+    return json(200, { runs: runs.slice(0, limit) });
+  });
+
   router.get('/workspaces/:workspaceId/constructed-workflows/:workflowId/runs', async (req) => {
     const { w, wf } = await planWorkflow(req, 'read');
     const by = callerIdentityId(req);

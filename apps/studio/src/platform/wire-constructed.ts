@@ -804,6 +804,31 @@ export interface PlanRunListItem {
   readonly trigger: string;
   readonly waiting: boolean;
 }
+/** G10: a run of any workflow built from a goal, for Home and Activity. */
+export interface RecentPlanRunView {
+  readonly workflowId: string;
+  readonly name: string;
+  readonly runId: string;
+  readonly at: string;
+  readonly trigger: string;
+  readonly state: string;
+  readonly waiting: number;
+}
+export function parseRecentPlanRuns(v: unknown): RecentPlanRunView[] {
+  return arr(obj(v, 'body')['runs'] ?? [], 'runs').map((x, i) => {
+    const r = obj(x, `runs[${i}]`);
+    return {
+      workflowId: str(r['workflowId'], `runs[${i}].workflowId`),
+      name: str(r['name'], `runs[${i}].name`),
+      runId: str(r['runId'], `runs[${i}].runId`),
+      at: str(r['at'], `runs[${i}].at`),
+      trigger: str(r['trigger'] ?? 'manual', `runs[${i}].trigger`),
+      state: str(r['state'], `runs[${i}].state`),
+      waiting: typeof r['waiting'] === 'number' ? r['waiting'] : 0,
+    };
+  });
+}
+
 export function parsePlanRuns(v: unknown): PlanRunListItem[] {
   return arr(obj(v, 'body')['runs'] ?? [], 'runs').map((x, i) => {
     const r = obj(x, `runs[${i}]`);

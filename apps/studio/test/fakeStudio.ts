@@ -156,6 +156,8 @@ export class StudioFake {
   suiteRuns: FakeSuiteRun[] = [];
   installs: Array<{ name: string; version: string }> = [];
   chats: FakeChat[] = [];
+  /** G10: what `GET …/constructed-runs/recent` answers. */
+  planRuns: { workflowId: string; name: string; runId: string; at: string; trigger: string; state: string; waiting: number }[] = [];
   /** UW-2: workflow summaries keyed by the conversation they were created from. */
   conversationWorkflows: Record<string, unknown[]> = {};
   /** What the platform's model returns, or an error status to simulate a failure. */
@@ -730,6 +732,9 @@ export class StudioFake {
       this.importedSources.push(src);
       return reply(201, src);
     }
+
+    // ---- G10: runs of workflows built from a goal
+    if (method === 'GET' && rest === '/constructed-runs/recent') return reply(200, { runs: this.planRuns });
 
     // ---- chat (the intelligence conversation)
     if (method === 'GET' && rest === '/intelligence/conversations')

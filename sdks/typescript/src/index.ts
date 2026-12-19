@@ -1086,6 +1086,11 @@ export class XoClient {
     return this.request<T>('PUT', `/workspaces/${encodeURIComponent(workspaceId)}/connector-bindings`, query, body);
   }
 
+  /** GET /workspaces/{workspaceId}/constructed-runs/recent — The latest runs of every workflow built from a goal, newest first (G10) */
+  listWorkspacesConstructedRunsRecent<T = unknown>(workspaceId: string, query?: Query): Promise<T> {
+    return this.request<T>('GET', `/workspaces/${encodeURIComponent(workspaceId)}/constructed-runs/recent`, query);
+  }
+
   /** GET /workspaces/{workspaceId}/constructed-runs/waiting — Every run of a workflow built from a goal that waits for a person, newest first (ADR 0095; read role) */
   listWorkspacesConstructedRunsWaiting<T = unknown>(workspaceId: string, query?: Query): Promise<T> {
     return this.request<T>('GET', `/workspaces/${encodeURIComponent(workspaceId)}/constructed-runs/waiting`, query);

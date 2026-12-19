@@ -1,4 +1,5 @@
 import { howXoReads } from '../../domain/sourceReading';
+import { formatWhen } from '../primitives';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import type { Progress } from '../../domain/review';
 import {
@@ -16,7 +17,7 @@ import type { StartTarget } from '../../domain/start';
 import type { Capability, Compilation, Source, Workflow, WorkflowRun } from '../../platform/wire';
 import type { AuditEntry } from '../../platform/wire-studio';
 import type { WorkspaceRunView } from '../../platform/wire-workflows';
-import type { PlanWaitingView } from '../../platform/wire-constructed';
+import type { PlanWaitingView, RecentPlanRunView } from '../../platform/wire-constructed';
 import { formatAgo, loadedValue, When } from '../primitives';
 import { eventWords } from '../../domain/auditWords';
 import { useQuery, wsKey } from '../../platform/query';
@@ -46,6 +47,8 @@ export interface HomeProps {
   readonly standalonePending: number;
   /** ADR 0095: runs of workflows built from a goal that wait for a person. */
   readonly planWaiting?: readonly PlanWaitingView[];
+  /** G10: the latest runs of workflows built from a goal. */
+  readonly planRuns?: readonly RecentPlanRunView[];
   readonly next: Progress;
   /** Part of the workspace's activity could not be loaded: Home must not say "nothing to do". */
   readonly incomplete: boolean;
@@ -367,7 +370,11 @@ export function Home(props: HomeProps) {
           <div className="hm-cols">
             <div className="hm-left">
               {model.firstRun ? (
-                <GettingStarted next={props.next} hasRun={rt.length + props.runs.length > 0} onConnect={() => props.goTo('documents')} />
+                <GettingStarted
+                  next={props.next}
+                  hasRun={rt.length + props.runs.length + (props.planRuns?.length ?? 0) > 0}
+                  onConnect={() => props.goTo('documents')}
+                />
               ) : null}
               <Card
                 id="sec-needs"
@@ -648,8 +655,12 @@ function deskRow(d: ExtensionView, p: HomeProps): Row {
   };
 }
 
+/** The states a run of a workflow built from a goal ends in. */
+const PLAN_DONE = new Set(['completed', 'succeeded', 'failed', 'cancelled', 'rejected', 'compensated']);
+
 function buildModel(p: HomeProps, desks: readonly ExtensionView[]): { needs: Need[]; rows: Row[]; running: number; firstRun: boolean } {
   const rt = p.runtimeRuns;
+  const plans = p.planRuns ?? [];
   const rtWaiting = rt.filter((r) => r.pendingApprovals > 0);
   const rtActive = rt.filter((r) => runtimeRunBucket(r) === 'running');
   const rtFailed = rt.filter((r) => runtimeRunBucket(r) === 'failed').slice(0, 3);
@@ -679,7 +690,8 @@ function buildModel(p: HomeProps, desks: readonly ExtensionView[]): { needs: Nee
       title: tidyName(r.name, 70),
       sub: firstSentence(r.summary),
       action: 'Review',
-      go: () => p.goTo('workflows'),
+      // a waiting run of a workflow built from a goal is decided in Approvals, like every other
+      go: () => p.goTo('tasks'),
     });
   if (p.standalonePending > 0)
     needs.push({
@@ -779,8 +791,30 @@ function buildModel(p: HomeProps, desks: readonly ExtensionView[]): { needs: Nee
       action: 'Open',
       go: () => p.onOpenRun(r),
     })),
+    // G10: runs of workflows built from a goal, finished lately (those waiting for a person are under "needs you")
+    ...plans
+      .filter((r) => PLAN_DONE.has(r.state))
+      .slice(0, 3)
+      .map((r): Row => ({
+        key: `pr-${r.runId}`,
+        name: tidyName(r.name, 60),
+        tone: r.state === 'failed' ? 'bad' : r.state === 'completed' || r.state === 'succeeded' ? 'ok' : 'pause',
+        pill:
+          r.state === 'failed'
+            ? 'Did not complete'
+            : r.state === 'completed' || r.state === 'succeeded'
+              ? 'Done'
+              : r.state === 'rejected'
+                ? 'Declined'
+                : 'Cancelled',
+        sub: `Ran ${formatWhen(r.at)}${r.trigger === 'schedule' ? ', on its schedule' : r.trigger === 'event' ? ', on an event' : ''}`,
+        action: 'Open',
+        go: () => p.goTo('workflows'),
+      })),
     ...desks.filter((d) => d.unrouted === 0).map((d) => deskRow(d, p)),
   ];
-  const firstRun = !p.incomplete && p.runs.length === 0 && rt.length === 0 && p.sources.length === 0 && desks.length === 0;
-  return { needs, rows, running: inProgress.length + rtActive.length, firstRun };
+  const planRunning = plans.filter((r) => !PLAN_DONE.has(r.state) && r.waiting === 0).length;
+  const firstRun =
+    !p.incomplete && p.runs.length === 0 && rt.length === 0 && plans.length === 0 && p.sources.length === 0 && desks.length === 0;
+  return { needs, rows, running: inProgress.length + rtActive.length + planRunning, firstRun };
 }

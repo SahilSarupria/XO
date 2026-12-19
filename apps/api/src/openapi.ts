@@ -3738,6 +3738,18 @@ export const openApiDocument = {
         responses: { '200': { description: '{ workflows }' } },
       },
     },
+    '/workspaces/{workspaceId}/constructed-runs/recent': {
+      get: {
+        summary: 'The latest runs of every workflow built from a goal, newest first (G10)',
+        description:
+          'Answers { runs: [{ workflowId, name, runId, at, trigger, state, waiting }] }: up to 10 runs per workflow (a workflow replaced by a changed version included: its runs happened) and `limit` (default 50, at most 100) in all. One request for Home and Activity instead of one per workflow. Needs read access.',
+        parameters: [
+          { name: 'workspaceId', in: 'path', required: true, schema: { type: 'string' } },
+          { name: 'limit', in: 'query', required: false, schema: { type: 'integer', minimum: 1, maximum: 100 } },
+        ],
+        responses: { '200': { description: 'The runs' } },
+      },
+    },
     '/workspaces/{workspaceId}/constructed-runs/waiting': {
       get: {
         summary: 'Every run of a workflow built from a goal that waits for a person, newest first (ADR 0095; read role)',
