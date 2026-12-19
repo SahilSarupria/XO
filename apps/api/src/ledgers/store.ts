@@ -2,10 +2,19 @@
  * Phase 1.3 (ADR 0070) — a workspace's ledgers: each one a small definition and an append-only event log (`events.jsonl`). The
  * state is always derived from the log, so it can be rebuilt for any past day and every number traced to its documents.
  */
-import { randomBytes } from 'node:crypto';
-import { appendFile, mkdir, readdir, readFile, writeFile } from 'node:fs/promises';
+import { createHash, randomBytes } from 'node:crypto';
+import { appendFile, mkdir, readdir, readFile, rename, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import type { CaseEvent, FollowUpPolicy, LedgerEvent, LedgerPolicy } from '@xo/ledger';
+import {
+  ledgerState,
+  snapshotOf,
+  type CaseEvent,
+  type FollowUpPolicy,
+  type LedgerEvent,
+  type LedgerPolicy,
+  type LedgerSnapshot,
+  type LedgerState,
+} from '@xo/ledger';
 import type { IntakeRule } from '@xo/ledger';
 import type { EffortAssumptions } from './measures.js';
 import type { SendingSetting } from './sending.js';
@@ -77,6 +86,46 @@ export class FsLedgerStore {
     return this.log<CaseEvent>(id, 'cases.jsonl');
   }
 
+  /**
+   * RT14: the state on `asOf`, from the kept snapshot when there is one that holds (the log's first events, unchanged since) and
+   * the day is on or after it; otherwise from the whole log. The same state either way.
+   */
+  async stateAt(id: string, policy: LedgerPolicy, asOf: string): Promise<LedgerState> {
+    const events = await this.events(id);
+    return ledgerState(events, policy, asOf, await this.snapshot(id, events));
+  }
+
+  /** The kept snapshot, when it still describes this log: as many events at least, and the last one it covers unchanged. */
+  async snapshot(id: string, events?: readonly LedgerEvent[]): Promise<LedgerSnapshot | undefined> {
+    let kept: (LedgerSnapshot & { readonly lastDigest?: string }) | undefined;
+    try {
+      kept = JSON.parse(await readFile(join(this.dir(id), 'snapshot.json'), 'utf8')) as LedgerSnapshot & { lastDigest?: string };
+    } catch {
+      return undefined;
+    }
+    if (kept?.schema !== 'xo.ledger-snapshot.v1' || !Number.isInteger(kept.count) || kept.count < 1) return undefined;
+    const log = events ?? (await this.events(id));
+    if (log.length < kept.count || kept.lastDigest !== digestOf(log[kept.count - 1]!)) return undefined;
+    return kept;
+  }
+
+  /**
+   * RT14: keeps a snapshot of the log up to the day before `today` (events still coming in today are never in it), when at least
+   * `minNew` events have come since the last one. Written whole, then moved into place, so a reader never sees half of one.
+   */
+  async compact(id: string, today: string, minNew = 1000): Promise<LedgerSnapshot | undefined> {
+    const events = await this.events(id);
+    const had = await this.snapshot(id, events);
+    if (events.length - (had?.count ?? 0) < minNew) return undefined;
+    const yesterday = new Date(Date.parse(`${today}T00:00:00Z`) - 86_400_000).toISOString().slice(0, 10);
+    const snap = snapshotOf(events, yesterday);
+    if (snap === undefined || snap.count <= (had?.count ?? 0)) return undefined;
+    const file = join(this.dir(id), 'snapshot.json');
+    await writeFile(`${file}.tmp`, JSON.stringify({ ...snap, lastDigest: digestOf(events[snap.count - 1]!) }));
+    await rename(`${file}.tmp`, file);
+    return snap;
+  }
+
   private async log<T>(id: string, file: string): Promise<T[]> {
     const text = await readFile(join(this.dir(id), file), 'utf8').catch(() => '');
     return text
@@ -122,3 +171,5 @@ export class FsLedgerStore {
     return run;
   }
 }
+
+const digestOf = (e: LedgerEvent): string => createHash('sha256').update(JSON.stringify(e)).digest('hex');

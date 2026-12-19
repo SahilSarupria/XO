@@ -102,56 +102,172 @@ function bucketOf(daysOverdue: number, policy: LedgerPolicy): string {
   return labels[i === -1 ? labels.length - 1 : i]!;
 }
 
-/** The state of the ledger on `asOf` (YYYY-MM-DD). Events after `asOf` are ignored, so any past day can be shown again. */
-export function ledgerState(events: readonly LedgerEvent[], policy: LedgerPolicy, asOf: string): LedgerState {
-  const tol = policy.tolerance ?? 1;
-  const until = events.filter((e) => e.at.slice(0, 10) <= asOf);
-  const expected = new Map<string, ExpectedItem>();
-  const received = new Map<string, ReceivedItem>();
-  const expectedMark = new Map<string, Mark>();
-  const receivedMark = new Map<string, ReceivedMark>();
-  const matches = new Map<string, Extract<LedgerEvent, { type: 'match.made' }>>();
-  const changedAfterMatch = new Set<string>();
-  const matchedIds = () => new Set([...matches.values()].flatMap((m) => [m.receivedId, ...m.allocations.map((a) => a.expectedId)]));
-  for (const e of until) {
+type MatchMade = Extract<LedgerEvent, { type: 'match.made' }>;
+
+/**
+ * RT14 — what the events of a ledger add up to before any day's view is drawn: every item as last recorded, the marks, the
+ * matches, and which items changed after they were matched. Folding is the one pass over the log; `ledgerState` draws the view.
+ * A fold can be kept (a snapshot) and carried on with the events after it, which gives the same state as folding them all.
+ */
+export interface LedgerFold {
+  readonly expected: Map<string, ExpectedItem>;
+  readonly received: Map<string, ReceivedItem>;
+  readonly expectedMark: Map<string, Mark>;
+  readonly receivedMark: Map<string, ReceivedMark>;
+  readonly matches: Map<string, MatchMade>;
+  readonly changedAfterMatch: Set<string>;
+  /** How many live matches name each item (received or expected): an item is matched while this is above zero. */
+  readonly matchedCount: Map<string, number>;
+}
+
+export function emptyFold(): LedgerFold {
+  return {
+    expected: new Map(),
+    received: new Map(),
+    expectedMark: new Map(),
+    receivedMark: new Map(),
+    matches: new Map(),
+    changedAfterMatch: new Set(),
+    matchedCount: new Map(),
+  };
+}
+
+const idsOf = (m: MatchMade) => [m.receivedId, ...m.allocations.map((a) => a.expectedId)];
+function count(f: LedgerFold, m: MatchMade, by: 1 | -1) {
+  for (const id of idsOf(m)) {
+    const n = (f.matchedCount.get(id) ?? 0) + by;
+    if (n <= 0) f.matchedCount.delete(id);
+    else f.matchedCount.set(id, n);
+  }
+}
+
+/** Applies events, in log order, to a fold (changed in place, and returned). */
+export function foldEvents(events: Iterable<LedgerEvent>, f: LedgerFold = emptyFold()): LedgerFold {
+  for (const e of events) {
     switch (e.type) {
       case 'expected.recorded': {
-        const prev = expected.get(e.item.id);
-        if (prev !== undefined && (prev.amount !== e.item.amount || prev.reference !== e.item.reference) && matchedIds().has(e.item.id))
-          changedAfterMatch.add(e.item.id);
-        expected.set(e.item.id, prev === undefined ? e.item : { ...e.item, evidence: mergeEvidence(prev.evidence, e.item.evidence) });
+        const prev = f.expected.get(e.item.id);
+        if (prev !== undefined && (prev.amount !== e.item.amount || prev.reference !== e.item.reference) && f.matchedCount.has(e.item.id))
+          f.changedAfterMatch.add(e.item.id);
+        f.expected.set(e.item.id, prev === undefined ? e.item : { ...e.item, evidence: mergeEvidence(prev.evidence, e.item.evidence) });
         break;
       }
       case 'received.recorded': {
-        const prev = received.get(e.item.id);
-        if (prev !== undefined && prev.amount !== e.item.amount && matchedIds().has(e.item.id)) changedAfterMatch.add(e.item.id);
-        received.set(e.item.id, prev === undefined ? e.item : mergeReceived(prev, e.item));
+        const prev = f.received.get(e.item.id);
+        if (prev !== undefined && prev.amount !== e.item.amount && f.matchedCount.has(e.item.id)) f.changedAfterMatch.add(e.item.id);
+        f.received.set(e.item.id, prev === undefined ? e.item : mergeReceived(prev, e.item));
         break;
       }
-      case 'match.made':
-        matches.set(e.matchId, e);
+      case 'match.made': {
+        const was = f.matches.get(e.matchId);
+        if (was !== undefined) count(f, was, -1);
+        f.matches.set(e.matchId, e);
+        count(f, e, 1);
         break;
-      case 'match.undone':
-        matches.delete(e.matchId);
+      }
+      case 'match.undone': {
+        const was = f.matches.get(e.matchId);
+        if (was !== undefined) count(f, was, -1);
+        f.matches.delete(e.matchId);
         break;
+      }
       case 'expected.marked':
-        if (e.mark === 'open') expectedMark.delete(e.expectedId);
-        else expectedMark.set(e.expectedId, e.mark);
+        if (e.mark === 'open') f.expectedMark.delete(e.expectedId);
+        else f.expectedMark.set(e.expectedId, e.mark);
         break;
       case 'received.marked':
-        if (e.mark === 'open') receivedMark.delete(e.receivedId);
-        else receivedMark.set(e.receivedId, e.mark);
+        if (e.mark === 'open') f.receivedMark.delete(e.receivedId);
+        else f.receivedMark.set(e.receivedId, e.mark);
         break;
     }
+  }
+  return f;
+}
+
+/**
+ * RT14 — a fold kept to be carried on: the first `count` events of the log, all on or before `through` (YYYY-MM-DD). It gives the
+ * state of any day on or after `through`; an earlier day is drawn from the log itself.
+ */
+export interface LedgerSnapshot {
+  readonly schema: 'xo.ledger-snapshot.v1';
+  readonly count: number;
+  readonly through: string;
+  readonly expected: readonly ExpectedItem[];
+  readonly received: readonly ReceivedItem[];
+  readonly expectedMark: readonly (readonly [string, Mark])[];
+  readonly receivedMark: readonly (readonly [string, ReceivedMark])[];
+  readonly matches: readonly MatchMade[];
+  readonly changedAfterMatch: readonly string[];
+}
+
+/**
+ * A snapshot of the log as it is: the longest prefix whose events are all on or before `through`, which is the day before the
+ * latest event's day (so events still coming in today are never in it). Undefined when there is nothing to keep.
+ */
+export function snapshotOf(events: readonly LedgerEvent[], through: string): LedgerSnapshot | undefined {
+  let n = 0;
+  while (n < events.length && events[n]!.at.slice(0, 10) <= through) n++;
+  if (n === 0) return undefined;
+  const f = foldEvents(events.slice(0, n));
+  return {
+    schema: 'xo.ledger-snapshot.v1',
+    count: n,
+    through,
+    expected: [...f.expected.values()],
+    received: [...f.received.values()],
+    expectedMark: [...f.expectedMark.entries()],
+    receivedMark: [...f.receivedMark.entries()],
+    matches: [...f.matches.values()],
+    changedAfterMatch: [...f.changedAfterMatch],
+  };
+}
+
+export function foldOf(s: LedgerSnapshot): LedgerFold {
+  const f = emptyFold();
+  for (const x of s.expected) f.expected.set(x.id, x);
+  for (const x of s.received) f.received.set(x.id, x);
+  for (const [k, v] of s.expectedMark) f.expectedMark.set(k, v);
+  for (const [k, v] of s.receivedMark) f.receivedMark.set(k, v);
+  for (const m of s.matches) {
+    f.matches.set(m.matchId, m);
+    count(f, m, 1);
+  }
+  for (const id of s.changedAfterMatch) f.changedAfterMatch.add(id);
+  return f;
+}
+
+/**
+ * The state of the ledger on `asOf` (YYYY-MM-DD). Events after `asOf` are ignored, so any past day can be shown again. With a
+ * snapshot of the log's first events (RT14), a day on or after the snapshot's starts from it and reads only the events after it:
+ * the same state, without reading years of the log again.
+ */
+export function ledgerState(events: readonly LedgerEvent[], policy: LedgerPolicy, asOf: string, from?: LedgerSnapshot): LedgerState {
+  const tol = policy.tolerance ?? 1;
+  const usable = from !== undefined && from.count <= events.length && asOf >= from.through;
+  const f = usable ? foldOf(from) : emptyFold();
+  const rest = usable ? events.slice(from.count) : events;
+  foldEvents(
+    rest.filter((e) => e.at.slice(0, 10) <= asOf),
+    f,
+  );
+  const { expected, received, expectedMark, receivedMark, matches, changedAfterMatch } = f;
+  // each item's allocations, and each receipt's total allocated, once (not once per item)
+  const allocationsOf = new Map<string, { matchId: string; receivedId: string; amount: number }[]>();
+  const allocatedOf = new Map<string, number>();
+  for (const m of matches.values()) {
+    for (const a of m.allocations) {
+      const list = allocationsOf.get(a.expectedId) ?? [];
+      list.push({ matchId: m.matchId, receivedId: m.receivedId, amount: a.amount });
+      allocationsOf.set(a.expectedId, list);
+    }
+    allocatedOf.set(m.receivedId, (allocatedOf.get(m.receivedId) ?? 0) + m.allocations.reduce((t, a) => t + a.amount, 0));
   }
 
   const deductions = policy.deductions ?? [];
   const expectedViews: ExpectedView[] = [...expected.values()]
     .sort((a, b) => a.id.localeCompare(b.id))
     .map((x) => {
-      const ms = [...matches.values()].flatMap((m) =>
-        m.allocations.filter((a) => a.expectedId === x.id).map((a) => ({ matchId: m.matchId, receivedId: m.receivedId, amount: a.amount })),
-      );
+      const ms = allocationsOf.get(x.id) ?? [];
       const got = r2(ms.reduce((s, m) => s + m.amount, 0));
       const mark = expectedMark.get(x.id);
       const base = {
@@ -226,9 +342,7 @@ export function ledgerState(events: readonly LedgerEvent[], policy: LedgerPolicy
   const receivedViews: ReceivedView[] = [...received.values()]
     .sort((a, b) => a.date.localeCompare(b.date) || a.id.localeCompare(b.id))
     .map((x) => {
-      const allocated = r2(
-        [...matches.values()].filter((m) => m.receivedId === x.id).reduce((s, m) => s + m.allocations.reduce((t, a) => t + a.amount, 0), 0),
-      );
+      const allocated = r2(allocatedOf.get(x.id) ?? 0);
       const mark = receivedMark.get(x.id);
       const base = { ...x, allocated, unallocated: r2(Math.max(0, x.amount - allocated)), ...(mark !== undefined ? { mark } : {}) };
       if (mark !== undefined) return { ...base, status: mark as ReceivedStatus };
@@ -334,9 +448,11 @@ export function proposeMatches(
   events: readonly LedgerEvent[],
   policy: LedgerPolicy,
   asOf: string,
+  /** RT14: a kept snapshot of the log's first events, to start from (the same proposals either way). */
+  from?: LedgerSnapshot,
 ): { readonly matches: readonly MatchProposal[]; readonly exceptions: readonly LedgerException[] } {
   const tol = policy.tolerance ?? 1;
-  const state = ledgerState(events, policy, asOf);
+  const state = ledgerState(events, policy, asOf, from);
   const open = new Map<string, { item: ExpectedView; left: number }>(
     state.expected.filter((x) => x.mark === undefined && x.outstanding > tol).map((x) => [x.id, { item: x, left: x.outstanding }]),
   );

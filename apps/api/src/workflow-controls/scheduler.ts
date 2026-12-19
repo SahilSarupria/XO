@@ -547,7 +547,22 @@ export async function housekeeping(
   const { BatchStore, batchDir } = await import('../approvals/batch-approval.js');
   const total = { previews: 0, approvals: 0, scratch: 0 };
   const dirs = await readdir(root).catch(() => [] as string[]);
+  const { FsLedgerStore, LEDGER_ID } = await import('../ledgers/store.js');
+  const { FileDecisionLedger } = await import('@xo/decision-ledger');
+  const today = now.toISOString().slice(0, 10);
   for (const id of dirs.filter(isValidWorkspaceId)) {
+    // RT14: each standing ledger keeps a snapshot of its log up to yesterday (when a thousand events have come since the last);
+    // the decision ledger moves what is older than a day into a compressed segment per year
+    const ledgers = new FsLedgerStore(join(root, id, 'ledgers'));
+    for (const l of (await readdir(join(root, id, 'ledgers')).catch(() => [] as string[])).filter((x) => LEDGER_ID.test(x)))
+      await ledgers.compact(l, today).catch((cause: unknown) => {
+        deps.log?.(`housekeeping: ledger ${id}/${l}: ${cause instanceof Error ? cause.message : String(cause)}`);
+      });
+    await new FileDecisionLedger(join(root, id, 'learning', 'decisions.jsonl'))
+      .compact(new Date(now.getTime() - 86_400_000).toISOString(), now.getTime())
+      .catch((cause: unknown) => {
+        deps.log?.(`housekeeping: decisions ${id}: ${cause instanceof Error ? cause.message : String(cause)}`);
+      });
     const base = join(root, id, 'generated-runs');
     for (const def of await readdir(base).catch(() => [] as string[])) {
       try {

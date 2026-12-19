@@ -16,7 +16,7 @@
  * Audit carries ids and counts only: never a reference, a party or an amount.
  */
 import { join } from 'node:path';
-import { keyOf, ledgerState, matchEvents, proposeMatches, type LedgerEvent, type LedgerPolicy } from '@xo/ledger';
+import { keyOf, ledgerState, matchEvents, proposeMatches, type LedgerEvent, type LedgerPolicy, type LedgerSnapshot } from '@xo/ledger';
 import { ErrorCode, NotFoundError, XoError } from '@xo/errors';
 import { recordAudit } from '../audit/record.js';
 import { documentInputOf } from '../document-fields/input.js';
@@ -80,9 +80,15 @@ function validPolicy(v: unknown): LedgerPolicy {
 }
 
 /** The state and the waiting exceptions, as the API shows them. */
-function view(d: LedgerDefinition, events: readonly LedgerEvent[], asOf: string) {
-  const state = ledgerState(events, d.policy, asOf);
-  const { exceptions } = proposeMatches(events, d.policy, asOf);
+async function viewOf(store: FsLedgerStore, d: LedgerDefinition, asOf: string) {
+  const events = await store.events(d.ledgerId);
+  return view(d, events, asOf, await store.snapshot(d.ledgerId, events));
+}
+
+function view(d: LedgerDefinition, events: readonly LedgerEvent[], asOf: string, snap?: LedgerSnapshot) {
+  // RT14: from the kept snapshot when there is one (the same state, without folding years of the log again)
+  const state = ledgerState(events, d.policy, asOf, snap);
+  const { exceptions } = proposeMatches(events, d.policy, asOf, snap);
   return {
     ledger: { ledgerId: d.ledgerId, name: d.name, policy: d.policy, intake: d.intake, createdAt: d.createdAt },
     asOf,
@@ -314,7 +320,7 @@ export function registerLedgerRoutes(router: Router, workspaceStore: WorkspaceSt
     const asOf = asOfOf(req);
     const ledgers = [];
     for (const d of await store.list())
-      ledgers.push({ ledgerId: d.ledgerId, name: d.name, summary: ledgerState(await store.events(d.ledgerId), d.policy, asOf).summary });
+      ledgers.push({ ledgerId: d.ledgerId, name: d.name, summary: (await store.stateAt(d.ledgerId, d.policy, asOf)).summary });
     return json(200, { asOf, ledgers });
   });
 
@@ -322,7 +328,7 @@ export function registerLedgerRoutes(router: Router, workspaceStore: WorkspaceSt
     const w = await requireOwnedWorkspace(req, workspaceStore);
     await requirePermission(req, w, 'read', dataConfig);
     const d = await one(req, w);
-    return json(200, view(d, await ledgerStore(w, dataConfig).events(d.ledgerId), asOfOf(req)));
+    return json(200, await viewOf(ledgerStore(w, dataConfig), d, asOfOf(req)));
   });
 
   router.get(`${BASE}/:ledgerId/events`, async (req) => {
@@ -408,7 +414,7 @@ export function registerLedgerRoutes(router: Router, workspaceStore: WorkspaceSt
     const ids = b['ids'];
     if (!Array.isArray(ids) || ids.length === 0 || ids.length > 200 || ids.some((x) => typeof x !== 'string'))
       bad('"ids" lists up to 200 item ids, as a dashboard number carries them');
-    const st = ledgerState(await ledgerStore(w, dataConfig).events(d.ledgerId), d.policy, asOfOf(req));
+    const st = await ledgerStore(w, dataConfig).stateAt(d.ledgerId, d.policy, asOfOf(req));
     const sources = new FsSourceStore(workspaceSourcesStore(w, dataConfig));
     const names = new Map<string, string>();
     const nameOf = async (sourceId: string): Promise<string> => {
@@ -474,7 +480,7 @@ export function registerLedgerRoutes(router: Router, workspaceStore: WorkspaceSt
       target: target(d),
       detail: { matched: r.matched, exceptions: r.exceptions },
     });
-    return json(200, { ...r, ...view(d, await ledgerStore(w, dataConfig).events(d.ledgerId), asOf) });
+    return json(200, { ...r, ...(await viewOf(ledgerStore(w, dataConfig), d, asOf)) });
   });
 
   router.post(`${BASE}/:ledgerId/decisions`, async (req) => {
@@ -569,6 +575,6 @@ export function registerLedgerRoutes(router: Router, workspaceStore: WorkspaceSt
       target: target(d),
       detail: { decision: result.decision },
     });
-    return json(200, { ...result, ...view(d, await store.events(d.ledgerId), today()) });
+    return json(200, { ...result, ...(await viewOf(store, d, today())) });
   });
 }
