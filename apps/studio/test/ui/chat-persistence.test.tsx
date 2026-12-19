@@ -73,6 +73,26 @@ describe('a conversation comes back as it was', () => {
     });
   });
 
+  it('A4: Back returns to the conversation before, highlighted in the sidebar', async () => {
+    const api = new FakeXo();
+    const user = await home(api);
+    await user.type(await screen.findByLabelText('Ask XO'), 'first question{enter}');
+    await within(await panel()).findByText('Here is an answer.');
+    await user.click(screen.getByRole('button', { name: /new chat/i }));
+    await user.type(screen.getByLabelText('Ask XO'), 'another topic{enter}');
+    await waitFor(async () => expect((await said()).some((t) => t.includes('another topic'))).toBe(true));
+    const side = screen.getByRole('navigation', { name: 'Conversations' });
+    await user.click(within(side).getByRole('button', { name: 'first question' }));
+    const first = api.studio.chats.find((c) => c.title === 'first question')!.threadId;
+    await waitFor(() => expect(window.location.pathname).toMatch(new RegExp(`/ask/${first}$`)));
+
+    window.history.back();
+    await waitFor(async () => expect((await said()).some((t) => t.includes('another topic'))).toBe(true));
+    expect((await said()).some((t) => t.includes('first question'))).toBe(false);
+    const current = within(side).getAllByRole('button', { current: 'page' });
+    expect(current.map((b) => b.textContent)).toContain('another topic');
+  });
+
   it('a reload reopens the conversation in the address', async () => {
     const api = new FakeXo();
     const user = await home(api);

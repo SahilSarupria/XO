@@ -438,14 +438,31 @@ export function WorkspaceView(props: {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   const chatOpen = drawerOpen || view === 'chat';
+  // A4: moving from one conversation to another is a step Back returns from; opening the first, or leaving one, is not
+  const shownConversation = useRef<string | undefined>(undefined);
   useEffect(() => {
     if (!chatOpen) return;
     const want = chat.activeId !== undefined ? conversationPath(ws, chat.activeId) : pathOf(view === 'chat' ? 'chat' : view, ws);
-    if (chat.activeId !== undefined && window.location.pathname !== want)
-      window.history.replaceState(window.history.state, '', `${want}${window.location.search}`);
-    else if (chat.activeId === undefined && conversationRouteOf(window.location.pathname) !== undefined)
+    const was = shownConversation.current;
+    shownConversation.current = chat.activeId;
+    if (chat.activeId !== undefined && window.location.pathname !== want) {
+      if (was !== undefined && was !== chat.activeId) window.history.pushState(null, '', `${want}${window.location.search}`);
+      else window.history.replaceState(window.history.state, '', `${want}${window.location.search}`);
+    } else if (chat.activeId === undefined && conversationRouteOf(window.location.pathname) !== undefined)
       window.history.replaceState(window.history.state, '', `${want}${window.location.search}`);
   }, [chatOpen, chat.activeId, ws, view]);
+  // A4: Back (or Forward) to a conversation's address opens that conversation again, in the panel, highlighted in the sidebar
+  useEffect(() => {
+    const onPop = () => {
+      const r = conversationRouteOf(window.location.pathname);
+      if (r === undefined) return;
+      shownConversation.current = r.conversationId;
+      if (r.conversationId !== chat.activeId) chat.select(r.conversationId);
+      setDrawerOpen(true);
+    };
+    window.addEventListener('popstate', onPop);
+    return () => window.removeEventListener('popstate', onPop);
+  }, [chat]);
   const chatList = chat.list;
   const goChat = (id?: string) => {
     if (id === undefined) chat.startNew();
