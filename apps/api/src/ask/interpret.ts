@@ -1,6 +1,7 @@
 import { defineResponseSchema, defineTemplate, type ConversationLayer, type JsonSchema } from '@xo/ai-core';
 import { governedText, modelProblem, type GovernedDeps } from '../chat/governed.js';
 import { escapeForPrompt } from '@xo/intelligence';
+import { hinglishCompose, hinglishPlace, hinglishRunLookup } from './hinglish.js';
 import { ASK_PLACES, PLACE_LABEL, type AskContext, type AskPlace, type Interpretation } from './ask-types.js';
 
 /**
@@ -20,7 +21,8 @@ const OPEN = new RegExp(
 /** "Open the Inbox" and nothing else. Anything with more in it goes to the model. */
 export function navigateByWords(text: string): AskPlace | undefined {
   const m = OPEN.exec(text);
-  return m?.[1] === undefined ? undefined : (m[1].toLowerCase() as AskPlace);
+  // A6: "settings kholo", "इनबॉक्स दिखाओ" — the same, said in Hindi or Hinglish
+  return m?.[1] === undefined ? hinglishPlace(text) : (m[1].toLowerCase() as AskPlace);
 }
 
 const BUILD =
@@ -33,7 +35,9 @@ const BUILD =
 export function composeByWords(text: string): string | undefined {
   // "I'm an insurance broker and I want to …": who is asking is context; the request follows it (commission vertical, ADR 0079)
   const request = text.replace(PREFACE, '');
-  return BUILD.test(request) || AUTOMATE.test(request) || FOR_EACH.test(request) ? text.trim().slice(0, 500) : undefined;
+  return BUILD.test(request) || AUTOMATE.test(request) || FOR_EACH.test(request) || hinglishCompose(request)
+    ? text.trim().slice(0, 500)
+    : undefined;
 }
 
 /**
@@ -53,7 +57,7 @@ const RUN_LOOKUP = /\b(?:the\s+)?(last|latest|most\s+recent|newest)?\s*(failed|d
 
 /** "Show the run that failed", "open the latest run": which runs to look at, decided by words alone. */
 export function runLookupByWords(text: string): { readonly failedOnly: boolean } | undefined {
-  if (!/^\s*(?:please\s+)?(?:open|show|find|go\s+to|take\s+me\s+to)\b/i.test(text)) return undefined;
+  if (!/^\s*(?:please\s+)?(?:open|show|find|go\s+to|take\s+me\s+to)\b/i.test(text)) return hinglishRunLookup(text);
   if (!RUN_LOOKUP.test(text)) return undefined;
   const failed = /\b(failed|did\s+not\s+complete|didn'?t\s+complete)\b/i.test(text);
   const latest = /\b(last|latest|most\s+recent|newest)\b/i.test(text);

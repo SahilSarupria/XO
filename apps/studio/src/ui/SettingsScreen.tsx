@@ -7,6 +7,7 @@ import type { Workspace } from '../platform/wire';
 import type { RuntimeStatus, SettingsView } from '../platform/wire-studio';
 import { MembersPanel } from './MembersPanel';
 import { DailyBrief } from './DailyBrief';
+import { VoiceSettings } from './Voice';
 import { Destinations } from './Destinations';
 import { Capabilities, YourSystems } from './Capabilities';
 import { KeptVersions } from './Applications';
@@ -191,6 +192,7 @@ function GeneralTab(props: { workspace: Workspace }) {
         }))}
       />
       <LanguageAndFormats />
+      <VoiceSettings />
       <h3>Workspace</h3>
       <dl className="xoi-dl">
         <div className="xoi-dl-row">

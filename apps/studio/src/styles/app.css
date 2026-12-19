@@ -1899,6 +1899,48 @@ details summary {
   color: var(--accent-strong);
 }
 .cmdbar-pill,
+/* A6: the microphone in the Ask box */
+.cmdbar-mic {
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  border-radius: 999px;
+  border: 1px solid var(--border-strong);
+  background: var(--surface-2);
+  color: var(--text-muted);
+  cursor: pointer;
+}
+.cmdbar-mic:hover {
+  color: var(--text);
+}
+.cmdbar-mic:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+.cmdbar-mic[aria-pressed='true'] {
+  color: var(--danger);
+  border-color: currentColor;
+}
+.cmdbar-mic:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+.cmdbar-voice-problem {
+  color: var(--text-muted);
+  max-width: 18rem;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .cmdbar-mic[aria-pressed='true'] {
+    animation: mic-pulse 1.4s ease-in-out infinite;
+  }
+  @keyframes mic-pulse {
+    50% {
+      box-shadow: 0 0 0 4px color-mix(in srgb, currentColor 25%, transparent);
+    }
+  }
+}
 .cmdbar-kbd {
   flex: none;
   font-family: var(--font-mono);

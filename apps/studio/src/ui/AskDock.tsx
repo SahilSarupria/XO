@@ -1,3 +1,4 @@
+import { MicButton } from './Voice';
 import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
 import { DOCK_MS, useDockFlip } from './dockFlip';
 import { useAutoGrow } from './autogrow';
@@ -158,6 +159,14 @@ export function AskDock(props: DockProps & { variant: 'home' | 'bar' | 'floating
               Auto ▾
             </span>
           ) : null}
+          <MicButton
+            text={text}
+            onText={(t) => {
+              setText(t);
+              if (!props.open) props.onOpenChange(true);
+            }}
+            disabled={props.chat.sending}
+          />
           <kbd className="cmdbar-kbd">{props.variant === 'home' ? '⌘K' : '⌘J'}</kbd>
           {props.open ? <AttachButton attachments={files} disabled={props.chat.sending} /> : null}
           <Button variant="secondary" type="submit" disabled={props.chat.sending || files.uploading}>

@@ -1,3 +1,4 @@
+import { ReadAloud } from './Voice';
 import type { WorkflowLifecycle } from '../platform/wire-workflows';
 import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { describeProblem } from '../domain/review';
@@ -323,6 +324,7 @@ function AssistantMessage(props: {
   return (
     <>
       <MessageText text={props.message.content} onCite={cite} />
+      <ReadAloud text={props.message.content} />
       {props.message.discovery !== undefined ? (
         <DiscoveryCard
           proposals={props.message.discovery.proposals}

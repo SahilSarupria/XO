@@ -501,8 +501,14 @@ Each item names the workstream that owns the fix. None is fixed by UW-0 except w
 - [A10] **Background model work.** A run driven by no request (the scheduler, a webhook, an application's event, recovery after a restart) runs in its workspace's protection context, so in `masked_hosted` its model calls are checked against the workspace's own values and may reach a contracted hosted model; a call made outside any workspace is still refused there (`apps/api/test/background-protection.test.ts`).
 - [A10] **Open residency.** `open` (development only) now sends requests as written; what the leak guard finds is recorded, not refused.
   Use `masked_hosted` wherever data must not leave as itself.
-- [A4] **Chat.** A conversation is reopened from the address; Back to an earlier conversation in the browser's history opens the chat but
-  not that conversation.
+- [A4] **Chat.** A conversation is reopened from the address, and Back and Forward move between conversations; a conversation deleted
+  since is not reopened by Back.
+- [A6] **Voice.** Speaking and hearing use the browser's own speech services: where a browser has none, voice is not offered; Chrome
+  and Edge send the sound to their maker's speech service (the setting says so). What is heard is written into the Ask box to be
+  checked before sending. English (India) hears Hinglish in English letters; Hindi is written in Devanagari. Requests in Hindi or
+  Hinglish are routed by words for places, the latest or failed run and new work (a synthetic set of 50, all exact,
+  `apps/api/test/hinglish-routing.test.ts`), the rest by the model; accuracy on real recordings is not yet measured. There is no
+  voice in the phone app beyond the browser, and no other Indian language yet.
 
 ## Inbound webhooks (C5)
 
