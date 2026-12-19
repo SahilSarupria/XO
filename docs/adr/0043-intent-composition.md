@@ -70,6 +70,17 @@ What existed before this change (audit):
   a step kind is a Workflow IR change plus an owner-enabled setting. The vault still has no consumer. Moved out of W3 by the owner's decision (2026-11-21):
   no workflow needs it yet.
 - Multi-source composition from several compilations, and composition of a workflow from scratch with no compiled source (the design is "build on PX-6, no new free-form planner").
+  _Amended 19 Dec 2026 (G2i):_ several sources are compiled **together** into one compilation (`POST …/compilations/combined`,
+  `sourceIds` or `compilationIds`; the compiler's own source-set compile, cross-document analysis included), so every consumer
+  (inventory, approvals, certificates, the start gate, effect authorisation) reads it as one compilation and nothing else changed.
+  When no one compiled workflow holds every step a goal's needs matched, and every need matched a step, `composeIntent` composes
+  one workflow **stitched** from exactly those steps (`composeSelected`), in the order the goal gives its needs; that order rests on
+  the goal, not on the sources, so it is a review item on the readiness certificate and a person confirms it before a start. The
+  definition records the stitched steps (`stitched`), and `candidateOfDefinition` composes the same workflow again from them.
+  Its capabilities are approved for the combined compilation like any other: approval in one document's own compilation does not
+  carry over. A goal with **no compiled document at all** is planned by the goal planner over the workspace's lists, files and
+  capability registry (ADR 0089, 0092: `POST …/workflow-designs`), which needs no procedure; Studio's New workflow sheet falls back
+  to it, and its kind of goal is gated like every other (G2j).
 
 ## Reopen if
 

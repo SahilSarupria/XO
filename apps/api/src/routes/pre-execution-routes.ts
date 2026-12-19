@@ -1,6 +1,8 @@
 import { ErrorCode, NotFoundError, XoError } from '@xo/errors';
 import { governedNeedModel } from '../needs/governed-need-model.js';
-import { proposeByMeaning } from '@xo/pre-execution';
+import { proposeByMeaning, restitch } from '@xo/pre-execution';
+import type { CandidateWorkflow } from '@xo/workflow-composer';
+import type { XoirGraph } from '@xo/xoir';
 import { newCorrelationId } from '../audit/audit-service.js';
 import {
   catalogueVersion,
@@ -65,6 +67,11 @@ export interface WorkflowDefinitionRecord {
   readonly compilationId: string;
   readonly candidateWorkflowId: string;
   readonly workflowName: string;
+  /**
+   * G2i: a workflow stitched from steps of several compiled workflows (no one of them fit the goal): its steps, in order, and the
+   * workflows they came from. Read back by `candidateOfDefinition`.
+   */
+  readonly stitched?: { readonly capabilityIds: readonly string[]; readonly from: readonly string[] };
   readonly goal: GoalSpecification;
   readonly goalDigest: string;
   /** How the candidate was chosen: by the goal (the selection, with its ranking) or named explicitly. */
@@ -142,6 +149,17 @@ export function parseGoal(v: unknown, statedBy: string): GoalSpecification {
  * generated-workflow route and the Workflow entity route (UW-2), so a workflow created from a conversation is generated
  * exactly as one created here.
  */
+/** G2i: the candidate a definition was lowered from: a compiled one, or the workflow stitched from its steps. */
+export function candidateOfDefinition(
+  ctx: { readonly graph: XoirGraph; readonly workflows: readonly CandidateWorkflow[] },
+  definition: Pick<WorkflowDefinitionRecord, 'candidateWorkflowId' | 'stitched'>,
+): CandidateWorkflow | undefined {
+  const compiled = ctx.workflows.find((w) => w.id === definition.candidateWorkflowId);
+  if (compiled !== undefined || definition.stitched === undefined) return compiled;
+  const again = restitch(ctx.graph, definition.stitched.capabilityIds);
+  return again?.id === definition.candidateWorkflowId ? again : undefined;
+}
+
 export async function generateDefinition(
   workspace: WorkspaceRecord,
   dataConfig: WorkspaceDataConfig,
@@ -217,7 +235,15 @@ export async function generateDefinition(
 
   let selection: WorkflowDefinitionRecord['selection'];
   let candidateId: string;
-  if (workflowId !== undefined) {
+  // G2i: a stitched workflow is the composition itself; it is not among the compiled candidates
+  const stitched =
+    intent.status === 'composed' && intent.selection.status === 'stitched'
+      ? { candidate: intent.candidate, capabilityIds: intent.selection.capabilityIds, from: intent.selection.stitchedFrom }
+      : undefined;
+  if (stitched !== undefined) {
+    candidateId = stitched.candidate.id;
+    selection = { status: 'explicit', workflowId: candidateId };
+  } else if (workflowId !== undefined) {
     candidateId = workflowId;
     selection = { status: 'explicit', workflowId: candidateId };
   } else {
@@ -226,7 +252,7 @@ export async function generateDefinition(
     candidateId = scope.workflowId;
     selection = scope;
   }
-  const candidate = ctx.workflows.find((w) => w.id === candidateId);
+  const candidate = stitched?.candidate ?? ctx.workflows.find((w) => w.id === candidateId);
   if (candidate === undefined) throw new NotFoundError(`workflow "${candidateId}" in compilation "${compilationId}"`);
   const lowered = lowerCandidateWorkflow(ctx.graph, candidate, ctx.inventory, {
     ...(modelSteps ? { modelSteps } : {}),
@@ -249,6 +275,7 @@ export async function generateDefinition(
     compilationId,
     candidateWorkflowId: candidate.id,
     workflowName: candidate.name,
+    ...(stitched !== undefined ? { stitched: { capabilityIds: [...stitched.capabilityIds], from: [...stitched.from] } } : {}),
     goal,
     goalDigest: gd,
     selection,

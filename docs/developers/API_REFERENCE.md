@@ -6,7 +6,7 @@ Every path is under `/v1` and takes an API key as a bearer token (`Authorization
 `{ "error": { "code", "message" } }` with its HTTP status. The machine-readable document is `GET /openapi.json`; the clients in
 `sdks/` have one method per operation, named as in the tables (TypeScript, then Python).
 
-609 operations in 108 areas.
+610 operations in 108 areas.
 
 ## agent
 
@@ -121,6 +121,7 @@ Every path is under `/v1` and takes an API key as a bearer token (`Authorization
 | Operation | What it does | TypeScript / Python |
 | --- | --- | --- |
 | `GET /workspaces/{workspaceId}/compilations` | List compilations run in this workspace | `listWorkspacesCompilations` / `list_workspaces_compilations` |
+| `POST /workspaces/{workspaceId}/compilations/combined` | Compile several sources together into one compilation (G2i) | `postWorkspacesCompilationsCombined` / `post_workspaces_compilations_combined` |
 | `GET /workspaces/{workspaceId}/compilations/{compilationId}` | Get a compilation's status/metadata | `getWorkspacesCompilations` / `get_workspaces_compilations` |
 | `GET /workspaces/{workspaceId}/compilations/{compilationId}/artifact` | Get the complete compilation artifact (PX-1) | `listWorkspacesCompilationsArtifact` / `list_workspaces_compilations_artifact` |
 | `GET /workspaces/{workspaceId}/compilations/{compilationId}/capabilities` | Get the capabilities discovered/resolved by a succeeded compilation | `listWorkspacesCompilationsCapabilities` / `list_workspaces_compilations_capabilities` |

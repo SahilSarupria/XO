@@ -3037,6 +3037,20 @@ export const openApiDocument = {
         },
       },
     },
+    '/workspaces/{workspaceId}/compilations/combined': {
+      post: {
+        summary: 'Compile several sources together into one compilation (G2i)',
+        description:
+          'Body `{ sourceIds: [2 to 20 source ids] }`, or `{ compilationIds }` whose sources to compile together. One graph over all of them, the compiler’s cross-document analysis included, so one workflow can be composed from the procedures of several documents: a goal whose needs match steps of different compiled workflows composes one workflow stitched from exactly those steps, in the order the goal gives its needs (`definition.stitched`, `intentTrace.selection.status: stitched`); its readiness certificate asks a person to confirm that order. The record carries `sourceIds`; its capabilities are approved for it like any compilation’s (approving a step in one document’s own compilation does not approve it here). Needs the author role; audited as compilation.started with the number of sources.',
+        parameters: [{ name: 'workspaceId', in: 'path', required: true, schema: { type: 'string' } }],
+        responses: {
+          '201': { description: 'The compilation, succeeded' },
+          '200': { description: 'The compilation, failed (its error code and message)' },
+          '400': { description: 'Fewer than two or more than 20 sources' },
+          '404': { description: 'A source or compilation not found' },
+        },
+      },
+    },
     '/workspaces/{workspaceId}/compilations': {
       get: {
         summary: 'List compilations run in this workspace',

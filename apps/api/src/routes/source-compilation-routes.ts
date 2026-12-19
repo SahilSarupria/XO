@@ -23,7 +23,10 @@ import { recordAudit } from '../audit/record.js';
 import type { WorkspaceRecord, WorkspaceStore } from '../workspace/workspace.js';
 import { FsSourceStore } from '../sources/fs-source-store.js';
 import { FsCompilationStore } from '../compilations/fs-compilation-store.js';
-import { compileSourceRecord, sourceSetEntryOf } from '../compilations/compile-source.js';
+import { compileSourceRecord, compileSourcesRecord, sourceSetEntryOf } from '../compilations/compile-source.js';
+import { createHash } from 'node:crypto';
+import { parseJsonBody } from '../http/body.js';
+import type { SourceRecord } from '../sources/source.js';
 import type { CompilationRecord, CapabilityProjection } from '../compilations/compilation.js';
 import { FsApprovalStore } from '../approvals/fs-approval-store.js';
 import { APPROVAL_REASON_CODES } from '../approvals/approval.js';
@@ -151,6 +154,60 @@ export async function compileSourceById(
     result: finished.value.status === 'succeeded' ? 'succeeded' : 'failed',
     target: { kind: 'compilation', id: finished.value.compilationId, label: source.originalFilename },
     detail: { sourceId, status: finished.value.status },
+  });
+  return finished.value;
+}
+
+/** G2i: the most sources compiled together into one compilation. */
+export const COMBINED_SOURCES_MAX = 20;
+
+/**
+ * G2i — compiles several of the workspace's sources together into one compilation (`sourceIds`, or the sources of earlier
+ * compilations, `compilationIds`), so one workflow can be composed from the procedures of several documents. Its capabilities are
+ * approved for it like any compilation's: approving a step in one document's compilation does not approve it here.
+ */
+export async function compileSourcesTogether(
+  req: ApiRequest,
+  workspace: WorkspaceRecord,
+  dataConfig: WorkspaceDataConfig,
+  sourceIds: readonly string[],
+): Promise<CompilationRecord> {
+  const ids = [...new Set(sourceIds)];
+  if (ids.length < 2 || ids.length > COMBINED_SOURCES_MAX)
+    throw new XoError(ErrorCode.INVALID_ARGUMENT, `compile between 2 and ${COMBINED_SOURCES_MAX} different sources together`);
+  const sourceStore = new FsSourceStore(workspaceSourcesStore(workspace, dataConfig));
+  const items: { source: SourceRecord; bytes: Uint8Array }[] = [];
+  for (const id of ids) {
+    const found = await sourceStore.get(id);
+    if (!found.ok) throw found.error;
+    if (found.value.retired !== undefined) throw new XoError(ErrorCode.PRECONDITION_FAILED, `source "${id}" was removed`);
+    const content = await sourceStore.getContent(id);
+    if (!content.ok) throw new NotFoundError(`source "${id}" content`);
+    items.push({ source: found.value, bytes: content.value });
+  }
+  const setDigest = createHash('sha256')
+    .update(items.map((i) => i.source.digestSha256).join('\n'))
+    .digest('hex');
+  const compilationStore = new FsCompilationStore(workspaceCompilationsStore(workspace, dataConfig));
+  const created = await compilationStore.create(workspace.workspaceId, callerIdentityId(req), {
+    sourceId: ids[0]!,
+    sourceDigestSha256: setDigest,
+    sourceIds: ids,
+  });
+  if (!created.ok) throw created.error;
+  const setId = buildSourceSet(items.map((i) => sourceSetEntryOf(i.source))).sourceSetId;
+  const confirmedRules = confirmedRulesFrom(
+    await new FsRulingStore(workspaceRulingsStore(workspace, dataConfig)).forSourceSet(setId),
+    setId,
+  );
+  await compileSourcesRecord(compilationStore, created.value.compilationId, items, dataConfig.extraction, confirmedRules);
+  const finished = await compilationStore.get(created.value.compilationId);
+  if (!finished.ok) throw finished.error;
+  await recordAudit(req, workspace, dataConfig, {
+    event: 'compilation.started',
+    result: finished.value.status === 'succeeded' ? 'succeeded' : 'failed',
+    target: { kind: 'compilation', id: finished.value.compilationId },
+    detail: { sources: ids.length, status: finished.value.status },
   });
   return finished.value;
 }
@@ -579,6 +636,35 @@ export function registerCompilationRoutes(
   }
 
   router.post('/workspaces/:workspaceId/sources/:sourceId/compile', guarded(compile));
+  router.post(
+    '/workspaces/:workspaceId/compilations/combined',
+    guarded(async (req) => {
+      const workspace = await requireOwnedWorkspace(req, workspaceStore);
+      await requirePermission(req, workspace, 'author', dataConfig, { action: 'compile sources together' });
+      const parsed = parseJsonBody(await req.rawBody());
+      if (!parsed.ok) throw parsed.error;
+      const b = (parsed.value ?? {}) as Record<string, unknown>;
+      const list = (v: unknown, what: string): string[] => {
+        if (!Array.isArray(v) || v.some((x) => typeof x !== 'string' || x.length > 200))
+          throw new XoError(ErrorCode.INVALID_ARGUMENT, `"${what}" lists ids`);
+        return v as string[];
+      };
+      let sourceIds: string[];
+      if (b['sourceIds'] !== undefined) sourceIds = list(b['sourceIds'], 'sourceIds');
+      else if (b['compilationIds'] !== undefined) {
+        // the sources of earlier compilations, each compiled on its own or together
+        const store = new FsCompilationStore(workspaceCompilationsStore(workspace, dataConfig));
+        sourceIds = [];
+        for (const id of list(b['compilationIds'], 'compilationIds').slice(0, COMBINED_SOURCES_MAX)) {
+          const r = await store.get(id);
+          if (!r.ok) throw r.error;
+          sourceIds.push(...(r.value.sourceIds ?? [r.value.sourceId]));
+        }
+      } else throw new XoError(ErrorCode.INVALID_ARGUMENT, 'give "sourceIds", or "compilationIds" whose sources to compile together');
+      const finished = await compileSourcesTogether(req, workspace, dataConfig, sourceIds);
+      return json(finished.status === 'succeeded' ? 201 : 200, toWireRecord(finished));
+    }),
+  );
   router.get('/workspaces/:workspaceId/compilations', guarded(listCompilations));
   router.get('/workspaces/:workspaceId/compilations/:compilationId', guarded(getCompilation));
   router.get('/workspaces/:workspaceId/compilations/:compilationId/artifact', guarded(getArtifact));

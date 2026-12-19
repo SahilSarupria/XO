@@ -28,7 +28,7 @@ import { loadCredentialsConfig, workspaceBroker } from '../credentials/credentia
 import { requireRecentAuthentication } from '../auth/step-up.js';
 import { loadPreExecutionContext, type PreExecutionContext } from '../pre-execution/context.js';
 import { JsonRecordStore } from '../pre-execution/record-store.js';
-import { workspaceDefinitionsStore, type WorkflowDefinitionRecord } from './pre-execution-routes.js';
+import { candidateOfDefinition, workspaceDefinitionsStore, type WorkflowDefinitionRecord } from './pre-execution-routes.js';
 
 /**
  * PX-7 — readiness certificates and the start gate (ADR 0029 decisions 14 and 15; gaps PX-G24, PX-G25).
@@ -63,7 +63,7 @@ export async function currentReadiness(
   scope?: ReturnType<typeof selectWorkflowScope>;
 }> {
   const ctx = await loadPreExecutionContext(workspace, dataConfig, definition.compilationId, definition.goal.needs ?? []);
-  const candidate = ctx.workflows.find((w) => w.id === definition.candidateWorkflowId);
+  const candidate = candidateOfDefinition(ctx, definition);
   if (candidate === undefined)
     throw new NotFoundError(`workflow "${definition.candidateWorkflowId}" no longer exists in compilation "${definition.compilationId}"`);
   const lowered = lowerCandidateWorkflow(ctx.graph, candidate, ctx.inventory, {
@@ -124,7 +124,7 @@ export async function issueCertificate(
 ): Promise<WorkflowReadinessCertificate> {
   const { workspace, dataConfig, audit } = deps;
   const now = await currentReadiness(workspace, dataConfig, definition);
-  const candidate = now.ctx.workflows.find((w) => w.id === definition.candidateWorkflowId)!;
+  const candidate = candidateOfDefinition(now.ctx, definition)!;
   const certificate = assessReadiness({
     artifact: now.ctx.artifact,
     sourceQuality: now.ctx.sourceQuality,

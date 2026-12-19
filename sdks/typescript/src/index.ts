@@ -941,6 +941,11 @@ export class XoClient {
     return this.request<T>('GET', `/workspaces/${encodeURIComponent(workspaceId)}/compilations`, query);
   }
 
+  /** POST /workspaces/{workspaceId}/compilations/combined — Compile several sources together into one compilation (G2i) */
+  postWorkspacesCompilationsCombined<T = unknown>(workspaceId: string, query?: Query, body?: unknown): Promise<T> {
+    return this.request<T>('POST', `/workspaces/${encodeURIComponent(workspaceId)}/compilations/combined`, query, body);
+  }
+
   /** GET /workspaces/{workspaceId}/compilations/{compilationId} — Get a compilation's status/metadata */
   getWorkspacesCompilations<T = unknown>(workspaceId: string, compilationId: string, query?: Query): Promise<T> {
     return this.request<T>('GET', `/workspaces/${encodeURIComponent(workspaceId)}/compilations/${encodeURIComponent(compilationId)}`, query);

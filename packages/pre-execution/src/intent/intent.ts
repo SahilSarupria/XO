@@ -1,5 +1,6 @@
 import type { XoirGraph } from '@xo/xoir';
-import type { CandidateWorkflow } from '@xo/workflow-composer';
+import { composeSelected, type CandidateWorkflow } from '@xo/workflow-composer';
+import type { XoirNodeId } from '@xo/xoir';
 import { digestOf, type Digest } from '../canonical.js';
 import type { CapabilityInventory } from '../capability-inventory.js';
 import { goalSpecification, selectWorkflowScope, type GoalSpecification, type ScopeSelection } from '../goal.js';
@@ -123,8 +124,11 @@ export interface IntentTrace {
   readonly findings: readonly IntentFinding[];
   readonly catalogueVersion: Digest;
   readonly selection: {
-    readonly status: ScopeSelection['status'] | 'explicit';
+    readonly status: ScopeSelection['status'] | 'explicit' | 'stitched';
     readonly workflowId?: string;
+    /** G2i: the candidates a stitched workflow drew its steps from, and its steps (capability ids, in the goal's order). */
+    readonly stitchedFrom?: readonly string[];
+    readonly capabilityIds?: readonly string[];
     readonly ranking: readonly { workflowId: string; score: number }[];
   };
   readonly outcome: 'composed' | 'needs_clarification' | 'gap' | 'invalid';
@@ -143,7 +147,15 @@ export type IntentResult =
       readonly status: 'composed';
       readonly goal: GoalSpecification;
       readonly candidate: CandidateWorkflow;
-      readonly selection: ScopeSelection | { readonly status: 'explicit'; readonly workflowId: string };
+      readonly selection:
+        | ScopeSelection
+        | { readonly status: 'explicit'; readonly workflowId: string }
+        | {
+            readonly status: 'stitched';
+            readonly workflowId: string;
+            readonly stitchedFrom: readonly string[];
+            readonly capabilityIds: readonly string[];
+          };
       readonly lowered: LoweredWorkflow;
       readonly trace: IntentTrace;
       readonly traceDigest: Digest;
@@ -223,6 +235,15 @@ export function composeIntent(
       ...(goal.needs !== undefined ? { needs: goal.needs.map((n) => matched.get(n) ?? n) } : {}),
     });
     const ranking = scope.ranking.slice(0, 5).map((r) => ({ workflowId: r.workflowId, score: r.score }));
+    // G2i: no one compiled workflow fits, but every need matched a step, and the steps sit in different workflows (often of
+    // different documents compiled together): compose one workflow of exactly those steps, in the order the goal gives its needs
+    // (also when the best-scoring workflow lacks a step a need matched: a workflow that does part of the goal is not the goal)
+    const selected = scope.status === 'selected' ? context.workflows.find((w) => w.id === scope.workflowId) : undefined;
+    const stitch =
+      selected !== undefined && coversNeeds(selected, context.inventory, goal.needs ?? [])
+        ? undefined
+        : stitchedCandidate(context, goal.needs ?? []);
+    if (stitch !== undefined) return composeChosen(stitch.candidate, { status: 'stitched', ranking, stitchedFrom: stitch.from });
     if (scope.status === 'needs_clarification') {
       const t = finish(
         { findings: parsed.findings, selection: { status: scope.status, ranking }, outcome: 'needs_clarification', gaps: [] },
@@ -268,62 +289,121 @@ export function composeIntent(
     );
     return { status: 'invalid', findings: t.trace.findings, ...t };
   }
-  const lowered = lowerCandidateWorkflow(context.graph, candidate, context.inventory, options);
-  const blocking = lowered.issues.filter((i) => i.severity === 'blocking');
-  const traceLowering = {
-    version: lowered.schema,
-    definitionDigest: lowered.definitionDigest,
-    steps: lowered.component?.workflows[0]?.steps.length ?? 0,
-    valid: lowered.validation.valid,
-    blocking: blocking.length,
-  };
-  const unbound = blocking.filter((i) => i.code === 'unbound');
-  if (unbound.length > 0) {
-    const g = unbound.map((i): IntentGap => ({
-      kind: 'unbound_capability',
-      need: i.capabilityId ?? i.stepId ?? 'a step',
-      reason: i.message,
-    }));
+  return composeChosen(candidate, { status: selection.status, workflowId: chosen, ranking }, selection);
+
+  function composeChosen(
+    candidate: CandidateWorkflow,
+    traceSel: IntentTrace['selection'],
+    given?: Extract<IntentResult, { status: 'composed' }>['selection'],
+  ): IntentResult {
+    const chosenSel: Extract<IntentResult, { status: 'composed' }>['selection'] = given ?? {
+      status: 'stitched',
+      workflowId: candidate.id,
+      stitchedFrom: traceSel.stitchedFrom ?? [],
+      capabilityIds: candidate.steps.map((st) => st.capabilityId),
+    };
+    traceSel =
+      given === undefined
+        ? { ...traceSel, workflowId: candidate.id, capabilityIds: chosenSel.status === 'stitched' ? chosenSel.capabilityIds : [] }
+        : traceSel;
+    const lowered = lowerCandidateWorkflow(context.graph, candidate, context.inventory, options);
+    const blocking = lowered.issues.filter((i) => i.severity === 'blocking');
+    const traceLowering = {
+      version: lowered.schema,
+      definitionDigest: lowered.definitionDigest,
+      steps: lowered.component?.workflows[0]?.steps.length ?? 0,
+      valid: lowered.validation.valid,
+      blocking: blocking.length,
+    };
+    const unbound = blocking.filter((i) => i.code === 'unbound');
+    if (unbound.length > 0) {
+      const g = unbound.map((i): IntentGap => ({
+        kind: 'unbound_capability',
+        need: i.capabilityId ?? i.stepId ?? 'a step',
+        reason: i.message,
+      }));
+      const t = finish(
+        {
+          findings: parsed.findings,
+          selection: traceSel,
+          outcome: 'gap',
+          gaps: g,
+          lowering: traceLowering,
+        },
+        proposalDigest,
+      );
+      return { status: 'gap', gaps: g, ...t };
+    }
+    if (!lowered.complete) {
+      const findings: IntentFinding[] = [
+        ...parsed.findings,
+        ...blocking.map((i): IntentFinding => ({ severity: 'error', code: 'bad_value', message: i.message })),
+      ];
+      const t = finish(
+        {
+          findings,
+          selection: traceSel,
+          outcome: 'invalid',
+          gaps: [],
+          lowering: traceLowering,
+        },
+        proposalDigest,
+      );
+      return { status: 'invalid', findings, ...t };
+    }
     const t = finish(
       {
         findings: parsed.findings,
-        selection: { status: selection.status, workflowId: chosen, ranking },
-        outcome: 'gap',
-        gaps: g,
-        lowering: traceLowering,
-      },
-      proposalDigest,
-    );
-    return { status: 'gap', gaps: g, ...t };
-  }
-  if (!lowered.complete) {
-    const findings: IntentFinding[] = [
-      ...parsed.findings,
-      ...blocking.map((i): IntentFinding => ({ severity: 'error', code: 'bad_value', message: i.message })),
-    ];
-    const t = finish(
-      {
-        findings,
-        selection: { status: selection.status, workflowId: chosen, ranking },
-        outcome: 'invalid',
+        selection: traceSel,
+        outcome: 'composed',
         gaps: [],
         lowering: traceLowering,
       },
       proposalDigest,
     );
-    return { status: 'invalid', findings, ...t };
+    return { status: 'composed', goal, candidate, selection: chosenSel, lowered, ...t };
   }
-  const t = finish(
-    {
-      findings: parsed.findings,
-      selection: { status: selection.status, workflowId: chosen, ranking },
-      outcome: 'composed',
-      gaps: [],
-      lowering: traceLowering,
-    },
-    proposalDigest,
-  );
-  return { status: 'composed', goal, candidate, selection, lowered, ...t };
+}
+
+/**
+ * G2i: a workflow stitched from the steps a goal's needs matched, when they sit in more than one compiled workflow and every need
+ * matched one. Undefined when any need is unmatched, fewer than two needs are given, or one workflow holds all the steps.
+ */
+const STITCHED_AT = '2000-01-01T00:00:00.000Z';
+
+/** Whether a workflow holds every step the needs matched (a need matched to nothing counts as held: it is a gap elsewhere). */
+function coversNeeds(w: CandidateWorkflow, inventory: CapabilityInventory, needs: readonly string[]): boolean {
+  const matches = new Map((inventory.needMatches ?? []).map((m) => [m.need, m.capabilityId] as const));
+  return needs.every((n) => {
+    const id = matches.get(n);
+    return id === undefined || w.steps.some((st) => st.capabilityId === id);
+  });
+}
+
+/** G2i: the stitched candidate again, from its steps (for a definition read back: its readiness check, the start gate). */
+export function restitch(graph: XoirGraph, capabilityIds: readonly string[]): CandidateWorkflow | undefined {
+  const made = composeSelected(graph, capabilityIds as unknown as XoirNodeId[], { now: () => STITCHED_AT });
+  return made.ok ? made.value : undefined;
+}
+
+export function stitchedCandidate(
+  context: Pick<IntentContext, 'graph' | 'workflows' | 'inventory'>,
+  needs: readonly string[],
+): { readonly candidate: CandidateWorkflow; readonly from: readonly string[] } | undefined {
+  if (needs.length < 2) return undefined;
+  const matches = new Map((context.inventory.needMatches ?? []).map((m) => [m.need, m.capabilityId] as const));
+  const ids: string[] = [];
+  for (const need of needs) {
+    const id = matches.get(need);
+    if (id === undefined) return undefined;
+    if (!ids.includes(id)) ids.push(id);
+  }
+  if (ids.length < 2) return undefined;
+  const holders = new Set(ids.map((id) => context.workflows.find((w) => w.steps.some((st) => st.capabilityId === id))?.id ?? ''));
+  if (holders.size < 2 || holders.has('')) return undefined;
+  // a stitched workflow has no compile time of its own: a fixed one keeps the same steps the same candidate
+  const made = composeSelected(context.graph, ids as unknown as XoirNodeId[], { now: () => STITCHED_AT });
+  return made.ok ? { candidate: made.value, from: [...holders].sort() } : undefined;
 }
 
 /**

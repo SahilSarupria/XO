@@ -64,6 +64,7 @@ export class FsCompilationStore implements CompilationStore {
       identityId,
       sourceId: input.sourceId,
       sourceDigestSha256: input.sourceDigestSha256,
+      ...(input.sourceIds !== undefined ? { sourceIds: [...input.sourceIds] } : {}),
       status: 'running',
       createdAt: now,
       startedAt: now,

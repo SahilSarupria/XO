@@ -35,6 +35,11 @@ export interface CompilationRecord {
   /** PX-1 — the source set this compilation ran on (ADR 0029 decision 1), and the digest of its complete artifact. */
   readonly sourceSetId?: string;
   readonly artifactDigest?: string;
+  /**
+   * G2i: a compilation of several sources together (in this order; `sourceId` is the first). `sourceDigestSha256` is then the digest
+   * of the set (the sources' digests in order), so an approval binds to exactly these sources as they are.
+   */
+  readonly sourceIds?: readonly string[];
 }
 
 /**
@@ -117,6 +122,8 @@ export interface CapabilityProjection {
 export interface CreateCompilationInput {
   readonly sourceId: string;
   readonly sourceDigestSha256: string;
+  /** G2i: every source of a compilation of several, in order. */
+  readonly sourceIds?: readonly string[];
 }
 
 export interface CompilationSuccessInput {

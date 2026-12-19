@@ -51,8 +51,26 @@ export async function compileSourceRecord(
   /** G-3c: a reviewed rule reading of this source, compiled into its policy tree. */
   ruleReading?: CompileConfiguration['ruleReading'],
 ): Promise<void> {
+  return compileSourcesRecord(store, compilationId, [{ source, bytes }], extraction, confirmedRules, ruleReading);
+}
+
+/**
+ * G2i — compiles several sources TOGETHER into one compilation: one graph over all of them (the compiler's cross-document analysis
+ * included), so a workflow can be composed from the procedures of several documents. Every consumer reads it as any compilation.
+ */
+export async function compileSourcesRecord(
+  store: CompilationStore,
+  compilationId: string,
+  items: readonly { readonly source: SourceRecord; readonly bytes: Uint8Array }[],
+  extraction?: CompileExtraction,
+  confirmedRules: readonly ConfirmedRule[] = [],
+  ruleReading?: CompileConfiguration['ruleReading'],
+): Promise<void> {
   try {
-    const input = buildCompilerSourceInput(source.extension, bytes, source.originalFilename);
+    const inputs = items.map(({ source, bytes }) => ({
+      entry: sourceSetEntryOf(source),
+      input: buildCompilerSourceInput(source.extension, bytes, source.originalFilename),
+    }));
     // PX-1: one compile entry point and one configuration for every surface (`@xo/pre-execution`). The source set names the
     // exact bytes; the configuration states what changes the result (OCR intent here); the artifact keeps the whole result.
     // UW-3: scanned pages and photos are read by the instance's recovery tiers (local OCR by default; see extraction-tiers.ts).
@@ -61,7 +79,7 @@ export async function compileSourceRecord(
       ...(confirmedRules.length > 0 ? { confirmedRules } : {}),
       ...(ruleReading !== undefined ? { ruleReading } : {}),
     });
-    const set = await compileSourceSet([{ entry: sourceSetEntryOf(source), input }], configuration, {
+    const set = await compileSourceSet(inputs, configuration, {
       ...(extraction !== undefined && extraction.pageTiers.length > 0 ? { pageTiers: extraction.pageTiers } : {}),
       ...(extraction?.extractionBudget !== undefined ? { extractionBudget: extraction.extractionBudget } : {}),
       ...(extraction?.readHeic === false ? { readHeic: false } : {}),
@@ -109,47 +127,53 @@ export async function compileSourceRecord(
       };
     });
 
-    const report = compiled.value.sources[0];
+    // a compilation of several sources reports on each source in its artifact; its record carries the worst quality of them
+    const report = compiled.value.sources.length === 1 ? compiled.value.sources[0] : undefined;
+    const worst = worstQuality(compiled.value.sources.map((r) => r.qualityState));
     const sourceReport: CompilationSourceReport | undefined =
       report === undefined
-        ? undefined
-        : {
-            ...(report.qualityState !== undefined ? { qualityState: report.qualityState } : {}),
-            ...(report.coverage !== undefined
-              ? {
-                  coverage: {
-                    totalPages: report.coverage.totalPages,
-                    extractedPages: report.coverage.extractedPages,
-                    ocrPages: report.coverage.ocrPages,
-                    excludedPages: report.coverage.excludedPages,
-                    unaccountedPages: report.coverage.unaccountedPages,
-                    complete: report.coverage.complete,
-                  },
-                }
-              : {}),
-            ...(report.recovery !== undefined && report.recovery.pagesNeedingRecovery > 0
-              ? {
-                  textRecovery: {
-                    pagesNeedingRecovery: report.recovery.pagesNeedingRecovery,
-                    pagesRecovered: report.recovery.pagesRecovered,
-                    tiers: report.recovery.byTier.map((t) => ({
-                      tier: t.tier,
-                      attempts: t.attempts,
-                      recovered: t.recovered,
-                      costUsd: t.costUsd,
-                    })),
-                    totalCostUsd: report.recovery.totalCostUsd,
-                  },
-                }
-              : {}),
-            kindProposals: (report.kindProposals ?? []).map((p) => ({
-              kind: p.kind,
-              label: p.label,
-              score: p.score,
-              status: p.status,
-              evidence: p.evidence.map((e) => ({ cue: e.cue, matched: e.matched, where: e.where })),
-            })),
-          };
+        ? worst !== undefined
+          ? { qualityState: worst, kindProposals: [] }
+          : undefined
+        : report === undefined
+          ? undefined
+          : {
+              ...(report.qualityState !== undefined ? { qualityState: report.qualityState } : {}),
+              ...(report.coverage !== undefined
+                ? {
+                    coverage: {
+                      totalPages: report.coverage.totalPages,
+                      extractedPages: report.coverage.extractedPages,
+                      ocrPages: report.coverage.ocrPages,
+                      excludedPages: report.coverage.excludedPages,
+                      unaccountedPages: report.coverage.unaccountedPages,
+                      complete: report.coverage.complete,
+                    },
+                  }
+                : {}),
+              ...(report.recovery !== undefined && report.recovery.pagesNeedingRecovery > 0
+                ? {
+                    textRecovery: {
+                      pagesNeedingRecovery: report.recovery.pagesNeedingRecovery,
+                      pagesRecovered: report.recovery.pagesRecovered,
+                      tiers: report.recovery.byTier.map((t) => ({
+                        tier: t.tier,
+                        attempts: t.attempts,
+                        recovered: t.recovered,
+                        costUsd: t.costUsd,
+                      })),
+                      totalCostUsd: report.recovery.totalCostUsd,
+                    },
+                  }
+                : {}),
+              kindProposals: (report.kindProposals ?? []).map((p) => ({
+                kind: p.kind,
+                label: p.label,
+                score: p.score,
+                status: p.status,
+                evidence: p.evidence.map((e) => ({ cue: e.cue, matched: e.matched, where: e.where })),
+              })),
+            };
     await store.markSucceeded(compilationId, {
       artifact: set.value.artifact,
       ...(sourceReport !== undefined ? { sourceReport } : {}),
@@ -169,6 +193,18 @@ export async function compileSourceRecord(
       errorMessage: `compiler pipeline threw unexpectedly: ${message}`,
     });
   }
+}
+
+const QUALITY_ORDER = ['trusted', 'degraded', 'partial', 'blocked'];
+/** The worst of several sources' quality states (an unknown state counts as the worst). */
+function worstQuality(states: readonly (string | undefined)[]): CompilationSourceReport['qualityState'] {
+  const known = states.filter((x): x is string => x !== undefined);
+  if (known.length === 0) return undefined;
+  return known.reduce((a, b) => {
+    const ia = QUALITY_ORDER.indexOf(a);
+    const ib = QUALITY_ORDER.indexOf(b);
+    return (ib === -1 ? Infinity : ib) > (ia === -1 ? Infinity : ia) ? b : a;
+  }) as CompilationSourceReport['qualityState'];
 }
 
 /** A stored source as a source-set entry: an email attachment names the email it came from. */

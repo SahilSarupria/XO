@@ -371,3 +371,32 @@ export function composeWorkflows(
   // Deterministic output order: by workflow id, not by incidental Map/Set iteration order.
   return ok([...workflows].sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0)));
 }
+
+/**
+ * G2i — one candidate workflow from capabilities a caller chose (say, the steps a goal's needs matched, from several documents compiled
+ * together), in the order given where nothing in the graph orders them: the given order is the last tie-break, never above a real
+ * precedence, and an order that rests only on it is reported as an `ambiguous_precedence` gap. The same ids give the same candidate.
+ */
+export function composeSelected(
+  graph: XoirGraph,
+  capabilityIds: readonly XoirNodeId[],
+  options: CompositionOptions = {},
+): Result<CandidateWorkflow, WorkflowCompositionError> {
+  const ids = [...new Set(capabilityIds)];
+  const scopeResult = resolveScope(graph, ids);
+  if (!scopeResult.ok) return scopeResult;
+  const nodesById = new Map<XoirNodeId, XoirNode>(scopeResult.value.map((n) => [n.id, n]));
+  const made = composeOne(graph, ids, nodesById, { ...options, precedenceHint: options.precedenceHint ?? ids });
+  // the order nothing in the sources states is the caller's (the goal's), and is said to be
+  return ok({
+    ...made,
+    gaps: made.gaps.map((g) =>
+      g.kind === 'ambiguous_precedence'
+        ? {
+            ...g,
+            description: `No step of the sources orders these ${g.involvedCapabilityIds.length} steps; they run in the order the goal gives them. Confirm that order before the workflow starts.`,
+          }
+        : g,
+    ),
+  });
+}

@@ -761,6 +761,10 @@ class XoClient:
         """GET /workspaces/{workspaceId}/compilations — List compilations run in this workspace"""
         return self.request("GET", "/workspaces/%s/compilations" % (urllib.parse.quote(workspace_id, safe=""),), query)
 
+    def post_workspaces_compilations_combined(self, workspace_id: str, query: Optional[Mapping[str, Any]] = None, body: Any = None) -> Any:
+        """POST /workspaces/{workspaceId}/compilations/combined — Compile several sources together into one compilation (G2i)"""
+        return self.request("POST", "/workspaces/%s/compilations/combined" % (urllib.parse.quote(workspace_id, safe=""),), query, body)
+
     def get_workspaces_compilations(self, workspace_id: str, compilation_id: str, query: Optional[Mapping[str, Any]] = None) -> Any:
         """GET /workspaces/{workspaceId}/compilations/{compilationId} — Get a compilation's status/metadata"""
         return self.request("GET", "/workspaces/%s/compilations/%s" % (urllib.parse.quote(workspace_id, safe=""), urllib.parse.quote(compilation_id, safe="")), query)
