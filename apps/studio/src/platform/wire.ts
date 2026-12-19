@@ -759,6 +759,10 @@ export interface WorkflowControl {
       readonly lastFiredAt: string;
       readonly lastOutcome?: string;
       readonly input?: Readonly<Record<string, unknown>>;
+      /** G12: the confirmed list each slot takes its items from. */
+      readonly items?: { readonly connectionId: string; readonly proposalId: string };
+      /** G12: the standing approval each slot goes ahead under. */
+      readonly standingApprovalId?: string;
     };
   };
   readonly limits: { readonly dailyRunCap?: number; readonly runsToday: number };
@@ -790,6 +794,15 @@ export function parseWorkflowControl(v: unknown, path = 'workflowControl'): Work
       lastFiredAt: str(sc['lastFiredAt'], `${path}.triggers.schedule.lastFiredAt`),
       ...(lastOutcome !== undefined ? { lastOutcome } : {}),
       ...(input !== undefined ? { input } : {}),
+      ...(sc['items'] !== undefined && typeof sc['items'] === 'object' && sc['items'] !== null
+        ? {
+            items: {
+              connectionId: str((sc['items'] as Record<string, unknown>)['connectionId'], `${path}.triggers.schedule.items.connectionId`),
+              proposalId: str((sc['items'] as Record<string, unknown>)['proposalId'], `${path}.triggers.schedule.items.proposalId`),
+            },
+          }
+        : {}),
+      ...(typeof sc['standingApprovalId'] === 'string' ? { standingApprovalId: sc['standingApprovalId'] } : {}),
     };
   }
   const lim = obj(o['limits'], `${path}.limits`);

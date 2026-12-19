@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { can, whyNot } from '../domain/access';
 import { describeEvery } from '../domain/workflowSummary';
+import { boundsLines } from '../domain/standing';
 import { useQuery, wsKey } from '../platform/query';
 import type { ApiProblem } from '../platform/client';
 import type { WorkflowDetailView } from '../platform/wire-workflows';
@@ -14,6 +15,10 @@ import { useSession } from './session';
  * one week); it has no calendar days or times of day, so none is offered. A schedule is saved under a ready check, which the
  * platform recomputes now; if it is not ready the schedule is not saved and the reasons are shown. Runs it starts wait for approval
  * in the Inbox like any other.
+ *
+ * G12: a workflow that works through a list says which list each slot takes its items from (one of the confirmed lists the
+ * platform offers for it), and a slot may go ahead under a standing approval (active, allowing schedules, for this version and the
+ * same list) instead of waiting for a person each time.
  */
 const PRESETS = [
   { value: '1440', label: 'Every day' },
@@ -50,6 +55,30 @@ export function SchedulePicker(props: {
   const [error, setError] = useState<string | undefined>();
   const [done, setDone] = useState<string | undefined>();
   const author = can(props.role, 'author');
+  const definitionId = w.currentVersion.definitionId;
+  const sourcesQ = useQuery(wsKey(props.workspaceId, `item-sources/${definitionId}`), () =>
+    client.itemSources(props.workspaceId, definitionId),
+  );
+  const standingQ = useQuery(wsKey(props.workspaceId, 'standing-approvals'), () => client.listStandingApprovals(props.workspaceId));
+  const usable = (loadedValue(sourcesQ.state)?.sources ?? []).filter((x) => x.usable);
+  const keyOf = (x: { connectionId: string; proposalId: string }) => `${x.connectionId}:${x.proposalId}`;
+  const currentItems = current?.items;
+  const currentStanding = current?.standingApprovalId;
+  const [itemsChoice, setItemsChoice] = useState<string | undefined>();
+  const itemsKey = itemsChoice ?? (currentItems !== undefined ? keyOf(currentItems) : usable.length === 1 ? keyOf(usable[0]!) : 'input');
+  const items = usable.find((x) => keyOf(x) === itemsKey);
+  const standings = (loadedValue(standingQ.state) ?? []).filter(
+    (x) =>
+      x.status === 'active' &&
+      x.definitionId === definitionId &&
+      x.triggers.includes('schedule') &&
+      (items === undefined
+        ? x.items.kind === 'input'
+        : x.items.kind === 'source' && x.items.connectionId === items.connectionId && x.items.proposalId === items.proposalId),
+  );
+  const [standingChoice, setStandingChoice] = useState<string | undefined>();
+  const standingId = (standingChoice ?? currentStanding ?? 'ask') === 'ask' ? undefined : (standingChoice ?? currentStanding);
+  const standing = standings.find((x) => x.standingApprovalId === standingId);
   if (candidateId === undefined || compilationId === undefined) return null;
 
   const minutes = (): number | undefined => {
@@ -81,11 +110,24 @@ export function SchedulePicker(props: {
           const why = [...cert.value.blockers, ...cert.value.reviewItems].slice(0, 3).join(' ');
           return setError(`It needs a check before it can run on a schedule. ${why}`.trim());
         }
+        // a standing approval is for one certificate: it can only be used with the certificate it names
+        const certificateId = standing !== undefined ? standing.certificateId : cert.value.certificateId;
         const r = await client.setWorkflowTriggers(props.workspaceId, candidateId!, compilationId!, {
-          schedule: { everyMinutes: m, certificateId: cert.value.certificateId },
+          schedule: {
+            everyMinutes: m,
+            certificateId,
+            ...(items !== undefined ? { items: { connectionId: items.connectionId, proposalId: items.proposalId } } : {}),
+            ...(standing !== undefined ? { standingApprovalId: standing.standingApprovalId } : {}),
+          },
         });
         if (!r.ok) return setProblem(r.problem);
-        setDone(`Done. ${describeEvery(m)}, while XO is running. Each run waits in Approvals if it needs approval.`);
+        setDone(
+          `Done. ${describeEvery(m)}, while XO is running${items !== undefined ? `, with the items in ${items.label}` : ''}. ${
+            standing !== undefined
+              ? 'Each run goes ahead within its standing approval; anything outside it waits in Approvals.'
+              : 'Each run waits in Approvals if it needs approval.'
+          }`,
+        );
       }
       controls.reload();
       props.onChanged();
@@ -129,6 +171,55 @@ export function SchedulePicker(props: {
         It starts that long after the last time, while XO is running, and does not catch up after a break. Times of day and calendar dates
         are not available.
       </p>
+      {picked !== 'off' && usable.length > 0 ? (
+        <Field label="Where each run takes its items from">
+          <Select
+            value={itemsKey}
+            onChange={(e) => {
+              setItemsChoice(e.target.value);
+              setStandingChoice(undefined);
+            }}
+            options={[
+              ...usable.map((x) => ({
+                value: keyOf(x),
+                label: `${x.label} in ${x.connectionName} (${x.items} ${x.items === 1 ? 'item' : 'items'} now)`,
+              })),
+              { value: 'input', label: 'What it is given when it starts' },
+            ]}
+            disabled={!author || busy}
+          />
+        </Field>
+      ) : null}
+      {picked !== 'off' ? (
+        standings.length > 0 ? (
+          <Field label="Approval for each run">
+            <Select
+              value={standing?.standingApprovalId ?? 'ask'}
+              onChange={(e) => setStandingChoice(e.target.value)}
+              options={[
+                { value: 'ask', label: 'Ask a person each time' },
+                ...standings.map((x) => ({
+                  value: x.standingApprovalId,
+                  label: `Go ahead within the standing approval of ${new Date(x.approvedAt ?? x.proposedAt).toLocaleDateString()} (until ${new Date(x.expiresAt).toLocaleDateString()})`,
+                })),
+              ]}
+              disabled={!author || busy}
+            />
+          </Field>
+        ) : (
+          <p className="muted small" role="note">
+            Each run waits for a person in Approvals. To let scheduled runs go ahead within set limits, ask for a standing approval under
+            “Check before starting”, and choose it here once a reviewer approves it.
+          </p>
+        )
+      ) : null}
+      {standing !== undefined ? (
+        <ul className="bare-list small" aria-label="Within the standing approval">
+          {boundsLines(standing).map((l) => (
+            <li key={l}>{l}</li>
+          ))}
+        </ul>
+      ) : null}
       <Button
         variant="primary"
         loading={busy}
