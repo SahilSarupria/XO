@@ -8,6 +8,7 @@ import { useGuardedAction } from '../actions';
 import { Question } from '../HowXoSeesYourBusiness';
 import { loadedValue, ProblemNotice } from '../primitives';
 import { useSession } from '../session';
+import { tr, trAround } from '../../i18n/tr';
 
 /**
  * U2 — the first-value path: one sitting from an empty workspace to a first useful run. Connect one source, see how XO sees the
@@ -82,17 +83,26 @@ function Path(props: FirstValueProps & { org: { state: OrgState; reload: () => v
 
   const question = o !== undefined && questionsLeft > 0 ? o.questions[skip % questionsLeft] : undefined;
   const found = o === undefined ? '' : summaryOf(o);
+  const lead = trAround(
+    props.suggestion?.fromBusiness === true ? 'From what XO found, it suggests: {goal}.' : 'A good first goal: {goal}.',
+    'goal',
+  );
 
   return (
     <section className="hm-cardbox" aria-labelledby="gs-h">
       <header>
-        <h3 id="gs-h">Getting started</h3>
+        <h3 id="gs-h">{tr('Getting started')}</h3>
         <span className="hm-spacer" />
-        <span className="hm-row-sub">
-          {count} of {FIRST_VALUE_STEPS.length}
-        </span>
+        <span className="hm-row-sub">{tr('{done} of {total}', { done: count, total: FIRST_VALUE_STEPS.length })}</span>
       </header>
-      <div className="hm-bar" role="progressbar" aria-label="Getting started" aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct}>
+      <div
+        className="hm-bar"
+        role="progressbar"
+        aria-label={tr('Getting started')}
+        aria-valuemin={0}
+        aria-valuemax={100}
+        aria-valuenow={pct}
+      >
         <span style={{ width: `${pct}%` }} />
       </div>
       <ol className="hm-gs">
@@ -101,7 +111,9 @@ function Path(props: FirstValueProps & { org: { state: OrgState; reload: () => v
             <span className="hm-gs-n" aria-hidden="true">
               {done[i] ? '✓' : i + 1}
             </span>
-            {i === 2 && read && told > 0 && told < ANSWERS_TO_START && !later ? `${t} (${told} of ${ANSWERS_TO_START})` : t}
+            {i === 2 && read && told > 0 && told < ANSWERS_TO_START && !later
+              ? `${tr(t)} (${tr('{done} of {total}', { done: told, total: ANSWERS_TO_START })})`
+              : tr(t)}
             {done[i] ? <span className="visually-hidden"> (done)</span> : null}
           </li>
         ))}
@@ -109,9 +121,9 @@ function Path(props: FirstValueProps & { org: { state: OrgState; reload: () => v
 
       {current === 0 ? (
         <div className="stack">
-          <p className="small">A spreadsheet you work from, your procedures, or a shared folder works well.</p>
+          <p className="small">{tr('A spreadsheet you work from, your procedures, or a shared folder works well.')}</p>
           <button type="button" className="hm-btn" onClick={props.onConnect}>
-            Connect a source
+            {tr('Connect a source')}
           </button>
         </div>
       ) : null}
@@ -123,11 +135,12 @@ function Path(props: FirstValueProps & { org: { state: OrgState; reload: () => v
           ) : (
             <>
               <p className="small">
-                XO is reading what you connected. When it has read it, this shows what it found: the lists you keep, your kinds of documents
-                and whose they are.
+                {tr(
+                  'XO is reading what you connected. When it has read it, this shows what it found: the lists you keep, your kinds of documents and whose they are.',
+                )}
               </p>
               <button type="button" className="hm-btn" onClick={props.onConnect}>
-                See how it is being read
+                {tr('See how it is being read')}
               </button>
             </>
           )}
@@ -138,7 +151,7 @@ function Path(props: FirstValueProps & { org: { state: OrgState; reload: () => v
         <div className="stack" aria-label="How XO sees your business">
           <p className="small">{found}</p>
           <button type="button" className="hm-btn" onClick={props.onSeeBusiness}>
-            Open how XO sees your business
+            {tr('Open how XO sees your business')}
           </button>
         </div>
       ) : null}
@@ -146,8 +159,9 @@ function Path(props: FirstValueProps & { org: { state: OrgState; reload: () => v
       {current === 2 && question !== undefined && o !== undefined ? (
         <div className="stack">
           <p className="small">
-            Your answers become what XO knows about your business, and it reads every goal through them. You can change or forget any of
-            them later.
+            {tr(
+              'Your answers become what XO knows about your business, and it reads every goal through them. You can change or forget any of them later.',
+            )}
           </p>
           <Question
             key={question.id}
@@ -160,11 +174,11 @@ function Path(props: FirstValueProps & { org: { state: OrgState; reload: () => v
           <div className="cc-actions">
             {questionsLeft > 1 ? (
               <button type="button" className="hm-btn" onClick={() => setSkip((n) => n + 1)}>
-                Ask me another
+                {tr('Ask me another')}
               </button>
             ) : null}
             <button type="button" className="hm-btn" onClick={() => setLater(true)}>
-              Answer later
+              {tr('Answer later')}
             </button>
           </div>
         </div>
@@ -175,18 +189,21 @@ function Path(props: FirstValueProps & { org: { state: OrgState; reload: () => v
           {props.suggestion !== undefined ? (
             <>
               <p className="small">
-                {props.suggestion.fromBusiness ? 'From what XO found, it suggests: ' : 'A good first goal: '}
-                <strong>{props.suggestion.label}</strong>. XO shows you the steps and asks before it does anything.
+                {lead[0]}
+                <strong>{props.suggestion.label}</strong>
+                {lead[1]} {tr('XO shows you the steps and asks before it does anything.')}
               </p>
               <button type="button" className="hm-btn" onClick={() => props.onStart(props.suggestion!.ask)}>
-                Try it
+                {tr('Try it')}
               </button>
             </>
           ) : (
             <>
-              <p className="small">Say what you want done, in your own words. XO shows you the steps and asks before it does anything.</p>
+              <p className="small">
+                {tr('Say what you want done, in your own words.')} {tr('XO shows you the steps and asks before it does anything.')}
+              </p>
               <button type="button" className="hm-btn" onClick={() => props.onStart('')}>
-                Ask for an outcome
+                {tr('Ask for an outcome')}
               </button>
             </>
           )}

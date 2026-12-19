@@ -8,6 +8,7 @@ import type { ReplayView, Tier, TierCounts, ValueView } from '../platform/wire-l
 import { Button, ProblemNotice, Skeleton, formatWhen, loadedValue, useLoad } from './primitives';
 import { useSession } from './session';
 import { Figure, State, plural } from './desk';
+import { formatMoney, formatMonth } from '../domain/locale';
 
 const TIER_WORDS: Record<Tier, string> = {
   rule: 'a rule',
@@ -27,11 +28,7 @@ export function bytesInWords(n: number): string {
 /** Millionths of a currency as money. */
 function micros(n: number, currency = 'USD'): string {
   const v = n / 1_000_000;
-  try {
-    return new Intl.NumberFormat(undefined, { style: 'currency', currency, maximumFractionDigits: v < 1 ? 4 : 2 }).format(v);
-  } catch {
-    return `${currency} ${v.toFixed(4)}`;
-  }
+  return formatMoney(v, currency, { fractionDigits: v < 1 ? 4 : 2 });
 }
 
 /** One bar split by how decisions were made; its label says it in words. */
@@ -66,11 +63,7 @@ function TierLegend() {
 const monthName = (period: string): string => {
   const m = /^(\d{4})-(\d{2})$/.exec(period);
   if (m === null) return period;
-  return new Date(Date.UTC(Number(m[1]), Number(m[2]) - 1, 1)).toLocaleDateString(undefined, {
-    month: 'long',
-    year: 'numeric',
-    timeZone: 'UTC',
-  });
+  return formatMonth(Date.UTC(Number(m[1]), Number(m[2]) - 1, 1));
 };
 
 export function LearningPanel(props: {

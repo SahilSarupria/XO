@@ -27,9 +27,9 @@ import { Disclosure } from './kit';
 
 export { Compose };
 import '../styles/lifecycle.css';
+import { formatMoney, formatNumber } from '../domain/locale';
 
-const money = (n: number, currency: string) =>
-  `${currency === 'INR' ? '₹' : `${currency} `}${n.toLocaleString('en-IN', { minimumFractionDigits: Number.isInteger(n) ? 0 : 2, maximumFractionDigits: 2 })}`;
+const money = (n: number, currency: string) => formatMoney(n, currency);
 const show = (v: unknown, type: string, currency: string): string =>
   v === undefined || v === null ? '' : type === 'money' && typeof v === 'number' ? money(v, currency) : String(v).replace(/_/g, ' ');
 
@@ -568,7 +568,7 @@ function Tile(props: { tile: TileView; currency: string; partial?: boolean; onOp
           <strong>— nothing recorded yet</strong>
         ) : (
           <strong>
-            {t.format === 'money' ? money(t.value, props.currency) : t.value.toLocaleString('en-IN')}
+            {t.format === 'money' ? money(t.value, props.currency) : formatNumber(t.value)}
             {props.partial === true ? ' (so far)' : ''}
           </strong>
         )}

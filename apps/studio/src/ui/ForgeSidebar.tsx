@@ -2,6 +2,7 @@ import { useState, type ReactNode } from 'react';
 import { groupByDay } from '../domain/chat';
 import type { ChatSummary } from '../platform/wire-studio';
 import { Icon, type IconName } from './icons';
+import { tr } from '../i18n/tr';
 
 export interface SidebarItem {
   readonly id: string;
@@ -44,15 +45,15 @@ export function ForgeSidebar(props: {
       <div className="fx-switcher">{props.switcher}</div>
       <button type="button" className="fx-new" onClick={chats.onNew}>
         <Icon name="plus" />
-        New chat
+        {tr('New chat')}
       </button>
-      <nav className="fx-nav fx-chats" aria-label="Conversations">
+      <nav className="fx-nav fx-chats" aria-label={tr('Conversations')}>
         {chats.state === 'loading' ? (
           <p className="fx-note" role="status">
-            Loading conversations…
+            {tr('Loading conversations…')}
           </p>
         ) : chats.threads.length === 0 ? (
-          <p className="fx-note">{chats.state === 'error' ? 'Conversations could not be loaded.' : 'No conversations yet.'}</p>
+          <p className="fx-note">{chats.state === 'error' ? tr('Conversations could not be loaded.') : tr('No conversations yet.')}</p>
         ) : (
           groups.map((g) => (
             <div key={g.label} className="fx-group">
@@ -100,7 +101,7 @@ export function ForgeSidebar(props: {
         )}
       </nav>
       <nav className="fx-nav fx-places" aria-label="Workspace">
-        <p className="fx-label">Workspace</p>
+        <p className="fx-label">{tr('Workspace')}</p>
         <ul className="bare-list">
           {props.items.map((it) => (
             <li key={it.id}>
@@ -111,7 +112,7 @@ export function ForgeSidebar(props: {
                 {it.count !== undefined && it.count > 0 ? (
                   <span className="fx-badge">
                     {it.count}
-                    <span className="visually-hidden"> {it.countLabel ?? 'need attention'}</span>
+                    <span className="visually-hidden"> {it.countLabel ?? tr('need attention')}</span>
                   </span>
                 ) : null}
               </button>

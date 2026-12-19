@@ -1,4 +1,6 @@
 import type { ChatSummary } from '../platform/wire-studio';
+import { formatDate } from './locale';
+import { tr } from '../i18n/tr';
 
 /** An installed XO that can be attached to a message with "@name". The API takes installed XO names. */
 export interface Attachable {
@@ -33,13 +35,7 @@ export function groupByDay(threads: readonly ChatSummary[], now: Date = new Date
     const d = new Date(t.updatedAt);
     const key = Number.isNaN(d.getTime()) ? 'unknown' : dayKey(d);
     const label =
-      key === 'unknown'
-        ? 'Earlier'
-        : key === dayKey(now)
-          ? 'Today'
-          : key === dayKey(yesterday)
-            ? 'Yesterday'
-            : d.toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' });
+      key === 'unknown' ? tr('Earlier') : key === dayKey(now) ? tr('Today') : key === dayKey(yesterday) ? tr('Yesterday') : formatDate(d);
     const g = groups.get(key) ?? { label, threads: [] };
     g.threads.push(t);
     groups.set(key, g);

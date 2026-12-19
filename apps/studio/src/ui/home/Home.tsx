@@ -34,6 +34,7 @@ import { firstNameOf } from '../workspaces/parts';
 import { Composer, type Mode } from './Composer';
 import { useHomeSnap } from './snap';
 import { G, Pill, Sparkle, greetingFor, type Tone } from './parts';
+import { tr } from '../../i18n/tr';
 
 export interface HomeProps {
   readonly workspaceId: string;
@@ -322,21 +323,22 @@ export function Home(props: HomeProps) {
             <ForgeLogo size={52} />
           </span>
           <h2 className="hm-greet">{greetingFor(new Date(), name)}</h2>
-          <p className="hm-sub">What outcome do you want today?</p>
+          <p className="hm-sub">{tr('What outcome do you want today?')}</p>
         </div>
         {composer}
         {dock.open ? null : (
           <>
             {model.firstRun ? (
-              <div className="hm-step1" role="region" aria-label="Step 1 of 4">
-                <p className="hm-step-n">Step 1 of 4</p>
-                <h2>Start by connecting something XO can learn from</h2>
+              <div className="hm-step1" role="region" aria-label={tr('Step {n} of {total}', { n: 1, total: 4 })}>
+                <p className="hm-step-n">{tr('Step {n} of {total}', { n: 1, total: 4 })}</p>
+                <h2>{tr('Start by connecting something XO can learn from')}</h2>
                 <p>
-                  Your procedures, a spreadsheet you work from or a shared drive works well. XO reads it and keeps the evidence for
-                  everything it finds.
+                  {tr(
+                    'Your procedures, a spreadsheet you work from or a shared drive works well. XO reads it and keeps the evidence for everything it finds.',
+                  )}
                 </p>
                 <button type="button" className="hm-primary" onClick={() => props.goTo('documents')}>
-                  Connect a source
+                  {tr('Connect a source')}
                   <G name="send" size={16} stroke={2.2} />
                 </button>
               </div>
@@ -362,7 +364,7 @@ export function Home(props: HomeProps) {
               </div>
             )}
             <button type="button" className="hm-nudge" onClick={snap.toDash}>
-              Your workspace
+              {tr('Your workspace')}
               <G name="down" size={18} />
             </button>
           </>
@@ -371,8 +373,8 @@ export function Home(props: HomeProps) {
 
       {dock.open ? null : (
         <section ref={dash} id="sec-home" className="hm-dash" aria-labelledby="hm-dash-h">
-          <h2 id="hm-dash-h">Your workspace</h2>
-          <p className="hm-dash-sub">Everything here updates as you work in the chat above.</p>
+          <h2 id="hm-dash-h">{tr('Your workspace')}</h2>
+          <p className="hm-dash-sub">{tr('Everything here updates as you work in the chat above.')}</p>
           {props.incomplete ? (
             <p className="hm-warn" role="status">
               Part of this workspace’s activity could not be loaded. This page may not show everything that needs you: use Retry above, or
@@ -395,13 +397,13 @@ export function Home(props: HomeProps) {
               ) : null}
               <Card
                 id="sec-needs"
-                title="Needs you"
+                title={tr('Needs you')}
                 badge={needs.length}
                 empty={
                   props.incomplete
                     ? undefined
                     : needs.length === 0
-                      ? 'Nothing needs you right now. XO will put anything that does here.'
+                      ? tr('Nothing needs you right now. XO will put anything that does here.')
                       : undefined
                 }
               >

@@ -10,6 +10,7 @@ import type {
   SourceConnectionSummary,
   SyncReport,
 } from '../platform/wire-sources';
+import { formatDateTime } from './locale';
 
 export const KIND_LABEL: Readonly<Record<SourceConnectionKind, string>> = {
   local_folder: 'Folder on the XO server',
@@ -53,10 +54,7 @@ export function suggestedMailProtocol(address: string): MailProtocol {
 
 export const PROVIDER_LABEL: Readonly<Record<DriveProvider, string>> = { microsoft: 'Microsoft', google: 'Google' };
 
-const when = (iso: string): string => {
-  const t = Date.parse(iso);
-  return Number.isNaN(t) ? iso : new Date(t).toLocaleString();
-};
+const when = (iso: string): string => formatDateTime(iso);
 
 export const plural = (n: number, one: string, many = `${one}s`): string => `${n} ${n === 1 ? one : many}`;
 

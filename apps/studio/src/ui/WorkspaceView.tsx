@@ -67,6 +67,7 @@ import { WorkspaceMenu } from './WorkspaceMenu';
 import type { FrameLayout } from './AppChrome';
 import { BusinessMap } from './BusinessMap';
 import { RuleReadings } from './RuleReadings';
+import { tr } from '../i18n/tr';
 
 type View = Section;
 
@@ -321,7 +322,7 @@ export function WorkspaceView(props: {
   // workspace menu). Counts come with words, as in the sidebar.
   const BOTTOM: readonly Place[] = ['home', 'inbox', 'work', 'activity'];
   const bottomBar = (more: { open: boolean; toggle: () => void }) => (
-    <nav className="bottom-bar" aria-label="Main places">
+    <nav className="bottom-bar" aria-label={tr('Main places')}>
       {BOTTOM.map((id) => {
         const p = PLACES.find((x) => x.id === id)!;
         const c = countFor(id);
@@ -334,7 +335,7 @@ export function WorkspaceView(props: {
             onClick={() => setView(id === 'sources' ? sourcesHome : p.views[0]!.section)}
           >
             <Icon name={PLACE_ICON[id]} />
-            <span className="bottom-label">{p.label}</span>
+            <span className="bottom-label">{tr(p.label)}</span>
             {c.count !== undefined && c.count > 0 ? (
               <span className="bottom-count">
                 {c.count}
@@ -353,16 +354,16 @@ export function WorkspaceView(props: {
         onClick={more.toggle}
       >
         <Icon name="menu" />
-        <span className="bottom-label">More</span>
+        <span className="bottom-label">{tr('More')}</span>
       </button>
     </nav>
   );
 
   const rail = (
     <>
-      <RailButton current={place.id === 'home'} label="Home" icon="home" onSelect={() => setView('home')} />
-      <RailButton current={place.id === 'work'} label="Work" icon="work" onSelect={() => setView('work')} />
-      <RailButton current={place.id === 'sources'} label="Sources" icon="xos" onSelect={() => setView(sourcesHome)} />
+      <RailButton current={place.id === 'home'} label={tr('Home')} icon="home" onSelect={() => setView('home')} />
+      <RailButton current={place.id === 'work'} label={tr('Work')} icon="work" onSelect={() => setView('work')} />
+      <RailButton current={place.id === 'sources'} label={tr('Sources')} icon="xos" onSelect={() => setView(sourcesHome)} />
     </>
   );
 
@@ -527,11 +528,11 @@ export function WorkspaceView(props: {
       }}
       items={NAV.map((n) => ({
         id: n.id,
-        label: n.label,
+        label: tr(n.label),
         icon: n.icon,
         current: n.sections.includes(view) && !((view === 'home' || view === 'chat') && drawerOpen),
-        ...(n.id === 'tasks' ? { count: taskCount, countLabel: 'need attention' } : {}),
-        ...(n.tag !== undefined ? { tag: n.tag } : {}),
+        ...(n.id === 'tasks' ? { count: taskCount, countLabel: tr('need attention') } : {}),
+        ...(n.tag !== undefined ? { tag: tr(n.tag) } : {}),
         onSelect: () => {
           setDrawerOpen(false);
           setView(n.go);
@@ -678,16 +679,16 @@ export function WorkspaceView(props: {
     <main className="page">
       <header className="page-head">
         {/* S1-3: the page is named for the place; the workspace's name is on the sidebar card. */}
-        <h1>{place.label}</h1>
+        <h1>{tr(place.label)}</h1>
         <AskDock variant="bar" {...dock} />
       </header>
 
       {notices}
       {placeTabs.length > 0 ? (
         <Tabs
-          label={place.label}
+          label={tr(place.label)}
           idBase="place"
-          items={placeTabs.map((v) => ({ id: v.section, label: v.label }))}
+          items={placeTabs.map((v) => ({ id: v.section, label: tr(v.label) }))}
           current={placeTabs.some((v) => v.section === view) ? view : placeTabs[0]!.section}
           onSelect={(id) => setView(id as Section)}
         />

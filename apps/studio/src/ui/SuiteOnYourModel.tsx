@@ -4,16 +4,14 @@ import type { SuiteArm, SuiteRunDetail, SuiteRunSummary } from '../platform/wire
 import { Disclosure, Progress } from './kit';
 import { Button, ProblemNotice, Skeleton, loadedValue, useLoad } from './primitives';
 import { useSession } from './session';
+import { formatDateTime } from '../domain/locale';
 
 /** How often a run going in the background is looked at again. */
 const POLL_MS = 1500;
 
 const pct = (v: number | null): string => (v === null ? '—' : `${Number.isInteger(v) ? v : v.toFixed(1)}%`);
 
-const when = (iso: string): string => {
-  const d = new Date(iso);
-  return Number.isNaN(d.getTime()) ? iso : d.toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' });
-};
+const when = (iso: string): string => formatDateTime(iso);
 
 /** What a rerun says about the run before it, in a sentence. */
 function reproducedLine(s: SuiteRunSummary): string | null {

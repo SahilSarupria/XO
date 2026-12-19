@@ -3,6 +3,7 @@
  * pilot's success criteria worked out from what was recorded, the dashboard's versions, and the ledger's own log in words.
  */
 import { arr, num, obj, optStr, str } from './wire';
+import { formatNumber } from '../domain/locale';
 
 const rate = (v: unknown, path: string): number | null => (v === null || v === undefined ? null : num(v, path));
 
@@ -129,7 +130,7 @@ export interface LedgerLogEntry {
   readonly kind: string;
   readonly words: string;
 }
-const money = (n: unknown): string => (typeof n === 'number' ? n.toLocaleString(undefined, { maximumFractionDigits: 2 }) : '?');
+const money = (n: unknown): string => (typeof n === 'number' ? formatNumber(n, { maximumFractionDigits: 2 }) : '?');
 export function parseLedgerLog(v: unknown): LedgerLogEntry[] {
   return arr(obj(v, 'body')['events'], 'events').map((x, i) => {
     const e = obj(x, `events[${i}]`);

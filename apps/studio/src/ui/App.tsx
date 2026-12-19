@@ -1,3 +1,4 @@
+import { useLocale } from '../domain/locale';
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { XoClient, type ApiProblem, type FetchLike } from '../platform/client';
 import { Button, Field, TextField } from './kit';
@@ -58,6 +59,8 @@ const failureNotice = (f: AuthFailure): Notice => ({ tone: 'danger', text: f.mes
  * may do: the API derives the principal from the credential (docs/studio/AUTH_API_CONTRACT.md).
  */
 export function App(props: AppProps) {
+  // U10: a change of language or formats redraws every screen in it (nothing below is memoised away from this render)
+  useLocale();
   const shell = useShell();
   const now = props.now ?? Date.now;
   const [auth, setAuth] = useState<Auth | null>(null);

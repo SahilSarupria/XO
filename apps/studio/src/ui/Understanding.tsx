@@ -24,6 +24,7 @@ import {
 import { Disclosure } from './kit';
 import { Badge, Button, ProblemNotice, Skeleton, formatWhen, loadedValue, useLoad } from './primitives';
 import { useSession } from './session';
+import { formatNumber } from '../domain/locale';
 
 export const GAP_LABEL: Readonly<Record<string, string>> = {
   unreadable: 'Could not be opened',
@@ -397,7 +398,7 @@ function Proposal(props: {
 }
 
 const money = (minor: number | undefined): string =>
-  minor === undefined ? '—' : (minor / 100).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  minor === undefined ? '—' : formatNumber(minor / 100, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
 /** Each reconciled record, to check by hand against the documents: which document and row each side came from. */
 /**

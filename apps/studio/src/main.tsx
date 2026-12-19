@@ -6,8 +6,10 @@ import { resolveAuthConfig, resolveFromEnvironment } from './shell/config';
 import { ShellProvider, createWebShellServices } from './shell/services';
 import './styles/entry';
 import { initTheme } from './ui/theme';
+import { initLocale } from './domain/locale';
 
 initTheme();
+initLocale();
 
 const root = document.getElementById('root');
 if (root === null) throw new Error('Studio root element missing');

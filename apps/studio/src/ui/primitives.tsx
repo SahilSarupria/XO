@@ -2,6 +2,8 @@ import { useEffect, useRef, useState, type ButtonHTMLAttributes, type ReactNode 
 import type { ApiProblem, Result } from '../platform/client';
 import { describeProblem, type OutcomeTone } from '../domain/review';
 import { useModeIfAny, useReauthIfAny } from './session';
+import { formatDate, formatDateTime } from '../domain/locale';
+import { tr } from '../i18n/tr';
 
 /**
  * `pending` is for an action that is in flight or just landed: the button is announced as unavailable
@@ -277,8 +279,7 @@ export function Section(props: { title: string; lede?: string; actions?: ReactNo
 }
 
 export function formatWhen(iso: string): string {
-  const d = new Date(iso);
-  return Number.isNaN(d.getTime()) ? iso : d.toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' });
+  return formatDateTime(iso);
 }
 
 /** How long ago, in a few words ("5 min ago", "yesterday"); a date once it is more than a week old. */
@@ -286,15 +287,15 @@ export function formatAgo(iso: string, now: number = Date.now()): string {
   const t = new Date(iso).getTime();
   if (Number.isNaN(t)) return iso;
   const s = Math.round((now - t) / 1000);
-  if (s < 45) return 'just now';
+  if (s < 45) return tr('just now');
   const m = Math.round(s / 60);
-  if (m < 60) return `${m} min ago`;
+  if (m < 60) return tr('{n} min ago', { n: m });
   const h = Math.round(m / 60);
-  if (h < 24) return `${h} h ago`;
+  if (h < 24) return tr('{n} h ago', { n: h });
   const d = Math.round(h / 24);
-  if (d === 1) return 'yesterday';
-  if (d < 7) return `${d} days ago`;
-  return new Date(t).toLocaleDateString(undefined, { day: 'numeric', month: 'short', ...(d > 300 ? { year: 'numeric' } : {}) });
+  if (d === 1) return tr('yesterday');
+  if (d < 7) return tr('{n} days ago', { n: d });
+  return formatDate(t, { year: d > 300 });
 }
 
 /** A moment, said briefly, with the full date and time on hover and for machines. */

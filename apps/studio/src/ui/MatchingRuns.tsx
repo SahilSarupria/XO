@@ -12,6 +12,7 @@ import type { MatchingDecision, MatchingRunView } from '../platform/wire-busines
 import { Banner, CountSummary, DataTable, Disclosure, Field, Select, TextArea, type Column } from './kit';
 import { Badge, Button, ProblemNotice, Skeleton, formatWhen, loadedValue, useLoad } from './primitives';
 import { useSession } from './session';
+import { formatNumber } from '../domain/locale';
 
 const FACTS: readonly { value: string; label: string }[] = [
   { value: 'reference_found', label: 'A reference to an expected item was found' },
@@ -247,7 +248,7 @@ export function MatchingRunForm(props: {
   );
 }
 
-const money = (n: number) => n.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const money = (n: number) => formatNumber(n, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const ACTION_WORDS = { settle: 'Settled by a person', return: 'Returned to the sender', leave: 'Left open' } as const;
 
 export function MatchingRunPanel(props: { workspaceId: string; run: MatchingRunView; onChanged: () => void }) {

@@ -14,6 +14,7 @@ import type { CreatedInvite, Meter, OrgDetail, OrgRole } from '../platform/wire-
 import { Banner, Button as KitButton, ConfirmButton, DataTable, Disclosure, Field, Progress, Select, TextArea, TextField } from './kit';
 import { Badge, Button, formatBytes, formatWhen, loadedValue, ProblemNotice, Skeleton, useLoad } from './primitives';
 import { useSession } from './session';
+import { formatDate, formatMoney } from '../domain/locale';
 
 const STATE_LABEL = {
   waiting_for_dns: 'Waiting for the DNS record',
@@ -525,13 +526,7 @@ function Bills(props: { orgId: string }) {
   const bills = useLoad(() => client.orgInvoices(props.orgId), [client, props.orgId]);
   const [problem, setProblem] = useState<ApiProblem | undefined>();
   const list = [...(loadedValue(bills.state) ?? [])].sort((a, b) => b.issuedAt.localeCompare(a.issuedAt));
-  const money = (n: number, currency: string) => {
-    try {
-      return new Intl.NumberFormat('en-IN', { style: 'currency', currency }).format(n / 100);
-    } catch {
-      return `${(n / 100).toFixed(2)} ${currency}`;
-    }
-  };
+  const money = (n: number, currency: string) => formatMoney(n, currency, { minor: true, fractionDigits: 2 });
   async function open(id: string, number: string) {
     setProblem(undefined);
     const r = await client.invoiceHtml(props.orgId, id);
@@ -550,7 +545,7 @@ function Bills(props: { orgId: string }) {
         {list.map((b) => (
           <li key={b.invoiceId} className="row between">
             <span>
-              <strong>{b.number}</strong> <span className="small muted">{new Date(b.issuedAt).toLocaleDateString()}</span>
+              <strong>{b.number}</strong> <span className="small muted">{formatDate(b.issuedAt)}</span>
             </span>
             <span className="row">
               <span>{money(b.total, b.currency)}</span>

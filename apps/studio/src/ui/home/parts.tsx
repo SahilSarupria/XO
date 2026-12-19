@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { tr } from '../../i18n/tr';
 
 /** Small drawings for Home (design: XO Forge Home). All decorative: the words beside them carry the meaning. */
 const D = {
@@ -53,6 +54,6 @@ export function Sparkle(props: { size?: number }) {
 /** "Good morning, Priya" from the computer's clock and the person's email. */
 export function greetingFor(now: Date, name: string | undefined): string {
   const h = now.getHours();
-  const part = h < 12 ? 'morning' : h < 18 ? 'afternoon' : 'evening';
-  return name !== undefined && name !== '' ? `Good ${part}, ${name}` : `Good ${part}`;
+  const greeting = h < 12 ? tr('Good morning') : h < 18 ? tr('Good afternoon') : tr('Good evening');
+  return name !== undefined && name !== '' ? tr('{greeting}, {name}', { greeting, name }) : greeting;
 }

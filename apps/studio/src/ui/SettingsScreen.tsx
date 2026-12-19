@@ -16,6 +16,8 @@ import { Banner, Button, Checkbox, Field, RadioGroup, Select, SideTabs, TextFiel
 import { Badge, loadedValue, ProblemNotice, Skeleton, useLoad, When } from './primitives';
 import { useSession, type Mode } from './session';
 import { useTheme, type Theme } from './theme';
+import { tr } from '../i18n/tr';
+import { formatDate, formatNumber, useLocale, type Formats, type Language } from '../domain/locale';
 
 export const SETTINGS_TABS = [
   'General',
@@ -68,12 +70,12 @@ export function SettingsScreen(props: { workspace: Workspace; initialTab?: Tab; 
         <SideTabs
           label="Settings sections"
           idBase="st"
-          groups={GROUPS.map((g) => ({ label: g.label, items: g.tabs.map((t) => ({ id: t, label: t })) }))}
+          groups={GROUPS.map((g) => ({ label: tr(g.label), items: g.tabs.map((t) => ({ id: t, label: tr(t) })) }))}
           current={tab}
           onSelect={(t) => setTab(t as Tab)}
         />
         <div {...tabPanelProps('st', tab)} className="settings-body">
-          <h2 className="settings-title">{tab}</h2>
+          <h2 className="settings-title">{tr(tab)}</h2>
           {tab === 'General' ? <GeneralTab workspace={props.workspace} /> : null}
           {tab === 'Members' ? (
             <MembersPanel
@@ -123,6 +125,43 @@ export function SettingsScreen(props: { workspace: Workspace; initialTab?: Tab; 
   );
 }
 
+/** U10: the language Studio speaks and how it writes numbers and dates, for this person on this device. */
+function LanguageAndFormats() {
+  const [locale, setLocale] = useLocale();
+  // each choice shows what it looks like, written in that choice
+  const example = (formats: Formats) => {
+    const c = { ...locale, formats };
+    return `${formatNumber(1234567, {}, c)} · ${formatDate('2026-12-19T12:00:00.000Z', {}, c)}`;
+  };
+  return (
+    <>
+      <h3>{tr('Language and formats')}</h3>
+      <RadioGroup
+        legend={tr('Language')}
+        value={locale.language}
+        onChange={(language) => setLocale({ language })}
+        options={(['en', 'hi'] as const satisfies readonly Language[]).map((l) => ({
+          value: l,
+          // each language named in itself, so a person can find their own
+          label: l === 'hi' ? 'हिंदी (Hindi)' : 'English',
+        }))}
+      />
+      <RadioGroup
+        legend={tr('Numbers and dates')}
+        value={locale.formats}
+        onChange={(formats) => setLocale({ formats })}
+        options={(['indian', 'device'] as const satisfies readonly Formats[]).map((f) => ({
+          value: f,
+          label: tr(f === 'indian' ? 'Indian ({example})' : 'As this device writes them ({example})', { example: example(f) }),
+        }))}
+      />
+      <p className="muted small">
+        {tr('Hindi covers the main screens so far; anything not yet translated stays in English. Your choice is kept on this device.')}
+      </p>
+    </>
+  );
+}
+
 function GeneralTab(props: { workspace: Workspace }) {
   const { mode, setMode } = useSession();
   const [theme, setTheme] = useTheme();
@@ -130,26 +169,27 @@ function GeneralTab(props: { workspace: Workspace }) {
   const w = props.workspace;
   return (
     <>
-      <h3>Detail level</h3>
+      <h3>{tr('Detail level')}</h3>
       <p className="muted small">
-        User mode keeps to plain language. Builder mode adds technical screens. Neither changes what you are allowed to do.
+        {tr('User mode keeps to plain language. Builder mode adds technical screens. Neither changes what you are allowed to do.')}
       </p>
       <RadioGroup
-        legend="Detail level"
+        legend={tr('Detail level')}
         value={mode}
         onChange={(m) => setMode(m)}
-        options={modes.map((m) => ({ value: m, label: m === 'user' ? 'User mode' : 'Builder mode' }))}
+        options={modes.map((m) => ({ value: m, label: m === 'user' ? tr('User mode') : tr('Builder mode') }))}
       />
-      <h3>Appearance</h3>
+      <h3>{tr('Appearance')}</h3>
       <RadioGroup
-        legend="Theme"
+        legend={tr('Theme')}
         value={theme}
         onChange={(t) => setTheme(t)}
         options={(['dark', 'light', 'system'] as const satisfies readonly Theme[]).map((t) => ({
           value: t,
-          label: t === 'system' ? 'Match this device' : t === 'dark' ? 'Dark theme (default)' : 'Light theme',
+          label: t === 'system' ? tr('Match this device') : t === 'dark' ? tr('Dark theme (default)') : tr('Light theme'),
         }))}
       />
+      <LanguageAndFormats />
       <h3>Workspace</h3>
       <dl className="xoi-dl">
         <div className="xoi-dl-row">

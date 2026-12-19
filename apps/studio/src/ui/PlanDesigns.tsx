@@ -25,6 +25,7 @@ import { RunActions, RunFacts, runEnded } from './RunControl';
 import { ChangeSummary, DesignChanger } from './DesignChanger';
 import '../styles/compose.css';
 import '../styles/plans.css';
+import { formatDateTime } from '../domain/locale';
 
 const sentence = (t: string) => {
   const s = t.trim();
@@ -664,7 +665,7 @@ export function PlanWorkflow(props: {
           <div className="cmp-actions">
             {waitingRuns.slice(0, 5).map((r) => (
               <Button key={r.runId} variant="secondary" onClick={() => open(r.runId)}>
-                Open the run of {new Date(r.at).toLocaleString()}
+                Open the run of {formatDateTime(r.at)}
               </Button>
             ))}
           </div>

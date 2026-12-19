@@ -37,6 +37,7 @@ import { SourcesOverview } from './SourcesOverview';
 import { FolderRootsNote } from './FolderRootsNote';
 import { Card } from './kit';
 import { ScopesNote } from './ScopesNote';
+import { formatDate } from '../domain/locale';
 
 type Route =
   | { readonly kind: 'list' }
@@ -977,7 +978,7 @@ function ConnectionDetail(props: {
         <p role="status" className="small">
           {probe.ok
             ? `Connected. ${probe.messages}${probe.more ? '+' : ''} ${probe.messages === 1 ? 'message' : 'messages'} in the last seven days${
-                probe.newest !== undefined ? `, the newest on ${new Date(probe.newest).toLocaleDateString()}` : ''
+                probe.newest !== undefined ? `, the newest on ${formatDate(probe.newest)}` : ''
               }. Took ${(probe.elapsedMs / 1000).toFixed(1)} s.`
             : `Not connected: ${probe.problem}`}
         </p>

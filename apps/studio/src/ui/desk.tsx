@@ -4,21 +4,13 @@
  */
 import type { ReactNode } from 'react';
 import '../styles/desk.css';
+import { formatMoney } from '../domain/locale';
 
 export type DeskTone = 'agree' | 'short' | 'higher' | 'held' | 'open' | 'only' | 'person' | 'xo' | 'neutral';
 
 /** Minor units (paise, cents) as money, Indian grouping, two decimals. */
 export function moneyMinor(minor: number, currency?: string): string {
-  if (currency === undefined) return (minor / 100).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-  try {
-    // grouped the way the currency's own country writes it (₹1,23,456.00 for rupees)
-    const locale = currency === 'INR' ? 'en-IN' : undefined;
-    return new Intl.NumberFormat(locale, { style: 'currency', currency, minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(
-      minor / 100,
-    );
-  } catch {
-    return `${currency} ${(minor / 100).toFixed(2)}`;
-  }
+  return formatMoney(minor, currency, { minor: true, fractionDigits: 2 });
 }
 
 export interface BarSegment {

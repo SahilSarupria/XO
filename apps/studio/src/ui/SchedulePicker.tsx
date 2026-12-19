@@ -9,6 +9,7 @@ import type { WorkspaceRole } from '../platform/wire';
 import { loadedValue, ProblemNotice, formatWhen } from './primitives';
 import { Button, Field, RadioGroup, Select, TextField } from './kit';
 import { useSession } from './session';
+import { formatDate } from '../domain/locale';
 
 /**
  * How often a workflow starts by itself. The platform's schedule is "once every N minutes while the server is running" (5 minutes to
@@ -200,7 +201,7 @@ export function SchedulePicker(props: {
                 { value: 'ask', label: 'Ask a person each time' },
                 ...standings.map((x) => ({
                   value: x.standingApprovalId,
-                  label: `Go ahead within the standing approval of ${new Date(x.approvedAt ?? x.proposedAt).toLocaleDateString()} (until ${new Date(x.expiresAt).toLocaleDateString()})`,
+                  label: `Go ahead within the standing approval of ${formatDate(x.approvedAt ?? x.proposedAt)} (until ${formatDate(x.expiresAt)})`,
                 })),
               ]}
               disabled={!author || busy}

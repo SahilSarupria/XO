@@ -5,6 +5,7 @@
  * each record of a table by reviewed rules, in shadow (a decision run).
  */
 import { arr, bool, num, obj, optStr, str, strArr } from './wire';
+import { formatNumber } from '../domain/locale';
 
 const numOrNull = (v: unknown, path: string): number | null => (v === null || v === undefined ? null : num(v, path));
 
@@ -627,7 +628,7 @@ function readValue(v: unknown, path: string): ReadValueView {
   const o = obj(v, path);
   const value = o['value'];
   return {
-    value: typeof value === 'number' ? value.toLocaleString(undefined, { maximumFractionDigits: 6 }) : str(value, `${path}.value`),
+    value: typeof value === 'number' ? formatNumber(value, { maximumFractionDigits: 6 }) : str(value, `${path}.value`),
     quote: str(o['quote'] ?? '', `${path}.quote`),
     via: str(o['via'] ?? '', `${path}.via`),
   };
