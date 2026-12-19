@@ -1,3 +1,4 @@
+import { FirstValue } from './FirstValue';
 import { howXoReads } from '../../domain/sourceReading';
 import { formatWhen } from '../primitives';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
@@ -14,7 +15,7 @@ import {
   workflowBusy,
 } from '../../domain/work';
 import type { StartTarget } from '../../domain/start';
-import type { Capability, Compilation, Source, Workflow, WorkflowRun } from '../../platform/wire';
+import type { Capability, Compilation, Source, Workflow, WorkflowRun, WorkspaceRole } from '../../platform/wire';
 import type { AuditEntry } from '../../platform/wire-studio';
 import type { WorkspaceRunView } from '../../platform/wire-workflows';
 import type { PlanWaitingView, RecentPlanRunView } from '../../platform/wire-constructed';
@@ -50,6 +51,10 @@ export interface HomeProps {
   /** G10: the latest runs of workflows built from a goal. */
   readonly planRuns?: readonly RecentPlanRunView[];
   readonly next: Progress;
+  /** The caller's role here: answering XO's questions needs authoring. */
+  readonly role?: WorkspaceRole | undefined;
+  /** U2: opens how XO sees the business (What XO knows). */
+  readonly onSeeBusiness?: () => void;
   /** Part of the workspace's activity could not be loaded: Home must not say "nothing to do". */
   readonly incomplete: boolean;
   /** First load still in progress: nothing may be claimed. */
@@ -81,6 +86,13 @@ interface Starter {
   readonly label: string;
   readonly ask: string;
 }
+/** U2: the first goal to suggest — the best one XO found in the business, else a general one. */
+function firstSuggestion(map: BusinessMapView | undefined): { label: string; ask: string; fromBusiness: boolean } | undefined {
+  const best = (map?.candidates ?? []).filter((c) => c.composable).sort((a, b) => a.rank - b.rank)[0];
+  // the general starters are questions, not goals that run: with nothing found, the person says what they want done
+  return best === undefined ? undefined : { label: `Automate “${best.title}”`, ask: best.goal, fromBusiness: true };
+}
+
 function startersFrom(map: BusinessMapView | undefined): readonly Starter[] {
   const ideas = (map?.candidates ?? [])
     .filter((c) => c.composable)
@@ -316,8 +328,8 @@ export function Home(props: HomeProps) {
         {dock.open ? null : (
           <>
             {model.firstRun ? (
-              <div className="hm-step1" role="region" aria-label="Step 1 of 5">
-                <p className="hm-step-n">Step 1 of 5</p>
+              <div className="hm-step1" role="region" aria-label="Step 1 of 4">
+                <p className="hm-step-n">Step 1 of 4</p>
                 <h2>Start by connecting something XO can learn from</h2>
                 <p>
                   Your procedures, a spreadsheet you work from or a shared drive works well. XO reads it and keeps the evidence for
@@ -369,11 +381,16 @@ export function Home(props: HomeProps) {
           ) : null}
           <div className="hm-cols">
             <div className="hm-left">
-              {model.firstRun ? (
-                <GettingStarted
-                  next={props.next}
-                  hasRun={rt.length + props.runs.length + (props.planRuns?.length ?? 0) > 0}
+              {model.firstValue ? (
+                <FirstValue
+                  workspaceId={props.workspaceId}
+                  role={props.role}
+                  hasSources={props.sources.length > 0}
+                  hasRun={false}
+                  suggestion={firstSuggestion(map)}
                   onConnect={() => props.goTo('documents')}
+                  onSeeBusiness={() => (props.onSeeBusiness !== undefined ? props.onSeeBusiness() : props.goTo('documents'))}
+                  onStart={(ask) => (ask === '' ? focusAsk() : startWith(ask))}
                 />
               ) : null}
               <Card
@@ -577,49 +594,6 @@ function Card(props: {
   );
 }
 
-const GS = [
-  'Connect a source',
-  'Review what XO understood',
-  'Approve what it can do',
-  'Ask for an outcome',
-  'Approve its first run',
-] as const;
-
-function GettingStarted(props: { next: Progress; hasRun: boolean; onConnect: () => void }) {
-  const at = { context: 0, analyze: 1, review: 2, run: props.hasRun ? 4 : 3, done: 5 }[props.next.step];
-  const pct = Math.round((at / GS.length) * 100);
-  return (
-    <section className="hm-cardbox" aria-labelledby="gs-h">
-      <header>
-        <h3 id="gs-h">Getting started</h3>
-        <span className="hm-spacer" />
-        <span className="hm-row-sub">
-          {at} of {GS.length}
-        </span>
-      </header>
-      <div className="hm-bar" role="progressbar" aria-label="Getting started" aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct}>
-        <span style={{ width: `${pct}%` }} />
-      </div>
-      <ol className="hm-gs">
-        {GS.map((t, i) => (
-          <li key={t} data-state={i < at ? 'done' : i === at ? 'current' : 'todo'} aria-current={i === at ? 'step' : undefined}>
-            <span className="hm-gs-n" aria-hidden="true">
-              {i < at ? '✓' : i + 1}
-            </span>
-            {t}
-            {i < at ? <span className="visually-hidden"> (done)</span> : null}
-          </li>
-        ))}
-      </ol>
-      {at === 0 ? (
-        <button type="button" className="hm-btn" onClick={props.onConnect}>
-          Connect a source
-        </button>
-      ) : null}
-    </section>
-  );
-}
-
 function knowledgeOf(s: Source, comps: readonly Compilation[]): { tone: Tone; label: string } {
   const mine = comps.filter((c) => c.sourceId === s.sourceId).sort((a, b) => b.createdAt.localeCompare(a.createdAt));
   const c = mine[0];
@@ -658,7 +632,10 @@ function deskRow(d: ExtensionView, p: HomeProps): Row {
 /** The states a run of a workflow built from a goal ends in. */
 const PLAN_DONE = new Set(['completed', 'succeeded', 'failed', 'cancelled', 'rejected', 'compensated']);
 
-function buildModel(p: HomeProps, desks: readonly ExtensionView[]): { needs: Need[]; rows: Row[]; running: number; firstRun: boolean } {
+function buildModel(
+  p: HomeProps,
+  desks: readonly ExtensionView[],
+): { needs: Need[]; rows: Row[]; running: number; firstRun: boolean; firstValue: boolean } {
   const rt = p.runtimeRuns;
   const plans = p.planRuns ?? [];
   const rtWaiting = rt.filter((r) => r.pendingApprovals > 0);
@@ -814,7 +791,8 @@ function buildModel(p: HomeProps, desks: readonly ExtensionView[]): { needs: Nee
     ...desks.filter((d) => d.unrouted === 0).map((d) => deskRow(d, p)),
   ];
   const planRunning = plans.filter((r) => !PLAN_DONE.has(r.state) && r.waiting === 0).length;
-  const firstRun =
-    !p.incomplete && p.runs.length === 0 && rt.length === 0 && plans.length === 0 && p.sources.length === 0 && desks.length === 0;
-  return { needs, rows, running: inProgress.length + rtActive.length + planRunning, firstRun };
+  const noRuns = !p.incomplete && p.runs.length === 0 && rt.length === 0 && plans.length === 0 && desks.length === 0;
+  const firstRun = noRuns && p.sources.length === 0;
+  // U2: the first-value path stays until the first run, not only until the first source
+  return { needs, rows, running: inProgress.length + rtActive.length + planRunning, firstRun, firstValue: noRuns && !p.loading };
 }

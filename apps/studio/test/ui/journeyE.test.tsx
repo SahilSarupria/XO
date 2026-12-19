@@ -9,7 +9,7 @@ import { sectionOf } from '../../src/ui/sectionRoute';
 
 type U = ReturnType<typeof userEvent.setup>;
 const go = (user: U, name: RegExp | string) => openScreen(user, name);
-const stepOne = () => screen.getByRole('region', { name: 'Step 1 of 5' });
+const stepOne = () => screen.getByRole('region', { name: 'Step 1 of 4' });
 
 async function connect(api: FakeXo, fetchImpl: typeof api.fetch = api.fetch): Promise<U> {
   const user = userEvent.setup();
@@ -78,11 +78,11 @@ describe('Home: loading and partial data are never shown as "nothing here"', () 
     };
     await connect(api, slow);
     expect(await screen.findByRole('status', { name: '' })).toHaveTextContent(/loading your workspace/i);
-    expect(screen.queryByRole('region', { name: 'Step 1 of 5' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('region', { name: 'Step 1 of 4' })).not.toBeInTheDocument();
     release();
     // Once it has answered, the workspace that DOES have a document is not told to add its first one.
     expect(await screen.findByRole('region', { name: 'What XO knows' })).toBeInTheDocument();
-    expect(screen.queryByRole('region', { name: 'Step 1 of 5' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('region', { name: 'Step 1 of 4' })).not.toBeInTheDocument();
   });
 
   it('when runs fail to load, says Home may be incomplete rather than that nothing needs you', async () => {
@@ -91,14 +91,14 @@ describe('Home: loading and partial data are never shown as "nothing here"', () 
     await open(api);
     expect(await screen.findByText(/may not show everything that needs you/i)).toBeInTheDocument();
     expect(screen.queryByText(/nothing needs you right now/i)).not.toBeInTheDocument();
-    expect(screen.queryByRole('region', { name: 'Step 1 of 5' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('region', { name: 'Step 1 of 4' })).not.toBeInTheDocument();
   });
 });
 
 describe('Home: the first step', () => {
   it('is operable from the keyboard: Enter on the recommended action opens the right screen', async () => {
     const user = await open(new FakeXo());
-    const primary = within(await screen.findByRole('region', { name: 'Step 1 of 5' })).getByRole('button', { name: /Connect a source/ });
+    const primary = within(await screen.findByRole('region', { name: 'Step 1 of 4' })).getByRole('button', { name: /Connect a source/ });
     primary.focus();
     expect(primary).toHaveFocus();
     await user.keyboard('{Enter}');

@@ -55,7 +55,7 @@ describe('Home', () => {
   it('with nothing set up, says what to do next and shows no cards or metrics', async () => {
     const api = new FakeXo();
     await open(api);
-    expect(await screen.findByRole('region', { name: 'Step 1 of 5' })).toBeInTheDocument();
+    expect(await screen.findByRole('region', { name: 'Step 1 of 4' })).toBeInTheDocument();
     expect(screen.getByText('Start by connecting something XO can learn from')).toBeInTheDocument();
     expect(screen.queryByText(/waiting for you/i)).not.toBeInTheDocument();
     expect(screen.queryByText(/ready to start/i)).not.toBeInTheDocument();
@@ -75,7 +75,7 @@ describe('Home: first steps', () => {
     const api = new FakeXo();
     const user = await open(api);
     const before = api.calls.length;
-    await user.click(within(await screen.findByRole('region', { name: 'Step 1 of 5' })).getByRole('button', { name: /Connect a source/ }));
+    await user.click(within(await screen.findByRole('region', { name: 'Step 1 of 4' })).getByRole('button', { name: /Connect a source/ }));
     expect(await screen.findByRole('heading', { name: 'Documents' })).toBeInTheDocument();
     expect(document.getElementById('file-upload')).not.toBeNull();
     expect(api.calls.slice(before).filter((c) => c.method !== 'GET')).toEqual([]);

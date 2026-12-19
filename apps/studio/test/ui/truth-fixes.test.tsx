@@ -129,7 +129,7 @@ describe('S1-0 truth fixes', () => {
     await user.click(screen.getByRole('button', { name: /create workspace/i }));
     await openCreated(user);
     await workspaceReady('Ops');
-    const first = await screen.findByRole('region', { name: 'Step 1 of 5' });
+    const first = await screen.findByRole('region', { name: 'Step 1 of 4' });
     expect(within(first).getByRole('button', { name: /Connect a source/ })).toBeInTheDocument();
     expect(screen.queryByText(/templates are coming/i)).not.toBeInTheDocument();
     for (const fake of ['Process claims', 'Review contracts', 'Draft renewals', 'Triage my inbox'])

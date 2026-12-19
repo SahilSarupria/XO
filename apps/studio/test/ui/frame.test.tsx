@@ -61,12 +61,12 @@ describe('app frame', () => {
     await open(new FakeXo());
     const guide = await screen.findByRole('region', { name: 'Getting started' });
     const steps = within(guide).getAllByRole('listitem');
-    expect(steps).toHaveLength(5);
+    expect(steps).toHaveLength(4);
     expect(steps[0]).toHaveAttribute('aria-current', 'step');
     expect(steps[1]).not.toHaveAttribute('aria-current');
-    expect(within(steps[0]!).getByText('Connect a source')).toBeInTheDocument();
+    expect(within(steps[0]!).getByText('Connect one source')).toBeInTheDocument();
     // The same real step is offered once, in the Step 1 card.
-    const start = screen.getByRole('region', { name: 'Step 1 of 5' });
+    const start = screen.getByRole('region', { name: 'Step 1 of 4' });
     expect(within(start).getByRole('button', { name: /Connect a source/ })).toBeInTheDocument();
   });
 

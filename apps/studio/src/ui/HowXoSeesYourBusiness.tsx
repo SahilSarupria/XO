@@ -264,7 +264,7 @@ function Kind(props: { k: OrgDocumentKindView; owner: string | undefined }) {
   );
 }
 
-function Question(props: {
+export function Question(props: {
   q: OrgQuestionView;
   view: OrganisationView;
   disabled: boolean;

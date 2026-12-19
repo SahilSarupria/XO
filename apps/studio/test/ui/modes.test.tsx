@@ -364,7 +364,7 @@ describe('User mode journeys are unchanged by the existence of Builder mode', ()
       const user = await open(new FakeXo());
       if (builder) await toBuilder(user);
       // A new workspace's Home opens on its first step (design: XO Forge Home), which leads to the documents screen.
-      await user.click(within(screen.getByRole('region', { name: 'Step 1 of 5' })).getByRole('button', { name: 'Connect a source' }));
+      await user.click(within(screen.getByRole('region', { name: 'Step 1 of 4' })).getByRole('button', { name: 'Connect a source' }));
       expect(await screen.findByRole('heading', { name: 'Documents' })).toBeInTheDocument();
       expect(sectionOf(window.location)).toBe('setup');
     }

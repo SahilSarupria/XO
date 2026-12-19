@@ -1032,6 +1032,8 @@ export function WorkspaceView(props: {
           planRuns={planRunList}
           standalonePending={standalonePending}
           next={step}
+          role={props.workspace.role}
+          onSeeBusiness={() => setView('whatxoknows')}
           incomplete={homeIncomplete}
           loading={homeLoading}
           sources={loadedValue(sources.state) ?? []}
