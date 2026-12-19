@@ -7,6 +7,11 @@
  * why, and when it is in force. It is approved knowledge (`xo-policy:rule`), kept with its author and basis, retired like any
  * other, and carried in the organisation's snapshots.
  *
+ * V10: a rule either forbids (`prohibit`) or asks for a person to check first (`review`: the row is not acted on by XO and is
+ * named for a person, with the rule's reason). Rules are applied in their stated order (`order`, 1 first; unordered rules after,
+ * by name), but a prohibition is final: where a prohibition and a review both hold, the row is forbidden. Where rules overlap
+ * (policy-overlaps.ts) the organisation is told which one decides.
+ *
  * Authority, highest first, and never resolved by the order things were installed in:
  *   1. the organisation's rules (here): a prohibition is final;
  *   2. an installed XO's safety rules (its own gate, ADR 0093);
@@ -18,17 +23,23 @@ import { idOf, type ChangeOperation, type ClaimRecord } from '@xo/knowledge-base
 import { ErrorCode, XoError } from '@xo/errors';
 import { executableClaims } from '../learning/learned-corrections.js';
 import { knownRecordIds } from './organisation.js';
-import { XO_POLICY_PACK } from '../learning/xo-packs.js';
+import { XO_POLICY_PACK, XO_RULES_PACK } from '../learning/xo-packs.js';
 import { workspaceKnowledgeBase } from '../routes/knowledge-routes.js';
 import type { WorkspaceDataConfig } from '../workspace/workspace-context.js';
 import type { WorkspaceRecord } from '../workspace/workspace.js';
 
-export const POLICY_PREDICATE = 'xo-policy:rule';
+/** V10: rules are stated under `xo-rule:rule`; those stated before, under `xo-policy:rule`, are still read (as prohibitions). */
+export const POLICY_PREDICATE = 'xo-rule:rule';
+export const EARLIER_POLICY_PREDICATE = 'xo-policy:rule';
+const RULE_PREDICATES: ReadonlySet<string> = new Set([POLICY_PREDICATE, EARLIER_POLICY_PREDICATE]);
 type Actor = { readonly id: string; readonly kind: string };
 
+export type PolicyEffect = 'prohibit' | 'review';
 export interface PolicyInput {
   readonly name: string;
-  readonly effect: 'prohibit';
+  readonly effect: PolicyEffect;
+  /** Where it comes among the organisation's rules: 1 first. Unordered rules come after the ordered ones, by name. */
+  readonly order?: number;
   readonly applies: { readonly kind: 'capability' | 'family' | 'any'; readonly id?: string };
   readonly when: string;
   readonly because: string;
@@ -60,7 +71,12 @@ export function checkPolicy(raw: unknown): PolicyInput {
   } catch (e) {
     bad(`"when" is not a condition XO can read: ${(e as Error).message}`);
   }
-  if ((r['effect'] ?? 'prohibit') !== 'prohibit') bad('"effect" is "prohibit"');
+  const effect = r['effect'] ?? 'prohibit';
+  if (effect !== 'prohibit' && effect !== 'review')
+    bad('"effect" is "prohibit" (XO does not do it) or "review" (a person checks it first)');
+  const order = r['order'];
+  if (order !== undefined && (typeof order !== 'number' || !Number.isInteger(order) || order < 1 || order > 999))
+    bad('"order" is a whole number from 1 (applied first) to 999');
   const a = (r['applies'] ?? { kind: 'any' }) as { kind?: unknown; id?: unknown };
   if (a.kind !== 'capability' && a.kind !== 'family' && a.kind !== 'any') bad('"applies.kind" is capability, family or any');
   if (a.kind !== 'any' && (typeof a.id !== 'string' || a.id.trim() === '' || a.id.length > 160))
@@ -70,7 +86,8 @@ export function checkPolicy(raw: unknown): PolicyInput {
   if (typeof r['from'] === 'string' && typeof r['until'] === 'string' && r['from'] > r['until']) bad('"from" is after "until"');
   return {
     name,
-    effect: 'prohibit',
+    effect: effect as PolicyEffect,
+    ...(typeof order === 'number' ? { order } : {}),
     applies: a.kind === 'any' ? { kind: 'any' } : { kind: a.kind as 'capability' | 'family', id: (a.id as string).trim() },
     when,
     because,
@@ -92,18 +109,23 @@ const asPolicy = (c: ClaimRecord): Policy | undefined => {
 /** The organisation's rules in force or not, as approved. */
 export async function listPolicies(w: WorkspaceRecord, dataConfig: WorkspaceDataConfig): Promise<Policy[]> {
   const kb = await workspaceKnowledgeBase(w, dataConfig);
-  if ((await kb.packs()).get(XO_POLICY_PACK.manifest.namespace) === undefined) return [];
-  return (await executableClaims(w, dataConfig, (c) => c.predicate === POLICY_PREDICATE))
+  const packs = await kb.packs();
+  if (packs.get(XO_RULES_PACK.manifest.namespace) === undefined && packs.get(XO_POLICY_PACK.manifest.namespace) === undefined) return [];
+  return (await executableClaims(w, dataConfig, (c) => RULE_PREDICATES.has(c.predicate)))
     .map(asPolicy)
     .filter((p): p is Policy => p !== undefined)
-    .sort((a, b) => a.name.localeCompare(b.name));
+    .sort(orderOf);
 }
+
+/** The order rules are applied in: by `order` (1 first), then the unordered ones, each by name. */
+export const orderOf = (a: Pick<Policy, 'order' | 'name'>, b: Pick<Policy, 'order' | 'name'>): number =>
+  (a.order ?? 1000) - (b.order ?? 1000) || a.name.localeCompare(b.name);
 
 const subjectOf = (name: string) => `policy ${name.toLowerCase().replace(/\s+/g, ' ')}`;
 
 async function ensurePack(w: WorkspaceRecord, dataConfig: WorkspaceDataConfig, actor: Actor) {
   const kb = await workspaceKnowledgeBase(w, dataConfig);
-  if ((await kb.packs()).get(XO_POLICY_PACK.manifest.namespace) === undefined) await kb.installPack(XO_POLICY_PACK, actor);
+  if ((await kb.packs()).get(XO_RULES_PACK.manifest.namespace) === undefined) await kb.installPack(XO_RULES_PACK, actor);
   return kb;
 }
 
@@ -132,7 +154,10 @@ const claimOf = (w: WorkspaceRecord, p: PolicyInput, basis: string, restoredFrom
     modality: 'fact',
     scope: 'workspace',
     authority: { level: 'reviewed', basis },
-    text: `${p.name}: XO does not ${describeApplies(p.applies)} when ${p.when}, because ${p.because}.`,
+    text:
+      p.effect === 'review'
+        ? `${p.name}: a person checks it before XO does ${describeApplies(p.applies).replace(/^decide or do /, '')} when ${p.when}, because ${p.because}.`
+        : `${p.name}: XO does not ${describeApplies(p.applies)} when ${p.when}, because ${p.because}.`,
     origin: 'stated',
   };
 };
@@ -245,8 +270,12 @@ export function factsOfRow(values: Readonly<Record<string, string>>): Record<str
 
 export interface PolicyOutcome {
   readonly policy: Policy;
-  /** `prohibited`: the rule holds for the row. `undetermined`: a fact it names is missing, so XO does not act (fails closed). */
-  readonly outcome: 'prohibited' | 'undetermined';
+  /**
+   * `prohibited`: a rule that forbids holds for the row. `undetermined`: a fact a forbidding rule names is missing, so XO does not
+   * act (fails closed). `review`: a rule that asks for a person holds (or could not be checked): XO does not act, and the row is
+   * named for a person.
+   */
+  readonly outcome: 'prohibited' | 'undetermined' | 'review';
   readonly why: string;
 }
 
@@ -254,26 +283,45 @@ const inForce = (p: Policy, today: string) => (p.from === undefined || p.from <=
 const appliesTo = (p: Policy, target: { readonly capability: string; readonly family: string }) =>
   p.applies.kind === 'any' || (p.applies.kind === 'family' ? p.applies.id === target.family : p.applies.id === target.capability);
 
-/** The first rule in force that stops this capability for these facts, or nothing. */
+/**
+ * What the organisation's rules say for this capability and these facts, or nothing: the first rule in the order that forbids it
+ * (or that forbids and cannot be checked); else the first that asks for a person (a review rule that cannot be checked asks for a
+ * person too). A prohibition later in the order still outranks a review earlier in it: forbidding is final.
+ */
 export function policyStops(
   policies: readonly Policy[],
   target: { readonly capability: string; readonly family: string },
   facts: Readonly<Record<string, unknown>>,
   today: string = new Date().toISOString().slice(0, 10),
 ): PolicyOutcome | undefined {
-  for (const p of policies) {
+  let review: PolicyOutcome | undefined;
+  for (const p of [...policies].sort(orderOf)) {
     if (!inForce(p, today) || !appliesTo(p, target)) continue;
+    let holds: boolean;
     try {
-      if (evaluateExpression(p.when, facts as never))
-        return { policy: p, outcome: 'prohibited', why: `the organisation’s rule “${p.name}” does not allow it: ${p.because}` };
+      holds = Boolean(evaluateExpression(p.when, facts as never));
     } catch (e) {
       const missing = e instanceof MissingFactError ? e.message : (e as Error).message;
-      return {
+      if ((p.effect ?? 'prohibit') === 'prohibit')
+        return {
+          policy: p,
+          outcome: 'undetermined',
+          why: `the organisation’s rule “${p.name}” could not be checked (${missing}), so XO did not act`,
+        };
+      review ??= {
         policy: p,
-        outcome: 'undetermined',
-        why: `the organisation’s rule “${p.name}” could not be checked (${missing}), so XO did not act`,
+        outcome: 'review',
+        why: `the organisation’s rule “${p.name}” asks a person to check it, and it could not be checked (${missing}): ${p.because}`,
       };
+      continue;
     }
+    if (!holds) continue;
+    if ((p.effect ?? 'prohibit') === 'prohibit')
+      return { policy: p, outcome: 'prohibited', why: `the organisation’s rule “${p.name}” does not allow it: ${p.because}` };
+    review ??= { policy: p, outcome: 'review', why: `the organisation’s rule “${p.name}” asks a person to check it first: ${p.because}` };
   }
-  return undefined;
+  return review;
 }
+
+/** The prefix a decision withheld for a person's check carries, so a run names the row for a person rather than leaving it. */
+export const FOR_A_PERSON = 'for a person: ';

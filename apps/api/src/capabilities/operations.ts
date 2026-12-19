@@ -38,7 +38,7 @@ import {
   type Integration,
   type IntegrationOperation,
 } from './integrations.js';
-import { factsOfRow, listPolicies, policyStops } from '../organisation/policies.js';
+import { factsOfRow, FOR_A_PERSON, listPolicies, policyStops } from '../organisation/policies.js';
 import { judgeRow } from './judgments.js';
 import { decide as decideRow, pinnedPackage } from './packages.js';
 
@@ -548,9 +548,9 @@ export function capabilityRuntime(
             // the organisation's rules still speak first (ADR 0094's order): a rule that forbids it is the reason given
             const ruled = policyStops(policies, { capability: u.capability, family: contract.family }, factsOfRow(values), b.asOf);
             left.push(
-              ruled !== undefined
+              ruled !== undefined && ruled.outcome !== 'review'
                 ? { use: u.id, label: item.label, why: ruled.why }
-                : { use: u.id, label: item.label, why: person, person: true },
+                : { use: u.id, label: item.label, why: ruled?.why ?? person, person: true },
             );
             continue;
           }
@@ -558,9 +558,14 @@ export function capabilityRuntime(
           if (u.when !== undefined && (values[u.when.column] ?? '').trim() === '') {
             // ADR 0093: a decision an installed XO did not give says why (a fact missing, a safety rule)
             const because = Object.values(run.added[String(k)] ?? {}).find((v) =>
-              /^(?:withheld by |not decided: |not judged: |not sure: )/.test(v),
+              /^(?:withheld by |for a person: |not decided: |not judged: |not sure: )/.test(v),
             );
-            left.push({ use: u.id, label: item.label, why: because ?? `“${u.when.column}” could not be read` });
+            // V10: a decision held back for a person's check by the organisation's rule is named for a person
+            left.push(
+              because?.startsWith(FOR_A_PERSON) === true
+                ? { use: u.id, label: item.label, why: because.slice(FOR_A_PERSON.length), person: true }
+                : { use: u.id, label: item.label, why: because ?? `“${u.when.column}” could not be read` },
+            );
             continue;
           }
           if (u.when !== undefined && truthy(values[u.when.column]) !== (u.when.is === 'yes')) {
@@ -575,13 +580,17 @@ export function capabilityRuntime(
           const unread = (u.agree ?? []).find((a) => (values[a.column] ?? '').trim() === '');
           if (unread !== undefined) {
             const because = Object.values(run.added[String(k)] ?? {}).find((v) =>
-              /^(?:withheld by |not decided: |not judged: |not sure: )/.test(v),
+              /^(?:withheld by |for a person: |not decided: |not judged: |not sure: )/.test(v),
             );
-            left.push({
-              use: u.id,
-              label: item.label,
-              why: because ?? `${unread.by} gave no answer (“${unread.column}”), so XO did not act`,
-            });
+            left.push(
+              because?.startsWith(FOR_A_PERSON) === true
+                ? { use: u.id, label: item.label, why: because.slice(FOR_A_PERSON.length), person: true }
+                : {
+                    use: u.id,
+                    label: item.label,
+                    why: because ?? `${unread.by} gave no answer (“${unread.column}”), so XO did not act`,
+                  },
+            );
             continue;
           }
           const against = (u.agree ?? []).find((a) => truthy(values[a.column]) !== (a.is === 'yes'));
@@ -592,7 +601,12 @@ export function capabilityRuntime(
           // ADR 0094: the organisation's own rules outrank everything else; one that cannot be checked stops the row
           const stop = policyStops(policies, { capability: u.capability, family: contract.family }, factsOfRow(values), b.asOf);
           if (stop !== undefined) {
-            left.push({ use: u.id, label: item.label, why: stop.why });
+            // V10: a rule that asks for a person's check names the row for a person; one that forbids leaves it out
+            left.push(
+              stop.outcome === 'review'
+                ? { use: u.id, label: item.label, why: stop.why, person: true }
+                : { use: u.id, label: item.label, why: stop.why },
+            );
             continue;
           }
           const inputs = inputsOf(u, values, b.asOf);

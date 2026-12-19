@@ -242,6 +242,106 @@ test('A, B, D: pinned decisions, the organisation’s rules first, upgrades that
   });
 });
 
+test('V10: a rule can ask a person to check first; rules apply in their order, a prohibition is final, and overlaps are shown', async () => {
+  const desk = await policyDesk();
+  try {
+    await withTempDir('xo-audit-v10-', async (dir) => {
+      const t = await setUp(dir, desk.port);
+      try {
+        await t.install(await renewalPackage({ name: 'renewal_desk', version: '1.2.0', claimsLimit: 2, lapsedRule: true }));
+        desk.state.quotes.clear();
+        desk.state.posts.length = 0;
+        const state = (body: Record<string, unknown>) => t.server.request('POST', `${t.base}/organisation/policies`, body);
+        assert.equal((await state({ name: 'x', effect: 'allow', when: 'true', because: 'x' })).status, 400, 'prohibit or review only');
+        assert.equal((await state({ name: 'x', order: 0, when: 'true', because: 'x' })).status, 400, 'order from 1');
+        const review = await state({
+          name: 'Claims are checked',
+          effect: 'review',
+          order: 2,
+          applies: { kind: 'capability', id: 'records.record.create' },
+          when: 'claims_last_year > 0',
+          because: 'an underwriter looks at a policy with a claim',
+        });
+        assert.equal(review.status, 201, review.bodyText);
+        assert.match(
+          review.json<{ inWords: string }>().inWords,
+          /^A person checks it before XO does use “records\.record\.create” when claims last year is more than 0, because an underwriter looks at a policy with a claim \(applied in place 2\)\.$/,
+        );
+
+        const wf = await t.approve(await t.design(GOAL));
+        const r = await t.run(wf);
+        assert.match(
+          r.summary,
+          /For a person: Eli Park \(the organisation’s rule “Claims are checked” asks a person to check it first: an underwriter looks at a policy with a claim\)/,
+        );
+        assert.deepEqual(desk.state.posts, ['P-1001'], 'XO did not act on the row a person checks');
+
+        // a prohibition over the same rows, later in the order: forbidding is final, and the two are shown to overlap
+        const forbid = await state({
+          name: 'No quote after two claims',
+          order: 5,
+          applies: { kind: 'any' },
+          when: 'claims_last_year >= 1 && claims_last_year < 10',
+          because: 'the board decides these',
+        });
+        assert.equal(forbid.status, 201, forbid.bodyText);
+        type O = { names: string[]; conditions: string; decidedBy: string; inWords: string };
+        const meets = forbid.json<{ overlapsWithIt: O[]; policies: { name: string }[] }>();
+        assert.deepEqual(
+          meets.policies.map((p) => p.name),
+          ['Claims are checked', 'No quote after two claims'],
+          'in the order they apply',
+        );
+        assert.equal(meets.overlapsWithIt.length, 1);
+        assert.equal(meets.overlapsWithIt[0]!.conditions, 'may');
+        assert.equal(meets.overlapsWithIt[0]!.decidedBy, forbid.json<{ policyId: string }>().policyId);
+        assert.match(
+          meets.overlapsWithIt[0]!.inWords,
+          /“No quote after two claims” forbids it, so it is not sent for review under “Claims are checked”/,
+        );
+        desk.state.posts.length = 0;
+        desk.state.quotes.clear();
+        const r2 = await t.run(await t.approve(await t.design(GOAL)));
+        // the rule applies to anything XO does, so the decision itself is withheld, before any review is thought of
+        assert.match(
+          r2.summary,
+          /Left out: [^.]*Eli Park \(withheld by the organisation’s rule “No quote after two claims” does not allow it/,
+        );
+        assert.doesNotMatch(r2.summary, /For a person: Eli Park/);
+
+        // a rule over rows the other can never meet is not an overlap
+        const apart = await state({
+          name: 'Very high claims',
+          order: 1,
+          applies: { kind: 'any' },
+          when: 'claims_last_year > 20',
+          because: 'x',
+          until: '2030-12-31',
+        });
+        const all = apart.json<{ overlaps: O[] }>().overlaps;
+        assert.ok(
+          !all.some((o) => o.names.includes('Very high claims') && o.names.includes('No quote after two claims')),
+          'claims above 20 and below 10 never meet',
+        );
+        assert.ok(all.some((o) => o.names.includes('Very high claims') && o.names.includes('Claims are checked')));
+        const listed = (await t.server.request('GET', `${t.base}/organisation/policies`)).json<{
+          policies: { name: string }[];
+          overlaps: O[];
+        }>();
+        assert.deepEqual(
+          listed.policies.map((p) => p.name),
+          ['Very high claims', 'Claims are checked', 'No quote after two claims'],
+        );
+        assert.equal(listed.overlaps.length, all.length);
+      } finally {
+        await t.server.stop();
+      }
+    });
+  } finally {
+    desk.server.close();
+  }
+});
+
 test('C, E: two XOs on one question act only where they agree; an event runs on its record only', async () => {
   const desk = await policyDesk();
   try {

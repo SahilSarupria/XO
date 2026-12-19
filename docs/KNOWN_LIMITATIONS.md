@@ -456,8 +456,8 @@ Each item names the workstream that owns the fix. None is fixed by UW-0 except w
   step and must be designed again.
 - [V10] **Several XOs.** ADR 0094 adds an order of authority (the organisation's rules, then each XO's safety rules, then its decision)
   and asks every installed XO that answers the same question, acting only where their yes/no answers agree. Conflicts between
-  numeric or text answers, and between rules with overlapping scopes or dates, are not detected; any applicable prohibition
-  stops the row.
+  numeric or text answers are not detected; any applicable prohibition stops the row. Rules that overlap (same days, same work,
+  conditions one row can meet) are shown with the rule that decides there (V10, below).
 - [C9] **Applications.** An application's operations must map to XO's catalogue contracts; it cannot add contracts of its own (on
   purpose: one authority). Its entities map onto the organisation's lists by column names (at least half of the fields); a
   mapping is not confirmed by a person. An event's key focuses its run on that record; other event fields are not passed into
@@ -470,9 +470,12 @@ Each item names the workstream that owns the fix. None is fixed by UW-0 except w
 
 ## Organisation rules and judgments (ADR 0094)
 
-- [V10] **Rules.** A rule only prohibits; it cannot require a review, rewrite a value or allow what an XO forbids. Its condition names
-  columns by their words joined with underscores; a misspelt column makes the rule fail closed (the row is left out and said),
-  not silently pass.
+- [V10] **Rules.** A rule prohibits, or asks for a person to check first (the row is named for a person and XO does not act on it;
+  a person then does it by hand, as for any row an XO names for a person). It cannot rewrite a value or allow what an XO forbids.
+  Rules apply in their stated order, and a prohibition is final over any check. Overlaps are found exactly only for conditions
+  made of comparisons joined by `&&` (a fact against a number, a text or yes/no); a condition with `||`, a calculation or a
+  function is said to "maybe" overlap. Its condition names columns by their words joined with underscores; a misspelt column
+  makes the rule fail closed (the row is left out, or sent to a person for a check rule, and said), not silently pass.
 - [X9] **Judgments.** A model's verdict is only as good as the model and the package. "Not sure" is never acted on, and every verdict
   keeps its basis. A package's accuracy is measured only by its own test suite (X3, below), on tasks its publisher chose.
 - [X3] **An XO's tests on your model.** Before install, the Library runs the XO's own test suite on the workspace's model, with the XO

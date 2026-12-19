@@ -279,6 +279,42 @@ describe('ADR 0094: your organisation’s rules', () => {
       because: 'a person renews those',
       from: '2027-01-01',
     });
+    // V10: a rule that asks a person to check first, with its place in the order, and where it overlaps the first
+    api.policyOverlaps = [
+      {
+        policyIds: ['clm_1', 'clm_2'],
+        names: ['Claims mean a person', 'Big claims are checked'],
+        conditions: 'may',
+        decidedBy: 'clm_1',
+        inWords: '“Claims mean a person” and “Big claims are checked” both apply. Where both hold, “Claims mean a person” forbids it.',
+      },
+    ];
+    await user.type(form.getByLabelText('Its name'), 'Big claims are checked');
+    await user.selectOptions(form.getByLabelText('What happens'), 'review');
+    await user.selectOptions(form.getByLabelText('A person checks'), 'thing:records.record.create');
+    await user.type(form.getByLabelText(/^When/), 'claims_last_year > 5');
+    await user.type(form.getByLabelText('Because'), 'an underwriter looks');
+    await user.type(form.getByLabelText(/^Order/), '2');
+    await user.click(form.getByRole('button', { name: 'Add the rule' }));
+    const checked = await screen.findByLabelText('Rule: Big claims are checked');
+    expect(checked).toHaveTextContent(
+      '2nd · Big claims are checked' +
+        'A person checks “Create a record in another system” before XO does it when Claims last year is more than 5, because an underwriter looks.',
+    );
+    expect(checked).toHaveTextContent('Overlaps one other rule');
+    expect(api.xoRequests.at(-1)?.body).toEqual({
+      name: 'Big claims are checked',
+      effect: 'review',
+      order: 2,
+      applies: { kind: 'capability', id: 'records.record.create' },
+      when: 'claims_last_year > 5',
+      because: 'an underwriter looks',
+    });
+    expect(
+      within(screen.getByLabelText('Where rules overlap')).getByText(/Where both hold, “Claims mean a person” forbids it\./),
+    ).toBeInTheDocument();
+    api.policyOverlaps = [];
+
     await user.click(within(rule).getByRole('button', { name: 'More for Claims mean a person' }));
     await user.click(screen.getByRole('menuitem', { name: 'Retire…' }));
     await user.click(

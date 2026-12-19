@@ -247,6 +247,10 @@ export function parseDecisionTry(v: unknown): DecisionTryView {
 export interface PolicyView {
   readonly policyId: string;
   readonly name: string;
+  /** V10: `prohibit` (XO does not do it) or `review` (a person checks it first). */
+  readonly effect: 'prohibit' | 'review';
+  /** V10: where it comes in the order rules are applied in (1 first); unordered rules come after. */
+  readonly order?: number;
   readonly applies: { readonly kind: 'capability' | 'family' | 'any'; readonly id?: string };
   readonly when: string;
   readonly because: string;
@@ -264,6 +268,8 @@ export function parsePolicies(v: unknown): PolicyView[] {
     return {
       policyId: str(p['policyId'], 'policyId'),
       name: str(p['name'], 'name'),
+      effect: p['effect'] === 'review' ? 'review' : 'prohibit',
+      ...(typeof p['order'] === 'number' ? { order: p['order'] } : {}),
       applies: kind === 'any' ? { kind } : { kind, id: str(a['id'] ?? '', 'id') },
       when: str(p['when'], 'when'),
       because: str(p['because'], 'because'),
@@ -273,6 +279,34 @@ export function parsePolicies(v: unknown): PolicyView[] {
       basis: str(p['basis'] ?? '', 'basis'),
     };
   });
+}
+
+/** V10: two rules in force on some of the same days, over some of the same work, whose conditions one record can meet. */
+export interface PolicyOverlapView {
+  readonly policyIds: readonly [string, string];
+  readonly names: readonly [string, string];
+  readonly conditions: 'same' | 'may';
+  readonly decidedBy: string;
+  readonly inWords: string;
+}
+export interface RulesView {
+  readonly policies: readonly PolicyView[];
+  readonly overlaps: readonly PolicyOverlapView[];
+}
+export function parseRules(v: unknown): RulesView {
+  const overlaps = arr(obj(v, 'body')['overlaps'] ?? [], 'overlaps').map((x, i) => {
+    const o = obj(x, `overlaps[${i}]`);
+    const ids = arr(o['policyIds'], `overlaps[${i}].policyIds`).map((y) => str(y, 'policyId'));
+    const names = arr(o['names'], `overlaps[${i}].names`).map((y) => str(y, 'name'));
+    return {
+      policyIds: [ids[0] ?? '', ids[1] ?? ''] as const,
+      names: [names[0] ?? '', names[1] ?? ''] as const,
+      conditions: o['conditions'] === 'same' ? ('same' as const) : ('may' as const),
+      decidedBy: str(o['decidedBy'], `overlaps[${i}].decidedBy`),
+      inWords: str(o['inWords'], `overlaps[${i}].inWords`),
+    };
+  });
+  return { policies: parsePolicies(v), overlaps };
 }
 
 export interface ImportOutcomeView {

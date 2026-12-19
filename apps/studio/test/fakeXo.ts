@@ -238,6 +238,8 @@ export class FakeXo {
   /** ADR 0094: installed XOs, the organisation's rules, and what Studio sent about them. */
   xoList: Array<Record<string, any>> = [];
   policyList: Array<Record<string, any>> = [];
+  /** V10: what GET …/organisation/policies says about rules that overlap. */
+  policyOverlaps: Array<Record<string, unknown>> = [];
   xoRequests: Array<{ method: string; path: string; body: unknown }> = [];
   instanceStop: { at: string; reason?: string } | undefined;
   stops: Array<{ scope: string; target: string; by: string; at: string; reason?: string }> = [];
@@ -1717,7 +1719,8 @@ export class FakeXo {
         agreement: [{ answer: 'Eligible', values: { desk_a: 'yes', desk_b: 'no' }, agree: false }],
       });
     }
-    if (method === 'GET' && /^\/workspaces\/[^/]+\/organisation\/policies$/.test(path)) return reply(200, { policies: this.policyList });
+    if (method === 'GET' && /^\/workspaces\/[^/]+\/organisation\/policies$/.test(path))
+      return reply(200, { policies: this.policyList, overlaps: this.policyOverlaps });
     if (method === 'POST' && /^\/workspaces\/[^/]+\/organisation\/policies$/.test(path)) {
       this.xoRequests.push({ method, path, body });
       const b = body as Record<string, any>;

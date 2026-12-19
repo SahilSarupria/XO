@@ -21,6 +21,7 @@ import { recordAudit } from '../audit/record.js';
 import { requireRecentAuthentication } from '../auth/step-up.js';
 import { exportOrganisation, importOrganisation, listSnapshots, readSnapshot } from '../organisation/snapshot.js';
 import { checkPolicy, listPolicies, retirePolicy, statePolicy } from '../organisation/policies.js';
+import { policyOverlaps } from '../organisation/policy-overlaps.js';
 import { workspaceCapabilities } from '../capabilities/means.js';
 import { envProviderFactory, guardedFactory, type ProviderFactory } from '../chat/model-provider.js';
 import { planMembers } from '../goals/members.js';
@@ -142,11 +143,23 @@ export function registerOrganisationRoutes(
     statements: v.statements.filter((s) => !isFormRecord(s.predicate)),
   });
 
+  // V10: what kind of work each capability here is, so a rule about a kind and one about a capability of it are seen to meet
+  const familyOfHere = async (w: WorkspaceRecord, by: string) => {
+    const { resolved } = await workspaceCapabilities({ workspace: w, dataConfig, env }, by);
+    const family = new Map(resolved.map((r) => [r.contract.id, r.contract.family]));
+    return (cap: string) => family.get(cap);
+  };
+  // the rules in the order they are applied in, each in words, and (V10) where two of them overlap and which one decides there
+  const rulesView = async (w: WorkspaceRecord, by: string) => {
+    const policies = await listPolicies(w, dataConfig);
+    return { policies: withWords(policies), overlaps: policyOverlaps(policies, await familyOfHere(w, by)) };
+  };
+
   // ADR 0094: the organisation's own rules over what XO decides and does; they outrank every installed XO's
   router.get('/workspaces/:workspaceId/organisation/policies', async (req) => {
     const w = await requireOwnedWorkspace(req, workspaceStore);
     await requirePermission(req, w, 'read', dataConfig);
-    return json(200, { policies: withWords(await listPolicies(w, dataConfig)) });
+    return json(200, await rulesView(w, requirePrincipal(req).id));
   });
   // V6: a rule tried on last month's runs before it is stated; nothing is changed
   router.post('/workspaces/:workspaceId/organisation/policies/simulate', async (req) => {
@@ -166,7 +179,13 @@ export function registerOrganisationRoutes(
       event: 'organisation.policy_simulated',
       result: 'succeeded',
       target: { kind: 'organisation-policy', id: 'simulation' },
-      detail: { days, workflows: sim.workflows.length, checked: sim.totals.checked, wouldStop: sim.totals.wouldStop },
+      detail: {
+        days,
+        workflows: sim.workflows.length,
+        checked: sim.totals.checked,
+        wouldStop: sim.totals.wouldStop,
+        wouldReview: sim.totals.wouldReview,
+      },
     });
     return json(200, sim);
   });
@@ -189,9 +208,21 @@ export function registerOrganisationRoutes(
       event: 'organisation.policy_set',
       result: 'succeeded',
       target: { kind: 'organisation-policy', id: r.policyId, label: input.name },
-      detail: { applies: input.applies.kind, ...(r.changeSetId !== undefined ? { changeSetId: r.changeSetId } : {}) },
+      detail: {
+        applies: input.applies.kind,
+        effect: input.effect,
+        ...(input.order !== undefined ? { order: input.order } : {}),
+        ...(r.changeSetId !== undefined ? { changeSetId: r.changeSetId } : {}),
+      },
     });
-    return json(201, { policyId: r.policyId, inWords: policyInWords(input), policies: withWords(await listPolicies(w, dataConfig)) });
+    const view = await rulesView(w, actor.id);
+    return json(201, {
+      policyId: r.policyId,
+      inWords: policyInWords(input),
+      ...view,
+      // V10: what the rule just stated meets, so the person stating it sees at once where it overlaps
+      overlapsWithIt: view.overlaps.filter((o) => o.policyIds.includes(r.policyId)),
+    });
   });
   router.delete('/workspaces/:workspaceId/organisation/policies/:policyId', async (req) => {
     const w = await requireOwnedWorkspace(req, workspaceStore);
@@ -205,7 +236,7 @@ export function registerOrganisationRoutes(
       result: 'succeeded',
       target: { kind: 'organisation-policy', id },
     });
-    return json(200, { policies: withWords(await listPolicies(w, dataConfig)) });
+    return json(200, await rulesView(w, actor.id));
   });
 
   // ADR 0093: the organisation as a private, versioned, signed package

@@ -19,7 +19,7 @@ import { ConnectorError } from '@xo/connectors';
 import { PackageInstaller, type PackageBundle } from '@xo/package-sdk';
 import type { ComponentKind, ModelFamily } from '@xo/types';
 import { governedText, type GovernedDeps } from '../chat/governed.js';
-import { factsOfRow, policyStops, type Policy } from '../organisation/policies.js';
+import { factsOfRow, FOR_A_PERSON, policyStops, type Policy } from '../organisation/policies.js';
 import { FsSettingsStore } from '../settings/fs-settings-store.js';
 import { workspacePackagesStore, workspacePackageValidator, workspaceStateStore } from '../workspace/workspace-context.js';
 import type { LoadedPackage } from './packages.js';
@@ -190,7 +190,7 @@ export async function judgeWith(
     },
     opts.today,
   );
-  if (stop !== undefined) return blank(`withheld by ${stop.why}`);
+  if (stop !== undefined) return blank(stop.outcome === 'review' ? `${FOR_A_PERSON}${stop.why}` : `withheld by ${stop.why}`);
   const after = layer.safetyGate({ output: { verdict, answer: said, basis, ...(outputBool !== undefined ? { [j.id]: outputBool } : {}) } });
   if (!after.allowed)
     return blank(

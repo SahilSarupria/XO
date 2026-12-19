@@ -256,6 +256,56 @@ export const XO_POLICY_PACK: PackArtifact = makePackArtifact({
 });
 
 /**
+ * V10 — the organisation's rules as they are stated now (namespace `xo-rule`): a rule forbids (`prohibit`) or asks for a person
+ * to check first (`review`), and may say where it comes in the order rules are applied in (`order`, 1 first). A pack of its own,
+ * beside `xo-policy`, so a workspace whose rules were stated before takes it without an upgrade: those rules are read as they
+ * are (prohibitions, unordered), and a rule stated again by name replaces its earlier record.
+ */
+export const XO_RULES_PACK: PackArtifact = makePackArtifact({
+  schema: PACK_SCHEMA,
+  packId: 'xo.rules',
+  namespace: 'xo-rule',
+  version: '1.0.0',
+  compatibility: { core: '1' },
+  dependencies: [],
+  publisher: { id: 'xo', name: 'XO' },
+  contributions: {
+    entityTypes: [],
+    relationshipTypes: [],
+    predicates: [
+      {
+        name: 'rule',
+        description:
+          'the organisation does not allow this, or has a person check it first, for these rows, for this reason, while in force',
+        schema: {
+          type: 'object',
+          additionalProperties: false,
+          required: ['name', 'effect', 'applies', 'when', 'because'],
+          properties: {
+            name: { type: 'string', minLength: 1, maxLength: 80 },
+            effect: { type: 'string', enum: ['prohibit', 'review'] },
+            order: { type: 'integer', minimum: 1, maximum: 999 },
+            applies: {
+              type: 'object',
+              additionalProperties: false,
+              required: ['kind'],
+              properties: {
+                kind: { type: 'string', enum: ['capability', 'family', 'any'] },
+                id: { type: 'string', maxLength: 160 },
+              },
+            },
+            when: { type: 'string', minLength: 1, maxLength: 500 },
+            because: { type: 'string', minLength: 1, maxLength: 300 },
+            from: { type: 'string', pattern: '^\\d{4}-\\d{2}-\\d{2}$' },
+            until: { type: 'string', pattern: '^\\d{4}-\\d{2}-\\d{2}$' },
+          },
+        },
+      },
+    ],
+  },
+});
+
+/**
  * K3 — what a person answered to XO's two structural questions about lists (namespace `xo-org-answers`): which column tells one
  * row from another, or that no single column does (`key`, about a layout); and whether two lists hold the same things
  * (`same-things`, about two layouts). Kept in a pack of its own so workspaces with `xo-org` installed take it without an upgrade.
@@ -343,4 +393,5 @@ export const BUILTIN_PACKS: Readonly<Record<string, PackArtifact>> = {
   [XO_ORGANISATION_ANSWERS_PACK.manifest.packId]: XO_ORGANISATION_ANSWERS_PACK,
   [XO_ORGANISATION_FORMS_PACK.manifest.packId]: XO_ORGANISATION_FORMS_PACK,
   [XO_POLICY_PACK.manifest.packId]: XO_POLICY_PACK,
+  [XO_RULES_PACK.manifest.packId]: XO_RULES_PACK,
 };

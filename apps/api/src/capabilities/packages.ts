@@ -19,7 +19,7 @@ import {
 } from '@xo/capability-layer';
 import { headerOf, packageCapabilities, type DecisionShape, type JudgmentShape, type PackageCapabilities } from '@xo/capability-registry';
 import { ConnectorError } from '@xo/connectors';
-import { factsOfRow, policyStops, type Policy } from '../organisation/policies.js';
+import { factsOfRow, FOR_A_PERSON, policyStops, type Policy } from '../organisation/policies.js';
 import { PackageInstaller } from '@xo/package-sdk';
 import type { CapabilityDeclaration, ComponentKind, XoManifest } from '@xo/types';
 import { FsSettingsStore } from '../settings/fs-settings-store.js';
@@ -347,7 +347,8 @@ export function decide(
   );
   const because = becauseOf(r.trace);
   if (stop !== undefined) {
-    const why = `withheld by ${stop.why}`;
+    // V10: a rule asking for a person's check holds the decision back for a person (the run names the row for one)
+    const why = stop.outcome === 'review' ? `${FOR_A_PERSON}${stop.why}` : `withheld by ${stop.why}`;
     return {
       outputs: { 'Decided by': why },
       decided: false,

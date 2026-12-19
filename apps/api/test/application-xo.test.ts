@@ -317,7 +317,7 @@ test('an application and a professional XO plug into one organisation: decide, a
           })
         ).json<{ totals: { checked: number; wouldStop: number; couldNotCheck: number } }>().totals;
         // every row the decision read (5) and the two quotes prepared: none has a region
-        assert.deepEqual(unknownFact, { runs: 1, checked: 7, wouldStop: 0, couldNotCheck: 7 });
+        assert.deepEqual(unknownFact, { runs: 1, checked: 7, wouldStop: 0, wouldReview: 0, couldNotCheck: 7 });
         assert.equal((await server.request('GET', `${base}/organisation/policies`)).status, 200);
 
         // A1: a run's progress as server-sent events; a finished run sends its state once and ends

@@ -314,7 +314,7 @@ const APPLICATION_PATHS: Record<string, Record<string, unknown>> = {
       summary: 'Try a rule on past work before stating it: what it would have stopped in each workflow’s runs (V6; read role)',
       'x-xo-permission': 'read',
       description:
-        'Body: a rule as for stating one. Query `days` (default 30, at most 365). Each workflow built from a goal is checked, for the steps the rule applies to, on the rows of its runs in that time, as the rule would be at run time. Returns `{ rule (in plain words), since, workflows: [{ workflowId, name, runs, checked, wouldStop, couldNotCheck, examples }], totals }`. Nothing is changed.',
+        'Body: a rule as for stating one. Query `days` (default 30, at most 365). Each workflow built from a goal is checked, for the steps the rule applies to, on the rows of its runs in that time, as the rule would be at run time. Returns `{ rule (in plain words), since, workflows: [{ workflowId, name, runs, checked, wouldStop, wouldReview, couldNotCheck, examples }], totals }` (V10: wouldReview counts the rows a review rule would have named for a person). Nothing is changed.',
       parameters: [P('workspaceId'), { name: 'days', in: 'query', required: false, schema: { type: 'integer' } }],
       responses: { '200': { description: 'The simulation' }, '400': { description: 'Not a rule XO can read' } },
     },
@@ -324,16 +324,21 @@ const APPLICATION_PATHS: Record<string, Record<string, unknown>> = {
       summary: 'The organisation’s own rules over what XO decides and does; they outrank every installed XO’s (ADR 0094; read role)',
       'x-xo-permission': 'read',
       parameters: [P('workspaceId')],
-      responses: { '200': { description: '{ policies } (V6: each with `inWords`, the rule as a person reads it)' } },
+      responses: {
+        '200': {
+          description:
+            '{ policies, overlaps } — the rules in the order they are applied in, each with `inWords` (V6); V10: `overlaps` lists every two rules in force on some of the same days, over some of the same work, whose conditions one row can meet: { policyIds, names, scope, from?, until?, conditions: same|may, decidedBy, inWords }. A prohibition is final over a review; otherwise the earlier rule gives the reason.',
+        },
+      },
     },
     post: {
       summary: 'State a rule (approved knowledge, replacing the rule of the same name) (ADR 0094; manage role)',
       'x-xo-permission': 'manage',
       description:
-        'Body `{ name, applies: { kind: capability | family | any, id? }, when, because, from?, until? }`. `when` is a closed condition over a row’s columns and its decisions’ answers, as `claims_last_year > 3`; a rule that cannot be checked for a row stops XO for that row.',
+        'Body `{ name, effect?: prohibit | review, order?, applies: { kind: capability | family | any, id? }, when, because, from?, until? }`. `when` is a closed condition over a row’s columns and its decisions’ answers, as `claims_last_year > 3`. V10: `prohibit` (the default) means XO does not do it, and a rule that cannot be checked for a row stops XO for that row; `review` means XO does not act on the row and names it for a person, with the reason (also when it cannot be checked). `order` (1–999, 1 first) is the order rules are applied in; unordered rules come after, by name; a prohibition is final over any review.',
       parameters: [P('workspaceId')],
       responses: {
-        '201': { description: '{ policyId, policies }' },
+        '201': { description: '{ policyId, inWords, policies, overlaps, overlapsWithIt }' },
         '400': { description: 'A rule XO cannot read, or about nothing XO has here' },
       },
     },
@@ -343,7 +348,7 @@ const APPLICATION_PATHS: Record<string, Record<string, unknown>> = {
       summary: 'Retire a rule (ADR 0094; manage role)',
       'x-xo-permission': 'manage',
       parameters: [P('workspaceId'), P('policyId')],
-      responses: { '200': { description: '{ policies }' } },
+      responses: { '200': { description: '{ policies, overlaps }' } },
     },
   },
   '/workspaces/{workspaceId}/xos': {

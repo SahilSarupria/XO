@@ -2,10 +2,14 @@
  * ADR 0094 — the organisation's own rules over what XO decides and does. A rule outranks every installed XO's: when it holds
  * for a record, XO does not act on that record (and says which rule, and why); when it cannot be checked for a record, XO does
  * not act either. Managers state and retire rules; everyone can read them.
+ *
+ * V10: a rule either forbids, or asks for a person to check first (the record is named for a person instead of acted on). Rules
+ * apply in the order given (1 first; the rest after, by name), and a prohibition is final over any check. Where two rules overlap,
+ * the screen says so, and which one decides.
  */
 import { useEffect, useState } from 'react';
 import type { ApiProblem } from '../platform/client';
-import type { PolicyView } from '../platform/wire-applications';
+import type { PolicyOverlapView, PolicyView } from '../platform/wire-applications';
 import type { OrgThingView } from '../platform/wire-organisation';
 import {
   COMPARISONS,
@@ -41,11 +45,13 @@ const appliesText = (p: PolicyView, titles: ReadonlyMap<string, string>): string
 export function OrganisationRules(props: { workspaceId: string; canManage: boolean }) {
   const { client } = useSession();
   const ws = props.workspaceId;
-  const list = useLoad(() => client.policies(ws), [client, ws]);
+  const list = useLoad(() => client.rules(ws), [client, ws]);
   const caps = useLoad(() => client.capabilities(ws), [client, ws]);
   const org = useLoad(() => client.organisation(ws), [client, ws]);
   const [problem, setProblem] = useState<ApiProblem | undefined>();
-  const policies = loadedValue(list.state);
+  const rules = loadedValue(list.state);
+  const policies = rules?.policies;
+  const overlaps: readonly PolicyOverlapView[] = rules?.overlaps ?? [];
   const things = (loadedValue(caps.state)?.capabilities ?? []).filter((c) => c.family !== 'orchestration');
   const titles = new Map(things.map((c) => [c.id, c.title]));
   const columns = columnsOf(loadedValue(org.state)?.things ?? []);
@@ -55,8 +61,10 @@ export function OrganisationRules(props: { workspaceId: string; canManage: boole
       <div>
         <h3 id="rules-h">Your organisation’s rules</h3>
         <p className="muted small">
-          A rule says what XO must not do, for which records, and why. It comes before anything an installed XO decides: a record a rule
-          covers is left out and the rule is named. If a rule cannot be checked for a record, XO leaves the record out too.
+          A rule says what XO must not do, or must have a person check first, for which records, and why. It comes before anything an
+          installed XO decides: a record a rule forbids is left out, and one a rule asks to check is named for a person; either way the rule
+          is named. If a rule cannot be checked for a record, XO does not act on it. Rules apply in their order; a rule that forbids always
+          wins over one that asks for a check.
         </p>
       </div>
       {policies === undefined ? (
@@ -71,13 +79,23 @@ export function OrganisationRules(props: { workspaceId: string; canManage: boole
         <ul className="wxk-rows" aria-label="Rules">
           {policies.map((p) => {
             const words = conditionWords(p.when, headers);
+            const meets = overlaps.filter((o) => o.policyIds.includes(p.policyId)).length;
             return (
               <li key={p.policyId} className="wxk-row orules-rule" aria-label={`Rule: ${p.name}`}>
                 <div className="orules-text">
-                  <strong>{p.name}</strong>
+                  <strong>
+                    {p.order !== undefined ? <span className="muted small">{ordinal(p.order)} · </span> : null}
+                    {p.name}
+                  </strong>
                   <span>
-                    XO does not do {appliesText(p, titles)} when {words ?? <code>{p.when}</code>}, because {p.because}.
+                    {p.effect === 'review' ? 'A person checks' : 'XO does not do'} {appliesText(p, titles)}
+                    {p.effect === 'review' ? ' before XO does it' : ''} when {words ?? <code>{p.when}</code>}, because {p.because}.
                   </span>
+                  {meets > 0 ? (
+                    <span className="small">
+                      Overlaps {meets === 1 ? 'one other rule' : `${meets} other rules`}: see “Where rules overlap” below.
+                    </span>
+                  ) : null}
                   <span className="muted small">
                     {p.from !== undefined || p.until !== undefined
                       ? `In force${p.from !== undefined ? ` from ${p.from}` : ''}${p.until !== undefined ? ` until ${p.until}` : ''}. `
@@ -110,6 +128,20 @@ export function OrganisationRules(props: { workspaceId: string; canManage: boole
           })}
         </ul>
       )}
+      {overlaps.length > 0 ? (
+        <div className="stack" aria-label="Where rules overlap">
+          <h4>Where rules overlap</h4>
+          <p className="muted small">
+            These rules can both hold for one record, on the same days, for the same work. Each line says which rule decides there. If that
+            is not what you mean, change a rule’s order, its dates or its condition.
+          </p>
+          <ul className="small">
+            {overlaps.map((o) => (
+              <li key={o.policyIds.join(':')}>{o.inWords}</li>
+            ))}
+          </ul>
+        </div>
+      ) : null}
       {props.canManage ? (
         policies !== undefined ? (
           <Disclosure summary="Add a rule" defaultOpen={policies.length === 0}>
@@ -128,6 +160,13 @@ export function OrganisationRules(props: { workspaceId: string; canManage: boole
       {problem !== undefined ? <ProblemNotice problem={problem} /> : null}
     </section>
   );
+}
+
+/** 1st, 2nd, 3rd, 4th … 11th, 12th, 13th, 21st. */
+export function ordinal(n: number): string {
+  const tens = n % 100;
+  const suffix = tens >= 11 && tens <= 13 ? 'th' : n % 10 === 1 ? 'st' : n % 10 === 2 ? 'nd' : n % 10 === 3 ? 'rd' : 'th';
+  return `${n}${suffix}`;
 }
 
 interface ColumnChoice {
@@ -158,6 +197,8 @@ function NewRule(props: {
   const { client } = useSession();
   const [name, setName] = useState('');
   const [scope, setScope] = useState('any');
+  const [effect, setEffect] = useState<'prohibit' | 'review'>('prohibit');
+  const [order, setOrder] = useState('');
   const blank = (): Condition => ({ column: props.columns[0]?.header ?? '', op: '==', value: '' });
   const [conditions, setConditions] = useState<readonly Condition[]>([blank()]);
   const [typed, setTyped] = useState(false);
@@ -189,6 +230,8 @@ function NewRule(props: {
         void client
           .statePolicy(props.ws, {
             name: name.trim(),
+            ...(effect === 'review' ? { effect } : {}),
+            ...(order.trim() !== '' ? { order: Number(order) } : {}),
             applies,
             when: condition,
             because: because.trim(),
@@ -203,6 +246,8 @@ function NewRule(props: {
             setBecause('');
             setFrom('');
             setUntil('');
+            setOrder('');
+            setEffect('prohibit');
             props.onSaved();
           });
       }}
@@ -211,7 +256,17 @@ function NewRule(props: {
         <Field label="Its name">
           <TextField value={name} onChange={(e) => setName(e.target.value)} maxLength={80} required autoComplete="off" />
         </Field>
-        <Field label="XO must not do">
+        <Field label="What happens">
+          <Select
+            value={effect}
+            onChange={(e) => setEffect(e.target.value === 'review' ? 'review' : 'prohibit')}
+            options={[
+              { value: 'prohibit', label: 'XO does not do it' },
+              { value: 'review', label: 'A person checks it first' },
+            ]}
+          />
+        </Field>
+        <Field label={effect === 'review' ? 'A person checks' : 'XO must not do'}>
           <Select
             value={scope}
             onChange={(e) => setScope(e.target.value)}
@@ -337,12 +392,29 @@ function NewRule(props: {
         <Field label="Until" optional>
           <TextField type="date" value={until} onChange={(e) => setUntil(e.target.value)} />
         </Field>
+        <Field label="Order" optional hint="1 is applied first. Rules without an order come after, by name.">
+          <TextField
+            type="number"
+            min={1}
+            max={999}
+            step={1}
+            value={order}
+            onChange={(e) => setOrder(e.target.value)}
+            inputMode="numeric"
+          />
+        </Field>
       </div>
       <div className="row">
         <Button
           variant="primary"
           type="submit"
-          disabled={name.trim() === '' || condition === '' || because.trim() === '' || wrong !== undefined}
+          disabled={
+            name.trim() === '' ||
+            condition === '' ||
+            because.trim() === '' ||
+            wrong !== undefined ||
+            (order.trim() !== '' && !/^(?:[1-9]\d{0,2})$/.test(order.trim()))
+          }
         >
           Add the rule
         </Button>

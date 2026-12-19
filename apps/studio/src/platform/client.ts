@@ -51,6 +51,8 @@ import {
   parseImportOutcome,
   parseInstalledXos,
   parsePolicies,
+  parseRules,
+  type RulesView,
   parseSnapshot,
   parseSnapshots,
   type ApplicationDetail,
@@ -1995,6 +1997,10 @@ export class XoClient {
   /** ADR 0094: the organisation's own rules. */
   policies(ws: string): Promise<Result<PolicyView[]>> {
     return this.call('GET', `/workspaces/${enc(ws)}/organisation/policies`, parsePolicies);
+  }
+  /** V10: the rules in the order they apply in, with where two of them overlap. */
+  rules(ws: string): Promise<Result<RulesView>> {
+    return this.call('GET', `/workspaces/${enc(ws)}/organisation/policies`, parseRules);
   }
   statePolicy(ws: string, p: Readonly<Record<string, unknown>>): Promise<Result<PolicyView[]>> {
     return this.call('POST', `/workspaces/${enc(ws)}/organisation/policies`, parsePolicies, this.json(p));

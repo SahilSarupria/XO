@@ -29,7 +29,10 @@ export function policyInWords(p: PolicyInput): string {
         : p.until !== undefined
           ? ` until ${p.until}`
           : '';
-  return `XO does not ${describeApplies(p.applies)} when ${when}${span}, because ${p.because}.`;
+  const first = p.order !== undefined ? ` (applied ${p.order === 1 ? 'first' : `in place ${p.order}`})` : '';
+  if (p.effect === 'review')
+    return `A person checks it before XO does ${describeApplies(p.applies).replace(/^decide or do /, '')} when ${when}${span}, because ${p.because}${first}.`;
+  return `XO does not ${describeApplies(p.applies)} when ${when}${span}, because ${p.because}${first}.`;
 }
 
 export interface SimulatedWorkflow {
@@ -39,7 +42,9 @@ export interface SimulatedWorkflow {
   /** Rows the rule was checked against (a row counted once per step it applies to). */
   readonly checked: number;
   readonly wouldStop: number;
-  /** A fact the rule names was missing: the rule fails closed, so these would stop too. */
+  /** V10: rows a review rule would have sent to a person. */
+  readonly wouldReview: number;
+  /** A fact the rule names was missing: the rule fails closed, so these would stop too (or go to a person, for a review rule). */
   readonly couldNotCheck: number;
   /** Up to 20 examples: the run, the row as its record names it, the step, and what would have happened. */
   readonly examples: readonly {
@@ -47,7 +52,7 @@ export interface SimulatedWorkflow {
     readonly at: string;
     readonly row: string;
     readonly step: string;
-    readonly outcome: 'would stop' | 'could not check';
+    readonly outcome: 'would stop' | 'would go to a person' | 'could not check';
     readonly why?: string;
   }[];
 }
@@ -56,7 +61,13 @@ export interface Simulation {
   readonly rule: string;
   readonly since: string;
   readonly workflows: readonly SimulatedWorkflow[];
-  readonly totals: { readonly runs: number; readonly checked: number; readonly wouldStop: number; readonly couldNotCheck: number };
+  readonly totals: {
+    readonly runs: number;
+    readonly checked: number;
+    readonly wouldStop: number;
+    readonly wouldReview: number;
+    readonly couldNotCheck: number;
+  };
 }
 
 export async function simulatePolicy(
@@ -96,6 +107,7 @@ export async function simulatePolicy(
     const batches = await listRunBatches(c, wf.workflowId, since);
     let checked = 0;
     let wouldStop = 0;
+    let wouldReview = 0;
     let couldNotCheck = 0;
     const examples: SimulatedWorkflow['examples'][number][] = [];
     for (const b of batches) {
@@ -112,23 +124,26 @@ export async function simulatePolicy(
           const values = { ...item.values, ...(run.added[String(k)] ?? {}) };
           const stop = policyStops([rule], { capability: u.capability, family: familyOf(u.capability) }, factsOfRow(values), b.asOf);
           if (stop === undefined) continue;
-          if (stop.outcome === 'prohibited') wouldStop++;
-          else couldNotCheck++;
+          const unchecked = stop.outcome === 'undetermined' || /could not be checked/.test(stop.why);
+          if (unchecked) couldNotCheck++;
+          else if (stop.outcome === 'prohibited') wouldStop++;
+          else wouldReview++;
           if (examples.length < 20)
             examples.push({
               runId: b.runId,
               at: b.at,
               row: item.label,
               step: u.title,
-              outcome: stop.outcome === 'prohibited' ? 'would stop' : 'could not check',
-              ...(stop.outcome === 'undetermined' ? { why: stop.why.replace(/^the organisation’s rule “simulated”/, 'the rule') } : {}),
+              outcome: unchecked ? 'could not check' : stop.outcome === 'prohibited' ? 'would stop' : 'would go to a person',
+              ...(unchecked ? { why: stop.why.replace(/^the organisation’s rule “[^”]*”/, 'the rule') } : {}),
             });
         }
       }
     }
-    out.push({ workflowId: wf.workflowId, name: wf.name, runs: batches.length, checked, wouldStop, couldNotCheck, examples });
+    out.push({ workflowId: wf.workflowId, name: wf.name, runs: batches.length, checked, wouldStop, wouldReview, couldNotCheck, examples });
   }
-  out.sort((a, b) => b.wouldStop + b.couldNotCheck - (a.wouldStop + a.couldNotCheck) || a.name.localeCompare(b.name));
+  const hit = (w: SimulatedWorkflow) => w.wouldStop + w.wouldReview + w.couldNotCheck;
+  out.sort((a, b) => hit(b) - hit(a) || a.name.localeCompare(b.name));
   return {
     rule: policyInWords(input),
     since,
@@ -137,6 +152,7 @@ export async function simulatePolicy(
       runs: out.reduce((n, w) => n + w.runs, 0),
       checked: out.reduce((n, w) => n + w.checked, 0),
       wouldStop: out.reduce((n, w) => n + w.wouldStop, 0),
+      wouldReview: out.reduce((n, w) => n + w.wouldReview, 0),
       couldNotCheck: out.reduce((n, w) => n + w.couldNotCheck, 0),
     },
   };
