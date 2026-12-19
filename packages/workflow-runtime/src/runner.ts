@@ -232,6 +232,8 @@ interface StepRec {
   /** A `wait` step parked on an inbound event. `deadline` is epoch ms; reaching it applies the step's onTimeout. */
   eventWait?: { name: string; correlation: string; deadline: number };
   approval?: { request: ApprovalRequest; deadline: number };
+  /** RT13: a `call` step parked on its child run (which waits for a person, a date or an event). */
+  callChild?: string;
   modelCalls: number;
   rulesFired?: string[];
 }
@@ -251,6 +253,8 @@ interface RunRec {
   index?: number;
   item?: Record<string, unknown>;
   parent?: string;
+  /** RT13: a called child's parent is a run of another workflow: which one, so the parent is brought up to date by its own runner. */
+  parentWorkflow?: string;
   /** forEach parent runs only. */
   fanout?: { over: string; count: number };
   /** The cancel this run has acted on (journal `cancel_recorded`). */
@@ -312,6 +316,7 @@ export function replayRun(entries: readonly JournalEntry[], wf: WorkflowDef, run
         ...(typeof d['index'] === 'number' ? { index: d['index'] } : {}),
         ...(typeof d['item'] === 'object' && d['item'] !== null ? { item: d['item'] } : {}),
         ...(typeof d['parent'] === 'string' ? { parent: d['parent'] } : {}),
+        ...(typeof d['parentWorkflow'] === 'string' ? { parentWorkflow: d['parentWorkflow'] } : {}),
         ...(typeof d['fanout'] === 'object' && d['fanout'] !== null ? { fanout: d['fanout'] } : {}),
       };
       for (const s of wf.steps) rec.steps.set(s.id, { state: 'pending', attempt: 0, modelCalls: 0 });
@@ -366,6 +371,12 @@ export function replayRun(entries: readonly JournalEntry[], wf: WorkflowDef, run
         const s = step(d['step']);
         s.state = 'waiting';
         s.eventWait = { name: d['name'], correlation: d['correlation'], deadline: d['deadline'] };
+        break;
+      }
+      case 'child_wait_started': {
+        const s = step(d['step']);
+        s.state = 'waiting';
+        s.callChild = d['child'];
         break;
       }
       case 'approval_requested': {
@@ -466,6 +477,8 @@ export class WorkflowRunner {
     readonly runId?: string;
     readonly dedupeKey?: string;
     readonly triggerId?: string;
+    /** RT13: set by a `call` step for its child run: the parent run and its workflow, so the parent resumes when the child ends. */
+    readonly parent?: { readonly runId: string; readonly workflow: string };
   }): Promise<RunResult> {
     const problems: string[] = [];
     for (const [k, spec] of Object.entries(this.wf.inputs)) {
@@ -499,6 +512,7 @@ export class WorkflowRunner {
         startedAtMs: this.now(),
         ...(this.o.environment !== undefined ? { environment: this.o.environment } : {}),
         ...(fe !== undefined ? { fanout: { over: fe.over, count: (req.inputs[fe.over] as unknown[]).length } } : {}),
+        ...(req.parent !== undefined ? { parent: req.parent.runId, parentWorkflow: req.parent.workflow } : {}),
       });
       return { ...(await this.drive(runId)), accepted: true };
     });
@@ -750,7 +764,9 @@ export class WorkflowRunner {
   async tick(): Promise<RunResult[]> {
     const out: RunResult[] = [];
     for (const id of await this.o.store.list()) {
-      const rec = replayRun(await this.o.store.read(id), this.wf, id);
+      const entries = await this.o.store.read(id);
+      if (entries[0]?.data['workflow'] !== undefined && entries[0].data['workflow'] !== this.wf.id) continue; // another workflow's run
+      const rec = replayRun(entries, this.wf, id);
       if (rec?.state !== 'waiting' && rec?.state !== 'running') continue;
       try {
         out.push(await this.resume(id));
@@ -797,7 +813,7 @@ export class WorkflowRunner {
         if (err instanceof Error && /already being driven/.test(err.message)) continue;
         throw err;
       }
-      if (rec.parent !== undefined) await this.refreshParent(rec.parent);
+      if (rec.parent !== undefined) await this.refreshParent(rec.parent, rec.parentWorkflow);
     }
     return resumed;
   }
@@ -1009,11 +1025,16 @@ export class WorkflowRunner {
     return this.status(runId);
   }
 
-  /** After an item changes outside a parent's own drive (an approval decision), bring the parent's state up to date. */
-  private async refreshParent(parentId: string | undefined): Promise<void> {
+  /**
+   * After an item changes outside a parent's own drive (an approval decision), bring the parent's state up to date. RT13: a called
+   * child's parent is a run of another workflow, resumed by a runner of that workflow (with the same options).
+   */
+  private async refreshParent(parentId: string | undefined, parentWorkflow?: string): Promise<void> {
     if (parentId === undefined) return;
+    const runner =
+      parentWorkflow === undefined || parentWorkflow === this.wf.id ? this : new WorkflowRunner({ ...this.o, workflowId: parentWorkflow });
     try {
-      await this.resume(parentId);
+      await runner.resume(parentId);
     } catch (e) {
       if (e instanceof LeaseError && e.code === 'HELD') return; // another runner owns the parent; it will pick the change up
       if (e instanceof Error && /already being driven/.test(e.message)) return;
@@ -1090,6 +1111,28 @@ export class WorkflowRunner {
           }
         }
         if (eventProgress) continue;
+        // RT13: a call parked on its child: once the child has ended, its outcome is this step's, exactly once
+        let callProgress = false;
+        for (const [id, s] of rec.steps) {
+          if (s.state !== 'waiting' || s.callChild === undefined) continue;
+          const step = this.wf.steps.find((x) => x.id === id) as Extract<Step, { type: 'call' }>;
+          const child = await new WorkflowRunner({ ...this.o, workflowId: step.workflow }).status(s.callChild).catch(() => undefined);
+          if (child === undefined || !isTerminal(child.state)) continue;
+          const o = this.callOutcome(step, s.callChild, child);
+          if (o.kind === 'ok') {
+            await store.append(runId, 'step_succeeded', { step: id, outputs: o.outputs, modelCalls: 0 });
+            callProgress = true;
+            continue;
+          }
+          if (o.kind === 'fail') return this.failStep(runId, step, o.code, o.message);
+          await store.append(runId, 'step_failed', {
+            step: id,
+            code: (o as { code: string }).code,
+            message: (o as { message: string }).message,
+          });
+          return this.escalate(runId, id, (o as { code: string }).code, (o as { message: string }).message);
+        }
+        if (callProgress) continue;
         // due timers
         for (const [id, s] of rec.steps)
           if (s.state === 'waiting' && s.waitUntil !== undefined && this.now() >= s.waitUntil)
@@ -1143,9 +1186,9 @@ export class WorkflowRunner {
             if (
               this.o.sleep === undefined ||
               until === Infinity ||
-              parked.some(([, s]) => s.approval !== undefined || s.eventWait !== undefined)
+              parked.some(([, s]) => s.approval !== undefined || s.eventWait !== undefined || s.callChild !== undefined)
             )
-              break; // leave it to tick() / decide() / deliverEvent()
+              break; // leave it to tick() / decide() / deliverEvent(), or (a call) to its child ending
             await this.sleep(Math.max(0, until - this.now()));
             continue;
           }
@@ -1272,7 +1315,10 @@ export class WorkflowRunner {
   async listApprovals(): Promise<ApprovalRequest[]> {
     const out: ApprovalRequest[] = [];
     for (const id of await this.o.store.list()) {
-      const rec = replayRun(await this.o.store.read(id), this.wf, id);
+      const entries = await this.o.store.read(id);
+      // RT13: a store can hold runs of several workflows (a call's child is one): each is read by its own workflow
+      if (entries[0]?.data['workflow'] !== undefined && entries[0].data['workflow'] !== this.wf.id) continue;
+      const rec = replayRun(entries, this.wf, id);
       if (rec === undefined) continue;
       for (const s of rec.steps.values()) if (s.state === 'waiting' && s.approval !== undefined) out.push(s.approval.request);
     }
@@ -1319,7 +1365,7 @@ export class WorkflowRunner {
       signature: d.signature,
     });
     const result = { ...(await this.drive(runId)), accepted: false };
-    await this.refreshParent(rec.parent);
+    await this.refreshParent(rec.parent, rec.parentWorkflow);
     return result;
   }
 
@@ -1381,13 +1427,21 @@ export class WorkflowRunner {
   private async callStep(runId: string, step: Extract<Step, { type: 'call' }>, values: Record<string, unknown>): Promise<StepOutcome> {
     const childId = callRunId(runId, step.id);
     const child = new WorkflowRunner({ ...this.o, workflowId: step.workflow });
-    let r: RunResult;
+    let r: Omit<RunResult, 'accepted'>;
     try {
-      r = await child.start({ inputs: values, runId: childId });
-      if (!r.accepted && (r.state === 'running' || r.state === 'created')) r = await child.resume(childId);
+      r = await child.start({ inputs: values, runId: childId, parent: { runId, workflow: this.wf.id } });
+      if (!(r as RunResult).accepted && (r.state === 'running' || r.state === 'created')) r = await child.resume(childId);
     } catch (e) {
       return { kind: 'fail', code: 'CALL_REFUSED', message: `"${step.workflow}" refused the call: ${(e as Error).message}` };
     }
+    // RT13: a child that waits (for a person's approval, a date or an event) parks this step; the child's approval goes to its
+    // own approvers, and when the child ends this run resumes once with its outcome
+    if (r.state === 'waiting') return { kind: 'child_wait', child: childId };
+    return this.callOutcome(step, childId, r);
+  }
+
+  /** What a call step's child run ending means for the step: its result fills the step's outputs; its escalation or failure is the step's. */
+  private callOutcome(step: Extract<Step, { type: 'call' }>, childId: string, r: Omit<RunResult, 'accepted'>): StepOutcome {
     if (r.state === 'completed') {
       const outputs: Record<string, unknown> = {};
       for (const [k, spec] of Object.entries(step.outputs ?? {})) {
@@ -1539,6 +1593,10 @@ export class WorkflowRunner {
       }
       if (r.kind === 'event_wait') {
         await store.append(runId, 'event_wait_started', { step: step.id, name: r.name, correlation: r.correlation, deadline: r.deadline });
+        return undefined;
+      }
+      if (r.kind === 'child_wait') {
+        await store.append(runId, 'child_wait_started', { step: step.id, child: r.child });
         return undefined;
       }
       if (r.kind === 'escalate') {
@@ -2081,6 +2139,8 @@ type StepOutcome =
   | { kind: 'wait'; until: number }
   | { kind: 'event_wait'; name: string; correlation: string; deadline: number }
   | { kind: 'approval'; request: ApprovalRequest }
+  /** RT13: the called child run waits (for a person, a date or an event); this step waits on it. */
+  | { kind: 'child_wait'; child: string }
   | { kind: 'fail'; code: string; message: string }
   | { kind: 'cancelled'; request: CancelRequest }
   | { kind: 'escalate'; code: string; message: string; extra?: Partial<Escalation> };

@@ -172,6 +172,7 @@ const STEP_SETTLED = new Set([
   'step_cancelled',
   'wait_started',
   'event_wait_started',
+  'child_wait_started',
   'approval_requested',
   'preview_wait',
   'preview_approval',

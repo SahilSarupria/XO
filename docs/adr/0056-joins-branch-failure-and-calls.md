@@ -33,7 +33,7 @@ The "understand my business" proposals (G-5) produce all three.
    - **The validator refuses:**
      - an unknown callee (`CALL_UNKNOWN_WORKFLOW`);
      - a cycle (`CALL_CYCLE`);
-     - a callee that can wait or runs a batch (`CALL_CALLEE_WAITS`);
+     - a callee that runs a batch (`CALL_CALLEE_WAITS`); a callee that waits is allowed since RT13 (below);
      - unbound required inputs (`CALL_INPUT_MISSING`);
      - unknown inputs (`CALL_INPUT_UNKNOWN`);
      - unknown outputs (`CALL_OUTPUT_UNKNOWN`);
@@ -44,7 +44,22 @@ The "understand my business" proposals (G-5) produce all three.
 
 - **What is refused before start.** ADR 0045's refusal of "parallel branches" and "subworkflows" now applies only to what the engine still does not do:
   - a race (first success cancels the others);
-  - a callee that waits for a person or a timer;
   - a call into another component.
 - **No composer emits these constructs yet.** They are written in Workflow IR. Compiled capability strategies that would need them are still refused by the readiness answer.
-- **Future work.** A waiting callee needs parent-and-child waiting and approval routing. That is a later decision.
+- **Future work.** ~~A waiting callee needs parent-and-child waiting and approval routing.~~ Done in RT13 (below).
+
+## Amendment (RT13, December 2026): a called workflow may wait
+
+- **The parent waits on the child.** When the child run waits (for a person's approval, a date or an event), the call step is
+  journaled `child_wait_started { step, child }` and the parent run waits. Its other waiting steps, a tick, a restart or a resume
+  leave it waiting; nothing in the parent or the child runs twice.
+- **The child's approval goes to the child's approvers.** The request is the child's own (its run, its step, its summary), delivered
+  by the runner's approval sink and listed by a runner of the child's workflow, not the parent's. A store that holds both runs reads
+  each with its own workflow (`listApprovals` and `tick` skip another workflow's runs).
+- **The parent resumes once.** The child's `run_started` names its parent and the parent's workflow. When the child ends (a decision,
+  an event, a timer), the parent is resumed by a runner of its own workflow, which takes the child's outcome as the step's, once:
+  completed fills the outputs; escalated escalates the parent (`CALLEE_ESCALATED`); failed fails the step.
+- **Cancelling the parent cancels the child**, which reads its parent's cancel request as a batch item does.
+- **Still refused:** calling a batch (`CALL_CALLEE_WAITS`). Call it once per item, or start it on its own.
+- Tested in `packages/workflow-runtime/test/call-waits.test.ts`. No composer emits `call` yet, so workflows built from goals do not
+  use it; a workflow written in IR does.

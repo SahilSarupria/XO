@@ -202,13 +202,10 @@ function validateCalls(comp: WorkflowComponent, ctx: Ctx): void {
         if (w !== undefined) stack.push(...callees(w));
       }
       if (cycle) ctx.err('CALL_CYCLE', sp, `calling "${callee.id}" leads back to "${wf.id}"; calls must not form a cycle`);
-      const waits = callee.steps.find((x) => x.type === 'approve' || x.type === 'wait');
-      if (waits !== undefined || callee.forEach !== undefined)
-        ctx.err(
-          'CALL_CALLEE_WAITS',
-          sp,
-          `"${callee.id}" ${callee.forEach !== undefined ? 'runs a batch' : `can wait (step "${waits!.id}")`}; a called workflow must run to completion`,
-        );
+      // RT13: a called workflow may wait (for a person's approval, a date or an event): the caller waits on it and resumes once
+      // when it ends. A batch is not called: its items are runs of their own, each with its own outcome.
+      if (callee.forEach !== undefined)
+        ctx.err('CALL_CALLEE_WAITS', sp, `"${callee.id}" runs a batch; call it once per item instead, or start it on its own`);
       for (const [k, spec] of Object.entries(callee.inputs))
         if (spec.required === true && !(k in (s.inputs ?? {})))
           ctx.err('CALL_INPUT_MISSING', sp, `"${callee.id}" requires input "${k}", which this call does not bind`);

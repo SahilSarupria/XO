@@ -200,7 +200,7 @@ describe('G-6: calls', () => {
     assert.match(out.escalation?.reason ?? '', /call_[0-9a-f]{40}/);
   });
 
-  it('refuses an unknown callee, a cycle, a callee that can wait, unbound or unknown inputs, unknown outputs and a wrong determinism', () => {
+  it('refuses an unknown callee, a cycle, a callee that runs a batch, unbound or unknown inputs, unknown outputs and a wrong determinism', () => {
     assert.ok(errors(comp([caller({}, 'nope'), child])).includes('CALL_UNKNOWN_WORKFLOW'));
     const loop = base(
       'price',
@@ -227,7 +227,17 @@ describe('G-6: calls', () => {
         result: {},
       },
     );
-    assert.ok(errors(comp([caller({ outputs: {} }), waits])).includes('CALL_CALLEE_WAITS'));
+    // RT13: a callee that waits is allowed (the caller waits on it, call-waits.test.ts); a batch is not called
+    assert.ok(!errors(comp([caller({ outputs: {} }), waits])).includes('CALL_CALLEE_WAITS'));
+    const batch = {
+      ...base('price', [set('calc', { price: 1 })], {
+        result: {},
+        forEach: { over: 'items', concurrency: 1, maxItems: 10 },
+        requiresFeatures: ['for_each', 'rules'],
+      }),
+      inputs: { n: { type: 'number', required: true }, items: { type: 'json', required: true, maxBytes: 10_000 } },
+    } as WorkflowDef;
+    assert.ok(errors(comp([caller({ outputs: {} }), batch])).includes('CALL_CALLEE_WAITS'));
     assert.ok(errors(comp([caller({ inputs: {} }), child])).includes('CALL_INPUT_MISSING'));
     assert.ok(errors(comp([caller({ inputs: { n: { from: 'input.n' }, extra: { const: 1 } } }), child])).includes('CALL_INPUT_UNKNOWN'));
     assert.ok(errors(comp([caller({ outputs: { cost: { type: 'number' } } }), child])).includes('CALL_OUTPUT_UNKNOWN'));
