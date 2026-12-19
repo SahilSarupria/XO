@@ -333,3 +333,26 @@ export function parseSampleWorkspace(v: unknown): { workspaceId: string; name?: 
     sources: arr(o['sources'] ?? [], 'sources').length,
   };
 }
+
+/** U7: one bill of the organisation, as the platform issued it (amounts in the currency's smallest unit). */
+export interface InvoiceSummary {
+  readonly invoiceId: string;
+  readonly number: string;
+  readonly issuedAt: string;
+  readonly planId: string;
+  readonly currency: string;
+  readonly total: number;
+}
+export function parseInvoices(v: unknown): InvoiceSummary[] {
+  return arr(obj(v, 'body')['invoices'] ?? [], 'invoices').map((x, i) => {
+    const o = obj(x, `invoices[${i}]`);
+    return {
+      invoiceId: str(o['invoiceId'], `invoices[${i}].invoiceId`),
+      number: str(o['number'], `invoices[${i}].number`),
+      issuedAt: str(o['issuedAt'], `invoices[${i}].issuedAt`),
+      planId: str(o['planId'] ?? '', `invoices[${i}].planId`),
+      currency: str(o['currency'], `invoices[${i}].currency`),
+      total: typeof o['total'] === 'number' ? o['total'] : 0,
+    };
+  });
+}

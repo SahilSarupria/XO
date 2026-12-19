@@ -363,6 +363,8 @@ import {
   parseOrgEncryption,
   parseOrgInvites,
   parseOrgUsage,
+  type InvoiceSummary,
+  parseInvoices,
   parseOrgWorkspaces,
   parsePlanCatalog,
   parsePlanChange,
@@ -2858,6 +2860,14 @@ export class XoClient {
   }
   orgUsage(orgId: string): Promise<Result<OrgUsage>> {
     return this.call('GET', `/organizations/${enc(orgId)}/usage`, parseOrgUsage);
+  }
+  /** U7: the organisation's bills (owners and admins). */
+  orgInvoices(orgId: string): Promise<Result<InvoiceSummary[]>> {
+    return this.call('GET', `/organizations/${enc(orgId)}/invoices`, parseInvoices);
+  }
+  /** U7: one bill as the platform renders it to read and print (HTML). */
+  invoiceHtml(orgId: string, invoiceId: string): Promise<Result<string>> {
+    return this.call('GET', `/organizations/${enc(orgId)}/invoices/${enc(invoiceId)}?format=html`, (t) => String(t), { raw: true });
   }
   changeOrgPlan(orgId: string, plan: string): Promise<Result<PlanChange>> {
     return this.call('POST', `/organizations/${enc(orgId)}/plan`, parsePlanChange, this.json({ plan }));

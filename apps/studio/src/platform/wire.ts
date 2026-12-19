@@ -72,6 +72,8 @@ export interface Workspace {
   readonly joinedAt?: string;
   /** When the caller last opened it. */
   readonly lastOpenedAt?: string;
+  /** The organisation the workspace belongs to, whose plan limits apply to it. */
+  readonly orgId?: string;
 }
 export function parseWorkspace(v: unknown, path = 'workspace'): Workspace {
   const o = obj(v, path);
@@ -82,7 +84,9 @@ export function parseWorkspace(v: unknown, path = 'workspace'): Workspace {
   const role = optStr(o['role'], `${path}.role`);
   const joinedAt = optStr(o['joinedAt'], `${path}.joinedAt`);
   const lastOpenedAt = optStr(o['lastOpenedAt'], `${path}.lastOpenedAt`);
+  const orgId = optStr(o['orgId'], `${path}.orgId`);
   return {
+    ...(orgId !== undefined ? { orgId } : {}),
     ...(typeof o['isOwner'] === 'boolean' ? { isOwner: o['isOwner'] } : {}),
     ...(joinedAt !== undefined ? { joinedAt } : {}),
     ...(lastOpenedAt !== undefined ? { lastOpenedAt } : {}),

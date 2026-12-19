@@ -13,7 +13,7 @@ const reply = (status: number, body: unknown) =>
 
 type Call = { method: string; path: string; body?: unknown };
 
-function rig(opts: { role?: 'owner' | 'admin' | 'member'; deletion?: boolean } = {}) {
+function rig(opts: { role?: 'owner' | 'admin' | 'member'; deletion?: boolean; runsUsed?: number } = {}) {
   const role = opts.role ?? 'owner';
   const calls: Call[] = [];
   let deletion = opts.deletion === true;
@@ -86,11 +86,33 @@ function rig(opts: { role?: 'owner' | 'admin' | 'member'; deletion?: boolean } =
         planName: 'Free',
         month: '2026-12',
         meters: [
-          { limit: 'runsPerMonth', used: 40, allowed: 100 },
+          { limit: 'runsPerMonth', used: opts.runsUsed ?? 40, allowed: 100 },
           { limit: 'storageBytes', used: 5 * 1024 * 1024, allowed: 100 * 1024 * 1024 },
           { limit: 'members', used: 2, allowed: null },
         ],
       });
+    if (path === '/organizations/org_1/invoices')
+      return reply(200, {
+        invoices: [
+          {
+            invoiceId: 'inv_old',
+            number: 'XO/2026-27/0001',
+            issuedAt: '2026-11-01T10:00:00.000Z',
+            planId: 'team',
+            currency: 'INR',
+            total: 589882,
+          },
+          {
+            invoiceId: 'inv_new',
+            number: 'XO/2026-27/0002',
+            issuedAt: '2026-12-01T10:00:00.000Z',
+            planId: 'team',
+            currency: 'INR',
+            total: 589882,
+          },
+        ],
+      });
+    if (path === '/organizations/org_1/invoices/inv_new') return new Response('<html><body>Tax invoice</body></html>', { status: 200 });
     if (path === '/plans')
       return reply(200, {
         default: 'free',
@@ -210,6 +232,37 @@ describe('organisation admin', () => {
     const starter = change.getByText('Starter').closest('li')!;
     await user.click(within(starter).getByRole('button', { name: 'Choose' }));
     expect(calls.find((c) => c.path === '/organizations/org_1/plan')?.body).toEqual({ plan: 'starter' });
+  });
+
+  it('warns before a limit, says what happens at it, and lists the bills newest first to download (U7)', async () => {
+    const { calls } = rig({ runsUsed: 85 });
+    const user = userEvent.setup();
+    const card = within(await screen.findByRole('region', { name: 'Acme Brokers' }));
+    await open(user, card, 'Plan and usage');
+    expect(await card.findByText('Near a limit')).toBeInTheDocument();
+    expect(
+      card.getByText(
+        'Workflow runs this month: 85 of 100 used (85%). At the limit, new runs will not start until next month. Change the plan, or wait for the month to turn.',
+      ),
+    ).toBeInTheDocument();
+    const bills = within(await card.findByLabelText('Bills'));
+    const rows = await bills.findAllByRole('listitem');
+    expect(rows.map((r) => r.textContent?.slice(0, 15))).toEqual(['XO/2026-27/0002', 'XO/2026-27/0001']);
+    expect(rows[0]!.textContent).toContain('5,898.82');
+    await user.click(bills.getByRole('button', { name: 'Download bill XO/2026-27/0002' }));
+    expect(calls.some((c) => c.path === '/organizations/org_1/invoices/inv_new')).toBe(true);
+    expect(created).toContain('XO-2026-27-0002.html');
+  });
+
+  it('a member is not offered the bills (U7)', async () => {
+    const { calls } = rig({ role: 'member', runsUsed: 100 });
+    const user = userEvent.setup();
+    const card = within(await screen.findByRole('region', { name: 'Acme Brokers' }));
+    await open(user, card, 'Plan and usage');
+    expect(await card.findByText('A limit is reached')).toBeInTheDocument();
+    expect(card.getByText(/the Free plan’s limit of 100 is reached, so new runs will not start until next month/)).toBeInTheDocument();
+    expect(card.queryByLabelText('Bills')).toBeNull();
+    expect(calls.some((c) => c.path === '/organizations/org_1/invoices')).toBe(false);
   });
 
   it("installs the organization's own key only after the owner says they saved a copy, and rotates the data keys", async () => {

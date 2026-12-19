@@ -47,6 +47,7 @@ import { ErrorBoundary } from './ErrorBoundary';
 import { useReporter } from './reporter';
 import { useQuery, useQueryCache, wsKey } from '../platform/query';
 import { StopBanner } from './StopBanner';
+import { LimitBanner } from './LimitBanner';
 import { RunPage } from './RunPage';
 import { KnowledgeScreen } from './KnowledgeScreen';
 import { useInboxWatch } from './useInboxWatch';
@@ -551,6 +552,14 @@ export function WorkspaceView(props: {
             names={stoppedNames}
             onOpen={() => {
               setSettingsTab('Operations');
+              setView('settings');
+            }}
+          />
+          <LimitBanner
+            workspaceId={ws}
+            orgId={props.workspace.orgId}
+            onOpen={() => {
+              setSettingsTab('Organization');
               setView('settings');
             }}
           />

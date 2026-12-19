@@ -4,6 +4,8 @@
  * owner — a complete export and deletion with a grace period. Every action is the platform's: this screen shows what it answers,
  * says what each action does before it is taken, and asks for the name before anything that cannot be undone.
  */
+import { METER_WORDS, usageWarnings } from '../domain/usageWarnings';
+import { downloadBlob } from '../domain/download';
 import { useState } from 'react';
 import { downloadText } from '../domain/download';
 import type { ApiProblem, Result } from '../platform/client';
@@ -22,13 +24,6 @@ const STATE_TONE = { waiting_for_dns: 'neutral', verified: 'success', lapsed: 'w
 const ROLE_WORDS: Readonly<Record<OrgRole, string>> = { owner: 'Owner', admin: 'Admin', member: 'Member' };
 const ROLE_HELP =
   'Owners can do everything, including deleting the organization. Admins manage members and workspaces. Members use the workspaces they are given.';
-const METER_WORDS: Readonly<Record<Meter, string>> = {
-  runsPerMonth: 'Workflow runs this month',
-  modelCallsPerMonth: 'Model calls this month',
-  storageBytes: 'Storage',
-  connectedSources: 'Connected sources',
-  members: 'Members',
-};
 
 type Act = () => Promise<Result<unknown>>;
 /** Runs one action at a time; keeps the platform's refusal to show next to the action. */
@@ -167,7 +162,7 @@ function OrgCard(props: { org: OrganizationSummary; onChanged: () => void }) {
         </Disclosure>
       ) : null}
       <Disclosure summary="Plan and usage">
-        <PlanAndUsage orgId={o.orgId} owner={owner} />
+        <PlanAndUsage orgId={o.orgId} owner={owner} bills={manages} />
       </Disclosure>
       {manages ? (
         <Disclosure summary="Encryption keys">
@@ -431,7 +426,7 @@ function Workspaces(props: { orgId: string }) {
   );
 }
 
-function PlanAndUsage(props: { orgId: string; owner: boolean }) {
+function PlanAndUsage(props: { orgId: string; owner: boolean; bills: boolean }) {
   const { client } = useSession();
   const usage = useLoad(() => client.orgUsage(props.orgId), [client, props.orgId]);
   const catalog = useLoad(() => client.plans(), [client]);
@@ -446,6 +441,15 @@ function PlanAndUsage(props: { orgId: string; owner: boolean }) {
       <p>
         Plan: <strong>{u!.planName}</strong> <span className="small muted">({u!.month})</span>
       </p>
+      {usageWarnings(u!, (m, n) => (m === 'storageBytes' ? formatBytes(n) : String(n))).map((w) => (
+        <Banner
+          key={w.meter}
+          tone={w.level === 'reached' ? 'danger' : 'attention'}
+          title={w.level === 'reached' ? 'A limit is reached' : 'Near a limit'}
+        >
+          <p className="small">{w.text}</p>
+        </Banner>
+      ))}
       <div className="stack" aria-label="Usage">
         {u!.meters.map((m) =>
           m.allowed === null ? (
@@ -510,6 +514,54 @@ function PlanAndUsage(props: { orgId: string; owner: boolean }) {
         </div>
       ) : null}
       {act.problem !== undefined ? <ProblemNotice problem={act.problem} /> : null}
+      {props.bills ? <Bills orgId={props.orgId} /> : null}
+    </div>
+  );
+}
+
+/** U7: the organisation's bills, newest first; each opens as the platform renders it, to read or print. */
+function Bills(props: { orgId: string }) {
+  const { client } = useSession();
+  const bills = useLoad(() => client.orgInvoices(props.orgId), [client, props.orgId]);
+  const [problem, setProblem] = useState<ApiProblem | undefined>();
+  const list = [...(loadedValue(bills.state) ?? [])].sort((a, b) => b.issuedAt.localeCompare(a.issuedAt));
+  const money = (n: number, currency: string) => {
+    try {
+      return new Intl.NumberFormat('en-IN', { style: 'currency', currency }).format(n / 100);
+    } catch {
+      return `${(n / 100).toFixed(2)} ${currency}`;
+    }
+  };
+  async function open(id: string, number: string) {
+    setProblem(undefined);
+    const r = await client.invoiceHtml(props.orgId, id);
+    if (!r.ok) return setProblem(r.problem);
+    downloadBlob(`${number.replace(/[^A-Za-z0-9_-]+/g, '-')}.html`, new Blob([r.value], { type: 'text/html' }));
+  }
+  return (
+    <div className="stack" aria-label="Bills">
+      <h4>Bills</h4>
+      {bills.state.phase === 'loading' ? <Skeleton label="Loading the bills" rows={2} /> : null}
+      {bills.state.phase === 'error' ? <ProblemNotice problem={bills.state.problem} onRetry={bills.reload} /> : null}
+      {bills.state.phase !== 'loading' && bills.state.phase !== 'error' && list.length === 0 ? (
+        <p className="small muted">No bills yet. A bill is issued for each payment.</p>
+      ) : null}
+      <ul className="stack bare-list">
+        {list.map((b) => (
+          <li key={b.invoiceId} className="row between">
+            <span>
+              <strong>{b.number}</strong> <span className="small muted">{new Date(b.issuedAt).toLocaleDateString()}</span>
+            </span>
+            <span className="row">
+              <span>{money(b.total, b.currency)}</span>
+              <KitButton variant="secondary" aria-label={`Download bill ${b.number}`} onClick={() => void open(b.invoiceId, b.number)}>
+                Download
+              </KitButton>
+            </span>
+          </li>
+        ))}
+      </ul>
+      {problem !== undefined ? <ProblemNotice problem={problem} /> : null}
     </div>
   );
 }
