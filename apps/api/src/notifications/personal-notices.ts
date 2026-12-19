@@ -20,6 +20,11 @@ export function setNoticeMailer(dataRootDir: string, m: NoticeMailer | undefined
   else mailers.set(dataRootDir, m);
 }
 
+/** The instance's mail for notices (A9's daily brief too), or undefined where it sends none. */
+export function noticeMailerFor(dataRootDir: string): NoticeMailer | undefined {
+  return mailers.get(dataRootDir);
+}
+
 /** The audit events that concern one person, and who (the `detail` field naming them). */
 export const PERSONAL_EVENTS: Readonly<Record<string, string>> = Object.freeze({
   'approval.delegated': 'to',

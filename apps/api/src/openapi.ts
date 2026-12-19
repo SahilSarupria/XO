@@ -3750,6 +3750,43 @@ export const openApiDocument = {
         responses: { '200': { description: 'The set-aside items, grouped' } },
       },
     },
+    '/workspaces/{workspaceId}/daily-brief': {
+      get: {
+        summary: 'The caller’s daily brief: their choice and today’s brief as it would be sent (A9)',
+        description:
+          'Answers { preference: { on, hour, timeZone, todayDone, dueNow, lastSentAt? }, mail: on|off, address, brief: { since, until, needsYou, xoDid, atRisk, empty } }. The brief covers the approvals the caller may decide, what workflows built from goals did and sent, other runs, items set aside, stops and the plan’s limits, since the last brief (at most a week back). Names of workflows, counts and reasons only: no row, address or message body. Needs read access.',
+        parameters: [{ name: 'workspaceId', in: 'path', required: true, schema: { type: 'string' } }],
+        responses: { '200': { description: 'The choice and the brief' } },
+      },
+      put: {
+        summary: 'Turn the caller’s daily brief on or off, and choose its hour (A9)',
+        description:
+          'Body { on, hour (0–23), timeZone (an IANA zone such as Asia/Kolkata) }. Turned on, or moved, after today’s hour has passed, the first brief comes tomorrow. At most one a day; a day with nothing to say sends nothing. Audited as daily_brief.preference_set. Answers as GET. Needs read access; the choice is the caller’s own.',
+        parameters: [{ name: 'workspaceId', in: 'path', required: true, schema: { type: 'string' } }],
+        requestBody: {
+          required: true,
+          content: {
+            'application/json': {
+              schema: {
+                type: 'object',
+                required: ['on', 'hour', 'timeZone'],
+                properties: { on: { type: 'boolean' }, hour: { type: 'integer', minimum: 0, maximum: 23 }, timeZone: { type: 'string' } },
+              },
+            },
+          },
+        },
+        responses: { '200': { description: 'The choice, kept' }, '400': { description: 'Not a whole hour, or not a time zone' } },
+      },
+    },
+    '/workspaces/{workspaceId}/daily-brief/send': {
+      post: {
+        summary: 'Mail the caller their brief now, even an empty one, to see what it is like (A9)',
+        description:
+          'Answers { sent: true }, audited as daily_brief.sent. 412 with the reason when this XO sends no mail or there is no address for the caller. Does not change when the next daily brief comes. Needs read access.',
+        parameters: [{ name: 'workspaceId', in: 'path', required: true, schema: { type: 'string' } }],
+        responses: { '200': { description: 'Sent' }, '412': { description: 'No mail on this XO, or no address for the caller' } },
+      },
+    },
     '/workspaces/{workspaceId}/constructed-runs/recent': {
       get: {
         summary: 'The latest runs of every workflow built from a goal, newest first (G10)',

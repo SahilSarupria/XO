@@ -1,0 +1,209 @@
+/**
+ * A9 — the daily brief: once a day, by mail, what needs the person, what XO did since the last brief, and what is at risk. It is
+ * written from what the platform already records (the person's own tasks, the runs of workflows built from goals and what they
+ * sent, the audit log, what runs set aside, the stops and the plan's limits); nothing in it is a new figure.
+ *
+ * What it promises:
+ *  - Opt-in, per person and per workspace, at the hour they choose in their own time zone; at most one a day.
+ *  - Only what that person may see: their tasks are the approvals they may decide; the rest is the workspace's activity, which any
+ *    member may read. No row, value, address or message body is put in the mail: names of workflows, counts and reasons only.
+ *  - A day with nothing to say sends nothing (and says so in the settings).
+ *  - Best effort: a mail that cannot go is tried again at the next sweep that day, then left; the brief is never a gate on work.
+ */
+
+export interface BriefTask {
+  readonly workflow: string;
+  readonly summary: string;
+  readonly dueAt?: string;
+  readonly overdue?: boolean;
+  readonly mine?: boolean;
+}
+export interface BriefPlanActivity {
+  readonly name: string;
+  readonly runs: number;
+  readonly sent: number;
+  readonly records: number;
+}
+export interface BriefAuditLine {
+  readonly event: string;
+  readonly result: string;
+  readonly detail?: Readonly<Record<string, unknown>>;
+}
+export interface BriefInput {
+  readonly now: Date;
+  readonly since: Date;
+  readonly tasks: readonly BriefTask[];
+  readonly plans: readonly BriefPlanActivity[];
+  readonly audit: readonly BriefAuditLine[];
+  readonly setAside: { readonly total: number; readonly groups: readonly { readonly reason: string; readonly count: number }[] };
+  readonly stops: { readonly instance: boolean; readonly workspacePaused: boolean; readonly named: number };
+  /** The plan's limits near or at their end, in words (U7). */
+  readonly limits: readonly string[];
+}
+
+export interface DailyBrief {
+  readonly since: string;
+  readonly until: string;
+  readonly needsYou: readonly string[];
+  readonly xoDid: readonly string[];
+  readonly atRisk: readonly string[];
+  readonly empty: boolean;
+}
+
+const RUN_EVENTS: ReadonlySet<string> = new Set(['workflow.started', 'workflow.resumed', 'execution.created']);
+const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
+/** The first sentence of a summary, without its "Do these?" opening, at most 140 characters. */
+const firstSentence = (s: string) => {
+  const t = s.replace(/^Do these\?\s*/, '').trim();
+  const end = t.search(/[.?!](\s|$)/);
+  return (end > 0 ? t.slice(0, end) : t).slice(0, 140);
+};
+const hoursUntil = (iso: string, now: Date) => (Date.parse(iso) - now.getTime()) / 3_600_000;
+
+function whenDue(t: BriefTask, now: Date, timeZone: string): string {
+  if (t.overdue === true) return ' (overdue)';
+  if (t.dueAt === undefined) return '';
+  const h = hoursUntil(t.dueAt, now);
+  if (h <= 24) return ` (due ${new Date(t.dueAt).toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit', timeZone })})`;
+  return ` (due ${new Date(t.dueAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', timeZone })})`;
+}
+
+export function composeBrief(input: BriefInput, timeZone = 'UTC'): DailyBrief {
+  const { now } = input;
+  const needsYou: string[] = [];
+  if (input.tasks.length > 0) {
+    const mine = input.tasks.filter((t) => t.mine === true).length;
+    needsYou.push(
+      `${plural(input.tasks.length, 'approval')} ${input.tasks.length === 1 ? 'waits' : 'wait'} for a decision you may take${mine > 0 ? `, ${mine} of them handed to you` : ''}:`,
+    );
+    for (const t of input.tasks.slice(0, 5)) needsYou.push(`  - ${t.workflow}: ${firstSentence(t.summary)}${whenDue(t, now, timeZone)}`);
+    if (input.tasks.length > 5) needsYou.push(`  - and ${input.tasks.length - 5} more`);
+  }
+
+  const xoDid: string[] = [];
+  for (const p of [...input.plans].sort((a, b) => b.runs - a.runs || a.name.localeCompare(b.name))) {
+    if (p.runs === 0) continue;
+    const parts = [`ran ${p.runs === 1 ? 'once' : `${p.runs} times`}`];
+    if (p.records > 0) parts.push(`went through ${plural(p.records, 'row')}`);
+    if (p.sent > 0) parts.push(`sent ${plural(p.sent, 'message')}`);
+    xoDid.push(`${p.name}: ${parts.join(', ')}.`);
+  }
+  const finished = input.audit.filter(
+    (e) =>
+      RUN_EVENTS.has(e.event) && e.result === 'succeeded' && (e.detail?.['status'] === 'succeeded' || e.detail?.['status'] === 'completed'),
+  ).length;
+  if (finished > 0) xoDid.push(`${plural(finished, 'other workflow run')} finished.`);
+  const desks = input.audit.filter((e) => e.event === 'extension.ran').length;
+  if (desks > 0) xoDid.push(`Workflows set up from a goal were brought up to date ${desks === 1 ? 'once' : `${desks} times`}.`);
+  const decided = input.audit.filter((e) => e.event === 'constructed_workflow.decided').length;
+  if (decided > 0) xoDid.push(`${plural(decided, 'decision')} ${decided === 1 ? 'was' : 'were'} recorded on waiting steps.`);
+
+  const atRisk: string[] = [];
+  const overdue = input.tasks.filter((t) => t.overdue === true).length;
+  const dueSoon = input.tasks.filter((t) => t.overdue !== true && t.dueAt !== undefined && hoursUntil(t.dueAt, now) <= 24).length;
+  if (overdue > 0)
+    atRisk.push(
+      `${plural(overdue, 'approval')} ${overdue === 1 ? 'is' : 'are'} overdue; ${overdue === 1 ? 'it goes' : 'they go'} to the person your workspace names for overdue approvals.`,
+    );
+  if (dueSoon > 0) atRisk.push(`${plural(dueSoon, 'approval')} ${dueSoon === 1 ? 'is' : 'are'} due in the next day.`);
+  const failed = input.audit.filter((e) => RUN_EVENTS.has(e.event) && e.result === 'failed').length;
+  if (failed > 0) atRisk.push(`${plural(failed, 'run')} failed.`);
+  if (input.setAside.total > 0) {
+    const top = input.setAside.groups
+      .slice(0, 3)
+      .map((g) => `${g.reason} (${g.count})`)
+      .join('; ');
+    atRisk.push(`${plural(input.setAside.total, 'item')} ${input.setAside.total === 1 ? 'was' : 'were'} set aside by runs: ${top}.`);
+  }
+  if (input.stops.instance) atRisk.push('Everything on this XO is stopped: nothing can start until whoever runs it releases it.');
+  else if (input.stops.workspacePaused)
+    atRisk.push('This workspace is paused: nothing starts, by hand or on a schedule, until someone resumes it.');
+  else if (input.stops.named > 0)
+    atRisk.push(`${plural(input.stops.named, 'emergency stop')} ${input.stops.named === 1 ? 'is' : 'are'} on.`);
+  atRisk.push(...input.limits);
+
+  return {
+    since: input.since.toISOString(),
+    until: now.toISOString(),
+    needsYou,
+    xoDid,
+    atRisk,
+    empty: needsYou.length === 0 && xoDid.length === 0 && atRisk.length === 0,
+  };
+}
+
+/** The mail: a subject that says the most pressing thing, and plain text in three parts. */
+export function briefMail(b: DailyBrief, workspaceName: string, link: string | undefined): { subject: string; text: string } {
+  const where = workspaceName.replace(/[\r\n]+/g, ' ').slice(0, 120);
+  const waiting = b.needsYou.length > 0 ? b.needsYou[0]!.replace(/:$/, '') : undefined;
+  const subject =
+    waiting !== undefined
+      ? `${where}: ${waiting.split(' for a decision')[0]!}`
+      : b.atRisk.length > 0
+        ? `${where}: ${plural(b.atRisk.length, 'thing')} to look at`
+        : `${where}: what XO did`;
+  const section = (title: string, lines: readonly string[], none: string) => [title, ...(lines.length > 0 ? lines : [none]), ''];
+  const text = [
+    `Your daily brief for "${where}".`,
+    '',
+    ...section('What needs you', b.needsYou, 'Nothing waits for you.'),
+    ...section('What XO did since the last brief', b.xoDid, 'Nothing ran.'),
+    ...section('What is at risk', b.atRisk, 'Nothing XO can see.'),
+    link !== undefined ? `Open XO: ${link}` : 'Open XO to see more.',
+    '',
+    'You get this because you asked for a daily brief in this workspace. Turn it off in Settings, Notifications.',
+  ].join('\n');
+  return { subject: subject.slice(0, 160), text };
+}
+
+// ---- the person's choice
+
+export interface BriefPreference {
+  readonly on: boolean;
+  /** The hour of the day it is sent, 0–23, in `timeZone`. */
+  readonly hour: number;
+  readonly timeZone: string;
+  /** The local day (YYYY-MM-DD) of the last brief sent or passed over as empty. */
+  readonly lastDay?: string;
+  /** When the last brief was sent, for "since the last brief". */
+  readonly lastSentAt?: string;
+}
+
+export const DEFAULT_BRIEF: BriefPreference = { on: false, hour: 8, timeZone: 'Asia/Kolkata' };
+
+export function validTimeZone(tz: string): boolean {
+  try {
+    new Intl.DateTimeFormat('en', { timeZone: tz });
+    return tz.length > 0 && tz.length <= 64;
+  } catch {
+    return false;
+  }
+}
+
+/** The local day and hour at `now` in `timeZone`. */
+export function localDayHour(now: Date, timeZone: string): { day: string; hour: number } {
+  const parts = new Intl.DateTimeFormat('en-CA', {
+    timeZone,
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+    hour: '2-digit',
+    hourCycle: 'h23',
+  }).formatToParts(now);
+  const get = (t: string) => parts.find((p) => p.type === t)?.value ?? '';
+  return { day: `${get('year')}-${get('month')}-${get('day')}`, hour: Number(get('hour')) };
+}
+
+/** A brief is due when it is on, the chosen hour has come in the person's time zone, and none went (or was passed over) today. */
+export function briefDue(p: BriefPreference, now: Date): { due: boolean; day: string } {
+  const { day, hour } = localDayHour(now, p.timeZone);
+  return { due: p.on && hour >= p.hour && p.lastDay !== day, day };
+}
+
+/**
+ * A choice turned on (or moved) after today's hour has passed starts tomorrow: the first brief is never a surprise at an odd hour.
+ */
+export function startingDay(p: BriefPreference, now: Date): string | undefined {
+  const { day, hour } = localDayHour(now, p.timeZone);
+  return hour >= p.hour ? day : undefined;
+}

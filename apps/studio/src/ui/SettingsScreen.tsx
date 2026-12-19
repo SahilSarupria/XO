@@ -6,6 +6,7 @@ import type { ApiProblem } from '../platform/client';
 import type { Workspace } from '../platform/wire';
 import type { RuntimeStatus, SettingsView } from '../platform/wire-studio';
 import { MembersPanel } from './MembersPanel';
+import { DailyBrief } from './DailyBrief';
 import { Destinations } from './Destinations';
 import { Capabilities, YourSystems } from './Capabilities';
 import { KeptVersions } from './Applications';
@@ -598,9 +599,12 @@ function NotificationsTab(props: { workspace: Workspace }) {
   const ed = useSettingsEditor(props.workspace);
   return (
     <>
-      <p className="muted small">Notifications appear inside Studio, in Approvals. There is no email, push or webhook delivery.</p>
+      <p className="muted small">
+        The workspace’s notifications appear inside Studio, in Approvals. Your own daily brief, below, comes by email.
+      </p>
       <Feedback ed={ed} />
       {ed.current !== undefined ? <NotificationsForm key={ed.current.settings.revision} view={ed.current} ed={ed} /> : null}
+      <DailyBrief workspaceId={props.workspace.workspaceId} />
     </>
   );
 }

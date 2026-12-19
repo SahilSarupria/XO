@@ -1251,6 +1251,21 @@ export class XoClient {
     return this.request<T>('POST', `/workspaces/${encodeURIComponent(workspaceId)}/credentials/${encodeURIComponent(credentialId)}/rotate`, query, body);
   }
 
+  /** GET /workspaces/{workspaceId}/daily-brief — The caller’s daily brief: their choice and today’s brief as it would be sent (A9) */
+  listWorkspacesDailyBrief<T = unknown>(workspaceId: string, query?: Query): Promise<T> {
+    return this.request<T>('GET', `/workspaces/${encodeURIComponent(workspaceId)}/daily-brief`, query);
+  }
+
+  /** PUT /workspaces/{workspaceId}/daily-brief — Turn the caller’s daily brief on or off, and choose its hour (A9) */
+  putWorkspacesDailyBrief<T = unknown>(workspaceId: string, query?: Query, body?: unknown): Promise<T> {
+    return this.request<T>('PUT', `/workspaces/${encodeURIComponent(workspaceId)}/daily-brief`, query, body);
+  }
+
+  /** POST /workspaces/{workspaceId}/daily-brief/send — Mail the caller their brief now, even an empty one, to see what it is like (A9) */
+  postWorkspacesDailyBriefSend<T = unknown>(workspaceId: string, query?: Query, body?: unknown): Promise<T> {
+    return this.request<T>('POST', `/workspaces/${encodeURIComponent(workspaceId)}/daily-brief/send`, query, body);
+  }
+
   /** GET /workspaces/{workspaceId}/data-protection — What this workspace protects from hosted models (UW-14c; manage role) */
   listWorkspacesDataProtection<T = unknown>(workspaceId: string, query?: Query): Promise<T> {
     return this.request<T>('GET', `/workspaces/${encodeURIComponent(workspaceId)}/data-protection`, query);

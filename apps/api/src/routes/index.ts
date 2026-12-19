@@ -64,6 +64,7 @@ import { registerWorkflowControlsRoutes } from './workflow-controls-routes.js';
 import { registerWorkspaceAdminRoutes } from './workspace-admin-routes.js';
 import { registerSettingsRoutes } from './settings-routes.js';
 import { registerNotificationRoutes } from './notification-routes.js';
+import { registerDailyBriefRoutes } from './daily-brief-routes.js';
 import { registerInboxRoutes } from './inbox-routes.js';
 import { registerLibraryRoutes } from './library-routes.js';
 import { registerSuiteRunRoutes } from './suite-run-routes.js';
@@ -185,6 +186,7 @@ export function registerRoutes(router: Router, deps: RegisterRoutesDeps): void {
   });
   registerSettingsRoutes(router, deps.workspaceStore, deps.workspaceDataConfig, deps.residency, deps.env ?? process.env);
   registerNotificationRoutes(router, deps.workspaceStore, deps.workspaceDataConfig);
+  registerDailyBriefRoutes(router, deps.workspaceStore, deps.workspaceDataConfig, deps.env ?? process.env, deps.audit);
   registerInboxRoutes(router, deps.workspaceStore, deps.workspaceDataConfig);
   registerLibraryRoutes(router, deps.workspaceStore, deps.workspaceDataConfig);
   registerSuiteRunRoutes(router, deps.workspaceStore, deps.workspaceDataConfig, deps.env ?? process.env, {

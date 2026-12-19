@@ -1,3 +1,4 @@
+import { parseDailyBrief, type DailyBriefView } from './wire-brief';
 import {
   parseConstructedRun,
   parseConstructedWorkflows,
@@ -2860,6 +2861,22 @@ export class XoClient {
   }
   orgUsage(orgId: string): Promise<Result<OrgUsage>> {
     return this.call('GET', `/organizations/${enc(orgId)}/usage`, parseOrgUsage);
+  }
+  /** A9: the caller's daily brief here: their choice, and today's brief as it would be sent. */
+  dailyBrief(ws: string): Promise<Result<DailyBriefView>> {
+    return this.call('GET', `/workspaces/${enc(ws)}/daily-brief`, parseDailyBrief);
+  }
+  setDailyBrief(ws: string, choice: { on: boolean; hour: number; timeZone: string }): Promise<Result<DailyBriefView>> {
+    return this.call('PUT', `/workspaces/${enc(ws)}/daily-brief`, parseDailyBrief, this.json(choice));
+  }
+  /** A9: mail the caller their brief now, even an empty one. */
+  sendDailyBrief(ws: string): Promise<Result<{ sent: boolean }>> {
+    return this.call(
+      'POST',
+      `/workspaces/${enc(ws)}/daily-brief/send`,
+      (v) => ({ sent: (v as { sent?: unknown }).sent === true }),
+      this.json({}),
+    );
   }
   /** U7: the organisation's bills (owners and admins). */
   orgInvoices(orgId: string): Promise<Result<InvoiceSummary[]>> {

@@ -235,6 +235,9 @@ export const AUDIT_EVENTS = [
   'signing_key.registered',
   'signing_key.revoked',
   'approval.reminded',
+  // A9: a person's daily brief was sent, or their choice of it changed (identity ids and the day only)
+  'daily_brief.sent',
+  'daily_brief.preference_set',
   'xo.quality_dropped',
   // S4: the organization's own key was installed (or supplied again), revoked, or every data key was rotated (ids only)
   'organization.key_installed',

@@ -1009,6 +1009,18 @@ class XoClient:
         """POST /workspaces/{workspaceId}/credentials/{credentialId}/rotate — Replace the password of a basic credential (UW-9; manage role, recent sign-in)"""
         return self.request("POST", "/workspaces/%s/credentials/%s/rotate" % (urllib.parse.quote(workspace_id, safe=""), urllib.parse.quote(credential_id, safe="")), query, body)
 
+    def list_workspaces_daily_brief(self, workspace_id: str, query: Optional[Mapping[str, Any]] = None) -> Any:
+        """GET /workspaces/{workspaceId}/daily-brief — The caller’s daily brief: their choice and today’s brief as it would be sent (A9)"""
+        return self.request("GET", "/workspaces/%s/daily-brief" % (urllib.parse.quote(workspace_id, safe=""),), query)
+
+    def put_workspaces_daily_brief(self, workspace_id: str, query: Optional[Mapping[str, Any]] = None, body: Any = None) -> Any:
+        """PUT /workspaces/{workspaceId}/daily-brief — Turn the caller’s daily brief on or off, and choose its hour (A9)"""
+        return self.request("PUT", "/workspaces/%s/daily-brief" % (urllib.parse.quote(workspace_id, safe=""),), query, body)
+
+    def post_workspaces_daily_brief_send(self, workspace_id: str, query: Optional[Mapping[str, Any]] = None, body: Any = None) -> Any:
+        """POST /workspaces/{workspaceId}/daily-brief/send — Mail the caller their brief now, even an empty one, to see what it is like (A9)"""
+        return self.request("POST", "/workspaces/%s/daily-brief/send" % (urllib.parse.quote(workspace_id, safe=""),), query, body)
+
     def list_workspaces_data_protection(self, workspace_id: str, query: Optional[Mapping[str, Any]] = None) -> Any:
         """GET /workspaces/{workspaceId}/data-protection — What this workspace protects from hosted models (UW-14c; manage role)"""
         return self.request("GET", "/workspaces/%s/data-protection" % (urllib.parse.quote(workspace_id, safe=""),), query)

@@ -598,7 +598,7 @@ export interface ConstructedEngineDeps {
   readonly providerFor?: ProviderFactory;
 }
 
-const planContextOf = (deps: ConstructedEngineDeps, w: WorkspaceRecord, by: string): PlanContext => ({
+export const planContextOf = (deps: ConstructedEngineDeps, w: WorkspaceRecord, by: string): PlanContext => ({
   workspace: w,
   dataConfig: deps.dataConfig,
   env: deps.env,
@@ -607,6 +607,124 @@ const planContextOf = (deps: ConstructedEngineDeps, w: WorkspaceRecord, by: stri
   ...(deps.endpoints !== undefined ? { endpoints: deps.endpoints } : {}),
   ...(deps.providerFor !== undefined ? { providerFor: deps.providerFor } : {}),
 });
+
+/** One reason items were set aside, with how many and the first fifty. */
+export interface SetAsideGroup {
+  readonly reason: string;
+  readonly kind: 'row' | 'message' | 'change';
+  readonly count: number;
+  readonly items: readonly {
+    workflowId: string;
+    name: string;
+    runId: string;
+    at: string;
+    label: string;
+    kind: 'row' | 'message' | 'change';
+  }[];
+}
+
+/**
+ * V7: every item a run of a workflow built from a goal set aside over the last `days` (a row it did not write to, a message that
+ * bounced or failed, a change another system refused), grouped by why. The exceptions queue and the daily brief (A9) read this.
+ */
+export async function setAsideFor(
+  deps: ConstructedEngineDeps,
+  w: WorkspaceRecord,
+  by: string,
+  days: number,
+  now: Date = new Date(),
+): Promise<{ since: string; total: number; groups: SetAsideGroup[] }> {
+  const since = new Date(now.getTime() - days * 86_400_000).toISOString();
+  type SetAside = { workflowId: string; name: string; runId: string; at: string; label: string; kind: 'row' | 'message' | 'change' };
+  const groups = new Map<string, { reason: string; kind: SetAside['kind']; count: number; items: SetAside[] }>();
+  const add = (reason: string, item: SetAside) => {
+    const key = `${item.kind}\u0000${reason}`;
+    const g = groups.get(key) ?? { reason, kind: item.kind, count: 0, items: [] };
+    g.count++;
+    if (g.items.length < 50) g.items.push(item);
+    groups.set(key, g);
+  };
+  const FAILED = new Set(['failed', 'bounced', 'uncertain', 'in_doubt']);
+  const WORDS: Readonly<Record<string, string>> = {
+    failed: 'the send failed',
+    bounced: 'the message bounced',
+    uncertain: 'XO cannot tell whether it was sent',
+    in_doubt: 'XO cannot tell whether it was sent',
+  };
+  for (const wf of (await constructedWorkflowsStore(w, deps.dataConfig).list()).slice(0, 200)) {
+    const recent = (await recentRuns(planContextOf(deps, w, by), wf.workflowId).catch(() => [])).filter((r) => r.at >= since).slice(0, 20);
+    for (const r of recent) {
+      const m = await runMessages(planContextOf(deps, w, by), wf.workflowId, r.runId).catch(() => undefined);
+      if (m === undefined) continue;
+      const base = { workflowId: wf.workflowId, name: wf.name, runId: r.runId, at: r.at };
+      for (const n of m.notDrafted) add(n.why, { ...base, label: n.label, kind: 'row' });
+      for (const d of m.drafts)
+        if (FAILED.has(d.status)) add(('why' in d && d.why) || WORDS[d.status]!, { ...base, label: d.label, kind: 'message' });
+      for (const c of m.calls)
+        if (FAILED.has(c.status) || c.status === 'refused')
+          add(('why' in c && c.why) || WORDS[c.status] || 'the other system refused it', { ...base, label: c.label, kind: 'change' });
+    }
+  }
+  const list = [...groups.values()].sort((a, b) => b.count - a.count || a.reason.localeCompare(b.reason));
+  return { since, total: list.reduce((n, g) => n + g.count, 0), groups: list };
+}
+
+/**
+ * V9: the approvals one person may decide now in a workspace, with who has each and when it is due: theirs first, then the soonest
+ * due, then the oldest. The tasks route and the daily brief (A9) read the same list.
+ */
+export async function tasksFor(
+  deps: ConstructedEngineDeps,
+  w: WorkspaceRecord,
+  me: string,
+  now: Date = new Date(),
+): Promise<Record<string, unknown>[]> {
+  const admin = roleOf(w, me) === 'admin';
+  const tasks: Record<string, unknown>[] = [];
+  for (const wf of await constructedWorkflowsStore(w, deps.dataConfig).list()) {
+    const engine = await constructedEngine(deps, w, wf, me, { id: me });
+    const pending = await engine.runner.listApprovals();
+    if (pending.length === 0) continue;
+    const policy = await readPolicy(w, deps.dataConfig, wf.workflowId);
+    const runs = await recentRuns(planContextOf(deps, w, me), wf.workflowId, 500);
+    for (const a of pending) {
+      const assigned = await assignmentOf(w, deps.dataConfig, wf.workflowId, a.runId, a.approvalId);
+      const starter = runs.find((x) => x.runId === a.runId)?.by;
+      if (!mayDecide(policy, { id: me, admin }, starter, assigned).ok) continue;
+      const dueAt =
+        policy?.dueHours !== undefined ? new Date(Date.parse(a.requestedAt) + policy.dueHours * 3_600_000).toISOString() : undefined;
+      tasks.push({
+        kind: 'approval',
+        workflowId: wf.workflowId,
+        workflow: wf.name,
+        runId: a.runId,
+        approvalId: a.approvalId,
+        summary: a.summary,
+        requestedAt: a.requestedAt,
+        ...(dueAt !== undefined ? { dueAt, overdue: dueAt < now.toISOString() } : {}),
+        ...(assigned !== undefined
+          ? {
+              assignedTo: assigned.to,
+              escalated: assigned.why === 'escalated',
+              ...(assigned.why === 'directory' ? { byDirectory: true } : {}),
+            }
+          : {}),
+        ...(await routingNoteOf(deps.dataConfig, w, wf.workflowId, a.runId, a.approvalId).then((n) =>
+          n?.unresolved !== undefined ? { routing: n.unresolved } : {},
+        )),
+        mine: assigned?.to === me,
+      });
+    }
+  }
+  // assigned to me first, then by due time (none last), then oldest first
+  tasks.sort(
+    (x, y) =>
+      Number(y['mine']) - Number(x['mine']) ||
+      String(x['dueAt'] ?? '9999').localeCompare(String(y['dueAt'] ?? '9999')) ||
+      String(x['requestedAt']).localeCompare(String(y['requestedAt'])),
+  );
+  return tasks;
+}
 
 /**
  * The engine for one constructed workflow: its runner (every operation XO does for it, its capability connectors, leases, signed
@@ -1751,52 +1869,7 @@ export function registerConstructedWorkflowRoutes(
   router.get('/workspaces/:workspaceId/tasks', async (req) => {
     const w = await requireOwnedWorkspace(req, workspaceStore);
     await requirePermission(req, w, 'read', dataConfig);
-    const me = callerIdentityId(req);
-    const admin = roleOf(w, me) === 'admin';
-    const tasks: Record<string, unknown>[] = [];
-    for (const wf of await constructedWorkflowsStore(w, dataConfig).list()) {
-      const engine = await engineFor(w, wf, me, { id: me });
-      const pending = await engine.runner.listApprovals();
-      if (pending.length === 0) continue;
-      const policy = await readPolicy(w, dataConfig, wf.workflowId);
-      const runs = await recentRuns(planContext(w, me), wf.workflowId, 500);
-      for (const a of pending) {
-        const assigned = await assignmentOf(w, dataConfig, wf.workflowId, a.runId, a.approvalId);
-        const starter = runs.find((x) => x.runId === a.runId)?.by;
-        if (!mayDecide(policy, { id: me, admin }, starter, assigned).ok) continue;
-        const dueAt =
-          policy?.dueHours !== undefined ? new Date(Date.parse(a.requestedAt) + policy.dueHours * 3_600_000).toISOString() : undefined;
-        tasks.push({
-          kind: 'approval',
-          workflowId: wf.workflowId,
-          workflow: wf.name,
-          runId: a.runId,
-          approvalId: a.approvalId,
-          summary: a.summary,
-          requestedAt: a.requestedAt,
-          ...(dueAt !== undefined ? { dueAt, overdue: dueAt < new Date().toISOString() } : {}),
-          ...(assigned !== undefined
-            ? {
-                assignedTo: assigned.to,
-                escalated: assigned.why === 'escalated',
-                ...(assigned.why === 'directory' ? { byDirectory: true } : {}),
-              }
-            : {}),
-          ...(await routingNoteOf(dataConfig, w, wf.workflowId, a.runId, a.approvalId).then((n) =>
-            n?.unresolved !== undefined ? { routing: n.unresolved } : {},
-          )),
-          mine: assigned?.to === me,
-        });
-      }
-    }
-    // assigned to me first, then by due time (none last), then oldest first
-    tasks.sort(
-      (x, y) =>
-        Number(y['mine']) - Number(x['mine']) ||
-        String(x['dueAt'] ?? '9999').localeCompare(String(y['dueAt'] ?? '9999')) ||
-        String(x['requestedAt']).localeCompare(String(y['requestedAt'])),
-    );
-    return json(200, { tasks });
+    return json(200, { tasks: await tasksFor(engineDeps, w, callerIdentityId(req)) });
   });
 
   // X11: each XO's quality in production
@@ -2166,41 +2239,9 @@ export function registerConstructedWorkflowRoutes(
   router.get('/workspaces/:workspaceId/exceptions', async (req) => {
     const w = await requireOwnedWorkspace(req, workspaceStore);
     await requirePermission(req, w, 'read', dataConfig);
-    const by = callerIdentityId(req);
     const days = Math.min(90, Math.max(1, Number.parseInt(req.query.get('days') ?? '30', 10) || 30));
-    const since = new Date(Date.now() - days * 86_400_000).toISOString();
-    type SetAside = { workflowId: string; name: string; runId: string; at: string; label: string; kind: 'row' | 'message' | 'change' };
-    const groups = new Map<string, { reason: string; kind: SetAside['kind']; count: number; items: SetAside[] }>();
-    const add = (reason: string, item: SetAside) => {
-      const key = `${item.kind}\u0000${reason}`;
-      const g = groups.get(key) ?? { reason, kind: item.kind, count: 0, items: [] };
-      g.count++;
-      if (g.items.length < 50) g.items.push(item);
-      groups.set(key, g);
-    };
-    const FAILED = new Set(['failed', 'bounced', 'uncertain', 'in_doubt']);
-    const WORDS: Readonly<Record<string, string>> = {
-      failed: 'the send failed',
-      bounced: 'the message bounced',
-      uncertain: 'XO cannot tell whether it was sent',
-      in_doubt: 'XO cannot tell whether it was sent',
-    };
-    for (const wf of (await constructedWorkflowsStore(w, dataConfig).list()).slice(0, 200)) {
-      const recent = (await recentRuns(planContext(w, by), wf.workflowId).catch(() => [])).filter((r) => r.at >= since).slice(0, 20);
-      for (const r of recent) {
-        const m = await runMessages(planContext(w, by), wf.workflowId, r.runId).catch(() => undefined);
-        if (m === undefined) continue;
-        const base = { workflowId: wf.workflowId, name: wf.name, runId: r.runId, at: r.at };
-        for (const n of m.notDrafted) add(n.why, { ...base, label: n.label, kind: 'row' });
-        for (const d of m.drafts)
-          if (FAILED.has(d.status)) add(('why' in d && d.why) || WORDS[d.status]!, { ...base, label: d.label, kind: 'message' });
-        for (const c of m.calls)
-          if (FAILED.has(c.status) || c.status === 'refused')
-            add(('why' in c && c.why) || WORDS[c.status] || 'the other system refused it', { ...base, label: c.label, kind: 'change' });
-      }
-    }
-    const list = [...groups.values()].sort((a, b) => b.count - a.count || a.reason.localeCompare(b.reason));
-    return json(200, { since, days, total: list.reduce((n, g) => n + g.count, 0), groups: list }, { 'cache-control': 'no-store' });
+    const r = await setAsideFor(engineDeps, w, callerIdentityId(req), days);
+    return json(200, { since: r.since, days, total: r.total, groups: r.groups }, { 'cache-control': 'no-store' });
   });
 
   // G10: the latest runs of every workflow built from a goal, newest first, so Home and Activity read one list, not one per workflow

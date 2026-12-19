@@ -507,6 +507,10 @@ export async function tickWithLease(
   await escalateDue(deps, now).catch((cause: unknown) => {
     deps.log?.(`scheduler: approvals not escalated: ${cause instanceof Error ? cause.message : String(cause)}`);
   });
+  // A9: daily briefs whose hour has come are mailed (checked every five minutes)
+  await dailyBriefsDue(deps, now).catch((cause: unknown) => {
+    deps.log?.(`scheduler: daily briefs not sent: ${cause instanceof Error ? cause.message : String(cause)}`);
+  });
   // X11: each XO's agreement with people, checked once a day; a 10-point drop raises an alert
   await checkQualityDue(deps, now).catch((cause: unknown) => {
     deps.log?.(`scheduler: XO quality not checked: ${cause instanceof Error ? cause.message : String(cause)}`);
@@ -992,6 +996,25 @@ export async function routeByDirectoryDue(deps: SchedulerDeps, now: Date, force 
 }
 
 /** V2: the escalation sweep over every workspace's constructed workflows. */
+const briefSwept = new Map<string, number>();
+/** A9: every five minutes, the briefs that are due go out; `force` sweeps now (tests and the operator's check). */
+export async function dailyBriefsDue(deps: SchedulerDeps, now: Date, force = false): Promise<number> {
+  const last = briefSwept.get(deps.dataConfig.dataRootDir);
+  if (!force && last !== undefined && now.getTime() - last < 5 * 60_000) return 0;
+  briefSwept.set(deps.dataConfig.dataRootDir, now.getTime());
+  const { sendDailyBriefsDue } = await import('../notifications/daily-brief-service.js');
+  return sendDailyBriefsDue(
+    {
+      dataConfig: deps.dataConfig,
+      env: deps.env ?? process.env,
+      audit: deps.audit,
+      workspaceStore: deps.workspaceStore,
+      ...(deps.log !== undefined ? { log: deps.log } : {}),
+    },
+    now,
+  );
+}
+
 export async function escalateDue(deps: SchedulerDeps, now: Date, force = false): Promise<number> {
   const { escalateOverdueApprovals } = await import('../approvals/approval-policy.js');
   const { constructedWorkflowsStore, constructedEngine } = await import('../routes/constructed-workflow-routes.js');

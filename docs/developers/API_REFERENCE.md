@@ -6,7 +6,7 @@ Every path is under `/v1` and takes an API key as a bearer token (`Authorization
 `{ "error": { "code", "message" } }` with its HTTP status. The machine-readable document is `GET /openapi.json`; the clients in
 `sdks/` have one method per operation, named as in the tables (TypeScript, then Python).
 
-612 operations in 109 areas.
+615 operations in 110 areas.
 
 ## agent
 
@@ -244,6 +244,14 @@ Every path is under `/v1` and takes an API key as a bearer token (`Authorization
 | `GET /workspaces/{workspaceId}/credentials/providers` | What can be connected here, and exactly which scopes each capability asks for (UW-9) | `listWorkspacesCredentialsProviders` / `list_workspaces_credentials_providers` |
 | `POST /workspaces/{workspaceId}/credentials/{credentialId}/revoke` | Revoke a connection: at the provider when it can be, and always here (UW-9; manage role, recent sign-in) | `postWorkspacesCredentialsRevoke` / `post_workspaces_credentials_revoke` |
 | `POST /workspaces/{workspaceId}/credentials/{credentialId}/rotate` | Replace the password of a basic credential (UW-9; manage role, recent sign-in) | `postWorkspacesCredentialsRotate` / `post_workspaces_credentials_rotate` |
+
+## daily-brief
+
+| Operation | What it does | TypeScript / Python |
+| --- | --- | --- |
+| `GET /workspaces/{workspaceId}/daily-brief` | The caller’s daily brief: their choice and today’s brief as it would be sent (A9) | `listWorkspacesDailyBrief` / `list_workspaces_daily_brief` |
+| `PUT /workspaces/{workspaceId}/daily-brief` | Turn the caller’s daily brief on or off, and choose its hour (A9) | `putWorkspacesDailyBrief` / `put_workspaces_daily_brief` |
+| `POST /workspaces/{workspaceId}/daily-brief/send` | Mail the caller their brief now, even an empty one, to see what it is like (A9) | `postWorkspacesDailyBriefSend` / `post_workspaces_daily_brief_send` |
 
 ## data-protection
 
