@@ -1,3 +1,4 @@
+import { howXoReads } from '../../domain/sourceReading';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import type { Progress } from '../../domain/review';
 import {
@@ -615,10 +616,9 @@ function GettingStarted(props: { next: Progress; hasRun: boolean; onConnect: () 
 function knowledgeOf(s: Source, comps: readonly Compilation[]): { tone: Tone; label: string } {
   const mine = comps.filter((c) => c.sourceId === s.sourceId).sort((a, b) => b.createdAt.localeCompare(a.createdAt));
   const c = mine[0];
-  if (c === undefined) return { tone: 'off', label: 'Not analysed' };
-  if (c.status === 'succeeded') return { tone: 'ok', label: 'Read and understood' };
-  if (c.status === 'running') return { tone: 'wait', label: 'Reading…' };
-  return { tone: 'bad', label: 'Could not be read' };
+  // U6: how XO reads it, not whether it was "analysed" (a list is read as rows the moment it arrives)
+  const r = howXoReads(s.originalFilename, c);
+  return { tone: r.tone === 'success' ? 'ok' : r.tone === 'danger' ? 'bad' : c?.status === 'running' ? 'wait' : 'off', label: r.label };
 }
 
 /** The first sentence of an approval summary, without its "Do these?" opening: what would be done. */

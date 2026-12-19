@@ -13,12 +13,13 @@ import { downloadBlob } from '../domain/download';
 import type { ApiProblem } from '../platform/client';
 import type { WorkspaceRole } from '../platform/wire';
 import '../styles/sources.css';
+import { howXoReads } from '../domain/sourceReading';
 
 type Stage = 'new' | 'running' | 'done' | 'failed';
 const FILTERS: readonly { id: 'all' | Stage; label: string }[] = [
   { id: 'all', label: 'All' },
-  { id: 'new', label: 'Not analysed' },
-  { id: 'done', label: 'Analysed' },
+  { id: 'new', label: 'Read when needed' },
+  { id: 'done', label: 'Read as procedures' },
   { id: 'failed', label: 'Did not finish' },
 ];
 
@@ -199,17 +200,23 @@ export function ContextSection(props: {
                 ) : null}
               </div>
               <div className="src-status">
-                {c === undefined ? (
-                  <Badge tone="neutral">Not analysed yet</Badge>
-                ) : c.status === 'succeeded' ? (
-                  <Badge tone="success">
-                    Analysed <When iso={c.completedAt ?? c.createdAt} />
-                  </Badge>
-                ) : c.status === 'failed' ? (
-                  <Badge tone="danger">Analysis did not finish</Badge>
-                ) : (
-                  <Badge tone="neutral">Analysing</Badge>
-                )}
+                {(() => {
+                  const r = howXoReads(s.originalFilename, c);
+                  return (
+                    <span title={r.detail}>
+                      <Badge tone={r.tone}>
+                        {r.label}
+                        {c?.status === 'succeeded' ? (
+                          <>
+                            {' '}
+                            <When iso={c.completedAt ?? c.createdAt} />
+                          </>
+                        ) : null}
+                      </Badge>
+                      <span className="visually-hidden"> {r.detail}</span>
+                    </span>
+                  );
+                })()}
               </div>
               <div className="src-actions">
                 {analysing === s.sourceId ? (
