@@ -19,3 +19,4 @@ export * from './deadletter.js';
 export * from './events.js';
 export * from './anchor.js';
 export * from './writerguard.js';
+export * from './job-queue.js';

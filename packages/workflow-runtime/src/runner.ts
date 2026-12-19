@@ -1,3 +1,4 @@
+import type { JobQueue } from './job-queue.js';
 import type { DecisionTree } from '@xo/capability-layer';
 import { ConnectorError, type ConnectorHost, type Json } from '@xo/connectors';
 import {
@@ -137,6 +138,11 @@ export interface RunnerOptions {
   readonly connectors: ConnectorHost;
   /** Upper bound on `forEach.concurrency` for this process (a low-resource host sets 1). The workflow's own value is honoured only up to this. */
   readonly maxItemConcurrency?: number;
+  /**
+   * RT6: a batch's items are put on this queue instead of being driven here, so workers in other processes (sharing the store,
+   * with leases) drive them. The batch waits, and is brought up to date as its items end.
+   */
+  readonly queue?: JobQueue;
   readonly trees?: ReadonlyMap<string, DecisionTree>;
   readonly extractor?: Extractor;
   /** ADR 0055: runs `model` steps. Without it, a workflow with a model step is refused at construction. */
@@ -851,6 +857,41 @@ export class WorkflowRunner {
     let held = false;
     // ADR 0024: once the batch is asked to cancel, no further item is started (each running item obeys the same request itself).
     let cancel = rec.cancel ?? (await this.requestedCancel(runId, rec));
+    // RT6: with a queue, items are created here and driven by workers; this run only waits for them and adds them up
+    if (
+      this.o.queue !== undefined &&
+      cancel === undefined &&
+      this.o.killSwitch?.() !== true &&
+      (await this.o.hold?.(undefined, runId)) !== true
+    ) {
+      const jobs: { id: string; workflowId: string; runId: string; parent: string }[] = [];
+      for (const i of pending) {
+        const id = itemRunId(runId, i);
+        const existing = await store.read(id).catch(() => [] as JournalEntry[]);
+        const prior = existing.length > 0 ? replayRun(existing, this.wf, id) : undefined;
+        if (prior !== undefined && (isTerminal(prior.state) || prior.state === 'waiting')) continue; // ended, or waits for a person or a time
+        if (prior === undefined)
+          await this.withLease(id, async () => {
+            if ((await store.create(id)) || (await store.read(id)).length === 0)
+              await store.append(id, 'run_started', {
+                workflow: this.wf.id,
+                version: this.wf.version,
+                inputs: childInputs,
+                parent: runId,
+                index: i,
+                item: items[i] as Record<string, unknown>,
+                triggerId: null,
+                dryRun: rec.dryRun,
+                shadow: rec.shadow,
+                ...(rec.preview ? { preview: true } : {}),
+                startedAtMs: this.now(),
+              });
+          });
+        jobs.push({ id, workflowId: this.wf.id, runId: id, parent: runId });
+      }
+      await this.o.queue.enqueue(jobs);
+      pending.length = 0;
+    }
     const worker = async (): Promise<void> => {
       for (;;) {
         if (cancel === undefined) cancel = await this.requestedCancel(runId, rec);
