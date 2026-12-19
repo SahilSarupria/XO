@@ -6,18 +6,17 @@ import { json } from '../http/types.js';
 import { errorToResponse } from '../http/error-mapping.js';
 import { callerIdentityId, requireOwnedWorkspace, workspaceStateStore, type WorkspaceDataConfig } from '../workspace/workspace-context.js';
 import type { WorkspaceStore } from '../workspace/workspace.js';
-import type { AuditEntry } from '../audit/audit-entry.js';
 import { FsSettingsStore } from '../settings/fs-settings-store.js';
-import type { WorkspaceSettings } from '../settings/workspace-settings.js';
-import { concerns } from '../notifications/personal-notices.js';
+import { concerns, noticeMailerFor } from '../notifications/personal-notices.js';
+import { classify, type NotificationKind } from '../notifications/workspace-notices.js';
+
+export { classify, type NotificationKind };
 
 /**
  * In-app notifications, derived from the audit log and filtered by the workspace's notification settings. There is no
  * second store of "notifications": an entry exists iff the audit log has the underlying event, so the two can never
  * disagree. Only a per-identity read marker is stored.
  */
-
-export type NotificationKind = 'escalation' | 'run_failure' | 'workflow_complete' | 'assigned_to_you';
 
 export interface NotificationWire {
   readonly seq: number;
@@ -27,21 +26,6 @@ export interface NotificationWire {
   readonly target?: { readonly kind: string; readonly id: string; readonly label?: string };
   readonly actorIdentityId: string;
   readonly read: boolean;
-}
-
-const RUN_EVENTS: ReadonlySet<string> = new Set(['execution.created', 'workflow.started', 'compilation.started', 'workflow.resumed']);
-
-export function classify(entry: AuditEntry, settings: WorkspaceSettings): NotificationKind | undefined {
-  if (entry.result === 'escalated' && settings.notifications.onEscalation) return 'escalation';
-  if (entry.result === 'failed' && RUN_EVENTS.has(entry.event) && settings.notifications.onRunFailure) return 'run_failure';
-  if (
-    (entry.event === 'workflow.started' || entry.event === 'workflow.resumed') &&
-    entry.detail?.['status'] === 'succeeded' &&
-    settings.notifications.onWorkflowComplete
-  ) {
-    return 'workflow_complete';
-  }
-  return undefined;
 }
 
 function guarded(handler: (req: ApiRequest) => Promise<ApiResponse>): (req: ApiRequest) => Promise<ApiResponse> {
@@ -101,7 +85,7 @@ export function registerNotificationRoutes(router: Router, workspaceStore: Works
       notifications: notifications.slice(0, limit),
       unread: notifications.filter((n) => !n.read).length,
       readThroughSeq: throughSeq,
-      delivery: 'in_app',
+      delivery: noticeMailerFor(dataConfig.dataRootDir) !== undefined ? 'in_app_and_mail' : 'in_app',
     });
   }
 

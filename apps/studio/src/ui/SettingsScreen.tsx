@@ -600,7 +600,9 @@ function NotificationsTab(props: { workspace: Workspace }) {
   return (
     <>
       <p className="muted small">
-        The workspace’s notifications appear inside Studio, in Approvals. Your own daily brief, below, comes by email.
+        The workspace’s notifications appear in Studio, in Approvals, and by email when this XO sends mail: a step waiting for a decision
+        goes to those who may take it, a failed run or a finished workflow to the admins, never to the person who did it, and at most one of
+        each kind every ten minutes. Your own daily brief, below, comes by email too.
       </p>
       <Feedback ed={ed} />
       {ed.current !== undefined ? <NotificationsForm key={ed.current.settings.revision} view={ed.current} ed={ed} /> : null}

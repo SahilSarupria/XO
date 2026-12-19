@@ -1,3 +1,4 @@
+import { noticeMailerFor } from '../notifications/personal-notices.js';
 import { ErrorCode, XoError } from '@xo/errors';
 import type { Router } from '../http/router.js';
 import { checkResidency, providerLocality, type ResidencyPolicy } from '@xo/ai-core';
@@ -113,6 +114,7 @@ function describeEffect(
   settings: WorkspaceSettings,
   residency: ResidencyPolicy | undefined,
   env: Readonly<Record<string, string | undefined>>,
+  mailOn: boolean,
 ) {
   return {
     runtime: {
@@ -148,8 +150,10 @@ function describeEffect(
     },
     notifications: {
       enforced: true,
-      delivery: 'in_app',
-      note: 'Preferences filter GET /notifications. There is no email, push or webhook delivery.',
+      delivery: mailOn ? 'in_app_and_mail' : 'in_app',
+      note: mailOn
+        ? 'Preferences filter GET /notifications and the mail it sends: a decision waiting goes to those who may take it, a failed run or a finished workflow to the admins, never to the person who did it, at most one of each kind every ten minutes. There is no push or webhook delivery.'
+        : 'Preferences filter GET /notifications. This XO sends no mail, so they are in the app only.',
     },
     settingsRevision: settings.revision,
   };
@@ -170,7 +174,7 @@ export function registerSettingsRoutes(
     const settings = await settingsStoreFor(workspace).get();
     return json(200, {
       settings: { ...settings, residency: { region: workspace.region ?? null } },
-      effect: describeEffect(workspace, settings, residency, env),
+      effect: describeEffect(workspace, settings, residency, env, noticeMailerFor(dataConfig.dataRootDir) !== undefined),
     });
   }
 
@@ -212,7 +216,7 @@ export function registerSettingsRoutes(
     });
     return json(200, {
       settings: { ...next, residency: { region: updatedWorkspace.region ?? null } },
-      effect: describeEffect(updatedWorkspace, next, residency, env),
+      effect: describeEffect(updatedWorkspace, next, residency, env, noticeMailerFor(dataConfig.dataRootDir) !== undefined),
     });
   }
 

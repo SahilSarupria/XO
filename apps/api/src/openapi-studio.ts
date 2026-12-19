@@ -417,7 +417,8 @@ export const studioPaths = {
   '/workspaces/{workspaceId}/notifications': {
     get: {
       summary: 'In-app notifications derived from the audit log',
-      description: 'Filtered by the notification settings. In-app only: there is no email, push or webhook delivery.',
+      description:
+        'Filtered by the notification settings. delivery is in_app_and_mail when this XO sends mail (U9: the same notifications also go by mail to the people they are for, at most one of each kind every ten minutes), else in_app. There is no push or webhook delivery.',
       'x-xo-permission': 'read',
       parameters: [WS, query('limit', '1-200, default 50', int)],
       responses: { '200': ok('{ notifications, unread, readThroughSeq, delivery }'), '400': R_400, ...standard() },

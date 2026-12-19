@@ -173,7 +173,8 @@ test('A9: a member chooses a brief, sees today’s, gets it by mail at their hou
       assert.equal(await dailyBriefsDue(deps, new Date(tomorrow8.getTime() - 60_000), true), 0, 'not before the hour');
       assert.equal(await dailyBriefsDue(deps, tomorrow8, true), 1);
       assert.equal(await dailyBriefsDue(deps, new Date(tomorrow8.getTime() + 3_600_000), true), 0, 'once a day');
-      const sent = mail.lastTo('rhea@firm.example');
+      const briefs = () => mail.sent.filter((m) => m.to === 'rhea@firm.example' && m.text.startsWith('Your daily brief'));
+      const sent = briefs().at(-1);
       assert.ok(sent !== undefined, 'mailed');
       assert.match(sent.subject, /: 1 approval waits$/);
       assert.match(sent.text, /What needs you\n1 approval waits/);
@@ -189,12 +190,12 @@ test('A9: a member chooses a brief, sees today’s, gets it by mail at their hou
       assert.equal(now.status, 412, now.bodyText);
       assert.match(now.bodyText, /no email address for you/);
       assert.equal((await server.request('POST', `${W0}/daily-brief/send`, {}, rev)).status, 200);
-      assert.equal(mail.sent.filter((m) => m.to === 'rhea@firm.example').length, 2);
+      assert.equal(briefs().length, 2);
 
       // someone who leaves the workspace gets no more briefs from it
       assert.equal((await server.request('DELETE', `${W0}/members/rev-a`)).status, 200);
       assert.equal(await dailyBriefsDue(deps, new Date(tomorrow8.getTime() + 86_400_000), true), 0);
-      assert.equal(mail.sent.filter((m) => m.to === 'rhea@firm.example').length, 2);
+      assert.equal(briefs().length, 2);
     } finally {
       await server.stop();
     }
