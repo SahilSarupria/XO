@@ -362,7 +362,18 @@ export function registerWorkflowEntityRoutes(
     } else if (body['messageId'] !== undefined) throw new XoError(ErrorCode.INVALID_ARGUMENT, 'messageId needs its conversationId');
 
     const note = parseNote(body['note']);
-    const generated = await definitionFor(req, workspace, body, prompt !== undefined ? { goalText: prompt } : {});
+    // A suggested workflow made into a named one (Studio's "Use this workflow"): the compiled workflow is chosen by its id, and
+    // its name is what it is for, so the name is the goal unless one is given.
+    const suggestion =
+      prompt === undefined && body['goal'] === undefined && typeof body['workflowId'] === 'string' && typeof body['name'] === 'string'
+        ? body['name'].trim()
+        : '';
+    const generated = await definitionFor(
+      req,
+      workspace,
+      body,
+      prompt !== undefined ? { goalText: prompt } : suggestion !== '' ? { goalText: suggestion } : {},
+    );
     // A goal that fits no workflow, or two equally, creates nothing: the response asks the one question instead (PX-6).
     if (generated.definition === null)
       return json(200, {

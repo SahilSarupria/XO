@@ -548,3 +548,33 @@ test('lifecycle derivation: active runs first, then the pause, then the current 
   assert.equal(d({}, [{ ...run(2, 'failed', '2'), batchOutcome: 'none_completed' }]), 'failed');
   assert.equal(d({ archived: true }, [run(2, 'running', '2')]), 'archived');
 });
+
+test('a suggested workflow made into a named one: its id and name are enough, the name being what it is for', async () => {
+  await withServers(async ({ start }) => {
+    const server = await start();
+    try {
+      const { base, cid } = await prepare(server);
+      // Studio's "Use this workflow" sends exactly what the suggestion shows: its compilation, its id and its name
+      const suggestion = (await server.request('GET', `${base}/workflows`))
+        .json<{
+          workflows: { workflowId: string; compilationId: string; name: string }[];
+        }>()
+        .workflows.find((w) => w.compilationId === cid)!;
+      const made = await server.request('POST', `${base}/workflow-entities`, {
+        compilationId: suggestion.compilationId,
+        workflowId: suggestion.workflowId,
+        name: suggestion.name,
+      });
+      assert.equal(made.status, 201, made.bodyText);
+      const wf = made.json<{ workflow: Detail }>().workflow;
+      assert.match(wf.workflowId, /^wfl_[0-9a-f]{32}$/);
+      assert.equal(wf.name, suggestion.name);
+      // without a name there is nothing to take the goal from: still refused, saying what is missing
+      const bare = await server.request('POST', `${base}/workflow-entities`, { compilationId: cid, workflowId: suggestion.workflowId });
+      assert.equal(bare.status, 400);
+      assert.match(bare.bodyText, /goal is required/);
+    } finally {
+      await server.stop();
+    }
+  });
+});
