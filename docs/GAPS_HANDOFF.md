@@ -60,3 +60,48 @@ cd packages/workflow-runtime && XO_QUEUE_ITEMS=10000 node --import tsx --test te
 - `packages/evaluation/test/limitations-owned.test.ts`: every KNOWN_LIMITATIONS bullet starts `- [ID]`.
 - `npm run --silent eval -- --check --baseline evaluation/report.json`.
 - After route changes, regenerate the SDKs from `apps/api`: `node --import tsx scripts/generate-sdks.ts`.
+
+## Studio (20 December 2026)
+
+Studio uses 401 of the API's 618 operations. Another 162 are not meant for Studio:
+
+- 86 machine and operator routes
+- 53 developer authoring routes
+- 23 older routes that newer ones replaced
+
+That leaves 55 operations a person should be able to use, about 20 features, that have no screen yet:
+
+- Sign-in: password sign-in, set and change password, self-serve email sign-up.
+- Workflow runs:
+  - who approves a workflow's runs, and handing an approval to one person
+  - a run's explanation and its step journal
+  - overriding an XO's decision on a row, and the XO quality page
+- Workflow changes:
+  - upgrading a workflow to a new XO version, with the install preview
+  - trying a rule on past work before stating it
+  - a design's dry run
+- Data and privacy: data-subject requests (record, search, export, correct, erase, close).
+- Organisation admin:
+  - the people directory
+  - SCIM tokens
+  - support access grants
+  - billing details
+  - organisation restore
+  - sandbox workspaces
+- Audit: the auditor bundle, the secret-read log, and audit-bundle verify.
+- Usage: monthly model usage.
+- Desks: creating a desk (ledger), its intake, and dashboard versions.
+- C10: OpenAPI import.
+- Approvals: the "my tasks" list, and withdrawing a change request on a standing approval.
+
+Problems seen in the screenshots of every screen (gallery: https://claude.ai/artifact/6j1WBd6FV7vHC1wV1ByJQo):
+
+- Fixed in d21f02d7: "Use this workflow" failed with a raw server error.
+- Home's Workflows card says "No workflows yet" while Workflows lists two.
+- Home's suggested questions dead-end when no model is set, though the answer is known without one.
+- Approvals still says "XO does not email or push these to you yet" (InboxExtras.tsx); notices are emailed since U9.
+- The suggested-workflow panel says "Every rule is approved" and "1 of 1 rule still needs approval" together.
+- An installed XO's page opens under Sources → Connections, and the sidebar lights Sources, not XOs.
+- On Activity, two sidebar items are lit at once. 'activity' and 'run' are in both the Workflows and Audit log entries in WorkspaceView.tsx.
+- Builder → Platform is about 35,000 px tall.
+- At phone width the Ask bar runs past the right edge and Send is cut off.
