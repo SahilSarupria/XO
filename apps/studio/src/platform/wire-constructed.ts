@@ -886,3 +886,49 @@ export function parseDestinations(v: unknown): DestinationView[] {
     };
   });
 }
+
+/** V7: what runs set aside, grouped by why. */
+export interface SetAsideGroupView {
+  readonly reason: string;
+  readonly kind: 'row' | 'message' | 'change';
+  readonly count: number;
+  readonly items: readonly {
+    readonly workflowId: string;
+    readonly name: string;
+    readonly runId: string;
+    readonly at: string;
+    readonly label: string;
+  }[];
+}
+export interface SetAsideView {
+  readonly days: number;
+  readonly total: number;
+  readonly groups: readonly SetAsideGroupView[];
+}
+const SET_ASIDE_KINDS = ['row', 'message', 'change'] as const;
+export function parseSetAside(v: unknown): SetAsideView {
+  const o = obj(v, 'body');
+  return {
+    days: typeof o['days'] === 'number' ? o['days'] : 30,
+    total: typeof o['total'] === 'number' ? o['total'] : 0,
+    groups: arr(o['groups'] ?? [], 'groups').map((g, i) => {
+      const x = obj(g, `groups[${i}]`);
+      const kind = SET_ASIDE_KINDS.find((k) => k === x['kind']) ?? 'row';
+      return {
+        reason: str(x['reason'], `groups[${i}].reason`),
+        kind,
+        count: typeof x['count'] === 'number' ? x['count'] : 0,
+        items: arr(x['items'] ?? [], `groups[${i}].items`).map((it, j) => {
+          const y = obj(it, `groups[${i}].items[${j}]`);
+          return {
+            workflowId: str(y['workflowId'], `groups[${i}].items[${j}].workflowId`),
+            name: str(y['name'], `groups[${i}].items[${j}].name`),
+            runId: str(y['runId'], `groups[${i}].items[${j}].runId`),
+            at: str(y['at'], `groups[${i}].items[${j}].at`),
+            label: str(y['label'], `groups[${i}].items[${j}].label`),
+          };
+        }),
+      };
+    }),
+  };
+}

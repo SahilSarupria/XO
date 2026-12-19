@@ -1,3 +1,4 @@
+import { SetAsideDetail, SetAsideList } from './SetAside';
 import { useEffect, useMemo, useState } from 'react';
 import {
   currentStep,
@@ -59,7 +60,13 @@ export function TasksSection(props: {
   const who = (id: string | undefined, fallback: string): string => (builder && id !== undefined ? id : fallback);
   // Phone: the list first, then one item's detail with a way back. Wide screens show both and ignore this.
   const [view, setView] = useState<'list' | 'detail'>('list');
-  const [tab, setTab] = useState<'needs' | 'done'>('needs');
+  const [tab, setTab] = useState<'needs' | 'done' | 'aside'>('needs');
+  // V7: what runs set aside, grouped by why
+  const aside = useQuery(wsKey(props.workspaceId, 'set-aside'), () => client.setAside(props.workspaceId));
+  const asideGroups = loadedValue(aside.state)?.groups ?? [];
+  const asideTotal = loadedValue(aside.state)?.total ?? 0;
+  const [pickedAside, setPickedAside] = useState<string | undefined>();
+  const asideKey = pickedAside ?? (asideGroups[0] !== undefined ? `${asideGroups[0].kind}:${asideGroups[0].reason}` : undefined);
   const [pickedDone, setPickedDone] = useState<string | undefined>();
   // The platform's view of the same human tasks: open questions per item and the Done list. If it cannot be loaded (an older
   // platform, or a failure) the screen simply works without those extras rather than claiming anything about them.
@@ -186,6 +193,11 @@ export function TasksSection(props: {
               Done {meta.counts.done}
             </button>
           ) : null}
+          {asideTotal > 0 ? (
+            <button type="button" className="ib-chip" aria-pressed={tab === 'aside'} onClick={() => setTab('aside')}>
+              Set aside {asideTotal}
+            </button>
+          ) : null}
         </div>
         {banner !== undefined ? (
           <p className="notice notice-warning" role="alert">
@@ -204,6 +216,16 @@ export function TasksSection(props: {
           </p>
         ) : null}
         {tab === 'done' ? <DoneList items={doneItems} picked={pickedDone ?? doneItems[0]?.executionId} onPick={setPickedDone} /> : null}
+        {tab === 'aside' ? (
+          <SetAsideList
+            groups={asideGroups}
+            picked={asideKey}
+            onPick={(k) => {
+              setPickedAside(k);
+              setView('detail');
+            }}
+          />
+        ) : null}
         {tab === 'needs' && items.length > 0 ? (
           <ul className="ib-rows" aria-label="Waiting for a person">
             {items.map((i) => (
@@ -248,7 +270,12 @@ export function TasksSection(props: {
         <button type="button" className="btn btn-quiet ib-back" onClick={() => setView('list')}>
           Back to Approvals
         </button>
-        {tab === 'done' ? (
+        {tab === 'aside' ? (
+          <SetAsideDetail
+            group={asideGroups.find((g) => `${g.kind}:${g.reason}` === asideKey)}
+            {...(props.onOpenWork !== undefined ? { onOpenWork: props.onOpenWork } : {})}
+          />
+        ) : tab === 'done' ? (
           <DoneDetail
             workspaceId={props.workspaceId}
             role={props.role}

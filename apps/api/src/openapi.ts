@@ -3738,6 +3738,18 @@ export const openApiDocument = {
         responses: { '200': { description: '{ workflows }' } },
       },
     },
+    '/workspaces/{workspaceId}/exceptions': {
+      get: {
+        summary: 'Every item a run set aside, grouped by why (V7)',
+        description:
+          'Answers { since, days, total, groups: [{ reason, kind: row|message|change, count, items: [{ workflowId, name, runId, at, label, kind }] }] }: rows a workflow built from a goal did not write to (no address, no file of theirs, a protected recipient), messages that bounced or failed or whose sending is in doubt, changes another system refused, over the last `days` (default 30, at most 90), up to 50 items per group, the largest groups first. Needs read access.',
+        parameters: [
+          { name: 'workspaceId', in: 'path', required: true, schema: { type: 'string' } },
+          { name: 'days', in: 'query', required: false, schema: { type: 'integer', minimum: 1, maximum: 90 } },
+        ],
+        responses: { '200': { description: 'The set-aside items, grouped' } },
+      },
+    },
     '/workspaces/{workspaceId}/constructed-runs/recent': {
       get: {
         summary: 'The latest runs of every workflow built from a goal, newest first (G10)',

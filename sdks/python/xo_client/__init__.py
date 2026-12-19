@@ -1201,6 +1201,10 @@ class XoClient:
         """GET /workspaces/{workspaceId}/event-types — The event types a subscription can name, and what each carries (read)"""
         return self.request("GET", "/workspaces/%s/event-types" % (urllib.parse.quote(workspace_id, safe=""),), query)
 
+    def list_workspaces_exceptions(self, workspace_id: str, query: Optional[Mapping[str, Any]] = None) -> Any:
+        """GET /workspaces/{workspaceId}/exceptions — Every item a run set aside, grouped by why (V7)"""
+        return self.request("GET", "/workspaces/%s/exceptions" % (urllib.parse.quote(workspace_id, safe=""),), query)
+
     def list_workspaces_executions(self, workspace_id: str, query: Optional[Mapping[str, Any]] = None) -> Any:
         """GET /workspaces/{workspaceId}/executions — List executions run in this workspace"""
         return self.request("GET", "/workspaces/%s/executions" % (urllib.parse.quote(workspace_id, safe=""),), query)

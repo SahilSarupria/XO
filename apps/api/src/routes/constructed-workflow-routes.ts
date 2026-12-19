@@ -2161,6 +2161,48 @@ export function registerConstructedWorkflowRoutes(
     return json(200, { waiting: waiting.slice(0, 100) });
   });
 
+  // V7: every item a run of a workflow built from a goal set aside (a row it did not write to, a message that bounced or failed, a
+  // change another system refused), grouped by why, over the last `days` (default 30, at most 90)
+  router.get('/workspaces/:workspaceId/exceptions', async (req) => {
+    const w = await requireOwnedWorkspace(req, workspaceStore);
+    await requirePermission(req, w, 'read', dataConfig);
+    const by = callerIdentityId(req);
+    const days = Math.min(90, Math.max(1, Number.parseInt(req.query.get('days') ?? '30', 10) || 30));
+    const since = new Date(Date.now() - days * 86_400_000).toISOString();
+    type SetAside = { workflowId: string; name: string; runId: string; at: string; label: string; kind: 'row' | 'message' | 'change' };
+    const groups = new Map<string, { reason: string; kind: SetAside['kind']; count: number; items: SetAside[] }>();
+    const add = (reason: string, item: SetAside) => {
+      const key = `${item.kind}\u0000${reason}`;
+      const g = groups.get(key) ?? { reason, kind: item.kind, count: 0, items: [] };
+      g.count++;
+      if (g.items.length < 50) g.items.push(item);
+      groups.set(key, g);
+    };
+    const FAILED = new Set(['failed', 'bounced', 'uncertain', 'in_doubt']);
+    const WORDS: Readonly<Record<string, string>> = {
+      failed: 'the send failed',
+      bounced: 'the message bounced',
+      uncertain: 'XO cannot tell whether it was sent',
+      in_doubt: 'XO cannot tell whether it was sent',
+    };
+    for (const wf of (await constructedWorkflowsStore(w, dataConfig).list()).slice(0, 200)) {
+      const recent = (await recentRuns(planContext(w, by), wf.workflowId).catch(() => [])).filter((r) => r.at >= since).slice(0, 20);
+      for (const r of recent) {
+        const m = await runMessages(planContext(w, by), wf.workflowId, r.runId).catch(() => undefined);
+        if (m === undefined) continue;
+        const base = { workflowId: wf.workflowId, name: wf.name, runId: r.runId, at: r.at };
+        for (const n of m.notDrafted) add(n.why, { ...base, label: n.label, kind: 'row' });
+        for (const d of m.drafts)
+          if (FAILED.has(d.status)) add(('why' in d && d.why) || WORDS[d.status]!, { ...base, label: d.label, kind: 'message' });
+        for (const c of m.calls)
+          if (FAILED.has(c.status) || c.status === 'refused')
+            add(('why' in c && c.why) || WORDS[c.status] || 'the other system refused it', { ...base, label: c.label, kind: 'change' });
+      }
+    }
+    const list = [...groups.values()].sort((a, b) => b.count - a.count || a.reason.localeCompare(b.reason));
+    return json(200, { since, days, total: list.reduce((n, g) => n + g.count, 0), groups: list }, { 'cache-control': 'no-store' });
+  });
+
   // G10: the latest runs of every workflow built from a goal, newest first, so Home and Activity read one list, not one per workflow
   router.get('/workspaces/:workspaceId/constructed-runs/recent', async (req) => {
     const w = await requireOwnedWorkspace(req, workspaceStore);

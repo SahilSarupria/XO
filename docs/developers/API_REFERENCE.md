@@ -6,7 +6,7 @@ Every path is under `/v1` and takes an API key as a bearer token (`Authorization
 `{ "error": { "code", "message" } }` with its HTTP status. The machine-readable document is `GET /openapi.json`; the clients in
 `sdks/` have one method per operation, named as in the tables (TypeScript, then Python).
 
-611 operations in 108 areas.
+612 operations in 109 areas.
 
 ## agent
 
@@ -364,6 +364,12 @@ Every path is under `/v1` and takes an API key as a bearer token (`Authorization
 | Operation | What it does | TypeScript / Python |
 | --- | --- | --- |
 | `GET /workspaces/{workspaceId}/event-types` | The event types a subscription can name, and what each carries (read) | `listWorkspacesEventTypes` / `list_workspaces_event_types` |
+
+## exceptions
+
+| Operation | What it does | TypeScript / Python |
+| --- | --- | --- |
+| `GET /workspaces/{workspaceId}/exceptions` | Every item a run set aside, grouped by why (V7) | `listWorkspacesExceptions` / `list_workspaces_exceptions` |
 
 ## executions
 

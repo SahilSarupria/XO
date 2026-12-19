@@ -17,6 +17,8 @@ import {
   parsePlanRuns,
   parsePlanWaiting,
   parseRecentPlanRuns,
+  parseSetAside,
+  type SetAsideView,
   type RecentPlanRunView,
   parseXoProposals,
   parseXoProposalDetail,
@@ -1867,6 +1869,10 @@ export class XoClient {
   /** ADR 0095: every run of a workflow built from a goal that waits for a person. */
   planWaiting(ws: string): Promise<Result<PlanWaitingView[]>> {
     return this.call('GET', `/workspaces/${enc(ws)}/constructed-runs/waiting`, parsePlanWaiting);
+  }
+  /** V7: every item a run set aside, grouped by why. */
+  setAside(ws: string): Promise<Result<SetAsideView>> {
+    return this.call('GET', `/workspaces/${enc(ws)}/exceptions`, parseSetAside);
   }
   /** G10: the latest runs of every workflow built from a goal, newest first. */
   recentPlanRuns(ws: string): Promise<Result<RecentPlanRunView[]>> {

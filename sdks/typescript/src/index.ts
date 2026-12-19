@@ -1491,6 +1491,11 @@ export class XoClient {
     return this.request<T>('GET', `/workspaces/${encodeURIComponent(workspaceId)}/event-types`, query);
   }
 
+  /** GET /workspaces/{workspaceId}/exceptions — Every item a run set aside, grouped by why (V7) */
+  listWorkspacesExceptions<T = unknown>(workspaceId: string, query?: Query): Promise<T> {
+    return this.request<T>('GET', `/workspaces/${encodeURIComponent(workspaceId)}/exceptions`, query);
+  }
+
   /** GET /workspaces/{workspaceId}/executions — List executions run in this workspace */
   listWorkspacesExecutions<T = unknown>(workspaceId: string, query?: Query): Promise<T> {
     return this.request<T>('GET', `/workspaces/${encodeURIComponent(workspaceId)}/executions`, query);
