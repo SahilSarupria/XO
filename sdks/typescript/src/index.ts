@@ -1906,6 +1906,16 @@ export class XoClient {
     return this.request<T>('POST', `/workspaces/${encodeURIComponent(workspaceId)}/integrations`, query, body);
   }
 
+  /** POST /workspaces/{workspaceId}/integrations/openapi — Declare an integration from an OpenAPI document, with the proposals a manager takes (C10; manage role, recently signed in) */
+  postWorkspacesIntegrationsOpenapi<T = unknown>(workspaceId: string, query?: Query, body?: unknown): Promise<T> {
+    return this.request<T>('POST', `/workspaces/${encodeURIComponent(workspaceId)}/integrations/openapi`, query, body);
+  }
+
+  /** POST /workspaces/{workspaceId}/integrations/openapi/proposals — Read an OpenAPI document into proposals: each operation as one of XO’s contracts, or why none fits (C10; manage role) */
+  postWorkspacesIntegrationsOpenapiProposals<T = unknown>(workspaceId: string, query?: Query, body?: unknown): Promise<T> {
+    return this.request<T>('POST', `/workspaces/${encodeURIComponent(workspaceId)}/integrations/openapi/proposals`, query, body);
+  }
+
   /** DELETE /workspaces/{workspaceId}/integrations/{integrationId} — Remove a declared integration (ADR 0092; manage role) */
   deleteWorkspacesIntegrations<T = unknown>(workspaceId: string, integrationId: string, query?: Query): Promise<T> {
     return this.request<T>('DELETE', `/workspaces/${encodeURIComponent(workspaceId)}/integrations/${encodeURIComponent(integrationId)}`, query);

@@ -1533,6 +1533,14 @@ class XoClient:
         """POST /workspaces/{workspaceId}/integrations — Declare another system XO may use through the capability contracts (ADR 0092; manage role, recent sign-in)"""
         return self.request("POST", "/workspaces/%s/integrations" % (urllib.parse.quote(workspace_id, safe=""),), query, body)
 
+    def post_workspaces_integrations_openapi(self, workspace_id: str, query: Optional[Mapping[str, Any]] = None, body: Any = None) -> Any:
+        """POST /workspaces/{workspaceId}/integrations/openapi — Declare an integration from an OpenAPI document, with the proposals a manager takes (C10; manage role, recently signed in)"""
+        return self.request("POST", "/workspaces/%s/integrations/openapi" % (urllib.parse.quote(workspace_id, safe=""),), query, body)
+
+    def post_workspaces_integrations_openapi_proposals(self, workspace_id: str, query: Optional[Mapping[str, Any]] = None, body: Any = None) -> Any:
+        """POST /workspaces/{workspaceId}/integrations/openapi/proposals — Read an OpenAPI document into proposals: each operation as one of XO’s contracts, or why none fits (C10; manage role)"""
+        return self.request("POST", "/workspaces/%s/integrations/openapi/proposals" % (urllib.parse.quote(workspace_id, safe=""),), query, body)
+
     def delete_workspaces_integrations(self, workspace_id: str, integration_id: str, query: Optional[Mapping[str, Any]] = None) -> Any:
         """DELETE /workspaces/{workspaceId}/integrations/{integrationId} — Remove a declared integration (ADR 0092; manage role)"""
         return self.request("DELETE", "/workspaces/%s/integrations/%s" % (urllib.parse.quote(workspace_id, safe=""), urllib.parse.quote(integration_id, safe="")), query)

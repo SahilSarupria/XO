@@ -343,6 +343,29 @@ const APPLICATION_PATHS: Record<string, Record<string, unknown>> = {
       },
     },
   },
+  '/workspaces/{workspaceId}/integrations/openapi/proposals': {
+    post: {
+      summary: 'Read an OpenAPI document into proposals: each operation as one of XO’s contracts, or why none fits (C10; manage role)',
+      'x-xo-permission': 'manage',
+      description:
+        'Body `{ document }` (OpenAPI 3, JSON or YAML, at most 2 MB, at most 200 operations). Answers `{ proposals: { title, url, auth, header?, tokenUrl?, operations: [{ key, method, path, summary, proposed?, contract?, why, missing? }] } }`. An operation is proposed only for a contract XO already has, when its words name what the contract does and what it is about and its method agrees; its path, query, body and answer are mapped onto the contract’s inputs and outputs. Nothing is stored or called.',
+      parameters: [P('workspaceId')],
+      responses: { '200': { description: 'The proposals' }, '400': { description: 'Not an OpenAPI 3 document, or no https server' } },
+    },
+  },
+  '/workspaces/{workspaceId}/integrations/openapi': {
+    post: {
+      summary: 'Declare an integration from an OpenAPI document, with the proposals a manager takes (C10; manage role, recently signed in)',
+      'x-xo-permission': 'manage',
+      description:
+        'Body `{ document, take: ["GET /path", …], key?, name?, system?, clientId?, refreshToken? }`. The taken proposals become the integration’s operations (ADR 0092), each unused until the manager checks it (POST …/operations/:op/verify). An operation with no fitting contract, or one missing an input the contract needs, cannot be taken. Audited as integration.added.',
+      parameters: [P('workspaceId')],
+      responses: {
+        '201': { description: '{ integration, operations }' },
+        '400': { description: 'An operation that cannot be taken, or a bad document' },
+      },
+    },
+  },
   '/workspaces/{workspaceId}/what-if': {
     post: {
       summary: 'Past runs’ decisions made again with what is known now, every one that would change listed (RT8; read role)',

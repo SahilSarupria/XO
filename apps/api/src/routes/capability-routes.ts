@@ -17,6 +17,7 @@
  *
  * Every change is audited with ids and counts only.
  */
+import { proposeFromOpenApi, readOpenApi } from '../capabilities/openapi-import.js';
 import { discover, packageProviders, PROVIDERS, readNeeds, type Candidate, type RowShape } from '@xo/capability-registry';
 import { NotFoundError, XoError, ErrorCode } from '@xo/errors';
 import { recordAudit } from '../audit/record.js';
@@ -31,6 +32,7 @@ import { workspaceOrganisation } from '../organisation/organisation.js';
 import { resolveEntityType, wordsOfGoal } from '@xo/understanding';
 import {
   addIntegration,
+  getIntegration,
   listIntegrations,
   putOperation,
   removeIntegration,
@@ -181,6 +183,63 @@ export function registerCapabilityRoutes(
       detail: { system: i.system },
     });
     return json(201, { integration: i });
+  });
+
+  // C10: an OpenAPI document read into proposals: each operation as one of XO's contracts, or why none fits (nothing kept)
+  router.post('/workspaces/:workspaceId/integrations/openapi/proposals', async (req) => {
+    const w = await requireOwnedWorkspace(req, workspaceStore);
+    await requirePermission(req, w, 'manage', dataConfig, { action: 'read an OpenAPI document' });
+    const b = await body(req);
+    const allowPrivate = options.egress?.allowPrivateNetwork === true;
+    return json(200, {
+      proposals: proposeFromOpenApi(readOpenApi(typeof b['document'] === 'string' ? b['document'] : ''), { allowPrivate }),
+    });
+  });
+  // C10: the proposals a manager takes become an integration's operations; each is still checked before XO uses it
+  router.post('/workspaces/:workspaceId/integrations/openapi', async (req) => {
+    const w = await requireOwnedWorkspace(req, workspaceStore);
+    await requirePermission(req, w, 'manage', dataConfig, { action: 'declare an integration' });
+    await requireRecentAuthentication(req, w, dataConfig, 'declare an integration');
+    const b = await body(req);
+    const p = proposeFromOpenApi(readOpenApi(typeof b['document'] === 'string' ? b['document'] : ''), {
+      allowPrivate: options.egress?.allowPrivateNetwork === true,
+    });
+    const take = Array.isArray(b['take'])
+      ? b['take'].filter((k): k is string => typeof k === 'string')
+      : bad('"take" lists the operations to declare, as "GET /path"');
+    if (take.length === 0) bad('"take" lists at least one operation');
+    const chosen = take.map((k) => p.operations.find((o) => o.key === k) ?? bad(`the document has no operation “${k}”`));
+    const unusable = chosen.filter((o) => o.proposed === undefined);
+    if (unusable.length > 0) bad(`these cannot be taken as they are: ${unusable.map((o) => `${o.key} (${o.why})`).join('; ')}`);
+    const i = await addIntegration(ctx(w), {
+      name: typeof b['name'] === 'string' && b['name'].trim() !== '' ? b['name'] : p.title,
+      // the kind of system, when the manager says; a document does not say it, so otherwise "any"
+      system: typeof b['system'] === 'string' && b['system'] !== '' ? b['system'] : 'any',
+      url: p.url,
+      auth:
+        p.auth === 'header'
+          ? { kind: 'header', header: p.header ?? 'X-API-Key' }
+          : p.auth === 'oauth2'
+            ? {
+                kind: 'oauth2',
+                tokenUrl: p.tokenUrl ?? bad('the document’s OAuth has no https token address; declare the integration by hand'),
+                clientId: typeof b['clientId'] === 'string' ? b['clientId'] : bad('"clientId" is the client id this system gave you'),
+              }
+            : { kind: p.auth },
+      ...(typeof b['key'] === 'string' ? { key: b['key'] } : {}),
+      ...(typeof b['refreshToken'] === 'string' ? { refreshToken: b['refreshToken'] } : {}),
+      by: callerIdentityId(req),
+      allowPrivate: options.egress?.allowPrivateNetwork === true,
+    });
+    const operations = [];
+    for (const o of chosen) operations.push(await putOperation(ctx(w), i.integrationId, o.proposed!));
+    await recordAudit(req, w, dataConfig, {
+      event: 'integration.added',
+      result: 'succeeded',
+      target: { kind: 'integration', id: i.integrationId },
+      detail: { system: i.system, fromOpenApi: true, operations: operations.length },
+    });
+    return json(201, { integration: (await getIntegration(ctx(w), i.integrationId)) ?? i, operations });
   });
 
   router.delete('/workspaces/:workspaceId/integrations/:integrationId', async (req) => {
