@@ -235,6 +235,8 @@ export const AUDIT_EVENTS = [
   'signing_key.registered',
   'signing_key.revoked',
   'approval.reminded',
+  // RT8: past decisions made again with what is known now (counts only; nothing re-run or changed)
+  'xo.replayed',
   // A9: a person's daily brief was sent, or their choice of it changed (identity ids and the day only)
   'daily_brief.sent',
   'daily_brief.preference_set',

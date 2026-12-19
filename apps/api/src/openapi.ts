@@ -343,6 +343,19 @@ const APPLICATION_PATHS: Record<string, Record<string, unknown>> = {
       },
     },
   },
+  '/workspaces/{workspaceId}/what-if': {
+    post: {
+      summary: 'Past runs’ decisions made again with what is known now, every one that would change listed (RT8; read role)',
+      'x-xo-permission': 'read',
+      description:
+        'Body `{ packageId?, days? }` (days 1–365, default 30). Every row a workflow built from a goal decided with an installed XO in that time is decided again as it was then (the same facts, the run’s own date), under the organisation’s rules as they are today, and with the package `packageId` (from the Library, installed or not) or else the version each workflow uses. Answers `{ since, version?, totals: { runs, decisions, same, changed, newlyWithheld, noLongerWithheld }, workflows, changes: [{ workflowId, workflow, runId, at, row, step, before, after, because: version|rules|both }], more, notReplayed }`. A step judged by a model is not replayed and is listed in notReplayed. Nothing is re-run, sent or changed; audited as xo.replayed with counts.',
+      parameters: [P('workspaceId')],
+      responses: {
+        '200': { description: 'The replay' },
+        '400': { description: 'Not a number of days, or a package that decides nothing' },
+      },
+    },
+  },
   '/workspaces/{workspaceId}/organisation/policies/{policyId}': {
     delete: {
       summary: 'Retire a rule (ADR 0094; manage role)',

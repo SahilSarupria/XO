@@ -23,6 +23,7 @@ import {
 import { ActionMenu, Disclosure, Field, Select, TextField } from './kit';
 import { Button, ProblemNotice, Skeleton, loadedValue, useLoad } from './primitives';
 import { useSession } from './session';
+import { WhatIfReplay } from './WhatIfReplay';
 
 const KINDS: Readonly<Record<string, string>> = {
   data: 'working with lists',
@@ -158,6 +159,7 @@ export function OrganisationRules(props: { workspaceId: string; canManage: boole
         <p className="muted small">Someone who manages this workspace sets rules.</p>
       )}
       {problem !== undefined ? <ProblemNotice problem={problem} /> : null}
+      <WhatIfReplay workspaceId={ws} />
     </section>
   );
 }

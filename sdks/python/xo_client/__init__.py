@@ -2281,6 +2281,10 @@ class XoClient:
         """GET /workspaces/{workspaceId}/waivers — List the workspace's source-quality waivers (PX-2)"""
         return self.request("GET", "/workspaces/%s/waivers" % (urllib.parse.quote(workspace_id, safe=""),), query)
 
+    def post_workspaces_what_if(self, workspace_id: str, query: Optional[Mapping[str, Any]] = None, body: Any = None) -> Any:
+        """POST /workspaces/{workspaceId}/what-if — Past runs’ decisions made again with what is known now, every one that would change listed (RT8; read role)"""
+        return self.request("POST", "/workspaces/%s/what-if" % (urllib.parse.quote(workspace_id, safe=""),), query, body)
+
     def list_workspaces_workflow_controls(self, workspace_id: str, query: Optional[Mapping[str, Any]] = None) -> Any:
         """GET /workspaces/{workspaceId}/workflow-controls — Read every workflow's controls and the workspace pause switch"""
         return self.request("GET", "/workspaces/%s/workflow-controls" % (urllib.parse.quote(workspace_id, safe=""),), query)

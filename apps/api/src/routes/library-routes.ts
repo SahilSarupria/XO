@@ -361,5 +361,44 @@ export function registerLibraryRoutes(router: Router, workspaceStore: WorkspaceS
   router.get('/workspaces/:workspaceId/library/installs', guarded(listInstalled));
   router.post('/workspaces/:workspaceId/library/installs', guarded(install));
   router.post('/workspaces/:workspaceId/library/installs/preview', guarded(preview));
+  // RT8: past runs' decisions made again with what is known now (today's rules, and a version of an XO), every change listed
+  router.post(
+    '/workspaces/:workspaceId/what-if',
+    guarded(async (req) => {
+      const workspace = await requireOwnedWorkspace(req, workspaceStore);
+      await requirePermission(req, workspace, 'read', dataConfig, { action: 'replay past decisions' });
+      const b = await req.json<{ packageId?: unknown; days?: unknown }>();
+      if (!b.ok) throw b.error;
+      const packageId = b.value?.packageId;
+      if (packageId !== undefined && (typeof packageId !== 'string' || packageId.length === 0))
+        throw new XoError(ErrorCode.INVALID_ARGUMENT, '"packageId" is the id of a package in the Library');
+      const days = b.value?.days ?? 30;
+      if (typeof days !== 'number' || !Number.isInteger(days) || days < 1 || days > 365)
+        throw new XoError(ErrorCode.INVALID_ARGUMENT, '"days" is a whole number of days, from 1 to 365');
+      const c = ctx(workspace);
+      let candidate: ReturnType<typeof bundlePackage> | undefined;
+      if (packageId !== undefined) {
+        const record = await c.registry.get(packageId);
+        if (!record.ok) throw record.error;
+        candidate = bundlePackage(await candidateBundle(c, packageId));
+        if (candidate === undefined) throw new XoError(ErrorCode.INVALID_ARGUMENT, 'that package decides nothing XO can replay');
+      }
+      const { constructedWorkflowsStore } = await import('./constructed-workflow-routes.js');
+      const { whatIf } = await import('../capabilities/what-if.js');
+      const report = await whatIf(
+        { workspace, dataConfig, env: process.env, by: callerIdentityId(req) },
+        await constructedWorkflowsStore(workspace, dataConfig).list(),
+        await listPolicies(workspace, dataConfig),
+        { days, ...(candidate !== undefined ? { candidate } : {}) },
+      );
+      await recordAudit(req, workspace, dataConfig, {
+        event: 'xo.replayed',
+        result: 'succeeded',
+        target: { kind: 'xo', id: candidate !== undefined ? `${candidate.name}@${candidate.version}` : 'current' },
+        detail: { days, runs: report.totals.runs, decisions: report.totals.decisions, changed: report.totals.changed },
+      });
+      return json(200, report);
+    }),
+  );
   router.delete('/workspaces/:workspaceId/library/installs/:name/:version', guarded(uninstall));
 }

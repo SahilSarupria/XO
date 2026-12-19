@@ -2841,6 +2841,11 @@ export class XoClient {
     return this.request<T>('GET', `/workspaces/${encodeURIComponent(workspaceId)}/waivers`, query);
   }
 
+  /** POST /workspaces/{workspaceId}/what-if — Past runs’ decisions made again with what is known now, every one that would change listed (RT8; read role) */
+  postWorkspacesWhatIf<T = unknown>(workspaceId: string, query?: Query, body?: unknown): Promise<T> {
+    return this.request<T>('POST', `/workspaces/${encodeURIComponent(workspaceId)}/what-if`, query, body);
+  }
+
   /** GET /workspaces/{workspaceId}/workflow-controls — Read every workflow's controls and the workspace pause switch */
   listWorkspacesWorkflowControls<T = unknown>(workspaceId: string, query?: Query): Promise<T> {
     return this.request<T>('GET', `/workspaces/${encodeURIComponent(workspaceId)}/workflow-controls`, query);

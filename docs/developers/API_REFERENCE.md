@@ -6,7 +6,7 @@ Every path is under `/v1` and takes an API key as a bearer token (`Authorization
 `{ "error": { "code", "message" } }` with its HTTP status. The machine-readable document is `GET /openapi.json`; the clients in
 `sdks/` have one method per operation, named as in the tables (TypeScript, then Python).
 
-615 operations in 110 areas.
+616 operations in 111 areas.
 
 ## agent
 
@@ -1060,6 +1060,12 @@ Every path is under `/v1` and takes an API key as a bearer token (`Authorization
 | Operation | What it does | TypeScript / Python |
 | --- | --- | --- |
 | `GET /workspaces/{workspaceId}/waivers` | List the workspace's source-quality waivers (PX-2) | `listWorkspacesWaivers` / `list_workspaces_waivers` |
+
+## what-if
+
+| Operation | What it does | TypeScript / Python |
+| --- | --- | --- |
+| `POST /workspaces/{workspaceId}/what-if` | Past runs’ decisions made again with what is known now, every one that would change listed (RT8; read role) | `postWorkspacesWhatIf` / `post_workspaces_what_if` |
 
 ## workflow-controls
 

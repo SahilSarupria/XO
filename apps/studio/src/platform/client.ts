@@ -53,6 +53,8 @@ import {
   parsePolicies,
   parseRules,
   type RulesView,
+  parseWhatIf,
+  type WhatIfView,
   parseSnapshot,
   parseSnapshots,
   type ApplicationDetail,
@@ -1997,6 +1999,10 @@ export class XoClient {
   /** ADR 0094: the organisation's own rules. */
   policies(ws: string): Promise<Result<PolicyView[]>> {
     return this.call('GET', `/workspaces/${enc(ws)}/organisation/policies`, parsePolicies);
+  }
+  /** RT8: decide past runs' rows again with today's rules (and a Library package, when given); every change. */
+  whatIf(ws: string, opts: { packageId?: string; days?: number } = {}): Promise<Result<WhatIfView>> {
+    return this.call('POST', `/workspaces/${enc(ws)}/what-if`, parseWhatIf, this.json(opts));
   }
   /** V10: the rules in the order they apply in, with where two of them overlap. */
   rules(ws: string): Promise<Result<RulesView>> {

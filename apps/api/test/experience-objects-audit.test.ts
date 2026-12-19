@@ -342,6 +342,71 @@ test('V10: a rule can ask a person to check first; rules apply in their order, a
   }
 });
 
+test('RT8: past decisions made again with a new version or with today’s rules list every one that would change, and change nothing', async () => {
+  const desk = await policyDesk();
+  try {
+    await withTempDir('xo-audit-rt8-', async (dir) => {
+      const t = await setUp(dir, desk.port);
+      try {
+        await t.install(await renewalPackage({ name: 'renewal_desk', version: '1.2.0', claimsLimit: 2, lapsedRule: true }));
+        const wf = await t.approve(await t.design(GOAL));
+        await t.run(wf);
+        const posted = [...desk.state.posts];
+        // 1.3.0 is in the Library, not installed: what would it have decided last month?
+        const pkg = await t.server.request(
+          'POST',
+          `${t.base}/registry/packages`,
+          await renewalPackage({ name: 'renewal_desk', version: '1.3.0', claimsLimit: 5 }),
+        );
+        assert.equal(pkg.status, 201, pkg.bodyText);
+        type R = {
+          version?: { name: string; version: string };
+          totals: { runs: number; decisions: number; same: number; changed: number; newlyWithheld: number; noLongerWithheld: number };
+          changes: { row: string; step: string; before: Record<string, string>; after: Record<string, string>; because: string }[];
+          more: number;
+        };
+        const r = await t.server.request('POST', `${t.base}/what-if`, { packageId: pkg.json<{ id: string }>().id, days: 30 });
+        assert.equal(r.status, 200, r.bodyText);
+        const v = r.json<R>();
+        assert.deepEqual(v.version, { name: 'renewal_desk', version: '1.3.0' });
+        assert.equal(v.totals.runs, 1);
+        assert.equal(v.totals.decisions, 5, 'every row of the run, decided again');
+        assert.ok(v.totals.changed >= 1, JSON.stringify(v));
+        const ben = v.changes.find((x) => /Ben Ortiz/.test(x.row));
+        assert.ok(ben !== undefined, JSON.stringify(v.changes));
+        assert.equal(ben.because, 'version');
+        assert.notDeepEqual(ben.before, ben.after);
+        assert.equal(v.totals.same + v.totals.changed, v.totals.decisions);
+        assert.equal(v.more, 0);
+
+        // today's rules, with the version the workflow uses: a rule stated since withholds what was decided then
+        assert.equal(
+          (
+            await t.server.request('POST', `${t.base}/organisation/policies`, {
+              name: 'Claims go to the board',
+              applies: { kind: 'any' },
+              when: 'claims_last_year > 0',
+              because: 'the board decides these',
+            })
+          ).status,
+          201,
+        );
+        const now = (await t.server.request('POST', `${t.base}/what-if`, {})).json<R>();
+        assert.equal(now.version, undefined);
+        assert.ok(now.totals.newlyWithheld >= 1, JSON.stringify(now.totals));
+        assert.ok(now.changes.every((x) => x.because === 'rules'));
+        assert.ok(now.changes.some((x) => /Eli Park/.test(x.row) && /the board decides these/.test(x.after['withheld'] ?? '')));
+        assert.deepEqual(desk.state.posts, posted, 'nothing was sent or created by replaying');
+        assert.equal((await t.server.request('POST', `${t.base}/what-if`, { days: 0 })).status, 400);
+      } finally {
+        await t.server.stop();
+      }
+    });
+  } finally {
+    desk.server.close();
+  }
+});
+
 test('C, E: two XOs on one question act only where they agree; an event runs on its record only', async () => {
   const desk = await policyDesk();
   try {

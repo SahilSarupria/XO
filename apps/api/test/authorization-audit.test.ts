@@ -54,6 +54,8 @@ const OPEN_TO_ANY_MEMBER: Readonly<Record<string, string>> = {
   'POST /workspaces/{workspaceId}/packages/resolve':
     'pure dependency resolution against the installed set; writes nothing (the sibling /packages/lock, which writes, is gated)',
   'POST /workspaces/{workspaceId}/opened': 'moves the caller’s own last-opened marker',
+  'POST /workspaces/{workspaceId}/what-if':
+    'a read (RT8): past decisions are made again in memory with today’s rules or another version; nothing is run, sent or kept but an audit line with counts (experience-objects-audit.test.ts)',
   'PUT /workspaces/{workspaceId}/daily-brief':
     'A9: the caller’s own choice of a daily brief (on, hour, time zone); nobody sets another person’s; audited (daily-brief.test.ts)',
   'POST /workspaces/{workspaceId}/daily-brief/send':

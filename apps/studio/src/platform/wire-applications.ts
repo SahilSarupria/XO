@@ -342,3 +342,73 @@ export function parseImportOutcome(v: unknown): ImportOutcomeView {
     packages: names(i['packages'], 'packages'),
   };
 }
+
+/** RT8: past runs' decisions made again with what is known now. */
+export interface WhatIfView {
+  readonly since: string;
+  readonly version?: { readonly name: string; readonly version: string };
+  readonly totals: {
+    readonly runs: number;
+    readonly decisions: number;
+    readonly same: number;
+    readonly changed: number;
+    readonly newlyWithheld: number;
+    readonly noLongerWithheld: number;
+  };
+  readonly changes: readonly {
+    readonly workflow: string;
+    readonly runId: string;
+    readonly at: string;
+    readonly row: string;
+    readonly step: string;
+    readonly before: Readonly<Record<string, string>>;
+    readonly after: Readonly<Record<string, string>>;
+    readonly because: 'version' | 'rules' | 'both';
+  }[];
+  readonly more: number;
+  readonly notReplayed: readonly { readonly workflow: string; readonly step: string; readonly rows: number; readonly why: string }[];
+}
+const record = (v: unknown, path: string): Readonly<Record<string, string>> =>
+  Object.fromEntries(Object.entries(obj(v ?? {}, path)).map(([k, x]) => [k, String(x)]));
+export function parseWhatIf(v: unknown): WhatIfView {
+  const o = obj(v, 'body');
+  const t = obj(o['totals'], 'totals');
+  const n = (k: string) => (typeof t[k] === 'number' ? (t[k] as number) : 0);
+  const ver = o['version'] !== undefined ? obj(o['version'], 'version') : undefined;
+  return {
+    since: str(o['since'], 'since'),
+    ...(ver !== undefined ? { version: { name: str(ver['name'], 'version.name'), version: str(ver['version'], 'version.version') } } : {}),
+    totals: {
+      runs: n('runs'),
+      decisions: n('decisions'),
+      same: n('same'),
+      changed: n('changed'),
+      newlyWithheld: n('newlyWithheld'),
+      noLongerWithheld: n('noLongerWithheld'),
+    },
+    changes: arr(o['changes'] ?? [], 'changes').map((x, i) => {
+      const c = obj(x, `changes[${i}]`);
+      const because = c['because'] === 'version' || c['because'] === 'both' ? c['because'] : 'rules';
+      return {
+        workflow: str(c['workflow'], 'workflow'),
+        runId: str(c['runId'], 'runId'),
+        at: str(c['at'], 'at'),
+        row: str(c['row'], 'row'),
+        step: str(c['step'], 'step'),
+        before: record(c['before'], 'before'),
+        after: record(c['after'], 'after'),
+        because,
+      };
+    }),
+    more: typeof o['more'] === 'number' ? o['more'] : 0,
+    notReplayed: arr(o['notReplayed'] ?? [], 'notReplayed').map((x, i) => {
+      const r = obj(x, `notReplayed[${i}]`);
+      return {
+        workflow: str(r['workflow'], 'workflow'),
+        step: str(r['step'], 'step'),
+        rows: typeof r['rows'] === 'number' ? r['rows'] : 0,
+        why: str(r['why'], 'why'),
+      };
+    }),
+  };
+}
