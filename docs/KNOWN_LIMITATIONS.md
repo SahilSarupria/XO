@@ -6,6 +6,7 @@ This is the single list of what is **not** true or **not** verified. What **is**
 
 - [E3] Nothing about accuracy, latency, cost, CPU or RAM is measured on real traffic or a live model. The only measured results are freight claims on one model and one offline second-domain run (ROADMAP section A).
 - [E3] Efficiency controls (request coalescing, prompt budget, layer reuse, `--low-resource`, agent wall-clock cap) are tested as mechanisms only. Savings are **not yet measured**. Token counts default to an estimate (characters / 4).
+- [O12] The load test (`scripts/load-test.mjs`, results in `docs/operations/LOAD_TEST.md`) has run only on a 2-core development container with the instance and the load generator sharing its cores, against the development start-up (not production settings), not on the reference host. Its load is one kind of work: small procedures compiled, and two-step workflow runs approved at once by the same client; it does not yet include ledgers, mail or model calls, and its workspaces each hold one workflow.
 - [E11] Every row in `ACCEPTANCE_CRITERIA.md` is a proposal, unmeasured.
 - [E1] Deferred by instruction: live evals, a second domain or provider, cost and hardware benchmarks.
 

@@ -1,0 +1,165 @@
+{
+  "at": "2026-12-25T22:09:28.450Z",
+  "target": "a local instance started by the load test (same start-up as npm run dev), rate limit off",
+  "version": null,
+  "loadHost": {
+    "cpu": "Intel(R) Xeon(R) Processor @ 2.10GHz",
+    "cores": 2,
+    "memoryGb": 7.8,
+    "node": "v22.23.5",
+    "system": "linux 6.18.44-fc-v5705 x64"
+  },
+  "config": {
+    "workspaces": 20,
+    "sourcesEach": 3,
+    "ramp": [1, 2, 4, 8],
+    "runsPerLevel": 60,
+    "targetP95Ms": 1000,
+    "clients": 1
+  },
+  "phases": [
+    {
+      "name": "workspaces created",
+      "count": 20,
+      "done": 20,
+      "seconds": 0.06,
+      "perHour": 1213120
+    },
+    {
+      "name": "sources uploaded and compiled (and each workspace’s workflow made ready)",
+      "count": 60,
+      "done": 60,
+      "seconds": 1.67,
+      "perHour": 129467
+    }
+  ],
+  "levels": [
+    {
+      "concurrency": 1,
+      "runs": 60,
+      "completed": 60,
+      "seconds": 4.96,
+      "runsPerHour": 43558,
+      "requestP50Ms": 14.1,
+      "requestP95Ms": 27.3,
+      "requestP99Ms": 38.4,
+      "runP95Ms": 96
+    },
+    {
+      "concurrency": 2,
+      "runs": 60,
+      "completed": 60,
+      "seconds": 4.25,
+      "runsPerHour": 50784,
+      "requestP50Ms": 21.9,
+      "requestP95Ms": 41.8,
+      "requestP99Ms": 53.4,
+      "runP95Ms": 170.3
+    },
+    {
+      "concurrency": 4,
+      "runs": 60,
+      "completed": 60,
+      "seconds": 4.43,
+      "runsPerHour": 48792,
+      "requestP50Ms": 47.4,
+      "requestP95Ms": 76.3,
+      "requestP99Ms": 84.3,
+      "runP95Ms": 326.6
+    },
+    {
+      "concurrency": 8,
+      "runs": 60,
+      "completed": 60,
+      "seconds": 5.11,
+      "runsPerHour": 42285,
+      "requestP50Ms": 101,
+      "requestP95Ms": 172,
+      "requestP99Ms": 180.2,
+      "runP95Ms": 748
+    }
+  ],
+  "capacity": {
+    "concurrency": 2,
+    "runsPerHour": 50784,
+    "requestP95Ms": 41.8
+  },
+  "operations": [
+    {
+      "op": "create workspace",
+      "n": 20,
+      "p50": 20.2,
+      "p95": 31.5,
+      "p99": 32.8
+    },
+    {
+      "op": "upload source",
+      "n": 60,
+      "p50": 63.6,
+      "p95": 108,
+      "p99": 109.4
+    },
+    {
+      "op": "compile source",
+      "n": 60,
+      "p50": 54.4,
+      "p95": 270.9,
+      "p99": 273.4
+    },
+    {
+      "op": "read capabilities",
+      "n": 20,
+      "p50": 26.1,
+      "p95": 34.1,
+      "p99": 35.9
+    },
+    {
+      "op": "approve capability",
+      "n": 40,
+      "p50": 43.6,
+      "p95": 52.4,
+      "p99": 53.9
+    },
+    {
+      "op": "make workflow",
+      "n": 20,
+      "p50": 62.2,
+      "p95": 70.7,
+      "p99": 75.1
+    },
+    {
+      "op": "check readiness",
+      "n": 20,
+      "p50": 35,
+      "p95": 51.6,
+      "p99": 53.5
+    },
+    {
+      "op": "start run",
+      "n": 240,
+      "p50": 53.4,
+      "p95": 167.1,
+      "p99": 180.2
+    },
+    {
+      "op": "read workflow",
+      "n": 720,
+      "p50": 23.5,
+      "p95": 92,
+      "p99": 103.5
+    },
+    {
+      "op": "approve step",
+      "n": 480,
+      "p50": 48.1,
+      "p95": 157,
+      "p99": 177.2
+    }
+  ],
+  "errors": {},
+  "throttled": 0,
+  "server": {
+    "maxRssMb": 187.4,
+    "meanCores": 1.08
+  }
+}
