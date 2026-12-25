@@ -374,3 +374,35 @@ describe('ADR 0093: form bodies', () => {
     assert.equal(out.body.id, 're_1');
   });
 });
+
+describe('C4: XML bodies', () => {
+  const xmlConnector = (seen: { body?: unknown; type?: string }) =>
+    httpConnector(
+      { baseUrl: 'https://tally.example.com', methods: ['POST'], pathPatterns: ['/'], maxResponseBytes: 1000, bodyEncoding: 'xml' },
+      {
+        fetch: (async (_u: unknown, init: RequestInit) => {
+          seen.body = init.body;
+          seen.type = (init.headers as Record<string, string>)['content-type'];
+          return new Response('<ENVELOPE><STATUS>1</STATUS></ENVELOPE>', { status: 200, headers: { 'content-type': 'text/xml' } });
+        }) as typeof fetch,
+        resolve: async () => ['93.184.216.34'],
+      },
+    );
+  const ctx = { runId: 'r', stepId: 's', signal: new AbortController().signal, secret: () => '' };
+  it('sends the document as it is, as text/xml', async () => {
+    const seen: { body?: unknown; type?: string } = {};
+    const out = (await xmlConnector(seen).operations['send']!.execute(
+      { path: '/', method: 'POST', body: '<ENVELOPE><HEADER/></ENVELOPE>' },
+      ctx,
+    )) as { body: string };
+    assert.equal(seen.type, 'text/xml; charset=utf-8');
+    assert.equal(seen.body, '<ENVELOPE><HEADER/></ENVELOPE>');
+    assert.match(out.body, /<STATUS>1<\/STATUS>/);
+  });
+  it('refuses a body that is not an XML document', async () => {
+    await assert.rejects(
+      xmlConnector({}).operations['send']!.execute({ path: '/', method: 'POST', body: { not: 'xml' } }, ctx),
+      /an XML body must be an XML document/,
+    );
+  });
+});

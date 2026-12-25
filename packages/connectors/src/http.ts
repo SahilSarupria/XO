@@ -22,7 +22,10 @@ export interface HttpConfig {
    * ADR 0093: how a body is sent. `json` (the default), or `form`: `application/x-www-form-urlencoded`, nested objects and arrays
    * in bracket notation (`metadata[ref]=…`, `items[0]=…`), as payment and older REST APIs take it.
    */
-  readonly bodyEncoding?: 'json' | 'form' | 'multipart';
+  /** C4: `xml` sends the body (a string, already built and escaped by the caller) as `text/xml` (Tally's XML server takes it). */
+  readonly bodyEncoding?: 'json' | 'form' | 'multipart' | 'xml';
+  /** C4: the header the idempotency key goes in, when the system names its own (`X-Payout-Idempotency`); `Idempotency-Key` otherwise. */
+  readonly idempotencyHeader?: string;
 }
 
 /** C13: one file of a multipart upload, its bytes in base64 (handed over by XO, never chosen by a workflow). */
@@ -121,6 +124,8 @@ export function httpConnector(cfg: HttpConfig, deps: HttpDeps = {}): Connector {
   const base = new URL(cfg.baseUrl);
   if (base.protocol !== 'https:' && !(cfg.allowPrivateNetwork === true && base.protocol === 'http:'))
     throw new Error('http connector: baseUrl must be https');
+  if (cfg.idempotencyHeader !== undefined && !/^[A-Za-z][A-Za-z0-9-]{0,63}$/.test(cfg.idempotencyHeader))
+    throw new Error('http connector: idempotencyHeader must be a header name');
   if (cfg.secretHeader !== undefined && !/^[A-Za-z][A-Za-z0-9-]{0,63}$/.test(cfg.secretHeader))
     throw new Error('http connector: secretHeader must be a header name');
   if (
@@ -173,13 +178,18 @@ export function httpConnector(cfg: HttpConfig, deps: HttpDeps = {}): Connector {
         if (typeof b !== 'object' || b === null || Array.isArray(b)) throw new ConnectorError('DENIED', 'a form body must be an object');
         body = formEncode(b);
         headers['content-type'] = 'application/x-www-form-urlencoded';
+      } else if (cfg.bodyEncoding === 'xml') {
+        if (typeof b !== 'string' || !b.trimStart().startsWith('<'))
+          throw new ConnectorError('DENIED', 'an XML body must be an XML document');
+        body = b;
+        headers['content-type'] = 'text/xml; charset=utf-8';
       } else {
         body = JSON.stringify(b);
         headers['content-type'] = 'application/json';
       }
       if (Buffer.byteLength(body) > (cfg.maxRequestBytes ?? 1_048_576)) throw new ConnectorError('DENIED', 'request body too large');
     }
-    if (write && ctx.idempotencyKey !== undefined) headers['idempotency-key'] = ctx.idempotencyKey;
+    if (write && ctx.idempotencyKey !== undefined) headers[(cfg.idempotencyHeader ?? 'idempotency-key').toLowerCase()] = ctx.idempotencyKey;
     if (cfg.bearerSecret !== undefined) {
       if (cfg.secretHeader !== undefined) headers[cfg.secretHeader.toLowerCase()] = ctx.secret(cfg.bearerSecret);
       else headers['authorization'] = `Bearer ${ctx.secret(cfg.bearerSecret)}`;

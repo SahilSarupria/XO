@@ -1916,6 +1916,16 @@ export class XoClient {
     return this.request<T>('POST', `/workspaces/${encodeURIComponent(workspaceId)}/integrations/openapi/proposals`, query, body);
   }
 
+  /** GET /workspaces/{workspaceId}/integrations/recipes — The named systems XO knows the API of (connector recipes), as a person chooses one (C4) */
+  listWorkspacesIntegrationsRecipes<T = unknown>(workspaceId: string, query?: Query): Promise<T> {
+    return this.request<T>('GET', `/workspaces/${encodeURIComponent(workspaceId)}/integrations/recipes`, query);
+  }
+
+  /** POST /workspaces/{workspaceId}/integrations/recipes/{recipeId} — Connect a named system from its recipe: an ordinary declared integration, each operation still checked before use (C4; manage role, recently signed in) */
+  postWorkspacesIntegrationsRecipes<T = unknown>(workspaceId: string, recipeId: string, query?: Query, body?: unknown): Promise<T> {
+    return this.request<T>('POST', `/workspaces/${encodeURIComponent(workspaceId)}/integrations/recipes/${encodeURIComponent(recipeId)}`, query, body);
+  }
+
   /** DELETE /workspaces/{workspaceId}/integrations/{integrationId} — Remove a declared integration (ADR 0092; manage role) */
   deleteWorkspacesIntegrations<T = unknown>(workspaceId: string, integrationId: string, query?: Query): Promise<T> {
     return this.request<T>('DELETE', `/workspaces/${encodeURIComponent(workspaceId)}/integrations/${encodeURIComponent(integrationId)}`, query);

@@ -1,0 +1,92 @@
+{
+  "id": "quickbooks",
+  "name": "QuickBooks Online",
+  "system": "accounting",
+  "docs": "https://developer.intuit.com/app/developer/qbo/docs/api/accounting/most-commonly-used/invoice",
+  "connect": [
+    "In the Intuit Developer portal, create an app with the com.intuit.quickbooks.accounting scope and note its client id and secret.",
+    "Connect it once to the company, and keep the refresh token and the company’s realm id.",
+    "To raise bills, also give the customer and the product or service they are raised for (their ids)."
+  ],
+  "url": "https://{{host}}/v3/company/{{realmId}}",
+  "auth": {
+    "kind": "oauth2",
+    "tokenUrl": "https://oauth.platform.intuit.com/oauth2/v1/tokens/bearer",
+    "scope": "com.intuit.quickbooks.accounting",
+    "clientAuth": "basic"
+  },
+  "credentials": { "clientId": "Client id", "key": "Client secret", "refreshToken": "Refresh token" },
+  "options": [
+    {
+      "name": "host",
+      "label": "Company file",
+      "kind": "url",
+      "choices": ["quickbooks.api.intuit.com", "sandbox-quickbooks.api.intuit.com"],
+      "pattern": "^(quickbooks\\.api\\.intuit\\.com|sandbox-quickbooks\\.api\\.intuit\\.com)$",
+      "default": "quickbooks.api.intuit.com",
+      "example": "sandbox-quickbooks.api.intuit.com"
+    },
+    { "name": "realmId", "label": "Realm id (company id)", "pattern": "^[0-9]{1,30}$", "example": "9130354326847906" },
+    {
+      "name": "customerId",
+      "label": "Customer to raise bills to (their id)",
+      "pattern": "^[0-9]{1,20}$",
+      "example": "58",
+      "optional": true
+    },
+    {
+      "name": "itemId",
+      "label": "Product or service on raised bills (its id)",
+      "pattern": "^[0-9]{1,20}$",
+      "example": "1",
+      "optional": true
+    }
+  ],
+  "operations": [
+    {
+      "capability": "finance.bill.find",
+      "label": "Find a bill by its number",
+      "method": "GET",
+      "path": "/query",
+      "query": { "query": "select Id, Balance, DueDate from Invoice where DocNumber = '{reference|sq}'", "minorversion": "75" },
+      "outputs": {
+        "Bill id": "/QueryResponse/Invoice/0/Id",
+        "Amount due": "/QueryResponse/Invoice/0/Balance",
+        "Due on": "/QueryResponse/Invoice/0/DueDate"
+      }
+    },
+    {
+      "capability": "finance.bill.create",
+      "label": "Raise a bill",
+      "method": "POST",
+      "path": "/invoice",
+      "needs": ["customerId", "itemId"],
+      "query": { "minorversion": "75" },
+      "body": {
+        "DocNumber": "{reference}",
+        "DueDate": "{due}",
+        "CustomerRef[value]": "{{customerId}}",
+        "Line[0][Amount]": "{amount}",
+        "Line[0][DetailType]": "SalesItemLineDetail",
+        "Line[0][SalesItemLineDetail][ItemRef][value]": "{{itemId}}",
+        "Line[0][SalesItemLineDetail][Qty]": "json:1",
+        "Line[0][SalesItemLineDetail][UnitPrice]": "{amount}"
+      },
+      "omitEmpty": true,
+      "outputs": { "Bill id": "/Invoice/Id" }
+    },
+    {
+      "capability": "finance.payment.verify",
+      "label": "Check a payment by its reference number",
+      "method": "GET",
+      "path": "/query",
+      "query": { "query": "select Id, TotalAmt, TxnDate from Payment where PaymentRefNum = '{reference|sq}'", "minorversion": "75" },
+      "outputs": {
+        "Paid": "exists:/QueryResponse/Payment/0/Id",
+        "Amount paid": "/QueryResponse/Payment/0/TotalAmt",
+        "Paid on": "/QueryResponse/Payment/0/TxnDate",
+        "Payment id": "/QueryResponse/Payment/0/Id"
+      }
+    }
+  ]
+}

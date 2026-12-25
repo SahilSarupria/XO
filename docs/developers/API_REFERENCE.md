@@ -6,7 +6,7 @@ Every path is under `/v1` and takes an API key as a bearer token (`Authorization
 `{ "error": { "code", "message" } }` with its HTTP status. The machine-readable document is `GET /openapi.json`; the clients in
 `sdks/` have one method per operation, named as in the tables (TypeScript, then Python).
 
-618 operations in 111 areas.
+620 operations in 111 areas.
 
 ## agent
 
@@ -529,6 +529,8 @@ Every path is under `/v1` and takes an API key as a bearer token (`Authorization
 | `POST /workspaces/{workspaceId}/integrations` | Declare another system XO may use through the capability contracts (ADR 0092; manage role, recent sign-in) | `postWorkspacesIntegrations` / `post_workspaces_integrations` |
 | `POST /workspaces/{workspaceId}/integrations/openapi` | Declare an integration from an OpenAPI document, with the proposals a manager takes (C10; manage role, recently signed in) | `postWorkspacesIntegrationsOpenapi` / `post_workspaces_integrations_openapi` |
 | `POST /workspaces/{workspaceId}/integrations/openapi/proposals` | Read an OpenAPI document into proposals: each operation as one of XO’s contracts, or why none fits (C10; manage role) | `postWorkspacesIntegrationsOpenapiProposals` / `post_workspaces_integrations_openapi_proposals` |
+| `GET /workspaces/{workspaceId}/integrations/recipes` | The named systems XO knows the API of (connector recipes), as a person chooses one (C4) | `listWorkspacesIntegrationsRecipes` / `list_workspaces_integrations_recipes` |
+| `POST /workspaces/{workspaceId}/integrations/recipes/{recipeId}` | Connect a named system from its recipe: an ordinary declared integration, each operation still checked before use (C4; manage role, recently signed in) | `postWorkspacesIntegrationsRecipes` / `post_workspaces_integrations_recipes` |
 | `DELETE /workspaces/{workspaceId}/integrations/{integrationId}` | Remove a declared integration (ADR 0092; manage role) | `deleteWorkspacesIntegrations` / `delete_workspaces_integrations` |
 | `PUT /workspaces/{workspaceId}/integrations/{integrationId}/operations` | Add or replace an operation: the contract it fulfils, method, path, fields and where its outputs are (ADR 0092; manage role, recent sign-in) | `putWorkspacesIntegrationsOperations` / `put_workspaces_integrations_operations` |
 | `DELETE /workspaces/{workspaceId}/integrations/{integrationId}/operations/{operationId}` | Remove an operation (ADR 0092; manage role) | `deleteWorkspacesIntegrationsOperations` / `delete_workspaces_integrations_operations` |

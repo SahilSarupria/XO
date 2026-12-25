@@ -9,6 +9,7 @@ import type { ApiProblem } from '../platform/client';
 import type { GoalNeedsView } from '../platform/wire-business';
 import type { CapabilityState, CapabilityView, CheckOutcome, IntegrationView } from '../platform/wire-capabilities';
 import { Applications } from './Applications';
+import { ConnectSystem } from './ConnectSystem';
 import { XoProposals } from './XoProposals';
 import { InstalledXos } from './InstalledXos';
 import { ActionMenu, Disclosure, Field, Select, TextArea, TextField } from './kit';
@@ -155,9 +156,14 @@ export function YourSystems(props: { workspaceId: string; canManage: boolean }) 
         ) : null}
         {props.canManage ? (
           list.state.phase === 'ready' ? (
-            <Disclosure summary="Declare an integration" defaultOpen={integrations.length === 0}>
-              <Declare ws={ws} onAdded={reload} onProblem={setProblem} />
-            </Disclosure>
+            <>
+              <Disclosure summary="Connect a system you use" defaultOpen={integrations.length === 0}>
+                <ConnectSystem workspaceId={ws} onConnected={reload} />
+              </Disclosure>
+              <Disclosure summary="Declare any other system by hand">
+                <Declare ws={ws} onAdded={reload} onProblem={setProblem} />
+              </Disclosure>
+            </>
           ) : null
         ) : (
           <p className="muted small">Someone who manages this workspace declares integrations.</p>

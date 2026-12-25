@@ -1,0 +1,105 @@
+{
+  "id": "hubspot",
+  "name": "HubSpot",
+  "system": "crm",
+  "docs": "https://developers.hubspot.com/docs/api/crm/understanding-the-crm",
+  "connect": [
+    "In HubSpot, Settings → Integrations → Private Apps: create a private app with the crm.objects.<object>.read and .write scopes.",
+    "Copy its access token.",
+    "Give XO the object (contacts, companies, deals or tickets) and the property that holds your reference: it must be unique (email for contacts, or a custom unique property)."
+  ],
+  "url": "https://api.hubapi.com/crm/v3/objects",
+  "auth": {
+    "kind": "bearer"
+  },
+  "credentials": {
+    "key": "Private app access token"
+  },
+  "options": [
+    {
+      "name": "object",
+      "label": "Object",
+      "choices": ["contacts", "companies", "deals", "tickets"],
+      "pattern": "^(contacts|companies|deals|tickets)$",
+      "default": "contacts",
+      "example": "contacts"
+    },
+    {
+      "name": "referenceProperty",
+      "label": "Unique property that holds your reference",
+      "pattern": "^[a-z][a-z0-9_]{0,99}$",
+      "default": "email",
+      "example": "email"
+    },
+    {
+      "name": "nameProperty",
+      "label": "Property that holds a name",
+      "pattern": "^[a-z][a-z0-9_]{0,99}$",
+      "default": "firstname",
+      "example": "firstname",
+      "help": "firstname for contacts, name for companies, dealname for deals, subject for tickets."
+    },
+    {
+      "name": "emailProperty",
+      "label": "Property that holds an email address",
+      "pattern": "^[a-z][a-z0-9_]{0,99}$",
+      "default": "email",
+      "example": "email"
+    },
+    {
+      "name": "statusProperty",
+      "label": "Status property",
+      "pattern": "^[a-z][a-z0-9_]{0,99}$",
+      "default": "hs_lead_status",
+      "example": "hs_lead_status"
+    }
+  ],
+  "operations": [
+    {
+      "capability": "records.record.find",
+      "label": "Find a record by your reference",
+      "method": "GET",
+      "path": "/{{object}}/{reference}",
+      "query": {
+        "idProperty": "{{referenceProperty}}",
+        "properties": "{{statusProperty}}"
+      },
+      "notFoundStatus": 404,
+      "outputs": {
+        "Record id": "/id",
+        "Record found": "exists:/id",
+        "Record status": "/properties/{{statusProperty}}"
+      }
+    },
+    {
+      "capability": "records.record.create",
+      "label": "Add a record",
+      "method": "POST",
+      "path": "/{{object}}",
+      "body": {
+        "properties[{{referenceProperty}}]": "{reference}",
+        "properties[{{nameProperty}}]": "{name}",
+        "properties[{{emailProperty}}]": "{email}"
+      },
+      "omitEmpty": true,
+      "outputs": {
+        "Record id": "/id"
+      }
+    },
+    {
+      "capability": "records.record.update",
+      "label": "Set a record’s status (matched by your reference)",
+      "method": "PATCH",
+      "path": "/{{object}}/{reference}",
+      "query": {
+        "idProperty": "{{referenceProperty}}"
+      },
+      "body": {
+        "properties[{{statusProperty}}]": "{status}"
+      },
+      "outputs": {
+        "Updated": "succeeded"
+      }
+    }
+  ]
+}

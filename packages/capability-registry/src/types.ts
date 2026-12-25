@@ -158,7 +158,9 @@ export type Requirement =
   | { readonly kind: 'model' }
   | { readonly kind: 'members' }
   /** ADR 0093: an installed XO package does it itself (a decision tree), with that package's safety rules. */
-  | { readonly kind: 'package' };
+  | { readonly kind: 'package' }
+  /** C4: XO knows this named system's API (a connector recipe): connecting it makes a declared integration that does it. */
+  | { readonly kind: 'recipe'; readonly recipe: string };
 
 /** Who a workspace's mail, mailbox or drive is with (`smtp` and `imap` stand for any server reached by protocol). */
 export type MailProvider = 'google' | 'microsoft' | 'smtp' | 'imap';
@@ -196,7 +198,7 @@ export interface Provider {
   readonly id: string;
   readonly name: string;
   /** How XO reaches it. */
-  readonly via: 'xo' | 'mail' | 'mailbox' | 'drive' | 'destination' | 'integration' | 'vendor' | 'package';
+  readonly via: 'xo' | 'mail' | 'mailbox' | 'drive' | 'destination' | 'integration' | 'vendor' | 'package' | 'recipe';
   readonly system: SystemKind;
   readonly bindings: readonly ProviderBinding[];
   /** What connecting it takes, in words. */
@@ -220,6 +222,8 @@ export interface DeclaredIntegration {
   readonly name: string;
   readonly system: SystemKind;
   readonly operations: readonly DeclaredOperation[];
+  /** C4: the connector recipe it was made from, when it was. */
+  readonly recipe?: string;
 }
 
 /** What a workspace has connected and allowed: the facts capability states are worked out from. */

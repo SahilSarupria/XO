@@ -1,0 +1,61 @@
+{
+  "id": "whatsapp_business",
+  "name": "WhatsApp Business",
+  "system": "messaging",
+  "docs": "https://developers.facebook.com/docs/whatsapp/cloud-api/reference/messages",
+  "connect": [
+    "In Meta Business Manager, add the WhatsApp Business Platform to an app and register the number XO sends from; note its phone number id.",
+    "Create a system user with the whatsapp_business_messaging permission and generate a permanent access token for it.",
+    "To write to someone who has not messaged you in the last 24 hours, WhatsApp allows only approved templates: give XO the template’s name and language too."
+  ],
+  "url": "https://graph.facebook.com/v21.0/{{phoneNumberId}}",
+  "auth": { "kind": "bearer" },
+  "credentials": { "key": "Access token (a system user’s permanent token)" },
+  "options": [
+    { "name": "phoneNumberId", "label": "Phone number id", "pattern": "^[0-9]{5,30}$", "example": "106540352242922" },
+    {
+      "name": "templateName",
+      "label": "Approved template’s name",
+      "pattern": "^[a-z0-9_]{1,512}$",
+      "example": "payment_reminder",
+      "optional": true,
+      "help": "A template with one variable in its body, {{1}}: the message XO writes goes there."
+    },
+    { "name": "language", "label": "Template’s language code", "pattern": "^[a-z]{2,3}(_[A-Z]{2})?$", "default": "en", "example": "en_US" }
+  ],
+  "operations": [
+    {
+      "capability": "communication.text.send",
+      "label": "Reply on WhatsApp (within 24 hours of their message)",
+      "method": "POST",
+      "path": "/messages",
+      "body": {
+        "messaging_product": "whatsapp",
+        "recipient_type": "individual",
+        "to": "{phone}",
+        "type": "text",
+        "text[body]": "{text}",
+        "text[preview_url]": "json:false"
+      },
+      "outputs": { "Message id": "/messages/0/id" }
+    },
+    {
+      "capability": "communication.text.send",
+      "label": "Send the approved WhatsApp template",
+      "method": "POST",
+      "path": "/messages",
+      "needs": ["templateName"],
+      "body": {
+        "messaging_product": "whatsapp",
+        "to": "{phone}",
+        "type": "template",
+        "template[name]": "{{templateName}}",
+        "template[language][code]": "{{language}}",
+        "template[components][0][type]": "body",
+        "template[components][0][parameters][0][type]": "text",
+        "template[components][0][parameters][0][text]": "{text}"
+      },
+      "outputs": { "Message id": "/messages/0/id" }
+    }
+  ]
+}

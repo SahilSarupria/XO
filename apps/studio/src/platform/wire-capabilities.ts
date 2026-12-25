@@ -117,3 +117,115 @@ export function parseCheck(v: unknown): CheckOutcome {
     why: str(b['why'] ?? '', 'why'),
   };
 }
+
+// ------------------------------------------------------------------ C4: connector recipes
+export interface RecipeOptionView {
+  readonly name: string;
+  readonly label: string;
+  readonly pattern: string;
+  readonly example: string;
+  readonly default?: string;
+  readonly choices?: readonly string[];
+  readonly optional?: boolean;
+  readonly help?: string;
+}
+export interface RecipeOperationView {
+  readonly label: string;
+  readonly capability: string;
+  readonly does: string;
+  readonly changes: boolean;
+  readonly movesMoney?: boolean;
+  readonly needs?: readonly string[];
+  readonly note?: string;
+}
+export interface RecipeView {
+  readonly id: string;
+  readonly name: string;
+  readonly system: string;
+  readonly docs: string;
+  readonly connect: readonly string[];
+  readonly local?: boolean;
+  /** What each credential is called on the system's side; only those named are asked for. */
+  readonly credentials: Readonly<Partial<Record<'username' | 'key' | 'clientId' | 'refreshToken', string>>>;
+  readonly options: readonly RecipeOptionView[];
+  readonly operations: readonly RecipeOperationView[];
+  readonly connected: boolean;
+}
+export interface RecipeList {
+  readonly recipes: readonly RecipeView[];
+  /** Whether this XO may reach addresses on a private network (an office computer running Tally, say). */
+  readonly privateAddresses: boolean;
+}
+
+const optStrList = (v: unknown, at: string): readonly string[] | undefined =>
+  v === undefined ? undefined : arr(v, at).map((x, i) => str(x, `${at}[${i}]`));
+
+export function parseRecipes(v: unknown): RecipeList {
+  const b = obj(v, 'body');
+  return {
+    privateAddresses: b['privateAddresses'] === true,
+    recipes: arr(b['recipes'] ?? [], 'recipes').map((x, i) => {
+      const at = `recipes[${i}]`;
+      const o = obj(x, at);
+      const creds = obj(o['credentials'] ?? {}, `${at}.credentials`);
+      return {
+        id: str(o['id'], `${at}.id`),
+        name: str(o['name'], `${at}.name`),
+        system: str(o['system'], `${at}.system`),
+        docs: str(o['docs'], `${at}.docs`),
+        connect: arr(o['connect'] ?? [], `${at}.connect`).map((s, j) => str(s, `${at}.connect[${j}]`)),
+        ...(o['local'] === true ? { local: true } : {}),
+        credentials: Object.fromEntries(
+          (['username', 'key', 'clientId', 'refreshToken'] as const).flatMap((k) =>
+            typeof creds[k] === 'string' ? [[k, creds[k] as string]] : [],
+          ),
+        ),
+        options: arr(o['options'] ?? [], `${at}.options`).map((y, j) => {
+          const p = obj(y, `${at}.options[${j}]`);
+          const choices = optStrList(p['choices'], `${at}.options[${j}].choices`);
+          return {
+            name: str(p['name'], 'name'),
+            label: str(p['label'], 'label'),
+            pattern: str(p['pattern'], 'pattern'),
+            example: str(p['example'], 'example'),
+            ...(typeof p['default'] === 'string' ? { default: p['default'] } : {}),
+            ...(choices !== undefined ? { choices } : {}),
+            ...(p['optional'] === true ? { optional: true } : {}),
+            ...(typeof p['help'] === 'string' ? { help: p['help'] } : {}),
+          };
+        }),
+        operations: arr(o['operations'] ?? [], `${at}.operations`).map((y, j) => {
+          const p = obj(y, `${at}.operations[${j}]`);
+          const needs = optStrList(p['needs'], `${at}.operations[${j}].needs`);
+          return {
+            label: str(p['label'], 'label'),
+            capability: str(p['capability'], 'capability'),
+            does: str(p['does'], 'does'),
+            changes: p['changes'] === true,
+            ...(p['movesMoney'] === true ? { movesMoney: true } : {}),
+            ...(needs !== undefined ? { needs } : {}),
+            ...(typeof p['note'] === 'string' ? { note: p['note'] } : {}),
+          };
+        }),
+        connected: o['connected'] === true,
+      };
+    }),
+  };
+}
+
+export interface RecipeConnected {
+  readonly integration: IntegrationView;
+  readonly added: number;
+  readonly skipped: readonly { readonly label: string; readonly why: string }[];
+}
+export function parseRecipeConnected(v: unknown): RecipeConnected {
+  const b = obj(v, 'body');
+  return {
+    integration: parseIntegration(b['integration']),
+    added: arr(b['operations'] ?? [], 'operations').length,
+    skipped: arr(b['skipped'] ?? [], 'skipped').map((x, i) => {
+      const s = obj(x, `skipped[${i}]`);
+      return { label: str(s['label'], 'label'), why: str(s['why'], 'why') };
+    }),
+  };
+}

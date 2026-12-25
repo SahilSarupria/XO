@@ -1,0 +1,43 @@
+{
+  "id": "google_sheets",
+  "name": "Google Sheets",
+  "system": "documents",
+  "docs": "https://developers.google.com/sheets/api/reference/rest",
+  "connect": [
+    "In Google Cloud Console, enable the Google Sheets API and create an OAuth client (type: Web application).",
+    "Authorise it once, as someone who can edit the spreadsheet, for the scope https://www.googleapis.com/auth/spreadsheets with offline access, and keep the refresh token.",
+    "Give XO the client id and secret, the refresh token, the spreadsheet’s id (the long part of its address between /d/ and /edit) and the tab’s name."
+  ],
+  "url": "https://sheets.googleapis.com/v4/spreadsheets/{{spreadsheetId}}",
+  "auth": { "kind": "oauth2", "tokenUrl": "https://oauth2.googleapis.com/token", "scope": "https://www.googleapis.com/auth/spreadsheets" },
+  "credentials": { "clientId": "OAuth client id", "key": "OAuth client secret", "refreshToken": "Refresh token" },
+  "options": [
+    {
+      "name": "spreadsheetId",
+      "label": "Spreadsheet id",
+      "pattern": "^[A-Za-z0-9_-]{20,100}$",
+      "example": "1AbCdEfGhIjKlMnOpQrStUvWxYz0123456789",
+      "help": "The long id in the sheet’s address, between /d/ and /edit."
+    },
+    { "name": "sheet", "label": "Tab name", "pattern": "^[^'!\\[\\]*?/\\\\:]{1,100}$", "default": "Sheet1", "example": "Leads" }
+  ],
+  "operations": [
+    {
+      "capability": "records.record.create",
+      "label": "Add a row (reference, name, email in columns A to C)",
+      "method": "POST",
+      "path": "/values/{{sheet}}!A:C:append",
+      "query": { "valueInputOption": "USER_ENTERED", "insertDataOption": "INSERT_ROWS" },
+      "body": { "values[0][0]": "{reference}", "values[0][1]": "{name}", "values[0][2]": "{email}" },
+      "outputs": { "Record id": "/updates/updatedRange" }
+    },
+    {
+      "capability": "records.record.find",
+      "label": "Find a row by its reference (column A; its status in column D)",
+      "method": "GET",
+      "path": "/values/{{sheet}}!A:D",
+      "pagination": { "items": "/values", "find": { "field": "/0", "equals": "{reference}" } },
+      "outputs": { "Record id": "/0", "Record found": "exists:/0", "Record status": "/3" }
+    }
+  ]
+}

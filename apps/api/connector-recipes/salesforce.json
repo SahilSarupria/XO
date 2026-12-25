@@ -1,0 +1,74 @@
+{
+  "id": "salesforce",
+  "name": "Salesforce",
+  "system": "crm",
+  "docs": "https://developer.salesforce.com/docs/atlas.en-us.api_rest.meta/api_rest/",
+  "connect": [
+    "In Setup → App Manager, create a Connected App with OAuth on, the scopes api and refresh_token, and note its consumer key and secret.",
+    "Authorise it once as the user XO acts as, and keep the refresh token.",
+    "Give XO your My Domain (the part before .my.salesforce.com), the object, and the API name of an External ID field that holds your reference."
+  ],
+  "url": "https://{{domain}}.my.salesforce.com/services/data/v61.0",
+  "auth": { "kind": "oauth2", "tokenUrl": "https://{{domain}}.my.salesforce.com/services/oauth2/token", "scope": "api refresh_token" },
+  "credentials": { "clientId": "Consumer key", "key": "Consumer secret", "refreshToken": "Refresh token" },
+  "options": [
+    {
+      "name": "domain",
+      "label": "My Domain",
+      "pattern": "^[a-z0-9-]{1,80}(\\.sandbox)?$",
+      "example": "harbourtraders",
+      "help": "A sandbox’s is like name--uat.sandbox."
+    },
+    { "name": "object", "label": "Object", "pattern": "^[A-Za-z][A-Za-z0-9_]{0,79}$", "default": "Contact", "example": "Contact" },
+    {
+      "name": "referenceField",
+      "label": "External ID field that holds your reference",
+      "pattern": "^[A-Za-z][A-Za-z0-9_]{0,79}$",
+      "example": "Reference__c"
+    },
+    {
+      "name": "statusField",
+      "label": "Status field (to set a status)",
+      "pattern": "^[A-Za-z][A-Za-z0-9_]{0,79}$",
+      "example": "Status__c",
+      "optional": true
+    }
+  ],
+  "operations": [
+    {
+      "capability": "records.record.find",
+      "label": "Find a record by your reference",
+      "method": "GET",
+      "path": "/query",
+      "query": { "q": "SELECT Id FROM {{object}} WHERE {{referenceField}} = '{reference|sq}' LIMIT 1" },
+      "outputs": { "Record id": "/records/0/Id", "Record found": "exists:/records/0/Id" }
+    },
+    {
+      "capability": "records.record.create",
+      "label": "Add a record",
+      "method": "POST",
+      "path": "/sobjects/{{object}}",
+      "body": { "{{referenceField}}": "{reference}", "LastName": "{name}", "Email": "{email}" },
+      "omitEmpty": true,
+      "succeedsWhen": { "field": "/success", "equals": "true" },
+      "outputs": { "Record id": "/id" }
+    },
+    {
+      "capability": "records.record.update",
+      "label": "Set a record’s status (matched by your reference)",
+      "method": "PATCH",
+      "path": "/sobjects/{{object}}/{{referenceField}}/{reference}",
+      "needs": ["statusField"],
+      "body": { "{{statusField}}": "{status}" },
+      "outputs": { "Updated": "succeeded" },
+      "note": "Salesforce’s upsert by External ID: a reference with no record would add one; the object’s required fields stop that from happening by accident."
+    },
+    {
+      "capability": "records.record.delete",
+      "label": "Delete a record (matched by your reference)",
+      "method": "DELETE",
+      "path": "/sobjects/{{object}}/{{referenceField}}/{reference}",
+      "outputs": { "Deleted": "succeeded" }
+    }
+  ]
+}

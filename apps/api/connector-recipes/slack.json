@@ -1,0 +1,26 @@
+{
+  "id": "slack",
+  "name": "Slack",
+  "system": "chat",
+  "docs": "https://api.slack.com/methods/chat.postMessage",
+  "connect": [
+    "At api.slack.com/apps, create an app for your workspace and give its bot the chat:write scope.",
+    "Install it to the workspace and copy the Bot User OAuth Token (xoxb-…); invite the bot to the channel (/invite @your-app).",
+    "Give XO the token and the channel’s id (open the channel’s details: the id is at the bottom)."
+  ],
+  "url": "https://slack.com/api",
+  "auth": { "kind": "bearer" },
+  "credentials": { "key": "Bot token (xoxb-…)" },
+  "options": [{ "name": "channel", "label": "Channel id", "pattern": "^[CGD][A-Z0-9]{6,15}$", "example": "C0123456789" }],
+  "operations": [
+    {
+      "capability": "communication.chat.post",
+      "label": "Post in the channel",
+      "method": "POST",
+      "path": "/chat.postMessage",
+      "body": { "channel": "{{channel}}", "text": "{text}" },
+      "succeedsWhen": { "field": "/ok", "equals": "true" },
+      "outputs": { "Posted": "/ok" }
+    }
+  ]
+}

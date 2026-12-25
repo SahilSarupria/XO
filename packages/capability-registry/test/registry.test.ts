@@ -85,10 +85,30 @@ test('states follow what the workspace connected, declared, checked and stopped'
   assert.equal(state(GYM, 'finance.bill.create').state, 'unverified');
   assert.match(state(GYM, 'finance.bill.create').means[0]!.why, /not checked yet/);
   assert.equal(state(GYM, 'records.record.update').state, 'available');
-  // a named vendor's adapter is not built: said, with the way around it
+  // C4: a named system XO has a recipe for is available, with how to connect it; once connected, its integration does the work
   const sf = state(NONE, 'records.record.update').means.find((m) => m.providerId === 'salesforce')!;
-  assert.equal(sf.state, 'unavailable');
-  assert.match(sf.why, /declare it as an integration/);
+  assert.equal(sf.state, 'available');
+  assert.match(sf.why, /Connect Salesforce under Settings → Your systems/);
+  const connected: typeof NONE = {
+    ...NONE,
+    integrations: [
+      {
+        integrationId: 'int_bbbbbbbbbbbbbbbbbbbbbbbb',
+        name: 'Salesforce',
+        system: 'crm',
+        recipe: 'salesforce',
+        operations: [{ operationId: 'op_1', capability: 'records.record.update', label: 'Set status', verified: true }],
+      },
+    ],
+  };
+  const means = state(connected, 'records.record.update').means;
+  assert.equal(state(connected, 'records.record.update').state, 'authorized');
+  assert.equal(means.filter((m) => m.providerId === 'salesforce').length, 0, 'the recipe is not offered again once connected');
+  assert.equal(means[0]!.integrationId, 'int_bbbbbbbbbbbbbbbbbbbbbbbb');
+  // a named vendor with no recipe yet: said, with the way around it
+  const xero = state(NONE, 'finance.bill.void').means.find((m) => m.providerId === 'xero')!;
+  assert.equal(xero.state, 'unavailable');
+  assert.match(xero.why, /declare it as an integration/);
   assert.equal(state(NONE, 'communication.text.send').state, 'available');
   assert.equal(state(NONE, 'orchestration.wait.timer').state, 'unavailable');
   // the model's judgments need a model

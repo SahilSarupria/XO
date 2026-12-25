@@ -229,6 +229,68 @@ export class FakeXo {
   /** ADR 0092: capabilities (as GET …/capabilities reports them), integrations, and what Studio sent. */
   capabilityList: Array<Record<string, any>> = [];
   integrationList: Array<Record<string, any>> = [];
+  /** C4: the connector recipes this fake platform offers. */
+  recipes: Array<Record<string, any>> = [
+    {
+      id: 'razorpay',
+      name: 'Razorpay',
+      system: 'payments',
+      docs: 'https://razorpay.com/docs/api/',
+      connect: ['In the Razorpay Dashboard, Account & Settings → API Keys: generate a key.'],
+      auth: 'basic',
+      credentials: { username: 'Key id', key: 'Key secret' },
+      options: [
+        {
+          name: 'accountNumber',
+          label: 'RazorpayX account number (for payouts)',
+          pattern: '^[0-9]{6,30}$',
+          example: '7878780080316316',
+          optional: true,
+        },
+        {
+          name: 'payoutMode',
+          label: 'Payout mode',
+          pattern: '^(IMPS|NEFT|RTGS|UPI)$',
+          example: 'IMPS',
+          default: 'IMPS',
+          choices: ['IMPS', 'NEFT', 'RTGS', 'UPI'],
+        },
+      ],
+      operations: [
+        { label: 'Check a payment link by its reference', capability: 'finance.payment.verify', does: 'Check a payment', changes: false },
+        { label: 'Refund a payment', capability: 'finance.refund.initiate', does: 'Refund a payment', changes: true, movesMoney: true },
+        {
+          label: 'Pay out to a fund account (RazorpayX)',
+          capability: 'finance.payment.initiate',
+          does: 'Make a payment',
+          changes: true,
+          movesMoney: true,
+          needs: ['accountNumber'],
+        },
+      ],
+    },
+    {
+      id: 'tally',
+      name: 'Tally',
+      system: 'accounting',
+      docs: 'https://help.tallysolutions.com/integrate-with-tallyprime/',
+      local: true,
+      connect: ['Turn on TallyPrime’s XML server.'],
+      auth: 'none',
+      credentials: {},
+      options: [
+        {
+          name: 'address',
+          label: 'Address of TallyPrime’s XML server',
+          pattern: '^https?://[A-Za-z0-9.-]{1,200}(:[0-9]{1,5})?$',
+          example: 'http://192.168.1.20:9000',
+        },
+        { name: 'company', label: 'Company name, exactly as in Tally', pattern: '^[^<>&"]{1,100}$', example: 'Harbour Traders' },
+      ],
+      operations: [{ label: 'Find a sales voucher by its number', capability: 'finance.bill.find', does: 'Find a bill', changes: false }],
+    },
+  ];
+  privateAddresses = false;
   integrationRequests: Array<{ method: string; path: string; body: unknown }> = [];
   /** ADR 0093: attached applications and kept versions of the organisation. */
   applicationList: Array<Record<string, any>> = [];
@@ -1559,6 +1621,47 @@ export class FakeXo {
           unavailable: count('unavailable'),
         },
       });
+    }
+    // C4: connector recipes, as the platform lists and connects them
+    if (method === 'GET' && /^\/workspaces\/[^/]+\/integrations\/recipes$/.test(path))
+      return reply(200, {
+        recipes: this.recipes.map((r) => ({ ...r, connected: this.integrationList.some((i) => i['recipe'] === r['id']) })),
+        privateAddresses: this.privateAddresses,
+      });
+    if (method === 'POST' && (m = path.match(/^\/workspaces\/[^/]+\/integrations\/recipes\/([^/]+)$/))) {
+      this.integrationRequests.push({ method, path, body });
+      const r = this.recipes.find((x) => x['id'] === m![1]);
+      if (r === undefined) return err(404, 'XO_NOT_FOUND', 'XO has no recipe for that system');
+      const b = body as Record<string, any>;
+      for (const [k, label] of Object.entries(r['credentials'] as Record<string, string>))
+        if (typeof b['credentials']?.[k] !== 'string' || b['credentials'][k] === '')
+          return err(400, 'XO_INVALID_ARGUMENT', `“${label}” is needed`);
+      const operations: Array<Record<string, any>> = [];
+      const skipped: Array<{ label: string; why: string }> = [];
+      for (const o of r['operations'] as Array<Record<string, any>>) {
+        if (!(b['take'] as string[]).includes(o['label'])) skipped.push({ label: o['label'], why: 'not chosen' });
+        else if (o['movesMoney'] === true && b['limits']?.[o['label']] === undefined)
+          skipped.push({ label: o['label'], why: 'it moves money: set the most one call and one run may move' });
+        else
+          operations.push({
+            operationId: `op_${operations.length + 1}`,
+            capability: o['capability'],
+            label: o['label'],
+            method: 'POST',
+            path: '/x',
+            outputs: {},
+          });
+      }
+      const i = {
+        integrationId: `int_${this.integrationList.length + 1}`,
+        name: r['name'],
+        system: r['system'],
+        host: 'api.example.com',
+        recipe: r['id'],
+        operations,
+      };
+      this.integrationList.push(i);
+      return reply(201, { integration: i, operations, skipped });
     }
     if (method === 'GET' && /^\/workspaces\/[^/]+\/integrations$/.test(path)) return reply(200, { integrations: this.integrationList });
     if (/^\/workspaces\/[^/]+\/integrations/.test(path) && method !== 'GET') {

@@ -1,0 +1,71 @@
+{
+  "id": "razorpay",
+  "name": "Razorpay",
+  "system": "payments",
+  "docs": "https://razorpay.com/docs/api/",
+  "connect": [
+    "In the Razorpay Dashboard, Account & Settings → API Keys: generate a key and keep its key id and secret.",
+    "To pay out (RazorpayX), also give your RazorpayX account number; each payee is a fund account id (fa_…) you created in RazorpayX.",
+    "Every operation that moves money needs its limits: the most one call may move and the most one run may move."
+  ],
+  "url": "https://api.razorpay.com/v1",
+  "auth": { "kind": "basic" },
+  "credentials": { "username": "Key id", "key": "Key secret" },
+  "options": [
+    {
+      "name": "accountNumber",
+      "label": "RazorpayX account number (for payouts)",
+      "pattern": "^[0-9]{6,30}$",
+      "example": "7878780080316316",
+      "optional": true
+    },
+    {
+      "name": "payoutMode",
+      "label": "Payout mode",
+      "choices": ["IMPS", "NEFT", "RTGS", "UPI"],
+      "pattern": "^(IMPS|NEFT|RTGS|UPI)$",
+      "default": "IMPS",
+      "example": "IMPS"
+    }
+  ],
+  "operations": [
+    {
+      "capability": "finance.payment.verify",
+      "label": "Check a payment link by its reference",
+      "method": "GET",
+      "path": "/payment_links",
+      "query": { "reference_id": "{reference}" },
+      "outputs": {
+        "Paid": "/payment_links/0/status",
+        "Amount paid": "/payment_links/0/amount_paid|div100",
+        "Payment id": "/payment_links/0/id"
+      }
+    },
+    {
+      "capability": "finance.refund.initiate",
+      "label": "Refund a payment",
+      "method": "POST",
+      "path": "/payments/{payment}/refund",
+      "body": { "amount": "{amount|x100}", "speed": "normal" },
+      "outputs": { "Refund id": "/id" }
+    },
+    {
+      "capability": "finance.payment.initiate",
+      "label": "Pay out to a fund account (RazorpayX)",
+      "method": "POST",
+      "path": "/payouts",
+      "needs": ["accountNumber"],
+      "idempotencyHeader": "X-Payout-Idempotency",
+      "body": {
+        "account_number": "{{accountNumber}}",
+        "fund_account_id": "{payee}",
+        "amount": "{amount|x100}",
+        "currency": "INR",
+        "mode": "{{payoutMode}}",
+        "purpose": "payout",
+        "queue_if_low_balance": "json:true"
+      },
+      "outputs": { "Payment id": "/id" }
+    }
+  ]
+}

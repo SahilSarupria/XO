@@ -3783,3 +3783,57 @@ html[data-bottom-bar='on'] .cmdbar-kbd {
 .plat-area[open] {
   padding-bottom: var(--s-3);
 }
+
+/* C4: connect a system the business uses */
+.cs-grid {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 14rem), 1fr));
+  gap: var(--s-3);
+}
+.cs-card {
+  width: 100%;
+  min-height: 44px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--s-1);
+  padding: var(--s-3);
+  text-align: left;
+  background: var(--surface-1);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  color: var(--text);
+  font: inherit;
+  cursor: pointer;
+}
+.cs-card:hover {
+  border-color: var(--border-strong);
+}
+.cs-card:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+.cs-name {
+  font-weight: 600;
+}
+.cs-title {
+  margin: 0;
+}
+.cs-steps {
+  margin: var(--s-2) 0 0;
+  padding-left: 1.25rem;
+}
+.cs-warn {
+  color: var(--warning);
+}
+.cs-ops {
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: var(--s-3);
+}
+.cs-money {
+  margin-left: 1.75rem;
+}

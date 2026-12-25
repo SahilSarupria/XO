@@ -18,6 +18,7 @@
  * Every change is audited with ids and counts only.
  */
 import { proposeFromOpenApi, readOpenApi } from '../capabilities/openapi-import.js';
+import { listRecipes, makeRecipe, recipeById, recipeView } from '../capabilities/recipes.js';
 import { discover, packageProviders, PROVIDERS, readNeeds, type Candidate, type RowShape } from '@xo/capability-registry';
 import { NotFoundError, XoError, ErrorCode } from '@xo/errors';
 import { recordAudit } from '../audit/record.js';
@@ -150,10 +151,20 @@ export function registerCapabilityRoutes(
     await requireRecentAuthentication(req, w, dataConfig, 'declare an integration');
     const b = await body(req);
     const auth = b['auth'] as
-      { kind?: unknown; header?: unknown; tokenUrl?: unknown; clientId?: unknown; scope?: unknown; clientAuth?: unknown } | undefined;
+      | {
+          kind?: unknown;
+          header?: unknown;
+          tokenUrl?: unknown;
+          clientId?: unknown;
+          scope?: unknown;
+          clientAuth?: unknown;
+          headerPrefix?: unknown;
+          username?: unknown;
+        }
+      | undefined;
     const kind = auth?.kind ?? 'bearer';
-    if (kind !== 'bearer' && kind !== 'header' && kind !== 'none' && kind !== 'oauth2')
-      bad('"auth.kind" is bearer, header, oauth2 or none');
+    if (kind !== 'bearer' && kind !== 'header' && kind !== 'none' && kind !== 'oauth2' && kind !== 'basic')
+      bad('"auth.kind" is bearer, header, basic, oauth2 or none');
     if (typeof b['url'] !== 'string' || b['url'].length > 2000) bad('"url" is the https address its operations’ paths go under');
     const i = await addIntegration(ctx(w), {
       name: typeof b['name'] === 'string' ? b['name'] : '',
@@ -169,8 +180,11 @@ export function registerCapabilityRoutes(
                 clientId: typeof auth?.clientId === 'string' ? auth.clientId : '',
                 ...(typeof auth?.scope === 'string' ? { scope: auth.scope } : {}),
                 ...(auth?.clientAuth === 'basic' || auth?.clientAuth === 'form' ? { clientAuth: auth.clientAuth } : {}),
+                ...(typeof auth?.headerPrefix === 'string' ? { headerPrefix: auth.headerPrefix } : {}),
               }
-            : { kind: kind as 'bearer' | 'none' },
+            : kind === 'basic'
+              ? { kind: 'basic', username: typeof auth?.username === 'string' ? auth.username : '' }
+              : { kind: kind as 'bearer' | 'none' },
       ...(typeof b['key'] === 'string' ? { key: b['key'] } : {}),
       ...(typeof b['refreshToken'] === 'string' ? { refreshToken: b['refreshToken'] } : {}),
       by: callerIdentityId(req),
@@ -242,6 +256,72 @@ export function registerCapabilityRoutes(
     return json(201, { integration: (await getIntegration(ctx(w), i.integrationId)) ?? i, operations });
   });
 
+  // C4: the named systems XO knows how to reach, as a person chooses them (no secrets, what each operation does)
+  router.get('/workspaces/:workspaceId/integrations/recipes', async (req) => {
+    const w = await requireOwnedWorkspace(req, workspaceStore);
+    await requirePermission(req, w, 'read', dataConfig);
+    const inUse = new Set((await listIntegrations(ctx(w))).flatMap((i) => (i.recipe !== undefined ? [i.recipe] : [])));
+    return json(200, {
+      recipes: listRecipes().map((r) => ({ ...recipeView(r), connected: inUse.has(r.id) })),
+      privateAddresses: options.egress?.allowPrivateNetwork === true,
+    });
+  });
+  // C4: a recipe made into an ordinary integration: its address, sign-in and operations, each still checked before XO uses it
+  router.post('/workspaces/:workspaceId/integrations/recipes/:recipeId', async (req) => {
+    const w = await requireOwnedWorkspace(req, workspaceStore);
+    await requirePermission(req, w, 'manage', dataConfig, { action: 'declare an integration' });
+    await requireRecentAuthentication(req, w, dataConfig, 'declare an integration');
+    const recipe = recipeById(req.params['recipeId'] ?? '');
+    if (recipe === undefined) throw new NotFoundError('XO has no recipe for that system');
+    const b = await body(req);
+    const extra = Object.keys(b).filter((k) => !['name', 'options', 'credentials', 'take', 'limits'].includes(k));
+    if (extra.length > 0) bad(`unknown field(s): ${extra.join(', ')}`);
+    const creds = record(b['credentials'], 'credentials') ?? {};
+    for (const k of Object.keys(creds))
+      if (!(k in recipe.credentials))
+        bad(`${recipe.name} does not take “${k}” (it asks for ${Object.keys(recipe.credentials).join(', ') || 'nothing'})`);
+    for (const [k, label] of Object.entries(recipe.credentials))
+      if (typeof creds[k] !== 'string' || creds[k]!.trim() === '') bad(`“${label}” is needed`);
+    const take =
+      b['take'] === undefined
+        ? undefined
+        : Array.isArray(b['take']) && b['take'].every((x) => typeof x === 'string') && b['take'].length > 0
+          ? (b['take'] as string[])
+          : bad('"take" lists the operations to add, by their labels');
+    const limits = (b['limits'] ?? {}) as Record<string, { maxAmount?: unknown; maxRunTotal?: unknown }>;
+    if (typeof limits !== 'object' || limits === null || Array.isArray(limits))
+      bad('"limits" is, per money operation, { maxAmount, maxRunTotal }');
+    const made = makeRecipe(recipe, {
+      options: (record(b['options'], 'options') ?? {}) as Record<string, unknown>,
+      take,
+      limits,
+      ...(creds['clientId'] !== undefined ? { clientId: creds['clientId'] } : {}),
+      ...(creds['username'] !== undefined ? { username: creds['username'] } : {}),
+    });
+    if (made.operations.length === 0)
+      bad(`nothing of ${recipe.name} can be added as asked: ${made.skipped.map((x) => `${x.label} (${x.why})`).join('; ')}`);
+    const i = await addIntegration(ctx(w), {
+      name: typeof b['name'] === 'string' && b['name'].trim() !== '' ? b['name'] : recipe.name,
+      system: made.system,
+      url: made.url,
+      auth: made.auth,
+      ...(creds['key'] !== undefined ? { key: creds['key'] } : {}),
+      ...(creds['refreshToken'] !== undefined ? { refreshToken: creds['refreshToken'] } : {}),
+      by: callerIdentityId(req),
+      allowPrivate: options.egress?.allowPrivateNetwork === true,
+      recipe: recipe.id,
+    });
+    const operations = [];
+    for (const o of made.operations) operations.push(await putOperation(ctx(w), i.integrationId, o));
+    await recordAudit(req, w, dataConfig, {
+      event: 'integration.added',
+      result: 'succeeded',
+      target: { kind: 'integration', id: i.integrationId },
+      detail: { system: i.system, recipe: recipe.id, operations: operations.length, skipped: made.skipped.length },
+    });
+    return json(201, { integration: (await getIntegration(ctx(w), i.integrationId)) ?? i, operations, skipped: made.skipped });
+  });
+
   router.delete('/workspaces/:workspaceId/integrations/:integrationId', async (req) => {
     const w = await requireOwnedWorkspace(req, workspaceStore);
     await requirePermission(req, w, 'manage', dataConfig, { action: 'remove an integration' });
@@ -284,6 +364,12 @@ export function registerCapabilityRoutes(
       ...(record(b['files'], 'files') !== undefined ? { files: record(b['files'], 'files')! } : {}),
       ...(b['responseFormat'] !== undefined ? { responseFormat: b['responseFormat'] as 'json' } : {}),
       ...(b['pagination'] !== undefined ? { pagination: b['pagination'] as never } : {}),
+      // C4: an XML document, a success check, "nothing found", the system's own idempotency header, empty fields left out
+      ...(typeof b['xmlBody'] === 'string' ? { xmlBody: b['xmlBody'] } : {}),
+      ...(b['succeedsWhen'] !== undefined ? { succeedsWhen: b['succeedsWhen'] as never } : {}),
+      ...(b['notFoundStatus'] !== undefined ? { notFoundStatus: b['notFoundStatus'] as never } : {}),
+      ...(typeof b['idempotencyHeader'] === 'string' ? { idempotencyHeader: b['idempotencyHeader'] } : {}),
+      ...(b['omitEmpty'] === true ? { omitEmpty: true } : {}),
       outputs: record(b['outputs'], 'outputs') ?? {},
       ...(maxAmount !== undefined ? { maxAmount } : {}),
       ...(maxRunTotal !== undefined ? { maxRunTotal } : {}),

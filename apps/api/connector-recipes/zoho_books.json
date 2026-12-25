@@ -1,0 +1,98 @@
+{
+  "id": "zoho_books",
+  "name": "Zoho Books",
+  "system": "accounting",
+  "docs": "https://www.zoho.com/books/api/v3/",
+  "connect": [
+    "In the Zoho API Console, add a Server-based Application and note its client id and secret.",
+    "Generate a refresh token for it with the scope ZohoBooks.fullaccess.all (a grant token exchanged once, with access_type=offline).",
+    "Give XO the client id and secret, the refresh token, your data centre and your organisation id (Settings → Organisation Profile). To raise bills, also the customer they are raised to."
+  ],
+  "url": "https://www.zohoapis.{{dc}}/books/v3",
+  "auth": {
+    "kind": "oauth2",
+    "tokenUrl": "https://accounts.zoho.{{dc}}/oauth/v2/token",
+    "scope": "ZohoBooks.fullaccess.all",
+    "headerPrefix": "Zoho-oauthtoken"
+  },
+  "credentials": { "clientId": "Client id", "key": "Client secret", "refreshToken": "Refresh token" },
+  "options": [
+    {
+      "name": "dc",
+      "label": "Data centre",
+      "choices": ["in", "com", "eu", "com.au", "jp", "ca", "sa", "com.cn"],
+      "default": "in",
+      "pattern": "^(in|com|eu|com\\.au|jp|ca|sa|com\\.cn)$",
+      "example": "in"
+    },
+    { "name": "organizationId", "label": "Organisation id", "pattern": "^[0-9]{1,20}$", "example": "60012345678" },
+    {
+      "name": "customerId",
+      "label": "Customer to raise bills to (their id)",
+      "pattern": "^[0-9]{1,30}$",
+      "example": "460000000026049",
+      "optional": true,
+      "help": "Only needed to raise bills. Each integration raises bills to one customer."
+    },
+    {
+      "name": "itemName",
+      "label": "Line item name on raised bills",
+      "pattern": "^[^<>{}]{1,100}$",
+      "default": "Services",
+      "example": "Services"
+    }
+  ],
+  "operations": [
+    {
+      "capability": "finance.bill.find",
+      "label": "Find a bill by its reference number",
+      "method": "GET",
+      "path": "/invoices",
+      "query": { "organization_id": "{{organizationId}}", "reference_number": "{reference}" },
+      "succeedsWhen": { "field": "/code", "equals": "0" },
+      "outputs": { "Bill id": "/invoices/0/invoice_id", "Amount due": "/invoices/0/balance", "Due on": "/invoices/0/due_date" }
+    },
+    {
+      "capability": "finance.bill.create",
+      "label": "Raise a bill",
+      "method": "POST",
+      "path": "/invoices",
+      "needs": ["customerId"],
+      "query": { "organization_id": "{{organizationId}}" },
+      "body": {
+        "customer_id": "{{customerId}}",
+        "reference_number": "{reference}",
+        "due_date": "{due}",
+        "line_items[0][name]": "{{itemName}}",
+        "line_items[0][rate]": "{amount}",
+        "line_items[0][quantity]": "json:1"
+      },
+      "omitEmpty": true,
+      "succeedsWhen": { "field": "/code", "equals": "0" },
+      "outputs": { "Bill id": "/invoice/invoice_id" }
+    },
+    {
+      "capability": "finance.bill.void",
+      "label": "Void a bill",
+      "method": "POST",
+      "path": "/invoices/{bill}/status/void",
+      "query": { "organization_id": "{{organizationId}}" },
+      "succeedsWhen": { "field": "/code", "equals": "0" },
+      "outputs": { "Voided": "succeeded" }
+    },
+    {
+      "capability": "finance.payment.verify",
+      "label": "Check a payment by its reference number",
+      "method": "GET",
+      "path": "/customerpayments",
+      "query": { "organization_id": "{{organizationId}}", "reference_number": "{reference}" },
+      "succeedsWhen": { "field": "/code", "equals": "0" },
+      "outputs": {
+        "Paid": "exists:/customerpayments/0/payment_id",
+        "Amount paid": "/customerpayments/0/amount",
+        "Paid on": "/customerpayments/0/date",
+        "Payment id": "/customerpayments/0/payment_id"
+      }
+    }
+  ]
+}

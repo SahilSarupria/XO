@@ -1,0 +1,63 @@
+{
+  "id": "tally",
+  "name": "Tally",
+  "system": "accounting",
+  "docs": "https://help.tallysolutions.com/integrate-with-tallyprime/",
+  "local": true,
+  "connect": [
+    "On the computer that runs TallyPrime, open the company, then Help (F1) → Settings → Connectivity: set 'TallyPrime acts as' to Server (or Both) and note the port (9000 unless you changed it).",
+    "XO reaches it at that computer’s address: http://<its address>:9000 when this XO runs in the same office (the instance must allow private addresses), or through a secure tunnel’s https address when XO runs in the cloud.",
+    "Give XO the address and the company’s exact name as Tally shows it. XO only reads from Tally: it never writes vouchers."
+  ],
+  "url": "{{address}}",
+  "auth": { "kind": "none" },
+  "credentials": {},
+  "options": [
+    {
+      "name": "address",
+      "label": "Address of TallyPrime’s XML server",
+      "kind": "url",
+      "pattern": "^https?://[A-Za-z0-9.-]{1,200}(:[0-9]{1,5})?$",
+      "example": "http://192.168.1.20:9000",
+      "help": "http:// with a port in your office, or an https:// tunnel address."
+    },
+    {
+      "name": "company",
+      "label": "Company name, exactly as in Tally",
+      "pattern": "^[^<>&\"]{1,100}$",
+      "example": "Harbour Traders 2026-27"
+    }
+  ],
+  "operations": [
+    {
+      "capability": "finance.bill.find",
+      "label": "Find a sales voucher by its number",
+      "method": "POST",
+      "path": "/",
+      "bodyFormat": "xml",
+      "responseFormat": "xml",
+      "xmlBody": "<ENVELOPE><HEADER><VERSION>1</VERSION><TALLYREQUEST>Export</TALLYREQUEST><TYPE>Collection</TYPE><ID>XOVoucherByNumber</ID></HEADER><BODY><DESC><STATICVARIABLES><SVCURRENTCOMPANY>{{company}}</SVCURRENTCOMPANY><SVEXPORTFORMAT>$$SysName:XML</SVEXPORTFORMAT></STATICVARIABLES><TDL><TDLMESSAGE><COLLECTION NAME=\"XOVoucherByNumber\" ISMODIFY=\"No\"><TYPE>Voucher</TYPE><FETCH>VoucherNumber, Date, Amount, PartyLedgerName, VoucherTypeName</FETCH><FILTER>XOIsThatSale</FILTER></COLLECTION><SYSTEM TYPE=\"Formulae\" NAME=\"XOIsThatSale\">$$IsSales:$VoucherTypeName AND $VoucherNumber = \"{reference|tdl}\"</SYSTEM></TDLMESSAGE></TDL></DESC></BODY></ENVELOPE>",
+      "outputs": {
+        "Bill id": "/ENVELOPE/BODY/DATA/COLLECTION/VOUCHER/0/VOUCHERNUMBER",
+        "Amount due": "/ENVELOPE/BODY/DATA/COLLECTION/VOUCHER/0/AMOUNT|abs",
+        "Due on": "/ENVELOPE/BODY/DATA/COLLECTION/VOUCHER/0/DATE|date8"
+      },
+      "note": "Tally keeps no balance per voucher: Amount due is the voucher’s amount and Due on is its date."
+    },
+    {
+      "capability": "finance.payment.verify",
+      "label": "Check a receipt by its reference",
+      "method": "POST",
+      "path": "/",
+      "bodyFormat": "xml",
+      "responseFormat": "xml",
+      "xmlBody": "<ENVELOPE><HEADER><VERSION>1</VERSION><TALLYREQUEST>Export</TALLYREQUEST><TYPE>Collection</TYPE><ID>XOReceiptByReference</ID></HEADER><BODY><DESC><STATICVARIABLES><SVCURRENTCOMPANY>{{company}}</SVCURRENTCOMPANY><SVEXPORTFORMAT>$$SysName:XML</SVEXPORTFORMAT></STATICVARIABLES><TDL><TDLMESSAGE><COLLECTION NAME=\"XOReceiptByReference\" ISMODIFY=\"No\"><TYPE>Voucher</TYPE><FETCH>VoucherNumber, Date, Amount, Reference, VoucherTypeName</FETCH><FILTER>XOIsThatReceipt</FILTER></COLLECTION><SYSTEM TYPE=\"Formulae\" NAME=\"XOIsThatReceipt\">$$IsReceipt:$VoucherTypeName AND $Reference = \"{reference|tdl}\"</SYSTEM></TDLMESSAGE></TDL></DESC></BODY></ENVELOPE>",
+      "outputs": {
+        "Paid": "exists:/ENVELOPE/BODY/DATA/COLLECTION/VOUCHER/0/VOUCHERNUMBER",
+        "Amount paid": "/ENVELOPE/BODY/DATA/COLLECTION/VOUCHER/0/AMOUNT|abs",
+        "Paid on": "/ENVELOPE/BODY/DATA/COLLECTION/VOUCHER/0/DATE|date8",
+        "Payment id": "/ENVELOPE/BODY/DATA/COLLECTION/VOUCHER/0/VOUCHERNUMBER"
+      }
+    }
+  ]
+}

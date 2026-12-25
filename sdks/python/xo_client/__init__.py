@@ -1541,6 +1541,14 @@ class XoClient:
         """POST /workspaces/{workspaceId}/integrations/openapi/proposals — Read an OpenAPI document into proposals: each operation as one of XO’s contracts, or why none fits (C10; manage role)"""
         return self.request("POST", "/workspaces/%s/integrations/openapi/proposals" % (urllib.parse.quote(workspace_id, safe=""),), query, body)
 
+    def list_workspaces_integrations_recipes(self, workspace_id: str, query: Optional[Mapping[str, Any]] = None) -> Any:
+        """GET /workspaces/{workspaceId}/integrations/recipes — The named systems XO knows the API of (connector recipes), as a person chooses one (C4)"""
+        return self.request("GET", "/workspaces/%s/integrations/recipes" % (urllib.parse.quote(workspace_id, safe=""),), query)
+
+    def post_workspaces_integrations_recipes(self, workspace_id: str, recipe_id: str, query: Optional[Mapping[str, Any]] = None, body: Any = None) -> Any:
+        """POST /workspaces/{workspaceId}/integrations/recipes/{recipeId} — Connect a named system from its recipe: an ordinary declared integration, each operation still checked before use (C4; manage role, recently signed in)"""
+        return self.request("POST", "/workspaces/%s/integrations/recipes/%s" % (urllib.parse.quote(workspace_id, safe=""), urllib.parse.quote(recipe_id, safe="")), query, body)
+
     def delete_workspaces_integrations(self, workspace_id: str, integration_id: str, query: Optional[Mapping[str, Any]] = None) -> Any:
         """DELETE /workspaces/{workspaceId}/integrations/{integrationId} — Remove a declared integration (ADR 0092; manage role)"""
         return self.request("DELETE", "/workspaces/%s/integrations/%s" % (urllib.parse.quote(workspace_id, safe=""), urllib.parse.quote(integration_id, safe="")), query)

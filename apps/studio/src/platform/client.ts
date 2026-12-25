@@ -38,9 +38,13 @@ import {
   parseCheck,
   parseIntegration,
   parseIntegrations,
+  parseRecipeConnected,
+  parseRecipes,
   type CapabilitiesView,
   type CheckOutcome,
   type IntegrationView,
+  type RecipeConnected,
+  type RecipeList,
 } from './wire-capabilities';
 import {
   parseApplication,
@@ -1900,6 +1904,24 @@ export class XoClient {
   /** ADR 0092: what XO can do here, and the systems a manager declared. */
   capabilities(ws: string): Promise<Result<CapabilitiesView>> {
     return this.call('GET', `/workspaces/${enc(ws)}/capabilities`, parseCapabilities);
+  }
+  /** C4: the named systems XO knows the API of. */
+  recipes(ws: string): Promise<Result<RecipeList>> {
+    return this.call('GET', `/workspaces/${enc(ws)}/integrations/recipes`, parseRecipes);
+  }
+  /** C4: a named system connected from its recipe: an ordinary integration, each operation still to be checked. */
+  connectRecipe(
+    ws: string,
+    recipeId: string,
+    body: {
+      readonly credentials: Readonly<Record<string, string>>;
+      readonly options: Readonly<Record<string, string>>;
+      readonly take: readonly string[];
+      readonly limits: Readonly<Record<string, { readonly maxAmount: number; readonly maxRunTotal: number }>>;
+      readonly name?: string;
+    },
+  ): Promise<Result<RecipeConnected>> {
+    return this.call('POST', `/workspaces/${enc(ws)}/integrations/recipes/${enc(recipeId)}`, parseRecipeConnected, this.json(body));
   }
   integrations(ws: string): Promise<Result<IntegrationView[]>> {
     return this.call('GET', `/workspaces/${enc(ws)}/integrations`, parseIntegrations);

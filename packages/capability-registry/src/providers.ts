@@ -28,7 +28,14 @@ const ALWAYS: Requirement = { kind: 'always' };
 export const EXTERNAL_CAPABILITIES: readonly string[] = CATALOGUE.filter(
   (c) =>
     ['records', 'finance'].includes(c.family) ||
-    ['documents.file.find', 'documents.file.create', 'documents.signature.request', 'communication.text.send'].includes(c.id),
+    [
+      'documents.file.find',
+      'documents.file.create',
+      'documents.signature.request',
+      'communication.text.send',
+      // C4: a chat app (Slack, Teams) posts through its own API, not only through a channel's incoming webhook
+      'communication.chat.post',
+    ].includes(c.id),
 ).map((c) => c.id);
 
 export const PROVIDERS: readonly Provider[] = [
@@ -122,34 +129,46 @@ export const PROVIDERS: readonly Provider[] = [
     connect: 'A manager declares it once under Settings → Your systems, and XO checks each thing it does before using it.',
     bindings: EXTERNAL_CAPABILITIES.map((c) => b(c, { kind: 'integration' })),
   },
-  // ---- named systems: contracts known, adapters not built (a declared integration reaches them today if they have an HTTPS API)
-  vendor('salesforce', 'Salesforce', 'crm', [
-    'records.record.find',
-    'records.record.create',
-    'records.record.update',
-    'records.record.delete',
-  ]),
-  vendor('hubspot', 'HubSpot', 'crm', ['records.record.find', 'records.record.create', 'records.record.update', 'records.record.delete']),
-  vendor('zoho', 'Zoho (CRM and Books)', 'crm', [
-    'records.record.find',
-    'records.record.create',
-    'records.record.update',
-    'finance.bill.find',
-    'finance.bill.create',
-  ]),
-  vendor('quickbooks', 'QuickBooks', 'accounting', [
+  // ---- C4: named systems XO knows the API of (connector recipes): connecting one makes a declared integration
+  recipe('google_sheets', 'Google Sheets', 'documents', ['records.record.create', 'records.record.find']),
+  recipe('zoho_crm', 'Zoho CRM', 'crm', ['records.record.find', 'records.record.create', 'records.record.update']),
+  recipe('zoho_books', 'Zoho Books', 'accounting', [
     'finance.bill.find',
     'finance.bill.create',
     'finance.bill.void',
     'finance.payment.verify',
   ]),
+  recipe('tally', 'Tally', 'accounting', ['finance.bill.find', 'finance.payment.verify']),
+  recipe('whatsapp_business', 'WhatsApp Business', 'messaging', ['communication.text.send']),
+  recipe('razorpay', 'Razorpay', 'payments', ['finance.payment.verify', 'finance.refund.initiate', 'finance.payment.initiate']),
+  recipe('hubspot', 'HubSpot', 'crm', ['records.record.find', 'records.record.create', 'records.record.update']),
+  recipe('salesforce', 'Salesforce', 'crm', [
+    'records.record.find',
+    'records.record.create',
+    'records.record.update',
+    'records.record.delete',
+  ]),
+  recipe('quickbooks', 'QuickBooks Online', 'accounting', ['finance.bill.find', 'finance.bill.create', 'finance.payment.verify']),
+  recipe('slack', 'Slack', 'chat', ['communication.chat.post']),
+  recipe('microsoft_teams', 'Microsoft Teams', 'chat', ['communication.chat.post']),
+  // ---- named systems: contracts known, no recipe yet (a declared integration reaches them today if they have an HTTPS API)
   vendor('xero', 'Xero', 'accounting', ['finance.bill.find', 'finance.bill.create', 'finance.bill.void', 'finance.payment.verify']),
-  vendor('tally', 'Tally', 'accounting', ['finance.bill.find', 'finance.payment.verify']),
   vendor('stripe', 'Stripe', 'payments', ['finance.payment.verify', 'finance.refund.initiate', 'finance.payment.initiate']),
-  vendor('razorpay', 'Razorpay', 'payments', ['finance.payment.verify', 'finance.refund.initiate', 'finance.payment.initiate']),
   vendor('docusign', 'DocuSign', 'signing', ['documents.signature.request']),
   vendor('twilio', 'Twilio (SMS and WhatsApp)', 'messaging', ['communication.text.send']),
 ];
+
+/** C4: a named system with a connector recipe: available until connected; once connected, its integration does the work. */
+function recipe(id: string, name: string, system: Provider['system'], capabilities: readonly string[]): Provider {
+  return {
+    id,
+    name,
+    via: 'recipe',
+    system,
+    connect: `Connect ${name} under Settings → Your systems: XO sets up what it can do there, and a manager checks each before it is used.`,
+    bindings: capabilities.map((c) => b(c, { kind: 'recipe', recipe: id })),
+  };
+}
 
 function vendor(id: string, name: string, system: Provider['system'], capabilities: readonly string[]): Provider {
   return {

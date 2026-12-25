@@ -61,6 +61,7 @@ export async function workspaceMeans(c: Ctx, callerId: string): Promise<Workspac
       integrationId: i.integrationId,
       name: i.name,
       system: i.system,
+      ...(i.recipe !== undefined ? { recipe: i.recipe } : {}),
       operations: i.operations.map((o) => ({
         operationId: o.operationId,
         capability: o.capability,

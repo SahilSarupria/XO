@@ -55,7 +55,7 @@ export interface AppOperation {
   readonly path: string;
   readonly query?: Readonly<Record<string, string>>;
   readonly body?: Readonly<Record<string, string>>;
-  readonly bodyFormat?: 'json' | 'form' | 'multipart';
+  readonly bodyFormat?: 'json' | 'form' | 'multipart' | 'xml';
   readonly files?: Readonly<Record<string, string>>;
   readonly responseFormat?: 'json' | 'xml' | 'text';
   readonly pagination?: NonNullable<IntegrationOperation['pagination']>;

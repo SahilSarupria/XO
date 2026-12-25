@@ -343,6 +343,30 @@ const APPLICATION_PATHS: Record<string, Record<string, unknown>> = {
       },
     },
   },
+  '/workspaces/{workspaceId}/integrations/recipes': {
+    get: {
+      summary: 'The named systems XO knows the API of (connector recipes), as a person chooses one (C4)',
+      description:
+        'Answers `{ recipes: [{ id, name, system, docs, connect: [steps], local?, auth, credentials: { username?, key?, clientId?, refreshToken? } (what each is called on the system’s side), options: [{ name, label, pattern, example, default?, choices?, optional?, help? }], operations: [{ label, capability, does, changes, movesMoney?, needs?, note? }], connected }], privateAddresses }`. Google Sheets, Zoho CRM and Books, Tally, WhatsApp Business, Razorpay, HubSpot, Salesforce, QuickBooks, Slack and Microsoft Teams. No secret is ever part of it.',
+      parameters: [P('workspaceId')],
+      responses: { '200': { description: 'The recipes' } },
+    },
+  },
+  '/workspaces/{workspaceId}/integrations/recipes/{recipeId}': {
+    post: {
+      summary:
+        'Connect a named system from its recipe: an ordinary declared integration, each operation still checked before use (C4; manage role, recently signed in)',
+      'x-xo-permission': 'manage',
+      description:
+        'Body `{ credentials: { … as the recipe names them }, options?: { name: value }, take?: [labels], limits?: { label: { maxAmount, maxRunTotal } }, name? }`. XO makes the integration (ADR 0092) with the recipe’s address, sign-in and operations. An operation whose `needs` options were not given, or that moves money without its limits, is not added and is listed in `skipped` with why. Answers 201 `{ integration (with recipe), operations, skipped }`; secrets are sealed and never shown. Audited as integration.added.',
+      parameters: [P('workspaceId'), P('recipeId')],
+      responses: {
+        '201': { description: '{ integration, operations, skipped }' },
+        '400': { description: 'A credential or option missing or not one XO can use, or nothing that can be added' },
+        '404': { description: 'No recipe by that id' },
+      },
+    },
+  },
   '/workspaces/{workspaceId}/integrations/openapi/proposals': {
     post: {
       summary: 'Read an OpenAPI document into proposals: each operation as one of XO’s contracts, or why none fits (C10; manage role)',

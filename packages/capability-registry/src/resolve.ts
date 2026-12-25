@@ -79,6 +79,12 @@ function meansOf(p: Provider, x: ProviderBinding, c: CapabilityContract, w: Work
         }
       return out.length > 0 ? out : one('available', p.connect);
     }
+    case 'recipe':
+      // a suggestion for a workspace with nothing that does this yet: once it is connected (or another integration does it,
+      // even stopped or unchecked), that integration is the means, and its state is the one that counts
+      return w.integrations.some((i) => i.recipe === r.recipe || i.operations.some((o) => o.capability === c.id))
+        ? []
+        : one('available', p.connect);
   }
 }
 
