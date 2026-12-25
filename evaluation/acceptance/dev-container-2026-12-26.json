@@ -1,0 +1,151 @@
+{
+  "host": {
+    "cpu": "Intel(R) Xeon(R) Processor @ 2.10GHz",
+    "cores": 2,
+    "memoryGb": 7.8,
+    "node": "v22.23.5",
+    "system": "linux 6.18.44-fc-v5705 x64",
+    "at": "2026-12-25T22:04:31.571Z"
+  },
+  "rows": [
+    {
+      "row": 4,
+      "criterion": "Latency, deterministic path (structured input, no model, local)",
+      "target": "p95 <= 50 ms per run excluding connector time",
+      "measured": "p95 6.54 ms (median 3.76, p99 11.97, max 20.15) over 1000 runs; 1000 completed",
+      "values": {
+        "p50Ms": 3.76,
+        "p95Ms": 6.54,
+        "p99Ms": 11.97,
+        "runs": 1000,
+        "completed": 1000
+      },
+      "met": true,
+      "how": "Structured cases through a durable two-step decision workflow (rules, then a decision tree), each run journaled to disk, one at a time; 20 warm-up runs not counted. No connector step, so no connector time."
+    },
+    {
+      "row": 5,
+      "criterion": "Latency, one model-assisted extraction",
+      "target": "p95 <= 8 s with a hosted model, <= 20 s with a small local model",
+      "met": null,
+      "how": "Not measured here: no model provider is configured. Run with --provider and --model (and the provider’s key in the environment)."
+    },
+    {
+      "row": 6,
+      "criterion": "Maximum cost per successful task, free-text path",
+      "target": "<= 1 model call per case; <= 20% of the plain-model arm's cost per correct answer",
+      "met": null,
+      "how": "Not measured here: give the report of `xo ab-eval --arms plain,xo_tools --price-in <usd/Mtok> --price-out <usd/Mtok> --out <dir>` on a real model with --ab-report <dir>/report.json."
+    },
+    {
+      "row": 7,
+      "criterion": "Model calls on structured input",
+      "target": "exactly 0",
+      "measured": "0 model calls over 1000 structured cases; 1000 completed",
+      "values": {
+        "modelCalls": 0,
+        "runs": 1000,
+        "completed": 1000
+      },
+      "met": true,
+      "how": "Structured cases through a workflow whose extract step reads structured input first, with a model reader that counts every call it is asked to make."
+    },
+    {
+      "row": 8,
+      "criterion": "Memoization effectiveness",
+      "target": ">= 90% of repeated identical cases served without a model call",
+      "measured": "100% of 900 repeated cases served without a model call (100 calls for 100 distinct cases in 1000); 1000 completed",
+      "values": {
+        "share": 1,
+        "modelCalls": 100,
+        "distinct": 100,
+        "runs": 1000,
+        "completed": 1000
+      },
+      "met": true,
+      "how": "A traffic sample of 100 distinct free-text cases, each sent 10 times in a shuffled order, through the extract step with its memo; a counting stand-in answers for the model (memoization does not depend on its answer)."
+    },
+    {
+      "row": 9,
+      "criterion": "CPU / RAM, local operation",
+      "target": "deterministic runner <= 256 MB RSS and <= 1 core sustained for 50 runs/s; low-resource mode <= 128 MB",
+      "measured": "normal: 104.9 MB at most, 0.229 cores, 50 runs/s; low-resource: 97.5 MB at most, 0.216 cores, 50 runs/s (30 s each)",
+      "values": {
+        "normalMaxRssMb": 104.9,
+        "normalCores": 0.229,
+        "normalRate": 50,
+        "lowMaxRssMb": 97.5,
+        "lowCores": 0.216,
+        "lowRate": 50,
+        "seconds": 30
+      },
+      "met": true,
+      "how": "A separate Node process runs the deterministic decision workflow at a paced 50 runs a second for 30 seconds, journaling to disk, sampling its own resident memory every 250 ms; cores are its CPU time over wall time. Then again in low-resource mode (one batch item at a time, small journal segments)."
+    },
+    {
+      "row": 15,
+      "criterion": "Determinism ratio",
+      "target": "reported per workflow with its reasons; no target is set because it depends on the organization's documents",
+      "measured": "bench_decide 100%, bench_read 0%, refund_desk 100%",
+      "met": null,
+      "how": "Declared by each workflow’s steps (`xo flow report`); the observed ratio comes from shadow runs on the organization’s own cases."
+    }
+  ],
+  "determinism": [
+    {
+      "workflow": "bench_decide",
+      "ratio": 1,
+      "counts": {
+        "deterministic": 2,
+        "model_assisted": 0,
+        "human": 0
+      },
+      "steps": [
+        {
+          "step": "verdict",
+          "class": "deterministic"
+        },
+        {
+          "step": "tier",
+          "class": "deterministic"
+        }
+      ]
+    },
+    {
+      "workflow": "bench_read",
+      "ratio": 0,
+      "counts": {
+        "deterministic": 0,
+        "model_assisted": 1,
+        "human": 0
+      },
+      "steps": [
+        {
+          "step": "read",
+          "class": "model_assisted",
+          "reason": "reads free text into structured facts with a model",
+          "bypassable": true
+        }
+      ]
+    },
+    {
+      "workflow": "refund_desk",
+      "ratio": 1,
+      "counts": {
+        "deterministic": 2,
+        "model_assisted": 0,
+        "human": 0
+      },
+      "steps": [
+        {
+          "step": "decide_refund",
+          "class": "deterministic"
+        },
+        {
+          "step": "record",
+          "class": "deterministic"
+        }
+      ]
+    }
+  ]
+}

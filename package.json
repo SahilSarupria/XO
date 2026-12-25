@@ -34,6 +34,7 @@
     "typecheck": "tsc -b tsconfig.json && tsc -p packages/evaluation/tsconfig.suites.json && tsc -p website/tsconfig.json",
     "site": "node --import tsx website/build.ts",
     "bench:cpu": "node scripts/bench-cpu.mjs",
+    "acceptance": "node apps/cli/bin/xo.js acceptance measure",
     "soak:desk": "node scripts/soak-desk.mjs",
     "clean": "npm run clean --workspaces --if-present && rm -rf node_modules/.cache",
     "changeset": "changeset",
