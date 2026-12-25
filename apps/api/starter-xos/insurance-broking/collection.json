@@ -1,0 +1,5 @@
+{
+  "title": "Insurance broking (India)",
+  "description": "Five desks an Indian insurance broker runs every day: motor and health renewals, brokerage statements, cashless claims and KYC.",
+  "order": ["motor_renewal_desk", "health_renewal_desk", "brokerage_statement_check", "cashless_claim_triage", "kyc_proposal_check"]
+}

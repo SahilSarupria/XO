@@ -155,6 +155,9 @@ export class StudioFake {
   /** Whether this fake server can email notices (U9). */
   notificationDelivery: 'in_app' | 'in_app_and_mail' = 'in_app';
   library: FakeLibraryItem[] = [];
+  /** X14: the ready-made XOs this fake server offers (none unless a test adds them), and folders it could not read. */
+  starters: Array<{ collection: { id: string; title: string; description: string }; starter: Record<string, any> }> = [];
+  startersUnavailable: Array<{ id: string; why: string }> = [];
   suiteRuns: FakeSuiteRun[] = [];
   installs: Array<{ name: string; version: string }> = [];
   chats: FakeChat[] = [];
@@ -683,6 +686,49 @@ export class StudioFake {
           return going === undefined ? null : this.suiteSummary(going);
         })(),
       });
+    }
+    // X14: ready-made XOs
+    if (method === 'GET' && rest === '/library/starters') {
+      const collections: Array<{ id: string; title: string; description: string; starters: unknown[] }> = [];
+      for (const { collection, starter } of this.starters) {
+        let c = collections.find((x) => x.id === collection.id);
+        if (c === undefined) collections.push((c = { ...collection, starters: [] }));
+        const inRegistry = this.library.some((i) => i.id === starter['packageId']);
+        const installed = this.installs.some((i) => i.name === starter['name'] && i.version === starter['version']);
+        c.starters.push({ ...starter, inRegistry, installed, installedVersions: installed ? [starter['version']] : [] });
+      }
+      return reply(200, { collections, unavailable: this.startersUnavailable });
+    }
+    if (method === 'POST' && (m = rest.match(/^\/library\/starters\/([^/]+)\/([^/]+)$/))) {
+      const d = deny('publish', 'add a starter XO to the registry');
+      if (d) return d;
+      const found = this.starters.find((x) => x.starter['id'] === `${decodeURIComponent(m![1]!)}/${decodeURIComponent(m![2]!)}`);
+      if (found === undefined) return err(404, 'XO_NOT_FOUND', 'there is no starter XO by that id');
+      const st = found.starter;
+      if (this.settings.trust.requireSignedPackages && st['review']['signedOff'] !== true)
+        return err(
+          412,
+          'XO_PRECONDITION_FAILED',
+          `this workspace takes only signed XOs (Settings → Trust and signing), and “${st['title']}” is ${st['review']['status']}: it carries no signature yet`,
+        );
+      const already = this.library.some((i) => i.id === st['packageId']);
+      if (!already)
+        this.library.push({
+          id: st['packageId'],
+          name: st['name'],
+          version: st['version'],
+          creatorDid: 'did:xo:starter-xos',
+          publishedAt: new Date().toISOString(),
+          summary: st['description'],
+          capabilities: [],
+          madeByMe: true,
+          signed: st['review']['signedOff'] === true,
+          overallScore: null,
+          byCategory: {},
+          installable: true,
+        });
+      this.note('xo.published', 'succeeded', { kind: 'xo', id: st['packageId'], label: st['name'] });
+      return reply(already ? 200 : 201, { package: { id: st['packageId'] }, starter: st['id'], alreadyInRegistry: already, trust: {} });
     }
     if (method === 'GET' && rest === '/library/installs') return reply(200, { installs: this.installs });
     if (method === 'POST' && rest === '/library/installs') {

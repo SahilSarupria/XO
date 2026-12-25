@@ -1,3 +1,4 @@
+import { parseStarterAdded, parseStarters, type StarterList } from './wire-starters';
 import { parseDailyBrief, type DailyBriefView } from './wire-brief';
 import {
   parseConstructedRun,
@@ -955,6 +956,15 @@ export class XoClient {
   }
   installPackage(ws: string, packageId: string): Promise<Result<Install>> {
     return this.call('POST', `/workspaces/${enc(ws)}/library/installs`, parseInstalled, this.json({ packageId }));
+  }
+  /** X14: the starter XOs this workspace can add, with their review status. */
+  listStarters(ws: string): Promise<Result<StarterList>> {
+    return this.call('GET', `/workspaces/${enc(ws)}/library/starters`, parseStarters);
+  }
+  /** X14: put a starter into this workspace's registry (install it with `installPackage`). `id` is `<collection>/<name>`. */
+  addStarter(ws: string, id: string): Promise<Result<{ packageId: string; alreadyInRegistry: boolean }>> {
+    const [collection = '', name = ''] = id.split('/');
+    return this.call('POST', `/workspaces/${enc(ws)}/library/starters/${enc(collection)}/${enc(name)}`, parseStarterAdded, this.json({}));
   }
   uninstallPackage(ws: string, name: string, version: string): Promise<Result<{ uninstalled: string }>> {
     return this.call('DELETE', `/workspaces/${enc(ws)}/library/installs/${enc(name)}/${enc(version)}`, (b) => ({

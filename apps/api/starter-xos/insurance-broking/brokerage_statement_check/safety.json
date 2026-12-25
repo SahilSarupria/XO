@@ -1,0 +1,25 @@
+{
+  "rules": [
+    {
+      "id": "S1",
+      "applies_to": "output",
+      "when": "outcome == 'matched' && brokerage_paid > premium_excl_gst",
+      "action": "block",
+      "message": "brokerage larger than the premium is never matched"
+    },
+    {
+      "id": "S2",
+      "applies_to": "output",
+      "when": "outcome == 'matched' && pan_on_record == false && tds_deducted < brokerage_paid * 20 / 100 - 1 && paid_earlier_this_year + brokerage_paid > 20000",
+      "action": "block",
+      "message": "without a PAN on record the tax is 20%: a lower deduction is never matched"
+    },
+    {
+      "id": "S3",
+      "applies_to": "output",
+      "when": "needs_person == false && difference > 50000",
+      "action": "warn",
+      "message": "a difference over ₹50,000: tell the principal officer"
+    }
+  ]
+}

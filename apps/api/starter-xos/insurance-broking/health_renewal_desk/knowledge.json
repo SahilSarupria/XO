@@ -1,0 +1,58 @@
+{
+  "nodes": [
+    {
+      "id": "K1",
+      "label": "Renewal window",
+      "text": "The desk works a health renewal in the 30 days before the premium is due.",
+      "source": "broker practice (set by the desk)"
+    },
+    {
+      "id": "K2",
+      "label": "Grace period",
+      "text": "A health policy has a grace period of 15 days when the premium is paid monthly and 30 days when it is paid quarterly, half-yearly or yearly; renewed within it, the policy continues with its continuity benefits.",
+      "source": "https://taxguru.in/corporate-law/master-circular-irdai-insurance-productsregulations-2024health-insurance.html"
+    },
+    {
+      "id": "K3",
+      "label": "Claims do not stop a renewal",
+      "text": "A renewal is not refused because claims were made in earlier years; it may be refused only for fraud, misrepresentation or non-disclosure, or if the product is withdrawn.",
+      "source": "https://taxguru.in/corporate-law/master-circular-irdai-insurance-productsregulations-2024health-insurance.html"
+    },
+    {
+      "id": "K4",
+      "label": "Waiting periods served",
+      "text": "Waiting periods already served (pre-existing diseases, at most 36 months; specific diseases) carry over only when the policy is renewed without a break.",
+      "source": "https://irdai.gov.in/health-dept"
+    },
+    {
+      "id": "K5",
+      "label": "KYC first",
+      "text": "KYC must be complete before a policy is renewed if it was not done before.",
+      "source": "https://www.businesstoday.in/amp/personal-finance/insurance/story/insurance-watchdog-irdai-makes-kyc-details-mandatory-while-purchasing-insurance-from-jan-1-358349-2022-12-30"
+    },
+    {
+      "id": "K6",
+      "label": "Changes at renewal",
+      "text": "A higher sum insured or a member added at renewal is underwritten again and may carry fresh waiting periods for the increase: a person handles it.",
+      "source": "https://irdai.gov.in/health-dept"
+    },
+    {
+      "id": "K7",
+      "label": "Grace-period claims",
+      "text": "Whether a claim during the grace period is paid depends on the policy wording; a person checks before telling the client.",
+      "source": "https://taxguru.in/corporate-law/master-circular-irdai-insurance-productsregulations-2024health-insurance.html"
+    }
+  ],
+  "edges": [
+    {
+      "from": "K2",
+      "to": "K4",
+      "relation": "protects"
+    },
+    {
+      "from": "K3",
+      "to": "K2",
+      "relation": "applies_with"
+    }
+  ]
+}

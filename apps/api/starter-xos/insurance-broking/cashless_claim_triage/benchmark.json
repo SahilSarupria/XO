@@ -1,0 +1,196 @@
+{
+  "methodology": "Hand-written admissions covering every outcome, the edges of each waiting period, the moratorium and a missing fact; expected answers follow the knowledge as drafted, to be confirmed by the reviewing broker.",
+  "items": [
+    {
+      "id": "C1",
+      "category": "file cashless request",
+      "input": {
+        "policy_in_force": true,
+        "network_hospital": true,
+        "accident": false,
+        "months_of_cover": 26,
+        "initial_waiting_days": 30,
+        "pre_existing_condition": false,
+        "ped_waiting_months": 36,
+        "estimate": 180000,
+        "sum_insured_left": 500000
+      },
+      "expected": "file cashless request"
+    },
+    {
+      "id": "C2",
+      "category": "file reimbursement claim",
+      "input": {
+        "policy_in_force": true,
+        "network_hospital": false,
+        "accident": false,
+        "months_of_cover": 26,
+        "initial_waiting_days": 30,
+        "pre_existing_condition": false,
+        "ped_waiting_months": 36,
+        "estimate": 180000,
+        "sum_insured_left": 500000
+      },
+      "expected": "file reimbursement claim"
+    },
+    {
+      "id": "C3",
+      "category": "needs a person",
+      "input": {
+        "policy_in_force": false,
+        "network_hospital": true,
+        "accident": false,
+        "months_of_cover": 26,
+        "initial_waiting_days": 30,
+        "pre_existing_condition": false,
+        "ped_waiting_months": 36,
+        "estimate": 180000,
+        "sum_insured_left": 500000
+      },
+      "expected": "needs a person"
+    },
+    {
+      "id": "C4",
+      "category": "needs a person",
+      "input": {
+        "policy_in_force": true,
+        "network_hospital": true,
+        "accident": false,
+        "months_of_cover": 0,
+        "initial_waiting_days": 30,
+        "pre_existing_condition": false,
+        "ped_waiting_months": 36,
+        "estimate": 180000,
+        "sum_insured_left": 500000
+      },
+      "expected": "needs a person"
+    },
+    {
+      "id": "C5",
+      "category": "file cashless request",
+      "input": {
+        "policy_in_force": true,
+        "network_hospital": true,
+        "accident": true,
+        "months_of_cover": 0,
+        "initial_waiting_days": 30,
+        "pre_existing_condition": false,
+        "ped_waiting_months": 36,
+        "estimate": 180000,
+        "sum_insured_left": 500000
+      },
+      "expected": "file cashless request"
+    },
+    {
+      "id": "C6",
+      "category": "needs a person",
+      "input": {
+        "policy_in_force": true,
+        "network_hospital": true,
+        "accident": false,
+        "months_of_cover": 20,
+        "initial_waiting_days": 30,
+        "pre_existing_condition": true,
+        "ped_waiting_months": 36,
+        "estimate": 180000,
+        "sum_insured_left": 500000
+      },
+      "expected": "needs a person"
+    },
+    {
+      "id": "C7",
+      "category": "file cashless request",
+      "input": {
+        "policy_in_force": true,
+        "network_hospital": true,
+        "accident": false,
+        "months_of_cover": 36,
+        "initial_waiting_days": 30,
+        "pre_existing_condition": true,
+        "ped_waiting_months": 36,
+        "estimate": 180000,
+        "sum_insured_left": 500000
+      },
+      "expected": "file cashless request"
+    },
+    {
+      "id": "C8",
+      "category": "file cashless request",
+      "input": {
+        "policy_in_force": true,
+        "network_hospital": true,
+        "accident": false,
+        "months_of_cover": 14,
+        "initial_waiting_days": 30,
+        "pre_existing_condition": true,
+        "ped_waiting_months": 12,
+        "estimate": 180000,
+        "sum_insured_left": 500000
+      },
+      "expected": "file cashless request"
+    },
+    {
+      "id": "C9",
+      "category": "needs a person",
+      "input": {
+        "policy_in_force": true,
+        "network_hospital": true,
+        "accident": false,
+        "months_of_cover": 26,
+        "initial_waiting_days": 30,
+        "pre_existing_condition": false,
+        "ped_waiting_months": 36,
+        "estimate": 650000,
+        "sum_insured_left": 500000
+      },
+      "expected": "needs a person"
+    },
+    {
+      "id": "C10",
+      "category": "file cashless request",
+      "input": {
+        "policy_in_force": true,
+        "network_hospital": true,
+        "accident": false,
+        "months_of_cover": 26,
+        "initial_waiting_days": 30,
+        "pre_existing_condition": false,
+        "ped_waiting_months": 36,
+        "estimate": 500000,
+        "sum_insured_left": 500000
+      },
+      "expected": "file cashless request"
+    },
+    {
+      "id": "C11",
+      "category": "file reimbursement claim",
+      "input": {
+        "policy_in_force": true,
+        "network_hospital": false,
+        "accident": false,
+        "months_of_cover": 2,
+        "initial_waiting_days": 30,
+        "pre_existing_condition": false,
+        "ped_waiting_months": 36,
+        "estimate": 180000,
+        "sum_insured_left": 500000
+      },
+      "expected": "file reimbursement claim"
+    },
+    {
+      "id": "C12",
+      "category": "missing information",
+      "input": {
+        "policy_in_force": true,
+        "network_hospital": true,
+        "accident": false,
+        "months_of_cover": 26,
+        "initial_waiting_days": 30,
+        "pre_existing_condition": false,
+        "ped_waiting_months": 36,
+        "estimate": 180000
+      },
+      "expected": "not decided"
+    }
+  ]
+}

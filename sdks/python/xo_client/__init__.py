@@ -1829,6 +1829,14 @@ class XoClient:
         """GET /workspaces/{workspaceId}/library/packages/{packageId}/suite-runs/{runId} — One test suite run: every task, both answers and whether each was right, the scores, and what a rerun reproduced (X3)"""
         return self.request("GET", "/workspaces/%s/library/packages/%s/suite-runs/%s" % (urllib.parse.quote(workspace_id, safe=""), urllib.parse.quote(package_id, safe=""), urllib.parse.quote(run_id, safe="")), query)
 
+    def list_workspaces_library_starters(self, workspace_id: str, query: Optional[Mapping[str, Any]] = None) -> Any:
+        """GET /workspaces/{workspaceId}/library/starters — The starter XOs a workspace can add from the Library, with their review status (X14)"""
+        return self.request("GET", "/workspaces/%s/library/starters" % (urllib.parse.quote(workspace_id, safe=""),), query)
+
+    def post_workspaces_library_starters(self, workspace_id: str, collection: str, name: str, query: Optional[Mapping[str, Any]] = None, body: Any = None) -> Any:
+        """POST /workspaces/{workspaceId}/library/starters/{collection}/{name} — Put a starter XO into this workspace registry, ready to install (X14)"""
+        return self.request("POST", "/workspaces/%s/library/starters/%s/%s" % (urllib.parse.quote(workspace_id, safe=""), urllib.parse.quote(collection, safe=""), urllib.parse.quote(name, safe="")), query, body)
+
     def list_workspaces_matching_runs(self, workspace_id: str, query: Optional[Mapping[str, Any]] = None) -> Any:
         """GET /workspaces/{workspaceId}/matching-runs — The workspace's shadow matching runs, newest first (G-8b)"""
         return self.request("GET", "/workspaces/%s/matching-runs" % (urllib.parse.quote(workspace_id, safe=""),), query)

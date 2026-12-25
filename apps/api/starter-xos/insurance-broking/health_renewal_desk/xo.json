@@ -1,0 +1,40 @@
+{
+  "name": "health_renewal_desk",
+  "version": "0.9.0",
+  "creatorDid": "did:xo:starter-xos",
+  "title": "Health renewal desk",
+  "domain": "insurance broking (India): health renewals",
+  "description": "Decides whether a health policy can be renewed without a break, whether its grace period has run out, and when a person must look",
+  "scope": ["individual and family-floater health renewals placed by a broker in India"],
+  "limitations": [
+    "drafted by XO from public rules; awaiting sign-off by a practising health insurance broker (IRDAI-licensed)",
+    "does not price a renewal or compare insurers",
+    "a renewal after the grace period is always for a person: it may mean a fresh proposal and new waiting periods",
+    "whether a claim during the grace period is paid depends on the policy wording: a person checks"
+  ],
+  "tags": ["starter", "insurance-broking", "health", "renewals"],
+  "review": {
+    "status": "awaiting professional sign-off",
+    "by": "a practising health insurance broker (IRDAI-licensed)"
+  },
+  "sources": [
+    {
+      "title": "IRDAI Master Circular on Health Insurance Business, IRDAI/HLT/CIR/PRO/84/5/2024 (29 May 2024)",
+      "url": "https://taxguru.in/corporate-law/master-circular-irdai-insurance-productsregulations-2024health-insurance.html"
+    },
+    {
+      "title": "IRDAI health department: waiting periods, renewal, portability and moratorium",
+      "url": "https://irdai.gov.in/health-dept"
+    },
+    {
+      "title": "IRDAI: KYC mandatory for all insurance policies from 1 January 2023 (as reported)",
+      "url": "https://www.businesstoday.in/amp/personal-finance/insurance/story/insurance-watchdog-irdai-makes-kyc-details-mandatory-while-purchasing-insurance-from-jan-1-358349-2022-12-30"
+    }
+  ],
+  "decision": "health_renewal",
+  "judgment": {
+    "id": "renewal_explainer",
+    "name": "Explain the renewal decision",
+    "description": "Write two or three sentences for the client or the desk: what was decided, how long is left in the grace period, and what is needed next"
+  }
+}

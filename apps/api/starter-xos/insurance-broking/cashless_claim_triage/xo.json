@@ -1,0 +1,40 @@
+{
+  "name": "cashless_claim_triage",
+  "version": "0.9.0",
+  "creatorDid": "did:xo:starter-xos",
+  "title": "Cashless claim triage",
+  "domain": "insurance broking (India): health claims",
+  "description": "Sorts a client's hospital admission into a cashless request, a reimbursement claim, or a case a person must look at, and says what the insurer must answer and by when",
+  "scope": ["hospital admissions under individual and family-floater health policies placed by a broker in India"],
+  "limitations": [
+    "drafted by XO from public rules; awaiting sign-off by a practising health insurance broker (IRDAI-licensed) with claims experience",
+    "never says a claim will be paid or refused: the insurer decides",
+    "waiting periods and sub-limits are read from the policy schedule the desk enters, not from the wording itself",
+    "an admission inside a waiting period always goes to a person"
+  ],
+  "tags": ["starter", "insurance-broking", "health", "claims"],
+  "review": {
+    "status": "awaiting professional sign-off",
+    "by": "a practising health insurance broker (IRDAI-licensed) with claims experience"
+  },
+  "sources": [
+    {
+      "title": "IRDAI Master Circular on Health Insurance Business, IRDAI/HLT/CIR/PRO/84/5/2024 (29 May 2024)",
+      "url": "https://taxguru.in/corporate-law/master-circular-irdai-insurance-productsregulations-2024health-insurance.html"
+    },
+    {
+      "title": "IRDAI health department: waiting periods, renewal, portability and moratorium",
+      "url": "https://irdai.gov.in/health-dept"
+    },
+    {
+      "title": "IRDAI: KYC mandatory for all insurance policies from 1 January 2023 (as reported)",
+      "url": "https://www.businesstoday.in/amp/personal-finance/insurance/story/insurance-watchdog-irdai-makes-kyc-details-mandatory-while-purchasing-insurance-from-jan-1-358349-2022-12-30"
+    }
+  ],
+  "decision": "cashless_triage",
+  "judgment": {
+    "id": "client_update",
+    "name": "Update the client",
+    "description": "Write a short message to the client or their family: what was filed, what the insurer must answer and by when, and what to send"
+  }
+}

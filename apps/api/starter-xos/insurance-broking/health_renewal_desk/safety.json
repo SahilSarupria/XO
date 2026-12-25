@@ -1,0 +1,25 @@
+{
+  "rules": [
+    {
+      "id": "S1",
+      "applies_to": "output",
+      "when": "outcome == 'not renewable'",
+      "action": "block",
+      "message": "the desk never declares a policy not renewable: claims in earlier years do not stop a renewal, and refusals for fraud or non-disclosure are the insurer's"
+    },
+    {
+      "id": "S2",
+      "applies_to": "output",
+      "when": "outcome == 'ready to renew' && kyc_done == false",
+      "action": "block",
+      "message": "no renewal before KYC is complete"
+    },
+    {
+      "id": "S3",
+      "applies_to": "output",
+      "when": "outcome == 'ready to renew' && grace_days_left <= 3",
+      "action": "warn",
+      "message": "three days or fewer left in the grace period: collect the premium today"
+    }
+  ]
+}

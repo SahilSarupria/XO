@@ -1,0 +1,204 @@
+{
+  "trees": [
+    {
+      "id": "brokerage_line",
+      "description": "Does this line of the insurer's brokerage statement agree with what the broker expected?",
+      "inputs": [
+        {
+          "name": "premium_excl_gst",
+          "type": "number",
+          "description": "the policy premium excluding GST, in rupees"
+        },
+        {
+          "name": "brokerage_rate_percent",
+          "type": "number",
+          "description": "the brokerage rate agreed with this insurer, in percent"
+        },
+        {
+          "name": "brokerage_paid",
+          "type": "number",
+          "description": "the brokerage on the statement line, excluding GST, in rupees"
+        },
+        {
+          "name": "gst_paid",
+          "type": "number",
+          "description": "the GST on that brokerage on the statement line, in rupees"
+        },
+        {
+          "name": "tds_deducted",
+          "type": "number",
+          "description": "the tax the insurer deducted on the line, in rupees"
+        },
+        {
+          "name": "net_received",
+          "type": "number",
+          "description": "the amount actually received for the line, in rupees"
+        },
+        {
+          "name": "broker_is_company",
+          "type": "boolean",
+          "description": "whether the broker is a domestic company (not an LLP or other firm)"
+        },
+        {
+          "name": "pan_on_record",
+          "type": "boolean",
+          "description": "whether the insurer holds the broker's PAN"
+        },
+        {
+          "name": "paid_earlier_this_year",
+          "type": "number",
+          "description": "brokerage this insurer already paid the broker this tax year (April to March), excluding GST, in rupees"
+        },
+        {
+          "name": "lower_deduction_certificate",
+          "type": "boolean",
+          "description": "whether the broker holds a lower-deduction certificate for this insurer"
+        }
+      ],
+      "start": "certificate",
+      "nodes": {
+        "certificate": {
+          "type": "branch",
+          "test": "lower_deduction_certificate == true",
+          "then": "person_certificate",
+          "else": "expect",
+          "rule": "K7 for a person"
+        },
+        "expect": {
+          "type": "compute",
+          "set": {
+            "expected_brokerage": "round(premium_excl_gst * brokerage_rate_percent / 100, 2)",
+            "expected_gst": "round(brokerage_paid * 18 / 100, 2)",
+            "tds_rate": "pan_on_record == false ? 20 : broker_is_company == true ? 10 : 2",
+            "year_total": "paid_earlier_this_year + brokerage_paid"
+          },
+          "next": "crossing",
+          "rule": "K1 agreed rate"
+        },
+        "crossing": {
+          "type": "branch",
+          "test": "paid_earlier_this_year <= 20000 && year_total > 20000",
+          "then": "person_threshold",
+          "else": "tds",
+          "rule": "K4 TDS threshold"
+        },
+        "tds": {
+          "type": "compute",
+          "set": {
+            "expected_tds": "year_total <= 20000 ? 0 : round(brokerage_paid * tds_rate / 100, 2)"
+          },
+          "next": "over",
+          "rule": "K3 TDS rate"
+        },
+        "over": {
+          "type": "branch",
+          "test": "brokerage_paid > expected_brokerage + 1",
+          "then": "person_over",
+          "else": "short",
+          "rule": "K7 for a person"
+        },
+        "short": {
+          "type": "branch",
+          "test": "brokerage_paid < expected_brokerage - 1",
+          "then": "brokerage_short",
+          "else": "gst",
+          "rule": "K6 tolerance"
+        },
+        "gst": {
+          "type": "branch",
+          "test": "abs(gst_paid - expected_gst) <= 1",
+          "then": "tds_check",
+          "else": "gst_mismatch",
+          "rule": "K2 GST on brokerage"
+        },
+        "tds_check": {
+          "type": "branch",
+          "test": "abs(tds_deducted - expected_tds) <= 1",
+          "then": "net",
+          "else": "tds_mismatch",
+          "rule": "K5 TDS before GST"
+        },
+        "net": {
+          "type": "branch",
+          "test": "abs(net_received - (brokerage_paid + gst_paid - tds_deducted)) <= 1",
+          "then": "matched",
+          "else": "net_mismatch",
+          "rule": "K6 tolerance"
+        },
+        "matched": {
+          "type": "leaf",
+          "output": {
+            "outcome": "matched",
+            "needs_person": false,
+            "difference": 0,
+            "reason": "brokerage, GST, TDS and the amount received all agree within ₹1"
+          }
+        },
+        "brokerage_short": {
+          "type": "leaf",
+          "output": {
+            "outcome": "brokerage short",
+            "needs_person": false,
+            "difference": "=round(expected_brokerage - brokerage_paid, 2)",
+            "expected": "=expected_brokerage",
+            "reason": "the brokerage is less than the agreed rate gives: chase the insurer"
+          }
+        },
+        "gst_mismatch": {
+          "type": "leaf",
+          "output": {
+            "outcome": "gst mismatch",
+            "needs_person": false,
+            "difference": "=round(expected_gst - gst_paid, 2)",
+            "expected": "=expected_gst",
+            "reason": "the GST is not 18% of the brokerage paid"
+          }
+        },
+        "tds_mismatch": {
+          "type": "leaf",
+          "output": {
+            "outcome": "tds mismatch",
+            "needs_person": false,
+            "difference": "=round(tds_deducted - expected_tds, 2)",
+            "expected": "=expected_tds",
+            "reason": "the tax deducted differs from the insurance-commission rate on the brokerage excluding GST"
+          }
+        },
+        "net_mismatch": {
+          "type": "leaf",
+          "output": {
+            "outcome": "amount received differs",
+            "needs_person": false,
+            "difference": "=round(brokerage_paid + gst_paid - tds_deducted - net_received, 2)",
+            "reason": "the amount received is not brokerage plus GST less TDS"
+          }
+        },
+        "person_over": {
+          "type": "leaf",
+          "output": {
+            "outcome": "needs a person",
+            "needs_person": true,
+            "difference": "=round(brokerage_paid - expected_brokerage, 2)",
+            "reason": "brokerage paid above the agreed rate: check before keeping it, it may be clawed back"
+          }
+        },
+        "person_threshold": {
+          "type": "leaf",
+          "output": {
+            "outcome": "needs a person",
+            "needs_person": true,
+            "reason": "this payment takes the year past ₹20,000: the insurer may deduct on the earlier payments too"
+          }
+        },
+        "person_certificate": {
+          "type": "leaf",
+          "output": {
+            "outcome": "needs a person",
+            "needs_person": true,
+            "reason": "a lower-deduction certificate sets the rate: check it against the certificate"
+          }
+        }
+      }
+    }
+  ]
+}

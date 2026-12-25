@@ -1,0 +1,58 @@
+{
+  "nodes": [
+    {
+      "id": "K1",
+      "label": "Cashless decision times",
+      "text": "An insurer decides a cashless request within one hour and the final authorisation at discharge within three hours of the hospital's request.",
+      "source": "https://taxguru.in/corporate-law/master-circular-irdai-insurance-productsregulations-2024health-insurance.html"
+    },
+    {
+      "id": "K2",
+      "label": "Network hospitals",
+      "text": "Cashless treatment is at the insurer's network hospitals; at other hospitals the client pays and claims reimbursement.",
+      "source": "https://irdai.gov.in/health-dept"
+    },
+    {
+      "id": "K3",
+      "label": "Initial waiting period",
+      "text": "Most policies have a 30-day initial waiting period for illness, which does not apply to accidents; the policy schedule says.",
+      "source": "https://irdai.gov.in/health-dept"
+    },
+    {
+      "id": "K4",
+      "label": "Pre-existing diseases",
+      "text": "A disclosed pre-existing disease has a waiting period of at most 36 months of continuous cover.",
+      "source": "https://irdai.gov.in/health-dept"
+    },
+    {
+      "id": "K5",
+      "label": "Moratorium",
+      "text": "After 60 continuous months of cover, including portability and migration, a claim cannot be contested for non-disclosure, only for proven fraud.",
+      "source": "https://taxguru.in/corporate-law/master-circular-irdai-insurance-productsregulations-2024health-insurance.html"
+    },
+    {
+      "id": "K6",
+      "label": "Sum insured",
+      "text": "An estimate above the sum insured left this year goes to a person to explain the shortfall and any top-up or restoration.",
+      "source": "broker practice (set by the desk)"
+    },
+    {
+      "id": "K7",
+      "label": "Policy in force",
+      "text": "An admission while the policy is not in force goes to a person.",
+      "source": "broker practice (set by the desk)"
+    }
+  ],
+  "edges": [
+    {
+      "from": "K4",
+      "to": "K5",
+      "relation": "ends_with"
+    },
+    {
+      "from": "K2",
+      "to": "K1",
+      "relation": "enables"
+    }
+  ]
+}

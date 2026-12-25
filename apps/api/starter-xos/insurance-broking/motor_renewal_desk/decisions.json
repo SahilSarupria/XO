@@ -1,0 +1,148 @@
+{
+  "trees": [
+    {
+      "id": "motor_renewal",
+      "description": "Is this motor policy ready for its renewal quote, and what No Claim Bonus carries over?",
+      "inputs": [
+        {
+          "name": "days_to_expiry",
+          "type": "number",
+          "description": "days until the policy expires (negative once it has)"
+        },
+        {
+          "name": "kyc_done",
+          "type": "boolean",
+          "description": "whether the policyholder's KYC is complete"
+        },
+        {
+          "name": "claims_this_year",
+          "type": "number",
+          "description": "claims made in the expiring policy year"
+        },
+        {
+          "name": "current_ncb_percent",
+          "type": "number",
+          "description": "No Claim Bonus on the expiring policy, in percent"
+        },
+        {
+          "name": "idv_change_percent",
+          "type": "number",
+          "description": "how far the renewal's insured declared value moves from last year's, in percent"
+        }
+      ],
+      "start": "kyc",
+      "nodes": {
+        "kyc": {
+          "type": "branch",
+          "test": "kyc_done == true",
+          "then": "due",
+          "else": "kyc_pending",
+          "rule": "K5 KYC first"
+        },
+        "due": {
+          "type": "branch",
+          "test": "days_to_expiry <= 45",
+          "then": "expired",
+          "else": "not_due",
+          "rule": "K1 renewal window"
+        },
+        "expired": {
+          "type": "branch",
+          "test": "days_to_expiry < 0",
+          "then": "ncb_window",
+          "else": "claims",
+          "rule": "K2 no grace period"
+        },
+        "ncb_window": {
+          "type": "branch",
+          "test": "days_to_expiry >= -90",
+          "then": "break_in",
+          "else": "break_in_lost",
+          "rule": "K3 No Claim Bonus window"
+        },
+        "claims": {
+          "type": "branch",
+          "test": "claims_this_year > 0",
+          "then": "reset",
+          "else": "idv",
+          "rule": "K4 a claim resets the bonus"
+        },
+        "idv": {
+          "type": "branch",
+          "test": "abs(idv_change_percent) <= 20",
+          "then": "slab",
+          "else": "person_idv",
+          "rule": "K7 insured value changes"
+        },
+        "slab": {
+          "type": "compute",
+          "set": {
+            "next_ncb": "current_ncb_percent >= 45 ? 50 : current_ncb_percent >= 35 ? 45 : current_ncb_percent >= 25 ? 35 : current_ncb_percent >= 20 ? 25 : 20"
+          },
+          "next": "ready",
+          "rule": "K6 bonus slabs"
+        },
+        "ready": {
+          "type": "leaf",
+          "output": {
+            "outcome": "ready to renew",
+            "needs_person": false,
+            "ncb_on_renewal": "=next_ncb",
+            "reason": "due, KYC complete, claim-free: quote with the next bonus slab"
+          }
+        },
+        "reset": {
+          "type": "leaf",
+          "output": {
+            "outcome": "ready to renew",
+            "needs_person": false,
+            "ncb_on_renewal": 0,
+            "reason": "due and KYC complete; a claim this year resets the bonus to 0%"
+          }
+        },
+        "not_due": {
+          "type": "leaf",
+          "output": {
+            "outcome": "not due yet",
+            "needs_person": false,
+            "reason": "more than 45 days to expiry"
+          }
+        },
+        "kyc_pending": {
+          "type": "leaf",
+          "output": {
+            "outcome": "not ready",
+            "needs_person": false,
+            "reason": "complete the policyholder's KYC first"
+          }
+        },
+        "person_idv": {
+          "type": "leaf",
+          "output": {
+            "outcome": "needs a person",
+            "needs_person": true,
+            "reason": "the insured value moves more than 20%: check before quoting"
+          }
+        },
+        "break_in": {
+          "type": "leaf",
+          "output": {
+            "outcome": "needs a person",
+            "needs_person": true,
+            "ncb_on_renewal": "=current_ncb_percent",
+            "reason": "expired: a break-in renewal needs an inspection; the bonus is kept if renewed within 90 days"
+          }
+        },
+        "break_in_lost": {
+          "type": "leaf",
+          "output": {
+            "outcome": "needs a person",
+            "needs_person": true,
+            "ncb_on_renewal": 0,
+            "reason": "expired over 90 days ago: a break-in renewal with an inspection, and the bonus is lost"
+          }
+        }
+      }
+    }
+  ]
+}

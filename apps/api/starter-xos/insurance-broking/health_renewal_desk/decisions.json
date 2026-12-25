@@ -1,0 +1,156 @@
+{
+  "trees": [
+    {
+      "id": "health_renewal",
+      "description": "Can this health policy be renewed without a break, and what does the desk do next?",
+      "inputs": [
+        {
+          "name": "days_to_due",
+          "type": "number",
+          "description": "days until the renewal premium is due (negative once it is past due)"
+        },
+        {
+          "name": "payment_mode",
+          "type": "string",
+          "enum": ["monthly", "quarterly", "half_yearly", "yearly"],
+          "description": "how often the premium is paid"
+        },
+        {
+          "name": "kyc_done",
+          "type": "boolean",
+          "description": "whether the policyholder's KYC is complete"
+        },
+        {
+          "name": "changes_requested",
+          "type": "boolean",
+          "description": "whether the client asks for a higher sum insured or a new member at renewal"
+        },
+        {
+          "name": "claim_in_grace_period",
+          "type": "boolean",
+          "description": "whether a claim arose after the due date and before renewal"
+        }
+      ],
+      "start": "kyc",
+      "nodes": {
+        "kyc": {
+          "type": "branch",
+          "test": "kyc_done == true",
+          "then": "grace",
+          "else": "kyc_pending",
+          "rule": "K5 KYC first"
+        },
+        "grace": {
+          "type": "compute",
+          "set": {
+            "grace_days": "payment_mode == 'monthly' ? 15 : 30"
+          },
+          "next": "due",
+          "rule": "K2 grace period"
+        },
+        "due": {
+          "type": "branch",
+          "test": "days_to_due <= 30",
+          "then": "past_due",
+          "else": "not_due",
+          "rule": "K1 renewal window"
+        },
+        "past_due": {
+          "type": "branch",
+          "test": "days_to_due < 0",
+          "then": "in_grace",
+          "else": "changes",
+          "rule": "K2 grace period"
+        },
+        "in_grace": {
+          "type": "branch",
+          "test": "days_to_due >= 0 - grace_days",
+          "then": "grace_claim",
+          "else": "lapsed",
+          "rule": "K2 grace period"
+        },
+        "grace_claim": {
+          "type": "branch",
+          "test": "claim_in_grace_period == true",
+          "then": "person_claim",
+          "else": "changes_late",
+          "rule": "K7 grace-period claims"
+        },
+        "changes": {
+          "type": "branch",
+          "test": "changes_requested == true",
+          "then": "person_changes",
+          "else": "ready",
+          "rule": "K6 changes at renewal"
+        },
+        "changes_late": {
+          "type": "branch",
+          "test": "changes_requested == true",
+          "then": "person_changes",
+          "else": "ready_grace",
+          "rule": "K6 changes at renewal"
+        },
+        "ready": {
+          "type": "leaf",
+          "output": {
+            "outcome": "ready to renew",
+            "needs_person": false,
+            "grace_days_left": "=grace_days",
+            "reason": "due and KYC complete: renew on the same terms; claims in earlier years do not stop a renewal"
+          }
+        },
+        "ready_grace": {
+          "type": "leaf",
+          "output": {
+            "outcome": "ready to renew",
+            "needs_person": false,
+            "grace_days_left": "=grace_days + days_to_due",
+            "reason": "past due but inside the grace period: renew now to keep the waiting periods already served"
+          }
+        },
+        "not_due": {
+          "type": "leaf",
+          "output": {
+            "outcome": "not due yet",
+            "needs_person": false,
+            "reason": "more than 30 days before the premium is due"
+          }
+        },
+        "kyc_pending": {
+          "type": "leaf",
+          "output": {
+            "outcome": "not ready",
+            "needs_person": false,
+            "reason": "complete the policyholder's KYC first"
+          }
+        },
+        "person_changes": {
+          "type": "leaf",
+          "output": {
+            "outcome": "needs a person",
+            "needs_person": true,
+            "reason": "a higher sum insured or a new member is underwritten again"
+          }
+        },
+        "person_claim": {
+          "type": "leaf",
+          "output": {
+            "outcome": "needs a person",
+            "needs_person": true,
+            "grace_days_left": "=grace_days + days_to_due",
+            "reason": "a claim arose in the grace period: check the policy wording before advising the client"
+          }
+        },
+        "lapsed": {
+          "type": "leaf",
+          "output": {
+            "outcome": "needs a person",
+            "needs_person": true,
+            "grace_days_left": 0,
+            "reason": "the grace period has ended: the policy has lapsed and continuity may be lost"
+          }
+        }
+      }
+    }
+  ]
+}

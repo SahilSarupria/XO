@@ -7,6 +7,7 @@ import type { Workspace } from '../platform/wire';
 import type { LibraryDetail, LibraryItem } from '../platform/wire-studio';
 import { Badge, Button, EmptyState, loadedValue, ProblemNotice, Skeleton, useLoad } from './primitives';
 import { useSession } from './session';
+import { StarterXos } from './StarterXos';
 import { SuiteOnYourModel } from './SuiteOnYourModel';
 
 const FILTERS = ['All', 'Installed', 'Made by me'] as const;
@@ -236,6 +237,7 @@ export function LibraryScreen(props: {
             : 'XOs appear here when they are published to this workspace, or when you build one from your own document with + Create XO.'}
         </EmptyState>
       ) : null}
+      {filter === 'All' ? <StarterXos workspace={props.workspace} query={query} onAdded={library.reload} /> : null}
       <p className="muted small">
         This library is this workspace&apos;s own registry: there is no public catalog, price or rating. A signature entry is shown as
         present, never as verified, because XO cannot check who signed a package. A benchmark score comes from runs the publisher recorded;

@@ -1,0 +1,148 @@
+{
+  "methodology": "Hand-written cases covering every outcome, both grace periods and their last day, and a missing fact; expected answers follow the knowledge as drafted, to be confirmed by the reviewing broker.",
+  "items": [
+    {
+      "id": "H1",
+      "category": "ready to renew",
+      "input": {
+        "days_to_due": 12,
+        "payment_mode": "yearly",
+        "kyc_done": true,
+        "changes_requested": false,
+        "claim_in_grace_period": false
+      },
+      "expected": "ready to renew"
+    },
+    {
+      "id": "H2",
+      "category": "ready to renew",
+      "input": {
+        "days_to_due": -9,
+        "payment_mode": "monthly",
+        "kyc_done": true,
+        "changes_requested": false,
+        "claim_in_grace_period": false
+      },
+      "expected": "ready to renew"
+    },
+    {
+      "id": "H3",
+      "category": "ready to renew",
+      "input": {
+        "days_to_due": -30,
+        "payment_mode": "quarterly",
+        "kyc_done": true,
+        "changes_requested": false,
+        "claim_in_grace_period": false
+      },
+      "expected": "ready to renew"
+    },
+    {
+      "id": "H4",
+      "category": "needs a person",
+      "input": {
+        "days_to_due": -16,
+        "payment_mode": "monthly",
+        "kyc_done": true,
+        "changes_requested": false,
+        "claim_in_grace_period": false
+      },
+      "expected": "needs a person"
+    },
+    {
+      "id": "H5",
+      "category": "needs a person",
+      "input": {
+        "days_to_due": -31,
+        "payment_mode": "yearly",
+        "kyc_done": true,
+        "changes_requested": false,
+        "claim_in_grace_period": false
+      },
+      "expected": "needs a person"
+    },
+    {
+      "id": "H6",
+      "category": "needs a person",
+      "input": {
+        "days_to_due": 20,
+        "payment_mode": "yearly",
+        "kyc_done": true,
+        "changes_requested": true,
+        "claim_in_grace_period": false
+      },
+      "expected": "needs a person"
+    },
+    {
+      "id": "H7",
+      "category": "needs a person",
+      "input": {
+        "days_to_due": -4,
+        "payment_mode": "half_yearly",
+        "kyc_done": true,
+        "changes_requested": false,
+        "claim_in_grace_period": true
+      },
+      "expected": "needs a person"
+    },
+    {
+      "id": "H8",
+      "category": "not due yet",
+      "input": {
+        "days_to_due": 55,
+        "payment_mode": "yearly",
+        "kyc_done": true,
+        "changes_requested": false,
+        "claim_in_grace_period": false
+      },
+      "expected": "not due yet"
+    },
+    {
+      "id": "H9",
+      "category": "not ready",
+      "input": {
+        "days_to_due": 7,
+        "payment_mode": "yearly",
+        "kyc_done": false,
+        "changes_requested": false,
+        "claim_in_grace_period": false
+      },
+      "expected": "not ready"
+    },
+    {
+      "id": "H10",
+      "category": "ready to renew",
+      "input": {
+        "days_to_due": -15,
+        "payment_mode": "monthly",
+        "kyc_done": true,
+        "changes_requested": false,
+        "claim_in_grace_period": false
+      },
+      "expected": "ready to renew"
+    },
+    {
+      "id": "H11",
+      "category": "missing information",
+      "input": {
+        "days_to_due": -5,
+        "kyc_done": true,
+        "changes_requested": false,
+        "claim_in_grace_period": false
+      },
+      "expected": "not decided"
+    },
+    {
+      "id": "H12",
+      "category": "needs a person",
+      "input": {
+        "days_to_due": -2,
+        "payment_mode": "yearly",
+        "kyc_done": true,
+        "changes_requested": true,
+        "claim_in_grace_period": false
+      },
+      "expected": "needs a person"
+    }
+  ]
+}

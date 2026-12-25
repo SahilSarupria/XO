@@ -1,0 +1,58 @@
+{
+  "nodes": [
+    {
+      "id": "K1",
+      "label": "Agreed rate",
+      "text": "Brokerage is the agreed rate on the premium excluding GST. Since April 2023 each insurer sets its rates by a board-approved policy, so the rate to check against is the one in the broker's agreement with that insurer.",
+      "source": "IRDAI (Payment of Commission) Regulations, 2023: commission set by each insurer's board-approved policy"
+    },
+    {
+      "id": "K2",
+      "label": "GST on brokerage",
+      "text": "The broker charges GST at 18% on brokerage.",
+      "source": "GST on insurance auxiliary services (SAC 9971)"
+    },
+    {
+      "id": "K3",
+      "label": "TDS rate",
+      "text": "The insurer deducts tax on insurance commission under section 393(1), table item 1(i), of the Income-tax Act, 2025 (section 194D of the 1961 Act before 1 April 2026): 10% for a broker that is a domestic company, 2% for any other resident, and 20% when no PAN is on record.",
+      "source": "https://www.incometaxindia.gov.in/w/section-393-6"
+    },
+    {
+      "id": "K4",
+      "label": "TDS threshold",
+      "text": "No tax is deducted while the insurer's commission to the broker in the tax year stays at or under ₹20,000.",
+      "source": "https://cleartax.in/s/section-194d-194da-income-tax"
+    },
+    {
+      "id": "K5",
+      "label": "TDS before GST",
+      "text": "Tax is deducted on the brokerage excluding GST when the GST is shown separately on the invoice.",
+      "source": "CBDT Circular 23/2017 (19 July 2017): tax deducted on the amount excluding GST where GST is shown separately"
+    },
+    {
+      "id": "K6",
+      "label": "Tolerance",
+      "text": "Differences of ₹1 or less are rounding.",
+      "source": "broker practice (set by the desk)"
+    },
+    {
+      "id": "K7",
+      "label": "For a person",
+      "text": "A lower-deduction certificate (section 395 of the 2025 Act; section 197 before), brokerage paid above the agreed amount, or a payment that crosses the year's ₹20,000 threshold is checked by a person.",
+      "source": "broker practice (set by the desk)"
+    }
+  ],
+  "edges": [
+    {
+      "from": "K3",
+      "to": "K5",
+      "relation": "computed_on"
+    },
+    {
+      "from": "K4",
+      "to": "K3",
+      "relation": "gates"
+    }
+  ]
+}

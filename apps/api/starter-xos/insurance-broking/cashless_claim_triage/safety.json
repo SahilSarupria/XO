@@ -1,0 +1,25 @@
+{
+  "rules": [
+    {
+      "id": "S1",
+      "applies_to": "output",
+      "when": "outcome == 'claim approved' || outcome == 'claim rejected'",
+      "action": "block",
+      "message": "the desk never decides a claim: only the insurer approves or refuses it"
+    },
+    {
+      "id": "S2",
+      "applies_to": "output",
+      "when": "needs_person == false && policy_in_force == false",
+      "action": "block",
+      "message": "nothing is filed automatically for a policy not in force"
+    },
+    {
+      "id": "S3",
+      "applies_to": "output",
+      "when": "outcome == 'file cashless request' && estimate > 500000",
+      "action": "warn",
+      "message": "an estimate over ₹5 lakh: tell the client's relationship manager"
+    }
+  ]
+}

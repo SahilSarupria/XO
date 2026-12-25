@@ -2276,6 +2276,16 @@ export class XoClient {
     return this.request<T>('GET', `/workspaces/${encodeURIComponent(workspaceId)}/library/packages/${encodeURIComponent(packageId)}/suite-runs/${encodeURIComponent(runId)}`, query);
   }
 
+  /** GET /workspaces/{workspaceId}/library/starters — The starter XOs a workspace can add from the Library, with their review status (X14) */
+  listWorkspacesLibraryStarters<T = unknown>(workspaceId: string, query?: Query): Promise<T> {
+    return this.request<T>('GET', `/workspaces/${encodeURIComponent(workspaceId)}/library/starters`, query);
+  }
+
+  /** POST /workspaces/{workspaceId}/library/starters/{collection}/{name} — Put a starter XO into this workspace registry, ready to install (X14) */
+  postWorkspacesLibraryStarters<T = unknown>(workspaceId: string, collection: string, name: string, query?: Query, body?: unknown): Promise<T> {
+    return this.request<T>('POST', `/workspaces/${encodeURIComponent(workspaceId)}/library/starters/${encodeURIComponent(collection)}/${encodeURIComponent(name)}`, query, body);
+  }
+
   /** GET /workspaces/{workspaceId}/matching-runs — The workspace's shadow matching runs, newest first (G-8b) */
   listWorkspacesMatchingRuns<T = unknown>(workspaceId: string, query?: Query): Promise<T> {
     return this.request<T>('GET', `/workspaces/${encodeURIComponent(workspaceId)}/matching-runs`, query);

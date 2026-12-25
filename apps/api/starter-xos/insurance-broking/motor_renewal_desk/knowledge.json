@@ -1,0 +1,58 @@
+{
+  "nodes": [
+    {
+      "id": "K1",
+      "label": "Renewal window",
+      "text": "The desk works a motor renewal in the 45 days before the policy expires.",
+      "source": "broker practice (set by the desk)"
+    },
+    {
+      "id": "K2",
+      "label": "No grace period",
+      "text": "A motor policy has no grace period: cover ends at expiry, and a renewal after expiry is a break-in renewal that needs a vehicle inspection and fresh underwriting.",
+      "source": "https://www.bajajgeneralinsurance.com/blog/motor-insurance-articles/break-in-period-in-car-insurance-policy.html"
+    },
+    {
+      "id": "K3",
+      "label": "No Claim Bonus window",
+      "text": "An earned No Claim Bonus is kept when the policy is renewed within 90 days of expiry; after 90 days it is lost.",
+      "source": "https://www.sbigeneral.in/blog/motor-insurance/motor-decoding-insurance/break-in-period-in-car-insurance-policy"
+    },
+    {
+      "id": "K4",
+      "label": "A claim resets the bonus",
+      "text": "A claim in the expiring policy year resets the No Claim Bonus to 0% on renewal.",
+      "source": "IRDAI motor tariff practice (insurers' terms)"
+    },
+    {
+      "id": "K5",
+      "label": "KYC first",
+      "text": "KYC must be complete before a policy is issued or renewed.",
+      "source": "https://www.businesstoday.in/amp/personal-finance/insurance/story/insurance-watchdog-irdai-makes-kyc-details-mandatory-while-purchasing-insurance-from-jan-1-358349-2022-12-30"
+    },
+    {
+      "id": "K6",
+      "label": "Bonus slabs",
+      "text": "Claim-free years earn 20%, 25%, 35%, 45%, then 50% at most, on the own-damage premium.",
+      "source": "IRDAI motor tariff practice (insurers' terms)"
+    },
+    {
+      "id": "K7",
+      "label": "Insured value changes",
+      "text": "An insured declared value that moves more than 20% from last year's is checked by a person before quoting.",
+      "source": "broker practice (set by the desk)"
+    }
+  ],
+  "edges": [
+    {
+      "from": "K2",
+      "to": "K3",
+      "relation": "bounded_by"
+    },
+    {
+      "from": "K4",
+      "to": "K6",
+      "relation": "overrides"
+    }
+  ]
+}

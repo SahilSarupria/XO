@@ -1,0 +1,41 @@
+{
+  "name": "kyc_proposal_check",
+  "version": "0.9.0",
+  "creatorDid": "did:xo:starter-xos",
+  "title": "KYC and proposal check",
+  "domain": "insurance broking (India): onboarding",
+  "description": "Checks a client's KYC and proposal before it goes to the insurer: identity and address verified, PAN where the law asks for it, names that agree, and the cases a person must clear",
+  "scope": ["new proposals and renewals placed by a broker in India, for life, health and general insurance"],
+  "limitations": [
+    "drafted by XO from public rules; awaiting sign-off by a practising insurance broker and their principal officer",
+    "does not verify documents itself: it relies on the checks the desk records",
+    "a politically exposed person or a sanctions match always goes to a person and is never passed automatically",
+    "the PAN rule covered is rule 114B for life premiums; other PAN rules are for the reviewing broker to add"
+  ],
+  "tags": ["starter", "insurance-broking", "kyc", "onboarding", "aml"],
+  "review": {
+    "status": "awaiting professional sign-off",
+    "by": "a practising insurance broker and their principal officer"
+  },
+  "sources": [
+    {
+      "title": "IRDAI: KYC mandatory for all insurance policies from 1 January 2023 (as reported)",
+      "url": "https://www.businesstoday.in/amp/personal-finance/insurance/story/insurance-watchdog-irdai-makes-kyc-details-mandatory-while-purchasing-insurance-from-jan-1-358349-2022-12-30"
+    },
+    {
+      "title": "Income-tax Rules, rule 114B: PAN (or Form 60) for life insurance premium of more than ₹50,000 in a financial year"
+    },
+    {
+      "title": "IRDAI Master Guidelines on Anti-Money Laundering / Counter Financing of Terrorism, 2022"
+    },
+    {
+      "title": "Central KYC Records Registry (CERSAI): the 14-digit KYC identifier"
+    }
+  ],
+  "decision": "kyc_check",
+  "judgment": {
+    "id": "document_request",
+    "name": "Ask for what is missing",
+    "description": "Write a short, polite message asking the client for exactly the documents or details still missing"
+  }
+}

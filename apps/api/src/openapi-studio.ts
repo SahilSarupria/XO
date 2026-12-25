@@ -540,6 +540,32 @@ export const studioPaths = {
       responses: { '200': ok('{ run }'), ...standard(['404', ok('Unknown package or run')]) },
     },
   },
+  '/workspaces/{workspaceId}/library/starters': {
+    get: {
+      summary: 'The starter XOs a workspace can add from the Library, with their review status (X14)',
+      description:
+        'Answers `{ collections: [{ id, title, description, starters: [{ id, collection, name, version, title, domain, description, scope, limitations, review: { status, by, signedOff }, sources: [{ title, url? }], checklist (what a reviewer checks), knowledge: { count }, decision: { id, description, inputs }, judgment?, benchmark: { cases, categories }, packageId, inRegistry, installedVersions, installed }] }], unavailable: [{ id, why }] }`. A starter is drafted from public rules and is not signed off until a practising professional signs it (`review.signedOff`); `unavailable` lists any starter folder that could not be read, and why.',
+      'x-xo-permission': 'read',
+      parameters: [WS],
+      responses: { '200': ok('{ collections, unavailable }'), ...standard() },
+    },
+  },
+  '/workspaces/{workspaceId}/library/starters/{collection}/{name}': {
+    post: {
+      summary: 'Put a starter XO into this workspace registry, ready to install (X14)',
+      description:
+        'Builds the starter into an ordinary `.xo` package (the same files always give the same package id) and publishes it under the instance trust policy and the workspace signing settings, keeping its archive for install. Install it with `POST /workspaces/{workspaceId}/library/installs`, where an author-and-reviewer policy applies as to any package. Answers 201 `{ package, starter, alreadyInRegistry: false, trust }`, or 200 with `alreadyInRegistry: true` when it is already there. Refused (412) when the workspace or the server takes only signed packages and the starter carries no signature yet. Audited as xo.published.',
+      'x-xo-permission': 'publish',
+      parameters: [WS, pathParam('collection'), pathParam('name')],
+      responses: {
+        '201': ok('{ package, starter, alreadyInRegistry, trust }'),
+        '200': ok('Already in the registry'),
+        '403': R_403,
+        '412': R_412,
+        ...standard(['404', ok('No such starter, or workspace not accessible')]),
+      },
+    },
+  },
   '/workspaces/{workspaceId}/library/installs': {
     get: {
       summary: 'Installed packages',

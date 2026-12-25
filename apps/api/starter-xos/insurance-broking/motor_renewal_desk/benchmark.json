@@ -1,0 +1,148 @@
+{
+  "methodology": "Hand-written cases covering every outcome, the edges of each window (0, 45, -90 days) and a missing fact; expected answers follow the knowledge as drafted, to be confirmed by the reviewing broker.",
+  "items": [
+    {
+      "id": "M1",
+      "category": "ready to renew",
+      "input": {
+        "days_to_expiry": 21,
+        "kyc_done": true,
+        "claims_this_year": 0,
+        "current_ncb_percent": 25,
+        "idv_change_percent": -8
+      },
+      "expected": "ready to renew"
+    },
+    {
+      "id": "M2",
+      "category": "ready to renew",
+      "input": {
+        "days_to_expiry": 5,
+        "kyc_done": true,
+        "claims_this_year": 1,
+        "current_ncb_percent": 35,
+        "idv_change_percent": -10
+      },
+      "expected": "ready to renew"
+    },
+    {
+      "id": "M3",
+      "category": "ready to renew",
+      "input": {
+        "days_to_expiry": 40,
+        "kyc_done": true,
+        "claims_this_year": 0,
+        "current_ncb_percent": 50,
+        "idv_change_percent": 0
+      },
+      "expected": "ready to renew"
+    },
+    {
+      "id": "M4",
+      "category": "not due yet",
+      "input": {
+        "days_to_expiry": 80,
+        "kyc_done": true,
+        "claims_this_year": 0,
+        "current_ncb_percent": 20,
+        "idv_change_percent": -5
+      },
+      "expected": "not due yet"
+    },
+    {
+      "id": "M5",
+      "category": "not ready",
+      "input": {
+        "days_to_expiry": 12,
+        "kyc_done": false,
+        "claims_this_year": 0,
+        "current_ncb_percent": 20,
+        "idv_change_percent": -5
+      },
+      "expected": "not ready"
+    },
+    {
+      "id": "M6",
+      "category": "needs a person",
+      "input": {
+        "days_to_expiry": -12,
+        "kyc_done": true,
+        "claims_this_year": 0,
+        "current_ncb_percent": 35,
+        "idv_change_percent": -6
+      },
+      "expected": "needs a person"
+    },
+    {
+      "id": "M7",
+      "category": "needs a person",
+      "input": {
+        "days_to_expiry": -120,
+        "kyc_done": true,
+        "claims_this_year": 0,
+        "current_ncb_percent": 45,
+        "idv_change_percent": -6
+      },
+      "expected": "needs a person"
+    },
+    {
+      "id": "M8",
+      "category": "needs a person",
+      "input": {
+        "days_to_expiry": 30,
+        "kyc_done": true,
+        "claims_this_year": 0,
+        "current_ncb_percent": 20,
+        "idv_change_percent": -27
+      },
+      "expected": "needs a person"
+    },
+    {
+      "id": "M9",
+      "category": "ready to renew",
+      "input": {
+        "days_to_expiry": 0,
+        "kyc_done": true,
+        "claims_this_year": 0,
+        "current_ncb_percent": 0,
+        "idv_change_percent": -12
+      },
+      "expected": "ready to renew"
+    },
+    {
+      "id": "M10",
+      "category": "missing information",
+      "input": {
+        "days_to_expiry": 14,
+        "kyc_done": true,
+        "current_ncb_percent": 20,
+        "idv_change_percent": -5
+      },
+      "expected": "not decided"
+    },
+    {
+      "id": "M11",
+      "category": "not ready",
+      "input": {
+        "days_to_expiry": -30,
+        "kyc_done": false,
+        "claims_this_year": 0,
+        "current_ncb_percent": 25,
+        "idv_change_percent": 0
+      },
+      "expected": "not ready"
+    },
+    {
+      "id": "M12",
+      "category": "needs a person",
+      "input": {
+        "days_to_expiry": -90,
+        "kyc_done": true,
+        "claims_this_year": 2,
+        "current_ncb_percent": 20,
+        "idv_change_percent": 0
+      },
+      "expected": "needs a person"
+    }
+  ]
+}

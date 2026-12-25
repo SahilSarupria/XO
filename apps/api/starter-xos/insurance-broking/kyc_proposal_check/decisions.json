@@ -1,0 +1,139 @@
+{
+  "trees": [
+    {
+      "id": "kyc_check",
+      "description": "Is this client's KYC and proposal ready to go to the insurer?",
+      "inputs": [
+        {
+          "name": "sanctions_match",
+          "type": "boolean",
+          "description": "whether the client's name matched a sanctions list in screening"
+        },
+        {
+          "name": "politically_exposed",
+          "type": "boolean",
+          "description": "whether the client is a politically exposed person, or a close relative or associate of one"
+        },
+        {
+          "name": "ckyc_record_found",
+          "type": "boolean",
+          "description": "whether the client's record was fetched from the Central KYC registry"
+        },
+        {
+          "name": "documents_verified",
+          "type": "boolean",
+          "description": "whether identity and address were verified from an officially valid document, with a photograph"
+        },
+        {
+          "name": "names_agree",
+          "type": "boolean",
+          "description": "whether the name on the proposal agrees with the KYC record"
+        },
+        {
+          "name": "product_line",
+          "type": "string",
+          "enum": ["life", "health", "general"],
+          "description": "the line of insurance"
+        },
+        {
+          "name": "premium_this_year",
+          "type": "number",
+          "description": "premium the client pays this insurer in the financial year, in rupees"
+        },
+        {
+          "name": "pan_or_form60",
+          "type": "boolean",
+          "description": "whether the client's PAN, or Form 60, is on file"
+        }
+      ],
+      "start": "sanctions",
+      "nodes": {
+        "sanctions": {
+          "type": "branch",
+          "test": "sanctions_match == true",
+          "then": "person_sanctions",
+          "else": "pep",
+          "rule": "K6 sanctions"
+        },
+        "pep": {
+          "type": "branch",
+          "test": "politically_exposed == true",
+          "then": "person_pep",
+          "else": "identity",
+          "rule": "K5 politically exposed persons"
+        },
+        "identity": {
+          "type": "branch",
+          "test": "ckyc_record_found == true || documents_verified == true",
+          "then": "names",
+          "else": "missing_identity",
+          "rule": "K2 central KYC"
+        },
+        "names": {
+          "type": "branch",
+          "test": "names_agree == true",
+          "then": "pan",
+          "else": "person_names",
+          "rule": "K7 names agree"
+        },
+        "pan": {
+          "type": "branch",
+          "test": "product_line == 'life' && premium_this_year > 50000 && pan_or_form60 == false",
+          "then": "missing_pan",
+          "else": "complete",
+          "rule": "K4 PAN for life premiums"
+        },
+        "complete": {
+          "type": "leaf",
+          "output": {
+            "outcome": "kyc complete",
+            "needs_person": false,
+            "reason": "identity and address verified, names agree, and PAN where the law asks for it"
+          }
+        },
+        "missing_identity": {
+          "type": "leaf",
+          "output": {
+            "outcome": "not ready",
+            "needs_person": false,
+            "missing": "identity and address documents, or a Central KYC identifier",
+            "reason": "no Central KYC record and no verified document"
+          }
+        },
+        "missing_pan": {
+          "type": "leaf",
+          "output": {
+            "outcome": "not ready",
+            "needs_person": false,
+            "missing": "PAN or Form 60",
+            "reason": "a life premium over ₹50,000 this year needs PAN or Form 60"
+          }
+        },
+        "person_names": {
+          "type": "leaf",
+          "output": {
+            "outcome": "needs a person",
+            "needs_person": true,
+            "reason": "the name on the proposal differs from the KYC record"
+          }
+        },
+        "person_pep": {
+          "type": "leaf",
+          "output": {
+            "outcome": "needs a person",
+            "needs_person": true,
+            "reason": "a politically exposed person: enhanced due diligence and senior management approval"
+          }
+        },
+        "person_sanctions": {
+          "type": "leaf",
+          "output": {
+            "outcome": "needs a person",
+            "needs_person": true,
+            "reason": "a sanctions match: stop and pass to the principal officer"
+          }
+        }
+      }
+    }
+  ]
+}

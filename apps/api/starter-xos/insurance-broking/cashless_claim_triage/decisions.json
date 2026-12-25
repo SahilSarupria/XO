@@ -1,0 +1,143 @@
+{
+  "trees": [
+    {
+      "id": "cashless_triage",
+      "description": "How should the desk file this hospital admission?",
+      "inputs": [
+        {
+          "name": "policy_in_force",
+          "type": "boolean",
+          "description": "whether the policy is in force on the admission date"
+        },
+        {
+          "name": "network_hospital",
+          "type": "boolean",
+          "description": "whether the hospital is in the insurer's network"
+        },
+        {
+          "name": "accident",
+          "type": "boolean",
+          "description": "whether the admission is for an accident"
+        },
+        {
+          "name": "months_of_cover",
+          "type": "number",
+          "description": "continuous months of cover up to admission, including portability and migration"
+        },
+        {
+          "name": "initial_waiting_days",
+          "type": "number",
+          "description": "the policy's initial waiting period for illness, in days (from the schedule)"
+        },
+        {
+          "name": "pre_existing_condition",
+          "type": "boolean",
+          "description": "whether the admission is for a disclosed pre-existing disease"
+        },
+        {
+          "name": "ped_waiting_months",
+          "type": "number",
+          "description": "the policy's waiting period for pre-existing diseases, in months (from the schedule)"
+        },
+        {
+          "name": "estimate",
+          "type": "number",
+          "description": "the hospital's cost estimate, in rupees"
+        },
+        {
+          "name": "sum_insured_left",
+          "type": "number",
+          "description": "sum insured left for this policy year, in rupees"
+        }
+      ],
+      "start": "in_force",
+      "nodes": {
+        "in_force": {
+          "type": "branch",
+          "test": "policy_in_force == true",
+          "then": "initial",
+          "else": "person_not_in_force",
+          "rule": "K7 policy in force"
+        },
+        "initial": {
+          "type": "branch",
+          "test": "accident == false && months_of_cover * 30 < initial_waiting_days",
+          "then": "person_waiting",
+          "else": "ped",
+          "rule": "K3 initial waiting period"
+        },
+        "ped": {
+          "type": "branch",
+          "test": "pre_existing_condition == true && months_of_cover < 60 && months_of_cover < min(ped_waiting_months, 36)",
+          "then": "person_ped",
+          "else": "cover",
+          "rule": "K4 pre-existing diseases"
+        },
+        "cover": {
+          "type": "branch",
+          "test": "estimate <= sum_insured_left",
+          "then": "route",
+          "else": "person_cover",
+          "rule": "K6 sum insured"
+        },
+        "route": {
+          "type": "branch",
+          "test": "network_hospital == true",
+          "then": "cashless",
+          "else": "reimburse",
+          "rule": "K2 network hospitals"
+        },
+        "cashless": {
+          "type": "leaf",
+          "output": {
+            "outcome": "file cashless request",
+            "needs_person": false,
+            "insurer_answers_within_hours": 1,
+            "reason": "network hospital, cover in force and enough sum insured: the hospital sends the pre-authorisation; the insurer answers within an hour"
+          }
+        },
+        "reimburse": {
+          "type": "leaf",
+          "output": {
+            "outcome": "file reimbursement claim",
+            "needs_person": false,
+            "reason": "not a network hospital: the client pays and the desk files the bills, discharge summary and reports for reimbursement"
+          }
+        },
+        "person_not_in_force": {
+          "type": "leaf",
+          "output": {
+            "outcome": "needs a person",
+            "needs_person": true,
+            "reason": "the policy is not in force on the admission date"
+          }
+        },
+        "person_waiting": {
+          "type": "leaf",
+          "output": {
+            "outcome": "needs a person",
+            "needs_person": true,
+            "reason": "an illness inside the initial waiting period"
+          }
+        },
+        "person_ped": {
+          "type": "leaf",
+          "output": {
+            "outcome": "needs a person",
+            "needs_person": true,
+            "reason": "a pre-existing disease inside its waiting period"
+          }
+        },
+        "person_cover": {
+          "type": "leaf",
+          "output": {
+            "outcome": "needs a person",
+            "needs_person": true,
+            "shortfall": "=estimate - sum_insured_left",
+            "reason": "the estimate is above the sum insured left: explain the shortfall and any top-up or restoration"
+          }
+        }
+      }
+    }
+  ]
+}

@@ -3837,3 +3837,29 @@ html[data-bottom-bar='on'] .cmdbar-kbd {
 .cs-money {
   margin-left: 1.75rem;
 }
+
+/* X14: ready-made XOs in the Library */
+.starters {
+  margin-block: var(--s-5) var(--s-4);
+}
+.starters-h {
+  font-size: var(--text-lg);
+  margin: 0 0 var(--s-1);
+}
+.starters-collection {
+  margin-top: var(--s-3);
+}
+.starters-collection-h {
+  font-size: var(--text-md);
+  margin: 0 0 var(--s-1);
+}
+.starter-card .k-disclosure {
+  margin-top: var(--s-2);
+}
+.starter-list {
+  margin: var(--s-1) 0;
+  padding-inline-start: 1.1rem;
+}
+.starter-list li + li {
+  margin-top: 0.2rem;
+}

@@ -1,0 +1,40 @@
+{
+  "name": "motor_renewal_desk",
+  "version": "0.9.0",
+  "creatorDid": "did:xo:starter-xos",
+  "title": "Motor renewal desk",
+  "domain": "insurance broking (India): motor renewals",
+  "description": "Decides whether a private car or two-wheeler policy is ready for its renewal quote, what No Claim Bonus carries over, and when a person must look",
+  "scope": ["private car and two-wheeler renewals placed by a broker in India"],
+  "limitations": [
+    "drafted by XO from public rules and insurers' published guidance; awaiting sign-off by a practising broker",
+    "does not price a renewal or compare insurers",
+    "treats any renewal after expiry as a break-in for a person (inspection), never as an automatic quote",
+    "the 90-day No Claim Bonus window and the slabs are the common practice; an insurer's own terms prevail"
+  ],
+  "tags": ["starter", "insurance-broking", "motor", "renewals"],
+  "review": {
+    "status": "awaiting professional sign-off",
+    "by": "a practising motor insurance broker (IRDAI-licensed)"
+  },
+  "sources": [
+    {
+      "title": "IRDAI: KYC mandatory for all insurance policies from 1 January 2023 (as reported)",
+      "url": "https://www.businesstoday.in/amp/personal-finance/insurance/story/insurance-watchdog-irdai-makes-kyc-details-mandatory-while-purchasing-insurance-from-jan-1-358349-2022-12-30"
+    },
+    {
+      "title": "No Claim Bonus retained when a motor policy is renewed within 90 days of expiry (insurer guidance)",
+      "url": "https://www.sbigeneral.in/blog/motor-insurance/motor-decoding-insurance/break-in-period-in-car-insurance-policy"
+    },
+    {
+      "title": "Break-in renewals need a vehicle inspection (insurer guidance)",
+      "url": "https://www.bajajgeneralinsurance.com/blog/motor-insurance-articles/break-in-period-in-car-insurance-policy.html"
+    }
+  ],
+  "decision": "motor_renewal",
+  "judgment": {
+    "id": "renewal_explainer",
+    "name": "Explain the renewal decision",
+    "description": "Write two or three sentences for the client or the desk: what was decided, the No Claim Bonus that carries over, and what is needed next"
+  }
+}

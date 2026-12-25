@@ -1,0 +1,169 @@
+{
+  "methodology": "Hand-written clients covering every outcome, the ₹50,000 PAN line, both KYC routes and a missing fact; expected answers follow the knowledge as drafted, to be confirmed by the reviewing broker and their principal officer.",
+  "items": [
+    {
+      "id": "Y1",
+      "category": "kyc complete",
+      "input": {
+        "sanctions_match": false,
+        "politically_exposed": false,
+        "ckyc_record_found": true,
+        "documents_verified": false,
+        "names_agree": true,
+        "product_line": "health",
+        "premium_this_year": 28000,
+        "pan_or_form60": true
+      },
+      "expected": "kyc complete"
+    },
+    {
+      "id": "Y2",
+      "category": "kyc complete",
+      "input": {
+        "sanctions_match": false,
+        "politically_exposed": false,
+        "ckyc_record_found": false,
+        "documents_verified": true,
+        "names_agree": true,
+        "product_line": "health",
+        "premium_this_year": 28000,
+        "pan_or_form60": true
+      },
+      "expected": "kyc complete"
+    },
+    {
+      "id": "Y3",
+      "category": "not ready",
+      "input": {
+        "sanctions_match": false,
+        "politically_exposed": false,
+        "ckyc_record_found": false,
+        "documents_verified": false,
+        "names_agree": true,
+        "product_line": "health",
+        "premium_this_year": 28000,
+        "pan_or_form60": true
+      },
+      "expected": "not ready"
+    },
+    {
+      "id": "Y4",
+      "category": "not ready",
+      "input": {
+        "sanctions_match": false,
+        "politically_exposed": false,
+        "ckyc_record_found": true,
+        "documents_verified": false,
+        "names_agree": true,
+        "product_line": "life",
+        "premium_this_year": 72000,
+        "pan_or_form60": false
+      },
+      "expected": "not ready"
+    },
+    {
+      "id": "Y5",
+      "category": "kyc complete",
+      "input": {
+        "sanctions_match": false,
+        "politically_exposed": false,
+        "ckyc_record_found": true,
+        "documents_verified": false,
+        "names_agree": true,
+        "product_line": "life",
+        "premium_this_year": 50000,
+        "pan_or_form60": false
+      },
+      "expected": "kyc complete"
+    },
+    {
+      "id": "Y6",
+      "category": "kyc complete",
+      "input": {
+        "sanctions_match": false,
+        "politically_exposed": false,
+        "ckyc_record_found": true,
+        "documents_verified": false,
+        "names_agree": true,
+        "product_line": "health",
+        "premium_this_year": 90000,
+        "pan_or_form60": false
+      },
+      "expected": "kyc complete"
+    },
+    {
+      "id": "Y7",
+      "category": "needs a person",
+      "input": {
+        "sanctions_match": false,
+        "politically_exposed": false,
+        "ckyc_record_found": true,
+        "documents_verified": false,
+        "names_agree": false,
+        "product_line": "health",
+        "premium_this_year": 28000,
+        "pan_or_form60": true
+      },
+      "expected": "needs a person"
+    },
+    {
+      "id": "Y8",
+      "category": "needs a person",
+      "input": {
+        "sanctions_match": false,
+        "politically_exposed": true,
+        "ckyc_record_found": true,
+        "documents_verified": false,
+        "names_agree": true,
+        "product_line": "health",
+        "premium_this_year": 28000,
+        "pan_or_form60": true
+      },
+      "expected": "needs a person"
+    },
+    {
+      "id": "Y9",
+      "category": "needs a person",
+      "input": {
+        "sanctions_match": true,
+        "politically_exposed": true,
+        "ckyc_record_found": true,
+        "documents_verified": false,
+        "names_agree": true,
+        "product_line": "health",
+        "premium_this_year": 28000,
+        "pan_or_form60": true
+      },
+      "expected": "needs a person"
+    },
+    {
+      "id": "Y10",
+      "category": "kyc complete",
+      "input": {
+        "sanctions_match": false,
+        "politically_exposed": false,
+        "ckyc_record_found": true,
+        "documents_verified": false,
+        "names_agree": true,
+        "product_line": "life",
+        "premium_this_year": 120000,
+        "pan_or_form60": true
+      },
+      "expected": "kyc complete"
+    },
+    {
+      "id": "Y11",
+      "category": "missing information",
+      "input": {
+        "sanctions_match": false,
+        "politically_exposed": false,
+        "ckyc_record_found": true,
+        "documents_verified": false,
+        "product_line": "health",
+        "premium_this_year": 28000,
+        "pan_or_form60": true
+      },
+      "expected": "not decided"
+    }
+  ]
+}

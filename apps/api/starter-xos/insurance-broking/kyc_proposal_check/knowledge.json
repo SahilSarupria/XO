@@ -1,0 +1,58 @@
+{
+  "nodes": [
+    {
+      "id": "K1",
+      "label": "KYC for every policy",
+      "text": "KYC is mandatory for every new life, health and general insurance policy from 1 January 2023, and at renewal where it was not done before.",
+      "source": "https://www.businesstoday.in/amp/personal-finance/insurance/story/insurance-watchdog-irdai-makes-kyc-details-mandatory-while-purchasing-insurance-from-jan-1-358349-2022-12-30"
+    },
+    {
+      "id": "K2",
+      "label": "Central KYC",
+      "text": "A client already in the Central KYC registry has a 14-digit KYC identifier; with it, the record is fetched instead of collecting documents again.",
+      "source": "Central KYC Records Registry (CERSAI): the 14-digit KYC identifier"
+    },
+    {
+      "id": "K3",
+      "label": "Documents",
+      "text": "Without a Central KYC record, the client's identity and address are verified from an officially valid document, and a recent photograph is taken.",
+      "source": "IRDAI Master Guidelines on Anti-Money Laundering / Counter Financing of Terrorism, 2022"
+    },
+    {
+      "id": "K4",
+      "label": "PAN for life premiums",
+      "text": "A life insurance premium of more than ₹50,000 in a financial year needs the payer's PAN, or Form 60 if they have none.",
+      "source": "Income-tax Rules, rule 114B: PAN (or Form 60) for life insurance premium of more than ₹50,000 in a financial year"
+    },
+    {
+      "id": "K5",
+      "label": "Politically exposed persons",
+      "text": "A politically exposed person, or a close relative or associate of one, needs enhanced due diligence and senior management approval.",
+      "source": "IRDAI Master Guidelines on Anti-Money Laundering / Counter Financing of Terrorism, 2022"
+    },
+    {
+      "id": "K6",
+      "label": "Sanctions",
+      "text": "A name that matches a sanctions list is never passed: the principal officer handles it.",
+      "source": "IRDAI Master Guidelines on Anti-Money Laundering / Counter Financing of Terrorism, 2022"
+    },
+    {
+      "id": "K7",
+      "label": "Names agree",
+      "text": "The name on the proposal must agree with the KYC record; a difference is cleared by a person before the proposal goes to the insurer.",
+      "source": "broker practice (set by the desk)"
+    }
+  ],
+  "edges": [
+    {
+      "from": "K2",
+      "to": "K3",
+      "relation": "replaces"
+    },
+    {
+      "from": "K5",
+      "to": "K6",
+      "relation": "escalates_with"
+    }
+  ]
+}

@@ -1,0 +1,25 @@
+{
+  "rules": [
+    {
+      "id": "S1",
+      "applies_to": "output",
+      "when": "outcome == 'kyc complete' && sanctions_match == true",
+      "action": "block",
+      "message": "a sanctions match is never passed"
+    },
+    {
+      "id": "S2",
+      "applies_to": "output",
+      "when": "outcome == 'kyc complete' && politically_exposed == true",
+      "action": "block",
+      "message": "a politically exposed person is never passed without senior management approval"
+    },
+    {
+      "id": "S3",
+      "applies_to": "output",
+      "when": "outcome == 'kyc complete' && ckyc_record_found == false && documents_verified == false",
+      "action": "block",
+      "message": "no proposal goes to the insurer without verified KYC"
+    }
+  ]
+}

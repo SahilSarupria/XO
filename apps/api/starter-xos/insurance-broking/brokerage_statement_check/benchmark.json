@@ -1,0 +1,242 @@
+{
+  "methodology": "Hand-written lines covering every outcome, the ₹1 tolerance, each TDS rate, the year's threshold and a missing fact; expected answers follow the knowledge as drafted, to be confirmed by the reviewing broker and their accountant.",
+  "items": [
+    {
+      "id": "B1",
+      "category": "matched",
+      "input": {
+        "premium_excl_gst": 84000,
+        "brokerage_rate_percent": 12.5,
+        "brokerage_paid": 10500,
+        "gst_paid": 1890,
+        "tds_deducted": 1050,
+        "net_received": 11340,
+        "broker_is_company": true,
+        "pan_on_record": true,
+        "paid_earlier_this_year": 30000,
+        "lower_deduction_certificate": false
+      },
+      "expected": "matched"
+    },
+    {
+      "id": "B2",
+      "category": "matched",
+      "input": {
+        "premium_excl_gst": 84000,
+        "brokerage_rate_percent": 12.5,
+        "brokerage_paid": 10500.6,
+        "gst_paid": 1890.11,
+        "tds_deducted": 1050.06,
+        "net_received": 11340.65,
+        "broker_is_company": true,
+        "pan_on_record": true,
+        "paid_earlier_this_year": 30000,
+        "lower_deduction_certificate": false
+      },
+      "expected": "matched"
+    },
+    {
+      "id": "B3",
+      "category": "brokerage short",
+      "input": {
+        "premium_excl_gst": 84000,
+        "brokerage_rate_percent": 12.5,
+        "brokerage_paid": 9000,
+        "gst_paid": 1620,
+        "tds_deducted": 900,
+        "net_received": 9720,
+        "broker_is_company": true,
+        "pan_on_record": true,
+        "paid_earlier_this_year": 30000,
+        "lower_deduction_certificate": false
+      },
+      "expected": "brokerage short"
+    },
+    {
+      "id": "B4",
+      "category": "tds mismatch",
+      "input": {
+        "premium_excl_gst": 84000,
+        "brokerage_rate_percent": 12.5,
+        "brokerage_paid": 10500,
+        "gst_paid": 1890,
+        "tds_deducted": 525,
+        "net_received": 11865,
+        "broker_is_company": true,
+        "pan_on_record": true,
+        "paid_earlier_this_year": 30000,
+        "lower_deduction_certificate": false
+      },
+      "expected": "tds mismatch"
+    },
+    {
+      "id": "B5",
+      "category": "matched",
+      "input": {
+        "premium_excl_gst": 84000,
+        "brokerage_rate_percent": 12.5,
+        "brokerage_paid": 10500,
+        "gst_paid": 1890,
+        "tds_deducted": 210,
+        "net_received": 12180,
+        "broker_is_company": false,
+        "pan_on_record": true,
+        "paid_earlier_this_year": 30000,
+        "lower_deduction_certificate": false
+      },
+      "expected": "matched"
+    },
+    {
+      "id": "B6",
+      "category": "tds mismatch",
+      "input": {
+        "premium_excl_gst": 84000,
+        "brokerage_rate_percent": 12.5,
+        "brokerage_paid": 10500,
+        "gst_paid": 1890,
+        "tds_deducted": 525,
+        "net_received": 11865,
+        "broker_is_company": false,
+        "pan_on_record": true,
+        "paid_earlier_this_year": 30000,
+        "lower_deduction_certificate": false
+      },
+      "expected": "tds mismatch"
+    },
+    {
+      "id": "B7",
+      "category": "matched",
+      "input": {
+        "premium_excl_gst": 84000,
+        "brokerage_rate_percent": 12.5,
+        "brokerage_paid": 10500,
+        "gst_paid": 1890,
+        "tds_deducted": 2100,
+        "net_received": 10290,
+        "broker_is_company": true,
+        "pan_on_record": false,
+        "paid_earlier_this_year": 30000,
+        "lower_deduction_certificate": false
+      },
+      "expected": "matched"
+    },
+    {
+      "id": "B8",
+      "category": "gst mismatch",
+      "input": {
+        "premium_excl_gst": 84000,
+        "brokerage_rate_percent": 12.5,
+        "brokerage_paid": 10500,
+        "gst_paid": 1575,
+        "tds_deducted": 1050,
+        "net_received": 11025,
+        "broker_is_company": true,
+        "pan_on_record": true,
+        "paid_earlier_this_year": 30000,
+        "lower_deduction_certificate": false
+      },
+      "expected": "gst mismatch"
+    },
+    {
+      "id": "B9",
+      "category": "amount received differs",
+      "input": {
+        "premium_excl_gst": 84000,
+        "brokerage_rate_percent": 12.5,
+        "brokerage_paid": 10500,
+        "gst_paid": 1890,
+        "tds_deducted": 1050,
+        "net_received": 11000,
+        "broker_is_company": true,
+        "pan_on_record": true,
+        "paid_earlier_this_year": 30000,
+        "lower_deduction_certificate": false
+      },
+      "expected": "amount received differs"
+    },
+    {
+      "id": "B10",
+      "category": "matched",
+      "input": {
+        "premium_excl_gst": 84000,
+        "brokerage_rate_percent": 12.5,
+        "brokerage_paid": 10500,
+        "gst_paid": 1890,
+        "tds_deducted": 0,
+        "net_received": 12390,
+        "broker_is_company": true,
+        "pan_on_record": true,
+        "paid_earlier_this_year": 4000,
+        "lower_deduction_certificate": false
+      },
+      "expected": "matched"
+    },
+    {
+      "id": "B11",
+      "category": "needs a person",
+      "input": {
+        "premium_excl_gst": 84000,
+        "brokerage_rate_percent": 12.5,
+        "brokerage_paid": 10500,
+        "gst_paid": 1890,
+        "tds_deducted": 1050,
+        "net_received": 11340,
+        "broker_is_company": true,
+        "pan_on_record": true,
+        "paid_earlier_this_year": 15000,
+        "lower_deduction_certificate": false
+      },
+      "expected": "needs a person"
+    },
+    {
+      "id": "B12",
+      "category": "needs a person",
+      "input": {
+        "premium_excl_gst": 84000,
+        "brokerage_rate_percent": 12.5,
+        "brokerage_paid": 12000,
+        "gst_paid": 2160,
+        "tds_deducted": 1200,
+        "net_received": 12960,
+        "broker_is_company": true,
+        "pan_on_record": true,
+        "paid_earlier_this_year": 30000,
+        "lower_deduction_certificate": false
+      },
+      "expected": "needs a person"
+    },
+    {
+      "id": "B13",
+      "category": "needs a person",
+      "input": {
+        "premium_excl_gst": 84000,
+        "brokerage_rate_percent": 12.5,
+        "brokerage_paid": 10500,
+        "gst_paid": 1890,
+        "tds_deducted": 1050,
+        "net_received": 11340,
+        "broker_is_company": true,
+        "pan_on_record": true,
+        "paid_earlier_this_year": 30000,
+        "lower_deduction_certificate": true
+      },
+      "expected": "needs a person"
+    },
+    {
+      "id": "B14",
+      "category": "missing information",
+      "input": {
+        "premium_excl_gst": 84000,
+        "brokerage_rate_percent": 12.5,
+        "brokerage_paid": 10500,
+        "tds_deducted": 1050,
+        "net_received": 11340,
+        "broker_is_company": true,
+        "pan_on_record": true,
+        "paid_earlier_this_year": 30000,
+        "lower_deduction_certificate": false
+      },
+      "expected": "not decided"
+    }
+  ]
+}

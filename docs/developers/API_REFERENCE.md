@@ -6,7 +6,7 @@ Every path is under `/v1` and takes an API key as a bearer token (`Authorization
 `{ "error": { "code", "message" } }` with its HTTP status. The machine-readable document is `GET /openapi.json`; the clients in
 `sdks/` have one method per operation, named as in the tables (TypeScript, then Python).
 
-620 operations in 111 areas.
+622 operations in 111 areas.
 
 ## agent
 
@@ -638,6 +638,8 @@ Every path is under `/v1` and takes an API key as a bearer token (`Authorization
 | `GET /workspaces/{workspaceId}/library/packages/{packageId}/suite-runs` | This XO’s test suite runs on this workspace’s model, newest first, without the answers (X3) | `listWorkspacesLibraryPackagesSuiteRuns` / `list_workspaces_library_packages_suite_runs` |
 | `POST /workspaces/{workspaceId}/library/packages/{packageId}/suite-runs` | Run this XO’s own test suite on the workspace’s model, with the XO and without it, before installing it (X3) | `postWorkspacesLibraryPackagesSuiteRuns` / `post_workspaces_library_packages_suite_runs` |
 | `GET /workspaces/{workspaceId}/library/packages/{packageId}/suite-runs/{runId}` | One test suite run: every task, both answers and whether each was right, the scores, and what a rerun reproduced (X3) | `getWorkspacesLibraryPackagesSuiteRuns` / `get_workspaces_library_packages_suite_runs` |
+| `GET /workspaces/{workspaceId}/library/starters` | The starter XOs a workspace can add from the Library, with their review status (X14) | `listWorkspacesLibraryStarters` / `list_workspaces_library_starters` |
+| `POST /workspaces/{workspaceId}/library/starters/{collection}/{name}` | Put a starter XO into this workspace registry, ready to install (X14) | `postWorkspacesLibraryStarters` / `post_workspaces_library_starters` |
 
 ## matching-runs
 

@@ -1,0 +1,25 @@
+{
+  "rules": [
+    {
+      "id": "S1",
+      "applies_to": "output",
+      "when": "outcome == 'ready to renew' && days_to_expiry < 0",
+      "action": "block",
+      "message": "an expired motor policy is never quoted automatically: it is a break-in renewal"
+    },
+    {
+      "id": "S2",
+      "applies_to": "output",
+      "when": "outcome == 'ready to renew' && kyc_done == false",
+      "action": "block",
+      "message": "no renewal is quoted before KYC is complete"
+    },
+    {
+      "id": "S3",
+      "applies_to": "output",
+      "when": "outcome == 'ready to renew' && claims_this_year > 0 && ncb_on_renewal > 0",
+      "action": "block",
+      "message": "a claim this year leaves no No Claim Bonus to carry over"
+    }
+  ]
+}

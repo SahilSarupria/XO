@@ -32,6 +32,25 @@ It fits a goal containing "brokerage" and "reconcile", for example "create a bro
 - Reply phrases are in English and Hinglish: "payment kar diya", "ho jayega", "bhej dijiye".
 - The broker adds contacts per insurer.
 
+## Starter XOs (X14)
+
+Five ready-made XOs in `apps/api/starter-xos/insurance-broking/`, offered in the Library under "Ready-made XOs". Each is a data
+folder a broker can read and correct, with its sources, a decision run by XO's evaluator, safety rules, worked examples, 11 to 14
+benchmark cases and a reviewer's checklist (`REVIEW.md`).
+
+| Starter                   | Decides                                                                                                   | Goes to a person when                                                                                    |
+| ------------------------- | --------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
+| Motor renewal desk        | ready to renew, the No Claim Bonus that carries over                                                      | expired (break-in, inspection), insured value moves over 20%                                             |
+| Health renewal desk       | renew without a break, grace days left (15 monthly, 30 otherwise)                                         | grace period over, a claim in the grace period, sum insured or members change                            |
+| Brokerage statement check | brokerage, 18% GST, TDS (10% company, 2% others, 20% without PAN) and the amount received agree within ₹1 | lower-deduction certificate, paid above the agreed rate, the payment that crosses ₹20,000 in the year    |
+| Cashless claim triage     | file cashless (answer within an hour) or reimbursement                                                    | policy not in force, initial or pre-existing-disease waiting period, estimate above the sum insured left |
+| KYC and proposal check    | KYC complete, or what is missing (documents, PAN or Form 60 for life premiums over ₹50,000)               | politically exposed person, sanctions match, names differ                                                |
+
+**All five await a practising broker's sign-off.** To sign one off: correct its folder, set its version to 1.0.0, then
+`node --import tsx apps/api/scripts/starter-xos.ts check`, and
+`node --import tsx apps/api/scripts/starter-xos.ts sign insurance-broking/<name> --did <your DID> --role reviewer --key <private.pem> --pub <public.pem>`.
+Register the same public key in the workspace (Settings → Trust and signing).
+
 ## Still to add, with the pilot
 
 - Premium collected from clients (client to broker), as a second pattern.

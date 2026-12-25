@@ -1,0 +1,46 @@
+{
+  "name": "brokerage_statement_check",
+  "version": "0.9.0",
+  "creatorDid": "did:xo:starter-xos",
+  "title": "Brokerage statement check",
+  "domain": "insurance broking (India): brokerage receivables",
+  "description": "Checks one line of an insurer's brokerage statement: the brokerage against the agreed rate, the GST on it, the tax deducted at source, and the amount actually received",
+  "scope": ["brokerage paid by insurers to an Indian insurance broker"],
+  "limitations": [
+    "drafted by XO from public rules; awaiting sign-off by a practising insurance broker and their chartered accountant",
+    "does not post to the broker's books",
+    "the TDS rates and threshold are those in force for tax year 2026-27 (unchanged from 1 April 2025) and change with each Finance Act",
+    "a lower-deduction certificate, or a payment that crosses the year's threshold, always goes to a person"
+  ],
+  "tags": ["starter", "insurance-broking", "brokerage", "reconciliation", "tds"],
+  "review": {
+    "status": "awaiting professional sign-off",
+    "by": "a practising insurance broker and their chartered accountant"
+  },
+  "sources": [
+    {
+      "title": "Income-tax Act, 2025, section 393 (tax deducted at source), table item 1(i): insurance commission, from 1 April 2026",
+      "url": "https://www.incometaxindia.gov.in/w/section-393-6"
+    },
+    {
+      "title": "Section 194D of the Income-tax Act, 1961 maps to section 393(1), table item 1(i), of the Income-tax Act, 2025",
+      "url": "https://blog.tdsman.com/2026/04/tds-on-insurance-commission-or-brokerage-section-3931-section-194d/"
+    },
+    {
+      "title": "Section 194D: 2% for non-company residents and a ₹20,000 threshold from 1 April 2025; 10% for domestic companies; 20% without PAN",
+      "url": "https://cleartax.in/s/section-194d-194da-income-tax"
+    },
+    {
+      "title": "CBDT Circular 23/2017 (19 July 2017): tax deducted on the amount excluding GST where GST is shown separately"
+    },
+    {
+      "title": "IRDAI (Payment of Commission) Regulations, 2023: commission set by each insurer's board-approved policy"
+    }
+  ],
+  "decision": "brokerage_line",
+  "judgment": {
+    "id": "chaser_note",
+    "name": "Write the insurer chaser",
+    "description": "Write a short note to the insurer's accounts team listing what differs on this statement line and what the desk expected"
+  }
+}
