@@ -2,6 +2,7 @@
  * Phases 2.1–2.4 — workflow extensions in Studio: set one up from a goal, see each one's dashboard, what waits for a person, the
  * follow-ups and what XO suggests. Everything shown comes from the API; nothing here knows any industry.
  */
+import type { WorkspaceRole } from '../platform/wire';
 import { useEffect, useState } from 'react';
 import type { ApiProblem } from '../platform/client';
 import type {
@@ -37,6 +38,8 @@ const show = (v: unknown, type: string, currency: string): string =>
 export function ExtensionsPanel(props: {
   workspaceId: string;
   canManage: boolean;
+  /** The caller's role, so actions a role does not include are shown as unavailable with why. */
+  role?: WorkspaceRole | undefined;
   /** The workflow whose page is open, when the screen around it keeps that (it steps aside while one is open). */
   openId?: string | undefined;
   onOpenId?: (id: string | undefined) => void;
@@ -91,6 +94,7 @@ export function ExtensionsPanel(props: {
         workspaceId={props.workspaceId}
         extension={current}
         canManage={props.canManage}
+        role={props.role}
         run={run(current)}
         onBack={() => setOpen(undefined)}
         onChanged={list.reload}

@@ -4304,6 +4304,90 @@ export const openApiDocument = {
         responses: { '200': { description: '{ from, to, criteria, summary }' } },
       },
     },
+    '/workspaces/{workspaceId}/ledgers/{ledgerId}/pilot': {
+      get: {
+        summary: 'A ledger’s pilot: the team’s baseline from before XO and what people recorded during the pilot (E4; read role)',
+        'x-xo-permission': 'read',
+        description:
+          'Answers `{ baseline (the latest) | null, baselines (every version, with by and at), entries, reports, satisfaction: { answers, mean, mine, each? } }`. Each satisfaction answer is shown only to a manager; everyone sees the count, the mean and their own.',
+        parameters: [
+          { name: 'workspaceId', in: 'path', required: true, schema: { type: 'string' } },
+          { name: 'ledgerId', in: 'path', required: true, schema: { type: 'string' } },
+        ],
+        responses: { '200': { description: 'The pilot record' }, '404': { description: 'No such ledger' } },
+      },
+    },
+    '/workspaces/{workspaceId}/ledgers/{ledgerId}/pilot/baseline': {
+      put: {
+        summary: 'Set the team’s baseline from before XO: a new version, the latest applies (E4; manage role)',
+        'x-xo-permission': 'manage',
+        description:
+          'Body `{ from, to, source, monthEndHours, daysToClose, errorsCaught, errorsMade, unexplainedBalance?, dsoDays?, hourlyCost? }`: the period the numbers come from, how they were measured, the hours a month-end took, calendar days from a month’s end to its close, differences the team found and mistakes it made in a month, and optionally the unexplained balance, days sales outstanding and the cost of an hour of the team’s time. Answers the record. Audited as ledger.pilot_baseline_set.',
+        parameters: [
+          { name: 'workspaceId', in: 'path', required: true, schema: { type: 'string' } },
+          { name: 'ledgerId', in: 'path', required: true, schema: { type: 'string' } },
+        ],
+        responses: { '200': { description: 'The record' }, '400': { description: 'A value missing or out of range' } },
+      },
+    },
+    '/workspaces/{workspaceId}/ledgers/{ledgerId}/pilot/entries': {
+      post: {
+        summary: 'Record a pilot measure only people can give (E4; author role)',
+        'x-xo-permission': 'author',
+        description:
+          'Body, by `kind`: `time` `{ period: YYYY-MM, hours, note? }` (hours the team spent on that month; several entries for a month add up); `month_closed` `{ period, closedOn }`; `running_cost` `{ period, amount, note? }`; `evaluation` `{ measure: field_accuracy, period, checked, right, missesReported }` or `{ measure: false_matches, period, matches, falseMatches }` (the labelled month); `core_check` `{ commit, passed, note? }` (the release check that the engine carries nothing made for this customer). Answers 201 `{ entry, pilot }`. Audited as ledger.pilot_recorded.',
+        parameters: [
+          { name: 'workspaceId', in: 'path', required: true, schema: { type: 'string' } },
+          { name: 'ledgerId', in: 'path', required: true, schema: { type: 'string' } },
+        ],
+        responses: { '201': { description: '{ entry, pilot }' }, '400': { description: 'A value missing or out of range' } },
+      },
+    },
+    '/workspaces/{workspaceId}/ledgers/{ledgerId}/pilot/satisfaction': {
+      post: {
+        summary: 'Answer the pilot survey: the caller’s own score, 1 to 5; a later answer replaces it (E4; read role)',
+        'x-xo-permission': 'read',
+        description:
+          'Body `{ score: 1..5, comment? }`. Answers the record. Audited as ledger.pilot_answered (no score or comment in the log).',
+        parameters: [
+          { name: 'workspaceId', in: 'path', required: true, schema: { type: 'string' } },
+          { name: 'ledgerId', in: 'path', required: true, schema: { type: 'string' } },
+        ],
+        responses: { '200': { description: 'The record' }, '400': { description: 'Not a whole number from 1 to 5' } },
+      },
+    },
+    '/workspaces/{workspaceId}/ledgers/{ledgerId}/pilot/report': {
+      get: {
+        summary:
+          'The pilot report: the outcome against the team’s baseline, every success criterion, and the exit it points to (E4; read role)',
+        'x-xo-permission': 'read',
+        description:
+          'Query `from`, `asOf` (default the 28 days to today), `dsoLedgerId?` (the ledger of what customers owe, for days sales outstanding), `heldLedgerId?` (a ledger of money held for others, for paying it on in time). Answers `{ from, to, baseline | null, comparison: [{ measure, unit, baseline?, measured?, change?, better, basis }] (hours a month-end takes, errors caught, errors made, days to close a month, unexplained balance, days sales outstanding), criteria (as the scorecard), summary, exit: { decision: convert | extend | stop | not_decided, why, rule }, toRecord }`.',
+        parameters: [
+          { name: 'workspaceId', in: 'path', required: true, schema: { type: 'string' } },
+          { name: 'ledgerId', in: 'path', required: true, schema: { type: 'string' } },
+          { name: 'from', in: 'query', required: false, schema: { type: 'string' } },
+          { name: 'asOf', in: 'query', required: false, schema: { type: 'string' } },
+          { name: 'dsoLedgerId', in: 'query', required: false, schema: { type: 'string' } },
+          { name: 'heldLedgerId', in: 'query', required: false, schema: { type: 'string' } },
+        ],
+        responses: { '200': { description: 'The report' }, '404': { description: 'No such ledger' } },
+      },
+      post: {
+        summary: 'Record the pilot report for a period, so a must-pass gate failing in two reports is counted (E4; author role)',
+        'x-xo-permission': 'author',
+        description: 'The same query as the report. Answers 201 with the report. Audited as ledger.pilot_report_recorded.',
+        parameters: [
+          { name: 'workspaceId', in: 'path', required: true, schema: { type: 'string' } },
+          { name: 'ledgerId', in: 'path', required: true, schema: { type: 'string' } },
+          { name: 'from', in: 'query', required: false, schema: { type: 'string' } },
+          { name: 'asOf', in: 'query', required: false, schema: { type: 'string' } },
+          { name: 'dsoLedgerId', in: 'query', required: false, schema: { type: 'string' } },
+          { name: 'heldLedgerId', in: 'query', required: false, schema: { type: 'string' } },
+        ],
+        responses: { '201': { description: 'The recorded report' } },
+      },
+    },
     '/workspaces/{workspaceId}/document-schemas': {
       get: {
         summary: 'The workspace’s document schemas, latest version of each (Phase 1.2; read role)',

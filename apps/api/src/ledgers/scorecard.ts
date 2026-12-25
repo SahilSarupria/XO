@@ -32,8 +32,41 @@ export interface ScorecardInputs {
   readonly waiting: { readonly notRecorded: number; readonly undecidedUnrouted: number };
   readonly suggestions: readonly { readonly status: string; readonly measuredSaving?: number }[];
   /** What the team said before the pilot. Absent: those criteria say what to set. */
-  readonly baseline?: { readonly monthEndMinutes?: number; readonly unexplainedBalance?: number };
+  readonly baseline?: {
+    readonly monthEndMinutes?: number;
+    readonly unexplainedBalance?: number;
+    /** E4: days sales outstanding before the pilot, and what an hour of the team's time costs. */
+    readonly dsoDays?: number;
+    readonly hourlyCost?: number;
+  };
   readonly unexplainedBalance: number;
+  /** E4: what people recorded during the pilot, and what XO worked out from other ledgers; each absent part leaves its criterion unmeasured. */
+  readonly facts?: PilotFacts;
+}
+
+/** E4: the measures the ledger's own events cannot give, from the pilot record and from other ledgers. */
+export interface PilotFacts {
+  /** Fields read right on a labelled month (the reconciliation evaluation), and how many misses were reported. */
+  readonly fieldAccuracy?: { readonly period: string; readonly checked: number; readonly right: number; readonly missesReported: number };
+  /** False matches on a labelled (blind) month. */
+  readonly blindMonth?: { readonly period: string; readonly matches: number; readonly falseMatches: number };
+  /** Hours the team logged per month on reconciliation, over the months logged in the period. */
+  readonly loggedMonthHours?: { readonly hoursPerMonth: number; readonly months: number };
+  /** Days sales outstanding of a ledger of what customers owe, as of the period's end. */
+  readonly dso?: { readonly days: number; readonly ledger: string; readonly outstanding: number; readonly billed: number };
+  /** Items of a ledger of money held for others that fell due in the period: late ones, and late ones that had no warning in time. */
+  readonly held?: {
+    readonly ledger: string;
+    readonly due: number;
+    readonly late: number;
+    readonly unwarned: number;
+    readonly warningDays: number;
+  };
+  /** The latest release check that the engine carries nothing made for this customer. */
+  readonly coreCheck?: { readonly commit: string; readonly passed: boolean; readonly at: string };
+  readonly satisfaction?: { readonly mean: number; readonly answers: number };
+  /** XO's running cost per month, averaged over the months recorded in the period. */
+  readonly runningCost?: { readonly perMonth: number; readonly months: number; readonly currency: string };
 }
 
 export function scorecard(i: ScorecardInputs): Criterion[] {
@@ -50,7 +83,9 @@ export function scorecard(i: ScorecardInputs): Criterion[] {
   const p95 = i.measures.arrivalToLedgerMinutes?.p95;
   const adoptedMeasured = i.suggestions.filter((s) => s.status === 'adopted' && (s.measuredSaving ?? 0) > 0).length;
   const notRecorded = i.waiting.notRecorded + i.waiting.undecidedUnrouted;
-  const monthEnd = i.measures.effort.personMinutes;
+  const f = i.facts;
+  const logged = f?.loggedMonthHours;
+  const monthEnd = logged !== undefined ? Math.round(logged.hoursPerMonth * 60) : i.measures.effort.personMinutes;
   const baseMonth = i.baseline?.monthEndMinutes;
   const baseUnexplained = i.baseline?.unexplainedBalance;
   const notMeasured = (n: number, measure: string, target: string, gate: 'must' | 'should', basis: string): Criterion => ({
@@ -76,18 +111,32 @@ export function scorecard(i: ScorecardInputs): Criterion[] {
       measure: 'False matches',
       target: '0',
       gate: 'must',
-      value: undoneByPerson,
-      met: undoneByPerson === 0,
+      value: undoneByPerson + (f?.blindMonth?.falseMatches ?? 0),
+      met: undoneByPerson === 0 && (f?.blindMonth?.falseMatches ?? 0) === 0,
       basis:
-        'Matches a person undid in the period. The blind month is measured separately, by the reconciliation evaluation on a labelled month.',
+        f?.blindMonth === undefined
+          ? `${undoneByPerson} matches a person undid in the period. The blind month is not recorded yet: record the reconciliation evaluation's false matches on the labelled month.`
+          : `${undoneByPerson} matches a person undid in the period, and ${f.blindMonth.falseMatches} false of ${f.blindMonth.matches} matches on the labelled month ${f.blindMonth.period}.`,
     },
-    notMeasured(
-      3,
-      'Payment document fields read correctly',
-      'at least 97%, every miss reported',
-      'must',
-      'Measured on the labelled month by the reconciliation evaluation (field accuracy). Live, every reading that misses a value or fails a check waits in Not recorded.',
-    ),
+    f?.fieldAccuracy === undefined
+      ? notMeasured(
+          3,
+          'Payment document fields read correctly',
+          'at least 97%, every miss reported',
+          'must',
+          'Record the reconciliation evaluation on the labelled month (fields checked, read right, misses reported). Live, every reading that misses a value or fails a check waits in Not recorded.',
+        )
+      : {
+          n: 3,
+          measure: 'Payment document fields read correctly',
+          target: 'at least 97%, every miss reported',
+          gate: 'must',
+          value: Math.round((f.fieldAccuracy.right / f.fieldAccuracy.checked) * 1000) / 10,
+          met:
+            f.fieldAccuracy.right / f.fieldAccuracy.checked >= 0.97 &&
+            f.fieldAccuracy.missesReported === f.fieldAccuracy.checked - f.fieldAccuracy.right,
+          basis: `${f.fieldAccuracy.right} of ${f.fieldAccuracy.checked} fields read right on the labelled month ${f.fieldAccuracy.period}; ${f.fieldAccuracy.missesReported} of ${f.fieldAccuracy.checked - f.fieldAccuracy.right} misses reported.`,
+        },
     {
       n: 4,
       measure: 'Exact cases closed with no person needed',
@@ -121,7 +170,10 @@ export function scorecard(i: ScorecardInputs): Criterion[] {
           gate: 'must',
           value: monthEnd,
           met: monthEnd <= baseMonth * 0.5,
-          basis: `${monthEnd} minutes of people's decisions recorded (at the stated minutes per decision), against a baseline of ${baseMonth}.`,
+          basis:
+            logged !== undefined
+              ? `${monthEnd} minutes a month logged by the team (${logged.months} ${logged.months === 1 ? 'month' : 'months'}), against a baseline of ${baseMonth}.`
+              : `${monthEnd} minutes of people's decisions recorded (an estimate, at the stated minutes per decision), against a baseline of ${baseMonth}. Log the team's hours to measure it.`,
         },
     baseUnexplained === undefined
       ? notMeasured(
@@ -157,15 +209,51 @@ export function scorecard(i: ScorecardInputs): Criterion[] {
           met: p95 < 15,
           basis: `From a document's arrival to its item in the ledger, over ${i.measures.arrivalToLedgerMinutes?.count ?? 0} documents.`,
         },
-    notMeasured(9, 'Days sales outstanding, clients', 'lower than baseline', 'should', PILOT_NOTES.dsoClients),
-    notMeasured(10, PILOT_NOTES.heldFundsMeasure, '0', 'must', PILOT_NOTES.heldFundsBasis),
-    notMeasured(
-      11,
-      'Code changed for the customer in the core',
-      'none',
-      'must',
-      'Checked on every change: the engine carries no domain words (the dress rehearsal fails otherwise).',
-    ),
+    f?.dso === undefined || i.baseline?.dsoDays === undefined
+      ? notMeasured(
+          9,
+          PILOT_NOTES.dsoMeasure,
+          'lower than baseline',
+          'should',
+          f?.dso === undefined ? PILOT_NOTES.dsoClients : 'Set the baseline days sales outstanding to measure it.',
+        )
+      : {
+          n: 9,
+          measure: PILOT_NOTES.dsoMeasure,
+          target: 'lower than baseline',
+          gate: 'should',
+          value: f.dso.days,
+          met: f.dso.days < i.baseline.dsoDays,
+          basis: `${f.dso.outstanding} outstanding in “${f.dso.ledger}” against ${f.dso.billed} raised in the period, as days of the period; baseline ${i.baseline.dsoDays} days.`,
+        },
+    f?.held === undefined
+      ? notMeasured(10, PILOT_NOTES.heldFundsMeasure, '0', 'must', PILOT_NOTES.heldFundsBasis)
+      : {
+          n: 10,
+          measure: PILOT_NOTES.heldFundsMeasure,
+          target: '0',
+          gate: 'must',
+          value: f.held.unwarned,
+          met: f.held.unwarned === 0,
+          basis: `In “${f.held.ledger}”, ${f.held.due} items fell due in the period and ${f.held.late} were not paid on by their due date; ${f.held.unwarned} of those reached the ledger too late to show as due soon ${f.held.warningDays} days ahead.`,
+        },
+    f?.coreCheck === undefined
+      ? notMeasured(
+          11,
+          'Code changed for the customer in the core',
+          'none',
+          'must',
+          'Checked on every change: the engine carries no domain words (the dress rehearsal fails otherwise). Record the release check to measure it.',
+        )
+      : {
+          n: 11,
+          measure: 'Code changed for the customer in the core',
+          target: 'none',
+          gate: 'must',
+          value: f.coreCheck.passed ? 0 : 1,
+          met: f.coreCheck.passed,
+          basis: `Release check at commit ${f.coreCheck.commit.slice(0, 12)} on ${f.coreCheck.at.slice(0, 10)}: ${f.coreCheck.passed ? 'the engine carries nothing made for this customer' : 'the engine was changed for this customer'}.`,
+        },
     {
       n: 12,
       measure: 'Suggestions adopted with a measured saving',
@@ -175,13 +263,59 @@ export function scorecard(i: ScorecardInputs): Criterion[] {
       met: adoptedMeasured >= 3,
       basis: `${i.suggestions.filter((s) => s.status === 'adopted').length} adopted; ${adoptedMeasured} measured again with a saving.`,
     },
-    notMeasured(13, 'Team satisfaction', '4 out of 5 or better', 'should', 'Asked of the team at the end of the pilot.'),
-    notMeasured(
-      14,
-      'Monthly running cost',
-      'under 25% of the hours saved',
-      'should',
-      `Needs the instance's monthly cost; ${i.measures.modelCalls} model calls and ${i.measures.effort.manualMinutes - i.measures.effort.personMinutes} minutes saved were recorded.`,
-    ),
+    f?.satisfaction === undefined
+      ? notMeasured(
+          13,
+          'Team satisfaction',
+          '4 out of 5 or better',
+          'should',
+          'Asked of the team at the end of the pilot; nobody has answered yet.',
+        )
+      : {
+          n: 13,
+          measure: 'Team satisfaction',
+          target: '4 out of 5 or better',
+          gate: 'should',
+          value: f.satisfaction.mean,
+          met: f.satisfaction.mean >= 4,
+          basis: `The mean of ${f.satisfaction.answers} ${f.satisfaction.answers === 1 ? 'answer' : 'answers'}, the latest from each person.`,
+        },
+    costCriterion(i, monthEnd, baseMonth, notMeasured),
   ];
+}
+
+/** Criterion 14: the running cost against the value of the hours saved (baseline hours less hours now, at the team's hourly cost). */
+function costCriterion(
+  i: ScorecardInputs,
+  monthEndMinutes: number,
+  baseMonth: number | undefined,
+  notMeasured: (n: number, measure: string, target: string, gate: 'must' | 'should', basis: string) => Criterion,
+): Criterion {
+  const cost = i.facts?.runningCost;
+  const rate = i.baseline?.hourlyCost;
+  const measure = 'Monthly running cost';
+  const target = 'under 25% of the hours saved';
+  if (cost === undefined || rate === undefined || baseMonth === undefined)
+    return notMeasured(
+      14,
+      measure,
+      target,
+      'should',
+      `Needs ${[cost === undefined ? 'the running cost for a month' : '', rate === undefined ? "the baseline cost of an hour of the team's time" : '', baseMonth === undefined ? 'the baseline month-end hours' : ''].filter((x) => x !== '').join(', ')}; ${i.measures.modelCalls} model calls were recorded.`,
+    );
+  const savedHours = (baseMonth - monthEndMinutes) / 60;
+  const value = savedHours * rate;
+  const share = value > 0 ? Math.round((cost.perMonth / value) * 1000) / 10 : undefined;
+  return {
+    n: 14,
+    measure,
+    target,
+    gate: 'should',
+    ...(share !== undefined ? { value: share } : {}),
+    met: share !== undefined && share < 25,
+    basis:
+      share === undefined
+        ? `No hours were saved (${Math.round(savedHours * 10) / 10} a month), so a cost of ${cost.perMonth} ${cost.currency} a month is not under a quarter of them.`
+        : `${cost.perMonth} ${cost.currency} a month (${cost.months} ${cost.months === 1 ? 'month' : 'months'} recorded) against ${Math.round(savedHours * 10) / 10} hours saved a month at ${rate} ${cost.currency} an hour.`,
+  };
 }

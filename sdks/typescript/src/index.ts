@@ -2201,6 +2201,36 @@ export class XoClient {
     return this.request<T>('GET', `/workspaces/${encodeURIComponent(workspaceId)}/ledgers/${encodeURIComponent(ledgerId)}/measures`, query);
   }
 
+  /** GET /workspaces/{workspaceId}/ledgers/{ledgerId}/pilot — A ledger’s pilot: the team’s baseline from before XO and what people recorded during the pilot (E4; read role) */
+  listWorkspacesLedgersPilot<T = unknown>(workspaceId: string, ledgerId: string, query?: Query): Promise<T> {
+    return this.request<T>('GET', `/workspaces/${encodeURIComponent(workspaceId)}/ledgers/${encodeURIComponent(ledgerId)}/pilot`, query);
+  }
+
+  /** PUT /workspaces/{workspaceId}/ledgers/{ledgerId}/pilot/baseline — Set the team’s baseline from before XO: a new version, the latest applies (E4; manage role) */
+  putWorkspacesLedgersPilotBaseline<T = unknown>(workspaceId: string, ledgerId: string, query?: Query, body?: unknown): Promise<T> {
+    return this.request<T>('PUT', `/workspaces/${encodeURIComponent(workspaceId)}/ledgers/${encodeURIComponent(ledgerId)}/pilot/baseline`, query, body);
+  }
+
+  /** POST /workspaces/{workspaceId}/ledgers/{ledgerId}/pilot/entries — Record a pilot measure only people can give (E4; author role) */
+  postWorkspacesLedgersPilotEntries<T = unknown>(workspaceId: string, ledgerId: string, query?: Query, body?: unknown): Promise<T> {
+    return this.request<T>('POST', `/workspaces/${encodeURIComponent(workspaceId)}/ledgers/${encodeURIComponent(ledgerId)}/pilot/entries`, query, body);
+  }
+
+  /** GET /workspaces/{workspaceId}/ledgers/{ledgerId}/pilot/report — The pilot report: the outcome against the team’s baseline, every success criterion, and the exit it points to (E4; read role) */
+  listWorkspacesLedgersPilotReport<T = unknown>(workspaceId: string, ledgerId: string, query?: Query): Promise<T> {
+    return this.request<T>('GET', `/workspaces/${encodeURIComponent(workspaceId)}/ledgers/${encodeURIComponent(ledgerId)}/pilot/report`, query);
+  }
+
+  /** POST /workspaces/{workspaceId}/ledgers/{ledgerId}/pilot/report — Record the pilot report for a period, so a must-pass gate failing in two reports is counted (E4; author role) */
+  postWorkspacesLedgersPilotReport<T = unknown>(workspaceId: string, ledgerId: string, query?: Query, body?: unknown): Promise<T> {
+    return this.request<T>('POST', `/workspaces/${encodeURIComponent(workspaceId)}/ledgers/${encodeURIComponent(ledgerId)}/pilot/report`, query, body);
+  }
+
+  /** POST /workspaces/{workspaceId}/ledgers/{ledgerId}/pilot/satisfaction — Answer the pilot survey: the caller’s own score, 1 to 5; a later answer replaces it (E4; read role) */
+  postWorkspacesLedgersPilotSatisfaction<T = unknown>(workspaceId: string, ledgerId: string, query?: Query, body?: unknown): Promise<T> {
+    return this.request<T>('POST', `/workspaces/${encodeURIComponent(workspaceId)}/ledgers/${encodeURIComponent(ledgerId)}/pilot/satisfaction`, query, body);
+  }
+
   /** POST /workspaces/{workspaceId}/ledgers/{ledgerId}/replies — Link email replies to their cases and read what they say (Phase 1.4; author role) */
   postWorkspacesLedgersReplies<T = unknown>(workspaceId: string, ledgerId: string, query?: Query, body?: unknown): Promise<T> {
     return this.request<T>('POST', `/workspaces/${encodeURIComponent(workspaceId)}/ledgers/${encodeURIComponent(ledgerId)}/replies`, query, body);

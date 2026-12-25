@@ -195,6 +195,7 @@ export function WorkSection(props: {
       <ExtensionsPanel
         workspaceId={props.workspaceId}
         canManage={props.role === undefined || props.role === 'admin'}
+        role={props.role}
         openId={extOpen}
         onOpenId={setExtOpen}
         onCount={setExtCount}
@@ -215,6 +216,7 @@ export function WorkSection(props: {
       <ExtensionsPanel
         workspaceId={props.workspaceId}
         canManage={props.role === undefined || props.role === 'admin'}
+        role={props.role}
         openId={extOpen}
         onOpenId={setExtOpen}
         onCount={setExtCount}

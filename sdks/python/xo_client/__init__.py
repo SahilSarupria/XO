@@ -1769,6 +1769,30 @@ class XoClient:
         """GET /workspaces/{workspaceId}/ledgers/{ledgerId}/measures — A ledger’s measures over a period (Phase 1.5; read role)"""
         return self.request("GET", "/workspaces/%s/ledgers/%s/measures" % (urllib.parse.quote(workspace_id, safe=""), urllib.parse.quote(ledger_id, safe="")), query)
 
+    def list_workspaces_ledgers_pilot(self, workspace_id: str, ledger_id: str, query: Optional[Mapping[str, Any]] = None) -> Any:
+        """GET /workspaces/{workspaceId}/ledgers/{ledgerId}/pilot — A ledger’s pilot: the team’s baseline from before XO and what people recorded during the pilot (E4; read role)"""
+        return self.request("GET", "/workspaces/%s/ledgers/%s/pilot" % (urllib.parse.quote(workspace_id, safe=""), urllib.parse.quote(ledger_id, safe="")), query)
+
+    def put_workspaces_ledgers_pilot_baseline(self, workspace_id: str, ledger_id: str, query: Optional[Mapping[str, Any]] = None, body: Any = None) -> Any:
+        """PUT /workspaces/{workspaceId}/ledgers/{ledgerId}/pilot/baseline — Set the team’s baseline from before XO: a new version, the latest applies (E4; manage role)"""
+        return self.request("PUT", "/workspaces/%s/ledgers/%s/pilot/baseline" % (urllib.parse.quote(workspace_id, safe=""), urllib.parse.quote(ledger_id, safe="")), query, body)
+
+    def post_workspaces_ledgers_pilot_entries(self, workspace_id: str, ledger_id: str, query: Optional[Mapping[str, Any]] = None, body: Any = None) -> Any:
+        """POST /workspaces/{workspaceId}/ledgers/{ledgerId}/pilot/entries — Record a pilot measure only people can give (E4; author role)"""
+        return self.request("POST", "/workspaces/%s/ledgers/%s/pilot/entries" % (urllib.parse.quote(workspace_id, safe=""), urllib.parse.quote(ledger_id, safe="")), query, body)
+
+    def list_workspaces_ledgers_pilot_report(self, workspace_id: str, ledger_id: str, query: Optional[Mapping[str, Any]] = None) -> Any:
+        """GET /workspaces/{workspaceId}/ledgers/{ledgerId}/pilot/report — The pilot report: the outcome against the team’s baseline, every success criterion, and the exit it points to (E4; read role)"""
+        return self.request("GET", "/workspaces/%s/ledgers/%s/pilot/report" % (urllib.parse.quote(workspace_id, safe=""), urllib.parse.quote(ledger_id, safe="")), query)
+
+    def post_workspaces_ledgers_pilot_report(self, workspace_id: str, ledger_id: str, query: Optional[Mapping[str, Any]] = None, body: Any = None) -> Any:
+        """POST /workspaces/{workspaceId}/ledgers/{ledgerId}/pilot/report — Record the pilot report for a period, so a must-pass gate failing in two reports is counted (E4; author role)"""
+        return self.request("POST", "/workspaces/%s/ledgers/%s/pilot/report" % (urllib.parse.quote(workspace_id, safe=""), urllib.parse.quote(ledger_id, safe="")), query, body)
+
+    def post_workspaces_ledgers_pilot_satisfaction(self, workspace_id: str, ledger_id: str, query: Optional[Mapping[str, Any]] = None, body: Any = None) -> Any:
+        """POST /workspaces/{workspaceId}/ledgers/{ledgerId}/pilot/satisfaction — Answer the pilot survey: the caller’s own score, 1 to 5; a later answer replaces it (E4; read role)"""
+        return self.request("POST", "/workspaces/%s/ledgers/%s/pilot/satisfaction" % (urllib.parse.quote(workspace_id, safe=""), urllib.parse.quote(ledger_id, safe="")), query, body)
+
     def post_workspaces_ledgers_replies(self, workspace_id: str, ledger_id: str, query: Optional[Mapping[str, Any]] = None, body: Any = None) -> Any:
         """POST /workspaces/{workspaceId}/ledgers/{ledgerId}/replies — Link email replies to their cases and read what they say (Phase 1.4; author role)"""
         return self.request("POST", "/workspaces/%s/ledgers/%s/replies" % (urllib.parse.quote(workspace_id, safe=""), urllib.parse.quote(ledger_id, safe="")), query, body)

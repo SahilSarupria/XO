@@ -6,7 +6,7 @@ Every path is under `/v1` and takes an API key as a bearer token (`Authorization
 `{ "error": { "code", "message" } }` with its HTTP status. The machine-readable document is `GET /openapi.json`; the clients in
 `sdks/` have one method per operation, named as in the tables (TypeScript, then Python).
 
-622 operations in 111 areas.
+628 operations in 111 areas.
 
 ## agent
 
@@ -618,6 +618,12 @@ Every path is under `/v1` and takes an API key as a bearer token (`Authorization
 | `PUT /workspaces/{workspaceId}/ledgers/{ledgerId}/intake/{schemaId}` | Set how one kind of document feeds a ledger (Phase 1.3; author role) | `putWorkspacesLedgersIntake` / `put_workspaces_ledgers_intake` |
 | `POST /workspaces/{workspaceId}/ledgers/{ledgerId}/match` | Apply the matches the rules make by themselves (Phase 1.3; author role) | `postWorkspacesLedgersMatch` / `post_workspaces_ledgers_match` |
 | `GET /workspaces/{workspaceId}/ledgers/{ledgerId}/measures` | A ledger’s measures over a period (Phase 1.5; read role) | `listWorkspacesLedgersMeasures` / `list_workspaces_ledgers_measures` |
+| `GET /workspaces/{workspaceId}/ledgers/{ledgerId}/pilot` | A ledger’s pilot: the team’s baseline from before XO and what people recorded during the pilot (E4; read role) | `listWorkspacesLedgersPilot` / `list_workspaces_ledgers_pilot` |
+| `PUT /workspaces/{workspaceId}/ledgers/{ledgerId}/pilot/baseline` | Set the team’s baseline from before XO: a new version, the latest applies (E4; manage role) | `putWorkspacesLedgersPilotBaseline` / `put_workspaces_ledgers_pilot_baseline` |
+| `POST /workspaces/{workspaceId}/ledgers/{ledgerId}/pilot/entries` | Record a pilot measure only people can give (E4; author role) | `postWorkspacesLedgersPilotEntries` / `post_workspaces_ledgers_pilot_entries` |
+| `GET /workspaces/{workspaceId}/ledgers/{ledgerId}/pilot/report` | The pilot report: the outcome against the team’s baseline, every success criterion, and the exit it points to (E4; read role) | `listWorkspacesLedgersPilotReport` / `list_workspaces_ledgers_pilot_report` |
+| `POST /workspaces/{workspaceId}/ledgers/{ledgerId}/pilot/report` | Record the pilot report for a period, so a must-pass gate failing in two reports is counted (E4; author role) | `postWorkspacesLedgersPilotReport` / `post_workspaces_ledgers_pilot_report` |
+| `POST /workspaces/{workspaceId}/ledgers/{ledgerId}/pilot/satisfaction` | Answer the pilot survey: the caller’s own score, 1 to 5; a later answer replaces it (E4; read role) | `postWorkspacesLedgersPilotSatisfaction` / `post_workspaces_ledgers_pilot_satisfaction` |
 | `POST /workspaces/{workspaceId}/ledgers/{ledgerId}/replies` | Link email replies to their cases and read what they say (Phase 1.4; author role) | `postWorkspacesLedgersReplies` / `post_workspaces_ledgers_replies` |
 | `GET /workspaces/{workspaceId}/ledgers/{ledgerId}/scorecard` | The pilot scorecard: the fourteen success criteria from what was recorded (read role) | `listWorkspacesLedgersScorecard` / `list_workspaces_ledgers_scorecard` |
 | `PUT /workspaces/{workspaceId}/ledgers/{ledgerId}/sending` | Switch chaser sending on or off (on: manage role and a recent sign-in; off: author role) | `putWorkspacesLedgersSending` / `put_workspaces_ledgers_sending` |

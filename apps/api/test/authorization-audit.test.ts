@@ -38,6 +38,8 @@ const OPEN_TO_ANY_MEMBER: Readonly<Record<string, string>> = {
   'POST /workspaces/{workspaceId}/intelligence/conversations/{conversationId}/messages/{messageId}/feedback':
     'files a feedback claim in the review queue; changes no answer or knowledge',
   'POST /workspaces/{workspaceId}/notifications/read': 'moves the caller’s own read marker',
+  'POST /workspaces/{workspaceId}/ledgers/{ledgerId}/pilot/satisfaction':
+    'E4: the caller’s own answer to the pilot survey (one per person, replaced by a later one); the team includes viewers',
   'POST /workspaces/{workspaceId}/organisation/policies/simulate':
     'a read (V6): a rule is tried on past runs the caller may read; the rule is not stated and nothing changes (application-xo.test.ts)',
   'POST /workspaces/{workspaceId}/library/installs/preview':

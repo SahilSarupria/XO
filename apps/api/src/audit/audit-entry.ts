@@ -75,6 +75,11 @@ export const AUDIT_EVENTS = [
   'ledger.suggestion_decided',
   // Phase 2.2 (ADR 0074): a new version of a ledger's dashboard (how it was made and its number only).
   'ledger.dashboard_changed',
+  // E4: a pilot's baseline set (a new version), a measure people recorded, a survey answer, a recorded pilot report (ids and counts only).
+  'ledger.pilot_baseline_set',
+  'ledger.pilot_recorded',
+  'ledger.pilot_answered',
+  'ledger.pilot_report_recorded',
   // Phase 2.1 (ADR 0075): candidates composed for a goal, one approved and installed, an extension run (ids and counts only).
   'composition.proposed',
   'composition.approved',

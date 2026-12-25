@@ -1,3 +1,4 @@
+import { parsePilot, parsePilotReport, type PilotReportView, type PilotView } from './wire-pilot';
 import { parseStarterAdded, parseStarters, type StarterList } from './wire-starters';
 import { parseDailyBrief, type DailyBriefView } from './wire-brief';
 import {
@@ -2703,6 +2704,46 @@ export class XoClient {
       'GET',
       `/workspaces/${enc(ws)}/ledgers/${enc(ledgerId)}/scorecard?from=${enc(from)}&asOf=${enc(asOf)}`,
       parseScorecard,
+    );
+  }
+  /** E4: a desk's pilot record: the team's baseline, what people recorded, the survey. */
+  pilot(ws: string, ledgerId: string): Promise<Result<PilotView>> {
+    return this.call('GET', `/workspaces/${enc(ws)}/ledgers/${enc(ledgerId)}/pilot`, parsePilot);
+  }
+  setPilotBaseline(ws: string, ledgerId: string, baseline: Record<string, unknown>): Promise<Result<PilotView>> {
+    return this.call('PUT', `/workspaces/${enc(ws)}/ledgers/${enc(ledgerId)}/pilot/baseline`, parsePilot, this.json(baseline));
+  }
+  recordPilotEntry(ws: string, ledgerId: string, entry: Record<string, unknown>): Promise<Result<PilotView>> {
+    return this.call(
+      'POST',
+      `/workspaces/${enc(ws)}/ledgers/${enc(ledgerId)}/pilot/entries`,
+      (b) => parsePilot((b as { pilot?: unknown })?.pilot),
+      this.json(entry),
+    );
+  }
+  answerPilotSurvey(ws: string, ledgerId: string, score: number, comment?: string): Promise<Result<PilotView>> {
+    return this.call(
+      'POST',
+      `/workspaces/${enc(ws)}/ledgers/${enc(ledgerId)}/pilot/satisfaction`,
+      parsePilot,
+      this.json({ score, ...(comment !== undefined && comment.trim() !== '' ? { comment: comment.trim() } : {}) }),
+    );
+  }
+  /** E4: the pilot report for a period; `record` keeps it, so a gate failing in two reports is counted. */
+  pilotReport(
+    ws: string,
+    ledgerId: string,
+    q: { from: string; asOf: string; dsoLedgerId?: string; heldLedgerId?: string },
+    record = false,
+  ): Promise<Result<PilotReportView>> {
+    const p = new URLSearchParams({ from: q.from, asOf: q.asOf });
+    if (q.dsoLedgerId !== undefined) p.set('dsoLedgerId', q.dsoLedgerId);
+    if (q.heldLedgerId !== undefined) p.set('heldLedgerId', q.heldLedgerId);
+    return this.call(
+      record ? 'POST' : 'GET',
+      `/workspaces/${enc(ws)}/ledgers/${enc(ledgerId)}/pilot/report?${p.toString()}`,
+      parsePilotReport,
+      ...(record ? [this.json({})] : []),
     );
   }
   dashboardVersions(ws: string, ledgerId: string): Promise<Result<DashboardVersionView[]>> {

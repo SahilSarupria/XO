@@ -5,6 +5,7 @@
  */
 import { useState } from 'react';
 import type { ApiProblem } from '../platform/client';
+import type { WorkspaceRole } from '../platform/wire';
 import type { ExtensionView } from '../platform/wire-ledgers';
 import type { ExtensionDetail } from '../platform/wire-understanding';
 import { Button, ProblemNotice, Skeleton, formatWhen, loadedValue, useLoad } from './primitives';
@@ -17,6 +18,7 @@ import { RememberedLayouts } from './Understanding';
 import { StepsAndApprovals } from './StepsAndApprovals';
 import { STATE_LABEL, STATE_TONE, WorkflowLifecycle } from './WorkflowLifecycle';
 import { DeskProgress } from './DeskProgress';
+import { PilotPanel } from './PilotPanel';
 import { Icon } from './icons';
 
 /** A goal as written, as a sentence: capital first, full stop last. */
@@ -25,7 +27,7 @@ const sentence = (t: string) => {
   return `${s.charAt(0).toUpperCase()}${s.slice(1)}${/[.!?]$/.test(s) ? '' : '.'}`;
 };
 
-type Tab = 'overview' | 'needs' | 'records' | 'followups' | 'payments' | 'progress' | 'learning' | 'lifecycle' | 'setup';
+type Tab = 'overview' | 'needs' | 'records' | 'followups' | 'payments' | 'progress' | 'pilot' | 'learning' | 'lifecycle' | 'setup';
 
 /** What the figures and the bar say, from the extension's detail and its cases. */
 /** "Supplier" → "suppliers", "Party" → "parties", "Branch" → "branches". */
@@ -144,6 +146,7 @@ export function ExtensionPage(props: {
   workspaceId: string;
   extension: ExtensionView;
   canManage: boolean;
+  role?: WorkspaceRole | undefined;
   run: React.ReactNode;
   onBack: () => void;
   /** ADR 0088: something about the workflow changed (a version, its state): the list reloads. */
@@ -186,6 +189,7 @@ export function ExtensionPage(props: {
     { id: 'followups', label: 'Letters and chasers', ...(s.letters > 0 ? { count: s.letters, tone: 'xo' as const } : {}) },
     ...(rec !== undefined ? [payments] : []),
     { id: 'progress', label: 'How it is going' },
+    { id: 'pilot', label: 'Pilot' },
     { id: 'learning', label: 'What XO learned' },
     {
       id: 'lifecycle',
@@ -364,6 +368,7 @@ export function ExtensionPage(props: {
             ) : null}
             {tab === 'payments' ? <LedgerView workspaceId={ws} extension={e} section="payments" /> : null}
             {tab === 'progress' ? <DeskProgress workspaceId={ws} ledgerId={e.ledgerId} /> : null}
+            {tab === 'pilot' ? <PilotPanel workspaceId={ws} ledgerId={e.ledgerId} ledgerName={e.name} role={props.role} /> : null}
             {tab === 'learning' ? (
               <LearningPanel
                 workspaceId={ws}
