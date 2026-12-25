@@ -306,15 +306,21 @@ describe('Builder: Platform', () => {
     await goNav(user, /^platform/i);
     expect(await screen.findByText('ok')).toBeInTheDocument();
     const groups = await screen.findByRole('group', { name: 'API operations by area' });
-    // one closed section per area, with its count, so the whole API never pours onto the page
-    const areas = [...groups.querySelectorAll('details')];
-    expect(areas.map((d) => d.querySelector('summary')!.textContent)).toEqual(['health · 1', 'workspaces · 2', 'Workspace: sources · 2']);
-    expect(areas.every((d) => !d.open)).toBe(true);
-    await user.click(within(areas[2]!).getByText('Workspace: sources'));
-    expect(areas[2]!.open).toBe(true);
-    const table = within(groups).getByRole('table', { name: 'API operations: Workspace: sources' });
+    // two levels, every section closed: by scope (the instance, a workspace), then by area, so the API never pours onto the page
+    const scopes = [...groups.querySelectorAll(':scope > details')] as HTMLDetailsElement[];
+    expect(scopes.map((d) => d.querySelector('summary')!.textContent)).toEqual([
+      'The instance · 3 operations in 2 areas',
+      'A workspace · 2 operations in 1 area',
+    ]);
+    expect(scopes.every((d) => !d.open)).toBe(true);
+    const areas = [...groups.querySelectorAll('details details')] as HTMLDetailsElement[];
+    expect(areas.map((d) => d.querySelector('summary')!.textContent)).toEqual(['health · 1', 'workspaces · 2', 'sources · 2']);
+    await user.click(within(scopes[1]!).getByText('A workspace'));
+    await user.click(within(areas[2]!).getByText('sources'));
+    expect(scopes[1]!.open && areas[2]!.open).toBe(true);
+    const table = within(groups).getByRole('table', { name: 'API operations: a workspace, sources' });
     expect(within(table).getAllByRole('row')).toHaveLength(1 + 2);
-    expect(within(groups).getByRole('table', { name: 'API operations: health' })).toHaveTextContent('Open'); // only /health declares no security
+    expect(within(groups).getByRole('table', { name: 'API operations: the instance, health' })).toHaveTextContent('Open'); // only /health declares no security
     // Short columns never break inside a word ("GE T", "Op en"); long ones may wrap.
     for (const cell of [...within(table).getAllByText(/^(GET|POST)$/), within(table).getByRole('columnheader', { name: 'Method' })])
       expect(cell).toHaveClass('nowrap');

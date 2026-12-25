@@ -201,3 +201,20 @@ test('A9: a member chooses a brief, sees today’s, gets it by mail at their hou
     }
   });
 });
+
+test('A9: a waiting item reads cleanly: no trailing comma on the workflow, and its rows counted rather than listed', () => {
+  const b = composeBrief({
+    ...base,
+    tasks: [
+      {
+        workflow: 'Find policies due for renewal, decide which are eligible,',
+        summary:
+          'Create a record in another system through PolicyDesk, where “Eligible” is yes: 4 rows: Anika Rao (reference: HB-1001, name: Anika Rao, email: a@x.example)',
+      },
+    ],
+  });
+  assert.equal(
+    b.needsYou[1],
+    '  - Find policies due for renewal, decide which are eligible: Create a record in another system through PolicyDesk, where “Eligible” is yes (4 rows)',
+  );
+});

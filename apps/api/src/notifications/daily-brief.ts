@@ -55,9 +55,14 @@ const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? o
 /** The first sentence of a summary, without its "Do these?" opening, at most 140 characters. */
 const firstSentence = (s: string) => {
   const t = s.replace(/^Do these\?\s*/, '').trim();
+  // "…, where “Eligible” is yes: 4 rows: Anika Rao (…" — the rows that follow are detail: say how many, not the first of them
+  const rows = /:\s*(\d+)\s+rows?\b/.exec(t);
+  if (rows !== null) return `${t.slice(0, rows.index).trim()} (${rows[1]} ${rows[1] === '1' ? 'row' : 'rows'})`.slice(0, 160);
   const end = t.search(/[.?!](\s|$)/);
   return (end > 0 ? t.slice(0, end) : t).slice(0, 140);
 };
+/** A workflow's name as a lead-in: without a trailing comma or colon of its own. */
+const lead = (name: string) => name.trim().replace(/[\s,;:]+$/, '');
 const hoursUntil = (iso: string, now: Date) => (Date.parse(iso) - now.getTime()) / 3_600_000;
 
 function whenDue(t: BriefTask, now: Date, timeZone: string): string {
@@ -76,7 +81,8 @@ export function composeBrief(input: BriefInput, timeZone = 'UTC'): DailyBrief {
     needsYou.push(
       `${plural(input.tasks.length, 'approval')} ${input.tasks.length === 1 ? 'waits' : 'wait'} for a decision you may take${mine > 0 ? `, ${mine} of them handed to you` : ''}:`,
     );
-    for (const t of input.tasks.slice(0, 5)) needsYou.push(`  - ${t.workflow}: ${firstSentence(t.summary)}${whenDue(t, now, timeZone)}`);
+    for (const t of input.tasks.slice(0, 5))
+      needsYou.push(`  - ${lead(t.workflow)}: ${firstSentence(t.summary)}${whenDue(t, now, timeZone)}`);
     if (input.tasks.length > 5) needsYou.push(`  - and ${input.tasks.length - 5} more`);
   }
 

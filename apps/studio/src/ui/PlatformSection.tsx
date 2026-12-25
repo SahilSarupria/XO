@@ -32,24 +32,39 @@ const MAX_MATCHES = 100;
 
 type Operation = { readonly method: string; readonly path: string; readonly summary?: string; readonly requiresAuth: boolean };
 
-/** The area an operation belongs to: what follows the workspace or organisation in its path, else its first segment. */
-export function areaOf(path: string): string {
+type Scope = 'instance' | 'organisation' | 'workspace';
+const SCOPE_TITLE: Readonly<Record<Scope, string>> = {
+  instance: 'The instance',
+  organisation: 'An organisation',
+  workspace: 'A workspace',
+};
+
+/** Where an operation sits: the instance's own routes, an organisation's or a workspace's. */
+export function scopeOf(path: string): Scope {
   const parts = path.split('/').filter((p) => p !== '');
-  const scoped = (parts[0] === 'workspaces' || parts[0] === 'organizations') && parts.length > 2 && parts[1]!.startsWith('{');
-  const word = scoped ? parts[2]! : (parts[0] ?? '');
-  const area = word.startsWith('{') || word === '' ? (parts[0] ?? 'other') : word;
-  return (scoped ? `${parts[0] === 'workspaces' ? 'Workspace' : 'Organisation'}: ` : '') + area.replace(/[-_]/g, ' ');
+  if (parts.length > 2 && parts[1]!.startsWith('{'))
+    return parts[0] === 'workspaces' ? 'workspace' : parts[0] === 'organizations' ? 'organisation' : 'instance';
+  return 'instance';
 }
 
-export function groupByArea(ops: readonly Operation[]): [string, Operation[]][] {
-  const by = new Map<string, Operation[]>();
-  for (const o of ops) {
-    const a = areaOf(o.path);
-    by.set(a, [...(by.get(a) ?? []), o]);
+/** The area an operation belongs to within its scope: what follows the workspace or organisation in its path, else its first segment. */
+export function areaOf(path: string): string {
+  const parts = path.split('/').filter((p) => p !== '');
+  const word = scopeOf(path) === 'instance' ? (parts[0] ?? '') : parts[2]!;
+  return (word.startsWith('{') || word === '' ? (parts[0] ?? 'other') : word).replace(/[-_]/g, ' ');
+}
+
+/** The API in two levels, so it never pours onto the page: by scope (instance, organisation, workspace), then by area. */
+export function groupByScope(ops: readonly Operation[]): { scope: Scope; title: string; count: number; areas: [string, Operation[]][] }[] {
+  const out: { scope: Scope; title: string; count: number; areas: [string, Operation[]][] }[] = [];
+  for (const scope of ['instance', 'organisation', 'workspace'] as const) {
+    const mine = ops.filter((o) => scopeOf(o.path) === scope);
+    if (mine.length === 0) continue;
+    const by = new Map<string, Operation[]>();
+    for (const o of mine) by.set(areaOf(o.path), [...(by.get(areaOf(o.path)) ?? []), o]);
+    out.push({ scope, title: SCOPE_TITLE[scope], count: mine.length, areas: [...by.entries()].sort((a, b) => a[0].localeCompare(b[0])) });
   }
-  // the instance's own areas first, then the organisation's, then a workspace's, each alphabetical
-  const scope = (a: string) => (a.startsWith('Workspace: ') ? 2 : a.startsWith('Organisation: ') ? 1 : 0);
-  return [...by.entries()].sort((a, b) => scope(a[0]) - scope(b[0]) || a[0].localeCompare(b[0]));
+  return out;
 }
 
 function OperationsTable(props: { ops: readonly Operation[]; label: string }) {
@@ -149,12 +164,25 @@ export function PlatformSection() {
               </>
             ) : (
               <div className="stack" aria-label="API operations by area" role="group">
-                {groupByArea(shown).map(([area, list]) => (
-                  <details key={area} className="card plat-area">
+                {groupByScope(shown).map((g) => (
+                  <details key={g.scope} className="card plat-scope">
                     <summary>
-                      <strong>{area}</strong> <span className="muted small">· {list.length}</span>
+                      <strong>{g.title}</strong>{' '}
+                      <span className="muted small">
+                        · {g.count} {g.count === 1 ? 'operation' : 'operations'} in {g.areas.length}{' '}
+                        {g.areas.length === 1 ? 'area' : 'areas'}
+                      </span>
                     </summary>
-                    <OperationsTable ops={list} label={`API operations: ${area}`} />
+                    <div className="plat-areas">
+                      {g.areas.map(([area, list]) => (
+                        <details key={area} className="plat-area">
+                          <summary>
+                            {area} <span className="muted small">· {list.length}</span>
+                          </summary>
+                          <OperationsTable ops={list} label={`API operations: ${g.title.toLowerCase()}, ${area}`} />
+                        </details>
+                      ))}
+                    </div>
                   </details>
                 ))}
               </div>
