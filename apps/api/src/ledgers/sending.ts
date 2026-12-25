@@ -13,18 +13,10 @@
  * - **Never twice.** A `chaser.send_started` is written before the send. A draft with a send in doubt is never sent again by XO: a
  *   person looks in the Sent folder and records what happened.
  */
-import { sendLedgerDir } from '../email/send-ledger.js';
-import { suppressedContacts } from '../protection/data-requests.js';
-import type { AdapterCredential } from '@xo/adapters';
-import { ConnectorError, CredentialError } from '@xo/connectors';
 import { caseViews, draftStillTrue, ledgerState, letterStillTrue, type CaseEvent, type FollowUpPolicy } from '@xo/ledger';
 import type { AuditService } from '../audit/audit-service.js';
-import { workspaceBroker, loadCredentialsConfig } from '../credentials/credentials.js';
-import { confirmedContactEmails } from '../email/confirmed-contacts.js';
-import { workspaceAttachmentStore } from '../email/attachments.js';
-import { createMailAdapter } from '../email/mail-adapter.js';
-import { readRecipientRules } from '../email/recipient-rules.js';
-import { FsSourceConnectionStore } from '../source-connections/store.js';
+import type { createMailAdapter } from '../email/mail-adapter.js';
+import { sendGoverned } from '../email/governed-send.js';
 import type { WorkspaceDataConfig } from '../workspace/workspace-context.js';
 import type { WorkspaceRecord } from '../workspace/workspace.js';
 import type { FsLedgerStore, LedgerDefinition } from './store.js';
@@ -113,52 +105,15 @@ async function sendOne(
 
   // 2. The send, through the governed email adapter: recipient policy (confirmed contacts, rules and this ledger's contacts),
   //    limits, and the Message-ID fixed by the draft id.
-  const adapter = createMailAdapter({
-    env: ctx.env,
-    attachments: workspaceAttachmentStore(ctx.workspace, ctx.dataConfig),
-    ledgerDir: sendLedgerDir(ctx.dataConfig.dataRootDir, ctx.workspace.workspaceId),
-    suppressed: () => suppressedContacts(ctx.workspace, ctx.dataConfig),
-    recipientPolicy: async () => {
-      const rules = await readRecipientRules(ctx.workspace, ctx.dataConfig);
-      const confirmed = await confirmedContactEmails(
-        ctx.workspace,
-        ctx.dataConfig,
-        new FsSourceConnectionStore(ctx.workspace, ctx.dataConfig),
-      );
-      return {
-        confirmed: new Set([
-          ...confirmed,
-          ...Object.values(followUp.contacts)
-            .flat()
-            .map((x) => x.toLowerCase()),
-        ]),
-        rules: { addresses: rules.addresses, domains: rules.domains },
-      };
-    },
-    ...(ctx.endpoints !== undefined ? { endpoints: ctx.endpoints } : {}),
-  });
-  const credential: AdapterCredential = {
-    use: async (fn, need) => {
-      const config = await (ctx.dataConfig.credentials ?? (() => loadCredentialsConfig(ctx.dataConfig.dataRootDir, ctx.env)))();
-      if (config === undefined)
-        throw new ConnectorError('DENIED', 'connections are not configured on this instance (XO_CREDENTIALS_KEY)', 'none');
-      try {
-        return await workspaceBroker(ctx.workspace, ctx.dataConfig.dataRootDir, config, ctx.audit).use(
-          credentialId,
-          { ...(need?.scopes !== undefined ? { scopes: need.scopes } : {}), purpose: 'ledger:chaser.send' },
-          fn,
-        );
-      } catch (e) {
-        if (e instanceof CredentialError) throw new ConnectorError('DENIED', `the connection cannot be used: ${e.message}`, 'none');
-        throw e;
-      }
-    },
-  };
-  const result = await adapter.invoke({
+  const result = await sendGoverned(ctx, {
+    credentialId,
     capabilityId: 'ledger.chaser.send',
+    purpose: 'ledger:chaser.send',
     dispatchKey: draft.draftId,
-    input: { to: [...draft.to], subject: draft.subject, body: draft.body },
-    credential,
+    to: draft.to,
+    subject: draft.subject,
+    body: draft.body,
+    alsoAllowed: Object.values(followUp.contacts).flat(),
   });
 
   // 3. What happened, in the case.

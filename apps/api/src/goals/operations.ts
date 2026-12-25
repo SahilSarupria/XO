@@ -41,6 +41,7 @@ import { FsSourceStore } from '../sources/fs-source-store.js';
 import { workspaceSourcesStore } from '../workspace/workspace-context.js';
 import { callDestination } from './destinations.js';
 import { modelJudge } from './judge.js';
+import { ownJudge } from '../judgments/own-judge.js';
 import { planMembers } from './members.js';
 import type { AuditService } from '../audit/audit-service.js';
 import { engineDir, type XoImplementation } from '../constructed/engine.js';
@@ -449,13 +450,25 @@ export function planOperations(c: PlanContext, workflowId: string, stored: AnyBo
           : {}),
         ...(c.providerFor !== undefined && plan.stages.some((s) => s.op === 'judge')
           ? {
-              judge: modelJudge({
-                workspace: c.workspace,
-                dataConfig: c.dataConfig,
-                env: c.env,
-                providerFor: c.providerFor,
-                runId: ctx.runId,
-              }),
+              // ADR 0100: answers a person stood behind and rules they approved decide first; only the rest go to the model
+              judge: ownJudge(
+                {
+                  workspace: c.workspace,
+                  dataConfig: c.dataConfig,
+                  env: c.env,
+                  // a dry run shows what would happen and teaches nothing
+                  ...(workflowId.startsWith('dry_') ? {} : { run: { runId: ctx.runId, workflowId } }),
+                },
+                (onAnswer) =>
+                  modelJudge({
+                    workspace: c.workspace,
+                    dataConfig: c.dataConfig,
+                    env: c.env,
+                    providerFor: c.providerFor!,
+                    runId: ctx.runId,
+                    onAnswer,
+                  }),
+              ),
             }
           : {}),
         ...(seen !== undefined ? { seen } : {}),

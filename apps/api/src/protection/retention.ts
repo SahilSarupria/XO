@@ -227,7 +227,8 @@ export async function sweepWorkspaceRetention(
     }
   }
   // shadow runs are finished when written: idle past the limit is enough
-  for (const flat of ['matching-runs', 'decision-runs']) {
+  // (ADR 0100: a run's judgments hold its rows' values, so they go with it; the answers people stand behind stay, by digest)
+  for (const flat of ['matching-runs', 'decision-runs', join('state', 'judgments', 'runs')]) {
     const r = await sweepIdleItems(join(ws, flat), cutoff('runs'), dryRun);
     runs.items += r.items;
     runs.files += r.files;

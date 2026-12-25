@@ -193,6 +193,27 @@ export const AUDIT_EVENTS = [
   'xo.uninstalled',
   /** X3: an XO's test suite started on the workspace's model (the run id, the number of tasks and the provider; never a task or an answer). */
   'xo.suite_run_started',
+  /** ADR 0100: a person settled one answer, or decided a learned rule; a model exam started, or its rule was set (ids and counts only). */
+  'judgment.settled',
+  'judgment.rule_decided',
+  'model_exam.started',
+  'model_exam.policy_set',
+  /** ADR 0101: another company was asked to confirm lines, answered, and its answers were taken into the records (ids and counts only). */
+  'both_sides.asked',
+  'both_sides.sent',
+  'both_sides.withdrawn',
+  'both_sides.answered',
+  'both_sides.taken',
+  'both_sides.received',
+  'both_sides.replied',
+  'both_sides.link_changed',
+  /** ADR 0102: a goal was set, changed, measured by hand or closed (ids and counts only). */
+  'kept_goal.set',
+  'kept_goal.changed',
+  'kept_goal.measured',
+  'kept_goal.closed',
+  /** The daily reading found the goal's course changed (its state before and now, no figure). */
+  'kept_goal.course_changed',
   'chat.message',
   'intelligence.turn',
   'intelligence.feedback',

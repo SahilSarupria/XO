@@ -12,6 +12,9 @@ import {
   KnowledgeSection,
   ContextSection,
   TasksSection,
+  GoalsScreen,
+  BothSidesScreen,
+  ModelUseScreen,
   WorkSection,
   ProcessesSection,
   ContractsSection,
@@ -64,6 +67,7 @@ import { AskDock, type DockProps } from './AskDock';
 import type { AskActions } from './AskTurns';
 import { askPlaceholder, PLACE_SECTION } from '../domain/ask';
 import type { AskPlace } from '../platform/wire-ask';
+import type { BothSidesStart } from './BothSidesScreen';
 import { WorkspaceMenu } from './WorkspaceMenu';
 import type { FrameLayout } from './AppChrome';
 import { BusinessMap } from './BusinessMap';
@@ -74,6 +78,7 @@ type View = Section;
 
 const PLACE_ICON: Readonly<Record<Place, IconName>> = {
   home: 'home',
+  goals: 'goal',
   inbox: 'inbox',
   work: 'work',
   sources: 'xos',
@@ -93,6 +98,9 @@ const PAGE_LABEL: Record<View, string> = {
   create: 'Create XO',
   xo: 'XO',
   workspaces: 'Workspaces',
+  goals: 'Goals',
+  bothsides: 'Both sides',
+  modeluse: 'AI models',
   work: 'Workflows',
   tasks: 'Approvals',
   activity: 'Activity',
@@ -131,6 +139,8 @@ export function WorkspaceView(props: {
   const [view, setView, replaceView, openWorkflow, openRun] = useSectionRoute(ws);
   const [setupView, setSetupView] = useState<SetupView>('documents');
   const [settingsTab, setSettingsTab] = useState<SettingsTab>(props.initialSettingsTab ?? 'General');
+  /** What Both sides opens on, when a goal sent the person there; a visit from the sidebar starts at the list. */
+  const [bothSidesStart, setBothSidesStart] = useState<BothSidesStart | undefined>(undefined);
   const [deskToOpen, setDeskToOpen] = useState<string | undefined>(undefined);
   // M6: the help centre opens beside the work; `helpArticle` undefined with `helpOpen` true is the list of topics
   const [helpOpen, setHelpOpen] = useState(false);
@@ -386,11 +396,13 @@ export function WorkspaceView(props: {
       : onWorkflowPage
         ? workflowList.find((w) => w.workflowId === selectedWorkflow)
         : undefined;
+  // Ask XO answers about the seven places it knows; on Goals it answers as it does on Home.
+  const askPlace: AskPlace = place.id === 'goals' ? 'home' : place.id;
   const chat = useChat(
     ws,
     true,
     {
-      place: place.id,
+      place: askPlace,
       ...(askedWorkflow !== undefined ? { workflowId: askedWorkflow.workflowId } : {}),
       ...(view === 'executions' && selectedRun !== undefined ? { runId: selectedRun } : {}),
     },
@@ -427,7 +439,7 @@ export function WorkspaceView(props: {
   };
 
   const dock: DockProps = {
-    placeholder: askPlaceholder(place.id, askedWorkflow?.name),
+    placeholder: askPlaceholder(askPlace, askedWorkflow?.name),
     actions: askActions,
     open: drawerOpen || view === 'chat',
     onOpenChange: (o) => {
@@ -484,6 +496,7 @@ export function WorkspaceView(props: {
   };
   const NAV: readonly { id: string; label: string; icon: IconName; sections: readonly Section[]; go: Section; tag?: string }[] = [
     { id: 'home', label: 'Home', icon: 'home', sections: ['home', 'chat'], go: 'home' },
+    { id: 'goals', label: 'Goals', icon: 'goal', sections: ['goals', 'bothsides'], go: 'goals' },
     {
       id: 'work',
       label: 'Workflows',
@@ -493,7 +506,7 @@ export function WorkspaceView(props: {
     },
     { id: 'tasks', label: 'Approvals', icon: 'inbox', sections: ['tasks'], go: 'tasks' },
     { id: 'setup', label: 'Sources', icon: 'database', sections: ['setup', 'connect', 'contracts', 'create', 'xo'], go: sourcesHome },
-    { id: 'know', label: 'Knowledge', icon: 'book', sections: ['whatxoknows', 'knowledge'], go: 'whatxoknows' },
+    { id: 'know', label: 'Knowledge', icon: 'book', sections: ['whatxoknows', 'knowledge', 'modeluse'], go: 'whatxoknows' },
     { id: 'xos', label: 'XOs', icon: 'xos', sections: ['library'], go: 'library' },
     // the Activity place (its runs and the audit log) is this item's; Workflows does not claim it too, so one item is lit
     { id: 'audit', label: 'Audit log', icon: 'shield', sections: ['audit', 'activity', 'run'], go: 'audit', tag: 'Preview' },
@@ -739,6 +752,35 @@ export function WorkspaceView(props: {
                 goToInbox={() => setView('tasks')}
                 goToActivity={() => setView('activity')}
                 goToSources={() => setView('setup')}
+              />
+            ) : null}
+            {view === 'goals' ? (
+              <GoalsScreen
+                workspaceId={ws}
+                canSet={can(props.workspace.role, 'author')}
+                onBothSides={(to) => {
+                  setBothSidesStart(to);
+                  setView('bothsides');
+                }}
+                onWorkflows={() => setView('work')}
+                onAi={() => setView('modeluse')}
+              />
+            ) : null}
+            {view === 'bothsides' ? (
+              <BothSidesScreen
+                workspaceId={ws}
+                canAsk={can(props.workspace.role, 'author')}
+                canDecide={can(props.workspace.role, 'review')}
+                canManage={can(props.workspace.role, 'manage')}
+                myName={(props.email ?? '').split('@')[0]!.replace(/[._]+/g, ' ')}
+                {...(bothSidesStart !== undefined ? { start: bothSidesStart } : {})}
+              />
+            ) : null}
+            {view === 'modeluse' ? (
+              <ModelUseScreen
+                workspaceId={ws}
+                canDecide={can(props.workspace.role, 'review')}
+                canManage={can(props.workspace.role, 'manage')}
               />
             ) : null}
             {view === 'work' ? (
@@ -1092,6 +1134,9 @@ export function WorkspaceView(props: {
     { id: 'home', label: 'Go to Home', run: () => setView('home') },
     { id: 'ask', label: 'Ask XO', hint: '⌘J', run: askFocus },
     { id: 'chat', label: 'Open full chat', run: () => setView('chat') },
+    { id: 'goals', label: 'Go to Goals', run: () => setView('goals') },
+    { id: 'bothsides', label: 'Go to Both sides', run: () => setView('bothsides') },
+    { id: 'modeluse', label: 'Go to AI models', run: () => setView('modeluse') },
     { id: 'work', label: 'Go to Workflows', run: () => setView('work') },
     { id: 'setup', label: 'Go to Sources', run: () => setView(sourcesHome) },
     { id: 'knowledge', label: 'Go to Knowledge', run: () => setView('whatxoknows') },

@@ -10,6 +10,9 @@ export const ConnectSection = lazyScreen<NonNullable<ComponentProps<typeof Conne
 export const WhatXoKnows = lazyScreen(() => import('./WhatXoKnows').then((m) => m.WhatXoKnows));
 export const KnowledgeSection = lazyScreen(() => import('./KnowledgeSection').then((m) => m.KnowledgeSection));
 export const ContextSection = lazyScreen(() => import('./ContextSection').then((m) => m.ContextSection));
+export const GoalsScreen = lazyScreen(() => import('./GoalsScreen').then((m) => m.GoalsScreen));
+export const BothSidesScreen = lazyScreen(() => import('./BothSidesScreen').then((m) => m.BothSidesScreen));
+export const ModelUseScreen = lazyScreen(() => import('./ModelUseScreen').then((m) => m.ModelUseScreen));
 export const TasksSection = lazyScreen(() => import('./TasksSection').then((m) => m.TasksSection));
 export const WorkSection = lazyScreen(() => import('./WorkSection').then((m) => m.WorkSection));
 export const ProcessesSection = lazyScreen(() => import('./ProcessesSection').then((m) => m.ProcessesSection));

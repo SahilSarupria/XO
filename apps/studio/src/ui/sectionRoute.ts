@@ -13,6 +13,9 @@ export const SECTIONS = [
   'create',
   'xo',
   'workspaces',
+  'goals',
+  'bothsides',
+  'modeluse',
   'work',
   'workflow',
   'run',
@@ -39,11 +42,14 @@ export const BUILDER_SECTIONS: Readonly<Partial<Record<Section, Section>>> = {
 };
 export const isBuilderSection = (s: Section): boolean => s in BUILDER_SECTIONS;
 
-/** Each screen's path under `/w/<workspace>`, grouped by the seven places (Home, Inbox, Work, Sources, Knowledge, Activity, Settings). */
+/** Each screen's path under `/w/<workspace>`, grouped by the eight places (Home, Goals, Inbox, Work, Sources, Knowledge, Activity, Settings). */
 export const SECTION_PATH: Readonly<Record<Section, string>> = {
   home: 'home',
   chat: 'ask',
   tasks: 'inbox',
+  goals: 'goals',
+  bothsides: 'goals/both-sides',
+  modeluse: 'knowledge/ai-models',
   work: 'work',
   workflow: 'work/workflow',
   run: 'activity/run',

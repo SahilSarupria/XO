@@ -34,6 +34,35 @@ import {
   type DestinationView,
 } from './wire-constructed';
 import { parseOrganisation, type OrganisationAnswer, type OrganisationView } from './wire-organisation';
+import {
+  parseAsked,
+  parseAskMade,
+  parseBothSides,
+  parseExams,
+  parseGoal,
+  parseGoals,
+  parseIndependence,
+  parseJudgments,
+  parseLedgerChoices,
+  parseMeasures,
+  parseNewLink,
+  parseOpenParties,
+  parseReceived,
+  parseRunAnswers,
+  type AnswerView,
+  type AskedView,
+  type BothSidesView,
+  type ExamsView,
+  type GoalView,
+  type IndependenceView,
+  type JudgmentsView,
+  type LedgerChoice,
+  type LinkView,
+  type MeasureView,
+  type NewLinkView,
+  type ReceivedView,
+  type RunAnswerView,
+} from './wire-lasting';
 import { parseSuiteRunDetail, parseSuiteRunList, parseSuiteRunStarted, type SuiteRunDetail, type SuiteRunSummary } from './wire-suite';
 import {
   parseCapabilities,
@@ -3215,6 +3244,174 @@ export class XoClient {
     );
   }
   /** Whether a certificate still allows a start: the same check the start gate makes. */
+  // ---- ADR 0102: goals XO keeps until they are reached
+  keptGoals(ws: string): Promise<Result<GoalView[]>> {
+    return this.call('GET', `/workspaces/${enc(ws)}/kept-goals`, parseGoals);
+  }
+  keptGoal(ws: string, goalId: string): Promise<Result<GoalView>> {
+    return this.call('GET', `/workspaces/${enc(ws)}/kept-goals/${enc(goalId)}`, (b) => parseGoal(b));
+  }
+  goalMeasures(ws: string): Promise<Result<MeasureView[]>> {
+    return this.call('GET', `/workspaces/${enc(ws)}/kept-goals/measures`, parseMeasures);
+  }
+  setGoal(
+    ws: string,
+    g: {
+      readonly title: string;
+      readonly measure: unknown;
+      readonly direction: 'down_to' | 'up_to';
+      readonly target: number;
+      readonly by?: string;
+      readonly startsAt?: number;
+    },
+  ): Promise<Result<GoalView>> {
+    return this.call('POST', `/workspaces/${enc(ws)}/kept-goals`, (b) => parseGoal(b), this.json(g));
+  }
+  /** Measures the goal now; `value` only for a number a person reads. */
+  measureGoal(ws: string, goalId: string, value?: number): Promise<Result<GoalView>> {
+    const body = value !== undefined ? { value } : {};
+    return this.call('POST', `/workspaces/${enc(ws)}/kept-goals/${enc(goalId)}/readings`, (b) => parseGoal(b), this.json(body));
+  }
+  closeGoal(ws: string, goalId: string): Promise<Result<GoalView>> {
+    return this.call('POST', `/workspaces/${enc(ws)}/kept-goals/${enc(goalId)}/close`, (b) => parseGoal(b), this.json({}));
+  }
+
+  // ---- ADR 0101: both sides of the same lines
+  bothSides(ws: string): Promise<Result<BothSidesView>> {
+    return this.call('GET', `/workspaces/${enc(ws)}/both-sides`, parseBothSides);
+  }
+  ledgerChoices(ws: string): Promise<Result<LedgerChoice[]>> {
+    return this.call('GET', `/workspaces/${enc(ws)}/ledgers`, parseLedgerChoices);
+  }
+  openParties(ws: string, ledgerId: string): Promise<Result<ReturnType<typeof parseOpenParties>>> {
+    return this.call('GET', `/workspaces/${enc(ws)}/ledgers/${enc(ledgerId)}`, parseOpenParties);
+  }
+  askOtherSide(
+    ws: string,
+    ask:
+      | { readonly ledgerId: string; readonly party: string; readonly message?: string }
+      | {
+          readonly to: string;
+          readonly currency: string;
+          readonly lines: readonly { readonly reference: string; readonly amount?: number; readonly date?: string }[];
+          readonly message?: string;
+        },
+  ): Promise<Result<ReturnType<typeof parseAskMade>>> {
+    return this.call('POST', `/workspaces/${enc(ws)}/both-sides`, parseAskMade, this.json(ask));
+  }
+  newOtherSideLink(ws: string, requestId: string): Promise<Result<NewLinkView>> {
+    return this.call('POST', `/workspaces/${enc(ws)}/both-sides/${enc(requestId)}/link`, parseNewLink, this.json({}));
+  }
+  withdrawAsked(ws: string, requestId: string): Promise<Result<AskedView>> {
+    return this.call(
+      'POST',
+      `/workspaces/${enc(ws)}/both-sides/${enc(requestId)}/withdraw`,
+      (b) => parseAsked(obj(b, 'body')['request']),
+      this.json({}),
+    );
+  }
+  takeAnswers(ws: string, requestId: string): Promise<Result<{ readonly request: AskedView; readonly markedDisputed: number }>> {
+    return this.call(
+      'POST',
+      `/workspaces/${enc(ws)}/both-sides/${enc(requestId)}/take`,
+      (b) => ({ request: parseAsked(obj(b, 'body')['request']), markedDisputed: num(obj(b, 'body')['markedDisputed'], 'markedDisputed') }),
+      this.json({}),
+    );
+  }
+  sendAsked(
+    ws: string,
+    requestId: string,
+    mail: { readonly credentialId: string; readonly to: string; readonly subject: string; readonly body: string },
+  ): Promise<Result<{ readonly outcome: string; readonly why: string | null }>> {
+    return this.call(
+      'POST',
+      `/workspaces/${enc(ws)}/both-sides/${enc(requestId)}/send`,
+      (b) => {
+        const o = obj(b, 'body');
+        return { outcome: str(o['outcome'], 'outcome'), why: o['why'] === null ? null : str(o['why'], 'why') };
+      },
+      this.json(mail),
+    );
+  }
+  /** The signed record both companies can keep, as the file's text. */
+  bothSidesRecord(ws: string, requestId: string): Promise<Result<string>> {
+    return this.call('GET', `/workspaces/${enc(ws)}/both-sides/${enc(requestId)}/record`, (b) =>
+      JSON.stringify(obj(b, 'body')['record'], null, 2),
+    );
+  }
+  openReceived(ws: string, link: string): Promise<Result<{ readonly requestId: string }>> {
+    return this.call(
+      'POST',
+      `/workspaces/${enc(ws)}/both-sides/received`,
+      (b) => ({ requestId: str(obj(b, 'body')['requestId'], 'requestId') }),
+      this.json({ link }),
+    );
+  }
+  received(ws: string, requestId: string): Promise<Result<ReceivedView>> {
+    return this.call('GET', `/workspaces/${enc(ws)}/both-sides/received/${enc(requestId)}`, parseReceived);
+  }
+  replyReceived(
+    ws: string,
+    requestId: string,
+    reply: {
+      readonly by: { readonly name: string };
+      readonly answers: readonly (AnswerView & { readonly line: string })[];
+      readonly keepConnection: boolean;
+    },
+  ): Promise<Result<true>> {
+    return this.call('POST', `/workspaces/${enc(ws)}/both-sides/received/${enc(requestId)}/reply`, () => true as const, this.json(reply));
+  }
+  setOtherSideConnection(ws: string, connectionId: string, state: 'on' | 'off'): Promise<Result<true>> {
+    return this.call(
+      'PUT',
+      `/workspaces/${enc(ws)}/both-sides/connections/${enc(connectionId)}`,
+      () => true as const,
+      this.json({ state }),
+    );
+  }
+  /** The address to give the other company: the instance's public one, or this API's own when it has none set. */
+  linkAddress(link: LinkView): string {
+    return link.url ?? new URL(`${this.baseUrl}${link.path}`, window.location.origin).href;
+  }
+
+  // ---- ADR 0100: judgments that become the business's own, and the exam any model sits
+  judgments(ws: string): Promise<Result<JudgmentsView>> {
+    return this.call('GET', `/workspaces/${enc(ws)}/judgments`, parseJudgments);
+  }
+  /** Undefined when the run made no judgments. */
+  async runAnswers(ws: string, runId: string): Promise<Result<RunAnswerView[] | undefined>> {
+    const r = await this.call('GET', `/workspaces/${enc(ws)}/judgments/runs/${enc(runId)}`, parseRunAnswers);
+    return !r.ok && r.problem.kind === 'not_found' ? { ok: true, value: undefined } : r;
+  }
+  settleAnswer(
+    ws: string,
+    runId: string,
+    caseId: string,
+    answers?: Readonly<Record<string, string>>,
+  ): Promise<Result<{ stoppedRule: boolean }>> {
+    return this.call(
+      'POST',
+      `/workspaces/${enc(ws)}/judgments/runs/${enc(runId)}/cases/${enc(caseId)}`,
+      (b) => ({ stoppedRule: obj(b, 'body')['stoppedRule'] !== null }),
+      this.json(answers !== undefined ? { answers } : {}),
+    );
+  }
+  decideLearnedRule(ws: string, ruleId: string, action: 'approve' | 'decline' | 'retire'): Promise<Result<true>> {
+    return this.call('POST', `/workspaces/${enc(ws)}/judgments/rules/${enc(ruleId)}`, () => true as const, this.json({ action }));
+  }
+  modelExams(ws: string): Promise<Result<ExamsView>> {
+    return this.call('GET', `/workspaces/${enc(ws)}/model-exams`, parseExams);
+  }
+  startModelExam(ws: string, models: readonly { readonly provider: string; readonly model: string }[]): Promise<Result<true>> {
+    return this.call('POST', `/workspaces/${enc(ws)}/model-exams`, () => true as const, this.json({ models }));
+  }
+  setExamRequired(ws: string, required: boolean): Promise<Result<true>> {
+    return this.call('PUT', `/workspaces/${enc(ws)}/model-exams/policy`, () => true as const, this.json({ required }));
+  }
+  modelIndependence(ws: string): Promise<Result<IndependenceView>> {
+    return this.call('GET', `/workspaces/${enc(ws)}/model-independence`, parseIndependence);
+  }
+
   /** S1-5: the workspace's accounts that can send email. */
   emailAccounts(ws: string): Promise<Result<EmailAccount[]>> {
     return this.call('GET', `/workspaces/${enc(ws)}/credentials`, parseEmailAccounts);

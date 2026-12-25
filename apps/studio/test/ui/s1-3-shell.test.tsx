@@ -57,8 +57,8 @@ describe('addresses', () => {
     expect(sectionOf({ pathname: '/w/ws_1/../admin', hash: '' })).toBe('home');
   });
 
-  it('every screen belongs to exactly one of the seven places', () => {
-    expect(PLACES.map((p) => p.label)).toEqual(['Home', 'Approvals', 'Workflows', 'Sources', 'Knowledge', 'Activity', 'Settings']);
+  it('every screen belongs to exactly one of the eight places', () => {
+    expect(PLACES.map((p) => p.label)).toEqual(['Home', 'Goals', 'Approvals', 'Workflows', 'Sources', 'Knowledge', 'Activity', 'Settings']);
     for (const s of SECTIONS) {
       const homes = PLACES.filter((p) => p.views.some((v) => v.section === s) || (p.also ?? []).includes(s));
       expect(

@@ -46,7 +46,7 @@ describe('shell stays business-neutral', () => {
         .getAllByRole('button')
         .map((b) => b.querySelector('.fx-item-label')?.textContent),
       // S1-3: the seven places.
-    ).toEqual(['Home', 'Workflows', 'Approvals', 'Sources', 'Knowledge', 'XOs', 'Audit log', 'Settings']);
+    ).toEqual(['Home', 'Goals', 'Workflows', 'Approvals', 'Sources', 'Knowledge', 'XOs', 'Audit log', 'Settings']);
     expect(nav.textContent).not.toMatch(/insur|polic|commission|tds|capabilit|xoir|compil/i);
   });
 });

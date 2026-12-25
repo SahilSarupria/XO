@@ -519,3 +519,14 @@ Each item names the workstream that owns the fix. None is fixed by UW-0 except w
 ## Inbound webhooks (C5)
 
 - [G9] `POST /hooks/:hookId` verifies Stripe, Slack, GitHub, Shopify, Razorpay, Svix and XO's own signatures over the exact bytes, refuses a delivery older than 5 minutes where the scheme carries a time, and accepts each event id once for 7 days (`apps/api/test/inbound-hooks.test.ts`). Each scheme is tested against signatures computed as the provider documents them, not against the providers themselves. A delivery starts a workflow XO built from a goal; it does not yet pass the delivery's fields into the run as inputs.
+
+## Own judgments, both sides and kept goals (ADR 0100 to 0102)
+
+- [accepted: measured only on made-up data until the first pilot runs on it] **None of the three has run on a customer's records or with a live model.** The tests use made-up businesses and stand-in models; how fast the share of judgments that need a model falls, how often other companies answer, and how many goals are reached are not yet known.
+- [accepted: a near match would answer questions nobody approved] **An own answer covers exactly the question that was settled.** The same step and the same values (case and spacing aside) are recognised; a similar row is not, unless an approved rule covers it. Rows that carry a date or number the step does not need are new questions each time.
+- [accepted: the simplest rule a person can check at a glance] **Learned rules have one condition.** What takes two columns together to decide stays with the model or with the person.
+- [accepted: approving a run is how people already stand behind it] **Approving a whole run settles every answer in it**, also those nobody read one by one. A correction outranks it, and the exam puts corrected answers first; an exam made mostly of whole-run approvals favours the model that gave those answers.
+- [accepted: the exam copies what a judging step asks] **An installed XO's own judgments are not covered** (ADR 0094): they are neither remembered nor on the exam, and the report on running without a model counts such a workflow by its last run only.
+- [accepted: the link and its page work between any two companies] **A prepared answer and a kept connection need both companies on the same XO instance.** Between two instances the other company answers on the page. The page is in English only.
+- [accepted: whoever holds the link answers, as with a paper confirmation] **The other company's name on an answer is what the person typed.** The link is the only proof of who answered; send it to the person who should.
+- [accepted: attribution would need a comparison nobody can run in one business] **A reached goal shows what changed, not what caused it.** XO does not work out how much of the change was its doing.

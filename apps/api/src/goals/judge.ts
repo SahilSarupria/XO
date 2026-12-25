@@ -7,6 +7,7 @@
  * answers on the run before anything they feed leaves the workspace.
  */
 import { defineResponseSchema, defineTemplate } from '@xo/ai-core';
+import type { ModelCallUsage } from '@xo/blueprints';
 import type { Judge, JudgeRequest } from '@xo/understanding';
 import { governedText, modelProblem } from '../chat/governed.js';
 import type { ProviderFactory } from '../chat/model-provider.js';
@@ -60,6 +61,12 @@ export function partsOf(text: string): string[] {
   return parts;
 }
 
+/** One call that answered: which rows, and by whom at what cost. */
+export interface ModelJudgeAnswer {
+  readonly keys: readonly number[];
+  readonly usage: ModelCallUsage;
+}
+
 export function modelJudge(deps: {
   readonly workspace: WorkspaceRecord;
   readonly dataConfig: WorkspaceDataConfig;
@@ -67,61 +74,70 @@ export function modelJudge(deps: {
   readonly providerFor: ProviderFactory;
   /** G5: the run the judgments are for (their model use is counted against it). */
   readonly runId?: string;
+  /** ADR 0100: told of each call that answered, so the answers are kept with who gave them. */
+  readonly onAnswer?: (a: ModelJudgeAnswer) => void;
+  /** ADR 0100: an exam asks one named model, chosen here or not yet, and no other in its place. */
+  readonly candidate?: { readonly provider: string; readonly model: string };
+  /** ADR 0100: told why a call failed (an exam says so; a run leaves the rows empty). */
+  readonly onProblem?: (why: string) => void;
 }): Judge {
   return async (r: JudgeRequest) => {
     const out = new Map<number, Record<string, string>>();
     for (const items of batchesOf(r.items)) {
       try {
+        const records = [
+          {
+            name: 'task',
+            fields: {
+              task: r.task,
+              instruction: r.instruction,
+              columns: r.into.join(' | '),
+              ...(r.labels !== undefined ? { labels: r.labels.join(' | ') } : {}),
+            },
+          },
+          ...items.flatMap((it) => {
+            const parts = it.text !== undefined ? partsOf(it.text) : [];
+            return [
+              {
+                name: `item_${it.key}`,
+                fields: {
+                  key: String(it.key),
+                  values: Object.entries(it.fields)
+                    .map(([k, v]) => `${k}: ${v}`)
+                    .join('\n')
+                    .slice(0, 6000),
+                  // a short document goes with its row; a long one follows in parts, each small enough to be masked
+                  ...(parts.length === 1
+                    ? { documents: parts[0]! }
+                    : parts.length > 1
+                      ? { documents: `${parts.length} parts follow` }
+                      : {}),
+                },
+              },
+              ...(parts.length > 1 ? parts : []).map((text, n) => ({
+                name: `item_${it.key}_part_${n + 1}`,
+                fields: { key: String(it.key), part: `${n + 1} of ${parts.length}`, documents: text },
+              })),
+            ];
+          }),
+        ];
         const res = await governedText(
           { workspace: deps.workspace, dataConfig: deps.dataConfig, env: deps.env, providerFor: deps.providerFor },
           {
             template: JUDGE,
             responseSchema: JUDGE_ANSWER,
-            records: [
-              {
-                name: 'task',
-                fields: {
-                  task: r.task,
-                  instruction: r.instruction,
-                  columns: r.into.join(' | '),
-                  ...(r.labels !== undefined ? { labels: r.labels.join(' | ') } : {}),
-                },
-              },
-              ...items.flatMap((it) => {
-                const parts = it.text !== undefined ? partsOf(it.text) : [];
-                return [
-                  {
-                    name: `item_${it.key}`,
-                    fields: {
-                      key: String(it.key),
-                      values: Object.entries(it.fields)
-                        .map(([k, v]) => `${k}: ${v}`)
-                        .join('\n')
-                        .slice(0, 6000),
-                      // a short document goes with its row; a long one follows in parts, each small enough to be masked
-                      ...(parts.length === 1
-                        ? { documents: parts[0]! }
-                        : parts.length > 1
-                          ? { documents: `${parts.length} parts follow` }
-                          : {}),
-                    },
-                  },
-                  ...(parts.length > 1 ? parts : []).map((text, n) => ({
-                    name: `item_${it.key}_part_${n + 1}`,
-                    fields: { key: String(it.key), part: `${n + 1} of ${parts.length}`, documents: text },
-                  })),
-                ];
-              }),
-            ],
+            records,
             maxOutputTokens: r.task === 'draft' || r.task === 'summarise' ? 4000 : 1500,
             temperature: 0,
             purpose: 'judge',
             ...(deps.runId !== undefined ? { runId: deps.runId } : {}),
+            ...(deps.candidate !== undefined ? { onlyModel: deps.candidate, candidate: true } : {}),
           },
         );
         const body = res.text.trim().replace(/^```(?:json)?\s*|\s*```$/g, '');
         const parsed = JSON.parse(body.slice(body.indexOf('{'), body.lastIndexOf('}') + 1)) as { answers?: unknown };
         const keys = new Set(items.map((x) => x.key));
+        const answered = new Set<number>();
         for (const a of Array.isArray(parsed.answers) ? parsed.answers : []) {
           if (typeof a !== 'object' || a === null) continue;
           const { key, column, value } = a as Record<string, unknown>;
@@ -130,8 +146,22 @@ export function modelJudge(deps: {
           const c = r.into.find((x) => x.toLowerCase() === column.trim().toLowerCase());
           if (c === undefined) continue;
           out.set(k, { ...(out.get(k) ?? {}), [c]: value });
+          answered.add(k);
         }
+        deps.onAnswer?.({
+          keys: [...answered],
+          usage: {
+            provider: res.provider,
+            model: res.model,
+            inputTokens: res.inputTokens,
+            outputTokens: res.outputTokens,
+            known: res.inputTokens > 0 || res.outputTokens > 0,
+            latencyMs: res.latencyMs,
+            bytesSent: Buffer.byteLength(JSON.stringify(records)),
+          },
+        });
       } catch (e) {
+        deps.onProblem?.(modelProblem(e));
         // a batch the model could not answer stays empty; the run says how many rows were not answered
         process.stderr.write(
           `${JSON.stringify({ timestamp: new Date().toISOString(), level: 'warn', logger: 'xo', message: 'judgment step not answered', why: modelProblem(e) })}\n`,

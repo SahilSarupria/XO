@@ -2,10 +2,10 @@ import type { Mode } from './session';
 import type { Section } from './sectionRoute';
 
 /**
- * S1-3 (plan 3): Studio's seven places. Builder mode adds views inside a place; it never adds a place. Each place lists the
+ * S1-3 (plan 3): Studio's eight places. Builder mode adds views inside a place; it never adds a place. Each place lists the
  * screens it holds, in tab order; the first is where the place opens.
  */
-export type Place = 'home' | 'inbox' | 'work' | 'sources' | 'knowledge' | 'activity' | 'settings';
+export type Place = 'home' | 'goals' | 'inbox' | 'work' | 'sources' | 'knowledge' | 'activity' | 'settings';
 
 export interface PlaceView {
   readonly section: Section;
@@ -24,6 +24,15 @@ export interface PlaceInfo {
 
 export const PLACES: readonly PlaceInfo[] = [
   { id: 'home', label: 'Home', hint: 'What needs you now', views: [{ section: 'home', label: 'Home' }], also: ['chat'] },
+  {
+    id: 'goals',
+    label: 'Goals',
+    hint: 'What you want to reach, and what is holding it back',
+    views: [
+      { section: 'goals', label: 'Goals' },
+      { section: 'bothsides', label: 'Both sides' },
+    ],
+  },
   { id: 'inbox', label: 'Approvals', hint: 'Everything waiting for a person', views: [{ section: 'tasks', label: 'Approvals' }] },
   {
     id: 'work',
@@ -52,7 +61,10 @@ export const PLACES: readonly PlaceInfo[] = [
     label: 'Knowledge',
     hint: 'What XO knows, and what waits for review',
     // One screen (S1-10): what XO knows, its records and what waits for review. `knowledge` is still an address that opens it.
-    views: [{ section: 'whatxoknows', label: 'What XO knows' }],
+    views: [
+      { section: 'whatxoknows', label: 'What XO knows' },
+      { section: 'modeluse', label: 'AI models' },
+    ],
     also: ['knowledge'],
   },
   {

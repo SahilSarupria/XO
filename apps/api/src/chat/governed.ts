@@ -70,6 +70,11 @@ export interface GovernedCall {
    * made on, so it must not move to the fallback halfway through.
    */
   readonly onlyModel?: { readonly provider: string; readonly model: string };
+  /**
+   * ADR 0100: `onlyModel` need not be one of the workspace's selected models: it is being examined before anyone chooses it. Where
+   * data may go is decided as for a selected one (residency, air-gapped mode, masking).
+   */
+  readonly candidate?: boolean;
 }
 
 export interface GovernedResult {
@@ -141,7 +146,9 @@ export async function governedText(deps: GovernedDeps, call: GovernedCall): Prom
   const settings = await new FsSettingsStore(workspaceStateStore(deps.workspace, deps.dataConfig), deps.workspace.workspaceId).get();
   // A7: a provider failing just now is tried after the others; with a fallback left, the main one has the failover time to answer
   const only = call.onlyModel;
-  const reachable = byHealth(reachableModels(settings, deps.providerFor)).filter(
+  const choices =
+    call.candidate === true && only !== undefined ? { ...settings, model: { ...settings.model, primary: only, fallback: null } } : settings;
+  const reachable = byHealth(reachableModels(choices, deps.providerFor)).filter(
     (r) => only === undefined || (r.choice.provider === only.provider && r.choice.model === only.model),
   );
   if (reachable.length === 0)

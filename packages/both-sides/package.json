@@ -1,0 +1,25 @@
+{
+  "name": "@xo/both-sides",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Two companies agreeing on the same lines: a request one side sends, the answers the other gives line by line, the answers another XO can prepare from its own records, and the record both keep. Pure functions, no I/O.",
+  "license": "Apache-2.0",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "scripts": {
+    "build": "tsc -b tsconfig.json",
+    "clean": "rm -rf dist *.tsbuildinfo",
+    "test": "node ../../scripts/run-tests.mjs test",
+    "test:coverage": "node ../../scripts/run-tests.mjs --coverage test"
+  },
+  "devDependencies": {
+    "tsx": "^4.16.0"
+  }
+}

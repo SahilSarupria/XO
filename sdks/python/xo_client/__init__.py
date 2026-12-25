@@ -137,6 +137,14 @@ class XoClient:
         """POST /billing/webhook — The billing provider's signed event (public; only when a provider is configured) (P-3)"""
         return self.request("POST", "/billing/webhook", query, body)
 
+    def get_both_sides(self, token: str, query: Optional[Mapping[str, Any]] = None) -> Any:
+        """GET /both-sides/{token} — The other company’s page: the lines it is asked about, with a form and no account (HTML; ADR 0101)"""
+        return self.request("GET", "/both-sides/%s" % (urllib.parse.quote(token, safe=""),), query)
+
+    def post_both_sides(self, token: str, query: Optional[Mapping[str, Any]] = None, body: Any = None) -> Any:
+        """POST /both-sides/{token} — The page’s form: answers, line by line, with the name of who answers"""
+        return self.request("POST", "/both-sides/%s" % (urllib.parse.quote(token, safe=""),), query, body)
+
     def post_client_errors(self, query: Optional[Mapping[str, Any]] = None, body: Any = None) -> Any:
         """POST /client-errors — Report an error in Studio, without content (S1-3)"""
         return self.request("POST", "/client-errors", query, body)
@@ -720,6 +728,54 @@ class XoClient:
     def list_workspaces_audit_verify(self, workspace_id: str, query: Optional[Mapping[str, Any]] = None) -> Any:
         """GET /workspaces/{workspaceId}/audit/verify — Re-verify the audit hash chain"""
         return self.request("GET", "/workspaces/%s/audit/verify" % (urllib.parse.quote(workspace_id, safe=""),), query)
+
+    def list_workspaces_both_sides(self, workspace_id: str, query: Optional[Mapping[str, Any]] = None) -> Any:
+        """GET /workspaces/{workspaceId}/both-sides — What this workspace asked other companies to confirm, what it was asked, how each company answers, and connections (ADR 0101)"""
+        return self.request("GET", "/workspaces/%s/both-sides" % (urllib.parse.quote(workspace_id, safe=""),), query)
+
+    def post_workspaces_both_sides(self, workspace_id: str, query: Optional[Mapping[str, Any]] = None, body: Any = None) -> Any:
+        """POST /workspaces/{workspaceId}/both-sides — Ask another company to confirm lines, through a private link that needs no account"""
+        return self.request("POST", "/workspaces/%s/both-sides" % (urllib.parse.quote(workspace_id, safe=""),), query, body)
+
+    def put_workspaces_both_sides_connections(self, workspace_id: str, connection_id: str, query: Optional[Mapping[str, Any]] = None, body: Any = None) -> Any:
+        """PUT /workspaces/{workspaceId}/both-sides/connections/{connectionId} — Turn a connection with another company on (only the side it was offered to) or off (either side)"""
+        return self.request("PUT", "/workspaces/%s/both-sides/connections/%s" % (urllib.parse.quote(workspace_id, safe=""), urllib.parse.quote(connection_id, safe="")), query, body)
+
+    def post_workspaces_both_sides_received(self, workspace_id: str, query: Optional[Mapping[str, Any]] = None, body: Any = None) -> Any:
+        """POST /workspaces/{workspaceId}/both-sides/received — Open a link another company sent, to answer it from this workspace"""
+        return self.request("POST", "/workspaces/%s/both-sides/received" % (urllib.parse.quote(workspace_id, safe=""),), query, body)
+
+    def get_workspaces_both_sides_received(self, workspace_id: str, request_id: str, query: Optional[Mapping[str, Any]] = None) -> Any:
+        """GET /workspaces/{workspaceId}/both-sides/received/{requestId} — What another company asked, with the answer XO prepared from this workspace’s own lists"""
+        return self.request("GET", "/workspaces/%s/both-sides/received/%s" % (urllib.parse.quote(workspace_id, safe=""), urllib.parse.quote(request_id, safe="")), query)
+
+    def post_workspaces_both_sides_received_reply(self, workspace_id: str, request_id: str, query: Optional[Mapping[str, Any]] = None, body: Any = None) -> Any:
+        """POST /workspaces/{workspaceId}/both-sides/received/{requestId}/reply — Send this side’s answers to the company that asked"""
+        return self.request("POST", "/workspaces/%s/both-sides/received/%s/reply" % (urllib.parse.quote(workspace_id, safe=""), urllib.parse.quote(request_id, safe="")), query, body)
+
+    def get_workspaces_both_sides(self, workspace_id: str, request_id: str, query: Optional[Mapping[str, Any]] = None) -> Any:
+        """GET /workspaces/{workspaceId}/both-sides/{requestId} — One request, line by line, with the answer that stands on each"""
+        return self.request("GET", "/workspaces/%s/both-sides/%s" % (urllib.parse.quote(workspace_id, safe=""), urllib.parse.quote(request_id, safe="")), query)
+
+    def post_workspaces_both_sides_link(self, workspace_id: str, request_id: str, query: Optional[Mapping[str, Any]] = None, body: Any = None) -> Any:
+        """POST /workspaces/{workspaceId}/both-sides/{requestId}/link — A new link for the same request; the old one stops at once"""
+        return self.request("POST", "/workspaces/%s/both-sides/%s/link" % (urllib.parse.quote(workspace_id, safe=""), urllib.parse.quote(request_id, safe="")), query, body)
+
+    def list_workspaces_both_sides_record(self, workspace_id: str, request_id: str, query: Optional[Mapping[str, Any]] = None) -> Any:
+        """GET /workspaces/{workspaceId}/both-sides/{requestId}/record — The record both sides can keep: what was asked, every answer, digested and signed (Ed25519) by this XO"""
+        return self.request("GET", "/workspaces/%s/both-sides/%s/record" % (urllib.parse.quote(workspace_id, safe=""), urllib.parse.quote(request_id, safe="")), query)
+
+    def post_workspaces_both_sides_send(self, workspace_id: str, request_id: str, query: Optional[Mapping[str, Any]] = None, body: Any = None) -> Any:
+        """POST /workspaces/{workspaceId}/both-sides/{requestId}/send — Email the request through a connection of this workspace, exactly as the person was shown it"""
+        return self.request("POST", "/workspaces/%s/both-sides/%s/send" % (urllib.parse.quote(workspace_id, safe=""), urllib.parse.quote(request_id, safe="")), query, body)
+
+    def post_workspaces_both_sides_take(self, workspace_id: str, request_id: str, query: Optional[Mapping[str, Any]] = None, body: Any = None) -> Any:
+        """POST /workspaces/{workspaceId}/both-sides/{requestId}/take — Take the other company’s answers into this side’s records"""
+        return self.request("POST", "/workspaces/%s/both-sides/%s/take" % (urllib.parse.quote(workspace_id, safe=""), urllib.parse.quote(request_id, safe="")), query, body)
+
+    def post_workspaces_both_sides_withdraw(self, workspace_id: str, request_id: str, query: Optional[Mapping[str, Any]] = None, body: Any = None) -> Any:
+        """POST /workspaces/{workspaceId}/both-sides/{requestId}/withdraw — Withdraw a request: its link opens nothing any more; what was answered stays"""
+        return self.request("POST", "/workspaces/%s/both-sides/%s/withdraw" % (urllib.parse.quote(workspace_id, safe=""), urllib.parse.quote(request_id, safe="")), query, body)
 
     def list_workspaces_business_map(self, workspace_id: str, query: Optional[Mapping[str, Any]] = None) -> Any:
         """GET /workspaces/{workspaceId}/business-map — The process map of the workspace, with ranked automation candidates (G-5)"""
@@ -1605,6 +1661,50 @@ class XoClient:
         """DELETE /workspaces/{workspaceId}/invitations/{invitationId} — Take back an open invitation"""
         return self.request("DELETE", "/workspaces/%s/invitations/%s" % (urllib.parse.quote(workspace_id, safe=""), urllib.parse.quote(invitation_id, safe="")), query)
 
+    def list_workspaces_judgments(self, workspace_id: str, query: Optional[Mapping[str, Any]] = None) -> Any:
+        """GET /workspaces/{workspaceId}/judgments — What is remembered from judgments people approved, the rules learned from them, and how much still needs a model (ADR 0100)"""
+        return self.request("GET", "/workspaces/%s/judgments" % (urllib.parse.quote(workspace_id, safe=""),), query)
+
+    def post_workspaces_judgments_rules(self, workspace_id: str, rule_id: str, query: Optional[Mapping[str, Any]] = None, body: Any = None) -> Any:
+        """POST /workspaces/{workspaceId}/judgments/rules/{ruleId} — Approve, decline or retire a learned rule"""
+        return self.request("POST", "/workspaces/%s/judgments/rules/%s" % (urllib.parse.quote(workspace_id, safe=""), urllib.parse.quote(rule_id, safe="")), query, body)
+
+    def get_workspaces_judgments_runs(self, workspace_id: str, run_id: str, query: Optional[Mapping[str, Any]] = None) -> Any:
+        """GET /workspaces/{workspaceId}/judgments/runs/{runId} — Each answer a run’s judgment steps gave: who gave it (a model, or an answer or rule of yours), and what a person made of it"""
+        return self.request("GET", "/workspaces/%s/judgments/runs/%s" % (urllib.parse.quote(workspace_id, safe=""), urllib.parse.quote(run_id, safe="")), query)
+
+    def post_workspaces_judgments_runs_cases(self, workspace_id: str, run_id: str, case_id: str, query: Optional[Mapping[str, Any]] = None, body: Any = None) -> Any:
+        """POST /workspaces/{workspaceId}/judgments/runs/{runId}/cases/{caseId} — Settle one answer: it is right, or this is the right one"""
+        return self.request("POST", "/workspaces/%s/judgments/runs/%s/cases/%s" % (urllib.parse.quote(workspace_id, safe=""), urllib.parse.quote(run_id, safe=""), urllib.parse.quote(case_id, safe="")), query, body)
+
+    def list_workspaces_kept_goals(self, workspace_id: str, query: Optional[Mapping[str, Any]] = None) -> Any:
+        """GET /workspaces/{workspaceId}/kept-goals — Every goal: where it started, where it stands, whether it is on course, and what was achieved (ADR 0102)"""
+        return self.request("GET", "/workspaces/%s/kept-goals" % (urllib.parse.quote(workspace_id, safe=""),), query)
+
+    def post_workspaces_kept_goals(self, workspace_id: str, query: Optional[Mapping[str, Any]] = None, body: Any = None) -> Any:
+        """POST /workspaces/{workspaceId}/kept-goals — Set a goal XO measures itself, every day, until it is reached"""
+        return self.request("POST", "/workspaces/%s/kept-goals" % (urllib.parse.quote(workspace_id, safe=""),), query, body)
+
+    def list_workspaces_kept_goals_measures(self, workspace_id: str, query: Optional[Mapping[str, Any]] = None) -> Any:
+        """GET /workspaces/{workspaceId}/kept-goals/measures — What XO can measure in this workspace now, each with its value"""
+        return self.request("GET", "/workspaces/%s/kept-goals/measures" % (urllib.parse.quote(workspace_id, safe=""),), query)
+
+    def get_workspaces_kept_goals(self, workspace_id: str, goal_id: str, query: Optional[Mapping[str, Any]] = None) -> Any:
+        """GET /workspaces/{workspaceId}/kept-goals/{goalId} — One goal: its readings, its course, and who or what is holding it back with the one next step for each"""
+        return self.request("GET", "/workspaces/%s/kept-goals/%s" % (urllib.parse.quote(workspace_id, safe=""), urllib.parse.quote(goal_id, safe="")), query)
+
+    def put_workspaces_kept_goals(self, workspace_id: str, goal_id: str, query: Optional[Mapping[str, Any]] = None, body: Any = None) -> Any:
+        """PUT /workspaces/{workspaceId}/kept-goals/{goalId} — Change a goal’s target or day; what it was before is kept with it"""
+        return self.request("PUT", "/workspaces/%s/kept-goals/%s" % (urllib.parse.quote(workspace_id, safe=""), urllib.parse.quote(goal_id, safe="")), query, body)
+
+    def post_workspaces_kept_goals_close(self, workspace_id: str, goal_id: str, query: Optional[Mapping[str, Any]] = None, body: Any = None) -> Any:
+        """POST /workspaces/{workspaceId}/kept-goals/{goalId}/close — Close a goal; whether it was reached is what its readings say"""
+        return self.request("POST", "/workspaces/%s/kept-goals/%s/close" % (urllib.parse.quote(workspace_id, safe=""), urllib.parse.quote(goal_id, safe="")), query, body)
+
+    def post_workspaces_kept_goals_readings(self, workspace_id: str, goal_id: str, query: Optional[Mapping[str, Any]] = None, body: Any = None) -> Any:
+        """POST /workspaces/{workspaceId}/kept-goals/{goalId}/readings — Measure a goal now, or give the number when only a person can read it"""
+        return self.request("POST", "/workspaces/%s/kept-goals/%s/readings" % (urllib.parse.quote(workspace_id, safe=""), urllib.parse.quote(goal_id, safe="")), query, body)
+
     def list_workspaces_knowledge_change_sets(self, workspace_id: str, query: Optional[Mapping[str, Any]] = None) -> Any:
         """GET /workspaces/{workspaceId}/knowledge/change-sets — List knowledge change sets with their decisions (PX-4)"""
         return self.request("GET", "/workspaces/%s/knowledge/change-sets" % (urllib.parse.quote(workspace_id, safe=""),), query)
@@ -1896,6 +1996,26 @@ class XoClient:
     def delete_workspaces_members(self, workspace_id: str, identity_id: str, query: Optional[Mapping[str, Any]] = None) -> Any:
         """DELETE /workspaces/{workspaceId}/members/{identityId} — Remove a member (access ends immediately)"""
         return self.request("DELETE", "/workspaces/%s/members/%s" % (urllib.parse.quote(workspace_id, safe=""), urllib.parse.quote(identity_id, safe="")), query)
+
+    def list_workspaces_model_exams(self, workspace_id: str, query: Optional[Mapping[str, Any]] = None) -> Any:
+        """GET /workspaces/{workspaceId}/model-exams — The workspace’s own exam as its history makes it now, the rule about it, and how each model did"""
+        return self.request("GET", "/workspaces/%s/model-exams" % (urllib.parse.quote(workspace_id, safe=""),), query)
+
+    def post_workspaces_model_exams(self, workspace_id: str, query: Optional[Mapping[str, Any]] = None, body: Any = None) -> Any:
+        """POST /workspaces/{workspaceId}/model-exams — Have one to four models sit the workspace’s own exam, whether or not they are chosen in Settings"""
+        return self.request("POST", "/workspaces/%s/model-exams" % (urllib.parse.quote(workspace_id, safe=""),), query, body)
+
+    def put_workspaces_model_exams_policy(self, workspace_id: str, query: Optional[Mapping[str, Any]] = None, body: Any = None) -> Any:
+        """PUT /workspaces/{workspaceId}/model-exams/policy — What a model must pass, and whether one that has not may be chosen"""
+        return self.request("PUT", "/workspaces/%s/model-exams/policy" % (urllib.parse.quote(workspace_id, safe=""),), query, body)
+
+    def get_workspaces_model_exams(self, workspace_id: str, exam_run_id: str, query: Optional[Mapping[str, Any]] = None) -> Any:
+        """GET /workspaces/{workspaceId}/model-exams/{examRunId} — One exam run: each model’s paper, question by question (right or not, never the question)"""
+        return self.request("GET", "/workspaces/%s/model-exams/%s" % (urllib.parse.quote(workspace_id, safe=""), urllib.parse.quote(exam_run_id, safe="")), query)
+
+    def list_workspaces_model_independence(self, workspace_id: str, query: Optional[Mapping[str, Any]] = None) -> Any:
+        """GET /workspaces/{workspaceId}/model-independence — What each workflow in use would do if the model’s provider went away tomorrow"""
+        return self.request("GET", "/workspaces/%s/model-independence" % (urllib.parse.quote(workspace_id, safe=""),), query)
 
     def list_workspaces_model_usage(self, workspace_id: str, query: Optional[Mapping[str, Any]] = None) -> Any:
         """GET /workspaces/{workspaceId}/model-usage — This workspace’s model use in a month: calls, tokens and cost, by model, by purpose and by run (read)"""

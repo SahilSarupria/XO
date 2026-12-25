@@ -37,7 +37,8 @@ export interface Subject {
   readonly identifiers: readonly string[];
 }
 
-export type FindingArea = 'document' | 'knowledge' | 'chat' | 'conversation' | 'run' | 'preview' | 'ledger';
+export type FindingArea =
+  'document' | 'knowledge' | 'chat' | 'conversation' | 'run' | 'preview' | 'ledger' | 'judgment' | 'confirmation' | 'goal';
 
 export interface Finding {
   readonly area: FindingArea;
@@ -222,6 +223,10 @@ async function searchAll(w: WorkspaceRecord, c: WorkspaceDataConfig, subject: Su
   for (const [prefix, area] of [
     ['chats/', 'chat'],
     ['conversations/', 'conversation'],
+    // ADR 0100 to 0102: judgments kept with their rows, what other companies were asked and answered, and goals
+    ['judgments/', 'judgment'],
+    ['both-sides/', 'confirmation'],
+    ['kept-goals/', 'goal'],
   ] as const) {
     const keys = await st.list(prefix);
     if (!keys.ok) continue;
@@ -317,7 +322,7 @@ async function rewriteState(
 ): Promise<number> {
   const st = store(w, c);
   let changed = 0;
-  for (const prefix of ['chats/', 'conversations/']) {
+  for (const prefix of ['chats/', 'conversations/', 'judgments/', 'kept-goals/']) {
     const keys = await st.list(prefix);
     if (!keys.ok) continue;
     for (const k of keys.value) {
@@ -489,7 +494,7 @@ export async function eraseRequest(
           ? 'a document the operator chose to keep (for example a register of many people): remove the person in the system it came from'
           : h.area === 'knowledge'
             ? 'knowledge history: retired once the change set is approved, so it is never used again; removed physically only with the workspace'
-            : 'a record of what XO did (a run, a preview or a ledger), kept as evidence of a lawful action; it is never used to decide anything new',
+            : 'a record of what XO did or of what was agreed with another company (a run, a preview, a ledger, a confirmation), kept as evidence of a lawful action; it is never used to decide anything new',
     })),
     actions: [
       ...r.actions,

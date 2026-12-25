@@ -6,6 +6,9 @@
 export const HI: Readonly<Record<string, string>> = {
   // places and the frame
   Home: 'होम',
+  Goals: 'लक्ष्य',
+  'Both sides': 'दोनों पक्ष',
+  'AI models': 'AI मॉडल',
   Workflows: 'वर्कफ़्लो',
   Approvals: 'मंज़ूरियाँ',
   Sources: 'स्रोत',

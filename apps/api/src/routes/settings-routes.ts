@@ -19,6 +19,7 @@ import { regionLabel } from '../workspace/regions.js';
 import { countryOfRegion } from '../residency/instance-location.js';
 import { residencyMode, workspaceRegionProblem } from '../residency/residency.js';
 import { recordAudit } from '../audit/record.js';
+import { refuseUnexamined } from '../judgments/exams.js';
 import { FsSettingsStore } from '../settings/fs-settings-store.js';
 import {
   applySettingsPatch,
@@ -190,6 +191,9 @@ export function registerSettingsRoutes(
     const actor = callerIdentityId(req);
 
     const before = await settingsStoreFor(workspace).get();
+    // ADR 0100: with the workspace's rule on, a model newly chosen must have passed its own exam
+    if (patch.model !== undefined)
+      await refuseUnexamined({ workspace, dataConfig }, before.model, applySettingsPatch(before, patch, actor, new Date()).model);
     const next = await settingsStoreFor(workspace).update(patch.expectedRevision, (current) =>
       applySettingsPatch(current, patch, actor, new Date()),
     );

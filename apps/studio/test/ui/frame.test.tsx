@@ -70,14 +70,14 @@ describe('app frame', () => {
     expect(within(start).getByRole('button', { name: /Connect a source/ })).toBeInTheDocument();
   });
 
-  it('names the eight places as designed', async () => {
+  it('names the nine places as designed', async () => {
     await open(new FakeXo());
     const nav = screen.getByRole('navigation', { name: /^workspace$/i });
     const labels = within(nav)
       .getAllByRole('button')
       .map((b) => b.querySelector('.fx-item-label')?.textContent);
-    // S1-3: eight places. Settings is one of them now (it is also still in the workspace menu).
-    expect(labels).toEqual(['Home', 'Workflows', 'Approvals', 'Sources', 'Knowledge', 'XOs', 'Audit log', 'Settings']);
+    // S1-3: eight places; Goals came with ADR 0102. Settings is one of them now (it is also still in the workspace menu).
+    expect(labels).toEqual(['Home', 'Goals', 'Workflows', 'Approvals', 'Sources', 'Knowledge', 'XOs', 'Audit log', 'Settings']);
   });
 
   it('shows where you are in the sidebar, with no breadcrumb or mode badge, and keeps the page named for screen readers', async () => {

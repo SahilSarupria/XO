@@ -34,7 +34,7 @@ describe('Studio in Hindi (U10)', () => {
     const labels = within(places)
       .getAllByRole('button')
       .map((b) => b.querySelector('.fx-item-label')?.textContent);
-    expect(labels).toEqual(['होम', 'वर्कफ़्लो', 'मंज़ूरियाँ', 'स्रोत', 'जानकारी', 'सभी XO', 'ऑडिट लॉग', 'सेटिंग्स']);
+    expect(labels).toEqual(['होम', 'लक्ष्य', 'वर्कफ़्लो', 'मंज़ूरियाँ', 'स्रोत', 'जानकारी', 'सभी XO', 'ऑडिट लॉग', 'सेटिंग्स']);
     expect(screen.getByRole('heading', { name: 'भाषा और फ़ॉर्मैट' })).toBeInTheDocument();
     expect(screen.getByLabelText(/^भारतीय \(12,34,567 · 19 दिस॰ 2026\)$/)).toBeInTheDocument();
     expect(window.localStorage.getItem('xo.studio.locale')).toContain('"hi"');

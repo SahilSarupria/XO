@@ -1,0 +1,1090 @@
+{
+  "goals": {
+    "goals": [
+      {
+        "goal": {
+          "goalId": "kg_33511f08c87098580ec7",
+          "title": "Guests rate us 4.8",
+          "measure": {
+            "kind": "person",
+            "unit": {
+              "kind": "count",
+              "noun": "stars"
+            }
+          },
+          "measuredFrom": "a number you read yourself",
+          "unit": {
+            "kind": "count",
+            "noun": "stars"
+          },
+          "terms": {
+            "direction": "up_to",
+            "target": 4.8
+          },
+          "setAt": "2026-12-25T20:37:34.132Z",
+          "setBy": "test-identity",
+          "readings": [
+            {
+              "at": "2026-12-25T20:37:34.132Z",
+              "value": 4.4,
+              "basis": {
+                "by": "test-identity"
+              }
+            }
+          ],
+          "status": "open"
+        },
+        "course": {
+          "first": {
+            "at": "2026-12-25T20:37:34.132Z",
+            "value": 4.4,
+            "basis": {
+              "by": "test-identity"
+            }
+          },
+          "latest": {
+            "at": "2026-12-25T20:37:34.132Z",
+            "value": 4.4,
+            "basis": {
+              "by": "test-identity"
+            }
+          },
+          "progress": 0,
+          "state": "too_early"
+        },
+        "inWords": "4.4 stars now, target 4.8 stars. Too early to say how it is going.",
+        "result": null
+      },
+      {
+        "goal": {
+          "goalId": "kg_cececc55f427ec430672",
+          "title": "Overdue money under 1 lakh by the end of January",
+          "measure": {
+            "kind": "ledger",
+            "ledgerId": "ldg_4b05b8b2e341d4e95e10",
+            "what": "overdue"
+          },
+          "measuredFrom": "overdue in “Sales”",
+          "unit": {
+            "kind": "money",
+            "currency": "INR"
+          },
+          "terms": {
+            "direction": "down_to",
+            "target": 100000,
+            "by": "2027-01-30"
+          },
+          "setAt": "2026-12-01T20:37:34.130Z",
+          "setBy": "test-identity",
+          "readings": [
+            {
+              "at": "2026-12-01T20:37:34.130Z",
+              "value": 812000,
+              "basis": {
+                "lines": 9
+              }
+            },
+            {
+              "at": "2026-12-04T20:37:34.130Z",
+              "value": 812000,
+              "basis": {
+                "lines": 9
+              }
+            },
+            {
+              "at": "2026-12-07T20:37:34.130Z",
+              "value": 790500,
+              "basis": {
+                "lines": 9
+              }
+            },
+            {
+              "at": "2026-12-10T20:37:34.130Z",
+              "value": 742000,
+              "basis": {
+                "lines": 9
+              }
+            },
+            {
+              "at": "2026-12-13T20:37:34.130Z",
+              "value": 742000,
+              "basis": {
+                "lines": 9
+              }
+            },
+            {
+              "at": "2026-12-16T20:37:34.130Z",
+              "value": 655500,
+              "basis": {
+                "lines": 9
+              }
+            },
+            {
+              "at": "2026-12-19T20:37:34.130Z",
+              "value": 611000,
+              "basis": {
+                "lines": 9
+              }
+            },
+            {
+              "at": "2026-12-22T20:37:34.130Z",
+              "value": 575500,
+              "basis": {
+                "lines": 9
+              }
+            },
+            {
+              "at": "2026-12-25T20:37:34.122Z",
+              "value": 537500,
+              "basis": {
+                "lines": 6,
+                "counted": 5
+              }
+            }
+          ],
+          "status": "open"
+        },
+        "course": {
+          "first": {
+            "at": "2026-12-01T20:37:34.130Z",
+            "value": 812000,
+            "basis": {
+              "lines": 9
+            }
+          },
+          "latest": {
+            "at": "2026-12-25T20:37:34.122Z",
+            "value": 537500,
+            "basis": {
+              "lines": 6,
+              "counted": 5
+            }
+          },
+          "progress": 0.386,
+          "perDay": -13091.269937530913,
+          "neededPerDay": -12106.32365684481,
+          "arrives": "2027-01-28",
+          "state": "on_course"
+        },
+        "inWords": "₹5,37,500 now, target ₹1,00,000 by 30 Jan 2027. At this pace it arrives around 28 Jan 2027.",
+        "result": {
+          "from": 812000,
+          "to": 537500,
+          "change": -274500,
+          "days": 24,
+          "readings": 9,
+          "startedAt": "2026-12-01T20:37:34.130Z",
+          "endedAt": "2026-12-25T20:37:34.122Z"
+        }
+      }
+    ],
+    "reached": 0,
+    "open": 2
+  },
+  "goal": {
+    "goal": {
+      "goalId": "kg_cececc55f427ec430672",
+      "title": "Overdue money under 1 lakh by the end of January",
+      "measure": {
+        "kind": "ledger",
+        "ledgerId": "ldg_4b05b8b2e341d4e95e10",
+        "what": "overdue"
+      },
+      "measuredFrom": "overdue in “Sales”",
+      "unit": {
+        "kind": "money",
+        "currency": "INR"
+      },
+      "terms": {
+        "direction": "down_to",
+        "target": 100000,
+        "by": "2027-01-30"
+      },
+      "setAt": "2026-12-01T20:37:34.130Z",
+      "setBy": "test-identity",
+      "readings": [
+        {
+          "at": "2026-12-01T20:37:34.130Z",
+          "value": 812000,
+          "basis": {
+            "lines": 9
+          }
+        },
+        {
+          "at": "2026-12-04T20:37:34.130Z",
+          "value": 812000,
+          "basis": {
+            "lines": 9
+          }
+        },
+        {
+          "at": "2026-12-07T20:37:34.130Z",
+          "value": 790500,
+          "basis": {
+            "lines": 9
+          }
+        },
+        {
+          "at": "2026-12-10T20:37:34.130Z",
+          "value": 742000,
+          "basis": {
+            "lines": 9
+          }
+        },
+        {
+          "at": "2026-12-13T20:37:34.130Z",
+          "value": 742000,
+          "basis": {
+            "lines": 9
+          }
+        },
+        {
+          "at": "2026-12-16T20:37:34.130Z",
+          "value": 655500,
+          "basis": {
+            "lines": 9
+          }
+        },
+        {
+          "at": "2026-12-19T20:37:34.130Z",
+          "value": 611000,
+          "basis": {
+            "lines": 9
+          }
+        },
+        {
+          "at": "2026-12-22T20:37:34.130Z",
+          "value": 575500,
+          "basis": {
+            "lines": 9
+          }
+        },
+        {
+          "at": "2026-12-25T20:37:34.122Z",
+          "value": 537500,
+          "basis": {
+            "lines": 6,
+            "counted": 5
+          }
+        }
+      ],
+      "status": "open"
+    },
+    "course": {
+      "first": {
+        "at": "2026-12-01T20:37:34.130Z",
+        "value": 812000,
+        "basis": {
+          "lines": 9
+        }
+      },
+      "latest": {
+        "at": "2026-12-25T20:37:34.122Z",
+        "value": 537500,
+        "basis": {
+          "lines": 6,
+          "counted": 5
+        }
+      },
+      "progress": 0.386,
+      "perDay": -13091.269937530913,
+      "neededPerDay": -12106.32378867403,
+      "arrives": "2027-01-28",
+      "state": "on_course"
+    },
+    "inWords": "₹5,37,500 now, target ₹1,00,000 by 30 Jan 2027. At this pace it arrives around 28 Jan 2027.",
+    "result": {
+      "from": 812000,
+      "to": 537500,
+      "change": -274500,
+      "days": 24,
+      "readings": 9,
+      "startedAt": "2026-12-01T20:37:34.130Z",
+      "endedAt": "2026-12-25T20:37:34.122Z"
+    },
+    "holdingBack": [
+      {
+        "what": "Kettle & Co",
+        "amount": 337500,
+        "count": 3,
+        "why": "they answered 3 lines",
+        "next": {
+          "say": "Read their answers and take them in.",
+          "action": "take_answers",
+          "ref": "bs_d4bfb6bb8563720eed6b710b"
+        }
+      },
+      {
+        "what": "Harbour Hotel",
+        "amount": 126000,
+        "count": 1,
+        "why": "asked today, no answer yet",
+        "next": {
+          "say": "Remind them.",
+          "action": "remind",
+          "ref": "bs_f090ba7f55f738f7d656df72"
+        }
+      },
+      {
+        "what": "Bean There",
+        "amount": 74000,
+        "count": 1,
+        "why": "asked today, no answer yet",
+        "next": {
+          "say": "Remind them.",
+          "action": "remind",
+          "ref": "bs_909c94a6ef9450d86fd0d3de"
+        }
+      }
+    ]
+  },
+  "measures": {
+    "measures": [
+      {
+        "measure": {
+          "kind": "ledger",
+          "ledgerId": "ldg_4b05b8b2e341d4e95e10",
+          "what": "overdue"
+        },
+        "from": "overdue in “Sales”",
+        "unit": {
+          "kind": "money",
+          "currency": "INR"
+        },
+        "value": 537500,
+        "suggest": "down_to"
+      },
+      {
+        "measure": {
+          "kind": "ledger",
+          "ledgerId": "ldg_4b05b8b2e341d4e95e10",
+          "what": "open"
+        },
+        "from": "still open in “Sales”",
+        "unit": {
+          "kind": "money",
+          "currency": "INR"
+        },
+        "value": 575500,
+        "suggest": "down_to"
+      },
+      {
+        "measure": {
+          "kind": "ledger",
+          "ledgerId": "ldg_4b05b8b2e341d4e95e10",
+          "what": "disputed"
+        },
+        "from": "in dispute in “Sales”",
+        "unit": {
+          "kind": "money",
+          "currency": "INR"
+        },
+        "value": 0,
+        "suggest": "down_to"
+      },
+      {
+        "measure": {
+          "kind": "ledger",
+          "ledgerId": "ldg_4b05b8b2e341d4e95e10",
+          "what": "settled_share"
+        },
+        "from": "the share settled in “Sales”",
+        "unit": {
+          "kind": "percent"
+        },
+        "value": 0,
+        "suggest": "up_to"
+      },
+      {
+        "measure": {
+          "kind": "workflow",
+          "workflowId": "cwf_3d72adbb8af4671259e80bbc",
+          "what": "reached_share"
+        },
+        "from": "what the latest run of “Sort each request into repairs, billing or other, and post each one to the…” reached",
+        "unit": {
+          "kind": "percent"
+        },
+        "value": 61.2,
+        "suggest": "up_to"
+      },
+      {
+        "measure": {
+          "kind": "agreed_share"
+        },
+        "from": "what the companies you asked agree with",
+        "unit": {
+          "kind": "percent"
+        },
+        "value": 38.8,
+        "suggest": "up_to"
+      },
+      {
+        "measure": {
+          "kind": "model_share"
+        },
+        "from": "judgments that still needed an AI model in the last 30 days",
+        "unit": {
+          "kind": "percent"
+        },
+        "value": 39.4,
+        "suggest": "down_to"
+      }
+    ]
+  },
+  "both": {
+    "asked": [
+      {
+        "requestId": "bs_909c94a6ef9450d86fd0d3de",
+        "request": {
+          "schema": "xo.both-sides.v1",
+          "requestId": "bs_909c94a6ef9450d86fd0d3de",
+          "from": "Northside Joinery",
+          "to": "Bean There",
+          "about": "What our records show open with you",
+          "currency": "INR",
+          "asOf": "2026-12-25",
+          "lines": [
+            {
+              "id": "l1",
+              "reference": "NJ-1050",
+              "amount": 74000,
+              "date": "2026-12-11"
+            },
+            {
+              "id": "l2",
+              "reference": "NJ-1051",
+              "amount": 38000,
+              "date": "2027-01-14"
+            }
+          ]
+        },
+        "digest": "9cab20dd49406b243aa1d335dbad630b4f976fb9cb7312f4bc9b3843a898cd57",
+        "status": "waiting",
+        "askedAt": "2026-12-25T20:38:03.394Z",
+        "askedBy": "test-identity",
+        "expiresAt": "2027-01-24T20:38:03.394Z",
+        "contact": null,
+        "ledgerId": "ldg_4b05b8b2e341d4e95e10",
+        "standing": {
+          "lines": [
+            {
+              "line": "l1",
+              "taken": false
+            },
+            {
+              "line": "l2",
+              "taken": false
+            }
+          ],
+          "counts": {
+            "agree": 0,
+            "different": 0,
+            "paid": 0,
+            "dispute": 0,
+            "no_record": 0,
+            "waiting": 2
+          },
+          "amounts": {
+            "agree": 0,
+            "different": 0,
+            "paid": 0,
+            "dispute": 0,
+            "no_record": 0,
+            "waiting": 112000
+          },
+          "answered": 0,
+          "of": 2
+        },
+        "toTake": 0,
+        "replies": [],
+        "sent": [],
+        "theirXo": null
+      },
+      {
+        "requestId": "bs_bcfa136ebcefe0897aae3481",
+        "request": {
+          "schema": "xo.both-sides.v1",
+          "requestId": "bs_bcfa136ebcefe0897aae3481",
+          "from": "Northside Joinery",
+          "to": "Harbour Hotel",
+          "about": "Doors delivered in October",
+          "currency": "INR",
+          "asOf": "2026-12-25",
+          "lines": [
+            {
+              "id": "l1",
+              "reference": "NJ-2001",
+              "amount": 12000
+            },
+            {
+              "id": "l2",
+              "reference": "NJ-2002",
+              "amount": 9000
+            },
+            {
+              "id": "l3",
+              "reference": "NJ-2003",
+              "amount": 4000
+            }
+          ]
+        },
+        "digest": "7b69958be86f8b7bc2ef78f8d05c46ba7064ce175b87507a7e85c1f1f743f772",
+        "status": "waiting",
+        "askedAt": "2026-12-25T20:37:34.576Z",
+        "askedBy": "test-identity",
+        "expiresAt": "2027-01-24T20:37:34.576Z",
+        "contact": null,
+        "ledgerId": null,
+        "standing": {
+          "lines": [
+            {
+              "line": "l1",
+              "taken": false
+            },
+            {
+              "line": "l2",
+              "taken": false
+            },
+            {
+              "line": "l3",
+              "taken": false
+            }
+          ],
+          "counts": {
+            "agree": 0,
+            "different": 0,
+            "paid": 0,
+            "dispute": 0,
+            "no_record": 0,
+            "waiting": 3
+          },
+          "amounts": {
+            "agree": 0,
+            "different": 0,
+            "paid": 0,
+            "dispute": 0,
+            "no_record": 0,
+            "waiting": 25000
+          },
+          "answered": 0,
+          "of": 3
+        },
+        "toTake": 0,
+        "replies": [],
+        "sent": [],
+        "theirXo": null
+      },
+      {
+        "requestId": "bs_f090ba7f55f738f7d656df72",
+        "request": {
+          "schema": "xo.both-sides.v1",
+          "requestId": "bs_f090ba7f55f738f7d656df72",
+          "from": "Northside Joinery",
+          "to": "Harbour Hotel",
+          "about": "What our records show open with you",
+          "currency": "INR",
+          "asOf": "2026-12-25",
+          "lines": [
+            {
+              "id": "l1",
+              "reference": "NJ-1053",
+              "amount": 126000,
+              "date": "2026-12-21"
+            }
+          ]
+        },
+        "digest": "e172ad074a76eb2dfb1dbff6badcfb718489b99b0eafd1309d588672f3ace70f",
+        "status": "waiting",
+        "askedAt": "2026-12-25T20:37:34.116Z",
+        "askedBy": "test-identity",
+        "expiresAt": "2027-01-24T20:37:34.116Z",
+        "contact": null,
+        "ledgerId": "ldg_4b05b8b2e341d4e95e10",
+        "standing": {
+          "lines": [
+            {
+              "line": "l1",
+              "taken": false
+            }
+          ],
+          "counts": {
+            "agree": 0,
+            "different": 0,
+            "paid": 0,
+            "dispute": 0,
+            "no_record": 0,
+            "waiting": 1
+          },
+          "amounts": {
+            "agree": 0,
+            "different": 0,
+            "paid": 0,
+            "dispute": 0,
+            "no_record": 0,
+            "waiting": 126000
+          },
+          "answered": 0,
+          "of": 1
+        },
+        "toTake": 0,
+        "replies": [],
+        "sent": [],
+        "theirXo": null
+      },
+      {
+        "requestId": "bs_d4bfb6bb8563720eed6b710b",
+        "request": {
+          "schema": "xo.both-sides.v1",
+          "requestId": "bs_d4bfb6bb8563720eed6b710b",
+          "from": "Northside Joinery",
+          "to": "Kettle & Co",
+          "about": "What our records show open with you",
+          "currency": "INR",
+          "asOf": "2026-12-25",
+          "lines": [
+            {
+              "id": "l1",
+              "reference": "NJ-1041",
+              "amount": 184000,
+              "date": "2026-11-17"
+            },
+            {
+              "id": "l2",
+              "reference": "NJ-1042",
+              "amount": 92500,
+              "date": "2026-12-05"
+            },
+            {
+              "id": "l3",
+              "reference": "NJ-1046",
+              "amount": 61000,
+              "date": "2026-12-16"
+            }
+          ]
+        },
+        "digest": "df115c5b341a6a8ee2b27cea0b1ee76cb38904bf00e46a02610b564a550afbbd",
+        "status": "answered",
+        "askedAt": "2026-12-25T20:37:34.084Z",
+        "askedBy": "test-identity",
+        "expiresAt": "2027-01-24T20:37:34.084Z",
+        "contact": null,
+        "ledgerId": "ldg_4b05b8b2e341d4e95e10",
+        "standing": {
+          "lines": [
+            {
+              "line": "l1",
+              "answer": {
+                "line": "l1",
+                "says": "agree"
+              },
+              "at": "2026-12-25T20:37:34.098Z",
+              "taken": false
+            },
+            {
+              "line": "l2",
+              "answer": {
+                "line": "l2",
+                "says": "paid",
+                "date": "2026-12-18",
+                "reference": "UTR40912"
+              },
+              "at": "2026-12-25T20:37:34.098Z",
+              "taken": false
+            },
+            {
+              "line": "l3",
+              "answer": {
+                "line": "l3",
+                "says": "dispute",
+                "note": "Two doors were returned"
+              },
+              "at": "2026-12-25T20:37:34.098Z",
+              "taken": false
+            }
+          ],
+          "counts": {
+            "agree": 1,
+            "different": 0,
+            "paid": 1,
+            "dispute": 1,
+            "no_record": 0,
+            "waiting": 0
+          },
+          "amounts": {
+            "agree": 184000,
+            "different": 0,
+            "paid": 92500,
+            "dispute": 61000,
+            "no_record": 0,
+            "waiting": 0
+          },
+          "answered": 3,
+          "of": 3,
+          "firstReplyAt": "2026-12-25T20:37:34.098Z",
+          "lastReplyAt": "2026-12-25T20:37:34.098Z"
+        },
+        "toTake": 3,
+        "replies": [
+          {
+            "at": "2026-12-25T20:37:34.098Z",
+            "by": {
+              "name": "Asha Rao",
+              "role": "Accounts"
+            },
+            "via": "link",
+            "note": null,
+            "lines": 3
+          }
+        ],
+        "sent": [],
+        "theirXo": null
+      }
+    ],
+    "received": [],
+    "companies": [
+      {
+        "party": "Harbour Hotel",
+        "asked": 2,
+        "answered": 0,
+        "lines": 4,
+        "disputed": 0
+      },
+      {
+        "party": "Bean There",
+        "asked": 1,
+        "answered": 0,
+        "lines": 2,
+        "disputed": 0
+      },
+      {
+        "party": "Kettle & Co",
+        "asked": 1,
+        "answered": 1,
+        "usualDays": 0,
+        "lines": 3,
+        "agreedShare": 0.333,
+        "disputed": 1
+      }
+    ],
+    "connections": []
+  },
+  "received": {
+    "request": {
+      "schema": "xo.both-sides.v1",
+      "requestId": "bs_bcfa136ebcefe0897aae3481",
+      "from": "Northside Joinery",
+      "to": "Harbour Hotel",
+      "about": "Doors delivered in October",
+      "currency": "INR",
+      "asOf": "2026-12-25",
+      "lines": [
+        {
+          "id": "l1",
+          "reference": "NJ-2001",
+          "amount": 12000
+        },
+        {
+          "id": "l2",
+          "reference": "NJ-2002",
+          "amount": 9000
+        },
+        {
+          "id": "l3",
+          "reference": "NJ-2003",
+          "amount": 4000
+        }
+      ]
+    },
+    "digest": "7b69958be86f8b7bc2ef78f8d05c46ba7064ce175b87507a7e85c1f1f743f772",
+    "open": true,
+    "expiresAt": "2027-01-24T20:37:34.576Z",
+    "standing": {
+      "lines": [
+        {
+          "line": "l1",
+          "taken": false
+        },
+        {
+          "line": "l2",
+          "taken": false
+        },
+        {
+          "line": "l3",
+          "taken": false
+        }
+      ],
+      "counts": {
+        "agree": 0,
+        "different": 0,
+        "paid": 0,
+        "dispute": 0,
+        "no_record": 0,
+        "waiting": 3
+      },
+      "amounts": {
+        "agree": 0,
+        "different": 0,
+        "paid": 0,
+        "dispute": 0,
+        "no_record": 0,
+        "waiting": 25000
+      },
+      "answered": 0,
+      "of": 3
+    },
+    "prepared": {
+      "list": {
+        "id": "ds_4d243dcad78f",
+        "name": "Bills",
+        "referenceColumn": "bill no",
+        "amountColumn": "net payable"
+      },
+      "lines": [
+        {
+          "line": "l1",
+          "answer": {
+            "line": "l1",
+            "says": "agree"
+          },
+          "why": "the same in “Bills” (net payable)"
+        },
+        {
+          "line": "l2",
+          "answer": {
+            "line": "l2",
+            "says": "different",
+            "amount": 8500
+          },
+          "why": "“Bills” has another amount (net payable)"
+        },
+        {
+          "line": "l3",
+          "answer": {
+            "line": "l3",
+            "says": "no_record"
+          },
+          "why": "not in “Bills”, the list that has the others"
+        }
+      ]
+    },
+    "connection": null
+  },
+  "judgments": {
+    "months": [
+      {
+        "month": "2026-12",
+        "judgments": 109,
+        "byModel": 43,
+        "byYou": 66,
+        "unanswered": 0,
+        "modelShare": 0.394
+      }
+    ],
+    "steps": [
+      {
+        "step": "js_a8fabee8f6e1f9a0af02dde2",
+        "task": "classify",
+        "instruction": "Choose the category that fits best: repairs, billing, other.",
+        "into": ["Category"],
+        "labels": ["repairs", "billing", "other"],
+        "remembered": 30,
+        "lookedAt": 0,
+        "corrected": 0,
+        "inExam": 30
+      }
+    ],
+    "rules": [
+      {
+        "id": "jr_27cee82f9a3d5a9eef5e0c5b",
+        "step": "js_a8fabee8f6e1f9a0af02dde2",
+        "when": {
+          "column": "Type",
+          "op": "is",
+          "value": "leak"
+        },
+        "column": "Category",
+        "then": "repairs",
+        "covers": 10,
+        "checkedOn": 5,
+        "state": "approved",
+        "decidedAt": "2026-12-25T20:37:34.468Z",
+        "decidedBy": "test-identity",
+        "inWords": "When Type is “leak”, Category is “repairs”"
+      }
+    ],
+    "proposed": []
+  },
+  "exams": {
+    "exam": {
+      "examId": "jx_60f12de63fbf4199851258ec",
+      "questions": 30,
+      "corrected": 0,
+      "steps": [
+        {
+          "step": "js_a8fabee8f6e1f9a0af02dde2",
+          "instruction": "Choose the category that fits best: repairs, billing, other.",
+          "questions": 30
+        }
+      ],
+      "leftOut": {
+        "noSingleAnswer": 0,
+        "documentTooLong": 0,
+        "overTheLimit": 0
+      }
+    },
+    "policy": {
+      "passMark": 0.95,
+      "minQuestions": 20,
+      "required": false
+    },
+    "models": [
+      {
+        "provider": "openai",
+        "model": "model-two",
+        "status": "finished",
+        "tokens": {
+          "input": 40,
+          "output": 20
+        },
+        "latencyMs": 17,
+        "score": {
+          "asked": 30,
+          "right": 30,
+          "madeUp": 0,
+          "unanswered": 0,
+          "share": 1,
+          "atLeast": 0.886,
+          "onCorrected": {
+            "right": 0,
+            "of": 0
+          },
+          "verdict": "passed"
+        },
+        "at": "2026-12-25T20:37:34.625Z",
+        "examId": "jx_60f12de63fbf4199851258ec",
+        "sameExam": true
+      },
+      {
+        "provider": "gemini",
+        "model": "model-three",
+        "status": "finished",
+        "tokens": {
+          "input": 40,
+          "output": 20
+        },
+        "latencyMs": 14,
+        "score": {
+          "asked": 30,
+          "right": 22,
+          "madeUp": 0,
+          "unanswered": 0,
+          "share": 0.733,
+          "atLeast": 0.556,
+          "onCorrected": {
+            "right": 0,
+            "of": 0
+          },
+          "verdict": "failed"
+        },
+        "at": "2026-12-25T20:37:34.625Z",
+        "examId": "jx_60f12de63fbf4199851258ec",
+        "sameExam": true
+      }
+    ],
+    "runs": [
+      {
+        "schema": "xo.model-exam.v1",
+        "examRunId": "xr_09abbd49cdc491e95697eaeb",
+        "examId": "jx_60f12de63fbf4199851258ec",
+        "questions": 30,
+        "corrected": 0,
+        "leftOut": {
+          "noSingleAnswer": 0,
+          "documentTooLong": 0,
+          "overTheLimit": 0
+        },
+        "policy": {
+          "passMark": 0.95,
+          "minQuestions": 20,
+          "required": false
+        },
+        "by": "test-identity",
+        "startedAt": "2026-12-25T20:37:34.541Z",
+        "heartbeatAt": "2026-12-25T20:37:34.625Z",
+        "status": "finished",
+        "papers": [
+          {
+            "provider": "openai",
+            "model": "model-two",
+            "status": "finished",
+            "tokens": {
+              "input": 40,
+              "output": 20
+            },
+            "latencyMs": 17,
+            "score": {
+              "asked": 30,
+              "right": 30,
+              "madeUp": 0,
+              "unanswered": 0,
+              "share": 1,
+              "atLeast": 0.886,
+              "onCorrected": {
+                "right": 0,
+                "of": 0
+              },
+              "verdict": "passed"
+            }
+          },
+          {
+            "provider": "gemini",
+            "model": "model-three",
+            "status": "finished",
+            "tokens": {
+              "input": 40,
+              "output": 20
+            },
+            "latencyMs": 14,
+            "score": {
+              "asked": 30,
+              "right": 22,
+              "madeUp": 0,
+              "unanswered": 0,
+              "share": 0.733,
+              "atLeast": 0.556,
+              "onCorrected": {
+                "right": 0,
+                "of": 0
+              },
+              "verdict": "failed"
+            }
+          }
+        ],
+        "finishedAt": "2026-12-25T20:37:34.625Z"
+      }
+    ],
+    "note": "Answers approved with a whole run were given by the model of the day, so that model scores high on them; the corrected ones are where it was wrong."
+  },
+  "independence": {
+    "headline": "If ollama stopped tomorrow, your workflow keeps running.",
+    "keepsRunning": 1,
+    "of": 1,
+    "workflows": [
+      {
+        "workflowId": "cwf_3d72adbb8af4671259e80bbc",
+        "name": "Sort each request into repairs, billing or other, and post each one to the…",
+        "questions": 49,
+        "withoutModel": 36,
+        "standing": "can_move",
+        "say": "13 of the 49 judgments in its last run would move to model-two, which passed your exam."
+      }
+    ],
+    "standIns": [
+      {
+        "provider": "openai",
+        "model": "model-two"
+      }
+    ]
+  }
+}

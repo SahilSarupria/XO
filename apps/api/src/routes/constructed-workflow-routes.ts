@@ -6,6 +6,7 @@ import { installedPackages } from '../capabilities/packages.js';
 import { listPolicies } from '../organisation/policies.js';
 import { agreeWithRun, overrideRow, xoQuality } from '../learning/xo-quality.js';
 import { decisionLedger } from '../learning/decisions.js';
+import { approveJudged } from '../judgments/store.js';
 import { roleOf } from '../workspace/workspace.js';
 import { openWorkspaceAuditLog } from '../audit/workspace-audit-log.js';
 import {
@@ -1686,6 +1687,8 @@ export function registerConstructedWorkflowRoutes(
     }
     // X11: approving a run agrees with the XO decisions it carried
     if (action === 'approve') await agreeWithRun(w, dataConfig, runId, new Date().toISOString()).catch(() => 0);
+    // ADR 0100: and stands behind the judgments in it, which decide the same questions from now on without a model
+    if (action === 'approve') await approveJudged({ workspace: w, dataConfig }, runId, reviewerId, new Date().toISOString()).catch(() => 0);
     await recordAudit(req, w, dataConfig, {
       event: 'constructed_workflow.decided',
       result: 'succeeded',

@@ -8,6 +8,9 @@
   "references": [
     { "path": "../../packages/types" },
     { "path": "../../packages/decision-ledger" },
+    { "path": "../../packages/judgments" },
+    { "path": "../../packages/both-sides" },
+    { "path": "../../packages/kept-goals" },
     { "path": "../../packages/capability-registry" },
     { "path": "../../packages/app-sdk" },
     { "path": "../../packages/document-fields" },

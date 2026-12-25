@@ -515,6 +515,12 @@ export async function tickWithLease(
   await checkQualityDue(deps, now).catch((cause: unknown) => {
     deps.log?.(`scheduler: XO quality not checked: ${cause instanceof Error ? cause.message : String(cause)}`);
   });
+  // ADR 0102: every open goal is measured once a day from the workspace's own records
+  await import('../kept-goals/daily.js')
+    .then(({ keepGoalsDue }) => keepGoalsDue(deps, now))
+    .catch((cause: unknown) => {
+      deps.log?.(`scheduler: goals not measured: ${cause instanceof Error ? cause.message : String(cause)}`);
+    });
   // D7: sandboxes past their expiry are erased, with a deletion certificate (once an hour)
   await import('../sandbox/expire.js')
     .then(({ expireSandboxes }) => expireSandboxes(deps, now))

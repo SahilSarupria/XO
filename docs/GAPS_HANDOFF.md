@@ -105,3 +105,17 @@ Problems seen in the screenshots of every screen (gallery: https://claude.ai/art
 - On Activity, two sidebar items are lit at once. 'activity' and 'run' are in both the Workflows and Audit log entries in WorkspaceView.tsx.
 - Builder → Platform is about 35,000 px tall.
 - At phone width the Ask bar runs past the right edge and Send is cut off.
+
+## The lasting edge (26 December 2026, branch `feat/lasting-edge`)
+
+Four things that build up for a customer with use, made after an investor asked what stays XO's when models keep improving:
+
+- ADR 0100: judgments people settled decide the same question without a model; learned rules; the workspace's own exam for any model;
+  what each workflow does if the provider goes away. Studio: Knowledge, AI models; and the decisions inside a run.
+- ADR 0101: another company answers a ledger's lines one by one, by link or from its own XO. Studio: Goals, Both sides.
+- ADR 0102: goals XO measures every day until they are reached. Studio: Goals (a ninth item in the sidebar).
+
+Left to do, in order: run all three on the pilot's real month; let the exam cover an installed XO's own judgments; prepared answers
+and connections between two instances; the answering page in Hindi. `goal-kinds/composed` in `evaluation/thresholds.json` has no goals
+in its set, so one test in `packages/evaluation` (`harness.test.ts`, "the committed thresholds are valid") fails, as it did before
+this branch.

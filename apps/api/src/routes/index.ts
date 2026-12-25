@@ -26,6 +26,9 @@ import { registerSuggestionRoutes } from './suggestion-routes.js';
 import { registerDashboardRoutes } from './dashboard-routes.js';
 import { registerConstructedWorkflowRoutes } from './constructed-workflow-routes.js';
 import { registerOrganisationRoutes } from './organisation-routes.js';
+import { registerBothSidesRoutes } from './both-sides-routes.js';
+import { registerKeptGoalRoutes } from './kept-goal-routes.js';
+import { registerJudgmentRoutes } from './judgment-routes.js';
 import { registerCapabilityRoutes } from './capability-routes.js';
 import { registerApplicationRoutes } from './application-routes.js';
 import { registerXoRoutes } from './xo-routes.js';
@@ -257,6 +260,10 @@ export function registerRoutes(router: Router, deps: RegisterRoutesDeps): void {
   registerDocumentFieldRoutes(router, deps.workspaceStore, deps.workspaceDataConfig, deps.env ?? process.env, deps.audit);
   registerLedgerRoutes(router, deps.workspaceStore, deps.workspaceDataConfig);
   registerCaseRoutes(router, deps.workspaceStore, deps.workspaceDataConfig, deps.env ?? process.env, deps.audit, deps.emailEndpoints);
+  // ADR 0101: asking another company to confirm lines, and answering when asked
+  registerBothSidesRoutes(router, deps.workspaceStore, deps.workspaceDataConfig, deps.env ?? process.env, deps.audit, deps.emailEndpoints);
+  // ADR 0102: goals XO keeps until they are reached
+  registerKeptGoalRoutes(router, deps.workspaceStore, deps.workspaceDataConfig, deps.env ?? process.env);
   registerSuggestionRoutes(router, deps.workspaceStore, deps.workspaceDataConfig);
   registerScorecardRoutes(router, deps.workspaceStore, deps.workspaceDataConfig);
   registerPilotRoutes(router, deps.workspaceStore, deps.workspaceDataConfig);
@@ -276,6 +283,11 @@ export function registerRoutes(router: Router, deps: RegisterRoutesDeps): void {
       ...(deps.residency !== undefined ? { residency: deps.residency } : {}),
     },
   );
+  // ADR 0100: judgments that become the business's own, and the exam any model sits
+  registerJudgmentRoutes(router, deps.workspaceStore, deps.workspaceDataConfig, deps.env ?? process.env, {
+    ...(deps.chatProviderFactory !== undefined ? { providerFactory: deps.chatProviderFactory } : {}),
+    ...(deps.residency !== undefined ? { residency: deps.residency } : {}),
+  });
   registerCapabilityRoutes(router, deps.workspaceStore, deps.workspaceDataConfig, deps.env ?? process.env, {
     ...(deps.emailEndpoints?.egress !== undefined ? { egress: deps.emailEndpoints.egress } : {}),
     ...(deps.chatProviderFactory !== undefined ? { providerFactory: deps.chatProviderFactory } : {}),

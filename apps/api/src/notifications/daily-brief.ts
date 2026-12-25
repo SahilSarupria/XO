@@ -26,6 +26,8 @@ export interface BriefPlanActivity {
 }
 export interface BriefAuditLine {
   readonly event: string;
+  /** The id of what it is about. */
+  readonly target?: string;
   readonly result: string;
   readonly detail?: Readonly<Record<string, unknown>>;
 }
@@ -86,6 +88,13 @@ export function composeBrief(input: BriefInput, timeZone = 'UTC'): DailyBrief {
     if (input.tasks.length > 5) needsYou.push(`  - and ${input.tasks.length - 5} more`);
   }
 
+  // ADR 0101: another company answered what this workspace asked; its answers wait for a person
+  const answered = new Set(input.audit.filter((e) => e.event === 'both_sides.answered').map((e) => e.target)).size;
+  if (answered > 0)
+    needsYou.push(
+      `${plural(answered, 'request')} to another company ${answered === 1 ? 'was' : 'were'} answered: read the answers and take them in.`,
+    );
+
   const xoDid: string[] = [];
   for (const p of [...input.plans].sort((a, b) => b.runs - a.runs || a.name.localeCompare(b.name))) {
     if (p.runs === 0) continue;
@@ -104,7 +113,19 @@ export function composeBrief(input: BriefInput, timeZone = 'UTC'): DailyBrief {
   const decided = input.audit.filter((e) => e.event === 'constructed_workflow.decided').length;
   if (decided > 0) xoDid.push(`${plural(decided, 'decision')} ${decided === 1 ? 'was' : 'were'} recorded on waiting steps.`);
 
+  // ADR 0102: goals whose course changed since the last brief, by where each stands now
+  const course = new Map<string, string>();
+  for (const e of [...input.audit].reverse())
+    if (e.event === 'kept_goal.course_changed') course.set(e.target ?? '', String(e.detail?.['is'] ?? ''));
+  const goals = (...states: string[]) => [...course.values()].filter((x) => states.includes(x)).length;
+  if (goals('reached') > 0) xoDid.push(`${plural(goals('reached'), 'goal')} ${goals('reached') === 1 ? 'was' : 'were'} reached.`);
+
   const atRisk: string[] = [];
+  const off = goals('behind', 'not_moving', 'missed', 'slipped');
+  if (off > 0)
+    atRisk.push(
+      `${plural(off, 'goal')} ${off === 1 ? 'is' : 'are'} off course: open Goals to see what is holding ${off === 1 ? 'it' : 'them'} back.`,
+    );
   const overdue = input.tasks.filter((t) => t.overdue === true).length;
   const dueSoon = input.tasks.filter((t) => t.overdue !== true && t.dueAt !== undefined && hoursUntil(t.dueAt, now) <= 24).length;
   if (overdue > 0)

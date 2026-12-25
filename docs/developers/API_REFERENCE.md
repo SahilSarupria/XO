@@ -6,7 +6,7 @@ Every path is under `/v1` and takes an API key as a bearer token (`Authorization
 `{ "error": { "code", "message" } }` with its HTTP status. The machine-readable document is `GET /openapi.json`; the clients in
 `sdks/` have one method per operation, named as in the tables (TypeScript, then Python).
 
-628 operations in 111 areas.
+648 operations in 116 areas.
 
 ## agent
 
@@ -85,6 +85,25 @@ Every path is under `/v1` and takes an API key as a bearer token (`Authorization
 | Operation | What it does | TypeScript / Python |
 | --- | --- | --- |
 | `POST /billing/webhook` | The billing provider's signed event (public; only when a provider is configured) (P-3) | `postBillingWebhook` / `post_billing_webhook` |
+
+## both-sides
+
+| Operation | What it does | TypeScript / Python |
+| --- | --- | --- |
+| `GET /both-sides/{token}` | The other company’s page: the lines it is asked about, with a form and no account (HTML; ADR 0101) | `getBothSides` / `get_both_sides` |
+| `POST /both-sides/{token}` | The page’s form: answers, line by line, with the name of who answers | `postBothSides` / `post_both_sides` |
+| `GET /workspaces/{workspaceId}/both-sides` | What this workspace asked other companies to confirm, what it was asked, how each company answers, and connections (ADR 0101) | `listWorkspacesBothSides` / `list_workspaces_both_sides` |
+| `POST /workspaces/{workspaceId}/both-sides` | Ask another company to confirm lines, through a private link that needs no account | `postWorkspacesBothSides` / `post_workspaces_both_sides` |
+| `PUT /workspaces/{workspaceId}/both-sides/connections/{connectionId}` | Turn a connection with another company on (only the side it was offered to) or off (either side) | `putWorkspacesBothSidesConnections` / `put_workspaces_both_sides_connections` |
+| `POST /workspaces/{workspaceId}/both-sides/received` | Open a link another company sent, to answer it from this workspace | `postWorkspacesBothSidesReceived` / `post_workspaces_both_sides_received` |
+| `GET /workspaces/{workspaceId}/both-sides/received/{requestId}` | What another company asked, with the answer XO prepared from this workspace’s own lists | `getWorkspacesBothSidesReceived` / `get_workspaces_both_sides_received` |
+| `POST /workspaces/{workspaceId}/both-sides/received/{requestId}/reply` | Send this side’s answers to the company that asked | `postWorkspacesBothSidesReceivedReply` / `post_workspaces_both_sides_received_reply` |
+| `GET /workspaces/{workspaceId}/both-sides/{requestId}` | One request, line by line, with the answer that stands on each | `getWorkspacesBothSides` / `get_workspaces_both_sides` |
+| `POST /workspaces/{workspaceId}/both-sides/{requestId}/link` | A new link for the same request; the old one stops at once | `postWorkspacesBothSidesLink` / `post_workspaces_both_sides_link` |
+| `GET /workspaces/{workspaceId}/both-sides/{requestId}/record` | The record both sides can keep: what was asked, every answer, digested and signed (Ed25519) by this XO | `listWorkspacesBothSidesRecord` / `list_workspaces_both_sides_record` |
+| `POST /workspaces/{workspaceId}/both-sides/{requestId}/send` | Email the request through a connection of this workspace, exactly as the person was shown it | `postWorkspacesBothSidesSend` / `post_workspaces_both_sides_send` |
+| `POST /workspaces/{workspaceId}/both-sides/{requestId}/take` | Take the other company’s answers into this side’s records | `postWorkspacesBothSidesTake` / `post_workspaces_both_sides_take` |
+| `POST /workspaces/{workspaceId}/both-sides/{requestId}/withdraw` | Withdraw a request: its link opens nothing any more; what was answered stays | `postWorkspacesBothSidesWithdraw` / `post_workspaces_both_sides_withdraw` |
 
 ## business-map
 
@@ -529,8 +548,6 @@ Every path is under `/v1` and takes an API key as a bearer token (`Authorization
 | `POST /workspaces/{workspaceId}/integrations` | Declare another system XO may use through the capability contracts (ADR 0092; manage role, recent sign-in) | `postWorkspacesIntegrations` / `post_workspaces_integrations` |
 | `POST /workspaces/{workspaceId}/integrations/openapi` | Declare an integration from an OpenAPI document, with the proposals a manager takes (C10; manage role, recently signed in) | `postWorkspacesIntegrationsOpenapi` / `post_workspaces_integrations_openapi` |
 | `POST /workspaces/{workspaceId}/integrations/openapi/proposals` | Read an OpenAPI document into proposals: each operation as one of XO’s contracts, or why none fits (C10; manage role) | `postWorkspacesIntegrationsOpenapiProposals` / `post_workspaces_integrations_openapi_proposals` |
-| `GET /workspaces/{workspaceId}/integrations/recipes` | The named systems XO knows the API of (connector recipes), as a person chooses one (C4) | `listWorkspacesIntegrationsRecipes` / `list_workspaces_integrations_recipes` |
-| `POST /workspaces/{workspaceId}/integrations/recipes/{recipeId}` | Connect a named system from its recipe: an ordinary declared integration, each operation still checked before use (C4; manage role, recently signed in) | `postWorkspacesIntegrationsRecipes` / `post_workspaces_integrations_recipes` |
 | `DELETE /workspaces/{workspaceId}/integrations/{integrationId}` | Remove a declared integration (ADR 0092; manage role) | `deleteWorkspacesIntegrations` / `delete_workspaces_integrations` |
 | `PUT /workspaces/{workspaceId}/integrations/{integrationId}/operations` | Add or replace an operation: the contract it fulfils, method, path, fields and where its outputs are (ADR 0092; manage role, recent sign-in) | `putWorkspacesIntegrationsOperations` / `put_workspaces_integrations_operations` |
 | `DELETE /workspaces/{workspaceId}/integrations/{integrationId}/operations/{operationId}` | Remove an operation (ADR 0092; manage role) | `deleteWorkspacesIntegrationsOperations` / `delete_workspaces_integrations_operations` |
@@ -562,6 +579,27 @@ Every path is under `/v1` and takes an API key as a bearer token (`Authorization
 | Operation | What it does | TypeScript / Python |
 | --- | --- | --- |
 | `POST /invites/accept` | Accept an organization invite (any signed-in person; body { code }) (P-2) | `postInvitesAccept` / `post_invites_accept` |
+
+## judgments
+
+| Operation | What it does | TypeScript / Python |
+| --- | --- | --- |
+| `GET /workspaces/{workspaceId}/judgments` | What is remembered from judgments people approved, the rules learned from them, and how much still needs a model (ADR 0100) | `listWorkspacesJudgments` / `list_workspaces_judgments` |
+| `POST /workspaces/{workspaceId}/judgments/rules/{ruleId}` | Approve, decline or retire a learned rule | `postWorkspacesJudgmentsRules` / `post_workspaces_judgments_rules` |
+| `GET /workspaces/{workspaceId}/judgments/runs/{runId}` | Each answer a run’s judgment steps gave: who gave it (a model, or an answer or rule of yours), and what a person made of it | `getWorkspacesJudgmentsRuns` / `get_workspaces_judgments_runs` |
+| `POST /workspaces/{workspaceId}/judgments/runs/{runId}/cases/{caseId}` | Settle one answer: it is right, or this is the right one | `postWorkspacesJudgmentsRunsCases` / `post_workspaces_judgments_runs_cases` |
+
+## kept-goals
+
+| Operation | What it does | TypeScript / Python |
+| --- | --- | --- |
+| `GET /workspaces/{workspaceId}/kept-goals` | Every goal: where it started, where it stands, whether it is on course, and what was achieved (ADR 0102) | `listWorkspacesKeptGoals` / `list_workspaces_kept_goals` |
+| `POST /workspaces/{workspaceId}/kept-goals` | Set a goal XO measures itself, every day, until it is reached | `postWorkspacesKeptGoals` / `post_workspaces_kept_goals` |
+| `GET /workspaces/{workspaceId}/kept-goals/measures` | What XO can measure in this workspace now, each with its value | `listWorkspacesKeptGoalsMeasures` / `list_workspaces_kept_goals_measures` |
+| `GET /workspaces/{workspaceId}/kept-goals/{goalId}` | One goal: its readings, its course, and who or what is holding it back with the one next step for each | `getWorkspacesKeptGoals` / `get_workspaces_kept_goals` |
+| `PUT /workspaces/{workspaceId}/kept-goals/{goalId}` | Change a goal’s target or day; what it was before is kept with it | `putWorkspacesKeptGoals` / `put_workspaces_kept_goals` |
+| `POST /workspaces/{workspaceId}/kept-goals/{goalId}/close` | Close a goal; whether it was reached is what its readings say | `postWorkspacesKeptGoalsClose` / `post_workspaces_kept_goals_close` |
+| `POST /workspaces/{workspaceId}/kept-goals/{goalId}/readings` | Measure a goal now, or give the number when only a person can read it | `postWorkspacesKeptGoalsReadings` / `post_workspaces_kept_goals_readings` |
 
 ## knowledge
 
@@ -618,12 +656,6 @@ Every path is under `/v1` and takes an API key as a bearer token (`Authorization
 | `PUT /workspaces/{workspaceId}/ledgers/{ledgerId}/intake/{schemaId}` | Set how one kind of document feeds a ledger (Phase 1.3; author role) | `putWorkspacesLedgersIntake` / `put_workspaces_ledgers_intake` |
 | `POST /workspaces/{workspaceId}/ledgers/{ledgerId}/match` | Apply the matches the rules make by themselves (Phase 1.3; author role) | `postWorkspacesLedgersMatch` / `post_workspaces_ledgers_match` |
 | `GET /workspaces/{workspaceId}/ledgers/{ledgerId}/measures` | A ledger’s measures over a period (Phase 1.5; read role) | `listWorkspacesLedgersMeasures` / `list_workspaces_ledgers_measures` |
-| `GET /workspaces/{workspaceId}/ledgers/{ledgerId}/pilot` | A ledger’s pilot: the team’s baseline from before XO and what people recorded during the pilot (E4; read role) | `listWorkspacesLedgersPilot` / `list_workspaces_ledgers_pilot` |
-| `PUT /workspaces/{workspaceId}/ledgers/{ledgerId}/pilot/baseline` | Set the team’s baseline from before XO: a new version, the latest applies (E4; manage role) | `putWorkspacesLedgersPilotBaseline` / `put_workspaces_ledgers_pilot_baseline` |
-| `POST /workspaces/{workspaceId}/ledgers/{ledgerId}/pilot/entries` | Record a pilot measure only people can give (E4; author role) | `postWorkspacesLedgersPilotEntries` / `post_workspaces_ledgers_pilot_entries` |
-| `GET /workspaces/{workspaceId}/ledgers/{ledgerId}/pilot/report` | The pilot report: the outcome against the team’s baseline, every success criterion, and the exit it points to (E4; read role) | `listWorkspacesLedgersPilotReport` / `list_workspaces_ledgers_pilot_report` |
-| `POST /workspaces/{workspaceId}/ledgers/{ledgerId}/pilot/report` | Record the pilot report for a period, so a must-pass gate failing in two reports is counted (E4; author role) | `postWorkspacesLedgersPilotReport` / `post_workspaces_ledgers_pilot_report` |
-| `POST /workspaces/{workspaceId}/ledgers/{ledgerId}/pilot/satisfaction` | Answer the pilot survey: the caller’s own score, 1 to 5; a later answer replaces it (E4; read role) | `postWorkspacesLedgersPilotSatisfaction` / `post_workspaces_ledgers_pilot_satisfaction` |
 | `POST /workspaces/{workspaceId}/ledgers/{ledgerId}/replies` | Link email replies to their cases and read what they say (Phase 1.4; author role) | `postWorkspacesLedgersReplies` / `post_workspaces_ledgers_replies` |
 | `GET /workspaces/{workspaceId}/ledgers/{ledgerId}/scorecard` | The pilot scorecard: the fourteen success criteria from what was recorded (read role) | `listWorkspacesLedgersScorecard` / `list_workspaces_ledgers_scorecard` |
 | `PUT /workspaces/{workspaceId}/ledgers/{ledgerId}/sending` | Switch chaser sending on or off (on: manage role and a recent sign-in; off: author role) | `putWorkspacesLedgersSending` / `put_workspaces_ledgers_sending` |
@@ -644,8 +676,6 @@ Every path is under `/v1` and takes an API key as a bearer token (`Authorization
 | `GET /workspaces/{workspaceId}/library/packages/{packageId}/suite-runs` | This XO’s test suite runs on this workspace’s model, newest first, without the answers (X3) | `listWorkspacesLibraryPackagesSuiteRuns` / `list_workspaces_library_packages_suite_runs` |
 | `POST /workspaces/{workspaceId}/library/packages/{packageId}/suite-runs` | Run this XO’s own test suite on the workspace’s model, with the XO and without it, before installing it (X3) | `postWorkspacesLibraryPackagesSuiteRuns` / `post_workspaces_library_packages_suite_runs` |
 | `GET /workspaces/{workspaceId}/library/packages/{packageId}/suite-runs/{runId}` | One test suite run: every task, both answers and whether each was right, the scores, and what a rerun reproduced (X3) | `getWorkspacesLibraryPackagesSuiteRuns` / `get_workspaces_library_packages_suite_runs` |
-| `GET /workspaces/{workspaceId}/library/starters` | The starter XOs a workspace can add from the Library, with their review status (X14) | `listWorkspacesLibraryStarters` / `list_workspaces_library_starters` |
-| `POST /workspaces/{workspaceId}/library/starters/{collection}/{name}` | Put a starter XO into this workspace registry, ready to install (X14) | `postWorkspacesLibraryStarters` / `post_workspaces_library_starters` |
 
 ## matching-runs
 
@@ -680,6 +710,21 @@ Every path is under `/v1` and takes an API key as a bearer token (`Authorization
 | Operation | What it does | TypeScript / Python |
 | --- | --- | --- |
 | `GET /metrics` | Prometheus metrics (UW-17), for a scraper sending Authorization: Bearer <XO_METRICS_TOKEN> | `listMetrics` / `list_metrics` |
+
+## model-exams
+
+| Operation | What it does | TypeScript / Python |
+| --- | --- | --- |
+| `GET /workspaces/{workspaceId}/model-exams` | The workspace’s own exam as its history makes it now, the rule about it, and how each model did | `listWorkspacesModelExams` / `list_workspaces_model_exams` |
+| `POST /workspaces/{workspaceId}/model-exams` | Have one to four models sit the workspace’s own exam, whether or not they are chosen in Settings | `postWorkspacesModelExams` / `post_workspaces_model_exams` |
+| `PUT /workspaces/{workspaceId}/model-exams/policy` | What a model must pass, and whether one that has not may be chosen | `putWorkspacesModelExamsPolicy` / `put_workspaces_model_exams_policy` |
+| `GET /workspaces/{workspaceId}/model-exams/{examRunId}` | One exam run: each model’s paper, question by question (right or not, never the question) | `getWorkspacesModelExams` / `get_workspaces_model_exams` |
+
+## model-independence
+
+| Operation | What it does | TypeScript / Python |
+| --- | --- | --- |
+| `GET /workspaces/{workspaceId}/model-independence` | What each workflow in use would do if the model’s provider went away tomorrow | `listWorkspacesModelIndependence` / `list_workspaces_model_independence` |
 
 ## model-usage
 

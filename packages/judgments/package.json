@@ -1,0 +1,25 @@
+{
+  "name": "@xo/judgments",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Judgments that become the business's own: what a model answered and a person approved or corrected, kept as knowledge that decides the same question again without a model; simple rules learned from them, checked before they are proposed; and the exam any model must pass on the business's own answers before it does its work. Pure functions, no I/O.",
+  "license": "Apache-2.0",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "scripts": {
+    "build": "tsc -b tsconfig.json",
+    "clean": "rm -rf dist *.tsbuildinfo",
+    "test": "node ../../scripts/run-tests.mjs test",
+    "test:coverage": "node ../../scripts/run-tests.mjs --coverage test"
+  },
+  "devDependencies": {
+    "tsx": "^4.16.0"
+  }
+}

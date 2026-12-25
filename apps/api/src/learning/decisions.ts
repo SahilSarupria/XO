@@ -247,7 +247,9 @@ export async function valueReport(
   env: Readonly<Record<string, string | undefined>>,
   opts: { readonly scope?: string; readonly from?: string; readonly to?: string; readonly bucket?: 'month' | 'week' } = {},
 ): Promise<WorkflowValue> {
-  const { records, skipped } = await decisionLedger(w, dataConfig).read();
+  const { records: all, skipped } = await decisionLedger(w, dataConfig).read();
+  // ADR 0100: judgments answered in batches have their own report; here one decision is compared with one model call
+  const records = all.filter((r) => r.type === 'outcome' || r.kind !== 'judgment');
   const scoped = opts.scope === undefined ? records : records.filter((r) => r.type === 'outcome' || r.scope === opts.scope);
   const report = valueOf(scoped, {
     ...(opts.from !== undefined ? { from: opts.from } : {}),

@@ -878,6 +878,46 @@
         "docs/adr/0086-benchmark-against-a-model.md"
       ],
       "limits": "The model arm runs only with a provider key (`npm run bench:vs-model -w @xo/api`) and its numbers are not yet in a published report. One domain, generated data: it says nothing yet about real documents or other domains."
+    },
+    {
+      "id": "learn.own-judgments",
+      "area": "learn",
+      "capability": "Judgments people approved or corrected decide the same question without a model; one-condition rules found in them, each approved by a person and stopped by its first correction (ADR 0100)",
+      "level": "tested",
+      "evidence": [
+        "packages/judgments/test",
+        "apps/api/test/own-judgments.test.ts",
+        "docs/adr/0100-own-judgments-exam-and-independence.md"
+      ],
+      "limits": "Made-up data and stand-in models only. The same question exactly, or a rule with one condition; an installed XO's own judgments are not covered."
+    },
+    {
+      "id": "trust.model-exam",
+      "area": "trust",
+      "capability": "Any model sits an exam made of the workspace's own settled answers, a pass can be required before it is used, and a report says what each workflow does if the provider goes away (ADR 0100)",
+      "level": "tested",
+      "evidence": [
+        "packages/judgments/test",
+        "apps/api/test/own-judgments.test.ts",
+        "docs/adr/0100-own-judgments-exam-and-independence.md"
+      ],
+      "limits": "No live model has sat one yet. An exam made of whole-run approvals favours the model that gave those answers."
+    },
+    {
+      "id": "operate.both-sides",
+      "area": "operate",
+      "capability": "Another company confirms a ledger's lines one by one through a private link with no account, or from its own XO, which prepares the answer; a person takes the answers in (ADR 0101)",
+      "level": "tested",
+      "evidence": ["packages/both-sides/test", "apps/api/test/both-sides.test.ts", "docs/adr/0101-both-sides-of-the-same-lines.md"],
+      "limits": "No real company has answered one yet. Prepared answers and kept connections work inside one XO instance; the page is in English."
+    },
+    {
+      "id": "operate.kept-goals",
+      "area": "operate",
+      "capability": "A goal measured by XO every day from the business's own records until it is reached, with what holds it back and what was achieved (ADR 0102)",
+      "level": "tested",
+      "evidence": ["packages/kept-goals/test", "apps/api/test/kept-goals.test.ts", "docs/adr/0102-goals-kept-until-reached.md"],
+      "limits": "Made-up data only. It shows what changed, not what caused it."
     }
   ]
 }

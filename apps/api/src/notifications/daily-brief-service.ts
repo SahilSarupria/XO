@@ -179,6 +179,7 @@ export async function briefInputFor(
     plans,
     audit: (await auditSince(w, deps.dataConfig, sinceIso).catch(() => [])).map((e) => ({
       event: e.event,
+      ...(e.target?.id !== undefined ? { target: e.target.id } : {}),
       result: e.result,
       ...(e.detail !== undefined ? { detail: e.detail } : {}),
     })),

@@ -22,6 +22,7 @@ import { Badge, Button, ProblemNotice, Spinner, loadedValue, useLoad } from './p
 import { useSession } from './session';
 import { useAutoGrow } from './autogrow';
 import { RunActions, RunFacts, runEnded } from './RunControl';
+import { RunAnswers } from './RunAnswers';
 import { ChangeSummary, DesignChanger } from './DesignChanger';
 import '../styles/compose.css';
 import '../styles/plans.css';
@@ -753,6 +754,13 @@ export function PlanWorkflow(props: {
               void show(next);
               runs.reload();
             }}
+          />
+          <RunAnswers
+            key={`${run.runId}-${run.state}`}
+            workspaceId={props.workspaceId}
+            runId={run.runId}
+            canDecide={props.canManage}
+            waiting={waiting !== undefined}
           />
           {drafts.length > 0 ? (
             <details className="cmp-more" open={waiting !== undefined}>

@@ -51,7 +51,7 @@ const modeChoice = async (user: U, name: 'User mode' | 'Builder mode') => {
   await user.keyboard('{Escape}');
   return checked;
 };
-const SEVEN = ['Home', 'Workflows', 'Approvals', 'Sources', 'Knowledge', 'XOs', 'Audit log', 'Settings'];
+const PLACES_SHOWN = ['Home', 'Goals', 'Workflows', 'Approvals', 'Sources', 'Knowledge', 'XOs', 'Audit log', 'Settings'];
 const writes = (api: FakeXo) => api.calls.filter((c) => c.method !== 'GET');
 
 beforeEach(() => {
@@ -65,7 +65,7 @@ describe('mode: default, switching and persistence', () => {
     expect(await modeChoice(user, 'User mode')).toBe('true');
     expect(await modeChoice(user, 'Builder mode')).toBe('false');
     // S1-3: seven places, the same in both modes.
-    expect(navLabels()).toEqual(SEVEN);
+    expect(navLabels()).toEqual(PLACES_SHOWN);
     await goNav(user, /^workflows/i);
     expect(screen.getAllByRole('tab').map((t) => t.textContent)).toEqual(['Workflows', 'Library']);
     expect(screen.queryByRole('group', { name: /builder tools/i })).not.toBeInTheDocument();
@@ -76,7 +76,7 @@ describe('mode: default, switching and persistence', () => {
     const user = await open(new FakeXo());
     await toBuilder(user);
     // S1-3: Builder mode adds views inside places (tabs), never places.
-    expect(navLabels()).toEqual(SEVEN);
+    expect(navLabels()).toEqual(PLACES_SHOWN);
     expect(screen.queryByRole('group', { name: /builder tools/i })).not.toBeInTheDocument();
     await goNav(user, /^workflows/i);
     expect(screen.getAllByRole('tab').map((t) => t.textContent)).toEqual(['Workflows', 'Library', 'Processes']);

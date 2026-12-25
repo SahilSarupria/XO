@@ -1,0 +1,409 @@
+/* ADR 0100 to 0102: goals, both sides of the same lines, and how much still needs an AI model. */
+.goals {
+  display: grid;
+  gap: var(--s-5);
+  max-width: 52rem;
+}
+.goals > *,
+.goal > * {
+  min-width: 0;
+}
+.goals > .k-btn {
+  justify-self: start;
+}
+.goals-head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s-3) var(--s-5);
+  align-items: flex-start;
+  justify-content: space-between;
+}
+.goals-lede {
+  flex: 1 1 20rem;
+  margin: 0;
+  max-width: var(--measure);
+  color: var(--text-2);
+}
+.goals-lede + .sides-companies,
+.goal-title + .goals-lede {
+  margin-top: var(--s-2);
+}
+.goals-num {
+  font-variant-numeric: tabular-nums;
+}
+.goals-sub {
+  margin: 0 0 var(--s-2);
+  font-size: var(--fs-14);
+  font-weight: var(--fw-strong);
+  color: var(--text-2);
+}
+.goal {
+  display: grid;
+  gap: var(--s-4);
+  padding: var(--s-5);
+  background: var(--surface-1);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+}
+.goal-top {
+  display: flex;
+  gap: var(--s-3);
+  align-items: flex-start;
+  justify-content: space-between;
+}
+.goal-title {
+  margin: 0;
+  font-size: var(--fs-20);
+  line-height: var(--lh-heading);
+  font-weight: var(--fw-strong);
+  letter-spacing: var(--tracking-heading);
+}
+.goal-from,
+.goal-words,
+.goal-now,
+.goal-hold-what,
+.goal-hold-why {
+  margin: 0;
+}
+.goal-from,
+.goal-hold-why,
+.sides-meta {
+  margin: 0;
+  font-size: var(--fs-13);
+  color: var(--text-2);
+}
+.goal-now {
+  font-size: var(--fs-32);
+  line-height: 1.1;
+  font-weight: var(--fw-strong);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: var(--tracking-heading);
+}
+.goal-words {
+  max-width: var(--measure);
+}
+.goal-way {
+  display: grid;
+  gap: var(--s-2);
+}
+.goal-track {
+  height: 8px;
+  overflow: hidden;
+  background: var(--surface-3);
+  border-radius: var(--radius-pill);
+}
+.goal-done {
+  display: block;
+  height: 100%;
+  background: var(--accent);
+  border-radius: var(--radius-pill);
+}
+.goal[data-state='behind'] .goal-done,
+.goal[data-state='not_moving'] .goal-done,
+.goal[data-state='slipped'] .goal-done {
+  background: var(--attention);
+}
+.goal[data-state='missed'] .goal-done {
+  background: var(--danger);
+}
+.goal[data-state='reached'] .goal-done {
+  background: var(--positive);
+}
+.goal-ends {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s-1) var(--s-4);
+  justify-content: space-between;
+  font-size: var(--fs-13);
+  color: var(--text-2);
+}
+.goal-trend,
+.use-months {
+  display: grid;
+  gap: var(--s-2);
+  margin: 0;
+}
+.goal-trend svg {
+  display: block;
+  width: 100%;
+  height: 6rem;
+  touch-action: pan-y;
+}
+.goal-line,
+.goal-target-line,
+.goal-cross {
+  fill: none;
+  vector-effect: non-scaling-stroke;
+}
+.goal-line {
+  stroke: var(--accent);
+  stroke-width: 2;
+  stroke-linejoin: round;
+}
+.goal-target-line {
+  stroke: var(--control-border);
+  stroke-width: 1;
+  stroke-dasharray: 4 4;
+}
+.goal-cross {
+  stroke: var(--border-strong);
+  stroke-width: 1;
+}
+.goal-trend figcaption,
+.use-months figcaption,
+.goal-trend summary,
+.use-months summary {
+  font-size: var(--fs-13);
+  color: var(--text-2);
+}
+.goal-readings {
+  border-collapse: collapse;
+  font-size: var(--fs-13);
+}
+.goal-readings th,
+.goal-readings td {
+  padding: var(--s-1) var(--s-5) var(--s-1) 0;
+  text-align: left;
+}
+.goal-holds,
+.goals-past,
+.sides-list,
+.sides-companies,
+.sides-answers,
+.use-legend {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.goal-holds > li {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s-2) var(--s-4);
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--s-3) 0;
+  border-top: 1px solid var(--border);
+}
+.goal-hold-text {
+  display: grid;
+  flex: 1 1 18rem;
+  gap: var(--s-1);
+  min-width: 0;
+}
+.goal-hold-what {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--s-3);
+  overflow-wrap: anywhere;
+}
+.goal-acts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s-2) var(--s-3);
+  align-items: flex-start;
+}
+.goal-hand,
+.sides-open {
+  display: flex;
+  flex: 1 1 100%;
+  flex-wrap: wrap;
+  gap: var(--s-3);
+  align-items: flex-end;
+}
+.sides-open > .k-field {
+  flex: 1 1 18rem;
+}
+.goal-set-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s-3) var(--s-4);
+  align-items: flex-end;
+}
+.goal-set-row > .k-field {
+  flex: 1 1 12rem;
+}
+.goals-past > li {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s-1) var(--s-3);
+  align-items: center;
+  padding: var(--s-3) 0;
+  border-top: 1px solid var(--border);
+}
+.goals-past-title {
+  flex: 1 1 14rem;
+}
+.sides-list > li {
+  border-top: 1px solid var(--border);
+}
+.sides-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: var(--s-1) var(--s-4);
+  width: 100%;
+  min-height: var(--target);
+  padding: var(--s-3) var(--s-2);
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+  background: none;
+  border: 0;
+}
+.sides-row:hover {
+  background: var(--neutral-wash);
+}
+.sides-row:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: -2px;
+}
+.sides-row > .goals-num,
+.sides-state {
+  justify-self: end;
+}
+.sides-who {
+  font-weight: var(--fw-medium);
+  overflow-wrap: anywhere;
+}
+.sides-companies > li {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s-1) var(--s-3);
+  align-items: center;
+  padding: var(--s-3) 0;
+  border-top: 1px solid var(--border);
+}
+.sides-companies > li > .sides-meta {
+  flex: 1 1 100%;
+}
+.sides-conn {
+  display: inline-flex;
+  gap: var(--s-2);
+  align-items: center;
+  font-size: var(--fs-13);
+}
+.sides-offer {
+  display: grid;
+  gap: var(--s-3);
+  justify-items: start;
+  padding: var(--s-4);
+  background: var(--person-wash);
+  border-radius: var(--radius);
+}
+.sides-offer p {
+  margin: 0;
+}
+.sides-link {
+  margin: 0;
+  padding: var(--s-3);
+  overflow-wrap: anywhere;
+  font-family: var(--font-mono);
+  font-size: var(--fs-13);
+  background: var(--bg-sunken);
+  border-radius: var(--radius-sm);
+}
+.sides-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+.sides-table th,
+.sides-table td {
+  padding: var(--s-3) var(--s-3) var(--s-3) 0;
+  text-align: left;
+  vertical-align: top;
+  overflow-wrap: anywhere;
+  border-top: 1px solid var(--border);
+}
+.sides-table thead th {
+  font-size: var(--fs-13);
+  font-weight: var(--fw-medium);
+  color: var(--text-2);
+  border-top: 0;
+}
+.sides-table tbody th {
+  font-weight: var(--fw-medium);
+}
+.sides-table tbody th .sides-meta {
+  display: block;
+  font-weight: var(--fw-regular);
+}
+.sides-answers > li {
+  display: grid;
+  gap: var(--s-2);
+  padding: var(--s-4) 0;
+  border-top: 1px solid var(--border);
+}
+.use-months {
+  margin: var(--s-4) 0;
+}
+.sides-companies + .goal-set-row,
+.sides-companies + .sides-meta {
+  margin: var(--s-3) 0;
+}
+.use-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s-1) var(--s-4);
+  font-size: var(--fs-13);
+  color: var(--text-2);
+}
+.use-legend > li {
+  display: inline-flex;
+  gap: var(--s-2);
+  align-items: center;
+}
+.use-key {
+  width: 10px;
+  height: 10px;
+  border-radius: 2px;
+}
+.use-key[data-who='you'],
+.use-bar[data-who='you'] {
+  background: var(--accent);
+}
+.use-key[data-who='model'],
+.use-bar[data-who='model'] {
+  background: var(--control-border);
+}
+.use-plot {
+  display: flex;
+  gap: var(--s-2);
+  align-items: stretch;
+  height: 11rem;
+}
+.use-col {
+  display: grid;
+  flex: 1 1 0;
+  grid-template-rows: 1fr auto;
+  gap: var(--s-1);
+  max-width: 4.5rem;
+}
+.use-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  align-items: center;
+  justify-content: flex-end;
+  border-bottom: 1px solid var(--border-strong);
+}
+.use-col[data-near] .use-stack {
+  background: var(--neutral-wash);
+}
+.use-bar {
+  width: 22px;
+  min-height: 2px;
+}
+.use-bar:first-child {
+  border-radius: 4px 4px 0 0;
+}
+.use-label {
+  font-size: var(--fs-12);
+  color: var(--text-3);
+  text-align: center;
+  white-space: nowrap;
+}
+@media (max-width: 40rem) {
+  .goal {
+    padding: var(--s-4);
+  }
+}

@@ -13,3 +13,4 @@ import './kit.css';
 import './signin.css';
 import './workspaces.css';
 import './home.css';
+import './goals.css';

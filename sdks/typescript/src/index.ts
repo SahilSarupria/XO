@@ -161,6 +161,16 @@ export class XoClient {
     return this.request<T>('POST', `/billing/webhook`, query, body);
   }
 
+  /** GET /both-sides/{token} — The other company’s page: the lines it is asked about, with a form and no account (HTML; ADR 0101) */
+  getBothSides<T = unknown>(token: string, query?: Query): Promise<T> {
+    return this.request<T>('GET', `/both-sides/${encodeURIComponent(token)}`, query);
+  }
+
+  /** POST /both-sides/{token} — The page’s form: answers, line by line, with the name of who answers */
+  postBothSides<T = unknown>(token: string, query?: Query, body?: unknown): Promise<T> {
+    return this.request<T>('POST', `/both-sides/${encodeURIComponent(token)}`, query, body);
+  }
+
   /** POST /client-errors — Report an error in Studio, without content (S1-3) */
   postClientErrors<T = unknown>(query?: Query, body?: unknown): Promise<T> {
     return this.request<T>('POST', `/client-errors`, query, body);
@@ -889,6 +899,66 @@ export class XoClient {
   /** GET /workspaces/{workspaceId}/audit/verify — Re-verify the audit hash chain */
   listWorkspacesAuditVerify<T = unknown>(workspaceId: string, query?: Query): Promise<T> {
     return this.request<T>('GET', `/workspaces/${encodeURIComponent(workspaceId)}/audit/verify`, query);
+  }
+
+  /** GET /workspaces/{workspaceId}/both-sides — What this workspace asked other companies to confirm, what it was asked, how each company answers, and connections (ADR 0101) */
+  listWorkspacesBothSides<T = unknown>(workspaceId: string, query?: Query): Promise<T> {
+    return this.request<T>('GET', `/workspaces/${encodeURIComponent(workspaceId)}/both-sides`, query);
+  }
+
+  /** POST /workspaces/{workspaceId}/both-sides — Ask another company to confirm lines, through a private link that needs no account */
+  postWorkspacesBothSides<T = unknown>(workspaceId: string, query?: Query, body?: unknown): Promise<T> {
+    return this.request<T>('POST', `/workspaces/${encodeURIComponent(workspaceId)}/both-sides`, query, body);
+  }
+
+  /** PUT /workspaces/{workspaceId}/both-sides/connections/{connectionId} — Turn a connection with another company on (only the side it was offered to) or off (either side) */
+  putWorkspacesBothSidesConnections<T = unknown>(workspaceId: string, connectionId: string, query?: Query, body?: unknown): Promise<T> {
+    return this.request<T>('PUT', `/workspaces/${encodeURIComponent(workspaceId)}/both-sides/connections/${encodeURIComponent(connectionId)}`, query, body);
+  }
+
+  /** POST /workspaces/{workspaceId}/both-sides/received — Open a link another company sent, to answer it from this workspace */
+  postWorkspacesBothSidesReceived<T = unknown>(workspaceId: string, query?: Query, body?: unknown): Promise<T> {
+    return this.request<T>('POST', `/workspaces/${encodeURIComponent(workspaceId)}/both-sides/received`, query, body);
+  }
+
+  /** GET /workspaces/{workspaceId}/both-sides/received/{requestId} — What another company asked, with the answer XO prepared from this workspace’s own lists */
+  getWorkspacesBothSidesReceived<T = unknown>(workspaceId: string, requestId: string, query?: Query): Promise<T> {
+    return this.request<T>('GET', `/workspaces/${encodeURIComponent(workspaceId)}/both-sides/received/${encodeURIComponent(requestId)}`, query);
+  }
+
+  /** POST /workspaces/{workspaceId}/both-sides/received/{requestId}/reply — Send this side’s answers to the company that asked */
+  postWorkspacesBothSidesReceivedReply<T = unknown>(workspaceId: string, requestId: string, query?: Query, body?: unknown): Promise<T> {
+    return this.request<T>('POST', `/workspaces/${encodeURIComponent(workspaceId)}/both-sides/received/${encodeURIComponent(requestId)}/reply`, query, body);
+  }
+
+  /** GET /workspaces/{workspaceId}/both-sides/{requestId} — One request, line by line, with the answer that stands on each */
+  getWorkspacesBothSides<T = unknown>(workspaceId: string, requestId: string, query?: Query): Promise<T> {
+    return this.request<T>('GET', `/workspaces/${encodeURIComponent(workspaceId)}/both-sides/${encodeURIComponent(requestId)}`, query);
+  }
+
+  /** POST /workspaces/{workspaceId}/both-sides/{requestId}/link — A new link for the same request; the old one stops at once */
+  postWorkspacesBothSidesLink<T = unknown>(workspaceId: string, requestId: string, query?: Query, body?: unknown): Promise<T> {
+    return this.request<T>('POST', `/workspaces/${encodeURIComponent(workspaceId)}/both-sides/${encodeURIComponent(requestId)}/link`, query, body);
+  }
+
+  /** GET /workspaces/{workspaceId}/both-sides/{requestId}/record — The record both sides can keep: what was asked, every answer, digested and signed (Ed25519) by this XO */
+  listWorkspacesBothSidesRecord<T = unknown>(workspaceId: string, requestId: string, query?: Query): Promise<T> {
+    return this.request<T>('GET', `/workspaces/${encodeURIComponent(workspaceId)}/both-sides/${encodeURIComponent(requestId)}/record`, query);
+  }
+
+  /** POST /workspaces/{workspaceId}/both-sides/{requestId}/send — Email the request through a connection of this workspace, exactly as the person was shown it */
+  postWorkspacesBothSidesSend<T = unknown>(workspaceId: string, requestId: string, query?: Query, body?: unknown): Promise<T> {
+    return this.request<T>('POST', `/workspaces/${encodeURIComponent(workspaceId)}/both-sides/${encodeURIComponent(requestId)}/send`, query, body);
+  }
+
+  /** POST /workspaces/{workspaceId}/both-sides/{requestId}/take — Take the other company’s answers into this side’s records */
+  postWorkspacesBothSidesTake<T = unknown>(workspaceId: string, requestId: string, query?: Query, body?: unknown): Promise<T> {
+    return this.request<T>('POST', `/workspaces/${encodeURIComponent(workspaceId)}/both-sides/${encodeURIComponent(requestId)}/take`, query, body);
+  }
+
+  /** POST /workspaces/{workspaceId}/both-sides/{requestId}/withdraw — Withdraw a request: its link opens nothing any more; what was answered stays */
+  postWorkspacesBothSidesWithdraw<T = unknown>(workspaceId: string, requestId: string, query?: Query, body?: unknown): Promise<T> {
+    return this.request<T>('POST', `/workspaces/${encodeURIComponent(workspaceId)}/both-sides/${encodeURIComponent(requestId)}/withdraw`, query, body);
   }
 
   /** GET /workspaces/{workspaceId}/business-map — The process map of the workspace, with ranked automation candidates (G-5) */
@@ -1996,6 +2066,61 @@ export class XoClient {
     return this.request<T>('DELETE', `/workspaces/${encodeURIComponent(workspaceId)}/invitations/${encodeURIComponent(invitationId)}`, query);
   }
 
+  /** GET /workspaces/{workspaceId}/judgments — What is remembered from judgments people approved, the rules learned from them, and how much still needs a model (ADR 0100) */
+  listWorkspacesJudgments<T = unknown>(workspaceId: string, query?: Query): Promise<T> {
+    return this.request<T>('GET', `/workspaces/${encodeURIComponent(workspaceId)}/judgments`, query);
+  }
+
+  /** POST /workspaces/{workspaceId}/judgments/rules/{ruleId} — Approve, decline or retire a learned rule */
+  postWorkspacesJudgmentsRules<T = unknown>(workspaceId: string, ruleId: string, query?: Query, body?: unknown): Promise<T> {
+    return this.request<T>('POST', `/workspaces/${encodeURIComponent(workspaceId)}/judgments/rules/${encodeURIComponent(ruleId)}`, query, body);
+  }
+
+  /** GET /workspaces/{workspaceId}/judgments/runs/{runId} — Each answer a run’s judgment steps gave: who gave it (a model, or an answer or rule of yours), and what a person made of it */
+  getWorkspacesJudgmentsRuns<T = unknown>(workspaceId: string, runId: string, query?: Query): Promise<T> {
+    return this.request<T>('GET', `/workspaces/${encodeURIComponent(workspaceId)}/judgments/runs/${encodeURIComponent(runId)}`, query);
+  }
+
+  /** POST /workspaces/{workspaceId}/judgments/runs/{runId}/cases/{caseId} — Settle one answer: it is right, or this is the right one */
+  postWorkspacesJudgmentsRunsCases<T = unknown>(workspaceId: string, runId: string, caseId: string, query?: Query, body?: unknown): Promise<T> {
+    return this.request<T>('POST', `/workspaces/${encodeURIComponent(workspaceId)}/judgments/runs/${encodeURIComponent(runId)}/cases/${encodeURIComponent(caseId)}`, query, body);
+  }
+
+  /** GET /workspaces/{workspaceId}/kept-goals — Every goal: where it started, where it stands, whether it is on course, and what was achieved (ADR 0102) */
+  listWorkspacesKeptGoals<T = unknown>(workspaceId: string, query?: Query): Promise<T> {
+    return this.request<T>('GET', `/workspaces/${encodeURIComponent(workspaceId)}/kept-goals`, query);
+  }
+
+  /** POST /workspaces/{workspaceId}/kept-goals — Set a goal XO measures itself, every day, until it is reached */
+  postWorkspacesKeptGoals<T = unknown>(workspaceId: string, query?: Query, body?: unknown): Promise<T> {
+    return this.request<T>('POST', `/workspaces/${encodeURIComponent(workspaceId)}/kept-goals`, query, body);
+  }
+
+  /** GET /workspaces/{workspaceId}/kept-goals/measures — What XO can measure in this workspace now, each with its value */
+  listWorkspacesKeptGoalsMeasures<T = unknown>(workspaceId: string, query?: Query): Promise<T> {
+    return this.request<T>('GET', `/workspaces/${encodeURIComponent(workspaceId)}/kept-goals/measures`, query);
+  }
+
+  /** GET /workspaces/{workspaceId}/kept-goals/{goalId} — One goal: its readings, its course, and who or what is holding it back with the one next step for each */
+  getWorkspacesKeptGoals<T = unknown>(workspaceId: string, goalId: string, query?: Query): Promise<T> {
+    return this.request<T>('GET', `/workspaces/${encodeURIComponent(workspaceId)}/kept-goals/${encodeURIComponent(goalId)}`, query);
+  }
+
+  /** PUT /workspaces/{workspaceId}/kept-goals/{goalId} — Change a goal’s target or day; what it was before is kept with it */
+  putWorkspacesKeptGoals<T = unknown>(workspaceId: string, goalId: string, query?: Query, body?: unknown): Promise<T> {
+    return this.request<T>('PUT', `/workspaces/${encodeURIComponent(workspaceId)}/kept-goals/${encodeURIComponent(goalId)}`, query, body);
+  }
+
+  /** POST /workspaces/{workspaceId}/kept-goals/{goalId}/close — Close a goal; whether it was reached is what its readings say */
+  postWorkspacesKeptGoalsClose<T = unknown>(workspaceId: string, goalId: string, query?: Query, body?: unknown): Promise<T> {
+    return this.request<T>('POST', `/workspaces/${encodeURIComponent(workspaceId)}/kept-goals/${encodeURIComponent(goalId)}/close`, query, body);
+  }
+
+  /** POST /workspaces/{workspaceId}/kept-goals/{goalId}/readings — Measure a goal now, or give the number when only a person can read it */
+  postWorkspacesKeptGoalsReadings<T = unknown>(workspaceId: string, goalId: string, query?: Query, body?: unknown): Promise<T> {
+    return this.request<T>('POST', `/workspaces/${encodeURIComponent(workspaceId)}/kept-goals/${encodeURIComponent(goalId)}/readings`, query, body);
+  }
+
   /** GET /workspaces/{workspaceId}/knowledge/change-sets — List knowledge change sets with their decisions (PX-4) */
   listWorkspacesKnowledgeChangeSets<T = unknown>(workspaceId: string, query?: Query): Promise<T> {
     return this.request<T>('GET', `/workspaces/${encodeURIComponent(workspaceId)}/knowledge/change-sets`, query);
@@ -2359,6 +2484,31 @@ export class XoClient {
   /** DELETE /workspaces/{workspaceId}/members/{identityId} — Remove a member (access ends immediately) */
   deleteWorkspacesMembers<T = unknown>(workspaceId: string, identityId: string, query?: Query): Promise<T> {
     return this.request<T>('DELETE', `/workspaces/${encodeURIComponent(workspaceId)}/members/${encodeURIComponent(identityId)}`, query);
+  }
+
+  /** GET /workspaces/{workspaceId}/model-exams — The workspace’s own exam as its history makes it now, the rule about it, and how each model did */
+  listWorkspacesModelExams<T = unknown>(workspaceId: string, query?: Query): Promise<T> {
+    return this.request<T>('GET', `/workspaces/${encodeURIComponent(workspaceId)}/model-exams`, query);
+  }
+
+  /** POST /workspaces/{workspaceId}/model-exams — Have one to four models sit the workspace’s own exam, whether or not they are chosen in Settings */
+  postWorkspacesModelExams<T = unknown>(workspaceId: string, query?: Query, body?: unknown): Promise<T> {
+    return this.request<T>('POST', `/workspaces/${encodeURIComponent(workspaceId)}/model-exams`, query, body);
+  }
+
+  /** PUT /workspaces/{workspaceId}/model-exams/policy — What a model must pass, and whether one that has not may be chosen */
+  putWorkspacesModelExamsPolicy<T = unknown>(workspaceId: string, query?: Query, body?: unknown): Promise<T> {
+    return this.request<T>('PUT', `/workspaces/${encodeURIComponent(workspaceId)}/model-exams/policy`, query, body);
+  }
+
+  /** GET /workspaces/{workspaceId}/model-exams/{examRunId} — One exam run: each model’s paper, question by question (right or not, never the question) */
+  getWorkspacesModelExams<T = unknown>(workspaceId: string, examRunId: string, query?: Query): Promise<T> {
+    return this.request<T>('GET', `/workspaces/${encodeURIComponent(workspaceId)}/model-exams/${encodeURIComponent(examRunId)}`, query);
+  }
+
+  /** GET /workspaces/{workspaceId}/model-independence — What each workflow in use would do if the model’s provider went away tomorrow */
+  listWorkspacesModelIndependence<T = unknown>(workspaceId: string, query?: Query): Promise<T> {
+    return this.request<T>('GET', `/workspaces/${encodeURIComponent(workspaceId)}/model-independence`, query);
   }
 
   /** GET /workspaces/{workspaceId}/model-usage — This workspace’s model use in a month: calls, tokens and cost, by model, by purpose and by run (read) */

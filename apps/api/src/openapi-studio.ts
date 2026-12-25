@@ -1305,4 +1305,378 @@ export const passwordAuthPaths = {
       },
     },
   },
+  // ---- ADR 0100: judgments that become the business's own, and the exam any model sits -----------------------------------------
+  '/workspaces/{workspaceId}/judgments': {
+    get: {
+      summary:
+        'What is remembered from judgments people approved, the rules learned from them, and how much still needs a model (ADR 0100)',
+      description:
+        '`months`: judgments a month, by a model and by what people settled, from the decision ledger. `steps`: each kind of question, how many answers are remembered and how many a person looked at one by one. `rules`: approved, declined, stopped (an answer it gave was corrected) or retired. `proposed`: patterns that held on answers they were not found in and are unlikely to be luck; they decide nothing until approved.',
+      'x-xo-permission': 'read',
+      parameters: [WS],
+      responses: { '200': ok('{ months, steps, rules, proposed }'), ...standard() },
+    },
+  },
+  '/workspaces/{workspaceId}/judgments/runs/{runId}': {
+    get: {
+      summary:
+        'Each answer a run’s judgment steps gave: who gave it (a model, or an answer or rule of yours), and what a person made of it',
+      'x-xo-permission': 'read',
+      parameters: [WS, pathParam('runId')],
+      responses: { '200': ok('{ runId, workflowId, at, steps, cases }'), ...standard(['404', ok('This run made no judgments XO kept')]) },
+    },
+  },
+  '/workspaces/{workspaceId}/judgments/runs/{runId}/cases/{caseId}': {
+    post: {
+      summary: 'Settle one answer: it is right, or this is the right one',
+      description:
+        'Body `{}` (it is right) or `{ answers: { column: value } }`; for a classification each value is one of the labels. Used from the next run on, without a model; the run it came from is not changed. A rule that gave a corrected answer stops at once (`stoppedRule`). Audited as judgment.settled, ids only.',
+      'x-xo-permission': 'review',
+      parameters: [WS, pathParam('runId'), pathParam('caseId')],
+      requestBody: body(obj({ answers: { type: 'object', additionalProperties: str } })),
+      responses: { '200': ok('{ case, stoppedRule, from }'), '400': R_400, '403': R_403, ...standard(['404', ok('No such answer')]) },
+    },
+  },
+  '/workspaces/{workspaceId}/judgments/rules/{ruleId}': {
+    post: {
+      summary: 'Approve, decline or retire a learned rule',
+      'x-xo-permission': 'review',
+      parameters: [WS, pathParam('ruleId')],
+      requestBody: body(obj({ action: { type: 'string', enum: ['approve', 'decline', 'retire'] } }, ['action'])),
+      responses: { '200': ok('{ rule }'), '400': R_400, '403': R_403, ...standard(['404', ok('No such rule')]) },
+    },
+  },
+  '/workspaces/{workspaceId}/model-exams': {
+    get: {
+      summary: 'The workspace’s own exam as its history makes it now, the rule about it, and how each model did',
+      description:
+        'Questions come from classifications and extractions people approved or corrected, at most 60, corrected ones first. `models`: each model’s latest paper, and whether it was the same exam. Answers approved with a whole run were given by the model of the day, so that model scores high on them by construction.',
+      'x-xo-permission': 'read',
+      parameters: [WS],
+      responses: { '200': ok('{ exam, policy, models, runs, note }'), ...standard() },
+    },
+    post: {
+      summary: 'Have one to four models sit the workspace’s own exam, whether or not they are chosen in Settings',
+      description:
+        'Body `{ models: [{ provider, model }] }`. Asked in the background (202) in the same words and batches as the work, through the governed path (residency, masking, metering). A failed call leaves its questions unmarked, and the model has not finished. 412 when there is nothing to ask yet or a model cannot be reached; 409 while an exam is going.',
+      'x-xo-permission': 'author',
+      parameters: [WS],
+      requestBody: body(obj({ models: arr(obj({ provider: str, model: str }, ['provider', 'model'])) }, ['models'])),
+      responses: { '202': ok('{ run }'), '400': R_400, '403': R_403, '409': ok('An exam is going'), '412': R_412, ...standard() },
+    },
+  },
+  '/workspaces/{workspaceId}/model-exams/{examRunId}': {
+    get: {
+      summary: 'One exam run: each model’s paper, question by question (right or not, never the question)',
+      'x-xo-permission': 'read',
+      parameters: [WS, pathParam('examRunId')],
+      responses: { '200': ok('{ run }'), ...standard(['404', ok('No such exam run')]) },
+    },
+  },
+  '/workspaces/{workspaceId}/model-exams/policy': {
+    put: {
+      summary: 'What a model must pass, and whether one that has not may be chosen',
+      description:
+        'Body `{ passMark?, minQuestions?, required? }`. With `required` and enough questions, PUT /settings refuses (412) a newly chosen model whose latest paper did not pass. The model already in use is not turned away.',
+      'x-xo-permission': 'manage',
+      parameters: [WS],
+      requestBody: body(obj({ passMark: { type: 'number' }, minQuestions: int, required: bool })),
+      responses: { '200': ok('{ policy }'), '400': R_400, '403': R_403, ...standard() },
+    },
+  },
+  '/workspaces/{workspaceId}/model-independence': {
+    get: {
+      summary: 'What each workflow in use would do if the model’s provider went away tomorrow',
+      description:
+        'From each workflow’s last run, what is remembered and ruled now, and the models of other providers that passed the exam. `standing`: no_model, decided_by_you, can_move or would_wait (for a person), each in words.',
+      'x-xo-permission': 'read',
+      parameters: [WS],
+      responses: { '200': ok('{ headline, keepsRunning, of, workflows, standIns }'), ...standard() },
+    },
+  },
+
+  // ---- ADR 0101: both sides of the same lines ----------------------------------------------------------------------------------
+  '/workspaces/{workspaceId}/both-sides': {
+    get: {
+      summary:
+        'What this workspace asked other companies to confirm, what it was asked, how each company answers, and connections (ADR 0101)',
+      'x-xo-permission': 'read',
+      parameters: [WS],
+      responses: { '200': ok('{ asked, received, companies, connections }'), ...standard() },
+    },
+    post: {
+      summary: 'Ask another company to confirm lines, through a private link that needs no account',
+      description:
+        'Body `{ ledgerId, party }` (that party’s open lines in the ledger) or `{ to, currency, lines: [{ reference, amount?, date?, note? }] }`, with `about?`, `message?`, `contact?`, `asOf?` and `expiresInDays?` (30). At most 200 lines. The link is returned once (only a digest of its secret is kept) with an email ready to send. When both companies keep a connection the request goes straight to the other workspace (`delivered`).',
+      'x-xo-permission': 'author',
+      parameters: [WS],
+      requestBody: body(
+        obj({
+          ledgerId: str,
+          party: str,
+          to: str,
+          currency: str,
+          lines: arr(obj({ reference: str, amount: { type: 'number' }, date: str, note: str }, ['reference'])),
+          about: str,
+          message: str,
+          contact: str,
+          asOf: str,
+          expiresInDays: int,
+        }),
+      ),
+      responses: {
+        '201': ok('{ request, link: { path, url }, message, delivered, note }'),
+        '400': R_400,
+        '403': R_403,
+        '412': R_412,
+        ...standard(),
+      },
+    },
+  },
+  '/workspaces/{workspaceId}/both-sides/{requestId}': {
+    get: {
+      summary: 'One request, line by line, with the answer that stands on each',
+      'x-xo-permission': 'read',
+      parameters: [WS, pathParam('requestId')],
+      responses: { '200': ok('{ request }'), ...standard(['404', ok('No such request')]) },
+    },
+  },
+  '/workspaces/{workspaceId}/both-sides/{requestId}/record': {
+    get: {
+      summary: 'The record both sides can keep: what was asked, every answer, digested and signed (Ed25519) by this XO',
+      'x-xo-permission': 'read',
+      parameters: [WS, pathParam('requestId')],
+      responses: { '200': ok('{ record }'), ...standard(['404', ok('No such request')]) },
+    },
+  },
+  '/workspaces/{workspaceId}/both-sides/{requestId}/link': {
+    post: {
+      summary: 'A new link for the same request; the old one stops at once',
+      'x-xo-permission': 'author',
+      parameters: [WS, pathParam('requestId')],
+      responses: { '200': ok('{ link, message }'), '403': R_403, '412': R_412, ...standard(['404', ok('No such request')]) },
+    },
+  },
+  '/workspaces/{workspaceId}/both-sides/{requestId}/send': {
+    post: {
+      summary: 'Email the request through a connection of this workspace, exactly as the person was shown it',
+      description:
+        'Body `{ credentialId, to, subject, body }`. The text must carry the request’s current link (400 otherwise). The recipient must be allowed: the ledger’s contacts for that company, a confirmed contact, or the workspace’s rules. The same text to the same address is never sent twice (412), nor one whose send is in doubt.',
+      'x-xo-permission': 'review',
+      parameters: [WS, pathParam('requestId')],
+      requestBody: body(obj({ credentialId: str, to: str, subject: str, body: str }, ['credentialId', 'to', 'subject', 'body'])),
+      responses: {
+        '200': ok('{ outcome, why, request }'),
+        '400': R_400,
+        '403': R_403,
+        '412': R_412,
+        ...standard(['404', ok('No such request')]),
+      },
+    },
+  },
+  '/workspaces/{workspaceId}/both-sides/{requestId}/take': {
+    post: {
+      summary: 'Take the other company’s answers into this side’s records',
+      description:
+        'Body `{ lines? }`: line ids, or all that are answered and not yet taken. A line they do not accept is marked disputed in the ledger it came from, with their words. Nothing else in the ledger moves: “already paid” is something to look for, never money received.',
+      'x-xo-permission': 'review',
+      parameters: [WS, pathParam('requestId')],
+      requestBody: body(obj({ lines: arr(str) })),
+      responses: {
+        '200': ok('{ request, taken, markedDisputed }'),
+        '400': R_400,
+        '403': R_403,
+        ...standard(['404', ok('No such request')]),
+      },
+    },
+  },
+  '/workspaces/{workspaceId}/both-sides/{requestId}/withdraw': {
+    post: {
+      summary: 'Withdraw a request: its link opens nothing any more; what was answered stays',
+      'x-xo-permission': 'author',
+      parameters: [WS, pathParam('requestId')],
+      responses: { '200': ok('{ request }'), '403': R_403, ...standard(['404', ok('No such request')]) },
+    },
+  },
+  '/workspaces/{workspaceId}/both-sides/received': {
+    post: {
+      summary: 'Open a link another company sent, to answer it from this workspace',
+      description:
+        'Body `{ link }`. The asker learns who opened it only when an answer is sent from here. 404 for a link that opens nothing on this XO.',
+      'x-xo-permission': 'author',
+      parameters: [WS],
+      requestBody: body(obj({ link: str }, ['link'])),
+      responses: {
+        '201': ok('{ requestId }'),
+        '400': R_400,
+        '403': R_403,
+        '412': R_412,
+        ...standard(['404', ok('The link opens nothing here')]),
+      },
+    },
+  },
+  '/workspaces/{workspaceId}/both-sides/received/{requestId}': {
+    get: {
+      summary: 'What another company asked, with the answer XO prepared from this workspace’s own lists',
+      description:
+        '`prepared`: the list and columns it used, and for each line an answer with why, or no answer where a person must look. Nothing is sent.',
+      'x-xo-permission': 'read',
+      parameters: [WS, pathParam('requestId')],
+      responses: {
+        '200': ok('{ request, digest, open, expiresAt, standing, prepared, connection }'),
+        ...standard(['404', ok('No such request here')]),
+      },
+    },
+  },
+  '/workspaces/{workspaceId}/both-sides/received/{requestId}/reply': {
+    post: {
+      summary: 'Send this side’s answers to the company that asked',
+      description:
+        'Body `{ by: { name, email?, role? }, answers: [{ line, says, amount?, date?, reference?, note? }], note?, keepConnection? }`; `says` is agree, different, paid, dispute or no_record. `keepConnection` offers to have their next requests come here by themselves; they decide.',
+      'x-xo-permission': 'review',
+      parameters: [WS, pathParam('requestId')],
+      requestBody: body(
+        obj(
+          {
+            by: obj({ name: str, email: str, role: str }, ['name']),
+            answers: arr(obj({ line: str, says: str, amount: { type: 'number' }, date: str, reference: str, note: str }, ['line', 'says'])),
+            note: str,
+            keepConnection: bool,
+          },
+          ['by', 'answers'],
+        ),
+      ),
+      responses: {
+        '200': ok('{ standing, connection }'),
+        '400': R_400,
+        '403': R_403,
+        '412': R_412,
+        ...standard(['404', ok('No such request here')]),
+      },
+    },
+  },
+  '/workspaces/{workspaceId}/both-sides/connections/{connectionId}': {
+    put: {
+      summary: 'Turn a connection with another company on (only the side it was offered to) or off (either side)',
+      'x-xo-permission': 'manage',
+      parameters: [WS, pathParam('connectionId')],
+      requestBody: body(obj({ state: { type: 'string', enum: ['on', 'off'] } }, ['state'])),
+      responses: { '200': ok('{ connection }'), '400': R_400, '403': R_403, '412': R_412, ...standard(['404', ok('No such connection')]) },
+    },
+  },
+  '/both-sides/{token}': {
+    get: {
+      summary: 'The other company’s page: the lines it is asked about, with a form and no account (HTML; ADR 0101)',
+      description:
+        'No credential: the token in the address is the key, and only a digest of its secret is kept. Every token that opens nothing gets the same 404 page. `?record=1` downloads the signed record once something was answered.',
+      security: [],
+      parameters: [pathParam('token')],
+      responses: { '200': ok('The page (text/html), or the record (application/json)'), '404': ok('The link opens nothing') },
+    },
+    post: {
+      summary: 'The page’s form: answers, line by line, with the name of who answers',
+      security: [],
+      parameters: [pathParam('token')],
+      requestBody: {
+        required: true,
+        content: { 'application/x-www-form-urlencoded': { schema: { type: 'object', additionalProperties: str } } },
+      },
+      responses: {
+        '200': ok('What was sent (text/html)'),
+        '400': ok('The page again, saying what to correct'),
+        '404': ok('The link opens nothing'),
+      },
+    },
+  },
+
+  // ---- ADR 0102: goals XO keeps until they are reached -------------------------------------------------------------------------
+  '/workspaces/{workspaceId}/kept-goals': {
+    get: {
+      summary: 'Every goal: where it started, where it stands, whether it is on course, and what was achieved (ADR 0102)',
+      'x-xo-permission': 'read',
+      parameters: [WS],
+      responses: { '200': ok('{ goals: [{ goal, course, inWords, result }], reached, open }'), ...standard() },
+    },
+    post: {
+      summary: 'Set a goal XO measures itself, every day, until it is reached',
+      description:
+        'Body `{ title, measure, direction, target, by?, startsAt? }`. `measure` is `{ kind: "ledger", ledgerId, what: open | overdue | disputed | settled_share, party? }`, `{ kind: "workflow", workflowId, what: reached_share | left_over }`, `{ kind: "agreed_share", ledgerId? }`, `{ kind: "model_share" }`, or `{ kind: "person", unit }` with `startsAt` for a number only a person can read. It starts from the number as it is now. 412 when there is nothing to measure yet or it is there already.',
+      'x-xo-permission': 'author',
+      parameters: [WS],
+      requestBody: body(
+        obj(
+          {
+            title: str,
+            measure: { type: 'object', additionalProperties: true },
+            direction: { type: 'string', enum: ['down_to', 'up_to'] },
+            target: { type: 'number' },
+            by: str,
+            startsAt: { type: 'number' },
+          },
+          ['title', 'measure', 'direction', 'target'],
+        ),
+      ),
+      responses: { '201': ok('{ goal, course, inWords, result, holdingBack }'), '400': R_400, '403': R_403, '412': R_412, ...standard() },
+    },
+  },
+  '/workspaces/{workspaceId}/kept-goals/measures': {
+    get: {
+      summary: 'What XO can measure in this workspace now, each with its value',
+      'x-xo-permission': 'read',
+      parameters: [WS],
+      responses: { '200': ok('{ measures: [{ measure, from, unit, value, suggest }] }'), ...standard() },
+    },
+  },
+  '/workspaces/{workspaceId}/kept-goals/{goalId}': {
+    get: {
+      summary: 'One goal: its readings, its course, and who or what is holding it back with the one next step for each',
+      'x-xo-permission': 'read',
+      parameters: [WS, pathParam('goalId')],
+      responses: { '200': ok('{ goal, course, inWords, result, holdingBack }'), ...standard(['404', ok('No such goal')]) },
+    },
+    put: {
+      summary: 'Change a goal’s target or day; what it was before is kept with it',
+      'x-xo-permission': 'author',
+      parameters: [WS, pathParam('goalId')],
+      requestBody: body(obj({ target: { type: 'number' }, by: { type: ['string', 'null'] } })),
+      responses: {
+        '200': ok('{ goal, course, inWords, result, holdingBack }'),
+        '400': R_400,
+        '403': R_403,
+        '412': R_412,
+        ...standard(['404', ok('No such goal')]),
+      },
+    },
+  },
+  '/workspaces/{workspaceId}/kept-goals/{goalId}/readings': {
+    post: {
+      summary: 'Measure a goal now, or give the number when only a person can read it',
+      description:
+        'Body `{}`, or `{ value }` for a goal a person measures (refused for any other: XO’s own numbers cannot be typed in). One reading a day is kept.',
+      'x-xo-permission': 'author',
+      parameters: [WS, pathParam('goalId')],
+      requestBody: body(obj({ value: { type: 'number' } })),
+      responses: {
+        '200': ok('{ goal, course, inWords, result, holdingBack }'),
+        '400': R_400,
+        '403': R_403,
+        '412': R_412,
+        ...standard(['404', ok('No such goal')]),
+      },
+    },
+  },
+  '/workspaces/{workspaceId}/kept-goals/{goalId}/close': {
+    post: {
+      summary: 'Close a goal; whether it was reached is what its readings say',
+      'x-xo-permission': 'author',
+      parameters: [WS, pathParam('goalId')],
+      requestBody: body(obj({ note: str })),
+      responses: {
+        '200': ok('{ goal, course, inWords, result, holdingBack }'),
+        '403': R_403,
+        '412': R_412,
+        ...standard(['404', ok('No such goal')]),
+      },
+    },
+  },
 } as const;
