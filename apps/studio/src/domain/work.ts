@@ -153,11 +153,20 @@ export interface StartReadiness {
 }
 
 /** Advisory only. The server re-checks approval on every start and its answer always wins. */
+/**
+ * Whether a workflow's approvals are known: from its steps as the platform checked them for its own compilation, or else from the
+ * capability list (a server that does not send them per step).
+ */
+export function approvalsKnown(w: Workflow, caps: readonly Capability[] | undefined): boolean {
+  return caps !== undefined || (w.steps.length > 0 && w.steps.every((s) => s.approved !== undefined));
+}
+
 export function startReadiness(w: Workflow, caps: readonly Capability[] | undefined): StartReadiness {
   if (!w.executable) return { canStart: false, reason: 'The platform cannot run this process yet.', needApproval: [] };
-  if (caps === undefined) return { canStart: false, reason: 'Checking approvals…', needApproval: [] };
-  const byId = new Map(caps.map((c) => [c.capabilityId, c]));
-  const needApproval = w.steps.filter((s) => byId.get(s.capabilityId)?.approved !== true).map((s) => tidyName(s.name));
+  if (!approvalsKnown(w, caps)) return { canStart: false, reason: 'Checking approvals…', needApproval: [] };
+  // a step's own verdict is for this workflow's compilation; the capability list may be another compilation's with the same ids
+  const byId = new Map((caps ?? []).map((c) => [c.capabilityId, c]));
+  const needApproval = w.steps.filter((s) => (s.approved ?? byId.get(s.capabilityId)?.approved) !== true).map((s) => tidyName(s.name));
   if (needApproval.length > 0) {
     return {
       canStart: false,

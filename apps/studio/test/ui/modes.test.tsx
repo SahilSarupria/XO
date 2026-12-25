@@ -262,10 +262,10 @@ describe('Builder: Platform requests', () => {
     const user = await open(api);
     await toBuilder(user);
     await goNav(user, /^platform/i);
-    await screen.findByRole('table', { name: 'Platform API operations' });
+    await screen.findByRole('group', { name: 'API operations by area' });
     await goNav(user, /^home/i);
     await goNav(user, /^platform/i);
-    await screen.findByRole('table', { name: 'Platform API operations' });
+    await screen.findByRole('group', { name: 'API operations by area' });
     const platform = api.calls.filter((c) => c.path === '/health' || c.path === '/openapi.json');
     expect(platform.length).toBeGreaterThanOrEqual(2);
     expect(platform.every((c) => c.method === 'GET')).toBe(true);
@@ -293,27 +293,30 @@ describe('Builder: Platform requests', () => {
     await toBuilder(user);
     await goNav(user, /^platform/i);
     expect(await screen.findByText(/studio could not trust/i)).toBeInTheDocument();
-    expect(screen.queryByRole('table', { name: 'Platform API operations' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('group', { name: 'API operations by area' })).not.toBeInTheDocument();
     expect(screen.queryByText('Delete everything')).not.toBeInTheDocument();
     expect(screen.queryByText(/looks fine/i)).not.toBeInTheDocument();
   });
 });
 
 describe('Builder: Platform', () => {
-  it('shows service status and the platform API as it describes itself, with a working filter', async () => {
+  it('shows service status and the platform API as it describes itself, grouped by area, with a working filter', async () => {
     const user = await open(new FakeXo());
     await toBuilder(user);
     await goNav(user, /^platform/i);
     expect(await screen.findByText('ok')).toBeInTheDocument();
-    const table = await screen.findByRole('table', { name: 'Platform API operations' });
-    expect(within(table).getAllByRole('row')).toHaveLength(1 + 5);
-    expect(within(table).getAllByText('Open').length).toBe(1); // only /health declares no security
+    const groups = await screen.findByRole('group', { name: 'API operations by area' });
+    // one closed section per area, with its count, so the whole API never pours onto the page
+    const areas = [...groups.querySelectorAll('details')];
+    expect(areas.map((d) => d.querySelector('summary')!.textContent)).toEqual(['health · 1', 'workspaces · 2', 'Workspace: sources · 2']);
+    expect(areas.every((d) => !d.open)).toBe(true);
+    await user.click(within(areas[2]!).getByText('Workspace: sources'));
+    expect(areas[2]!.open).toBe(true);
+    const table = within(groups).getByRole('table', { name: 'API operations: Workspace: sources' });
+    expect(within(table).getAllByRole('row')).toHaveLength(1 + 2);
+    expect(within(groups).getByRole('table', { name: 'API operations: health' })).toHaveTextContent('Open'); // only /health declares no security
     // Short columns never break inside a word ("GE T", "Op en"); long ones may wrap.
-    for (const cell of [
-      ...within(table).getAllByText('GET'),
-      within(table).getByText('Open'),
-      within(table).getByRole('columnheader', { name: 'Method' }),
-    ])
+    for (const cell of [...within(table).getAllByText(/^(GET|POST)$/), within(table).getByRole('columnheader', { name: 'Method' })])
       expect(cell).toHaveClass('nowrap');
     // A sideways-scrolling region must be reachable and operable from the keyboard.
     const scroller = table.closest('.table-scroll') as HTMLElement;
@@ -324,7 +327,8 @@ describe('Builder: Platform', () => {
     scroller.focus();
     expect(scroller).toHaveFocus();
     await user.type(screen.getByLabelText('Filter operations'), 'upload');
-    expect(within(screen.getByRole('table', { name: 'Platform API operations' })).getAllByRole('row')).toHaveLength(2);
+    expect(screen.getByText('1 operation matches.')).toHaveAttribute('role', 'status');
+    expect(within(screen.getByRole('table', { name: 'Matching API operations' })).getAllByRole('row')).toHaveLength(2);
     await user.clear(screen.getByLabelText('Filter operations'));
     await user.type(screen.getByLabelText('Filter operations'), 'zzz');
     expect(await screen.findByText('No operations match')).toBeInTheDocument();

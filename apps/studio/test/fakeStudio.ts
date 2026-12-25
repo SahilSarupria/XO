@@ -152,6 +152,8 @@ export class StudioFake {
   /** Makes the NEXT settings write look like someone else changed them first. */
   staleNextSettingsWrite = false;
   notifications: Array<{ seq: number; at: string; kind: string; event: string; read: boolean }> = [];
+  /** Whether this fake server can email notices (U9). */
+  notificationDelivery: 'in_app' | 'in_app_and_mail' = 'in_app';
   library: FakeLibraryItem[] = [];
   suiteRuns: FakeSuiteRun[] = [];
   installs: Array<{ name: string; version: string }> = [];
@@ -544,7 +546,12 @@ export class StudioFake {
     // ---- notifications
     if (method === 'GET' && rest === '/notifications') {
       const visible = this.notifications.map((x) => ({ ...x, actorIdentityId: 'owner' }));
-      return reply(200, { notifications: visible, unread: visible.filter((x) => !x.read).length, readThroughSeq: 0, delivery: 'in_app' });
+      return reply(200, {
+        notifications: visible,
+        unread: visible.filter((x) => !x.read).length,
+        readThroughSeq: 0,
+        delivery: this.notificationDelivery,
+      });
     }
     if (method === 'POST' && rest === '/notifications/read') {
       for (const x of this.notifications) if (x.seq <= Number(body['throughSeq'])) x.read = true;

@@ -27,6 +27,66 @@ export const UNAVAILABLE_TOOLS: readonly { readonly title: string; readonly reas
   },
 ];
 
+/** At most this many matches are listed at once: a filter narrows, it never pours the whole API onto the page. */
+const MAX_MATCHES = 100;
+
+type Operation = { readonly method: string; readonly path: string; readonly summary?: string; readonly requiresAuth: boolean };
+
+/** The area an operation belongs to: what follows the workspace or organisation in its path, else its first segment. */
+export function areaOf(path: string): string {
+  const parts = path.split('/').filter((p) => p !== '');
+  const scoped = (parts[0] === 'workspaces' || parts[0] === 'organizations') && parts.length > 2 && parts[1]!.startsWith('{');
+  const word = scoped ? parts[2]! : (parts[0] ?? '');
+  const area = word.startsWith('{') || word === '' ? (parts[0] ?? 'other') : word;
+  return (scoped ? `${parts[0] === 'workspaces' ? 'Workspace' : 'Organisation'}: ` : '') + area.replace(/[-_]/g, ' ');
+}
+
+export function groupByArea(ops: readonly Operation[]): [string, Operation[]][] {
+  const by = new Map<string, Operation[]>();
+  for (const o of ops) {
+    const a = areaOf(o.path);
+    by.set(a, [...(by.get(a) ?? []), o]);
+  }
+  // the instance's own areas first, then the organisation's, then a workspace's, each alphabetical
+  const scope = (a: string) => (a.startsWith('Workspace: ') ? 2 : a.startsWith('Organisation: ') ? 1 : 0);
+  return [...by.entries()].sort((a, b) => scope(a[0]) - scope(b[0]) || a[0].localeCompare(b[0]));
+}
+
+function OperationsTable(props: { ops: readonly Operation[]; label: string }) {
+  return (
+    <>
+      <p className="scroll-hint muted small">Swipe sideways to see every column.</p>
+      <div className="table-scroll" tabIndex={0} role="region" aria-label={`${props.label}, scrolls sideways`}>
+        <table className="table">
+          <caption className="visually-hidden">{props.label}</caption>
+          <thead>
+            <tr>
+              <th scope="col" className="nowrap">
+                Method
+              </th>
+              <th scope="col">Path</th>
+              <th scope="col">What it does</th>
+              <th scope="col" className="nowrap">
+                Access
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            {props.ops.map((o) => (
+              <tr key={`${o.method} ${o.path}`}>
+                <td className="mono nowrap">{o.method}</td>
+                <td className="mono wrap">{o.path}</td>
+                <td className="wrap">{o.summary ?? ''}</td>
+                <td className="nowrap">{o.requiresAuth ? 'Needs a key' : 'Open'}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </>
+  );
+}
+
 /**
  * Builder Mode, read-only: whether the platform answers, the platform's own description of its API, and an honest
  * list of what Studio cannot do yet. Both requests go to routes the platform serves publicly; neither changes anything.
@@ -79,37 +139,25 @@ export function PlatformSection() {
             </div>
             {shown.length === 0 ? (
               <EmptyState title="No operations match">Try a different word.</EmptyState>
-            ) : (
+            ) : query.trim() !== '' ? (
               <>
-                <p className="scroll-hint muted small">Swipe sideways to see every column.</p>
-                <div className="table-scroll" tabIndex={0} role="region" aria-label="API operations, scrolls sideways">
-                  <table className="table">
-                    <caption className="visually-hidden">Platform API operations</caption>
-                    <thead>
-                      <tr>
-                        <th scope="col" className="nowrap">
-                          Method
-                        </th>
-                        <th scope="col">Path</th>
-                        <th scope="col">What it does</th>
-                        <th scope="col" className="nowrap">
-                          Access
-                        </th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {shown.map((o) => (
-                        <tr key={`${o.method} ${o.path}`}>
-                          <td className="mono nowrap">{o.method}</td>
-                          <td className="mono wrap">{o.path}</td>
-                          <td className="wrap">{o.summary ?? ''}</td>
-                          <td className="nowrap">{o.requiresAuth ? 'Needs a key' : 'Open'}</td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
+                <p className="muted small" role="status">
+                  {shown.length === 1 ? '1 operation matches' : `${shown.length} operations match`}
+                  {shown.length > MAX_MATCHES ? `; the first ${MAX_MATCHES} are shown. Narrow the filter to see the rest.` : '.'}
+                </p>
+                <OperationsTable ops={shown.slice(0, MAX_MATCHES)} label="Matching API operations" />
               </>
+            ) : (
+              <div className="stack" aria-label="API operations by area" role="group">
+                {groupByArea(shown).map(([area, list]) => (
+                  <details key={area} className="card plat-area">
+                    <summary>
+                      <strong>{area}</strong> <span className="muted small">· {list.length}</span>
+                    </summary>
+                    <OperationsTable ops={list} label={`API operations: ${area}`} />
+                  </details>
+                ))}
+              </div>
             )}
             <Button variant="quiet" onClick={api.reload}>
               Reload

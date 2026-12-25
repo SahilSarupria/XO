@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react';
+import { createContext, useContext, useState, type ReactNode } from 'react';
 import {
   barPercent,
   categoryLabel,
@@ -29,6 +29,9 @@ const TABS: readonly [Tab, string][] = [
   ['versions', 'Versions'],
 ];
 
+/** Where Back goes, in words: the list the XO was opened from. */
+const BackTo = createContext('My XOs');
+
 /** One screen for an XO, whichever kind it is: an analysed document of this workspace, or a package from the registry. */
 export function XoInspector(props: {
   workspaceId: string;
@@ -37,11 +40,17 @@ export function XoInspector(props: {
   sources: readonly Source[];
   onBack: () => void;
   goTo: (t: StartTarget) => void;
+  /** The list it was opened from, named on its Back buttons ("My XOs" when omitted). */
+  backTo?: string;
 }) {
-  return props.subject.kind === 'analysis' ? (
-    <AnalysisInspector {...props} id={props.subject.id} />
-  ) : (
-    <PackageInspector workspaceId={props.workspaceId} id={props.subject.id} onBack={props.onBack} goTo={props.goTo} />
+  return (
+    <BackTo.Provider value={props.backTo ?? 'My XOs'}>
+      {props.subject.kind === 'analysis' ? (
+        <AnalysisInspector {...props} id={props.subject.id} />
+      ) : (
+        <PackageInspector workspaceId={props.workspaceId} id={props.subject.id} onBack={props.onBack} goTo={props.goTo} />
+      )}
+    </BackTo.Provider>
   );
 }
 
@@ -55,10 +64,11 @@ function Frame(props: {
   actions: ReactNode;
   children: ReactNode;
 }) {
+  const backTo = useContext(BackTo);
   return (
     <section className="xoi" aria-label="XO">
       <button type="button" className="crumb-link xoi-back" onClick={props.onBack}>
-        ← My XOs
+        ← {backTo}
       </button>
       <header className="xoi-head">
         <h1>{props.title}</h1>
@@ -148,6 +158,7 @@ function AnalysisInspector(props: {
   goTo: (t: StartTarget) => void;
 }) {
   const { client, mode } = useSession();
+  const backTo = useContext(BackTo);
   const [tab, setTab] = useState<Tab>('overview');
   const c = props.compilations.find((x) => x.compilationId === props.id);
   const source = c === undefined ? undefined : props.sources.find((s) => s.sourceId === c.sourceId);
@@ -157,7 +168,7 @@ function AnalysisInspector(props: {
     return (
       <EmptyState title="This XO is no longer in the workspace">
         <Button variant="secondary" onClick={props.onBack}>
-          Back to My XOs
+          Back to {backTo}
         </Button>
       </EmptyState>
     );
@@ -299,6 +310,7 @@ function AnalysisInspector(props: {
 // ------------------------------------------------------------------ a package from the registry
 function PackageInspector(props: { workspaceId: string; id: string; onBack: () => void; goTo: (t: StartTarget) => void }) {
   const { client } = useSession();
+  const backTo = useContext(BackTo);
   const [tab, setTab] = useState<Tab>('overview');
   const r = useLoad(() => client.inspectPackage(props.workspaceId, props.id), [client, props.workspaceId, props.id]);
   if (r.state.phase === 'loading') return <Skeleton label="Loading this XO" />;
@@ -307,7 +319,7 @@ function PackageInspector(props: { workspaceId: string; id: string; onBack: () =
       <div className="stack">
         <ProblemNotice problem={r.state.problem} onRetry={r.reload} />
         <Button variant="secondary" onClick={props.onBack}>
-          Back to My XOs
+          Back to {backTo}
         </Button>
       </div>
     );

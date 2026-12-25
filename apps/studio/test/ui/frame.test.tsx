@@ -119,4 +119,16 @@ describe('app frame', () => {
     expect(screen.getByRole('button', { name: /^audit log/i })).toHaveAttribute('aria-current', 'page');
     expect(screen.getByRole('button', { name: /^approvals/i })).not.toHaveAttribute('aria-current');
   });
+
+  it('lights one sidebar item at a time: Activity, runs included, is the Audit log item’s place, and Workflows does not claim it', async () => {
+    const user = await open(new FakeXo());
+    await user.click(screen.getByRole('button', { name: /^audit log/i }));
+    // Activity's other tab is the runs
+    await user.click(within(screen.getByRole('main')).getByRole('tab', { name: 'Runs' }));
+    expect(sectionOf(window.location)).toBe('activity');
+    const lit = screen.getAllByRole('button').filter((b) => b.getAttribute('aria-current') === 'page');
+    expect(lit.map((b) => b.getAttribute('aria-label') ?? b.textContent?.trim())).toHaveLength(1);
+    expect(screen.getByRole('button', { name: /^audit log/i })).toHaveAttribute('aria-current', 'page');
+    expect(screen.getByRole('button', { name: /^workflows/i })).not.toHaveAttribute('aria-current');
+  });
 });

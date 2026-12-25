@@ -43,7 +43,9 @@ import { compileSourceById } from './source-compilation-routes.js';
 import { defaultKnowledgePort } from './intelligence-routes.js';
 import type { RunnerDeps } from './generated-run-routes.js';
 import { ASK_PLACES, PLACE_LABEL, type AskAnswer, type AskContext, type AskPlace, type Interpretation } from '../ask/ask-types.js';
-import { composeByWords, interpretGoverned, navigateByWords, runLookupByWords } from '../ask/interpret.js';
+import { attentionByWords, composeByWords, interpretGoverned, navigateByWords, runLookupByWords } from '../ask/interpret.js';
+import { briefInputFor, readBriefPreference } from '../notifications/daily-brief-service.js';
+import { composeBrief } from '../notifications/daily-brief.js';
 import { reachableModels } from '../chat/governed.js';
 import { parseDocumentIds, readDocuments, type ChatDocument } from '../chat/governed-chat.js';
 import { groundedTurn } from '../chat/grounded.js';
@@ -402,6 +404,38 @@ export function registerAskRoutes(
     };
   }
 
+  /**
+   * "What needs my attention today?": what waits for this person, what is at risk and what XO did in the last day — the daily
+   * brief's reading, answered at once and with no model.
+   */
+  async function attention(workspace: WorkspaceRecord, identityId: string): Promise<AskAnswer> {
+    const now = new Date();
+    const pref = await readBriefPreference(workspace, dataConfig, identityId);
+    const b = composeBrief(
+      await briefInputFor(
+        { dataConfig, env, ...(audit !== undefined ? { audit } : {}) },
+        workspace,
+        identityId,
+        new Date(now.getTime() - 86_400_000),
+        now,
+      ),
+      pref.timeZone,
+    );
+    const parts: string[] = [];
+    if (b.needsYou.length > 0) parts.push(['What needs you:', ...b.needsYou].join('\n'));
+    else parts.push('Nothing needs a decision from you right now.');
+    if (b.atRisk.length > 0) parts.push(['Worth a look:', ...b.atRisk.map((l) => `  - ${l}`)].join('\n'));
+    if (b.xoDid.length > 0) parts.push(['In the last day XO:', ...b.xoDid.map((l) => `  - ${l}`)].join('\n'));
+    return {
+      kind: 'answer',
+      text: parts.join('\n\n'),
+      grounded: true,
+      confidence: 'high',
+      citations: [],
+      notices: b.needsYou.length > 0 ? ['Decide them in Approvals.'] : [],
+    };
+  }
+
   // -------------------------------------------------------------------------------------------------------------- route
 
   async function ask(req: ApiRequest): Promise<ApiResponse> {
@@ -487,12 +521,15 @@ export function registerAskRoutes(
     const place = navigateByWords(text);
     const runLookup = place === undefined ? runLookupByWords(text) : undefined;
     const composeGoal = place === undefined && runLookup === undefined ? composeByWords(text) : undefined;
+    const needsMe = place === undefined && runLookup === undefined && composeGoal === undefined && attentionByWords(text);
     if (place !== undefined) {
       answer = { kind: 'navigate', place, label: PLACE_LABEL[place] };
     } else if (runLookup !== undefined) {
       answer = await findRun(workspace, entities, runLookup.failedOnly);
     } else if (composeGoal !== undefined) {
       answer = { kind: 'compose', goal: composeGoal };
+    } else if (needsMe && documents.length === 0) {
+      answer = await attention(workspace, callerIdentityId(req));
     } else if (text.length === 0 && context.documentId !== undefined) {
       answer = await analyse(req, workspace, context.documentId);
     } else if (documents.length > 0) {

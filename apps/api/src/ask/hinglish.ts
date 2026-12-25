@@ -76,3 +76,12 @@ export function hinglishRunLookup(text: string): { readonly failedOnly: boolean 
   const latest = new RegExp(LATEST, 'iu').test(t);
   return failed || latest ? { failedOnly: failed } : undefined;
 }
+
+/**
+ * "Aaj kya karna hai?", "mere liye kya pending hai", "आज मुझे क्या देखना है": what needs the person, asked in Hindi or Hinglish.
+ */
+const ATTENTION_HI =
+  /(?:\b(?:aaj|abhi)\b.{0,20}\b(?:kya|kaun\s*sa)\b.{0,20}\b(?:karna|dekhna|decide|approve)\b|\b(?:kya|kuch)\b.{0,12}\b(?:pending|baaki|baki)\b|(?:आज|अभी).{0,20}क्या.{0,20}(?:करना|देखना)|क्या.{0,12}(?:बाकी|बाक़ी|पेंडिंग))/iu;
+export function hinglishAttention(text: string): boolean {
+  return ATTENTION_HI.test(text.normalize('NFC'));
+}

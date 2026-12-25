@@ -57,9 +57,14 @@ export function NotificationsPanel(props: { workspaceId: string; onChanged?: () 
           ))}
         </ul>
       ) : null}
-      <p className="muted small">
-        Shown here, in Studio. XO does not email or push these to you yet. What appears is set in Settings → Notifications.
-      </p>
+      {f !== undefined ? (
+        <p className="muted small">
+          {f.delivery === 'in_app_and_mail'
+            ? 'Shown here, and emailed to the people each one concerns when Settings → Notifications has email on.'
+            : 'Shown here, in Studio. This server has no outgoing mail set up, so none are emailed.'}{' '}
+          What appears is set in Settings → Notifications.
+        </p>
+      ) : null}
     </section>
   );
 }

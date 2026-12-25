@@ -2406,6 +2406,8 @@ html[data-bottom-bar='on'] .page-head .askdock-bar:not(.is-docked) {
   position: fixed;
   left: var(--s-3);
   right: var(--s-3);
+  /* pinned to both edges: the bar's own width: 100% would push it past the right one */
+  width: auto;
   bottom: calc(var(--bottom-bar-h) + var(--s-2) + env(safe-area-inset-bottom, 0px));
   z-index: var(--z-dock);
   box-shadow: var(--shadow-2);
@@ -3757,4 +3759,16 @@ html[data-bottom-bar='on'] .cmdbar-kbd {
 }
 .seg-caption {
   margin: calc(-1 * var(--s-2)) 0 var(--s-4);
+}
+
+/* Builder → Platform: the API, one closed section per area */
+.plat-area > summary {
+  cursor: pointer;
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.plat-area[open] > summary {
+  margin-bottom: 8px;
 }

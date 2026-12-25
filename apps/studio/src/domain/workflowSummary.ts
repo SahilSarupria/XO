@@ -1,7 +1,7 @@
 import type { Capability, Workflow, WorkflowControl, WorkflowMode, WorkflowRun } from '../platform/wire';
 import type { WorkspaceRunView } from '../platform/wire-workflows';
 import type { OutcomeTone } from './review';
-import { describeRun, findActiveRun, humanStepCount, runtimeRunBucket, startReadiness, workflowTitle } from './work';
+import { describeRun, findActiveRun, humanStepCount, runtimeRunBucket, startReadiness, workflowTitle, approvalsKnown } from './work';
 
 /**
  * What the Workflows page shows for one workflow, built ONLY from what the platform reports today: the workflow and its
@@ -137,7 +137,7 @@ export function summarizeWorkflow(
         : {
             label: !w.executable
               ? 'Cannot run yet'
-              : capsFailed && caps === undefined
+              : capsFailed && !approvalsKnown(w, caps)
                 ? 'Unavailable'
                 : ready.needApproval.length > 0
                   ? 'Needs approval'
@@ -172,7 +172,7 @@ export function summarizeWorkflow(
     need = { kind: 'limit', text: 'Daily limit reached', tone: 'neutral' };
   } else if (!w.executable) {
     need = { kind: 'blocked', text: 'Can’t run yet', tone: 'neutral' };
-  } else if (caps === undefined) {
+  } else if (!approvalsKnown(w, caps)) {
     need = { kind: 'checking', text: capsFailed ? 'Could not check approvals' : 'Checking approvals…', tone: 'neutral' };
   } else {
     need = { kind: 'clear', text: 'All clear', tone: 'ok' };

@@ -133,6 +133,8 @@ export class FakeXo {
   /** Workflow runs, in the platform's real record shape (see scripts/live-smoke.mjs). */
   workflowRuns: Array<Record<string, any>> = [];
   workflowExecutable = true;
+  /** Whether workflows carry each step's approval, as the platform sends it (false: an older server). */
+  stepApprovals = true;
   /** PX-8: what the readiness certificate says (the platform recomputes it; the fake just plays it back). */
   certificateStatus: 'READY' | 'NEEDS_REVIEW' | 'BLOCKED' = 'NEEDS_REVIEW';
   certificateCurrent = true;
@@ -585,6 +587,8 @@ export class FakeXo {
               capabilityId: id,
               name: this.caps.find((c) => c.capabilityId === id)!.name,
               description: this.caps.find((c) => c.capabilityId === id)!.description,
+              // as the platform does: approved for this workflow's own compilation (an older server sent no per-step verdict)
+              ...(this.stepApprovals ? { approved: this.approvals.has(`${latest.compilationId}:${id}`) } : {}),
             })),
           },
         ],

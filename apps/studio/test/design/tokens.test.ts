@@ -87,3 +87,14 @@ describe('no raw colours outside tokens.css', () => {
     expect(raw).toEqual([]);
   });
 });
+
+describe('layout rules that jsdom cannot see', () => {
+  const app = readFileSync(join(STYLES, 'app.css'), 'utf8');
+  it('the phone Ask bar, pinned to both edges, never keeps a width that would push it past the right one', () => {
+    const rule = /html\[data-bottom-bar='on'\] \.page-head \.askdock-bar:not\(\.is-docked\) \{([^}]*)\}/.exec(app);
+    expect(rule).not.toBeNull();
+    expect(rule![1]).toMatch(/left:/);
+    expect(rule![1]).toMatch(/right:/);
+    expect(rule![1]).toMatch(/width: auto;/);
+  });
+});

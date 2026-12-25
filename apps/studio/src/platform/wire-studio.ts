@@ -309,6 +309,8 @@ export interface Notification {
 export interface NotificationFeed {
   readonly notifications: readonly Notification[];
   readonly unread: number;
+  /** Whether this server can email notices (U9); the workspace's Notifications settings decide whether it does. */
+  readonly delivery: 'in_app' | 'in_app_and_mail';
 }
 export function parseNotificationFeed(v: unknown): NotificationFeed {
   const o = obj(v, 'body');
@@ -330,6 +332,7 @@ export function parseNotificationFeed(v: unknown): NotificationFeed {
       };
     }),
     unread: num(o['unread'], 'unread'),
+    delivery: o['delivery'] === 'in_app_and_mail' ? 'in_app_and_mail' : 'in_app',
   };
 }
 

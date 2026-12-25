@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { useQuery, wsKey } from '../platform/query';
-import { describeRun, runtimeRunBucket, runtimeRunWords, tidyName } from '../domain/work';
+import { approvalsKnown, describeRun, runtimeRunBucket, runtimeRunWords, tidyName } from '../domain/work';
 import type { WorkflowSummary } from '../domain/workflowSummary';
 import type { Capability, WorkflowRun, WorkspaceRole } from '../platform/wire';
 import { ActionNoticeView } from './actions';
@@ -119,7 +119,8 @@ export function WorkflowPanel(props: {
         : ctl?.limits.dailyRunCap !== undefined && ctl.limits.runsToday >= ctl.limits.dailyRunCap
           ? `It has reached its limit of ${ctl.limits.dailyRunCap} ${ctl.limits.dailyRunCap === 1 ? 'run' : 'runs'} today.`
           : undefined;
-  const rulesDone = props.caps !== undefined && ready.needApproval.length === 0;
+  const known = approvalsKnown(w, props.caps);
+  const rulesDone = known && ready.needApproval.length === 0;
   const checks = [
     { done: rulesDone, key: 'rules' },
     { done: w.executable, key: 'run' },
@@ -164,14 +165,14 @@ export function WorkflowPanel(props: {
             </span>
           </div>
           <ul className="wp-checks">
-            <li data-state={rulesDone ? 'ok' : props.caps === undefined ? 'half' : 'todo'}>
+            <li data-state={rulesDone ? 'ok' : !known ? 'half' : 'todo'}>
               <span className="wp-mark" aria-hidden="true">
-                {rulesDone ? '✓' : props.caps === undefined ? '…' : '!'}
+                {rulesDone ? '✓' : !known ? '…' : '!'}
               </span>
               <div>
                 {rulesDone ? (
                   'Every rule is approved'
-                ) : props.caps === undefined ? (
+                ) : !known ? (
                   props.capsFailed ? (
                     'XO could not check approvals just now'
                   ) : (
@@ -188,7 +189,7 @@ export function WorkflowPanel(props: {
                   </>
                 )}
               </div>
-              {!rulesDone && props.caps !== undefined ? (
+              {!rulesDone && known ? (
                 <Button variant="secondary" onClick={props.goToSetup}>
                   Review rules in Sources
                 </Button>
@@ -414,7 +415,7 @@ export function WorkflowPanel(props: {
           ) : null}
           {latestActive === undefined && active === undefined && !ready.canStart && ready.reason !== undefined ? (
             <p id={`why-${w.workflowId}`} className="wp-hint">
-              {props.capsFailed && props.caps === undefined
+              {props.capsFailed && !known
                 ? 'XO could not check approvals just now, so this cannot be started. Use Try again above.'
                 : ready.reason}
             </p>

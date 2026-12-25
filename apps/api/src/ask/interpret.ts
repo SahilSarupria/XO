@@ -1,7 +1,7 @@
 import { defineResponseSchema, defineTemplate, type ConversationLayer, type JsonSchema } from '@xo/ai-core';
 import { governedText, modelProblem, type GovernedDeps } from '../chat/governed.js';
 import { escapeForPrompt } from '@xo/intelligence';
-import { hinglishCompose, hinglishPlace, hinglishRunLookup } from './hinglish.js';
+import { hinglishAttention, hinglishCompose, hinglishPlace, hinglishRunLookup } from './hinglish.js';
 import { ASK_PLACES, PLACE_LABEL, type AskContext, type AskPlace, type Interpretation } from './ask-types.js';
 
 /**
@@ -56,6 +56,16 @@ const AUTOMATE =
 const RUN_LOOKUP = /\b(?:the\s+)?(last|latest|most\s+recent|newest)?\s*(failed|did\s+not\s+complete|didn'?t\s+complete)?\s*runs?\b/i;
 
 /** "Show the run that failed", "open the latest run": which runs to look at, decided by words alone. */
+/**
+ * "What needs my attention today?", "what is waiting for me", "anything pending for me": what needs the person, answered from what
+ * is waiting for them and what happened lately, with no model needed.
+ */
+const ATTENTION =
+  /\b(?:what\s+(?:needs|requires|wants)\s+(?:my|our)\s+(?:attention|decision|approval|input)|what\s+needs\s+(?:me|us)\b|what(?:'s|\s+is|\s+are)\s+(?:waiting|pending)\s+(?:for|on)\s+(?:me|us)|(?:is\s+)?any(?:thing)?\s+(?:waiting|pending)\s+(?:for|on)\s+(?:me|us)|what\s+(?:do|should)\s+(?:i|we)\s+(?:need\s+to\s+)?(?:do|look\s+at|decide|approve)\s+today|(?:my|our)\s+(?:to-?do|tasks)\s+(?:list\s+)?(?:for\s+)?today)/i;
+export function attentionByWords(text: string): boolean {
+  return ATTENTION.test(text) || hinglishAttention(text);
+}
+
 export function runLookupByWords(text: string): { readonly failedOnly: boolean } | undefined {
   if (!/^\s*(?:please\s+)?(?:open|show|find|go\s+to|take\s+me\s+to)\b/i.test(text)) return hinglishRunLookup(text);
   if (!RUN_LOOKUP.test(text)) return undefined;

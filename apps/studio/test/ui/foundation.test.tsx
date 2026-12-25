@@ -62,6 +62,8 @@ describe('a failed load is never presented as an empty result', () => {
   it('Work says approvals could not be checked (not "Checking…" forever) and recovers on retry', async () => {
     const api = new FakeXo();
     await seed(api);
+    // an older server: approvals are known only from the capability list, and that list fails
+    api.stepApprovals = false;
     api.failing.add('/capabilities');
     const user = await returnLater(api);
     await go(user, 'Work');
@@ -73,6 +75,20 @@ describe('a failed load is never presented as an empty result', () => {
     api.failing.clear();
     await user.click(screen.getByRole('button', { name: /try again/i }));
     await waitFor(() => expect(screen.getByRole('button', { name: /start this workflow/i })).toBeEnabled());
+  });
+});
+
+describe('one source for approvals', () => {
+  it('a workflow’s own step verdicts decide its readiness, even when the capability list cannot be loaded', async () => {
+    const api = new FakeXo();
+    await seed(api);
+    api.failing.add('/capabilities');
+    const user = await returnLater(api);
+    await go(user, 'Work');
+    await openWorkflow(user);
+    expect(await screen.findByText('Every rule is approved')).toBeInTheDocument();
+    expect(screen.queryByText(/could not check approvals/i)).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /start this workflow/i })).toBeEnabled();
   });
 });
 

@@ -140,6 +140,8 @@ export function WorkspaceView(props: {
   const [selectedWorkflow, setSelectedWorkflow] = useState<string | undefined>();
   const [wfSettings, setWfSettings] = useState(false);
   const [xoSubject, setXoSubject] = useState<XoSubject | undefined>();
+  /** Where an XO's own page was opened from: it shows that place's tabs and goes back there. */
+  const [xoFrom, setXoFrom] = useState<'library' | 'sources'>('sources');
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [focusTick, setFocusTick] = useState(0);
@@ -310,7 +312,9 @@ export function WorkspaceView(props: {
   const capsFailed = caps.state.phase === 'error' && caps.state.stale === undefined;
 
   // S1-3: seven places; Builder mode adds views inside them (tabs), never places.
-  const place = placeOf(view);
+  // an XO's page belongs to where it was opened: the Library (installed XOs) or Sources (XOs built from documents)
+  const shownAs: Section = view === 'xo' ? (xoFrom === 'library' ? 'library' : 'setup') : view;
+  const place = placeOf(shownAs);
   const placeTabs = viewsOf(place, mode);
   const countFor = (p: Place): { count?: number; countLabel?: string } =>
     p === 'inbox'
@@ -480,13 +484,14 @@ export function WorkspaceView(props: {
       id: 'work',
       label: 'Workflows',
       icon: 'work',
-      sections: ['work', 'workflow', 'graph', 'executions', 'processes', 'activity', 'run'],
+      sections: ['work', 'workflow', 'graph', 'executions', 'processes'],
       go: 'work',
     },
     { id: 'tasks', label: 'Approvals', icon: 'inbox', sections: ['tasks'], go: 'tasks' },
     { id: 'setup', label: 'Sources', icon: 'database', sections: ['setup', 'connect', 'contracts', 'create', 'xo'], go: sourcesHome },
     { id: 'know', label: 'Knowledge', icon: 'book', sections: ['whatxoknows', 'knowledge'], go: 'whatxoknows' },
     { id: 'xos', label: 'XOs', icon: 'xos', sections: ['library'], go: 'library' },
+    // the Activity place (its runs and the audit log) is this item's; Workflows does not claim it too, so one item is lit
     { id: 'audit', label: 'Audit log', icon: 'shield', sections: ['audit', 'activity', 'run'], go: 'audit', tag: 'Preview' },
     { id: 'settings', label: 'Settings', icon: 'settings', sections: ['settings', 'workspaces', 'platform'], go: 'settings' },
   ];
@@ -530,7 +535,7 @@ export function WorkspaceView(props: {
         id: n.id,
         label: tr(n.label),
         icon: n.icon,
-        current: n.sections.includes(view) && !((view === 'home' || view === 'chat') && drawerOpen),
+        current: n.sections.includes(shownAs) && !((view === 'home' || view === 'chat') && drawerOpen),
         ...(n.id === 'tasks' ? { count: taskCount, countLabel: tr('need attention') } : {}),
         ...(n.tag !== undefined ? { tag: tr(n.tag) } : {}),
         onSelect: () => {
@@ -689,12 +694,14 @@ export function WorkspaceView(props: {
           label={tr(place.label)}
           idBase="place"
           items={placeTabs.map((v) => ({ id: v.section, label: tr(v.label) }))}
-          current={placeTabs.some((v) => v.section === view) ? view : placeTabs[0]!.section}
+          current={placeTabs.some((v) => v.section === shownAs) ? shownAs : placeTabs[0]!.section}
           onSelect={(id) => setView(id as Section)}
         />
       ) : null}
       <div
-        {...(placeTabs.length > 0 ? tabPanelProps('place', placeTabs.some((v) => v.section === view) ? view : placeTabs[0]!.section) : {})}
+        {...(placeTabs.length > 0
+          ? tabPanelProps('place', placeTabs.some((v) => v.section === shownAs) ? shownAs : placeTabs[0]!.section)
+          : {})}
         className={placeTabs.length > 0 ? 'place-panel k-tabpanel' : 'place-panel'}
       >
         <ErrorBoundary resetKey={view} onError={(e, c) => reporter?.report('render', e, c)} onHome={() => setView('home')}>
@@ -868,6 +875,7 @@ export function WorkspaceView(props: {
                                 aria-label={`Open ${x.label}`}
                                 onClick={() => {
                                   setXoSubject({ kind: 'analysis', id: x.id });
+                                  setXoFrom('sources');
                                   setView('xo');
                                 }}
                               >
@@ -943,6 +951,7 @@ export function WorkspaceView(props: {
                 onTestInChat={askFocus}
                 onOpenXo={(id) => {
                   setXoSubject({ kind: 'analysis', id });
+                  setXoFrom('sources');
                   setView('xo');
                 }}
               />
@@ -950,17 +959,22 @@ export function WorkspaceView(props: {
             {view === 'xo' ? (
               xoSubject === undefined ? (
                 <EmptyState title="No XO selected">
-                  <Button variant="secondary" onClick={() => setView('setup')}>
-                    Back to My XOs
+                  <Button variant="secondary" onClick={() => setView(xoFrom === 'library' ? 'library' : 'setup')}>
+                    {xoFrom === 'library' ? 'Back to the Library' : 'Back to My XOs'}
                   </Button>
                 </EmptyState>
               ) : (
                 <XoInspector
                   workspaceId={ws}
                   subject={xoSubject}
+                  backTo={xoFrom === 'library' ? 'the Library' : 'My XOs'}
                   compilations={succeeded}
                   sources={loadedValue(sources.state) ?? []}
                   onBack={() => {
+                    if (xoFrom === 'library') {
+                      setView('library');
+                      return;
+                    }
                     setSetupView('xos');
                     setView('setup');
                   }}
@@ -974,11 +988,13 @@ export function WorkspaceView(props: {
                 goTo={goToTarget}
                 onOpenPackage={(id) => {
                   setXoSubject({ kind: 'package', id });
+                  setXoFrom('library');
                   setView('xo');
                 }}
                 mine={xoList}
                 onOpenMine={(id) => {
                   setXoSubject({ kind: 'analysis', id });
+                  setXoFrom('library');
                   setView('xo');
                 }}
               />

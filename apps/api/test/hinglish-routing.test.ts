@@ -81,3 +81,27 @@ test('A6: Hindi and Hinglish requests are routed as the English ones are, in bot
   // a compose keeps the person's own words, untranslated
   assert.equal(composeByWords('har client ko renewal ki date bhejo'), 'har client ko renewal ki date bhejo');
 });
+
+test('A6/U-fix: what needs the person, asked in English, Hinglish or Hindi, and what is not that', async () => {
+  const { attentionByWords } = await import('../src/ask/interpret.js');
+  for (const q of [
+    'What needs my attention today?',
+    "what's waiting for me",
+    'anything pending for us?',
+    'What should I decide today',
+    'my to-do list for today',
+    'aaj kya karna hai',
+    'abhi kya approve karna hai?',
+    'kuch pending hai kya',
+    'आज मुझे क्या देखना है',
+    'क्या बाकी है',
+  ])
+    assert.equal(attentionByWords(q), true, q);
+  for (const q of [
+    'Open the inbox',
+    'what did XO understand from my documents?',
+    'reconcile April commission',
+    'who is waiting on the vendor?',
+  ])
+    assert.equal(attentionByWords(q), false, q);
+});

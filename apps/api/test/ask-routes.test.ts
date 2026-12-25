@@ -289,6 +289,28 @@ test('navigate: "open the Inbox" needs no model; with no failed run there is not
   });
 });
 
+test('attention: "what needs my attention today?" is answered from what waits for the person, with no model, in English or Hinglish', async () => {
+  await withApp(
+    [],
+    async (e) => {
+      for (const q of [
+        'What needs my attention today?',
+        'Is anything waiting for me?',
+        'aaj kya karna hai?',
+        'mere liye kya pending hai',
+      ]) {
+        const r = await ask(e, q);
+        assert.equal(r.answer!.kind, 'answer', q);
+        assert.match(String(r.answer!['text']), /Nothing needs a decision from you right now|What needs you/, q);
+      }
+      assert.equal(e.provider.callLog.length, 0, 'no model was asked');
+      // a request to open a place stays a navigation, and new work stays a plan to compose
+      assert.equal((await ask(e, 'Open the Inbox')).answer!.kind, 'navigate');
+    },
+    false,
+  );
+});
+
 test('compose: asking for new ongoing work gives a card to compose it; by words with no model, or chosen by the model', async () => {
   await withApp(
     [],

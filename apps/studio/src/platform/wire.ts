@@ -392,6 +392,8 @@ export interface WorkflowStepSummary {
   readonly capabilityId: string;
   readonly name: string;
   readonly description: string;
+  /** Approved for this workflow's own compilation, as the platform checked it (absent from older servers). */
+  readonly approved?: boolean;
 }
 export function parseWorkflowList(v: unknown): Workflow[] {
   return arr(obj(v, 'body')['workflows'], 'workflows').map((w, i) => {
@@ -415,6 +417,7 @@ export function parseWorkflowList(v: unknown): Workflow[] {
           capabilityId: str(so['capabilityId'], `${sp}.capabilityId`),
           name: str(so['name'], `${sp}.name`),
           description: typeof so['description'] === 'string' ? so['description'] : '',
+          ...(typeof so['approved'] === 'boolean' ? { approved: so['approved'] } : {}),
         };
       }),
       requiresHumanDecision: bool(o['requiresHumanDecision'], `${p}.requiresHumanDecision`),

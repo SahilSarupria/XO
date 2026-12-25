@@ -792,6 +792,25 @@ function buildModel(
       })),
     ...desks.filter((d) => d.unrouted === 0).map((d) => deskRow(d, p)),
   ];
+  // workflows with nothing running or waiting still belong here: the card is about workflows, not only their activity
+  const shown = new Set(rows.map((r) => r.name));
+  for (const w of here.length > 0 ? here : p.workflows) {
+    if (busy(w) || shown.has(tidyName(w.name, 60))) continue;
+    const needsApproval = w.executable && startReadiness(w, p.caps).needApproval.length > 0;
+    rows.push({
+      key: `wf-${w.compilationId}-${w.workflowId}`,
+      name: tidyName(w.name, 60),
+      tone: needsApproval ? 'wait' : w.executable ? 'ok' : 'pause',
+      pill: needsApproval ? 'Needs approval' : w.executable ? 'Ready' : 'Suggested',
+      sub: needsApproval
+        ? 'Approve its steps before it can run.'
+        : w.executable
+          ? 'Ready to start whenever you are.'
+          : 'XO found this in your documents. Open it to see what it would do.',
+      action: 'Open',
+      go: () => p.goTo('workflows'),
+    });
+  }
   const planRunning = plans.filter((r) => !PLAN_DONE.has(r.state) && r.waiting === 0).length;
   const noRuns = !p.incomplete && p.runs.length === 0 && rt.length === 0 && plans.length === 0 && desks.length === 0;
   const firstRun = noRuns && p.sources.length === 0;

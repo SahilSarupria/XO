@@ -82,6 +82,13 @@ describe('Library and the package inspector', () => {
     expect(within(xo).getByRole('button', { name: 'Fork' })).toHaveAttribute('aria-disabled', 'true');
     await user.click(within(xo).getByRole('tab', { name: 'Rules' }));
     expect(within(xo).getByText('Check exclusions')).toBeInTheDocument();
+    // it belongs to the Library it was opened from: that tab is the current one, XOs is lit in the sidebar, and Back goes there
+    expect(screen.getByRole('tab', { name: 'Library' })).toHaveAttribute('aria-selected', 'true');
+    expect(screen.queryByRole('tab', { name: 'Connections' })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /^XOs/ })).toHaveAttribute('aria-current', 'page');
+    expect(screen.getByRole('button', { name: /^Sources/ })).not.toHaveAttribute('aria-current');
+    await user.click(within(xo).getByRole('button', { name: '← the Library' }));
+    expect(await screen.findByRole('list', { name: 'XOs' })).toBeInTheDocument();
   });
 
   it('says so when the library has nothing for a search, and shows a failure instead of an empty list', async () => {

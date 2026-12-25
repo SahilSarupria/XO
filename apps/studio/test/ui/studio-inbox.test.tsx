@@ -155,7 +155,7 @@ describe('Inbox: Done and notifications', () => {
     expect(within(thread).queryByLabelText('Ask for more information')).not.toBeInTheDocument();
   });
 
-  it('notifications show what the platform recorded, can be marked read, and say they are in-app only', async () => {
+  it('notifications show what the platform recorded, can be marked read, and say how they are delivered', async () => {
     const api = new FakeXo();
     api.studio.notifications.push(
       { seq: 7, at: '2026-10-22T09:00:00.000Z', kind: 'escalation', event: 'workflow.started', read: false },
@@ -166,10 +166,19 @@ describe('Inbox: Done and notifications', () => {
     expect(await within(panel).findByText('Something needs a person to decide')).toBeInTheDocument();
     expect(within(panel).getByText('A run failed')).toBeInTheDocument();
     expect(within(panel).getByText('1 new', { exact: false })).toBeInTheDocument();
-    expect(within(panel).getByText(/does not email or push these to you yet/)).toBeInTheDocument();
+    expect(within(panel).getByText(/This server has no outgoing mail set up, so none are emailed/)).toBeInTheDocument();
     await user.click(within(panel).getByRole('button', { name: 'Mark all read' }));
     await waitFor(() => expect(within(panel).queryByRole('button', { name: 'Mark all read' })).not.toBeInTheDocument());
     expect(api.calls.find((c) => c.path.endsWith('/notifications/read'))?.body).toEqual({ throughSeq: 7 });
+  });
+
+  it('notifications say they are emailed when the server can send mail', async () => {
+    const api = new FakeXo();
+    api.studio.notificationDelivery = 'in_app_and_mail';
+    api.studio.notifications.push({ seq: 1, at: '2026-10-22T09:00:00.000Z', kind: 'run_failure', event: 'execution.created', read: false });
+    await openInbox(api);
+    const panel = await screen.findByRole('region', { name: /Notifications/ });
+    expect(await within(panel).findByText(/emailed to the people each one concerns/)).toBeInTheDocument();
   });
 
   it('no notifications is stated, not hidden', async () => {
