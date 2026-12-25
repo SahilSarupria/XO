@@ -265,7 +265,8 @@ export function SignInPage(props: SignInPageProps) {
                 </div>
               </div>
               <span className="si-legal">
-                By continuing you agree to the <a href="#">Terms</a> and <a href="#">Privacy Policy</a>.
+                By continuing you agree to the <a href="#">Terms</a> and <a href="#">Privacy Policy</a>. New to XO? Read{' '}
+                <a href="/help/getting-started">getting started</a> or <a href="/help">all help</a>.
               </span>
               {props.devForm}
             </>

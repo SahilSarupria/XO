@@ -3863,3 +3863,84 @@ html[data-bottom-bar='on'] .cmdbar-kbd {
 .starter-list li + li {
   margin-top: 0.2rem;
 }
+
+/* M6: the help centre */
+.fx-help {
+  margin: var(--s-2) var(--s-3) 0;
+  padding: var(--s-2) var(--s-3);
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+.fx-help:hover,
+.fx-help:focus-visible {
+  background: var(--surface-2);
+}
+.help-search {
+  display: grid;
+  gap: var(--s-1);
+}
+.help-group-h {
+  font-size: var(--text-md);
+  margin: var(--s-3) 0 var(--s-1);
+}
+.help-list li + li {
+  margin-top: var(--s-1);
+}
+.help-link {
+  display: grid;
+  gap: 2px;
+  width: 100%;
+  padding: var(--s-2) var(--s-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+.help-link:hover,
+.help-link:focus-visible {
+  border-color: var(--accent);
+}
+.help-link-title {
+  font-weight: 600;
+}
+.help-link-summary,
+.help-lede {
+  color: var(--text-muted);
+}
+.help-title {
+  margin: 0;
+}
+.help-section h3 {
+  font-size: var(--text-md);
+  margin: var(--s-4) 0 var(--s-1);
+}
+.help-section ol,
+.help-section ul {
+  padding-inline-start: 1.25rem;
+}
+.help-section li + li {
+  margin-top: var(--s-1);
+}
+.help-page {
+  max-width: 46rem;
+  margin: 0 auto;
+  padding: var(--s-5) var(--s-4) var(--s-7);
+}
+.help-page-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: var(--s-5);
+}
+.help-brand {
+  font-weight: 700;
+  margin: 0;
+}

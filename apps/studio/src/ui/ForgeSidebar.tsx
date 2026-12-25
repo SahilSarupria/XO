@@ -36,6 +36,8 @@ export function ForgeSidebar(props: {
   chats: SidebarChats;
   items: readonly SidebarItem[];
   email: string | undefined;
+  /** M6: opens the help centre beside the work. */
+  onHelp?: () => void;
 }) {
   const { chats } = props;
   const [asking, setAsking] = useState<string | undefined>();
@@ -120,6 +122,11 @@ export function ForgeSidebar(props: {
           ))}
         </ul>
       </nav>
+      {props.onHelp !== undefined ? (
+        <button type="button" className="fx-help" onClick={props.onHelp}>
+          Help
+        </button>
+      ) : null}
       {props.email !== undefined ? (
         <div className="fx-foot">
           <span className="fx-av" aria-hidden="true">

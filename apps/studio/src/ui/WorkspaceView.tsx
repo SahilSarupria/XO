@@ -52,7 +52,8 @@ import { RunPage } from './RunPage';
 import { KnowledgeScreen } from './KnowledgeScreen';
 import { useInboxWatch } from './useInboxWatch';
 import { PLACES, placeOf, viewsOf, type Place } from './places';
-import { Tabs, tabPanelProps } from './kit';
+import { Sheet, Tabs, tabPanelProps } from './kit';
+import { HelpCentre } from './HelpCentre';
 import type { Tab as SettingsTab } from './SettingsScreen';
 import { can, roleLabel } from '../domain/access';
 import { useChat } from './useChat';
@@ -131,6 +132,9 @@ export function WorkspaceView(props: {
   const [setupView, setSetupView] = useState<SetupView>('documents');
   const [settingsTab, setSettingsTab] = useState<SettingsTab>(props.initialSettingsTab ?? 'General');
   const [deskToOpen, setDeskToOpen] = useState<string | undefined>(undefined);
+  // M6: the help centre opens beside the work; `helpArticle` undefined with `helpOpen` true is the list of topics
+  const [helpOpen, setHelpOpen] = useState(false);
+  const [helpArticle, setHelpArticle] = useState<string | undefined>();
   const clearDeskToOpen = useCallback(() => setDeskToOpen(undefined), []);
   const [pickedCompilation, setPickedCompilation] = useState<string | undefined>();
   /** A Builder-only screen that was asked for in User mode: explained on Home instead of silently dropped. */
@@ -498,6 +502,10 @@ export function WorkspaceView(props: {
   const nav = (
     <ForgeSidebar
       email={props.email}
+      onHelp={() => {
+        setHelpArticle(undefined);
+        setHelpOpen(true);
+      }}
       switcher={
         <WorkspaceMenu
           name={props.workspace.name ?? 'Untitled workspace'}
@@ -1095,6 +1103,14 @@ export function WorkspaceView(props: {
     { id: 'audit', label: 'Go to Audit log', hint: 'Preview', run: () => setView('audit') },
     { id: 'settings', label: 'Go to Settings', run: () => setView('settings') },
     {
+      id: 'help',
+      label: 'Open help',
+      run: () => {
+        setHelpArticle(undefined);
+        setHelpOpen(true);
+      },
+    },
+    {
       id: 'theme',
       label: appliedTheme(theme) === 'dark' ? 'Switch to light theme' : 'Switch to dark theme',
       run: () => setThemeChoice(appliedTheme(theme) === 'dark' ? 'light' : 'dark'),
@@ -1104,6 +1120,14 @@ export function WorkspaceView(props: {
     <>
       {frame({ nav, rail, content, layout: 'standard', bottomBar })}
       <CommandPalette open={paletteOpen} onClose={() => setPaletteOpen(false)} commands={commands} />
+      <Sheet open={helpOpen} title="Help" description="Short articles on using XO, in plain words." onClose={() => setHelpOpen(false)}>
+        <HelpCentre article={helpArticle} onOpen={setHelpArticle} />
+        <p className="small muted">
+          <a href={helpArticle === undefined ? '/help' : `/help/${helpArticle}`} target="_blank" rel="noreferrer">
+            Open help in its own page
+          </a>
+        </p>
+      </Sheet>
     </>
   );
 }

@@ -7,6 +7,7 @@ import { SessionProvider, useSession } from './session';
 import { JoinGate } from './JoinPage';
 import { WorkspaceHome } from './WorkspaceHome';
 import { SignInPage } from './signin/SignInPage';
+import { HelpPage, helpRoute } from './HelpCentre';
 import { ErrorBoundary } from './ErrorBoundary';
 import { PlatformGate } from './platformInfo';
 import { ErrorReporter } from '../platform/errorReport';
@@ -70,6 +71,13 @@ export function App(props: AppProps) {
   const [support, setSupport] = useState<ProviderSupport | undefined>();
   const [notice, setNotice] = useState<Notice | undefined>();
   const [problem, setProblem] = useState<ApiProblem | undefined>();
+  // M6: `/help` is a page for anyone, signed in or not
+  const [help, setHelp] = useState(() => (typeof window !== 'undefined' ? helpRoute(window.location.pathname) : undefined));
+  useEffect(() => {
+    const onPop = () => setHelp(helpRoute(window.location.pathname));
+    window.addEventListener('popstate', onPop);
+    return () => window.removeEventListener('popstate', onPop);
+  }, []);
   const oidcCfg = props.oidc;
   const fetchFn = useMemo<FetchLike>(() => props.fetchImpl ?? ((i, init) => globalThis.fetch(i, init)), [props.fetchImpl]);
 
@@ -396,6 +404,17 @@ export function App(props: AppProps) {
     [signinApi, acceptTokens],
   );
 
+  if (help !== undefined)
+    return (
+      <HelpPage
+        article={help.article}
+        signedIn={auth !== null}
+        onLeave={() => {
+          window.history.pushState(null, '', '/');
+          setHelp(undefined);
+        }}
+      />
+    );
   if (restoring || finishing) return <Spinner label={finishing ? 'Signing you in' : 'Reconnecting to XO'} />;
   if (auth === null) {
     const devForm =

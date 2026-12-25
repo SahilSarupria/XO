@@ -1,0 +1,330 @@
+/**
+ * M6 — the help centre's articles, in plain words for the people who use XO (not developers). Each says what to do, where in
+ * Studio to do it, and what XO does and does not do. Words of the screens are the screens' own (Home, Approvals, Workflows,
+ * Sources, Knowledge, Activity, Settings), so a reader can find each place from the article.
+ *
+ * An article is sections of paragraphs, numbered steps and points. Nothing here is a promise the product does not keep: when the
+ * product changes, the article changes with it (studio test `help-centre.test.tsx` checks every place an article names exists).
+ */
+
+export interface HelpSection {
+  readonly heading: string;
+  readonly paragraphs?: readonly string[];
+  /** Numbered: things to do in order. */
+  readonly steps?: readonly string[];
+  /** Bulleted. */
+  readonly points?: readonly string[];
+}
+
+export interface HelpArticle {
+  readonly id: string;
+  readonly title: string;
+  /** One sentence, shown in the list and under the title. */
+  readonly summary: string;
+  readonly group: 'Start here' | 'How XO works' | 'Your data' | 'Running XO';
+  readonly sections: readonly HelpSection[];
+  /** Places in Studio the article sends people to (checked against Studio's places). */
+  readonly places: readonly string[];
+  readonly related: readonly string[];
+}
+
+export const HELP_GROUPS = ['Start here', 'How XO works', 'Your data', 'Running XO'] as const;
+
+export const HELP_ARTICLES: readonly HelpArticle[] = [
+  {
+    id: 'getting-started',
+    title: 'Getting started',
+    summary: 'From signing in to your first workflow that runs, in about an hour.',
+    group: 'Start here',
+    places: ['Home', 'Sources', 'Knowledge', 'Workflows', 'Approvals'],
+    related: ['how-xo-decides', 'approvals', 'connecting-systems'],
+    sections: [
+      {
+        heading: 'What XO is',
+        paragraphs: [
+          'XO learns how your business works from your own documents (procedures, rate sheets, registers, letters) and builds workflows that do that work: reading what comes in, deciding what the rules decide, and asking a person wherever the rules do not settle it.',
+          'Nothing is sent, paid or changed outside XO until a person has approved it, or has set a standing approval for exactly that kind of action.',
+        ],
+      },
+      {
+        heading: 'Your first workflow',
+        steps: [
+          'Sign in, and create a workspace for your team (one per business or department).',
+          'In Sources, add the documents that describe the work: upload them, or connect a folder, a drive or a mailbox so new ones arrive by themselves.',
+          'Open Knowledge to see what XO understood: the rules, the steps and the words it found, each with the sentence it came from. Correct anything it got wrong, and approve what is right.',
+          'In Workflows, start a new workflow from a goal in your own words (for example, “chase the payments that are overdue”). XO proposes the steps from what it knows.',
+          'Preview it. A preview shows exactly what each step would do, with nothing sent.',
+          'Start it. Anything that needs a person waits in Approvals.',
+        ],
+      },
+      {
+        heading: 'Where things are',
+        points: [
+          'Home: what needs you now, and the day’s brief.',
+          'Approvals: everything waiting for a person, oldest first.',
+          'Workflows: your workflows, the Library of XOs (ready-made expertise you can add) and each workflow’s pilot.',
+          'Sources: your documents and the connections that bring them in.',
+          'Knowledge: what XO knows, and what waits for your review.',
+          'Activity: what has run, and the audit log of who did what.',
+          'Settings: the workspace, its members, privacy and data, and appearance.',
+        ],
+      },
+      {
+        heading: 'Ask XO',
+        paragraphs: [
+          'The Ask bar answers questions about your own work (“what is waiting for me?”, “why was this held?”) from what XO recorded, and says where each answer comes from. When it does not know, it says so.',
+        ],
+      },
+    ],
+  },
+  {
+    id: 'how-xo-decides',
+    title: 'How XO decides',
+    summary: 'Rules from your documents decide; a person decides the rest. XO never guesses.',
+    group: 'How XO works',
+    places: ['Knowledge', 'Approvals', 'Activity'],
+    related: ['approvals', 'privacy', 'getting-started'],
+    sections: [
+      {
+        heading: 'Rules decide, the same way every time',
+        paragraphs: [
+          'When XO reads your documents it turns their rules into decisions it can run: “a renewal is due 30 days before expiry”, “a difference of up to 1 is rounding”. Given the same facts, a decision gives the same answer every time, and it can show which rule gave it.',
+          'Each decision has an outcome for a person. When a rule says a person must look (a large amount, an unusual case), or when the facts are not enough to decide, the case goes to Approvals instead of being decided.',
+        ],
+      },
+      {
+        heading: 'When a model reads text',
+        paragraphs: [
+          'Some facts arrive in free text: an email, a scanned letter. XO may ask an AI model to read them, and it then checks the answer. A fact must be quoted from the text it came from; a fact the text does not contain, or two answers that disagree, are not used. The case goes to a person.',
+          'A model never makes the decision. It reads facts; the rules decide.',
+        ],
+      },
+      {
+        heading: 'What XO will not do',
+        points: [
+          'Guess between two equally likely answers (for example, which of two invoices a payment is for). It asks.',
+          'Send, pay or change anything outside XO without a person’s approval or a standing approval set for exactly that action.',
+          'Hide why. Every run in Activity shows each step, the rule or the person behind it, and the documents it read.',
+        ],
+      },
+      {
+        heading: 'Stopping everything',
+        paragraphs: [
+          'A workspace admin can pause the workspace’s workflows at once. Work in progress stays where it is and carries on when the pause is lifted; nothing is lost and nothing is sent while paused.',
+        ],
+      },
+    ],
+  },
+  {
+    id: 'approvals',
+    title: 'Approvals: deciding what waits for you',
+    summary: 'What lands in Approvals, how to decide it, and how standing approvals save time.',
+    group: 'How XO works',
+    places: ['Approvals', 'Home'],
+    related: ['how-xo-decides', 'roles'],
+    sections: [
+      {
+        heading: 'What waits for you',
+        points: [
+          'A step a workflow will not take without a person: a letter to send, a payment, a change in another system.',
+          'A case the rules did not settle, with what XO found and what it needs to know.',
+          'A document XO could not read with confidence.',
+        ],
+      },
+      {
+        heading: 'Deciding',
+        steps: [
+          'Open the item. It shows what XO proposes, the facts it rests on and the documents they came from.',
+          'Approve it, change it and approve, or turn it down with a reason.',
+          'XO carries on from there, and the decision, with who made it and when, is kept in the audit log.',
+        ],
+      },
+      {
+        heading: 'Standing approvals',
+        paragraphs: [
+          'When the same kind of action keeps coming up, an admin can approve it in advance for one workflow’s action, within limits (how many items a run, how many items and runs in a period). XO then acts within those limits and asks for anything outside them. A standing approval can be ended at any time.',
+        ],
+      },
+    ],
+  },
+  {
+    id: 'privacy',
+    title: 'Privacy in plain words',
+    summary: 'What XO keeps, who can see it, what a model sees, and how to remove it.',
+    group: 'Your data',
+    places: ['Settings'],
+    related: ['roles', 'how-xo-decides'],
+    sections: [
+      {
+        heading: 'What XO keeps',
+        paragraphs: [
+          'XO keeps the documents you give it, what it understood from them, your workflows and their runs, and the audit log. They are kept in your workspace and nobody outside its members can see them.',
+          'Settings, Privacy and data, How long XO keeps things, says how long runs, previews and conversations are kept. Past that, they are removed.',
+        ],
+      },
+      {
+        heading: 'What an AI model sees',
+        paragraphs: [
+          'Before anything goes to a hosted AI model, XO replaces names, addresses, phone numbers and identifiers with their kind, so the model never sees them. You can add values to protect, and check any text, in Settings, Privacy and data, What XO keeps from AI models.',
+          'An admin chooses the model and, in Data residency, the region it must run in. XO refuses a model outside that region.',
+        ],
+      },
+      {
+        heading: 'Who can see what',
+        paragraphs: [
+          'Every member has a role (Admin, Publisher, Reviewer or Viewer), and each role sees and does only what it includes. The audit log records who did what, and it cannot be changed without that showing.',
+        ],
+      },
+      {
+        heading: 'Who XO may email',
+        paragraphs: [
+          'Settings, Privacy and data, Who XO may email, lists the addresses and domains XO may write to. It writes to nobody else.',
+        ],
+      },
+      {
+        heading: 'Removing your data',
+        points: [
+          'A person whose data XO holds can ask to see it, correct it or have it erased. Ask your workspace admin: XO finds what it holds about the person, and exports, corrects or erases it, with a due date for each request.',
+          'The workspace’s owner can delete the whole workspace, and receives a signed certificate of what was deleted and when.',
+        ],
+      },
+    ],
+  },
+  {
+    id: 'roles',
+    title: 'Members and roles',
+    summary: 'Who can do what in a workspace, and how to invite people.',
+    group: 'Running XO',
+    places: ['Settings'],
+    related: ['privacy', 'approvals'],
+    sections: [
+      {
+        heading: 'The four roles',
+        points: [
+          'Admin: everything, including members, settings, privacy, standing approvals and pausing the workspace.',
+          'Publisher: builds and runs workflows, adds documents and XOs, and records results.',
+          'Reviewer: reads everything and reviews XOs and the audit log, without changing the work.',
+          'Viewer: reads, asks XO and answers a pilot’s survey.',
+        ],
+      },
+      {
+        heading: 'Inviting someone',
+        steps: [
+          'In Settings, open the workspace’s members.',
+          'Make an invitation link with the role they need, and send it to them.',
+          'They join when they open it and sign in. You can take a link back before it is used.',
+        ],
+      },
+      {
+        heading: 'When something is greyed out',
+        paragraphs: [
+          'A button your role does not include is shown greyed out, with the reason when you point at it. Ask a workspace admin if you need it.',
+        ],
+      },
+    ],
+  },
+  {
+    id: 'connecting-systems',
+    title: 'Connecting your systems',
+    summary: 'Bring documents in by themselves, and let workflows act in the systems you use.',
+    group: 'Running XO',
+    places: ['Sources', 'Workflows'],
+    related: ['getting-started', 'how-xo-decides'],
+    sections: [
+      {
+        heading: 'Bringing documents in',
+        paragraphs: [
+          'In Sources, Connections, connect a mailbox, a drive or a folder on a computer. New documents arrive by themselves, and XO reads each once.',
+        ],
+      },
+      {
+        heading: 'Systems your workflows use',
+        paragraphs: [
+          'A workflow that sends, records or looks something up in another system (a spreadsheet, a CRM, an accounting system, a chat app) does it through a connection. Choose the system you use from the list, give its sign-in once, and say which of its actions XO may take. XO checks each action before it is used, and an action that moves money needs its limits first.',
+          'Secrets you give are sealed and never shown again, not even to admins.',
+        ],
+      },
+    ],
+  },
+  {
+    id: 'ready-made-xos',
+    title: 'Ready-made XOs',
+    summary: 'Add expertise that others have written, and know who has checked it.',
+    group: 'How XO works',
+    places: ['Workflows'],
+    related: ['how-xo-decides'],
+    sections: [
+      {
+        heading: 'What an XO is',
+        paragraphs: [
+          'An XO (Experience Object) is a package of expertise: the knowledge, rules and checks of a professional desk, tested on cases with known answers. Your workflows can decide with it.',
+        ],
+      },
+      {
+        heading: 'Adding one',
+        steps: [
+          'In Workflows, open the Library.',
+          'Under Ready-made XOs, open one to see what it decides, its limits and sources, and what a reviewer checks.',
+          'Add it to the workspace. It is installed and its decisions are ready for your workflows.',
+        ],
+      },
+      {
+        heading: 'Who has checked it',
+        paragraphs: [
+          'Each ready-made XO says whether a practising professional has signed it off. One marked “Awaiting sign-off” was drafted from public rules and has not been checked yet. A workspace that takes only signed XOs will not add it until it is signed.',
+        ],
+      },
+    ],
+  },
+  {
+    id: 'measuring',
+    title: 'Measuring how XO is doing',
+    summary: 'Each workflow’s progress, and a pilot measured against how you worked before.',
+    group: 'Running XO',
+    places: ['Workflows', 'Activity'],
+    related: ['getting-started'],
+    sections: [
+      {
+        heading: 'How it is going',
+        paragraphs: [
+          'Each workflow’s page shows what it handled, how much by itself, how long things took from arrival, and every success criterion with what it was measured from. A criterion nobody has measured says so; nothing is shown as met that was not measured.',
+        ],
+      },
+      {
+        heading: 'A pilot',
+        steps: [
+          'On the workflow’s Pilot tab, an admin records how the team worked before XO: hours a month-end took, days to close a month, errors caught and made.',
+          'During the pilot, the team logs its hours and the day each month closes, and answers a short survey.',
+          'The pilot report compares each measure with the baseline and says which way the pilot’s rules point: convert, extend or stop. Record it weekly.',
+        ],
+      },
+    ],
+  },
+];
+
+export const articleById = (id: string): HelpArticle | undefined => HELP_ARTICLES.find((a) => a.id === id);
+
+/** The articles matching every word of a search, best first (title, then summary, then body). */
+export function searchHelp(query: string): readonly HelpArticle[] {
+  const words = query
+    .toLowerCase()
+    .split(/[^\p{L}\p{N}]+/u)
+    .filter((w) => w.length > 1);
+  if (words.length === 0) return HELP_ARTICLES;
+  const body = (a: HelpArticle) =>
+    a.sections
+      .flatMap((s) => [s.heading, ...(s.paragraphs ?? []), ...(s.steps ?? []), ...(s.points ?? [])])
+      .join(' ')
+      .toLowerCase();
+  return HELP_ARTICLES.map((a) => {
+    const t = a.title.toLowerCase();
+    const s = a.summary.toLowerCase();
+    const b = body(a);
+    if (!words.every((w) => t.includes(w) || s.includes(w) || b.includes(w))) return undefined;
+    const score = words.reduce((n, w) => n + (t.includes(w) ? 4 : 0) + (s.includes(w) ? 2 : 0) + (b.includes(w) ? 1 : 0), 0);
+    return { a, score };
+  })
+    .filter((x): x is { a: HelpArticle; score: number } => x !== undefined)
+    .sort((x, y) => y.score - x.score)
+    .map((x) => x.a);
+}
