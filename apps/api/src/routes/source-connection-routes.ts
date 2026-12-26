@@ -35,6 +35,7 @@ import {
   REQUIREMENT_TEXT,
   directoryAvailability,
   validMailboxLocation,
+  validCalendarLocation,
   mailProviderFor,
   proposalDigests,
   proposalViews,
@@ -83,6 +84,17 @@ export function connectionView(c: SourceConnection, now = new Date()): Record<st
             address: c.mailbox.address,
             folders: c.mailbox.folders,
             since: c.mailbox.since,
+          },
+        }
+      : {}),
+    ...(c.calendar !== undefined
+      ? {
+          calendar: {
+            protocol: c.calendar.protocol,
+            credentialId: c.calendar.credentialId,
+            address: c.calendar.address,
+            calendars: c.calendar.calendars,
+            since: c.calendar.since,
           },
         }
       : {}),
@@ -215,14 +227,46 @@ export function registerSourceConnectionRoutes(
     await requireRecentAuthentication(req, w, dataConfig, action);
     // P-3: the organization's plan has room for another connected source
     await checkConnections(dataConfig, w, audit);
-    const b = await body(req, ['kind', 'root', 'sync', 'credentialId', 'folder', 'mailbox']);
+    const b = await body(req, ['kind', 'root', 'sync', 'credentialId', 'folder', 'mailbox', 'calendar']);
     const kind = b['kind'];
-    if (kind !== 'local_folder' && kind !== 'agent_folder' && kind !== 'microsoft_drive' && kind !== 'google_drive' && kind !== 'mailbox')
-      throw new XoError(ErrorCode.INVALID_ARGUMENT, '"kind" is local_folder, agent_folder, microsoft_drive, google_drive or mailbox');
+    if (
+      kind !== 'local_folder' &&
+      kind !== 'agent_folder' &&
+      kind !== 'microsoft_drive' &&
+      kind !== 'google_drive' &&
+      kind !== 'mailbox' &&
+      kind !== 'calendar'
+    )
+      throw new XoError(
+        ErrorCode.INVALID_ARGUMENT,
+        '"kind" is local_folder, agent_folder, microsoft_drive, google_drive, mailbox or calendar',
+      );
     const sync = syncPolicy(b['sync']);
     const active = (await store(w).list()).filter((c) => c.retiredAt === undefined);
-    let place: Pick<SourceConnection, 'displayName' | 'root' | 'remote' | 'mailbox'>;
-    if (kind === 'mailbox') {
+    let place: Pick<SourceConnection, 'displayName' | 'root' | 'remote' | 'mailbox' | 'calendar'>;
+    if (kind === 'calendar') {
+      // K2: a calendar, read through Microsoft Graph or the Google Calendar API with a `calendar.read` sign-in
+      const c = b['calendar'];
+      if (!validCalendarLocation(c) || !/^crd_[0-9a-f]{24}$/.test(c.credentialId))
+        throw new XoError(
+          ErrorCode.INVALID_ARGUMENT,
+          '"calendar" is { protocol: microsoft_graph | google_calendar, credentialId: crd_…, address, calendars: [], since: date }',
+        );
+      const address = c.address.toLowerCase();
+      const calendars = [...new Set(c.calendars)];
+      const existing = active.find(
+        (x) =>
+          x.calendar?.address === address && x.calendar.protocol === c.protocol && x.calendar.calendars.join(',') === calendars.join(','),
+      );
+      if (existing !== undefined)
+        throw new XoError(ErrorCode.ALREADY_EXISTS, `this calendar is already connected (${existing.connectionId})`, {
+          context: { connectionId: existing.connectionId },
+        });
+      place = {
+        displayName: `${address} calendar${calendars.length > 0 ? ` (${calendars.join(', ')})` : ''}`.slice(0, 120),
+        calendar: { protocol: c.protocol, credentialId: c.credentialId, address, calendars, since: new Date(c.since).toISOString() },
+      };
+    } else if (kind === 'mailbox') {
       // Phase 1.1 (ADR 0068): a mailbox, read through IMAP, POP3, Microsoft Graph or the Gmail API.
       const m = b['mailbox'];
       if (!validMailboxLocation(m) || !/^crd_[0-9a-f]{24}$/.test(m.credentialId))
@@ -375,6 +419,11 @@ export function registerSourceConnectionRoutes(
         { ...drive('microsoft', 'Outlook, Hotmail or Microsoft 365'), protocol: 'microsoft_graph', kind: 'mailbox' },
         { ...drive('google', 'Gmail'), protocol: 'gmail_api', kind: 'mailbox' },
       ],
+      // K2: calendars, read through the instance's sign-in clients
+      calendars: [
+        { ...drive('microsoft', 'Outlook or Microsoft 365 calendar'), protocol: 'microsoft_graph', kind: 'calendar' },
+        { ...drive('google', 'Google calendar'), protocol: 'google_calendar', kind: 'calendar' },
+      ],
     });
   });
 
@@ -429,7 +478,9 @@ export function registerSourceConnectionRoutes(
       let connected: number | undefined;
       if (d.setup.via === 'source_connection') {
         const { kind, protocol } = d.setup;
-        connected = active.filter((c) => c.kind === kind && (protocol === undefined || c.mailbox?.protocol === protocol)).length;
+        connected = active.filter(
+          (c) => c.kind === kind && (protocol === undefined || (c.mailbox?.protocol ?? c.calendar?.protocol) === protocol),
+        ).length;
       } else if (d.setup.via === 'email_sending')
         connected = accounts.filter(
           (c) => c.state === 'active' && c.provider === d.provider && c.capabilities.includes('message.send'),

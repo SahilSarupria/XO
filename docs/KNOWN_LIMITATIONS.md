@@ -516,6 +516,16 @@ Each item names the workstream that owns the fix. None is fixed by UW-0 except w
   `apps/api/test/hinglish-routing.test.ts`), the rest by the model; accuracy on real recordings is not yet measured. There is no
   voice in the phone app beyond the browser, and no other Indian language yet.
 
+## Mail and calendars as sources (K2)
+
+- [K2] **The cues are English.** Deadlines, promises, quoted replies and signatures are found by English phrasings and the date
+  forms common in Indian business mail; a message in Hindi or another language yields only its parties and its cadence.
+- [K2] **No chat source yet.** Mail and calendars are read; WhatsApp, Slack and Teams messages are not.
+- [K2] **Not yet compared with a person's own list.** The done-when test, from one real mailbox and calendar for a month, against
+  the recurring tasks, parties and deadlines a person on the team lists, has not been run; the fixtures stand in for it.
+- [K2] **A confirmed proposal is recorded, not put to work.** Confirming one records the decision with its quote; turning a
+  recurring task into a workflow is still done through the ordinary design and approval.
+
 ## Inbound webhooks (C5)
 
 - [G9] `POST /hooks/:hookId` verifies Stripe, Slack, GitHub, Shopify, Razorpay, Svix and XO's own signatures over the exact bytes, refuses a delivery older than 5 minutes where the scheme carries a time, and accepts each event id once for 7 days (`apps/api/test/inbound-hooks.test.ts`). Each scheme is tested against signatures computed as the provider documents them, not against the providers themselves. A delivery starts a workflow XO built from a goal; it does not yet pass the delivery's fields into the run as inputs.

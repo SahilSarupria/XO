@@ -997,3 +997,64 @@
   font-size: var(--fs-20);
   font-variant-numeric: tabular-nums;
 }
+
+/* K2 — what the team's mail and calendars show */
+.ws-signals-scan {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
+  gap: var(--s-3);
+  align-items: end;
+}
+.ws-signals-scan > .muted {
+  grid-column: 1 / -1;
+  margin: 0;
+}
+.ws-signals-group {
+  display: grid;
+  gap: var(--s-2);
+  margin-top: var(--s-4);
+}
+.ws-signals-group h4 {
+  margin: 0;
+  font-size: var(--fs-14, 0.875rem);
+  font-weight: var(--fw-strong);
+}
+.ws-signals-group > p {
+  margin: 0;
+}
+.ws-signals-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: var(--s-3);
+}
+.ws-signal {
+  display: grid;
+  gap: var(--s-2);
+  padding: var(--s-3) var(--s-4);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md, 8px);
+  background: var(--surface-1);
+}
+.ws-signal[data-status='dismissed'] {
+  background: var(--surface-2);
+}
+.ws-signal-statement {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.ws-signal-evidence {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: var(--s-2);
+}
+.ws-signal-evidence blockquote {
+  margin: 0;
+  padding-left: var(--s-3);
+  color: var(--text-muted);
+  border-left: 2px solid var(--border-strong);
+  overflow-wrap: anywhere;
+}

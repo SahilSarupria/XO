@@ -3,6 +3,7 @@
  */
 import type { OutcomeTone } from './review';
 import type {
+  CalendarProtocol,
   DriveProvider,
   Freshness,
   MailProtocol,
@@ -18,7 +19,21 @@ export const KIND_LABEL: Readonly<Record<SourceConnectionKind, string>> = {
   microsoft_drive: 'OneDrive or SharePoint',
   google_drive: 'Google Drive',
   mailbox: 'Mailbox',
+  calendar: 'Calendar',
 };
+
+export const CALENDAR_PROTOCOL_LABEL: Readonly<Record<CalendarProtocol, string>> = {
+  microsoft_graph: 'Outlook or Microsoft 365',
+  google_calendar: 'Google Calendar',
+};
+
+/** Which calendar an address most likely has: Microsoft addresses sign in to Outlook; everything else is offered Google first. */
+export function suggestedCalendarProtocol(address: string): CalendarProtocol {
+  const domain = address.split('@')[1]?.toLowerCase() ?? '';
+  return ['hotmail.com', 'outlook.com', 'live.com', 'msn.com', 'hotmail.co.uk', 'outlook.in'].includes(domain)
+    ? 'microsoft_graph'
+    : 'google_calendar';
+}
 
 export const MAIL_PROTOCOL_LABEL: Readonly<Record<MailProtocol, string>> = {
   imap: 'IMAP',

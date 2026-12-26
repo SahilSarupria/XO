@@ -566,6 +566,40 @@ export const studioPaths = {
       },
     },
   },
+  '/workspaces/{workspaceId}/work-signals': {
+    get: {
+      summary:
+        'What XO noticed in the team’s mail and calendars: recurring work, parties, deadlines and commitments, each with its quoted source (K2)',
+      description:
+        'Query `status?` (proposed, accepted or dismissed). Answers `{ scannedAt?, window?: { from, to }, read?: { messages, events, skipped }, ownDomains, signals: [{ signalId, kind: recurring | party | deadline | commitment, statement, details, evidence: [{ sourceId, filename, quote, at? }], status, firstSeen, decidedBy?, decidedAt?, note? }] }`. Nothing here has been acted on: a proposal is only knowledge once a person accepts it.',
+      'x-xo-permission': 'read',
+      parameters: [
+        WS,
+        { name: 'status', in: 'query', required: false, schema: { type: 'string', enum: ['proposed', 'accepted', 'dismissed'] } },
+      ],
+      responses: { '200': ok('{ signals, … }'), ...standard() },
+    },
+  },
+  '/workspaces/{workspaceId}/work-signals/scan': {
+    post: {
+      summary: 'Read the mail and calendar events held as sources for a window and propose what they show about the work (K2)',
+      description:
+        'Body `{ from?, to?, ownAddresses? }` (dates YYYY-MM-DD; default the 31 days to today; at most 400 days). Reads messages (`.eml`, `.msg`) and calendar events (`.ics`) already in the workspace sources — from connected mailboxes and calendars, which read only, or uploaded — and proposes recurring tasks (repeating events and messages that arrive on a cadence), parties (organisations by mail domain), deadlines and the team’s own commitments, each quoted. Who the team is comes from its connected mailboxes and calendars plus `ownAddresses`. Sends nothing, starts nothing and changes no knowledge. A rescan keeps every decision already made; a dismissed proposal does not come back. Audited as work_signals.scanned (counts only).',
+      'x-xo-permission': 'author',
+      parameters: [WS],
+      responses: { '200': ok('As GET'), '403': R_403, ...standard() },
+    },
+  },
+  '/workspaces/{workspaceId}/work-signals/{signalId}/decision': {
+    post: {
+      summary: 'Accept, dismiss or reopen one proposal (K2)',
+      description:
+        'Body `{ decision: accept | dismiss | reopen, note? }` (note at most 500 characters). Records who decided and when. Accepting starts nothing: a workflow for a recurring task is made through the ordinary design, preview and approval. Audited as work_signals.decided.',
+      'x-xo-permission': 'author',
+      parameters: [WS, pathParam('signalId')],
+      responses: { '200': ok('{ signal }'), '403': R_403, ...standard(['404', ok('No such proposal')]) },
+    },
+  },
   '/workspaces/{workspaceId}/library/installs': {
     get: {
       summary: 'Installed packages',

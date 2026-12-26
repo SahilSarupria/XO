@@ -6,7 +6,7 @@ Every path is under `/v1` and takes an API key as a bearer token (`Authorization
 `{ "error": { "code", "message" } }` with its HTTP status. The machine-readable document is `GET /openapi.json`; the clients in
 `sdks/` have one method per operation, named as in the tables (TypeScript, then Python).
 
-628 operations in 111 areas.
+631 operations in 112 areas.
 
 ## agent
 
@@ -1078,6 +1078,14 @@ Every path is under `/v1` and takes an API key as a bearer token (`Authorization
 | Operation | What it does | TypeScript / Python |
 | --- | --- | --- |
 | `POST /workspaces/{workspaceId}/what-if` | Past runs’ decisions made again with what is known now, every one that would change listed (RT8; read role) | `postWorkspacesWhatIf` / `post_workspaces_what_if` |
+
+## work-signals
+
+| Operation | What it does | TypeScript / Python |
+| --- | --- | --- |
+| `GET /workspaces/{workspaceId}/work-signals` | What XO noticed in the team’s mail and calendars: recurring work, parties, deadlines and commitments, each with its quoted source (K2) | `listWorkspacesWorkSignals` / `list_workspaces_work_signals` |
+| `POST /workspaces/{workspaceId}/work-signals/scan` | Read the mail and calendar events held as sources for a window and propose what they show about the work (K2) | `postWorkspacesWorkSignalsScan` / `post_workspaces_work_signals_scan` |
+| `POST /workspaces/{workspaceId}/work-signals/{signalId}/decision` | Accept, dismiss or reopen one proposal (K2) | `postWorkspacesWorkSignalsDecision` / `post_workspaces_work_signals_decision` |
 
 ## workflow-controls
 

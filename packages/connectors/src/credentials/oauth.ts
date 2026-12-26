@@ -26,7 +26,8 @@ import { ConnectorError } from '../types.js';
  * on) and, with Microsoft, whether they are out of office in the coming days, so an approval reaches the right person. Never
  * writes, never reads a mailbox or a calendar's events.
  */
-export type OAuthCapability = 'message.send' | 'files.read' | 'mail.lookup' | 'mail.read' | 'forms.read' | 'directory.read';
+export type OAuthCapability =
+  'message.send' | 'files.read' | 'mail.lookup' | 'mail.read' | 'forms.read' | 'directory.read' | 'calendar.read';
 export const OAUTH_CAPABILITIES: readonly OAuthCapability[] = [
   'message.send',
   'files.read',
@@ -34,6 +35,7 @@ export const OAUTH_CAPABILITIES: readonly OAuthCapability[] = [
   'mail.read',
   'forms.read',
   'directory.read',
+  'calendar.read',
 ];
 
 export interface OAuthClientConfig {
@@ -94,6 +96,9 @@ export const GOOGLE: OAuthProvider = {
     // directory.read (K9): users.list with projection=full (organizations, relations) in the Admin SDK Directory API. The consenting
     // person must be a Workspace administrator with the Users > Read privilege; admin.directory.user.readonly is the read-only scope.
     'directory.read': ['https://www.googleapis.com/auth/admin.directory.user.readonly'],
+    // calendar.read (K2): events.list on the calendars a person chooses. calendar.events.readonly reads events and nothing else (not
+    // the calendar list's settings, not free/busy of others); Google classes it as SENSITIVE.
+    'calendar.read': ['https://www.googleapis.com/auth/calendar.events.readonly'],
   },
   // offline: a refresh token; consent: Google issues the refresh token only on a consent screen. No include_granted_scopes: a
   // grant never silently picks up scopes from an earlier consent.
@@ -132,6 +137,9 @@ export const MICROSOFT: OAuthProvider = {
     // admin consent); out of office comes from POST /me/calendar/getSchedule, whose least-privileged delegated permission is
     // Calendars.ReadBasic (free/busy and "oof", never an event's subject or body).
     'directory.read': ['User.Read.All', 'Calendars.ReadBasic'],
+    // calendar.read (K2): GET /me/calendars/{id}/events (series masters and single events, with their recurrence, attendees and
+    // body preview). Calendars.Read is the least-privileged delegated permission that returns an event's subject and body.
+    'calendar.read': ['Calendars.Read'],
   },
   authorizeParams: { prompt: 'select_account' },
   implicitScopes: ['openid', 'email', 'profile', 'offline_access'],

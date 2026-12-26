@@ -177,6 +177,33 @@ export const CONNECTOR_DIRECTORY: readonly DirectoryEntry[] = Object.freeze([
     setup: { via: 'source_connection', kind: 'mailbox', protocol: 'gmail_api' },
     requires: ['credentials_key', 'oauth_client_google'],
   }),
+  // ---- calendars XO reads (K2): recurring work, who it involves, and the dates in it ----
+  e({
+    id: 'mail_in.calendar_microsoft',
+    name: 'Outlook or Microsoft 365 calendar',
+    category: 'mail_in',
+    direction: 'reads',
+    connectWith: 'sign_in',
+    provider: 'microsoft',
+    capability: 'calendar.read',
+    does: 'Reads the events of the calendars you choose (what they are called, when they repeat, who is invited), through your Microsoft sign-in.',
+    never: 'Accepts, declines, creates, moves or deletes an event.',
+    setup: { via: 'source_connection', kind: 'calendar', protocol: 'microsoft_graph' },
+    requires: ['credentials_key', 'oauth_client_microsoft'],
+  }),
+  e({
+    id: 'mail_in.calendar_google',
+    name: 'Google calendar',
+    category: 'mail_in',
+    direction: 'reads',
+    connectWith: 'sign_in',
+    provider: 'google',
+    capability: 'calendar.read',
+    does: 'Reads the events of the calendars you choose (what they are called, when they repeat, who is invited), through your Google sign-in.',
+    never: 'Accepts, declines, creates, moves or deletes an event.',
+    setup: { via: 'source_connection', kind: 'calendar', protocol: 'google_calendar' },
+    requires: ['credentials_key', 'oauth_client_google'],
+  }),
   // ---- people (K9): who leads which team, so an approval reaches the person its rule means ----
   e({
     id: 'people.google_workspace',

@@ -2906,6 +2906,21 @@ export class XoClient {
     return this.request<T>('POST', `/workspaces/${encodeURIComponent(workspaceId)}/what-if`, query, body);
   }
 
+  /** GET /workspaces/{workspaceId}/work-signals — What XO noticed in the team’s mail and calendars: recurring work, parties, deadlines and commitments, each with its quoted source (K2) */
+  listWorkspacesWorkSignals<T = unknown>(workspaceId: string, query?: Query): Promise<T> {
+    return this.request<T>('GET', `/workspaces/${encodeURIComponent(workspaceId)}/work-signals`, query);
+  }
+
+  /** POST /workspaces/{workspaceId}/work-signals/scan — Read the mail and calendar events held as sources for a window and propose what they show about the work (K2) */
+  postWorkspacesWorkSignalsScan<T = unknown>(workspaceId: string, query?: Query, body?: unknown): Promise<T> {
+    return this.request<T>('POST', `/workspaces/${encodeURIComponent(workspaceId)}/work-signals/scan`, query, body);
+  }
+
+  /** POST /workspaces/{workspaceId}/work-signals/{signalId}/decision — Accept, dismiss or reopen one proposal (K2) */
+  postWorkspacesWorkSignalsDecision<T = unknown>(workspaceId: string, signalId: string, query?: Query, body?: unknown): Promise<T> {
+    return this.request<T>('POST', `/workspaces/${encodeURIComponent(workspaceId)}/work-signals/${encodeURIComponent(signalId)}/decision`, query, body);
+  }
+
   /** GET /workspaces/{workspaceId}/workflow-controls — Read every workflow's controls and the workspace pause switch */
   listWorkspacesWorkflowControls<T = unknown>(workspaceId: string, query?: Query): Promise<T> {
     return this.request<T>('GET', `/workspaces/${encodeURIComponent(workspaceId)}/workflow-controls`, query);

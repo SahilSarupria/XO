@@ -2,6 +2,8 @@ import type { ReactNode } from 'react';
 import { useEffect, useRef, useState } from 'react';
 import type { ApiProblem, Result } from '../platform/client';
 import type {
+  CalendarAccount,
+  CalendarProtocol,
   DirectoryEntry,
   DriveAccount,
   DriveFolder,
@@ -18,8 +20,10 @@ import type {
 import { MAIL_PROTOCOLS } from '../platform/wire-sources';
 import type { WorkspaceRole } from '../platform/wire';
 import {
+  CALENDAR_PROTOCOL_LABEL,
   KIND_LABEL,
   MAIL_PROTOCOL_LABEL,
+  suggestedCalendarProtocol,
   PROVIDER_LABEL,
   mailServerHint,
   suggestedMailProtocol,
@@ -45,6 +49,7 @@ type Route =
   | { readonly kind: 'add-drive'; readonly provider: DriveProvider }
   | { readonly kind: 'add-computer' }
   | { readonly kind: 'add-mailbox' }
+  | { readonly kind: 'add-calendar' }
   | { readonly kind: 'detail'; readonly id: string; readonly pairing?: Pairing };
 
 /** What to OFFER by role; the server decides every action again. An unknown role (older server) offers everything. */
@@ -76,6 +81,9 @@ export function WorkspaceSources(props: { readonly ws: string; readonly role?: W
       ) : null}
       {route.kind === 'add-mailbox' ? (
         <AddMailbox ws={props.ws} options={opts} onDone={(id) => setRoute({ kind: 'detail', id })} onCancel={back} />
+      ) : null}
+      {route.kind === 'add-calendar' ? (
+        <AddCalendar ws={props.ws} options={opts} onDone={(id) => setRoute({ kind: 'detail', id })} onCancel={back} />
       ) : null}
       {route.kind === 'add-computer' ? (
         <AddComputer ws={props.ws} onDone={(id, pairing) => setRoute({ kind: 'detail', id, pairing })} onCancel={back} />
@@ -152,6 +160,15 @@ function ConnectionList(props: { ws: string; role: WorkspaceRole | undefined; op
                 mail here.
               </p>
               <Button onClick={() => props.go({ kind: 'add-mailbox' })}>Connect a mailbox</Button>
+            </div>
+          ) : null}
+          {props.options.calendars.some((m) => m.available) ? (
+            <div className="card connect-add-card">
+              <strong>A calendar</strong>
+              <p className="muted">
+                Meetings that repeat, who they are with, and the dates in them. Read-only: XO never adds, changes or answers an event.
+              </p>
+              <Button onClick={() => props.go({ kind: 'add-calendar' })}>Connect a calendar</Button>
             </div>
           ) : null}
           {props.options.drives.map((d) => (
@@ -654,6 +671,163 @@ function AddMailbox(props: { ws: string; options: SourceConnectionOptions; onDon
   );
 }
 
+// -- add: a calendar (K2) ---------------------------------------------------------------------------------------------------------
+
+function AddCalendar(props: { ws: string; options: SourceConnectionOptions; onDone: (id: string) => void; onCancel: () => void }) {
+  const { client } = useSession();
+  const offered = props.options.calendars.filter((m) => m.available).map((m) => m.protocol);
+  const [address, setAddress] = useState('');
+  const [protocol, setProtocol] = useState<CalendarProtocol | undefined>(undefined);
+  const [credentialId, setCredentialId] = useState<string | undefined>(undefined);
+  const [since, setSince] = useState(firstOfLastMonth());
+  const [calendars, setCalendars] = useState<readonly string[]>([]);
+  const [busy, setBusy] = useState(false);
+  const [problem, setProblem] = useState<ApiProblem | undefined>(undefined);
+  const valid = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(address.trim());
+  const suggested = valid ? suggestedCalendarProtocol(address.trim()) : undefined;
+  const chosen = protocol ?? (suggested !== undefined && offered.includes(suggested) ? suggested : offered[0]);
+  const connect = async () => {
+    if (chosen === undefined || credentialId === undefined) return;
+    setBusy(true);
+    setProblem(undefined);
+    const r = await client.createSourceConnection(props.ws, {
+      kind: 'calendar',
+      calendar: { protocol: chosen, credentialId, address: address.trim(), calendars, since },
+    });
+    setBusy(false);
+    if (!r.ok) return setProblem(r.problem);
+    props.onDone(r.value.connection.connectionId);
+  };
+  return (
+    <div className="stack">
+      <h3>Connect a calendar</h3>
+      <p className="muted">
+        XO reads the events changed since the date you choose: each one once, a repeating meeting with how it repeats. It never adds,
+        changes, accepts or declines anything in the calendar.
+      </p>
+      <label className="stack">
+        <span>Email address of the calendar</span>
+        <input
+          type="email"
+          autoComplete="off"
+          value={address}
+          onChange={(e) => {
+            setAddress(e.target.value);
+            setCredentialId(undefined);
+          }}
+          placeholder="accounts@yourcompany.in"
+        />
+      </label>
+      {valid && offered.length > 1 ? (
+        <fieldset className="stack">
+          <legend>Which calendar</legend>
+          {offered.map((p) => (
+            <label key={p}>
+              <input
+                type="radio"
+                name="cal-protocol"
+                checked={chosen === p}
+                onChange={() => {
+                  setProtocol(p);
+                  setCredentialId(undefined);
+                }}
+              />{' '}
+              {CALENDAR_PROTOCOL_LABEL[p]}
+              {p === suggested ? <span className="muted small"> — usual for this address</span> : null}
+            </label>
+          ))}
+        </fieldset>
+      ) : null}
+      {valid && chosen !== undefined && credentialId === undefined ? (
+        <CalendarSignIn key={chosen} ws={props.ws} protocol={chosen} onChosen={setCredentialId} />
+      ) : null}
+      {credentialId !== undefined && chosen !== undefined ? (
+        <div className="stack">
+          <label className="stack">
+            <span>Calendars to read (ids, comma separated)</span>
+            <input
+              value={calendars.join(', ')}
+              onChange={(e) =>
+                setCalendars(
+                  e.target.value
+                    .split(',')
+                    .map((x) => x.trim())
+                    .filter(Boolean),
+                )
+              }
+              placeholder={chosen === 'google_calendar' ? 'primary' : 'your main calendar'}
+            />
+          </label>
+          <span className="muted small">Leave empty to read the main calendar.</span>
+          <label className="stack">
+            <span>Read events changed from</span>
+            <input type="date" value={since} onChange={(e) => setSince(e.target.value)} />
+          </label>
+          <Button variant="primary" pending={busy} onClick={() => connect()}>
+            Connect this calendar
+          </Button>
+          {busy ? <Spinner label="Reading the calendar" /> : null}
+        </div>
+      ) : null}
+      {problem !== undefined ? <ProblemNotice problem={problem} /> : null}
+      <div className="row">
+        <Button variant="quiet" onClick={props.onCancel}>
+          Cancel
+        </Button>
+      </div>
+    </div>
+  );
+}
+
+function CalendarSignIn(props: { ws: string; protocol: CalendarProtocol; onChosen: (credentialId: string) => void }) {
+  const { client } = useSession();
+  const provider: DriveProvider = props.protocol === 'microsoft_graph' ? 'microsoft' : 'google';
+  const accounts = useLoad(() => client.calendarAccounts(props.ws), [props.ws]);
+  const [consent, setConsent] = useState<{ authorizationUrl: string; expiresAt: string } | undefined>(undefined);
+  const [problem, setProblem] = useState<ApiProblem | undefined>(undefined);
+  const mine: CalendarAccount[] =
+    accounts.state.phase === 'ready' ? accounts.state.value.filter((a) => a.protocol === props.protocol && a.state === 'active') : [];
+  const reload = useRef(accounts.reload);
+  reload.current = accounts.reload;
+  useEffect(() => {
+    if (consent === undefined || mine.length > 0) return;
+    const t = setInterval(() => reload.current(), CONSENT_POLL_MS);
+    return () => clearInterval(t);
+  }, [consent, mine.length]);
+  const start = async () => {
+    setProblem(undefined);
+    const r = await client.startCalendarConsent(props.ws, provider);
+    if (!r.ok) return setProblem(r.problem);
+    setConsent(r.value);
+  };
+  return (
+    <div className="stack">
+      {mine.map((a) => (
+        <Button key={a.credentialId} onClick={() => props.onChosen(a.credentialId)}>
+          Use {a.accountLabel ?? a.credentialId}
+        </Button>
+      ))}
+      {consent === undefined ? (
+        <Button variant={mine.length === 0 ? 'primary' : 'quiet'} onClick={() => start()}>
+          Sign in to {CALENDAR_PROTOCOL_LABEL[props.protocol]}
+        </Button>
+      ) : (
+        <div className="stack">
+          <a className="btn btn-primary" href={consent.authorizationUrl} target="_blank" rel="noopener noreferrer">
+            Open {PROVIDER_LABEL[provider]} to allow read-only access to the calendar
+          </a>
+          <ScopesNote workspaceId={props.ws} provider={provider} capability="calendar.read" />
+          <p className="muted small" role="status">
+            Waiting for you to allow access. This page carries on by itself once you have; the link works until{' '}
+            {formatWhen(consent.expiresAt)}.
+          </p>
+        </div>
+      )}
+      {problem !== undefined ? <ProblemNotice problem={problem} /> : null}
+    </div>
+  );
+}
+
 function MailPassword(props: {
   ws: string;
   address: string;
@@ -953,8 +1127,15 @@ function ConnectionDetail(props: {
       </Button>
       <h3>{c.displayName}</h3>
       <p className="muted">
-        {KIND_LABEL[c.kind]} · {plural(c.files, 'file')} · read-only
+        {KIND_LABEL[c.kind]} · {c.kind === 'calendar' ? plural(c.files, 'event') : plural(c.files, 'file')} · read-only
       </p>
+      {c.calendar !== undefined ? (
+        <p className="small">
+          {CALENDAR_PROTOCOL_LABEL[c.calendar.protocol]}, {c.calendar.address}:{' '}
+          {c.calendar.calendars.length === 0 ? 'the main calendar' : c.calendar.calendars.join(', ')}, events changed from{' '}
+          {formatDate(c.calendar.since)}. XO never adds, changes or answers an event.
+        </p>
+      ) : null}
       <p>
         <Badge tone={f.tone}>{f.label}</Badge> {f.detail !== undefined ? <span className="small">{f.detail}</span> : null}
       </p>

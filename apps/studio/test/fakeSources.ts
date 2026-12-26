@@ -34,7 +34,66 @@ export class FakeSources {
       },
       { protocol: 'gmail_api', provider: 'google', kind: 'mailbox', displayName: 'Gmail', available: true },
     ],
+    calendars: [
+      {
+        protocol: 'microsoft_graph',
+        provider: 'microsoft',
+        kind: 'calendar',
+        displayName: 'Outlook or Microsoft 365 calendar',
+        available: false,
+        reason: 'provider_not_configured',
+      },
+      { protocol: 'google_calendar', provider: 'google', kind: 'calendar', displayName: 'Google calendar', available: true },
+    ],
   };
+  /** K2: what the fake's mail and calendars show once read; `signalsAbsent` makes the routes 404 (an older server). */
+  signals: Json[] = [];
+  signalsAbsent = false;
+  scanned: Json | undefined = undefined;
+  found: Json[] = [
+    {
+      signalId: 'sig_rec1',
+      kind: 'recurring',
+      statement: '“Renewal pipeline review” repeats every week on Monday.',
+      details: { what: 'Renewal pipeline review', every: 'every week on Monday' },
+      evidence: [
+        {
+          sourceId: 'src_e1',
+          filename: '2026-11-02 Renewal pipeline review.ics',
+          quote: 'RRULE:FREQ=WEEKLY;BYDAY=MO',
+          at: '2026-11-01T00:00:00.000Z',
+        },
+      ],
+    },
+    {
+      signalId: 'sig_dl1',
+      kind: 'deadline',
+      statement: 'Due 2026-12-15: “Please send the signed agreement by 15 December 2026.” (Priya Menon, “Agreement for the new year”).',
+      details: { due: '2026-12-15' },
+      evidence: [
+        {
+          sourceId: 'src_m1',
+          filename: 'agreement.eml',
+          quote: 'Please send the signed agreement by 15 December 2026.',
+          at: '2026-12-01T05:30:00.000Z',
+        },
+      ],
+    },
+    {
+      signalId: 'sig_cm1',
+      kind: 'commitment',
+      statement: 'Acme Accounts said: “We will send the revised quote by Friday.” (by 2026-12-11).',
+      details: { due: '2026-12-11' },
+      evidence: [{ sourceId: 'src_m2', filename: 'reply.eml', quote: 'We will send the revised quote by Friday.' }],
+    },
+    {
+      signalId: 'sig_pt1',
+      kind: 'party',
+      statement: 'brightlabs.example is an organisation the team works with: 2 messages and 1 meeting (it repeats), with Priya Menon.',
+      details: { party: 'brightlabs.example' },
+      evidence: [{ sourceId: 'src_m1', filename: 'agreement.eml', quote: 'From: Priya Menon <priya@brightlabs.example>' }],
+    },
+  ];
   /** Phase 1.1: the XO Connect directory the fake answers. */
   directory: Json[] = [
     {
@@ -84,6 +143,20 @@ export class FakeSources {
     c['lastSync'] = this.report({ added: 1, skipped: { hidden: 1 } });
     c['freshness'] = { state: 'current', asOf: '2026-11-17T09:00:05Z' };
     this.bump(c);
+  }
+
+  /** K2: the person allowed read-only access to a calendar at the provider. */
+  calendarConsentCompletes(provider: 'google' | 'microsoft'): void {
+    this.accounts.push({
+      credentialId: `crd_${'c'.repeat(23)}${this.accounts.length}`,
+      kind: 'oauth',
+      provider,
+      capabilities: ['calendar.read'],
+      scopes: ['openid', 'email'],
+      accountLabel: 'ops@acme.example',
+      state: 'active',
+      createdAt: '2026-11-17T09:00:00Z',
+    });
   }
 
   /** The person allowed access at the provider. */
@@ -200,6 +273,46 @@ export class FakeSources {
       if (this.absent) return err(404, 'XO_NOT_FOUND', `no route ${method} ${path}`);
       return reply(200, { entries: this.directory });
     }
+    if ((m = path.match(/^\/workspaces\/[^/]+\/work-signals(\/.*)?$/))) {
+      this.calls.push({ method, path, ...(method !== 'GET' ? { body } : {}) });
+      if (this.signalsAbsent) return err(404, 'XO_NOT_FOUND', `no route ${method} ${path}`);
+      const view = () => ({
+        ...(this.scanned ?? {}),
+        ownDomains: this.scanned === undefined ? [] : ['acme.example'],
+        signals: this.signals,
+      });
+      if (method === 'GET' && m[1] === undefined) return reply(200, view());
+      if (method === 'POST' && m[1] === '/scan') {
+        const known = new Map(this.signals.map((x) => [x['signalId'], x]));
+        this.signals = this.found.map(
+          (f) => known.get(f['signalId']) ?? { ...f, status: 'proposed', firstSeen: '2026-12-26T10:00:00.000Z' },
+        );
+        this.scanned = {
+          scannedAt: '2026-12-26T10:00:00.000Z',
+          window: { from: body['from'] ?? '2026-11-25', to: body['to'] ?? '2026-12-26' },
+          read: { messages: 6, events: 2, skipped: 0 },
+        };
+        return reply(200, view());
+      }
+      const d = m[1]?.match(/^\/([^/]+)\/decision$/);
+      if (method === 'POST' && d) {
+        const i = this.signals.findIndex((x) => x['signalId'] === decodeURIComponent(d[1]!));
+        if (i < 0) return err(404, 'XO_NOT_FOUND', 'no such proposal');
+        const decision = body['decision'];
+        const { decidedBy: _b, decidedAt: _a, note: _n, ...rest } = this.signals[i]!;
+        this.signals[i] =
+          decision === 'reopen'
+            ? { ...rest, status: 'proposed' }
+            : {
+                ...rest,
+                status: decision === 'accept' ? 'accepted' : 'dismissed',
+                decidedBy: 'sally',
+                decidedAt: '2026-12-26T10:05:00.000Z',
+              };
+        return reply(200, { signal: this.signals[i] });
+      }
+      return err(404, 'XO_NOT_FOUND', 'no such route');
+    }
     if (!(m = path.match(/^\/workspaces\/[^/]+\/source-connections(\/.*)?$/))) return this.inner(input, init);
     this.calls.push({ method, path, ...(method !== 'GET' ? { body } : {}) });
     if (this.absent) return err(404, 'XO_NOT_FOUND', `no route ${method} ${path}`);
@@ -275,6 +388,31 @@ export class FakeSources {
               extension: '.eml',
               sizeBytes: 900,
               modifiedAt: '2026-11-03T09:00:00.000Z',
+            },
+          ],
+          lastSync: this.report({ added: 1 }),
+          freshness: { state: 'current', asOf: '2026-11-17T09:00:05Z' },
+        });
+        return reply(201, { connection: this.detail(c) });
+      }
+      if (kind === 'calendar') {
+        const cal = body['calendar'] as Json;
+        const address = String(cal['address']).toLowerCase();
+        const c = this.create('calendar', address, {
+          calendar: {
+            protocol: cal['protocol'],
+            credentialId: cal['credentialId'],
+            address,
+            calendars: cal['calendars'],
+            since: `${String(cal['since'])}T00:00:00.000Z`,
+          },
+          items: [
+            {
+              key: 'cal/primary/renewals1',
+              name: '2026-11-02 Renewal pipeline review.ics',
+              extension: '.ics',
+              sizeBytes: 640,
+              modifiedAt: '2026-11-01T00:00:00.000Z',
             },
           ],
           lastSync: this.report({ added: 1 }),

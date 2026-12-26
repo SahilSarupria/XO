@@ -90,6 +90,8 @@ const EVENT_WORDS: Readonly<Record<string, string>> = {
   'ledger.pilot_recorded': 'Recorded a pilot measure',
   'ledger.pilot_report_recorded': 'Recorded a pilot report',
   'ledger.recorded': 'Recorded a document',
+  'work_signals.decided': 'Confirmed or dismissed something XO noticed in mail or a calendar',
+  'work_signals.scanned': 'Read mail and calendars for recurring work',
   'ledger.replies_linked': 'Linked replies to follow-ups',
   'ledger.sending_changed': 'Changed how a desk sends',
   'ledger.suggestion_decided': 'Decided a suggested match',
