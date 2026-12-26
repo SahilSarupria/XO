@@ -396,7 +396,8 @@ export function treeWords(t: Learned, facts: readonly InterviewFact[], depth = 0
   ];
 }
 
-const exprOf = (s: Split): string =>
+/** A learned check as a decision's condition. */
+export const exprOf = (s: Extract<Learned, { leaf: false }>['split']): string =>
   s.kind === 'boolean'
     ? `${s.fact} == true`
     : s.kind === 'choice'

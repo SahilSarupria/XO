@@ -6,7 +6,7 @@ Every path is under `/v1` and takes an API key as a bearer token (`Authorization
 `{ "error": { "code", "message" } }` with its HTTP status. The machine-readable document is `GET /openapi.json`; the clients in
 `sdks/` have one method per operation, named as in the tables (TypeScript, then Python).
 
-645 operations in 113 areas.
+648 operations in 113 areas.
 
 ## agent
 
@@ -1210,6 +1210,9 @@ Every path is under `/v1` and takes an API key as a bearer token (`Authorization
 | Operation | What it does | TypeScript / Python |
 | --- | --- | --- |
 | `GET /workspaces/{workspaceId}/xo-quality` | How each installed XO does in production: 30-day agreement, override and abstention rates, and drops (X11; read) | `listWorkspacesXoQuality` / `list_workspaces_xo_quality` |
+| `GET /workspaces/{workspaceId}/xo-quality/{name}/corrections` | The corrections people made to an installed XO’s decisions here: the facts, what it said, what it should have said (X8; read) | `listWorkspacesXoQualityCorrections` / `list_workspaces_xo_quality_corrections` |
+| `GET /workspaces/{workspaceId}/xo-quality/{name}/next-version` | The next version of an installed XO, proposed from the corrections: each change in words, and its tests and the corrections scored before and after (X8; read) | `listWorkspacesXoQualityNextVersion` / `list_workspaces_xo_quality_next_version` |
+| `POST /workspaces/{workspaceId}/xo-quality/{name}/next-version/draft` | The proposed next version as a draft (X1): the proposed decision, the XO’s own tests and the corrections as examples (X8; author) | `postWorkspacesXoQualityNextVersionDraft` / `post_workspaces_xo_quality_next_version_draft` |
 
 ## xos
 

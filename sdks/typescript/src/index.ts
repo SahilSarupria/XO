@@ -3271,6 +3271,21 @@ export class XoClient {
     return this.request<T>('GET', `/workspaces/${encodeURIComponent(workspaceId)}/xo-quality`, query);
   }
 
+  /** GET /workspaces/{workspaceId}/xo-quality/{name}/corrections — The corrections people made to an installed XO’s decisions here: the facts, what it said, what it should have said (X8; read) */
+  listWorkspacesXoQualityCorrections<T = unknown>(workspaceId: string, name: string, query?: Query): Promise<T> {
+    return this.request<T>('GET', `/workspaces/${encodeURIComponent(workspaceId)}/xo-quality/${encodeURIComponent(name)}/corrections`, query);
+  }
+
+  /** GET /workspaces/{workspaceId}/xo-quality/{name}/next-version — The next version of an installed XO, proposed from the corrections: each change in words, and its tests and the corrections scored before and after (X8; read) */
+  listWorkspacesXoQualityNextVersion<T = unknown>(workspaceId: string, name: string, query?: Query): Promise<T> {
+    return this.request<T>('GET', `/workspaces/${encodeURIComponent(workspaceId)}/xo-quality/${encodeURIComponent(name)}/next-version`, query);
+  }
+
+  /** POST /workspaces/{workspaceId}/xo-quality/{name}/next-version/draft — The proposed next version as a draft (X1): the proposed decision, the XO’s own tests and the corrections as examples (X8; author) */
+  postWorkspacesXoQualityNextVersionDraft<T = unknown>(workspaceId: string, name: string, query?: Query, body?: unknown): Promise<T> {
+    return this.request<T>('POST', `/workspaces/${encodeURIComponent(workspaceId)}/xo-quality/${encodeURIComponent(name)}/next-version/draft`, query, body);
+  }
+
   /** GET /workspaces/{workspaceId}/xos — Installed XOs that decide or judge something here, and the workflows using each with the version they were approved with (ADR 0094; read role) */
   listWorkspacesXos<T = unknown>(workspaceId: string, query?: Query): Promise<T> {
     return this.request<T>('GET', `/workspaces/${encodeURIComponent(workspaceId)}/xos`, query);

@@ -189,6 +189,49 @@ async function loadInstalled(
   return loaded;
 }
 
+/** X8: what an installed version holds, for writing its next version: its metadata and each component's JSON. */
+export interface InstalledContent {
+  readonly name: string;
+  readonly version: string;
+  readonly creatorDid: string;
+  readonly metadata: {
+    readonly domain?: string;
+    readonly description?: string;
+    readonly scope?: readonly string[];
+    readonly limitations?: readonly string[];
+  };
+  readonly knowledge?: unknown;
+  readonly trees?: unknown;
+  readonly safety?: unknown;
+  readonly benchmark?: unknown;
+}
+
+export async function installedContent(c: Ctx, name: string, version: string): Promise<InstalledContent | undefined> {
+  const installer = installerOf(c);
+  const v = await installer.loadVerified(name, version);
+  if (!v.ok) return undefined;
+  const m = v.value.manifest;
+  const has = (k: ComponentKind) => m.components[k] !== undefined;
+  const get = async (k: ComponentKind) => (has(k) ? await component(installer, name, version, k) : undefined);
+  const md = await installer.getMetadata(name, version);
+  const meta = md.ok ? md.value : undefined;
+  return {
+    name,
+    version,
+    creatorDid: m.creatorDid,
+    metadata: {
+      ...(meta?.domain !== undefined ? { domain: meta.domain } : {}),
+      ...(meta?.description !== undefined ? { description: meta.description } : {}),
+      ...(meta?.scope !== undefined ? { scope: [...meta.scope] } : {}),
+      ...(meta?.limitations !== undefined ? { limitations: [...meta.limitations] } : {}),
+    },
+    knowledge: await get('knowledge_graph'),
+    trees: await get('decision_trees'),
+    safety: await get('safety_rules'),
+    benchmark: await get('benchmark_suite'),
+  };
+}
+
 /** X10: a package not installed yet (a candidate upgrade), from its bundle, as it would decide once installed. */
 export function bundlePackage(bundle: {
   readonly manifest: { readonly name: string; readonly version: string; readonly capabilities?: readonly CapabilityDeclaration[] };
@@ -304,7 +347,7 @@ function becauseOf(
   });
 }
 
-const cell = (v: unknown): string =>
+export const cell = (v: unknown): string =>
   v === undefined || v === null ? '' : typeof v === 'boolean' ? (v ? 'yes' : 'no') : typeof v === 'object' ? JSON.stringify(v) : String(v);
 
 /**

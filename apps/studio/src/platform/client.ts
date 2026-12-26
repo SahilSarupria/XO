@@ -1,3 +1,12 @@
+import {
+  parseNextVersionDraft,
+  parseNextVersions,
+  parseOverride,
+  parseRunDecisions,
+  type CorrectionMade,
+  type NextVersionView,
+  type RunDecisionsView,
+} from './wire-corrections';
 import { parsePilot, parsePilotReport, type PilotReportView, type PilotView } from './wire-pilot';
 import { parseStarterAdded, parseStarters, type StarterList } from './wire-starters';
 import { parseDailyBrief, type DailyBriefView } from './wire-brief';
@@ -2248,6 +2257,48 @@ export class XoClient {
       `/workspaces/${enc(ws)}/constructed-workflows/${enc(workflowId)}/sending`,
       () => undefined,
       this.json({ state, ...(credentialId !== undefined ? { credentialId } : {}) }),
+    );
+  }
+  /** X8: what each XO decided on each row of a run, and the answers a correction may give instead. */
+  runDecisions(
+    ws: string,
+    workflowId: string,
+    runId: string,
+    page: { from?: number; limit?: number } = {},
+  ): Promise<Result<RunDecisionsView>> {
+    const q = new URLSearchParams({ from: String(page.from ?? 0), limit: String(page.limit ?? 50) });
+    return this.call(
+      'GET',
+      `/workspaces/${enc(ws)}/constructed-workflows/${enc(workflowId)}/runs/${enc(runId)}/explain?${q.toString()}`,
+      parseRunDecisions,
+    );
+  }
+  /** X11/X8: override what an XO decided on a row; with an outcome, the correction its next version is proposed from. */
+  overrideDecision(
+    ws: string,
+    workflowId: string,
+    runId: string,
+    row: number,
+    correction: { outcome?: string; note?: string; use?: string } = {},
+  ): Promise<Result<{ overridden: number; correction?: CorrectionMade }>> {
+    return this.call(
+      'POST',
+      `/workspaces/${enc(ws)}/constructed-workflows/${enc(workflowId)}/runs/${enc(runId)}/rows/${row}/override`,
+      parseOverride,
+      this.json(correction),
+    );
+  }
+  /** X8: the next version of an installed XO, proposed from the corrections of the last `days`. */
+  nextXoVersion(ws: string, name: string, days = 30): Promise<Result<{ version: string; days: number; proposals: NextVersionView[] }>> {
+    return this.call('GET', `/workspaces/${enc(ws)}/xo-quality/${enc(name)}/next-version?days=${days}`, parseNextVersions);
+  }
+  /** X8: the proposal as a draft of the next version (nothing installed changes). */
+  draftNextXoVersion(ws: string, name: string, days = 30): Promise<Result<{ draftId: string; name: string; version: string }>> {
+    return this.call(
+      'POST',
+      `/workspaces/${enc(ws)}/xo-quality/${enc(name)}/next-version/draft`,
+      parseNextVersionDraft,
+      this.json({ days }),
     );
   }
   constructedDecisions(ws: string, workflowId: string): Promise<Result<DecisionView[]>> {

@@ -107,7 +107,11 @@ export function SettingsScreen(props: { workspace: Workspace; initialTab?: Tab; 
             <Destinations workspaceId={props.workspace.workspaceId} canManage={can(props.workspace.role, 'manage')} />
           ) : null}
           {tab === 'What XO can do' ? (
-            <Capabilities workspaceId={props.workspace.workspaceId} canManage={can(props.workspace.role, 'manage')} />
+            <Capabilities
+              workspaceId={props.workspace.workspaceId}
+              canManage={can(props.workspace.role, 'manage')}
+              role={props.workspace.role}
+            />
           ) : null}
           {tab === 'Your systems' ? (
             <YourSystems workspaceId={props.workspace.workspaceId} canManage={can(props.workspace.role, 'manage')} />

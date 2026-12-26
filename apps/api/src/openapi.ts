@@ -1914,6 +1914,8 @@ export const openApiDocument = {
     '/workspaces/{workspaceId}/constructed-workflows/{workflowId}/runs/{runId}/rows/{row}/override': {
       post: {
         summary: 'A person overrides what an XO decided on one row of a run; its quality counts the override (X11; review)',
+        description:
+          'Body (optional) `{ outcome?, note?, use? }` (X8): what the decision should have answered (one of the answers `explain` lists for its step), why, and which step when more than one decided the row. With an outcome, the facts the XO decided on, what it said and what it should have said are kept as a correction, which the XO’s next version is proposed from (`/xo-quality/{name}/next-version`). Only a decision the XO made can be corrected: a row its safety rules or the organisation’s rules withheld answers 412.',
         'x-xo-permission': 'review',
         parameters: [
           { name: 'workspaceId', in: 'path', required: true, schema: { type: 'string' } },
@@ -1922,9 +1924,11 @@ export const openApiDocument = {
           { name: 'row', in: 'path', required: true, schema: { type: 'integer' } },
         ],
         responses: {
-          '200': { description: '{ overridden, runId, row }' },
-          '400': { description: 'Not a run id or row number' },
+          '200': { description: '{ overridden, runId, row, correction?: { correctionId, xo, was, shouldBe } }' },
+          '400': { description: 'Not a run id or row number, not one of the decision’s answers, or what it already said' },
+          '403': { description: 'The caller may not review decisions' },
           '404': { description: 'No XO decision on that row' },
+          '412': { description: 'The XO did not decide the row, or is no longer installed' },
         },
       },
     },
@@ -1944,7 +1948,7 @@ export const openApiDocument = {
         responses: {
           '200': {
             description:
-              '{ runId, rows: [{ row, label, decisions: [{ step, xo, decided, withheld?, answer, because, facts, rules, policy? }], leftOut?, evidence }], total, next? }',
+              '{ runId, rows: [{ row, label, decisions: [{ step, xo, decided, withheld?, answer, said? (the answer in words, X8), because, facts, rules, policy? }], leftOut?, evidence }], answers: { <step>: [the answers its decision gives] }, total, next? }',
           },
           '400': { description: 'Not a run id, or a row number out of range' },
           '404': { description: 'No such run' },
@@ -2083,6 +2087,72 @@ export const openApiDocument = {
           { name: 'days', in: 'query', required: false, schema: { type: 'integer' } },
         ],
         responses: { '200': { description: '{ days, xos: [{ xo, last, before, dropped }] }' }, '401': { description: 'Not signed in' } },
+      },
+    },
+    '/workspaces/{workspaceId}/xo-quality/{name}/corrections': {
+      get: {
+        summary:
+          'The corrections people made to an installed XO’s decisions here: the facts, what it said, what it should have said (X8; read)',
+        'x-xo-permission': 'read',
+        parameters: [
+          { name: 'workspaceId', in: 'path', required: true, schema: { type: 'string' } },
+          { name: 'name', in: 'path', required: true, schema: { type: 'string' } },
+          { name: 'days', in: 'query', required: false, schema: { type: 'integer' } },
+        ],
+        responses: {
+          '200': {
+            description:
+              '{ name, days, corrections: [{ correctionId, package, version, treeId, workflowId, runId, row, facts, was, shouldBe, note?, by, at }] }',
+          },
+          '400': { description: 'Not an XO name, or days not 1 to 365' },
+          '401': { description: 'Not signed in' },
+          '403': { description: 'The caller may not see how XOs do' },
+        },
+      },
+    },
+    '/workspaces/{workspaceId}/xo-quality/{name}/next-version': {
+      get: {
+        summary:
+          'The next version of an installed XO, proposed from the corrections: each change in words, and its tests and the corrections scored before and after (X8; read)',
+        description:
+          'For each decision of the newest installed version: the corrections of the last `days` (default 30) grouped by the end of the decision they went against; where at least two agree and no test of the XO’s own says otherwise, the check that tells them apart is proposed there, and the rest of the decision stays as its author wrote it. A change that would break one of the XO’s own tests, or that no check on the facts can make, is listed with why a person must decide. Nothing changes until the proposal becomes a draft, is signed and published, installed, and a workflow is moved to it.',
+        'x-xo-permission': 'read',
+        parameters: [
+          { name: 'workspaceId', in: 'path', required: true, schema: { type: 'string' } },
+          { name: 'name', in: 'path', required: true, schema: { type: 'string' } },
+          { name: 'days', in: 'query', required: false, schema: { type: 'integer' } },
+        ],
+        responses: {
+          '200': {
+            description:
+              '{ name, version, days, proposals: [{ package, fromVersion, toVersion, treeId, proposes, corrections: { total, used, alreadyRight }, changes: [{ at, when, answered, corrections, saidInstead, proposal?: [{ text, depth }], unresolved? }], tests: { before, after }, correctionsRight: { before, after } }] }',
+          },
+          '400': { description: 'Not an XO name, or days not 1 to 365' },
+          '401': { description: 'Not signed in' },
+          '403': { description: 'The caller may not see how XOs do' },
+          '404': { description: 'No such XO installed here' },
+        },
+      },
+    },
+    '/workspaces/{workspaceId}/xo-quality/{name}/next-version/draft': {
+      post: {
+        summary:
+          'The proposed next version as a draft (X1): the proposed decision, the XO’s own tests and the corrections as examples (X8; author)',
+        description:
+          'Body `{ days? }`. The draft is an ordinary XO draft at the next minor version: its author and a reviewer sign it before it is published (nothing installed changes). The new checks rest on a knowledge item that says what the corrections changed. Audited as xo_draft.created with the version it comes from.',
+        'x-xo-permission': 'author',
+        parameters: [
+          { name: 'workspaceId', in: 'path', required: true, schema: { type: 'string' } },
+          { name: 'name', in: 'path', required: true, schema: { type: 'string' } },
+        ],
+        responses: {
+          '201': { description: '{ draftId, name, version, revision, proposal }' },
+          '400': { description: 'Not an XO name, or days not 1 to 365' },
+          '401': { description: 'Not signed in' },
+          '403': { description: 'The caller may not write XOs' },
+          '404': { description: 'No such XO installed here' },
+          '412': { description: 'Nothing to propose yet, more than one decision, or a decision that does not answer with an outcome' },
+        },
       },
     },
     '/workspaces/{workspaceId}/constructed-workflows/{workflowId}/upgrade': {

@@ -2625,6 +2625,18 @@ class XoClient:
         """GET /workspaces/{workspaceId}/xo-quality — How each installed XO does in production: 30-day agreement, override and abstention rates, and drops (X11; read)"""
         return self.request("GET", "/workspaces/%s/xo-quality" % (urllib.parse.quote(workspace_id, safe=""),), query)
 
+    def list_workspaces_xo_quality_corrections(self, workspace_id: str, name: str, query: Optional[Mapping[str, Any]] = None) -> Any:
+        """GET /workspaces/{workspaceId}/xo-quality/{name}/corrections — The corrections people made to an installed XO’s decisions here: the facts, what it said, what it should have said (X8; read)"""
+        return self.request("GET", "/workspaces/%s/xo-quality/%s/corrections" % (urllib.parse.quote(workspace_id, safe=""), urllib.parse.quote(name, safe="")), query)
+
+    def list_workspaces_xo_quality_next_version(self, workspace_id: str, name: str, query: Optional[Mapping[str, Any]] = None) -> Any:
+        """GET /workspaces/{workspaceId}/xo-quality/{name}/next-version — The next version of an installed XO, proposed from the corrections: each change in words, and its tests and the corrections scored before and after (X8; read)"""
+        return self.request("GET", "/workspaces/%s/xo-quality/%s/next-version" % (urllib.parse.quote(workspace_id, safe=""), urllib.parse.quote(name, safe="")), query)
+
+    def post_workspaces_xo_quality_next_version_draft(self, workspace_id: str, name: str, query: Optional[Mapping[str, Any]] = None, body: Any = None) -> Any:
+        """POST /workspaces/{workspaceId}/xo-quality/{name}/next-version/draft — The proposed next version as a draft (X1): the proposed decision, the XO’s own tests and the corrections as examples (X8; author)"""
+        return self.request("POST", "/workspaces/%s/xo-quality/%s/next-version/draft" % (urllib.parse.quote(workspace_id, safe=""), urllib.parse.quote(name, safe="")), query, body)
+
     def list_workspaces_xos(self, workspace_id: str, query: Optional[Mapping[str, Any]] = None) -> Any:
         """GET /workspaces/{workspaceId}/xos — Installed XOs that decide or judge something here, and the workflows using each with the version they were approved with (ADR 0094; read role)"""
         return self.request("GET", "/workspaces/%s/xos" % (urllib.parse.quote(workspace_id, safe=""),), query)

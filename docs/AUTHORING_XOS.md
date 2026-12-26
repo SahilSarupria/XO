@@ -37,6 +37,18 @@ range, without seeing XO's answer; the agreement on those is the measure. Then "
 draft, with every answer as a worked example and a piece of knowledge saying where it came from. The `expert-interview` suite
 measures the same code on simulated experts (docs/EVALUATION.md).
 
+## Its next version, from corrections (X8)
+
+When an installed XO decides a row wrongly, a reviewer opens the run's decisions, chooses **Correct this decision** and picks the
+answer it should have given (one of the decision's own answers), with a reason if they like. The override counts against the XO's
+quality, and the correction is kept with the facts the XO decided on.
+
+Under **Settings → Capabilities → Expertise installed here**, each XO shows **Corrections and its next version**: where corrections
+agree, the check XO proposes at that end of the decision, in words, and the XO's own tests and the corrections scored before and
+after. **Open as a draft** makes the next minor version a draft here, with the proposed decision and the corrections as examples; the
+new checks rest on a knowledge item that says what the corrections changed. Nothing ships until the draft is signed by its author
+and a reviewer, published, installed, and a workflow is moved to it (X10).
+
 ## Signing
 
 The server never holds a signer's private key. In Sign and publish, Studio makes an Ed25519 key with the browser's own Web

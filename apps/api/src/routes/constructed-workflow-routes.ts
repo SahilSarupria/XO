@@ -2,9 +2,11 @@ import { PassThrough } from 'node:stream';
 import { scrubResponseBody } from '../protection/quote-scrub.js';
 import { repinned, upgradeReports, type WorkflowUpgrade } from '../capabilities/upgrade.js';
 import { readCapabilityRun, readExplanations } from '../capabilities/operations.js';
-import { installedPackages } from '../capabilities/packages.js';
+import { installedContent, installedPackages } from '../capabilities/packages.js';
 import { listPolicies } from '../organisation/policies.js';
 import { agreeWithRun, overrideRow, xoQuality } from '../learning/xo-quality.js';
+import { recordCorrection, type XoCorrection } from '../learning/xo-corrections.js';
+import { answerOfColumns, answersOf } from '../authoring/next-version.js';
 import { decisionLedger } from '../learning/decisions.js';
 import { roleOf } from '../workspace/workspace.js';
 import { openWorkspaceAuditLog } from '../audit/workspace-audit-log.js';
@@ -54,6 +56,7 @@ import { createHash, randomBytes } from 'node:crypto';
 import { appendFile, mkdir, readFile, rename, rm, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { ErrorCode, NotFoundError, XoError } from '@xo/errors';
+import { parseTrees, type DecisionTree } from '@xo/capability-layer';
 import { caseViews, draftChaser, ledgerState } from '@xo/ledger';
 import { LocalFsBlobStore } from '@xo/storage';
 import {
@@ -119,7 +122,7 @@ import {
   type RowChanges,
 } from '@xo/understanding';
 import { guessListNames, learnFromApprovedPlan, workspaceOrganisation } from '../organisation/organisation.js';
-import type { CapabilityUse } from '@xo/capability-registry';
+import { headerOf, type CapabilityUse } from '@xo/capability-registry';
 import { workspaceCapabilities } from '../capabilities/means.js';
 import { capabilityPlanFor, rowShapeOf } from '../capabilities/plan.js';
 import { proposeNeeds } from '../capabilities/propose.js';
@@ -1705,15 +1708,94 @@ export function registerConstructedWorkflowRoutes(
     const runId = req.params['runId'] ?? '';
     const row = Number(req.params['row']);
     if (!/^run_[0-9a-f]{8,64}$/.test(runId) || !Number.isInteger(row) || row < 0 || row > 100_000) bad('a run id and a row number');
-    const n = await overrideRow(w, dataConfig, runId, row, new Date().toISOString());
-    if (n === 0) throw new NotFoundError(`no XO decision on row ${row} of run ${runId}`);
+    // X8: optionally, what the outcome should have been (and why), kept as a correction a next version is proposed from
+    const b = await optionalBody(req);
+    const outcome = b['outcome'];
+    const note = b['note'];
+    const step = b['use'];
+    if (outcome !== undefined && (typeof outcome !== 'string' || outcome.trim() === '' || outcome.length > 200))
+      bad('"outcome" is what the XO should have decided (at most 200 characters)');
+    if (note !== undefined && (typeof note !== 'string' || note.length > 1000)) bad('"note" says why, in at most 1,000 characters');
+    if (step !== undefined && typeof step !== 'string') bad('"use" names the step of the workflow that decided');
+    const at = new Date().toISOString();
+    let correction: XoCorrection | undefined;
+    if (typeof outcome === 'string') {
+      const c = planContext(w, callerIdentityId(req));
+      const lines = (await readExplanations(c, wf.workflowId, runId, { from: row, limit: 1 })).filter(
+        (l) => step === undefined || l.use === step,
+      );
+      if (lines.length === 0) throw new NotFoundError(`no XO decision on row ${row} of run ${runId}`);
+      if (lines.length > 1)
+        bad(`row ${row} was decided by ${lines.length} steps (${lines.map((l) => l.use).join(', ')}): "use" names the one corrected`);
+      const line = lines[0]!;
+      const use = (wf.trace.capabilities?.uses ?? []).find((u) => u.id === line.use);
+      const ref = use?.means.package;
+      const at_ = line.xo.lastIndexOf('@');
+      const [name, version] = [line.xo.slice(0, at_), line.xo.slice(at_ + 1)];
+      const content = ref !== undefined ? await installedContent({ workspace: w, dataConfig }, name, version) : undefined;
+      const tree = (parseTrees(content?.trees) ?? []).find((t) => t.id === ref?.tree);
+      if (ref === undefined || tree === undefined)
+        throw new XoError(ErrorCode.PRECONDITION_FAILED, `${line.xo} is no longer installed here: its decision cannot be corrected`);
+      // only the XO's own decision is corrected: a row its safety rules or the organisation's rules withheld, or that it could not
+      // decide, is not a correction of its expertise (those rules are changed where they are written)
+      if (!line.decided)
+        throw new XoError(
+          ErrorCode.PRECONDITION_FAILED,
+          `the XO did not decide row ${row} (${line.withheld ?? 'withheld'}): only a decision it made can be corrected`,
+        );
+      const outcomes = answersOf(tree);
+      const shouldBe = outcome.trim();
+      if (!outcomes.includes(shouldBe))
+        bad(`“${shouldBe}” is not an answer this decision gives: one of ${outcomes.map((o) => `“${o}”`).join(', ')}`);
+      const was = answerOfColumns(tree, line.answer);
+      if (was === shouldBe) bad(`the XO decided “${was}” on this row: there is nothing to correct`);
+      const byHeader = new Map(tree.inputs.map((i) => [headerOf(i.name), i.name]));
+      const facts = Object.fromEntries(
+        Object.entries(line.facts).flatMap(([h, v]) => (byHeader.has(h) && v !== '' ? [[byHeader.get(h)!, v]] : [])),
+      );
+      correction = await recordCorrection(w, dataConfig, {
+        package: name,
+        version,
+        treeId: tree.id,
+        workflowId: wf.workflowId,
+        runId,
+        row,
+        facts,
+        was,
+        shouldBe,
+        ...(typeof note === 'string' && note.trim() !== '' ? { note: note.trim() } : {}),
+        by: callerIdentityId(req),
+        at,
+      });
+    }
+    const n = await overrideRow(w, dataConfig, runId, row, at);
+    if (n === 0 && correction === undefined) throw new NotFoundError(`no XO decision on row ${row} of run ${runId}`);
     await recordAudit(req, w, dataConfig, {
       event: 'xo.decision_overridden',
       result: 'succeeded',
       target: { kind: 'constructed-workflow', id: wf.workflowId },
-      detail: { runId, row, decisions: n },
+      detail: {
+        runId,
+        row,
+        decisions: n,
+        ...(correction !== undefined ? { correction: correction.correctionId, xo: `${correction.package}@${correction.version}` } : {}),
+      },
     });
-    return json(200, { overridden: n, runId, row });
+    return json(200, {
+      overridden: n,
+      runId,
+      row,
+      ...(correction !== undefined
+        ? {
+            correction: {
+              correctionId: correction.correctionId,
+              xo: `${correction.package}@${correction.version}`,
+              was: correction.was,
+              shouldBe: correction.shouldBe,
+            },
+          }
+        : {}),
+    });
   });
 
   // X10: what moving this workflow to the newest installed version of each XO it decides with changes, and the move itself
@@ -1846,7 +1928,28 @@ export function registerConstructedWorkflowRoutes(
       }
       return r;
     };
-    for (const e of lines) (item(e.row)['decisions'] as unknown[]).push(e);
+    // X8: for each step that decided, the answers its decision gives (what a correction may say instead), and each row's in words
+    const treesBy = new Map<string, DecisionTree | undefined>();
+    const treeFor = async (e: (typeof lines)[number]): Promise<DecisionTree | undefined> => {
+      const key = `${e.use} ${e.xo}`;
+      if (!treesBy.has(key)) {
+        const ref = (wf.trace.capabilities?.uses ?? []).find((u) => u.id === e.use)?.means.package;
+        const at_ = e.xo.lastIndexOf('@');
+        const content =
+          ref !== undefined ? await installedContent({ workspace: w, dataConfig }, e.xo.slice(0, at_), e.xo.slice(at_ + 1)) : undefined;
+        treesBy.set(
+          key,
+          (parseTrees(content?.trees) ?? []).find((t) => t.id === ref?.tree),
+        );
+      }
+      return treesBy.get(key);
+    };
+    const answers: Record<string, string[]> = {};
+    for (const e of lines) {
+      const t = await treeFor(e);
+      if (t !== undefined) answers[e.use] ??= answersOf(t);
+      (item(e.row)['decisions'] as unknown[]).push(t !== undefined && e.decided ? { ...e, said: answerOfColumns(t, e.answer) } : e);
+    }
     // rows left out of a change, each with its reason
     const left = (run.left ?? []).filter((l) => {
       const k = batch.batch.items.findIndex((i) => i.label === l.label);
@@ -1860,6 +1963,7 @@ export function registerConstructedWorkflowRoutes(
     return json(200, {
       runId,
       rows: [...rows.values()].sort((a, b) => (a['row'] as number) - (b['row'] as number)),
+      answers,
       total: batch.batch.items.length,
       ...(row === null && from + limit < batch.batch.items.length ? { next: from + limit } : {}),
     });

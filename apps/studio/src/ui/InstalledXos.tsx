@@ -9,8 +9,10 @@ import type { ApiProblem } from '../platform/client';
 import type { DecisionTryView, InstalledXoView } from '../platform/wire-applications';
 import { Badge, Button, ProblemNotice, Skeleton, loadedValue, useLoad } from './primitives';
 import { useSession } from './session';
+import { NextXoVersion } from './NextXoVersion';
+import type { WorkspaceRole } from '../platform/wire';
 
-export function InstalledXos(props: { workspaceId: string }) {
+export function InstalledXos(props: { workspaceId: string; role?: WorkspaceRole | undefined }) {
   const { client } = useSession();
   const ws = props.workspaceId;
   const list = useLoad(() => client.installedXos(ws), [client, ws]);
@@ -35,7 +37,7 @@ export function InstalledXos(props: { workspaceId: string }) {
           <ul className="stack" aria-label="Installed XOs">
             {xos.map((x) => (
               <li key={x.name}>
-                <InstalledXo x={x} />
+                <InstalledXo x={x} workspaceId={ws} role={props.role} />
               </li>
             ))}
           </ul>
@@ -46,7 +48,7 @@ export function InstalledXos(props: { workspaceId: string }) {
   );
 }
 
-function InstalledXo(props: { x: InstalledXoView }) {
+function InstalledXo(props: { x: InstalledXoView; workspaceId: string; role?: WorkspaceRole | undefined }) {
   const x = props.x;
   const stale = x.workflows.filter((w) => !w.current);
   return (
@@ -83,6 +85,12 @@ function InstalledXo(props: { x: InstalledXoView }) {
             ? `. ${stale.map((w) => `“${w.name}” was approved with ${w.approvedWith} and stops before this step until it is designed again`).join('; ')}.`
             : '.'}
         </p>
+      ) : null}
+      {x.decisions.length > 0 ? (
+        <details className="cmp-more">
+          <summary>Corrections and its next version</summary>
+          <NextXoVersion workspaceId={props.workspaceId} name={x.name} role={props.role} />
+        </details>
       ) : null}
     </div>
   );

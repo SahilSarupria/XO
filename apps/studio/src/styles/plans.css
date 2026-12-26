@@ -315,3 +315,30 @@
 .plan-diff-rows {
   color: var(--text-2);
 }
+
+/* X8 — what the XOs decided on each row, and a person's correction */
+.rd-rows {
+  list-style: none;
+  margin: var(--s-2) 0 0;
+  padding: 0;
+  display: grid;
+  gap: var(--s-2);
+}
+.rd-row {
+  padding: var(--s-2) var(--s-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  display: grid;
+  gap: var(--s-1);
+  min-width: 0;
+}
+.rd-decision p {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.rd-correct {
+  display: grid;
+  gap: var(--s-2);
+  margin-top: var(--s-2);
+  max-width: 32rem;
+}
