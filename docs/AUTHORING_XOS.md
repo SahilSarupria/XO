@@ -23,6 +23,20 @@ be signed or published it must have no problem left: at least one piece of knowl
 reaches every step and gives an `outcome` at every end, safety rules that read only what the decision takes or answers, and at least
 three examples, every one giving its expected outcome, with every outcome shown by one.
 
+## The expert interview (K11)
+
+The decision can also be built by interview, in the editor's Interview tab. XO asks two questions (what the decision answers and its
+possible answers; what the expert looks at, and for an amount or a count the values that make a difference), then one case at a
+time: "what would you decide here?". Each case is the one least like any asked so far, so every combination is reached; among those,
+the one where the decision so far rests on the fewest answers. An answer that goes against at least three agreeing answers about
+cases like it is asked once more, so a slip is caught and a real exception kept.
+
+From the answers XO builds the simplest decision tree that agrees with every one (at each step the check that tells the outcomes
+apart best) and says it in words. To know whether to trust it, the expert answers 50 fresh cases, each fact drawn over its whole
+range, without seeing XO's answer; the agreement on those is the measure. Then "Use this decision in the XO" puts the tree into the
+draft, with every answer as a worked example and a piece of knowledge saying where it came from. The `expert-interview` suite
+measures the same code on simulated experts (docs/EVALUATION.md).
+
 ## Signing
 
 The server never holds a signer's private key. In Sign and publish, Studio makes an Ed25519 key with the browser's own Web

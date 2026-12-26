@@ -86,6 +86,9 @@ export const AUDIT_EVENTS = [
   'xo_draft.saved',
   'xo_draft.deleted',
   'xo_draft.signed',
+  // K11: an expert interview started (counts only), and its decision put into the draft
+  'xo_interview.started',
+  'xo_interview.applied',
   'work_signals.scanned',
   'work_signals.decided',
   // Phase 2.1 (ADR 0075): candidates composed for a goal, one approved and installed, an extension run (ids and counts only).

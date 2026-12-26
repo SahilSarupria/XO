@@ -12,6 +12,13 @@
  *   GET    /workspaces/:ws/xo-drafts/:id/signing              what to sign, and who has signed (read)
  *   POST   /workspaces/:ws/xo-drafts/:id/signatures           sign as its author or as a reviewer (author for the author; review for a reviewer)
  *   POST   /workspaces/:ws/xo-drafts/:id/publish              publish to the workspace registry (publish)
+ *
+ * K11 — the expert interview that builds a draft's decision:
+ *   GET    /workspaces/:ws/xo-drafts/:id/interview            where it stands: the question waiting, the decision so far in words (read)
+ *   PUT    /workspaces/:ws/xo-drafts/:id/interview            what the decision answers and what the expert looks at (author)
+ *   POST   /workspaces/:ws/xo-drafts/:id/interview/answers    the expert's answer to the case in front of them (author)
+ *   POST   /workspaces/:ws/xo-drafts/:id/interview/check      fresh cases to check the decision on, XO's answer kept back (author)
+ *   POST   /workspaces/:ws/xo-drafts/:id/interview/apply      the decision, and the answers as examples, into the draft (author)
  */
 import { RegistryClient } from '@xo/registry';
 import { Ed25519Signer } from '@xo/crypto';
@@ -50,6 +57,17 @@ import {
   type DraftSignature,
   type XoDraft,
 } from '../authoring/drafts.js';
+import {
+  InterviewStore,
+  answer as answerCase,
+  asDecisionTree,
+  learnedFrom,
+  parseSetup,
+  startCheck,
+  viewOf,
+  withNextQuestion,
+  type InterviewState,
+} from '../authoring/interview.js';
 
 const bad = (m: string): never => {
   throw new XoError(ErrorCode.INVALID_ARGUMENT, m);
@@ -335,6 +353,143 @@ export function registerXoDraftRoutes(router: Router, workspaceStore: WorkspaceS
       detail: { role, signer: me, packageId: s.packageId },
     });
     return json(200, detail(saved));
+  });
+
+  // ---- K11: the expert interview
+  const interviewsOf = (w: WorkspaceRecord) => new InterviewStore(join(dataConfig.dataRootDir, w.workspaceId));
+
+  router.get(`${base}/:draftId/interview`, async (req: ApiRequest) => {
+    const w = await requireOwnedWorkspace(req, workspaceStore);
+    await requirePermission(req, w, 'read', dataConfig, { action: 'see an expert interview' });
+    const id = req.params['draftId'] ?? '';
+    await storeOf(w).get(id);
+    const s = await interviewsOf(w).get(id);
+    return json(200, s === undefined ? { started: false } : { started: true, ...viewOf(s) });
+  });
+
+  router.put(`${base}/:draftId/interview`, async (req: ApiRequest) => {
+    const w = await requireOwnedWorkspace(req, workspaceStore);
+    await requirePermission(req, w, 'author', dataConfig, { action: 'run an expert interview' });
+    const id = req.params['draftId'] ?? '';
+    await storeOf(w).get(id);
+    const body = await req.json<Record<string, unknown>>();
+    if (!body.ok) throw body.error;
+    const b = body.value ?? {};
+    const setup = parseSetup(b);
+    const restart = b['restart'] === true;
+    const expected = b['expectedRevision'];
+    if (expected !== undefined && !Number.isInteger(expected)) bad('"expectedRevision" is the revision you opened');
+    const now = new Date().toISOString();
+    const s = await interviewsOf(w).change(id, expected as number | undefined, (cur) => {
+      const same = cur !== undefined && JSON.stringify([cur.outcomes, cur.facts]) === JSON.stringify([setup.outcomes, setup.facts]);
+      const answered = (cur?.cases ?? []).some((c) => c.answer !== undefined);
+      if (cur !== undefined && !same && answered && !restart)
+        throw new XoError(
+          ErrorCode.PRECONDITION_FAILED,
+          'the expert has answered cases about the facts as they were: start again (restart) to change what they look at',
+        );
+      const base: Omit<InterviewState, 'revision'> =
+        cur === undefined || (!same && restart) || (!same && !answered)
+          ? { draftId: id, startedAt: now, startedBy: callerIdentityId(req), ...setup, cases: [], answeringSeconds: 0 }
+          : { ...cur, question: setup.question };
+      return withNextQuestion(base as InterviewState);
+    });
+    if (s.revision === 1 || restart)
+      await recordAudit(req, w, dataConfig, {
+        event: 'xo_interview.started',
+        result: 'succeeded',
+        target: { kind: 'xo_draft', id },
+        detail: { outcomes: s.outcomes.length, facts: s.facts.length },
+      });
+    return json(200, { started: true, ...viewOf(s) });
+  });
+
+  router.post(`${base}/:draftId/interview/answers`, async (req: ApiRequest) => {
+    const w = await requireOwnedWorkspace(req, workspaceStore);
+    await requirePermission(req, w, 'author', dataConfig, { action: 'answer an expert interview' });
+    const id = req.params['draftId'] ?? '';
+    const body = await req.json<Record<string, unknown>>();
+    if (!body.ok) throw body.error;
+    const b = body.value ?? {};
+    if (typeof b['caseId'] !== 'string' || typeof b['answer'] !== 'string') bad('give { caseId, answer }: an outcome, or skip');
+    const now = new Date();
+    const s = await interviewsOf(w).change(id, undefined, (cur) => {
+      if (cur === undefined) throw new XoError(ErrorCode.PRECONDITION_FAILED, 'start the interview first');
+      const last = [...cur.cases].reverse().find((c) => c.answeredAt !== undefined)?.answeredAt ?? cur.startedAt;
+      return withNextQuestion(answerCase(cur, b['caseId'] as string, b['answer'] as string, now, last));
+    });
+    return json(200, { started: true, ...viewOf(s) });
+  });
+
+  router.post(`${base}/:draftId/interview/check`, async (req: ApiRequest) => {
+    const w = await requireOwnedWorkspace(req, workspaceStore);
+    await requirePermission(req, w, 'author', dataConfig, { action: 'check an interview’s decision' });
+    const id = req.params['draftId'] ?? '';
+    const body = await req.json<Record<string, unknown>>();
+    if (!body.ok) throw body.error;
+    const count = (body.value ?? {})['count'] ?? 50;
+    if (!Number.isInteger(count)) bad('"count" is how many fresh cases to check on');
+    const s = await interviewsOf(w).change(id, undefined, (cur) => {
+      if (cur === undefined) throw new XoError(ErrorCode.PRECONDITION_FAILED, 'start the interview first');
+      return startCheck(cur, count as number);
+    });
+    return json(200, { started: true, ...viewOf(s) });
+  });
+
+  router.post(`${base}/:draftId/interview/apply`, async (req: ApiRequest) => {
+    const w = await requireOwnedWorkspace(req, workspaceStore);
+    await requirePermission(req, w, 'author', dataConfig, { action: 'use an interview’s decision' });
+    const id = req.params['draftId'] ?? '';
+    const body = await req.json<Record<string, unknown>>();
+    if (!body.ok) throw body.error;
+    const expected = (body.value ?? {})['expectedRevision'];
+    if (!Number.isInteger(expected)) bad('"expectedRevision" is the draft revision you opened');
+    const s = await interviewsOf(w).get(id);
+    const learned = s === undefined ? undefined : learnedFrom(s);
+    if (s === undefined || learned === undefined)
+      throw new XoError(ErrorCode.PRECONDITION_FAILED, 'answer some cases first: there is no decision yet');
+    const view = viewOf(s);
+    const by = callerIdentityId(req);
+    const at = new Date().toISOString();
+    const d = await storeOf(w).change(id, expected as number, (cur) => {
+      const tree = asDecisionTree(s, learned, cur.tree.id);
+      const examples = s.cases
+        .filter((c) => c.answer !== undefined && c.answer !== 'skip')
+        .slice(0, 500)
+        .map((c) => ({
+          id: `I${c.caseId}`.replace(/[^A-Za-z0-9_-]/g, '_'),
+          input: c.facts,
+          expected: c.answer!,
+          explanation: `the expert’s answer in the interview (${c.phase === 'check' ? 'a check case' : 'a learning case'})`,
+        }));
+      const agreement = view.check?.agreement;
+      const note = {
+        id: 'INTERVIEW',
+        label: 'The expert interview',
+        text: `${s.question} Built from ${view.progress.answered} answers given in an interview${agreement !== null && agreement !== undefined ? `; on ${view.check!.answered} fresh cases it agreed with the expert on ${view.check!.agreed}` : ''}.`,
+        source: `an interview in XO Studio, ${s.startedAt.slice(0, 10)}`,
+      };
+      return {
+        ...cur,
+        tree,
+        knowledge: [...cur.knowledge.filter((k) => k.id !== 'INTERVIEW'), note],
+        examples: [...cur.examples.filter((x) => !/^I[qc]\d+$/.test(x.id)), ...examples],
+        updatedAt: at,
+        updatedBy: by,
+        signatures: [],
+      };
+    });
+    await recordAudit(req, w, dataConfig, {
+      event: 'xo_interview.applied',
+      result: 'succeeded',
+      target: { kind: 'xo_draft', id, label: d.identity.name },
+      detail: {
+        answers: view.progress.answered,
+        checks: view.tree?.checks ?? 0,
+        ...(view.check !== undefined ? { checkedOn: view.check.answered, agreed: view.check.agreed } : {}),
+      },
+    });
+    return json(200, detail(d));
   });
 
   router.post(`${base}/:draftId/publish`, async (req: ApiRequest) => {

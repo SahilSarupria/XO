@@ -667,6 +667,60 @@ export const studioPaths = {
       },
     },
   },
+  '/workspaces/{workspaceId}/xo-drafts/{draftId}/interview': {
+    get: {
+      summary: 'Where an expert interview stands: the case waiting, the decision so far in words, and its check on fresh cases (K11)',
+      description:
+        'Answers `{ started: false }` before it starts, otherwise `{ started, state: { draftId, revision, question, outcomes, facts: [{ name, label, kind: number | boolean | choice, points?, values? }], cases: [{ caseId, facts, phase: learning | check, answer?, predicted? (only once answered), confirms? }], answeringSeconds }, next?: { caseId, facts, words, phase, confirming?: { said, usual } }, progress: { asked, answered, skipped, minutes }, tree?: { words: [{ text, depth }], checks, conflicting }, check?: { asked, answered, agreed, agreement, disagreements } }`. XO’s own answer to a check case is not in the answer until the expert has given theirs.',
+      'x-xo-permission': 'read',
+      parameters: [WS, pathParam('draftId')],
+      responses: { '200': ok('{ started, … }'), ...standard(['404', ok('No such draft')]) },
+    },
+    put: {
+      summary: 'Start an expert interview: what the decision answers, and what the expert looks at (K11)',
+      description:
+        'Body `{ question, outcomes: [2..12], facts: [{ name, label, kind: number | boolean | choice, points? (number: the values that make a difference), values? (choice) }], restart?, expectedRevision? }`. Asks the first case at once. Changing the outcomes or facts after cases are answered needs `restart: true` (412 otherwise). Audited as xo_interview.started.',
+      'x-xo-permission': 'author',
+      parameters: [WS, pathParam('draftId')],
+      responses: { '200': ok('As GET'), '403': R_403, '412': R_412, ...standard(['404', ok('No such draft')]) },
+    },
+  },
+  '/workspaces/{workspaceId}/xo-drafts/{draftId}/interview/answers': {
+    post: {
+      summary: 'The expert’s answer to the case in front of them (K11)',
+      description:
+        'Body `{ caseId, answer }`: one of the outcomes, or `skip`. Then the next case: the one least like any asked so far. A learning answer that goes against at least three agreeing answers about cases like it is asked once more (`next.confirming`); the second answer stands.',
+      'x-xo-permission': 'author',
+      parameters: [WS, pathParam('draftId')],
+      responses: {
+        '200': ok('As GET'),
+        '400': ok('Not one of the outcomes'),
+        '403': R_403,
+        '412': R_412,
+        ...standard(['404', ok('No such draft or question')]),
+      },
+    },
+  },
+  '/workspaces/{workspaceId}/xo-drafts/{draftId}/interview/check': {
+    post: {
+      summary: 'Fresh cases to check the decision on, answered by the expert without seeing XO’s answer (K11)',
+      description:
+        'Body `{ count? }` (1 to 100, default 50). Each fact is drawn over its whole range, never a case asked before. `check.agreement` is the share the decision matched.',
+      'x-xo-permission': 'author',
+      parameters: [WS, pathParam('draftId')],
+      responses: { '200': ok('As GET'), '403': R_403, '412': R_412, ...standard(['404', ok('No such draft')]) },
+    },
+  },
+  '/workspaces/{workspaceId}/xo-drafts/{draftId}/interview/apply': {
+    post: {
+      summary: 'Put the interview’s decision into the draft, with every answer as a worked example (K11)',
+      description:
+        'Body `{ expectedRevision }` (the draft’s). Replaces the draft’s decision with the simplest tree that agrees with the expert’s answers, its facts as the decision’s inputs; adds a piece of knowledge (INTERVIEW) saying where it came from; adds each answer as an example. Drops signatures. Audited as xo_interview.applied.',
+      'x-xo-permission': 'author',
+      parameters: [WS, pathParam('draftId')],
+      responses: { '200': ok('{ draft, check }'), '403': R_403, '412': R_412, ...standard(['404', ok('No such draft')]) },
+    },
+  },
   '/workspaces/{workspaceId}/work-signals': {
     get: {
       summary:

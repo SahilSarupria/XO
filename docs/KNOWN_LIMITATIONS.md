@@ -503,6 +503,12 @@ Each item names the workstream that owns the fix. None is fixed by UW-0 except w
 - [X1] **A key lives in one browser.** A signer's key is made and kept by their browser and cannot be exported; signing from a second device registers a second key, in force only after the rotation delay. A browser that keeps nothing (a private window) makes a key for that visit only.
 - [X1] **Conditions beyond "and" are text.** The builder makes comparisons joined by "and"; an "or", a calculation or a check on two facts at once is written in the expression language.
 
+## The expert interview (K11)
+
+- [K11] **Measured on simulated experts.** About 30 minutes of answers (45 cases) gives a decision matching five simulated experts on 50 of 50 fresh cases, and at least 45 of 50 when they slip on one answer in twenty. The register's gate is an interview with a real expert, checked on 50 fresh cases they answer blind (the interview's own check step).
+- [K11] **It learns only the values the expert names.** For an amount or a count the decision can turn only at the values the expert said make a difference; a boundary between them is not found. A fact the expert did not list cannot be learnt: their answers then look inconsistent, and the decision follows the most common answer.
+- [K11] **Every combination grows fast.** With many facts or values, XO asks about a fixed sample of the combinations (4,000 at most); 30 minutes covers fewer of them.
+
 ## Is it a job for an XO, and XO proposals (ADR 0095)
 
 - [G1] **Classification reads the design.** A goal whose judgment the deterministic planner treats as a plain filter is called a

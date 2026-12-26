@@ -287,7 +287,7 @@ export const HELP_ARTICLES: readonly HelpArticle[] = [
         steps: [
           'In the Library, under Written here, choose Write an XO and give it a name, or choose Make your own version on a ready-made one.',
           'Say what it is for and what it does not do, then the knowledge it rests on.',
-          'In Decision, list the facts it looks at and build its checks: each asks one question, yes goes one way and no the other, until an outcome.',
+          'In Decision, list the facts it looks at and build its checks: each asks one question, yes goes one way and no the other, until an outcome. Or let XO interview you in Interview: it asks about cases one at a time, builds the decision from your answers, and checks it on fresh cases you answer without seeing its answer.',
           'Add safety rules: an answer it must never give, or one to warn about.',
           'Add at least three worked examples, each with the outcome you expect. They are its tests, and it cannot be published until each gives its outcome. Save to run them, and try it on rows in Preview.',
           'In Sign and publish, set up signing on your device and sign it as its author. A second person opens it and signs it as its reviewer. Then publish it and install it.',
