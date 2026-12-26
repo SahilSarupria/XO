@@ -986,6 +986,40 @@
         "docs/adr/0108-leaving-with-everything.md"
       ],
       "limits": "It decides what was settled and runs no workflow."
+    },
+    {
+      "id": "learn.agreed-rates",
+      "area": "learn",
+      "capability": "The rate agreed with each company, dated and with where it comes from, held against every line of a ledger: money nobody asked for, paid at less, or asked for beyond it (ADR 0109)",
+      "level": "tested",
+      "evidence": [
+        "packages/agreements/test",
+        "packages/ledger/test/agreed.test.ts",
+        "apps/api/test/agreed-know-how-results.test.ts",
+        "docs/adr/0109-what-was-agreed.md"
+      ],
+      "limits": "Made-up data only. Lines that say their base; one rate at a time, no tiers or minimums."
+    },
+    {
+      "id": "trust.handing-over",
+      "area": "trust",
+      "capability": "What rests on one person here, the note they leave for the next, a handover list, and permissions that end with whoever gave them (ADR 0110)",
+      "level": "tested",
+      "evidence": [
+        "packages/know-how/test",
+        "apps/api/test/agreed-know-how-results.test.ts",
+        "apps/api/test/earned-trust.test.ts",
+        "docs/adr/0110-what-rests-on-one-person.md"
+      ],
+      "limits": "Only what is settled inside XO is seen."
+    },
+    {
+      "id": "trust.results",
+      "area": "trust",
+      "capability": "A month of results the customer accepts line by line: only money XO can show it brought in, what does not count beside it, sealed when closed (ADR 0111)",
+      "level": "tested",
+      "evidence": ["packages/results/test", "apps/api/test/agreed-know-how-results.test.ts", "docs/adr/0111-results-a-customer-accepts.md"],
+      "limits": "Agreed rates and fair tests only. No plan charges for results and no payment is taken."
     }
   ]
 }

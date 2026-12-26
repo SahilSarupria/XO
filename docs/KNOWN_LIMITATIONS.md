@@ -550,3 +550,14 @@ Each item names the workstream that owns the fix. None is fixed by UW-0 except w
 - [accepted: the exact words of every entry are fixed when it is made] **The proof's pages are in English only.** The file needs a browser from 2023 (Safari), 2024 (Firefox) or 2025 (Chrome, Edge) or later to check its seal; an older one says it cannot.
 - [accepted: only what is kept can be looked at] **Looking back reaches as far as runs are kept**, at most 400 of them, and only judgments: a changed figure in a ledger is not held against old matches. It says which answers were wrong, not what they cost.
 - [accepted: running workflows needs a runtime] **The takeout decides what was settled and runs nothing.** It has no installed XO's own knowledge and none of the documents.
+
+## What was agreed, handing over and results (ADR 0109 to 0111)
+
+- [accepted: measured only on made-up data until the first pilot runs on it] **None of the three has run on a customer's records.** How much money real ledgers are short of agreed rates is not known.
+- [accepted: what a clause means is a person's to say] **XO does not read an agreement's meaning.** It lists every per cent a document states and a person picks. Tiers, minimums, bonuses and rates that depend on something other than how a reference starts have no place yet.
+- [accepted: without a base there is nothing to hold a rate against] **Only lines that say what they were worked out from can be checked.** The others are counted and named as not checked.
+- [accepted: a wrong claim costs more than a missed one] **Some money short is not found on purpose**: a rate that changed close to a line's day, a small base, or a short payment that could be a part of what is owed.
+- [accepted: the ledger keeps what was recorded] **Money that comes in by the agreement shows in the ledger as more than expected**, and a person matches it to its line. Until it is matched it is no result.
+- [accepted: XO knows only what is settled in it] **What rests on one person is told from what is settled in XO**: payments matched, letters approved, answers checked. What people do by phone or in their heads is not seen, and shared work can still have a part only one person knows.
+- [accepted: the owner decides the price] **No plan charges for results.** The share and the cap have no figures in the plans XO ships with, no payment is taken, and whether customers would accept such a plan has not been asked.
+- [accepted: only what can be shown is counted] **Results leave out what cannot be shown**: time saved, mistakes avoided, and money that came after a reminder without a fair test.

@@ -25,7 +25,8 @@ import { listDocs, readDoc, updateDoc } from '../state/json-doc.js';
 import { EmergencyStops } from '../workflow-controls/emergency-stops.js';
 import { FsControlsStore } from '../workflow-controls/fs-controls-store.js';
 import { workspaceStateStore, type WorkspaceDataConfig } from '../workspace/workspace-context.js';
-import type { WorkspaceRecord } from '../workspace/workspace.js';
+import { roleAllows } from '../workspace/permissions.js';
+import { roleOf, type WorkspaceRecord } from '../workspace/workspace.js';
 
 /** What a permission says, and what its signature covers. */
 export interface Given {
@@ -181,6 +182,9 @@ export async function end(c: Where, id: string, by: string, why: string, now = n
   return next!;
 }
 
+/** Why a permission ended when the person behind it is no longer here, or may no longer give it. */
+export const LEFT = 'the person who gave it is no longer here, or may no longer give it';
+
 /** What makes a permission no longer hold, whatever its file says; undefined while it does. */
 async function broken(c: Where, p: Permission, events: readonly CaseEvent[]): Promise<string | undefined> {
   const pem = (await currentPublicKeys(c.dataConfig.dataRootDir)).get(p.signature.keyId);
@@ -190,6 +194,9 @@ async function broken(c: Where, p: Permission, events: readonly CaseEvent[]): Pr
     digestOf(p.given) === p.signature.digest &&
     edVerify(null, Buffer.from(p.signature.digest, 'utf8'), createPublicKey(pem), Buffer.from(p.signature.value, 'base64'));
   if (!sound) return 'the permission is not as it was signed';
+  // ADR 0110: a permission is a person's word, and holds while they are here and could still give it
+  const role = roleOf(c.workspace, p.given.by);
+  if (role === undefined || !roleAllows(role, 'review')) return LEFT;
   const after = remindersDone(events).flatMap((d) => (d.mistake !== undefined && d.mistake.at > p.given.at ? [d.mistake] : []));
   return after.sort((a, b) => a.at.localeCompare(b.at))[0]?.why;
 }

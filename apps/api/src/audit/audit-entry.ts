@@ -232,6 +232,20 @@ export const AUDIT_EVENTS = [
   'proof.link_changed',
   /** ADR 0108: a person took everything the workspace settled out, as a file (counts only). */
   'takeout.made',
+  /** ADR 0109: a rate agreed was recorded or withdrawn, or a company was asked about it (ids and counts; never a rate or a name). */
+  'agreement.recorded',
+  'agreement.withdrawn',
+  'agreement.asked',
+  /** ADR 0110: a note was left for the next person, or part of what rests on somebody was handed over (ids and counts). */
+  'know_how.noted',
+  'know_how.handover_started',
+  'know_how.handed_over',
+  'know_how.handover_closed',
+  /** ADR 0111: a person accepted or struck out what XO says it brought in, or closed a month of it (counts; never an amount). */
+  'results.said',
+  /** The month that ended has results waiting to be accepted (once a month; the number of lines). */
+  'results.ready',
+  'results.closed',
   'chat.message',
   'intelligence.turn',
   'intelligence.feedback',

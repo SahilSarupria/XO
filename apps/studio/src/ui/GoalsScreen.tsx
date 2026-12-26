@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { formatDate, formatMoney, formatNumber } from '../domain/locale';
+import { datesInWords, formatDate, formatMoney, formatNumber } from '../domain/locale';
 import type { ApiProblem } from '../platform/client';
 import type { CourseState, GoalAction, GoalView, HoldingView, MeasureView, UnitView } from '../platform/wire-lasting';
 import { useGuardedAction } from './actions';
@@ -35,6 +35,7 @@ export interface GoalLinks {
   readonly onBothSides: (to: { requestId?: string; ask?: { ledgerId: string; party: string } }) => void;
   /** Opens what companies promised to pay, on one ledger. */
   readonly onPromises: (ledgerId?: string) => void;
+  readonly onAgreed: (ledgerId?: string) => void;
   /** Opens a proof for someone outside, on one company's lines. */
   readonly onProof: (of: { ledgerId?: string; party: string }) => void;
   readonly onWorkflows: () => void;
@@ -53,6 +54,7 @@ const ACT: Readonly<Record<GoalAction, string>> = {
   measure: 'Enter the number',
   promised: 'See the promise',
   prove: 'Make a proof',
+  ask_agreed: 'See the lines',
 };
 
 export function GoalsScreen(props: { workspaceId: string; canSet: boolean } & GoalLinks) {
@@ -169,7 +171,8 @@ function GoalCard(props: {
     if (h.action === 'ask') {
       if (g.ledgerId !== null) L.onBothSides({ ask: { ledgerId: g.ledgerId, party: h.what } });
       else L.onBothSides({});
-    } else if (h.action === 'prove') L.onProof({ ...(h.ref !== null ? { ledgerId: h.ref } : {}), party: h.what });
+    } else if (h.action === 'ask_agreed') L.onAgreed(h.ref ?? undefined);
+    else if (h.action === 'prove') L.onProof({ ...(h.ref !== null ? { ledgerId: h.ref } : {}), party: h.what });
     else if (h.action === 'promised') L.onPromises(h.ref ?? undefined);
     else if (h.ref !== null && h.ref.startsWith('bs_')) L.onBothSides({ requestId: h.ref });
     else if (h.action === 'approve_rules') L.onAi();
@@ -207,7 +210,7 @@ function GoalCard(props: {
                     ) : null}
                   </p>
                   <p className="goal-hold-why">
-                    {h.why.charAt(0).toUpperCase() + h.why.slice(1)}. {h.say}
+                    {h.why.charAt(0).toUpperCase() + h.why.slice(1)}. {datesInWords(h.say)}
                   </p>
                 </div>
                 {h.action !== 'measure' ? (

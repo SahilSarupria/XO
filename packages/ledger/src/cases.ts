@@ -11,7 +11,7 @@
 import { DEFAULT_PHRASES } from './lexicon/reply-phrases.js';
 import { createHash } from 'node:crypto';
 import type { ExpectedView, LedgerState } from './ledger.js';
-import { chaseable, keyOf, unexplainedFrom } from './ledger.js';
+import { addDays, chaseable, keyOf, unexplainedFrom } from './ledger.js';
 import { policyFor, unitsOf, type Arm, type FollowUpTest } from './ways.js';
 
 export type ReplyIntent = 'paid' | 'will_pay' | 'dispute' | 'needs_document' | 'acknowledged' | 'unclear';
@@ -59,6 +59,9 @@ export interface QueryLine {
   readonly stated?: number;
   readonly short: number;
   readonly why?: string;
+  /** ADR 0109: the ledger's own item, and what had come in for it when this was asked. */
+  readonly itemId?: string;
+  readonly got?: number;
 }
 
 export type CaseEvent =
@@ -74,6 +77,17 @@ export type CaseEvent =
        * difference in a formal letter. Its records are in `case.query_lines`, not in the ledger.
        */
       readonly kind?: 'query';
+      /** ADR 0109: a query about the rate agreed, not about a reconciliation: only the agreement changes or ends it. */
+      readonly about?: 'agreed';
+    }
+  | {
+      /** ADR 0109: a person asked about these lines themselves (a call, their own email), on this day. */
+      readonly type: 'case.told';
+      readonly at: string;
+      readonly caseId: string;
+      readonly by: string;
+      readonly lines: readonly QueryLine[];
+      readonly note?: string;
     }
   | {
       /** What a query case asks about now: replaces the lines before it. No lines: the latest documents agree, and it is resolved. */
@@ -97,7 +111,14 @@ export type CaseEvent =
       /** What it asks for, so it can be checked against the ledger before it is sent. */
       readonly items?: readonly { readonly expectedId: string; readonly amount: number }[];
       /** A query letter: the records it asks about, checked against the case's latest lines before it is sent. */
-      readonly lines?: readonly { readonly reference: string; readonly expected?: number; readonly stated?: number }[];
+      readonly lines?: readonly {
+        readonly reference: string;
+        readonly expected?: number;
+        readonly stated?: number;
+        readonly short?: number;
+        readonly itemId?: string;
+        readonly got?: number;
+      }[];
     }
   | {
       readonly type: 'chaser.sent';
@@ -186,6 +207,7 @@ export interface CaseView {
   readonly caseId: string;
   /** A query case: what a reconciliation found differs (see `case.opened`). */
   readonly kind?: 'query';
+  readonly about?: 'agreed';
   /** A query case's records now, and what most of them share. */
   readonly lines?: readonly QueryLine[];
   readonly pattern?: string;
@@ -268,7 +290,9 @@ export function openQueryCases(
   basis: string,
   at: string,
 ): CaseEvent[] {
-  const open = caseViews(events, ledger, policy, ledger.asOf).filter((c) => c.kind === 'query' && c.status !== 'resolved');
+  const open = caseViews(events, ledger, policy, ledger.asOf).filter(
+    (c) => c.kind === 'query' && c.about === undefined && c.status !== 'resolved',
+  );
   const out: CaseEvent[] = [];
   const seen = new Set<string>();
   for (const p of parties) {
@@ -299,6 +323,69 @@ export function openQueryCases(
   for (const c of open) if (!seen.has(keyOf(c.party))) out.push({ type: 'case.query_lines', at, caseId: c.caseId, lines: [], basis });
   return out;
 }
+
+/**
+ * ADR 0109: the case that asks one company about lines short of the rate agreed with it, one at a time per company, kept to what is
+ * still short now. No lines left: it is settled. The lines are the caller's: this knows no rate.
+ */
+export function agreedCase(
+  events: readonly CaseEvent[],
+  ledger: LedgerState,
+  policy: FollowUpPolicy,
+  party: string,
+  lines: readonly QueryLine[],
+  basis: string,
+  at: string,
+): { readonly caseId?: string; readonly events: CaseEvent[] } {
+  const existing = caseViews(events, ledger, policy, ledger.asOf).find(
+    (c) => c.about === 'agreed' && c.status !== 'resolved' && keyOf(c.party) === keyOf(party),
+  );
+  if (existing !== undefined)
+    return {
+      caseId: existing.caseId,
+      events: sameLines(existing.lines ?? [], lines) ? [] : [{ type: 'case.query_lines', at, caseId: existing.caseId, lines, basis }],
+    };
+  if (lines.length === 0) return { events: [] };
+  const n = events.filter((e) => e.type === 'case.opened').length;
+  const caseId = `case_${createHash('sha256')
+    .update(`agreed|${keyOf(party)}|${basis}|${n}`)
+    .digest('hex')
+    .slice(0, 20)}`;
+  return {
+    caseId,
+    events: [
+      {
+        type: 'case.opened',
+        at,
+        caseId,
+        party,
+        expectedIds: [],
+        kind: 'query',
+        about: 'agreed',
+        reason: `${lines.length} line${lines.length === 1 ? '' : 's'} short of the rate agreed`,
+      },
+      { type: 'case.query_lines', at, caseId, lines, basis },
+    ],
+  };
+}
+
+const AGREED_LETTER = {
+  subject: 'Amounts short of our agreed rate: {currency} {total} on {count} [{case}]',
+  body: [
+    'Dear {party} team,',
+    '',
+    'We checked what we billed you and what you paid against the rate agreed between us. The amounts below are short of it.',
+    '',
+    '{lines}',
+    '',
+    '{currency} {total} is due in all. Please pay it with your next payment. If you read our agreement differently, please tell us which rate you hold and from which date, and we will look at it together.',
+    '',
+    'Please quote {case} in your reply.',
+    '',
+    'Regards,',
+    '{signature}',
+  ].join('\n'),
+};
 
 const money = (n: number) => n.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
@@ -340,6 +427,9 @@ export function draftLetter(
   const overLines = lines.filter((x) => x.kind === 'over');
   const over = r2(overLines.reduce((s, x) => s + ((x.stated ?? 0) - (x.expected ?? 0)), 0));
   const plural = (n: number) => `${n} record${n === 1 ? '' : 's'}`;
+  const agreed = c.about === 'agreed';
+  const agreedParagraph = (x: QueryLine, n: number) =>
+    `${n}. ${x.reference}: ${currency} ${money(x.expected ?? 0)} by our agreement, ${currency} ${money(x.short)} short${x.why !== undefined ? ` (${x.why})` : ''}.`;
   const summary = [
     ...(shortLines.length > 0
       ? [
@@ -353,15 +443,15 @@ export function draftLetter(
       : []),
     `Please quote ${c.token} in your reply.`,
   ].join('\n\n');
-  const template = policy.letter ?? LETTER;
+  const template = agreed ? AGREED_LETTER : (policy.letter ?? LETTER);
   const fill = (t: string) =>
     t
       .replaceAll('{party}', c.party)
-      .replaceAll('{count}', String(lines.length))
+      .replaceAll('{count}', agreed ? `${lines.length} line${lines.length === 1 ? '' : 's'}` : String(lines.length))
       .replaceAll('{total}', money(total))
       .replaceAll('{currency}', currency)
       .replaceAll('{case}', c.token)
-      .replaceAll('{lines}', lines.map((x, n) => paragraph(x, n + 1)).join('\n'))
+      .replaceAll('{lines}', lines.map((x, n) => (agreed ? agreedParagraph : paragraph)(x, n + 1)).join('\n'))
       .replaceAll('{pattern}', c.pattern !== undefined ? `\n${c.pattern}\n` : '')
       .replaceAll('{summary}', summary)
       .replaceAll('{signature}', policy.signature ?? 'Accounts');
@@ -378,6 +468,7 @@ export function draftLetter(
       reference: x.reference,
       ...(x.expected !== undefined ? { expected: x.expected } : {}),
       ...(x.stated !== undefined ? { stated: x.stated } : {}),
+      ...(x.itemId !== undefined ? { short: x.short, itemId: x.itemId, got: x.got ?? 0 } : {}),
     })),
   };
 }
@@ -386,12 +477,20 @@ export function draftLetter(
 export function letterStillTrue(
   draft: Extract<CaseEvent, { type: 'chaser.drafted' }>,
   c: CaseView,
+  ledger?: LedgerState,
 ): { readonly ok: true } | { readonly ok: false; readonly why: string } {
+  // ADR 0109: nothing came in for these lines since, and nobody settled one otherwise
+  if (c.about === 'agreed' && ledger !== undefined)
+    for (const l of draft.lines ?? []) {
+      const x = ledger.expected.find((e) => e.id === l.itemId);
+      if (x === undefined || x.mark !== undefined || r2(x.received + (x.deducted ?? 0)) !== r2(l.got ?? 0))
+        return { ok: false, why: `${l.reference} has changed since it was drafted` };
+    }
   const now = (c.lines ?? []).map((x) => ({ reference: x.reference, expected: x.expected, stated: x.stated }));
   const then = (draft.lines ?? []).map((x) => ({ reference: x.reference, expected: x.expected, stated: x.stated }));
   return JSON.stringify(now) === JSON.stringify(then)
     ? { ok: true }
-    : { ok: false, why: 'the reconciliation has changed since it was drafted' };
+    : { ok: false, why: `the ${c.about === 'agreed' ? 'lines have' : 'reconciliation has'} changed since it was drafted` };
 }
 
 /** The chaser for a case, from the policy's templates. Recipients only from the policy's contacts for the party. */
@@ -421,6 +520,7 @@ export function draftChaser(
       .replaceAll('{total}', total.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 }))
       .replaceAll('{currency}', currency)
       .replaceAll('{case}', c.token)
+      .replaceAll('{signature}', policy.signature ?? 'Accounts')
       .replaceAll(
         '{items}',
         items
@@ -561,7 +661,9 @@ export function caseViews(events: readonly CaseEvent[], ledger: LedgerState, pol
       JSON.stringify(x.map((y) => [y.reference, y.expected, y.stated]));
     const stale = (d: Extract<CaseEvent, { type: 'chaser.drafted' }>) =>
       lines !== undefined && d.lines !== undefined && asked(d.lines) !== asked(lines) && sendState.get(d.draftId) === undefined;
-    const unsent = drafts.filter((d) => !settled(d) && !stale(d));
+    // ADR 0109: a person asked themselves; a letter drafted before that is not sent on top of it
+    const told = [...h].reverse().find((e) => e.type === 'case.told');
+    const unsent = drafts.filter((d) => !settled(d) && !stale(d) && !(told !== undefined && d.at <= told.at));
     const inDoubt = unsent.filter((d) => sendState.get(d.draftId) === 'started' || sendState.get(d.draftId) === 'uncertain');
     const replies = h.filter((e): e is Extract<CaseEvent, { type: 'reply.linked' }> => e.type === 'reply.linked');
     const lastReply = replies.at(-1);
@@ -570,6 +672,7 @@ export function caseViews(events: readonly CaseEvent[], ledger: LedgerState, pol
     const escalated = h.some((e) => e.type === 'case.escalated' && (lastClose === undefined || e.at > lastClose.at));
     const base = {
       caseId,
+      ...(opened.about !== undefined ? { about: opened.about } : {}),
       ...(query ? { kind: 'query' as const, lines: lines!, ...(latest?.pattern !== undefined ? { pattern: latest.pattern } : {}) } : {}),
       token: caseToken(caseId),
       party: opened.party,
@@ -598,7 +701,11 @@ export function caseViews(events: readonly CaseEvent[], ledger: LedgerState, pol
     };
     const say = (status: CaseStatus, next: string): CaseView => ({ ...base, status, next });
     if (lastClose?.type === 'case.resolved') return say('resolved', lastClose.why);
-    if (lines !== undefined && lines.length === 0) return say('resolved', 'the latest documents agree with the reference');
+    if (lines !== undefined && lines.length === 0)
+      return say(
+        'resolved',
+        opened.about === 'agreed' ? 'nothing is short of the agreed rate any more' : 'the latest documents agree with the reference',
+      );
     // ADR 0103: what is promised for a day still to come is owed, and waits for that day
     const promisedFor = items.filter((x) => x.mark === undefined && x.outstanding > 0 && x.promise?.live === true);
     if (promisedFor.length > 0 && live.length === 0)
@@ -622,6 +729,10 @@ export function caseViews(events: readonly CaseEvent[], ledger: LedgerState, pol
     if (lastSent !== undefined && h.some((e) => e.type === 'chaser.bounced' && (e as { draftId: string }).draftId === lastSent.draftId))
       return say('needs_person', 'the last chaser bounced: check the address on record, then send again');
     if (unsent.length > 0) return say('awaiting_approval', 'approve and send the drafted chaser');
+    if (told !== undefined && lastSent === undefined && lastReply === undefined)
+      return addDays(told.at.slice(0, 10), rechase) < asOf
+        ? say('chase_again', `asked by a person on ${told.at.slice(0, 10)}; nothing since`)
+        : say('awaiting_reply', `asked by a person on ${told.at.slice(0, 10)}; wait for what comes`);
     const brokenOn = live
       .filter((x) => x.promise !== undefined && (lastSent === undefined || lastSent.at.slice(0, 10) <= x.promise.payBy))
       .map((x) => x.promise!.payBy)

@@ -3,6 +3,7 @@ import { formatDate, formatMoney, formatNumber } from '../domain/locale';
 import type { ApiProblem } from '../platform/client';
 import type { PromisesView, PromiseStateView, WordStanding } from '../platform/wire-lasting';
 import { useGuardedAction } from './actions';
+import { CompanyNote } from './CompanyNote';
 import { Button, EmptyState, Field, Select, StatusPill, TextField } from './kit';
 import { loadedValue, ProblemNotice, Skeleton, useLoad } from './primitives';
 import { useSession } from './session';
@@ -247,6 +248,7 @@ function TellForm(props: { workspaceId: string; ledgerId: string; onClose: () =>
           <TextField value={note} maxLength={500} placeholder="On the phone" onChange={(e) => setNote(e.target.value)} />
         </Field>
       </div>
+      {chosen !== '' ? <CompanyNote key={chosen} workspaceId={props.workspaceId} company={chosen} canWrite={false} /> : null}
       {problem !== undefined ? <ProblemNotice problem={problem} /> : null}
       <div className="goal-acts">
         <Button

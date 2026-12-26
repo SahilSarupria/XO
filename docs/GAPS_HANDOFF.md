@@ -128,6 +128,17 @@ The third round, the same day, on proof: the better models write, the less a doc
 - ADR 0107: past answers held against what was settled since. Studio: Knowledge, AI models.
 - ADR 0108: everything a business settled in one file that still decides without XO. Studio: Settings, Privacy and data.
 
+The fourth round, the same day, on what a business loses without noticing, and on being paid for what can be shown:
+
+- ADR 0109: the rate agreed with each company, held against every line, old ones too. Studio: Goals, Agreed rates.
+- ADR 0110: what rests on one person, notes for the next, handovers; a permission ends with whoever gave it. Studio: Knowledge, Handing
+  over.
+- ADR 0111: a month of results the customer accepts or strikes out, sealed when closed. Studio: Goals, Results. A plan can charge a share
+  of them up to a cap (`results` in the plans file); none does, and that is the owner's to decide.
+
+Left to do for the fourth round: the pilot's real rates, one company first; reading rate tables out of an agreement into the list; tiers
+and minimums; asking the first customers whether they would take a plan paid from accepted results.
+
 Left to do for the third round: show a proof to one lender and one auditor and change it to what they need; set `XO_PUBLIC_API_URL` on
 the instance customers use, or the file cannot name an address to check it at; the proof's pages in Hindi.
 

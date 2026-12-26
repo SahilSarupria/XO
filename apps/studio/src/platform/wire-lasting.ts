@@ -34,7 +34,8 @@ export type GoalAction =
   | 'approve_rules'
   | 'measure'
   | 'promised'
-  | 'prove';
+  | 'prove'
+  | 'ask_agreed';
 const ACTIONS: readonly GoalAction[] = [
   'ask',
   'remind',
@@ -47,6 +48,7 @@ const ACTIONS: readonly GoalAction[] = [
   'measure',
   'promised',
   'prove',
+  'ask_agreed',
 ];
 export interface HoldingView {
   readonly what: string;
@@ -982,3 +984,428 @@ export function parseTakeout(v: unknown): TakeoutView {
   };
 }
 export const parseTakeoutFile = (v: unknown): FileView => parseFile(obj(v, 'body')['file'], 'file');
+
+// ---- what was agreed (ADR 0109) -----------------------------------------------------------------------------------------------------
+
+export type AgreedBasis =
+  | { readonly kind: 'document'; readonly sourceId: string; readonly quote: string }
+  | { readonly kind: 'history'; readonly lines: number; readonly of: number }
+  | { readonly kind: 'said'; readonly note: string | null };
+export interface AgreedTermView {
+  readonly termId: string;
+  readonly party: string;
+  readonly rate: number;
+  readonly per: 'percent' | 'each';
+  readonly from: string;
+  readonly until: string | null;
+  readonly startsWith: string | null;
+  readonly basis: AgreedBasis;
+  readonly document: string | null;
+  readonly withdrawnAt: string | null;
+}
+export interface AgreedLineView {
+  readonly reference: string;
+  readonly finding: string;
+  readonly asked: number;
+  readonly got: number;
+  readonly agreed: number | null;
+  readonly missing: number;
+  readonly tooMuch: number;
+  readonly why: string;
+}
+export interface AgreedPartyView {
+  readonly party: string;
+  readonly lines: number;
+  readonly missing: number;
+  readonly missingLines: number;
+  readonly tooMuch: number;
+  readonly tooMuchLines: number;
+  readonly cannotTell: number;
+  readonly doubts: readonly { readonly why: string; readonly lines: number }[];
+  readonly canWrite: boolean;
+  readonly asked: {
+    readonly caseId: string;
+    readonly status: string;
+    readonly next: string;
+    readonly letter: { readonly draftId: string; readonly to: readonly string[]; readonly subject: string; readonly body: string } | null;
+  } | null;
+  readonly held: readonly AgreedLineView[];
+}
+export interface AgreedLedgerView {
+  readonly ledgerId: string;
+  readonly name: string;
+  readonly currency: string;
+  readonly sendingOn: boolean;
+  readonly lines: number;
+  readonly checked: number;
+  readonly missing: number;
+  readonly tooMuch: number;
+  readonly parties: readonly AgreedPartyView[];
+}
+export interface RateSuggestion {
+  readonly ledgerId: string;
+  readonly party: string;
+  readonly rate: number;
+  readonly from: string;
+  readonly until: string | null;
+  readonly lines: number;
+  readonly of: number;
+}
+export interface AgreedView {
+  readonly terms: readonly AgreedTermView[];
+  readonly ledgers: readonly AgreedLedgerView[];
+  readonly suggestions: readonly RateSuggestion[];
+}
+/** A rate as Studio gives it to be kept. */
+export interface NewTerm {
+  readonly party: string;
+  readonly rate: number;
+  readonly per?: 'percent' | 'each';
+  readonly from: string;
+  readonly until?: string;
+  readonly startsWith?: string;
+  readonly basis?:
+    | { readonly kind: 'document'; readonly sourceId: string; readonly quote: string }
+    | { readonly kind: 'history'; readonly lines: number; readonly of: number };
+}
+function parseBasisView(v: unknown, p: string): AgreedBasis {
+  const o = obj(v, p);
+  if (o['kind'] === 'document')
+    return { kind: 'document', sourceId: str(o['sourceId'], `${p}.sourceId`), quote: str(o['quote'], `${p}.quote`) };
+  if (o['kind'] === 'history') return { kind: 'history', lines: num(o['lines'], `${p}.lines`), of: num(o['of'], `${p}.of`) };
+  return { kind: 'said', note: optStr(o['note'], `${p}.note`) ?? null };
+}
+export function parseAgreed(v: unknown): AgreedView {
+  const o = obj(v, 'agreements');
+  return {
+    terms: list(o['terms'], 'terms', (x, p): AgreedTermView => {
+      const t = obj(x, p);
+      return {
+        termId: str(t['termId'], `${p}.termId`),
+        party: str(t['party'], `${p}.party`),
+        rate: num(t['rate'], `${p}.rate`),
+        per: oneOf(t['per'], `${p}.per`, ['percent', 'each'], 'percent'),
+        from: str(t['from'], `${p}.from`),
+        until: optStr(t['until'], `${p}.until`) ?? null,
+        startsWith: optStr(t['startsWith'], `${p}.startsWith`) ?? null,
+        basis: parseBasisView(t['basis'], `${p}.basis`),
+        document: optStr(t['document'], `${p}.document`) ?? null,
+        withdrawnAt: orNull(t['withdrawn'], `${p}.withdrawn`, (w, q) => str(obj(w, q)['at'], `${q}.at`)),
+      };
+    }),
+    ledgers: list(o['ledgers'], 'ledgers', (x, p): AgreedLedgerView => {
+      const l = obj(x, p);
+      return {
+        ledgerId: str(l['ledgerId'], `${p}.ledgerId`),
+        name: str(l['name'], `${p}.name`),
+        currency: str(l['currency'], `${p}.currency`),
+        sendingOn: bool(l['sendingOn'], `${p}.sendingOn`),
+        lines: num(l['lines'], `${p}.lines`),
+        checked: num(l['checked'], `${p}.checked`),
+        missing: num(l['missing'], `${p}.missing`),
+        tooMuch: num(l['tooMuch'], `${p}.tooMuch`),
+        parties: list(l['parties'], `${p}.parties`, (y, q): AgreedPartyView => {
+          const a = obj(y, q);
+          return {
+            party: str(a['party'], `${q}.party`),
+            lines: num(a['lines'], `${q}.lines`),
+            missing: num(a['missing'], `${q}.missing`),
+            missingLines: num(a['missingLines'], `${q}.missingLines`),
+            tooMuch: num(a['tooMuch'], `${q}.tooMuch`),
+            tooMuchLines: num(a['tooMuchLines'], `${q}.tooMuchLines`),
+            cannotTell: num(a['cannotTell'], `${q}.cannotTell`),
+            doubts: list(a['doubts'], `${q}.doubts`, (d, r) => ({
+              why: str(obj(d, r)['why'], `${r}.why`),
+              lines: num(obj(d, r)['lines'], `${r}.lines`),
+            })),
+            canWrite: bool(a['canWrite'], `${q}.canWrite`),
+            asked: orNull(a['asked'], `${q}.asked`, (k, r) => {
+              const c = obj(k, r);
+              return {
+                caseId: str(c['caseId'], `${r}.caseId`),
+                status: str(c['status'], `${r}.status`),
+                next: str(c['next'], `${r}.next`),
+                letter: orNull(c['letter'], `${r}.letter`, (e, s) => {
+                  const f = obj(e, s);
+                  return {
+                    draftId: str(f['draftId'], `${s}.draftId`),
+                    to: list(f['to'], `${s}.to`, str),
+                    subject: str(f['subject'], `${s}.subject`),
+                    body: str(f['body'], `${s}.body`),
+                  };
+                }),
+              };
+            }),
+            held: list(a['held'], `${q}.held`, (h, r): AgreedLineView => {
+              const c = obj(h, r);
+              return {
+                reference: str(c['reference'], `${r}.reference`),
+                finding: str(c['finding'], `${r}.finding`),
+                asked: num(c['asked'], `${r}.asked`),
+                got: num(c['got'], `${r}.got`),
+                agreed: orNull(c['agreed'], `${r}.agreed`, num),
+                missing: num(c['missing'], `${r}.missing`),
+                tooMuch: num(c['tooMuch'], `${r}.tooMuch`),
+                why: str(c['why'], `${r}.why`),
+              };
+            }),
+          };
+        }),
+      };
+    }),
+    suggestions: list(o['suggestions'], 'suggestions', (x, p): RateSuggestion => {
+      const s = obj(x, p);
+      return {
+        ledgerId: str(s['ledgerId'], `${p}.ledgerId`),
+        party: str(s['party'], `${p}.party`),
+        rate: num(s['rate'], `${p}.rate`),
+        from: str(s['from'], `${p}.from`),
+        until: optStr(s['until'], `${p}.until`) ?? null,
+        lines: num(s['lines'], `${p}.lines`),
+        of: num(s['of'], `${p}.of`),
+      };
+    }),
+  };
+}
+export interface RateSaidView {
+  readonly rate: number;
+  readonly quote: string;
+}
+export const parseRatesSaid = (v: unknown): RateSaidView[] =>
+  list(obj(v, 'body')['rates'], 'rates', (x, p) => ({
+    rate: num(obj(x, p)['rate'], `${p}.rate`),
+    quote: str(obj(x, p)['quote'], `${p}.quote`),
+  }));
+
+// ---- what rests on one person, and handing it over (ADR 0110) ------------------------------------------------------------------------
+
+/** A person as this caller may see them: a name only for who manages the workspace. */
+export interface CalledView {
+  readonly me: boolean;
+  readonly here: boolean;
+  readonly name: string | null;
+}
+const parseCalled = (v: unknown, p: string): CalledView => {
+  const o = obj(v, p);
+  return { me: bool(o['me'], `${p}.me`), here: bool(o['here'], `${p}.here`), name: orNull(o['name'], `${p}.name`, str) };
+};
+export interface NoteView {
+  readonly text: string;
+  readonly at: string;
+  readonly by: CalledView;
+  readonly before: number;
+}
+const parseNote = (v: unknown, p: string): NoteView | null =>
+  orNull(v, p, (x, q) => {
+    const o = obj(x, q);
+    return {
+      text: str(o['text'], `${q}.text`),
+      at: str(o['at'], `${q}.at`),
+      by: parseCalled(o['by'], `${q}.by`),
+      before: num(o['before'], `${q}.before`),
+    };
+  });
+export type RestsOn = 'shared' | 'one_person' | 'nobody_here';
+export interface SubjectView {
+  readonly id: string;
+  readonly kind: 'company' | 'question';
+  readonly label: string;
+  readonly times: number;
+  readonly last: string;
+  readonly restsOn: RestsOn;
+  readonly onMe: boolean;
+  readonly who: readonly CalledView[];
+  readonly note: NoteView | null;
+  readonly noteIsOld: boolean;
+  readonly atRisk: boolean;
+}
+export interface KnowHowView {
+  readonly manages: boolean;
+  readonly minTimes: number;
+  readonly subjects: readonly SubjectView[];
+  readonly members: readonly { readonly id: string; readonly name: string; readonly me: boolean }[];
+}
+const REST = ['shared', 'one_person', 'nobody_here'] as const;
+export function parseKnowHow(v: unknown): KnowHowView {
+  const o = obj(v, 'know-how');
+  return {
+    manages: bool(o['manages'], 'manages'),
+    minTimes: num(o['minTimes'], 'minTimes'),
+    subjects: list(o['subjects'], 'subjects', (x, p): SubjectView => {
+      const s = obj(x, p);
+      return {
+        id: str(s['id'], `${p}.id`),
+        kind: oneOf(s['kind'], `${p}.kind`, ['company', 'question'], 'company'),
+        label: str(s['label'], `${p}.label`),
+        times: num(s['times'], `${p}.times`),
+        last: str(s['last'], `${p}.last`),
+        restsOn: oneOf(s['restsOn'], `${p}.restsOn`, REST, 'shared'),
+        onMe: bool(s['onMe'], `${p}.onMe`),
+        who: list(s['who'], `${p}.who`, parseCalled),
+        note: parseNote(s['note'], `${p}.note`),
+        noteIsOld: bool(s['noteIsOld'], `${p}.noteIsOld`),
+        atRisk: bool(s['atRisk'], `${p}.atRisk`),
+      };
+    }),
+    members: list(o['members'], 'members', (x, p) => {
+      const m = obj(x, p);
+      return { id: str(m['id'], `${p}.id`), name: str(m['name'], `${p}.name`), me: bool(m['me'], `${p}.me`) };
+    }),
+  };
+}
+export interface CompanyNoteView {
+  readonly restsOn: RestsOn | null;
+  readonly onMe: boolean;
+  readonly note: NoteView | null;
+}
+export function parseCompanyNote(v: unknown): CompanyNoteView {
+  const o = obj(v, 'note');
+  return {
+    restsOn: orNull(o['restsOn'], 'restsOn', (x, p) => oneOf(x, p, REST, 'shared')),
+    onMe: bool(o['onMe'], 'onMe'),
+    note: parseNote(o['note'], 'note'),
+  };
+}
+export type HandedHow = 'note' | 'taken' | 'given_again' | 'ended' | 'not_needed';
+export interface HandoverItemView {
+  readonly id: string;
+  readonly kind: 'know_how' | 'permission' | 'goal';
+  readonly label: string;
+  readonly why: string;
+  readonly done: { readonly at: string; readonly how: HandedHow; readonly by: CalledView | null } | null;
+}
+export interface HandoverView {
+  readonly handoverId: string;
+  readonly person: CalledView;
+  readonly lastDay: string | null;
+  readonly closedAt: string | null;
+  readonly left: number;
+  readonly items: readonly HandoverItemView[];
+}
+function parseHandover(v: unknown, p: string): HandoverView {
+  const h = obj(v, p);
+  return {
+    handoverId: str(h['handoverId'], `${p}.handoverId`),
+    person: parseCalled(h['person'], `${p}.person`),
+    lastDay: orNull(h['lastDay'], `${p}.lastDay`, str),
+    closedAt: orNull(h['closedAt'], `${p}.closedAt`, str),
+    left: num(h['left'], `${p}.left`),
+    items: list(h['items'], `${p}.items`, (x, q): HandoverItemView => {
+      const i = obj(x, q);
+      return {
+        id: str(i['id'], `${q}.id`),
+        kind: oneOf(i['kind'], `${q}.kind`, ['know_how', 'permission', 'goal'], 'know_how'),
+        label: str(i['label'], `${q}.label`),
+        why: str(i['why'], `${q}.why`),
+        done: orNull(i['done'], `${q}.done`, (d, r) => {
+          const y = obj(d, r);
+          return {
+            at: str(y['at'], `${r}.at`),
+            how: oneOf(y['how'], `${r}.how`, ['note', 'taken', 'given_again', 'ended', 'not_needed'], 'not_needed'),
+            by: orNull(y['by'], `${r}.by`, parseCalled),
+          };
+        }),
+      };
+    }),
+  };
+}
+export const parseHandovers = (v: unknown): HandoverView[] => list(obj(v, 'body')['handovers'], 'handovers', parseHandover);
+export const parseOneHandover = (v: unknown): HandoverView => parseHandover(obj(v, 'body')['handover'], 'handover');
+
+// ---- what it brought in (ADR 0111) ----------------------------------------------------------------------------------------------------
+
+export interface ResultLineView {
+  readonly id: string;
+  readonly kind: 'found' | 'caused' | 'given_back';
+  readonly label: string;
+  readonly amount: number;
+  readonly currency: string;
+  readonly how: string;
+  readonly said: { readonly say: 'accepted' | 'struck_out'; readonly why: string | null } | null;
+}
+export interface FeeView {
+  readonly sharePercent: number;
+  readonly capAMonth: number;
+  readonly currency: string;
+}
+export interface ResultMonthView {
+  readonly month: string;
+  readonly state: 'open' | 'to_accept' | 'closed';
+  readonly lines: readonly ResultLineView[];
+  readonly totals: readonly { readonly currency: string; readonly shown: number; readonly accepted: number; readonly undecided: number }[];
+  readonly notCounted: readonly { readonly label: string; readonly amount: number; readonly currency: string; readonly why: string }[];
+  readonly fee: { readonly amount: number; readonly capped: boolean } | null;
+  readonly closedAt: string | null;
+}
+export interface ResultsView {
+  readonly months: readonly ResultMonthView[];
+  readonly waiting: readonly { readonly currency: string; readonly amount: number; readonly lines: number }[];
+  readonly fee: FeeView | null;
+}
+function parseResultMonth(v: unknown, p: string): ResultMonthView {
+  const m = obj(v, p);
+  return {
+    month: str(m['month'], `${p}.month`),
+    state: oneOf(m['state'], `${p}.state`, ['open', 'to_accept', 'closed'], 'open'),
+    lines: list(m['lines'], `${p}.lines`, (x, q): ResultLineView => {
+      const l = obj(x, q);
+      return {
+        id: str(l['id'], `${q}.id`),
+        kind: oneOf(l['kind'], `${q}.kind`, ['found', 'caused', 'given_back'], 'found'),
+        label: str(l['label'], `${q}.label`),
+        amount: num(l['amount'], `${q}.amount`),
+        currency: str(l['currency'], `${q}.currency`),
+        how: str(l['how'], `${q}.how`),
+        said: orNull(l['said'], `${q}.said`, (s, r) => {
+          const y = obj(s, r);
+          return { say: oneOf(y['say'], `${r}.say`, ['accepted', 'struck_out'], 'struck_out'), why: optStr(y['why'], `${r}.why`) ?? null };
+        }),
+      };
+    }),
+    totals: list(m['totals'], `${p}.totals`, (x, q) => {
+      const t = obj(x, q);
+      return {
+        currency: str(t['currency'], `${q}.currency`),
+        shown: num(t['shown'], `${q}.shown`),
+        accepted: num(t['accepted'], `${q}.accepted`),
+        undecided: num(t['undecided'], `${q}.undecided`),
+      };
+    }),
+    notCounted: list(m['notCounted'], `${p}.notCounted`, (x, q) => {
+      const n = obj(x, q);
+      return {
+        label: str(n['label'], `${q}.label`),
+        amount: num(n['amount'], `${q}.amount`),
+        currency: str(n['currency'], `${q}.currency`),
+        why: str(n['why'], `${q}.why`),
+      };
+    }),
+    fee: orNull(m['fee'], `${p}.fee`, (f, q) => ({
+      amount: num(obj(f, q)['amount'], `${q}.amount`),
+      capped: bool(obj(f, q)['capped'], `${q}.capped`),
+    })),
+    closedAt: orNull(m['closed'], `${p}.closed`, (c, q) => str(obj(c, q)['at'], `${q}.at`)),
+  };
+}
+export function parseBroughtIn(v: unknown): ResultsView {
+  const o = obj(v, 'results');
+  return {
+    months: list(o['months'], 'months', parseResultMonth),
+    waiting: list(o['waiting'], 'waiting', (x, p) => {
+      const w = obj(x, p);
+      return {
+        currency: str(w['currency'], `${p}.currency`),
+        amount: num(w['amount'], `${p}.amount`),
+        lines: num(w['lines'], `${p}.lines`),
+      };
+    }),
+    fee: orNull(o['fee'], 'fee', (f, p) => {
+      const t = obj(f, p);
+      return {
+        sharePercent: num(t['sharePercent'], `${p}.sharePercent`),
+        capAMonth: num(t['capAMonth'], `${p}.capAMonth`),
+        currency: str(t['currency'], `${p}.currency`),
+      };
+    }),
+  };
+}

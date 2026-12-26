@@ -1860,6 +1860,186 @@ export const passwordAuthPaths = {
     },
   },
 
+  // ---- ADR 0109 to 0111: what was agreed, what only one person knows, and what it brought in --------------------------------------
+  '/workspaces/{workspaceId}/agreements': {
+    get: {
+      summary:
+        'The rate agreed with each company, what is short of it line by line, and rates the ledgers’ own history suggests (ADR 0109)',
+      'x-xo-permission': 'read',
+      parameters: [WS],
+      responses: {
+        '200': ok(
+          '{ terms: [{ termId, party, rate, per, from, until?, startsWith?, basis, document?, withdrawn? }], ledgers: [{ ledgerId, name, currency, lines, checked, missing, tooMuch, parties: [{ party, missing, missingLines, tooMuch, cannotTell, doubts, canWrite, asked, held }] }], suggestions }',
+        ),
+        ...standard(),
+      },
+    },
+  },
+  '/workspaces/{workspaceId}/agreements/terms': {
+    post: {
+      summary: 'Record rates agreed, each from a day on',
+      description:
+        'Body `{ terms: [{ party, rate, per?, from, until?, startsWith?, basis? }] }`, up to 500. `per` is `percent` (of a line’s base) or `each` (for a unit of it). `basis` is `{ kind: "document", sourceId, quote }` (the words must be in the document and say the rate), `{ kind: "history", lines, of }` or `{ kind: "said", note? }`. 412 when the same lines have a rate from that day already.',
+      'x-xo-permission': 'author',
+      parameters: [WS],
+      requestBody: body(obj({ terms: { type: 'array', items: { type: 'object', additionalProperties: true } } }, ['terms'])),
+      responses: {
+        '201': ok('{ added, terms, ledgers, suggestions }'),
+        '400': R_400,
+        '403': R_403,
+        '412': R_412,
+        ...standard(['404', ok('No such document')]),
+      },
+    },
+  },
+  '/workspaces/{workspaceId}/agreements/terms/{termId}/withdraw': {
+    post: {
+      summary: 'Withdraw a rate recorded by mistake; it stays on record as withdrawn',
+      'x-xo-permission': 'author',
+      parameters: [WS, pathParam('termId')],
+      requestBody: body(obj({ why: str })),
+      responses: { '200': ok('{ terms, ledgers, suggestions }'), '400': R_400, '403': R_403, ...standard(['404', ok('No such rate')]) },
+    },
+  },
+  '/workspaces/{workspaceId}/agreements/rates-in': {
+    get: {
+      summary: 'Every per cent a document states, with the words around it, for a person to pick the rate from',
+      'x-xo-permission': 'read',
+      parameters: [WS, query('sourceId', 'The document')],
+      responses: { '200': ok('{ rates: [{ rate, quote }] }'), '400': R_400, '412': R_412, ...standard(['404', ok('No such document')]) },
+    },
+  },
+  '/workspaces/{workspaceId}/agreements/ask': {
+    post: {
+      summary: 'Ask a company for what is short of the rate agreed',
+      description:
+        'Body `{ ledgerId, party, how?: "letter" | "told", note?, to? }`. A letter is drafted and waits for approval like every other; it goes to the ledger’s own contacts (`to` is kept as this company’s when there is none) and is checked against the ledger as it goes. `told` records that a person asked themselves. 412 when nothing is short, nobody can be written to, or they were asked already.',
+      'x-xo-permission': 'author',
+      parameters: [WS],
+      requestBody: body(
+        obj({ ledgerId: str, party: str, how: { type: 'string', enum: ['letter', 'told'] }, note: str, to: str }, ['ledgerId', 'party']),
+      ),
+      responses: {
+        '201': ok('{ asked: { caseId, draftId?, lines, amount }, terms, ledgers, suggestions }'),
+        '400': R_400,
+        '403': R_403,
+        '412': R_412,
+        ...standard(['404', ok('No such ledger')]),
+      },
+    },
+  },
+  '/workspaces/{workspaceId}/know-how': {
+    get: {
+      summary: 'What people here settle by hand, and whether it rests on one person (ADR 0110)',
+      description:
+        'A subject is a company somebody deals with or a kind of question somebody judges, settled at least three times in a year. Names are shown only to who manages the workspace, and to a person about themselves.',
+      'x-xo-permission': 'read',
+      parameters: [WS],
+      responses: {
+        '200': ok(
+          '{ manages, minTimes, subjects: [{ id, kind, label, times, last, restsOn, onMe, who, note, noteIsOld, atRisk }], members }',
+        ),
+        ...standard(),
+      },
+    },
+  },
+  '/workspaces/{workspaceId}/know-how/note': {
+    get: {
+      summary: 'What people here wrote down about one company, for whoever deals with it now',
+      'x-xo-permission': 'read',
+      parameters: [WS, query('company', 'The company’s name')],
+      responses: { '200': ok('{ subjectId, company, restsOn, onMe, note }'), '400': R_400, ...standard() },
+    },
+  },
+  '/workspaces/{workspaceId}/know-how/notes': {
+    post: {
+      summary: 'Leave a note for whoever comes next; the ones before it are kept',
+      'x-xo-permission': 'author',
+      parameters: [WS],
+      requestBody: body(obj({ subjectId: str, company: str, text: str }, ['text'])),
+      responses: { '201': ok('{ subjectId, note }'), '400': R_400, '403': R_403, ...standard(['404', ok('No such subject')]) },
+    },
+  },
+  '/workspaces/{workspaceId}/know-how/handovers': {
+    get: {
+      summary: 'Handovers: all of them for who manages the workspace, their own for everyone else',
+      'x-xo-permission': 'read',
+      parameters: [WS],
+      responses: { '200': ok('{ handovers: [{ handoverId, person, lastDay, startedAt, closedAt, left, items }] }'), ...standard() },
+    },
+    post: {
+      summary: 'Start a handover: your own, or anybody’s if you manage the workspace',
+      'x-xo-permission': 'author',
+      parameters: [WS],
+      requestBody: body(obj({ person: str, lastDay: str })),
+      responses: { '201': ok('{ handover }'), '400': R_400, '403': R_403, ...standard(['404', ok('Nobody by that id here')]) },
+    },
+  },
+  '/workspaces/{workspaceId}/know-how/handovers/{handoverId}': {
+    get: {
+      summary: 'One handover, brought up to date',
+      'x-xo-permission': 'author',
+      parameters: [WS, pathParam('handoverId')],
+      responses: { '200': ok('{ handover }'), '403': R_403, ...standard(['404', ok('No such handover')]) },
+    },
+  },
+  '/workspaces/{workspaceId}/know-how/handovers/{handoverId}/items/{itemId}': {
+    post: {
+      summary: 'Settle one item: take it over, end a permission, or say it is not needed',
+      'x-xo-permission': 'author',
+      parameters: [WS, pathParam('handoverId'), pathParam('itemId')],
+      requestBody: body(obj({ act: { type: 'string', enum: ['take', 'end', 'not_needed'] } }, ['act'])),
+      responses: { '200': ok('{ handover }'), '400': R_400, '403': R_403, '412': R_412, ...standard(['404', ok('No such item')]) },
+    },
+  },
+  '/workspaces/{workspaceId}/know-how/handovers/{handoverId}/close': {
+    post: {
+      summary: 'Close a handover',
+      'x-xo-permission': 'manage',
+      parameters: [WS, pathParam('handoverId')],
+      responses: { '200': ok('{ handover }'), '403': R_403, ...standard(['404', ok('No such handover')]) },
+    },
+  },
+  '/workspaces/{workspaceId}/results': {
+    get: {
+      summary: 'What XO can show it brought in, month by month, what a person accepted, and what does not count (ADR 0111)',
+      description:
+        'Two kinds of money count: what was short of an agreed rate, was asked about and then came in; and what a finished fair test shows its better way brought in, at the low end of the range. `fee` is there only when the organization’s plan charges for accepted results.',
+      'x-xo-permission': 'read',
+      parameters: [WS],
+      responses: {
+        '200': ok('{ months: [{ month, state, lines, totals, notCounted, fee, closed }], waiting: [{ currency, amount, lines }], fee }'),
+        ...standard(),
+      },
+    },
+  },
+  '/workspaces/{workspaceId}/results/{month}/say': {
+    post: {
+      summary: 'Accept a line of a month, or strike it out with why; without a line, accept every line nobody has spoken on',
+      description: 'Said by a person who signed in, never by a key or a service (412 `results_require_person`).',
+      'x-xo-permission': 'review',
+      parameters: [WS, pathParam('month')],
+      requestBody: body(obj({ lineId: str, say: { type: 'string', enum: ['accepted', 'struck_out'] }, why: str }, ['say'])),
+      responses: { '200': ok('{ month }'), '400': R_400, '403': R_403, '412': R_412, ...standard(['404', ok('No such line')]) },
+    },
+  },
+  '/workspaces/{workspaceId}/results/{month}/close': {
+    post: {
+      summary: 'Close a month that is over, once every line is accepted or struck out: it is fixed and sealed',
+      'x-xo-permission': 'manage',
+      parameters: [WS, pathParam('month')],
+      responses: { '200': ok('{ month }'), '400': R_400, '403': R_403, '412': R_412, ...standard() },
+    },
+  },
+  '/workspaces/{workspaceId}/results/{month}/file': {
+    get: {
+      summary: 'The sealed statement of a closed month',
+      'x-xo-permission': 'read',
+      parameters: [WS, pathParam('month')],
+      responses: { '200': ok('{ body, seal }'), '400': R_400, ...standard(['404', ok('Not closed')]) },
+    },
+  },
+
   // ---- ADR 0102: goals XO keeps until they are reached -------------------------------------------------------------------------
   '/workspaces/{workspaceId}/kept-goals': {
     get: {
@@ -1871,7 +2051,7 @@ export const passwordAuthPaths = {
     post: {
       summary: 'Set a goal XO measures itself, every day, until it is reached',
       description:
-        'Body `{ title, measure, direction, target, by?, startsAt? }`. `measure` is `{ kind: "ledger", ledgerId, what: open | overdue | disputed | settled_share, party? }`, `{ kind: "workflow", workflowId, what: reached_share | left_over }`, `{ kind: "agreed_share", ledgerId? }`, `{ kind: "model_share" }`, or `{ kind: "person", unit }` with `startsAt` for a number only a person can read. It starts from the number as it is now. 412 when there is nothing to measure yet or it is there already.',
+        'Body `{ title, measure, direction, target, by?, startsAt? }`. `measure` is `{ kind: "ledger", ledgerId, what: open | overdue | disputed | settled_share, party? }`, `{ kind: "workflow", workflowId, what: reached_share | left_over }`, `{ kind: "agreed_share", ledgerId? }`, `{ kind: "model_share" }`, `{ kind: "agreed_short", ledgerId }`, or `{ kind: "person", unit }` with `startsAt` for a number only a person can read. It starts from the number as it is now. 412 when there is nothing to measure yet or it is there already.',
       'x-xo-permission': 'author',
       parameters: [WS],
       requestBody: body(

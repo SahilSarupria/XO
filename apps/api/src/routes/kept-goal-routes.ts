@@ -83,10 +83,12 @@ export function parseMeasure(v: unknown): Measure {
       return { kind: 'agreed_share', ...(m['ledgerId'] !== undefined ? { ledgerId: text(m['ledgerId'], 'ledgerId', 80) } : {}) };
     case 'model_share':
       return { kind: 'model_share' };
+    case 'agreed_short':
+      return { kind: 'agreed_short', ledgerId: text(m['ledgerId'], 'ledgerId', 80) };
     case 'person':
       return { kind: 'person', unit: parseUnit(m['unit']) };
     default:
-      return bad('"measure" is a ledger, a workflow, agreed_share, model_share or a number a person reads');
+      return bad('"measure" is a ledger, a workflow, agreed_share, agreed_short, model_share or a number a person reads');
   }
 }
 
@@ -144,6 +146,7 @@ export function registerKeptGoalRoutes(
       await tryIt({ kind: 'ledger', ledgerId: d.ledgerId, what: 'open' }, 'down_to');
       await tryIt({ kind: 'ledger', ledgerId: d.ledgerId, what: 'disputed' }, 'down_to');
       await tryIt({ kind: 'ledger', ledgerId: d.ledgerId, what: 'settled_share' }, 'up_to');
+      await tryIt({ kind: 'agreed_short', ledgerId: d.ledgerId }, 'down_to');
     }
     for (const w of (await constructedWorkflowsStore(c.workspace, dataConfig).list())
       .filter((x) => x.replacedBy === undefined && x.trace.plan !== undefined)

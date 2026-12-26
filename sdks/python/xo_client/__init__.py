@@ -669,6 +669,26 @@ class XoClient:
         """DELETE /workspaces/{workspaceId} — Erase a workspace now (its owner, or an owner of its organization; recent sign-in; body { confirm: name or id }) (S9)"""
         return self.request("DELETE", "/workspaces/%s" % (urllib.parse.quote(workspace_id, safe=""),), query)
 
+    def list_workspaces_agreements(self, workspace_id: str, query: Optional[Mapping[str, Any]] = None) -> Any:
+        """GET /workspaces/{workspaceId}/agreements — The rate agreed with each company, what is short of it line by line, and rates the ledgers’ own history suggests (ADR 0109)"""
+        return self.request("GET", "/workspaces/%s/agreements" % (urllib.parse.quote(workspace_id, safe=""),), query)
+
+    def post_workspaces_agreements_ask(self, workspace_id: str, query: Optional[Mapping[str, Any]] = None, body: Any = None) -> Any:
+        """POST /workspaces/{workspaceId}/agreements/ask — Ask a company for what is short of the rate agreed"""
+        return self.request("POST", "/workspaces/%s/agreements/ask" % (urllib.parse.quote(workspace_id, safe=""),), query, body)
+
+    def list_workspaces_agreements_rates_in(self, workspace_id: str, query: Optional[Mapping[str, Any]] = None) -> Any:
+        """GET /workspaces/{workspaceId}/agreements/rates-in — Every per cent a document states, with the words around it, for a person to pick the rate from"""
+        return self.request("GET", "/workspaces/%s/agreements/rates-in" % (urllib.parse.quote(workspace_id, safe=""),), query)
+
+    def post_workspaces_agreements_terms(self, workspace_id: str, query: Optional[Mapping[str, Any]] = None, body: Any = None) -> Any:
+        """POST /workspaces/{workspaceId}/agreements/terms — Record rates agreed, each from a day on"""
+        return self.request("POST", "/workspaces/%s/agreements/terms" % (urllib.parse.quote(workspace_id, safe=""),), query, body)
+
+    def post_workspaces_agreements_terms_withdraw(self, workspace_id: str, term_id: str, query: Optional[Mapping[str, Any]] = None, body: Any = None) -> Any:
+        """POST /workspaces/{workspaceId}/agreements/terms/{termId}/withdraw — Withdraw a rate recorded by mistake; it stays on record as withdrawn"""
+        return self.request("POST", "/workspaces/%s/agreements/terms/%s/withdraw" % (urllib.parse.quote(workspace_id, safe=""), urllib.parse.quote(term_id, safe="")), query, body)
+
     def list_workspaces_applications(self, workspace_id: str, query: Optional[Mapping[str, Any]] = None) -> Any:
         """GET /workspaces/{workspaceId}/applications — Attached applications: what each keeps, offers and sends, and any upgrade waiting; never a key (ADR 0093; read role)"""
         return self.request("GET", "/workspaces/%s/applications" % (urllib.parse.quote(workspace_id, safe=""),), query)
@@ -1757,6 +1777,38 @@ class XoClient:
         """POST /workspaces/{workspaceId}/kept-goals/{goalId}/readings — Measure a goal now, or give the number when only a person can read it"""
         return self.request("POST", "/workspaces/%s/kept-goals/%s/readings" % (urllib.parse.quote(workspace_id, safe=""), urllib.parse.quote(goal_id, safe="")), query, body)
 
+    def list_workspaces_know_how(self, workspace_id: str, query: Optional[Mapping[str, Any]] = None) -> Any:
+        """GET /workspaces/{workspaceId}/know-how — What people here settle by hand, and whether it rests on one person (ADR 0110)"""
+        return self.request("GET", "/workspaces/%s/know-how" % (urllib.parse.quote(workspace_id, safe=""),), query)
+
+    def list_workspaces_know_how_handovers(self, workspace_id: str, query: Optional[Mapping[str, Any]] = None) -> Any:
+        """GET /workspaces/{workspaceId}/know-how/handovers — Handovers: all of them for who manages the workspace, their own for everyone else"""
+        return self.request("GET", "/workspaces/%s/know-how/handovers" % (urllib.parse.quote(workspace_id, safe=""),), query)
+
+    def post_workspaces_know_how_handovers(self, workspace_id: str, query: Optional[Mapping[str, Any]] = None, body: Any = None) -> Any:
+        """POST /workspaces/{workspaceId}/know-how/handovers — Start a handover: your own, or anybody’s if you manage the workspace"""
+        return self.request("POST", "/workspaces/%s/know-how/handovers" % (urllib.parse.quote(workspace_id, safe=""),), query, body)
+
+    def get_workspaces_know_how_handovers(self, workspace_id: str, handover_id: str, query: Optional[Mapping[str, Any]] = None) -> Any:
+        """GET /workspaces/{workspaceId}/know-how/handovers/{handoverId} — One handover, brought up to date"""
+        return self.request("GET", "/workspaces/%s/know-how/handovers/%s" % (urllib.parse.quote(workspace_id, safe=""), urllib.parse.quote(handover_id, safe="")), query)
+
+    def post_workspaces_know_how_handovers_close(self, workspace_id: str, handover_id: str, query: Optional[Mapping[str, Any]] = None, body: Any = None) -> Any:
+        """POST /workspaces/{workspaceId}/know-how/handovers/{handoverId}/close — Close a handover"""
+        return self.request("POST", "/workspaces/%s/know-how/handovers/%s/close" % (urllib.parse.quote(workspace_id, safe=""), urllib.parse.quote(handover_id, safe="")), query, body)
+
+    def post_workspaces_know_how_handovers_items(self, workspace_id: str, handover_id: str, item_id: str, query: Optional[Mapping[str, Any]] = None, body: Any = None) -> Any:
+        """POST /workspaces/{workspaceId}/know-how/handovers/{handoverId}/items/{itemId} — Settle one item: take it over, end a permission, or say it is not needed"""
+        return self.request("POST", "/workspaces/%s/know-how/handovers/%s/items/%s" % (urllib.parse.quote(workspace_id, safe=""), urllib.parse.quote(handover_id, safe=""), urllib.parse.quote(item_id, safe="")), query, body)
+
+    def list_workspaces_know_how_note(self, workspace_id: str, query: Optional[Mapping[str, Any]] = None) -> Any:
+        """GET /workspaces/{workspaceId}/know-how/note — What people here wrote down about one company, for whoever deals with it now"""
+        return self.request("GET", "/workspaces/%s/know-how/note" % (urllib.parse.quote(workspace_id, safe=""),), query)
+
+    def post_workspaces_know_how_notes(self, workspace_id: str, query: Optional[Mapping[str, Any]] = None, body: Any = None) -> Any:
+        """POST /workspaces/{workspaceId}/know-how/notes — Leave a note for whoever comes next; the ones before it are kept"""
+        return self.request("POST", "/workspaces/%s/know-how/notes" % (urllib.parse.quote(workspace_id, safe=""),), query, body)
+
     def list_workspaces_knowledge_change_sets(self, workspace_id: str, query: Optional[Mapping[str, Any]] = None) -> Any:
         """GET /workspaces/{workspaceId}/knowledge/change-sets — List knowledge change sets with their decisions (PX-4)"""
         return self.request("GET", "/workspaces/%s/knowledge/change-sets" % (urllib.parse.quote(workspace_id, safe=""),), query)
@@ -2284,6 +2336,22 @@ class XoClient:
     def list_workspaces_registry_search(self, workspace_id: str, query: Optional[Mapping[str, Any]] = None) -> Any:
         """GET /workspaces/{workspaceId}/registry/search — Semantic-ish package search within this workspace (mirrors RegistryClient.search / `xo search`)"""
         return self.request("GET", "/workspaces/%s/registry/search" % (urllib.parse.quote(workspace_id, safe=""),), query)
+
+    def list_workspaces_results(self, workspace_id: str, query: Optional[Mapping[str, Any]] = None) -> Any:
+        """GET /workspaces/{workspaceId}/results — What XO can show it brought in, month by month, what a person accepted, and what does not count (ADR 0111)"""
+        return self.request("GET", "/workspaces/%s/results" % (urllib.parse.quote(workspace_id, safe=""),), query)
+
+    def post_workspaces_results_close(self, workspace_id: str, month: str, query: Optional[Mapping[str, Any]] = None, body: Any = None) -> Any:
+        """POST /workspaces/{workspaceId}/results/{month}/close — Close a month that is over, once every line is accepted or struck out: it is fixed and sealed"""
+        return self.request("POST", "/workspaces/%s/results/%s/close" % (urllib.parse.quote(workspace_id, safe=""), urllib.parse.quote(month, safe="")), query, body)
+
+    def list_workspaces_results_file(self, workspace_id: str, month: str, query: Optional[Mapping[str, Any]] = None) -> Any:
+        """GET /workspaces/{workspaceId}/results/{month}/file — The sealed statement of a closed month"""
+        return self.request("GET", "/workspaces/%s/results/%s/file" % (urllib.parse.quote(workspace_id, safe=""), urllib.parse.quote(month, safe="")), query)
+
+    def post_workspaces_results_say(self, workspace_id: str, month: str, query: Optional[Mapping[str, Any]] = None, body: Any = None) -> Any:
+        """POST /workspaces/{workspaceId}/results/{month}/say — Accept a line of a month, or strike it out with why; without a line, accept every line nobody has spoken on"""
+        return self.request("POST", "/workspaces/%s/results/%s/say" % (urllib.parse.quote(workspace_id, safe=""), urllib.parse.quote(month, safe="")), query, body)
 
     def list_workspaces_retention(self, workspace_id: str, query: Optional[Mapping[str, Any]] = None) -> Any:
         """GET /workspaces/{workspaceId}/retention — Retention in effect: instance defaults and maximum, this workspace's limits, and the last sweep (S12)"""

@@ -1,13 +1,15 @@
 /**
- * ADR 0104 and 0105 — once an hour, in every workspace, by the scheduler: fair tests whose cases are all measured are ended, and the
- * reminders a permission covers are sent. The workspace's log says what ended and how many went; the daily brief takes it from there.
+ * ADR 0104, 0105 and 0109 — once an hour, in every workspace, by the scheduler: fair tests whose cases are all measured are ended,
+ * questions about a rate are kept to what is still short, and the reminders a permission covers are sent. The workspace's log says what ended and how many went; the daily brief takes it from there.
  */
 import { readdir } from 'node:fs/promises';
 import type { AuditService } from '../audit/audit-service.js';
 import { openWorkspaceAuditLog } from '../audit/workspace-audit-log.js';
-import { checkPermissions, useTrust, type Where } from '../earned-trust/service.js';
+import { keepCasesTrue } from '../agreements/service.js';
+import { checkPermissions, LEFT, useTrust, type Where } from '../earned-trust/service.js';
 import { isValidWorkspaceId, type WorkspaceStore } from '../workspace/workspace.js';
 import type { WorkspaceDataConfig } from '../workspace/workspace-context.js';
+import { monthToAccept } from '../results/service.js';
 import { settleTests } from './service.js';
 
 const last = new Map<string, number>();
@@ -41,13 +43,13 @@ export async function followUpDue(
       ...(deps.endpoints !== undefined ? { endpoints: deps.endpoints } : {}),
     };
     const say = (
-      event: 'fair_test.finished' | 'fair_test.stopped' | 'earned_trust.ended' | 'earned_trust.used',
+      event: 'fair_test.finished' | 'fair_test.stopped' | 'earned_trust.ended' | 'earned_trust.used' | 'results.ready',
       target: { kind: string; id: string },
       detail: Record<string, string | number | boolean>,
     ) =>
       openWorkspaceAuditLog(ws.value, deps.dataConfig).append({
         event,
-        actor: { identityId: target.kind === 'fair-test' ? 'fair-tests' : 'earned-trust', kind: 'system' },
+        actor: { identityId: { 'fair-test': 'fair-tests', results: 'results' }[target.kind] ?? 'earned-trust', kind: 'system' },
         result: 'succeeded',
         target,
         detail,
@@ -63,8 +65,16 @@ export async function followUpDue(
           );
         else await say('fair_test.stopped', { kind: 'fair-test', id: t.testId }, { early: true });
       }
+      // ADR 0109: questions about a rate are kept to what is still short, before anything goes out
+      await keepCasesTrue(c, now);
       for (const p of await checkPermissions(c, now))
-        await say('earned_trust.ended', { kind: 'earned-trust', id: p.given.permissionId }, { byMistake: true });
+        await say(
+          'earned_trust.ended',
+          { kind: 'earned-trust', id: p.given.permissionId },
+          { byMistake: p.ended?.why !== LEFT, left: p.ended?.why === LEFT },
+        );
+      const ready = await monthToAccept(c, now);
+      if (ready !== undefined) await say('results.ready', { kind: 'results', id: ready.month }, { lines: ready.lines });
       for (const r of await useTrust(c, now)) {
         sent += r.sent;
         if (r.sent + r.notSent > 0)

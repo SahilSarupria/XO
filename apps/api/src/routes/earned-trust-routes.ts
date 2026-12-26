@@ -14,6 +14,7 @@ import {
   checkPermissions,
   end,
   give,
+  LEFT,
   listPermissions,
   readPermission,
   trustByLedger,
@@ -77,7 +78,7 @@ export function registerEarnedTrustRoutes(
         event: 'earned_trust.ended',
         result: 'succeeded',
         target: { kind: 'earned-trust', id: p.given.permissionId },
-        detail: { byMistake: true },
+        detail: { byMistake: p.ended?.why !== LEFT, left: p.ended?.why === LEFT },
       });
     const ledgers = await trustByLedger(c);
     return {

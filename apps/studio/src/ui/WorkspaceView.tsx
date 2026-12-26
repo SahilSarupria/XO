@@ -16,7 +16,10 @@ import {
   BothSidesScreen,
   PromisesScreen,
   FollowUpScreen,
+  AgreedScreen,
+  HandingOverScreen,
   ProofsScreen,
+  ResultsScreen,
   ModelUseScreen,
   WorkSection,
   ProcessesSection,
@@ -107,6 +110,9 @@ const PAGE_LABEL: Record<View, string> = {
   promises: 'Promises',
   followup: 'Following up',
   proofs: 'Proofs',
+  agreed: 'Agreed rates',
+  results: 'Results',
+  handingover: 'Handing over',
   modeluse: 'AI models',
   work: 'Workflows',
   tasks: 'Approvals',
@@ -149,6 +155,7 @@ export function WorkspaceView(props: {
   /** What Both sides opens on, when a goal sent the person there; a visit from the sidebar starts at the list. */
   const [proofStart, setProofStart] = useState<ProofStart | undefined>(undefined);
   const [promisesOf, setPromisesOf] = useState<string | undefined>(undefined);
+  const [agreedOf, setAgreedOf] = useState<string | undefined>(undefined);
   const [bothSidesStart, setBothSidesStart] = useState<BothSidesStart | undefined>(undefined);
   const [deskToOpen, setDeskToOpen] = useState<string | undefined>(undefined);
   // M6: the help centre opens beside the work; `helpArticle` undefined with `helpOpen` true is the list of topics
@@ -505,7 +512,13 @@ export function WorkspaceView(props: {
   };
   const NAV: readonly { id: string; label: string; icon: IconName; sections: readonly Section[]; go: Section; tag?: string }[] = [
     { id: 'home', label: 'Home', icon: 'home', sections: ['home', 'chat'], go: 'home' },
-    { id: 'goals', label: 'Goals', icon: 'goal', sections: ['goals', 'bothsides', 'promises', 'followup', 'proofs'], go: 'goals' },
+    {
+      id: 'goals',
+      label: 'Goals',
+      icon: 'goal',
+      sections: ['goals', 'bothsides', 'promises', 'followup', 'agreed', 'proofs', 'results'],
+      go: 'goals',
+    },
     {
       id: 'work',
       label: 'Workflows',
@@ -515,7 +528,7 @@ export function WorkspaceView(props: {
     },
     { id: 'tasks', label: 'Approvals', icon: 'inbox', sections: ['tasks'], go: 'tasks' },
     { id: 'setup', label: 'Sources', icon: 'database', sections: ['setup', 'connect', 'contracts', 'create', 'xo'], go: sourcesHome },
-    { id: 'know', label: 'Knowledge', icon: 'book', sections: ['whatxoknows', 'knowledge', 'modeluse'], go: 'whatxoknows' },
+    { id: 'know', label: 'Knowledge', icon: 'book', sections: ['whatxoknows', 'knowledge', 'modeluse', 'handingover'], go: 'whatxoknows' },
     { id: 'xos', label: 'XOs', icon: 'xos', sections: ['library'], go: 'library' },
     // the Activity place (its runs and the audit log) is this item's; Workflows does not claim it too, so one item is lit
     { id: 'audit', label: 'Audit log', icon: 'shield', sections: ['audit', 'activity', 'run'], go: 'audit', tag: 'Preview' },
@@ -779,6 +792,10 @@ export function WorkspaceView(props: {
                   setPromisesOf(ledgerId);
                   setView('promises');
                 }}
+                onAgreed={(ledgerId) => {
+                  setAgreedOf(ledgerId);
+                  setView('agreed');
+                }}
                 onWorkflows={() => setView('work')}
                 onAi={() => setView('modeluse')}
               />
@@ -807,6 +824,23 @@ export function WorkspaceView(props: {
                 canEnd={can(props.workspace.role, 'author')}
               />
             ) : null}
+            {view === 'agreed' ? (
+              <AgreedScreen
+                workspaceId={ws}
+                canRecord={can(props.workspace.role, 'author')}
+                canSend={can(props.workspace.role, 'review')}
+                {...(agreedOf !== undefined ? { ledgerId: agreedOf } : {})}
+              />
+            ) : null}
+            {view === 'results' ? (
+              <ResultsScreen
+                workspaceId={ws}
+                canAccept={can(props.workspace.role, 'review')}
+                canClose={can(props.workspace.role, 'manage')}
+                onAgreed={() => setView('agreed')}
+              />
+            ) : null}
+            {view === 'handingover' ? <HandingOverScreen workspaceId={ws} canWrite={can(props.workspace.role, 'author')} /> : null}
             {view === 'proofs' ? (
               <ProofsScreen
                 workspaceId={ws}
@@ -1182,6 +1216,9 @@ export function WorkspaceView(props: {
     { id: 'promises', label: 'Go to Promises', run: () => setView('promises') },
     { id: 'followup', label: 'Go to Following up', run: () => setView('followup') },
     { id: 'proofs', label: 'Go to Proofs', run: () => setView('proofs') },
+    { id: 'agreed', label: 'Go to Agreed rates', run: () => setView('agreed') },
+    { id: 'results', label: 'Go to Results', run: () => setView('results') },
+    { id: 'handingover', label: 'Go to Handing over', run: () => setView('handingover') },
     { id: 'modeluse', label: 'Go to AI models', run: () => setView('modeluse') },
     { id: 'work', label: 'Go to Workflows', run: () => setView('work') },
     { id: 'setup', label: 'Go to Sources', run: () => setView(sourcesHome) },

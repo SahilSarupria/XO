@@ -111,6 +111,10 @@ export function composeBrief(input: BriefInput, timeZone = 'UTC'): DailyBrief {
   if (tests.length > 0)
     needsYou.push(`${plural(tests.length, 'fair test')} ended: read what works better, and say whether XO should use it.`);
 
+  // ADR 0111: last month's results wait for a person
+  if (input.audit.some((e) => e.event === 'results.ready'))
+    needsYou.push('Last month’s results are ready: accept or strike out each line of what XO says it brought in.');
+
   const xoDid: string[] = [];
   for (const p of [...input.plans].sort((a, b) => b.runs - a.runs || a.name.localeCompare(b.name))) {
     if (p.runs === 0) continue;
@@ -147,6 +151,9 @@ export function composeBrief(input: BriefInput, timeZone = 'UTC'): DailyBrief {
     );
   const lost = input.audit.filter((e) => e.event === 'earned_trust.ended' && e.detail?.['byMistake'] === true).length;
   if (lost > 0) atRisk.push('A reminder XO sent by itself was wrong or bounced: it asks before every one again.');
+  // ADR 0110: a permission is a person's word, and ends with them
+  if (input.audit.some((e) => e.event === 'earned_trust.ended' && e.detail?.['left'] === true))
+    atRisk.push('XO stopped sending reminders by itself: the person who allowed it is no longer here. Somebody else can allow it again.');
   const overdue = input.tasks.filter((t) => t.overdue === true).length;
   const dueSoon = input.tasks.filter((t) => t.overdue !== true && t.dueAt !== undefined && hoursUntil(t.dueAt, now) <= 24).length;
   if (overdue > 0)

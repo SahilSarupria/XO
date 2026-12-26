@@ -6,7 +6,7 @@ import { randomBytes } from 'node:crypto';
 import { appendFile, readdir, readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import type { EgressDeps, EgressResponse, VettedRequest } from '@xo/connectors';
-import { give, inWorkingHours, listPermissions, useTrust, type Where } from '../src/earned-trust/service.js';
+import { checkPermissions, give, inWorkingHours, LEFT, listPermissions, useTrust, type Where } from '../src/earned-trust/service.js';
 import type { WorkspaceRecord } from '../src/workspace/workspace.js';
 import { TestServer, withTempDir } from './test-helpers.js';
 import { fakeGraph, newMailbox } from '../../../packages/connectors/test/mail-fakes.js';
@@ -63,6 +63,8 @@ test('trust is earned from what people approved, holds within it, and one mistak
         };
         const ws = (await ok('POST', '/workspaces', { name: 'Northside' }))['workspaceId'] as string;
         const base = `/workspaces/${ws}`;
+        // ADR 0110: whoever gives it is somebody here, and it holds while they are
+        await ok('POST', `${base}/members`, { identityId: 'dana', role: 'reviewer' });
         const ledgerId = (await ok('POST', `${base}/ledgers`, { name: 'Sales', policy: { currency: 'INR' }, intake: {} }))['ledger']
           .ledgerId as string;
         const L = `${base}/ledgers/${ledgerId}`;
@@ -171,6 +173,12 @@ test('trust is earned from what people approved, holds within it, and one mistak
         const file = join(dir, ws, 'state', 'earned-trust', (await readdir(join(dir, ws, 'state', 'earned-trust')))[0]!);
         const doc = JSON.parse(await readFile(file, 'utf8'));
         const { ended: _e, ...open } = doc;
+        // ADR 0110: it is a person's word, and ends when they leave or may no longer give it, whatever the record says
+        for (const members of [[], [{ identityId: 'dana', role: 'viewer', addedBy: 'x', addedAt: iso(-1) }]]) {
+          await writeFile(file, JSON.stringify(open));
+          const gone = { ...c, workspace: { workspaceId: ws, identityId: 'owner', members } as unknown as WorkspaceRecord };
+          assert.equal((await checkPermissions(gone))[0]!.ended!.why, LEFT);
+        }
         await writeFile(
           file,
           JSON.stringify({ ...open, given: { ...open.given, at: iso(1), terms: { ...open.given.terms, maxAmount: 1e9 } } }),

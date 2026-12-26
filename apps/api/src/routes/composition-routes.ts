@@ -629,7 +629,7 @@ export async function queryCasesFrom(
     const at = `${asOf}T23:59:00.000Z`;
     const events: CaseEvent[] = openQueryCases(cases, st, followUp, queryLinesOf(reconciliation), reconciliation.at, at);
     for (const c of caseViews([...cases, ...events], st, followUp, asOf))
-      if (c.kind === 'query' && c.status === 'needs_chaser') {
+      if (c.kind === 'query' && c.about === undefined && c.status === 'needs_chaser') {
         const letter = draftLetter(c, followUp, d.policy.currency, at);
         if (!('problem' in letter)) events.push(letter);
       }
@@ -678,7 +678,7 @@ export async function reconcileExtension(
     const day = new Date().toISOString().slice(0, 10);
     const st = ledgerState(await ledgers.events(ledger.ledgerId), ledger.policy, day);
     for (const c of caseViews(await ledgers.caseEvents(ledger.ledgerId), st, ledger.followUp, day))
-      if (c.kind === 'query' && c.status === 'disputed' && c.lastReply !== undefined)
+      if (c.kind === 'query' && c.about === undefined && c.status === 'disputed' && c.lastReply !== undefined)
         for (const l of c.lines ?? [])
           replies.push({
             key: l.reference,

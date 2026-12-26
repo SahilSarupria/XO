@@ -1,0 +1,779 @@
+{
+  "/agreements": {
+    "terms": [
+      {
+        "party": "Alder Assurance",
+        "rate": 15,
+        "per": "percent",
+        "from": "2026-03-01",
+        "basis": {
+          "kind": "document",
+          "sourceId": "src_4bfe922171304989a0314781b1c885bc",
+          "quote": "Alder Assurance shall pay the Agent 15% of net premium received on every policy"
+        },
+        "termId": "ag_1c80ab0419bb3c78011a",
+        "recordedBy": "test-identity",
+        "recordedAt": "2026-12-26T07:41:12.607Z",
+        "document": "Alder agency agreement.txt"
+      },
+      {
+        "party": "Birch Mutual",
+        "rate": 12,
+        "per": "percent",
+        "from": "2026-03-01",
+        "basis": {
+          "kind": "history",
+          "lines": 3,
+          "of": 3
+        },
+        "termId": "ag_8014500f0dd26078a359",
+        "recordedBy": "test-identity",
+        "recordedAt": "2026-12-26T07:41:12.570Z"
+      },
+      {
+        "party": "Deodar General",
+        "rate": 12,
+        "per": "percent",
+        "from": "2026-03-01",
+        "basis": {
+          "kind": "said",
+          "note": "Letter from their head office, March"
+        },
+        "termId": "ag_cd77e8353bfbdd8c1e6e",
+        "recordedBy": "test-identity",
+        "recordedAt": "2026-12-26T07:41:12.570Z"
+      }
+    ],
+    "ledgers": [
+      {
+        "ledgerId": "ldg_499e5b7bc056033434ee",
+        "name": "Commission due",
+        "currency": "INR",
+        "sendingOn": false,
+        "lines": 21,
+        "checked": 14,
+        "missing": 112395,
+        "tooMuch": 0,
+        "parties": [
+          {
+            "party": "Alder Assurance",
+            "lines": 8,
+            "missing": 79675,
+            "missingLines": 8,
+            "tooMuch": 0,
+            "tooMuchLines": 0,
+            "cannotTell": 0,
+            "doubts": [],
+            "canWrite": true,
+            "asked": {
+              "caseId": "case_5b9ad0e19e241ae6c0da",
+              "status": "awaiting_approval",
+              "next": "approve and send the drafted chaser",
+              "outstanding": 79675,
+              "letter": {
+                "draftId": "drf_3a642bf8420f5c43",
+                "to": ["commissions@alder.example"],
+                "subject": "Amounts short of our agreed rate: INR 79,675.00 on 8 lines [XO-E6C0DA]",
+                "body": "Dear Alder Assurance team,\n\nWe checked what we billed you and what you paid against the rate agreed between us. The amounts below are short of it.\n\n1. AL-2043: INR 96,000.00 by our agreement, INR 16,000.00 short (asked for at 12.5%; 15% was agreed).\n2. AL-2046: INR 79,125.00 by our agreement, INR 13,187.50 short (asked for at 12.5%; 15% was agreed).\n3. AL-2048: INR 70,200.00 by our agreement, INR 11,700.00 short (asked for at 12.5%; 15% was agreed).\n4. AL-2041: INR 61,800.00 by our agreement, INR 10,300.00 short (asked for at 12.5%; 15% was agreed).\n5. AL-2045: INR 53,100.00 by our agreement, INR 8,850.00 short (asked for at 12.5%; 15% was agreed).\n6. AL-2047: INR 45,150.00 by our agreement, INR 7,525.00 short (asked for at 12.5%; 15% was agreed).\n7. AL-2042: INR 42,975.00 by our agreement, INR 7,162.50 short (asked for at 12.5%; 15% was agreed).\n8. AL-2044: INR 29,700.00 by our agreement, INR 4,950.00 short (asked for at 12.5%; 15% was agreed).\n\nINR 79,675.00 is due in all. Please pay it with your next payment. If you read our agreement differently, please tell us which rate you hold and from which date, and we will look at it together.\n\nPlease quote XO-E6C0DA in your reply.\n\nRegards,\nAsha Rao\nNorthside Agencies"
+              }
+            },
+            "held": [
+              {
+                "id": "exp:AL-2043",
+                "reference": "AL-2043",
+                "asked": 80000,
+                "got": 80000,
+                "base": 640000,
+                "month": "2026-06",
+                "missing": 16000,
+                "tooMuch": 0,
+                "agreed": 96000,
+                "lineRate": 12.5,
+                "finding": "asked_too_little",
+                "why": "asked for at 12.5%; 15% was agreed"
+              },
+              {
+                "id": "exp:AL-2046",
+                "reference": "AL-2046",
+                "asked": 65937.5,
+                "got": 0,
+                "base": 527500,
+                "month": "2026-07",
+                "missing": 13187.5,
+                "tooMuch": 0,
+                "agreed": 79125,
+                "lineRate": 12.5,
+                "finding": "asked_too_little",
+                "why": "asked for at 12.5%; 15% was agreed"
+              },
+              {
+                "id": "exp:AL-2048",
+                "reference": "AL-2048",
+                "asked": 58500,
+                "got": 0,
+                "base": 468000,
+                "month": "2026-08",
+                "missing": 11700,
+                "tooMuch": 0,
+                "agreed": 70200,
+                "lineRate": 12.5,
+                "finding": "asked_too_little",
+                "why": "asked for at 12.5%; 15% was agreed"
+              },
+              {
+                "id": "exp:AL-2041",
+                "reference": "AL-2041",
+                "asked": 51500,
+                "got": 51500,
+                "base": 412000,
+                "month": "2026-05",
+                "missing": 10300,
+                "tooMuch": 0,
+                "agreed": 61800,
+                "lineRate": 12.5,
+                "finding": "asked_too_little",
+                "why": "asked for at 12.5%; 15% was agreed"
+              },
+              {
+                "id": "exp:AL-2045",
+                "reference": "AL-2045",
+                "asked": 44250,
+                "got": 44250,
+                "base": 354000,
+                "month": "2026-07",
+                "missing": 8850,
+                "tooMuch": 0,
+                "agreed": 53100,
+                "lineRate": 12.5,
+                "finding": "asked_too_little",
+                "why": "asked for at 12.5%; 15% was agreed"
+              },
+              {
+                "id": "exp:AL-2047",
+                "reference": "AL-2047",
+                "asked": 37625,
+                "got": 0,
+                "base": 301000,
+                "month": "2026-08",
+                "missing": 7525,
+                "tooMuch": 0,
+                "agreed": 45150,
+                "lineRate": 12.5,
+                "finding": "asked_too_little",
+                "why": "asked for at 12.5%; 15% was agreed"
+              },
+              {
+                "id": "exp:AL-2042",
+                "reference": "AL-2042",
+                "asked": 35812.5,
+                "got": 35812.5,
+                "base": 286500,
+                "month": "2026-05",
+                "missing": 7162.5,
+                "tooMuch": 0,
+                "agreed": 42975,
+                "lineRate": 12.5,
+                "finding": "asked_too_little",
+                "why": "asked for at 12.5%; 15% was agreed"
+              },
+              {
+                "id": "exp:AL-2044",
+                "reference": "AL-2044",
+                "asked": 24750,
+                "got": 24750,
+                "base": 198000,
+                "month": "2026-06",
+                "missing": 4950,
+                "tooMuch": 0,
+                "agreed": 29700,
+                "lineRate": 12.5,
+                "finding": "asked_too_little",
+                "why": "asked for at 12.5%; 15% was agreed"
+              }
+            ]
+          },
+          {
+            "party": "Birch Mutual",
+            "lines": 3,
+            "missing": 22620,
+            "missingLines": 3,
+            "tooMuch": 0,
+            "tooMuchLines": 0,
+            "cannotTell": 0,
+            "doubts": [],
+            "canWrite": false,
+            "asked": null,
+            "held": [
+              {
+                "id": "exp:BM-772",
+                "reference": "BM-772",
+                "asked": 61800,
+                "got": 51500,
+                "base": 515000,
+                "month": "2026-08",
+                "missing": 10300,
+                "tooMuch": 0,
+                "agreed": 61800,
+                "lineRate": 12,
+                "finding": "paid_too_little",
+                "why": "paid at 10%; 12% was agreed"
+              },
+              {
+                "id": "exp:BM-773",
+                "reference": "BM-773",
+                "asked": 45120,
+                "got": 37600,
+                "base": 376000,
+                "month": "2026-09",
+                "missing": 7520,
+                "tooMuch": 0,
+                "agreed": 45120,
+                "lineRate": 12,
+                "finding": "paid_too_little",
+                "why": "paid at 10%; 12% was agreed"
+              },
+              {
+                "id": "exp:BM-771",
+                "reference": "BM-771",
+                "asked": 28800,
+                "got": 24000,
+                "base": 240000,
+                "month": "2026-07",
+                "missing": 4800,
+                "tooMuch": 0,
+                "agreed": 28800,
+                "lineRate": 12,
+                "finding": "paid_too_little",
+                "why": "paid at 10%; 12% was agreed"
+              }
+            ]
+          },
+          {
+            "party": "Deodar General",
+            "lines": 3,
+            "missing": 10100,
+            "missingLines": 1,
+            "tooMuch": 0,
+            "tooMuchLines": 0,
+            "cannotTell": 0,
+            "doubts": [],
+            "canWrite": true,
+            "asked": {
+              "caseId": "case_c0307f66059900e623c2",
+              "status": "chase_again",
+              "next": "asked by a person on 2026-09-10; nothing since",
+              "outstanding": 10100,
+              "letter": null
+            },
+            "held": [
+              {
+                "id": "exp:DG-90",
+                "reference": "DG-90",
+                "asked": 50500,
+                "got": 50500,
+                "base": 505000,
+                "month": "2026-06",
+                "missing": 10100,
+                "tooMuch": 0,
+                "agreed": 60600,
+                "lineRate": 10,
+                "finding": "asked_too_little",
+                "why": "asked for at 10%; 12% was agreed"
+              }
+            ]
+          },
+          {
+            "party": "Cedar Life",
+            "lines": 7,
+            "missing": 0,
+            "missingLines": 0,
+            "tooMuch": 0,
+            "tooMuchLines": 0,
+            "cannotTell": 7,
+            "doubts": [
+              {
+                "why": "no rate is on record for this company",
+                "lines": 7
+              }
+            ],
+            "canWrite": false,
+            "asked": null,
+            "held": []
+          }
+        ]
+      }
+    ],
+    "suggestions": [
+      {
+        "party": "Cedar Life",
+        "rate": 10,
+        "per": "percent",
+        "from": "2026-06-01",
+        "lines": 6,
+        "of": 7,
+        "ledgerId": "ldg_499e5b7bc056033434ee"
+      }
+    ]
+  },
+  "/know-how": {
+    "manages": true,
+    "minTimes": 3,
+    "subjects": [
+      {
+        "kind": "company",
+        "id": "co_d039e8ec21aa186806e2",
+        "label": "Cedar Life",
+        "times": 4,
+        "last": "2026-11-05T00:00:00.000Z",
+        "restsOn": "one_person",
+        "onMe": false,
+        "who": [
+          {
+            "me": false,
+            "here": true,
+            "id": "ravi",
+            "name": "Ravi Iyer",
+            "last": "2026-11-05T00:00:00.000Z"
+          }
+        ],
+        "note": null,
+        "noteIsOld": false,
+        "atRisk": true
+      },
+      {
+        "kind": "company",
+        "id": "co_a7d679a9b2d60435daee",
+        "label": "Alder Assurance",
+        "times": 5,
+        "last": "2026-08-14T10:00:00.000Z",
+        "restsOn": "one_person",
+        "onMe": false,
+        "who": [
+          {
+            "me": false,
+            "here": true,
+            "id": "asha",
+            "name": "Asha Rao",
+            "last": "2026-08-14T10:00:00.000Z"
+          }
+        ],
+        "note": {
+          "text": "Ring Priya in commissions before the 5th. They pay on the 20th, and only if the policy numbers are in the subject line.",
+          "at": "2026-12-26T07:41:12.654Z",
+          "by": {
+            "me": false,
+            "here": true,
+            "id": "asha",
+            "name": "Asha Rao"
+          },
+          "before": 0
+        },
+        "noteIsOld": false,
+        "atRisk": false
+      },
+      {
+        "kind": "company",
+        "id": "co_be44a9e7cc6ba089ccd9",
+        "label": "Birch Mutual",
+        "times": 3,
+        "last": "2026-10-04T10:00:00.000Z",
+        "restsOn": "shared",
+        "onMe": false,
+        "who": [
+          {
+            "me": false,
+            "here": true,
+            "id": "asha",
+            "name": "Asha Rao",
+            "last": "2026-10-04T10:00:00.000Z"
+          },
+          {
+            "me": false,
+            "here": true,
+            "id": "ravi",
+            "name": "Ravi Iyer",
+            "last": "2026-08-02T10:00:00.000Z"
+          }
+        ],
+        "note": null,
+        "noteIsOld": false,
+        "atRisk": false
+      }
+    ],
+    "members": [
+      {
+        "id": "test-identity",
+        "name": "The owner",
+        "me": true
+      },
+      {
+        "id": "asha",
+        "name": "Asha Rao",
+        "me": false
+      },
+      {
+        "id": "ravi",
+        "name": "Ravi Iyer",
+        "me": false
+      }
+    ]
+  },
+  "/know-how/handovers": {
+    "handovers": [
+      {
+        "handoverId": "ho_04936eeca91b9eea33f0",
+        "person": {
+          "me": false,
+          "here": true,
+          "id": "asha",
+          "name": "Asha Rao"
+        },
+        "lastDay": "2027-01-13",
+        "startedAt": "2026-12-26T07:41:12.699Z",
+        "closedAt": null,
+        "left": 1,
+        "items": [
+          {
+            "id": "co_a7d679a9b2d60435daee",
+            "kind": "know_how",
+            "label": "Alder Assurance",
+            "why": "Nobody else here has dealt with them in the last year.",
+            "done": {
+              "at": "2026-12-26T07:41:12.654Z",
+              "how": "note",
+              "by": {
+                "me": false,
+                "here": true,
+                "id": "asha",
+                "name": "Asha Rao"
+              }
+            }
+          },
+          {
+            "id": "kg_13be5be16590c324ee0d",
+            "kind": "goal",
+            "label": "Visit every principal once this quarter",
+            "why": "They keep this goal.",
+            "done": null
+          }
+        ]
+      }
+    ]
+  },
+  "/results": {
+    "months": [
+      {
+        "month": "2026-12",
+        "state": "open",
+        "lines": [],
+        "totals": [],
+        "notCounted": [],
+        "fee": null,
+        "closed": null
+      },
+      {
+        "month": "2026-11",
+        "state": "to_accept",
+        "lines": [
+          {
+            "id": "caused:ft_00000000000000000001",
+            "kind": "caused",
+            "label": "“A reminder on the first day” against “No reminder”",
+            "amount": 24500,
+            "currency": "INR",
+            "how": "on 48 cases shared out by chance, between 24,500 and 98,000 more came in; the lower figure is counted",
+            "ref": "test:ft_00000000000000000001",
+            "said": null
+          },
+          {
+            "id": "found:ldg_499e5b7bc056033434ee:21324122f4c62586",
+            "kind": "found",
+            "label": "Deodar General",
+            "amount": 7760,
+            "currency": "INR",
+            "how": "1 line below the agreed rate, first asked about on 2026-09-10, then paid: DG-89",
+            "ref": "ledger:ldg_499e5b7bc056033434ee",
+            "said": null
+          }
+        ],
+        "totals": [
+          {
+            "currency": "INR",
+            "shown": 32260,
+            "accepted": 0,
+            "struckOut": 0,
+            "undecided": 32260
+          }
+        ],
+        "notCounted": [
+          {
+            "label": "Paid within 14 days of a reminder",
+            "amount": 29000,
+            "currency": "INR",
+            "why": "Some of it would have come anyway. A fair test shows how much would not."
+          }
+        ],
+        "fee": null,
+        "closed": null
+      },
+      {
+        "month": "2026-10",
+        "state": "closed",
+        "lines": [
+          {
+            "id": "found:ldg_499e5b7bc056033434ee:dbdf5dddd2cda0ac",
+            "kind": "found",
+            "label": "Deodar General",
+            "amount": 8400,
+            "currency": "INR",
+            "how": "1 line below the agreed rate, first asked about on 2026-09-10, then paid: DG-88",
+            "ref": "ledger:ldg_499e5b7bc056033434ee",
+            "said": {
+              "say": "accepted",
+              "by": "test-identity",
+              "at": "2026-12-26T07:41:12.660Z"
+            }
+          }
+        ],
+        "totals": [
+          {
+            "currency": "INR",
+            "shown": 8400,
+            "accepted": 8400,
+            "struckOut": 0,
+            "undecided": 0
+          }
+        ],
+        "notCounted": [],
+        "fee": null,
+        "closed": {
+          "at": "2026-12-26T07:41:12.664Z",
+          "by": "test-identity",
+          "statementId": "rs_327d24dbebd0e438e9b3"
+        }
+      }
+    ],
+    "waiting": [
+      {
+        "currency": "INR",
+        "amount": 10100,
+        "lines": 1
+      }
+    ],
+    "fee": null
+  },
+  "/know-how/note": {
+    "subjectId": "co_a7d679a9b2d60435daee",
+    "company": "Alder Assurance",
+    "restsOn": "one_person",
+    "onMe": false,
+    "note": {
+      "text": "Ring Priya in commissions before the 5th. They pay on the 20th, and only if the policy numbers are in the subject line.",
+      "at": "2026-12-26T07:41:12.654Z",
+      "by": {
+        "me": false,
+        "here": true,
+        "id": "asha",
+        "name": "Asha Rao"
+      },
+      "before": 0
+    }
+  },
+  "/agreements/rates-in": {
+    "rates": [
+      {
+        "rate": 15,
+        "quote": "Schedule B. Remuneration Alder Assurance shall pay the Agent 15% of net premium received on every policy placed on or after 1 April 2026,"
+      },
+      {
+        "rate": 5,
+        "quote": "the Agent 15% of net premium received on every policy placed on or after 1 April 2026, and 5% on policies cancelled within the first year. GST at 18% is payable in"
+      },
+      {
+        "rate": 18,
+        "quote": "placed on or after 1 April 2026, and 5% on policies cancelled within the first year. GST at 18% is payable in addition."
+      }
+    ]
+  },
+  "goal": {
+    "goal": {
+      "goalId": "kg_7e451b6b9e0149392db6",
+      "title": "Get back everything we are owed by agreement",
+      "measure": {
+        "kind": "agreed_short",
+        "ledgerId": "ldg_499e5b7bc056033434ee"
+      },
+      "measuredFrom": "short of the rates agreed, in “Commission due”",
+      "unit": {
+        "kind": "money",
+        "currency": "INR"
+      },
+      "terms": {
+        "direction": "down_to",
+        "target": 0,
+        "by": "2027-03-31"
+      },
+      "setAt": "2026-12-26T07:41:12.680Z",
+      "setBy": "test-identity",
+      "readings": [
+        {
+          "at": "2026-12-26T07:41:12.680Z",
+          "value": 112395,
+          "basis": {
+            "lines": 14,
+            "counted": 12
+          }
+        }
+      ],
+      "status": "open"
+    },
+    "course": {
+      "first": {
+        "at": "2026-12-26T07:41:12.680Z",
+        "value": 112395,
+        "basis": {
+          "lines": 14,
+          "counted": 12
+        }
+      },
+      "latest": {
+        "at": "2026-12-26T07:41:12.680Z",
+        "value": 112395,
+        "basis": {
+          "lines": 14,
+          "counted": 12
+        }
+      },
+      "progress": 0,
+      "neededPerDay": -1174.700562856474,
+      "state": "too_early"
+    },
+    "inWords": "₹1,12,395 now, target ₹0 by 31 Mar 2027. Too early to say how it is going.",
+    "result": null,
+    "holdingBack": [
+      {
+        "what": "Alder Assurance",
+        "amount": 79675,
+        "count": 8,
+        "why": "8 lines below the rate agreed",
+        "next": {
+          "say": "Approve and send the drafted chaser.",
+          "action": "ask_agreed",
+          "ref": "ldg_499e5b7bc056033434ee"
+        }
+      },
+      {
+        "what": "Birch Mutual",
+        "amount": 22620,
+        "count": 3,
+        "why": "3 lines below the rate agreed; nobody has asked",
+        "next": {
+          "say": "Ask them for the difference.",
+          "action": "ask_agreed",
+          "ref": "ldg_499e5b7bc056033434ee"
+        }
+      },
+      {
+        "what": "Deodar General",
+        "amount": 10100,
+        "count": 1,
+        "why": "1 line below the rate agreed",
+        "next": {
+          "say": "Asked by a person on 2026-09-10; nothing since.",
+          "action": "ask_agreed",
+          "ref": "ldg_499e5b7bc056033434ee"
+        }
+      }
+    ]
+  },
+  "sourceId": "src_4bfe922171304989a0314781b1c885bc",
+  "asRavi": {
+    "manages": false,
+    "minTimes": 3,
+    "subjects": [
+      {
+        "kind": "company",
+        "id": "co_d039e8ec21aa186806e2",
+        "label": "Cedar Life",
+        "times": 4,
+        "last": "2026-11-05T00:00:00.000Z",
+        "restsOn": "one_person",
+        "onMe": true,
+        "who": [
+          {
+            "me": true,
+            "here": true,
+            "last": "2026-11-05T00:00:00.000Z"
+          }
+        ],
+        "note": null,
+        "noteIsOld": false,
+        "atRisk": true
+      },
+      {
+        "kind": "company",
+        "id": "co_a7d679a9b2d60435daee",
+        "label": "Alder Assurance",
+        "times": 5,
+        "last": "2026-08-14T10:00:00.000Z",
+        "restsOn": "one_person",
+        "onMe": false,
+        "who": [],
+        "note": {
+          "text": "Ring Priya in commissions before the 5th. They pay on the 20th, and only if the policy numbers are in the subject line.",
+          "at": "2026-12-26T07:41:12.654Z",
+          "by": {
+            "me": false,
+            "here": true
+          },
+          "before": 0
+        },
+        "noteIsOld": false,
+        "atRisk": false
+      },
+      {
+        "kind": "company",
+        "id": "co_be44a9e7cc6ba089ccd9",
+        "label": "Birch Mutual",
+        "times": 3,
+        "last": "2026-10-04T10:00:00.000Z",
+        "restsOn": "shared",
+        "onMe": false,
+        "who": [
+          {
+            "me": true,
+            "here": true,
+            "last": "2026-08-02T10:00:00.000Z"
+          }
+        ],
+        "note": null,
+        "noteIsOld": false,
+        "atRisk": false
+      }
+    ],
+    "members": []
+  },
+  "sources": {
+    "sources": [
+      {
+        "sourceId": "src_4bfe922171304989a0314781b1c885bc",
+        "workspaceId": "ws_904372ad3ad34e1999c383a8d07d4569",
+        "identityId": "test-identity",
+        "originalFilename": "Alder agency agreement.txt",
+        "mediaType": "text/plain",
+        "extension": ".txt",
+        "byteSize": 225,
+        "digestSha256": "37d56ca558247918e407b148165eb27b7550e8fb1b53981a0a7b1aee4808dee5",
+        "createdAt": "2026-12-26T07:41:12.565Z",
+        "contentStorageKey": "src_4bfe922171304989a0314781b1c885bc/content",
+        "status": "stored",
+        "origin": {
+          "kind": "upload"
+        },
+        "stats": {
+          "words": 40
+        }
+      }
+    ]
+  }
+}

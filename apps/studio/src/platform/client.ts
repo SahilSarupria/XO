@@ -44,6 +44,13 @@ import {
   parseLookBack,
   parsePromises,
   parseProofChoices,
+  parseAgreed,
+  parseCompanyNote,
+  parseHandovers,
+  parseKnowHow,
+  parseOneHandover,
+  parseRatesSaid,
+  parseBroughtIn,
   parseProofLink,
   parseProofMade,
   parseProofs,
@@ -70,6 +77,13 @@ import {
   type LookBackView,
   type PromisesView,
   type ProofChoicesView,
+  type AgreedView,
+  type CompanyNoteView,
+  type HandoverView,
+  type KnowHowView,
+  type NewTerm,
+  type RateSaidView,
+  type ResultsView,
   type ProofView,
   type TakeoutView,
   type TrustView,
@@ -3452,6 +3466,72 @@ export class XoClient {
     return this.call('POST', `/workspaces/${enc(ws)}/earned-trust/${enc(permissionId)}/end`, () => true as const, this.json({}));
   }
   // ---- ADR 0106: a proof for someone outside
+  // ---- ADR 0109 to 0111: what was agreed, what rests on one person, and what it brought in
+  agreements(ws: string): Promise<Result<AgreedView>> {
+    return this.call('GET', `/workspaces/${enc(ws)}/agreements`, parseAgreed);
+  }
+  recordAgreed(ws: string, terms: readonly NewTerm[]): Promise<Result<AgreedView>> {
+    return this.call('POST', `/workspaces/${enc(ws)}/agreements/terms`, parseAgreed, this.json({ terms }));
+  }
+  withdrawAgreed(ws: string, termId: string): Promise<Result<AgreedView>> {
+    return this.call('POST', `/workspaces/${enc(ws)}/agreements/terms/${enc(termId)}/withdraw`, parseAgreed, this.json({}));
+  }
+  /** Every per cent a document states, with the words around it. */
+  ratesIn(ws: string, sourceId: string): Promise<Result<RateSaidView[]>> {
+    return this.call('GET', `/workspaces/${enc(ws)}/agreements/rates-in?sourceId=${enc(sourceId)}`, parseRatesSaid);
+  }
+  askAgreed(
+    ws: string,
+    ask: { readonly ledgerId: string; readonly party: string; readonly how: 'letter' | 'told'; readonly to?: string },
+  ): Promise<Result<AgreedView>> {
+    return this.call('POST', `/workspaces/${enc(ws)}/agreements/ask`, parseAgreed, this.json(ask));
+  }
+  knowHow(ws: string): Promise<Result<KnowHowView>> {
+    return this.call('GET', `/workspaces/${enc(ws)}/know-how`, parseKnowHow);
+  }
+  companyNote(ws: string, company: string): Promise<Result<CompanyNoteView>> {
+    return this.call('GET', `/workspaces/${enc(ws)}/know-how/note?company=${enc(company)}`, parseCompanyNote);
+  }
+  leaveNote(ws: string, about: { readonly subjectId: string } | { readonly company: string }, text: string): Promise<Result<true>> {
+    return this.call('POST', `/workspaces/${enc(ws)}/know-how/notes`, () => true as const, this.json({ ...about, text }));
+  }
+  handovers(ws: string): Promise<Result<HandoverView[]>> {
+    return this.call('GET', `/workspaces/${enc(ws)}/know-how/handovers`, parseHandovers);
+  }
+  startHandover(ws: string, of: { readonly person?: string; readonly lastDay?: string }): Promise<Result<HandoverView>> {
+    return this.call('POST', `/workspaces/${enc(ws)}/know-how/handovers`, parseOneHandover, this.json(of));
+  }
+  settleHandover(ws: string, id: string, itemId: string, act: 'take' | 'end' | 'not_needed'): Promise<Result<HandoverView>> {
+    return this.call(
+      'POST',
+      `/workspaces/${enc(ws)}/know-how/handovers/${enc(id)}/items/${enc(itemId)}`,
+      parseOneHandover,
+      this.json({ act }),
+    );
+  }
+  closeHandover(ws: string, id: string): Promise<Result<HandoverView>> {
+    return this.call('POST', `/workspaces/${enc(ws)}/know-how/handovers/${enc(id)}/close`, parseOneHandover, this.json({}));
+  }
+  results(ws: string): Promise<Result<ResultsView>> {
+    return this.call('GET', `/workspaces/${enc(ws)}/results`, parseBroughtIn);
+  }
+  /** Without a line: accepts every line nobody has spoken on. */
+  sayResult(
+    ws: string,
+    month: string,
+    said:
+      | { readonly lineId?: string; readonly say: 'accepted' }
+      | { readonly lineId: string; readonly say: 'struck_out'; readonly why: string },
+  ): Promise<Result<true>> {
+    return this.call('POST', `/workspaces/${enc(ws)}/results/${enc(month)}/say`, () => true as const, this.json(said));
+  }
+  closeResults(ws: string, month: string): Promise<Result<true>> {
+    return this.call('POST', `/workspaces/${enc(ws)}/results/${enc(month)}/close`, () => true as const, this.json({}));
+  }
+  resultsFile(ws: string, month: string): Promise<Result<unknown>> {
+    return this.call('GET', `/workspaces/${enc(ws)}/results/${enc(month)}/file`, (b) => b);
+  }
+
   proofs(ws: string): Promise<Result<ProofView[]>> {
     return this.call('GET', `/workspaces/${enc(ws)}/proofs`, parseProofs);
   }

@@ -9,9 +9,11 @@ import { seal, type Cell, type Sealed, type TakenStep, type TakenTable, type Tak
 import { SAYS, standingOf } from '@xo/both-sides';
 import { courseInWords, courseOf, say } from '@xo/kept-goals';
 import { listAsked, nameOf, signedRecord } from '../both-sides/service.js';
+import { allTerms } from '../agreements/service.js';
 import { listTests } from '../fair-tests/service.js';
 import { judgedRuns, memorySteps, readRules } from '../judgments/store.js';
 import { listGoals } from '../kept-goals/service.js';
+import { allNotes } from '../know-how/service.js';
 import { bookOf } from '../ledgers/promises.js';
 import { approvalKeyring } from '../pre-execution/approval-keys.js';
 import { constructedWorkflowsStore } from '../routes/constructed-workflow-routes.js';
@@ -180,6 +182,37 @@ export async function gatherTakeout(c: Where, now = new Date()): Promise<Takeout
     tests.map((t) => [t.ledgerName, t.test.a.name, t.test.b.name, cell(t.endedAt?.slice(0, 10)), t.result!.inWords]),
   );
   if (tests.length > 0) records['fairTests'] = tests;
+
+  const terms = await allTerms(c);
+  table(
+    'What was agreed',
+    'The rate agreed with each company, from which day, and where it comes from.',
+    ['Company', 'Rate', 'Of', 'From', 'Until', 'Only references starting', 'Where it comes from', 'Withdrawn on'],
+    terms.map((x) => [
+      x.party,
+      x.rate,
+      x.per === 'percent' ? 'per cent' : 'each',
+      x.from,
+      cell(x.until),
+      cell(x.startsWith),
+      x.basis.kind === 'document'
+        ? x.basis.quote
+        : x.basis.kind === 'history'
+          ? `${x.basis.lines} of ${x.basis.of} earlier lines carried it, and a person confirmed it`
+          : (x.basis.note ?? 'a person said so'),
+      cell(x.withdrawn?.at.slice(0, 10)),
+    ]),
+  );
+  if (terms.length > 0) records['agreements'] = terms;
+
+  const notes = await allNotes(c);
+  table(
+    'What to know',
+    'What people here wrote down for whoever comes next.',
+    ['About', 'Note', 'Written on'],
+    notes.map((n) => [n.label, n.text, n.at.slice(0, 10)]),
+  );
+  if (notes.length > 0) records['notes'] = notes;
 
   const workflows = (await constructedWorkflowsStore(c.workspace, c.dataConfig).list()).filter((w) => w.replacedBy === undefined);
   table(

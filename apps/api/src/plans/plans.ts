@@ -15,6 +15,7 @@ import { randomBytes } from 'node:crypto';
 import { mkdir, readdir, readFile, rename, stat, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { ErrorCode, XoError } from '@xo/errors';
+import type { FeeTerms } from '@xo/results';
 import { orgDir, organizationStoreFor, type OrganizationRecord } from '../organizations/organization.js';
 
 export const METERS = ['runsPerMonth', 'modelCallsPerMonth', 'storageBytes', 'connectedSources', 'members'] as const;
@@ -29,6 +30,11 @@ export interface Plan {
    * limit (`XO_API_CLIENT_RATE_LIMIT_PER_MINUTE`) still caps it. Absent or null: the instance limit alone.
    */
   readonly rate?: { readonly requestsPerMinute: number | null };
+  /**
+   * ADR 0111: what a month's accepted results come to: a share of them, up to a cap the customer knows beforehand. Absent: nothing
+   * is charged for results. The plans XO ships with set none: that is the operator's price to set.
+   */
+  readonly results?: FeeTerms;
 }
 
 export interface PlansConfig {
@@ -70,6 +76,19 @@ export function validatePlans(v: unknown): PlansConfig {
       const r = rate?.['requestsPerMinute'];
       if (typeof rate !== 'object' || rate === null || (r !== null && (typeof r !== 'number' || !Number.isInteger(r) || r < 1)))
         throw bad(`${id}: rate.requestsPerMinute must be a whole number of at least 1, or null`);
+    }
+    const results = plan['results'] as Record<string, unknown> | undefined;
+    if (results !== undefined) {
+      const { sharePercent: share, capAMonth: cap, currency } = results ?? {};
+      if (
+        typeof share !== 'number' ||
+        !(share > 0 && share <= 50) ||
+        typeof cap !== 'number' ||
+        !(cap > 0) ||
+        typeof currency !== 'string' ||
+        !/^[A-Z]{3}$/.test(currency)
+      )
+        throw bad(`${id}: results must be { sharePercent (above 0, at most 50), capAMonth (above 0), currency }`);
     }
   }
   if (typeof c['default'] !== 'string' || plans[c['default']] === undefined) throw bad('default must name a plan');

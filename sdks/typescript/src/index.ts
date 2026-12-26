@@ -826,6 +826,31 @@ export class XoClient {
     return this.request<T>('DELETE', `/workspaces/${encodeURIComponent(workspaceId)}`, query);
   }
 
+  /** GET /workspaces/{workspaceId}/agreements — The rate agreed with each company, what is short of it line by line, and rates the ledgers’ own history suggests (ADR 0109) */
+  listWorkspacesAgreements<T = unknown>(workspaceId: string, query?: Query): Promise<T> {
+    return this.request<T>('GET', `/workspaces/${encodeURIComponent(workspaceId)}/agreements`, query);
+  }
+
+  /** POST /workspaces/{workspaceId}/agreements/ask — Ask a company for what is short of the rate agreed */
+  postWorkspacesAgreementsAsk<T = unknown>(workspaceId: string, query?: Query, body?: unknown): Promise<T> {
+    return this.request<T>('POST', `/workspaces/${encodeURIComponent(workspaceId)}/agreements/ask`, query, body);
+  }
+
+  /** GET /workspaces/{workspaceId}/agreements/rates-in — Every per cent a document states, with the words around it, for a person to pick the rate from */
+  listWorkspacesAgreementsRatesIn<T = unknown>(workspaceId: string, query?: Query): Promise<T> {
+    return this.request<T>('GET', `/workspaces/${encodeURIComponent(workspaceId)}/agreements/rates-in`, query);
+  }
+
+  /** POST /workspaces/{workspaceId}/agreements/terms — Record rates agreed, each from a day on */
+  postWorkspacesAgreementsTerms<T = unknown>(workspaceId: string, query?: Query, body?: unknown): Promise<T> {
+    return this.request<T>('POST', `/workspaces/${encodeURIComponent(workspaceId)}/agreements/terms`, query, body);
+  }
+
+  /** POST /workspaces/{workspaceId}/agreements/terms/{termId}/withdraw — Withdraw a rate recorded by mistake; it stays on record as withdrawn */
+  postWorkspacesAgreementsTermsWithdraw<T = unknown>(workspaceId: string, termId: string, query?: Query, body?: unknown): Promise<T> {
+    return this.request<T>('POST', `/workspaces/${encodeURIComponent(workspaceId)}/agreements/terms/${encodeURIComponent(termId)}/withdraw`, query, body);
+  }
+
   /** GET /workspaces/{workspaceId}/applications — Attached applications: what each keeps, offers and sends, and any upgrade waiting; never a key (ADR 0093; read role) */
   listWorkspacesApplications<T = unknown>(workspaceId: string, query?: Query): Promise<T> {
     return this.request<T>('GET', `/workspaces/${encodeURIComponent(workspaceId)}/applications`, query);
@@ -2186,6 +2211,46 @@ export class XoClient {
     return this.request<T>('POST', `/workspaces/${encodeURIComponent(workspaceId)}/kept-goals/${encodeURIComponent(goalId)}/readings`, query, body);
   }
 
+  /** GET /workspaces/{workspaceId}/know-how — What people here settle by hand, and whether it rests on one person (ADR 0110) */
+  listWorkspacesKnowHow<T = unknown>(workspaceId: string, query?: Query): Promise<T> {
+    return this.request<T>('GET', `/workspaces/${encodeURIComponent(workspaceId)}/know-how`, query);
+  }
+
+  /** GET /workspaces/{workspaceId}/know-how/handovers — Handovers: all of them for who manages the workspace, their own for everyone else */
+  listWorkspacesKnowHowHandovers<T = unknown>(workspaceId: string, query?: Query): Promise<T> {
+    return this.request<T>('GET', `/workspaces/${encodeURIComponent(workspaceId)}/know-how/handovers`, query);
+  }
+
+  /** POST /workspaces/{workspaceId}/know-how/handovers — Start a handover: your own, or anybody’s if you manage the workspace */
+  postWorkspacesKnowHowHandovers<T = unknown>(workspaceId: string, query?: Query, body?: unknown): Promise<T> {
+    return this.request<T>('POST', `/workspaces/${encodeURIComponent(workspaceId)}/know-how/handovers`, query, body);
+  }
+
+  /** GET /workspaces/{workspaceId}/know-how/handovers/{handoverId} — One handover, brought up to date */
+  getWorkspacesKnowHowHandovers<T = unknown>(workspaceId: string, handoverId: string, query?: Query): Promise<T> {
+    return this.request<T>('GET', `/workspaces/${encodeURIComponent(workspaceId)}/know-how/handovers/${encodeURIComponent(handoverId)}`, query);
+  }
+
+  /** POST /workspaces/{workspaceId}/know-how/handovers/{handoverId}/close — Close a handover */
+  postWorkspacesKnowHowHandoversClose<T = unknown>(workspaceId: string, handoverId: string, query?: Query, body?: unknown): Promise<T> {
+    return this.request<T>('POST', `/workspaces/${encodeURIComponent(workspaceId)}/know-how/handovers/${encodeURIComponent(handoverId)}/close`, query, body);
+  }
+
+  /** POST /workspaces/{workspaceId}/know-how/handovers/{handoverId}/items/{itemId} — Settle one item: take it over, end a permission, or say it is not needed */
+  postWorkspacesKnowHowHandoversItems<T = unknown>(workspaceId: string, handoverId: string, itemId: string, query?: Query, body?: unknown): Promise<T> {
+    return this.request<T>('POST', `/workspaces/${encodeURIComponent(workspaceId)}/know-how/handovers/${encodeURIComponent(handoverId)}/items/${encodeURIComponent(itemId)}`, query, body);
+  }
+
+  /** GET /workspaces/{workspaceId}/know-how/note — What people here wrote down about one company, for whoever deals with it now */
+  listWorkspacesKnowHowNote<T = unknown>(workspaceId: string, query?: Query): Promise<T> {
+    return this.request<T>('GET', `/workspaces/${encodeURIComponent(workspaceId)}/know-how/note`, query);
+  }
+
+  /** POST /workspaces/{workspaceId}/know-how/notes — Leave a note for whoever comes next; the ones before it are kept */
+  postWorkspacesKnowHowNotes<T = unknown>(workspaceId: string, query?: Query, body?: unknown): Promise<T> {
+    return this.request<T>('POST', `/workspaces/${encodeURIComponent(workspaceId)}/know-how/notes`, query, body);
+  }
+
   /** GET /workspaces/{workspaceId}/knowledge/change-sets — List knowledge change sets with their decisions (PX-4) */
   listWorkspacesKnowledgeChangeSets<T = unknown>(workspaceId: string, query?: Query): Promise<T> {
     return this.request<T>('GET', `/workspaces/${encodeURIComponent(workspaceId)}/knowledge/change-sets`, query);
@@ -2844,6 +2909,26 @@ export class XoClient {
   /** GET /workspaces/{workspaceId}/registry/search — Semantic-ish package search within this workspace (mirrors RegistryClient.search / `xo search`) */
   listWorkspacesRegistrySearch<T = unknown>(workspaceId: string, query?: Query): Promise<T> {
     return this.request<T>('GET', `/workspaces/${encodeURIComponent(workspaceId)}/registry/search`, query);
+  }
+
+  /** GET /workspaces/{workspaceId}/results — What XO can show it brought in, month by month, what a person accepted, and what does not count (ADR 0111) */
+  listWorkspacesResults<T = unknown>(workspaceId: string, query?: Query): Promise<T> {
+    return this.request<T>('GET', `/workspaces/${encodeURIComponent(workspaceId)}/results`, query);
+  }
+
+  /** POST /workspaces/{workspaceId}/results/{month}/close — Close a month that is over, once every line is accepted or struck out: it is fixed and sealed */
+  postWorkspacesResultsClose<T = unknown>(workspaceId: string, month: string, query?: Query, body?: unknown): Promise<T> {
+    return this.request<T>('POST', `/workspaces/${encodeURIComponent(workspaceId)}/results/${encodeURIComponent(month)}/close`, query, body);
+  }
+
+  /** GET /workspaces/{workspaceId}/results/{month}/file — The sealed statement of a closed month */
+  listWorkspacesResultsFile<T = unknown>(workspaceId: string, month: string, query?: Query): Promise<T> {
+    return this.request<T>('GET', `/workspaces/${encodeURIComponent(workspaceId)}/results/${encodeURIComponent(month)}/file`, query);
+  }
+
+  /** POST /workspaces/{workspaceId}/results/{month}/say — Accept a line of a month, or strike it out with why; without a line, accept every line nobody has spoken on */
+  postWorkspacesResultsSay<T = unknown>(workspaceId: string, month: string, query?: Query, body?: unknown): Promise<T> {
+    return this.request<T>('POST', `/workspaces/${encodeURIComponent(workspaceId)}/results/${encodeURIComponent(month)}/say`, query, body);
   }
 
   /** GET /workspaces/{workspaceId}/retention — Retention in effect: instance defaults and maximum, this workspace's limits, and the last sweep (S12) */

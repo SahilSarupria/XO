@@ -22,10 +22,12 @@ import {
   type Result,
   type Unit,
 } from '@xo/kept-goals';
+import { partyKey } from '@xo/agreements';
 import { standingOf } from '@xo/both-sides';
 import { settle } from '@xo/decision-ledger';
 import { ErrorCode, NotFoundError, XoError } from '@xo/errors';
 import { caseViews, type ExpectedView } from '@xo/ledger';
+import { heldByLedger } from '../agreements/service.js';
 import { listAsked, isOpen, type Asked } from '../both-sides/service.js';
 import { goalOutcome, type GoalOutcome } from '../goals/outcome.js';
 import { recentRuns } from '../goals/runs.js';
@@ -48,6 +50,8 @@ export type Measure =
   | { readonly kind: 'workflow'; readonly workflowId: string; readonly what: 'reached_share' | 'left_over' }
   | { readonly kind: 'agreed_share'; readonly ledgerId?: string }
   | { readonly kind: 'model_share' }
+  /** ADR 0109: money short of the rates agreed, in one ledger, that has not come in. */
+  | { readonly kind: 'agreed_short'; readonly ledgerId: string }
   | { readonly kind: 'person'; readonly unit: Unit };
 
 export interface KeptGoal {
@@ -62,6 +66,8 @@ export interface KeptGoal {
   readonly terms: GoalTerms;
   readonly setAt: string;
   readonly setBy: string;
+  /** ADR 0110: who keeps it now, when somebody took it over. */
+  readonly keptBy?: string;
   readonly readings: readonly Reading[];
   readonly status: 'open' | 'closed';
   readonly closed?: { readonly at: string; readonly by: string; readonly reached: boolean; readonly note?: string };
@@ -180,6 +186,18 @@ export async function measureNow(c: Where, m: Measure, now: Date): Promise<Measu
         unit: { kind: 'percent' },
         from: 'judgments that still needed an AI model in the last 30 days',
         basis: { judgments: mine.length, byModel: model },
+      };
+    }
+    case 'agreed_short': {
+      const [h] = await heldByLedger(c, now, m.ledgerId);
+      if (h === undefined) throw new NotFoundError('no such ledger');
+      const checked = h.holding.held.filter((x) => x.finding !== 'cannot_tell').length;
+      if (checked === 0) return none('no line of this ledger can be held against a rate yet: record what was agreed first');
+      return {
+        value: h.holding.missing,
+        unit: { kind: 'money', currency: h.ledger.policy.currency },
+        from: `short of the rates agreed, in “${h.ledger.name}”`,
+        basis: { lines: checked, counted: h.holding.held.filter((x) => x.missing > 0).length },
       };
     }
     default:
@@ -323,7 +341,9 @@ export interface Holding {
       | 'measure'
       | 'promised'
       /** ADR 0106: they agree and have not paid; a proof takes it to a bank or to whoever helps collect. */
-      | 'prove';
+      | 'prove'
+      /** ADR 0109: paid or asked for below the rate agreed. */
+      | 'ask_agreed';
     readonly ref?: string;
   };
 }
@@ -347,6 +367,36 @@ export async function holdingBack(c: Where, g: KeptGoal, now = new Date()): Prom
       why: x.reason,
       next: { say: outcome!.next[0]?.say ?? 'Open the run and settle these.', action: 'open_run', ref: `${workflow.workflowId}/${runId}` },
     }));
+  }
+  if (m.kind === 'agreed_short') {
+    const [h] = await heldByLedger(c, now, m.ledgerId);
+    return (h?.holding.parties ?? [])
+      .filter((p) => p.missing > 0)
+      .slice(0, 5)
+      .map((p): Holding => {
+        const k = h!.cases.get(partyKey(p.party));
+        const open = k !== undefined && k.status !== 'resolved' ? k : undefined;
+        return {
+          what: p.party,
+          amount: p.missing,
+          count: p.missingLines,
+          why:
+            open === undefined
+              ? `${plural(p.missingLines, 'line')} below the rate agreed; nobody has asked`
+              : `${plural(p.missingLines, 'line')} below the rate agreed`,
+          next:
+            open === undefined
+              ? { say: 'Ask them for the difference.', action: 'ask_agreed', ref: m.ledgerId }
+              : {
+                  say:
+                    open.status === 'awaiting_approval'
+                      ? 'Read the letter and approve it.'
+                      : `${open.next.charAt(0).toUpperCase()}${open.next.slice(1)}.`,
+                  action: 'ask_agreed',
+                  ref: m.ledgerId,
+                },
+        };
+      });
   }
   if (m.kind === 'model_share')
     return [

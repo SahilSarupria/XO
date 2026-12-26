@@ -30,6 +30,9 @@ import { registerBothSidesRoutes } from './both-sides-routes.js';
 import { registerKeptGoalRoutes } from './kept-goal-routes.js';
 import { registerProofRoutes } from './proof-routes.js';
 import { registerFairTestRoutes } from './fair-test-routes.js';
+import { registerAgreementRoutes } from './agreement-routes.js';
+import { registerKnowHowRoutes } from './know-how-routes.js';
+import { registerResultRoutes } from './result-routes.js';
 import { registerEarnedTrustRoutes } from './earned-trust-routes.js';
 import { registerJudgmentRoutes } from './judgment-routes.js';
 import { registerCapabilityRoutes } from './capability-routes.js';
@@ -270,6 +273,9 @@ export function registerRoutes(router: Router, deps: RegisterRoutesDeps): void {
   // ADR 0103 to 0105: promises to pay, fair tests of how a ledger follows up, and trust XO earns
   registerProofRoutes(router, deps.workspaceStore, deps.workspaceDataConfig, deps.env ?? process.env);
   registerFairTestRoutes(router, deps.workspaceStore, deps.workspaceDataConfig);
+  registerAgreementRoutes(router, deps.workspaceStore, deps.workspaceDataConfig);
+  registerKnowHowRoutes(router, deps.workspaceStore, deps.workspaceDataConfig, deps.env ?? process.env);
+  registerResultRoutes(router, deps.workspaceStore, deps.workspaceDataConfig, deps.env ?? process.env);
   registerEarnedTrustRoutes(router, deps.workspaceStore, deps.workspaceDataConfig, deps.env ?? process.env, deps.audit);
   registerSuggestionRoutes(router, deps.workspaceStore, deps.workspaceDataConfig);
   registerScorecardRoutes(router, deps.workspaceStore, deps.workspaceDataConfig);

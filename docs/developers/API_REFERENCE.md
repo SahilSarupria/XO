@@ -6,7 +6,7 @@ Every path is under `/v1` and takes an API key as a bearer token (`Authorization
 `{ "error": { "code", "message" } }` with its HTTP status. The machine-readable document is `GET /openapi.json`; the clients in
 `sdks/` have one method per operation, named as in the tables (TypeScript, then Python).
 
-681 operations in 120 areas.
+698 operations in 123 areas.
 
 ## agent
 
@@ -16,6 +16,16 @@ Every path is under `/v1` and takes an API key as a bearer token (`Authorization
 | `GET /agent/v1/manifest` | What the agent should read: its folders, the file kinds and the limits | `listAgentManifest` / `list_agent_manifest` |
 | `POST /agent/v1/pair` | Pair a local agent with a workspace connection, with the one-time pairing code shown in Studio | `postAgentPair` / `post_agent_pair` |
 | `POST /agent/v1/snapshot` | Tell XO what the agent’s folders hold now (names, sizes, digests; no content) | `postAgentSnapshot` / `post_agent_snapshot` |
+
+## agreements
+
+| Operation | What it does | TypeScript / Python |
+| --- | --- | --- |
+| `GET /workspaces/{workspaceId}/agreements` | The rate agreed with each company, what is short of it line by line, and rates the ledgers’ own history suggests (ADR 0109) | `listWorkspacesAgreements` / `list_workspaces_agreements` |
+| `POST /workspaces/{workspaceId}/agreements/ask` | Ask a company for what is short of the rate agreed | `postWorkspacesAgreementsAsk` / `post_workspaces_agreements_ask` |
+| `GET /workspaces/{workspaceId}/agreements/rates-in` | Every per cent a document states, with the words around it, for a person to pick the rate from | `listWorkspacesAgreementsRatesIn` / `list_workspaces_agreements_rates_in` |
+| `POST /workspaces/{workspaceId}/agreements/terms` | Record rates agreed, each from a day on | `postWorkspacesAgreementsTerms` / `post_workspaces_agreements_terms` |
+| `POST /workspaces/{workspaceId}/agreements/terms/{termId}/withdraw` | Withdraw a rate recorded by mistake; it stays on record as withdrawn | `postWorkspacesAgreementsTermsWithdraw` / `post_workspaces_agreements_terms_withdraw` |
 
 ## applications
 
@@ -624,6 +634,19 @@ Every path is under `/v1` and takes an API key as a bearer token (`Authorization
 | `POST /workspaces/{workspaceId}/kept-goals/{goalId}/close` | Close a goal; whether it was reached is what its readings say | `postWorkspacesKeptGoalsClose` / `post_workspaces_kept_goals_close` |
 | `POST /workspaces/{workspaceId}/kept-goals/{goalId}/readings` | Measure a goal now, or give the number when only a person can read it | `postWorkspacesKeptGoalsReadings` / `post_workspaces_kept_goals_readings` |
 
+## know-how
+
+| Operation | What it does | TypeScript / Python |
+| --- | --- | --- |
+| `GET /workspaces/{workspaceId}/know-how` | What people here settle by hand, and whether it rests on one person (ADR 0110) | `listWorkspacesKnowHow` / `list_workspaces_know_how` |
+| `GET /workspaces/{workspaceId}/know-how/handovers` | Handovers: all of them for who manages the workspace, their own for everyone else | `listWorkspacesKnowHowHandovers` / `list_workspaces_know_how_handovers` |
+| `POST /workspaces/{workspaceId}/know-how/handovers` | Start a handover: your own, or anybody’s if you manage the workspace | `postWorkspacesKnowHowHandovers` / `post_workspaces_know_how_handovers` |
+| `GET /workspaces/{workspaceId}/know-how/handovers/{handoverId}` | One handover, brought up to date | `getWorkspacesKnowHowHandovers` / `get_workspaces_know_how_handovers` |
+| `POST /workspaces/{workspaceId}/know-how/handovers/{handoverId}/close` | Close a handover | `postWorkspacesKnowHowHandoversClose` / `post_workspaces_know_how_handovers_close` |
+| `POST /workspaces/{workspaceId}/know-how/handovers/{handoverId}/items/{itemId}` | Settle one item: take it over, end a permission, or say it is not needed | `postWorkspacesKnowHowHandoversItems` / `post_workspaces_know_how_handovers_items` |
+| `GET /workspaces/{workspaceId}/know-how/note` | What people here wrote down about one company, for whoever deals with it now | `listWorkspacesKnowHowNote` / `list_workspaces_know_how_note` |
+| `POST /workspaces/{workspaceId}/know-how/notes` | Leave a note for whoever comes next; the ones before it are kept | `postWorkspacesKnowHowNotes` / `post_workspaces_know_how_notes` |
+
 ## knowledge
 
 | Operation | What it does | TypeScript / Python |
@@ -960,6 +983,15 @@ Every path is under `/v1` and takes an API key as a bearer token (`Authorization
 | `POST /workspaces/{workspaceId}/registry/packages/{id}/benchmarks` | Record a benchmark run (mirrors RegistryClient.recordBenchmark) | `postWorkspacesRegistryPackagesBenchmarks` / `post_workspaces_registry_packages_benchmarks` |
 | `GET /workspaces/{workspaceId}/registry/packages/{id}/inspect` | Package record plus its recorded benchmark runs (mirrors `xo registry inspect`) | `listWorkspacesRegistryPackagesInspect` / `list_workspaces_registry_packages_inspect` |
 | `GET /workspaces/{workspaceId}/registry/search` | Semantic-ish package search within this workspace (mirrors RegistryClient.search / `xo search`) | `listWorkspacesRegistrySearch` / `list_workspaces_registry_search` |
+
+## results
+
+| Operation | What it does | TypeScript / Python |
+| --- | --- | --- |
+| `GET /workspaces/{workspaceId}/results` | What XO can show it brought in, month by month, what a person accepted, and what does not count (ADR 0111) | `listWorkspacesResults` / `list_workspaces_results` |
+| `POST /workspaces/{workspaceId}/results/{month}/close` | Close a month that is over, once every line is accepted or struck out: it is fixed and sealed | `postWorkspacesResultsClose` / `post_workspaces_results_close` |
+| `GET /workspaces/{workspaceId}/results/{month}/file` | The sealed statement of a closed month | `listWorkspacesResultsFile` / `list_workspaces_results_file` |
+| `POST /workspaces/{workspaceId}/results/{month}/say` | Accept a line of a month, or strike it out with why; without a line, accept every line nobody has spoken on | `postWorkspacesResultsSay` / `post_workspaces_results_say` |
 
 ## retention
 

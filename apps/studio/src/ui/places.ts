@@ -33,7 +33,9 @@ export const PLACES: readonly PlaceInfo[] = [
       { section: 'bothsides', label: 'Both sides' },
       { section: 'promises', label: 'Promises' },
       { section: 'followup', label: 'Following up' },
+      { section: 'agreed', label: 'Agreed rates' },
       { section: 'proofs', label: 'Proofs' },
+      { section: 'results', label: 'Results' },
     ],
   },
   { id: 'inbox', label: 'Approvals', hint: 'Everything waiting for a person', views: [{ section: 'tasks', label: 'Approvals' }] },
@@ -67,6 +69,7 @@ export const PLACES: readonly PlaceInfo[] = [
     views: [
       { section: 'whatxoknows', label: 'What XO knows' },
       { section: 'modeluse', label: 'AI models' },
+      { section: 'handingover', label: 'Handing over' },
     ],
     also: ['knowledge'],
   },

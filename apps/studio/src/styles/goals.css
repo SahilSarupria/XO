@@ -495,6 +495,87 @@
   flex: 1 1 12rem;
   min-width: 0;
 }
+/* ADR 0109 to 0111: rates agreed, notes for the next person, and results. */
+.agreed-short {
+  font-size: var(--fs-24);
+}
+.agreed-letter {
+  display: grid;
+  gap: var(--s-2);
+  padding: var(--s-4);
+  background: var(--bg-sunken);
+  border-radius: var(--radius);
+}
+.agreed-letter pre {
+  margin: 0;
+  font: inherit;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.agreed-quotes {
+  display: grid;
+  gap: var(--s-2);
+  max-height: 20rem;
+  margin: 0;
+  padding: 0;
+  overflow: auto;
+  list-style: none;
+}
+.agreed-quote {
+  display: flex;
+  gap: var(--s-3);
+  width: 100%;
+  min-height: var(--target);
+  padding: var(--s-3);
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+  background: none;
+  border: 1px solid var(--control-border);
+  border-radius: var(--radius-sm);
+}
+.agreed-quote:hover {
+  background: var(--neutral-wash);
+}
+.agreed-quote:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+.agreed-quote[aria-pressed='true'] {
+  background: var(--accent-wash);
+  border-color: var(--accent);
+}
+.know-note > p {
+  margin: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.know-note > p + p {
+  margin-top: var(--s-1);
+}
+.know-aside {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s-2) var(--s-4);
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--s-3) var(--s-4);
+  background: var(--person-wash);
+  border-radius: var(--radius);
+}
+.know-form {
+  display: grid;
+  flex: 1 1 100%;
+  gap: var(--s-3);
+}
+.result-not {
+  padding-top: var(--s-3);
+  border-top: 1px solid var(--border);
+}
+.result-not > p {
+  margin: 0;
+}
 @media (max-width: 40rem) {
   .goal {
     padding: var(--s-4);

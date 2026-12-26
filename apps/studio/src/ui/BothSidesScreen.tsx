@@ -4,6 +4,7 @@ import { formatDate, formatMoney, formatNumber } from '../domain/locale';
 import type { ApiProblem } from '../platform/client';
 import type { AnswerView, AskedStatus, AskedView, ConnectionState, NewLinkView, SaysView } from '../platform/wire-lasting';
 import { useGuardedAction } from './actions';
+import { CompanyNote } from './CompanyNote';
 import { Button, Checkbox, EmptyState, Field, Select, StatusPill, TextArea, TextField } from './kit';
 import { loadedValue, ProblemNotice, Skeleton, useLoad } from './primitives';
 import { useSession } from './session';
@@ -567,6 +568,7 @@ function OneAsked(props: {
         </div>
         <StatusPill {...STATUS[a.status]} />
       </div>
+      <CompanyNote workspaceId={props.workspaceId} company={a.to} canWrite={props.canDecide} />
       {a.toTake > 0 && props.canDecide ? (
         <div className="sides-offer" role="group" aria-label="Take their answers in">
           <p>

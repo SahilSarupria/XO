@@ -196,6 +196,9 @@ export function formatDate(
 }
 
 /** A month: Dec 2026. */
+/** Days written as YYYY-MM-DD inside a sentence XO sent, as the reader writes dates. */
+export const datesInWords = (s: string): string => s.replace(/\b\d{4}-\d{2}-\d{2}\b/g, (d) => formatDate(d));
+
 export function formatMonth(iso: string | number | Date): string {
   const d = at(iso);
   if (d === undefined) return String(iso);

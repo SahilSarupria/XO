@@ -92,7 +92,7 @@ async function sendOne(
     if (c.status === 'resolved' || c.status === 'disputed' || c.status === 'escalated')
       return { events: [], result: { why: `the case is ${c.status}` } };
     // a query letter is checked against the case's latest reconciliation; a chaser against the ledger
-    const still = draft.lines !== undefined ? letterStillTrue(draft, c) : draftStillTrue(draft, st);
+    const still = draft.lines !== undefined ? letterStillTrue(draft, c, st) : draftStillTrue(draft, st);
     if (!still.ok) return { events: [], result: { why: `the draft is out of date (${still.why}); draft it again` } };
     const contacts = Object.entries(followUp.contacts).find(([p]) => p.toUpperCase() === c.party.toUpperCase())?.[1] ?? [];
     if (draft.to.length === 0 || !draft.to.every((t) => contacts.some((x) => x.toLowerCase() === t.toLowerCase())))

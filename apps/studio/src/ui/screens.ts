@@ -14,6 +14,9 @@ export const GoalsScreen = lazyScreen(() => import('./GoalsScreen').then((m) => 
 export const BothSidesScreen = lazyScreen(() => import('./BothSidesScreen').then((m) => m.BothSidesScreen));
 export const PromisesScreen = lazyScreen(() => import('./PromisesScreen').then((m) => m.PromisesScreen));
 export const FollowUpScreen = lazyScreen(() => import('./FollowUpScreen').then((m) => m.FollowUpScreen));
+export const AgreedScreen = lazyScreen(() => import('./AgreedScreen').then((m) => m.AgreedScreen));
+export const ResultsScreen = lazyScreen(() => import('./ResultsScreen').then((m) => m.ResultsScreen));
+export const HandingOverScreen = lazyScreen(() => import('./HandingOverScreen').then((m) => m.HandingOverScreen));
 export const ProofsScreen = lazyScreen(() => import('./ProofsScreen').then((m) => m.ProofsScreen));
 export const ModelUseScreen = lazyScreen(() => import('./ModelUseScreen').then((m) => m.ModelUseScreen));
 export const TasksSection = lazyScreen(() => import('./TasksSection').then((m) => m.TasksSection));

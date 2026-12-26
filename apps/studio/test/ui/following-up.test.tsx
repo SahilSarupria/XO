@@ -92,6 +92,7 @@ describe('promises', () => {
         canSet
         onBothSides={vi.fn()}
         onPromises={onPromises}
+        onAgreed={vi.fn()}
         onProof={vi.fn()}
         onWorkflows={vi.fn()}
         onAi={vi.fn()}

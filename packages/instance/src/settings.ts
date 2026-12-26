@@ -607,7 +607,7 @@ export const SETTINGS: readonly SettingSpec[] = [
     kind: PATH,
     defaultText: '(none: one plan without limits)',
     description:
-      "P-3: the plans of a hosted, metered instance (xo.plans.v1): each plan's name, price and limits (runs and model calls a month, storage, connected sources, members); the default plan must be free. apps/api/config/plans.json is the shipped one. Unset: no limits (self-hosted or dedicated); the meters still count.",
+      "P-3: the plans of a hosted, metered instance (xo.plans.v1): each plan's name, price and limits (runs and model calls a month, storage, connected sources, members); the default plan must be free. A plan may also charge a share of the results a customer accepts, up to a cap a month (results: sharePercent, capAMonth, currency; ADR 0111). apps/api/config/plans.json is the shipped one, and sets no such share. Unset: no limits (self-hosted or dedicated); the meters still count.",
   },
   {
     name: 'XO_ORG_IMPORT_MAX_GB',
