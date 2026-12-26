@@ -1021,7 +1021,7 @@ export class XoClient {
     return this.request<T>('POST', `/workspaces/${encodeURIComponent(workspaceId)}/applications/${encodeURIComponent(applicationId)}/upgrade`, query, body);
   }
 
-  /** POST /workspaces/{workspaceId}/ask — Ask XO from any screen: one typed answer (answer, show, analyse, start, navigate, compose, clarify, mean, waiting, menu, plug or cannot) */
+  /** POST /workspaces/{workspaceId}/ask — Ask XO from any screen: one typed answer (answer, show, analyse, start, navigate, compose, clarify, mean, waiting, menu, plug, ways, going, did or cannot) */
   postWorkspacesAsk<T = unknown>(workspaceId: string, query?: Query, body?: unknown): Promise<T> {
     return this.request<T>('POST', `/workspaces/${encodeURIComponent(workspaceId)}/ask`, query, body);
   }
@@ -3946,9 +3946,49 @@ export class XoClient {
     return this.request<T>('GET', `/workspaces/${encodeURIComponent(workspaceId)}/waivers`, query);
   }
 
+  /** GET /workspaces/{workspaceId}/watches — What the caller asked to be told about, and what was said (ADR 0134) */
+  listWorkspacesWatches<T = unknown>(workspaceId: string, query?: Query): Promise<T> {
+    return this.request<T>('GET', `/workspaces/${encodeURIComponent(workspaceId)}/watches`, query);
+  }
+
+  /** POST /workspaces/{workspaceId}/watches — Ask to be told: another row like these, a figure past a number, or a figure at a time of day or week */
+  postWorkspacesWatches<T = unknown>(workspaceId: string, query?: Query, body?: unknown): Promise<T> {
+    return this.request<T>('POST', `/workspaces/${encodeURIComponent(workspaceId)}/watches`, query, body);
+  }
+
+  /** POST /workspaces/{workspaceId}/watches/{watchId}/end — Stop looking */
+  postWorkspacesWatchesEnd<T = unknown>(workspaceId: string, watchId: string, query?: Query, body?: unknown): Promise<T> {
+    return this.request<T>('POST', `/workspaces/${encodeURIComponent(workspaceId)}/watches/${encodeURIComponent(watchId)}/end`, query, body);
+  }
+
+  /** POST /workspaces/{workspaceId}/watches/{watchId}/mail — By email as well, or not */
+  postWorkspacesWatchesMail<T = unknown>(workspaceId: string, watchId: string, query?: Query, body?: unknown): Promise<T> {
+    return this.request<T>('POST', `/workspaces/${encodeURIComponent(workspaceId)}/watches/${encodeURIComponent(watchId)}/mail`, query, body);
+  }
+
+  /** POST /workspaces/{workspaceId}/watches/{watchId}/seen — What was said has been seen */
+  postWorkspacesWatchesSeen<T = unknown>(workspaceId: string, watchId: string, query?: Query, body?: unknown): Promise<T> {
+    return this.request<T>('POST', `/workspaces/${encodeURIComponent(workspaceId)}/watches/${encodeURIComponent(watchId)}/seen`, query, body);
+  }
+
+  /** POST /workspaces/{workspaceId}/ways — What somebody wants, in words or part by part, with the ways to it tried on today’s rows, best first (ADR 0133) */
+  postWorkspacesWays<T = unknown>(workspaceId: string, query?: Query, body?: unknown): Promise<T> {
+    return this.request<T>('POST', `/workspaces/${encodeURIComponent(workspaceId)}/ways`, query, body);
+  }
+
+  /** POST /workspaces/{workspaceId}/ways/rows — Today’s rows of a want, up to 2,000, to look at or take along */
+  postWorkspacesWaysRows<T = unknown>(workspaceId: string, query?: Query, body?: unknown): Promise<T> {
+    return this.request<T>('POST', `/workspaces/${encodeURIComponent(workspaceId)}/ways/rows`, query, body);
+  }
+
   /** POST /workspaces/{workspaceId}/what-if — Past runs’ decisions made again with what is known now, every one that would change listed (RT8; read role) */
   postWorkspacesWhatIf<T = unknown>(workspaceId: string, query?: Query, body?: unknown): Promise<T> {
     return this.request<T>('POST', `/workspaces/${encodeURIComponent(workspaceId)}/what-if`, query, body);
+  }
+
+  /** GET /workspaces/{workspaceId}/work-done — What XO finished in a month, in pieces of work: emails, changes, rows, lists, reminders and what somebody was told (ADR 0135) */
+  listWorkspacesWorkDone<T = unknown>(workspaceId: string, query?: Query): Promise<T> {
+    return this.request<T>('GET', `/workspaces/${encodeURIComponent(workspaceId)}/work-done`, query);
   }
 
   /** GET /workspaces/{workspaceId}/work-signals — What XO noticed in the team’s mail and calendars: recurring work, parties, deadlines and commitments, each with its quoted source (K2) */

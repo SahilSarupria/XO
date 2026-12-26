@@ -323,6 +323,9 @@ export const AUDIT_EVENTS = [
   'our_word.kept',
   'our_word.removed',
   'board.changed',
+  'watch.kept',
+  'watch.ended',
+  'watch.told',
   /** ADR 0130: apps plugged in by their connector's address: how, and how many look-ups; never the address, a key or an answer. */
   'app.connected',
   'app.signed_in',

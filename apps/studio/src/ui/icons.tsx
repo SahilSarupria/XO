@@ -47,7 +47,12 @@ export type IconName =
   | 'plug'
   | 'hand'
   | 'clock'
-  | 'mail';
+  | 'mail'
+  | 'bell'
+  | 'eye'
+  | 'filter'
+  | 'out'
+  | 'pen';
 
 const PATHS: Record<IconName, string> = {
   workspaces: 'M4 5h7v6H4zM13 5h7v6h-7zM4 13h7v6H4zM13 13h7v6h-7z',
@@ -98,6 +103,11 @@ const PATHS: Record<IconName, string> = {
   hand: 'M8 12V6a1.5 1.5 0 0 1 3 0v5M11 10V4.5a1.5 1.5 0 0 1 3 0V11M14 10.5V6a1.5 1.5 0 0 1 3 0v8a6 6 0 0 1-6 6c-3 0-4.500-1.500-6-5l-1-2.500a1.500 1.500 0 0 1 2.700-1.200L8 13',
   clock: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18M12 7v5l3 2',
   mail: 'M3 6h18v12H3zM3 7l9 6 9-6',
+  bell: 'M6 16v-5a6 6 0 0 1 12 0v5l2 2H4zM10 21h4',
+  eye: 'M2 12s4-7 10-7 10 7 10 7-4 7-10 7-10-7-10-7zM12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6',
+  filter: 'M3 5h18l-7 8v6l-4 2v-8z',
+  out: 'M14 4h6v6M20 4l-9 9M18 14v6H4V6h6',
+  pen: 'M4 20l1-5L16 4l4 4L9 19zM14 6l4 4',
   key: 'M8 19a4 4 0 1 0 0-8 4 4 0 0 0 0 8M11 12l9-9M16 7l3 3',
 };
 

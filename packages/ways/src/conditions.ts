@@ -1,0 +1,427 @@
+/** ADR 0133 — which rows are meant: the conditions of a sentence, held against the columns a list has. */
+import { columnFacts, filtersIn, singular, type ColumnFact, type Dataset, type PlanFilter } from '@xo/understanding';
+import { DOING, GLUE, withNumbers } from './words.js';
+
+/** One condition. `than` holds a column against another of the same row ("in stock" below "reorder level"). */
+export interface Cond extends PlanFilter {
+  readonly than?: string;
+}
+export const CONDITIONS = 8;
+
+export const stemsOf = (s: string): string[] =>
+  s
+    .normalize('NFKC')
+    .toLowerCase()
+    .split(/[^\p{L}\p{N}]+/u)
+    .filter((w) => w !== '')
+    .map(stem);
+/** Forms of everyday verbs that share no beginning. */
+const FORMS: Readonly<Record<string, string>> = Object.fromEntries(
+  'gave given gift gifts:give|paid:pay|sent:send|bought:buy|sold:sell|left leaving:leave|came:come|went gone:go|met:meet|saw seen:see|took taken:take|spoke spoken:speak|told:tell|made:make|wrote written:write|kept:keep|lost:lose|held:hold|found:find|ran:run|began begun:begin|brought:bring|built:build|chose chosen:choose|drove driven:drive|grew grown:grow|knew known:know|spent:spend|won:win'
+    .split('|')
+    .flatMap((x) => {
+      const [forms, base] = x.split(':') as [string, string];
+      return forms.split(' ').map((f) => [f, base] as const);
+    }),
+);
+/** Enough of a word to know it again: "repairs", "repaired" and "repair", "paid" and "pay"; "ready" stays. */
+export function stem(w: string): string {
+  const other = Object.hasOwn(FORMS, w) ? FORMS[w] : undefined;
+  if (other !== undefined) return stem(other);
+  let s = singular(w);
+  for (const e of ['ing', 'ed']) if (s.length > e.length + 3 && s.endsWith(e)) s = s.slice(0, -e.length);
+  if (s.length > 4 && s.endsWith('e')) s = s.slice(0, -1);
+  // "calibrated", "calibration"; "reserved", "reservation"
+  if (s.length > 7 && s.endsWith('ion')) s = s.slice(0, -3);
+  if (s.length > 6 && s.endsWith('at')) s = s.slice(0, -2);
+  return /([^aeious])\1$/.test(s) && s.length > 4 ? s.slice(0, -1) : s;
+}
+const DOES = new Set([...DOING].map(stem));
+export const has = (all: readonly string[], some: readonly string[]): number => {
+  if (some.length === 0) return -1;
+  for (let i = 0; i + some.length <= all.length; i++) if (some.every((x, k) => all[i + k] === x)) return i;
+  return -1;
+};
+export const sorts = (f: ColumnFact) =>
+  (f.values?.length ?? 0) > 0 && f.values!.length <= 50 && f.email < 0.3 && f.date < 0.5 && f.number < 0.6;
+export const isDate = (f: ColumnFact) => f.date >= 0.6;
+export const isNumber = (f: ColumnFact) => f.number >= 0.6 && f.date < 0.5;
+
+const LEVEL = /\b(?:re-?order|level|minimum|min|target|threshold|limit|needed|required|quota|capacity)\b/i;
+const BY_THEN = /\b(?:due|by|deadline|until|till|expir\w*|ends?|renew\w*|next)\b/i;
+/** A column that says something was done: "Returned", "Done", "Paid on". */
+const DONE = /(?:\p{L}{2}ed|\bdone|\bpaid|\bsent|\bback|\bcomplete)\b/iu;
+const NOT = /^(?:not|never|without|no|isn|aren|wasn|weren|haven|hasn|hadn|didn|don|doesn|missing|lacking)$/;
+const OPEN = /^\s*(?:-|—|no|n|false|none|nil|n\/a)?\s*$/i;
+const openIn = (f: ColumnFact, d: Dataset): { readonly open: number; readonly filled: number } => {
+  const v = d.values[f.key] ?? [];
+  const open = v.filter((x) => OPEN.test(x.value)).length;
+  return { open, filled: v.length - open };
+};
+/** What the rows are like that have not got it yet, where a wish is for more that have: those are who can be asked. */
+export function without(where: readonly Cond[], d: Dataset): readonly Cond[] | undefined {
+  const facts = columnFacts(d);
+  const at = where.findIndex((c) => c.test === 'not_empty' || (c.test === 'equals' && /^(?:yes|y|true)$/i.test(String(c.value).trim())));
+  const f = at < 0 ? undefined : facts.find((x) => x.header === where[at]!.column);
+  return f === undefined ? undefined : where.map((c, i) => (i === at ? lacks(f) : c));
+}
+/** A row that has not got it: nothing written, or its own word for no. */
+const lacks = (f: ColumnFact): Cond => {
+  const no = f.values?.find((v) => /^(?:no|n|false)$/i.test(v.trim()));
+  return no !== undefined ? { column: f.header, test: 'equals', value: no } : { column: f.header, test: 'empty' };
+};
+const DAYS: Readonly<Record<string, number>> = { day: 1, week: 7, month: 30 };
+
+export interface Conditions {
+  readonly where: readonly Cond[];
+  /** The words they were read from. */
+  readonly used: readonly string[];
+  /** A "not" that could not be held against anything here. */
+  readonly lost: boolean;
+  /** "this month", "last week": true of today only, so nothing that goes on is kept with it. */
+  readonly window?: { readonly said: string; readonly column: string };
+}
+
+/** "miles" of "Mileage", "booked" of "Bookings": the same word with another ending. */
+const alikeHead = (f: ColumnFact, word: string): boolean => {
+  const w = stem(word);
+  return w.length > 3 && stemsOf(f.header).some((h) => h === w || (h.startsWith(w) && h.length <= w.length + 3));
+};
+/** The day before a week, month or year begins, and the day after it ends. */
+function spanOf(back: number, unit: string, today: string): readonly [string, string] {
+  const t = new Date(`${today}T00:00:00Z`);
+  const [y, m] = [t.getUTCFullYear(), t.getUTCMonth()];
+  const monday = Date.UTC(y, m, t.getUTCDate() - ((t.getUTCDay() + 6) % 7));
+  const at = (k: number) =>
+    unit === 'week' ? monday + k * 7 * 86_400_000 : unit === 'month' ? Date.UTC(y, m + k, 1) : Date.UTC(y + k, 0, 1);
+  const iso = (ms: number) => new Date(ms).toISOString().slice(0, 10);
+  return [iso(at(-back) - 86_400_000), iso(at(1 - back))];
+}
+/** The conditions of the words: those the goal reader finds, a value said by itself, a time gone by, what a row has not got. */
+export function conditionsIn(text: string, d: Dataset, today = new Date().toISOString().slice(0, 10)): Conditions {
+  const facts = columnFacts(d);
+  const t = withNumbers(text);
+  const used: string[] = [];
+  const out: Cond[] = [];
+  let window: Conditions['window'];
+  const add = (c: Cond, said: readonly string[]) => {
+    used.push(...said);
+    if (out.length < CONDITIONS && !out.some((x) => x.column === c.column && (x.test === c.test || c.test === 'equals'))) out.push(c);
+  };
+  const all = stemsOf(t);
+  const nums = facts.filter(isNumber);
+  const days = facts.filter(isDate).sort((a, b) => b.filled - a.filled);
+  let rest = t;
+  let not = all.some((w) => NOT.test(w));
+
+  // "below the reorder level": one number of a row against another
+  const m =
+    /\b(under|below|less\s+than|lower\s+than|short\s+of|over|above|more\s+than|higher\s+than)\s+(?:the|their|its|our)\s+([\p{L}][\p{L}\s]{2,40})/iu.exec(
+      t,
+    );
+  const other =
+    m === null
+      ? undefined
+      : nums
+          .filter(
+            (f) =>
+              has(
+                stemsOf(m[2]!),
+                stemsOf(f.header).filter((w) => !/^\d+$/.test(w)),
+              ) === 0,
+          )
+          .sort((a, b) => b.header.length - a.header.length)[0];
+  // "running low", "what needs reordering": the number that has a level of its own
+  const level = nums.find((f) => LEVEL.test(f.header));
+  const low =
+    /\b(?:run(?:s|ning)?\s+(?:out|low|short)|(?:is|are|getting|gets?|goes|going)\s+(?:low|short)|low\s+(?:on|in)|short\s+of|what(?:'s|\s+is)\s+low)\b/i.exec(
+      t,
+    );
+  const levelSaid =
+    level !== undefined && stemsOf(level.header).some((w) => w.length > 4 && (/order/.test(w) || !LEVEL.test(w)) && all.includes(w));
+  if (m !== null && other !== undefined) {
+    const before = stemsOf(t.slice(0, m.index));
+    const mine = nums.filter((f) => f !== other);
+    const near = mine.find((f) => stemsOf(f.header).some((w) => before.includes(w))) ?? mine[0];
+    if (near !== undefined) {
+      const less = /under|below|less|lower|short/i.test(m[1]!);
+      add({ column: near.header, test: less ? 'below' : 'above', than: other.header }, [m[1]!, ...m[2]!.split(/\s+/)]);
+      rest = t.replace(m[0], ' ');
+    }
+  } else if (level !== undefined && /\b(?:full|fully\s+booked|sold\s+out)\b/i.test(t)) {
+    const near = nums.find((f) => f !== level);
+    if (near !== undefined) add({ column: near.header, test: 'at_least', than: level.header }, ['full', 'fully', 'booked', 'sold']);
+  } else if (level !== undefined && (low !== null || levelSaid)) {
+    const near = nums.find((f) => f !== level);
+    if (near !== undefined) {
+      add({ column: near.header, test: 'at_most', than: level.header }, ['needs', 'need', ...(low?.[0].split(/\s+/) ?? [])]);
+      if (low !== null) rest = t.replace(low[0], ' ');
+    }
+  }
+
+  // "more than 10 days holiday left": the words after it name a column that holds numbers, so it is no time gone by
+  const much = /\b(more\s+than|over|at\s+least|less\s+than|fewer\s+than|under|at\s+most)\s+(\d+)\s+((?:\p{L}+\s*){1,4})/iu.exec(rest);
+  const of =
+    much === null
+      ? undefined
+      : nums.find((f) => {
+          const said = stemsOf(much[3]!);
+          const own = stemsOf(f.header).filter((w) => !/^\d+$/.test(w));
+          return (
+            !(/^(?:day|week|month|year)$/.test(said[0] ?? '') && said.length === 1) && (has(said, own) >= 0 || alikeHead(f, said[0] ?? ''))
+          );
+        });
+  if (much !== null && of !== undefined) {
+    const test = { more: 'above', over: 'above', 'at l': 'at_least', less: 'below', fewe: 'below', unde: 'below', 'at m': 'at_most' }[
+      much[1]!.toLowerCase().replace(/\s+/g, ' ').slice(0, 4)
+    ] as Cond['test'];
+    add({ column: of.header, test, value: Number(much[2]) }, [...much[1]!.split(/\s+/), ...much[3]!.split(/\s+/)]);
+    rest = rest.replace(much[0], ' ');
+  }
+
+  // what the goal reader finds; "overdue" is about the day it had to be done by, not about any day there is: read below
+  // "more than 80,000 miles" is no price: a number said with a thing belongs to the column of that thing, or to none
+  const thing = /\b(?:than|over|under|above|below|least|most|exceeding)\s+[$€£₹]?\d[\d,.]*\s+(\p{L}{3,})/iu.exec(rest)?.[1]?.toLowerCase();
+  const strange =
+    thing !== undefined &&
+    !GLUE.has(thing) &&
+    !/^(?:thousand|million|lakhs?|crores?|pounds?|euros?|dollars?|rupees?|percent|days?|weeks?|months?|years?|hours?|minutes?)$/.test(
+      thing,
+    ) &&
+    !stemsOf(d.label).includes(stem(thing)) &&
+    !nums.some((f) => alikeHead(f, thing));
+  for (const f of filtersIn(rest, facts)) {
+    if (f.test === 'date_past' || (f.test === 'empty' && not)) continue;
+    if (strange && typeof f.value === 'number' && nums.some((x) => x.header === f.column)) continue;
+    add(f, [String(f.value ?? ''), f.column]);
+  }
+  // "five star", "3 stars": a number beside the name of its column
+  for (const f of nums) {
+    if (out.some((c) => c.column === f.header)) continue;
+    const own = stemsOf(f.header).filter((w) => w.length > 3);
+    const by = /\b(\d{1,6})[\s-]+(\p{L}{3,})/giu;
+    for (const x of rest.matchAll(by))
+      if (
+        own.length === 1 &&
+        own[0] === stem(x[2]!.toLowerCase()) &&
+        !/\b(?:than|least|most|over|under|above|below|top|best)\s*$/i.test(rest.slice(0, x.index))
+      )
+        add({ column: f.header, test: 'equals', value: Number(x[1]) }, [x[2]!, f.header]);
+  }
+  // "who still owes", "unpaid balances": the column that holds what is owed is over nothing
+  const owed = nums.find((f) => /\b(?:balance|owed|owing|outstanding|arrears|unpaid)\b/i.test(f.header));
+  if (
+    owed !== undefined &&
+    !out.some((c) => c.column === owed.header) &&
+    /\b(?:owes?|owing|owed|unpaid|outstanding|arrears|in\s+debt)\b/i.test(rest)
+  ) {
+    add({ column: owed.header, test: 'above', value: 0 }, [
+      'owe',
+      'owes',
+      'owing',
+      'owed',
+      'unpaid',
+      'outstanding',
+      'arrears',
+      ...stemsOf(owed.header),
+    ]);
+    if (/\bunpaid\b/i.test(rest)) not = false;
+  }
+
+  const back = /\b(?:for\s+|in\s+)?((?:more|longer|older)\s+than\s+|over\s+|at\s+least\s+)?(\d{1,4})\s+(day|week|month)s?\b/i.exec(rest);
+  const span = back === null ? 0 : Number(back[2]) * DAYS[back[3]!.toLowerCase()]!;
+
+  // "30 days before it expires": it lies that far ahead at most
+  const ahead = /\b(\d{1,3})\s+(day|week|month)s?\s+(?:before|ahead\s+of|in\s+advance\s+of)\b(.{0,60})/i.exec(rest);
+  if (ahead !== null && days.length > 0) {
+    const then = stemsOf(ahead[3]!);
+    const on = days.find((f) => stemsOf(f.header).some((w) => then.includes(w))) ?? days.find((f) => BY_THEN.test(f.header)) ?? days[0]!;
+    add({ column: on.header, test: 'date_within', days: Number(ahead[1]) * DAYS[ahead[2]!.toLowerCase()]! }, [
+      ...ahead[0].split(/\s+/).slice(0, 3),
+      ...stemsOf(on.header),
+    ]);
+  }
+  // "this month", "last week": the days it covers
+  const now = /\b(this|last|next)\s+(week|month|year)\b/i.exec(rest.replace(/\bthe\s+next\b/gi, ' '));
+  if (now !== null && days[0] !== undefined && !out.some((c) => c.test.startsWith('date_'))) {
+    const [from, to] = spanOf({ last: 1, this: 0, next: -1 }[now[1]!.toLowerCase()]!, now[2]!.toLowerCase(), today);
+    const said = stemsOf(rest.slice(0, now.index));
+    const ends = /\b(?:runs?\s+out|ends?|ending|expir\w+|finish\w*|up\s+for)\b/i.test(rest);
+    const on =
+      (ends ? days.find((f) => BY_THEN.test(f.header)) : undefined) ??
+      days.find((f) => stemsOf(f.header).some((w) => said.includes(w) && w.length > 2)) ??
+      days[0];
+    if (ends) used.push('runs', 'run', 'ends', 'end', 'ending', 'finish');
+    // a figure for the month in a column of its own is no day
+    if (!nums.some((f) => new RegExp(`\\b${now[1]}\\s+${now[2]}\\b`, 'i').test(f.header))) {
+      add({ column: on.header, test: 'date_after', value: from }, [...now[0].split(/\s+/), ...stemsOf(on.header)]);
+      out.push({ column: on.header, test: 'date_before', value: to });
+      window = { said: now[0].toLowerCase(), column: on.header };
+    }
+  }
+
+  // "have not paid", "unpaid", "not contacted for a month", "without a consent form": what a row has not got
+  const un = all.findIndex((w) => w.length > 5 && w.startsWith('un') && facts.some((f) => stemsOf(f.header).includes(stem(w.slice(2)))));
+  const at = all.findIndex((w, i) => NOT.test(w) && i + 1 < all.length);
+  if (at >= 0 || un >= 0) {
+    const after = (at >= 0 ? all.slice(at + 1, at + 8) : [stem(all[un]!.slice(2)), ...all.slice(un + 1, un + 3)]).filter(
+      (w) => !GLUE.has(w),
+    );
+    if (un >= 0) used.push(...t.split(/[^\p{L}]+/u).filter((w) => /^un/i.test(w)));
+    const hit = facts
+      .filter((f) => f.email < 0.5 && !out.some((c) => c.column === f.header))
+      .map((f) => {
+        const s = stemsOf(f.header).filter((w) => !GLUE.has(w) && !/^(?:day|week|month|year)$/.test(w));
+        return { f, s, first: after.findIndex((w) => s.includes(w)), n: s.filter((w) => after.includes(w)).length };
+      })
+      .filter((x) => x.first >= 0 && (isNumber(x.f) || (isDate(x.f) && span > 0) || openIn(x.f, d).open > 0))
+      // "not given for a year" is about the day, not about how much
+      .sort((a, b) => (span > 0 ? Number(isDate(b.f)) - Number(isDate(a.f)) : 0) || b.n - a.n || a.first - b.first)[0];
+    if (hit !== undefined) {
+      const { f, s } = hit;
+      if (isNumber(f)) {
+        // "amount paid" beside "amount due": less than it should be
+        const full = nums.find((x) => x !== f && stemsOf(x.header).some((w) => s.includes(w)));
+        add(
+          full !== undefined ? { column: f.header, test: 'below', than: full.header } : { column: f.header, test: 'at_most', value: 0 },
+          s,
+        );
+        not = false;
+      } else if (isDate(f) && span > 0 && back!.index > rest.search(/\b(?:not|never|without|no)\b|n't\b/i)) {
+        add({ column: f.header, test: 'date_older_than', days: span }, [...s, ...back![0].split(/\s+/)]);
+        not = false;
+      } else if (openIn(f, d).open > 0) {
+        add(lacks(f), [...s, 'sent', 'given', 'signed', 'returned', 'filled', 'handed']);
+        not = false;
+      }
+    }
+  }
+  // "more than 7 days": a day that lies back, where nothing said which
+  if (span > 0 && back![1] !== undefined && !out.some((c) => c.test === 'date_older_than') && days[0] !== undefined)
+    add({ column: days[0].header, test: 'date_older_than', days: span }, back![0].split(/\s+/));
+  if (
+    /\b(?:tomorrow|the\s+day\s+before|1\s+day\s+before)\b/i.test(rest) &&
+    !out.some((c) => c.test.startsWith('date_')) &&
+    days[0] !== undefined
+  )
+    add({ column: days[0].header, test: 'date_within', days: 1 }, []);
+
+  // "overdue", "due for …": the day it had to be done by is past, and it is not done
+  const due =
+    /\b(?:overdue|past\s+due|late|expired|lapsed|outstanding|behind)\b/i.exec(rest) ??
+    /\bdue\b(?!\s+(?:in|on|by|to|within|next|this|today|tomorrow)\b)/i.exec(rest);
+  if (due !== null && !out.some((c) => c.test.startsWith('date_'))) {
+    const strong = (f: ColumnFact) => Number(/due|deadline/i.test(f.header));
+    const by = days.filter((f) => BY_THEN.test(f.header)).sort((a, b) => strong(b) - strong(a))[0];
+    if (by !== undefined) {
+      add({ column: by.header, test: 'date_past' }, due[0].split(/\s+/));
+      const done = facts.find((f) => {
+        if (f === by || f.number >= 0.6 || f.email >= 0.5 || !DONE.test(f.header) || out.some((c) => c.column === f.header)) return false;
+        const s = openIn(f, d);
+        return s.open > 0 && s.filled > 0;
+      });
+      if (done !== undefined) add(lacks(done), []);
+    }
+  }
+
+  // "have still to pay", "needs calibrating", "waiting for a result": the column that would say so is empty
+  const todo =
+    /\b(?:(?:still\s+)?(?:have|has|need|needs|got)\s+to\s+(?:be\s+)?|needs?\s+(?:to\s+be\s+)?|(?:yet|ready|due|left|still)\s+to\s+(?:be\s+)?|(?:still\s+)?waiting\s+(?:for|on)\s+(?:an?\s+|the\s+|their\s+|its\s+)?|awaiting\s+)(\p{L}{3,})/iu.exec(
+      rest,
+    );
+  if (todo !== null && !out.some((c) => c.test === 'empty')) {
+    const w = stem(todo[1]!.toLowerCase());
+    const f = facts.find(
+      (x) =>
+        x.email < 0.5 &&
+        !out.some((c) => c.column === x.header) &&
+        stemsOf(x.header).includes(w) &&
+        openIn(x, d).open > 0 &&
+        openIn(x, d).filled > 0,
+    );
+    if (f !== undefined) add(lacks(f), [todo[1]!, 'waiting']);
+  }
+  // "with dietary needs": those that have any
+  for (const m2 of rest.matchAll(/\bwith\s+(?:an?\s+|any\s+|some\s+)?((?:\p{L}+\s*){1,4})/giu)) {
+    const said = stemsOf(m2[1]!);
+    const f = facts.find(
+      (x) => x.email < 0.5 && !out.some((c) => c.column === x.header) && has(said, stemsOf(x.header)) === 0 && openIn(x, d).open > 0,
+    );
+    if (f !== undefined && !(sorts(f) && f.values!.some((v) => has(all, stemsOf(v)) >= 0 && stemsOf(v).length > 0)))
+      add({ column: f.header, test: 'not_empty' }, stemsOf(f.header));
+  }
+  // "who asked for a return", "orders that have shipped", "discontinued products": a column that is filled in for some, and was named
+  if (!not && !out.some((c) => /empty/.test(c.test))) {
+    const plain = (w: string) => w.length > 2 && !GLUE.has(w) && !DOES.has(w) && !stemsOf(d.label).includes(w);
+    const f = facts.find((x) => {
+      if (x === facts[0] || x.email >= 0.5 || isNumber(x) || out.some((c) => c.column === x.header)) return false;
+      const { open, filled } = openIn(x, d);
+      const said = stemsOf(x.header).filter(plain);
+      // its other values are not said either: "Yes" of "Gift aid", never "3A" of "Class"
+      const one = x.values === undefined || !sorts(x) || x.values.every((v) => OPEN.test(v) || /^(?:yes|y|true|done|x)$/i.test(v.trim()));
+      return open > 0 && filled > 0 && one && said.some((w) => all.includes(w));
+    });
+    if (f !== undefined) {
+      const yes = f.values?.find((v) => /^(?:yes|y|true)$/i.test(v.trim()));
+      add(
+        yes !== undefined ? { column: f.header, test: 'equals', value: yes } : { column: f.header, test: 'not_empty' },
+        stemsOf(f.header),
+      );
+    }
+  }
+  // "open jobs", "still to do": where nothing says so in a word, those that have no day they were done on
+  const still = /\b(?:open|unfinished|unresolved|pending|still\s+to\s+do|to\s+do)\b/i.exec(rest);
+  if (
+    still !== null &&
+    !out.some((c) => c.test === 'empty') &&
+    !facts.some((f) => sorts(f) && f.values!.some((v) => has(all, stemsOf(v)) >= 0 && /open|pending/i.test(v)))
+  ) {
+    const done = facts.find(
+      (f) => f.number < 0.6 && f.email < 0.5 && DONE.test(f.header) && openIn(f, d).open > 0 && openIn(f, d).filled > 0,
+    );
+    if (done !== undefined) add(lacks(done), still[0].split(/\s+/));
+  }
+
+  // a value of a sorting column said by itself: "repairs that sit ready", "uncollected ones", "did not show" for "No show"
+  const alike = all
+    .map((w) => (/^(?:not|didn|never)$/.test(w) ? 'no' : w))
+    .filter((w, i, a) => w !== 't' && !(w === 'no' && a[i - 1] === 'no') && !(w === 'did' && a[i + 1] === 'no'));
+  for (const f of facts.filter(sorts)) {
+    if (out.some((c) => c.column === f.header)) continue;
+    for (const v of [...f.values!].sort((a, b) => b.length - a.length)) {
+      const s = stemsOf(v);
+      // "table B", "room 1": a short value counts only beside its own heading
+      const short = s.length === 1 && (s[0]!.length < 3 || GLUE.has(v.toLowerCase()) || /^\d+$/.test(v));
+      if (
+        s.length === 0 ||
+        (short && !/\d\p{L}|\p{L}\d/u.test(v) && !all.some((w, i) => w === s[0] && stemsOf(f.header).includes(all[i - 1] ?? '')))
+      )
+        continue;
+      // "holiday left" is the column that was named, not the ones who left
+      if (
+        s.length === 1 &&
+        out.some((c) => c.column !== f.header && stemsOf(c.column).includes(s[0]!)) &&
+        all.filter((w) => w === s[0]).length === 1
+      )
+        continue;
+      const own = s[0] === 'no' && s.length > 1 ? has(alike, s) : -1;
+      const k = own >= 0 ? own : has(all, s);
+      if (k >= 0) {
+        const no = own < 0 && NOT.test(all[k - 1] ?? '');
+        if (own >= 0 || no) not = false;
+        add({ column: f.header, test: no ? 'not_equals' : 'equals', value: v }, own >= 0 ? [...v.split(/\s+/), 'showed'] : v.split(/\s+/));
+        break;
+      }
+      const un = s.length === 1 && s[0]!.length > 3 ? all.find((w) => w === `un${s[0]!}` || w === `non${s[0]!}`) : undefined;
+      if (un !== undefined) {
+        add({ column: f.header, test: 'not_equals', value: v }, [un]);
+        break;
+      }
+    }
+  }
+  if (out.some((c) => c.test === 'not_equals' || c.test === 'empty')) not = false;
+  if (out.some((c) => c.test.startsWith('date_')))
+    used.push(...'next last today tomorrow day days week weeks month months ago past this overdue late'.split(' '));
+  if (out.some((c) => typeof c.value === 'number')) used.push('worth', 'than');
+  return { where: out, used, lost: not, ...(window !== undefined ? { window } : {}) };
+}

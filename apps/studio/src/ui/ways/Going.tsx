@@ -1,0 +1,239 @@
+/** ADR 0135 — everything XO keeps going, and what it finished: to be seen at a glance, not read. */
+import { useMemo, useState } from 'react';
+import { useQuery, useQueryCache, wsKey } from '../../platform/query';
+import type { RecentPlanRunView } from '../../platform/wire-constructed';
+import type { DoneWire } from '../../platform/wire-ways';
+import { Icon, type IconName } from '../icons';
+import type { SeeActions } from '../pictures/AskCards';
+import { ART } from '../pictures/art';
+import { formatAgo, loadedValue, Spinner } from '../primitives';
+import { useSession } from '../session';
+import { NewsCard } from './Told';
+import '../../styles/ways.css';
+
+const FINE = new Set(['completed', 'succeeded']);
+const BAD = new Set(['failed']);
+const toneOf = (r: RecentPlanRunView) => (r.waiting > 0 ? 'wait' : FINE.has(r.state) ? 'ok' : BAD.has(r.state) ? 'bad' : 'off');
+const n = (k: number, one: string, many = `${one}s`) => `${k.toLocaleString('en-GB')} ${k === 1 ? one : many}`;
+
+export function GoingCard(props: { see: SeeActions }) {
+  const { client } = useSession();
+  const cache = useQueryCache();
+  const { see } = props;
+  const ws = see.workspaceId;
+  const flows = useQuery(wsKey(ws, 'constructed-workflows'), () => client.constructedWorkflows(ws));
+  const runs = loadedValue(useQuery(wsKey(ws, 'constructed-runs-recent'), () => client.recentPlanRuns(ws)).state) ?? [];
+  const goals = loadedValue(useQuery(wsKey(ws, 'kept-goals'), () => client.keptGoals(ws)).state) ?? [];
+  const watches = loadedValue(useQuery(wsKey(ws, 'watches'), () => client.watches(ws)).state) ?? [];
+  if (flows.state.phase === 'loading') return <Spinner label="Looking at what is going on" />;
+  const on = (loadedValue(flows.state) ?? []).filter((w) => w.replacedBy === undefined);
+  const open = goals.filter((g) => g.open);
+  const waiting = see.plans.length;
+  if (on.length + open.length + watches.length === 0)
+    return (
+      <div className="ask-clear">
+        {ART.work}
+        <p>Nothing is going yet. Say what you want done, and XO shows you the ways.</p>
+      </div>
+    );
+  return (
+    <div className="wy-going">
+      <ul className="wy-sum" aria-label="In all">
+        {(
+          [
+            ['work', on.length, 'workflow', 'workflows'],
+            ['goal', open.length, 'goal', 'goals'],
+            ['eye', watches.length, 'thing watched', 'things watched'],
+            ['hand', waiting, 'waiting for you', 'waiting for you'],
+          ] as const
+        )
+          .filter(([, k]) => k > 0)
+          .map(([icon, k, one, many]) => (
+            <li key={one} data-wait={icon === 'hand'}>
+              <Icon name={icon as IconName} size={18} />
+              <b>{k}</b>
+              <span>{k === 1 ? one : many}</span>
+            </li>
+          ))}
+      </ul>
+      {on.length > 0 ? (
+        <ul className="wy-lanes" aria-label="Workflows">
+          {on.slice(0, 12).map((w) => {
+            const mine = runs
+              .filter((r) => r.workflowId === w.workflowId)
+              .slice(0, 12)
+              .reverse();
+            const last = mine.at(-1);
+            const wait = see.plans.some((p) => p.workflowId === w.workflowId);
+            return (
+              <li key={w.workflowId}>
+                <button type="button" onClick={() => see.open(wait ? 'tasks' : 'work')}>
+                  <span className="wy-lane-icon">
+                    <Icon name={w.runsOnItsOwn === true ? 'clock' : 'work'} size={18} />
+                  </span>
+                  <span className="wy-lane-name">
+                    <b>{w.name}</b>
+                    <small>
+                      {wait
+                        ? 'Waiting for you'
+                        : last !== undefined
+                          ? `Last ${formatAgo(last.at)}`
+                          : w.runsOnItsOwn === true
+                            ? 'Runs by itself'
+                            : 'Not run yet'}
+                    </small>
+                  </span>
+                  <span
+                    className="wy-runs"
+                    role="img"
+                    aria-label={
+                      mine.length === 0
+                        ? 'No runs yet'
+                        : `${n(mine.length, 'run')}, ${mine.filter((r) => toneOf(r) === 'ok').length} finished well`
+                    }
+                  >
+                    {mine.map((r) => (
+                      <i key={r.runId} data-tone={toneOf(r)} />
+                    ))}
+                  </span>
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+      ) : null}
+      {open.length > 0 ? (
+        <ul className="wy-rings" aria-label="Goals">
+          {open.slice(0, 8).map((g) => (
+            <li key={g.goalId}>
+              <button type="button" onClick={() => see.open('goals')}>
+                <Ring share={g.progress} />
+                <b>{g.title}</b>
+                <small>{Math.round(g.progress * 100)}% there</small>
+              </button>
+            </li>
+          ))}
+        </ul>
+      ) : null}
+      {watches.length > 0 ? (
+        <section className="wy-noticed" aria-label="Watched for you">
+          {watches.slice(0, 8).map((w) => (
+            <NewsCard key={w.watchId} watch={w} see={see} onChanged={() => cache?.invalidate(wsKey(ws, 'watches'))} />
+          ))}
+        </section>
+      ) : null}
+    </div>
+  );
+}
+function Ring(props: { share: number }) {
+  const s = Math.max(0, Math.min(1, props.share));
+  const c = 2 * Math.PI * 20;
+  return (
+    <svg className="wy-ring" viewBox="0 0 48 48" aria-hidden="true">
+      <circle cx="24" cy="24" r="20" />
+      {s > 0 ? <circle data-on="true" cx="24" cy="24" r="20" strokeDasharray={`${c * s} ${c}`} transform="rotate(-90 24 24)" /> : null}
+    </svg>
+  );
+}
+
+const PIECE: Readonly<Record<string, { readonly icon: IconName; readonly one: string; readonly many: string }>> = {
+  email: { icon: 'mail', one: 'email sent', many: 'emails sent' },
+  change: { icon: 'pen', one: 'change made', many: 'changes made' },
+  row: { icon: 'out', one: 'row handed over', many: 'rows handed over' },
+  list: { icon: 'table', one: 'list made', many: 'lists made' },
+  reminder: { icon: 'clock', one: 'reminder sent', many: 'reminders sent' },
+  told: { icon: 'bell', one: 'thing noticed', many: 'things noticed' },
+};
+const monthName = (m: string) =>
+  new Date(`${m}-01T00:00:00Z`).toLocaleDateString('en-GB', { month: 'long', year: 'numeric', timeZone: 'UTC' });
+const before = (m: string) => {
+  const t = new Date(`${m}-01T00:00:00Z`);
+  return new Date(Date.UTC(t.getUTCFullYear(), t.getUTCMonth() - 1, 1)).toISOString().slice(0, 7);
+};
+const timeOf = (min: number) => (min < 60 ? `${min} minutes` : `${(Math.round(min / 6) / 10).toLocaleString('en-GB')} hours`);
+
+/** What XO finished in a month: counted when it was done and stayed done. */
+export function DidCard(props: { done: DoneWire; see: SeeActions }) {
+  const { client } = useSession();
+  const [d, setD] = useState(props.done);
+  const [busy, setBusy] = useState(false);
+  const first = props.done.month;
+  const days = useMemo(() => {
+    const last = new Date(Date.UTC(Number(d.month.slice(0, 4)), Number(d.month.slice(5, 7)), 0)).getUTCDate();
+    const by = new Map(d.days.map((x) => [x.day, x.count]));
+    return Array.from({ length: last }, (_, i) => {
+      const day = `${d.month}-${String(i + 1).padStart(2, '0')}`;
+      return { day, count: by.get(day) ?? 0 };
+    });
+  }, [d]);
+  const top = Math.max(1, ...days.map((x) => x.count));
+  const most = Math.max(1, ...d.from.map((x) => x.count));
+  async function go(month: string) {
+    setBusy(true);
+    const r = await client.workDone(props.see.workspaceId, month);
+    setBusy(false);
+    if (r.ok) setD(r.value);
+  }
+  return (
+    <article className="wy-card wy-did" aria-label={`What XO did in ${monthName(d.month)}`} aria-busy={busy}>
+      <header className="wy-did-head">
+        <button type="button" aria-label="The month before" disabled={busy} onClick={() => void go(before(d.month))}>
+          <Icon name="back" size={16} />
+        </button>
+        <h4>{monthName(d.month)}</h4>
+        <button type="button" disabled={busy || d.month === first} onClick={() => void go(first)}>
+          {d.month === first ? 'Now' : 'Back'}
+        </button>
+      </header>
+      {d.total === 0 ? (
+        <div className="ask-clear">
+          {ART.work}
+          <p>Nothing finished in this month.</p>
+        </div>
+      ) : (
+        <>
+          <p className="wy-big">
+            <b>{d.total.toLocaleString('en-GB')}</b> {d.total === 1 ? 'piece of work' : 'pieces of work'}
+          </p>
+          <ul className="wy-pieces">
+            {d.by.map((b) => {
+              const p = PIECE[b.kind];
+              return p === undefined ? null : (
+                <li key={b.kind}>
+                  <Icon name={p.icon} size={20} />
+                  <b>{b.count.toLocaleString('en-GB')}</b>
+                  <span>{b.count === 1 ? p.one : p.many}</span>
+                </li>
+              );
+            })}
+          </ul>
+          <div
+            className="wy-days"
+            role="img"
+            aria-label={`Day by day: most on ${days
+              .find((x) => x.count === top)
+              ?.day.slice(8)
+              .replace(/^0/, '')} ${monthName(d.month)}, ${top}`}
+          >
+            {days.map((x) => (
+              <i key={x.day} data-none={x.count === 0} style={{ height: `${x.count === 0 ? 4 : Math.max(10, (x.count / top) * 100)}%` }} />
+            ))}
+          </div>
+          <ul className="wy-from" aria-label="What did it">
+            {d.from.slice(0, 6).map((f) => (
+              <li key={f.workflowId ?? f.name}>
+                <span>{f.name}</span>
+                <i style={{ width: `${(f.count / most) * 100}%` }} aria-hidden="true" />
+                <b>{f.count.toLocaleString('en-GB')}</b>
+              </li>
+            ))}
+          </ul>
+          <p className="wy-soft">
+            About {timeOf(d.minutes)} by hand, at 3 minutes an email, 2 a change and 1 a row. What failed, came back or was undone is not
+            counted.
+          </p>
+        </>
+      )}
+    </article>
+  );
+}

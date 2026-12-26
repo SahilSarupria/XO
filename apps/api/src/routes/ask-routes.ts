@@ -1,3 +1,8 @@
+import { scheduleWords } from '@xo/understanding';
+import { asksWhatGoes, asksWhatWasDone, asksWhy, plannedInFull, question, tellIn, toPlan, wantsWork } from '../ask/ways.js';
+import { wantByModel } from '../ways/model.js';
+import { askForWays, showWant, worldOf, type Where as WantWhere } from '../ways/service.js';
+import { workDone } from '../work-done/service.js';
 import { PassThrough } from 'node:stream';
 import { noteStep, withProgress } from '../ask/progress.js';
 import { scrubResponseBody } from '../protection/quote-scrub.js';
@@ -106,6 +111,24 @@ function cardWords(a: Exclude<AskAnswer, { kind: 'answer' }>): string {
       return 'What XO can do.';
     case 'plug':
       return `Plug in ${a.host}.`;
+    case 'ways':
+      return a.list === undefined
+        ? 'What is this about?'
+        : `${a.list.name}${a.words.where.length > 0 ? ` where ${a.words.where.join(' and ')}` : ''}: ${a.rows?.count ?? 0} rows. ${a.ways[0]?.title ?? ''}`.trim();
+    case 'going':
+      return 'What XO keeps going.';
+    case 'did':
+      return `XO finished ${a.done.total} pieces of work in ${a.done.month}.`;
+  }
+}
+
+function readTimezone(v: unknown): string {
+  if (typeof v !== 'string' || v.length > 64) return 'UTC';
+  try {
+    new Intl.DateTimeFormat('en-US', { timeZone: v });
+    return v;
+  } catch {
+    return 'UTC';
   }
 }
 
@@ -460,7 +483,7 @@ export function registerAskRoutes(
     const body = parsed.value ?? {};
     if (typeof body !== 'object' || Array.isArray(body)) throw bad('body must be an object');
     const extra = Object.keys(body).filter(
-      (k) => !['text', 'context', 'conversationId', 'attach', 'documents', 'view', 'meaning', 'before'].includes(k),
+      (k) => !['text', 'context', 'conversationId', 'attach', 'documents', 'view', 'meaning', 'before', 'timezone'].includes(k),
     );
     if (extra.length > 0) throw bad(`unknown field(s): ${extra.join(', ')}`);
     const text = typeof body['text'] === 'string' ? body['text'].trim() : '';
@@ -538,6 +561,13 @@ export function registerAskRoutes(
     // ADR 0130: an app's address may hold a key, so what is kept of the message is its host
     const app = documents.length === 0 ? connectorAddress(text) : undefined;
     const byWords = app !== undefined ? undefined : routeByWords(text);
+    const timezone = readTimezone(body['timezone']);
+    const cx = { ...c, env };
+    const me = callerIdentityId(req);
+    // ADR 0133: only somebody who may set work up is offered the ways to do it
+    const mayAct = await hasPermission(req, workspace, 'author');
+    const plainAsk =
+      app === undefined && documents.length === 0 && scope.length === 0 && context.documentId === undefined && text.length > 0;
     const free =
       byWords === undefined &&
       app === undefined &&
@@ -546,8 +576,18 @@ export function registerAskRoutes(
       context.documentId === undefined &&
       text.length > 0;
     let picture: PictureAsked | undefined;
-    if (free && body['view'] === undefined && !asksForMenu(text))
-      picture = await askForPicture(c, text, body['before'] ?? lastView(history), body['meaning']);
+    const other = free && body['view'] === undefined && !asksForMenu(text) && !asksWhatGoes(text) && asksWhatWasDone(text) === undefined;
+    const tell = other ? tellIn(text, timezone) : undefined;
+    // work to be done, an aim or something to look out for comes before a picture of the same rows
+    const wants =
+      plainAsk &&
+      body['view'] === undefined &&
+      mayAct &&
+      (byWords === undefined ? other && wantsWork(text) : byWords.kind === 'compose' && !plannedInFull(text));
+    const first = body['before'] ?? lastView(history);
+    if (other) picture = await askForPicture(c, tell?.ask ?? question(text), first, body['meaning']);
+    const told = tell !== undefined && picture?.asked.drawn !== undefined;
+    let ways = wants && !told ? await askForWays(cx, me, text, { timezone }) : undefined;
     if (body['view'] !== undefined) {
       // a picture that was pointed at: one of the choices, or one on Home
       const tables = await tablesHere(c);
@@ -558,9 +598,29 @@ export function registerAskRoutes(
       answer = { kind: 'plug', host: app.host };
     } else if (free && asksForMenu(text)) {
       answer = { kind: 'menu' };
+    } else if (free && asksWhatGoes(text)) {
+      answer = { kind: 'going' };
+    } else if (free && asksWhatWasDone(text) !== undefined) {
+      answer = { kind: 'did', done: await workDone(cx, asksWhatWasDone(text)!) };
+    } else if (ways !== undefined) {
+      answer = { kind: 'ways', ...ways };
     } else if (picture?.asked.drawn !== undefined) {
-      answer = showAnswer(picture, text, picture.asked.drawn);
-    } else if (picture?.asked.unsure?.sure === true) {
+      const shown = showAnswer(picture, tell?.ask ?? text, picture.asked.drawn);
+      if (tell !== undefined && shown.kind === 'show') {
+        const { ask: _ask, ...when } = tell;
+        answer = { ...shown, tell: when.kind === 'regular' ? { ...when, words: scheduleWords(when.schedule) } : when };
+      } else answer = shown;
+    } else if (
+      plainAsk &&
+      mayAct &&
+      !asksWhy(text) &&
+      byWords === undefined &&
+      body['view'] === undefined &&
+      (ways = await askForWays(cx, me, text, { timezone })) !== undefined
+    ) {
+      // the rows were asked for in words a picture is not read from
+      answer = { kind: 'ways', ...ways };
+    } else if (picture?.asked.unsure?.sure === true && !wants) {
       answer = meanAnswer(text, picture.asked.unsure);
     } else if (byWords?.kind === 'navigate') {
       answer = { kind: 'navigate', place: byWords.place, label: PLACE_LABEL[byWords.place] };
@@ -587,7 +647,16 @@ export function registerAskRoutes(
       } catch (e) {
         unusableWhy = e instanceof XoError ? e.message : 'No model is available.';
       }
-      if (reachable === undefined && picture?.asked.unsure !== undefined) {
+      const loose =
+        reachable === undefined && plainAsk && mayAct && !asksWhy(text) && !toPlan(text)
+          ? await askForWays(cx, me, text, { timezone, loose: true })
+          : undefined;
+      if (loose !== undefined && (wants || picture?.asked.unsure === undefined)) {
+        // no model to ask: what the words alone give, with what was not understood said on the card
+        answer = { kind: 'ways', ...loose };
+      } else if (reachable === undefined && plainAsk && mayAct && toPlan(text)) {
+        answer = { kind: 'compose', goal: text.slice(0, 500) };
+      } else if (reachable === undefined && picture?.asked.unsure !== undefined) {
         answer = meanAnswer(text, picture.asked.unsure);
       } else if (reachable === undefined) {
         answer = cannot(
@@ -617,6 +686,15 @@ export function registerAskRoutes(
           answer =
             (await shownByModel(workspace, text, picture, conversationId)) ??
             (await answerGrounded(req, workspace, text, here, scope, history, [], save));
+        } else if (
+          mayAct &&
+          (picked.value.kind === 'compose' ||
+            picked.value.kind === 'cannot' ||
+            (picked.value.kind === 'start' && picked.value.workflowId === '')) &&
+          !plannedInFull(text) &&
+          (ways = await waysByModel(cx, me, text, timezone, conversationId)) !== undefined
+        ) {
+          answer = { kind: 'ways', ...ways };
         } else {
           noteStep('reading', 'Looking through the workspace’s knowledge');
           answer = await build(req, workspace, picked.value, text, context, here, entities, plain, scope, save, history);
@@ -691,6 +769,23 @@ export function registerAskRoutes(
       },
       true,
     );
+  }
+
+  /** ADR 0133: what is wanted, read by the model where the words alone leave something out; every part is held against the list. */
+  async function waysByModel(c: WantWhere, me: string, text: string, timezone: string, conversationId: string | undefined) {
+    const byWords = await askForWays(c, me, text, { timezone });
+    if (byWords !== undefined && byWords.unused.length === 0 && byWords.lost !== true) return byWords;
+    noteStep('deciding', 'Looking for the ways to it');
+    const ws = await worldOf(c, me);
+    const m = await wantByModel(
+      { workspace: c.workspace, dataConfig, env, providerFor, ...(conversationId !== undefined ? { conversationId } : {}) },
+      text,
+      ws,
+      timezone,
+    );
+    if (m === undefined) return byWords;
+    const shown = await showWant(c, ws, m.want, me, { asked: text, byModel: true });
+    return { ...shown, unused: m.dropped };
   }
 
   /** The model chose; the server decides. Each branch re-checks what the choice names. */

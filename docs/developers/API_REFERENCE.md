@@ -6,7 +6,7 @@ Every path is under `/v1` and takes an API key as a bearer token (`Authorization
 `{ "error": { "code", "message" } }` with its HTTP status. The machine-readable document is `GET /openapi.json`; the clients in
 `sdks/` have one method per operation, named as in the tables (TypeScript, then Python).
 
-857 operations in 145 areas.
+865 operations in 148 areas.
 
 ## .well-known
 
@@ -80,7 +80,7 @@ Every path is under `/v1` and takes an API key as a bearer token (`Authorization
 | `POST /ask/{token}` | The page’s form: one question, answered from the records at once or left for a person | `postAsk` / `post_ask` |
 | `GET /ask/{token}/assistant` | Nothing is pushed to an assistant: it asks with POST | `listAskAssistant` / `list_ask_assistant` |
 | `POST /ask/{token}/assistant` | The same questions for the assistant the other company uses (Model Context Protocol, streamable HTTP, no session) | `postAskAssistant` / `post_ask_assistant` |
-| `POST /workspaces/{workspaceId}/ask` | Ask XO from any screen: one typed answer (answer, show, analyse, start, navigate, compose, clarify, mean, waiting, menu, plug or cannot) | `postWorkspacesAsk` / `post_workspaces_ask` |
+| `POST /workspaces/{workspaceId}/ask` | Ask XO from any screen: one typed answer (answer, show, analyse, start, navigate, compose, clarify, mean, waiting, menu, plug, ways, going, did or cannot) | `postWorkspacesAsk` / `post_workspaces_ask` |
 | `POST /workspaces/{workspaceId}/ask/stream` | Ask, answered as server-sent events: each step as it happens (`event: step`), then the answer (`event: answer`) or `event: error` (A1) | `postWorkspacesAskStream` / `post_workspaces_ask_stream` |
 
 ## audit
@@ -1442,11 +1442,34 @@ Every path is under `/v1` and takes an API key as a bearer token (`Authorization
 | --- | --- | --- |
 | `GET /workspaces/{workspaceId}/waivers` | List the workspace's source-quality waivers (PX-2) | `listWorkspacesWaivers` / `list_workspaces_waivers` |
 
+## watches
+
+| Operation | What it does | TypeScript / Python |
+| --- | --- | --- |
+| `GET /workspaces/{workspaceId}/watches` | What the caller asked to be told about, and what was said (ADR 0134) | `listWorkspacesWatches` / `list_workspaces_watches` |
+| `POST /workspaces/{workspaceId}/watches` | Ask to be told: another row like these, a figure past a number, or a figure at a time of day or week | `postWorkspacesWatches` / `post_workspaces_watches` |
+| `POST /workspaces/{workspaceId}/watches/{watchId}/end` | Stop looking | `postWorkspacesWatchesEnd` / `post_workspaces_watches_end` |
+| `POST /workspaces/{workspaceId}/watches/{watchId}/mail` | By email as well, or not | `postWorkspacesWatchesMail` / `post_workspaces_watches_mail` |
+| `POST /workspaces/{workspaceId}/watches/{watchId}/seen` | What was said has been seen | `postWorkspacesWatchesSeen` / `post_workspaces_watches_seen` |
+
+## ways
+
+| Operation | What it does | TypeScript / Python |
+| --- | --- | --- |
+| `POST /workspaces/{workspaceId}/ways` | What somebody wants, in words or part by part, with the ways to it tried on today’s rows, best first (ADR 0133) | `postWorkspacesWays` / `post_workspaces_ways` |
+| `POST /workspaces/{workspaceId}/ways/rows` | Today’s rows of a want, up to 2,000, to look at or take along | `postWorkspacesWaysRows` / `post_workspaces_ways_rows` |
+
 ## what-if
 
 | Operation | What it does | TypeScript / Python |
 | --- | --- | --- |
 | `POST /workspaces/{workspaceId}/what-if` | Past runs’ decisions made again with what is known now, every one that would change listed (RT8; read role) | `postWorkspacesWhatIf` / `post_workspaces_what_if` |
+
+## work-done
+
+| Operation | What it does | TypeScript / Python |
+| --- | --- | --- |
+| `GET /workspaces/{workspaceId}/work-done` | What XO finished in a month, in pieces of work: emails, changes, rows, lists, reminders and what somebody was told (ADR 0135) | `listWorkspacesWorkDone` / `list_workspaces_work_done` |
 
 ## work-signals
 

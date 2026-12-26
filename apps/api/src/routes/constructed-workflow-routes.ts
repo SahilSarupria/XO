@@ -124,6 +124,8 @@ import {
 } from '@xo/understanding';
 import { guessListNames, learnFromApprovedPlan, workspaceOrganisation } from '../organisation/organisation.js';
 import { headerOf, type CapabilityUse } from '@xo/capability-registry';
+import type { Act } from '@xo/ways';
+import { noteChosen, readMessage, readWantBody, wayProposal, worldOf } from '../ways/service.js';
 import { workspaceCapabilities } from '../capabilities/means.js';
 import { capabilityPlanFor, rowShapeOf } from '../capabilities/plan.js';
 import { proposeNeeds } from '../capabilities/propose.js';
@@ -186,7 +188,9 @@ export interface DesignTrace {
   readonly extensionId?: string;
   /** Plan (ADR 0089): the bound plan the operations run, who proposed it, what was dropped and examples of what it drafts. */
   readonly plan?: AnyBoundPlan;
-  readonly origin?: 'goal' | 'model';
+  readonly origin?: 'goal' | 'model' | 'person';
+  /** ADR 0133: chosen among the ways to a want: which, and for which layout of list. */
+  readonly way?: { readonly act: Act; readonly layout: string };
   readonly dropped?: readonly string[];
   readonly preview?: readonly PlanMessage[];
   /** Plans (ADR 0090): the first rows it would work on today, and the alert it would send. */
@@ -977,20 +981,36 @@ export function registerConstructedWorkflowRoutes(
     const w = await requireOwnedWorkspace(req, workspaceStore);
     await requirePermission(req, w, 'author', dataConfig, { action: 'design a workflow' });
     const b = await body(req);
-    const goal = b['goal'];
+    const by = callerIdentityId(req);
+    // ADR 0133: a way somebody chose, part by part, is a design like any other; its goal is the sentence it makes
+    let way: ReturnType<typeof wayProposal> | undefined;
+    let act: Act = 'list';
+    if (b['way'] !== undefined) {
+      const x = b['way'] as Record<string, unknown>;
+      const world = await worldOf({ workspace: w, dataConfig, env }, by);
+      const want = readWantBody(x?.['want'], world);
+      act = want.act;
+      const message = readMessage(x['message']);
+      way = wayProposal({ workspace: w, dataConfig, env }, world, want, {
+        ...(message !== undefined ? { message } : {}),
+        ...(typeof x['destination'] === 'string' ? { destination: x['destination'] } : {}),
+      });
+    }
+    const goal = way?.goal ?? b['goal'];
     if (typeof goal !== 'string' || goal.trim().length < 3 || goal.length > 500) bad('"goal" says what to set up, in a sentence');
     const g = goal as string;
-    const by = callerIdentityId(req);
     const out: WorkflowDesign[] = [];
     const procedure = constructProcedure(g);
     const sendsOrChases = procedure.steps.some((s) => s.op === 'draft_chasers' || s.op === 'send_chasers');
     // a procedure over a ledger is for goals about what is owed and chasing it, or that name an installed workflow's own words;
     // any other goal is planned from XO's steps (ADR 0089)
-    const exts = asksForProcedure(g) ? await extensionStore(w, dataConfig).list() : [];
+    const exts = way === undefined && asksForProcedure(g) ? await extensionStore(w, dataConfig).list() : [];
     const aboutLedger = LEDGER_WORDS.test(g);
     const ext0 = asksForProcedure(g) ? extensionFor(g, exts, sendsOrChases) : undefined;
     const procedureFits = ext0 !== undefined && (aboutLedger || sharesWords(g, ext0));
-    if (asksForProcedure(g) && (sendsOrChases || !asksForApproval(g)) && (procedureFits || aboutLedger)) {
+    if (way !== undefined) {
+      // planned below, from the steps that were chosen
+    } else if (asksForProcedure(g) && (sendsOrChases || !asksForApproval(g)) && (procedureFits || aboutLedger)) {
       const ext = ext0;
       if (ext === undefined)
         throw new XoError(
@@ -1123,7 +1143,16 @@ export function registerConstructedWorkflowRoutes(
       } catch {
         timezone = 'UTC';
       }
-      const planned = await planGoal({ workspace: w, dataConfig, env, providerFor, goal: g, ws, timezone });
+      const planned = await planGoal({
+        workspace: w,
+        dataConfig,
+        env,
+        providerFor,
+        goal: g,
+        ws,
+        timezone,
+        ...(way !== undefined ? { given: way.proposal } : {}),
+      });
       // G5: the workspace's model's price, when the instance knows it
       const modelPrice = await workspaceModelPrice(w, dataConfig, env);
       // ADR 0092: what the goal needs beyond XO's own steps, and the means this workspace may use for it
@@ -1135,10 +1164,15 @@ export function registerConstructedWorkflowRoutes(
         );
       // ADR 0093: clauses worded unlike anything XO reads are proposed by the workspace's model, once per goal, and checked
       const first = planned.designs[0]!;
-      const reading = await proposeNeeds(
-        { workspace: w, dataConfig, env, providerFor },
-        { goal: g, rows: rowShapeOf(first.plan, first.batch.headers, organisation), means, resolved },
-      );
+      const reading =
+        way !== undefined
+          ? { needs: [], refused: [] }
+          : await proposeNeeds(
+              { workspace: w, dataConfig, env, providerFor },
+              { goal: g, rows: rowShapeOf(first.plan, first.batch.headers, organisation), means, resolved },
+            );
+      // ADR 0133: who has no address, and whose rows go in one email, was on the card the way was chosen from
+      const told = (x: string) => way !== undefined && /(?:go in one email|nothing is sent to them)$/.test(x);
       for (const designed of planned.designs) {
         const cp = capabilityPlanFor({
           goal: g,
@@ -1240,11 +1274,14 @@ export function registerConstructedWorkflowRoutes(
                 ? ['the email to every row is replaced by emails only to the rows each condition picks']
                 : []),
               ...p.evidence,
-              p.origin === 'model'
-                ? 'the workspace’s model read the goal and proposed these steps; XO checked each one against the documents'
-                : 'read from the goal’s own words',
+              ...p.warnings.filter(told),
+              p.origin === 'person'
+                ? 'you chose each part; XO checked it against the documents'
+                : p.origin === 'model'
+                  ? 'the workspace’s model read the goal and proposed these steps; XO checked each one against the documents'
+                  : 'read from the goal’s own words',
             ],
-            warnings: p.warnings,
+            warnings: p.warnings.filter((x) => !told(x)),
             notBuilt: [
               ...p.notBuilt.filter((x) => !covered(x)),
               ...capabilities.gaps.map(
@@ -1256,6 +1293,7 @@ export function registerConstructedWorkflowRoutes(
             plan: p.plan,
             ...(cp.uses.length > 0 || cp.gaps.length > 0 || cp.proposed.length > 0 ? { capabilities } : {}),
             origin: p.origin,
+            ...(way !== undefined ? { way: { act, layout: way.layout } } : {}),
             dropped: p.dropped,
             preview: p.preview,
             table: {
@@ -1440,6 +1478,9 @@ export function registerConstructedWorkflowRoutes(
       target: { kind: 'constructed-workflow', id: wf.workflowId },
       detail: { designId: d.designId, kind: d.trace.kind, warningsAcknowledged: wf.warningsAcknowledged },
     });
+    // ADR 0133: what was chosen counts the next time somebody wants something of this list
+    if (d.trace.way !== undefined)
+      await noteChosen({ workspace: w, dataConfig, env }, { ...d.trace.way, workflowId: wf.workflowId }, by).catch(() => undefined);
     // ADR 0091: the words the goal used for what the plan reads and attaches are now the organisation's, said by the approver
     if (d.trace.understood !== undefined) {
       const principal = requirePrincipal(req);

@@ -203,6 +203,19 @@ The eleventh round, the same day, on what a person sees and can do in the chat, 
   kept on Home. `packages/pictures`, `apps/api/src/pictures`; an assistant's `our_numbers`; Studio: the chat, Home, Knowledge, Team memory.
 - ADR 0132: Home and the chat first, decisions in the chat, everything XO does on one page in drawings.
 
+The twelfth round, the same day, on finding the means to what somebody wants.
+
+- ADR 0133: a request becomes a want with parts to tap; the ways to it are tried on today's rows and shown best first; one tap sets one up as a
+  workflow. `packages/ways`, `apps/api/src/ways`; Studio: the chat, a picture's "Do something", the news on Home. An aim can be a number of
+  rows. A list brought again under the same name replaces the one before.
+- ADR 0134: tell me when, for rows and figures; said once, and said when XO cannot look any more. `apps/api/src/watches`.
+- ADR 0135: what XO finished, counted, and the unit a plan may charge by. `apps/api/src/work-done`.
+- Put right on the way: a number followed by a word beginning with k or m ("over 80 members") was read as thousands or millions; a connected
+  mailbox was not seen as a way to send when a goal's means were looked for.
+
+Left to do for the twelfth round: fifty requests the pilot's people would make, on their real lists; a live model on the ones the words leave
+open; one real customer's view of the monthly count before a price is put to it; the new screens in Hindi.
+
 Left to do for the eleventh round: one real app and its sign-in; the pilot's real files with twenty questions its people would ask; a live
 model on the questions XO leaves to it; the new screens in Hindi.
 

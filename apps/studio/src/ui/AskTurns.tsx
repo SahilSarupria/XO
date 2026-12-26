@@ -7,6 +7,8 @@ import '../styles/attachments.css';
 import { Everything, MeanCard, PlugCard, WaitingCards, type SeeActions } from './pictures/AskCards';
 import { FirstLook } from './pictures/Board';
 import { ShowCard } from './pictures/ShowCard';
+import { DidCard, GoingCard } from './ways/Going';
+import { WaysCard } from './ways/WaysCard';
 
 /** What the person can do from an answer card. The Ask route starts nothing: every action here opens a normal screen. */
 export interface AskActions {
@@ -46,6 +48,7 @@ export function AskTurns(props: {
             </span>
             <div className="chat-body ask-body">
               <AnswerCard
+                asked={t.question}
                 answer={t.answer}
                 actions={props.actions}
                 {...(props.onChoose !== undefined
@@ -71,6 +74,8 @@ export function AskTurns(props: {
 export function AnswerCard(props: {
   answer: Exclude<AskAnswer, { kind: 'answer' }>;
   actions: AskActions;
+  /** The words it answers, where they are at hand. */
+  asked?: string | undefined;
   onChoose?: (text: string) => void;
 }) {
   const a = props.answer;
@@ -81,8 +86,23 @@ export function AnswerCard(props: {
       return see === undefined ? (
         <p>{a.picture.says ?? a.picture.title}</p>
       ) : (
-        <ShowCard workspaceId={see.workspaceId} drawn={a} ours={a.ours} byModel={a.byModel} onLook={see.look} />
+        <ShowCard
+          workspaceId={see.workspaceId}
+          drawn={a}
+          ours={a.ours}
+          byModel={a.byModel}
+          onLook={see.look}
+          tell={a.tell}
+          see={see}
+          asked={props.asked}
+        />
       );
+    case 'ways':
+      return see === undefined ? <p>{a.asked}</p> : <WaysCard ways={a} see={see} />;
+    case 'going':
+      return see === undefined ? <p>Open Workflows to see what is going on.</p> : <GoingCard see={see} />;
+    case 'did':
+      return see === undefined ? <p>XO finished {a.done.total} pieces of work.</p> : <DidCard done={a.done} see={see} />;
     case 'mean':
       return see === undefined ? <p>{a.question}</p> : <MeanCard answer={a} see={see} />;
     case 'waiting':

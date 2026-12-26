@@ -61,7 +61,7 @@ const RUN_LOOKUP = /\b(?:the\s+)?(last|latest|most\s+recent|newest)?\s*(failed|d
  * is waiting for them and what happened lately, with no model needed.
  */
 const ATTENTION =
-  /\b(?:what\s+(?:needs|requires|wants)\s+(?:my|our)\s+(?:attention|decision|approval|input)|what\s+needs\s+(?:me|us)\b|what(?:'s|\s+is|\s+are)\s+(?:waiting|pending)\s+(?:for|on)\s+(?:me|us)|(?:is\s+)?any(?:thing)?\s+(?:waiting|pending)\s+(?:for|on)\s+(?:me|us)|what\s+(?:do|should)\s+(?:i|we)\s+(?:need\s+to\s+)?(?:do|look\s+at|decide|approve)\s+today|(?:my|our)\s+(?:to-?do|tasks)\s+(?:list\s+)?(?:for\s+)?today)/i;
+  /\b(?:what\s+(?:needs|requires|wants)\s+(?:my|our)\s+(?:attention|decision|approval|input)|what\s+needs\s+(?:me|us)\b|what(?:'s|\s+is|\s+are)\s+(?:waiting|pending)\s+(?:for|on)\s+(?:me|us)|(?:is\s+)?any(?:thing)?\s+(?:waiting|pending)\s+(?:for|on)\s+(?:me|us)|what\s+(?:do|should)\s+(?:i|we)\s+(?:need\s+to\s+)?(?:do|look\s+at|decide|approve|focus\s+on|work\s+on|start\s+with)\s+(?:today|first|next|now|this\s+(?:morning|afternoon|week))|what(?:'s|\s+is)\s+(?:most\s+)?(?:urgent|important)(?:\s+(?:today|now|right\s+now|this\s+week))?\s*\??\s*$|(?:my|our)\s+(?:to-?do|tasks)\s+(?:list\s+)?(?:for\s+)?today)/i;
 export function attentionByWords(text: string): boolean {
   return ATTENTION.test(text) || hinglishAttention(text);
 }

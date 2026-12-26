@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import type { ApiProblem, AskMore } from '../../platform/client';
+import { useQueryCache, wsKey } from '../../platform/query';
 import type { PlanWaitingView } from '../../platform/wire-constructed';
 import type { AskAnswer, WaitingWire } from '../../platform/wire-ask';
 import type { ViewWire } from '../../platform/wire-pictures';
@@ -93,13 +94,22 @@ const WAITS: Readonly<Record<string, { readonly icon: IconName; readonly to: Sec
   side: { icon: 'split', to: 'sidebyside', word: 'Side by side' },
   memory: { icon: 'book', to: 'teammemory', word: 'Team memory' },
   renewal: { icon: 'clock', to: 'moving', word: 'Renewal' },
+  news: { icon: 'bell', to: 'home', word: 'You asked to be told' },
 };
 /** ADR 0132 — what waits for this person, one card each. A run is looked at and decided right here; the rest is one tap away. */
 export function WaitingCards(props: { answer: Extract<AskAnswer, { kind: 'waiting' }>; see: SeeActions }) {
   const { answer: a, see } = props;
   const [open, setOpen] = useState<string | undefined>();
   const [done, setDone] = useState<ReadonlySet<string>>(new Set());
-  const keyOf = (i: WaitingWire) => (i.approvalId !== undefined ? `${i.runId}/${i.approvalId}` : `${i.kind}/${i.title}`);
+  const keyOf = (i: WaitingWire) => (i.approvalId !== undefined ? `${i.runId}/${i.approvalId}` : `${i.kind}/${i.watchId ?? i.title}`);
+  const { client } = useSession();
+  const cache = useQueryCache();
+  const seen = async (i: WaitingWire) => {
+    const r = await client.changeWatch(see.workspaceId, i.watchId!, 'seen');
+    if (!r.ok) return;
+    cache?.invalidate(wsKey(see.workspaceId, 'watches'));
+    setDone((d) => new Set([...d, keyOf(i)]));
+  };
   const left = a.items.filter((i) => !done.has(keyOf(i)));
   return (
     <div className="ask-waiting">
@@ -139,6 +149,10 @@ export function WaitingCards(props: { answer: Extract<AskAnswer, { kind: 'waitin
                   onClick={() => setOpen((o) => (o === key ? undefined : key))}
                 >
                   {open === key ? 'Close' : 'Decide'}
+                </button>
+              ) : i.watchId !== undefined ? (
+                <button type="button" className="ask-wait-go" onClick={() => void seen(i)}>
+                  Got it
                 </button>
               ) : (
                 <button type="button" className="ask-wait-go" onClick={() => see.open(w.to)}>
@@ -218,7 +232,9 @@ export const EVERYTHING: readonly { readonly want: string; readonly does: readon
   {
     want: 'Hand work over',
     does: [
-      { art: 'work', name: 'Set up a workflow', line: 'Say it, see the plan, approve', fill: 'Set up a workflow that ' },
+      { art: 'work', name: 'Say what you want', line: 'See the ways, pick one', fill: 'I want ' },
+      { art: 'numbers', name: 'Tell me when', line: 'Said once, when it happens', fill: 'Tell me when ' },
+      { art: 'waiting', name: 'What is going on', line: 'All XO keeps going', ask: 'What is running?' },
       { art: 'beside', name: 'Try it side by side', line: 'Until you trust it', to: 'sidebyside' },
       { art: 'follow', name: 'Follow up', line: 'Until there is an answer', to: 'followup' },
       { art: 'dates', name: 'Due dates', line: 'Work that comes back', to: 'duedates' },
@@ -230,6 +246,7 @@ export const EVERYTHING: readonly { readonly want: string; readonly does: readon
       { art: 'document', name: 'Finished documents', line: 'Say when a figure is out of date', to: 'finished' },
       { art: 'memory', name: 'Team memory', line: 'What everybody should know', to: 'teammemory' },
       { art: 'company', name: 'Companies', line: 'One page for each', to: 'companies' },
+      { art: 'goal', name: 'What XO did', line: 'Counted, month by month', ask: 'What did XO do this month?' },
       { art: 'exception', name: 'Exceptions', line: 'Your calls, with the reason', to: 'exceptions' },
       { art: 'proof', name: 'Proofs', line: 'Checked by anybody', to: 'proofs' },
     ],

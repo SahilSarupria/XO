@@ -20,6 +20,7 @@ import type { WorkspaceStore } from '../../workspace/workspace.js';
 import type { BillingProvider } from '../billing.js';
 import { organizationGauges } from '../enforce.js';
 import { loadPlans, METERS, monthlyUsage, planIdOf } from '../plans.js';
+import { comesTo, workDone } from '../../work-done/service.js';
 import { loadPrices, money, sumUsage, workspaceModelUsage, type UsageLine } from '../model-usage.js';
 import { chargeFor, getInvoice, GST_STATES, invoiceHtml, issueInvoice, listInvoices, supplierFromEnv, validGstin } from './invoices.js';
 
@@ -73,7 +74,21 @@ export function registerPlanRoutes(
       const months = await Promise.all(records.map((w) => workspaceModelUsage(dataConfig, w.workspaceId, m.month)));
       const prices = await loadPrices();
       const models = sumUsage(months, m.month, prices.currency);
+      // ADR 0135: finished pieces of work across the organisation, and what they come to where the plan charges by them
+      const done = await Promise.all(
+        records.map(async (w) => ({
+          workspaceId: w.workspaceId,
+          pieces: (await workDone({ workspace: w, dataConfig, env }, m.month)).total,
+        })),
+      );
+      const pieces = done.reduce((n, x) => n + x.pieces, 0);
+      const terms = plans.plans[planId]!.work;
       return json(200, {
+        workDone: {
+          pieces,
+          byWorkspace: done,
+          ...(terms !== undefined ? { terms, comesTo: comesTo(pieces, terms), currency: terms.currency } : {}),
+        },
         plan: planId,
         planName: plans.plans[planId]!.name,
         month: m.month,

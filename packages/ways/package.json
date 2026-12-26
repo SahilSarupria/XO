@@ -1,0 +1,28 @@
+{
+  "name": "@xo/ways",
+  "version": "0.1.0",
+  "private": true,
+  "description": "What a person wants, read from their words and held against what the business keeps, and the ways to get there: each tried on today’s rows, the best first, with why. Pure functions, no I/O.",
+  "license": "Apache-2.0",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "scripts": {
+    "build": "tsc -b tsconfig.json",
+    "clean": "rm -rf dist *.tsbuildinfo",
+    "test": "node ../../scripts/run-tests.mjs test",
+    "test:coverage": "node ../../scripts/run-tests.mjs --coverage test"
+  },
+  "devDependencies": {
+    "tsx": "^4.16.0"
+  },
+  "dependencies": {
+    "@xo/understanding": "0.1.0"
+  }
+}

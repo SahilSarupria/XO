@@ -1454,7 +1454,7 @@ button.pic-tile:hover {
 
 @media (max-width: 700px) {
   /* an answer to look at has the whole width: the mark beside it says nothing the card does not */
-  .chat-xo:has(.pic-card, .ask-waiting, .xo-all) .chat-avatar {
+  .chat-xo:has(.pic-card, .ask-waiting, .xo-all, .wy-card, .wy-going) .chat-avatar {
     display: none;
   }
   .hm-private {

@@ -22,6 +22,7 @@ import {
   type Result,
   type Unit,
 } from '@xo/kept-goals';
+import type { Want } from '@xo/ways';
 import { partyKey } from '@xo/agreements';
 import { standingOf } from '@xo/both-sides';
 import { settle } from '@xo/decision-ledger';
@@ -62,6 +63,8 @@ export type Measure =
   | { readonly kind: 'own_word' }
   /** ADR 0120: companies whose work stopped and nobody has said why. */
   | { readonly kind: 'quiet' }
+  /** ADR 0133: how many rows of a list are like this. */
+  | { readonly kind: 'rows'; readonly want: Want }
   | { readonly kind: 'person'; readonly unit: Unit };
 
 export interface KeptGoal {
@@ -245,6 +248,13 @@ export async function measureNow(c: Where, m: Measure, now: Date): Promise<Measu
         from: 'companies that went quiet and nobody has said why',
         basis: { watched },
       };
+    }
+    case 'rows': {
+      const { countRows } = await import('../ways/count.js');
+      const r = await countRows(c, m.want, now);
+      return 'why' in r
+        ? none(r.why)
+        : { value: r.count, unit: { kind: 'count', noun: r.noun }, from: r.from, basis: { rows: r.count, of: r.of } };
     }
     default:
       return none('a person reads this number: give it with the day it is from');

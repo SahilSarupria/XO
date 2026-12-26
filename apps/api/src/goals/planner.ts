@@ -94,7 +94,7 @@ const PLAN_ANSWER = defineResponseSchema('goals/plan-answer', {
 });
 
 export interface GoalDesign extends BindResult {
-  readonly origin: 'goal' | 'model';
+  readonly origin: 'goal' | 'model' | 'person';
   /** Up to three of the emails it would draft today, for a person to read before approving. */
   readonly preview: readonly PlanMessage[];
   /** ADR 0091: what the goal's words named (what approving the plan teaches). */
@@ -121,13 +121,15 @@ export async function planGoal(i: {
   readonly asOf?: string;
   /** The person's time zone, for schedules ("every Monday at 9"). */
   readonly timezone?: string;
+  /** ADR 0133: the steps a person chose, part by part: checked and measured like any other, and nobody reads the goal again. */
+  readonly given?: PlanProposal;
 }): Promise<PlanningOutcome> {
   const asOf = i.asOf ?? today();
   const proposals: PlanProposal[] = [];
   let modelNote: string | undefined;
   // the model is used for judgment steps only when it could be reached for the plan itself
   let reachable = false;
-  if (i.providerFor !== undefined) {
+  if (i.providerFor !== undefined && i.given === undefined) {
     try {
       const brief = await planBrief(i.ws);
       const words = new Set(wordsOfGoal(i.goal));
@@ -164,7 +166,7 @@ export async function planGoal(i: {
       modelNote = `no model helped with this plan: ${modelProblem(e)}`;
     }
   }
-  proposals.push(readGoal(i.goal, i.ws, { timezone: i.timezone ?? 'UTC' }));
+  proposals.push(i.given ?? readGoal(i.goal, i.ws, { timezone: i.timezone ?? 'UTC' }));
   // the model's judgment steps are tried on a few rows, so the person sees its first answers before using the plan
   const judge =
     i.providerFor !== undefined && reachable

@@ -1844,10 +1844,10 @@ export const openApiDocument = {
       get: {
         summary: "The organization's plan, this month's meters, its gauges and the limits (any member) (P-3)",
         description:
-          'meters: runsPerMonth and modelCallsPerMonth (counted when they happen, before they happen), storageBytes, connectedSources and members (measured now); each with used and allowed (null = unlimited).',
+          'workDone (ADR 0135): finished pieces of work this month, by workspace, with terms, comesTo and currency where the plan charges by them. meters: runsPerMonth and modelCallsPerMonth (counted when they happen, before they happen), storageBytes, connectedSources and members (measured now); each with used and allowed (null = unlimited).',
         parameters: [{ name: 'orgId', in: 'path', required: true, schema: { type: 'string' } }],
         responses: {
-          '200': { description: '{ plan, planName, month, meters }' },
+          '200': { description: '{ plan, planName, month, meters, workDone: { pieces, byWorkspace, terms, comesTo, currency } }' },
           '401': { description: 'Not signed in' },
           '404': { description: 'Not a member' },
         },
@@ -3792,7 +3792,7 @@ export const openApiDocument = {
           'Design a workflow from a goal: an approval workflow, a procedure, or a plan of XO’s own steps (ADR 0082, 0089; author role)',
         'x-xo-permission': 'author',
         description:
-          'Body `{ goal }`. Any other goal (ADR 0089) is planned from the steps XO runs itself — read a list, bring columns in from a related list, keep the records the goal names, find each record’s own files (by name, folder or text), draft one email each, a person approves, send, keep a table — read from the goal’s words and, when the workspace’s model is reachable, proposed by it from the documents’ structure (never a value); every step is checked against the documents and measured (`trace.kind` `plan`, with `plan`, `preview`, `dropped`, `origin`). An approval goal gets a design from who-approves-what sentences in the goal or approved knowledge (never from data), applied to the workspace’s table of requests; with no such sentence, 412 says what to state. A goal of several steps (update, draft chasers, approve, send, escalate) gets a procedure over the installed workflow that fits; a send always follows an approval a person decides. Each design carries its steps, evidence, warnings and what was not built, and is checked against the Workflow IR rules.',
+          'Body `{ goal }`, or `{ way: { want, message?: { subject, body }, destination? } }` for a way chosen from …/ways (ADR 0133; `origin` is then `person`). Any other goal (ADR 0089) is planned from the steps XO runs itself — read a list, bring columns in from a related list, keep the records the goal names, find each record’s own files (by name, folder or text), draft one email each, a person approves, send, keep a table — read from the goal’s words and, when the workspace’s model is reachable, proposed by it from the documents’ structure (never a value); every step is checked against the documents and measured (`trace.kind` `plan`, with `plan`, `preview`, `dropped`, `origin`). An approval goal gets a design from who-approves-what sentences in the goal or approved knowledge (never from data), applied to the workspace’s table of requests; with no such sentence, 412 says what to state. A goal of several steps (update, draft chasers, approve, send, escalate) gets a procedure over the installed workflow that fits; a send always follows an approval a person decides. Each design carries its steps, evidence, warnings and what was not built, and is checked against the Workflow IR rules.',
         parameters: [{ name: 'workspaceId', in: 'path', required: true, schema: { type: 'string' } }],
         responses: { '201': { description: '{ designs }' } },
       },

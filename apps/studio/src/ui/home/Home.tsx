@@ -33,6 +33,7 @@ import { ForgeLogo } from '../signin/icons';
 import { firstNameOf } from '../workspaces/parts';
 import { Composer, type Mode } from './Composer';
 import { HomePictures } from '../pictures/Board';
+import { News } from '../ways/Told';
 import { Icon } from '../icons';
 import type { ViewWire } from '../../platform/wire-pictures';
 import { useHomeSnap } from './snap';
@@ -296,7 +297,9 @@ export function Home(props: HomeProps) {
                   loading={dock.chat.loadingThread}
                   sending={dock.chat.sending}
                   {...(dock.chat.pending !== undefined ? { pending: dock.chat.pending } : {})}
-                  renderCard={(card) => <AnswerCard answer={card} actions={actions} onChoose={(t) => void dock.chat.send(t, [])} />}
+                  renderCard={(card, _id, asked) => (
+                    <AnswerCard asked={asked} answer={card} actions={actions} onChoose={(t) => void dock.chat.send(t, [])} />
+                  )}
                   onRate={dock.chat.rate}
                   onDecideRole={dock.chat.decideRole}
                   onFollowUp={(t) => void dock.chat.send(t, [])}
@@ -412,6 +415,7 @@ export function Home(props: HomeProps) {
             ) : null}
             {model.firstRun ? null : (
               <div className="hm-pictures">
+                {dock.actions.see !== undefined ? <News see={dock.actions.see} /> : null}
                 <HomePictures
                   workspaceId={props.workspaceId}
                   canAuthor={dock.actions.see?.canAuthor === true}

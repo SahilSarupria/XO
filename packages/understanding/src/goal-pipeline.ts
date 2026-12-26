@@ -323,7 +323,8 @@ export const STEP_OPS: readonly ProposedStep['op'][] = [
 ];
 
 export interface PlanProposal {
-  readonly origin: 'goal' | 'model';
+  /** `person`: the steps follow from what a person chose, part by part (ADR 0133). */
+  readonly origin: 'goal' | 'model' | 'person';
   readonly name?: string;
   readonly steps: readonly ProposedStep[];
   readonly notPossible: readonly NotPossible[];

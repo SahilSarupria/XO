@@ -66,6 +66,8 @@ export interface BriefInput {
   readonly finished?: { readonly wrong: readonly { readonly title: string; readonly figures: number }[]; readonly waiting: number };
   /** ADR 0128: yearly subscriptions to decide about soon, and how much on the moving list is still done there. */
   readonly renewing?: readonly { readonly name: string; readonly decideBy: string; readonly still: number }[];
+  /** ADR 0134: what this person asked to be told about and has not looked at yet. */
+  readonly news?: readonly { readonly watchId: string; readonly name: string; readonly line: string; readonly blind: boolean }[];
   /** The plan's limits near or at their end, in words (U7). */
   readonly limits: readonly string[];
 }
@@ -158,6 +160,12 @@ export function composeBrief(input: BriefInput, timeZone = 'UTC'): DailyBrief {
       `${plural(input.ruleRows!, 'row')} ${input.ruleRows === 1 ? 'waits' : 'wait'} because a rule asks a person: open Exceptions.`,
     );
   const some = (xs: readonly string[]) => `${xs.slice(0, 5).join('; ')}${xs.length > 5 ? `; and ${xs.length - 5} more` : ''}`;
+  // ADR 0134: the names of what is watched for, never the rows that were news
+  const news = input.news ?? [];
+  const fresh = [...new Set(news.filter((x) => !x.blind).map((x) => x.name))];
+  if (fresh.length > 0) needsYou.push(`You asked to be told, and there is news: ${some(fresh)}.`);
+  const blind = [...new Set(news.filter((x) => x.blind).map((x) => x.name))];
+  if (blind.length > 0) needsYou.push(`XO cannot look any more at: ${some(blind)}. Open Home to see why.`);
   if ((input.asked ?? []).length > 0) needsYou.push(`Asked from outside and waiting for a person: ${some(input.asked!)}.`);
   if ((input.ownWord?.soon ?? []).length > 0) needsYou.push(`We said we would, in the next three days: ${some(input.ownWord!.soon)}.`);
   if ((input.toRemember ?? 0) > 0)

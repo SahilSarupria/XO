@@ -14,6 +14,7 @@ export * from './procedure-construct.js';
 export * from './issuer.js';
 export * from './explain.js';
 export * from './goal-pipeline.js';
+export { datasetWords, emailColumn, filtersIn, labelColumn, lookupForEmail, NOT_POSSIBLE, singular } from './goal-plan.js';
 export * from './plan-edit.js';
 export { alignColumns, alignmentShare, type Alignment } from './align.js';
 export * from './organisation.js';

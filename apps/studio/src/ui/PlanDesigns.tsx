@@ -835,7 +835,7 @@ export function PlanWorkflow(props: {
           ) : null}
         </div>
       ) : null}
-      {emailsSomeone ? (
+      {emailsSomeone && !(props.decideOnly === true && sendingOn) ? (
         <div className="plan-sending" role="group" aria-label="Sending">
           {sendingOn ? (
             <>

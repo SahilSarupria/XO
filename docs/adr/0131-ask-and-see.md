@@ -17,8 +17,8 @@ chat is gone with the chat. Two things decide whether a figure can be used: that
    or it leaves the question to the model. Answering a slightly different question is the mistake this rule is for.
 4. **A word is asked about once.** "What does turnover mean here?" is answered with a tap, and from then on it means that for the team, in the
    chat, in the board and for an assistant that asks XO. The list of words is on the page of the team's memory and in the takeout.
-5. **With a model, it may say what is asked and nothing else.** It is given the headings and not the rows, and it answers with a column, a way of
-   dividing and a time. That is held against the columns that are there.
+5. **With a model, it may say what is asked and nothing else.** It is given the headings and, for a column that sorts, some of what it says,
+   never a row, and it answers with a column, a way of dividing and a time. That is held against the columns that are there.
 6. **What could not be counted is said**: cells with no number, rows with no day, a month that is not over yet. An unfinished month is never
    called the lowest.
 7. **A picture is a question and not a drawing.** Kept on Home, it is worked out again each time it is looked at, and one that cannot be drawn any

@@ -1,4 +1,5 @@
 import { WireParseError, arr, bool, num, obj, optStr, str, strArr } from './wire';
+import { parseDone, parseTell, parseWays, type DoneWire, type TellWire, type WaysWire } from './wire-ways';
 import { parseDrawn, parseMeans, parseView, type DrawnWire, type MeansWire, type ViewWire } from './wire-pictures';
 
 /**
@@ -78,7 +79,15 @@ export type AskAnswer =
       readonly kind: 'show';
       readonly ours: readonly { readonly word: string; readonly as: string }[];
       readonly byModel: boolean;
+      /** ADR 0134: they asked to be told, and when. */
+      readonly tell?: TellWire;
     } & DrawnWire)
+  /** ADR 0133: what they want, in parts they can change, and the ways to it. */
+  | ({ readonly kind: 'ways' } & WaysWire)
+  /** ADR 0135: everything that is kept going; Studio puts it together from what it reads anyway. */
+  | { readonly kind: 'going' }
+  /** ADR 0135: what XO finished in a month. */
+  | { readonly kind: 'did'; readonly done: DoneWire }
   /** ADR 0131: a word XO does not know here, with what it could mean. */
   | {
       readonly kind: 'mean';
@@ -111,6 +120,8 @@ export interface WaitingWire {
   readonly mine: boolean;
   readonly runId?: string;
   readonly approvalId?: string;
+  /** ADR 0134: something they asked to be told. */
+  readonly watchId?: string;
 }
 
 function place(v: unknown, path: string): AskPlace {
@@ -212,7 +223,14 @@ export function parseAskReply(body: unknown): AskAnswer {
           return { word: str(o.word, 'word'), as: str(o.as, 'as') };
         }),
         byModel: a.byModel === true,
+        ...(a.tell !== undefined ? { tell: parseTell(a.tell) } : {}),
       };
+    case 'ways':
+      return { kind, ...parseWays(a, 'answer') };
+    case 'going':
+      return { kind };
+    case 'did':
+      return { kind, done: parseDone(a.done) };
     case 'mean':
       return {
         kind,
@@ -244,6 +262,7 @@ export function parseAskReply(body: unknown): AskAnswer {
             mine: o.mine === true,
             ...(optStr(o.runId, 'runId') !== undefined ? { runId: str(o.runId, 'runId') } : {}),
             ...(optStr(o.approvalId, 'approvalId') !== undefined ? { approvalId: str(o.approvalId, 'approvalId') } : {}),
+            ...(optStr(o.watchId, 'watchId') !== undefined ? { watchId: str(o.watchId, 'watchId') } : {}),
           };
         }),
         more: num(a.more, 'answer.more'),

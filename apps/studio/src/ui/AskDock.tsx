@@ -218,8 +218,8 @@ export function AskDock(props: DockProps & { variant: 'home' | 'bar' | 'floating
                     loading={props.chat.loadingThread}
                     sending={props.chat.sending}
                     {...(props.chat.pending !== undefined ? { pending: props.chat.pending } : {})}
-                    renderCard={(card) => (
-                      <AnswerCard answer={card} actions={props.actions} onChoose={(t) => void props.chat.send(t, [])} />
+                    renderCard={(card, _id, asked) => (
+                      <AnswerCard asked={asked} answer={card} actions={props.actions} onChoose={(t) => void props.chat.send(t, [])} />
                     )}
                     onRate={props.chat.rate}
                     onDecideRole={props.chat.decideRole}

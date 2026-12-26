@@ -5,6 +5,10 @@ import type { BehindWire, DrawnWire, NextWire, ViewWire } from '../../platform/w
 import { Icon, type IconName } from '../icons';
 import { formatWhen, ProblemNotice } from '../primitives';
 import { useSession } from '../session';
+import type { TellWire, WaysWire } from '../../platform/wire-ways';
+import type { SeeActions } from './AskCards';
+import { TellMe } from '../ways/Told';
+import { WaysCard } from '../ways/WaysCard';
 import { figure, Moved, overTime, PictureBody, Rows } from './Picture';
 
 const NEXT: Readonly<Record<string, { readonly icon: IconName; readonly words: (what: string) => string }>> = {
@@ -30,6 +34,11 @@ export function ShowCard(props: {
   byModel?: boolean;
   /** The person now looks at this one: the next words are about it. */
   onLook?: (view: ViewWire | undefined) => void;
+  /** ADR 0134: they asked to be told, and when: the panel is open with it filled in. */
+  tell?: TellWire | undefined;
+  /** ADR 0133: from what is seen to what can be done about it. */
+  see?: SeeActions;
+  asked?: string | undefined;
   /** On the board already: it is not offered to keep it again. */
   kept?: boolean;
 }) {
@@ -41,6 +50,8 @@ export function ShowCard(props: {
   const [rows, setRows] = useState<{ readonly key?: string; readonly at?: BehindWire } | undefined>();
   const [how, setHow] = useState(false);
   const [kept, setKept] = useState<'no' | 'busy' | 'yes'>(props.kept === true ? 'yes' : 'no');
+  const [telling, setTelling] = useState(props.tell !== undefined);
+  const [ways, setWays] = useState<WaysWire | 'none' | undefined>();
   const now = trail[trail.length - 1]!;
   const { picture: p, view } = now;
 
@@ -79,6 +90,14 @@ export function ShowCard(props: {
     setKept(r.ok ? 'yes' : 'no');
     if (r.ok) cache?.invalidate(wsKey(props.workspaceId, 'board'));
     else setProblem(r.problem);
+  }
+  const canAct = props.see?.canAuthor === true && props.asked !== undefined && trail.length === 1;
+  async function act() {
+    if (ways !== undefined) return setWays(undefined);
+    setProblem(undefined);
+    const r = await client.ways(props.workspaceId, { text: props.asked! });
+    if (!r.ok) return setProblem(r.problem);
+    setWays(r.value !== null && r.value.want !== undefined ? r.value : 'none');
   }
   const forms: readonly { readonly as: string; readonly icon: IconName; readonly label: string }[] =
     p.points === undefined
@@ -175,6 +194,18 @@ export function ShowCard(props: {
           <Icon name={kept === 'yes' ? 'check' : 'pin'} size={15} />
           {kept === 'yes' ? 'On Home' : 'Keep on Home'}
         </button>
+        {p.as !== 'table' ? (
+          <button type="button" aria-expanded={telling} onClick={() => setTelling((t) => !t)}>
+            <Icon name="bell" size={15} />
+            Tell me when
+          </button>
+        ) : null}
+        {canAct ? (
+          <button type="button" aria-expanded={ways !== undefined} onClick={() => void act()}>
+            <Icon name="bolt" size={15} />
+            Do something
+          </button>
+        ) : null}
         <button type="button" aria-expanded={rows !== undefined && rows.key === undefined} onClick={() => void behind()}>
           <Icon name="table" size={15} />
           Rows
@@ -187,6 +218,20 @@ export function ShowCard(props: {
           {p.from.source}
         </span>
       </footer>
+      {telling && p.as !== 'table' ? (
+        <TellMe
+          workspaceId={props.workspaceId}
+          view={view}
+          unit={p.unit}
+          now={p.value}
+          tell={trail.length === 1 ? props.tell : undefined}
+        />
+      ) : null}
+      {ways === 'none' ? (
+        <p className="wy-soft">XO sees no rows to work on in that. Say what you want done, and it shows you the ways.</p>
+      ) : ways !== undefined && props.see !== undefined ? (
+        <WaysCard ways={ways} see={props.see} />
+      ) : null}
       {how ? (
         <div className="pic-how">
           <p>{p.read}</p>

@@ -14,6 +14,20 @@ import {
   type ViewWire,
 } from './wire-pictures';
 import {
+  myTimezone,
+  parseDone,
+  parseWantedRows,
+  parseWatch,
+  parseWatches,
+  parseWaysReply,
+  type DoneWire,
+  type WantWire,
+  type WantedRows,
+  type WatchOnWire,
+  type WatchWire,
+  type WaysWire,
+} from './wire-ways';
+import {
   parseNextVersionDraft,
   parseNextVersions,
   parseOverride,
@@ -1619,6 +1633,7 @@ export class XoClient {
       this.json({
         text,
         context,
+        timezone: myTimezone(),
         ...(options.conversationId !== undefined ? { conversationId: options.conversationId } : {}),
         ...(options.attach !== undefined && options.attach.length > 0 ? { attach: options.attach } : {}),
         ...(options.documents !== undefined && options.documents.length > 0 ? { documents: options.documents } : {}),
@@ -2451,13 +2466,54 @@ export class XoClient {
   // ---- ADR 0082: approvals and procedures XO constructs on the engine ----
   designWorkflow(ws: string, goal: string): Promise<Result<WorkflowDesignView[]>> {
     // the person's time zone, for schedules they state ("every Monday at 9")
-    let timezone = 'UTC';
-    try {
-      timezone = Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
-    } catch {
-      timezone = 'UTC';
-    }
-    return this.call('POST', `/workspaces/${enc(ws)}/workflow-designs`, parseDesigns, this.json({ goal, timezone }));
+    return this.call('POST', `/workspaces/${enc(ws)}/workflow-designs`, parseDesigns, this.json({ goal, timezone: myTimezone() }));
+  }
+  // ---- ADR 0133 to 0135: ways to a want, tell me when, and what XO finished
+  /** A way that does something becomes a design like any other: a person reads it before it is used. */
+  designWay(
+    ws: string,
+    way: {
+      readonly want: WantWire;
+      readonly message?: { readonly subject: string; readonly body: string };
+      readonly destination?: string;
+    },
+  ): Promise<Result<WorkflowDesignView[]>> {
+    return this.call('POST', `/workspaces/${enc(ws)}/workflow-designs`, parseDesigns, this.json({ way }));
+  }
+  ways(
+    ws: string,
+    ask: { readonly text: string; readonly about?: string } | { readonly want: WantWire; readonly asked?: string },
+  ): Promise<Result<WaysWire | null>> {
+    return this.call(
+      'POST',
+      `/workspaces/${enc(ws)}/ways`,
+      parseWaysReply,
+      this.json('text' in ask ? { ...ask, timezone: myTimezone() } : ask),
+    );
+  }
+  wantedRows(ws: string, want: WantWire): Promise<Result<WantedRows>> {
+    return this.call('POST', `/workspaces/${enc(ws)}/ways/rows`, parseWantedRows, this.json({ want }));
+  }
+  watches(ws: string): Promise<Result<readonly WatchWire[]>> {
+    return this.call('GET', `/workspaces/${enc(ws)}/watches`, parseWatches);
+  }
+  keepWatch(ws: string, on: WatchOnWire, more: { readonly name?: string; readonly mail?: boolean } = {}): Promise<Result<WatchWire>> {
+    return this.call('POST', `/workspaces/${enc(ws)}/watches`, (b) => parseWatch(obj(b, 'body')['watch']), this.json({ on, ...more }));
+  }
+  /** What was said has been seen; by email as well or not; or it is not looked at any more. */
+  changeWatch(ws: string, watchId: string, what: 'seen' | 'end' | { readonly mail: boolean }): Promise<Result<null>> {
+    const step = typeof what === 'string' ? what : 'mail';
+    return this.call(
+      'POST',
+      `/workspaces/${enc(ws)}/watches/${enc(watchId)}/${step}`,
+      () => null,
+      this.json(typeof what === 'string' ? {} : what),
+    );
+  }
+  workDone(ws: string, month?: string): Promise<Result<DoneWire>> {
+    return this.call('GET', `/workspaces/${enc(ws)}/work-done${month !== undefined ? `?month=${enc(month)}` : ''}`, (b) =>
+      parseDone(b, 'body'),
+    );
   }
   approveDesign(ws: string, designId: string, digest: string, acknowledgeWarnings: boolean): Promise<Result<string>> {
     return this.call(

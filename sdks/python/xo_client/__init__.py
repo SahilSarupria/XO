@@ -826,7 +826,7 @@ class XoClient:
         return self.request("POST", "/workspaces/%s/applications/%s/upgrade" % (urllib.parse.quote(workspace_id, safe=""), urllib.parse.quote(application_id, safe="")), query, body)
 
     def post_workspaces_ask(self, workspace_id: str, query: Optional[Mapping[str, Any]] = None, body: Any = None) -> Any:
-        """POST /workspaces/{workspaceId}/ask — Ask XO from any screen: one typed answer (answer, show, analyse, start, navigate, compose, clarify, mean, waiting, menu, plug or cannot)"""
+        """POST /workspaces/{workspaceId}/ask — Ask XO from any screen: one typed answer (answer, show, analyse, start, navigate, compose, clarify, mean, waiting, menu, plug, ways, going, did or cannot)"""
         return self.request("POST", "/workspaces/%s/ask" % (urllib.parse.quote(workspace_id, safe=""),), query, body)
 
     def post_workspaces_ask_stream(self, workspace_id: str, query: Optional[Mapping[str, Any]] = None, body: Any = None) -> Any:
@@ -3165,9 +3165,41 @@ class XoClient:
         """GET /workspaces/{workspaceId}/waivers — List the workspace's source-quality waivers (PX-2)"""
         return self.request("GET", "/workspaces/%s/waivers" % (urllib.parse.quote(workspace_id, safe=""),), query)
 
+    def list_workspaces_watches(self, workspace_id: str, query: Optional[Mapping[str, Any]] = None) -> Any:
+        """GET /workspaces/{workspaceId}/watches — What the caller asked to be told about, and what was said (ADR 0134)"""
+        return self.request("GET", "/workspaces/%s/watches" % (urllib.parse.quote(workspace_id, safe=""),), query)
+
+    def post_workspaces_watches(self, workspace_id: str, query: Optional[Mapping[str, Any]] = None, body: Any = None) -> Any:
+        """POST /workspaces/{workspaceId}/watches — Ask to be told: another row like these, a figure past a number, or a figure at a time of day or week"""
+        return self.request("POST", "/workspaces/%s/watches" % (urllib.parse.quote(workspace_id, safe=""),), query, body)
+
+    def post_workspaces_watches_end(self, workspace_id: str, watch_id: str, query: Optional[Mapping[str, Any]] = None, body: Any = None) -> Any:
+        """POST /workspaces/{workspaceId}/watches/{watchId}/end — Stop looking"""
+        return self.request("POST", "/workspaces/%s/watches/%s/end" % (urllib.parse.quote(workspace_id, safe=""), urllib.parse.quote(watch_id, safe="")), query, body)
+
+    def post_workspaces_watches_mail(self, workspace_id: str, watch_id: str, query: Optional[Mapping[str, Any]] = None, body: Any = None) -> Any:
+        """POST /workspaces/{workspaceId}/watches/{watchId}/mail — By email as well, or not"""
+        return self.request("POST", "/workspaces/%s/watches/%s/mail" % (urllib.parse.quote(workspace_id, safe=""), urllib.parse.quote(watch_id, safe="")), query, body)
+
+    def post_workspaces_watches_seen(self, workspace_id: str, watch_id: str, query: Optional[Mapping[str, Any]] = None, body: Any = None) -> Any:
+        """POST /workspaces/{workspaceId}/watches/{watchId}/seen — What was said has been seen"""
+        return self.request("POST", "/workspaces/%s/watches/%s/seen" % (urllib.parse.quote(workspace_id, safe=""), urllib.parse.quote(watch_id, safe="")), query, body)
+
+    def post_workspaces_ways(self, workspace_id: str, query: Optional[Mapping[str, Any]] = None, body: Any = None) -> Any:
+        """POST /workspaces/{workspaceId}/ways — What somebody wants, in words or part by part, with the ways to it tried on today’s rows, best first (ADR 0133)"""
+        return self.request("POST", "/workspaces/%s/ways" % (urllib.parse.quote(workspace_id, safe=""),), query, body)
+
+    def post_workspaces_ways_rows(self, workspace_id: str, query: Optional[Mapping[str, Any]] = None, body: Any = None) -> Any:
+        """POST /workspaces/{workspaceId}/ways/rows — Today’s rows of a want, up to 2,000, to look at or take along"""
+        return self.request("POST", "/workspaces/%s/ways/rows" % (urllib.parse.quote(workspace_id, safe=""),), query, body)
+
     def post_workspaces_what_if(self, workspace_id: str, query: Optional[Mapping[str, Any]] = None, body: Any = None) -> Any:
         """POST /workspaces/{workspaceId}/what-if — Past runs’ decisions made again with what is known now, every one that would change listed (RT8; read role)"""
         return self.request("POST", "/workspaces/%s/what-if" % (urllib.parse.quote(workspace_id, safe=""),), query, body)
+
+    def list_workspaces_work_done(self, workspace_id: str, query: Optional[Mapping[str, Any]] = None) -> Any:
+        """GET /workspaces/{workspaceId}/work-done — What XO finished in a month, in pieces of work: emails, changes, rows, lists, reminders and what somebody was told (ADR 0135)"""
+        return self.request("GET", "/workspaces/%s/work-done" % (urllib.parse.quote(workspace_id, safe=""),), query)
 
     def list_workspaces_work_signals(self, workspace_id: str, query: Optional[Mapping[str, Any]] = None) -> Any:
         """GET /workspaces/{workspaceId}/work-signals — What XO noticed in the team’s mail and calendars: recurring work, parties, deadlines and commitments, each with its quoted source (K2)"""

@@ -307,6 +307,8 @@ function AssistantMessage(props: {
   onFollowUp?: (text: string) => void;
   onDecideRole?: DecideRole;
   renderCard?: CardRenderer;
+  /** The words it answers. */
+  asked?: string;
 }) {
   const [open, setOpen] = useState(false);
   const prefix = `src-${props.message.messageId}`;
@@ -325,7 +327,7 @@ function AssistantMessage(props: {
     );
   };
   if (props.message.card !== undefined && props.renderCard !== undefined)
-    return <>{props.renderCard(props.message.card, props.message.messageId)}</>;
+    return <>{props.renderCard(props.message.card, props.message.messageId, props.asked)}</>;
   return (
     <>
       <MessageText text={props.message.content} onCite={cite} />
@@ -350,7 +352,7 @@ function AssistantMessage(props: {
 }
 
 /** Shows a saved card answer (ADR 0095) with the actions of the screen it is on. */
-export type CardRenderer = (card: NonNullable<ChatMessage['card']>, messageId: string) => ReactNode;
+export type CardRenderer = (card: NonNullable<ChatMessage['card']>, messageId: string, asked?: string) => ReactNode;
 
 /** The messages of one conversation, as a polite live log. Shared by the full Chat screen and the Ask XO drawer. */
 export function ChatLog(props: {
@@ -391,6 +393,7 @@ export function ChatLog(props: {
                 <div className="chat-body">
                   <AssistantMessage
                     message={m}
+                    {...(thread.messages[i - 1]?.role === 'user' ? { asked: thread.messages[i - 1]!.content } : {})}
                     {...(props.renderCard !== undefined ? { renderCard: props.renderCard } : {})}
                     {...(props.onRate !== undefined ? { onRate: props.onRate } : {})}
                     {...(props.onDecideRole !== undefined ? { onDecideRole: props.onDecideRole } : {})}

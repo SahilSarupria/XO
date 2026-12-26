@@ -31,6 +31,7 @@ import {
 import type { WorkspacePermission } from '../workspace/permissions.js';
 import { callerIdentityId, requireOwnedWorkspace, requirePermission, type WorkspaceDataConfig } from '../workspace/workspace-context.js';
 import type { WorkspaceStore } from '../workspace/workspace.js';
+import { layoutOfWant, noteChosen, wantShape, worldOf } from '../ways/service.js';
 import { constructedWorkflowsStore } from './constructed-workflow-routes.js';
 import { ledgerStore } from './ledger-routes.js';
 
@@ -94,11 +95,14 @@ export function parseMeasure(v: unknown): Measure {
       return { kind: 'own_word' };
     case 'quiet':
       return { kind: 'quiet' };
+    // ADR 0133: held against the lists that are here when it is taken the first time
+    case 'rows':
+      return { kind: 'rows', want: wantShape(m['want']) };
     case 'person':
       return { kind: 'person', unit: parseUnit(m['unit']) };
     default:
       return bad(
-        '"measure" is a ledger, a workflow, agreed_share, agreed_short, duties, own_word, quiet, model_share or a number a person reads',
+        '"measure" is a ledger, a workflow, agreed_share, agreed_short, duties, own_word, quiet, model_share, rows of a list or a number a person reads',
       );
   }
 }
@@ -191,6 +195,11 @@ export function registerKeptGoalRoutes(
       },
       callerIdentityId(req),
     );
+    // ADR 0133: an aim that was chosen among the ways to a want counts the next time
+    if (measure.kind === 'rows')
+      await worldOf(c, callerIdentityId(req))
+        .then((ws) => noteChosen(c, { act: 'aim', layout: layoutOfWant(measure.want, ws) }, callerIdentityId(req)))
+        .catch(() => undefined);
     await audited(req, c, 'kept_goal.set', g.goalId, { measure: g.measure.kind });
     return json(201, await shown(c, g.goalId));
   });

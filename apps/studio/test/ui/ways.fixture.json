@@ -1,0 +1,3832 @@
+{
+  "reach": {
+    "answer": {
+      "kind": "ways",
+      "asked": "email every customer whose repair is ready",
+      "want": {
+        "about": "ds_d0f7f960aabc",
+        "where": [
+          {
+            "column": "Status",
+            "test": "equals",
+            "value": "Ready"
+          }
+        ],
+        "act": "reach",
+        "when": {
+          "kind": "now"
+        }
+      },
+      "list": {
+        "id": "ds_d0f7f960aabc",
+        "name": "Repairs"
+      },
+      "lists": [
+        {
+          "id": "ds_3a5900942028",
+          "name": "Sample open invoices"
+        },
+        {
+          "id": "ds_e7503132ba74",
+          "name": "Sample bank credits"
+        },
+        {
+          "id": "ds_d0f7f960aabc",
+          "name": "Repairs"
+        }
+      ],
+      "columns": [
+        {
+          "header": "Job no",
+          "kind": "words",
+          "values": [
+            "R-2000",
+            "R-2001",
+            "R-2002",
+            "R-2003",
+            "R-2004",
+            "R-2005",
+            "R-2006",
+            "R-2007",
+            "R-2008",
+            "R-2009",
+            "R-2010",
+            "R-2011",
+            "R-2012",
+            "R-2013",
+            "R-2014",
+            "R-2015",
+            "R-2016",
+            "R-2017",
+            "R-2018",
+            "R-2019",
+            "R-2020",
+            "R-2021",
+            "R-2022",
+            "R-2023"
+          ]
+        },
+        {
+          "header": "Received",
+          "kind": "day"
+        },
+        {
+          "header": "Shop",
+          "kind": "words",
+          "values": ["Leith", "Cowgate"]
+        },
+        {
+          "header": "Customer",
+          "kind": "words",
+          "values": ["Isla Reid", "Callum Fraser", "Priya Nair", "Ewan Muir", "Sofia Rossi", "Tom Baird"]
+        },
+        {
+          "header": "Email",
+          "kind": "address"
+        },
+        {
+          "header": "Price (£)",
+          "kind": "number"
+        },
+        {
+          "header": "Status",
+          "kind": "words",
+          "values": ["Collected", "Ready"]
+        }
+      ],
+      "words": {
+        "where": ["status is Ready"],
+        "when": "once"
+      },
+      "rows": {
+        "of": 40,
+        "count": 5,
+        "headers": ["Job no", "Received", "Shop", "Customer", "Email", "Price (£)", "Status"],
+        "sample": [
+          ["R-2035", "2026-12-21", "Cowgate", "Tom Baird", "", "55", "Ready"],
+          ["R-2036", "2026-12-22", "Leith", "Isla Reid", "isla@mail.example", "56", "Ready"],
+          ["R-2037", "2026-12-23", "Cowgate", "Callum Fraser", "callum@mail.example", "57", "Ready"],
+          ["R-2038", "2026-12-24", "Leith", "Priya Nair", "priya@mail.example", "58", "Ready"],
+          ["R-2039", "2026-12-25", "Cowgate", "Ewan Muir", "ewan@mail.example", "59", "Ready"]
+        ]
+      },
+      "ways": [
+        {
+          "id": "reach",
+          "act": "reach",
+          "title": "Email them",
+          "does": "4 emails, each about their own",
+          "strip": [
+            {
+              "icon": "list",
+              "label": "Repairs"
+            },
+            {
+              "icon": "filter",
+              "label": "5 fit"
+            },
+            {
+              "icon": "mail",
+              "label": "4 emails"
+            },
+            {
+              "icon": "check",
+              "label": "you approve"
+            }
+          ],
+          "reaches": 4,
+          "left": [
+            {
+              "count": 1,
+              "why": "no address in “Email”"
+            }
+          ],
+          "yours": 2,
+          "byHand": 12,
+          "needs": [
+            {
+              "what": "a mailbox to send from",
+              "where": "mail"
+            }
+          ],
+          "because": ["What you asked for"],
+          "best": true,
+          "first": {
+            "headers": ["Job no", "Received", "Shop", "Customer", "Email", "Price (£)", "Status"],
+            "row": ["R-2036", "2026-12-22", "Leith", "Isla Reid", "isla@mail.example", "56", "Ready"]
+          }
+        },
+        {
+          "id": "list",
+          "act": "list",
+          "title": "See the list",
+          "does": "5 rows to look at or download",
+          "strip": [
+            {
+              "icon": "list",
+              "label": "Repairs"
+            },
+            {
+              "icon": "filter",
+              "label": "5 fit"
+            },
+            {
+              "icon": "table",
+              "label": "a list"
+            }
+          ],
+          "reaches": 5,
+          "left": [],
+          "yours": 0,
+          "needs": [],
+          "because": ["Takes none of your time"]
+        },
+        {
+          "id": "watch",
+          "act": "watch",
+          "title": "Tell me when there is another",
+          "does": "XO looks each time the list changes, and says so once",
+          "strip": [
+            {
+              "icon": "list",
+              "label": "Repairs"
+            },
+            {
+              "icon": "filter",
+              "label": "5 fit"
+            },
+            {
+              "icon": "eye",
+              "label": "XO looks"
+            },
+            {
+              "icon": "bell",
+              "label": "you hear"
+            }
+          ],
+          "reaches": 5,
+          "left": [],
+          "yours": 0,
+          "needs": [],
+          "because": ["Takes none of your time"]
+        },
+        {
+          "id": "aim",
+          "act": "aim",
+          "title": "Make it a goal",
+          "does": "5 rows now, counted every day until it is where you want it",
+          "strip": [
+            {
+              "icon": "list",
+              "label": "Repairs"
+            },
+            {
+              "icon": "filter",
+              "label": "5 fit"
+            },
+            {
+              "icon": "goal",
+              "label": "your number"
+            },
+            {
+              "icon": "clock",
+              "label": "every day"
+            }
+          ],
+          "reaches": 5,
+          "left": [],
+          "yours": 0,
+          "needs": [],
+          "because": ["Takes none of your time"]
+        }
+      ],
+      "message": {
+        "subject": "About your repair",
+        "body": "Hello {Customer|there},\n\nThis is about your repair.\n\n{#each}- {Shop}, {Job no}, status: {Status}\n{/each}\nKind regards,\nSandbox - Sample: Payments desk"
+      },
+      "unused": []
+    },
+    "provenance": {
+      "models": [],
+      "masked": 0,
+      "knowledge": {
+        "documents": [],
+        "packs": [],
+        "rules": []
+      },
+      "xos": [],
+      "organisationRules": 0
+    }
+  },
+  "leith": {
+    "ways": {
+      "asked": "x",
+      "want": {
+        "about": "ds_d0f7f960aabc",
+        "where": [
+          {
+            "column": "Status",
+            "test": "equals",
+            "value": "Ready"
+          },
+          {
+            "column": "Shop",
+            "test": "equals",
+            "value": "Leith"
+          }
+        ],
+        "act": "reach",
+        "when": {
+          "kind": "now"
+        }
+      },
+      "list": {
+        "id": "ds_d0f7f960aabc",
+        "name": "Repairs"
+      },
+      "lists": [
+        {
+          "id": "ds_3a5900942028",
+          "name": "Sample open invoices"
+        },
+        {
+          "id": "ds_e7503132ba74",
+          "name": "Sample bank credits"
+        },
+        {
+          "id": "ds_d0f7f960aabc",
+          "name": "Repairs"
+        }
+      ],
+      "columns": [
+        {
+          "header": "Job no",
+          "kind": "words",
+          "values": [
+            "R-2000",
+            "R-2001",
+            "R-2002",
+            "R-2003",
+            "R-2004",
+            "R-2005",
+            "R-2006",
+            "R-2007",
+            "R-2008",
+            "R-2009",
+            "R-2010",
+            "R-2011",
+            "R-2012",
+            "R-2013",
+            "R-2014",
+            "R-2015",
+            "R-2016",
+            "R-2017",
+            "R-2018",
+            "R-2019",
+            "R-2020",
+            "R-2021",
+            "R-2022",
+            "R-2023"
+          ]
+        },
+        {
+          "header": "Received",
+          "kind": "day"
+        },
+        {
+          "header": "Shop",
+          "kind": "words",
+          "values": ["Leith", "Cowgate"]
+        },
+        {
+          "header": "Customer",
+          "kind": "words",
+          "values": ["Isla Reid", "Callum Fraser", "Priya Nair", "Ewan Muir", "Sofia Rossi", "Tom Baird"]
+        },
+        {
+          "header": "Email",
+          "kind": "address"
+        },
+        {
+          "header": "Price (£)",
+          "kind": "number"
+        },
+        {
+          "header": "Status",
+          "kind": "words",
+          "values": ["Collected", "Ready"]
+        }
+      ],
+      "words": {
+        "where": ["status is Ready", "shop is Leith"],
+        "when": "once"
+      },
+      "rows": {
+        "of": 40,
+        "count": 2,
+        "headers": ["Job no", "Received", "Shop", "Customer", "Email", "Price (£)", "Status"],
+        "sample": [
+          ["R-2036", "2026-12-22", "Leith", "Isla Reid", "isla@mail.example", "56", "Ready"],
+          ["R-2038", "2026-12-24", "Leith", "Priya Nair", "priya@mail.example", "58", "Ready"]
+        ]
+      },
+      "ways": [
+        {
+          "id": "reach",
+          "act": "reach",
+          "title": "Email them",
+          "does": "2 emails, each about their own",
+          "strip": [
+            {
+              "icon": "list",
+              "label": "Repairs"
+            },
+            {
+              "icon": "filter",
+              "label": "2 fit"
+            },
+            {
+              "icon": "mail",
+              "label": "2 emails"
+            },
+            {
+              "icon": "check",
+              "label": "you approve"
+            }
+          ],
+          "reaches": 2,
+          "left": [],
+          "yours": 1,
+          "byHand": 6,
+          "needs": [
+            {
+              "what": "a mailbox to send from",
+              "where": "mail"
+            }
+          ],
+          "because": ["What you asked for", "Reaches everybody"],
+          "best": true,
+          "first": {
+            "headers": ["Job no", "Received", "Shop", "Customer", "Email", "Price (£)", "Status"],
+            "row": ["R-2036", "2026-12-22", "Leith", "Isla Reid", "isla@mail.example", "56", "Ready"]
+          }
+        },
+        {
+          "id": "list",
+          "act": "list",
+          "title": "See the list",
+          "does": "2 rows to look at or download",
+          "strip": [
+            {
+              "icon": "list",
+              "label": "Repairs"
+            },
+            {
+              "icon": "filter",
+              "label": "2 fit"
+            },
+            {
+              "icon": "table",
+              "label": "a list"
+            }
+          ],
+          "reaches": 2,
+          "left": [],
+          "yours": 0,
+          "needs": [],
+          "because": ["Takes none of your time"]
+        },
+        {
+          "id": "watch",
+          "act": "watch",
+          "title": "Tell me when there is another",
+          "does": "XO looks each time the list changes, and says so once",
+          "strip": [
+            {
+              "icon": "list",
+              "label": "Repairs"
+            },
+            {
+              "icon": "filter",
+              "label": "2 fit"
+            },
+            {
+              "icon": "eye",
+              "label": "XO looks"
+            },
+            {
+              "icon": "bell",
+              "label": "you hear"
+            }
+          ],
+          "reaches": 2,
+          "left": [],
+          "yours": 0,
+          "needs": [],
+          "because": ["Takes none of your time"]
+        },
+        {
+          "id": "aim",
+          "act": "aim",
+          "title": "Make it a goal",
+          "does": "2 rows now, counted every day until it is where you want it",
+          "strip": [
+            {
+              "icon": "list",
+              "label": "Repairs"
+            },
+            {
+              "icon": "filter",
+              "label": "2 fit"
+            },
+            {
+              "icon": "goal",
+              "label": "your number"
+            },
+            {
+              "icon": "clock",
+              "label": "every day"
+            }
+          ],
+          "reaches": 2,
+          "left": [],
+          "yours": 0,
+          "needs": [],
+          "because": ["Takes none of your time"]
+        }
+      ],
+      "message": {
+        "subject": "About your repair",
+        "body": "Hello {Customer|there},\n\nThis is about your repair.\n\n{#each}- {Job no}, status: {Status}, shop: {Shop}\n{/each}\nKind regards,\nSandbox - Sample: Payments desk"
+      },
+      "unused": []
+    }
+  },
+  "design": {
+    "designs": [
+      {
+        "designId": "wd_311c8fb7ab38f018892be9a3",
+        "goal": "Email the person in every row of Repairs where status is Ready",
+        "name": "Email repairs: status is Ready",
+        "component": {
+          "formatVersion": "1.0",
+          "semanticsVersion": "1.0",
+          "connectors": [
+            {
+              "id": "xo",
+              "kind": "http",
+              "operations": [
+                {
+                  "name": "gather_records",
+                  "sideEffect": "read"
+                },
+                {
+                  "name": "draft_messages",
+                  "sideEffect": "write"
+                },
+                {
+                  "name": "send_messages",
+                  "sideEffect": "irreversible"
+                }
+              ]
+            }
+          ],
+          "workflows": [
+            {
+              "id": "plan",
+              "version": "1.0.0",
+              "description": "A workflow XO built from a goal",
+              "triggers": [
+                {
+                  "id": "api",
+                  "kind": "api"
+                }
+              ],
+              "inputs": {
+                "asOf": {
+                  "type": "string",
+                  "required": true
+                }
+              },
+              "steps": [
+                {
+                  "id": "gather",
+                  "type": "act",
+                  "determinism": "deterministic",
+                  "timeoutMs": 1800000,
+                  "connector": "xo",
+                  "operation": "gather_records",
+                  "sideEffect": "read",
+                  "inputs": {
+                    "asOf": {
+                      "from": "input.asOf"
+                    }
+                  },
+                  "outputs": {
+                    "records": {
+                      "type": "integer"
+                    },
+                    "summary": {
+                      "type": "string"
+                    }
+                  }
+                },
+                {
+                  "id": "draft",
+                  "type": "act",
+                  "determinism": "deterministic",
+                  "needs": ["gather"],
+                  "timeoutMs": 1800000,
+                  "connector": "xo",
+                  "operation": "draft_messages",
+                  "sideEffect": "write",
+                  "idempotencyKey": "draft:{{run.id}}",
+                  "inputs": {
+                    "records": {
+                      "from": "steps.gather.records"
+                    }
+                  },
+                  "outputs": {
+                    "count": {
+                      "type": "integer"
+                    },
+                    "summary": {
+                      "type": "string"
+                    }
+                  }
+                },
+                {
+                  "id": "approve",
+                  "type": "approve",
+                  "determinism": "human",
+                  "needs": ["draft"],
+                  "runIf": "count > 0",
+                  "timeoutMs": 604800000,
+                  "roles": ["reviewer"],
+                  "onTimeout": "escalate",
+                  "onError": "escalate",
+                  "summary": "Send these? {{steps.draft.summary}}",
+                  "inputs": {
+                    "summary": {
+                      "from": "steps.draft.summary"
+                    },
+                    "count": {
+                      "from": "steps.draft.count"
+                    }
+                  },
+                  "evidence": ["summary"],
+                  "outputs": {
+                    "decision": {
+                      "type": "enum",
+                      "enum": ["approved", "rejected"]
+                    }
+                  }
+                },
+                {
+                  "id": "send",
+                  "type": "act",
+                  "determinism": "deterministic",
+                  "needs": ["approve"],
+                  "timeoutMs": 1800000,
+                  "connector": "xo",
+                  "operation": "send_messages",
+                  "sideEffect": "irreversible",
+                  "idempotencyKey": "send:{{run.id}}",
+                  "inputs": {
+                    "decision": {
+                      "from": "steps.approve.decision",
+                      "optional": true
+                    }
+                  },
+                  "outputs": {
+                    "sent": {
+                      "type": "integer"
+                    },
+                    "summary": {
+                      "type": "string"
+                    }
+                  },
+                  "join": "any",
+                  "runIf": "decision == 'approved'"
+                }
+              ],
+              "result": {
+                "records": {
+                  "from": "steps.gather.records"
+                },
+                "drafted": {
+                  "from": "steps.draft.count"
+                },
+                "sent": {
+                  "from": "steps.send.sent",
+                  "optional": true
+                },
+                "outcome": {
+                  "from": "steps.send.summary",
+                  "optional": true
+                }
+              },
+              "maxConcurrency": 1,
+              "runTimeoutMs": 604800000,
+              "cancellation": {
+                "onCancel": "abandon"
+              },
+              "requiresFeatures": ["approve", "join_any"]
+            }
+          ]
+        },
+        "digest": "3029fff97f8c4eec598c33bdc737b0ac7c01b913f9e84e6fa9d3b5bbbff69372",
+        "trace": {
+          "kind": "plan",
+          "estimate": {
+            "perRun": {
+              "rows": 5,
+              "emails": 4,
+              "externalCalls": {
+                "reads": 0,
+                "changes": 0,
+                "destinationRows": 0
+              },
+              "model": {
+                "calls": 0,
+                "inputTokens": 0,
+                "outputTokens": 0
+              },
+              "personMinutes": {
+                "saved": 12,
+                "reviewing": 1.7
+              }
+            },
+            "assumptions": [
+              "by hand: 3 minutes an email, 2 a change in another system, 1 a look-up, 1 a row sent on, 1 to 5 a judgment (classify to draft); reviewing a run: a minute plus ten seconds an item"
+            ]
+          },
+          "steps": [
+            "Read the rows of “Repairs” (new documents of the same layout are read at every run)",
+            "Keep only rows whose “Status” is “Ready”",
+            "Draft one email per address, to “Email”",
+            "A person approves exactly what would leave the workspace: each email’s recipient, subject and attachments",
+            "Send exactly the approved emails, each only to its own row’s address, through the workspace’s email connection; an email already sent is never sent again"
+          ],
+          "evidence": [
+            "“Repairs”: 40 rows today",
+            "5 of 40 rows whose “Status” is “Ready” today",
+            "4 emails would be drafted today",
+            "1 row has no email address in “Email”: nothing is sent to them",
+            "you chose each part; XO checked it against the documents"
+          ],
+          "warnings": [],
+          "notBuilt": [],
+          "plan": {
+            "version": "xo.goal-plan.v2",
+            "name": "Email repairs: status is Ready",
+            "stages": [
+              {
+                "op": "records",
+                "label": "Repairs",
+                "layout": ["customer", "email", "job no", "price", "received", "shop", "status"]
+              },
+              {
+                "op": "filter",
+                "column": "Status",
+                "test": "equals",
+                "value": "Ready"
+              }
+            ],
+            "message": {
+              "to": "Email",
+              "subject": "About your repair",
+              "body": "Hello {Customer|there},\n\nThis is about your repair.\n\n{#each}- {Shop}, {Job no}, status: {Status}\n{/each}\nKind regards,\nSandbox - Sample: Payments desk",
+              "attach": false,
+              "send": true
+            }
+          },
+          "origin": "person",
+          "way": {
+            "act": "reach",
+            "layout": "lay_d0f7f960aabcd7ff3e7aa542"
+          },
+          "dropped": [],
+          "preview": [
+            {
+              "records": [1],
+              "label": "Isla Reid",
+              "to": ["isla@mail.example"],
+              "subject": "About your repair",
+              "body": "Hello Isla Reid,\n\nThis is about your repair.\n\n- Leith, R-2036, status: Ready\n\nKind regards,\nSandbox - Sample: Payments desk",
+              "attachments": []
+            },
+            {
+              "records": [2],
+              "label": "Callum Fraser",
+              "to": ["callum@mail.example"],
+              "subject": "About your repair",
+              "body": "Hello Callum Fraser,\n\nThis is about your repair.\n\n- Cowgate, R-2037, status: Ready\n\nKind regards,\nSandbox - Sample: Payments desk",
+              "attachments": []
+            },
+            {
+              "records": [3],
+              "label": "Priya Nair",
+              "to": ["priya@mail.example"],
+              "subject": "About your repair",
+              "body": "Hello Priya Nair,\n\nThis is about your repair.\n\n- Leith, R-2038, status: Ready\n\nKind regards,\nSandbox - Sample: Payments desk",
+              "attachments": []
+            }
+          ],
+          "table": {
+            "headers": ["Job no", "Received", "Shop", "Customer", "Email", "Price (£)", "Status"],
+            "rows": [
+              ["R-2035", "2026-12-21", "Cowgate", "Tom Baird", "", "55", "Ready"],
+              ["R-2036", "2026-12-22", "Leith", "Isla Reid", "isla@mail.example", "56", "Ready"],
+              ["R-2037", "2026-12-23", "Cowgate", "Callum Fraser", "callum@mail.example", "57", "Ready"],
+              ["R-2038", "2026-12-24", "Leith", "Priya Nair", "priya@mail.example", "58", "Ready"],
+              ["R-2039", "2026-12-25", "Cowgate", "Ewan Muir", "ewan@mail.example", "59", "Ready"]
+            ],
+            "total": 5
+          },
+          "understood": {
+            "entity": {
+              "entityTypeId": "et_d0f7f960aabcd7ff",
+              "name": "Repairs",
+              "layout": ["customer", "email", "job no", "price", "received", "shop", "status"]
+            }
+          },
+          "classification": {
+            "situation": "workflow",
+            "headline": "A workflow is enough: every part is a deterministic step, so no XO is needed.",
+            "factors": [
+              {
+                "factor": "human_review",
+                "says": "a person approves exactly what it changes or sends, every run"
+              },
+              {
+                "factor": "deterministic",
+                "says": "every step is deterministic (2 steps reading, filtering, counting, computing or sending): nothing rests on judgment"
+              },
+              {
+                "factor": "coverage",
+                "says": "XO’s own steps and the workspace’s connections cover all of it"
+              }
+            ],
+            "xos": []
+          },
+          "release": {
+            "gate": "warn",
+            "kinds": [
+              {
+                "kind": "message",
+                "released": false,
+                "why": "its goals are synthetic: only real goals release a kind"
+              }
+            ],
+            "released": false,
+            "approvable": true
+          }
+        },
+        "createdAt": "2026-12-26T18:19:42.051Z",
+        "createdBy": "test-identity"
+      }
+    ]
+  },
+  "approved": {
+    "workflow": {
+      "workflowId": "cwf_c6e6f6e96f69f2afc3b948d4",
+      "designId": "wd_311c8fb7ab38f018892be9a3",
+      "goal": "Email the person in every row of Repairs where status is Ready",
+      "name": "Email repairs: status is Ready",
+      "component": {
+        "formatVersion": "1.0",
+        "semanticsVersion": "1.0",
+        "connectors": [
+          {
+            "id": "xo",
+            "kind": "http",
+            "operations": [
+              {
+                "name": "gather_records",
+                "sideEffect": "read"
+              },
+              {
+                "name": "draft_messages",
+                "sideEffect": "write"
+              },
+              {
+                "name": "send_messages",
+                "sideEffect": "irreversible"
+              }
+            ]
+          }
+        ],
+        "workflows": [
+          {
+            "id": "plan",
+            "version": "1.0.0",
+            "description": "A workflow XO built from a goal",
+            "triggers": [
+              {
+                "id": "api",
+                "kind": "api"
+              }
+            ],
+            "inputs": {
+              "asOf": {
+                "type": "string",
+                "required": true
+              }
+            },
+            "steps": [
+              {
+                "id": "gather",
+                "type": "act",
+                "determinism": "deterministic",
+                "timeoutMs": 1800000,
+                "connector": "xo",
+                "operation": "gather_records",
+                "sideEffect": "read",
+                "inputs": {
+                  "asOf": {
+                    "from": "input.asOf"
+                  }
+                },
+                "outputs": {
+                  "records": {
+                    "type": "integer"
+                  },
+                  "summary": {
+                    "type": "string"
+                  }
+                }
+              },
+              {
+                "id": "draft",
+                "type": "act",
+                "determinism": "deterministic",
+                "needs": ["gather"],
+                "timeoutMs": 1800000,
+                "connector": "xo",
+                "operation": "draft_messages",
+                "sideEffect": "write",
+                "idempotencyKey": "draft:{{run.id}}",
+                "inputs": {
+                  "records": {
+                    "from": "steps.gather.records"
+                  }
+                },
+                "outputs": {
+                  "count": {
+                    "type": "integer"
+                  },
+                  "summary": {
+                    "type": "string"
+                  }
+                }
+              },
+              {
+                "id": "approve",
+                "type": "approve",
+                "determinism": "human",
+                "needs": ["draft"],
+                "runIf": "count > 0",
+                "timeoutMs": 604800000,
+                "roles": ["reviewer"],
+                "onTimeout": "escalate",
+                "onError": "escalate",
+                "summary": "Send these? {{steps.draft.summary}}",
+                "inputs": {
+                  "summary": {
+                    "from": "steps.draft.summary"
+                  },
+                  "count": {
+                    "from": "steps.draft.count"
+                  }
+                },
+                "evidence": ["summary"],
+                "outputs": {
+                  "decision": {
+                    "type": "enum",
+                    "enum": ["approved", "rejected"]
+                  }
+                }
+              },
+              {
+                "id": "send",
+                "type": "act",
+                "determinism": "deterministic",
+                "needs": ["approve"],
+                "timeoutMs": 1800000,
+                "connector": "xo",
+                "operation": "send_messages",
+                "sideEffect": "irreversible",
+                "idempotencyKey": "send:{{run.id}}",
+                "inputs": {
+                  "decision": {
+                    "from": "steps.approve.decision",
+                    "optional": true
+                  }
+                },
+                "outputs": {
+                  "sent": {
+                    "type": "integer"
+                  },
+                  "summary": {
+                    "type": "string"
+                  }
+                },
+                "join": "any",
+                "runIf": "decision == 'approved'"
+              }
+            ],
+            "result": {
+              "records": {
+                "from": "steps.gather.records"
+              },
+              "drafted": {
+                "from": "steps.draft.count"
+              },
+              "sent": {
+                "from": "steps.send.sent",
+                "optional": true
+              },
+              "outcome": {
+                "from": "steps.send.summary",
+                "optional": true
+              }
+            },
+            "maxConcurrency": 1,
+            "runTimeoutMs": 604800000,
+            "cancellation": {
+              "onCancel": "abandon"
+            },
+            "requiresFeatures": ["approve", "join_any"]
+          }
+        ]
+      },
+      "digest": "3029fff97f8c4eec598c33bdc737b0ac7c01b913f9e84e6fa9d3b5bbbff69372",
+      "trace": {
+        "kind": "plan",
+        "estimate": {
+          "perRun": {
+            "rows": 5,
+            "emails": 4,
+            "externalCalls": {
+              "reads": 0,
+              "changes": 0,
+              "destinationRows": 0
+            },
+            "model": {
+              "calls": 0,
+              "inputTokens": 0,
+              "outputTokens": 0
+            },
+            "personMinutes": {
+              "saved": 12,
+              "reviewing": 1.7
+            }
+          },
+          "assumptions": [
+            "by hand: 3 minutes an email, 2 a change in another system, 1 a look-up, 1 a row sent on, 1 to 5 a judgment (classify to draft); reviewing a run: a minute plus ten seconds an item"
+          ]
+        },
+        "steps": [
+          "Read the rows of “Repairs” (new documents of the same layout are read at every run)",
+          "Keep only rows whose “Status” is “Ready”",
+          "Draft one email per address, to “Email”",
+          "A person approves exactly what would leave the workspace: each email’s recipient, subject and attachments",
+          "Send exactly the approved emails, each only to its own row’s address, through the workspace’s email connection; an email already sent is never sent again"
+        ],
+        "evidence": [
+          "“Repairs”: 40 rows today",
+          "5 of 40 rows whose “Status” is “Ready” today",
+          "4 emails would be drafted today",
+          "1 row has no email address in “Email”: nothing is sent to them",
+          "you chose each part; XO checked it against the documents"
+        ],
+        "warnings": [],
+        "notBuilt": [],
+        "plan": {
+          "version": "xo.goal-plan.v2",
+          "name": "Email repairs: status is Ready",
+          "stages": [
+            {
+              "op": "records",
+              "label": "Repairs",
+              "layout": ["customer", "email", "job no", "price", "received", "shop", "status"]
+            },
+            {
+              "op": "filter",
+              "column": "Status",
+              "test": "equals",
+              "value": "Ready"
+            }
+          ],
+          "message": {
+            "to": "Email",
+            "subject": "About your repair",
+            "body": "Hello {Customer|there},\n\nThis is about your repair.\n\n{#each}- {Shop}, {Job no}, status: {Status}\n{/each}\nKind regards,\nSandbox - Sample: Payments desk",
+            "attach": false,
+            "send": true
+          }
+        },
+        "origin": "person",
+        "way": {
+          "act": "reach",
+          "layout": "lay_d0f7f960aabcd7ff3e7aa542"
+        },
+        "dropped": [],
+        "preview": [
+          {
+            "records": [1],
+            "label": "Isla Reid",
+            "to": ["isla@mail.example"],
+            "subject": "About your repair",
+            "body": "Hello Isla Reid,\n\nThis is about your repair.\n\n- Leith, R-2036, status: Ready\n\nKind regards,\nSandbox - Sample: Payments desk",
+            "attachments": []
+          },
+          {
+            "records": [2],
+            "label": "Callum Fraser",
+            "to": ["callum@mail.example"],
+            "subject": "About your repair",
+            "body": "Hello Callum Fraser,\n\nThis is about your repair.\n\n- Cowgate, R-2037, status: Ready\n\nKind regards,\nSandbox - Sample: Payments desk",
+            "attachments": []
+          },
+          {
+            "records": [3],
+            "label": "Priya Nair",
+            "to": ["priya@mail.example"],
+            "subject": "About your repair",
+            "body": "Hello Priya Nair,\n\nThis is about your repair.\n\n- Leith, R-2038, status: Ready\n\nKind regards,\nSandbox - Sample: Payments desk",
+            "attachments": []
+          }
+        ],
+        "table": {
+          "headers": ["Job no", "Received", "Shop", "Customer", "Email", "Price (£)", "Status"],
+          "rows": [
+            ["R-2035", "2026-12-21", "Cowgate", "Tom Baird", "", "55", "Ready"],
+            ["R-2036", "2026-12-22", "Leith", "Isla Reid", "isla@mail.example", "56", "Ready"],
+            ["R-2037", "2026-12-23", "Cowgate", "Callum Fraser", "callum@mail.example", "57", "Ready"],
+            ["R-2038", "2026-12-24", "Leith", "Priya Nair", "priya@mail.example", "58", "Ready"],
+            ["R-2039", "2026-12-25", "Cowgate", "Ewan Muir", "ewan@mail.example", "59", "Ready"]
+          ],
+          "total": 5
+        },
+        "understood": {
+          "entity": {
+            "entityTypeId": "et_d0f7f960aabcd7ff",
+            "name": "Repairs",
+            "layout": ["customer", "email", "job no", "price", "received", "shop", "status"]
+          }
+        },
+        "classification": {
+          "situation": "workflow",
+          "headline": "A workflow is enough: every part is a deterministic step, so no XO is needed.",
+          "factors": [
+            {
+              "factor": "human_review",
+              "says": "a person approves exactly what it changes or sends, every run"
+            },
+            {
+              "factor": "deterministic",
+              "says": "every step is deterministic (2 steps reading, filtering, counting, computing or sending): nothing rests on judgment"
+            },
+            {
+              "factor": "coverage",
+              "says": "XO’s own steps and the workspace’s connections cover all of it"
+            }
+          ],
+          "xos": []
+        },
+        "release": {
+          "gate": "warn",
+          "kinds": [
+            {
+              "kind": "message",
+              "released": false,
+              "why": "its goals are synthetic: only real goals release a kind"
+            }
+          ],
+          "released": false,
+          "approvable": true
+        }
+      },
+      "approvedAt": "2026-12-26T18:19:42.068Z",
+      "approvedBy": "test-identity",
+      "warningsAcknowledged": 0
+    }
+  },
+  "workflows": {
+    "workflows": [
+      {
+        "workflowId": "cwf_c6e6f6e96f69f2afc3b948d4",
+        "designId": "wd_311c8fb7ab38f018892be9a3",
+        "goal": "Email the person in every row of Repairs where status is Ready",
+        "name": "Email repairs: status is Ready",
+        "component": {
+          "formatVersion": "1.0",
+          "semanticsVersion": "1.0",
+          "connectors": [
+            {
+              "id": "xo",
+              "kind": "http",
+              "operations": [
+                {
+                  "name": "gather_records",
+                  "sideEffect": "read"
+                },
+                {
+                  "name": "draft_messages",
+                  "sideEffect": "write"
+                },
+                {
+                  "name": "send_messages",
+                  "sideEffect": "irreversible"
+                }
+              ]
+            }
+          ],
+          "workflows": [
+            {
+              "id": "plan",
+              "version": "1.0.0",
+              "description": "A workflow XO built from a goal",
+              "triggers": [
+                {
+                  "id": "api",
+                  "kind": "api"
+                }
+              ],
+              "inputs": {
+                "asOf": {
+                  "type": "string",
+                  "required": true
+                }
+              },
+              "steps": [
+                {
+                  "id": "gather",
+                  "type": "act",
+                  "determinism": "deterministic",
+                  "timeoutMs": 1800000,
+                  "connector": "xo",
+                  "operation": "gather_records",
+                  "sideEffect": "read",
+                  "inputs": {
+                    "asOf": {
+                      "from": "input.asOf"
+                    }
+                  },
+                  "outputs": {
+                    "records": {
+                      "type": "integer"
+                    },
+                    "summary": {
+                      "type": "string"
+                    }
+                  }
+                },
+                {
+                  "id": "draft",
+                  "type": "act",
+                  "determinism": "deterministic",
+                  "needs": ["gather"],
+                  "timeoutMs": 1800000,
+                  "connector": "xo",
+                  "operation": "draft_messages",
+                  "sideEffect": "write",
+                  "idempotencyKey": "draft:{{run.id}}",
+                  "inputs": {
+                    "records": {
+                      "from": "steps.gather.records"
+                    }
+                  },
+                  "outputs": {
+                    "count": {
+                      "type": "integer"
+                    },
+                    "summary": {
+                      "type": "string"
+                    }
+                  }
+                },
+                {
+                  "id": "approve",
+                  "type": "approve",
+                  "determinism": "human",
+                  "needs": ["draft"],
+                  "runIf": "count > 0",
+                  "timeoutMs": 604800000,
+                  "roles": ["reviewer"],
+                  "onTimeout": "escalate",
+                  "onError": "escalate",
+                  "summary": "Send these? {{steps.draft.summary}}",
+                  "inputs": {
+                    "summary": {
+                      "from": "steps.draft.summary"
+                    },
+                    "count": {
+                      "from": "steps.draft.count"
+                    }
+                  },
+                  "evidence": ["summary"],
+                  "outputs": {
+                    "decision": {
+                      "type": "enum",
+                      "enum": ["approved", "rejected"]
+                    }
+                  }
+                },
+                {
+                  "id": "send",
+                  "type": "act",
+                  "determinism": "deterministic",
+                  "needs": ["approve"],
+                  "timeoutMs": 1800000,
+                  "connector": "xo",
+                  "operation": "send_messages",
+                  "sideEffect": "irreversible",
+                  "idempotencyKey": "send:{{run.id}}",
+                  "inputs": {
+                    "decision": {
+                      "from": "steps.approve.decision",
+                      "optional": true
+                    }
+                  },
+                  "outputs": {
+                    "sent": {
+                      "type": "integer"
+                    },
+                    "summary": {
+                      "type": "string"
+                    }
+                  },
+                  "join": "any",
+                  "runIf": "decision == 'approved'"
+                }
+              ],
+              "result": {
+                "records": {
+                  "from": "steps.gather.records"
+                },
+                "drafted": {
+                  "from": "steps.draft.count"
+                },
+                "sent": {
+                  "from": "steps.send.sent",
+                  "optional": true
+                },
+                "outcome": {
+                  "from": "steps.send.summary",
+                  "optional": true
+                }
+              },
+              "maxConcurrency": 1,
+              "runTimeoutMs": 604800000,
+              "cancellation": {
+                "onCancel": "abandon"
+              },
+              "requiresFeatures": ["approve", "join_any"]
+            }
+          ]
+        },
+        "digest": "3029fff97f8c4eec598c33bdc737b0ac7c01b913f9e84e6fa9d3b5bbbff69372",
+        "trace": {
+          "kind": "plan",
+          "estimate": {
+            "perRun": {
+              "rows": 5,
+              "emails": 4,
+              "externalCalls": {
+                "reads": 0,
+                "changes": 0,
+                "destinationRows": 0
+              },
+              "model": {
+                "calls": 0,
+                "inputTokens": 0,
+                "outputTokens": 0
+              },
+              "personMinutes": {
+                "saved": 12,
+                "reviewing": 1.7
+              }
+            },
+            "assumptions": [
+              "by hand: 3 minutes an email, 2 a change in another system, 1 a look-up, 1 a row sent on, 1 to 5 a judgment (classify to draft); reviewing a run: a minute plus ten seconds an item"
+            ]
+          },
+          "steps": [
+            "Read the rows of “Repairs” (new documents of the same layout are read at every run)",
+            "Keep only rows whose “Status” is “Ready”",
+            "Draft one email per address, to “Email”",
+            "A person approves exactly what would leave the workspace: each email’s recipient, subject and attachments",
+            "Send exactly the approved emails, each only to its own row’s address, through the workspace’s email connection; an email already sent is never sent again"
+          ],
+          "evidence": [
+            "“Repairs”: 40 rows today",
+            "5 of 40 rows whose “Status” is “Ready” today",
+            "4 emails would be drafted today",
+            "1 row has no email address in “Email”: nothing is sent to them",
+            "you chose each part; XO checked it against the documents"
+          ],
+          "warnings": [],
+          "notBuilt": [],
+          "plan": {
+            "version": "xo.goal-plan.v2",
+            "name": "Email repairs: status is Ready",
+            "stages": [
+              {
+                "op": "records",
+                "label": "Repairs",
+                "layout": ["customer", "email", "job no", "price", "received", "shop", "status"]
+              },
+              {
+                "op": "filter",
+                "column": "Status",
+                "test": "equals",
+                "value": "Ready"
+              }
+            ],
+            "message": {
+              "to": "Email",
+              "subject": "About your repair",
+              "body": "Hello {Customer|there},\n\nThis is about your repair.\n\n{#each}- {Shop}, {Job no}, status: {Status}\n{/each}\nKind regards,\nSandbox - Sample: Payments desk",
+              "attach": false,
+              "send": true
+            }
+          },
+          "origin": "person",
+          "way": {
+            "act": "reach",
+            "layout": "lay_d0f7f960aabcd7ff3e7aa542"
+          },
+          "dropped": [],
+          "preview": [
+            {
+              "records": [1],
+              "label": "Isla Reid",
+              "to": ["isla@mail.example"],
+              "subject": "About your repair",
+              "body": "Hello Isla Reid,\n\nThis is about your repair.\n\n- Leith, R-2036, status: Ready\n\nKind regards,\nSandbox - Sample: Payments desk",
+              "attachments": []
+            },
+            {
+              "records": [2],
+              "label": "Callum Fraser",
+              "to": ["callum@mail.example"],
+              "subject": "About your repair",
+              "body": "Hello Callum Fraser,\n\nThis is about your repair.\n\n- Cowgate, R-2037, status: Ready\n\nKind regards,\nSandbox - Sample: Payments desk",
+              "attachments": []
+            },
+            {
+              "records": [3],
+              "label": "Priya Nair",
+              "to": ["priya@mail.example"],
+              "subject": "About your repair",
+              "body": "Hello Priya Nair,\n\nThis is about your repair.\n\n- Leith, R-2038, status: Ready\n\nKind regards,\nSandbox - Sample: Payments desk",
+              "attachments": []
+            }
+          ],
+          "table": {
+            "headers": ["Job no", "Received", "Shop", "Customer", "Email", "Price (£)", "Status"],
+            "rows": [
+              ["R-2035", "2026-12-21", "Cowgate", "Tom Baird", "", "55", "Ready"],
+              ["R-2036", "2026-12-22", "Leith", "Isla Reid", "isla@mail.example", "56", "Ready"],
+              ["R-2037", "2026-12-23", "Cowgate", "Callum Fraser", "callum@mail.example", "57", "Ready"],
+              ["R-2038", "2026-12-24", "Leith", "Priya Nair", "priya@mail.example", "58", "Ready"],
+              ["R-2039", "2026-12-25", "Cowgate", "Ewan Muir", "ewan@mail.example", "59", "Ready"]
+            ],
+            "total": 5
+          },
+          "understood": {
+            "entity": {
+              "entityTypeId": "et_d0f7f960aabcd7ff",
+              "name": "Repairs",
+              "layout": ["customer", "email", "job no", "price", "received", "shop", "status"]
+            }
+          },
+          "classification": {
+            "situation": "workflow",
+            "headline": "A workflow is enough: every part is a deterministic step, so no XO is needed.",
+            "factors": [
+              {
+                "factor": "human_review",
+                "says": "a person approves exactly what it changes or sends, every run"
+              },
+              {
+                "factor": "deterministic",
+                "says": "every step is deterministic (2 steps reading, filtering, counting, computing or sending): nothing rests on judgment"
+              },
+              {
+                "factor": "coverage",
+                "says": "XO’s own steps and the workspace’s connections cover all of it"
+              }
+            ],
+            "xos": []
+          },
+          "release": {
+            "gate": "warn",
+            "kinds": [
+              {
+                "kind": "message",
+                "released": false,
+                "why": "its goals are synthetic: only real goals release a kind"
+              }
+            ],
+            "released": false,
+            "approvable": true
+          }
+        },
+        "approvedAt": "2026-12-26T18:19:42.068Z",
+        "approvedBy": "test-identity",
+        "warningsAcknowledged": 0
+      }
+    ]
+  },
+  "run": {
+    "run": {
+      "runId": "run_25082c8f8eac5c12780eeffa86cd9312",
+      "state": "waiting",
+      "waitingFor": [
+        {
+          "runId": "run_25082c8f8eac5c12780eeffa86cd9312",
+          "approvalId": "appr_4b0dcf66dea029c0f3023151e51fc281b9a77b5f806c822ad80879efd07ef5de",
+          "step": "approve",
+          "summary": "Send these? 4 emails: Isla Reid → isla@mail.example; Callum Fraser → callum@mail.example; Priya Nair → priya@mail.example; Ewan Muir → ewan@mail.example. Not drafted: Tom Baird (no address in “Email”). Sending is switched off for this workflow: approving sends nothing until a manager switches it on.",
+          "digest": "d8258dc16d995207e2e43081edbfe2fb886938cbcdf7f2ed80991ceafef1b1e1"
+        }
+      ],
+      "retries": []
+    }
+  },
+  "runNow": {
+    "run": {
+      "runId": "run_25082c8f8eac5c12780eeffa86cd9312",
+      "state": "waiting",
+      "waitingFor": [
+        {
+          "runId": "run_25082c8f8eac5c12780eeffa86cd9312",
+          "approvalId": "appr_4b0dcf66dea029c0f3023151e51fc281b9a77b5f806c822ad80879efd07ef5de",
+          "step": "approve",
+          "summary": "Send these? 4 emails: Isla Reid → isla@mail.example; Callum Fraser → callum@mail.example; Priya Nair → priya@mail.example; Ewan Muir → ewan@mail.example. Not drafted: Tom Baird (no address in “Email”). Sending is switched off for this workflow: approving sends nothing until a manager switches it on.",
+          "digest": "d8258dc16d995207e2e43081edbfe2fb886938cbcdf7f2ed80991ceafef1b1e1"
+        }
+      ],
+      "retries": []
+    }
+  },
+  "sending": {
+    "sending": {
+      "state": "off"
+    }
+  },
+  "messages": {
+    "messages": {
+      "asOf": "2026-12-26",
+      "records": 5,
+      "read": 40,
+      "drafts": [
+        {
+          "draftId": "pd_7b3c452f00a939ef09d6",
+          "label": "Isla Reid",
+          "to": ["isla@mail.example"],
+          "subject": "About your repair",
+          "body": "Hello Isla Reid,\n\nThis is about your repair.\n\n- Leith, R-2036, status: Ready\n\nKind regards,\nSandbox - Sample: Payments desk",
+          "attachments": [],
+          "status": "drafted"
+        },
+        {
+          "draftId": "pd_de02150ac8fc8ce09595",
+          "label": "Callum Fraser",
+          "to": ["callum@mail.example"],
+          "subject": "About your repair",
+          "body": "Hello Callum Fraser,\n\nThis is about your repair.\n\n- Cowgate, R-2037, status: Ready\n\nKind regards,\nSandbox - Sample: Payments desk",
+          "attachments": [],
+          "status": "drafted"
+        },
+        {
+          "draftId": "pd_f663f4542035850f1dfd",
+          "label": "Priya Nair",
+          "to": ["priya@mail.example"],
+          "subject": "About your repair",
+          "body": "Hello Priya Nair,\n\nThis is about your repair.\n\n- Leith, R-2038, status: Ready\n\nKind regards,\nSandbox - Sample: Payments desk",
+          "attachments": [],
+          "status": "drafted"
+        },
+        {
+          "draftId": "pd_03856b906f1c8d4eb83e",
+          "label": "Ewan Muir",
+          "to": ["ewan@mail.example"],
+          "subject": "About your repair",
+          "body": "Hello Ewan Muir,\n\nThis is about your repair.\n\n- Cowgate, R-2039, status: Ready\n\nKind regards,\nSandbox - Sample: Payments desk",
+          "attachments": [],
+          "status": "drafted"
+        }
+      ],
+      "notDrafted": [
+        {
+          "label": "Tom Baird",
+          "why": "no address in “Email”"
+        }
+      ],
+      "alreadySent": [],
+      "table": {
+        "headers": ["Job no", "Received", "Shop", "Customer", "Email", "Price (£)", "Status"],
+        "rows": [
+          ["R-2035", "2026-12-21", "Cowgate", "Tom Baird", "", "55", "Ready"],
+          ["R-2036", "2026-12-22", "Leith", "Isla Reid", "isla@mail.example", "56", "Ready"],
+          ["R-2037", "2026-12-23", "Cowgate", "Callum Fraser", "callum@mail.example", "57", "Ready"],
+          ["R-2038", "2026-12-24", "Leith", "Priya Nair", "priya@mail.example", "58", "Ready"],
+          ["R-2039", "2026-12-25", "Cowgate", "Ewan Muir", "ewan@mail.example", "59", "Ready"]
+        ],
+        "total": 5
+      },
+      "calls": []
+    },
+    "sending": {
+      "state": "off"
+    }
+  },
+  "rows": {
+    "headers": ["Job no", "Received", "Shop", "Customer", "Email", "Price (£)", "Status"],
+    "count": 5,
+    "rows": [
+      ["R-2035", "2026-12-21", "Cowgate", "Tom Baird", "", "55", "Ready"],
+      ["R-2036", "2026-12-22", "Leith", "Isla Reid", "isla@mail.example", "56", "Ready"],
+      ["R-2037", "2026-12-23", "Cowgate", "Callum Fraser", "callum@mail.example", "57", "Ready"],
+      ["R-2038", "2026-12-24", "Leith", "Priya Nair", "priya@mail.example", "58", "Ready"],
+      ["R-2039", "2026-12-25", "Cowgate", "Ewan Muir", "ewan@mail.example", "59", "Ready"]
+    ]
+  },
+  "lost": {
+    "answer": {
+      "kind": "ways",
+      "asked": "email the customers that are not happy",
+      "want": {
+        "about": "ds_d0f7f960aabc",
+        "where": [],
+        "act": "reach",
+        "when": {
+          "kind": "now"
+        }
+      },
+      "list": {
+        "id": "ds_d0f7f960aabc",
+        "name": "Repairs"
+      },
+      "lists": [
+        {
+          "id": "ds_3a5900942028",
+          "name": "Sample open invoices"
+        },
+        {
+          "id": "ds_e7503132ba74",
+          "name": "Sample bank credits"
+        },
+        {
+          "id": "ds_d0f7f960aabc",
+          "name": "Repairs"
+        }
+      ],
+      "columns": [
+        {
+          "header": "Job no",
+          "kind": "words",
+          "values": [
+            "R-2000",
+            "R-2001",
+            "R-2002",
+            "R-2003",
+            "R-2004",
+            "R-2005",
+            "R-2006",
+            "R-2007",
+            "R-2008",
+            "R-2009",
+            "R-2010",
+            "R-2011",
+            "R-2012",
+            "R-2013",
+            "R-2014",
+            "R-2015",
+            "R-2016",
+            "R-2017",
+            "R-2018",
+            "R-2019",
+            "R-2020",
+            "R-2021",
+            "R-2022",
+            "R-2023"
+          ]
+        },
+        {
+          "header": "Received",
+          "kind": "day"
+        },
+        {
+          "header": "Shop",
+          "kind": "words",
+          "values": ["Leith", "Cowgate"]
+        },
+        {
+          "header": "Customer",
+          "kind": "words",
+          "values": ["Isla Reid", "Callum Fraser", "Priya Nair", "Ewan Muir", "Sofia Rossi", "Tom Baird"]
+        },
+        {
+          "header": "Email",
+          "kind": "address"
+        },
+        {
+          "header": "Price (£)",
+          "kind": "number"
+        },
+        {
+          "header": "Status",
+          "kind": "words",
+          "values": ["Collected", "Ready"]
+        }
+      ],
+      "words": {
+        "where": [],
+        "when": "once"
+      },
+      "rows": {
+        "of": 40,
+        "count": 40,
+        "headers": ["Job no", "Received", "Shop", "Customer", "Email", "Price (£)", "Status"],
+        "sample": [
+          ["R-2000", "2026-11-16", "Leith", "Isla Reid", "isla@mail.example", "20", "Collected"],
+          ["R-2001", "2026-11-17", "Cowgate", "Callum Fraser", "callum@mail.example", "21", "Collected"],
+          ["R-2002", "2026-11-18", "Leith", "Priya Nair", "priya@mail.example", "22", "Collected"],
+          ["R-2003", "2026-11-19", "Cowgate", "Ewan Muir", "ewan@mail.example", "23", "Collected"],
+          ["R-2004", "2026-11-20", "Leith", "Sofia Rossi", "sofia@mail.example", "24", "Collected"]
+        ]
+      },
+      "ways": [
+        {
+          "id": "list",
+          "act": "list",
+          "title": "See the list",
+          "does": "40 rows to look at or download",
+          "strip": [
+            {
+              "icon": "list",
+              "label": "Repairs"
+            },
+            {
+              "icon": "table",
+              "label": "a list"
+            }
+          ],
+          "reaches": 40,
+          "left": [],
+          "yours": 0,
+          "needs": [],
+          "because": ["Takes none of your time"],
+          "best": true
+        },
+        {
+          "id": "watch",
+          "act": "watch",
+          "title": "Tell me when there is another",
+          "does": "XO looks each time the list changes, and says so once",
+          "strip": [
+            {
+              "icon": "list",
+              "label": "Repairs"
+            },
+            {
+              "icon": "eye",
+              "label": "XO looks"
+            },
+            {
+              "icon": "bell",
+              "label": "you hear"
+            }
+          ],
+          "reaches": 40,
+          "left": [],
+          "yours": 0,
+          "needs": [],
+          "because": ["Takes none of your time"]
+        },
+        {
+          "id": "aim",
+          "act": "aim",
+          "title": "Make it a goal",
+          "does": "40 rows now, counted every day until it is where you want it",
+          "strip": [
+            {
+              "icon": "list",
+              "label": "Repairs"
+            },
+            {
+              "icon": "goal",
+              "label": "your number"
+            },
+            {
+              "icon": "clock",
+              "label": "every day"
+            }
+          ],
+          "reaches": 40,
+          "left": [],
+          "yours": 0,
+          "needs": [],
+          "because": ["Takes none of your time"]
+        },
+        {
+          "id": "reach",
+          "act": "reach",
+          "title": "Email them",
+          "does": "5 emails, each about their own",
+          "strip": [
+            {
+              "icon": "list",
+              "label": "Repairs"
+            },
+            {
+              "icon": "mail",
+              "label": "5 emails"
+            },
+            {
+              "icon": "check",
+              "label": "you approve"
+            }
+          ],
+          "reaches": 5,
+          "left": [
+            {
+              "count": 6,
+              "why": "no address in “Email”"
+            }
+          ],
+          "yours": 2,
+          "byHand": 15,
+          "needs": [
+            {
+              "what": "a mailbox to send from",
+              "where": "mail"
+            }
+          ],
+          "because": ["What you asked for", "You chose this before", "Reached 4 of 5 here so far"],
+          "first": {
+            "headers": ["Job no", "Received", "Shop", "Customer", "Email", "Price (£)", "Status"],
+            "row": ["R-2000", "2026-11-16", "Leith", "Isla Reid", "isla@mail.example", "20", "Collected"]
+          }
+        }
+      ],
+      "message": {
+        "subject": "About your repair",
+        "body": "Hello {Customer|there},\n\nThis is about your repair.\n\n{#each}- {Shop}, {Job no}\n{/each}\nKind regards,\nSandbox - Sample: Payments desk"
+      },
+      "unused": ["happy"],
+      "lost": true
+    },
+    "provenance": {
+      "models": [],
+      "masked": 0,
+      "knowledge": {
+        "documents": [],
+        "packs": [],
+        "rules": []
+      },
+      "xos": [],
+      "organisationRules": 0
+    }
+  },
+  "gap": {
+    "answer": {
+      "kind": "ways",
+      "asked": "refund the repairs that are ready",
+      "want": {
+        "about": "ds_d0f7f960aabc",
+        "where": [
+          {
+            "column": "Status",
+            "test": "equals",
+            "value": "Ready"
+          }
+        ],
+        "act": "list",
+        "when": {
+          "kind": "now"
+        }
+      },
+      "list": {
+        "id": "ds_d0f7f960aabc",
+        "name": "Repairs"
+      },
+      "lists": [
+        {
+          "id": "ds_3a5900942028",
+          "name": "Sample open invoices"
+        },
+        {
+          "id": "ds_e7503132ba74",
+          "name": "Sample bank credits"
+        },
+        {
+          "id": "ds_d0f7f960aabc",
+          "name": "Repairs"
+        }
+      ],
+      "columns": [
+        {
+          "header": "Job no",
+          "kind": "words",
+          "values": [
+            "R-2000",
+            "R-2001",
+            "R-2002",
+            "R-2003",
+            "R-2004",
+            "R-2005",
+            "R-2006",
+            "R-2007",
+            "R-2008",
+            "R-2009",
+            "R-2010",
+            "R-2011",
+            "R-2012",
+            "R-2013",
+            "R-2014",
+            "R-2015",
+            "R-2016",
+            "R-2017",
+            "R-2018",
+            "R-2019",
+            "R-2020",
+            "R-2021",
+            "R-2022",
+            "R-2023"
+          ]
+        },
+        {
+          "header": "Received",
+          "kind": "day"
+        },
+        {
+          "header": "Shop",
+          "kind": "words",
+          "values": ["Leith", "Cowgate"]
+        },
+        {
+          "header": "Customer",
+          "kind": "words",
+          "values": ["Isla Reid", "Callum Fraser", "Priya Nair", "Ewan Muir", "Sofia Rossi", "Tom Baird"]
+        },
+        {
+          "header": "Email",
+          "kind": "address"
+        },
+        {
+          "header": "Price (£)",
+          "kind": "number"
+        },
+        {
+          "header": "Status",
+          "kind": "words",
+          "values": ["Collected", "Ready"]
+        }
+      ],
+      "words": {
+        "where": ["status is Ready"],
+        "when": "once"
+      },
+      "rows": {
+        "of": 40,
+        "count": 5,
+        "headers": ["Job no", "Received", "Shop", "Customer", "Email", "Price (£)", "Status"],
+        "sample": [
+          ["R-2035", "2026-12-21", "Cowgate", "Tom Baird", "", "55", "Ready"],
+          ["R-2036", "2026-12-22", "Leith", "Isla Reid", "isla@mail.example", "56", "Ready"],
+          ["R-2037", "2026-12-23", "Cowgate", "Callum Fraser", "callum@mail.example", "57", "Ready"],
+          ["R-2038", "2026-12-24", "Leith", "Priya Nair", "priya@mail.example", "58", "Ready"],
+          ["R-2039", "2026-12-25", "Cowgate", "Ewan Muir", "ewan@mail.example", "59", "Ready"]
+        ]
+      },
+      "ways": [
+        {
+          "id": "list",
+          "act": "list",
+          "title": "See the list",
+          "does": "5 rows to look at or download",
+          "strip": [
+            {
+              "icon": "list",
+              "label": "Repairs"
+            },
+            {
+              "icon": "filter",
+              "label": "5 fit"
+            },
+            {
+              "icon": "table",
+              "label": "a list"
+            }
+          ],
+          "reaches": 5,
+          "left": [],
+          "yours": 0,
+          "needs": [],
+          "because": ["What you asked for"],
+          "best": true
+        },
+        {
+          "id": "watch",
+          "act": "watch",
+          "title": "Tell me when there is another",
+          "does": "XO looks each time the list changes, and says so once",
+          "strip": [
+            {
+              "icon": "list",
+              "label": "Repairs"
+            },
+            {
+              "icon": "filter",
+              "label": "5 fit"
+            },
+            {
+              "icon": "eye",
+              "label": "XO looks"
+            },
+            {
+              "icon": "bell",
+              "label": "you hear"
+            }
+          ],
+          "reaches": 5,
+          "left": [],
+          "yours": 0,
+          "needs": [],
+          "because": ["Takes none of your time"]
+        },
+        {
+          "id": "aim",
+          "act": "aim",
+          "title": "Make it a goal",
+          "does": "5 rows now, counted every day until it is where you want it",
+          "strip": [
+            {
+              "icon": "list",
+              "label": "Repairs"
+            },
+            {
+              "icon": "filter",
+              "label": "5 fit"
+            },
+            {
+              "icon": "goal",
+              "label": "your number"
+            },
+            {
+              "icon": "clock",
+              "label": "every day"
+            }
+          ],
+          "reaches": 5,
+          "left": [],
+          "yours": 0,
+          "needs": [],
+          "because": ["Takes none of your time"]
+        },
+        {
+          "id": "reach",
+          "act": "reach",
+          "title": "Email them",
+          "does": "4 emails, each about their own",
+          "strip": [
+            {
+              "icon": "list",
+              "label": "Repairs"
+            },
+            {
+              "icon": "filter",
+              "label": "5 fit"
+            },
+            {
+              "icon": "mail",
+              "label": "4 emails"
+            },
+            {
+              "icon": "check",
+              "label": "you approve"
+            }
+          ],
+          "reaches": 4,
+          "left": [
+            {
+              "count": 1,
+              "why": "no address in “Email”"
+            }
+          ],
+          "yours": 2,
+          "byHand": 12,
+          "needs": [
+            {
+              "what": "a mailbox to send from",
+              "where": "mail"
+            }
+          ],
+          "because": ["You chose this before", "Reached 4 of 5 here so far"],
+          "first": {
+            "headers": ["Job no", "Received", "Shop", "Customer", "Email", "Price (£)", "Status"],
+            "row": ["R-2036", "2026-12-22", "Leith", "Isla Reid", "isla@mail.example", "56", "Ready"]
+          }
+        }
+      ],
+      "message": {
+        "subject": "About your repair",
+        "body": "Hello {Customer|there},\n\nThis is about your repair.\n\n{#each}- {Shop}, {Job no}, status: {Status}\n{/each}\nKind regards,\nSandbox - Sample: Payments desk"
+      },
+      "unused": [],
+      "gap": "refund"
+    },
+    "provenance": {
+      "models": [],
+      "masked": 0,
+      "knowledge": {
+        "documents": [],
+        "packs": [],
+        "rules": []
+      },
+      "xos": [],
+      "organisationRules": 0
+    }
+  },
+  "text": {
+    "answer": {
+      "kind": "ways",
+      "asked": "text the customers whose repair is ready",
+      "want": {
+        "about": "ds_d0f7f960aabc",
+        "where": [
+          {
+            "column": "Status",
+            "test": "equals",
+            "value": "Ready"
+          }
+        ],
+        "act": "reach",
+        "when": {
+          "kind": "now"
+        }
+      },
+      "list": {
+        "id": "ds_d0f7f960aabc",
+        "name": "Repairs"
+      },
+      "lists": [
+        {
+          "id": "ds_3a5900942028",
+          "name": "Sample open invoices"
+        },
+        {
+          "id": "ds_e7503132ba74",
+          "name": "Sample bank credits"
+        },
+        {
+          "id": "ds_d0f7f960aabc",
+          "name": "Repairs"
+        }
+      ],
+      "columns": [
+        {
+          "header": "Job no",
+          "kind": "words",
+          "values": [
+            "R-2000",
+            "R-2001",
+            "R-2002",
+            "R-2003",
+            "R-2004",
+            "R-2005",
+            "R-2006",
+            "R-2007",
+            "R-2008",
+            "R-2009",
+            "R-2010",
+            "R-2011",
+            "R-2012",
+            "R-2013",
+            "R-2014",
+            "R-2015",
+            "R-2016",
+            "R-2017",
+            "R-2018",
+            "R-2019",
+            "R-2020",
+            "R-2021",
+            "R-2022",
+            "R-2023"
+          ]
+        },
+        {
+          "header": "Received",
+          "kind": "day"
+        },
+        {
+          "header": "Shop",
+          "kind": "words",
+          "values": ["Leith", "Cowgate"]
+        },
+        {
+          "header": "Customer",
+          "kind": "words",
+          "values": ["Isla Reid", "Callum Fraser", "Priya Nair", "Ewan Muir", "Sofia Rossi", "Tom Baird"]
+        },
+        {
+          "header": "Email",
+          "kind": "address"
+        },
+        {
+          "header": "Price (£)",
+          "kind": "number"
+        },
+        {
+          "header": "Status",
+          "kind": "words",
+          "values": ["Collected", "Ready"]
+        }
+      ],
+      "words": {
+        "where": ["status is Ready"],
+        "when": "once"
+      },
+      "rows": {
+        "of": 40,
+        "count": 5,
+        "headers": ["Job no", "Received", "Shop", "Customer", "Email", "Price (£)", "Status"],
+        "sample": [
+          ["R-2035", "2026-12-21", "Cowgate", "Tom Baird", "", "55", "Ready"],
+          ["R-2036", "2026-12-22", "Leith", "Isla Reid", "isla@mail.example", "56", "Ready"],
+          ["R-2037", "2026-12-23", "Cowgate", "Callum Fraser", "callum@mail.example", "57", "Ready"],
+          ["R-2038", "2026-12-24", "Leith", "Priya Nair", "priya@mail.example", "58", "Ready"],
+          ["R-2039", "2026-12-25", "Cowgate", "Ewan Muir", "ewan@mail.example", "59", "Ready"]
+        ]
+      },
+      "ways": [
+        {
+          "id": "reach",
+          "act": "reach",
+          "title": "Email them",
+          "does": "4 emails, each about their own",
+          "strip": [
+            {
+              "icon": "list",
+              "label": "Repairs"
+            },
+            {
+              "icon": "filter",
+              "label": "5 fit"
+            },
+            {
+              "icon": "mail",
+              "label": "4 emails"
+            },
+            {
+              "icon": "check",
+              "label": "you approve"
+            }
+          ],
+          "reaches": 4,
+          "left": [
+            {
+              "count": 1,
+              "why": "no address in “Email”"
+            }
+          ],
+          "yours": 2,
+          "byHand": 12,
+          "needs": [
+            {
+              "what": "a mailbox to send from",
+              "where": "mail"
+            }
+          ],
+          "because": ["What you asked for", "You chose this before", "Reached 4 of 5 here so far"],
+          "best": true,
+          "first": {
+            "headers": ["Job no", "Received", "Shop", "Customer", "Email", "Price (£)", "Status"],
+            "row": ["R-2036", "2026-12-22", "Leith", "Isla Reid", "isla@mail.example", "56", "Ready"]
+          }
+        },
+        {
+          "id": "list",
+          "act": "list",
+          "title": "See the list",
+          "does": "5 rows to look at or download",
+          "strip": [
+            {
+              "icon": "list",
+              "label": "Repairs"
+            },
+            {
+              "icon": "filter",
+              "label": "5 fit"
+            },
+            {
+              "icon": "table",
+              "label": "a list"
+            }
+          ],
+          "reaches": 5,
+          "left": [],
+          "yours": 0,
+          "needs": [],
+          "because": ["Takes none of your time"]
+        },
+        {
+          "id": "watch",
+          "act": "watch",
+          "title": "Tell me when there is another",
+          "does": "XO looks each time the list changes, and says so once",
+          "strip": [
+            {
+              "icon": "list",
+              "label": "Repairs"
+            },
+            {
+              "icon": "filter",
+              "label": "5 fit"
+            },
+            {
+              "icon": "eye",
+              "label": "XO looks"
+            },
+            {
+              "icon": "bell",
+              "label": "you hear"
+            }
+          ],
+          "reaches": 5,
+          "left": [],
+          "yours": 0,
+          "needs": [],
+          "because": ["Takes none of your time"]
+        },
+        {
+          "id": "aim",
+          "act": "aim",
+          "title": "Make it a goal",
+          "does": "5 rows now, counted every day until it is where you want it",
+          "strip": [
+            {
+              "icon": "list",
+              "label": "Repairs"
+            },
+            {
+              "icon": "filter",
+              "label": "5 fit"
+            },
+            {
+              "icon": "goal",
+              "label": "your number"
+            },
+            {
+              "icon": "clock",
+              "label": "every day"
+            }
+          ],
+          "reaches": 5,
+          "left": [],
+          "yours": 0,
+          "needs": [],
+          "because": ["Takes none of your time"]
+        }
+      ],
+      "message": {
+        "subject": "About your repair",
+        "body": "Hello {Customer|there},\n\nThis is about your repair.\n\n{#each}- {Shop}, {Job no}, status: {Status}\n{/each}\nKind regards,\nSandbox - Sample: Payments desk"
+      },
+      "unused": [],
+      "channel": "text"
+    },
+    "provenance": {
+      "models": [],
+      "masked": 0,
+      "knowledge": {
+        "documents": [],
+        "packs": [],
+        "rules": []
+      },
+      "xos": [],
+      "organisationRules": 0
+    }
+  },
+  "which": {
+    "answer": {
+      "kind": "compose",
+      "goal": "email everybody"
+    },
+    "provenance": {
+      "models": [],
+      "masked": 0,
+      "knowledge": {
+        "documents": [],
+        "packs": [],
+        "rules": []
+      },
+      "xos": [],
+      "organisationRules": 0
+    }
+  },
+  "aim": {
+    "answer": {
+      "kind": "ways",
+      "asked": "I want fewer repairs sitting uncollected",
+      "want": {
+        "about": "ds_d0f7f960aabc",
+        "where": [
+          {
+            "column": "Status",
+            "test": "not_equals",
+            "value": "Collected"
+          }
+        ],
+        "act": "aim",
+        "when": {
+          "kind": "now"
+        },
+        "direction": "down"
+      },
+      "list": {
+        "id": "ds_d0f7f960aabc",
+        "name": "Repairs"
+      },
+      "lists": [
+        {
+          "id": "ds_3a5900942028",
+          "name": "Sample open invoices"
+        },
+        {
+          "id": "ds_e7503132ba74",
+          "name": "Sample bank credits"
+        },
+        {
+          "id": "ds_d0f7f960aabc",
+          "name": "Repairs"
+        }
+      ],
+      "columns": [
+        {
+          "header": "Job no",
+          "kind": "words",
+          "values": [
+            "R-2000",
+            "R-2001",
+            "R-2002",
+            "R-2003",
+            "R-2004",
+            "R-2005",
+            "R-2006",
+            "R-2007",
+            "R-2008",
+            "R-2009",
+            "R-2010",
+            "R-2011",
+            "R-2012",
+            "R-2013",
+            "R-2014",
+            "R-2015",
+            "R-2016",
+            "R-2017",
+            "R-2018",
+            "R-2019",
+            "R-2020",
+            "R-2021",
+            "R-2022",
+            "R-2023"
+          ]
+        },
+        {
+          "header": "Received",
+          "kind": "day"
+        },
+        {
+          "header": "Shop",
+          "kind": "words",
+          "values": ["Leith", "Cowgate"]
+        },
+        {
+          "header": "Customer",
+          "kind": "words",
+          "values": ["Isla Reid", "Callum Fraser", "Priya Nair", "Ewan Muir", "Sofia Rossi", "Tom Baird"]
+        },
+        {
+          "header": "Email",
+          "kind": "address"
+        },
+        {
+          "header": "Price (£)",
+          "kind": "number"
+        },
+        {
+          "header": "Status",
+          "kind": "words",
+          "values": ["Collected", "Ready"]
+        }
+      ],
+      "words": {
+        "where": ["status is not Collected"],
+        "when": "once"
+      },
+      "rows": {
+        "of": 40,
+        "count": 5,
+        "headers": ["Job no", "Received", "Shop", "Customer", "Email", "Price (£)", "Status"],
+        "sample": [
+          ["R-2035", "2026-12-21", "Cowgate", "Tom Baird", "", "55", "Ready"],
+          ["R-2036", "2026-12-22", "Leith", "Isla Reid", "isla@mail.example", "56", "Ready"],
+          ["R-2037", "2026-12-23", "Cowgate", "Callum Fraser", "callum@mail.example", "57", "Ready"],
+          ["R-2038", "2026-12-24", "Leith", "Priya Nair", "priya@mail.example", "58", "Ready"],
+          ["R-2039", "2026-12-25", "Cowgate", "Ewan Muir", "ewan@mail.example", "59", "Ready"]
+        ]
+      },
+      "ways": [
+        {
+          "id": "aim",
+          "act": "aim",
+          "title": "Aim for fewer",
+          "does": "5 rows now, counted every day until it is where you want it",
+          "strip": [
+            {
+              "icon": "list",
+              "label": "Repairs"
+            },
+            {
+              "icon": "filter",
+              "label": "5 fit"
+            },
+            {
+              "icon": "goal",
+              "label": "your number"
+            },
+            {
+              "icon": "clock",
+              "label": "every day"
+            }
+          ],
+          "reaches": 5,
+          "left": [],
+          "yours": 0,
+          "needs": [],
+          "because": ["What you asked for"],
+          "best": true
+        },
+        {
+          "id": "reach",
+          "act": "reach",
+          "title": "Email them",
+          "does": "4 emails, each about their own",
+          "strip": [
+            {
+              "icon": "list",
+              "label": "Repairs"
+            },
+            {
+              "icon": "filter",
+              "label": "5 fit"
+            },
+            {
+              "icon": "mail",
+              "label": "4 emails"
+            },
+            {
+              "icon": "check",
+              "label": "you approve"
+            }
+          ],
+          "reaches": 4,
+          "left": [
+            {
+              "count": 1,
+              "why": "no address in “Email”"
+            }
+          ],
+          "yours": 2,
+          "byHand": 12,
+          "needs": [
+            {
+              "what": "a mailbox to send from",
+              "where": "mail"
+            }
+          ],
+          "because": ["Does something about it", "You chose this before", "Reached 4 of 5 here so far"],
+          "first": {
+            "headers": ["Job no", "Received", "Shop", "Customer", "Email", "Price (£)", "Status"],
+            "row": ["R-2036", "2026-12-22", "Leith", "Isla Reid", "isla@mail.example", "56", "Ready"]
+          }
+        },
+        {
+          "id": "list",
+          "act": "list",
+          "title": "See the list",
+          "does": "5 rows to look at or download",
+          "strip": [
+            {
+              "icon": "list",
+              "label": "Repairs"
+            },
+            {
+              "icon": "filter",
+              "label": "5 fit"
+            },
+            {
+              "icon": "table",
+              "label": "a list"
+            }
+          ],
+          "reaches": 5,
+          "left": [],
+          "yours": 0,
+          "needs": [],
+          "because": ["Takes none of your time"]
+        },
+        {
+          "id": "watch",
+          "act": "watch",
+          "title": "Tell me when there is another",
+          "does": "XO looks each time the list changes, and says so once",
+          "strip": [
+            {
+              "icon": "list",
+              "label": "Repairs"
+            },
+            {
+              "icon": "filter",
+              "label": "5 fit"
+            },
+            {
+              "icon": "eye",
+              "label": "XO looks"
+            },
+            {
+              "icon": "bell",
+              "label": "you hear"
+            }
+          ],
+          "reaches": 5,
+          "left": [],
+          "yours": 0,
+          "needs": [],
+          "because": ["Takes none of your time"]
+        }
+      ],
+      "message": {
+        "subject": "About your repair",
+        "body": "Hello {Customer|there},\n\nThis is about your repair.\n\n{#each}- {Shop}, {Job no}, status: {Status}\n{/each}\nKind regards,\nSandbox - Sample: Payments desk"
+      },
+      "unused": []
+    },
+    "provenance": {
+      "models": [],
+      "masked": 0,
+      "knowledge": {
+        "documents": [],
+        "packs": [],
+        "rules": []
+      },
+      "xos": [],
+      "organisationRules": 0
+    }
+  },
+  "goal": {
+    "goal": {
+      "goalId": "kg_2796929f92949da7ffaf",
+      "title": "Fewer",
+      "measure": {
+        "kind": "rows",
+        "want": {
+          "about": "ds_d0f7f960aabc",
+          "where": [
+            {
+              "column": "Status",
+              "test": "not_equals",
+              "value": "Collected"
+            }
+          ],
+          "act": "aim",
+          "when": {
+            "kind": "now"
+          },
+          "direction": "down"
+        }
+      },
+      "measuredFrom": "rows of “Repairs” where status is not Collected",
+      "unit": {
+        "kind": "count",
+        "noun": "repairs"
+      },
+      "terms": {
+        "direction": "down_to",
+        "target": 2
+      },
+      "setAt": "2026-12-26T18:19:42.628Z",
+      "setBy": "test-identity",
+      "readings": [
+        {
+          "at": "2026-12-26T18:19:42.628Z",
+          "value": 5,
+          "basis": {
+            "rows": 5,
+            "of": 40
+          }
+        }
+      ],
+      "status": "open"
+    },
+    "course": {
+      "first": {
+        "at": "2026-12-26T18:19:42.628Z",
+        "value": 5,
+        "basis": {
+          "rows": 5,
+          "of": 40
+        }
+      },
+      "latest": {
+        "at": "2026-12-26T18:19:42.628Z",
+        "value": 5,
+        "basis": {
+          "rows": 5,
+          "of": 40
+        }
+      },
+      "progress": 0,
+      "state": "too_early"
+    },
+    "inWords": "5 repairs now, target 2 repairs. Too early to say how it is going.",
+    "result": null,
+    "holdingBack": []
+  },
+  "goals": {
+    "goals": [
+      {
+        "goal": {
+          "goalId": "kg_2796929f92949da7ffaf",
+          "title": "Fewer",
+          "measure": {
+            "kind": "rows",
+            "want": {
+              "about": "ds_d0f7f960aabc",
+              "where": [
+                {
+                  "column": "Status",
+                  "test": "not_equals",
+                  "value": "Collected"
+                }
+              ],
+              "act": "aim",
+              "when": {
+                "kind": "now"
+              },
+              "direction": "down"
+            }
+          },
+          "measuredFrom": "rows of “Repairs” where status is not Collected",
+          "unit": {
+            "kind": "count",
+            "noun": "repairs"
+          },
+          "terms": {
+            "direction": "down_to",
+            "target": 2
+          },
+          "setAt": "2026-12-26T18:19:42.628Z",
+          "setBy": "test-identity",
+          "readings": [
+            {
+              "at": "2026-12-26T18:19:42.628Z",
+              "value": 5,
+              "basis": {
+                "rows": 5,
+                "of": 40
+              }
+            }
+          ],
+          "status": "open"
+        },
+        "course": {
+          "first": {
+            "at": "2026-12-26T18:19:42.628Z",
+            "value": 5,
+            "basis": {
+              "rows": 5,
+              "of": 40
+            }
+          },
+          "latest": {
+            "at": "2026-12-26T18:19:42.628Z",
+            "value": 5,
+            "basis": {
+              "rows": 5,
+              "of": 40
+            }
+          },
+          "progress": 0,
+          "state": "too_early"
+        },
+        "inWords": "5 repairs now, target 2 repairs. Too early to say how it is going.",
+        "result": null
+      }
+    ],
+    "reached": 0,
+    "open": 1
+  },
+  "watch": {
+    "answer": {
+      "kind": "ways",
+      "asked": "let me know when a repair is ready",
+      "want": {
+        "about": "ds_d0f7f960aabc",
+        "where": [
+          {
+            "column": "Status",
+            "test": "equals",
+            "value": "Ready"
+          }
+        ],
+        "act": "watch",
+        "when": {
+          "kind": "new"
+        }
+      },
+      "list": {
+        "id": "ds_d0f7f960aabc",
+        "name": "Repairs"
+      },
+      "lists": [
+        {
+          "id": "ds_3a5900942028",
+          "name": "Sample open invoices"
+        },
+        {
+          "id": "ds_e7503132ba74",
+          "name": "Sample bank credits"
+        },
+        {
+          "id": "ds_d0f7f960aabc",
+          "name": "Repairs"
+        }
+      ],
+      "columns": [
+        {
+          "header": "Job no",
+          "kind": "words",
+          "values": [
+            "R-2000",
+            "R-2001",
+            "R-2002",
+            "R-2003",
+            "R-2004",
+            "R-2005",
+            "R-2006",
+            "R-2007",
+            "R-2008",
+            "R-2009",
+            "R-2010",
+            "R-2011",
+            "R-2012",
+            "R-2013",
+            "R-2014",
+            "R-2015",
+            "R-2016",
+            "R-2017",
+            "R-2018",
+            "R-2019",
+            "R-2020",
+            "R-2021",
+            "R-2022",
+            "R-2023"
+          ]
+        },
+        {
+          "header": "Received",
+          "kind": "day"
+        },
+        {
+          "header": "Shop",
+          "kind": "words",
+          "values": ["Leith", "Cowgate"]
+        },
+        {
+          "header": "Customer",
+          "kind": "words",
+          "values": ["Isla Reid", "Callum Fraser", "Priya Nair", "Ewan Muir", "Sofia Rossi", "Tom Baird"]
+        },
+        {
+          "header": "Email",
+          "kind": "address"
+        },
+        {
+          "header": "Price (£)",
+          "kind": "number"
+        },
+        {
+          "header": "Status",
+          "kind": "words",
+          "values": ["Collected", "Ready"]
+        }
+      ],
+      "words": {
+        "where": ["status is Ready"],
+        "when": "whenever the list changes"
+      },
+      "rows": {
+        "of": 40,
+        "count": 5,
+        "headers": ["Job no", "Received", "Shop", "Customer", "Email", "Price (£)", "Status"],
+        "sample": [
+          ["R-2035", "2026-12-21", "Cowgate", "Tom Baird", "", "55", "Ready"],
+          ["R-2036", "2026-12-22", "Leith", "Isla Reid", "isla@mail.example", "56", "Ready"],
+          ["R-2037", "2026-12-23", "Cowgate", "Callum Fraser", "callum@mail.example", "57", "Ready"],
+          ["R-2038", "2026-12-24", "Leith", "Priya Nair", "priya@mail.example", "58", "Ready"],
+          ["R-2039", "2026-12-25", "Cowgate", "Ewan Muir", "ewan@mail.example", "59", "Ready"]
+        ]
+      },
+      "ways": [
+        {
+          "id": "watch",
+          "act": "watch",
+          "title": "Tell me when there is another",
+          "does": "XO looks each time the list changes, and says so once",
+          "strip": [
+            {
+              "icon": "list",
+              "label": "Repairs"
+            },
+            {
+              "icon": "filter",
+              "label": "5 fit"
+            },
+            {
+              "icon": "eye",
+              "label": "XO looks"
+            },
+            {
+              "icon": "bell",
+              "label": "you hear"
+            }
+          ],
+          "reaches": 5,
+          "left": [],
+          "yours": 0,
+          "needs": [],
+          "because": ["What you asked for"],
+          "best": true
+        },
+        {
+          "id": "aim",
+          "act": "aim",
+          "title": "Make it a goal",
+          "does": "5 rows now, counted every day until it is where you want it",
+          "strip": [
+            {
+              "icon": "list",
+              "label": "Repairs"
+            },
+            {
+              "icon": "filter",
+              "label": "5 fit"
+            },
+            {
+              "icon": "goal",
+              "label": "your number"
+            },
+            {
+              "icon": "clock",
+              "label": "every day"
+            }
+          ],
+          "reaches": 5,
+          "left": [],
+          "yours": 0,
+          "needs": [],
+          "because": ["You chose this before", "Takes none of your time"]
+        },
+        {
+          "id": "reach",
+          "act": "reach",
+          "title": "Email them",
+          "does": "4 emails, each about their own",
+          "strip": [
+            {
+              "icon": "clock",
+              "label": "on change"
+            },
+            {
+              "icon": "list",
+              "label": "Repairs"
+            },
+            {
+              "icon": "filter",
+              "label": "5 fit"
+            },
+            {
+              "icon": "mail",
+              "label": "4 emails"
+            },
+            {
+              "icon": "check",
+              "label": "you approve"
+            }
+          ],
+          "reaches": 4,
+          "left": [
+            {
+              "count": 1,
+              "why": "no address in “Email”"
+            }
+          ],
+          "yours": 2,
+          "byHand": 12,
+          "needs": [
+            {
+              "what": "a mailbox to send from",
+              "where": "mail"
+            }
+          ],
+          "because": ["You chose this before", "Reached 4 of 5 here so far"],
+          "first": {
+            "headers": ["Job no", "Received", "Shop", "Customer", "Email", "Price (£)", "Status"],
+            "row": ["R-2036", "2026-12-22", "Leith", "Isla Reid", "isla@mail.example", "56", "Ready"]
+          }
+        },
+        {
+          "id": "list",
+          "act": "list",
+          "title": "See the list",
+          "does": "5 rows to look at or download",
+          "strip": [
+            {
+              "icon": "list",
+              "label": "Repairs"
+            },
+            {
+              "icon": "filter",
+              "label": "5 fit"
+            },
+            {
+              "icon": "table",
+              "label": "a list"
+            }
+          ],
+          "reaches": 5,
+          "left": [],
+          "yours": 0,
+          "needs": [],
+          "because": ["Takes none of your time"]
+        }
+      ],
+      "message": {
+        "subject": "About your repair",
+        "body": "Hello {Customer|there},\n\nThis is about your repair.\n\n{#each}- {Shop}, {Job no}, status: {Status}\n{/each}\nKind regards,\nSandbox - Sample: Payments desk"
+      },
+      "unused": []
+    },
+    "provenance": {
+      "models": [],
+      "masked": 0,
+      "knowledge": {
+        "documents": [],
+        "packs": [],
+        "rules": []
+      },
+      "xos": [],
+      "organisationRules": 0
+    }
+  },
+  "kept": {
+    "watch": {
+      "watchId": "wt_74cb993d2e40b7b46377",
+      "name": "Repairs: status is Ready",
+      "kind": "rows",
+      "want": {
+        "about": "ds_d0f7f960aabc",
+        "where": [
+          {
+            "column": "Status",
+            "test": "equals",
+            "value": "Ready"
+          }
+        ],
+        "act": "watch",
+        "when": {
+          "kind": "new"
+        }
+      },
+      "since": "2026-12-26T18:19:42.705Z",
+      "mail": false,
+      "now": "5 rows",
+      "looked": "2026-12-26T18:19:42.705Z",
+      "blind": null,
+      "told": []
+    }
+  },
+  "watches": {
+    "watches": [
+      {
+        "watchId": "wt_74cb993d2e40b7b46377",
+        "name": "Repairs: status is Ready",
+        "kind": "rows",
+        "want": {
+          "about": "ds_d0f7f960aabc",
+          "where": [
+            {
+              "column": "Status",
+              "test": "equals",
+              "value": "Ready"
+            }
+          ],
+          "act": "watch",
+          "when": {
+            "kind": "new"
+          }
+        },
+        "since": "2026-12-26T18:19:42.705Z",
+        "mail": false,
+        "now": "6 rows",
+        "looked": "2026-12-26T18:19:42.721Z",
+        "blind": null,
+        "told": [
+          {
+            "at": "2026-12-26T18:19:42.721Z",
+            "line": "Aileen Grant (R-3000)",
+            "count": 1,
+            "blind": false,
+            "seen": false
+          }
+        ]
+      }
+    ]
+  },
+  "tell": {
+    "answer": {
+      "kind": "show",
+      "view": {
+        "table": "f:repairs.csv#",
+        "as": "number",
+        "of": "sum",
+        "column": "Price (£)",
+        "where": []
+      },
+      "picture": {
+        "title": "Price (£)",
+        "unit": {
+          "kind": "money",
+          "sign": "£",
+          "grouping": "western",
+          "places": 0
+        },
+        "from": {
+          "table": "f:repairs.csv#",
+          "name": "Repairs",
+          "source": "repairs.csv",
+          "rows": 41,
+          "of": 41,
+          "asOf": "2026-12-26T18:19:42.720Z"
+        },
+        "read": "“Price (£)”, added up.",
+        "leftOut": [],
+        "as": "number",
+        "value": 1610,
+        "says": "From 41 rows."
+      },
+      "next": [
+        {
+          "kind": "by",
+          "what": "Shop",
+          "view": {
+            "table": "f:repairs.csv#",
+            "as": "bars",
+            "of": "sum",
+            "column": "Price (£)",
+            "where": [],
+            "by": {
+              "column": "Shop"
+            }
+          }
+        },
+        {
+          "kind": "by",
+          "what": "Customer",
+          "view": {
+            "table": "f:repairs.csv#",
+            "as": "bars",
+            "of": "sum",
+            "column": "Price (£)",
+            "where": [],
+            "by": {
+              "column": "Customer"
+            }
+          }
+        },
+        {
+          "kind": "time",
+          "what": "Received",
+          "view": {
+            "table": "f:repairs.csv#",
+            "as": "line",
+            "of": "sum",
+            "column": "Price (£)",
+            "where": [],
+            "by": {
+              "column": "Received",
+              "step": "day"
+            }
+          }
+        },
+        {
+          "kind": "last",
+          "what": "month",
+          "view": {
+            "table": "f:repairs.csv#",
+            "as": "number",
+            "of": "sum",
+            "column": "Price (£)",
+            "where": [],
+            "days": {
+              "column": "Received",
+              "period": {
+                "kind": "whole",
+                "unit": "month",
+                "back": 1
+              }
+            }
+          }
+        }
+      ],
+      "tell": {
+        "kind": "figure",
+        "than": "over",
+        "n": 2000
+      }
+    },
+    "provenance": {
+      "models": [],
+      "masked": 0,
+      "knowledge": {
+        "documents": [],
+        "packs": [],
+        "rules": []
+      },
+      "xos": [],
+      "organisationRules": 0
+    }
+  },
+  "monday": {
+    "answer": {
+      "kind": "show",
+      "view": {
+        "table": "f:repairs.csv#",
+        "as": "bars",
+        "of": "sum",
+        "column": "Price (£)",
+        "by": {
+          "column": "Shop"
+        },
+        "where": []
+      },
+      "picture": {
+        "title": "Price (£) by shop",
+        "unit": {
+          "kind": "money",
+          "sign": "£",
+          "grouping": "western",
+          "places": 0
+        },
+        "from": {
+          "table": "f:repairs.csv#",
+          "name": "Repairs",
+          "source": "repairs.csv",
+          "rows": 41,
+          "of": 41,
+          "asOf": "2026-12-26T18:19:42.720Z"
+        },
+        "read": "“Price (£)”, added up, for each “Shop”.",
+        "leftOut": [],
+        "as": "bars",
+        "value": 1610,
+        "points": [
+          {
+            "key": "leith",
+            "label": "Leith",
+            "value": 810,
+            "rows": 21,
+            "share": 50.3
+          },
+          {
+            "key": "cowgate",
+            "label": "Cowgate",
+            "value": 800,
+            "rows": 20,
+            "share": 49.7
+          }
+        ],
+        "says": "Leith has the most: £810, 50% of all."
+      },
+      "next": [
+        {
+          "kind": "by",
+          "what": "Customer",
+          "view": {
+            "table": "f:repairs.csv#",
+            "as": "bars",
+            "of": "sum",
+            "column": "Price (£)",
+            "where": [],
+            "by": {
+              "column": "Customer"
+            }
+          }
+        },
+        {
+          "kind": "by",
+          "what": "Email",
+          "view": {
+            "table": "f:repairs.csv#",
+            "as": "bars",
+            "of": "sum",
+            "column": "Price (£)",
+            "where": [],
+            "by": {
+              "column": "Email"
+            }
+          }
+        },
+        {
+          "kind": "time",
+          "what": "Received",
+          "view": {
+            "table": "f:repairs.csv#",
+            "as": "line",
+            "of": "sum",
+            "column": "Price (£)",
+            "where": [],
+            "by": {
+              "column": "Received",
+              "step": "day"
+            }
+          }
+        },
+        {
+          "kind": "last",
+          "what": "month",
+          "view": {
+            "table": "f:repairs.csv#",
+            "as": "bars",
+            "of": "sum",
+            "column": "Price (£)",
+            "by": {
+              "column": "Shop"
+            },
+            "where": [],
+            "days": {
+              "column": "Received",
+              "period": {
+                "kind": "whole",
+                "unit": "month",
+                "back": 1
+              }
+            }
+          }
+        }
+      ],
+      "tell": {
+        "kind": "regular",
+        "schedule": {
+          "every": "week",
+          "weekday": 1,
+          "timezone": "Europe/London"
+        },
+        "words": "every Monday at 09:00 (Europe/London)"
+      }
+    },
+    "provenance": {
+      "models": [],
+      "masked": 0,
+      "knowledge": {
+        "documents": [],
+        "packs": [],
+        "rules": []
+      },
+      "xos": [],
+      "organisationRules": 0
+    }
+  },
+  "shown": {
+    "answer": {
+      "kind": "show",
+      "view": {
+        "table": "f:repairs.csv#",
+        "as": "table",
+        "of": "count",
+        "where": [
+          {
+            "column": "Status",
+            "is": ["ready"]
+          }
+        ]
+      },
+      "picture": {
+        "title": "Repairs: Ready",
+        "unit": {
+          "kind": "number",
+          "grouping": "western",
+          "places": 0
+        },
+        "from": {
+          "table": "f:repairs.csv#",
+          "name": "Repairs",
+          "source": "repairs.csv",
+          "rows": 6,
+          "of": 41,
+          "asOf": "2026-12-26T18:19:42.720Z"
+        },
+        "read": "The rows, where “Status” is Ready.",
+        "leftOut": [],
+        "as": "table",
+        "says": "6 rows.",
+        "columns": ["Job no", "Received", "Shop", "Customer", "Email", "Price (£)", "Status"],
+        "rows": [
+          ["R-2035", "2026-12-21", "Cowgate", "Tom Baird", "", "55", "Ready"],
+          ["R-2036", "2026-12-22", "Leith", "Isla Reid", "isla@mail.example", "56", "Ready"],
+          ["R-2037", "2026-12-23", "Cowgate", "Callum Fraser", "callum@mail.example", "57", "Ready"],
+          ["R-2038", "2026-12-24", "Leith", "Priya Nair", "priya@mail.example", "58", "Ready"],
+          ["R-2039", "2026-12-25", "Cowgate", "Ewan Muir", "ewan@mail.example", "59", "Ready"],
+          ["R-3000", "2026-12-26", "Leith", "Aileen Grant", "aileen@mail.example", "30", "Ready"]
+        ]
+      },
+      "next": [
+        {
+          "kind": "by",
+          "what": "Shop",
+          "view": {
+            "table": "f:repairs.csv#",
+            "as": "bars",
+            "of": "sum",
+            "where": [
+              {
+                "column": "Status",
+                "is": ["ready"]
+              }
+            ],
+            "column": "Price (£)",
+            "by": {
+              "column": "Shop"
+            }
+          }
+        },
+        {
+          "kind": "by",
+          "what": "Customer",
+          "view": {
+            "table": "f:repairs.csv#",
+            "as": "bars",
+            "of": "sum",
+            "where": [
+              {
+                "column": "Status",
+                "is": ["ready"]
+              }
+            ],
+            "column": "Price (£)",
+            "by": {
+              "column": "Customer"
+            }
+          }
+        },
+        {
+          "kind": "time",
+          "what": "Received",
+          "view": {
+            "table": "f:repairs.csv#",
+            "as": "line",
+            "of": "sum",
+            "where": [
+              {
+                "column": "Status",
+                "is": ["ready"]
+              }
+            ],
+            "column": "Price (£)",
+            "by": {
+              "column": "Received",
+              "step": "day"
+            }
+          }
+        },
+        {
+          "kind": "last",
+          "what": "month",
+          "view": {
+            "table": "f:repairs.csv#",
+            "as": "table",
+            "of": "count",
+            "where": [
+              {
+                "column": "Status",
+                "is": ["ready"]
+              }
+            ],
+            "days": {
+              "column": "Received",
+              "period": {
+                "kind": "whole",
+                "unit": "month",
+                "back": 1
+              }
+            }
+          }
+        },
+        {
+          "kind": "all",
+          "what": "",
+          "view": {
+            "table": "f:repairs.csv#",
+            "as": "table",
+            "of": "count",
+            "where": []
+          }
+        }
+      ]
+    },
+    "provenance": {
+      "models": [],
+      "masked": 0,
+      "knowledge": {
+        "documents": [],
+        "packs": [],
+        "rules": []
+      },
+      "xos": [],
+      "organisationRules": 0
+    }
+  },
+  "shownWays": {
+    "ways": {
+      "asked": "which repairs are ready?",
+      "want": {
+        "about": "ds_d0f7f960aabc",
+        "where": [
+          {
+            "column": "Status",
+            "test": "equals",
+            "value": "Ready"
+          }
+        ],
+        "act": "list",
+        "when": {
+          "kind": "now"
+        }
+      },
+      "list": {
+        "id": "ds_d0f7f960aabc",
+        "name": "Repairs"
+      },
+      "lists": [
+        {
+          "id": "ds_3a5900942028",
+          "name": "Sample open invoices"
+        },
+        {
+          "id": "ds_e7503132ba74",
+          "name": "Sample bank credits"
+        },
+        {
+          "id": "ds_d0f7f960aabc",
+          "name": "Repairs"
+        }
+      ],
+      "columns": [
+        {
+          "header": "Job no",
+          "kind": "words",
+          "values": [
+            "R-2000",
+            "R-2001",
+            "R-2002",
+            "R-2003",
+            "R-2004",
+            "R-2005",
+            "R-2006",
+            "R-2007",
+            "R-2008",
+            "R-2009",
+            "R-2010",
+            "R-2011",
+            "R-2012",
+            "R-2013",
+            "R-2014",
+            "R-2015",
+            "R-2016",
+            "R-2017",
+            "R-2018",
+            "R-2019",
+            "R-2020",
+            "R-2021",
+            "R-2022",
+            "R-2023"
+          ]
+        },
+        {
+          "header": "Received",
+          "kind": "day"
+        },
+        {
+          "header": "Shop",
+          "kind": "words",
+          "values": ["Leith", "Cowgate"]
+        },
+        {
+          "header": "Customer",
+          "kind": "words",
+          "values": ["Isla Reid", "Callum Fraser", "Priya Nair", "Ewan Muir", "Sofia Rossi", "Tom Baird", "Aileen Grant"]
+        },
+        {
+          "header": "Email",
+          "kind": "address"
+        },
+        {
+          "header": "Price (£)",
+          "kind": "number"
+        },
+        {
+          "header": "Status",
+          "kind": "words",
+          "values": ["Collected", "Ready"]
+        }
+      ],
+      "words": {
+        "where": ["status is Ready"],
+        "when": "once"
+      },
+      "rows": {
+        "of": 41,
+        "count": 6,
+        "headers": ["Job no", "Received", "Shop", "Customer", "Email", "Price (£)", "Status"],
+        "sample": [
+          ["R-2035", "2026-12-21", "Cowgate", "Tom Baird", "", "55", "Ready"],
+          ["R-2036", "2026-12-22", "Leith", "Isla Reid", "isla@mail.example", "56", "Ready"],
+          ["R-2037", "2026-12-23", "Cowgate", "Callum Fraser", "callum@mail.example", "57", "Ready"],
+          ["R-2038", "2026-12-24", "Leith", "Priya Nair", "priya@mail.example", "58", "Ready"],
+          ["R-2039", "2026-12-25", "Cowgate", "Ewan Muir", "ewan@mail.example", "59", "Ready"]
+        ]
+      },
+      "ways": [
+        {
+          "id": "list",
+          "act": "list",
+          "title": "See the list",
+          "does": "6 rows to look at or download",
+          "strip": [
+            {
+              "icon": "list",
+              "label": "Repairs"
+            },
+            {
+              "icon": "filter",
+              "label": "6 fit"
+            },
+            {
+              "icon": "table",
+              "label": "a list"
+            }
+          ],
+          "reaches": 6,
+          "left": [],
+          "yours": 0,
+          "needs": [],
+          "because": ["What you asked for"],
+          "best": true
+        },
+        {
+          "id": "watch",
+          "act": "watch",
+          "title": "Tell me when there is another",
+          "does": "XO looks each time the list changes, and says so once",
+          "strip": [
+            {
+              "icon": "list",
+              "label": "Repairs"
+            },
+            {
+              "icon": "filter",
+              "label": "6 fit"
+            },
+            {
+              "icon": "eye",
+              "label": "XO looks"
+            },
+            {
+              "icon": "bell",
+              "label": "you hear"
+            }
+          ],
+          "reaches": 6,
+          "left": [],
+          "yours": 0,
+          "needs": [],
+          "because": ["You chose this before", "Takes none of your time"]
+        },
+        {
+          "id": "aim",
+          "act": "aim",
+          "title": "Make it a goal",
+          "does": "6 rows now, counted every day until it is where you want it",
+          "strip": [
+            {
+              "icon": "list",
+              "label": "Repairs"
+            },
+            {
+              "icon": "filter",
+              "label": "6 fit"
+            },
+            {
+              "icon": "goal",
+              "label": "your number"
+            },
+            {
+              "icon": "clock",
+              "label": "every day"
+            }
+          ],
+          "reaches": 6,
+          "left": [],
+          "yours": 0,
+          "needs": [],
+          "because": ["You chose this before", "Takes none of your time"]
+        },
+        {
+          "id": "reach",
+          "act": "reach",
+          "title": "Email them",
+          "does": "5 emails, each about their own",
+          "strip": [
+            {
+              "icon": "list",
+              "label": "Repairs"
+            },
+            {
+              "icon": "filter",
+              "label": "6 fit"
+            },
+            {
+              "icon": "mail",
+              "label": "5 emails"
+            },
+            {
+              "icon": "check",
+              "label": "you approve"
+            }
+          ],
+          "reaches": 5,
+          "left": [
+            {
+              "count": 1,
+              "why": "no address in “Email”"
+            }
+          ],
+          "yours": 2,
+          "byHand": 15,
+          "needs": [
+            {
+              "what": "a mailbox to send from",
+              "where": "mail"
+            }
+          ],
+          "because": ["You chose this before", "Reached 4 of 5 here so far"],
+          "first": {
+            "headers": ["Job no", "Received", "Shop", "Customer", "Email", "Price (£)", "Status"],
+            "row": ["R-2036", "2026-12-22", "Leith", "Isla Reid", "isla@mail.example", "56", "Ready"]
+          }
+        }
+      ],
+      "message": {
+        "subject": "About your repair",
+        "body": "Hello {Customer|there},\n\nThis is about your repair.\n\n{#each}- {Shop}, {Job no}, status: {Status}\n{/each}\nKind regards,\nSandbox - Sample: Payments desk"
+      },
+      "unused": []
+    }
+  },
+  "did": {
+    "answer": {
+      "kind": "did",
+      "done": {
+        "month": "2026-12",
+        "total": 5,
+        "by": [
+          {
+            "kind": "email",
+            "count": 4
+          },
+          {
+            "kind": "told",
+            "count": 1
+          }
+        ],
+        "days": [
+          {
+            "day": "2026-12-26",
+            "count": 5
+          }
+        ],
+        "from": [
+          {
+            "name": "Email repairs: status is Ready",
+            "count": 4,
+            "workflowId": "cwf_c6e6f6e96f69f2afc3b948d4"
+          },
+          {
+            "name": "What you asked to be told",
+            "count": 1
+          }
+        ],
+        "minutes": 13
+      }
+    },
+    "provenance": {
+      "models": [],
+      "masked": 0,
+      "knowledge": {
+        "documents": [],
+        "packs": [],
+        "rules": []
+      },
+      "xos": [],
+      "organisationRules": 0
+    }
+  },
+  "going": {
+    "answer": {
+      "kind": "going"
+    },
+    "provenance": {
+      "models": [],
+      "masked": 0,
+      "knowledge": {
+        "documents": [],
+        "packs": [],
+        "rules": []
+      },
+      "xos": [],
+      "organisationRules": 0
+    }
+  },
+  "recent": {
+    "runs": [
+      {
+        "workflowId": "cwf_c6e6f6e96f69f2afc3b948d4",
+        "name": "Email repairs: status is Ready",
+        "runId": "run_25082c8f8eac5c12780eeffa86cd9312",
+        "at": "2026-12-26T18:19:42.096Z",
+        "trigger": "person",
+        "state": "completed",
+        "waiting": 0
+      }
+    ]
+  }
+}

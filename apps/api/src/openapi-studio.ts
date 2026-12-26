@@ -950,9 +950,9 @@ export const studioPaths = {
   '/workspaces/{workspaceId}/ask': {
     post: {
       summary:
-        'Ask XO from any screen: one typed answer (answer, show, analyse, start, navigate, compose, clarify, mean, waiting, menu, plug or cannot)',
+        'Ask XO from any screen: one typed answer (answer, show, analyse, start, navigate, compose, clarify, mean, waiting, menu, plug, ways, going, did or cannot)',
       description:
-        'The request is free text plus where the person is (place, and the workflow, run or document on screen). A model chooses the kind of request; the server checks every id and permission it names and builds the answer. A "start" answer is a prepared start for a person to confirm through the normal gated routes (readiness certificate, approvals, effect authorisation): nothing is started here. "analyse" reads one uploaded document (the same compilation as …/sources/{sourceId}/compile) and needs the author permission. The audit entry records the kind of answer and counts, never the text typed or the reply. A reviewer or viewer is never offered what they could not do. "clarify" (ADR 0087) asks one short question with two to four choices when the request could mean different things. ADR 0131: a question about the rows of the workspace’s files is answered with a picture XO works out itself ("show"), with no model needed; "mean" asks once what a word means here. ADR 0132: "waiting" holds what waits for the caller, "menu" everything XO does. ADR 0130: "plug" names the host of an app whose address was given; the address itself is not kept.',
+        'The request is free text plus where the person is (place, and the workflow, run or document on screen). A model chooses the kind of request; the server checks every id and permission it names and builds the answer. A "start" answer is a prepared start for a person to confirm through the normal gated routes (readiness certificate, approvals, effect authorisation): nothing is started here. "analyse" reads one uploaded document (the same compilation as …/sources/{sourceId}/compile) and needs the author permission. The audit entry records the kind of answer and counts, never the text typed or the reply. A reviewer or viewer is never offered what they could not do. "clarify" (ADR 0087) asks one short question with two to four choices when the request could mean different things. ADR 0131: a question about the rows of the workspace’s files is answered with a picture XO works out itself ("show"), with no model needed; "mean" asks once what a word means here. ADR 0132: "waiting" holds what waits for the caller, "menu" everything XO does. ADR 0130: "plug" names the host of an app whose address was given; the address itself is not kept. ADR 0133: "ways" is what the caller wants, in parts they can change, with the ways to it tried on today’s rows, best first; it is given to a caller who may set work up. ADR 0135: "going" asks Studio to show what is kept going, "did" holds what XO finished in a month.',
       'x-xo-permission': 'read',
       parameters: [WS],
       requestBody: body(
@@ -964,6 +964,7 @@ export const studioPaths = {
             documents: { ...arr(str), maxItems: 3, description: 'ADR 0087: ids of uploaded sources the question is about; needs text' },
             view: { type: 'object', additionalProperties: true, description: 'ADR 0131: a picture that was pointed at; it is the answer' },
             meaning: { type: 'object', additionalProperties: true, description: 'ADR 0131: { word, means } for this question alone' },
+            timezone: { type: 'string', description: 'ADR 0133: an IANA zone, for "every Monday"; UTC when absent' },
             before: {
               type: 'object',
               additionalProperties: true,
@@ -2553,6 +2554,107 @@ export const passwordAuthPaths = {
       'x-xo-permission': 'manage',
       parameters: [WS, pathParam('plugId')],
       responses: { '200': ok('{}'), '403': R_403, ...standard(['404', ok('No such app')]) },
+    },
+  },
+  // ---- ADR 0133 to 0135: ways to a want, tell me when, and what XO did ----
+  '/workspaces/{workspaceId}/ways': {
+    post: {
+      summary: 'What somebody wants, in words or part by part, with the ways to it tried on today’s rows, best first (ADR 0133)',
+      description:
+        'Body `{ text, about?, timezone? }`, or `{ want, asked? }` with `want` `{ about, where: [{ column, test, value | days | than }], act: reach | list | watch | aim | hand | write, when: { kind: now | new | every, schedule? }, say?, direction?, top? }`. What was said and not used is in `unused`; `lost` is a “not” that was not understood. Nothing is set up: a way that does something is sent to …/workflow-designs as `way`. No model takes part.',
+      'x-xo-permission': 'author',
+      parameters: [WS],
+      requestBody: body(
+        obj({
+          text: { type: 'string', maxLength: 2000 },
+          about: str,
+          want: { type: 'object', additionalProperties: true },
+          asked: { type: 'string', maxLength: 2000 },
+          timezone: str,
+        }),
+      ),
+      responses: {
+        '200': ok(
+          '{ ways: { asked, want, list, lists, columns: [{ header, kind, values }], words: { where, when, top }, rows: { of, count, headers, sample }, ways: [{ id, act, destination, where, title, does, strip, reaches, first: { headers, row }, left: [{ count, why }], yours, byHand, needs, because, best }], message, unused, lost, gap, noAddress, channel, byModel } | null }',
+        ),
+        '400': R_400,
+        '403': R_403,
+        '412': R_412,
+        ...standard(),
+      },
+    },
+  },
+  '/workspaces/{workspaceId}/ways/rows': {
+    post: {
+      summary: 'Today’s rows of a want, up to 2,000, to look at or take along',
+      'x-xo-permission': 'read',
+      parameters: [WS],
+      requestBody: body(obj({ want: { type: 'object', additionalProperties: true } }, ['want'])),
+      responses: { '200': ok('{ headers, count, rows }'), '400': R_400, '412': R_412, ...standard() },
+    },
+  },
+  '/workspaces/{workspaceId}/watches': {
+    get: {
+      summary: 'What the caller asked to be told about, and what was said (ADR 0134)',
+      'x-xo-permission': 'read',
+      parameters: [WS],
+      responses: {
+        '200': ok(
+          '{ watches: [{ watchId, name, kind, want | view, since, mail, now, looked, blind, told: [{ at, line, count, blind, seen }] }] }',
+        ),
+        ...standard(),
+      },
+    },
+    post: {
+      summary: 'Ask to be told: another row like these, a figure past a number, or a figure at a time of day or week',
+      description:
+        'Body `{ on, name?, mail? }` with `on` `{ kind: "rows", want }`, `{ kind: "figure", view, than: over | under, n }` or `{ kind: "regular", view, schedule }`. What is there already is no news. The same again is the same watch. Said once, in XO and, with `mail`, by email without a row or a name in it.',
+      'x-xo-permission': 'read',
+      parameters: [WS],
+      requestBody: body(obj({ on: { type: 'object', additionalProperties: true }, name: str, mail: { type: 'boolean' } }, ['on'])),
+      responses: { '201': ok('{ watch }'), '400': R_400, '412': R_412, ...standard() },
+    },
+  },
+  '/workspaces/{workspaceId}/watches/{watchId}/seen': {
+    post: {
+      summary: 'What was said has been seen',
+      'x-xo-permission': 'read',
+      parameters: [WS, pathParam('watchId')],
+      responses: { '200': ok('{ watch }'), ...standard(['404', ok('No such watch of this caller')]) },
+    },
+  },
+  '/workspaces/{workspaceId}/watches/{watchId}/mail': {
+    post: {
+      summary: 'By email as well, or not',
+      'x-xo-permission': 'read',
+      parameters: [WS, pathParam('watchId')],
+      requestBody: body(obj({ mail: { type: 'boolean' } }, ['mail'])),
+      responses: { '200': ok('{ watch }'), '400': R_400, ...standard(['404', ok('No such watch of this caller')]) },
+    },
+  },
+  '/workspaces/{workspaceId}/watches/{watchId}/end': {
+    post: {
+      summary: 'Stop looking',
+      'x-xo-permission': 'read',
+      parameters: [WS, pathParam('watchId')],
+      responses: { '200': ok('{ ended }'), ...standard(['404', ok('No such watch of this caller')]) },
+    },
+  },
+  '/workspaces/{workspaceId}/work-done': {
+    get: {
+      summary:
+        'What XO finished in a month, in pieces of work: emails, changes, rows, lists, reminders and what somebody was told (ADR 0135)',
+      description: 'A run, a question, a model call, and what failed, bounced or was undone count for nothing. `minutes` is an estimate.',
+      'x-xo-permission': 'read',
+      parameters: [
+        WS,
+        { name: 'month', in: 'query', required: false, schema: { type: 'string' }, description: 'YYYY-MM; this month when absent' },
+      ],
+      responses: {
+        '200': ok('{ month, total, by: [{ kind, count }], days: [{ day, count }], from: [{ name, count, workflowId }], minutes }'),
+        '400': R_400,
+        ...standard(),
+      },
     },
   },
   // ---- ADR 0131: ask and see: pictures of the workspace's own rows, its words, and the board ----
@@ -4283,7 +4385,7 @@ export const passwordAuthPaths = {
     post: {
       summary: 'Set a goal XO measures itself, every day, until it is reached',
       description:
-        'Body `{ title, measure, direction, target, by?, startsAt? }`. `measure` is `{ kind: "ledger", ledgerId, what: open | overdue | disputed | settled_share, party? }`, `{ kind: "workflow", workflowId, what: reached_share | left_over }`, `{ kind: "agreed_share", ledgerId? }`, `{ kind: "model_share" }`, `{ kind: "agreed_short", ledgerId }`, or `{ kind: "person", unit }` with `startsAt` for a number only a person can read. It starts from the number as it is now. 412 when there is nothing to measure yet or it is there already.',
+        'Body `{ title, measure, direction, target, by?, startsAt? }`. `measure` is `{ kind: "ledger", ledgerId, what: open | overdue | disputed | settled_share, party? }`, `{ kind: "workflow", workflowId, what: reached_share | left_over }`, `{ kind: "agreed_share", ledgerId? }`, `{ kind: "model_share" }`, `{ kind: "agreed_short", ledgerId }`, `{ kind: "rows", want }` (ADR 0133: how many rows of a list are like that), or `{ kind: "person", unit }` with `startsAt` for a number only a person can read. It starts from the number as it is now. 412 when there is nothing to measure yet or it is there already.',
       'x-xo-permission': 'author',
       parameters: [WS],
       requestBody: body(

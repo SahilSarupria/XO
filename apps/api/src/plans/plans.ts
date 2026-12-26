@@ -35,6 +35,17 @@ export interface Plan {
    * is charged for results. The plans XO ships with set none: that is the operator's price to set.
    */
   readonly results?: FeeTerms;
+  /**
+   * ADR 0135: what finished pieces of work come to: so many included, so much for each one more, up to a cap the customer knows
+   * beforehand. Absent: nothing is charged by them. The plans XO ships with set none: that is the operator's price to set.
+   */
+  readonly work?: WorkTerms;
+}
+export interface WorkTerms {
+  readonly included: number;
+  readonly each: number;
+  readonly capAMonth: number;
+  readonly currency: string;
 }
 
 export interface PlansConfig {
@@ -89,6 +100,21 @@ export function validatePlans(v: unknown): PlansConfig {
         !/^[A-Z]{3}$/.test(currency)
       )
         throw bad(`${id}: results must be { sharePercent (above 0, at most 50), capAMonth (above 0), currency }`);
+    }
+    const work = plan['work'] as Record<string, unknown> | undefined;
+    if (work !== undefined) {
+      const { included, each, capAMonth: cap, currency } = work ?? {};
+      if (
+        !Number.isInteger(included) ||
+        (included as number) < 0 ||
+        typeof each !== 'number' ||
+        !(each > 0) ||
+        typeof cap !== 'number' ||
+        !(cap > 0) ||
+        typeof currency !== 'string' ||
+        !/^[A-Z]{3}$/.test(currency)
+      )
+        throw bad(`${id}: work must be { included (a whole number), each (above 0), capAMonth (above 0), currency }`);
     }
   }
   if (typeof c['default'] !== 'string' || plans[c['default']] === undefined) throw bad('default must name a plan');

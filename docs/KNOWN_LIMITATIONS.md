@@ -687,3 +687,17 @@ Each item names the workstream that owns the fix. None is fixed by UW-0 except w
 - [accepted: no live model was used for the test] **What a model makes of a harder question was tested with answers prepared for it.** Whatever it says is held against the columns, and it gives no number.
 - [accepted: words are kept as they are said] **A word means one thing in one file.** Where two files use it differently, XO asks once for each.
 - [accepted: the English came first] **The new screens are in Hindi only in part.**
+
+## Ways to a goal, tell me when, and work done (ADR 0133 to 0135)
+
+- [accepted: what is not understood is said on the card] **A request is read by its words, in English.** On 30 requests nobody had tuned it for, over two new trades, 14 were read rightly, for 13 XO said what it had not used, asked which list was meant or left it to a model, and three were wrong and said nothing; those three are read rightly now. A connected model reads more.
+- [accepted: the parts are there to be tapped] **Two values of one column are not read from one sentence** (“broken or worn”), and neither is the oldest or the newest of something.
+- [accepted: a sentence is about one list] **Two lists are joined only to find an address.** Anything more is planned step by step from a goal (ADR 0089).
+- [accepted: a promise XO cannot keep is worse than none] **XO does not say which way will work better.** It says what each reaches, and how the earlier ones went.
+- [accepted: files change when they are brought or synced] **“When it happens” means when the file says so.** A watch is as fast as the source it looks at.
+- [accepted: a rename is told, not guessed] **A column that is renamed ends a watch until somebody asks again.** XO says so when it happens.
+- [accepted: a name is what tells two exports apart] **A list under the same name and folder replaces the one before it.** Monthly files that are to be worked on together need names of their own.
+- [accepted: an estimate, with its minutes said beside it] **The time XO saved is worked out at fixed minutes for each kind of work**, not measured.
+- [accepted: the price is the operator's] **No plan charges by finished work yet.** The count and what it comes to are there; no invoice is made from them.
+- [accepted: no live model was used for the test] **What a model makes of a harder request was tested with answers prepared for it.**
+- [accepted: the English came first] **The new cards are not in Hindi yet.**

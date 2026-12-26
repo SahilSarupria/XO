@@ -1,0 +1,963 @@
+/* ADR 0133 to 0135 — ways to a goal, tell me when, what is going and what was done. Colours come from tokens only. */
+.wy-card {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  width: 100%;
+  min-width: 0;
+  padding: 18px 20px;
+  background: var(--surface-1);
+  border: 1px solid var(--border);
+  border-radius: 18px;
+}
+.wy-card[aria-busy='true'] .wy-field,
+.wy-card[aria-busy='true'] .wy-way {
+  opacity: 0.55;
+}
+.wy-card h4,
+.wy-news h4 {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--text-1);
+}
+.wy-card p {
+  margin: 0;
+}
+.wy-soft {
+  font-size: 13px;
+  color: var(--text-3);
+}
+
+/* ---- what XO understood ---- */
+.wy-say {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.wy-parts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.wy-part {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 38px;
+  padding: 0 13px;
+  font: inherit;
+  font-size: 14px;
+  color: var(--text-1);
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+}
+button.wy-part {
+  cursor: pointer;
+}
+.wy-part[data-kind='list'] {
+  font-weight: 600;
+}
+.wy-part[data-kind='cond'] {
+  gap: 0;
+  padding: 0 4px 0 0;
+  background: var(--accent-wash);
+  border-color: transparent;
+}
+.wy-part[data-kind='cond'] > button:first-child,
+.wy-part[data-kind='cond'] > span {
+  min-height: 36px;
+  padding: 0 4px 0 13px;
+  font: inherit;
+  color: var(--chart-1-ink);
+  background: none;
+  border: 0;
+}
+.wy-part[data-kind='cond'] > span {
+  display: inline-flex;
+  align-items: center;
+}
+.wy-part button {
+  cursor: pointer;
+}
+.wy-off {
+  display: inline-grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  color: var(--text-3);
+  background: none;
+  border: 0;
+  border-radius: 50%;
+}
+.wy-off:hover {
+  color: var(--text-1);
+  background: var(--surface-3);
+}
+.wy-part[data-kind='add'],
+.wy-part[data-kind='when'] {
+  color: var(--text-2);
+  background: none;
+  border-style: dashed;
+}
+.wy-part[aria-expanded='true'],
+.wy-part button[aria-expanded='true'] {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+  border-radius: 999px;
+}
+.wy-in {
+  padding: 12px;
+  background: var(--surface-2);
+  border-radius: 14px;
+}
+.wy-in .ask-tiles button {
+  min-height: 42px;
+  font-size: 14px;
+}
+.wy-only {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+}
+.wy-switch {
+  display: inline-flex;
+  padding: 3px;
+  background: var(--surface-3);
+  border-radius: 999px;
+}
+.wy-switch button {
+  min-height: 34px;
+  padding: 0 14px;
+  font: inherit;
+  font-size: 14px;
+  color: var(--text-2);
+  background: none;
+  border: 0;
+  border-radius: 999px;
+  cursor: pointer;
+}
+.wy-switch button[aria-pressed='true'] {
+  color: var(--text-1);
+  background: var(--surface-1);
+  box-shadow: var(--shadow-1);
+}
+.wy-number {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  font-size: 14px;
+  color: var(--text-2);
+}
+.wy-number input {
+  width: 9em;
+  min-height: 42px;
+  padding: 0 12px;
+  font: inherit;
+  font-size: 16px;
+  color: var(--text-1);
+  background: var(--surface-1);
+  border: 1px solid var(--control-border, var(--border));
+  border-radius: 12px;
+}
+.wy-week {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 10px;
+}
+.wy-week button {
+  min-width: 42px;
+  min-height: 42px;
+  padding: 0 12px;
+  font: inherit;
+  font-size: 13.5px;
+  color: var(--text-1);
+  background: var(--surface-1);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  cursor: pointer;
+}
+.wy-week button:hover,
+.wy-week button[aria-pressed='true'],
+.wy-week button[data-said='true'] {
+  background: var(--accent-wash);
+  border-color: var(--accent);
+}
+
+/* ---- the rows, as dots ---- */
+.wy-field {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+.wy-field p {
+  flex: none;
+  font-size: 14px;
+  color: var(--text-3);
+}
+.wy-field b,
+.wy-big b {
+  margin-right: 4px;
+  font-family: var(--si-font-display, 'Space Grotesk Variable', 'Inter Variable', system-ui, sans-serif);
+  font-size: 38px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  line-height: 1.1;
+  color: var(--text-1);
+}
+.wy-dots {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  max-width: 300px;
+}
+.wy-dots i {
+  width: 8px;
+  height: 8px;
+  background: color-mix(in srgb, var(--text-3) 32%, transparent);
+  border-radius: 50%;
+  transition: background 0.25s;
+}
+.wy-dots i[data-on='true'] {
+  background: var(--chart-1);
+}
+.wy-notes {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  font-size: 13.5px;
+  color: var(--text-2);
+  list-style: none;
+}
+.wy-notes li {
+  display: flex;
+  gap: 8px;
+}
+.wy-notes .icon {
+  flex: none;
+  margin-top: 3px;
+  color: var(--attention);
+}
+
+/* ---- one way ---- */
+.wy-way {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 16px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+}
+.wy-way[data-best='true'] {
+  border-color: var(--accent);
+}
+.wy-way > header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+.wy-way > header em {
+  padding: 2px 10px;
+  font-size: 12px;
+  font-style: normal;
+  font-weight: 600;
+  color: var(--chart-1-ink);
+  background: var(--accent-wash);
+  border-radius: 999px;
+}
+.wy-strip {
+  display: flex;
+  margin: 0;
+  padding: 2px 0;
+  overflow-x: auto;
+  list-style: none;
+}
+.wy-strip li {
+  position: relative;
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  min-width: 62px;
+  text-align: center;
+}
+.wy-strip li + li::before {
+  position: absolute;
+  top: 20px;
+  right: calc(50% + 24px);
+  left: calc(-50% + 24px);
+  height: 2px;
+  content: '';
+  background: var(--border);
+}
+.wy-strip span {
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  color: var(--text-1);
+  background: var(--surface-1);
+  border: 1px solid var(--border);
+  border-radius: 50%;
+}
+.wy-strip li:last-child span {
+  color: var(--chart-1-ink);
+  background: var(--accent-wash);
+  border-color: var(--accent);
+}
+.wy-strip span[data-icon='check'] {
+  color: var(--chart-2-ink);
+  border-color: var(--chart-2);
+}
+.wy-strip small {
+  max-width: 11ch;
+  font-size: 12px;
+  line-height: 1.3;
+  color: var(--text-2);
+  overflow-wrap: anywhere;
+}
+.wy-does {
+  font-size: 14.5px;
+  color: var(--text-1);
+}
+.wy-time {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  font-size: 13px;
+}
+.wy-time > div {
+  display: grid;
+  grid-template-columns: 58px 1fr;
+  align-items: center;
+  gap: 8px;
+}
+.wy-time dt {
+  color: var(--text-3);
+}
+.wy-time dd {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  color: var(--text-1);
+}
+.wy-time i {
+  height: 8px;
+  background: var(--chart-1);
+  border-radius: 4px;
+}
+.wy-time [data-hand='true'] i {
+  background: var(--text-3);
+  opacity: 0.45;
+}
+.wy-go {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+.wy-main {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  min-height: 46px;
+  padding: 0 20px;
+  font: inherit;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--accent-ink);
+  background: var(--accent);
+  border: 0;
+  border-radius: 14px;
+  cursor: pointer;
+}
+.wy-main:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+.wy-because {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  margin: 0;
+  padding: 0;
+  font-size: 13px;
+  color: var(--text-2);
+  list-style: none;
+}
+.wy-because li {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+.wy-because .icon {
+  color: var(--positive);
+}
+.wy-others {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(128px, 1fr));
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.wy-others button {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  width: 100%;
+  height: 100%;
+  padding: 14px;
+  font: inherit;
+  text-align: left;
+  color: var(--text-1);
+  background: none;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  cursor: pointer;
+}
+.wy-others button:hover {
+  background: var(--accent-wash);
+  border-color: var(--accent);
+}
+.wy-others .icon {
+  color: var(--accent);
+}
+.wy-others b {
+  font-size: 14px;
+  font-weight: 600;
+}
+.wy-others small {
+  font-size: 12.5px;
+  color: var(--text-3);
+}
+
+/* ---- the email ---- */
+.wy-letter {
+  overflow: hidden;
+  background: var(--surface-1);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+}
+.wy-letter > header {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 10px 14px;
+  font-size: 14px;
+  border-bottom: 1px solid var(--border);
+}
+.wy-letter > header .icon {
+  flex: none;
+  color: var(--text-3);
+}
+.wy-letter > header b {
+  flex: 1;
+  min-width: 0;
+  font-weight: 600;
+  color: var(--text-1);
+}
+.wy-letter > header button {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 32px;
+  font: inherit;
+  font-size: 13px;
+  color: var(--chart-1-ink);
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+.wy-letter input,
+.wy-letter textarea {
+  flex: 1;
+  width: 100%;
+  min-width: 0;
+  padding: 9px 11px;
+  font: inherit;
+  font-size: 16px;
+  line-height: 1.5;
+  color: var(--text-1);
+  background: var(--surface-2);
+  border: 1px solid var(--control-border, var(--border));
+  border-radius: 10px;
+}
+.wy-letter textarea {
+  display: block;
+  width: calc(100% - 24px);
+  margin: 12px;
+  resize: none;
+}
+.wy-letter-body {
+  padding: 14px;
+  font-size: 14.5px;
+  line-height: 1.55;
+  color: var(--text-1);
+  white-space: pre-line;
+}
+.wy-letter mark {
+  padding: 0 3px;
+  color: var(--chart-1-ink);
+  background: var(--accent-wash);
+  border-radius: 4px;
+}
+.wy-letter mark[data-known='false'] {
+  color: var(--text-2);
+  background: var(--surface-3);
+}
+.wy-fields {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 0 12px 12px;
+}
+.wy-fields button {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 34px;
+  padding: 0 11px;
+  font: inherit;
+  font-size: 13px;
+  color: var(--text-2);
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  cursor: pointer;
+}
+
+/* ---- after a choice ---- */
+.wy-after {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+.wy-after h4 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.wy-after > ul {
+  margin: 0;
+  padding-left: 20px;
+  font-size: 14.5px;
+}
+.wy-settled {
+  display: flex;
+  gap: 14px;
+  padding: 16px;
+  background: var(--accent-wash);
+  border-radius: 16px;
+}
+.wy-settled > div {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+.wy-settled p {
+  font-size: 14px;
+  color: var(--text-2);
+}
+.wy-tick {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  color: var(--accent-ink);
+  background: var(--accent);
+  border-radius: 50%;
+}
+.wy-mail {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 36px;
+  font-size: 14px;
+  color: var(--text-1);
+}
+.wy-aim {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.wy-aim-row {
+  display: flex;
+  align-items: baseline;
+  gap: 14px;
+  font-size: 14px;
+  color: var(--text-3);
+}
+.wy-aim-row b {
+  font-size: 28px;
+  font-weight: 600;
+  color: var(--text-1);
+}
+.wy-aim-row [data-to='true'] b {
+  color: var(--chart-1-ink);
+}
+.wy-aim input[type='range'] {
+  width: 100%;
+  height: 32px;
+  accent-color: var(--accent);
+}
+.wy-by {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+  color: var(--text-2);
+}
+.wy-by input {
+  min-height: 40px;
+  padding: 0 10px;
+  font: inherit;
+  color: var(--text-1);
+  background: var(--surface-1);
+  border: 1px solid var(--control-border, var(--border));
+  border-radius: 10px;
+}
+
+/* ---- tell me when, and what was said ---- */
+.wy-tell {
+  padding: 14px;
+  background: var(--surface-2);
+  border-radius: 14px;
+}
+.wy-kept {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 4px;
+  font-size: 14.5px;
+  color: var(--text-1);
+}
+.wy-kept .icon {
+  color: var(--positive);
+}
+.wy-noticed {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.hm-pictures > .wy-noticed {
+  margin-bottom: 12px;
+}
+.wy-news {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr) auto;
+  gap: 4px 14px;
+  align-items: center;
+  padding: 14px 16px;
+  background: var(--surface-1);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+}
+.wy-news[data-new='true'] {
+  border-color: var(--accent);
+}
+.wy-news[data-blind='true'] {
+  border-color: var(--attention);
+}
+.wy-news-icon {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  color: var(--chart-1-ink);
+  background: var(--accent-wash);
+  border-radius: 50%;
+}
+.wy-news[data-blind='true'] .wy-news-icon {
+  color: var(--attention);
+  background: var(--attention-wash);
+}
+.wy-news-text p {
+  margin: 2px 0 0;
+  font-size: 14.5px;
+  color: var(--text-1);
+}
+.wy-news-text small {
+  font-size: 12.5px;
+  color: var(--text-3);
+}
+.wy-news-do {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 4px 14px;
+}
+.wy-news > .wy-card,
+.wy-news > .problem {
+  grid-column: 1 / -1;
+  margin-top: 10px;
+}
+
+/* ---- everything that is going ---- */
+.wy-going {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.wy-sum,
+.wy-pieces {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.wy-sum li,
+.wy-pieces li {
+  display: flex;
+  flex: 1 1 104px;
+  flex-direction: column;
+  gap: 2px;
+  padding: 13px 14px;
+  font-size: 13px;
+  color: var(--text-2);
+  background: var(--surface-2);
+  border-radius: 14px;
+}
+.wy-sum b,
+.wy-pieces b {
+  font-size: 26px;
+  font-weight: 600;
+  line-height: 1.2;
+  color: var(--text-1);
+}
+.wy-sum .icon,
+.wy-pieces .icon {
+  color: var(--accent);
+}
+.wy-sum li[data-wait='true'] .icon {
+  color: var(--attention);
+}
+.wy-lanes,
+.wy-rings {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.wy-lanes button {
+  display: grid;
+  grid-template-columns: 38px minmax(0, 1fr) auto;
+  gap: 12px;
+  align-items: center;
+  width: 100%;
+  min-height: 60px;
+  padding: 10px 14px;
+  font: inherit;
+  text-align: left;
+  color: var(--text-1);
+  background: var(--surface-1);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  cursor: pointer;
+}
+.wy-lane-icon {
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  color: var(--chart-1-ink);
+  background: var(--accent-wash);
+  border-radius: 50%;
+}
+.wy-lane-name b {
+  display: block;
+  overflow: hidden;
+  font-size: 14.5px;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.wy-lane-name small {
+  font-size: 12.5px;
+  color: var(--text-3);
+}
+.wy-runs {
+  display: inline-flex;
+  gap: 3px;
+}
+.wy-runs i {
+  width: 7px;
+  height: 22px;
+  background: var(--surface-3);
+  border-radius: 3px;
+}
+.wy-runs i[data-tone='ok'] {
+  background: var(--positive);
+}
+.wy-runs i[data-tone='wait'] {
+  height: 14px;
+  background: var(--attention);
+}
+.wy-runs i[data-tone='bad'] {
+  height: 8px;
+  background: var(--negative, var(--attention));
+}
+.wy-rings {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+}
+.wy-rings button {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  width: 100%;
+  height: 100%;
+  padding: 14px;
+  font: inherit;
+  font-size: 14px;
+  text-align: left;
+  color: var(--text-1);
+  background: var(--surface-1);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  cursor: pointer;
+}
+.wy-rings small {
+  color: var(--text-3);
+}
+.wy-ring {
+  width: 48px;
+  height: 48px;
+  fill: none;
+  stroke: color-mix(in srgb, var(--text-3) 32%, transparent);
+  stroke-width: 6;
+}
+.wy-ring [data-on='true'] {
+  stroke: var(--chart-1);
+  stroke-linecap: round;
+}
+
+/* ---- what XO did ---- */
+.wy-did-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.wy-did-head button {
+  min-width: 44px;
+  min-height: 36px;
+  font: inherit;
+  font-size: 13px;
+  color: var(--text-2);
+  background: none;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  cursor: pointer;
+}
+.wy-did-head button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.wy-big {
+  font-size: 15px;
+  color: var(--text-2);
+}
+.wy-days {
+  display: flex;
+  align-items: flex-end;
+  gap: 3px;
+  height: 64px;
+}
+.wy-days i {
+  flex: 1;
+  background: var(--chart-1);
+  border-radius: 3px 3px 0 0;
+}
+.wy-days i[data-none='true'] {
+  background: color-mix(in srgb, var(--text-3) 32%, transparent);
+  border-radius: 2px;
+}
+.wy-from {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  font-size: 13.5px;
+  color: var(--text-1);
+  list-style: none;
+}
+.wy-from li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 4px 12px;
+}
+.wy-from span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.wy-from i {
+  grid-row: 2;
+  height: 6px;
+  background: var(--chart-1);
+  border-radius: 3px;
+}
+.wy-from b {
+  font-weight: 600;
+}
+
+@media (max-width: 640px) {
+  .wy-card {
+    padding: 14px;
+    border-radius: 16px;
+  }
+  .wy-way {
+    padding: 14px;
+  }
+  .wy-strip li {
+    min-width: 0;
+  }
+  .wy-strip small {
+    max-width: 9ch;
+    font-size: 11.5px;
+  }
+  .wy-field {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .wy-main {
+    width: 100%;
+  }
+  .wy-news {
+    grid-template-columns: 44px minmax(0, 1fr);
+  }
+  .wy-news-do {
+    grid-column: 1 / -1;
+    justify-content: flex-start;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .wy-dots i {
+    transition: none;
+  }
+}

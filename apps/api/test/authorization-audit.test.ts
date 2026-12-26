@@ -36,6 +36,13 @@ const OPEN_TO_ANY_MEMBER: Readonly<Record<string, string>> = {
   'POST /workspaces/{workspaceId}/board/{pinId}': 'the caller’s own picture; somebody else’s needs manage, and sharing one needs author',
   'POST /workspaces/{workspaceId}/board/{pinId}/end':
     'takes off the caller’s own picture; somebody else’s needs manage (ask-and-see.test.ts)',
+  'POST /workspaces/{workspaceId}/ways/rows':
+    'a read: what is wanted travels in a body because it has many parts; the rows are in a file any member may read; nothing is kept',
+  'POST /workspaces/{workspaceId}/watches':
+    'ADR 0134: the caller asks to be told about rows any member may read; it is theirs alone and changes nothing else (ways.test.ts)',
+  'POST /workspaces/{workspaceId}/watches/{watchId}/seen': 'the caller’s own watch; somebody else’s is not found (ways.test.ts)',
+  'POST /workspaces/{workspaceId}/watches/{watchId}/mail': 'the caller’s own watch, by email to themselves; somebody else’s is not found',
+  'POST /workspaces/{workspaceId}/watches/{watchId}/end': 'ends the caller’s own watch; somebody else’s is not found (ways.test.ts)',
   'POST /workspaces/{workspaceId}/chats': 'creates the caller’s own private chat; touches no workspace state',
   'DELETE /workspaces/{workspaceId}/chats/{threadId}': 'deletes the caller’s own private chat',
   'POST /workspaces/{workspaceId}/chats/{threadId}/messages':

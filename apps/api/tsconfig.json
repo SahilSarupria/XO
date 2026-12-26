@@ -19,6 +19,7 @@
     { "path": "../../packages/side-by-side" },
     { "path": "../../packages/look-ups" },
     { "path": "../../packages/pictures" },
+    { "path": "../../packages/ways" },
     { "path": "../../packages/made-from" },
     { "path": "../../packages/own-word" },
     { "path": "../../packages/desk" },

@@ -344,7 +344,7 @@ test('cannot: what the Ask box does not do is said with why; with no model chose
   await withApp(
     [],
     async (e) => {
-      const r = await ask(e, 'What is going on?');
+      const r = await ask(e, 'How is the mood in the office?');
       assert.equal(r.status, 200, r.body);
       assert.equal(r.answer!.kind, 'cannot');
       assert.match(String(r.answer!['reason']), /needs an AI model/);

@@ -34,7 +34,7 @@ export async function workspaceMeans(c: Ctx, callerId: string): Promise<Workspac
     const creds = await workspaceBroker(c.workspace, c.dataConfig.dataRootDir, config)
       .list()
       .catch(() => []);
-    const sender = creds.find((x) => x.state === 'active' && x.capabilities.includes('mail.send'));
+    const sender = creds.find((x) => x.state === 'active' && x.capabilities.includes('message.send'));
     if (sender !== undefined) mailSending = mailProvider(sender.provider, sender.kind);
   }
   const connections = (await new FsSourceConnectionStore(c.workspace, c.dataConfig).list().catch(() => [])).filter(

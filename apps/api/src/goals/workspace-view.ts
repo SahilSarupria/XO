@@ -31,13 +31,32 @@ export async function currentSources(w: WorkspaceRecord, dc: WorkspaceDataConfig
   return listed.ok ? listed.value.filter((r) => r.retired === undefined) : [];
 }
 
+/**
+ * ADR 0133: a list that is brought again under the same name, in the same folder or from the same place of a connected one, is the list as
+ * it is now. The one before stays a document, and its rows are worked on no more: somebody who paid since is not written to. Other
+ * documents are kept side by side, because two called "scan.pdf" are two scans.
+ */
+export function withoutReplaced(all: readonly SourceRecord[]): SourceRecord[] {
+  const seriesOf = (r: SourceRecord) =>
+    r.origin?.kind === 'connection'
+      ? `c:${r.origin.connectionId}:${r.origin.itemKey}`
+      : `f:${folderOf(r)?.toLowerCase() ?? ''}:${r.originalFilename.trim().toLowerCase()}`;
+  const newest = new Map<string, SourceRecord>();
+  for (const r of all) {
+    if (!LISTS.has(r.extension)) continue;
+    const have = newest.get(seriesOf(r));
+    if (have === undefined || r.createdAt >= have.createdAt) newest.set(seriesOf(r), r);
+  }
+  return all.filter((r) => !LISTS.has(r.extension) || newest.get(seriesOf(r)) === r);
+}
+
 /** The planner's view of a workspace: its lists, its files, and a reader of a file's text (each file read at most once). */
 export async function planWorkspace(
   w: WorkspaceRecord,
   dc: WorkspaceDataConfig,
   sources?: readonly SourceRecord[],
 ): Promise<PlanWorkspace> {
-  const current = sources ?? (await currentSources(w, dc));
+  const current = withoutReplaced(sources ?? (await currentSources(w, dc)));
   // lists live in spreadsheets mostly; other documents may hold a table too. K17: every spreadsheet up to the organisation model's
   // bound on lists, the latest 40 other documents, and every file up to its bound on files
   const tabular = current.filter((r) => LISTS.has(r.extension)).slice(-ORGANISATION_LIMITS.lists);

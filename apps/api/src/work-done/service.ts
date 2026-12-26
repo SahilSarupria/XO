@@ -1,0 +1,101 @@
+/**
+ * ADR 0135 — what XO did, counted in finished pieces of work: an email that went and did not come back, a change made in another system, a
+ * row that reached the place it was for, a list made, a reminder sent, something somebody asked to be told. Counted afterwards, from the
+ * records each of these leaves; a run, a question, a model call or anything that failed, was undone or is in doubt is no piece of work.
+ *
+ * It is what a customer sees for their money, and the unit a plan may charge by (`work` in the plans file). XO ships no price.
+ */
+import { asPipeline } from '@xo/understanding';
+import { capabilityLedger } from '../capabilities/operations.js';
+import { MINUTES } from '../goals/estimate.js';
+import { messageEvents } from '../goals/operations.js';
+import { recentRuns } from '../goals/runs.js';
+import { goalOutcome } from '../goals/outcome.js';
+import type { WorkTerms } from '../plans/plans.js';
+import { constructedWorkflowsStore } from '../routes/constructed-workflow-routes.js';
+import { ledgerStore } from '../routes/ledger-routes.js';
+import { allWatches } from '../watches/service.js';
+import type { Where } from '../ways/service.js';
+
+export const PIECES = ['email', 'change', 'row', 'list', 'reminder', 'told'] as const;
+export type Piece = (typeof PIECES)[number];
+export interface WorkDone {
+  readonly month: string;
+  readonly total: number;
+  readonly by: readonly { readonly kind: Piece; readonly count: number }[];
+  readonly days: readonly { readonly day: string; readonly count: number }[];
+  /** What did it, the most first: a workflow, a ledger, or what was watched for. */
+  readonly from: readonly { readonly name: string; readonly count: number; readonly workflowId?: string }[];
+  /** An estimate, at the minutes every design states: 3 for an email, 2 for a change, 1 for a row, 3 for a reminder. */
+  readonly minutes: number;
+}
+const MINUTES_OF: Readonly<Record<Piece, number>> = {
+  email: MINUTES.email,
+  change: MINUTES.change,
+  row: MINUTES.destinationRow,
+  list: 5,
+  reminder: MINUTES.email,
+  told: 1,
+};
+
+export async function workDone(c: Where, month: string): Promise<WorkDone> {
+  const by = new Map<Piece, number>();
+  const days = new Map<string, number>();
+  const from: { name: string; count: number; workflowId?: string }[] = [];
+  const add = (kind: Piece, at: string): number => {
+    if (at.slice(0, 7) !== month) return 0;
+    by.set(kind, (by.get(kind) ?? 0) + 1);
+    days.set(at.slice(0, 10), (days.get(at.slice(0, 10)) ?? 0) + 1);
+    return 1;
+  };
+  const ctx = { ...c, by: 'work-done' };
+  for (const wf of (await constructedWorkflowsStore(c.workspace, c.dataConfig).list()).slice(0, 500)) {
+    let n = 0;
+    const plan = wf.trace.plan === undefined ? undefined : asPipeline(wf.trace.plan);
+    const events = await messageEvents(ctx, wf.workflowId);
+    const back = new Set(events.filter((e) => e.type === 'bounced').map((e) => e.draftId));
+    const counted = new Set<string>();
+    for (const e of events)
+      if (e.type === 'sent' && !back.has(e.draftId) && !counted.has(e.draftId)) {
+        counted.add(e.draftId);
+        n += add(plan?.message !== undefined ? 'email' : 'row', e.at);
+      }
+    const ledger = await capabilityLedger(ctx, wf.workflowId);
+    const undone = new Set(ledger.filter((e) => e.type === 'undone').map((e) => e.effectId));
+    for (const e of ledger)
+      if (e.type === 'done' && !undone.has(e.effectId) && !counted.has(e.effectId)) {
+        counted.add(e.effectId);
+        n += add('change', e.at);
+      }
+    // a list is a piece of work where the list is what the workflow is for
+    if (plan !== undefined && plan.message === undefined && plan.destination === undefined && ledger.length === 0)
+      for (const r of (await recentRuns(ctx, wf.workflowId, 200)).filter((x) => x.at.slice(0, 7) === month)) {
+        const o = await goalOutcome(ctx, wf, r.runId).catch(() => undefined);
+        if (o !== undefined && o.measure.kind === 'report' && o.measure.reached > 0) n += add('list', r.at);
+      }
+    if (n > 0) from.push({ name: wf.name, count: n, workflowId: wf.workflowId });
+  }
+  const ledgers = ledgerStore(c.workspace, c.dataConfig);
+  for (const d of (await ledgers.list()).slice(0, 50)) {
+    let n = 0;
+    for (const e of await ledgers.caseEvents(d.ledgerId)) if (e.type === 'chaser.sent') n += add('reminder', e.at);
+    if (n > 0) from.push({ name: d.name, count: n });
+  }
+  let told = 0;
+  for (const w of await allWatches(c)) for (const t of w.told) if (t.blind !== true) told += add('told', t.at);
+  if (told > 0) from.push({ name: 'What you asked to be told', count: told });
+  return {
+    month,
+    total: [...by.values()].reduce((a, x) => a + x, 0),
+    by: PIECES.flatMap((kind) => (by.has(kind) ? [{ kind, count: by.get(kind)! }] : [])).sort((a, b) => b.count - a.count),
+    days: [...days].sort(([a], [b]) => a.localeCompare(b)).map(([day, count]) => ({ day, count })),
+    from: from.sort((a, b) => b.count - a.count).slice(0, 20),
+    minutes: [...by].reduce((a, [k, v]) => a + MINUTES_OF[k] * v, 0),
+  };
+}
+
+/** What a month's pieces come to under a plan that charges by them: those past the ones included, never more than the cap. */
+export function comesTo(pieces: number, t: WorkTerms): number {
+  const over = Math.max(0, pieces - t.included);
+  return Math.min(t.capAMonth, Math.round(over * t.each * 100) / 100);
+}

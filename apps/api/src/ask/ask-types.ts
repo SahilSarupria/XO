@@ -10,6 +10,9 @@
  *   waiting   what waits for this person, as cards to decide right there (ADR 0132)
  *   menu      everything XO does, in pictures (ADR 0132)
  *   plug      an app's address was given: it can be plugged in (ADR 0130)
+ *   ways      what the person wants, in parts they can change, and the ways to get there (ADR 0133)
+ *   going     everything that is kept going, as pictures (ADR 0135)
+ *   did       what XO finished in a month, counted (ADR 0135)
  *   cannot    why not, and what would make it possible
  *
  * The route never starts a run, approves or changes anything on its own. A prepared start is confirmed through the existing,
@@ -17,6 +20,9 @@
  */
 
 import type { Means, NextView, Picture, View } from '@xo/pictures';
+import type { WaysShown } from '../ways/service.js';
+import type { WorkDone } from '../work-done/service.js';
+import type { TellAsked } from './ways.js';
 import type { WaitingCard } from './waiting.js';
 
 export const ASK_PLACES = ['home', 'inbox', 'work', 'sources', 'knowledge', 'activity', 'settings'] as const;
@@ -122,6 +128,10 @@ export type AskAnswer =
       readonly ours?: readonly { readonly word: string; readonly as: string }[];
       /** Which columns it is about was worked out by the model; the numbers never are. */
       readonly byModel?: true;
+      /** ADR 0134: when the person wants to be told, as they said it: one tap keeps it. */
+      readonly tell?:
+        | Omit<Extract<TellAsked, { kind: 'figure' }>, 'ask'>
+        | (Omit<Extract<TellAsked, { kind: 'regular' }>, 'ask'> & { readonly words: string });
     }
   | {
       readonly kind: 'mean';
@@ -140,6 +150,9 @@ export type AskAnswer =
       readonly did: readonly string[];
     }
   | { readonly kind: 'menu' }
+  | ({ readonly kind: 'ways' } & WaysShown)
+  | { readonly kind: 'going' }
+  | { readonly kind: 'did'; readonly done: WorkDone }
   | { readonly kind: 'plug'; readonly host: string };
 
 export type InterpretedKind = 'show' | 'answer' | 'analyse' | 'start' | 'compose' | 'navigate' | 'clarify' | 'cannot';

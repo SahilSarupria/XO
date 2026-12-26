@@ -714,7 +714,7 @@ export function namedColumn(goal: string, facts: readonly ColumnFact[], ok: (f: 
     .sort((a, b) => b.n - a.n)[0]?.f;
 }
 
-export const NUMBER = String.raw`(?:rs\.?|inr|usd|eur|gbp|[$€£₹])?\s*(\d[\d,]*(?:\.\d+)?)\s*(k|thousand|lakh|lakhs|crore|crores|m|million)?`;
+export const NUMBER = String.raw`(?:rs\.?|inr|usd|eur|gbp|[$€£₹])?\s*(\d[\d,]*(?:\.\d+)?)\s*((?:k|thousand|lakhs?|crores?|m|million)(?![a-z]))?`;
 export const scale = (n: string, unit: string | undefined): number => {
   const x = Number(n.replace(/,/g, ''));
   const u = (unit ?? '').toLowerCase();

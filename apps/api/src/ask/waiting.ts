@@ -1,7 +1,8 @@
 /** ADR 0132 — what waits for this person, as cards: what it is, how much of it, and where it is decided. The same reading as the brief. */
 import type { BriefInput, BriefTask } from '../notifications/daily-brief.js';
 
-export type WaitingKind = 'approval' | 'account' | 'rows' | 'question' | 'promise' | 'due' | 'document' | 'side' | 'memory' | 'renewal';
+export type WaitingKind =
+  'news' | 'approval' | 'account' | 'rows' | 'question' | 'promise' | 'due' | 'document' | 'side' | 'memory' | 'renewal';
 export interface WaitingCard {
   readonly kind: WaitingKind;
   readonly title: string;
@@ -13,6 +14,7 @@ export interface WaitingCard {
   readonly workflowId?: string;
   readonly runId?: string;
   readonly approvalId?: string;
+  readonly watchId?: string;
 }
 export const WAITING_SHOWN = 12;
 const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
@@ -46,6 +48,13 @@ export function waitingCards(b: BriefInput): WaitingCard[] {
       late: true,
     });
   out.push(...b.tasks.map(approval).sort((x, y) => Number(y.late ?? false) - Number(x.late ?? false)));
+  // ADR 0134: one card for each thing somebody asked to be told, with the latest of it
+  const watched = new Set<string>();
+  for (const x of b.news ?? []) {
+    if (watched.has(x.watchId)) continue;
+    watched.add(x.watchId);
+    out.push({ kind: 'news', title: x.name, line: x.line, watchId: x.watchId, ...(x.blind ? { late: true as const } : {}) });
+  }
   const late = b.due?.late ?? [];
   if (late.length > 0)
     out.push({

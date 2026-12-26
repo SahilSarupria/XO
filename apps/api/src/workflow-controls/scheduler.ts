@@ -527,6 +527,12 @@ export async function tickWithLease(
     .catch((cause: unknown) => {
       deps.log?.(`scheduler: goals not measured: ${cause instanceof Error ? cause.message : String(cause)}`);
     });
+  // ADR 0134: what people asked to be told about, looked at where the files or the day changed (every five minutes)
+  await import('../watches/daily.js')
+    .then(({ watchesDue }) => watchesDue(deps, now))
+    .catch((cause: unknown) => {
+      deps.log?.(`scheduler: watches not looked at: ${cause instanceof Error ? cause.message : String(cause)}`);
+    });
   // ADR 0104, 0105: fair tests whose cases are measured are ended, and reminders XO has earned the permission for are sent
   await import('../fair-tests/daily.js')
     .then(({ followUpDue }) => followUpDue(deps, now))
