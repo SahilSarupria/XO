@@ -3944,3 +3944,125 @@ html[data-bottom-bar='on'] .cmdbar-kbd {
   font-weight: 700;
   margin: 0;
 }
+
+/* X1 — writing an XO */
+.xo-editor {
+  display: grid;
+  gap: var(--s-4);
+}
+.xo-editor-head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: var(--s-3);
+  align-items: flex-end;
+}
+.xo-editor-head h2 {
+  margin: var(--s-2) 0 0;
+}
+.xo-editor-actions {
+  display: flex;
+  gap: var(--s-3);
+  align-items: center;
+}
+.xe-fieldset {
+  border: 0;
+  margin: 0;
+  padding: 0;
+  min-width: 0;
+}
+.xe-grid {
+  display: grid;
+  gap: var(--s-3);
+  grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
+  align-items: start;
+}
+.xe-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: var(--s-3);
+}
+.xe-card,
+.xe-step {
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md, 8px);
+  padding: var(--s-3) var(--s-4);
+  background: var(--surface-1);
+  display: grid;
+  gap: var(--s-3);
+}
+.xe-check {
+  border-left: 3px solid var(--accent);
+}
+.xe-leaf {
+  border-left: 3px solid var(--success, var(--accent));
+}
+.xe-branches {
+  display: grid;
+  gap: var(--s-3);
+  grid-template-columns: repeat(auto-fit, minmax(20rem, 1fr));
+}
+.xe-branch {
+  display: grid;
+  gap: var(--s-2);
+  padding-left: var(--s-3);
+  border-left: 1px dashed var(--border-strong);
+}
+.xe-branch-label {
+  font-size: var(--text-sm);
+  font-weight: 600;
+  color: var(--text-muted);
+}
+.xe-condition .xe-clause {
+  display: grid;
+  gap: var(--s-2);
+  grid-template-columns: auto repeat(3, minmax(8rem, 1fr)) auto;
+  align-items: end;
+}
+.xe-and {
+  align-self: center;
+  font-size: var(--text-sm);
+  color: var(--text-muted);
+}
+.xe-needs {
+  margin: 0;
+  padding-left: var(--s-4);
+}
+.xe-examples input,
+.xe-examples select {
+  min-width: 6rem;
+}
+.xe-steps {
+  margin: 0;
+  padding-left: var(--s-4);
+}
+.xe-signers {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: var(--s-2);
+}
+.lib-drafts {
+  display: grid;
+  gap: var(--s-3);
+  margin: var(--s-5) 0;
+}
+.lib-draft-list {
+  display: grid;
+  gap: var(--s-3);
+}
+.lib-draft {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: var(--s-3);
+  align-items: center;
+}
+@media (max-width: 40rem) {
+  .xe-condition .xe-clause {
+    grid-template-columns: 1fr;
+  }
+}

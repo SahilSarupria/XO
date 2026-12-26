@@ -56,7 +56,7 @@ This is the single list of what is **not** true or **not** verified. What **is**
 
 - [C4] **A manual step is understood, not bound.** A procedure step with no declared operation (TaskTest.pdf's 8 steps) is reported as "Understood, manual step" and stays unresolved. It is not bound to the human-in-the-loop executor. Prose tasks in Aastha.pdf do resolve to human-in-the-loop, because they carry action knowledge references that steps do not. The two paths should agree on how a person-performed step runs; that decision is W2 (workflow execution).
 - [K7] **Table columns are matched by estimated glyph widths.** UW-3c matches a column on its left edge, its right edge or its centre. Right edges come from standard font metrics, so a table set in an unusual font, or with columns closer than about 4 pt, can still be rejected whole; its lines then stay as prose.
-- [K5] **Routing is a heuristic, and the language is English.** A section is routed when one kind holds at least 60% of the evidence. The threshold and the cue lists (instruction verbs, prohibition and modal phrases, heading cues) are English and uncalibrated. The document kind is reported as a proposal.
+- [K5] **Routing a section is a heuristic, and its cues are English.** A section is routed when one kind holds at least 60% of the evidence. The threshold and the cue lists (instruction verbs, prohibition and modal phrases, heading cues) are English and uncalibrated, so the rules in a Hindi policy document are not yet read as rules (its fields and tables are). The document kind is reported as a proposal.
 - [K6] **Confidence is not calibrated.** Quality penalties (cross-column, label-glued, leaked marker, fragment, unbounded) lower a prior; they are not fitted to measured error rates.
 - [K19] **The model fallback for unrouted sections is a library function only.** `assistStructure` is off by default, enforces UW-14 residency and validates every proposal, but no product surface calls it yet.
 - [K7] **Rule-outcome capabilities keep title-cased outcome text** ("The Claim Must Be Routed To An Authorized Manager"). They are decision-tree outcome identifiers pinned by golden expectations; renaming them is a separate golden change.
@@ -496,6 +496,13 @@ Each item names the workstream that owns the fix. None is fixed by UW-0 except w
   (it is shown as stopped). Not yet run against a live provider (E1).
 - [S1] **Audit.** The audit in ADR 0094 is by the author of the code, with tests as evidence; it is not an independent security review.
 
+## Writing an XO in Studio (X1)
+
+- [X1] **Not yet tried by an expert.** The done-when is a usability session: an expert with no command line creates, previews, signs and publishes an XO with one tree, two safety rules and five examples. The same path runs as a test against the real API (`apps/studio/test/ui/xo-editor.real-api.test.tsx`); a session with a real expert has not been held.
+- [X1] **One decision per XO.** A draft holds one tree; an XO with several decisions, or a judgment capability that a model answers, is still made with `xo create` or as a starter's folder.
+- [X1] **A key lives in one browser.** A signer's key is made and kept by their browser and cannot be exported; signing from a second device registers a second key, in force only after the rotation delay. A browser that keeps nothing (a private window) makes a key for that visit only.
+- [X1] **Conditions beyond "and" are text.** The builder makes comparisons joined by "and"; an "or", a calculation or a check on two facts at once is written in the expression language.
+
 ## Is it a job for an XO, and XO proposals (ADR 0095)
 
 - [G1] **Classification reads the design.** A goal whose judgment the deterministic planner treats as a plain filter is called a
@@ -515,6 +522,15 @@ Each item names the workstream that owns the fix. None is fixed by UW-0 except w
   Hinglish are routed by words for places, the latest or failed run and new work (a synthetic set of 50, all exact,
   `apps/api/test/hinglish-routing.test.ts`), the rest by the model; accuracy on real recordings is not yet measured. There is no
   voice in the phone app beyond the browser, and no other Indian language yet.
+
+## Indian languages (K5)
+
+- [K5] **Measured on sets written with the reader in view.** Field accuracy in Hindi and mixed documents, and Hinglish chat routing, are measured on synthetic sets; the register's gate needs a blind set of 20 Hindi and 20 mixed documents and a labelled chat log (`--set multilingual-reading=<dir>`, `npm run chat-routing -w apps/api -- --set <file>`).
+- [K5] **Labels outside Devanagari need a pack's aliases.** Labels in Hindi and Marathi are compared word by word; labels in Bengali, Gujarati, Punjabi, Tamil, Telugu, Kannada and Malayalam are matched only by the aliases a pack gives (their digits, months and the rupee are read).
+- [K5] **Loanwords are compared by their consonants.** "पॉलिसी" and "policy" share "PLS"; two English names with the same consonants in one schema cancel each other out, so neither is read from that label.
+- [K5] **Amounts in words are not read** ("पच्चीस हज़ार रुपये", "Rupees twenty five thousand"), in any language; only the figures are.
+- [K5] **Scanned Hindi documents need OCR with Hindi language data**; without it, a scan stays unread as it does today.
+- [K5] **Chat words are a first layer.** Hinglish and Hindi requests the word rules do not recognise go to the model, which reads them as it reads English; how well the model chooses among answer, start and clarify is a live measure that needs a model key.
 
 ## Mail and calendars as sources (K2)
 

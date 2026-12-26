@@ -19,6 +19,7 @@ import { errorToResponse } from '../http/error-mapping.js';
 import {
   callerIdentityId,
   requireOwnedWorkspace,
+  hasPermission,
   requirePermission,
   workspaceArchivesStore,
   workspacePackagesStore,
@@ -304,7 +305,9 @@ export function registerLibraryRoutes(router: Router, workspaceStore: WorkspaceS
     '/workspaces/:workspaceId/signing-keys',
     guarded(async (req) => {
       const workspace = await requireOwnedWorkspace(req, workspaceStore);
-      await requirePermission(req, workspace, 'author', dataConfig, { action: 'register a signing key' });
+      // an author signs what they write, a reviewer what they review (X1): either registers their own key
+      if (!(await hasPermission(req, workspace, 'author')))
+        await requirePermission(req, workspace, 'review', dataConfig, { action: 'register a signing key' });
       const b = await req.json<{ publicKeyPem?: unknown; signerDid?: unknown; comment?: unknown }>();
       if (!b.ok) throw b.error;
       const v = b.value ?? {};

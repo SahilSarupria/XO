@@ -3,6 +3,7 @@
  * text that holds no value, or more than one, is not a value. Nothing is rounded, converted or guessed.
  */
 import type { FieldDef } from './schema.js';
+import { INDIC_CURRENCY, INDIC_MONTH_WORDS, asciiDigits, indicMonth } from './languages.js';
 
 export type Value = string | number;
 
@@ -33,8 +34,13 @@ const CURRENCY = /(?:₹|rs\.?|inr|usd|us\$|\$|eur|€|gbp|£|aed|sgd)/gi;
  */
 export function numbersIn(s: string): number[] {
   const out: number[] = [];
-  const text = normalizeText(s).replace(CURRENCY, ' ');
-  const re = /(\(\s*)?(-\s*)?(?<![A-Za-z0-9.,])(\d{1,3}(?:,\d{2,3})+(?:\.\d+)?|\d+(?:\.\d+)?)(?![A-Za-z0-9]|[.,]\d)(\s*\))?/g;
+  // K5: digits of any Indian script, and the rupee in Indian-language words; "₹ 5,000/-" is 5,000
+  const text = asciiDigits(normalizeText(s))
+    .replace(INDIC_CURRENCY, ' ')
+    .replace(CURRENCY, ' ')
+    .replace(/(\d)\s*\/-/g, '$1 ');
+  // a number glued to letters of any script ("INV2026", "क्र2026") is not one
+  const re = /(\(\s*)?(-\s*)?(?<![\p{L}\p{M}0-9.,])(\d{1,3}(?:,\d{2,3})+(?:\.\d+)?|\d+(?:\.\d+)?)(?![\p{L}\p{M}0-9]|[.,]\d)(\s*\))?/gu;
   for (const m of text.matchAll(re)) {
     const digits = m[3]!;
     if (digits.includes(',') && !validGrouping(digits)) continue;
@@ -88,8 +94,22 @@ const iso = (y: number, m: number, d: number): string | undefined => {
 };
 
 /** Every date written in `s`, as ISO dates. Numeric dates are read in `order` (day first unless the schema says otherwise). */
+/** The month a word names, in English or (K5) any Indian language; undefined otherwise. */
+const monthOf = (w: string): number | undefined => MONTHS[w.toLowerCase()] ?? indicMonth(w);
+const MONTH_WORD = `(?:[A-Za-z]{3,9}|${INDIC_MONTH_WORDS.map((x) => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|')})`;
+const DAY_MONTH_YEAR = new RegExp(
+  `(?<![\\p{L}\\p{M}\\d])(\\d{1,2})(?:st|nd|rd|th)?[\\s-]*(${MONTH_WORD})\\.?[\\s,-]*(\\d{4}|\\d{2})(?!\\d)`,
+  'giu',
+);
+const MONTH_DAY_YEAR = new RegExp(`(?<![\\p{L}\\p{M}])(${MONTH_WORD})\\.?\\s+(\\d{1,2})(?:st|nd|rd|th)?,?\\s+(\\d{4})(?!\\d)`, 'giu');
+const DAY_MONTH = new RegExp(
+  `(?<![\\p{L}\\p{M}\\d])(\\d{1,2})(?:st|nd|rd|th)?\\s+(?:of\\s+)?(${MONTH_WORD})(?![\\p{L}\\p{M}])(?!\\s*,?\\s*\\d{2,4})`,
+  'giu',
+);
+const MONTH_DAY = new RegExp(`(?<![\\p{L}\\p{M}])(${MONTH_WORD})\\.?\\s+(\\d{1,2})(?:st|nd|rd|th)?\\b(?!\\s*,?\\s*\\d{2,4})`, 'giu');
+
 export function datesIn(s: string, order: 'DMY' | 'MDY' | 'YMD' = 'DMY'): string[] {
-  const t = normalizeText(s);
+  const t = asciiDigits(normalizeText(s));
   const out: string[] = [];
   const push = (x: string | undefined) => {
     if (x !== undefined) out.push(x);
@@ -99,12 +119,12 @@ export function datesIn(s: string, order: 'DMY' | 'MDY' | 'YMD' = 'DMY'): string
     const [a, b, y] = [+m[1]!, +m[2]!, +m[3]!];
     push(order === 'MDY' ? iso(y, a, b) : order === 'DMY' ? iso(y, b, a) : undefined);
   }
-  for (const m of t.matchAll(/(?<![A-Za-z\d])(\d{1,2})(?:st|nd|rd|th)?[\s-]*([A-Za-z]{3,9})\.?[\s,-]*(\d{4}|\d{2})(?!\d)/g)) {
-    const mo = MONTHS[m[2]!.toLowerCase()];
+  for (const m of t.matchAll(DAY_MONTH_YEAR)) {
+    const mo = monthOf(m[2]!);
     if (mo !== undefined) push(iso(+m[3]!, mo, +m[1]!));
   }
-  for (const m of t.matchAll(/(?<![A-Za-z])([A-Za-z]{3,9})\.?\s+(\d{1,2})(?:st|nd|rd|th)?,?\s+(\d{4})(?!\d)/g)) {
-    const mo = MONTHS[m[1]!.toLowerCase()];
+  for (const m of t.matchAll(MONTH_DAY_YEAR)) {
+    const mo = monthOf(m[1]!);
     if (mo !== undefined) push(iso(+m[3]!, mo, +m[2]!));
   }
   return [...new Set(out)];
@@ -117,7 +137,7 @@ export function datesIn(s: string, order: 'DMY' | 'MDY' | 'YMD' = 'DMY'): string
 export function datesFrom(s: string, from: string, order: 'DMY' | 'MDY' | 'YMD' = 'DMY'): string[] {
   const full = datesIn(s, order);
   if (full.length > 0) return full;
-  const t = normalizeText(s);
+  const t = asciiDigits(normalizeText(s));
   const out: string[] = [];
   const year = Number(from.slice(0, 4));
   const push = (m: number, d: number) => {
@@ -126,12 +146,12 @@ export function datesFrom(s: string, from: string, order: 'DMY' | 'MDY' | 'YMD' 
       if (x !== undefined && x >= from) return void out.push(x);
     }
   };
-  for (const m of t.matchAll(/(?<![A-Za-z\d])(\d{1,2})(?:st|nd|rd|th)?\s+(?:of\s+)?([A-Za-z]{3,9})\b(?!\s*,?\s*\d{2,4})/g)) {
-    const mo = MONTHS[m[2]!.toLowerCase()];
+  for (const m of t.matchAll(DAY_MONTH)) {
+    const mo = monthOf(m[2]!);
     if (mo !== undefined) push(mo, +m[1]!);
   }
-  for (const m of t.matchAll(/(?<![A-Za-z])([A-Za-z]{3,9})\.?\s+(\d{1,2})(?:st|nd|rd|th)?\b(?!\s*,?\s*\d{2,4})/g)) {
-    const mo = MONTHS[m[1]!.toLowerCase()];
+  for (const m of t.matchAll(MONTH_DAY)) {
+    const mo = monthOf(m[1]!);
     if (mo !== undefined) push(mo, +m[2]!);
   }
   return [...new Set(out)];
@@ -172,8 +192,11 @@ export function parseValue(f: FieldDef, text: string, ctx: ParseContext = {}): {
 /** The option `text` names (by the option itself or one of its aliases, as whole words); undefined when none or several. */
 export function enumOptionIn(f: FieldDef, text: string): string | undefined {
   const t = ` ${normalizeText(text).toLowerCase()} `;
+  // whole words of any script: an option written in Hindi is matched as a word, not inside a longer one
   const hits = (f.options ?? []).filter((o) =>
-    [o, ...(f.optionAliases?.[o] ?? [])].some((w) => new RegExp(`[^a-z0-9]${escape(normalizeText(w).toLowerCase())}[^a-z0-9]`).test(t)),
+    [o, ...(f.optionAliases?.[o] ?? [])].some((w) =>
+      new RegExp(`[^\\p{L}\\p{M}\\p{N}]${escape(normalizeText(w).toLowerCase())}[^\\p{L}\\p{M}\\p{N}]`, 'u').test(t),
+    ),
   );
   return hits.length === 1 ? hits[0] : undefined;
 }

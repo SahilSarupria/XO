@@ -2,7 +2,7 @@
  * Words in headers and labels, as the engine compares them. Generic only: common English abbreviations of business words
  * (no → number, amt → amount). A domain's own words (one word that means another in that trade) come from pack data as a vocabulary.
  */
-import { headerKey } from '@xo/document-fields';
+import { englishLabelWord, headerKey, isJoiningWord } from '@xo/document-fields';
 
 export { headerKey };
 
@@ -52,8 +52,9 @@ export function canonicalWords(v: Vocabulary | undefined): ReadonlyMap<string, s
 export function wordsOf(header: string, canon: ReadonlyMap<string, string> = new Map()): string[] {
   const out: string[] = [];
   for (const raw of headerKey(header.replace(/([a-z])([A-Z])/g, '$1 $2')).split(' ')) {
-    if (raw === '' || STOP.has(raw)) continue;
-    const spelt = ABBREVIATIONS[raw] ?? raw;
+    if (raw === '' || STOP.has(raw) || isJoiningWord(raw)) continue;
+    // K5: a common word of business forms in Hindi or Marathi is its English word ("नाम" is name, "राशि" amount)
+    const spelt = ABBREVIATIONS[raw] ?? englishLabelWord(raw) ?? raw;
     // a word one letter off a known word of at least six letters is that word misspelt ("comission", "brokerge")
     let word = canon.get(spelt);
     if (word === undefined && spelt.length >= 6) {

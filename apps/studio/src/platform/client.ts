@@ -247,6 +247,19 @@ import {
 } from './wire-sources';
 import { parseWorkSignalAnswer, parseWorkSignals, type WorkSignal, type WorkSignalStatus, type WorkSignals } from './wire-work-signals';
 import {
+  parseXoDraftDetail,
+  parseXoDraftList,
+  parseXoDraftSigning,
+  parseXoDraftPreview,
+  parseSigningKeys,
+  type DraftContent as XoDraftContent,
+  type DraftDetail as XoDraftDetail,
+  type DraftSigning as XoDraftSigning,
+  type DraftSummary as XoDraftSummary,
+  type PreviewRow as XoPreviewRow,
+  type SigningKeyView,
+} from './wire-drafts';
+import {
   parseWorkflowChanges,
   parseWorkflowDetail,
   parseWorkflowPage,
@@ -743,12 +756,21 @@ export class XoClient {
     if (init?.headers !== undefined) Object.assign(headers, init.headers);
 
     let response: Response;
-    try {
-      response = await this.doFetch(`${this.baseUrl}${path}`, {
+    const send = () =>
+      this.doFetch(`${this.baseUrl}${path}`, {
         method,
         headers,
         ...(init?.body !== undefined ? { body: init.body } : {}),
       });
+    try {
+      try {
+        response = await send();
+      } catch (first) {
+        // A read sent on a kept-alive connection the server had just closed fails before any answer. Browsers retry such a
+        // request themselves; other fetches (the desktop app's, Node's) do not, so a read is sent once more. Never a write.
+        if (method !== 'GET' || (first instanceof Error && first.name === 'AbortError')) throw first;
+        response = await send();
+      }
     } catch (error) {
       // The request never produced an HTTP response. Keep the cause: in the desktop app this is where a Tauri HTTP plugin
       // failure (a refused scope, a JS/Rust plugin mismatch) lands, and without it every such failure looks like "XO is down".
@@ -1382,6 +1404,71 @@ export class XoClient {
   }
   listInstalls(ws: string): Promise<Result<Install[]>> {
     return this.call('GET', `/workspaces/${enc(ws)}/library/installs`, parseInstalls);
+  }
+  /** X1: XOs being written in Studio. */
+  listXoDrafts(ws: string): Promise<Result<XoDraftSummary[]>> {
+    return this.call('GET', `/workspaces/${enc(ws)}/xo-drafts`, parseXoDraftList);
+  }
+  /** X1: start writing an XO, blank or from a starter. */
+  createXoDraft(
+    ws: string,
+    body: { readonly title: string } | { readonly from: { readonly starter: string } },
+  ): Promise<Result<XoDraftDetail>> {
+    return this.call('POST', `/workspaces/${enc(ws)}/xo-drafts`, parseXoDraftDetail, this.json(body));
+  }
+  getXoDraft(ws: string, id: string): Promise<Result<XoDraftDetail>> {
+    return this.call('GET', `/workspaces/${enc(ws)}/xo-drafts/${enc(id)}`, parseXoDraftDetail);
+  }
+  /** X1: save; a stale `expectedRevision` is refused (412) and the newer draft kept. */
+  saveXoDraft(ws: string, id: string, expectedRevision: number, content: XoDraftContent): Promise<Result<XoDraftDetail>> {
+    return this.call('PUT', `/workspaces/${enc(ws)}/xo-drafts/${enc(id)}`, parseXoDraftDetail, this.json({ expectedRevision, ...content }));
+  }
+  deleteXoDraft(ws: string, id: string): Promise<Result<{ readonly deleted: string }>> {
+    return this.call('DELETE', `/workspaces/${enc(ws)}/xo-drafts/${enc(id)}`, (v) => ({
+      deleted: String((v as { deleted?: unknown }).deleted ?? id),
+    }));
+  }
+  /** X1: run the draft (as on screen, unsaved) on rows pasted as CSV. Nothing is stored. */
+  previewXoDraft(ws: string, id: string, csv: string, content?: XoDraftContent): Promise<Result<XoPreviewRow[]>> {
+    return this.call(
+      'POST',
+      `/workspaces/${enc(ws)}/xo-drafts/${enc(id)}/preview`,
+      parseXoDraftPreview,
+      this.json({ csv, ...(content !== undefined ? { content } : {}) }),
+    );
+  }
+  xoDraftSigning(ws: string, id: string): Promise<Result<XoDraftSigning>> {
+    return this.call('GET', `/workspaces/${enc(ws)}/xo-drafts/${enc(id)}/signing`, parseXoDraftSigning);
+  }
+  signXoDraft(
+    ws: string,
+    id: string,
+    body: { readonly role: 'creator' | 'reviewer'; readonly packageId: string; readonly signature: string },
+  ): Promise<Result<XoDraftDetail>> {
+    return this.call('POST', `/workspaces/${enc(ws)}/xo-drafts/${enc(id)}/signatures`, parseXoDraftDetail, this.json(body));
+  }
+  publishXoDraft(
+    ws: string,
+    id: string,
+  ): Promise<Result<XoDraftDetail & { readonly packageId: string; readonly alreadyInRegistry: boolean }>> {
+    return this.call('POST', `/workspaces/${enc(ws)}/xo-drafts/${enc(id)}/publish`, (v) => {
+      const d = parseXoDraftDetail(v);
+      const o = v as { package?: { id?: unknown }; alreadyInRegistry?: unknown };
+      return { ...d, packageId: String(o.package?.id ?? d.check.packageId ?? ''), alreadyInRegistry: o.alreadyInRegistry === true };
+    });
+  }
+  /** X12: the signing keys registered in this workspace. */
+  signingKeys(ws: string): Promise<Result<SigningKeyView[]>> {
+    return this.call('GET', `/workspaces/${enc(ws)}/signing-keys`, parseSigningKeys);
+  }
+  /** X12: register the caller's own public key (an author's or a reviewer's). */
+  registerSigningKey(ws: string, publicKeyPem: string, comment?: string): Promise<Result<{ readonly keyId: string }>> {
+    return this.call(
+      'POST',
+      `/workspaces/${enc(ws)}/signing-keys`,
+      (v) => ({ keyId: String((v as { key?: { keyId?: unknown } }).key?.keyId ?? '') }),
+      this.json({ publicKeyPem, ...(comment !== undefined ? { comment } : {}) }),
+    );
   }
   installPackage(ws: string, packageId: string): Promise<Result<Install>> {
     return this.call('POST', `/workspaces/${enc(ws)}/library/installs`, parseInstalled, this.json({ packageId }));

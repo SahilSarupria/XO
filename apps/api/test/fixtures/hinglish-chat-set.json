@@ -1,0 +1,354 @@
+{
+  "format": "xo-chat-routing-set/1",
+  "id": "hinglish-chat-synthetic",
+  "version": "1",
+  "provenance": "synthetic",
+  "labelledBy": "construction",
+  "description": "K5: everyday requests to the Ask box in Hinglish (Hindi typed in English letters, mixed with English) and in Hindi, as people type them: English verbs with Hindi helpers ('open karo', 'check karo'), polite forms ('kholiye', 'dikhaiye'), spelling variants ('dikhaao'), 'plz', and questions. Written apart from the A6 set; 15 of its 86 requests were missed before the word rules were extended against it, so it is not a blind measure. A real chat log, labelled blind, is the acceptance set (npm run chat-routing -w apps/api -- --set <file>).",
+  "items": [
+    {
+      "text": "inbox open karo",
+      "route": "navigate:inbox"
+    },
+    {
+      "text": "settings open kar do",
+      "route": "navigate:settings"
+    },
+    {
+      "text": "plz settings kholiye",
+      "route": "navigate:settings"
+    },
+    {
+      "text": "knowledge wala page dikhaiye",
+      "route": "navigate:knowledge"
+    },
+    {
+      "text": "sources dikhaao",
+      "route": "navigate:sources"
+    },
+    {
+      "text": "mujhe inbox dikhao",
+      "route": "navigate:inbox"
+    },
+    {
+      "text": "activity page pe jao",
+      "route": "navigate:activity"
+    },
+    {
+      "text": "home pe le chalo",
+      "route": "navigate:home"
+    },
+    {
+      "text": "workflows dikhao",
+      "route": "navigate:work"
+    },
+    {
+      "text": "apna kaam dikhao",
+      "route": "navigate:work"
+    },
+    {
+      "text": "files kholo",
+      "route": "navigate:sources"
+    },
+    {
+      "text": "settings mein jao",
+      "route": "navigate:settings"
+    },
+    {
+      "text": "इनबॉक्स ओपन करो",
+      "route": "navigate:inbox"
+    },
+    {
+      "text": "सेटिंग खोलिए",
+      "route": "navigate:settings"
+    },
+    {
+      "text": "जानकारी दिखाइए",
+      "route": "navigate:knowledge"
+    },
+    {
+      "text": "मुझे होम पेज दिखाओ",
+      "route": "navigate:home"
+    },
+    {
+      "text": "inbox kholna hai",
+      "route": "navigate:inbox"
+    },
+    {
+      "text": "settings dikha do please",
+      "route": "navigate:settings"
+    },
+    {
+      "text": "Inbox kholo.",
+      "route": "navigate:inbox"
+    },
+    {
+      "text": "zara activity dikhana",
+      "route": "navigate:activity"
+    },
+    {
+      "text": "last run check karo",
+      "route": "run:latest"
+    },
+    {
+      "text": "latest run dikhao",
+      "route": "run:latest"
+    },
+    {
+      "text": "pichhla run dikhaiye",
+      "route": "run:latest"
+    },
+    {
+      "text": "last run open karo",
+      "route": "run:latest"
+    },
+    {
+      "text": "jo run fail hua usko kholo",
+      "route": "run:failed"
+    },
+    {
+      "text": "failed run dikhao",
+      "route": "run:failed"
+    },
+    {
+      "text": "fail wala run dikhao",
+      "route": "run:failed"
+    },
+    {
+      "text": "aakhri run dikhao",
+      "route": "run:latest"
+    },
+    {
+      "text": "पिछला रन खोलिए",
+      "route": "run:latest"
+    },
+    {
+      "text": "फेल हुआ रन दिखाओ",
+      "route": "run:failed"
+    },
+    {
+      "text": "naya run dikhao",
+      "route": "run:latest"
+    },
+    {
+      "text": "last failed run kholo",
+      "route": "run:failed"
+    },
+    {
+      "text": "renewal reminder ka workflow bana do",
+      "route": "compose"
+    },
+    {
+      "text": "ek workflow banao jo har mahine report bheje",
+      "route": "compose"
+    },
+    {
+      "text": "payment follow up ke liye automation bana do",
+      "route": "compose"
+    },
+    {
+      "text": "commission reconcile karne ka process set up karo",
+      "route": "compose"
+    },
+    {
+      "text": "har customer ko invoice email karo",
+      "route": "compose"
+    },
+    {
+      "text": "sabhi clients ko renewal reminder bhejo",
+      "route": "compose"
+    },
+    {
+      "text": "har employee ko payslip bhej do",
+      "route": "compose"
+    },
+    {
+      "text": "statement check karne ka kaam automate kar do",
+      "route": "compose"
+    },
+    {
+      "text": "मासिक रिपोर्ट का वर्कफ़्लो बनाइए",
+      "route": "compose"
+    },
+    {
+      "text": "हर ग्राहक को रिमाइंडर भेजो",
+      "route": "compose"
+    },
+    {
+      "text": "सभी सदस्यों को याद दिलाओ",
+      "route": "compose"
+    },
+    {
+      "text": "new workflow banao renewal ke liye",
+      "route": "compose"
+    },
+    {
+      "text": "invoice bhejne ka process automate karna hai",
+      "route": "compose"
+    },
+    {
+      "text": "har vendor ko payment confirmation mail kar do",
+      "route": "compose"
+    },
+    {
+      "text": "GST filing ka workflow set up kar do",
+      "route": "compose"
+    },
+    {
+      "text": "har branch ko daily sales report bhejo",
+      "route": "compose"
+    },
+    {
+      "text": "aaj mujhe kya karna hai",
+      "route": "attention"
+    },
+    {
+      "text": "aaj kya pending hai",
+      "route": "attention"
+    },
+    {
+      "text": "kya kuch baaki hai mere liye",
+      "route": "attention"
+    },
+    {
+      "text": "abhi kya approve karna hai",
+      "route": "attention"
+    },
+    {
+      "text": "आज क्या करना है",
+      "route": "attention"
+    },
+    {
+      "text": "मेरे लिए क्या पेंडिंग है",
+      "route": "attention"
+    },
+    {
+      "text": "aaj kya dekhna hai mujhe",
+      "route": "attention"
+    },
+    {
+      "text": "kuch pending hai?",
+      "route": "attention"
+    },
+    {
+      "text": "is mahine kitne renewals hain?",
+      "route": "model"
+    },
+    {
+      "text": "Asha ka phone number kya hai",
+      "route": "model"
+    },
+    {
+      "text": "kal ka run kyu fail hua",
+      "route": "model"
+    },
+    {
+      "text": "renewal workflow kaise kaam karta hai",
+      "route": "model"
+    },
+    {
+      "text": "inbox mein kya hai",
+      "route": "model"
+    },
+    {
+      "text": "settings kaise badlein",
+      "route": "model"
+    },
+    {
+      "text": "kitna payment baaki hai Sharma ji ka",
+      "route": "model"
+    },
+    {
+      "text": "last month total commission kitna tha",
+      "route": "model"
+    },
+    {
+      "text": "kaun sa client late hai",
+      "route": "model"
+    },
+    {
+      "text": "report mein galti kyu hai",
+      "route": "model"
+    },
+    {
+      "text": "mera last run kab chala tha",
+      "route": "model"
+    },
+    {
+      "text": "workflow banana mushkil hai kya",
+      "route": "model"
+    },
+    {
+      "text": "har client ka balance kitna hai",
+      "route": "model"
+    },
+    {
+      "text": "sabka renewal date batao",
+      "route": "model"
+    },
+    {
+      "text": "इस हफ़्ते कितने क्लेम आए",
+      "route": "model"
+    },
+    {
+      "text": "पिछले महीने का कुल कमीशन कितना था",
+      "route": "model"
+    },
+    {
+      "text": "यह वर्कफ़्लो क्या करता है",
+      "route": "model"
+    },
+    {
+      "text": "renewal reminder workflow chalao",
+      "route": "model"
+    },
+    {
+      "text": "statement wala workflow abhi chala do",
+      "route": "model"
+    },
+    {
+      "text": "kya main settings change kar sakta hoon",
+      "route": "model"
+    },
+    {
+      "text": "knowledge mein kya likha hai renewal ke baare mein",
+      "route": "model"
+    },
+    {
+      "text": "sources kitne hain",
+      "route": "model"
+    },
+    {
+      "text": "run fail kyun hote hain",
+      "route": "model"
+    },
+    {
+      "text": "har mahine kitne payment aate hain",
+      "route": "model"
+    },
+    {
+      "text": "approval kisko chahiye",
+      "route": "model"
+    },
+    {
+      "text": "thank you",
+      "route": "model"
+    },
+    {
+      "text": "namaste",
+      "route": "model"
+    },
+    {
+      "text": "ye kya hai",
+      "route": "model"
+    },
+    {
+      "text": "मदद चाहिए",
+      "route": "model"
+    },
+    {
+      "text": "kya XO email bhej sakta hai?",
+      "route": "model"
+    }
+  ]
+}

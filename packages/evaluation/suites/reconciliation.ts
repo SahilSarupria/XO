@@ -62,7 +62,8 @@ function sourceInput(file: string, bytes: Uint8Array): unknown {
   if (ext === '.html' || ext === '.htm') return { kind: 'html', html: new TextDecoder().decode(bytes), sourcePath: file };
   return { kind: 'document', text: new TextDecoder().decode(bytes), sourcePath: file };
 }
-function inputOf(file: string, bytes: Uint8Array): DocumentInput | undefined {
+/** A file as the API reads it into a document for reading fields (the compiler's readers, then its text and tables). */
+export function inputOf(file: string, bytes: Uint8Array): DocumentInput | undefined {
   const r = registry.ingest(sourceInput(file, bytes) as Parameters<typeof registry.ingest>[0]);
   if (!r.ok) return undefined;
   const src: CanonicalSource = r.value;

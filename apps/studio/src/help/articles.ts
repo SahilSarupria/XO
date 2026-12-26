@@ -234,7 +234,15 @@ export const HELP_ARTICLES: readonly HelpArticle[] = [
       {
         heading: 'Bringing documents in',
         paragraphs: [
-          'In Sources, Connections, connect a mailbox, a drive or a folder on a computer. New documents arrive by themselves, and XO reads each once.',
+          'In Sources, Connections, connect a mailbox, a calendar, a drive or a folder on a computer. New documents arrive by themselves, and XO reads each once. XO only reads them: it never sends, moves or deletes anything where they live.',
+          'From the mail and calendars it holds, XO can propose the work that repeats, who it is done with, deadlines and what the team promised, each with the words it came from. Nothing is acted on until you confirm it.',
+        ],
+      },
+      {
+        heading: 'Documents in Hindi and other Indian languages',
+        paragraphs: [
+          'XO reads documents written in Hindi, in Marathi, and in a mix of Hindi and English, as it reads English ones: labels such as “ग्राहक का नाम” or “Policy संख्या”, amounts in rupees, digits written as १२३, and dates such as “१५ दिसंबर २०२६”. Dates and digits in Bengali, Gujarati, Punjabi, Tamil, Telugu, Kannada and Malayalam are read too.',
+          'You can also ask in Hinglish or Hindi: “inbox kholo”, “last run dikhao”, “har client ko reminder bhejo”.',
         ],
       },
       {
@@ -248,8 +256,8 @@ export const HELP_ARTICLES: readonly HelpArticle[] = [
   },
   {
     id: 'ready-made-xos',
-    title: 'Ready-made XOs',
-    summary: 'Add expertise that others have written, and know who has checked it.',
+    title: 'Ready-made XOs, and writing your own',
+    summary: 'Add expertise that others have written, write your own without code, and know who has checked it.',
     group: 'How XO works',
     places: ['Workflows'],
     related: ['how-xo-decides'],
@@ -272,6 +280,20 @@ export const HELP_ARTICLES: readonly HelpArticle[] = [
         heading: 'Who has checked it',
         paragraphs: [
           'Each ready-made XO says whether a practising professional has signed it off. One marked “Awaiting sign-off” was drafted from public rules and has not been checked yet. A workspace that takes only signed XOs will not add it until it is signed.',
+        ],
+      },
+      {
+        heading: 'Writing your own',
+        steps: [
+          'In the Library, under Written here, choose Write an XO and give it a name, or choose Make your own version on a ready-made one.',
+          'Say what it is for and what it does not do, then the knowledge it rests on.',
+          'In Decision, list the facts it looks at and build its checks: each asks one question, yes goes one way and no the other, until an outcome.',
+          'Add safety rules: an answer it must never give, or one to warn about.',
+          'Add at least three worked examples, each with the outcome you expect. They are its tests, and it cannot be published until each gives its outcome. Save to run them, and try it on rows in Preview.',
+          'In Sign and publish, set up signing on your device and sign it as its author. A second person opens it and signs it as its reviewer. Then publish it and install it.',
+        ],
+        paragraphs: [
+          'Your signing key is made by your browser and never leaves it: XO keeps only its public half. Any change after signing needs signing again, because the signature was over what it said before.',
         ],
       },
     ],

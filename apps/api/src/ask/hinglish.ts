@@ -23,13 +23,21 @@ const PLACE_WORD = PLACES.flatMap(([, ws]) => ws)
   .map(esc)
   .join('|');
 
-/** "kholo", "dikhao", "par jao", "pe le chalo", and the same in Devanagari. */
+/**
+ * "kholo", "kholiye", "kholna hai", "dikhao", "dikhaao", "dikhana", "open karo", "par jao", "pe le chalo", and the same in
+ * Devanagari ("खोलिए", "ओपन करो", "दिखाइए").
+ */
 const OPEN_VERB =
-  '(?:khol(?:o|\\s+do|iye|ie)|dikha(?:o|\\s+do|iye|ie)|(?:par|pe|mein|me)\\s+(?:jao|chalo|le\\s+chalo|le\\s+jao)|खोल(?:ो|\\s+दो|िए|िये)|दिखा(?:ओ|\\s+दो|इए|इये)|(?:पर|पे|में)\\s+(?:जाओ|चलो|ले\\s+चलो|ले\\s+जाओ))';
-const POLITE = '(?:zara\\s+|please\\s+|ज़रा\\s+|जरा\\s+|कृपया\\s+)?';
-const MY = '(?:mera\\s+|meri\\s+|mere\\s+|apna\\s+|apni\\s+|मेरा\\s+|मेरी\\s+|मेरे\\s+|अपना\\s+|अपनी\\s+)?';
-const END = '\\s*(?:please|na|ना|प्लीज़)?\\s*[.!?।]?\\s*$';
-const NAV = new RegExp(`^\\s*${POLITE}${MY}(${PLACE_WORD})(?:\\s+(?:page|screen|tab|पेज|स्क्रीन))?\\s+${OPEN_VERB}${END}`, 'iu');
+  '(?:khol(?:o|\\s+do|iye|ie|na(?:\\s+hai)?)|dikhaa?(?:o|\\s+do|iye|ie|na(?:\\s+hai)?)|open\\s+(?:karo|kar\\s+do|kijiye|kariye|karna(?:\\s+hai)?)|(?:par|pe|mein|me)\\s+(?:jao|chalo|le\\s+chalo|le\\s+jao)|खोल(?:ो|\\s+दो|िए|िये|ना(?:\\s+है)?)|दिखा(?:ओ|\\s+दो|इए|इये|ना(?:\\s+है)?)|ओपन\\s+(?:करो|कर\\s+दो|कीजिए|करिए)|(?:पर|पे|में)\\s+(?:जाओ|चलो|ले\\s+चलो|ले\\s+जाओ))';
+const POLITE = '(?:(?:zara|please|plz|pls|ज़रा|जरा|कृपया|प्लीज़)\\s+)?';
+/** "mujhe …", "mera …": who it is for, before the place. */
+const MY =
+  '(?:(?:mujhe|mujhko|hume|humein|hamein|मुझे|हमें)\\s+)?(?:mera\\s+|meri\\s+|mere\\s+|apna\\s+|apni\\s+|मेरा\\s+|मेरी\\s+|मेरे\\s+|अपना\\s+|अपनी\\s+)?';
+const END = '\\s*(?:please|plz|pls|na|ना|प्लीज़)?\\s*[.!?।]?\\s*$';
+const NAV = new RegExp(
+  `^\\s*${POLITE}${MY}(${PLACE_WORD})(?:\\s+(?:(?:wala|wali|vala|वाला|वाली)\\s+)?(?:page|screen|tab|पेज|स्क्रीन))?\\s+${OPEN_VERB}${END}`,
+  'iu',
+);
 
 export function hinglishPlace(text: string): AskPlace | undefined {
   const m = NAV.exec(text.normalize('NFC'));
@@ -43,6 +51,11 @@ const MAKE =
   '(?:bana(?:o|\\s+do|iye|ie|na\\s+hai|ana\\s+hai)|set\\s*up\\s+(?:karo|kar\\s+do|kijiye|karna\\s+hai)|बना(?:ओ|\\s+दो|इए|इये|ना\\s+है)|सेट\\s*अप\\s+(?:करो|कर\\s+दो|कीजिए))';
 const WORK_WORD = '(?:workflow|process|automation|वर्कफ़्लो|वर्कफ्लो|प्रोसेस|प्रक्रिया|ऑटोमेशन)';
 const BUILD_HI = new RegExp(`\\S.{2,300}?\\s+${WORK_WORD}\\s+${MAKE}`, 'iu');
+/** "ek workflow banao jo …", "naya process set up karo …": the work word first, what it is for after. */
+const BUILD_HI_FIRST = new RegExp(
+  `^\\s*${POLITE}(?:(?:ek|naya|nayi|new|एक|नया|नई)\\s+)?${WORK_WORD}\\s+${MAKE}(?:\\s+\\S.{2,300})?\\s*[.!?।]?\\s*$`,
+  'iu',
+);
 const AUTOMATE_HI = new RegExp(
   `\\S.{2,300}?\\s+(?:automate|ऑटोमेट)\\s+(?:karo|kar\\s+do|kijiye|karna\\s+hai|करो|कर\\s+दो|कीजिए|करना\\s+है)`,
   'iu',
@@ -56,23 +69,26 @@ const FOR_EACH_HI = new RegExp(`${EACH}.{0,300}?${SEND}|${SEND}.{0,300}?${EACH}`
 /** New ongoing work, said in Hindi or Hinglish. */
 export function hinglishCompose(text: string): boolean {
   const t = text.normalize('NFC');
-  return BUILD_HI.test(t) || AUTOMATE_HI.test(t) || FOR_EACH_HI.test(t);
+  return BUILD_HI.test(t) || BUILD_HI_FIRST.test(t) || AUTOMATE_HI.test(t) || FOR_EACH_HI.test(t);
 }
 
 const RUN = '(?:run|रन)';
 const LATEST = '(?:last|latest|aakhri|akhri|pichla|pichhla|naya|आख़िरी|आखिरी|पिछला|नया|लेटेस्ट)';
 const FAILED = '(?:fail\\s+(?:hua|huwa|hui|ho\\s+gaya)|failed|फ़ेल\\s+(?:हुआ|हुई|हो\\s+गया)|फेल\\s+(?:हुआ|हुई|हो\\s+गया)|असफल)';
-const LOOK = `(?:${OPEN_VERB}|dekhna\\s+hai|देखना\\s+है)`;
+const LOOK = `(?:${OPEN_VERB}|dekhna\\s+hai|देखना\\s+है|check\\s+(?:karo|kar\\s+do|kijiye|kariye)|चेक\\s+(?:करो|कर\\s+दो|कीजिए))`;
+/** "fail wala run": failed, said before "wala". */
+const FAIL_WALA = '(?:fail|फ़ेल|फेल)\\s+(?=(?:wala|wali|vala|वाला|वाली)\\b)';
 const RUN_HI = new RegExp(
-  `^\\s*${POLITE}(?:(?:jo|जो)\\s+)?(?:${LATEST}\\s+)?(?:${FAILED}\\s+)?(?:(?:wala|wali|वाला|वाली)\\s+)?${RUN}(?:\\s+(?:(?:jo|जो)\\s+)?${FAILED})?\\s+(?:(?:wo|woh|वो|वह)\\s+)?${LOOK}${END}`,
+  `^\\s*${POLITE}(?:(?:jo|जो)\\s+)?(?:${LATEST}\\s+)?(?:${FAILED}\\s+|${FAIL_WALA})?(?:(?:wala|wali|vala|वाला|वाली)\\s+)?${RUN}(?:\\s+(?:(?:jo|जो)\\s+)?${FAILED})?\\s+(?:(?:wo|woh|usko|use|वो|वह|उसको|उसे)\\s+)?${LOOK}${END}`,
   'iu',
 );
+const FAILED_WORD = /(?:\bfail(?:ed)?\b|फ़ेल|फेल|असफल)/iu;
 
-/** "last run dikhao", "jo run fail hua wo dikhao", "पिछला रन दिखाओ". */
+/** "last run dikhao", "last run check karo", "jo run fail hua usko kholo", "fail wala run dikhao", "पिछला रन दिखाओ". */
 export function hinglishRunLookup(text: string): { readonly failedOnly: boolean } | undefined {
   const t = text.normalize('NFC');
   if (!RUN_HI.test(t)) return undefined;
-  const failed = new RegExp(FAILED, 'iu').test(t);
+  const failed = FAILED_WORD.test(t);
   const latest = new RegExp(LATEST, 'iu').test(t);
   return failed || latest ? { failedOnly: failed } : undefined;
 }

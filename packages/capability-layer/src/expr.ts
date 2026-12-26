@@ -340,3 +340,17 @@ export function describeExpression(source: string): string {
   }
   return words.join(' ').replace(/\( /g, '(').replace(/ \)/g, ')').replace(/ ,/g, ',');
 }
+
+/** X1: the facts an expression reads (its identifiers, not its functions or true/false/null). Throws if it does not parse. */
+export function expressionNames(source: string): string[] {
+  compile(source);
+  const toks = tokenize(source);
+  const out = new Set<string>();
+  toks.forEach((t, k) => {
+    if (t.t !== 'id' || ['true', 'false', 'null'].includes(t.v)) return;
+    const next = toks[k + 1];
+    if (next?.t === 'op' && next.v === '(') return;
+    out.add(t.v);
+  });
+  return [...out];
+}

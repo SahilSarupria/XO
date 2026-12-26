@@ -74,6 +74,25 @@ A failed check changes no value. The reading needs review, and a row check names
 
 4. **Checks.** Run on what was read.
 
+## Documents in Indian languages
+
+K5. The same reading, whatever language the document is in:
+
+- **Values.** Digits of every Indian script (Devanagari १२३, Bengali, Gurmukhi, Gujarati, Odia, Tamil, Telugu, Kannada,
+  Malayalam, and Urdu's) read as 0–9. The months as Hindi, Marathi, Bengali, Gujarati, Punjabi, Tamil, Telugu, Kannada and
+  Malayalam write them ("१५ दिसंबर २०२६", "৫ ডিসেম্বর ২০২৬"). The rupee in words ("रु.", "रुपये", "ரூ") and `/-` after an amount.
+  An option an enum lists in Hindi (`optionAliases`) is matched as a whole word.
+- **Labels.** A label is its words in any script (a pack may give aliases in Hindi, matched exactly). A label in Hindi or Marathi
+  that no name matches exactly is compared word by word: common words of business forms ("नाम" name, "राशि" amount, "तारीख"
+  date, "संख्या" number; `src/lexicon/indic.ts`), joining words left out ("का", "की"), the currency a header names left out
+  ("राशि (रु.)"), English loanwords written in Devanagari by their consonants ("पॉलिसी" policy, "कंपनी" company), and Hindi typed
+  in English letters ("Grahak ka naam"). It is used only when it picks out exactly one field.
+- **Rows.** A total row headed "कुल" or "एकूण" is a summary, as "Total" is. `Label :- value` is read as `Label: value`.
+- **A header row is not a value.** A cell naming a field, followed by a cell that names another field, is a header row: neither
+  is read as the other's value (in any language).
+
+How well this holds is measured by the `multilingual-reading` suite (docs/EVALUATION.md).
+
 ## Over HTTP
 
 ```http

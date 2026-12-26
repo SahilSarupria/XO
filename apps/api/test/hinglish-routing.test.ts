@@ -105,3 +105,17 @@ test('A6/U-fix: what needs the person, asked in English, Hinglish or Hindi, and 
   ])
     assert.equal(attentionByWords(q), false, q);
 });
+
+test('K5: Hinglish chat routed as labelled at least 90% of the time, and never set to act when the request is a question', async () => {
+  const { readFile } = await import('node:fs/promises');
+  const { measureChatRouting } = await import('../scripts/chat-routing.js');
+  const set = JSON.parse(await readFile(new URL('./fixtures/hinglish-chat-set.json', import.meta.url), 'utf8')) as {
+    items: { text: string; route: string }[];
+  };
+  const m = measureChatRouting(set.items);
+  assert.ok(m.items >= 80);
+  assert.ok(m.accuracy >= 0.9, `${m.right} of ${m.items}`);
+  // a question the words take for an instruction would open, run or set up something nobody asked for
+  assert.equal(m.actedOnQuestions, 0);
+  assert.equal(m.byRoute['model']!.items >= 25, true);
+});
