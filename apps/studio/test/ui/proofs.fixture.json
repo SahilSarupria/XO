@@ -1,0 +1,629 @@
+{
+  "ledgers": {
+    "ledgers": [
+      {
+        "ledgerId": "ldg_b16223b6be09810f7f54",
+        "name": "Trade customers"
+      }
+    ]
+  },
+  "proofs": {
+    "proofs": [
+      {
+        "proofId": "pf_b00019f0497532a9e8a92239",
+        "ledgerId": "ldg_b16223b6be09810f7f54",
+        "heading": "What 3 companies owe Northside Joinery",
+        "madeFor": "Mehta & Shah, auditors",
+        "madeAt": "2026-12-26T06:40:25.663Z",
+        "expiresAt": "2027-02-24T06:40:25.663Z",
+        "state": "open",
+        "currency": "INR",
+        "total": 565000,
+        "inTheirWords": 280500,
+        "leftOut": 0,
+        "opened": 1,
+        "lastOpenedAt": "2026-12-26T06:40:25.695Z",
+        "lines": [
+          {
+            "party": "Bean There",
+            "reference": "NJ-1055",
+            "amount": 22000,
+            "outstanding": 22000,
+            "due": "2026-12-18",
+            "daysLate": 8,
+            "standing": "our_word",
+            "entries": [
+              {
+                "at": "2026-11-18T06:40:25.510Z",
+                "voice": "here",
+                "kind": "recorded",
+                "words": "Entered here as ₹22,000, due 18 December 2026."
+              }
+            ]
+          },
+          {
+            "party": "Harbour Hotel",
+            "reference": "NJ-1050",
+            "amount": 126000,
+            "outstanding": 126000,
+            "due": "2026-11-21",
+            "daysLate": 35,
+            "standing": "on_paper",
+            "entries": [
+              {
+                "at": "2026-10-22T06:40:25.510Z",
+                "voice": "document",
+                "kind": "recorded",
+                "words": "Read from a document as ₹1,26,000, due 21 November 2026. It says “Total 1,26,000”."
+              }
+            ]
+          },
+          {
+            "party": "Harbour Hotel",
+            "reference": "NJ-1052",
+            "amount": 98500,
+            "outstanding": 98500,
+            "due": "2026-12-14",
+            "daysLate": 12,
+            "standing": "our_word",
+            "entries": [
+              {
+                "at": "2026-11-14T06:40:25.510Z",
+                "voice": "here",
+                "kind": "recorded",
+                "words": "Entered here as ₹98,500, due 14 December 2026."
+              }
+            ]
+          },
+          {
+            "party": "Kettle & Co",
+            "reference": "NJ-1041",
+            "amount": 184000,
+            "outstanding": 184000,
+            "due": "2026-11-08",
+            "daysLate": 48,
+            "standing": "they_agree",
+            "entries": [
+              {
+                "at": "2026-10-09T06:40:25.484Z",
+                "voice": "document",
+                "kind": "recorded",
+                "words": "Read from a document as ₹1,84,000, due 8 November 2026. It says “Total 1,84,000”."
+              },
+              {
+                "at": "2026-11-16T06:40:25.519Z",
+                "voice": "xo",
+                "kind": "reminded",
+                "words": "A reminder went by email to kettle.example."
+              },
+              {
+                "at": "2026-11-26T06:40:25.523Z",
+                "voice": "xo",
+                "kind": "reminded",
+                "words": "A reminder went by email to kettle.example."
+              },
+              {
+                "at": "2026-11-28T06:40:25.523Z",
+                "voice": "them",
+                "kind": "wrote",
+                "words": "They wrote in an email: “We have your note and will look at it this week.”."
+              },
+              {
+                "at": "2026-12-26T06:40:25.565Z",
+                "voice": "them",
+                "kind": "agreed",
+                "words": "Asha Rao, Accounts, of Kettle & Co agreed this line at ₹1,84,000, through a private link sent to them."
+              },
+              {
+                "at": "2026-12-26T06:40:25.565Z",
+                "voice": "them",
+                "kind": "promised",
+                "words": "Asha Rao, Accounts, of Kettle & Co said it will be paid by 27 December 2026, through a private link sent to them."
+              }
+            ]
+          },
+          {
+            "party": "Kettle & Co",
+            "reference": "NJ-1042",
+            "amount": 96500,
+            "outstanding": 96500,
+            "due": "2026-11-15",
+            "daysLate": 41,
+            "standing": "they_agree",
+            "entries": [
+              {
+                "at": "2026-10-16T06:40:25.509Z",
+                "voice": "document",
+                "kind": "recorded",
+                "words": "Read from a document as ₹96,500, due 15 November 2026. It says “Total 96,500”."
+              },
+              {
+                "at": "2026-11-16T06:40:25.519Z",
+                "voice": "xo",
+                "kind": "reminded",
+                "words": "A reminder went by email to kettle.example."
+              },
+              {
+                "at": "2026-11-26T06:40:25.523Z",
+                "voice": "xo",
+                "kind": "reminded",
+                "words": "A reminder went by email to kettle.example."
+              },
+              {
+                "at": "2026-11-28T06:40:25.523Z",
+                "voice": "them",
+                "kind": "wrote",
+                "words": "They wrote in an email: “We have your note and will look at it this week.”."
+              },
+              {
+                "at": "2026-12-26T06:40:25.565Z",
+                "voice": "them",
+                "kind": "agreed",
+                "words": "Asha Rao, Accounts, of Kettle & Co agreed this line at ₹96,500, through a private link sent to them."
+              }
+            ]
+          },
+          {
+            "party": "Kettle & Co",
+            "reference": "NJ-1046",
+            "amount": 38000,
+            "outstanding": 38000,
+            "due": "2026-12-06",
+            "standing": "in_dispute",
+            "entries": [
+              {
+                "at": "2026-11-06T06:40:25.509Z",
+                "voice": "document",
+                "kind": "recorded",
+                "words": "Read from a document as ₹38,000, due 6 December 2026. It says “Total 38,000”."
+              },
+              {
+                "at": "2026-11-28T06:40:25.523Z",
+                "voice": "them",
+                "kind": "wrote",
+                "words": "They wrote in an email: “We have your note and will look at it this week.”."
+              },
+              {
+                "at": "2026-12-26T06:40:25.565Z",
+                "voice": "them",
+                "kind": "disputed",
+                "words": "Asha Rao, Accounts, of Kettle & Co did not accept it, through a private link sent to them: “Two hinges were missing”."
+              },
+              {
+                "at": "2026-12-26T06:40:25.594Z",
+                "voice": "here",
+                "kind": "disputed",
+                "words": "Marked here as in dispute: “Kettle & Co does not accept it: “Two hinges were missing” (Asha Rao, request bs_2cb56b7571cb4f80fe012352)”."
+              }
+            ]
+          }
+        ],
+        "since": {
+          "lines": [
+            {
+              "since": "stands",
+              "outstanding": 22000,
+              "alsoIn": 0
+            },
+            {
+              "since": "paid",
+              "outstanding": 0,
+              "alsoIn": 0
+            },
+            {
+              "since": "stands",
+              "outstanding": 98500,
+              "alsoIn": 0
+            },
+            {
+              "since": "stands",
+              "outstanding": 184000,
+              "alsoIn": 1
+            },
+            {
+              "since": "stands",
+              "outstanding": 96500,
+              "alsoIn": 1
+            },
+            {
+              "since": "stands",
+              "outstanding": 38000,
+              "alsoIn": 0
+            }
+          ],
+          "stillOpen": 439000
+        }
+      },
+      {
+        "proofId": "pf_9646e2e5c1706be73d6769ff",
+        "ledgerId": "ldg_b16223b6be09810f7f54",
+        "heading": "What Kettle & Co owes Northside Joinery",
+        "madeFor": "Canal Bank, Bandra branch",
+        "madeAt": "2026-12-26T06:40:25.622Z",
+        "expiresAt": "2027-02-24T06:40:25.622Z",
+        "state": "open",
+        "currency": "INR",
+        "total": 280500,
+        "inTheirWords": 280500,
+        "leftOut": 1,
+        "opened": 1,
+        "lastOpenedAt": "2026-12-26T06:41:01.398Z",
+        "lines": [
+          {
+            "party": "Kettle & Co",
+            "reference": "NJ-1041",
+            "amount": 184000,
+            "outstanding": 184000,
+            "due": "2026-11-08",
+            "daysLate": 48,
+            "standing": "they_agree",
+            "entries": [
+              {
+                "at": "2026-10-09T06:40:25.484Z",
+                "voice": "document",
+                "kind": "recorded",
+                "words": "Read from a document as ₹1,84,000, due 8 November 2026. It says “Total 1,84,000”."
+              },
+              {
+                "at": "2026-11-16T06:40:25.519Z",
+                "voice": "xo",
+                "kind": "reminded",
+                "words": "A reminder went by email to kettle.example."
+              },
+              {
+                "at": "2026-11-26T06:40:25.523Z",
+                "voice": "xo",
+                "kind": "reminded",
+                "words": "A reminder went by email to kettle.example."
+              },
+              {
+                "at": "2026-11-28T06:40:25.523Z",
+                "voice": "them",
+                "kind": "wrote",
+                "words": "They wrote in an email: “We have your note and will look at it this week.”."
+              },
+              {
+                "at": "2026-12-26T06:40:25.565Z",
+                "voice": "them",
+                "kind": "agreed",
+                "words": "Asha Rao, Accounts, of Kettle & Co agreed this line at ₹1,84,000, through a private link sent to them."
+              },
+              {
+                "at": "2026-12-26T06:40:25.565Z",
+                "voice": "them",
+                "kind": "promised",
+                "words": "Asha Rao, Accounts, of Kettle & Co said it will be paid by 27 December 2026, through a private link sent to them."
+              }
+            ]
+          },
+          {
+            "party": "Kettle & Co",
+            "reference": "NJ-1042",
+            "amount": 96500,
+            "outstanding": 96500,
+            "due": "2026-11-15",
+            "daysLate": 41,
+            "standing": "they_agree",
+            "entries": [
+              {
+                "at": "2026-10-16T06:40:25.509Z",
+                "voice": "document",
+                "kind": "recorded",
+                "words": "Read from a document as ₹96,500, due 15 November 2026. It says “Total 96,500”."
+              },
+              {
+                "at": "2026-11-16T06:40:25.519Z",
+                "voice": "xo",
+                "kind": "reminded",
+                "words": "A reminder went by email to kettle.example."
+              },
+              {
+                "at": "2026-11-26T06:40:25.523Z",
+                "voice": "xo",
+                "kind": "reminded",
+                "words": "A reminder went by email to kettle.example."
+              },
+              {
+                "at": "2026-11-28T06:40:25.523Z",
+                "voice": "them",
+                "kind": "wrote",
+                "words": "They wrote in an email: “We have your note and will look at it this week.”."
+              },
+              {
+                "at": "2026-12-26T06:40:25.565Z",
+                "voice": "them",
+                "kind": "agreed",
+                "words": "Asha Rao, Accounts, of Kettle & Co agreed this line at ₹96,500, through a private link sent to them."
+              }
+            ]
+          }
+        ],
+        "since": {
+          "lines": [
+            {
+              "since": "stands",
+              "outstanding": 184000,
+              "alsoIn": 1
+            },
+            {
+              "since": "stands",
+              "outstanding": 96500,
+              "alsoIn": 1
+            }
+          ],
+          "stillOpen": 280500
+        }
+      }
+    ]
+  },
+  "choices": {
+    "currency": "INR",
+    "lines": [
+      {
+        "party": "Bean There",
+        "reference": "NJ-1055",
+        "outstanding": 22000,
+        "daysLate": 8,
+        "standing": "our_word"
+      },
+      {
+        "party": "Harbour Hotel",
+        "reference": "NJ-1052",
+        "outstanding": 98500,
+        "daysLate": 12,
+        "standing": "our_word"
+      },
+      {
+        "party": "Kettle & Co",
+        "reference": "NJ-1041",
+        "outstanding": 184000,
+        "daysLate": 48,
+        "standing": "they_agree"
+      },
+      {
+        "party": "Kettle & Co",
+        "reference": "NJ-1042",
+        "outstanding": 96500,
+        "daysLate": 41,
+        "standing": "they_agree"
+      },
+      {
+        "party": "Kettle & Co",
+        "reference": "NJ-1046",
+        "outstanding": 38000,
+        "daysLate": 0,
+        "standing": "in_dispute"
+      }
+    ]
+  },
+  "lookBack": {
+    "looked": {
+      "runs": 3,
+      "answers": 18,
+      "since": "2026-10-25T06:40:25.721Z"
+    },
+    "total": 4,
+    "found": [
+      {
+        "caseId": "jc_65625c35e465cedf969f94df",
+        "runId": "run_bbbbbbbb",
+        "at": "2026-11-23T06:40:25.722Z",
+        "workflowId": "cwf_1",
+        "workflow": "A workflow",
+        "row": 3,
+        "fields": {
+          "Request": "Return two panels",
+          "Channel": "Phone"
+        },
+        "then": {
+          "Team": "billing"
+        },
+        "now": {
+          "Team": "other"
+        },
+        "why": "you settled the same question since",
+        "was": "not_looked_at"
+      },
+      {
+        "caseId": "jc_b030fbac25c8de33c0270a4b",
+        "runId": "run_bbbbbbbb",
+        "at": "2026-11-23T06:40:25.722Z",
+        "workflowId": "cwf_1",
+        "workflow": "A workflow",
+        "row": 5,
+        "fields": {
+          "Request": "Return one shelf",
+          "Channel": "Email"
+        },
+        "then": {
+          "Team": "billing"
+        },
+        "now": {
+          "Team": "other"
+        },
+        "why": "you settled the same question since",
+        "was": "approved_with_run"
+      },
+      {
+        "caseId": "jc_c51efb079799db5e0ad499b5",
+        "runId": "run_aaaaaaaa",
+        "at": "2026-10-25T06:40:25.721Z",
+        "workflowId": "cwf_1",
+        "workflow": "A workflow",
+        "row": 3,
+        "fields": {
+          "Request": "Return two panels",
+          "Channel": "Phone"
+        },
+        "then": {
+          "Team": "billing"
+        },
+        "now": {
+          "Team": "other"
+        },
+        "why": "you settled the same question since",
+        "was": "not_looked_at"
+      },
+      {
+        "caseId": "jc_84a6ad4cda60de9100586603",
+        "runId": "run_aaaaaaaa",
+        "at": "2026-10-25T06:40:25.721Z",
+        "workflowId": "cwf_1",
+        "workflow": "A workflow",
+        "row": 5,
+        "fields": {
+          "Request": "Return one shelf",
+          "Channel": "Email"
+        },
+        "then": {
+          "Team": "billing"
+        },
+        "now": {
+          "Team": "other"
+        },
+        "why": "you settled the same question since",
+        "was": "approved_with_run"
+      }
+    ]
+  },
+  "takeout": {
+    "answers": 6,
+    "rules": 0,
+    "steps": [
+      {
+        "instruction": "Which team should take each request?",
+        "answers": 6,
+        "rules": 0
+      }
+    ],
+    "tables": [
+      {
+        "name": "Trade customers, what is owed",
+        "about": "Every line, in INR, with where it stands on 2026-12-26.",
+        "rows": 6
+      },
+      {
+        "name": "Trade customers, what came",
+        "about": "Every payment, in INR, and what it was for.",
+        "rows": 1
+      },
+      {
+        "name": "Trade customers, promises",
+        "about": "Who said they would pay, by when, and what became of it.",
+        "rows": 1
+      },
+      {
+        "name": "Trade customers, follow-up",
+        "about": "Every company followed up, and where that stands.",
+        "rows": 1
+      },
+      {
+        "name": "What other companies confirmed",
+        "about": "Each line another company was asked about, and what it said.",
+        "rows": 3
+      },
+      {
+        "name": "Goals",
+        "about": "What the business set out to reach, and where each stands.",
+        "rows": 1
+      },
+      {
+        "name": "Goal readings",
+        "about": "Every number behind the goals, day by day.",
+        "rows": 1
+      }
+    ]
+  },
+  "goal": {
+    "goal": {
+      "goalId": "kg_2867afd08f3bcfc4e993",
+      "title": "Overdue money under 1 lakh by the end of January",
+      "measure": {
+        "kind": "ledger",
+        "ledgerId": "ldg_b16223b6be09810f7f54",
+        "what": "overdue"
+      },
+      "measuredFrom": "overdue in “Trade customers”",
+      "unit": {
+        "kind": "money",
+        "currency": "INR"
+      },
+      "terms": {
+        "direction": "down_to",
+        "target": 100000,
+        "by": "2027-01-31"
+      },
+      "setAt": "2026-12-26T06:40:25.833Z",
+      "setBy": "test-identity",
+      "readings": [
+        {
+          "at": "2026-12-26T06:40:25.833Z",
+          "value": 401000,
+          "basis": {
+            "lines": 6,
+            "counted": 4
+          }
+        }
+      ],
+      "status": "open"
+    },
+    "course": {
+      "first": {
+        "at": "2026-12-26T06:40:25.833Z",
+        "value": 401000,
+        "basis": {
+          "lines": 6,
+          "counted": 4
+        }
+      },
+      "latest": {
+        "at": "2026-12-26T06:40:25.833Z",
+        "value": 401000,
+        "basis": {
+          "lines": 6,
+          "counted": 4
+        }
+      },
+      "progress": 0,
+      "neededPerDay": -8197.091970674699,
+      "state": "too_early"
+    },
+    "inWords": "₹4,01,000 now, target ₹1,00,000 by 31 Jan 2027. Too early to say how it is going.",
+    "result": null,
+    "holdingBack": [
+      {
+        "what": "Kettle & Co",
+        "amount": 280500,
+        "count": 2,
+        "why": "2 lines, the oldest 48 days late; they agree it is owed",
+        "next": {
+          "say": "They agree they owe it. Make a proof for your bank, or for whoever helps you collect.",
+          "action": "prove",
+          "ref": "ldg_b16223b6be09810f7f54"
+        }
+      },
+      {
+        "what": "Harbour Hotel",
+        "amount": 98500,
+        "count": 1,
+        "why": "1 line, the oldest 12 days late; they have not been asked",
+        "next": {
+          "say": "Ask them to confirm these lines.",
+          "action": "ask",
+          "ref": "Harbour Hotel"
+        }
+      },
+      {
+        "what": "Bean There",
+        "amount": 22000,
+        "count": 1,
+        "why": "1 line, the oldest 8 days late; they have not been asked",
+        "next": {
+          "say": "Ask them to confirm these lines.",
+          "action": "ask",
+          "ref": "Bean There"
+        }
+      }
+    ]
+  }
+}

@@ -41,7 +41,14 @@ import {
   parseFairTest,
   parseFairTests,
   parseOutlook,
+  parseLookBack,
   parsePromises,
+  parseProofChoices,
+  parseProofLink,
+  parseProofMade,
+  parseProofs,
+  parseTakeout,
+  parseTakeoutFile,
   parseTrust,
   parseExams,
   parseGoal,
@@ -59,7 +66,12 @@ import {
   type BothSidesView,
   type FairTestView,
   type OutlookView,
+  type FileView,
+  type LookBackView,
   type PromisesView,
+  type ProofChoicesView,
+  type ProofView,
+  type TakeoutView,
   type TrustView,
   type WayInput,
   type ExamsView,
@@ -3439,6 +3451,49 @@ export class XoClient {
   endTrust(ws: string, permissionId: string): Promise<Result<true>> {
     return this.call('POST', `/workspaces/${enc(ws)}/earned-trust/${enc(permissionId)}/end`, () => true as const, this.json({}));
   }
+  // ---- ADR 0106: a proof for someone outside
+  proofs(ws: string): Promise<Result<ProofView[]>> {
+    return this.call('GET', `/workspaces/${enc(ws)}/proofs`, parseProofs);
+  }
+  proofChoices(ws: string, ledgerId: string): Promise<Result<ProofChoicesView>> {
+    return this.call('GET', `/workspaces/${enc(ws)}/proofs/choices?ledgerId=${enc(ledgerId)}`, parseProofChoices);
+  }
+  makeProof(
+    ws: string,
+    ask: {
+      readonly ledgerId: string;
+      readonly madeFor: string;
+      readonly parties: readonly string[];
+      readonly references: readonly string[];
+    },
+  ): Promise<Result<ReturnType<typeof parseProofMade>>> {
+    return this.call('POST', `/workspaces/${enc(ws)}/proofs`, parseProofMade, this.json(ask));
+  }
+  proofFile(ws: string, proofId: string): Promise<Result<{ blob: Blob; filename?: string }>> {
+    return this.callFile(`/workspaces/${enc(ws)}/proofs/${enc(proofId)}/file`);
+  }
+  newProofLink(ws: string, proofId: string): Promise<Result<LinkView>> {
+    return this.call('POST', `/workspaces/${enc(ws)}/proofs/${enc(proofId)}/link`, parseProofLink, this.json({}));
+  }
+  endProof(ws: string, proofId: string): Promise<Result<true>> {
+    return this.call('POST', `/workspaces/${enc(ws)}/proofs/${enc(proofId)}/end`, () => true as const, this.json({}));
+  }
+
+  // ---- ADR 0107: the past, held against what was settled since
+  lookBack(ws: string): Promise<Result<LookBackView>> {
+    return this.call('GET', `/workspaces/${enc(ws)}/judgments/look-back`, parseLookBack);
+  }
+  settlePast(ws: string, what: { readonly right?: readonly string[]; readonly leave?: readonly string[] }): Promise<Result<LookBackView>> {
+    return this.call('POST', `/workspaces/${enc(ws)}/judgments/look-back`, parseLookBack, this.json(what));
+  }
+
+  // ---- ADR 0108: leaving with everything
+  takeoutInside(ws: string): Promise<Result<TakeoutView>> {
+    return this.call('GET', `/workspaces/${enc(ws)}/takeout`, parseTakeout);
+  }
+  takeout(ws: string): Promise<Result<FileView>> {
+    return this.call('POST', `/workspaces/${enc(ws)}/takeout`, parseTakeoutFile, this.json({}));
+  }
   /** The address to give the other company: the instance's public one, or this API's own when it has none set. */
   linkAddress(link: LinkView): string {
     return link.url ?? new URL(`${this.baseUrl}${link.path}`, window.location.origin).href;
@@ -3458,11 +3513,11 @@ export class XoClient {
     runId: string,
     caseId: string,
     answers?: Readonly<Record<string, string>>,
-  ): Promise<Result<{ stoppedRule: boolean }>> {
+  ): Promise<Result<{ stoppedRule: boolean; before: number }>> {
     return this.call(
       'POST',
       `/workspaces/${enc(ws)}/judgments/runs/${enc(runId)}/cases/${enc(caseId)}`,
-      (b) => ({ stoppedRule: obj(b, 'body')['stoppedRule'] !== null }),
+      (b) => ({ stoppedRule: obj(b, 'body')['stoppedRule'] !== null, before: num(obj(b, 'body')['before'], 'before') }),
       this.json(answers !== undefined ? { answers } : {}),
     );
   }

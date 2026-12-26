@@ -121,6 +121,16 @@ The second round, the same day, on what XO learns by acting and waiting:
 - ADR 0104: two ways of following up compared by chance, with the money the better one brought in. Studio: Goals, Following up.
 - ADR 0105: XO asks to send by itself what a person always approves, within what was approved. Studio: the same screen.
 
+The third round, the same day, on proof: the better models write, the less a document proves on its own:
+
+- ADR 0106: a sealed file of what companies owe, for someone with no account here. Studio: Goals, Proofs. Public: `/proofs/<token>`,
+  `/proofs/check`.
+- ADR 0107: past answers held against what was settled since. Studio: Knowledge, AI models.
+- ADR 0108: everything a business settled in one file that still decides without XO. Studio: Settings, Privacy and data.
+
+Left to do for the third round: show a proof to one lender and one auditor and change it to what they need; set `XO_PUBLIC_API_URL` on
+the instance customers use, or the file cannot name an address to check it at; the proof's pages in Hindi.
+
 Left to do for the second round: a first test on the pilot's ledger (reminders against none, if the customer agrees); fair tests and
 earned trust for workflows built from a goal; one live reminder sent under a permission from a real mailbox.
 

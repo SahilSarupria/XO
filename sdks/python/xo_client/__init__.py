@@ -505,6 +505,14 @@ class XoClient:
         """GET /plans — The plans, their prices and limits (configuration: XO_PLANS_FILE or config/plans.json) (P-3)"""
         return self.request("GET", "/plans", query)
 
+    def post_proofs_check(self, query: Optional[Mapping[str, Any]] = None, body: Any = None) -> Any:
+        """POST /proofs/check — Whether a file was sealed by this XO and is unchanged (HTML; the file is read and not kept)"""
+        return self.request("POST", "/proofs/check", query, body)
+
+    def get_proofs(self, token: str, query: Optional[Mapping[str, Any]] = None) -> Any:
+        """GET /proofs/{token} — A proof’s page for whoever holds its link: the lines, and what has happened to each since (HTML; ADR 0106)"""
+        return self.request("GET", "/proofs/%s" % (urllib.parse.quote(token, safe=""),), query)
+
     def list_ready(self, query: Optional[Mapping[str, Any]] = None) -> Any:
         """GET /ready — Readiness with reasons: instance checks plus inference-provider CONFIGURATION status (never calls the provider)"""
         return self.request("GET", "/ready", query)
@@ -1701,6 +1709,14 @@ class XoClient:
         """GET /workspaces/{workspaceId}/judgments — What is remembered from judgments people approved, the rules learned from them, and how much still needs a model (ADR 0100)"""
         return self.request("GET", "/workspaces/%s/judgments" % (urllib.parse.quote(workspace_id, safe=""),), query)
 
+    def list_workspaces_judgments_look_back(self, workspace_id: str, query: Optional[Mapping[str, Any]] = None) -> Any:
+        """GET /workspaces/{workspaceId}/judgments/look-back — Past answers that disagree with what people settled since (ADR 0107)"""
+        return self.request("GET", "/workspaces/%s/judgments/look-back" % (urllib.parse.quote(workspace_id, safe=""),), query)
+
+    def post_workspaces_judgments_look_back(self, workspace_id: str, query: Optional[Mapping[str, Any]] = None, body: Any = None) -> Any:
+        """POST /workspaces/{workspaceId}/judgments/look-back — Put past answers right, or leave them as they are"""
+        return self.request("POST", "/workspaces/%s/judgments/look-back" % (urllib.parse.quote(workspace_id, safe=""),), query, body)
+
     def post_workspaces_judgments_rules(self, workspace_id: str, rule_id: str, query: Optional[Mapping[str, Any]] = None, body: Any = None) -> Any:
         """POST /workspaces/{workspaceId}/judgments/rules/{ruleId} — Approve, decline or retire a learned rule"""
         return self.request("POST", "/workspaces/%s/judgments/rules/%s" % (urllib.parse.quote(workspace_id, safe=""), urllib.parse.quote(rule_id, safe="")), query, body)
@@ -2189,6 +2205,30 @@ class XoClient:
         """POST /workspaces/{workspaceId}/procedures:validate — Validate a procedure definition against the strict schema and this workspace's compilation registry (pure: persists nothing)"""
         return self.request("POST", "/workspaces/%s/procedures:validate" % (urllib.parse.quote(workspace_id, safe=""),), query, body)
 
+    def list_workspaces_proofs(self, workspace_id: str, query: Optional[Mapping[str, Any]] = None) -> Any:
+        """GET /workspaces/{workspaceId}/proofs — The proofs made here, what has happened to each line since, and how often each link was opened (ADR 0106)"""
+        return self.request("GET", "/workspaces/%s/proofs" % (urllib.parse.quote(workspace_id, safe=""),), query)
+
+    def post_workspaces_proofs(self, workspace_id: str, query: Optional[Mapping[str, Any]] = None, body: Any = None) -> Any:
+        """POST /workspaces/{workspaceId}/proofs — Make a sealed proof of what companies owe, for a bank, an auditor or a lawyer with no account here"""
+        return self.request("POST", "/workspaces/%s/proofs" % (urllib.parse.quote(workspace_id, safe=""),), query, body)
+
+    def list_workspaces_proofs_choices(self, workspace_id: str, query: Optional[Mapping[str, Any]] = None) -> Any:
+        """GET /workspaces/{workspaceId}/proofs/choices — The open lines a proof could hold, and how strong what is on record about each is"""
+        return self.request("GET", "/workspaces/%s/proofs/choices" % (urllib.parse.quote(workspace_id, safe=""),), query)
+
+    def post_workspaces_proofs_end(self, workspace_id: str, proof_id: str, query: Optional[Mapping[str, Any]] = None, body: Any = None) -> Any:
+        """POST /workspaces/{workspaceId}/proofs/{proofId}/end — Stop offering a proof: its link opens nothing from now on"""
+        return self.request("POST", "/workspaces/%s/proofs/%s/end" % (urllib.parse.quote(workspace_id, safe=""), urllib.parse.quote(proof_id, safe="")), query, body)
+
+    def list_workspaces_proofs_file(self, workspace_id: str, proof_id: str, query: Optional[Mapping[str, Any]] = None) -> Any:
+        """GET /workspaces/{workspaceId}/proofs/{proofId}/file — The sealed file again, without its link"""
+        return self.request("GET", "/workspaces/%s/proofs/%s/file" % (urllib.parse.quote(workspace_id, safe=""), urllib.parse.quote(proof_id, safe="")), query)
+
+    def post_workspaces_proofs_link(self, workspace_id: str, proof_id: str, query: Optional[Mapping[str, Any]] = None, body: Any = None) -> Any:
+        """POST /workspaces/{workspaceId}/proofs/{proofId}/link — A new link to a proof; the old one stops at once"""
+        return self.request("POST", "/workspaces/%s/proofs/%s/link" % (urllib.parse.quote(workspace_id, safe=""), urllib.parse.quote(proof_id, safe="")), query, body)
+
     def list_workspaces_readiness_certificates(self, workspace_id: str, query: Optional[Mapping[str, Any]] = None) -> Any:
         """GET /workspaces/{workspaceId}/readiness-certificates — List readiness certificates (PX-7)"""
         return self.request("GET", "/workspaces/%s/readiness-certificates" % (urllib.parse.quote(workspace_id, safe=""),), query)
@@ -2452,6 +2492,14 @@ class XoClient:
     def post_workspaces_standing_approvals_withdraw_changes(self, workspace_id: str, id: str, query: Optional[Mapping[str, Any]] = None, body: Any = None) -> Any:
         """POST /workspaces/{workspaceId}/standing-approvals/{id}/withdraw-changes — Withdraw a request for changes to a standing approval (V12)"""
         return self.request("POST", "/workspaces/%s/standing-approvals/%s/withdraw-changes" % (urllib.parse.quote(workspace_id, safe=""), urllib.parse.quote(id, safe="")), query, body)
+
+    def list_workspaces_takeout(self, workspace_id: str, query: Optional[Mapping[str, Any]] = None) -> Any:
+        """GET /workspaces/{workspaceId}/takeout — What a takeout of this workspace would hold, by count (ADR 0108)"""
+        return self.request("GET", "/workspaces/%s/takeout" % (urllib.parse.quote(workspace_id, safe=""),), query)
+
+    def post_workspaces_takeout(self, workspace_id: str, query: Optional[Mapping[str, Any]] = None, body: Any = None) -> Any:
+        """POST /workspaces/{workspaceId}/takeout — Everything the workspace settled, as one page that opens and still decides without XO"""
+        return self.request("POST", "/workspaces/%s/takeout" % (urllib.parse.quote(workspace_id, safe=""),), query, body)
 
     def list_workspaces_tasks(self, workspace_id: str, query: Optional[Mapping[str, Any]] = None) -> Any:
         """GET /workspaces/{workspaceId}/tasks — The caller’s tasks: every approval they may decide now, with who has it and when it is due, theirs and the soonest first (V9; read)"""

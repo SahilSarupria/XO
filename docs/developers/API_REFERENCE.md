@@ -6,7 +6,7 @@ Every path is under `/v1` and takes an API key as a bearer token (`Authorization
 `{ "error": { "code", "message" } }` with its HTTP status. The machine-readable document is `GET /openapi.json`; the clients in
 `sdks/` have one method per operation, named as in the tables (TypeScript, then Python).
 
-669 operations in 118 areas.
+681 operations in 120 areas.
 
 ## agent
 
@@ -606,6 +606,8 @@ Every path is under `/v1` and takes an API key as a bearer token (`Authorization
 | Operation | What it does | TypeScript / Python |
 | --- | --- | --- |
 | `GET /workspaces/{workspaceId}/judgments` | What is remembered from judgments people approved, the rules learned from them, and how much still needs a model (ADR 0100) | `listWorkspacesJudgments` / `list_workspaces_judgments` |
+| `GET /workspaces/{workspaceId}/judgments/look-back` | Past answers that disagree with what people settled since (ADR 0107) | `listWorkspacesJudgmentsLookBack` / `list_workspaces_judgments_look_back` |
+| `POST /workspaces/{workspaceId}/judgments/look-back` | Put past answers right, or leave them as they are | `postWorkspacesJudgmentsLookBack` / `post_workspaces_judgments_look_back` |
 | `POST /workspaces/{workspaceId}/judgments/rules/{ruleId}` | Approve, decline or retire a learned rule | `postWorkspacesJudgmentsRules` / `post_workspaces_judgments_rules` |
 | `GET /workspaces/{workspaceId}/judgments/runs/{runId}` | Each answer a run’s judgment steps gave: who gave it (a model, or an answer or rule of yours), and what a person made of it | `getWorkspacesJudgmentsRuns` / `get_workspaces_judgments_runs` |
 | `POST /workspaces/{workspaceId}/judgments/runs/{runId}/cases/{caseId}` | Settle one answer: it is right, or this is the right one | `postWorkspacesJudgmentsRunsCases` / `post_workspaces_judgments_runs_cases` |
@@ -893,6 +895,19 @@ Every path is under `/v1` and takes an API key as a bearer token (`Authorization
 | --- | --- | --- |
 | `POST /workspaces/{workspaceId}/procedures:validate` | Validate a procedure definition against the strict schema and this workspace's compilation registry (pure: persists nothing) | `postWorkspacesProceduresValidate` / `post_workspaces_procedures_validate` |
 
+## proofs
+
+| Operation | What it does | TypeScript / Python |
+| --- | --- | --- |
+| `POST /proofs/check` | Whether a file was sealed by this XO and is unchanged (HTML; the file is read and not kept) | `postProofsCheck` / `post_proofs_check` |
+| `GET /proofs/{token}` | A proof’s page for whoever holds its link: the lines, and what has happened to each since (HTML; ADR 0106) | `getProofs` / `get_proofs` |
+| `GET /workspaces/{workspaceId}/proofs` | The proofs made here, what has happened to each line since, and how often each link was opened (ADR 0106) | `listWorkspacesProofs` / `list_workspaces_proofs` |
+| `POST /workspaces/{workspaceId}/proofs` | Make a sealed proof of what companies owe, for a bank, an auditor or a lawyer with no account here | `postWorkspacesProofs` / `post_workspaces_proofs` |
+| `GET /workspaces/{workspaceId}/proofs/choices` | The open lines a proof could hold, and how strong what is on record about each is | `listWorkspacesProofsChoices` / `list_workspaces_proofs_choices` |
+| `POST /workspaces/{workspaceId}/proofs/{proofId}/end` | Stop offering a proof: its link opens nothing from now on | `postWorkspacesProofsEnd` / `post_workspaces_proofs_end` |
+| `GET /workspaces/{workspaceId}/proofs/{proofId}/file` | The sealed file again, without its link | `listWorkspacesProofsFile` / `list_workspaces_proofs_file` |
+| `POST /workspaces/{workspaceId}/proofs/{proofId}/link` | A new link to a proof; the old one stops at once | `postWorkspacesProofsLink` / `post_workspaces_proofs_link` |
+
 ## readiness-certificates
 
 | Operation | What it does | TypeScript / Python |
@@ -1107,6 +1122,13 @@ Every path is under `/v1` and takes an API key as a bearer token (`Authorization
 | Operation | What it does | TypeScript / Python |
 | --- | --- | --- |
 | `POST /system-mail/events` | The mail provider's events (no sign-in; signed with XO_SYSTEM_MAIL_WEBHOOK_SECRET: XO HMAC x-xo-signature, Svix, or HTTP Basic) (O7) | `postSystemMailEvents` / `post_system_mail_events` |
+
+## takeout
+
+| Operation | What it does | TypeScript / Python |
+| --- | --- | --- |
+| `GET /workspaces/{workspaceId}/takeout` | What a takeout of this workspace would hold, by count (ADR 0108) | `listWorkspacesTakeout` / `list_workspaces_takeout` |
+| `POST /workspaces/{workspaceId}/takeout` | Everything the workspace settled, as one page that opens and still decides without XO | `postWorkspacesTakeout` / `post_workspaces_takeout` |
 
 ## tasks
 

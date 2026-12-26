@@ -49,7 +49,8 @@ export type FindingArea =
   | 'confirmation'
   | 'goal'
   | 'test'
-  | 'permission';
+  | 'permission'
+  | 'proof';
 
 export interface Finding {
   readonly area: FindingArea;
@@ -241,6 +242,8 @@ async function searchAll(w: WorkspaceRecord, c: WorkspaceDataConfig, subject: Su
     // ADR 0104, 0105: fair tests (their wording) and permissions (the companies they name)
     ['fair-tests/', 'test'],
     ['earned-trust/', 'permission'],
+    // ADR 0106: proofs made for people outside (what is owed, and who said what)
+    ['proofs/', 'proof'],
   ] as const) {
     const keys = await st.list(prefix);
     if (!keys.ok) continue;
@@ -336,8 +339,8 @@ async function rewriteState(
 ): Promise<number> {
   const st = store(w, c);
   let changed = 0;
-  // a permission whose names are rewritten is no longer as it was signed, and so ends: that is meant
-  for (const prefix of ['chats/', 'conversations/', 'judgments/', 'kept-goals/', 'fair-tests/', 'earned-trust/']) {
+  // a permission or a proof whose names are rewritten is no longer as it was signed, and so ends: that is meant
+  for (const prefix of ['chats/', 'conversations/', 'judgments/', 'kept-goals/', 'fair-tests/', 'earned-trust/', 'proofs/']) {
     const keys = await st.list(prefix);
     if (!keys.ok) continue;
     for (const k of keys.value) {

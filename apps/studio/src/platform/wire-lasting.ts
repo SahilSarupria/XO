@@ -33,7 +33,8 @@ export type GoalAction =
   | 'open_run'
   | 'approve_rules'
   | 'measure'
-  | 'promised';
+  | 'promised'
+  | 'prove';
 const ACTIONS: readonly GoalAction[] = [
   'ask',
   'remind',
@@ -45,6 +46,7 @@ const ACTIONS: readonly GoalAction[] = [
   'approve_rules',
   'measure',
   'promised',
+  'prove',
 ];
 export interface HoldingView {
   readonly what: string;
@@ -829,3 +831,154 @@ export function parseTrust(v: unknown): TrustView {
     }),
   };
 }
+
+// ---- proofs for people outside (ADR 0106) --------------------------------------------------------------------------------------------------
+
+export const LINE_STANDINGS = ['they_agree', 'they_promised', 'on_paper', 'our_word', 'they_differ', 'in_dispute'] as const;
+export type LineStandingView = (typeof LINE_STANDINGS)[number];
+export interface ProofChoicesView {
+  readonly currency: string;
+  readonly lines: readonly {
+    readonly party: string;
+    readonly reference: string;
+    readonly outstanding: number;
+    readonly daysLate: number;
+    readonly standing: LineStandingView;
+  }[];
+}
+export function parseProofChoices(v: unknown): ProofChoicesView {
+  const o = obj(v, 'body');
+  return {
+    currency: str(o['currency'], 'currency'),
+    lines: list(o['lines'], 'lines', (x, p) => {
+      const y = obj(x, p);
+      return {
+        party: str(y['party'], `${p}.party`),
+        reference: str(y['reference'], `${p}.reference`),
+        outstanding: num(y['outstanding'], `${p}.outstanding`),
+        daysLate: num(y['daysLate'], `${p}.daysLate`),
+        standing: oneOf(y['standing'], `${p}.standing`, LINE_STANDINGS, 'our_word'),
+      };
+    }),
+  };
+}
+export const SINCE = ['stands', 'paid', 'part_paid', 'disputed', 'changed', 'gone'] as const;
+export interface ProofView {
+  readonly proofId: string;
+  readonly heading: string;
+  readonly madeFor: string;
+  readonly madeAt: string;
+  readonly expiresAt: string;
+  readonly state: 'open' | 'over' | 'ended';
+  readonly currency: string;
+  readonly total: number;
+  readonly inTheirWords: number;
+  readonly lines: number;
+  readonly opened: number;
+  readonly lastOpenedAt: string | null;
+  readonly since: { readonly stillOpen: number; readonly changed: number } | null;
+}
+export function parseProof(v: unknown, p = 'proof'): ProofView {
+  const o = obj(v, p);
+  return {
+    proofId: str(o['proofId'], `${p}.proofId`),
+    heading: str(o['heading'], `${p}.heading`),
+    madeFor: str(o['madeFor'], `${p}.madeFor`),
+    madeAt: str(o['madeAt'], `${p}.madeAt`),
+    expiresAt: str(o['expiresAt'], `${p}.expiresAt`),
+    state: oneOf(o['state'], `${p}.state`, ['open', 'over', 'ended'], 'ended'),
+    currency: str(o['currency'], `${p}.currency`),
+    total: num(o['total'], `${p}.total`),
+    inTheirWords: num(o['inTheirWords'], `${p}.inTheirWords`),
+    lines: arr(o['lines'], `${p}.lines`).length,
+    opened: num(o['opened'], `${p}.opened`),
+    lastOpenedAt: orNull(o['lastOpenedAt'], `${p}.lastOpenedAt`, str),
+    since: orNull(o['since'], `${p}.since`, (x, q) => {
+      const y = obj(x, q);
+      return {
+        stillOpen: num(y['stillOpen'], `${q}.stillOpen`),
+        changed: list(y['lines'], `${q}.lines`, (l, r) => str(obj(l, r)['since'], `${r}.since`)).filter((s) => s !== 'stands').length,
+      };
+    }),
+  };
+}
+export const parseProofs = (v: unknown): ProofView[] => list(obj(v, 'body')['proofs'], 'proofs', parseProof);
+export interface FileView {
+  readonly name: string;
+  readonly html: string;
+}
+const parseFile = (v: unknown, p: string): FileView => ({
+  name: str(obj(v, p)['name'], `${p}.name`),
+  html: str(obj(v, p)['html'], `${p}.html`),
+});
+export const parseProofMade = (v: unknown): { readonly proof: ProofView; readonly link: LinkView; readonly file: FileView } => {
+  const o = obj(v, 'body');
+  return { proof: parseProof(o['proof']), link: parseLink(o['link'], 'link'), file: parseFile(o['file'], 'file') };
+};
+export const parseProofLink = (v: unknown): LinkView => parseLink(obj(v, 'body')['link'], 'link');
+
+// ---- looking back (ADR 0107) ----------------------------------------------------------------------------------------------------------------
+
+export interface PastAnswerView {
+  readonly caseId: string;
+  readonly at: string;
+  readonly workflow: string;
+  readonly fields: readonly (readonly [string, string])[];
+  readonly then: string;
+  readonly now: string;
+  readonly why: string;
+  readonly approvedWithRun: boolean;
+}
+export interface LookBackView {
+  readonly answers: number;
+  readonly since: string | null;
+  readonly total: number;
+  readonly found: readonly PastAnswerView[];
+}
+export function parseLookBack(v: unknown): LookBackView {
+  const o = obj(v, 'body');
+  const l = obj(o['looked'], 'looked');
+  const said = (x: unknown, p: string) =>
+    pairs(x, p)
+      .map(([, y]) => y)
+      .filter((y) => y !== '')
+      .join(', ') || 'nothing';
+  return {
+    answers: num(l['answers'], 'looked.answers'),
+    since: orNull(l['since'], 'looked.since', str),
+    total: num(o['total'], 'total'),
+    found: list(o['found'], 'found', (x, p) => {
+      const y = obj(x, p);
+      return {
+        caseId: str(y['caseId'], `${p}.caseId`),
+        at: str(y['at'], `${p}.at`),
+        workflow: str(y['workflow'], `${p}.workflow`),
+        fields: pairs(y['fields'], `${p}.fields`),
+        then: said(y['then'], `${p}.then`),
+        now: said(y['now'], `${p}.now`),
+        why: str(y['why'], `${p}.why`),
+        approvedWithRun: y['was'] === 'approved_with_run',
+      };
+    }),
+  };
+}
+
+// ---- leaving with everything (ADR 0108) -------------------------------------------------------------------------------------------------------
+
+export interface TakeoutView {
+  readonly answers: number;
+  readonly rules: number;
+  readonly tables: readonly { readonly name: string; readonly rows: number }[];
+}
+export function parseTakeout(v: unknown): TakeoutView {
+  const o = obj(v, 'body');
+  return {
+    answers: num(o['answers'], 'answers'),
+    rules: num(o['rules'], 'rules'),
+    tables: list(o['tables'], 'tables', (x, p) => ({
+      name: str(obj(x, p)['name'], `${p}.name`),
+      rows: num(obj(x, p)['rows'], `${p}.rows`),
+    })),
+  };
+}
+export const parseTakeoutFile = (v: unknown): FileView => parseFile(obj(v, 'body')['file'], 'file');

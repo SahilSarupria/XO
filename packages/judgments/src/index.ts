@@ -9,6 +9,7 @@ export {
   type JudgmentTask,
 } from './types.js';
 export { caseId, questionId, stepId } from './identity.js';
+export { lookBack, type PastAnswer, type PastRun } from './look-back.js';
 export { remember, type Memory, type Remembered } from './memory.js';
 export {
   decideByRules,

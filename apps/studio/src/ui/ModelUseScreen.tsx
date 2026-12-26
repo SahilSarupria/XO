@@ -5,6 +5,7 @@ import type { ExamsView, IndependenceView, JudgmentsView, LearnedRuleView, Paper
 import { useGuardedAction } from './actions';
 import { Button, Checkbox, Field, Select, StatusPill, TextField } from './kit';
 import { loadedValue, ProblemNotice, Skeleton, useLoad } from './primitives';
+import { LookBack } from './LookBack';
 import { useSession } from './session';
 
 /**
@@ -34,6 +35,13 @@ export function ModelUseScreen(props: { workspaceId: string; canDecide: boolean;
       {independence.state.phase === 'error' ? <ProblemNotice problem={independence.state.problem} onRetry={independence.reload} /> : null}
       {independence.state.phase === 'loading' && i === undefined ? <Skeleton label="Checking every workflow" rows={3} /> : null}
       {j !== undefined ? <Judgments view={j} workspaceId={ws} canDecide={props.canDecide} onChanged={judgments.reload} /> : null}
+      {j !== undefined && j.remembered > 0 ? (
+        <LookBack
+          workspaceId={ws}
+          canDecide={props.canDecide}
+          asOf={`${j.remembered}/${j.corrected}/${j.rules.map((r) => r.id + r.state).join()}`}
+        />
+      ) : null}
       {judgments.state.phase === 'error' ? <ProblemNotice problem={judgments.state.problem} onRetry={judgments.reload} /> : null}
       {e !== undefined ? <Exam view={e} workspaceId={ws} canManage={props.canManage} onChanged={reload} /> : null}
       {exams.state.phase === 'error' ? <ProblemNotice problem={exams.state.problem} onRetry={reload} /> : null}

@@ -1,0 +1,219 @@
+/**
+ * ADR 0108 — everything a business settled, gathered into one file it keeps: the answers and rules that decide without a model, what
+ * is owed and what came, who promised what, goals with their readings, what other companies confirmed, what tests showed, and the
+ * steps of its workflows. No password, key or connection is in it, and no document: only what was read from them.
+ */
+import { ruleInWords, stepId, type JudgmentStep } from '@xo/judgments';
+import { caseViews } from '@xo/ledger';
+import { seal, type Cell, type Sealed, type TakenStep, type TakenTable, type Takeout } from '@xo/sealed-files';
+import { SAYS, standingOf } from '@xo/both-sides';
+import { courseInWords, courseOf, say } from '@xo/kept-goals';
+import { listAsked, nameOf, signedRecord } from '../both-sides/service.js';
+import { listTests } from '../fair-tests/service.js';
+import { judgedRuns, memorySteps, readRules } from '../judgments/store.js';
+import { listGoals } from '../kept-goals/service.js';
+import { bookOf } from '../ledgers/promises.js';
+import { approvalKeyring } from '../pre-execution/approval-keys.js';
+import { constructedWorkflowsStore } from '../routes/constructed-workflow-routes.js';
+import { ledgerStore } from '../routes/ledger-routes.js';
+import type { Where } from './service.js';
+
+const cell = (v: string | number | undefined | null): Cell => v ?? null;
+
+async function stepsOf(c: Where): Promise<TakenStep[]> {
+  const [memory, rules, runs] = await Promise.all([memorySteps(c), readRules(c), judgedRuns(c)]);
+  const out: TakenStep[] = [];
+  const asked = new Map<string, { shape: JudgmentStep; columns: Set<string>; doc: boolean }>();
+  for (const r of runs)
+    for (const x of r.cases) {
+      const shape = r.steps[x.step];
+      if (shape === undefined) continue;
+      const e = asked.get(x.step) ?? { shape, columns: new Set<string>(), doc: false };
+      for (const k of Object.keys(x.fields)) e.columns.add(k);
+      e.doc ||= x.text !== undefined || x.textLeftOut === true;
+      asked.set(x.step, e);
+    }
+  const shapes = new Map([...asked].map(([id, e]) => [id, e.shape] as const));
+  for (const m of memory) if (!shapes.has(stepId(m.step))) shapes.set(stepId(m.step), m.step);
+  for (const [id, shape] of shapes) {
+    const answers = Object.fromEntries(
+      Object.entries(memory.find((m) => stepId(m.step) === id)?.entries ?? {})
+        // an answer words were erased from is not an answer any more
+        .filter(([, v]) => !Object.values(v.answer).some((x) => x.includes('[erased]')))
+        .map(([q, v]) => [q, v.answer]),
+    );
+    const mine = rules.filter((r) => r.step === id && r.state === 'approved');
+    if (Object.keys(answers).length === 0 && mine.length === 0) continue;
+    out.push({
+      id,
+      instruction: shape.instruction,
+      into: shape.into,
+      ...(shape.labels !== undefined ? { labels: shape.labels } : {}),
+      columns: [...(asked.get(id)?.columns ?? [])],
+      readsDocument: asked.get(id)?.doc ?? false,
+      answers,
+      rules: mine.map((r) => ({ when: r.when, column: r.column, then: r.then, words: ruleInWords(r) })),
+    });
+  }
+  return out.sort((a, b) => Object.keys(b.answers).length - Object.keys(a.answers).length);
+}
+
+export async function gatherTakeout(c: Where, now = new Date()): Promise<Takeout> {
+  const asOf = now.toISOString().slice(0, 10);
+  const tables: TakenTable[] = [];
+  const records: Record<string, unknown> = {};
+  const table = (name: string, about: string, columns: readonly string[], rows: readonly (readonly Cell[])[]) => {
+    if (rows.length > 0) tables.push({ name, about, columns, rows });
+  };
+
+  const ledgers = ledgerStore(c.workspace, c.dataConfig);
+  const kept = [];
+  for (const d of await ledgers.list()) {
+    const [events, cases, st] = await Promise.all([
+      ledgers.events(d.ledgerId),
+      ledgers.caseEvents(d.ledgerId),
+      ledgers.stateAt(d.ledgerId, d.policy, asOf),
+    ]);
+    const cur = d.policy.currency;
+    table(
+      `${d.name}, what is owed`,
+      `Every line, in ${cur}, with where it stands on ${asOf}.`,
+      ['Company', 'Reference', 'Amount', 'Due', 'Received', 'Still open', 'Status', 'Why'],
+      st.expected.map((x) => [
+        x.party,
+        x.reference,
+        x.amount,
+        cell(x.dueDate),
+        x.received,
+        x.outstanding,
+        x.status.replace(/_/g, ' '),
+        x.because,
+      ]),
+    );
+    table(
+      `${d.name}, what came`,
+      `Every payment, in ${cur}, and what it was for.`,
+      ['Date', 'Amount', 'From', 'Payment reference', 'For', 'Status'],
+      st.received.map((r) => [
+        r.date,
+        r.amount,
+        cell(r.party),
+        cell(r.paymentReference),
+        r.references.join(' '),
+        r.status.replace(/_/g, ' '),
+      ]),
+    );
+    const book = await bookOf(ledgers, d, asOf);
+    table(
+      `${d.name}, promises`,
+      'Who said they would pay, by when, and what became of it.',
+      ['Company', 'Said on', 'Will pay by', 'Amount', 'What became of it', 'Days late'],
+      book.promises.map((p) => [p.party, p.saidAt, p.payBy, p.promised, p.state, cell(p.daysLate)]),
+    );
+    if (d.followUp !== undefined)
+      table(
+        `${d.name}, follow-up`,
+        'Every company followed up, and where that stands.',
+        ['Company', 'Status', 'Reminders sent', 'Next'],
+        caseViews(cases, st, d.followUp, asOf).map((k) => [k.party, k.status.replace(/_/g, ' '), k.chasersSent, k.next]),
+      );
+    kept.push({
+      ledger: { ledgerId: d.ledgerId, name: d.name, policy: d.policy, ...(d.followUp !== undefined ? { followUp: d.followUp } : {}) },
+      events,
+      cases,
+    });
+  }
+  if (kept.length > 0) records['ledgers'] = kept;
+
+  const asked = await listAsked(c);
+  table(
+    'What other companies confirmed',
+    'Each line another company was asked about, and what it said.',
+    ['Company', 'Reference', 'Our amount', 'They say', 'Their amount', 'Date', 'Who answered', 'Asked on'],
+    asked.flatMap((a) => {
+      const st = standingOf(a.request, a.replies);
+      return a.request.lines.map((l): Cell[] => {
+        const x = st.lines.find((y) => y.line === l.id)?.answer;
+        const who = [...a.replies].reverse().find((r) => r.answers.some((y) => y.line === l.id))?.by.name;
+        return [
+          a.request.to,
+          l.reference,
+          cell(l.amount),
+          x === undefined ? 'no answer' : SAYS.includes(x.says) ? x.says.replace(/_/g, ' ') : null,
+          cell(x?.amount),
+          cell(x?.date),
+          cell(who),
+          a.askedAt.slice(0, 10),
+        ];
+      });
+    }),
+  );
+  if (asked.length > 0) records['bothSides'] = await Promise.all(asked.map((a) => signedRecord(c, a)));
+
+  const goals = await listGoals(c);
+  table(
+    'Goals',
+    'What the business set out to reach, and where each stands.',
+    ['Goal', 'Started at', 'Now', 'Target', 'By', 'In words'],
+    goals.map((g) => [
+      g.title,
+      say(g.readings[0]?.value ?? 0, g.unit),
+      say(g.readings.at(-1)?.value ?? 0, g.unit),
+      say(g.terms.target, g.unit),
+      cell(g.terms.by),
+      courseInWords(g.terms, g.unit, courseOf(g.terms, g.readings, now)),
+    ]),
+  );
+  table(
+    'Goal readings',
+    'Every number behind the goals, day by day.',
+    ['Goal', 'Day', 'Value'],
+    goals.flatMap((g) => g.readings.map((r): Cell[] => [g.title, r.at.slice(0, 10), r.value])),
+  );
+  if (goals.length > 0) records['goals'] = goals;
+
+  const tests = (await listTests(c)).filter((t) => t.result !== undefined);
+  table(
+    'What works',
+    'What fair tests showed about following up here.',
+    ['Where', 'One way', 'The other way', 'Ended', 'What it showed'],
+    tests.map((t) => [t.ledgerName, t.test.a.name, t.test.b.name, cell(t.endedAt?.slice(0, 10)), t.result!.inWords]),
+  );
+  if (tests.length > 0) records['fairTests'] = tests;
+
+  const workflows = (await constructedWorkflowsStore(c.workspace, c.dataConfig).list()).filter((w) => w.replacedBy === undefined);
+  table(
+    'Workflows',
+    'Each workflow in use, step by step in plain words.',
+    ['Workflow', 'The goal it was built from', 'Step', 'What it does'],
+    workflows.flatMap((w) => w.trace.steps.map((s, n): Cell[] => [w.name, w.goal, n + 1, s])),
+  );
+  if (workflows.length > 0)
+    records['workflows'] = workflows.map((w) => ({
+      name: w.name,
+      goal: w.goal,
+      approvedAt: w.approvedAt,
+      steps: w.trace.steps,
+      component: w.component,
+    }));
+
+  const steps = await stepsOf(c);
+  table(
+    'Rules',
+    'The rules people approved, which decide without a model.',
+    ['What is decided', 'Rule'],
+    steps.flatMap((s) => s.rules.map((r): Cell[] => [s.instruction, r.words])),
+  );
+  return { format: 'xo.takeout.v1', from: await nameOf(c.workspace, c.dataConfig), madeAt: now.toISOString(), steps, tables, records };
+}
+
+export const sealTakeout = async (c: Where, t: Takeout): Promise<Sealed<Takeout>> =>
+  seal(t, (await approvalKeyring(c.dataConfig.dataRootDir, c.env)).active);
+
+/** What is in it, by count, before a person takes it. */
+export const takeoutInside = (t: Takeout) => ({
+  answers: t.steps.reduce((n, s) => n + Object.keys(s.answers).length, 0),
+  rules: t.steps.reduce((n, s) => n + s.rules.length, 0),
+  steps: t.steps.map((s) => ({ instruction: s.instruction, answers: Object.keys(s.answers).length, rules: s.rules.length })),
+  tables: t.tables.map((x) => ({ name: x.name, about: x.about, rows: x.rows.length })),
+});

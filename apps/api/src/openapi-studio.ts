@@ -1337,6 +1337,28 @@ export const passwordAuthPaths = {
       responses: { '200': ok('{ case, stoppedRule, from }'), '400': R_400, '403': R_403, ...standard(['404', ok('No such answer')]) },
     },
   },
+  '/workspaces/{workspaceId}/judgments/look-back': {
+    get: {
+      summary: 'Past answers that disagree with what people settled since (ADR 0107)',
+      description:
+        'Every answer in the runs XO still keeps, held against the answer a person settled for the very same question, or a rule a person approved. An answer a person looked at on its own is never listed. At most 300 are shown, newest first; `total` counts them all.',
+      'x-xo-permission': 'read',
+      parameters: [WS],
+      responses: {
+        '200': ok('{ looked: { runs, answers, since }, total, found: [{ caseId, runId, workflow, fields, then, now, why, was }] }'),
+        ...standard(),
+      },
+    },
+    post: {
+      summary: 'Put past answers right, or leave them as they are',
+      description:
+        'Body `{ right?: caseIds, leave?: caseIds }`. Putting one right records that it was wrong and what is right; what its run already did is not changed. One that is left is not shown again.',
+      'x-xo-permission': 'review',
+      parameters: [WS],
+      requestBody: body(obj({ right: arr(str), leave: arr(str) })),
+      responses: { '200': ok('{ putRight, left, looked, total, found }'), '400': R_400, '403': R_403, ...standard() },
+    },
+  },
   '/workspaces/{workspaceId}/judgments/rules/{ruleId}': {
     post: {
       summary: 'Approve, decline or retire a learned rule',
@@ -1585,6 +1607,107 @@ export const passwordAuthPaths = {
         '200': ok('What was sent (text/html)'),
         '400': ok('The page again, saying what to correct'),
         '404': ok('The link opens nothing'),
+      },
+    },
+  },
+
+  // ---- ADR 0106 and 0108: proofs, and leaving with everything --------------------------------------------------------------------
+  '/workspaces/{workspaceId}/proofs': {
+    get: {
+      summary: 'The proofs made here, what has happened to each line since, and how often each link was opened (ADR 0106)',
+      'x-xo-permission': 'read',
+      parameters: [WS],
+      responses: { '200': ok('{ proofs }'), ...standard() },
+    },
+    post: {
+      summary: 'Make a sealed proof of what companies owe, for a bank, an auditor or a lawyer with no account here',
+      description:
+        'Body `{ ledgerId, madeFor, parties?, references?, days? }`. Each open line is taken whole, with everything on record about it and whose word it is; open lines of the same companies that are left out are counted in the file. At most 500 lines. The link (60 days unless `days` says otherwise) is returned once: only a digest of its secret is kept. `file.html` is a page that checks its own Ed25519 seal in the reader’s browser and loads nothing.',
+      'x-xo-permission': 'review',
+      parameters: [WS],
+      requestBody: body(obj({ ledgerId: str, madeFor: str, parties: arr(str), references: arr(str), days: int }, ['ledgerId', 'madeFor'])),
+      responses: {
+        '201': ok('{ proof, link: { path, url }, file: { name, html } }'),
+        '400': R_400,
+        '403': R_403,
+        '412': R_412,
+        ...standard(),
+      },
+    },
+  },
+  '/workspaces/{workspaceId}/proofs/choices': {
+    get: {
+      summary: 'The open lines a proof could hold, and how strong what is on record about each is',
+      'x-xo-permission': 'read',
+      parameters: [WS, query('ledgerId', 'The ledger the lines are in')],
+      responses: {
+        '200': ok('{ currency, lines: [{ party, reference, outstanding, daysLate, standing }] }'),
+        '400': R_400,
+        ...standard(['404', ok('No such ledger')]),
+      },
+    },
+  },
+  '/workspaces/{workspaceId}/proofs/{proofId}/file': {
+    get: {
+      summary: 'The sealed file again, without its link',
+      'x-xo-permission': 'review',
+      parameters: [WS, pathParam('proofId')],
+      responses: { '200': ok('The page (text/html)'), '403': R_403, '412': R_412, ...standard(['404', ok('No such proof')]) },
+    },
+  },
+  '/workspaces/{workspaceId}/proofs/{proofId}/link': {
+    post: {
+      summary: 'A new link to a proof; the old one stops at once',
+      'x-xo-permission': 'review',
+      parameters: [WS, pathParam('proofId')],
+      responses: { '200': ok('{ proof, link }'), '403': R_403, '412': R_412, ...standard(['404', ok('No such proof')]) },
+    },
+  },
+  '/workspaces/{workspaceId}/proofs/{proofId}/end': {
+    post: {
+      summary: 'Stop offering a proof: its link opens nothing from now on',
+      'x-xo-permission': 'author',
+      parameters: [WS, pathParam('proofId')],
+      responses: { '200': ok('{ proof }'), '403': R_403, ...standard(['404', ok('No such proof')]) },
+    },
+  },
+  '/workspaces/{workspaceId}/takeout': {
+    get: {
+      summary: 'What a takeout of this workspace would hold, by count (ADR 0108)',
+      'x-xo-permission': 'manage',
+      parameters: [WS],
+      responses: { '200': ok('{ answers, rules, steps, tables }'), '403': R_403, ...standard() },
+    },
+    post: {
+      summary: 'Everything the workspace settled, as one page that opens and still decides without XO',
+      description:
+        'Settled answers (by the digest of each question), approved rules, ledgers, promises, goals, what other companies confirmed, test results and workflow steps, sealed. It holds no password, key, connection or document. Needs a recent sign-in.',
+      'x-xo-permission': 'manage',
+      parameters: [WS],
+      responses: { '200': ok('{ inside, file: { name, html } }'), '403': R_403, ...standard() },
+    },
+  },
+  '/proofs/{token}': {
+    get: {
+      summary: 'A proof’s page for whoever holds its link: the lines, and what has happened to each since (HTML; ADR 0106)',
+      description:
+        'No credential: the token in the address is the key, and only a digest of its secret is kept. Every token that opens nothing gets the same 404 page. `?file=1` downloads the sealed file.',
+      security: [],
+      parameters: [pathParam('token')],
+      responses: { '200': ok('The page (text/html)'), '404': ok('The link opens nothing') },
+    },
+  },
+  '/proofs/check': {
+    post: {
+      summary: 'Whether a file was sealed by this XO and is unchanged (HTML; the file is read and not kept)',
+      security: [],
+      requestBody: {
+        required: true,
+        content: { 'multipart/form-data': { schema: { type: 'object', properties: { file: { type: 'string', format: 'binary' } } } } },
+      },
+      responses: {
+        '200': ok('Sealed here and unchanged (text/html)'),
+        '422': ok('Changed, not sealed here, or not a sealed file (text/html)'),
       },
     },
   },

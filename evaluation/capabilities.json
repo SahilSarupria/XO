@@ -950,6 +950,42 @@
       "level": "tested",
       "evidence": ["packages/earned-trust/test", "apps/api/test/earned-trust.test.ts", "docs/adr/0105-earned-trust.md"],
       "limits": "Made-up data only. A ledger's reminders only; a mistake nobody reports is not counted."
+    },
+    {
+      "id": "trust.proofs",
+      "area": "trust",
+      "capability": "A sealed file of what companies owe and what they said themselves, checked by a bank, an auditor or a lawyer with no account, with a link that says what is still true (ADR 0106)",
+      "level": "tested",
+      "evidence": [
+        "packages/sealed-files/test",
+        "apps/api/test/proofs-look-back-takeout.test.ts",
+        "docs/adr/0106-proof-for-someone-outside.md"
+      ],
+      "limits": "No lender or auditor has been shown one. It shows what was recorded, not that it was true."
+    },
+    {
+      "id": "learn.look-back",
+      "area": "learn",
+      "capability": "Past answers that disagree with what people settled since, found and put right in one step (ADR 0107)",
+      "level": "tested",
+      "evidence": [
+        "packages/judgments/test/look-back.test.ts",
+        "apps/api/test/proofs-look-back-takeout.test.ts",
+        "docs/adr/0107-looking-back.md"
+      ],
+      "limits": "Judgments only, as far back as runs are kept. What a run already sent is not changed."
+    },
+    {
+      "id": "trust.takeout",
+      "area": "trust",
+      "capability": "Everything a business settled in one file that opens and still decides without XO, a model or a connection (ADR 0108)",
+      "level": "tested",
+      "evidence": [
+        "packages/sealed-files/test",
+        "apps/api/test/proofs-look-back-takeout.test.ts",
+        "docs/adr/0108-leaving-with-everything.md"
+      ],
+      "limits": "It decides what was settled and runs no workflow."
     }
   ]
 }

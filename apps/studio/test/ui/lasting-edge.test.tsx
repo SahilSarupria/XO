@@ -45,7 +45,7 @@ describe('goals XO keeps', () => {
     'POST /kept-goals': data.goal,
     [`POST /kept-goals/${byHand.goal.goalId}/readings`]: { ...byHand, holdingBack: [] },
   };
-  const links = { onBothSides: vi.fn(), onPromises: vi.fn(), onWorkflows: vi.fn(), onAi: vi.fn() };
+  const links = { onBothSides: vi.fn(), onPromises: vi.fn(), onProof: vi.fn(), onWorkflows: vi.fn(), onAi: vi.fn() };
 
   it('shows where the number is, the way to the target and who is holding it back, each with one next step', async () => {
     const { show } = api(routes);
@@ -199,7 +199,7 @@ describe('what still needs an AI model', () => {
         steps: { s1: { task: 'label', instruction: 'Sort', into: ['Category'], labels: ['repairs', 'other'] } },
         cases: [one('c_1', 'you', 'other'), one('c_2', 'model', 'repairs')],
       },
-      'POST /judgments/runs/run_1/cases/c_2': { case: {}, stoppedRule: null, from: null },
+      'POST /judgments/runs/run_1/cases/c_2': { case: {}, stoppedRule: null, from: null, before: 2 },
     });
     show(<RunAnswers workspaceId="ws_1" runId="run_1" canDecide waiting />);
     await userEvent.click(await screen.findByText('2 decisions: 1 by a model, 1 by your own answers'));
@@ -209,6 +209,7 @@ describe('what still needs an AI model', () => {
     await userEvent.selectOptions(within(first).getByLabelText('Category'), 'other');
     await userEvent.click(within(first).getByRole('button', { name: 'Save the right answer' }));
     expect(await screen.findByText(/This run still holds the old answer/)).toBeInTheDocument();
+    expect(screen.getByText(/2 past answers were wrong the same way: put them right in Knowledge, AI models/)).toBeInTheDocument();
     expect(sent[0]!.body).toEqual({ answers: { Category: 'other' } });
   });
 });

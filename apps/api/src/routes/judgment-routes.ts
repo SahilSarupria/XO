@@ -4,6 +4,8 @@
  *   GET  /workspaces/:ws/judgments                                   what is remembered, the rules, and how much still needs a model
  *   GET  /workspaces/:ws/judgments/runs/:runId                       each answer of a run: who gave it, and what a person made of it
  *   POST /workspaces/:ws/judgments/runs/:runId/cases/:caseId         { answers? }  it is right, or this is the right one
+ *   GET  /workspaces/:ws/judgments/look-back                         past answers that disagree with what was settled since
+ *   POST /workspaces/:ws/judgments/look-back                         { right?: caseIds, leave?: caseIds }
  *   POST /workspaces/:ws/judgments/rules/:ruleId                     { action: approve | decline | retire }
  *   GET  /workspaces/:ws/model-exams                                 the exam as it stands, its rule, and every run of it
  *   POST /workspaces/:ws/model-exams                                 { models: [{ provider, model }] }  each sits it (202)
@@ -33,7 +35,10 @@ import {
   judgedRuns,
   judgmentMonths,
   knownSteps,
+  leavePast,
   memorySteps,
+  pastToPutRight,
+  putPastRight,
   readJudgedRun,
   readRules,
   settleCase,
@@ -144,6 +149,62 @@ export function registerJudgmentRoutes(
     });
   });
 
+  // ---- ADR 0107: the past, held against what was settled since
+  const LOOK_BACK_SHOWN = 300;
+  const lookBackView = async (w: WorkspaceRecord) => {
+    const c = { workspace: w, dataConfig };
+    const { found, runs } = await pastToPutRight(c);
+    const rules = await readRules(c);
+    const workflows = new Map((await constructedWorkflowsStore(w, dataConfig).list()).map((x) => [x.workflowId, x.name] as const));
+    const of = new Map(runs.map((r) => [r.runId, r] as const));
+    return {
+      // how far back XO can look: the runs it still keeps
+      looked: { runs: runs.length, answers: runs.reduce((n, r) => n + r.cases.length, 0), since: runs.at(-1)?.at ?? null },
+      total: found.length,
+      found: found.slice(0, LOOK_BACK_SHOWN).map((f) => {
+        const run = of.get(f.runId)!;
+        return {
+          caseId: f.caseId,
+          runId: f.runId,
+          at: f.at,
+          workflowId: run.workflowId,
+          workflow: workflows.get(run.workflowId) ?? 'A workflow',
+          row: f.row,
+          fields: f.fields,
+          then: f.then,
+          now: f.now,
+          why: f.because.kind === 'settled' ? 'you settled the same question since' : inWordsOf(rules, f.because.rule),
+          was: f.was,
+        };
+      }),
+    };
+  };
+  router.get(`${base}/judgments/look-back`, async (req) => json(200, await lookBackView(await may(req, 'read'))));
+  router.post(`${base}/judgments/look-back`, async (req) => {
+    const w = await may(req, 'review', 'put past answers right');
+    const b = await body(req);
+    const ids = (k: 'right' | 'leave'): ReadonlySet<string> => {
+      const v = b[k];
+      if (v === undefined) return new Set();
+      if (!Array.isArray(v) || v.length > 1000 || v.some((x) => typeof x !== 'string')) return bad(`"${k}" lists answers`);
+      return new Set(v as string[]);
+    };
+    const [right, leave] = [ids('right'), ids('leave')];
+    if (right.size === 0 && leave.size === 0) bad('say which answers to put right, or to leave');
+    if ([...right].some((x) => leave.has(x))) bad('an answer is put right or left, not both');
+    const c = { workspace: w, dataConfig };
+    const by = callerIdentityId(req);
+    const at = new Date().toISOString();
+    const done = { putRight: await putPastRight(c, right, by, at), left: await leavePast(c, leave, by, at) };
+    await recordAudit(req, w, dataConfig, {
+      event: 'judgment.past_settled',
+      result: 'succeeded',
+      target: { kind: 'judgments', id: 'look-back' },
+      detail: done,
+    });
+    return json(200, { ...done, ...(await lookBackView(w)) });
+  });
+
   router.post(`${base}/judgments/runs/:runId/cases/:caseId`, async (req) => {
     const w = await may(req, 'review', 'settle an answer');
     const b = await body(req);
@@ -162,16 +223,19 @@ export function registerJudgmentRoutes(
       callerIdentityId(req),
       new Date().toISOString(),
     );
+    // the same question may have been answered the other way before
+    const before = answers === undefined ? 0 : (await pastToPutRight(c)).found.filter((f) => f.question === r.case.question).length;
     await recordAudit(req, w, dataConfig, {
       event: 'judgment.settled',
       result: 'succeeded',
       target: { kind: 'run', id: req.params['runId'] ?? '' },
-      detail: { caseId: r.case.id, state: r.case.state, ...(r.stoppedRule !== undefined ? { stoppedRule: r.stoppedRule } : {}) },
+      detail: { caseId: r.case.id, state: r.case.state, before, ...(r.stoppedRule !== undefined ? { stoppedRule: r.stoppedRule } : {}) },
     });
     return json(200, {
       case: { id: r.case.id, state: r.case.state, standing: truthOf(r.case) ?? null },
       stoppedRule: r.stoppedRule ?? null,
       from: 'the next run: this one is not changed',
+      before,
     });
   });
 
@@ -195,14 +259,17 @@ export function registerJudgmentRoutes(
       const next = { ...(had ?? pick(fresh!)), state, decidedAt: at, decidedBy: by } as const;
       return [...all.filter((r) => r.id !== id), next];
     });
+    // a rule in use may show that past answers were wrong
+    const before =
+      action !== 'approve' ? 0 : (await pastToPutRight(c)).found.filter((f) => f.because.kind === 'rule' && f.because.rule === id).length;
     await recordAudit(req, w, dataConfig, {
       event: 'judgment.rule_decided',
       result: 'succeeded',
       target: { kind: 'judgment-rule', id },
-      detail: { action },
+      detail: { action, before },
     });
     const r = rules.find((x) => x.id === id)!;
-    return json(200, { rule: { ...r, inWords: ruleInWords(r) } });
+    return json(200, { rule: { ...r, inWords: ruleInWords(r) }, before });
   });
 
   router.get(`${base}/model-exams`, async (req) => {

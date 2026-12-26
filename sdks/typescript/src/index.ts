@@ -621,6 +621,16 @@ export class XoClient {
     return this.request<T>('GET', `/plans`, query);
   }
 
+  /** POST /proofs/check — Whether a file was sealed by this XO and is unchanged (HTML; the file is read and not kept) */
+  postProofsCheck<T = unknown>(query?: Query, body?: unknown): Promise<T> {
+    return this.request<T>('POST', `/proofs/check`, query, body);
+  }
+
+  /** GET /proofs/{token} — A proof’s page for whoever holds its link: the lines, and what has happened to each since (HTML; ADR 0106) */
+  getProofs<T = unknown>(token: string, query?: Query): Promise<T> {
+    return this.request<T>('GET', `/proofs/${encodeURIComponent(token)}`, query);
+  }
+
   /** GET /ready — Readiness with reasons: instance checks plus inference-provider CONFIGURATION status (never calls the provider) */
   listReady<T = unknown>(query?: Query): Promise<T> {
     return this.request<T>('GET', `/ready`, query);
@@ -2116,6 +2126,16 @@ export class XoClient {
     return this.request<T>('GET', `/workspaces/${encodeURIComponent(workspaceId)}/judgments`, query);
   }
 
+  /** GET /workspaces/{workspaceId}/judgments/look-back — Past answers that disagree with what people settled since (ADR 0107) */
+  listWorkspacesJudgmentsLookBack<T = unknown>(workspaceId: string, query?: Query): Promise<T> {
+    return this.request<T>('GET', `/workspaces/${encodeURIComponent(workspaceId)}/judgments/look-back`, query);
+  }
+
+  /** POST /workspaces/{workspaceId}/judgments/look-back — Put past answers right, or leave them as they are */
+  postWorkspacesJudgmentsLookBack<T = unknown>(workspaceId: string, query?: Query, body?: unknown): Promise<T> {
+    return this.request<T>('POST', `/workspaces/${encodeURIComponent(workspaceId)}/judgments/look-back`, query, body);
+  }
+
   /** POST /workspaces/{workspaceId}/judgments/rules/{ruleId} — Approve, decline or retire a learned rule */
   postWorkspacesJudgmentsRules<T = unknown>(workspaceId: string, ruleId: string, query?: Query, body?: unknown): Promise<T> {
     return this.request<T>('POST', `/workspaces/${encodeURIComponent(workspaceId)}/judgments/rules/${encodeURIComponent(ruleId)}`, query, body);
@@ -2726,6 +2746,36 @@ export class XoClient {
     return this.request<T>('POST', `/workspaces/${encodeURIComponent(workspaceId)}/procedures:validate`, query, body);
   }
 
+  /** GET /workspaces/{workspaceId}/proofs — The proofs made here, what has happened to each line since, and how often each link was opened (ADR 0106) */
+  listWorkspacesProofs<T = unknown>(workspaceId: string, query?: Query): Promise<T> {
+    return this.request<T>('GET', `/workspaces/${encodeURIComponent(workspaceId)}/proofs`, query);
+  }
+
+  /** POST /workspaces/{workspaceId}/proofs — Make a sealed proof of what companies owe, for a bank, an auditor or a lawyer with no account here */
+  postWorkspacesProofs<T = unknown>(workspaceId: string, query?: Query, body?: unknown): Promise<T> {
+    return this.request<T>('POST', `/workspaces/${encodeURIComponent(workspaceId)}/proofs`, query, body);
+  }
+
+  /** GET /workspaces/{workspaceId}/proofs/choices — The open lines a proof could hold, and how strong what is on record about each is */
+  listWorkspacesProofsChoices<T = unknown>(workspaceId: string, query?: Query): Promise<T> {
+    return this.request<T>('GET', `/workspaces/${encodeURIComponent(workspaceId)}/proofs/choices`, query);
+  }
+
+  /** POST /workspaces/{workspaceId}/proofs/{proofId}/end — Stop offering a proof: its link opens nothing from now on */
+  postWorkspacesProofsEnd<T = unknown>(workspaceId: string, proofId: string, query?: Query, body?: unknown): Promise<T> {
+    return this.request<T>('POST', `/workspaces/${encodeURIComponent(workspaceId)}/proofs/${encodeURIComponent(proofId)}/end`, query, body);
+  }
+
+  /** GET /workspaces/{workspaceId}/proofs/{proofId}/file — The sealed file again, without its link */
+  listWorkspacesProofsFile<T = unknown>(workspaceId: string, proofId: string, query?: Query): Promise<T> {
+    return this.request<T>('GET', `/workspaces/${encodeURIComponent(workspaceId)}/proofs/${encodeURIComponent(proofId)}/file`, query);
+  }
+
+  /** POST /workspaces/{workspaceId}/proofs/{proofId}/link — A new link to a proof; the old one stops at once */
+  postWorkspacesProofsLink<T = unknown>(workspaceId: string, proofId: string, query?: Query, body?: unknown): Promise<T> {
+    return this.request<T>('POST', `/workspaces/${encodeURIComponent(workspaceId)}/proofs/${encodeURIComponent(proofId)}/link`, query, body);
+  }
+
   /** GET /workspaces/{workspaceId}/readiness-certificates — List readiness certificates (PX-7) */
   listWorkspacesReadinessCertificates<T = unknown>(workspaceId: string, query?: Query): Promise<T> {
     return this.request<T>('GET', `/workspaces/${encodeURIComponent(workspaceId)}/readiness-certificates`, query);
@@ -3054,6 +3104,16 @@ export class XoClient {
   /** POST /workspaces/{workspaceId}/standing-approvals/{id}/withdraw-changes — Withdraw a request for changes to a standing approval (V12) */
   postWorkspacesStandingApprovalsWithdrawChanges<T = unknown>(workspaceId: string, id: string, query?: Query, body?: unknown): Promise<T> {
     return this.request<T>('POST', `/workspaces/${encodeURIComponent(workspaceId)}/standing-approvals/${encodeURIComponent(id)}/withdraw-changes`, query, body);
+  }
+
+  /** GET /workspaces/{workspaceId}/takeout — What a takeout of this workspace would hold, by count (ADR 0108) */
+  listWorkspacesTakeout<T = unknown>(workspaceId: string, query?: Query): Promise<T> {
+    return this.request<T>('GET', `/workspaces/${encodeURIComponent(workspaceId)}/takeout`, query);
+  }
+
+  /** POST /workspaces/{workspaceId}/takeout — Everything the workspace settled, as one page that opens and still decides without XO */
+  postWorkspacesTakeout<T = unknown>(workspaceId: string, query?: Query, body?: unknown): Promise<T> {
+    return this.request<T>('POST', `/workspaces/${encodeURIComponent(workspaceId)}/takeout`, query, body);
   }
 
   /** GET /workspaces/{workspaceId}/tasks — The caller’s tasks: every approval they may decide now, with who has it and when it is due, theirs and the soonest first (V9; read) */

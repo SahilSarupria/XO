@@ -10,6 +10,7 @@ export const HI: Readonly<Record<string, string>> = {
   'Both sides': 'दोनों पक्ष',
   Promises: 'वादे',
   'Following up': 'याद दिलाना',
+  Proofs: 'प्रमाण',
   'AI models': 'AI मॉडल',
   Workflows: 'वर्कफ़्लो',
   Approvals: 'मंज़ूरियाँ',

@@ -95,6 +95,17 @@ export function composeBrief(input: BriefInput, timeZone = 'UTC'): DailyBrief {
       `${plural(answered, 'request')} to another company ${answered === 1 ? 'was' : 'were'} answered: read the answers and take them in.`,
     );
 
+  // ADR 0107: something was settled that shows past answers to be wrong, and nobody has looked back since (the log is newest first)
+  const looked = input.audit.findIndex((e) => e.event === 'judgment.past_settled');
+  const past = input.audit
+    .slice(0, looked < 0 ? undefined : looked)
+    .filter((e) => e.event === 'judgment.settled' || e.event === 'judgment.rule_decided')
+    .reduce((n, e) => n + Number(e.detail?.['before'] ?? 0), 0);
+  if (past > 0)
+    needsYou.push(
+      `${plural(past, 'past answer')} ${past === 1 ? 'disagrees' : 'disagree'} with what was settled since: look back, and put ${past === 1 ? 'it' : 'them'} right.`,
+    );
+
   // ADR 0104: a test ended, and what it showed waits to be read
   const tests = input.audit.filter((e) => e.event === 'fair_test.finished');
   if (tests.length > 0)

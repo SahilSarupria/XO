@@ -13,6 +13,7 @@ import { Capabilities, YourSystems } from './Capabilities';
 import { KeptVersions } from './Applications';
 import { OrganizationPanel } from './OrganizationPanel';
 import { PrivacyPanel } from './PrivacyPanel';
+import { TakeoutPanel } from './TakeoutPanel';
 import { ConnectedAccounts } from './ConnectedAccounts';
 import { Banner, Button, Checkbox, Field, RadioGroup, Select, SideTabs, TextField, tabPanelProps } from './kit';
 import { Badge, loadedValue, ProblemNotice, Skeleton, useLoad, When } from './primitives';
@@ -88,10 +89,13 @@ export function SettingsScreen(props: { workspace: Workspace; initialTab?: Tab; 
           ) : null}
           {tab === 'Organization' ? <OrganizationPanel /> : null}
           {tab === 'Privacy and data' ? (
-            <PrivacyPanel
-              workspace={props.workspace}
-              {...(props.onWorkspaceGone !== undefined ? { onWorkspaceGone: props.onWorkspaceGone } : {})}
-            />
+            <>
+              <PrivacyPanel
+                workspace={props.workspace}
+                {...(props.onWorkspaceGone !== undefined ? { onWorkspaceGone: props.onWorkspaceGone } : {})}
+              />
+              {can(props.workspace.role, 'manage') ? <TakeoutPanel workspaceId={props.workspace.workspaceId} /> : null}
+            </>
           ) : null}
           {tab === 'Connected accounts' ? <ConnectedAccounts workspace={props.workspace} /> : null}
           {tab === 'Models and runtime' ? <ModelsTab workspace={props.workspace} /> : null}

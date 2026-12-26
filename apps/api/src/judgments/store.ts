@@ -11,7 +11,18 @@
  * still needs a model.
  */
 import { randomBytes } from 'node:crypto';
-import { remember, truthOf, type Answer, type JudgedCase, type JudgmentStep, type LearnedRule, type Memory } from '@xo/judgments';
+import {
+  lookBack,
+  remember,
+  stepId,
+  truthOf,
+  type Answer,
+  type JudgedCase,
+  type JudgmentStep,
+  type LearnedRule,
+  type Memory,
+  type PastAnswer,
+} from '@xo/judgments';
 import { settle, type DecisionRecord, type LedgerRecord, type OutcomeRecord } from '@xo/decision-ledger';
 import { ErrorCode, NotFoundError, XoError } from '@xo/errors';
 import { decisionLedger } from '../learning/decisions.js';
@@ -267,4 +278,67 @@ export function judgmentMonths(records: readonly LedgerRecord[]): MonthOfJudgmen
       const n = e.m + e.y + e.u;
       return { month, judgments: n, byModel: e.m, byYou: e.y, unanswered: e.u, modelShare: Math.round(((e.m + e.u) / n) * 1000) / 1000 };
     });
+}
+
+// ---- looking back (ADR 0107) ----------------------------------------------------------------------------------------------------
+
+interface LeftDoc {
+  readonly schema: 'xo.judgments-left.v1';
+  /** Past answers a person said to leave as they are, newest last. */
+  readonly cases: readonly { readonly caseId: string; readonly at: string; readonly by: string }[];
+}
+const LEFT = 'judgments/left-as-is.json';
+const LEFT_KEPT = 5000;
+
+/** Past answers that disagree with what people settled since. Only runs still kept here can be looked at. */
+export async function pastToPutRight(c: Where): Promise<{ readonly found: PastAnswer[]; readonly runs: readonly JudgedRun[] }> {
+  const [runs, memory, rules, left] = await Promise.all([judgedRuns(c), memorySteps(c), readRules(c), readDoc<LeftDoc>(store(c), LEFT)]);
+  const found = lookBack(
+    runs,
+    new Map(memory.map((m) => [stepId(m.step), m.entries])),
+    rules.filter((r) => r.state === 'approved'),
+    new Set((left?.cases ?? []).map((x) => x.caseId)),
+  );
+  return { found, runs };
+}
+
+/** Records that these past answers were wrong, with what is right now. What a run already did is not changed. */
+export async function putPastRight(c: Where, wanted: ReadonlySet<string>, by: string, at: string): Promise<number> {
+  const { found } = await pastToPutRight(c);
+  const byRun = new Map<string, Map<string, Answer>>();
+  for (const f of found)
+    if (wanted.has(f.caseId)) byRun.set(f.runId, (byRun.get(f.runId) ?? new Map<string, Answer>()).set(f.caseId, f.now));
+  let n = 0;
+  for (const [runId, right] of byRun) {
+    let changed: JudgedCase[] = [];
+    const run = await updateDoc<JudgedRun>(store(c), c.workspace.workspaceId, runKey(runId), (cur) => {
+      if (cur === undefined) return undefined;
+      changed = [];
+      const cases = cur.cases.map((x) => {
+        // one a person looked at in the meantime is theirs
+        if (!right.has(x.id) || (x.state !== 'open' && x.state !== 'approved')) return x;
+        const next: JudgedCase = { ...x, state: 'corrected', right: right.get(x.id)!, settledAt: at, settledBy: by };
+        changed.push(next);
+        return next;
+      });
+      return changed.length === 0 ? undefined : { ...cur, cases };
+    });
+    if (run === undefined || changed.length === 0) continue;
+    n += changed.length;
+    await learn(c, run, changed);
+    await decisionLedger(c.workspace, c.dataConfig).append(changed.map((x) => outcomeOf(x, at, 'corrected')));
+  }
+  return n;
+}
+
+/** These past answers stay as they are, and are not shown again. */
+export async function leavePast(c: Where, caseIds: ReadonlySet<string>, by: string, at: string): Promise<number> {
+  const { found } = await pastToPutRight(c);
+  const leave = found.filter((f) => caseIds.has(f.caseId));
+  if (leave.length === 0) return 0;
+  await updateDoc<LeftDoc>(store(c), c.workspace.workspaceId, LEFT, (cur) => ({
+    schema: 'xo.judgments-left.v1',
+    cases: [...(cur?.cases ?? []), ...leave.map((f) => ({ caseId: f.caseId, at, by }))].slice(-LEFT_KEPT),
+  }));
+  return leave.length;
 }

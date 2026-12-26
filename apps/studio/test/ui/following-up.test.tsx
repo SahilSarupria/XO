@@ -86,7 +86,17 @@ describe('promises', () => {
     const onPromises = vi.fn();
     const id = data.goal.goal.goalId;
     const { show } = api({ 'GET /kept-goals': { goals: [data.goal] }, [`GET /kept-goals/${id}`]: data.goal });
-    show(<GoalsScreen workspaceId="ws_1" canSet onBothSides={vi.fn()} onPromises={onPromises} onWorkflows={vi.fn()} onAi={vi.fn()} />);
+    show(
+      <GoalsScreen
+        workspaceId="ws_1"
+        canSet
+        onBothSides={vi.fn()}
+        onPromises={onPromises}
+        onProof={vi.fn()}
+        onWorkflows={vi.fn()}
+        onAi={vi.fn()}
+      />,
+    );
     await userEvent.click((await screen.findAllByRole('button', { name: 'See the promise' }))[0]!);
     expect(onPromises).toHaveBeenCalledWith(trade);
   });

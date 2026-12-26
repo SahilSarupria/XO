@@ -41,11 +41,14 @@ export function RunAnswers(props: {
             key={c.id}
             {...props}
             answer={c}
-            onSettled={(corrected, stopped) => {
+            onSettled={(corrected, stopped, before) => {
               setNote(
                 [
                   corrected ? 'Kept, and used from the next run on.' : 'Kept. This question will not be sent to a model again.',
                   stopped ? 'The rule that gave the old answer is stopped.' : '',
+                  before > 0
+                    ? `${before === 1 ? '1 past answer was' : `${before} past answers were`} wrong the same way: put ${before === 1 ? 'it' : 'them'} right in Knowledge, AI models.`
+                    : '',
                   corrected && props.waiting
                     ? 'This run still holds the old answer: to send the right one, don’t send this run, and run it again.'
                     : '',
@@ -78,7 +81,7 @@ function OneAnswer(props: {
   runId: string;
   canDecide: boolean;
   answer: RunAnswerView;
-  onSettled: (corrected: boolean, stoppedRule: boolean) => void;
+  onSettled: (corrected: boolean, stoppedRule: boolean, before: number) => void;
 }) {
   const { client } = useSession();
   const { run, busy } = useGuardedAction();
@@ -95,7 +98,7 @@ function OneAnswer(props: {
       const r = await client.settleAnswer(props.workspaceId, props.runId, c.id, answers);
       if (!r.ok) return setProblem(r.problem);
       setEditing(false);
-      props.onSettled(answers !== undefined, r.value.stoppedRule);
+      props.onSettled(answers !== undefined, r.value.stoppedRule, r.value.before);
     });
   const by = c.who === 'model' ? 'Asked of a model' : c.who === 'you' ? (c.how ?? 'Your own answer') : 'Nobody decided it yet';
   return (

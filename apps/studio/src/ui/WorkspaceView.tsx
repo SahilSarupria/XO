@@ -16,6 +16,7 @@ import {
   BothSidesScreen,
   PromisesScreen,
   FollowUpScreen,
+  ProofsScreen,
   ModelUseScreen,
   WorkSection,
   ProcessesSection,
@@ -70,6 +71,7 @@ import type { AskActions } from './AskTurns';
 import { askPlaceholder, PLACE_SECTION } from '../domain/ask';
 import type { AskPlace } from '../platform/wire-ask';
 import type { BothSidesStart } from './BothSidesScreen';
+import type { ProofStart } from './ProofsScreen';
 import { WorkspaceMenu } from './WorkspaceMenu';
 import type { FrameLayout } from './AppChrome';
 import { BusinessMap } from './BusinessMap';
@@ -104,6 +106,7 @@ const PAGE_LABEL: Record<View, string> = {
   bothsides: 'Both sides',
   promises: 'Promises',
   followup: 'Following up',
+  proofs: 'Proofs',
   modeluse: 'AI models',
   work: 'Workflows',
   tasks: 'Approvals',
@@ -144,6 +147,7 @@ export function WorkspaceView(props: {
   const [setupView, setSetupView] = useState<SetupView>('documents');
   const [settingsTab, setSettingsTab] = useState<SettingsTab>(props.initialSettingsTab ?? 'General');
   /** What Both sides opens on, when a goal sent the person there; a visit from the sidebar starts at the list. */
+  const [proofStart, setProofStart] = useState<ProofStart | undefined>(undefined);
   const [promisesOf, setPromisesOf] = useState<string | undefined>(undefined);
   const [bothSidesStart, setBothSidesStart] = useState<BothSidesStart | undefined>(undefined);
   const [deskToOpen, setDeskToOpen] = useState<string | undefined>(undefined);
@@ -501,7 +505,7 @@ export function WorkspaceView(props: {
   };
   const NAV: readonly { id: string; label: string; icon: IconName; sections: readonly Section[]; go: Section; tag?: string }[] = [
     { id: 'home', label: 'Home', icon: 'home', sections: ['home', 'chat'], go: 'home' },
-    { id: 'goals', label: 'Goals', icon: 'goal', sections: ['goals', 'bothsides', 'promises', 'followup'], go: 'goals' },
+    { id: 'goals', label: 'Goals', icon: 'goal', sections: ['goals', 'bothsides', 'promises', 'followup', 'proofs'], go: 'goals' },
     {
       id: 'work',
       label: 'Workflows',
@@ -767,6 +771,10 @@ export function WorkspaceView(props: {
                   setBothSidesStart(to);
                   setView('bothsides');
                 }}
+                onProof={(of) => {
+                  setProofStart(of);
+                  setView('proofs');
+                }}
                 onPromises={(ledgerId) => {
                   setPromisesOf(ledgerId);
                   setView('promises');
@@ -797,6 +805,18 @@ export function WorkspaceView(props: {
                 workspaceId={ws}
                 canDecide={can(props.workspace.role, 'review')}
                 canEnd={can(props.workspace.role, 'author')}
+              />
+            ) : null}
+            {view === 'proofs' ? (
+              <ProofsScreen
+                workspaceId={ws}
+                canMake={can(props.workspace.role, 'review')}
+                canEnd={can(props.workspace.role, 'author')}
+                {...(proofStart !== undefined ? { start: proofStart } : {})}
+                onAsk={(ask) => {
+                  setBothSidesStart(ask !== undefined ? { ask } : {});
+                  setView('bothsides');
+                }}
               />
             ) : null}
             {view === 'modeluse' ? (
@@ -1161,6 +1181,7 @@ export function WorkspaceView(props: {
     { id: 'bothsides', label: 'Go to Both sides', run: () => setView('bothsides') },
     { id: 'promises', label: 'Go to Promises', run: () => setView('promises') },
     { id: 'followup', label: 'Go to Following up', run: () => setView('followup') },
+    { id: 'proofs', label: 'Go to Proofs', run: () => setView('proofs') },
     { id: 'modeluse', label: 'Go to AI models', run: () => setView('modeluse') },
     { id: 'work', label: 'Go to Workflows', run: () => setView('work') },
     { id: 'setup', label: 'Go to Sources', run: () => setView(sourcesHome) },

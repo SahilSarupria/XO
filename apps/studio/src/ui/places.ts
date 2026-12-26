@@ -33,6 +33,7 @@ export const PLACES: readonly PlaceInfo[] = [
       { section: 'bothsides', label: 'Both sides' },
       { section: 'promises', label: 'Promises' },
       { section: 'followup', label: 'Following up' },
+      { section: 'proofs', label: 'Proofs' },
     ],
   },
   { id: 'inbox', label: 'Approvals', hint: 'Everything waiting for a person', views: [{ section: 'tasks', label: 'Approvals' }] },

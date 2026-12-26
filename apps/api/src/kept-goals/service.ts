@@ -321,7 +321,9 @@ export interface Holding {
       | 'open_run'
       | 'approve_rules'
       | 'measure'
-      | 'promised';
+      | 'promised'
+      /** ADR 0106: they agree and have not paid; a proof takes it to a bank or to whoever helps collect. */
+      | 'prove';
     readonly ref?: string;
   };
 }
@@ -408,6 +410,9 @@ function fromRequest(a: Asked, s: ReturnType<typeof standingOf>, amount: number)
   };
 }
 
+/** Agreed and this late: asking again adds less than taking the record to someone who can act on it. */
+const PROVE_AFTER_DAYS = 30;
+
 /** The companies with the most of what the goal counts, each with where things stand with it and the one thing to do next. */
 async function byCompany(c: Where, m: Extract<Measure, { kind: 'ledger' }>, now: Date): Promise<Holding[]> {
   const ledgers = ledgerStore(c.workspace, c.dataConfig);
@@ -458,10 +463,20 @@ async function byCompany(c: Where, m: Extract<Measure, { kind: 'ledger' }>, now:
                 ref: m.ledgerId,
               },
       };
+    // they agreed to every line that is open and still have not paid: the record is as strong as it gets
+    const agreed =
+      a !== undefined &&
+      lines.every((x) =>
+        standingOf(a.request, a.replies).lines.some((y) => y.answer?.says === 'agree' && a.source?.items[y.line] === x.id),
+      );
     if (a !== undefined) {
       const h = fromRequest(a, standingOf(a.request, a.replies, a.taken), amount);
       // everything they answered agrees and is taken in, and it is still open: now it is about being paid
-      if (h.next.action !== 'settle_dispute' || standingOf(a.request, a.replies).counts.agree < a.request.lines.length)
+      // (answers about lines that are closed by now hold nothing back)
+      if (
+        h.next.action === 'take_answers' ||
+        (!agreed && (h.next.action !== 'settle_dispute' || standingOf(a.request, a.replies).counts.agree < a.request.lines.length))
+      )
         return { ...h, ...base };
     }
     const missed = said
@@ -469,6 +484,14 @@ async function byCompany(c: Where, m: Extract<Measure, { kind: 'ledger' }>, now:
       .map((x) => x.payBy)
       .sort()
       .at(-1);
+    const prove = {
+      say: 'They agree they owe it. Make a proof for your bank, or for whoever helps you collect.',
+      action: 'prove' as const,
+      ref: m.ledgerId,
+    };
+    if (missed !== undefined && agreed)
+      return { ...base, why: `they agree it is owed, promised it by ${dayInWords(missed)}, and it has not come`, next: prove };
+    if (agreed && oldest >= PROVE_AFTER_DAYS) return { ...base, why: `${late}; they agree it is owed`, next: prove };
     if (missed !== undefined)
       return {
         ...base,

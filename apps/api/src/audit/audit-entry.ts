@@ -198,6 +198,8 @@ export const AUDIT_EVENTS = [
   'judgment.rule_decided',
   'model_exam.started',
   'model_exam.policy_set',
+  /** ADR 0107: past answers that disagree with what was settled since were put right, or left (counts only). */
+  'judgment.past_settled',
   /** ADR 0101: another company was asked to confirm lines, answered, and its answers were taken into the records (ids and counts only). */
   'both_sides.asked',
   'both_sides.sent',
@@ -225,6 +227,11 @@ export const AUDIT_EVENTS = [
   'earned_trust.given',
   'earned_trust.used',
   'earned_trust.ended',
+  /** ADR 0106: a proof of what is owed was made, or its link was changed or ended (ids and counts; never who it was made for). */
+  'proof.made',
+  'proof.link_changed',
+  /** ADR 0108: a person took everything the workspace settled out, as a file (counts only). */
+  'takeout.made',
   'chat.message',
   'intelligence.turn',
   'intelligence.feedback',

@@ -540,3 +540,13 @@ Each item names the workstream that owns the fix. None is fixed by UW-0 except w
 - [accepted: the reason is shown with the result] **A person can still write to anyone outside XO.** XO cannot see that; cases followed up otherwise inside XO are counted where chance put them, and their number is shown.
 - [accepted: too few to judge is said as such] **A company's word is not judged before three promises have finished**, and a promise made for one line of several is counted per company, day said and day promised.
 - [accepted: the count is of what XO could see] **A mistake nobody reports is not counted.** Earned trust knows a wrong address, something already paid, and what a person reports. The one in ten a person still sees is there to find the rest.
+
+## Proofs, looking back and leaving with everything (ADR 0106 to 0108)
+
+- [accepted: whether a lender takes it is only learned by asking one] **No bank, auditor or lawyer has been shown a proof.** What each of them would need before relying on one is not known, and nothing here has had a legal review.
+- [accepted: the seal is about change, not about truth] **A proof shows what was recorded, not that it was true.** A business that runs its own XO could record something false. The parts it cannot write are the other company's own answers, and those rest on who holds the link (ADR 0101).
+- [accepted: XO knows only its own workspaces] **"Also in another file" covers proofs of the same workspace only.** The same debt offered through another system is not seen.
+- [accepted: a file that has left cannot be called back] **A file already saved cannot be withdrawn.** Its link stops, and the file tells the reader to open the link.
+- [accepted: the exact words of every entry are fixed when it is made] **The proof's pages are in English only.** The file needs a browser from 2023 (Safari), 2024 (Firefox) or 2025 (Chrome, Edge) or later to check its seal; an older one says it cannot.
+- [accepted: only what is kept can be looked at] **Looking back reaches as far as runs are kept**, at most 400 of them, and only judgments: a changed figure in a ledger is not held against old matches. It says which answers were wrong, not what they cost.
+- [accepted: running workflows needs a runtime] **The takeout decides what was settled and runs nothing.** It has no installed XO's own knowledge and none of the documents.

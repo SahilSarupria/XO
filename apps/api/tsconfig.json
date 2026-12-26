@@ -13,6 +13,7 @@
     { "path": "../../packages/kept-goals" },
     { "path": "../../packages/earned-trust" },
     { "path": "../../packages/fair-tests" },
+    { "path": "../../packages/sealed-files" },
     { "path": "../../packages/capability-registry" },
     { "path": "../../packages/app-sdk" },
     { "path": "../../packages/document-fields" },

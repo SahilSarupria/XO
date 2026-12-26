@@ -1,4 +1,4 @@
-import { useId, useRef, type KeyboardEvent, type ReactNode } from 'react';
+import { useEffect, useId, useRef, type KeyboardEvent, type ReactNode } from 'react';
 
 /**
  * S1-1 kit layout parts. Presentation only: none of them decides what a person may do.
@@ -54,6 +54,14 @@ export function Tabs(props: {
   const auto = useId();
   const base = props.idBase ?? `t${auto}`;
   const refs = useRef(new Map<string, HTMLButtonElement>());
+  // On a narrow screen the row scrolls: the chosen tab is brought into it, without moving the page.
+  useEffect(() => {
+    const tab = refs.current.get(props.current);
+    const row = tab?.parentElement;
+    if (tab === undefined || row === null || row === undefined) return;
+    const [t, r] = [tab.getBoundingClientRect(), row.getBoundingClientRect()];
+    if (t.left < r.left || t.right > r.right) row.scrollLeft += t.left - r.left - 16;
+  }, [props.current]);
   const move = (e: KeyboardEvent, index: number) => {
     const n = props.items.length;
     const to =

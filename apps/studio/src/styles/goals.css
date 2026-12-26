@@ -483,6 +483,18 @@
 .follow-bars > [data-won] .goals-num {
   font-weight: var(--fw-strong);
 }
+/* ADR 0107: past answers to put right. */
+.goals-lede + .goal-holds {
+  margin: var(--s-3) 0;
+}
+.goal-holds + .goal-acts + .sides-meta {
+  margin-top: var(--s-3);
+}
+/* ADR 0106: the lines that go into a proof. */
+.proof-lines > li > .k-check {
+  flex: 1 1 12rem;
+  min-width: 0;
+}
 @media (max-width: 40rem) {
   .goal {
     padding: var(--s-4);
