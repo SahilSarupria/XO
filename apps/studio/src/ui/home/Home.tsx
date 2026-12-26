@@ -84,6 +84,9 @@ export interface HomeProps {
   /** ADR 0118, 0119: what other companies asked a person here, and what we said we would do. */
   readonly onQuestions?: () => void;
   readonly onOwnWord?: () => void;
+  /** ADR 0121, 0122: what waits to be remembered, and bringing what another assistant learned. */
+  readonly onTeamMemory?: () => void;
+  readonly onBring?: () => void;
   /** Ask XO's state, shared with every other screen. */
   readonly dock: DockProps;
   /** The thread's closing: also leaves the address `/chat` when the chat was opened from there. */
@@ -356,6 +359,11 @@ export function Home(props: HomeProps) {
                   {tr('Connect a source')}
                   <G name="send" size={16} stroke={2.2} />
                 </button>
+                {props.onBring !== undefined ? (
+                  <button type="button" className="hm-second" onClick={props.onBring}>
+                    {tr('Bring what Claude or ChatGPT knows about your work')}
+                  </button>
+                ) : null}
               </div>
             ) : (
               <ul className="hm-starters bare-list" aria-label="Ways to start">
@@ -793,6 +801,15 @@ function buildModel(
           : `The first is ${soon[0]!.title}, by ${formatDate(soon[0]!.due)}.`,
       action: 'Open due dates',
       go: () => p.onDueDates?.(),
+    });
+  const toRemember = p.attention?.toRemember ?? 0;
+  if (toRemember > 0)
+    needs.push({
+      key: 'to-remember',
+      title: toRemember === 1 ? 'An assistant suggested something to remember' : `Assistants suggested ${toRemember} things to remember`,
+      sub: 'Nobody uses it until a person accepts it.',
+      action: 'Look',
+      go: () => p.onTeamMemory?.(),
     });
   const quiet = p.attention?.quiet ?? [];
   if (quiet.length > 0)

@@ -280,6 +280,15 @@ export const AUDIT_EVENTS = [
   'own_word.said',
   'own_word.done',
   'own_word.changed',
+  /** ADR 0121: what the team remembers was added to, changed or taken out, or an assistant suggested a line (ids and counts; never the words). */
+  'team_memory.added',
+  'team_memory.changed',
+  'team_memory.removed',
+  'team_memory.suggested',
+  /** ADR 0123: using XO from an assistant was switched, a person let theirs in, or one was ended (ids and the address it returns to). */
+  'inside.switched',
+  'inside.let_in',
+  'inside.ended',
   /** ADR 0120: a person said why a company went quiet (the kind of reason; never the words). */
   'quiet.explained',
   'chat.message',

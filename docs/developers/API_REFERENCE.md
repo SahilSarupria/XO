@@ -6,7 +6,17 @@ Every path is under `/v1` and takes an API key as a bearer token (`Authorization
 `{ "error": { "code", "message" } }` with its HTTP status. The machine-readable document is `GET /openapi.json`; the clients in
 `sdks/` have one method per operation, named as in the tables (TypeScript, then Python).
 
-753 operations in 132 areas.
+779 operations in 135 areas.
+
+## .well-known
+
+| Operation | What it does | TypeScript / Python |
+| --- | --- | --- |
+| `GET /.well-known/oauth-authorization-server/api/inside/signin` | How to sign a person in (RFC 8414) | `listWellKnownOauthAuthorizationServerApiInsideSignin` / `list_well_known_oauth_authorization_server_api_inside_signin` |
+| `GET /.well-known/oauth-authorization-server/inside/signin` | How to sign a person in (RFC 8414) | `listWellKnownOauthAuthorizationServerInsideSignin` / `list_well_known_oauth_authorization_server_inside_signin` |
+| `GET /.well-known/oauth-protected-resource` | The same, where an assistant may look first | `listWellKnownOauthProtectedResource` / `list_well_known_oauth_protected_resource` |
+| `GET /.well-known/oauth-protected-resource/api/inside` | The same, where an assistant may look first | `listWellKnownOauthProtectedResourceApiInside` / `list_well_known_oauth_protected_resource_api_inside` |
+| `GET /.well-known/oauth-protected-resource/inside` | The same, where an assistant may look first | `listWellKnownOauthProtectedResourceInside` / `list_well_known_oauth_protected_resource_inside` |
 
 ## advisers
 
@@ -605,6 +615,23 @@ Every path is under `/v1` and takes an API key as a bearer token (`Authorization
 | `POST /workspaces/{workspaceId}/inbox/{executionId}/info-requests` | Ask for more information on a pending task | `postWorkspacesInboxInfoRequests` / `post_workspaces_inbox_info_requests` |
 | `POST /workspaces/{workspaceId}/inbox/{executionId}/info-requests/{requestId}/answer` | Answer an information request (once; answers are never overwritten) | `postWorkspacesInboxInfoRequestsAnswer` / `post_workspaces_inbox_info_requests_answer` |
 
+## inside
+
+| Operation | What it does | TypeScript / Python |
+| --- | --- | --- |
+| `GET /inside` | A page saying what the address is for; an assistant asks with POST | `listInside` / `list_inside` |
+| `POST /inside` | Where an assistant asks, as the person who signed in from it (Model Context Protocol, streamable HTTP, no session) | `postInside` / `post_inside` |
+| `GET /inside/about` | Who signs people in for this address (RFC 9728) | `listInsideAbout` / `list_inside_about` |
+| `GET /inside/signin/.well-known/openid-configuration` | The same, for an assistant that looks only here; no identity token is given out | `listInsideSigninWellKnownOpenidConfiguration` / `list_inside_signin_well_known_openid_configuration` |
+| `GET /inside/signin/authorize` | Where an assistant sends the person: on to Studio, where they sign in and say yes or no | `listInsideSigninAuthorize` / `list_inside_signin_authorize` |
+| `GET /inside/signin/keys` | No key: XO signs no identity token | `listInsideSigninKeys` / `list_inside_signin_keys` |
+| `POST /inside/signin/register` | An assistant names itself and the addresses it returns to (RFC 7591) | `postInsideSigninRegister` / `post_inside_signin_register` |
+| `POST /inside/signin/token` | Gives an assistant its credentials for a code, and new ones for the old | `postInsideSigninToken` / `post_inside_signin_token` |
+| `GET /workspaces/{workspaceId}/inside` | Using XO from an assistant: whether it is on, the address to give it, who uses which (ADR 0123) | `listWorkspacesInside` / `list_workspaces_inside` |
+| `POST /workspaces/{workspaceId}/inside` | Switch it on or off, say whether work may be started from an assistant, and whose assistants besides Claude and ChatGPT | `postWorkspacesInside` / `post_workspaces_inside` |
+| `POST /workspaces/{workspaceId}/inside/allow` | Let an assistant use XO as the caller, after it sent them here | `postWorkspacesInsideAllow` / `post_workspaces_inside_allow` |
+| `POST /workspaces/{workspaceId}/inside/links/{linkId}/end` | End one assistant’s access: one’s own, or anybody’s for who manages | `postWorkspacesInsideLinksEnd` / `post_workspaces_inside_links_end` |
+
 ## instance
 
 | Operation | What it does | TypeScript / Python |
@@ -802,6 +829,7 @@ Every path is under `/v1` and takes an API key as a bearer token (`Authorization
 | Operation | What it does | TypeScript / Python |
 | --- | --- | --- |
 | `GET /me` | Who is signed in, and whether this instance emails invitations | `listMe` / `list_me` |
+| `POST /me/assistant` | What an assistant asked for when it sent the caller to Studio, and in which of their workspaces they can say yes | `postMeAssistant` / `post_me_assistant` |
 | `GET /me/invitations` | Open invitations addressed to the caller's verified email | `listMeInvitations` / `list_me_invitations` |
 | `POST /me/invitations/{invitationId}/accept` | Accept an invitation addressed to you | `postMeInvitationsAccept` / `post_me_invitations_accept` |
 | `POST /me/invitations/{invitationId}/decline` | Decline an invitation addressed to you | `postMeInvitationsDecline` / `post_me_invitations_decline` |
@@ -1267,6 +1295,19 @@ Every path is under `/v1` and takes an API key as a bearer token (`Authorization
 | Operation | What it does | TypeScript / Python |
 | --- | --- | --- |
 | `GET /workspaces/{workspaceId}/tasks` | The caller’s tasks: every approval they may decide now, with who has it and when it is due, theirs and the soonest first (V9; read) | `listWorkspacesTasks` / `list_workspaces_tasks` |
+
+## team-memory
+
+| Operation | What it does | TypeScript / Python |
+| --- | --- | --- |
+| `GET /workspaces/{workspaceId}/team-memory` | What the team knows, line by line, the suggestions that wait, and how work is done here (ADR 0121) | `listWorkspacesTeamMemory` / `list_workspaces_team_memory` |
+| `POST /workspaces/{workspaceId}/team-memory` | Add lines and ways of doing things, written here or chosen from what an assistant kept | `postWorkspacesTeamMemory` / `post_workspaces_team_memory` |
+| `GET /workspaces/{workspaceId}/team-memory/file` | All of it as one text any assistant takes in | `listWorkspacesTeamMemoryFile` / `list_workspaces_team_memory_file` |
+| `GET /workspaces/{workspaceId}/team-memory/how-to/{howToId}` | One way of doing something, whole, with the versions before it | `getWorkspacesTeamMemoryHowTo` / `get_workspaces_team_memory_how_to` |
+| `POST /workspaces/{workspaceId}/team-memory/how-to/{howToId}/end` | Take out a way of doing something | `postWorkspacesTeamMemoryHowToEnd` / `post_workspaces_team_memory_how_to_end` |
+| `POST /workspaces/{workspaceId}/team-memory/lines/{factId}` | Say a line in other words, or, with nothing, say that it still holds | `postWorkspacesTeamMemoryLines` / `post_workspaces_team_memory_lines` |
+| `POST /workspaces/{workspaceId}/team-memory/lines/{factId}/accept` | Accept what an assistant suggested; until then nobody uses it | `postWorkspacesTeamMemoryLinesAccept` / `post_workspaces_team_memory_lines_accept` |
+| `POST /workspaces/{workspaceId}/team-memory/lines/{factId}/drop` | Take a line or a suggestion out | `postWorkspacesTeamMemoryLinesDrop` / `post_workspaces_team_memory_lines_drop` |
 
 ## understanding
 

@@ -1,0 +1,555 @@
+{
+  "memory": {
+    "lines": [
+      {
+        "factId": "tm_cb34dba0d5e0219d2dc9",
+        "text": "Two people sign every contract",
+        "topic": "Contracts",
+        "from": "person",
+        "label": null,
+        "by": {
+          "me": false,
+          "here": true,
+          "name": "Asha Rao"
+        },
+        "suggestedBy": null,
+        "at": "2026-12-26T12:18:58.335Z",
+        "holds": null
+      },
+      {
+        "factId": "tm_f4c9f427d35e7bb9d6ad",
+        "text": "No drums in the garden room after 10 pm",
+        "topic": "Run sheet",
+        "from": "claude",
+        "label": "Download of Claude",
+        "by": {
+          "me": true,
+          "here": true,
+          "name": null
+        },
+        "suggestedBy": null,
+        "at": "2026-12-26T12:18:38.379Z",
+        "holds": null
+      },
+      {
+        "factId": "tm_47d03938c68f4682306a",
+        "text": "The hall is closed in the first week of January",
+        "topic": "Run sheet",
+        "from": "claude",
+        "label": "Download of Claude",
+        "by": {
+          "me": true,
+          "here": true,
+          "name": null
+        },
+        "suggestedBy": null,
+        "at": "2026-12-26T12:18:38.379Z",
+        "holds": null
+      },
+      {
+        "factId": "tm_a15314da5622feb2bf4e",
+        "text": "The caterer needs guest numbers ten days before.",
+        "topic": "Suppliers",
+        "from": "claude",
+        "label": "Download of Claude",
+        "by": {
+          "me": true,
+          "here": true,
+          "name": null
+        },
+        "suggestedBy": null,
+        "at": "2026-12-26T12:18:38.379Z",
+        "holds": null
+      },
+      {
+        "factId": "tm_494db37a7cbe3bd83de9",
+        "text": "The florist does not deliver on Sundays.",
+        "topic": "Suppliers",
+        "from": "claude",
+        "label": "Download of Claude",
+        "by": {
+          "me": true,
+          "here": true,
+          "name": null
+        },
+        "suggestedBy": null,
+        "at": "2026-12-26T12:18:38.379Z",
+        "holds": null
+      },
+      {
+        "factId": "tm_b6986d22913e1615171f",
+        "text": "Runs an events studio with a garden room for 80 guests and a hall for 200.",
+        "topic": "Work context",
+        "from": "claude",
+        "label": "Download of Claude",
+        "by": {
+          "me": true,
+          "here": true,
+          "name": null
+        },
+        "suggestedBy": null,
+        "at": "2026-12-26T12:18:38.379Z",
+        "holds": null
+      },
+      {
+        "factId": "tm_001bc5b26644e81ec36a",
+        "text": "Quotes are valid for 30 days.",
+        "topic": "Work context",
+        "from": "claude",
+        "label": "Download of Claude",
+        "by": {
+          "me": true,
+          "here": true,
+          "name": null
+        },
+        "suggestedBy": null,
+        "at": "2026-12-26T12:18:38.379Z",
+        "holds": null
+      },
+      {
+        "factId": "tm_c7e32a9bd927d6ec9748",
+        "text": "A deposit of 40 percent holds the date.",
+        "topic": "Work context",
+        "from": "claude",
+        "label": "Download of Claude",
+        "by": {
+          "me": true,
+          "here": true,
+          "name": null
+        },
+        "suggestedBy": null,
+        "at": "2026-12-26T12:18:38.379Z",
+        "holds": null
+      },
+      {
+        "factId": "tm_a91da1397426eba64ab0",
+        "text": "Clients get the final run sheet three days before.",
+        "topic": "Work context",
+        "from": "claude",
+        "label": "Download of Claude",
+        "by": {
+          "me": true,
+          "here": true,
+          "name": null
+        },
+        "suggestedBy": null,
+        "at": "2026-12-26T12:18:38.379Z",
+        "holds": null
+      },
+      {
+        "factId": "tm_d85cfe865acc0275174e",
+        "text": "Mira prefers short answers with the numbers first.",
+        "topic": "Work context",
+        "from": "claude",
+        "label": "Download of Claude",
+        "by": {
+          "me": true,
+          "here": true,
+          "name": null
+        },
+        "suggestedBy": null,
+        "at": "2026-12-26T12:18:38.379Z",
+        "holds": null
+      }
+    ],
+    "waiting": [
+      {
+        "factId": "tm_99b4606747fc873726a2",
+        "text": "Quotes are valid for 45 days",
+        "topic": "Quotes",
+        "from": "assistant",
+        "label": "Claude",
+        "by": {
+          "me": true,
+          "here": true,
+          "name": null
+        },
+        "suggestedBy": null,
+        "at": "2026-12-26T12:19:11.558Z",
+        "holds": null,
+        "differs": {
+          "factId": "tm_001bc5b26644e81ec36a",
+          "text": "Quotes are valid for 30 days."
+        }
+      },
+      {
+        "factId": "tm_a79c35a8a776a84e6b75",
+        "text": "The florist needs the table plan five days before",
+        "topic": "Suppliers",
+        "from": "assistant",
+        "label": "Claude",
+        "by": {
+          "me": true,
+          "here": true,
+          "name": null
+        },
+        "suggestedBy": null,
+        "at": "2026-12-26T12:19:11.564Z",
+        "holds": null,
+        "differs": null
+      }
+    ],
+    "howTos": [
+      {
+        "howToId": "ht_dad1cc8d551046a9bd1a",
+        "title": "Reply to an enquiry",
+        "when": "Use when somebody asks whether a date is free or what an event costs.",
+        "from": "claude",
+        "label": "Download of Claude",
+        "by": {
+          "me": true,
+          "here": true,
+          "name": null
+        },
+        "at": "2026-12-26T12:18:38.384Z",
+        "before": 0
+      },
+      {
+        "howToId": "ht_59136a3b367011b95bca",
+        "title": "Run sheet",
+        "when": "When a run sheet is needed for an event",
+        "from": "claude",
+        "label": "Download of Claude",
+        "by": {
+          "me": true,
+          "here": true,
+          "name": null
+        },
+        "at": "2026-12-26T12:18:38.383Z",
+        "before": 0
+      }
+    ],
+    "room": 2990
+  },
+  "inside": {
+    "on": true,
+    "start": false,
+    "hosts": [],
+    "known": ["claude.ai", "claude.com", "chatgpt.com"],
+    "cannotBe": null,
+    "address": "https://xo.example.com/api/inside",
+    "manages": true,
+    "can": [
+      {
+        "name": "search_company_knowledge",
+        "title": "Search what the company knows"
+      },
+      {
+        "name": "how_we_do_it",
+        "title": "How we do it here"
+      },
+      {
+        "name": "what_needs_me",
+        "title": "What needs me"
+      },
+      {
+        "name": "list_workflows",
+        "title": "The work XO runs"
+      },
+      {
+        "name": "workflow_status",
+        "title": "How a workflow is doing"
+      },
+      {
+        "name": "remember_for_the_team",
+        "title": "Suggest something to remember"
+      }
+    ],
+    "links": [
+      {
+        "linkId": "il_2ebb7113959855c04731",
+        "person": {
+          "me": true,
+          "here": true,
+          "name": null
+        },
+        "app": "Claude",
+        "host": "claude.ai",
+        "madeAt": "2026-12-26T12:19:08.506Z",
+        "lastUsedAt": "2026-12-26T12:19:11.570Z",
+        "thisMonth": 8
+      }
+    ],
+    "assistants": [
+      {
+        "name": "Claude",
+        "people": 1
+      }
+    ],
+    "stays": {
+      "lines": 10,
+      "howTos": 2,
+      "workflows": 1
+    },
+    "idleDays": 90
+  },
+  "attention": {
+    "accounts": [],
+    "rows": 0,
+    "questions": [],
+    "words": {
+      "late": [],
+      "soon": []
+    },
+    "quiet": [],
+    "toRemember": 2
+  },
+  "howTo": {
+    "howToId": "ht_dad1cc8d551046a9bd1a",
+    "title": "Reply to an enquiry",
+    "when": "Use when somebody asks whether a date is free or what an event costs.",
+    "body": "Thank them by first name. Say whether the date is free. Give one price, then what is in it. Offer a visit.",
+    "from": "claude",
+    "label": "Download of Claude",
+    "by": {
+      "me": true,
+      "here": true,
+      "name": null
+    },
+    "at": "2026-12-26T12:18:38.384Z",
+    "before": 0,
+    "versions": []
+  },
+  "brought": {
+    "lines": [
+      {
+        "factId": "tm_cb34dba0d5e0219d2dc9",
+        "text": "Two people sign every contract",
+        "topic": "Contracts",
+        "from": "person",
+        "label": null,
+        "by": {
+          "me": false,
+          "here": true,
+          "name": "Asha Rao"
+        },
+        "suggestedBy": null,
+        "at": "2026-12-26T12:18:58.335Z",
+        "holds": null
+      },
+      {
+        "factId": "tm_f4c9f427d35e7bb9d6ad",
+        "text": "No drums in the garden room after 10 pm",
+        "topic": "Run sheet",
+        "from": "claude",
+        "label": "Download of Claude",
+        "by": {
+          "me": true,
+          "here": true,
+          "name": null
+        },
+        "suggestedBy": null,
+        "at": "2026-12-26T12:18:38.379Z",
+        "holds": null
+      },
+      {
+        "factId": "tm_47d03938c68f4682306a",
+        "text": "The hall is closed in the first week of January",
+        "topic": "Run sheet",
+        "from": "claude",
+        "label": "Download of Claude",
+        "by": {
+          "me": true,
+          "here": true,
+          "name": null
+        },
+        "suggestedBy": null,
+        "at": "2026-12-26T12:18:38.379Z",
+        "holds": null
+      },
+      {
+        "factId": "tm_a15314da5622feb2bf4e",
+        "text": "The caterer needs guest numbers ten days before.",
+        "topic": "Suppliers",
+        "from": "claude",
+        "label": "Download of Claude",
+        "by": {
+          "me": true,
+          "here": true,
+          "name": null
+        },
+        "suggestedBy": null,
+        "at": "2026-12-26T12:18:38.379Z",
+        "holds": null
+      },
+      {
+        "factId": "tm_494db37a7cbe3bd83de9",
+        "text": "The florist does not deliver on Sundays.",
+        "topic": "Suppliers",
+        "from": "claude",
+        "label": "Download of Claude",
+        "by": {
+          "me": true,
+          "here": true,
+          "name": null
+        },
+        "suggestedBy": null,
+        "at": "2026-12-26T12:18:38.379Z",
+        "holds": null
+      },
+      {
+        "factId": "tm_b6986d22913e1615171f",
+        "text": "Runs an events studio with a garden room for 80 guests and a hall for 200.",
+        "topic": "Work context",
+        "from": "claude",
+        "label": "Download of Claude",
+        "by": {
+          "me": true,
+          "here": true,
+          "name": null
+        },
+        "suggestedBy": null,
+        "at": "2026-12-26T12:18:38.379Z",
+        "holds": null
+      },
+      {
+        "factId": "tm_001bc5b26644e81ec36a",
+        "text": "Quotes are valid for 30 days.",
+        "topic": "Work context",
+        "from": "claude",
+        "label": "Download of Claude",
+        "by": {
+          "me": true,
+          "here": true,
+          "name": null
+        },
+        "suggestedBy": null,
+        "at": "2026-12-26T12:18:38.379Z",
+        "holds": null
+      },
+      {
+        "factId": "tm_c7e32a9bd927d6ec9748",
+        "text": "A deposit of 40 percent holds the date.",
+        "topic": "Work context",
+        "from": "claude",
+        "label": "Download of Claude",
+        "by": {
+          "me": true,
+          "here": true,
+          "name": null
+        },
+        "suggestedBy": null,
+        "at": "2026-12-26T12:18:38.379Z",
+        "holds": null
+      },
+      {
+        "factId": "tm_a91da1397426eba64ab0",
+        "text": "Clients get the final run sheet three days before.",
+        "topic": "Work context",
+        "from": "claude",
+        "label": "Download of Claude",
+        "by": {
+          "me": true,
+          "here": true,
+          "name": null
+        },
+        "suggestedBy": null,
+        "at": "2026-12-26T12:18:38.379Z",
+        "holds": null
+      },
+      {
+        "factId": "tm_d85cfe865acc0275174e",
+        "text": "Mira prefers short answers with the numbers first.",
+        "topic": "Work context",
+        "from": "claude",
+        "label": "Download of Claude",
+        "by": {
+          "me": true,
+          "here": true,
+          "name": null
+        },
+        "suggestedBy": null,
+        "at": "2026-12-26T12:18:38.379Z",
+        "holds": null
+      }
+    ],
+    "waiting": [
+      {
+        "factId": "tm_99b4606747fc873726a2",
+        "text": "Quotes are valid for 45 days",
+        "topic": "Quotes",
+        "from": "assistant",
+        "label": "Claude",
+        "by": {
+          "me": true,
+          "here": true,
+          "name": null
+        },
+        "suggestedBy": null,
+        "at": "2026-12-26T12:19:11.558Z",
+        "holds": null,
+        "differs": {
+          "factId": "tm_001bc5b26644e81ec36a",
+          "text": "Quotes are valid for 30 days."
+        }
+      },
+      {
+        "factId": "tm_a79c35a8a776a84e6b75",
+        "text": "The florist needs the table plan five days before",
+        "topic": "Suppliers",
+        "from": "assistant",
+        "label": "Claude",
+        "by": {
+          "me": true,
+          "here": true,
+          "name": null
+        },
+        "suggestedBy": null,
+        "at": "2026-12-26T12:19:11.564Z",
+        "holds": null,
+        "differs": null
+      }
+    ],
+    "howTos": [
+      {
+        "howToId": "ht_dad1cc8d551046a9bd1a",
+        "title": "Reply to an enquiry",
+        "when": "Use when somebody asks whether a date is free or what an event costs.",
+        "from": "claude",
+        "label": "Download of Claude",
+        "by": {
+          "me": true,
+          "here": true,
+          "name": null
+        },
+        "at": "2026-12-26T12:18:38.384Z",
+        "before": 0
+      },
+      {
+        "howToId": "ht_59136a3b367011b95bca",
+        "title": "Run sheet",
+        "when": "When a run sheet is needed for an event",
+        "from": "claude",
+        "label": "Download of Claude",
+        "by": {
+          "me": true,
+          "here": true,
+          "name": null
+        },
+        "at": "2026-12-26T12:18:38.383Z",
+        "before": 0
+      }
+    ],
+    "room": 2990,
+    "became": [
+      {
+        "text": "Quotes are valid for 60 days",
+        "state": "differs",
+        "from": {
+          "factId": "tm_001bc5b26644e81ec36a",
+          "text": "Quotes are valid for 30 days."
+        }
+      },
+      {
+        "text": "Quotes are valid for 30 days",
+        "state": "here",
+        "factId": "tm_001bc5b26644e81ec36a"
+      },
+      {
+        "text": "The wifi password is hill-7781",
+        "state": "secret"
+      }
+    ],
+    "kept": []
+  }
+}

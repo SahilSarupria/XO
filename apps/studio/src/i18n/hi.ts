@@ -17,6 +17,8 @@ export const HI: Readonly<Record<string, string>> = {
   Exceptions: 'अपवाद',
   Companies: 'कंपनियाँ',
   Questions: 'सवाल',
+  'Team memory': 'टीम की याददाश्त',
+  'Bring what Claude or ChatGPT knows about your work': 'Claude या ChatGPT आपके काम के बारे में जो जानता है, उसे यहाँ लाएँ',
   Clients: 'ग्राहक',
   'Firms and clients': 'फ़र्म और ग्राहक',
   'Handing over': 'काम सौंपना',

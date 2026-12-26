@@ -595,3 +595,16 @@ Each item names the workstream that owns the fix. None is fixed by UW-0 except w
 - [accepted: a rhythm is all there is to go by] **Gone quiet covers companies with lines in a ledger that come with a rhythm.** One that buys less each time but as often is not noticed, and neither is anything that never reaches a ledger.
 - [accepted: simulated companies, not real ones] **The bounds of gone quiet were chosen on simulated companies.** How many false alarms real customers cause is not known.
 - [accepted: an English page first] **The page for the other company is in English only.**
+
+## What the team knows, bringing it with you, and XO in your assistant (ADR 0121 to 0123)
+
+- [accepted: tested with the protocol's own client, over an address made for the test] **No live Claude or ChatGPT account has signed in yet.** It needs a public address (`XO_PUBLIC_BASE_URL`), and a proxy in front has to pass `/.well-known/oauth-…` on to the API.
+- [accepted: built from the makers' own descriptions and published accounts of the files] **No real download has been read yet.** The makers change their files; a part XO does not know is named, not guessed.
+- [accepted: no model reads what a person has not chosen to send] **What repeats, what looks personal and which line says otherwise are told by words.** A request always worded afresh is missed, and so is a contradiction in other words.
+- [accepted: only a person knows whether it still holds] **A line that has become untrue stays until somebody says so.** The day it was last said is shown.
+- [accepted: one memory for one team is the point of it] **Everybody who may read a workspace reads all of its memory.** A line for some people only needs a workspace of its own.
+- [accepted: the instance's promise about data comes first] **On an instance that masks names, an assistant gets them masked too**, which makes some answers less useful. On one that keeps everything local it cannot be used at all.
+- [accepted: the terms the business has with that maker hold] **What an assistant looked up is with its maker from then on**, under the terms the business has with them. The page where it is switched on says so.
+- [accepted: an account is looked at once a minute] **An account an operator switches off can be used from an assistant for up to a minute more.** Leaving the workspace, ending the access and switching it off act at once.
+- [accepted: the count is a brake, not a wall] **The limit of 30 calls a minute and 500 a day for one assistant is kept by one process** and forgotten when it restarts.
+- [accepted: only what XO can start by itself] **From an assistant only workflows made from a goal are started.** Others say where to start them.

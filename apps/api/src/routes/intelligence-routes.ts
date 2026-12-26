@@ -33,6 +33,7 @@ import { FsLearningPort } from '../intelligence/learning-store.js';
 import { InstalledXoKnowledgePort } from '../intelligence/installed-xo-knowledge.js';
 import { WorkspaceSourcesKnowledgePort } from '../intelligence/workspace-sources-knowledge.js';
 import { ApprovedKnowledgePort } from '../intelligence/approved-knowledge.js';
+import { TeamMemoryKnowledgePort } from '../team-memory/knowledge.js';
 import { workspaceKnowledgeBase } from './knowledge-routes.js';
 import { CompositeKnowledgePort } from '../intelligence/composite-knowledge.js';
 
@@ -107,6 +108,8 @@ export function defaultKnowledgePort(
       : []),
     // UW-4c: what a reviewer approved ranks first; unreviewed compiled output after it.
     { name: 'approved knowledge', port: new ApprovedKnowledgePort(() => workspaceKnowledgeBase(workspace, dataConfig)), tier: -1 },
+    // ADR 0121: lines a person here wrote or accepted, with who and when
+    { name: 'team memory', port: new TeamMemoryKnowledgePort({ workspace, dataConfig }), tier: -1 },
     { name: 'installed XOs', port: new InstalledXoKnowledgePort(workspacePackagesStore(workspace, dataConfig)) },
     {
       name: 'uploaded files',

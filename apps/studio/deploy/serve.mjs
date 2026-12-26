@@ -2,6 +2,7 @@
 // the XO API with the /api prefix stripped (same origin, so no CORS). Dependency-free.
 // For real deployments prefer nginx/Caddy (see nginx.conf.example); this exists so the
 // production build can be exercised and demonstrated without extra infrastructure.
+// The two addresses an assistant looks up to sign a person in (/.well-known/oauth-…) go to the API too, as they are.
 //   XO_API_URL=http://127.0.0.1:4000 PORT=8080 node deploy/serve.mjs
 import { createServer, request as httpRequest } from 'node:http';
 import { request as httpsRequest } from 'node:https';
@@ -24,8 +25,9 @@ const types = {
 
 const server = createServer((req, res) => {
   const url = new URL(req.url ?? '/', 'http://x');
-  if (url.pathname === '/api' || url.pathname.startsWith('/api/')) {
-    const target = new URL((url.pathname.slice(4) || '/') + url.search, api);
+  const wellKnown = url.pathname.startsWith('/.well-known/oauth-');
+  if (wellKnown || url.pathname === '/api' || url.pathname.startsWith('/api/')) {
+    const target = new URL((wellKnown ? url.pathname : url.pathname.slice(4) || '/') + url.search, api);
     const send = api.protocol === 'https:' ? httpsRequest : httpRequest;
     const headers = { ...req.headers, host: api.host };
     const up = send(target, { method: req.method, headers }, (r) => {

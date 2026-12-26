@@ -1950,7 +1950,7 @@ export const passwordAuthPaths = {
       parameters: [WS],
       responses: {
         '200': ok(
-          '{ accounts: [{ companyId, company, shown, was, what }], rows, questions: [{ company, at }], words: { late, soon }, quiet }',
+          '{ accounts: [{ companyId, company, shown, was, what }], rows, questions: [{ company, at }], words: { late, soon }, quiet, toRemember }',
         ),
         ...standard(),
       },
@@ -2054,6 +2054,178 @@ export const passwordAuthPaths = {
     },
   },
 
+  // ---- ADR 0121 to 0123: what the team knows, brought over or written here, and XO from the assistant a person already uses ----
+  '/workspaces/{workspaceId}/team-memory': {
+    get: {
+      summary: 'What the team knows, line by line, the suggestions that wait, and how work is done here (ADR 0121)',
+      'x-xo-permission': 'read',
+      parameters: [WS],
+      responses: {
+        '200': ok(
+          '{ lines: [{ factId, text, topic, from, label, by, suggestedBy, at, holds }], waiting: [{ …, differs: { factId, text } | null }], howTos: [{ howToId, title, when, from, label, by, at, before }], room }',
+        ),
+        ...standard(),
+      },
+    },
+    post: {
+      summary: 'Add lines and ways of doing things, written here or chosen from what an assistant kept',
+      description:
+        'Up to 500 at once. A line that is here already is not added again; one that says otherwise than a line here (another number, day or month in the same sentence) is returned as `differs` and not added, unless `anyway`. A line that gives away a password or a key is left out and named `secret`. A way of doing something with the title of one that is here becomes its new version. What a browser reads from a download is chosen there: the download and its chats are never sent.',
+      'x-xo-permission': 'author',
+      parameters: [WS],
+      requestBody: body(
+        obj({
+          from: { type: 'string', enum: ['claude', 'chatgpt', 'file', 'person'] },
+          label: str,
+          lines: arr(obj({ text: str, topic: str }, ['text'])),
+          howTos: arr(obj({ title: str, when: str, body: str }, ['title', 'when', 'body'])),
+          anyway: { type: 'boolean' },
+        }),
+      ),
+      responses: {
+        '201': ok(
+          'the memory as it is now, with became: [{ text, state: added | here | differs | secret, factId?, from? }] and kept: [{ title, state }]',
+        ),
+        '400': R_400,
+        '403': R_403,
+        '412': R_412,
+        ...standard(),
+      },
+    },
+  },
+  '/workspaces/{workspaceId}/team-memory/file': {
+    get: {
+      summary: 'All of it as one text any assistant takes in',
+      'x-xo-permission': 'read',
+      parameters: [WS],
+      responses: { '200': ok('{ filename, text }'), ...standard() },
+    },
+  },
+  '/workspaces/{workspaceId}/team-memory/lines/{factId}': {
+    post: {
+      summary: 'Say a line in other words, or, with nothing, say that it still holds',
+      'x-xo-permission': 'author',
+      parameters: [WS, pathParam('factId')],
+      requestBody: body(obj({ text: str })),
+      responses: {
+        '200': ok(
+          '{ lines: [{ factId, text, topic, from, label, by, suggestedBy, at, holds }], waiting: [{ …, differs: { factId, text } | null }], howTos: [{ howToId, title, when, from, label, by, at, before }], room }',
+        ),
+        '400': R_400,
+        '403': R_403,
+        ...standard(['404', ok('No such line')]),
+      },
+    },
+  },
+  '/workspaces/{workspaceId}/team-memory/lines/{factId}/accept': {
+    post: {
+      summary: 'Accept what an assistant suggested; until then nobody uses it',
+      'x-xo-permission': 'author',
+      parameters: [WS, pathParam('factId')],
+      requestBody: body(obj({ text: str, instead: str })),
+      responses: {
+        '200': ok(
+          '{ lines: [{ factId, text, topic, from, label, by, suggestedBy, at, holds }], waiting: [{ …, differs: { factId, text } | null }], howTos: [{ howToId, title, when, from, label, by, at, before }], room }',
+        ),
+        '400': R_400,
+        '403': R_403,
+        ...standard(['404', ok('No such suggestion')]),
+      },
+    },
+  },
+  '/workspaces/{workspaceId}/team-memory/lines/{factId}/drop': {
+    post: {
+      summary: 'Take a line or a suggestion out',
+      'x-xo-permission': 'author',
+      parameters: [WS, pathParam('factId')],
+      responses: {
+        '200': ok(
+          '{ lines: [{ factId, text, topic, from, label, by, suggestedBy, at, holds }], waiting: [{ …, differs: { factId, text } | null }], howTos: [{ howToId, title, when, from, label, by, at, before }], room }',
+        ),
+        '403': R_403,
+        ...standard(['404', ok('No such line')]),
+      },
+    },
+  },
+  '/workspaces/{workspaceId}/team-memory/how-to/{howToId}': {
+    get: {
+      summary: 'One way of doing something, whole, with the versions before it',
+      'x-xo-permission': 'read',
+      parameters: [WS, pathParam('howToId')],
+      responses: {
+        '200': ok('{ howToId, title, when, body, from, label, by, at, before, versions: [{ body, at, by }] }'),
+        ...standard(['404', ok('Nothing like this is kept')]),
+      },
+    },
+  },
+  '/workspaces/{workspaceId}/team-memory/how-to/{howToId}/end': {
+    post: {
+      summary: 'Take out a way of doing something',
+      'x-xo-permission': 'author',
+      parameters: [WS, pathParam('howToId')],
+      responses: {
+        '200': ok(
+          '{ lines: [{ factId, text, topic, from, label, by, suggestedBy, at, holds }], waiting: [{ …, differs: { factId, text } | null }], howTos: [{ howToId, title, when, from, label, by, at, before }], room }',
+        ),
+        '403': R_403,
+        ...standard(['404', ok('Nothing like this is kept')]),
+      },
+    },
+  },
+  '/workspaces/{workspaceId}/inside': {
+    get: {
+      summary: 'Using XO from an assistant: whether it is on, the address to give it, who uses which (ADR 0123)',
+      description:
+        'Everyone sees their own assistants; who manages the workspace sees them all. `cannotBe` says what stands in the way: `stays_here` (the instance keeps everything on its own machines) or `no_address`.',
+      'x-xo-permission': 'read',
+      parameters: [WS],
+      responses: {
+        '200': ok(
+          '{ on, start, hosts, known, cannotBe, address, manages, can: [{ name, title }], links: [{ linkId, person, app, host, madeAt, lastUsedAt, thisMonth }], assistants: [{ name, people }], stays: { lines, howTos, workflows }, idleDays }',
+        ),
+        ...standard(),
+      },
+    },
+    post: {
+      summary: 'Switch it on or off, say whether work may be started from an assistant, and whose assistants besides Claude and ChatGPT',
+      'x-xo-permission': 'manage',
+      parameters: [WS],
+      requestBody: body(obj({ on: { type: 'boolean' }, start: { type: 'boolean' }, hosts: arr(str) }, ['on'])),
+      responses: {
+        '200': ok(
+          '{ on, start, hosts, known, cannotBe, address, manages, can: [{ name, title }], links: [{ linkId, person, app, host, madeAt, lastUsedAt, thisMonth }], assistants: [{ name, people }], stays: { lines, howTos, workflows }, idleDays }',
+        ),
+        '400': R_400,
+        '403': R_403,
+        '412': R_412,
+        ...standard(),
+      },
+    },
+  },
+  '/workspaces/{workspaceId}/inside/links/{linkId}/end': {
+    post: {
+      summary: 'End one assistant’s access: one’s own, or anybody’s for who manages',
+      'x-xo-permission': 'read',
+      parameters: [WS, pathParam('linkId')],
+      responses: {
+        '200': ok(
+          '{ on, start, hosts, known, cannotBe, address, manages, can: [{ name, title }], links: [{ linkId, person, app, host, madeAt, lastUsedAt, thisMonth }], assistants: [{ name, people }], stays: { lines, howTos, workflows }, idleDays }',
+        ),
+        ...standard(['404', ok('No such assistant')]),
+      },
+    },
+  },
+  '/workspaces/{workspaceId}/inside/allow': {
+    post: {
+      summary: 'Let an assistant use XO as the caller, after it sent them here',
+      description:
+        '`request` is what Studio received after the # in its address. The answer is where the browser goes back to, with a code that works once, for five minutes, and only together with the secret the assistant kept.',
+      'x-xo-permission': 'read',
+      parameters: [WS],
+      requestBody: body(obj({ request: str }, ['request'])),
+      responses: { '201': ok('{ to }'), '400': R_400, '412': R_412, ...standard() },
+    },
+  },
   // ---- ADR 0118 to 0120: questions from outside, what we said we would do, and companies whose work stopped ----
   '/workspaces/{workspaceId}/desk': {
     get: {

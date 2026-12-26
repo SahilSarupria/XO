@@ -18,6 +18,8 @@ export const AgreedScreen = lazyScreen(() => import('./AgreedScreen').then((m) =
 export const ResultsScreen = lazyScreen(() => import('./ResultsScreen').then((m) => m.ResultsScreen));
 export const ExceptionsScreen = lazyScreen(() => import('./ExceptionsScreen').then((m) => m.ExceptionsScreen));
 export const QuestionsScreen = lazyScreen(() => import('./QuestionsScreen').then((m) => m.QuestionsScreen));
+export const TeamMemoryScreen = lazyScreen(() => import('./TeamMemoryScreen').then((m) => m.TeamMemoryScreen));
+export const BringOverScreen = lazyScreen(() => import('./BringOverScreen').then((m) => m.BringOverScreen));
 export const CompaniesScreen = lazyScreen(() => import('./CompaniesScreen').then((m) => m.CompaniesScreen));
 export const DueDatesScreen = lazyScreen(() => import('./DueDatesScreen').then((m) => m.DueDatesScreen));
 export const ClientsScreen = lazyScreen(() => import('./ClientsScreen').then((m) => m.ClientsScreen));

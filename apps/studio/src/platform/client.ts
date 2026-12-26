@@ -135,6 +135,20 @@ import {
   type OwnAccountsView,
   type HowView,
 } from './wire-lasting';
+import {
+  parseAskedToLetIn,
+  parseBrought,
+  parseGoTo,
+  parseHowToWhole,
+  parseInside,
+  parseMemoryFile,
+  parseTeamMemory,
+  type AskedToLetInView,
+  type BroughtView,
+  type HowToWholeView,
+  type InsideView,
+  type TeamMemoryView,
+} from './wire-memory';
 import { parseSuiteRunDetail, parseSuiteRunList, parseSuiteRunStarted, type SuiteRunDetail, type SuiteRunSummary } from './wire-suite';
 import {
   parseCapabilities,
@@ -947,6 +961,64 @@ export class XoClient {
   }
   revokeInvitation(ws: string, invitationId: string): Promise<Result<InvitationView>> {
     return this.call('DELETE', `/workspaces/${enc(ws)}/invitations/${enc(invitationId)}`, parseInvitation);
+  }
+  // ---- ADR 0121 to 0123: what the team knows, and XO from the assistant a person already uses
+  teamMemory(ws: string): Promise<Result<TeamMemoryView>> {
+    return this.call('GET', `/workspaces/${enc(ws)}/team-memory`, parseTeamMemory);
+  }
+  remember(
+    ws: string,
+    m: {
+      readonly from?: 'claude' | 'chatgpt' | 'file' | 'person';
+      readonly label?: string;
+      readonly lines?: readonly { readonly text: string; readonly topic?: string }[];
+      readonly howTos?: readonly { readonly title: string; readonly when: string; readonly body: string }[];
+      readonly anyway?: boolean;
+    },
+  ): Promise<Result<BroughtView>> {
+    return this.call('POST', `/workspaces/${enc(ws)}/team-memory`, parseBrought, this.json(m));
+  }
+  /** In other words, or with none that it still holds. */
+  sayLine(ws: string, factId: string, text?: string): Promise<Result<TeamMemoryView>> {
+    return this.call(
+      'POST',
+      `/workspaces/${enc(ws)}/team-memory/lines/${enc(factId)}`,
+      parseTeamMemory,
+      this.json(text !== undefined ? { text } : {}),
+    );
+  }
+  acceptLine(ws: string, factId: string, o: { readonly text?: string; readonly instead?: string } = {}): Promise<Result<TeamMemoryView>> {
+    return this.call('POST', `/workspaces/${enc(ws)}/team-memory/lines/${enc(factId)}/accept`, parseTeamMemory, this.json(o));
+  }
+  dropLine(ws: string, factId: string): Promise<Result<TeamMemoryView>> {
+    return this.call('POST', `/workspaces/${enc(ws)}/team-memory/lines/${enc(factId)}/drop`, parseTeamMemory, this.json({}));
+  }
+  howTo(ws: string, howToId: string): Promise<Result<HowToWholeView>> {
+    return this.call('GET', `/workspaces/${enc(ws)}/team-memory/how-to/${enc(howToId)}`, parseHowToWhole);
+  }
+  endHowTo(ws: string, howToId: string): Promise<Result<TeamMemoryView>> {
+    return this.call('POST', `/workspaces/${enc(ws)}/team-memory/how-to/${enc(howToId)}/end`, parseTeamMemory, this.json({}));
+  }
+  teamMemoryFile(ws: string): Promise<Result<{ readonly filename: string; readonly text: string }>> {
+    return this.call('GET', `/workspaces/${enc(ws)}/team-memory/file`, parseMemoryFile);
+  }
+  inside(ws: string): Promise<Result<InsideView>> {
+    return this.call('GET', `/workspaces/${enc(ws)}/inside`, parseInside);
+  }
+  setInside(
+    ws: string,
+    s: { readonly on: boolean; readonly start?: boolean; readonly hosts?: readonly string[] },
+  ): Promise<Result<InsideView>> {
+    return this.call('POST', `/workspaces/${enc(ws)}/inside`, parseInside, this.json(s));
+  }
+  endAssistant(ws: string, linkId: string): Promise<Result<InsideView>> {
+    return this.call('POST', `/workspaces/${enc(ws)}/inside/links/${enc(linkId)}/end`, parseInside, this.json({}));
+  }
+  askedToLetIn(request: string): Promise<Result<AskedToLetInView>> {
+    return this.call('POST', '/me/assistant', parseAskedToLetIn, this.json({ request }));
+  }
+  letAssistantIn(ws: string, request: string): Promise<Result<{ readonly to: string }>> {
+    return this.call('POST', `/workspaces/${enc(ws)}/inside/allow`, parseGoTo, this.json({ request }));
   }
   acceptInvitation(token: string): Promise<Result<{ workspaceId: string; role: string }>> {
     return this.call('POST', '/invitations/accept', parseJoined, this.json({ token }));

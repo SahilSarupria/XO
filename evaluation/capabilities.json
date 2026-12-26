@@ -1131,6 +1131,44 @@
         "docs/adr/0120-gone-quiet.md"
       ],
       "limits": "Bounds chosen on simulated companies. Ledger lines only."
+    },
+    {
+      "id": "know.team-memory",
+      "area": "know",
+      "capability": "What the team knows, one line for each thing, with who said it, where it came from and when, and how work is done here; read by XO and by every assistant the team uses; a line that says otherwise is shown with the one already here (ADR 0121)",
+      "level": "tested",
+      "evidence": [
+        "apps/api/test/team-memory-lines.test.ts",
+        "apps/api/test/your-assistant.test.ts",
+        "apps/studio/test/ui/bring-assistants.test.tsx",
+        "docs/adr/0121-what-the-team-knows.md"
+      ],
+      "limits": "A contradiction in other words is not seen. Everybody who may read the workspace reads all of it."
+    },
+    {
+      "id": "learn.bring-it-with-you",
+      "area": "learn",
+      "capability": "A download from Claude or ChatGPT is read in the browser, chosen line by line, and what the person keeps asking for becomes the start of a workflow; chats are never sent (ADR 0122)",
+      "level": "tested",
+      "evidence": [
+        "apps/studio/test/arrivals/read.test.ts",
+        "apps/studio/test/ui/bring-assistants.test.tsx",
+        "docs/adr/0122-bring-it-with-you.md"
+      ],
+      "limits": "Tested on downloads built to the makers' descriptions, not on a real one. Repeated requests are found by shared words."
+    },
+    {
+      "id": "ecosystem.in-your-assistant",
+      "area": "ecosystem",
+      "capability": "XO from the assistant a person already uses, signed in as themselves, with what they may do at that moment: what the company knows with its source, how work is done here, what needs them, and starting work where that is switched on; approvals stay in XO (ADR 0123)",
+      "level": "tested",
+      "evidence": [
+        "apps/api/test/your-assistant.test.ts",
+        "apps/api/test/instance.test.ts",
+        "apps/studio/test/ui/bring-assistants.test.tsx",
+        "docs/adr/0123-xo-in-your-assistant.md"
+      ],
+      "limits": "Tested with the protocol's own client, not from a live Claude or ChatGPT account. Off where the instance keeps everything local."
     }
   ]
 }

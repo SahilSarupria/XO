@@ -56,6 +56,31 @@ export class XoClient {
     return parsed as T;
   }
 
+  /** GET /.well-known/oauth-authorization-server/api/inside/signin — How to sign a person in (RFC 8414) */
+  listWellKnownOauthAuthorizationServerApiInsideSignin<T = unknown>(query?: Query): Promise<T> {
+    return this.request<T>('GET', `/.well-known/oauth-authorization-server/api/inside/signin`, query);
+  }
+
+  /** GET /.well-known/oauth-authorization-server/inside/signin — How to sign a person in (RFC 8414) */
+  listWellKnownOauthAuthorizationServerInsideSignin<T = unknown>(query?: Query): Promise<T> {
+    return this.request<T>('GET', `/.well-known/oauth-authorization-server/inside/signin`, query);
+  }
+
+  /** GET /.well-known/oauth-protected-resource — The same, where an assistant may look first */
+  listWellKnownOauthProtectedResource<T = unknown>(query?: Query): Promise<T> {
+    return this.request<T>('GET', `/.well-known/oauth-protected-resource`, query);
+  }
+
+  /** GET /.well-known/oauth-protected-resource/api/inside — The same, where an assistant may look first */
+  listWellKnownOauthProtectedResourceApiInside<T = unknown>(query?: Query): Promise<T> {
+    return this.request<T>('GET', `/.well-known/oauth-protected-resource/api/inside`, query);
+  }
+
+  /** GET /.well-known/oauth-protected-resource/inside — The same, where an assistant may look first */
+  listWellKnownOauthProtectedResourceInside<T = unknown>(query?: Query): Promise<T> {
+    return this.request<T>('GET', `/.well-known/oauth-protected-resource/inside`, query);
+  }
+
   /** PUT /agent/v1/blob — Upload one file’s bytes from the agent */
   putAgentBlob<T = unknown>(query?: Query, body?: unknown): Promise<T> {
     return this.request<T>('PUT', `/agent/v1/blob`, query, body);
@@ -321,6 +346,46 @@ export class XoClient {
     return this.request<T>('POST', `/hooks/${encodeURIComponent(hookId)}`, query, body);
   }
 
+  /** GET /inside — A page saying what the address is for; an assistant asks with POST */
+  listInside<T = unknown>(query?: Query): Promise<T> {
+    return this.request<T>('GET', `/inside`, query);
+  }
+
+  /** POST /inside — Where an assistant asks, as the person who signed in from it (Model Context Protocol, streamable HTTP, no session) */
+  postInside<T = unknown>(query?: Query, body?: unknown): Promise<T> {
+    return this.request<T>('POST', `/inside`, query, body);
+  }
+
+  /** GET /inside/about — Who signs people in for this address (RFC 9728) */
+  listInsideAbout<T = unknown>(query?: Query): Promise<T> {
+    return this.request<T>('GET', `/inside/about`, query);
+  }
+
+  /** GET /inside/signin/.well-known/openid-configuration — The same, for an assistant that looks only here; no identity token is given out */
+  listInsideSigninWellKnownOpenidConfiguration<T = unknown>(query?: Query): Promise<T> {
+    return this.request<T>('GET', `/inside/signin/.well-known/openid-configuration`, query);
+  }
+
+  /** GET /inside/signin/authorize — Where an assistant sends the person: on to Studio, where they sign in and say yes or no */
+  listInsideSigninAuthorize<T = unknown>(query?: Query): Promise<T> {
+    return this.request<T>('GET', `/inside/signin/authorize`, query);
+  }
+
+  /** GET /inside/signin/keys — No key: XO signs no identity token */
+  listInsideSigninKeys<T = unknown>(query?: Query): Promise<T> {
+    return this.request<T>('GET', `/inside/signin/keys`, query);
+  }
+
+  /** POST /inside/signin/register — An assistant names itself and the addresses it returns to (RFC 7591) */
+  postInsideSigninRegister<T = unknown>(query?: Query, body?: unknown): Promise<T> {
+    return this.request<T>('POST', `/inside/signin/register`, query, body);
+  }
+
+  /** POST /inside/signin/token — Gives an assistant its credentials for a code, and new ones for the old */
+  postInsideSigninToken<T = unknown>(query?: Query, body?: unknown): Promise<T> {
+    return this.request<T>('POST', `/inside/signin/token`, query, body);
+  }
+
   /** GET /instance/deletion-certificates — Every certificate of deletion (instance operators only; 404 for anyone else) (S9) */
   listInstanceDeletionCertificates<T = unknown>(query?: Query): Promise<T> {
     return this.request<T>('GET', `/instance/deletion-certificates`, query);
@@ -399,6 +464,11 @@ export class XoClient {
   /** GET /me — Who is signed in, and whether this instance emails invitations */
   listMe<T = unknown>(query?: Query): Promise<T> {
     return this.request<T>('GET', `/me`, query);
+  }
+
+  /** POST /me/assistant — What an assistant asked for when it sent the caller to Studio, and in which of their workspaces they can say yes */
+  postMeAssistant<T = unknown>(query?: Query, body?: unknown): Promise<T> {
+    return this.request<T>('POST', `/me/assistant`, query, body);
   }
 
   /** GET /me/invitations — Open invitations addressed to the caller's verified email */
@@ -2216,6 +2286,26 @@ export class XoClient {
     return this.request<T>('POST', `/workspaces/${encodeURIComponent(workspaceId)}/inbox/${encodeURIComponent(executionId)}/info-requests/${encodeURIComponent(requestId)}/answer`, query, body);
   }
 
+  /** GET /workspaces/{workspaceId}/inside — Using XO from an assistant: whether it is on, the address to give it, who uses which (ADR 0123) */
+  listWorkspacesInside<T = unknown>(workspaceId: string, query?: Query): Promise<T> {
+    return this.request<T>('GET', `/workspaces/${encodeURIComponent(workspaceId)}/inside`, query);
+  }
+
+  /** POST /workspaces/{workspaceId}/inside — Switch it on or off, say whether work may be started from an assistant, and whose assistants besides Claude and ChatGPT */
+  postWorkspacesInside<T = unknown>(workspaceId: string, query?: Query, body?: unknown): Promise<T> {
+    return this.request<T>('POST', `/workspaces/${encodeURIComponent(workspaceId)}/inside`, query, body);
+  }
+
+  /** POST /workspaces/{workspaceId}/inside/allow — Let an assistant use XO as the caller, after it sent them here */
+  postWorkspacesInsideAllow<T = unknown>(workspaceId: string, query?: Query, body?: unknown): Promise<T> {
+    return this.request<T>('POST', `/workspaces/${encodeURIComponent(workspaceId)}/inside/allow`, query, body);
+  }
+
+  /** POST /workspaces/{workspaceId}/inside/links/{linkId}/end — End one assistant’s access: one’s own, or anybody’s for who manages */
+  postWorkspacesInsideLinksEnd<T = unknown>(workspaceId: string, linkId: string, query?: Query, body?: unknown): Promise<T> {
+    return this.request<T>('POST', `/workspaces/${encodeURIComponent(workspaceId)}/inside/links/${encodeURIComponent(linkId)}/end`, query, body);
+  }
+
   /** GET /workspaces/{workspaceId}/integrations — Declared integrations: names, hosts, operations and their checks; never an address or a key (ADR 0092; read role) */
   listWorkspacesIntegrations<T = unknown>(workspaceId: string, query?: Query): Promise<T> {
     return this.request<T>('GET', `/workspaces/${encodeURIComponent(workspaceId)}/integrations`, query);
@@ -3479,6 +3569,46 @@ export class XoClient {
   /** GET /workspaces/{workspaceId}/tasks — The caller’s tasks: every approval they may decide now, with who has it and when it is due, theirs and the soonest first (V9; read) */
   listWorkspacesTasks<T = unknown>(workspaceId: string, query?: Query): Promise<T> {
     return this.request<T>('GET', `/workspaces/${encodeURIComponent(workspaceId)}/tasks`, query);
+  }
+
+  /** GET /workspaces/{workspaceId}/team-memory — What the team knows, line by line, the suggestions that wait, and how work is done here (ADR 0121) */
+  listWorkspacesTeamMemory<T = unknown>(workspaceId: string, query?: Query): Promise<T> {
+    return this.request<T>('GET', `/workspaces/${encodeURIComponent(workspaceId)}/team-memory`, query);
+  }
+
+  /** POST /workspaces/{workspaceId}/team-memory — Add lines and ways of doing things, written here or chosen from what an assistant kept */
+  postWorkspacesTeamMemory<T = unknown>(workspaceId: string, query?: Query, body?: unknown): Promise<T> {
+    return this.request<T>('POST', `/workspaces/${encodeURIComponent(workspaceId)}/team-memory`, query, body);
+  }
+
+  /** GET /workspaces/{workspaceId}/team-memory/file — All of it as one text any assistant takes in */
+  listWorkspacesTeamMemoryFile<T = unknown>(workspaceId: string, query?: Query): Promise<T> {
+    return this.request<T>('GET', `/workspaces/${encodeURIComponent(workspaceId)}/team-memory/file`, query);
+  }
+
+  /** GET /workspaces/{workspaceId}/team-memory/how-to/{howToId} — One way of doing something, whole, with the versions before it */
+  getWorkspacesTeamMemoryHowTo<T = unknown>(workspaceId: string, howToId: string, query?: Query): Promise<T> {
+    return this.request<T>('GET', `/workspaces/${encodeURIComponent(workspaceId)}/team-memory/how-to/${encodeURIComponent(howToId)}`, query);
+  }
+
+  /** POST /workspaces/{workspaceId}/team-memory/how-to/{howToId}/end — Take out a way of doing something */
+  postWorkspacesTeamMemoryHowToEnd<T = unknown>(workspaceId: string, howToId: string, query?: Query, body?: unknown): Promise<T> {
+    return this.request<T>('POST', `/workspaces/${encodeURIComponent(workspaceId)}/team-memory/how-to/${encodeURIComponent(howToId)}/end`, query, body);
+  }
+
+  /** POST /workspaces/{workspaceId}/team-memory/lines/{factId} — Say a line in other words, or, with nothing, say that it still holds */
+  postWorkspacesTeamMemoryLines<T = unknown>(workspaceId: string, factId: string, query?: Query, body?: unknown): Promise<T> {
+    return this.request<T>('POST', `/workspaces/${encodeURIComponent(workspaceId)}/team-memory/lines/${encodeURIComponent(factId)}`, query, body);
+  }
+
+  /** POST /workspaces/{workspaceId}/team-memory/lines/{factId}/accept — Accept what an assistant suggested; until then nobody uses it */
+  postWorkspacesTeamMemoryLinesAccept<T = unknown>(workspaceId: string, factId: string, query?: Query, body?: unknown): Promise<T> {
+    return this.request<T>('POST', `/workspaces/${encodeURIComponent(workspaceId)}/team-memory/lines/${encodeURIComponent(factId)}/accept`, query, body);
+  }
+
+  /** POST /workspaces/{workspaceId}/team-memory/lines/{factId}/drop — Take a line or a suggestion out */
+  postWorkspacesTeamMemoryLinesDrop<T = unknown>(workspaceId: string, factId: string, query?: Query, body?: unknown): Promise<T> {
+    return this.request<T>('POST', `/workspaces/${encodeURIComponent(workspaceId)}/team-memory/lines/${encodeURIComponent(factId)}/drop`, query, body);
   }
 
   /** GET /workspaces/{workspaceId}/understanding/layouts — The document layouts people confirmed (read role; ADR 0079) */

@@ -603,6 +603,22 @@
   cursor: pointer;
 }
 
+.hm-second {
+  display: block;
+  min-height: 44px;
+  margin: 4px 0 0;
+  padding: 0;
+  font: inherit;
+  font-size: 14.5px;
+  text-align: left;
+  color: var(--accent-text, var(--accent));
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+
 /* ---- the workspace below ---- */
 .hm-dash {
   max-width: 1180px;

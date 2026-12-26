@@ -81,11 +81,12 @@ export const PLACES: readonly PlaceInfo[] = [
     // One screen (S1-10): what XO knows, its records and what waits for review. `knowledge` is still an address that opens it.
     views: [
       { section: 'whatxoknows', label: 'What XO knows' },
+      { section: 'teammemory', label: 'Team memory' },
       { section: 'companies', label: 'Companies' },
       { section: 'modeluse', label: 'AI models' },
       { section: 'handingover', label: 'Handing over' },
     ],
-    also: ['knowledge'],
+    also: ['knowledge', 'bringover'],
   },
   {
     id: 'activity',

@@ -12,6 +12,11 @@ server {
     proxy_set_header X-Forwarded-Proto $scheme;
     client_max_body_size 50m;            # document uploads; match the API's limit
   }
+  # an assistant (Claude, ChatGPT) looks here for how to sign a person in to XO
+  location /.well-known/oauth- {
+    proxy_pass http://127.0.0.1:4000;    # no trailing slash: the path goes on as it is
+    proxy_set_header Host $host;
+  }
   location / { try_files $uri /index.html; }
 
   # Optional per-deployment override of the API address without rebuilding:

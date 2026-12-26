@@ -52,6 +52,8 @@ export interface BriefInput {
   readonly asked?: readonly string[];
   readonly ownWord?: { readonly late: readonly string[]; readonly soon: readonly string[] };
   readonly quiet?: readonly string[];
+  /** ADR 0121: lines assistants suggested the team remember, for whoever may accept them. */
+  readonly toRemember?: number;
   /** The plan's limits near or at their end, in words (U7). */
   readonly limits: readonly string[];
 }
@@ -146,6 +148,10 @@ export function composeBrief(input: BriefInput, timeZone = 'UTC'): DailyBrief {
   const some = (xs: readonly string[]) => `${xs.slice(0, 5).join('; ')}${xs.length > 5 ? `; and ${xs.length - 5} more` : ''}`;
   if ((input.asked ?? []).length > 0) needsYou.push(`Asked from outside and waiting for a person: ${some(input.asked!)}.`);
   if ((input.ownWord?.soon ?? []).length > 0) needsYou.push(`We said we would, in the next three days: ${some(input.ownWord!.soon)}.`);
+  if ((input.toRemember ?? 0) > 0)
+    needsYou.push(
+      `${plural(input.toRemember!, 'thing')} an assistant suggested the team remember ${input.toRemember === 1 ? 'waits' : 'wait'}: open Team memory.`,
+    );
   // ADR 0112, 0113: work that comes back
   const due = input.due;
   if (due !== undefined && due.soon.length > 0)

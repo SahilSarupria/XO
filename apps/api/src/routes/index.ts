@@ -86,7 +86,7 @@ import { registerLibraryRoutes } from './library-routes.js';
 import { registerStarterRoutes } from './starter-routes.js';
 import { registerSuiteRunRoutes } from './suite-run-routes.js';
 import { registerChatRoutes, type ChatRouteOptions } from './chat-routes.js';
-import { registerIntelligenceRoutes, type IntelligenceRouteOptions } from './intelligence-routes.js';
+import { defaultKnowledgePort, registerIntelligenceRoutes, type IntelligenceRouteOptions } from './intelligence-routes.js';
 import { registerAskRoutes } from './ask-routes.js';
 import { registerInvitationRoutes } from './invitation-routes.js';
 import { registerMeRoutes } from './me-routes.js';
@@ -100,7 +100,10 @@ import type { AuditAccessController, AuditSink } from '@xo/audit';
 import type { AuditService } from '../audit/audit-service.js';
 import { registerAuditRoutes } from './audit-routes.js';
 import type { ExternalToolWiring } from '@xo/runtime';
-import { describeInferenceReadiness, type ResidencyPolicy } from '@xo/ai-core';
+import { describeInferenceReadiness, resolveResidency, type ResidencyPolicy } from '@xo/ai-core';
+import { envProviderFactory, guardedFactory } from '../chat/model-provider.js';
+import { registerInsideRoutes } from './inside-routes.js';
+import { registerTeamMemoryRoutes } from './team-memory-routes.js';
 import { registerConnectRoutes } from './connect-routes.js';
 import type { ConnectService } from '@xo/connect';
 import { registerScimRoutes } from './scim-routes.js';
@@ -145,6 +148,8 @@ export interface RegisterRoutesDeps {
   readonly readiness?: ReadinessProbe;
   /** UW-14 — the instance residency policy. */
   readonly residency?: ResidencyPolicy;
+  /** ADR 0123: false once an operator switched the person's account off, for what they let in while it was on. */
+  readonly accountIsOn?: (identityId: string) => Promise<boolean>;
   readonly metrics?: InstanceMetrics;
   readonly metricsToken?: string;
 }
@@ -286,6 +291,25 @@ export function registerRoutes(router: Router, deps: RegisterRoutesDeps): void {
   registerCompanyRoutes(router, deps.workspaceStore, deps.workspaceDataConfig, deps.env ?? process.env);
   registerDeskRoutes(router, deps.workspaceStore, deps.workspaceDataConfig, deps.env ?? process.env);
   registerQuietRoutes(router, deps.workspaceStore, deps.workspaceDataConfig, deps.env ?? process.env);
+  // ADR 0121 and 0123: what the team knows, and XO inside the assistant a person already uses
+  registerTeamMemoryRoutes(router, deps.workspaceStore, deps.workspaceDataConfig);
+  {
+    const residency = deps.residency ?? resolveResidency(deps.env ?? process.env);
+    registerInsideRoutes(router, deps.workspaceStore, deps.workspaceDataConfig, {
+      engine: {
+        dataConfig: deps.workspaceDataConfig,
+        env: deps.env ?? process.env,
+        audit: deps.audit,
+        workspaceStore: deps.workspaceStore,
+        ...(deps.emailEndpoints !== undefined ? { endpoints: deps.emailEndpoints } : {}),
+        providerFor: guardedFactory(deps.chatProviderFactory ?? envProviderFactory(process.env, residency), residency),
+      },
+      residency,
+      permissionManager: deps.permissionManager,
+      knowledge: (w) => deps.intelligenceKnowledge?.(w) ?? defaultKnowledgePort(w, deps.workspaceDataConfig, deps.connect),
+      ...(deps.accountIsOn !== undefined ? { accountIsOn: deps.accountIsOn } : {}),
+    });
+  }
   registerKnowHowRoutes(router, deps.workspaceStore, deps.workspaceDataConfig, deps.env ?? process.env);
   registerResultRoutes(router, deps.workspaceStore, deps.workspaceDataConfig, deps.env ?? process.env);
   registerEarnedTrustRoutes(router, deps.workspaceStore, deps.workspaceDataConfig, deps.env ?? process.env, deps.audit);

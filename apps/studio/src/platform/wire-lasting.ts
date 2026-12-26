@@ -1194,7 +1194,7 @@ export interface CalledView {
   readonly here: boolean;
   readonly name: string | null;
 }
-const parseCalled = (v: unknown, p: string): CalledView => {
+export const parseCalled = (v: unknown, p: string): CalledView => {
   const o = obj(v, p);
   return { me: bool(o['me'], `${p}.me`), here: bool(o['here'], `${p}.here`), name: orNull(o['name'], `${p}.name`, str) };
 };
@@ -1973,6 +1973,8 @@ export interface CompanyAttentionView {
   readonly questions: readonly { readonly company: string; readonly at: string }[];
   readonly words: { readonly late: readonly NearWordView[]; readonly soon: readonly NearWordView[] };
   readonly quiet: readonly QuietRowView[];
+  /** ADR 0121: what assistants suggested the team remember. */
+  readonly toRemember: number;
 }
 export interface NearWordView {
   readonly wordId: string;
@@ -2018,6 +2020,7 @@ export function parseCompanyAttention(v: unknown): CompanyAttentionView {
       soon: list(obj(o['words'], 'words')['soon'], 'words.soon', parseNearWord),
     },
     quiet: list(o['quiet'], 'quiet', parseQuietRow),
+    toRemember: o['toRemember'] === undefined ? 0 : num(o['toRemember'], 'toRemember'),
   };
 }
 /** One thing to know before talking to a company: its kind, and what the sentence needs. */

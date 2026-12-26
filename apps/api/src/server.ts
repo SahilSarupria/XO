@@ -3,6 +3,8 @@ import { HOOK_PUBLIC_PREFIX } from './routes/inbound-hook-routes.js';
 import { BOTH_SIDES_PUBLIC_PREFIX } from './routes/both-sides-routes.js';
 import { PROOF_PUBLIC_PREFIX } from './routes/proof-routes.js';
 import { DESK_PUBLIC_PREFIX } from './routes/desk-routes.js';
+import { INSIDE_PUBLIC_PATHS, INSIDE_PUBLIC_PREFIXES } from './routes/inside-routes.js';
+import { accountsOn } from './inside/accounts.js';
 import { sendLedgerDir } from './email/send-ledger.js';
 import type { SendContext } from './ledgers/sending.js';
 import { companyDomainJoin } from './organizations/domain-join.js';
@@ -517,6 +519,8 @@ export function buildRouter(deps: ServerDeps = {}): Router {
         ...AGENT_PATHS,
         // ADR 0093: an attached application's own key (xoapp.…) is checked by those routes, never a person's credential
         ...APP_PATHS,
+        // ADR 0123: where a person's assistant asks, with the credential it got when the person signed in
+        ...INSIDE_PUBLIC_PATHS,
       ],
       // C5: inbound webhooks prove themselves by their system's signature over the bytes received, never by a credential
       // S8: a SAML identity provider posts to its connection's ACS; the sign-in's state and request id are the binding
@@ -530,6 +534,8 @@ export function buildRouter(deps: ServerDeps = {}): Router {
         PROOF_PUBLIC_PREFIX,
         // ADR 0118: where another company or its assistant asks; the address's own secret opens one company's questions and nothing else
         DESK_PUBLIC_PREFIX,
+        // ADR 0123: signing in from an assistant, and where an assistant looks for how
+        ...INSIDE_PUBLIC_PREFIXES,
         ...(signinBundle !== undefined ? [SAML_PUBLIC_PREFIX] : []),
       ],
     }),
@@ -647,6 +653,14 @@ export function buildRouter(deps: ServerDeps = {}): Router {
     ...(deps.metricsToken !== undefined ? { metricsToken: deps.metricsToken } : {}),
     ...(deps.emailEndpoints !== undefined ? { emailEndpoints: deps.emailEndpoints } : {}),
     ...(deps.domainTxtResolver !== undefined ? { domainTxtResolver: deps.domainTxtResolver } : {}),
+    ...(sessionsForAuth !== undefined
+      ? {
+          accountIsOn: accountsOn(
+            sessionsForAuth.bindings,
+            async (subject) => (await passwordStores?.accounts.get(subject))?.state === 'disabled',
+          ),
+        }
+      : {}),
   });
   // S1-3: the API's version and which optional parts this instance offers (Studio checks both at start), and Studio's error reports.
   registerPlatformRoutes(router, {
@@ -805,7 +819,7 @@ export function createHttpServer(deps: ServerDeps = {}): Server {
         if (deps.studio !== undefined) {
           // One port: Studio at /, the API under /api (the prefix Studio calls), and the probes also at the root for orchestrators.
           if (url.pathname === '/api' || url.pathname.startsWith('/api/')) url.pathname = url.pathname.slice(4) || '/';
-          else if (!ROOT_API_PATHS.has(url.pathname)) {
+          else if (!ROOT_API_PATHS.has(url.pathname) && !url.pathname.startsWith('/.well-known/oauth-')) {
             route = 'studio';
             await deps.studio.serve(incoming, res, url.pathname);
             return;

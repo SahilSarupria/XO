@@ -60,7 +60,8 @@ export type FindingArea =
   | 'account'
   | 'question'
   | 'own_word'
-  | 'quiet';
+  | 'quiet'
+  | 'team_memory';
 
 export interface Finding {
   readonly area: FindingArea;
@@ -268,6 +269,8 @@ async function searchAll(w: WorkspaceRecord, c: WorkspaceDataConfig, subject: Su
     ['desk/', 'question'],
     ['own-word/', 'own_word'],
     ['quiet/', 'quiet'],
+    // ADR 0121: what the team wrote down about how it works, and with whom
+    ['team-memory/', 'team_memory'],
   ] as const) {
     const keys = await st.list(prefix);
     if (!keys.ok) continue;

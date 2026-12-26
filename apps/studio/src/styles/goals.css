@@ -8,7 +8,8 @@
 .goal > * {
   min-width: 0;
 }
-.goals > .k-btn {
+.goals > .k-btn,
+.goal > .k-btn {
   justify-self: start;
 }
 .goals-head {
@@ -745,4 +746,58 @@
   margin: 0;
   padding: 0;
   border: 0;
+}
+/* ADR 0121, 0122: a way of doing something, whole; and picking line by line what comes over. */
+.tm-body,
+.tm-ask {
+  max-width: var(--measure);
+  margin: 0;
+  padding: var(--s-3);
+  font: inherit;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  background: var(--surface-2);
+  border-radius: var(--radius);
+}
+.tm-steps {
+  display: grid;
+  gap: var(--s-1);
+  max-width: var(--measure);
+  margin: 0;
+  padding-left: var(--s-5);
+}
+.tm-pick {
+  display: grid;
+  gap: var(--s-3);
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.tm-pick > div:not(.k-check),
+.tm-way {
+  display: grid;
+  gap: var(--s-3);
+  justify-items: start;
+}
+.tm-way > .k-field {
+  justify-self: stretch;
+}
+.tm-bar {
+  position: sticky;
+  bottom: 0;
+  z-index: 1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s-2) var(--s-4);
+  align-items: center;
+  padding: var(--s-3) 0;
+  background: var(--bg);
+  border-top: 1px solid var(--border);
+}
+/* On a phone the Ask bar and the navigation hold the bottom of the screen, so the button stays at the end of the list. */
+@media (max-width: 860px) {
+  .tm-bar {
+    position: static;
+  }
 }

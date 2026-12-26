@@ -100,6 +100,11 @@ can be called. See [RESIDENCY.md](RESIDENCY.md).
 `<XO_PUBLIC_BASE_URL>/auth/callback` becomes the one extra sign-in return address the API accepts, alongside the desktop app's
 loopback one. The match is exact, never a prefix.
 
+With it set, people can use XO from Claude, ChatGPT or another assistant (ADR 0123): somebody who manages a workspace switches it on under
+Settings, Your assistant, and gives out the address shown there (`<XO_PUBLIC_BASE_URL>/api/inside`). `xo up` answers everything an assistant
+looks for. A proxy that sends only `/api/` to the API has to send `/.well-known/oauth-…` there too, with the path as it is. It cannot be
+switched on under `XO_RESIDENCY=strict_local`.
+
 ## The data directory
 
 ```

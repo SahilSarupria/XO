@@ -211,3 +211,36 @@ test('UW-17: metrics text format escapes labels; the scrape token is compared in
   assert.equal(metricsTokenMatches('Bearer abd', 'abc'), false);
   assert.equal(metricsTokenMatches(undefined, 'abc'), false);
 });
+
+test('ADR 0123: an assistant finds how to sign a person in on the one port, whichever of the two places it looks; Studio answers the rest', async () => {
+  await withRoot(async (root) => {
+    const env: NodeJS.ProcessEnv = {
+      XO_DATA_DIR: join(root, 'data'),
+      XO_STUDIO_DIR: await studioBuild(root),
+      XO_TRUST_MODE: 'development',
+      XO_SCHEDULER: 'off',
+      XO_OCR: 'off',
+      XO_RESIDENCY: 'open',
+      XO_PUBLIC_BASE_URL: 'https://xo.example.com',
+      XO_AUDIT_ANCHOR_DIR: join(root, 'anchors'),
+    };
+    const instance = await startInstance({ env, logger: silent, listen: { port: 0, host: '127.0.0.1' } });
+    try {
+      const at = async (path: string) => (await fetch(`${instance.url}${path}`)).json() as Promise<Record<string, unknown>>;
+      const refused = await fetch(`${instance.url}/api/inside`, { method: 'POST', body: '{}' });
+      assert.equal(refused.status, 401);
+      const where = /resource_metadata="https:\/\/xo\.example\.com([^"]+)"/.exec(refused.headers.get('www-authenticate') ?? '')![1]!;
+      assert.equal((await at(where))['resource'], 'https://xo.example.com/api/inside');
+      assert.equal((await at('/.well-known/oauth-protected-resource/api/inside'))['resource'], 'https://xo.example.com/api/inside');
+      const [a, b] = [
+        await at('/.well-known/oauth-authorization-server/api/inside/signin'),
+        await at('/api/inside/signin/.well-known/openid-configuration'),
+      ];
+      assert.deepEqual(a, b);
+      assert.equal(a['issuer'], 'https://xo.example.com/api/inside/signin');
+      assert.match(await (await fetch(`${instance.url}/let-in`)).text(), /<html/i, 'the person is asked in Studio');
+    } finally {
+      await instance.stop();
+    }
+  });
+});

@@ -23,6 +23,8 @@ import {
   ExceptionsScreen,
   CompaniesScreen,
   QuestionsScreen,
+  TeamMemoryScreen,
+  BringOverScreen,
   ProofsScreen,
   ResultsScreen,
   ModelUseScreen,
@@ -134,6 +136,8 @@ const PAGE_LABEL: Record<View, string> = {
   exceptions: 'Exceptions',
   companies: 'Companies',
   questions: 'Questions',
+  teammemory: 'Team memory',
+  bringover: 'Bring it with you',
   handingover: 'Handing over',
   modeluse: 'AI models',
   work: 'Workflows',
@@ -366,7 +370,7 @@ export function WorkspaceView(props: {
 
   // S1-3: seven places; Builder mode adds views inside them (tabs), never places.
   // an XO's page belongs to where it was opened: the Library (installed XOs) or Sources (XOs built from documents)
-  const shownAs: Section = view === 'xo' ? (xoFrom === 'library' ? 'library' : 'setup') : view;
+  const shownAs: Section = view === 'xo' ? (xoFrom === 'library' ? 'library' : 'setup') : view === 'bringover' ? 'teammemory' : view;
   const place = placeOf(shownAs);
   // ADR 0113: Clients is a tab only where there are some to look after
   const inGoals = place.id === 'goals';
@@ -383,6 +387,8 @@ export function WorkspaceView(props: {
     () => (isHome ? client.companyAttention(ws) : Promise.resolve({ ok: true as const, value: undefined })),
     [client, ws, isHome],
   );
+  /** ADR 0122: words a workflow is to be set up from, said on another page. */
+  const [startGoal, setStartGoal] = useState<string | undefined>();
   const openCompany = (company: string) => {
     setCompanyOf(company);
     setView('companies');
@@ -575,7 +581,7 @@ export function WorkspaceView(props: {
       id: 'know',
       label: 'Knowledge',
       icon: 'book',
-      sections: ['whatxoknows', 'knowledge', 'companies', 'modeluse', 'handingover'],
+      sections: ['whatxoknows', 'knowledge', 'teammemory', 'bringover', 'companies', 'modeluse', 'handingover'],
       go: 'whatxoknows',
     },
     { id: 'xos', label: 'XOs', icon: 'xos', sections: ['library'], go: 'library' },
@@ -889,6 +895,19 @@ export function WorkspaceView(props: {
                 onAgreed={() => setView('agreed')}
               />
             ) : null}
+            {view === 'teammemory' ? (
+              <TeamMemoryScreen workspaceId={ws} canWrite={can(props.workspace.role, 'author')} onBring={() => setView('bringover')} />
+            ) : null}
+            {view === 'bringover' ? (
+              <BringOverScreen
+                workspaceId={ws}
+                onMemory={() => setView('teammemory')}
+                onGoal={(goal) => {
+                  setStartGoal(goal);
+                  setView('work');
+                }}
+              />
+            ) : null}
             {view === 'questions' ? (
               <QuestionsScreen
                 workspaceId={ws}
@@ -953,6 +972,8 @@ export function WorkspaceView(props: {
             ) : null}
             {view === 'work' ? (
               <WorkSection
+                startGoal={startGoal}
+                onGoalTaken={() => setStartGoal(undefined)}
                 entities={loadedValue(entities.state)?.workflows}
                 onOpenWorkflowPage={(id) => openWorkflow(id)}
                 openDesk={deskToOpen}
@@ -1301,6 +1322,8 @@ export function WorkspaceView(props: {
           onExceptions={() => setView('exceptions')}
           onQuestions={() => setView('questions')}
           onOwnWord={() => setView('promises')}
+          onTeamMemory={() => setView('teammemory')}
+          onBring={() => setView('bringover')}
         />
       </Suspense>
     </ErrorBoundary>
@@ -1318,6 +1341,8 @@ export function WorkspaceView(props: {
     { id: 'agreed', label: 'Go to Agreed rates', run: () => setView('agreed') },
     { id: 'results', label: 'Go to Results', run: () => setView('results') },
     { id: 'questions', label: 'Go to Questions', run: () => setView('questions') },
+    { id: 'teammemory', label: 'Go to Team memory', run: () => setView('teammemory') },
+    { id: 'bringover', label: 'Bring what Claude or ChatGPT knows', run: () => setView('bringover') },
     { id: 'exceptions', label: 'Go to Exceptions', run: () => setView('exceptions') },
     { id: 'companies', label: 'Go to Companies', run: () => setView('companies') },
     { id: 'duedates', label: 'Go to Due dates', run: () => setView('duedates') },

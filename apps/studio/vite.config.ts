@@ -25,7 +25,10 @@ export default defineConfig({
   },
   server: {
     port: 5173,
-    proxy: { '/api': { target: apiTarget, changeOrigin: false, rewrite: (p) => p.replace(/^\/api/, '') } },
+    proxy: {
+      '/api': { target: apiTarget, changeOrigin: false, rewrite: (p) => p.replace(/^\/api/, '') },
+      '/.well-known/oauth-': { target: apiTarget, changeOrigin: false },
+    },
   },
   test: {
     environment: 'jsdom',

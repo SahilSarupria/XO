@@ -96,6 +96,136 @@ export const platformPaths = {
     },
   },
 
+  // ---- ADR 0123: XO from the assistant a person already uses ---------------------------------------------------------------
+  '/me/assistant': {
+    post: op(
+      'What an assistant asked for when it sent the caller to Studio, and in which of their workspaces they can say yes',
+      'Body `{ request }`. `known` names the assistant when it returns to an address XO knows as its maker’s; `app` is only what it calls itself. `no` is where the browser goes when the person says no.',
+      {
+        '200': r('{ app, host, known, own, no, workspaces: [{ workspaceId, name, on, letsIn, manages, can }] }'),
+        '412': r('The request is over'),
+      },
+    ),
+  },
+  '/inside': {
+    get: {
+      summary: 'A page saying what the address is for; an assistant asks with POST',
+      description: '',
+      security: [],
+      responses: { '200': r('A page (text/html)'), '405': r('Ask with POST') },
+    },
+    post: {
+      summary: 'Where an assistant asks, as the person who signed in from it (Model Context Protocol, streamable HTTP, no session)',
+      description:
+        'The credential is the one from `/inside/signin/token`; without one, 401 with where to sign in. One JSON-RPC message a request: `initialize`, `ping`, `tools/list`, `tools/call`. The tools listed are the ones the person may use at this moment: their place in the workspace, the instance’s policy, their account and the workspace’s switch are looked at in every call. No tool approves anything.',
+      security: [],
+      responses: {
+        '200': r('The JSON-RPC answer'),
+        '202': r('A notification: nothing to answer'),
+        '400': r('Not JSON'),
+        '401': r('Sign in first'),
+        '404': r('Not switched on for this instance'),
+      },
+    },
+  },
+  '/inside/about': {
+    get: {
+      summary: 'Who signs people in for this address (RFC 9728)',
+      description: '',
+      security: [],
+      responses: { '200': r('The metadata'), '404': r('Not switched on for this instance') },
+    },
+  },
+  '/.well-known/oauth-protected-resource': {
+    get: {
+      summary: 'The same, where an assistant may look first',
+      description: '',
+      security: [],
+      responses: { '200': r('The metadata'), '404': r('Not switched on for this instance') },
+    },
+  },
+  '/.well-known/oauth-protected-resource/inside': {
+    get: {
+      summary: 'The same, where an assistant may look first',
+      description: '',
+      security: [],
+      responses: { '200': r('The metadata'), '404': r('Not switched on for this instance') },
+    },
+  },
+  '/.well-known/oauth-protected-resource/api/inside': {
+    get: {
+      summary: 'The same, where an assistant may look first',
+      description: '',
+      security: [],
+      responses: { '200': r('The metadata'), '404': r('Not switched on for this instance') },
+    },
+  },
+  '/.well-known/oauth-authorization-server/inside/signin': {
+    get: {
+      summary: 'How to sign a person in (RFC 8414)',
+      description: '',
+      security: [],
+      responses: { '200': r('The metadata'), '404': r('Not switched on for this instance') },
+    },
+  },
+  '/.well-known/oauth-authorization-server/api/inside/signin': {
+    get: {
+      summary: 'How to sign a person in (RFC 8414)',
+      description: '',
+      security: [],
+      responses: { '200': r('The metadata'), '404': r('Not switched on for this instance') },
+    },
+  },
+  '/inside/signin/.well-known/openid-configuration': {
+    get: {
+      summary: 'The same, for an assistant that looks only here; no identity token is given out',
+      description: '',
+      security: [],
+      responses: { '200': r('The metadata'), '404': r('Not switched on for this instance') },
+    },
+  },
+  '/inside/signin/keys': {
+    get: {
+      summary: 'No key: XO signs no identity token',
+      description: '',
+      security: [],
+      responses: { '200': r('{ keys: [] }') },
+    },
+  },
+  '/inside/signin/register': {
+    post: {
+      summary: 'An assistant names itself and the addresses it returns to (RFC 7591)',
+      description: 'Nothing is stored: the `client_id` is what it said, sealed. The addresses are https, or on the person’s own computer.',
+      security: [],
+      responses: {
+        '201': r('{ client_id, client_name, redirect_uris, … }'),
+        '400': r('What is wrong, in the words of the RFC'),
+        '404': r('Not switched on for this instance'),
+      },
+    },
+  },
+  '/inside/signin/authorize': {
+    get: {
+      summary: 'Where an assistant sends the person: on to Studio, where they sign in and say yes or no',
+      description: 'PKCE with S256 is required. An address the assistant had not named gets a page instead of a redirect.',
+      security: [],
+      responses: { '302': r('To Studio, or back to the assistant with the problem'), '400': r('A page saying why nothing was let in') },
+    },
+  },
+  '/inside/signin/token': {
+    post: {
+      summary: 'Gives an assistant its credentials for a code, and new ones for the old',
+      description:
+        '`authorization_code` or `refresh_token`, as a form. An access credential lasts an hour. A refresh credential works once; one that comes again later than a minute ends the assistant’s access, because two are holding it.',
+      security: [],
+      responses: {
+        '200': r('{ access_token, token_type, expires_in, refresh_token, scope }'),
+        '400': r('invalid_grant, or what is wrong'),
+        '404': r('Not switched on for this instance'),
+      },
+    },
+  },
+
   // ---- O5: billing details and tax invoices (XO's own commerce, `plans/domain/openapi-billing.ts`)
   ...billingPaths,
 

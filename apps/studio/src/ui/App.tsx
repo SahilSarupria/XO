@@ -5,6 +5,7 @@ import { Button, Field, TextField } from './kit';
 import { ProblemNotice, Spinner } from './primitives';
 import { SessionProvider, useSession } from './session';
 import { JoinGate } from './JoinPage';
+import { keepLetInRequest, letInWaits, LetInGate } from './LetInPage';
 import { WorkspaceHome } from './WorkspaceHome';
 import { SignInPage } from './signin/SignInPage';
 import { HelpPage, helpRoute } from './HelpCentre';
@@ -78,6 +79,8 @@ export function App(props: AppProps) {
     window.addEventListener('popstate', onPop);
     return () => window.removeEventListener('popstate', onPop);
   }, []);
+  // ADR 0123: an assistant sent the person here; what it asked for is kept while they sign in
+  useState(() => (typeof window !== 'undefined' ? keepLetInRequest() : undefined));
   const oidcCfg = props.oidc;
   const fetchFn = useMemo<FetchLike>(() => props.fetchImpl ?? ((i, init) => globalThis.fetch(i, init)), [props.fetchImpl]);
 
@@ -423,7 +426,9 @@ export function App(props: AppProps) {
       ) : undefined;
     return (
       <SignInPage
-        notice={notice}
+        notice={
+          notice ?? (letInWaits() ? { tone: 'info', text: 'Sign in to XO. Then you say whether your assistant may use it.' } : undefined)
+        }
         support={support}
         onEmail={onEmail}
         onProvider={onProvider}
@@ -537,9 +542,11 @@ function Shell(props: { readonly notice: Notice | undefined; readonly onDismissN
           </div>
         ) : null}
         <PlatformGate>
-          <JoinGate account={account}>
-            <WorkspaceHome account={account} />
-          </JoinGate>
+          <LetInGate account={account}>
+            <JoinGate account={account}>
+              <WorkspaceHome account={account} />
+            </JoinGate>
+          </LetInGate>
         </PlatformGate>
       </ReporterContext.Provider>
     </ErrorBoundary>

@@ -52,6 +52,9 @@ const FILTERS: readonly { key: FilterKey; label: string }[] = [
 
 export function WorkSection(props: {
   workspaceId: string;
+  /** ADR 0122: words a workflow is to be set up from, said on another page. */
+  startGoal?: string | undefined;
+  onGoalTaken?: () => void;
   compilation: Compilation | undefined;
   workflows: readonly Workflow[];
   caps: readonly Capability[] | undefined;
@@ -140,7 +143,7 @@ export function WorkSection(props: {
   }, [openId]);
   const openSummary = summaries.find((s) => s.id === openId);
 
-  const [creating, setCreating] = useState(false);
+  const [creating, setCreating] = useState(props.startGoal !== undefined);
   const [made, setMade] = useState(0);
   const header = (
     <Button variant="primary" onClick={() => setCreating(true)}>
@@ -179,7 +182,11 @@ export function WorkSection(props: {
       open={creating}
       workspaceId={props.workspaceId}
       canManage={props.role === undefined || props.role === 'admin'}
-      onClose={() => setCreating(false)}
+      {...(props.startGoal !== undefined ? { goal: props.startGoal } : {})}
+      onClose={() => {
+        setCreating(false);
+        props.onGoalTaken?.();
+      }}
       onMade={(id) => {
         setMade((n) => n + 1);
         props.onChanged();

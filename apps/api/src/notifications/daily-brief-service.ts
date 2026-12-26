@@ -4,7 +4,8 @@ import type { DueForPerson } from '../duties/for-person.js';
 import type { AuditEntry } from '../audit/audit-entry.js';
 import { peopleStoreFor } from '../people/people-store.js';
 import { workspaceStateStore, type WorkspaceDataConfig } from '../workspace/workspace-context.js';
-import { isValidWorkspaceId, type WorkspaceRecord, type WorkspaceStore } from '../workspace/workspace.js';
+import { roleAllows } from '../workspace/permissions.js';
+import { isValidWorkspaceId, roleOf, type WorkspaceRecord, type WorkspaceStore } from '../workspace/workspace.js';
 import type { ConstructedEngineDeps } from '../routes/constructed-workflow-routes.js';
 import {
   briefDue,
@@ -158,16 +159,17 @@ async function beforePaying(
   };
 }
 
-/** ADR 0118 to 0120: what other companies asked, what we said we would do, and whose work stopped. */
+/** ADR 0118 to 0121: what other companies asked, what we said we would do, whose work stopped, and what assistants suggested to remember. */
 async function outside(
   deps: ConstructedEngineDeps,
   w: WorkspaceRecord,
   person: string,
   now: Date,
-): Promise<Pick<BriefInput, 'asked' | 'ownWord' | 'quiet'>> {
+): Promise<Pick<BriefInput, 'asked' | 'ownWord' | 'quiet' | 'toRemember'>> {
   const { waitingQuestions } = await import('../desk/service.js');
   const { wordsFor } = await import('../own-word/for-person.js');
   const { goneQuiet } = await import('../quiet/service.js');
+  const { listSuggested } = await import('../team-memory/service.js');
   const { everyInWords } = await import('@xo/rhythm');
   const c = { workspace: w, dataConfig: deps.dataConfig, env: deps.env };
   const words = await wordsFor(c, person, now);
@@ -175,6 +177,7 @@ async function outside(
   return {
     asked: (await waitingQuestions(c)).map((q) => q.company),
     ownWord: { late: words.late.map(say), soon: words.soon.map(say) },
+    ...(roleAllows(roleOf(w, person) ?? 'viewer', 'author') ? { toRemember: (await listSuggested(c)).length } : {}),
     quiet: (await goneQuiet(c, now)).map((x) => `${x.company}, usually ${everyInWords(x.rhythm.usual!)}, nothing since ${x.rhythm.last}`),
   };
 }

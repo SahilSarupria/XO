@@ -37,6 +37,10 @@ const OPEN_TO_ANY_MEMBER: Readonly<Record<string, string>> = {
     'customer chat: ASK/DECIDE read authorized knowledge; DO only proposes (never runs); LEARN only files a claim for review; verified in intelligence-routes.test.ts to write nothing outside conversation, learning-queue and audit stores',
   'POST /workspaces/{workspaceId}/intelligence/conversations/{conversationId}/messages/{messageId}/feedback':
     'files a feedback claim in the review queue; changes no answer or knowledge',
+  'POST /workspaces/{workspaceId}/inside/allow':
+    'ADR 0123: a person lets their own assistant ask as them, with no more than they may do, and only once a manager switched that on; changes nothing else in the workspace (your-assistant.test.ts)',
+  'POST /workspaces/{workspaceId}/inside/links/{linkId}/end':
+    'ADR 0123: ends the caller’s own assistant’s access; anybody else’s is not found unless the caller manages the workspace (your-assistant.test.ts)',
   'POST /workspaces/{workspaceId}/notifications/read': 'moves the caller’s own read marker',
   'POST /workspaces/{workspaceId}/ledgers/{ledgerId}/pilot/satisfaction':
     'E4: the caller’s own answer to the pilot survey (one per person, replaced by a later one); the team includes viewers',

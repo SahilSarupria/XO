@@ -53,6 +53,26 @@ class XoClient:
             err = parsed.get("error", {}) if isinstance(parsed, dict) else {}
             raise XoApiError(e.code, err.get("code", "HTTP_%d" % e.code), err.get("message", str(e.reason)), parsed) from None
 
+    def list_well_known_oauth_authorization_server_api_inside_signin(self, query: Optional[Mapping[str, Any]] = None) -> Any:
+        """GET /.well-known/oauth-authorization-server/api/inside/signin — How to sign a person in (RFC 8414)"""
+        return self.request("GET", "/.well-known/oauth-authorization-server/api/inside/signin", query)
+
+    def list_well_known_oauth_authorization_server_inside_signin(self, query: Optional[Mapping[str, Any]] = None) -> Any:
+        """GET /.well-known/oauth-authorization-server/inside/signin — How to sign a person in (RFC 8414)"""
+        return self.request("GET", "/.well-known/oauth-authorization-server/inside/signin", query)
+
+    def list_well_known_oauth_protected_resource(self, query: Optional[Mapping[str, Any]] = None) -> Any:
+        """GET /.well-known/oauth-protected-resource — The same, where an assistant may look first"""
+        return self.request("GET", "/.well-known/oauth-protected-resource", query)
+
+    def list_well_known_oauth_protected_resource_api_inside(self, query: Optional[Mapping[str, Any]] = None) -> Any:
+        """GET /.well-known/oauth-protected-resource/api/inside — The same, where an assistant may look first"""
+        return self.request("GET", "/.well-known/oauth-protected-resource/api/inside", query)
+
+    def list_well_known_oauth_protected_resource_inside(self, query: Optional[Mapping[str, Any]] = None) -> Any:
+        """GET /.well-known/oauth-protected-resource/inside — The same, where an assistant may look first"""
+        return self.request("GET", "/.well-known/oauth-protected-resource/inside", query)
+
     def put_agent_blob(self, query: Optional[Mapping[str, Any]] = None, body: Any = None) -> Any:
         """PUT /agent/v1/blob — Upload one file’s bytes from the agent"""
         return self.request("PUT", "/agent/v1/blob", query, body)
@@ -265,6 +285,38 @@ class XoClient:
         """POST /hooks/{hookId} — A system’s delivery to an inbound webhook (C5): proved by its signature only"""
         return self.request("POST", "/hooks/%s" % (urllib.parse.quote(hook_id, safe=""),), query, body)
 
+    def list_inside(self, query: Optional[Mapping[str, Any]] = None) -> Any:
+        """GET /inside — A page saying what the address is for; an assistant asks with POST"""
+        return self.request("GET", "/inside", query)
+
+    def post_inside(self, query: Optional[Mapping[str, Any]] = None, body: Any = None) -> Any:
+        """POST /inside — Where an assistant asks, as the person who signed in from it (Model Context Protocol, streamable HTTP, no session)"""
+        return self.request("POST", "/inside", query, body)
+
+    def list_inside_about(self, query: Optional[Mapping[str, Any]] = None) -> Any:
+        """GET /inside/about — Who signs people in for this address (RFC 9728)"""
+        return self.request("GET", "/inside/about", query)
+
+    def list_inside_signin_well_known_openid_configuration(self, query: Optional[Mapping[str, Any]] = None) -> Any:
+        """GET /inside/signin/.well-known/openid-configuration — The same, for an assistant that looks only here; no identity token is given out"""
+        return self.request("GET", "/inside/signin/.well-known/openid-configuration", query)
+
+    def list_inside_signin_authorize(self, query: Optional[Mapping[str, Any]] = None) -> Any:
+        """GET /inside/signin/authorize — Where an assistant sends the person: on to Studio, where they sign in and say yes or no"""
+        return self.request("GET", "/inside/signin/authorize", query)
+
+    def list_inside_signin_keys(self, query: Optional[Mapping[str, Any]] = None) -> Any:
+        """GET /inside/signin/keys — No key: XO signs no identity token"""
+        return self.request("GET", "/inside/signin/keys", query)
+
+    def post_inside_signin_register(self, query: Optional[Mapping[str, Any]] = None, body: Any = None) -> Any:
+        """POST /inside/signin/register — An assistant names itself and the addresses it returns to (RFC 7591)"""
+        return self.request("POST", "/inside/signin/register", query, body)
+
+    def post_inside_signin_token(self, query: Optional[Mapping[str, Any]] = None, body: Any = None) -> Any:
+        """POST /inside/signin/token — Gives an assistant its credentials for a code, and new ones for the old"""
+        return self.request("POST", "/inside/signin/token", query, body)
+
     def list_instance_deletion_certificates(self, query: Optional[Mapping[str, Any]] = None) -> Any:
         """GET /instance/deletion-certificates — Every certificate of deletion (instance operators only; 404 for anyone else) (S9)"""
         return self.request("GET", "/instance/deletion-certificates", query)
@@ -328,6 +380,10 @@ class XoClient:
     def list_me(self, query: Optional[Mapping[str, Any]] = None) -> Any:
         """GET /me — Who is signed in, and whether this instance emails invitations"""
         return self.request("GET", "/me", query)
+
+    def post_me_assistant(self, query: Optional[Mapping[str, Any]] = None, body: Any = None) -> Any:
+        """POST /me/assistant — What an assistant asked for when it sent the caller to Studio, and in which of their workspaces they can say yes"""
+        return self.request("POST", "/me/assistant", query, body)
 
     def list_me_invitations(self, query: Optional[Mapping[str, Any]] = None) -> Any:
         """GET /me/invitations — Open invitations addressed to the caller's verified email"""
@@ -1781,6 +1837,22 @@ class XoClient:
         """POST /workspaces/{workspaceId}/inbox/{executionId}/info-requests/{requestId}/answer — Answer an information request (once; answers are never overwritten)"""
         return self.request("POST", "/workspaces/%s/inbox/%s/info-requests/%s/answer" % (urllib.parse.quote(workspace_id, safe=""), urllib.parse.quote(execution_id, safe=""), urllib.parse.quote(request_id, safe="")), query, body)
 
+    def list_workspaces_inside(self, workspace_id: str, query: Optional[Mapping[str, Any]] = None) -> Any:
+        """GET /workspaces/{workspaceId}/inside — Using XO from an assistant: whether it is on, the address to give it, who uses which (ADR 0123)"""
+        return self.request("GET", "/workspaces/%s/inside" % (urllib.parse.quote(workspace_id, safe=""),), query)
+
+    def post_workspaces_inside(self, workspace_id: str, query: Optional[Mapping[str, Any]] = None, body: Any = None) -> Any:
+        """POST /workspaces/{workspaceId}/inside — Switch it on or off, say whether work may be started from an assistant, and whose assistants besides Claude and ChatGPT"""
+        return self.request("POST", "/workspaces/%s/inside" % (urllib.parse.quote(workspace_id, safe=""),), query, body)
+
+    def post_workspaces_inside_allow(self, workspace_id: str, query: Optional[Mapping[str, Any]] = None, body: Any = None) -> Any:
+        """POST /workspaces/{workspaceId}/inside/allow — Let an assistant use XO as the caller, after it sent them here"""
+        return self.request("POST", "/workspaces/%s/inside/allow" % (urllib.parse.quote(workspace_id, safe=""),), query, body)
+
+    def post_workspaces_inside_links_end(self, workspace_id: str, link_id: str, query: Optional[Mapping[str, Any]] = None, body: Any = None) -> Any:
+        """POST /workspaces/{workspaceId}/inside/links/{linkId}/end — End one assistant’s access: one’s own, or anybody’s for who manages"""
+        return self.request("POST", "/workspaces/%s/inside/links/%s/end" % (urllib.parse.quote(workspace_id, safe=""), urllib.parse.quote(link_id, safe="")), query, body)
+
     def list_workspaces_integrations(self, workspace_id: str, query: Optional[Mapping[str, Any]] = None) -> Any:
         """GET /workspaces/{workspaceId}/integrations — Declared integrations: names, hosts, operations and their checks; never an address or a key (ADR 0092; read role)"""
         return self.request("GET", "/workspaces/%s/integrations" % (urllib.parse.quote(workspace_id, safe=""),), query)
@@ -2792,6 +2864,38 @@ class XoClient:
     def list_workspaces_tasks(self, workspace_id: str, query: Optional[Mapping[str, Any]] = None) -> Any:
         """GET /workspaces/{workspaceId}/tasks — The caller’s tasks: every approval they may decide now, with who has it and when it is due, theirs and the soonest first (V9; read)"""
         return self.request("GET", "/workspaces/%s/tasks" % (urllib.parse.quote(workspace_id, safe=""),), query)
+
+    def list_workspaces_team_memory(self, workspace_id: str, query: Optional[Mapping[str, Any]] = None) -> Any:
+        """GET /workspaces/{workspaceId}/team-memory — What the team knows, line by line, the suggestions that wait, and how work is done here (ADR 0121)"""
+        return self.request("GET", "/workspaces/%s/team-memory" % (urllib.parse.quote(workspace_id, safe=""),), query)
+
+    def post_workspaces_team_memory(self, workspace_id: str, query: Optional[Mapping[str, Any]] = None, body: Any = None) -> Any:
+        """POST /workspaces/{workspaceId}/team-memory — Add lines and ways of doing things, written here or chosen from what an assistant kept"""
+        return self.request("POST", "/workspaces/%s/team-memory" % (urllib.parse.quote(workspace_id, safe=""),), query, body)
+
+    def list_workspaces_team_memory_file(self, workspace_id: str, query: Optional[Mapping[str, Any]] = None) -> Any:
+        """GET /workspaces/{workspaceId}/team-memory/file — All of it as one text any assistant takes in"""
+        return self.request("GET", "/workspaces/%s/team-memory/file" % (urllib.parse.quote(workspace_id, safe=""),), query)
+
+    def get_workspaces_team_memory_how_to(self, workspace_id: str, how_to_id: str, query: Optional[Mapping[str, Any]] = None) -> Any:
+        """GET /workspaces/{workspaceId}/team-memory/how-to/{howToId} — One way of doing something, whole, with the versions before it"""
+        return self.request("GET", "/workspaces/%s/team-memory/how-to/%s" % (urllib.parse.quote(workspace_id, safe=""), urllib.parse.quote(how_to_id, safe="")), query)
+
+    def post_workspaces_team_memory_how_to_end(self, workspace_id: str, how_to_id: str, query: Optional[Mapping[str, Any]] = None, body: Any = None) -> Any:
+        """POST /workspaces/{workspaceId}/team-memory/how-to/{howToId}/end — Take out a way of doing something"""
+        return self.request("POST", "/workspaces/%s/team-memory/how-to/%s/end" % (urllib.parse.quote(workspace_id, safe=""), urllib.parse.quote(how_to_id, safe="")), query, body)
+
+    def post_workspaces_team_memory_lines(self, workspace_id: str, fact_id: str, query: Optional[Mapping[str, Any]] = None, body: Any = None) -> Any:
+        """POST /workspaces/{workspaceId}/team-memory/lines/{factId} — Say a line in other words, or, with nothing, say that it still holds"""
+        return self.request("POST", "/workspaces/%s/team-memory/lines/%s" % (urllib.parse.quote(workspace_id, safe=""), urllib.parse.quote(fact_id, safe="")), query, body)
+
+    def post_workspaces_team_memory_lines_accept(self, workspace_id: str, fact_id: str, query: Optional[Mapping[str, Any]] = None, body: Any = None) -> Any:
+        """POST /workspaces/{workspaceId}/team-memory/lines/{factId}/accept — Accept what an assistant suggested; until then nobody uses it"""
+        return self.request("POST", "/workspaces/%s/team-memory/lines/%s/accept" % (urllib.parse.quote(workspace_id, safe=""), urllib.parse.quote(fact_id, safe="")), query, body)
+
+    def post_workspaces_team_memory_lines_drop(self, workspace_id: str, fact_id: str, query: Optional[Mapping[str, Any]] = None, body: Any = None) -> Any:
+        """POST /workspaces/{workspaceId}/team-memory/lines/{factId}/drop — Take a line or a suggestion out"""
+        return self.request("POST", "/workspaces/%s/team-memory/lines/%s/drop" % (urllib.parse.quote(workspace_id, safe=""), urllib.parse.quote(fact_id, safe="")), query, body)
 
     def list_workspaces_understanding_layouts(self, workspace_id: str, query: Optional[Mapping[str, Any]] = None) -> Any:
         """GET /workspaces/{workspaceId}/understanding/layouts — The document layouts people confirmed (read role; ADR 0079)"""

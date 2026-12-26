@@ -161,6 +161,18 @@ The seventh round, the same day, on what other companies' assistants need and on
 Left to do for the seventh round: set `XO_PUBLIC_API_URL` and try an address from a real Claude account; the pilot's biggest counterpart
 as the first to ask; papers that usually arrive and did not, beside lines.
 
+The eighth round, the same day, on the cost of leaving an assistant, for any kind of business:
+
+- ADR 0121: what the team knows, a line at a time, with who said it and when, and how work is done here; read by XO and by every assistant
+  the team uses. Studio: Knowledge, Team memory; Home; the daily brief; the take-out file.
+- ADR 0122: bringing it from Claude, ChatGPT or any assistant, read in the browser and chosen line by line; what a person keeps asking,
+  found without a model, starts a workflow. Studio: Knowledge, Team memory, Bring; Home on the first day.
+- ADR 0123: XO in the assistant each person already uses, signed in as themselves, off until switched on; approvals stay in XO. Studio:
+  Settings, Your assistant; `/let-in`. Public: `/inside`, `/inside/signin/…`, `/.well-known/oauth-…`.
+
+Left to do for the eighth round: connect one real Claude account and one real ChatGPT account; read one real download of each; on an
+instance behind its own proxy, pass `/.well-known/oauth-` on (`apps/studio/deploy/nginx.conf.example`).
+
 Left to do for the sixth round: the pilot's real papers, to see how many name an account XO can read; exceptions in installed XOs; the
 bank's own look-up of an account holder's name, where a customer's bank offers it.
 

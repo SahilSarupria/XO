@@ -19,6 +19,8 @@ import { allDecisions } from '../precedents/service.js';
 import { listTests } from '../fair-tests/service.js';
 import { judgedRuns, memorySteps, readRules } from '../judgments/store.js';
 import { listGoals } from '../kept-goals/service.js';
+import { asOneFile, asSkill } from '../team-memory/file.js';
+import { listFacts, listHowTos } from '../team-memory/service.js';
 import { allNotes } from '../know-how/service.js';
 import { bookOf } from '../ledgers/promises.js';
 import { approvalKeyring } from '../pre-execution/approval-keys.js';
@@ -281,6 +283,26 @@ export async function gatherTakeout(c: Where, now = new Date()): Promise<Takeout
       s.text,
     ]),
   );
+
+  const [known, howTos] = [await listFacts(c), await listHowTos(c)];
+  table(
+    'What the team knows',
+    'Lines people here wrote or accepted, and when each was last said.',
+    ['About', 'Line', 'Said on'],
+    known.map((f): Cell[] => [cell(f.topic), f.text, (f.holds ?? f.at).slice(0, 10)]),
+  );
+  table(
+    'How we do it here',
+    'Instructions people here keep for a kind of work, whole.',
+    ['Name', 'When to use it', 'Instructions', 'Changed on'],
+    howTos.map((h): Cell[] => [h.title, h.when, h.body, h.at.slice(0, 10)]),
+  );
+  // in the plain forms another assistant takes in: one text of lines, and one instruction file for each way of doing something
+  if (known.length + howTos.length > 0)
+    records['teamMemory'] = {
+      asText: asOneFile(known, howTos),
+      instructionFiles: howTos.map((h) => ({ title: h.title, file: asSkill(h) })),
+    };
 
   const notes = await allNotes(c);
   table(

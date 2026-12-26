@@ -37,8 +37,10 @@ export function NewWorkflowSheet(props: {
   /** A workflow was set up: its id when it has a page of its own. */
   onMade: (extensionId?: string) => void;
   goToDocuments: () => void;
+  /** ADR 0122: said already, on another page. The person goes on writing it here. */
+  goal?: string;
 }) {
-  const [way, setWay] = useState<Way | undefined>(undefined);
+  const [way, setWay] = useState<Way | undefined>(props.goal !== undefined ? 'reconcile' : undefined);
   const close = () => {
     setWay(undefined);
     props.onClose();
@@ -50,35 +52,38 @@ export function NewWorkflowSheet(props: {
       description="Say what you want done. XO designs it and tries it on your documents; nothing runs until it is approved."
       onClose={close}
     >
-      <div className="nw-ways" role="group" aria-label="How to set it up">
-        {WAYS.map((w) => (
-          <button
-            key={w.id}
-            type="button"
-            className="nw-way"
-            aria-pressed={way === w.id}
-            onClick={() => {
-              if (w.id === 'document') {
-                close();
-                props.goToDocuments();
-              } else setWay(w.id);
-            }}
-          >
-            <span className="nw-way-icon" aria-hidden="true">
-              <Icon name={w.icon} size={20} />
-            </span>
-            <span className="nw-way-text">
-              <strong>{w.title}</strong>
-              <span>{w.example}</span>
-            </span>
-          </button>
-        ))}
-      </div>
+      {props.goal === undefined ? (
+        <div className="nw-ways" role="group" aria-label="How to set it up">
+          {WAYS.map((w) => (
+            <button
+              key={w.id}
+              type="button"
+              className="nw-way"
+              aria-pressed={way === w.id}
+              onClick={() => {
+                if (w.id === 'document') {
+                  close();
+                  props.goToDocuments();
+                } else setWay(w.id);
+              }}
+            >
+              <span className="nw-way-icon" aria-hidden="true">
+                <Icon name={w.icon} size={20} />
+              </span>
+              <span className="nw-way-text">
+                <strong>{w.title}</strong>
+                <span>{w.example}</span>
+              </span>
+            </button>
+          ))}
+        </div>
+      ) : null}
       {way === 'reconcile' ? (
         <div className="nw-form">
           <Compose
             workspaceId={props.workspaceId}
             canManage={props.canManage}
+            {...(props.goal !== undefined ? { initialGoal: props.goal } : {})}
             onInstalled={(id) => {
               close();
               props.onMade(id);

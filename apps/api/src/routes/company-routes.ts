@@ -36,8 +36,10 @@ import {
 import { waitingRows } from '../precedents/service.js';
 import { FsSourceStore } from '../sources/fs-source-store.js';
 import type { WorkspacePermission } from '../workspace/permissions.js';
+import { listSuggested } from '../team-memory/service.js';
 import {
   callerIdentityId,
+  hasPermission,
   requireOwnedWorkspace,
   requirePermission,
   workspaceSourcesStore,
@@ -134,6 +136,8 @@ export function registerCompanyRoutes(
       questions: (await waitingQuestions(c)).map((q) => ({ company: q.company, at: q.at })),
       words: await wordsFor(c, callerIdentityId(req)),
       quiet: (await goneQuiet(c)).map(quietView),
+      // ADR 0121: what assistants suggested the team remember, for whoever may accept it
+      toRemember: (await hasPermission(req, c.workspace, 'author')) ? (await listSuggested(c)).length : 0,
     });
   });
   router.get(`${base}/:companyId`, async (req) => {
