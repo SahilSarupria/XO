@@ -13,6 +13,7 @@ import { Capabilities, YourSystems } from './Capabilities';
 import { KeptVersions } from './Applications';
 import { OrganizationPanel } from './OrganizationPanel';
 import { PrivacyPanel } from './PrivacyPanel';
+import { FirmsPanel } from './FirmsPanel';
 import { TakeoutPanel } from './TakeoutPanel';
 import { ConnectedAccounts } from './ConnectedAccounts';
 import { Banner, Button, Checkbox, Field, RadioGroup, Select, SideTabs, TextField, tabPanelProps } from './kit';
@@ -25,6 +26,7 @@ import { formatDate, formatNumber, useLocale, type Formats, type Language } from
 export const SETTINGS_TABS = [
   'General',
   'Members',
+  'Firms and clients',
   'Organization',
   'Privacy and data',
   'Connected accounts',
@@ -41,7 +43,7 @@ export const SETTINGS_TABS = [
 export type Tab = (typeof SETTINGS_TABS)[number];
 /** The sections, grouped the way people look for them: this workspace, its data, what XO may do, and the organisation. */
 const GROUPS: readonly { label: string; tabs: readonly Tab[] }[] = [
-  { label: 'Workspace', tabs: ['General', 'Members', 'Notifications', 'Operations'] },
+  { label: 'Workspace', tabs: ['General', 'Members', 'Firms and clients', 'Notifications', 'Operations'] },
   { label: 'Data and privacy', tabs: ['Privacy and data', 'Data and residency', 'Connected accounts', 'Destinations'] },
   { label: 'What XO may do', tabs: ['Models and runtime', 'What XO can do', 'Your systems', 'Standing approvals', 'Trust and signing'] },
   { label: 'Organization', tabs: ['Organization'] },
@@ -85,6 +87,13 @@ export function SettingsScreen(props: { workspace: Workspace; initialTab?: Tab; 
               workspaceId={props.workspace.workspaceId}
               role={props.workspace.role}
               personal={props.workspace.kind === 'personal'}
+            />
+          ) : null}
+          {tab === 'Firms and clients' ? (
+            <FirmsPanel
+              workspaceId={props.workspace.workspaceId}
+              canManage={can(props.workspace.role, 'manage')}
+              canAnswer={can(props.workspace.role, 'review')}
             />
           ) : null}
           {tab === 'Organization' ? <OrganizationPanel /> : null}

@@ -147,6 +147,7 @@ function Rule(props: { rule: LearnedRuleView; workspaceId: string; canDecide: bo
     <li>
       <div className="goal-hold-text">
         <p className="goal-hold-what">{r.inWords}</p>
+        {r.from !== null ? <p className="goal-hold-why">Taken from {r.from}.</p> : null}
         {r.state === 'stopped' ? <p className="goal-hold-why">Stopped, because a person corrected an answer it gave.</p> : null}
         {problem !== undefined ? <ProblemNotice problem={problem} /> : null}
       </div>

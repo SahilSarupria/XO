@@ -83,12 +83,17 @@ export function parseMeasure(v: unknown): Measure {
       return { kind: 'agreed_share', ...(m['ledgerId'] !== undefined ? { ledgerId: text(m['ledgerId'], 'ledgerId', 80) } : {}) };
     case 'model_share':
       return { kind: 'model_share' };
+    case 'duties': {
+      const what = m['what'];
+      if (what !== 'on_time_share' && what !== 'late') return bad('"what" is on_time_share or late');
+      return { kind: 'duties', what };
+    }
     case 'agreed_short':
       return { kind: 'agreed_short', ledgerId: text(m['ledgerId'], 'ledgerId', 80) };
     case 'person':
       return { kind: 'person', unit: parseUnit(m['unit']) };
     default:
-      return bad('"measure" is a ledger, a workflow, agreed_share, agreed_short, model_share or a number a person reads');
+      return bad('"measure" is a ledger, a workflow, agreed_share, agreed_short, duties, model_share or a number a person reads');
   }
 }
 
@@ -153,6 +158,8 @@ export function registerKeptGoalRoutes(
       .slice(0, 50))
       await tryIt({ kind: 'workflow', workflowId: w.workflowId, what: 'reached_share' }, 'up_to');
     await tryIt({ kind: 'agreed_share' }, 'up_to');
+    await tryIt({ kind: 'duties', what: 'on_time_share' }, 'up_to');
+    await tryIt({ kind: 'duties', what: 'late' }, 'down_to');
     await tryIt({ kind: 'model_share' }, 'down_to');
     return json(200, { measures: out });
   });

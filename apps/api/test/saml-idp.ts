@@ -39,7 +39,7 @@ export function makeIdp(entityId: string, cn = 'xo-test-idp', days = 3650): Test
   const { publicKey, privateKey } = generateKeyPairSync('rsa', { modulusLength: 2048 });
   const algorithm = seq(oid('1.2.840.113549.1.1.11'), Buffer.from([0x05, 0x00]));
   const serial = randomBytes(8);
-  serial[0]! &= 0x7f;
+  serial[0] = (serial[0]! & 0x7f) | 0x40; // never a leading zero byte: DER refuses the padding, one time in 256
   const from = new Date(Date.now() - 86_400_000);
   const tbs = seq(
     der(0xa0, der(0x02, Buffer.from([2]))),

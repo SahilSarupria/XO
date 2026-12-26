@@ -44,6 +44,8 @@
     "@xo/agreements": "0.1.0",
     "@xo/know-how": "0.1.0",
     "@xo/results": "0.1.0",
+    "@xo/duties": "0.1.0",
+    "@xo/practice": "0.1.0",
     "@xo/sealed-files": "0.1.0",
     "@xo/earned-trust": "0.1.0",
     "@xo/document-fields": "0.1.0",

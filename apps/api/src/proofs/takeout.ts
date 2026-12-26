@@ -10,6 +10,7 @@ import { SAYS, standingOf } from '@xo/both-sides';
 import { courseInWords, courseOf, say } from '@xo/kept-goals';
 import { listAsked, nameOf, signedRecord } from '../both-sides/service.js';
 import { allTerms } from '../agreements/service.js';
+import { board } from '../duties/service.js';
 import { listTests } from '../fair-tests/service.js';
 import { judgedRuns, memorySteps, readRules } from '../judgments/store.js';
 import { listGoals } from '../kept-goals/service.js';
@@ -204,6 +205,28 @@ export async function gatherTakeout(c: Where, now = new Date()): Promise<Takeout
     ]),
   );
   if (terms.length > 0) records['agreements'] = terms;
+
+  const duties = await board(c, now);
+  table(
+    'Due dates',
+    'Work that comes back: when each was due, and when it was done.',
+    ['What', 'Period', 'Due', 'State', 'Done on', 'Shown by'],
+    duties.flatMap((x) =>
+      x.occurrences.map((o): Cell[] => [
+        x.duty.terms.title,
+        o.period,
+        o.due,
+        o.state.replace(/_/g, ' '),
+        cell(o.mark?.done?.on),
+        o.mark?.done === undefined
+          ? null
+          : o.mark.done.shown.kind === 'document'
+            ? 'a document'
+            : (o.mark.done.shown.note ?? 'a person said so'),
+      ]),
+    ),
+  );
+  if (duties.length > 0) records['dueDates'] = duties.map((x) => x.duty);
 
   const notes = await allNotes(c);
   table(

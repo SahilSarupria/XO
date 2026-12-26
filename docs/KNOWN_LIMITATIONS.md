@@ -561,3 +561,13 @@ Each item names the workstream that owns the fix. None is fixed by UW-0 except w
 - [accepted: XO knows only what is settled in it] **What rests on one person is told from what is settled in XO**: payments matched, letters approved, answers checked. What people do by phone or in their heads is not seen, and shared work can still have a part only one person knows.
 - [accepted: the owner decides the price] **No plan charges for results.** The share and the cap have no figures in the plans XO ships with, no payment is taken, and whether customers would accept such a plan has not been asked.
 - [accepted: only what can be shown is counted] **Results leave out what cannot be shown**: time saved, mistakes avoided, and money that came after a reminder without a fair test.
+
+## Due dates, and a firm's method across its clients (ADR 0112 to 0114)
+
+- [accepted: a wrong date from XO would cost the business a penalty] **XO fills in no due date and knows no law.** The days are the ones a person or their firm gives. Nobody checks them against any office's calendar.
+- [accepted: XO reads words, it does not judge papers] **A document shows something was done when it holds the words asked for.** Whether it is genuine, or for the right period, is a person's to see.
+- [accepted: reminders go where XO can already write] **Due dates are shown on Home and in the daily brief**, which each person turns on. No message goes to a phone or a calendar.
+- [accepted: measured only on made-up data until a firm uses it] **No accounting firm has used the clients' view.** Whether clients enter the code, and whether a rule learned at one holds at another, is not known.
+- [accepted: one instance is one place where consent can be read] **A firm and its clients must be on the same XO instance.** A code from another instance opens nothing.
+- [accepted: a doubt keeps a rule at home, and a person reads what is left] **The check for names in a rule can miss one**: a name XO has not seen, written as plain words. Every word that would leave is shown before it does.
+- [accepted: the same words are the same question] **A rule travels only between questions asked in the same words.** Two clients whose workflows ask differently cannot use each other's.

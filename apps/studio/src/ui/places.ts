@@ -11,6 +11,8 @@ export interface PlaceView {
   readonly section: Section;
   readonly label: string;
   readonly builderOnly?: boolean;
+  /** Shown only in a workspace that looks after other businesses (ADR 0113). */
+  readonly firmOnly?: boolean;
 }
 
 export interface PlaceInfo {
@@ -30,6 +32,8 @@ export const PLACES: readonly PlaceInfo[] = [
     hint: 'What you want to reach, and what is holding it back',
     views: [
       { section: 'goals', label: 'Goals' },
+      { section: 'clients', label: 'Clients', firmOnly: true },
+      { section: 'duedates', label: 'Due dates' },
       { section: 'bothsides', label: 'Both sides' },
       { section: 'promises', label: 'Promises' },
       { section: 'followup', label: 'Following up' },
@@ -103,7 +107,7 @@ export function placeOf(section: Section): PlaceInfo {
 }
 
 /** The tabs a place shows in this mode (none when it has only one view). */
-export function viewsOf(place: PlaceInfo, mode: Mode): readonly PlaceView[] {
-  const views = place.views.filter((v) => v.builderOnly !== true || mode === 'builder');
+export function viewsOf(place: PlaceInfo, mode: Mode, isFirm = false): readonly PlaceView[] {
+  const views = place.views.filter((v) => (v.builderOnly !== true || mode === 'builder') && (v.firmOnly !== true || isFirm));
   return views.length > 1 ? views : [];
 }

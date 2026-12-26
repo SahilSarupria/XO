@@ -413,7 +413,7 @@ export function registerAskRoutes(
     const pref = await readBriefPreference(workspace, dataConfig, identityId);
     const b = composeBrief(
       await briefInputFor(
-        { dataConfig, env, ...(audit !== undefined ? { audit } : {}) },
+        { dataConfig, env, workspaceStore, ...(audit !== undefined ? { audit } : {}) },
         workspace,
         identityId,
         new Date(now.getTime() - 86_400_000),

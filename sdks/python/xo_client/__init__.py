@@ -669,6 +669,30 @@ class XoClient:
         """DELETE /workspaces/{workspaceId} — Erase a workspace now (its owner, or an owner of its organization; recent sign-in; body { confirm: name or id }) (S9)"""
         return self.request("DELETE", "/workspaces/%s" % (urllib.parse.quote(workspace_id, safe=""),), query)
 
+    def list_workspaces_advisers(self, workspace_id: str, query: Optional[Mapping[str, Any]] = None) -> Any:
+        """GET /workspaces/{workspaceId}/advisers — The firms let in, what they suggest, and lessons that could be sent to them (ADR 0113, 0114)"""
+        return self.request("GET", "/workspaces/%s/advisers" % (urllib.parse.quote(workspace_id, safe=""),), query)
+
+    def post_workspaces_advisers(self, workspace_id: str, query: Optional[Mapping[str, Any]] = None, body: Any = None) -> Any:
+        """POST /workspaces/{workspaceId}/advisers — Let a firm in with the code it gave"""
+        return self.request("POST", "/workspaces/%s/advisers" % (urllib.parse.quote(workspace_id, safe=""),), query, body)
+
+    def post_workspaces_advisers_look(self, workspace_id: str, query: Optional[Mapping[str, Any]] = None, body: Any = None) -> Any:
+        """POST /workspaces/{workspaceId}/advisers/look — Whose code it is and what they would see; nothing changes"""
+        return self.request("POST", "/workspaces/%s/advisers/look" % (urllib.parse.quote(workspace_id, safe=""),), query, body)
+
+    def post_workspaces_advisers_end(self, workspace_id: str, link_id: str, query: Optional[Mapping[str, Any]] = None, body: Any = None) -> Any:
+        """POST /workspaces/{workspaceId}/advisers/{linkId}/end — End a firm’s access, at once"""
+        return self.request("POST", "/workspaces/%s/advisers/%s/end" % (urllib.parse.quote(workspace_id, safe=""), urllib.parse.quote(link_id, safe="")), query, body)
+
+    def post_workspaces_advisers_lessons(self, workspace_id: str, link_id: str, query: Optional[Mapping[str, Any]] = None, body: Any = None) -> Any:
+        """POST /workspaces/{workspaceId}/advisers/{linkId}/lessons — Send one approved rule to the firm, with nothing of this business in it"""
+        return self.request("POST", "/workspaces/%s/advisers/%s/lessons" % (urllib.parse.quote(workspace_id, safe=""), urllib.parse.quote(link_id, safe="")), query, body)
+
+    def post_workspaces_advisers_offers(self, workspace_id: str, link_id: str, item_id: str, query: Optional[Mapping[str, Any]] = None, body: Any = None) -> Any:
+        """POST /workspaces/{workspaceId}/advisers/{linkId}/offers/{itemId} — Take or leave one suggestion"""
+        return self.request("POST", "/workspaces/%s/advisers/%s/offers/%s" % (urllib.parse.quote(workspace_id, safe=""), urllib.parse.quote(link_id, safe=""), urllib.parse.quote(item_id, safe="")), query, body)
+
     def list_workspaces_agreements(self, workspace_id: str, query: Optional[Mapping[str, Any]] = None) -> Any:
         """GET /workspaces/{workspaceId}/agreements — The rate agreed with each company, what is short of it line by line, and rates the ledgers’ own history suggests (ADR 0109)"""
         return self.request("GET", "/workspaces/%s/agreements" % (urllib.parse.quote(workspace_id, safe=""),), query)
@@ -1228,6 +1252,46 @@ class XoClient:
     def get_workspaces_document_schemas(self, workspace_id: str, schema_id: str, query: Optional[Mapping[str, Any]] = None) -> Any:
         """GET /workspaces/{workspaceId}/document-schemas/{schemaId} — Every version of one document schema (Phase 1.2; read role)"""
         return self.request("GET", "/workspaces/%s/document-schemas/%s" % (urllib.parse.quote(workspace_id, safe=""), urllib.parse.quote(schema_id, safe="")), query)
+
+    def list_workspaces_duties(self, workspace_id: str, query: Optional[Mapping[str, Any]] = None) -> Any:
+        """GET /workspaces/{workspaceId}/duties — Due dates: each with its last three years, what is due next, and how it was kept over a year (ADR 0112)"""
+        return self.request("GET", "/workspaces/%s/duties" % (urllib.parse.quote(workspace_id, safe=""),), query)
+
+    def post_workspaces_duties(self, workspace_id: str, query: Optional[Mapping[str, Any]] = None, body: Any = None) -> Any:
+        """POST /workspaces/{workspaceId}/duties — Record work that comes back"""
+        return self.request("POST", "/workspaces/%s/duties" % (urllib.parse.quote(workspace_id, safe=""),), query, body)
+
+    def list_workspaces_duties_mine(self, workspace_id: str, query: Optional[Mapping[str, Any]] = None) -> Any:
+        """GET /workspaces/{workspaceId}/duties/mine — What is late, and due in seven days, for the caller; for a firm, how much is late at its clients too"""
+        return self.request("GET", "/workspaces/%s/duties/mine" % (urllib.parse.quote(workspace_id, safe=""),), query)
+
+    def put_workspaces_duties(self, workspace_id: str, duty_id: str, query: Optional[Mapping[str, Any]] = None, body: Any = None) -> Any:
+        """PUT /workspaces/{workspaceId}/duties/{dutyId} — Change it from now on; what was kept stays as it was marked"""
+        return self.request("PUT", "/workspaces/%s/duties/%s" % (urllib.parse.quote(workspace_id, safe=""), urllib.parse.quote(duty_id, safe="")), query, body)
+
+    def post_workspaces_duties_done(self, workspace_id: str, duty_id: str, query: Optional[Mapping[str, Any]] = None, body: Any = None) -> Any:
+        """POST /workspaces/{workspaceId}/duties/{dutyId}/done — Say one was done, with what shows it"""
+        return self.request("POST", "/workspaces/%s/duties/%s/done" % (urllib.parse.quote(workspace_id, safe=""), urllib.parse.quote(duty_id, safe="")), query, body)
+
+    def post_workspaces_duties_end(self, workspace_id: str, duty_id: str, query: Optional[Mapping[str, Any]] = None, body: Any = None) -> Any:
+        """POST /workspaces/{workspaceId}/duties/{dutyId}/end — It does not come back any more; its record stays"""
+        return self.request("POST", "/workspaces/%s/duties/%s/end" % (urllib.parse.quote(workspace_id, safe=""), urllib.parse.quote(duty_id, safe="")), query, body)
+
+    def post_workspaces_duties_keep(self, workspace_id: str, duty_id: str, query: Optional[Mapping[str, Any]] = None, body: Any = None) -> Any:
+        """POST /workspaces/{workspaceId}/duties/{dutyId}/keep — Whoever asks keeps it from now on"""
+        return self.request("POST", "/workspaces/%s/duties/%s/keep" % (urllib.parse.quote(workspace_id, safe=""), urllib.parse.quote(duty_id, safe="")), query, body)
+
+    def post_workspaces_duties_move(self, workspace_id: str, duty_id: str, query: Optional[Mapping[str, Any]] = None, body: Any = None) -> Any:
+        """POST /workspaces/{workspaceId}/duties/{dutyId}/move — The day was moved, once, by whoever sets it"""
+        return self.request("POST", "/workspaces/%s/duties/%s/move" % (urllib.parse.quote(workspace_id, safe=""), urllib.parse.quote(duty_id, safe="")), query, body)
+
+    def post_workspaces_duties_not_needed(self, workspace_id: str, duty_id: str, query: Optional[Mapping[str, Any]] = None, body: Any = None) -> Any:
+        """POST /workspaces/{workspaceId}/duties/{dutyId}/not-needed — This one is not needed"""
+        return self.request("POST", "/workspaces/%s/duties/%s/not-needed" % (urllib.parse.quote(workspace_id, safe=""), urllib.parse.quote(duty_id, safe="")), query, body)
+
+    def post_workspaces_duties_unmark(self, workspace_id: str, duty_id: str, query: Optional[Mapping[str, Any]] = None, body: Any = None) -> Any:
+        """POST /workspaces/{workspaceId}/duties/{dutyId}/unmark — Take back a mark that was a mistake"""
+        return self.request("POST", "/workspaces/%s/duties/%s/unmark" % (urllib.parse.quote(workspace_id, safe=""), urllib.parse.quote(duty_id, safe="")), query, body)
 
     def list_workspaces_earned_trust(self, workspace_id: str, query: Optional[Mapping[str, Any]] = None) -> Any:
         """GET /workspaces/{workspaceId}/earned-trust — The record of reminders people approved on each ledger, what XO may ask for on it, and the permissions given (ADR 0105)"""
@@ -2204,6 +2268,42 @@ class XoClient:
     def list_workspaces_packages_manifest(self, workspace_id: str, name: str, version: str, query: Optional[Mapping[str, Any]] = None) -> Any:
         """GET /workspaces/{workspaceId}/packages/{name}/{version}/manifest — Read an installed package's manifest within this workspace"""
         return self.request("GET", "/workspaces/%s/packages/%s/%s/manifest" % (urllib.parse.quote(workspace_id, safe=""), urllib.parse.quote(name, safe=""), urllib.parse.quote(version, safe="")), query)
+
+    def list_workspaces_practice(self, workspace_id: str, query: Optional[Mapping[str, Any]] = None) -> Any:
+        """GET /workspaces/{workspaceId}/practice — A firm’s method, its clients, and what each client let it see (ADR 0113)"""
+        return self.request("GET", "/workspaces/%s/practice" % (urllib.parse.quote(workspace_id, safe=""),), query)
+
+    def put_workspaces_practice(self, workspace_id: str, query: Optional[Mapping[str, Any]] = None, body: Any = None) -> Any:
+        """PUT /workspaces/{workspaceId}/practice — Say that this workspace looks after other businesses, under this name"""
+        return self.request("PUT", "/workspaces/%s/practice" % (urllib.parse.quote(workspace_id, safe=""),), query, body)
+
+    def post_workspaces_practice_clients(self, workspace_id: str, query: Optional[Mapping[str, Any]] = None, body: Any = None) -> Any:
+        """POST /workspaces/{workspaceId}/practice/clients — A code for one client to let the firm in; shown once, good for 14 days"""
+        return self.request("POST", "/workspaces/%s/practice/clients" % (urllib.parse.quote(workspace_id, safe=""),), query, body)
+
+    def post_workspaces_practice_clients_end(self, workspace_id: str, link_id: str, query: Optional[Mapping[str, Any]] = None, body: Any = None) -> Any:
+        """POST /workspaces/{workspaceId}/practice/clients/{linkId}/end — Stop looking after a client, at once"""
+        return self.request("POST", "/workspaces/%s/practice/clients/%s/end" % (urllib.parse.quote(workspace_id, safe=""), urllib.parse.quote(link_id, safe="")), query, body)
+
+    def post_workspaces_practice_duties(self, workspace_id: str, query: Optional[Mapping[str, Any]] = None, body: Any = None) -> Any:
+        """POST /workspaces/{workspaceId}/practice/duties — A due date every client is offered"""
+        return self.request("POST", "/workspaces/%s/practice/duties" % (urllib.parse.quote(workspace_id, safe=""),), query, body)
+
+    def put_workspaces_practice_duties(self, workspace_id: str, item_id: str, query: Optional[Mapping[str, Any]] = None, body: Any = None) -> Any:
+        """PUT /workspaces/{workspaceId}/practice/duties/{itemId} — Change it; whoever took it is asked again, and nothing changes there until they say so"""
+        return self.request("PUT", "/workspaces/%s/practice/duties/%s" % (urllib.parse.quote(workspace_id, safe=""), urllib.parse.quote(item_id, safe="")), query, body)
+
+    def list_workspaces_practice_here(self, workspace_id: str, query: Optional[Mapping[str, Any]] = None) -> Any:
+        """GET /workspaces/{workspaceId}/practice/here — Whether this workspace is a firm, and which firms it let in, by name"""
+        return self.request("GET", "/workspaces/%s/practice/here" % (urllib.parse.quote(workspace_id, safe=""),), query)
+
+    def post_workspaces_practice_items_drop(self, workspace_id: str, item_id: str, query: Optional[Mapping[str, Any]] = None, body: Any = None) -> Any:
+        """POST /workspaces/{workspaceId}/practice/items/{itemId}/drop — Not offered any more; whoever took it keeps it"""
+        return self.request("POST", "/workspaces/%s/practice/items/%s/drop" % (urllib.parse.quote(workspace_id, safe=""), urllib.parse.quote(item_id, safe="")), query, body)
+
+    def post_workspaces_practice_sent(self, workspace_id: str, lesson_id: str, query: Optional[Mapping[str, Any]] = None, body: Any = None) -> Any:
+        """POST /workspaces/{workspaceId}/practice/sent/{lessonId} — Put a lesson a client sent into the method, or leave it"""
+        return self.request("POST", "/workspaces/%s/practice/sent/%s" % (urllib.parse.quote(workspace_id, safe=""), urllib.parse.quote(lesson_id, safe="")), query, body)
 
     def get_workspaces_procedure_executions(self, workspace_id: str, execution_id: str, query: Optional[Mapping[str, Any]] = None) -> Any:
         """GET /workspaces/{workspaceId}/procedure-executions/{executionId} — Read a procedure execution"""

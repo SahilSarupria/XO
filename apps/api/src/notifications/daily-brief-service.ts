@@ -1,5 +1,6 @@
 import { readdir } from 'node:fs/promises';
 import { openWorkspaceAuditLog } from '../audit/workspace-audit-log.js';
+import type { DueForPerson } from '../duties/for-person.js';
 import type { AuditEntry } from '../audit/audit-entry.js';
 import { peopleStoreFor } from '../people/people-store.js';
 import { workspaceStateStore, type WorkspaceDataConfig } from '../workspace/workspace-context.js';
@@ -122,6 +123,25 @@ async function limitWords(w: WorkspaceRecord, dataConfig: WorkspaceDataConfig): 
   return out;
 }
 
+/** ADR 0112, 0113: what is late and what is due, here and, for a firm, at the clients that let it in. */
+async function dueWords(
+  deps: ConstructedEngineDeps,
+  w: WorkspaceRecord,
+  person: string,
+  now: Date,
+): Promise<NonNullable<BriefInput['due']>> {
+  const { dueFor } = await import('../duties/for-person.js');
+  const { clientsDue } = await import('../practice/service.js');
+  const d = await dueFor({ workspace: w, dataConfig: deps.dataConfig }, person, now);
+  const words = (x: DueForPerson) =>
+    `${x.title} (${x.due}${x.with === null ? '' : x.with.here ? `, with ${x.with.name ?? 'a colleague'}` : ', kept by nobody here now'})`;
+  const clients =
+    deps.workspaceStore === undefined
+      ? undefined
+      : await clientsDue({ workspace: w, dataConfig: deps.dataConfig, workspaces: deps.workspaceStore }, now);
+  return { late: d.late.map(words), soon: d.soon.map(words), ...(clients !== undefined ? { clients } : {}) };
+}
+
 /** Everything one person's brief is written from, read as that person. */
 export async function briefInputFor(
   deps: ConstructedEngineDeps,
@@ -185,6 +205,7 @@ export async function briefInputFor(
     })),
     setAside: { total: aside.total, groups: aside.groups.map((g) => ({ reason: g.reason, count: g.count })) },
     stops: { instance: instance !== undefined && instance !== null, workspacePaused: controls?.paused === true, named: named.length },
+    due: await dueWords(deps, w, identityId, now).catch(() => ({ late: [], soon: [] })),
     limits: await limitWords(w, deps.dataConfig).catch(() => []),
   };
 }

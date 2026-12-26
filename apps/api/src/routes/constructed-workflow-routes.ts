@@ -597,6 +597,8 @@ export interface ConstructedEngineDeps {
   readonly audit?: AuditService;
   readonly endpoints?: SendContext['endpoints'];
   readonly providerFor?: ProviderFactory;
+  /** ADR 0113: for a firm's daily brief, which also says what is late at the clients that let it in. */
+  readonly workspaceStore?: WorkspaceStore;
 }
 
 export const planContextOf = (deps: ConstructedEngineDeps, w: WorkspaceRecord, by: string): PlanContext => ({

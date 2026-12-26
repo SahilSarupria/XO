@@ -16,6 +16,8 @@
     { "path": "../../packages/agreements" },
     { "path": "../../packages/know-how" },
     { "path": "../../packages/results" },
+    { "path": "../../packages/duties" },
+    { "path": "../../packages/practice" },
     { "path": "../../packages/sealed-files" },
     { "path": "../../packages/capability-registry" },
     { "path": "../../packages/app-sdk" },

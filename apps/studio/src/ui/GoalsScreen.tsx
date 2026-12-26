@@ -40,6 +40,7 @@ export interface GoalLinks {
   readonly onProof: (of: { ledgerId?: string; party: string }) => void;
   readonly onWorkflows: () => void;
   readonly onAi: () => void;
+  readonly onDueDates: () => void;
 }
 
 const ACT: Readonly<Record<GoalAction, string>> = {
@@ -55,6 +56,7 @@ const ACT: Readonly<Record<GoalAction, string>> = {
   promised: 'See the promise',
   prove: 'Make a proof',
   ask_agreed: 'See the lines',
+  due_date: 'Open due dates',
 };
 
 export function GoalsScreen(props: { workspaceId: string; canSet: boolean } & GoalLinks) {
@@ -172,6 +174,7 @@ function GoalCard(props: {
       if (g.ledgerId !== null) L.onBothSides({ ask: { ledgerId: g.ledgerId, party: h.what } });
       else L.onBothSides({});
     } else if (h.action === 'ask_agreed') L.onAgreed(h.ref ?? undefined);
+    else if (h.action === 'due_date') L.onDueDates();
     else if (h.action === 'prove') L.onProof({ ...(h.ref !== null ? { ledgerId: h.ref } : {}), party: h.what });
     else if (h.action === 'promised') L.onPromises(h.ref ?? undefined);
     else if (h.ref !== null && h.ref.startsWith('bs_')) L.onBothSides({ requestId: h.ref });

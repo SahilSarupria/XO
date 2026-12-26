@@ -148,6 +148,7 @@ describe('agreed rates', () => {
         onProof={no}
         onWorkflows={no}
         onAi={no}
+        onDueDates={vi.fn()}
       />,
     );
     await userEvent.click((await screen.findAllByRole('button', { name: 'See the lines' }))[0]!);

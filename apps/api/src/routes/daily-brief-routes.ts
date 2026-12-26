@@ -33,7 +33,7 @@ export function registerDailyBriefRoutes(
         return errorToResponse(e);
       }
     };
-  const deps = { dataConfig, env, ...(audit !== undefined ? { audit } : {}) };
+  const deps = { dataConfig, env, workspaceStore, ...(audit !== undefined ? { audit } : {}) };
 
   async function view(req: ApiRequest) {
     const w = await requireOwnedWorkspace(req, workspaceStore);

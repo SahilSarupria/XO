@@ -45,7 +45,15 @@ describe('goals XO keeps', () => {
     'POST /kept-goals': data.goal,
     [`POST /kept-goals/${byHand.goal.goalId}/readings`]: { ...byHand, holdingBack: [] },
   };
-  const links = { onBothSides: vi.fn(), onPromises: vi.fn(), onAgreed: vi.fn(), onProof: vi.fn(), onWorkflows: vi.fn(), onAi: vi.fn() };
+  const links = {
+    onBothSides: vi.fn(),
+    onPromises: vi.fn(),
+    onAgreed: vi.fn(),
+    onProof: vi.fn(),
+    onWorkflows: vi.fn(),
+    onAi: vi.fn(),
+    onDueDates: vi.fn(),
+  };
 
   it('shows where the number is, the way to the target and who is holding it back, each with one next step', async () => {
     const { show } = api(routes);

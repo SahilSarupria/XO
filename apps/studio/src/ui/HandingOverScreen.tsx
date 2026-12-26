@@ -166,8 +166,8 @@ function StartForm(props: { workspaceId: string; book: KnowHowView; onClose: () 
       }}
     >
       <p className="goal-words">
-        XO lists what rests on {props.book.manages ? 'them' : 'you'}: companies, kinds of question, goals, and any permission to send.{' '}
-        {props.book.manages ? 'They see the list too.' : 'Whoever manages the workspace sees the list too.'}
+        XO lists what rests on {props.book.manages ? 'them' : 'you'}: companies, kinds of question, goals, due dates, and any permission to
+        send. {props.book.manages ? 'They see the list too.' : 'Whoever manages the workspace sees the list too.'}
       </p>
       <div className="goal-set-row">
         {props.book.manages ? (
@@ -271,7 +271,12 @@ function Handover(props: { workspaceId: string; canWrite: boolean; handover: Han
                     End it now
                   </Button>
                 ) : !h.person.me ? (
-                  <Button variant={x.kind === 'goal' ? 'secondary' : 'quiet'} size="sm" loading={busy} onClick={() => settle(x, 'take')}>
+                  <Button
+                    variant={x.kind === 'goal' || x.kind === 'due_date' ? 'secondary' : 'quiet'}
+                    size="sm"
+                    loading={busy}
+                    onClick={() => settle(x, 'take')}
+                  >
                     I take this over
                   </Button>
                 ) : null}

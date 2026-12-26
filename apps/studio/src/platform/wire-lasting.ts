@@ -35,7 +35,8 @@ export type GoalAction =
   | 'measure'
   | 'promised'
   | 'prove'
-  | 'ask_agreed';
+  | 'ask_agreed'
+  | 'due_date';
 const ACTIONS: readonly GoalAction[] = [
   'ask',
   'remind',
@@ -49,6 +50,7 @@ const ACTIONS: readonly GoalAction[] = [
   'promised',
   'prove',
   'ask_agreed',
+  'due_date',
 ];
 export interface HoldingView {
   readonly what: string;
@@ -412,6 +414,8 @@ export interface LearnedRuleView {
   readonly inWords: string;
   readonly covers: number;
   readonly state: 'proposed' | 'approved' | 'declined' | 'stopped' | 'retired';
+  /** ADR 0114: the firm it was taken from. */
+  readonly from: string | null;
 }
 export interface JudgmentsView {
   readonly months: readonly {
@@ -439,6 +443,7 @@ export function parseJudgments(v: unknown): JudgmentsView {
       inWords: str(y['inWords'], `${p}.inWords`),
       covers: num(y['covers'], `${p}.covers`),
       state: state ?? oneOf(y['state'], `${p}.state`, ['approved', 'declined', 'stopped', 'retired'], 'retired'),
+      from: orNull(y['from'], `${p}.from`, (x, q) => str(obj(x, q)['firm'], `${q}.firm`)),
     };
   };
   return {
@@ -1269,7 +1274,7 @@ export function parseCompanyNote(v: unknown): CompanyNoteView {
 export type HandedHow = 'note' | 'taken' | 'given_again' | 'ended' | 'not_needed';
 export interface HandoverItemView {
   readonly id: string;
-  readonly kind: 'know_how' | 'permission' | 'goal';
+  readonly kind: 'know_how' | 'permission' | 'goal' | 'due_date';
   readonly label: string;
   readonly why: string;
   readonly done: { readonly at: string; readonly how: HandedHow; readonly by: CalledView | null } | null;
@@ -1294,7 +1299,7 @@ function parseHandover(v: unknown, p: string): HandoverView {
       const i = obj(x, q);
       return {
         id: str(i['id'], `${q}.id`),
-        kind: oneOf(i['kind'], `${q}.kind`, ['know_how', 'permission', 'goal'], 'know_how'),
+        kind: oneOf(i['kind'], `${q}.kind`, ['know_how', 'permission', 'goal', 'due_date'], 'know_how'),
         label: str(i['label'], `${q}.label`),
         why: str(i['why'], `${q}.why`),
         done: orNull(i['done'], `${q}.done`, (d, r) => {
@@ -1405,6 +1410,389 @@ export function parseBroughtIn(v: unknown): ResultsView {
         sharePercent: num(t['sharePercent'], `${p}.sharePercent`),
         capAMonth: num(t['capAMonth'], `${p}.capAMonth`),
         currency: str(t['currency'], `${p}.currency`),
+      };
+    }),
+  };
+}
+
+// ---- work that comes back, and firms and clients (ADR 0112 to 0114) ----------------------------------------------------------------
+
+export type EveryView = 'month' | 'quarter' | 'half_year' | 'year' | 'once';
+const EVERY = ['month', 'quarter', 'half_year', 'year', 'once'] as const;
+export interface DutyTermsView {
+  readonly title: string;
+  readonly every: EveryView;
+  readonly due: { readonly day: number; readonly monthsAfter: number } | null;
+  readonly on: string | null;
+  readonly yearStarts: number | null;
+  readonly from: string;
+  readonly until: string | null;
+  /** The words the document that shows it was done must hold; null when a person's word is enough. */
+  readonly document: readonly string[] | null;
+  readonly note: string | null;
+}
+function parseDutyTerms(v: unknown, p: string): DutyTermsView {
+  const t = obj(v, p);
+  const by = obj(t['shownBy'], `${p}.shownBy`);
+  return {
+    title: str(t['title'], `${p}.title`),
+    every: oneOf(t['every'], `${p}.every`, EVERY, 'once'),
+    due: orNull(t['due'], `${p}.due`, (x, q) => {
+      const d = obj(x, q);
+      return { day: num(d['day'], `${q}.day`), monthsAfter: num(d['monthsAfter'], `${q}.monthsAfter`) };
+    }),
+    on: orNull(t['on'], `${p}.on`, str),
+    yearStarts: orNull(t['yearStarts'], `${p}.yearStarts`, num),
+    from: str(t['from'], `${p}.from`),
+    until: orNull(t['until'], `${p}.until`, str),
+    document: by['kind'] === 'document' ? list(by['words'], `${p}.shownBy.words`, str) : null,
+    note: orNull(t['note'], `${p}.note`, str),
+  };
+}
+export type OccurrenceState = 'done' | 'done_late' | 'not_needed' | 'late' | 'due_soon' | 'ahead';
+export interface OccurrenceView {
+  readonly period: string;
+  readonly first: string;
+  readonly last: string;
+  readonly due: string;
+  readonly state: OccurrenceState;
+  readonly days: number;
+  readonly moved: { readonly to: string; readonly why: string } | null;
+  readonly notNeeded: string | null;
+  readonly done: { readonly on: string; readonly document: string | null; readonly note: string | null } | null;
+}
+export interface KeptView {
+  readonly times: number;
+  readonly onTime: number;
+  readonly doneLate: number;
+  readonly stillLate: number;
+}
+const parseKept = (v: unknown, p: string): KeptView => {
+  const k = obj(v, p);
+  return {
+    times: num(k['times'], `${p}.times`),
+    onTime: num(k['onTime'], `${p}.onTime`),
+    doneLate: num(k['doneLate'], `${p}.doneLate`),
+    stillLate: num(k['stillLate'], `${p}.stillLate`),
+  };
+};
+export interface DutyView {
+  readonly dutyId: string;
+  readonly terms: DutyTermsView;
+  readonly keptBy: CalledView;
+  /** The firm it was taken from. */
+  readonly from: string | null;
+  readonly endedAt: string | null;
+  readonly kept: KeptView;
+  readonly occurrences: readonly OccurrenceView[];
+}
+function parseDutyView(v: unknown, p: string): DutyView {
+  const d = obj(v, p);
+  return {
+    dutyId: str(d['dutyId'], `${p}.dutyId`),
+    terms: parseDutyTerms(d['terms'], `${p}.terms`),
+    keptBy: parseCalled(d['keptBy'], `${p}.keptBy`),
+    from: orNull(d['from'], `${p}.from`, str),
+    endedAt: orNull(d['endedAt'], `${p}.endedAt`, str),
+    kept: parseKept(d['kept'], `${p}.kept`),
+    occurrences: list(d['occurrences'], `${p}.occurrences`, (x, q): OccurrenceView => {
+      const o = obj(x, q);
+      return {
+        period: str(o['period'], `${q}.period`),
+        first: str(o['first'], `${q}.first`),
+        last: str(o['last'], `${q}.last`),
+        due: str(o['due'], `${q}.due`),
+        state: oneOf(o['state'], `${q}.state`, ['done', 'done_late', 'not_needed', 'late', 'due_soon', 'ahead'], 'ahead'),
+        days: num(o['days'], `${q}.days`),
+        moved: orNull(o['moved'], `${q}.moved`, (m, r) => {
+          const y = obj(m, r);
+          return { to: str(y['to'], `${r}.to`), why: str(y['why'], `${r}.why`) };
+        }),
+        notNeeded: orNull(o['notNeeded'], `${q}.notNeeded`, str),
+        done: orNull(o['done'], `${q}.done`, (m, r) => {
+          const y = obj(m, r);
+          return {
+            on: str(y['on'], `${r}.on`),
+            document: orNull(y['document'], `${r}.document`, str),
+            note: orNull(y['note'], `${r}.note`, str),
+          };
+        }),
+      };
+    }),
+  };
+}
+export const parseDuties = (v: unknown): DutyView[] => list(obj(v, 'body')['duties'], 'duties', parseDutyView);
+export interface DueMineView {
+  readonly dutyId: string;
+  readonly title: string;
+  readonly period: string;
+  readonly due: string;
+  readonly days: number;
+  /** Whose it is, when it is not the reader's. */
+  readonly with: { readonly name: string | null; readonly here: boolean } | null;
+}
+export interface MineView {
+  readonly late: readonly DueMineView[];
+  readonly soon: readonly DueMineView[];
+  readonly clients: { readonly late: number; readonly clients: number } | null;
+}
+export function parseMine(v: unknown): MineView {
+  const o = obj(v, 'body');
+  const one = (x: unknown, p: string): DueMineView => {
+    const d = obj(x, p);
+    return {
+      dutyId: str(d['dutyId'], `${p}.dutyId`),
+      title: str(d['title'], `${p}.title`),
+      period: str(d['period'], `${p}.period`),
+      due: str(d['due'], `${p}.due`),
+      days: num(d['days'], `${p}.days`),
+      with: orNull(d['with'], `${p}.with`, (w, q) => {
+        const y = obj(w, q);
+        return { name: orNull(y['name'], `${q}.name`, str), here: bool(y['here'], `${q}.here`) };
+      }),
+    };
+  };
+  return {
+    late: list(o['late'], 'late', one),
+    soon: list(o['soon'], 'soon', one),
+    clients: orNull(o['clients'], 'clients', (x, p) => {
+      const c = obj(x, p);
+      return { late: num(c['late'], `${p}.late`), clients: num(c['clients'], `${p}.clients`) };
+    }),
+  };
+}
+export const parseOneDuty = (v: unknown): DutyView => parseDutyView(obj(v, 'body')['duty'], 'duty');
+/** What a due date is written with: here, and in a firm's method. */
+export interface NewDuty {
+  readonly title: string;
+  readonly every: EveryView;
+  readonly due?: { readonly day: number; readonly monthsAfter: number };
+  readonly on?: string;
+  readonly yearStarts?: number;
+  readonly from?: string;
+  readonly document?: boolean;
+  readonly words?: readonly string[];
+  readonly note?: string;
+}
+
+/** Whether this workspace is a firm, and the firms it let in. */
+export interface PracticeHereView {
+  readonly firm: string | null;
+  readonly letIn: readonly { readonly linkId: string; readonly firm: string }[];
+}
+export function parsePracticeHere(v: unknown): PracticeHereView {
+  const o = obj(v, 'body');
+  return {
+    firm: orNull(o['firm'], 'firm', str),
+    letIn: list(o['letIn'], 'letIn', (x, p) => {
+      const l = obj(x, p);
+      return { linkId: str(l['linkId'], `${p}.linkId`), firm: str(l['firm'], `${p}.firm`) };
+    }),
+  };
+}
+export type MethodPartView =
+  | { readonly itemId: string; readonly kind: 'duty'; readonly duty: DutyTermsView }
+  | { readonly itemId: string; readonly kind: 'lesson'; readonly question: string; readonly inWords: string };
+function parsePart(v: unknown, p: string): MethodPartView {
+  const i = obj(v, p);
+  const itemId = str(i['itemId'], `${p}.itemId`);
+  return i['kind'] === 'lesson'
+    ? { itemId, kind: 'lesson', question: str(i['question'], `${p}.question`), inWords: str(i['inWords'], `${p}.inWords`) }
+    : { itemId, kind: 'duty', duty: parseDutyTerms(i['duty'], `${p}.duty`) };
+}
+export interface DueSeenView {
+  readonly itemId: string;
+  readonly title: string;
+  readonly period: string;
+  readonly due: string;
+  readonly days: number;
+}
+const parseDueSeen = (v: unknown, p: string): DueSeenView => {
+  const d = obj(v, p);
+  return {
+    itemId: str(d['itemId'], `${p}.itemId`),
+    title: str(d['title'], `${p}.title`),
+    period: str(d['period'], `${p}.period`),
+    due: str(d['due'], `${p}.due`),
+    days: num(d['days'], `${p}.days`),
+  };
+};
+/** What a firm sees of one client: the client is shown the same. */
+export interface SeenView {
+  readonly late: readonly DueSeenView[];
+  readonly soon: readonly DueSeenView[];
+  readonly kept: KeptView;
+  readonly lessons: { readonly inUse: number; readonly stopped: number };
+  readonly waiting: number;
+}
+function parseSeen(v: unknown, p: string): SeenView {
+  const o = obj(v, p);
+  const l = obj(o['lessons'], `${p}.lessons`);
+  return {
+    late: list(o['late'], `${p}.late`, parseDueSeen),
+    soon: list(o['soon'], `${p}.soon`, parseDueSeen),
+    kept: parseKept(o['kept'], `${p}.kept`),
+    lessons: { inUse: num(l['inUse'], `${p}.lessons.inUse`), stopped: num(l['stopped'], `${p}.lessons.stopped`) },
+    waiting: num(o['waiting'], `${p}.waiting`),
+  };
+}
+export interface ClientView extends SeenView {
+  readonly linkId: string;
+  readonly name: string;
+  readonly state: 'invited' | 'code_over' | 'in' | 'ended';
+  readonly since: string | null;
+  readonly workspaceId: string | null;
+}
+export interface PracticeView {
+  readonly name: string;
+  readonly items: readonly (MethodPartView & {
+    readonly clients: { readonly taken: number; readonly left: number; readonly waiting: number; readonly stopped: number };
+  })[];
+  readonly sent: readonly {
+    readonly lessonId: string;
+    readonly from: string;
+    readonly at: string;
+    readonly question: string;
+    readonly inWords: string;
+    readonly covers: number;
+  }[];
+  readonly clients: readonly ClientView[];
+}
+export function parsePractice(v: unknown): PracticeView | null {
+  return orNull(obj(v, 'body')['practice'], 'practice', (x, p) => {
+    const o = obj(x, p);
+    return {
+      name: str(o['name'], `${p}.name`),
+      items: list(o['items'], `${p}.items`, (i, q) => {
+        const c = obj(obj(i, q)['clients'], `${q}.clients`);
+        return {
+          ...parsePart(i, q),
+          clients: {
+            taken: num(c['taken'], `${q}.clients.taken`),
+            left: num(c['left'], `${q}.clients.left`),
+            waiting: num(c['waiting'], `${q}.clients.waiting`),
+            stopped: num(c['stopped'], `${q}.clients.stopped`),
+          },
+        };
+      }),
+      sent: list(o['sent'], `${p}.sent`, (i, q) => {
+        const s = obj(i, q);
+        return {
+          lessonId: str(s['lessonId'], `${q}.lessonId`),
+          from: str(s['from'], `${q}.from`),
+          at: str(s['at'], `${q}.at`),
+          question: str(s['question'], `${q}.question`),
+          inWords: str(s['inWords'], `${q}.inWords`),
+          covers: num(s['covers'], `${q}.covers`),
+        };
+      }),
+      clients: list(o['clients'], `${p}.clients`, (i, q): ClientView => {
+        const c = obj(i, q);
+        return {
+          ...parseSeen(i, q),
+          linkId: str(c['linkId'], `${q}.linkId`),
+          name: str(c['name'], `${q}.name`),
+          state: oneOf(c['state'], `${q}.state`, ['invited', 'code_over', 'in', 'ended'], 'ended'),
+          since: orNull(c['since'], `${q}.since`, str),
+          workspaceId: orNull(c['workspaceId'], `${q}.workspaceId`, str),
+        };
+      }),
+    };
+  });
+}
+export interface InvitedView {
+  readonly name: string;
+  readonly code: string;
+  readonly expiresAt: string;
+}
+export function parseInvited(v: unknown): InvitedView {
+  const o = obj(v, 'body');
+  return { name: str(o['name'], 'name'), code: str(o['code'], 'code'), expiresAt: str(o['expiresAt'], 'expiresAt') };
+}
+export interface LookView {
+  readonly firm: string;
+  readonly callsYou: string;
+  readonly dueDates: number;
+  readonly lessons: number;
+  readonly sees: readonly string[];
+  readonly doesNotSee: string;
+}
+export function parseLook(v: unknown): LookView {
+  const o = obj(v, 'body');
+  return {
+    firm: str(o['firm'], 'firm'),
+    callsYou: str(o['callsYou'], 'callsYou'),
+    dueDates: num(o['dueDates'], 'dueDates'),
+    lessons: num(o['lessons'], 'lessons'),
+    sees: list(o['sees'], 'sees', str),
+    doesNotSee: str(o['doesNotSee'], 'doesNotSee'),
+  };
+}
+export type OfferView = MethodPartView & {
+  readonly linkId: string;
+  readonly firm: string;
+  /** It was taken before, and the firm has changed it since. */
+  readonly changed: boolean;
+  readonly trial: { readonly verdict: 'holds' | 'does_not_hold' | 'not_tried'; readonly inWords: string } | null;
+};
+export interface AdvisersView {
+  readonly sees: readonly string[];
+  readonly doesNotSee: string;
+  readonly advisers: readonly {
+    readonly linkId: string;
+    readonly firm: string;
+    readonly letInAt: string;
+    readonly endedAt: string | null;
+    readonly taken: number;
+    readonly seesNow: SeenView | null;
+  }[];
+  readonly offers: readonly OfferView[];
+  readonly couldSend: readonly {
+    readonly ruleId: string;
+    readonly inWords: string;
+    readonly texts: readonly string[];
+    readonly keeps: readonly string[];
+  }[];
+}
+export function parseAdvisers(v: unknown): AdvisersView {
+  const o = obj(v, 'body');
+  return {
+    sees: list(o['sees'], 'sees', str),
+    doesNotSee: str(o['doesNotSee'], 'doesNotSee'),
+    advisers: list(o['advisers'], 'advisers', (x, p) => {
+      const a = obj(x, p);
+      return {
+        linkId: str(a['linkId'], `${p}.linkId`),
+        firm: str(a['firm'], `${p}.firm`),
+        letInAt: str(a['letInAt'], `${p}.letInAt`),
+        endedAt: orNull(a['endedAt'], `${p}.endedAt`, str),
+        taken: num(a['taken'], `${p}.taken`),
+        seesNow: orNull(a['seesNow'], `${p}.seesNow`, parseSeen),
+      };
+    }),
+    offers: list(o['offers'], 'offers', (x, p): OfferView => {
+      const a = obj(x, p);
+      return {
+        ...parsePart(x, p),
+        linkId: str(a['linkId'], `${p}.linkId`),
+        firm: str(a['firm'], `${p}.firm`),
+        changed: bool(a['changed'], `${p}.changed`),
+        trial: orNull(a['trial'], `${p}.trial`, (t, q) => {
+          const y = obj(t, q);
+          return {
+            verdict: oneOf(y['verdict'], `${q}.verdict`, ['holds', 'does_not_hold', 'not_tried'], 'not_tried'),
+            inWords: str(y['inWords'], `${q}.inWords`),
+          };
+        }),
+      };
+    }),
+    couldSend: list(o['couldSend'], 'couldSend', (x, p) => {
+      const r = obj(x, p);
+      return {
+        ruleId: str(r['ruleId'], `${p}.ruleId`),
+        inWords: str(r['inWords'], `${p}.inWords`),
+        texts: list(r['texts'], `${p}.texts`, str),
+        keeps: list(r['keeps'], `${p}.keeps`, str),
       };
     }),
   };

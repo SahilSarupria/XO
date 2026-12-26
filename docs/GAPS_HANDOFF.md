@@ -136,6 +136,16 @@ The fourth round, the same day, on what a business loses without noticing, and o
 - ADR 0111: a month of results the customer accepts or strikes out, sealed when closed. Studio: Goals, Results. A plan can charge a share
   of them up to a cap (`results` in the plans file); none does, and that is the owner's to decide.
 
+The fifth round, the same day, on work that comes back and on the firms that do it for many businesses:
+
+- ADR 0112: due dates, who keeps each, and what shows it was done. Studio: Goals, Due dates; Home; the daily brief; a goal's number.
+- ADR 0113: a firm's method offered to the clients that let it in, and what is late across them. Studio: Goals, Clients (only in a
+  workspace that is a firm); Settings, Firms and clients.
+- ADR 0114: a rule learned at one client offered to the others without that client's data, tried on each one's own answers first.
+
+Left to do for the fifth round: one real firm with three of its clients; a file of due dates to bring in at once; firms and clients on
+two instances.
+
 Left to do for the fourth round: the pilot's real rates, one company first; reading rate tables out of an agreement into the list; tiers
 and minimums; asking the first customers whether they would take a plan paid from accepted results.
 

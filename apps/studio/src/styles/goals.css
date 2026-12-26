@@ -588,3 +588,69 @@
     grid-column: 1 / -1;
   }
 }
+/* ADR 0112 to 0114: due dates, and firms and clients. */
+.due-form {
+  display: grid;
+  flex: 1 1 100%;
+  gap: var(--s-3);
+  padding: var(--s-4);
+  background: var(--bg-sunken);
+  border-radius: var(--radius);
+}
+.due-kept {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s-2) var(--s-4);
+  align-items: center;
+}
+/* One mark a period, oldest first. The shape says it as well as the color: full for on time, half for done late, an empty ring for late. */
+.due-strip {
+  display: flex;
+  gap: var(--s-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.due-strip > li {
+  width: 0.875rem;
+  height: 0.875rem;
+  border: 2px solid var(--positive);
+  border-radius: 50%;
+}
+.due-strip > [data-state='done'] {
+  background: var(--positive);
+}
+.due-strip > [data-state='done_late'] {
+  background: linear-gradient(to right, var(--attention) 50%, transparent 50%);
+  border-color: var(--attention);
+}
+.due-strip > [data-state='late'] {
+  border-color: var(--danger);
+}
+.due-strip > [data-state='not_needed'] {
+  border-color: var(--border-strong, var(--control-border));
+  border-style: dashed;
+}
+.due-count {
+  font-weight: var(--fw-strong);
+  color: var(--text);
+}
+.due-code {
+  display: block;
+  padding: var(--s-3);
+  overflow-wrap: anywhere;
+  user-select: all;
+  background: var(--bg-sunken);
+  border-radius: var(--radius-sm);
+}
+.due-plain {
+  display: grid;
+  gap: var(--s-1);
+  max-width: var(--measure);
+  margin: 0;
+  padding-left: 1.2em;
+}
+.due-plain + .sides-meta,
+.k-disclosure-body > .goal-words + .goal-holds {
+  margin-top: var(--s-3);
+}

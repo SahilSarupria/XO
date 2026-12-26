@@ -826,6 +826,36 @@ export class XoClient {
     return this.request<T>('DELETE', `/workspaces/${encodeURIComponent(workspaceId)}`, query);
   }
 
+  /** GET /workspaces/{workspaceId}/advisers — The firms let in, what they suggest, and lessons that could be sent to them (ADR 0113, 0114) */
+  listWorkspacesAdvisers<T = unknown>(workspaceId: string, query?: Query): Promise<T> {
+    return this.request<T>('GET', `/workspaces/${encodeURIComponent(workspaceId)}/advisers`, query);
+  }
+
+  /** POST /workspaces/{workspaceId}/advisers — Let a firm in with the code it gave */
+  postWorkspacesAdvisers<T = unknown>(workspaceId: string, query?: Query, body?: unknown): Promise<T> {
+    return this.request<T>('POST', `/workspaces/${encodeURIComponent(workspaceId)}/advisers`, query, body);
+  }
+
+  /** POST /workspaces/{workspaceId}/advisers/look — Whose code it is and what they would see; nothing changes */
+  postWorkspacesAdvisersLook<T = unknown>(workspaceId: string, query?: Query, body?: unknown): Promise<T> {
+    return this.request<T>('POST', `/workspaces/${encodeURIComponent(workspaceId)}/advisers/look`, query, body);
+  }
+
+  /** POST /workspaces/{workspaceId}/advisers/{linkId}/end — End a firm’s access, at once */
+  postWorkspacesAdvisersEnd<T = unknown>(workspaceId: string, linkId: string, query?: Query, body?: unknown): Promise<T> {
+    return this.request<T>('POST', `/workspaces/${encodeURIComponent(workspaceId)}/advisers/${encodeURIComponent(linkId)}/end`, query, body);
+  }
+
+  /** POST /workspaces/{workspaceId}/advisers/{linkId}/lessons — Send one approved rule to the firm, with nothing of this business in it */
+  postWorkspacesAdvisersLessons<T = unknown>(workspaceId: string, linkId: string, query?: Query, body?: unknown): Promise<T> {
+    return this.request<T>('POST', `/workspaces/${encodeURIComponent(workspaceId)}/advisers/${encodeURIComponent(linkId)}/lessons`, query, body);
+  }
+
+  /** POST /workspaces/{workspaceId}/advisers/{linkId}/offers/{itemId} — Take or leave one suggestion */
+  postWorkspacesAdvisersOffers<T = unknown>(workspaceId: string, linkId: string, itemId: string, query?: Query, body?: unknown): Promise<T> {
+    return this.request<T>('POST', `/workspaces/${encodeURIComponent(workspaceId)}/advisers/${encodeURIComponent(linkId)}/offers/${encodeURIComponent(itemId)}`, query, body);
+  }
+
   /** GET /workspaces/{workspaceId}/agreements — The rate agreed with each company, what is short of it line by line, and rates the ledgers’ own history suggests (ADR 0109) */
   listWorkspacesAgreements<T = unknown>(workspaceId: string, query?: Query): Promise<T> {
     return this.request<T>('GET', `/workspaces/${encodeURIComponent(workspaceId)}/agreements`, query);
@@ -1524,6 +1554,56 @@ export class XoClient {
   /** GET /workspaces/{workspaceId}/document-schemas/{schemaId} — Every version of one document schema (Phase 1.2; read role) */
   getWorkspacesDocumentSchemas<T = unknown>(workspaceId: string, schemaId: string, query?: Query): Promise<T> {
     return this.request<T>('GET', `/workspaces/${encodeURIComponent(workspaceId)}/document-schemas/${encodeURIComponent(schemaId)}`, query);
+  }
+
+  /** GET /workspaces/{workspaceId}/duties — Due dates: each with its last three years, what is due next, and how it was kept over a year (ADR 0112) */
+  listWorkspacesDuties<T = unknown>(workspaceId: string, query?: Query): Promise<T> {
+    return this.request<T>('GET', `/workspaces/${encodeURIComponent(workspaceId)}/duties`, query);
+  }
+
+  /** POST /workspaces/{workspaceId}/duties — Record work that comes back */
+  postWorkspacesDuties<T = unknown>(workspaceId: string, query?: Query, body?: unknown): Promise<T> {
+    return this.request<T>('POST', `/workspaces/${encodeURIComponent(workspaceId)}/duties`, query, body);
+  }
+
+  /** GET /workspaces/{workspaceId}/duties/mine — What is late, and due in seven days, for the caller; for a firm, how much is late at its clients too */
+  listWorkspacesDutiesMine<T = unknown>(workspaceId: string, query?: Query): Promise<T> {
+    return this.request<T>('GET', `/workspaces/${encodeURIComponent(workspaceId)}/duties/mine`, query);
+  }
+
+  /** PUT /workspaces/{workspaceId}/duties/{dutyId} — Change it from now on; what was kept stays as it was marked */
+  putWorkspacesDuties<T = unknown>(workspaceId: string, dutyId: string, query?: Query, body?: unknown): Promise<T> {
+    return this.request<T>('PUT', `/workspaces/${encodeURIComponent(workspaceId)}/duties/${encodeURIComponent(dutyId)}`, query, body);
+  }
+
+  /** POST /workspaces/{workspaceId}/duties/{dutyId}/done — Say one was done, with what shows it */
+  postWorkspacesDutiesDone<T = unknown>(workspaceId: string, dutyId: string, query?: Query, body?: unknown): Promise<T> {
+    return this.request<T>('POST', `/workspaces/${encodeURIComponent(workspaceId)}/duties/${encodeURIComponent(dutyId)}/done`, query, body);
+  }
+
+  /** POST /workspaces/{workspaceId}/duties/{dutyId}/end — It does not come back any more; its record stays */
+  postWorkspacesDutiesEnd<T = unknown>(workspaceId: string, dutyId: string, query?: Query, body?: unknown): Promise<T> {
+    return this.request<T>('POST', `/workspaces/${encodeURIComponent(workspaceId)}/duties/${encodeURIComponent(dutyId)}/end`, query, body);
+  }
+
+  /** POST /workspaces/{workspaceId}/duties/{dutyId}/keep — Whoever asks keeps it from now on */
+  postWorkspacesDutiesKeep<T = unknown>(workspaceId: string, dutyId: string, query?: Query, body?: unknown): Promise<T> {
+    return this.request<T>('POST', `/workspaces/${encodeURIComponent(workspaceId)}/duties/${encodeURIComponent(dutyId)}/keep`, query, body);
+  }
+
+  /** POST /workspaces/{workspaceId}/duties/{dutyId}/move — The day was moved, once, by whoever sets it */
+  postWorkspacesDutiesMove<T = unknown>(workspaceId: string, dutyId: string, query?: Query, body?: unknown): Promise<T> {
+    return this.request<T>('POST', `/workspaces/${encodeURIComponent(workspaceId)}/duties/${encodeURIComponent(dutyId)}/move`, query, body);
+  }
+
+  /** POST /workspaces/{workspaceId}/duties/{dutyId}/not-needed — This one is not needed */
+  postWorkspacesDutiesNotNeeded<T = unknown>(workspaceId: string, dutyId: string, query?: Query, body?: unknown): Promise<T> {
+    return this.request<T>('POST', `/workspaces/${encodeURIComponent(workspaceId)}/duties/${encodeURIComponent(dutyId)}/not-needed`, query, body);
+  }
+
+  /** POST /workspaces/{workspaceId}/duties/{dutyId}/unmark — Take back a mark that was a mistake */
+  postWorkspacesDutiesUnmark<T = unknown>(workspaceId: string, dutyId: string, query?: Query, body?: unknown): Promise<T> {
+    return this.request<T>('POST', `/workspaces/${encodeURIComponent(workspaceId)}/duties/${encodeURIComponent(dutyId)}/unmark`, query, body);
   }
 
   /** GET /workspaces/{workspaceId}/earned-trust — The record of reminders people approved on each ledger, what XO may ask for on it, and the permissions given (ADR 0105) */
@@ -2744,6 +2824,51 @@ export class XoClient {
   /** GET /workspaces/{workspaceId}/packages/{name}/{version}/manifest — Read an installed package's manifest within this workspace */
   listWorkspacesPackagesManifest<T = unknown>(workspaceId: string, name: string, version: string, query?: Query): Promise<T> {
     return this.request<T>('GET', `/workspaces/${encodeURIComponent(workspaceId)}/packages/${encodeURIComponent(name)}/${encodeURIComponent(version)}/manifest`, query);
+  }
+
+  /** GET /workspaces/{workspaceId}/practice — A firm’s method, its clients, and what each client let it see (ADR 0113) */
+  listWorkspacesPractice<T = unknown>(workspaceId: string, query?: Query): Promise<T> {
+    return this.request<T>('GET', `/workspaces/${encodeURIComponent(workspaceId)}/practice`, query);
+  }
+
+  /** PUT /workspaces/{workspaceId}/practice — Say that this workspace looks after other businesses, under this name */
+  putWorkspacesPractice<T = unknown>(workspaceId: string, query?: Query, body?: unknown): Promise<T> {
+    return this.request<T>('PUT', `/workspaces/${encodeURIComponent(workspaceId)}/practice`, query, body);
+  }
+
+  /** POST /workspaces/{workspaceId}/practice/clients — A code for one client to let the firm in; shown once, good for 14 days */
+  postWorkspacesPracticeClients<T = unknown>(workspaceId: string, query?: Query, body?: unknown): Promise<T> {
+    return this.request<T>('POST', `/workspaces/${encodeURIComponent(workspaceId)}/practice/clients`, query, body);
+  }
+
+  /** POST /workspaces/{workspaceId}/practice/clients/{linkId}/end — Stop looking after a client, at once */
+  postWorkspacesPracticeClientsEnd<T = unknown>(workspaceId: string, linkId: string, query?: Query, body?: unknown): Promise<T> {
+    return this.request<T>('POST', `/workspaces/${encodeURIComponent(workspaceId)}/practice/clients/${encodeURIComponent(linkId)}/end`, query, body);
+  }
+
+  /** POST /workspaces/{workspaceId}/practice/duties — A due date every client is offered */
+  postWorkspacesPracticeDuties<T = unknown>(workspaceId: string, query?: Query, body?: unknown): Promise<T> {
+    return this.request<T>('POST', `/workspaces/${encodeURIComponent(workspaceId)}/practice/duties`, query, body);
+  }
+
+  /** PUT /workspaces/{workspaceId}/practice/duties/{itemId} — Change it; whoever took it is asked again, and nothing changes there until they say so */
+  putWorkspacesPracticeDuties<T = unknown>(workspaceId: string, itemId: string, query?: Query, body?: unknown): Promise<T> {
+    return this.request<T>('PUT', `/workspaces/${encodeURIComponent(workspaceId)}/practice/duties/${encodeURIComponent(itemId)}`, query, body);
+  }
+
+  /** GET /workspaces/{workspaceId}/practice/here — Whether this workspace is a firm, and which firms it let in, by name */
+  listWorkspacesPracticeHere<T = unknown>(workspaceId: string, query?: Query): Promise<T> {
+    return this.request<T>('GET', `/workspaces/${encodeURIComponent(workspaceId)}/practice/here`, query);
+  }
+
+  /** POST /workspaces/{workspaceId}/practice/items/{itemId}/drop — Not offered any more; whoever took it keeps it */
+  postWorkspacesPracticeItemsDrop<T = unknown>(workspaceId: string, itemId: string, query?: Query, body?: unknown): Promise<T> {
+    return this.request<T>('POST', `/workspaces/${encodeURIComponent(workspaceId)}/practice/items/${encodeURIComponent(itemId)}/drop`, query, body);
+  }
+
+  /** POST /workspaces/{workspaceId}/practice/sent/{lessonId} — Put a lesson a client sent into the method, or leave it */
+  postWorkspacesPracticeSent<T = unknown>(workspaceId: string, lessonId: string, query?: Query, body?: unknown): Promise<T> {
+    return this.request<T>('POST', `/workspaces/${encodeURIComponent(workspaceId)}/practice/sent/${encodeURIComponent(lessonId)}`, query, body);
   }
 
   /** GET /workspaces/{workspaceId}/procedure-executions/{executionId} — Read a procedure execution */

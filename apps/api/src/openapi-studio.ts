@@ -1860,6 +1860,454 @@ export const passwordAuthPaths = {
     },
   },
 
+  // ---- ADR 0112 to 0114: work that comes back, a firm's method across its clients, and lessons that travel without the data ----
+  '/workspaces/{workspaceId}/duties': {
+    get: {
+      summary: 'Due dates: each with its last three years, what is due next, and how it was kept over a year (ADR 0112)',
+      'x-xo-permission': 'read',
+      parameters: [WS],
+      responses: {
+        '200': ok(
+          '{ duties: [{ dutyId, terms, keptBy, from, endedAt, kept: { times, onTime, doneLate, stillLate, inARow }, occurrences: [{ period, first, last, due, state, days, moved, notNeeded, done }] }] }',
+        ),
+        ...standard(),
+      },
+    },
+    post: {
+      summary: 'Record work that comes back',
+      description:
+        '`due` is `{ day, monthsAfter }`: the day of the month, and how many months after the period ends (`{ day: 20, monthsAfter: 1 }` is the 20th of the month after). For `once`, give `on`. `document: true` means only a document shows it was done; `words` are what that document must say. `keptBy` is who keeps it; whoever records it when left out. XO fills in no date of its own: the days are the ones a person gives.',
+      'x-xo-permission': 'author',
+      parameters: [WS],
+      requestBody: body(
+        obj(
+          {
+            title: str,
+            every: { type: 'string', enum: ['month', 'quarter', 'half_year', 'year', 'once'] },
+            due: { type: 'object', additionalProperties: true },
+            on: str,
+            yearStarts: { type: 'integer' },
+            from: str,
+            until: str,
+            document: { type: 'boolean' },
+            words: { type: 'array', items: str },
+            note: str,
+            keptBy: str,
+          },
+          ['title', 'every'],
+        ),
+      ),
+      responses: {
+        '201': ok(
+          '{ duty: { dutyId, terms, keptBy, from, endedAt, kept: { times, onTime, doneLate, stillLate, inARow }, occurrences: [{ period, first, last, due, state, days, moved, notNeeded, done }] } }',
+        ),
+        '400': R_400,
+        '403': R_403,
+        ...standard(['404', ok('Nobody with this id')]),
+      },
+    },
+  },
+  '/workspaces/{workspaceId}/duties/mine': {
+    get: {
+      summary: 'What is late, and due in seven days, for the caller; for a firm, how much is late at its clients too',
+      description:
+        'What the caller keeps. Whoever manages the workspace also sees what is late with somebody else, and anything kept by nobody who is still here (`with` says whose it is).',
+      'x-xo-permission': 'read',
+      parameters: [WS],
+      responses: {
+        '200': ok(
+          '{ late: [{ dutyId, title, period, due, days, with: { name, here } | null }], soon, clients: { late, soon, clients } | null }',
+        ),
+        ...standard(),
+      },
+    },
+  },
+  '/workspaces/{workspaceId}/duties/{dutyId}': {
+    put: {
+      summary: 'Change it from now on; what was kept stays as it was marked',
+      'x-xo-permission': 'author',
+      parameters: [WS, pathParam('dutyId')],
+      requestBody: body(
+        obj(
+          {
+            title: str,
+            every: { type: 'string', enum: ['month', 'quarter', 'half_year', 'year', 'once'] },
+            due: { type: 'object', additionalProperties: true },
+            on: str,
+            yearStarts: { type: 'integer' },
+            from: str,
+            until: str,
+            document: { type: 'boolean' },
+            words: { type: 'array', items: str },
+            note: str,
+          },
+          ['title', 'every'],
+        ),
+      ),
+      responses: {
+        '200': ok(
+          '{ duty: { dutyId, terms, keptBy, from, endedAt, kept: { times, onTime, doneLate, stillLate, inARow }, occurrences: [{ period, first, last, due, state, days, moved, notNeeded, done }] } }',
+        ),
+        '400': R_400,
+        '403': R_403,
+        '412': R_412,
+        ...standard(['404', ok('No such due date')]),
+      },
+    },
+  },
+  '/workspaces/{workspaceId}/duties/{dutyId}/done': {
+    post: {
+      summary: 'Say one was done, with what shows it',
+      description:
+        '412 when a document must show it and none was given, or the document does not hold the words it must hold. The day it was done counts against the day it was due.',
+      'x-xo-permission': 'author',
+      parameters: [WS, pathParam('dutyId')],
+      requestBody: body(obj({ period: str, on: str, sourceId: str, note: str }, ['period'])),
+      responses: {
+        '200': ok(
+          '{ duty: { dutyId, terms, keptBy, from, endedAt, kept: { times, onTime, doneLate, stillLate, inARow }, occurrences: [{ period, first, last, due, state, days, moved, notNeeded, done }] } }',
+        ),
+        '400': R_400,
+        '403': R_403,
+        '412': R_412,
+        ...standard(['404', ok('No such due date')]),
+      },
+    },
+  },
+  '/workspaces/{workspaceId}/duties/{dutyId}/unmark': {
+    post: {
+      summary: 'Take back a mark that was a mistake',
+      'x-xo-permission': 'author',
+      parameters: [WS, pathParam('dutyId')],
+      requestBody: body(obj({ period: str }, ['period'])),
+      responses: {
+        '200': ok(
+          '{ duty: { dutyId, terms, keptBy, from, endedAt, kept: { times, onTime, doneLate, stillLate, inARow }, occurrences: [{ period, first, last, due, state, days, moved, notNeeded, done }] } }',
+        ),
+        '400': R_400,
+        '403': R_403,
+        '412': R_412,
+        ...standard(['404', ok('No such due date')]),
+      },
+    },
+  },
+  '/workspaces/{workspaceId}/duties/{dutyId}/move': {
+    post: {
+      summary: 'The day was moved, once, by whoever sets it',
+      'x-xo-permission': 'author',
+      parameters: [WS, pathParam('dutyId')],
+      requestBody: body(obj({ period: str, to: str, why: str }, ['period', 'to', 'why'])),
+      responses: {
+        '200': ok(
+          '{ duty: { dutyId, terms, keptBy, from, endedAt, kept: { times, onTime, doneLate, stillLate, inARow }, occurrences: [{ period, first, last, due, state, days, moved, notNeeded, done }] } }',
+        ),
+        '400': R_400,
+        '403': R_403,
+        '412': R_412,
+        ...standard(['404', ok('No such due date')]),
+      },
+    },
+  },
+  '/workspaces/{workspaceId}/duties/{dutyId}/not-needed': {
+    post: {
+      summary: 'This one is not needed',
+      'x-xo-permission': 'author',
+      parameters: [WS, pathParam('dutyId')],
+      requestBody: body(obj({ period: str, why: str }, ['period', 'why'])),
+      responses: {
+        '200': ok(
+          '{ duty: { dutyId, terms, keptBy, from, endedAt, kept: { times, onTime, doneLate, stillLate, inARow }, occurrences: [{ period, first, last, due, state, days, moved, notNeeded, done }] } }',
+        ),
+        '400': R_400,
+        '403': R_403,
+        '412': R_412,
+        ...standard(['404', ok('No such due date')]),
+      },
+    },
+  },
+  '/workspaces/{workspaceId}/duties/{dutyId}/keep': {
+    post: {
+      summary: 'Whoever asks keeps it from now on',
+      'x-xo-permission': 'author',
+      parameters: [WS, pathParam('dutyId')],
+      responses: {
+        '200': ok(
+          '{ duty: { dutyId, terms, keptBy, from, endedAt, kept: { times, onTime, doneLate, stillLate, inARow }, occurrences: [{ period, first, last, due, state, days, moved, notNeeded, done }] } }',
+        ),
+        '403': R_403,
+        '412': R_412,
+        ...standard(['404', ok('No such due date')]),
+      },
+    },
+  },
+  '/workspaces/{workspaceId}/duties/{dutyId}/end': {
+    post: {
+      summary: 'It does not come back any more; its record stays',
+      'x-xo-permission': 'author',
+      parameters: [WS, pathParam('dutyId')],
+      responses: {
+        '200': ok(
+          '{ duty: { dutyId, terms, keptBy, from, endedAt, kept: { times, onTime, doneLate, stillLate, inARow }, occurrences: [{ period, first, last, due, state, days, moved, notNeeded, done }] } }',
+        ),
+        '403': R_403,
+        '412': R_412,
+        ...standard(['404', ok('No such due date')]),
+      },
+    },
+  },
+  '/workspaces/{workspaceId}/practice': {
+    get: {
+      summary: 'A firm’s method, its clients, and what each client let it see (ADR 0113)',
+      description:
+        'A client that ended the firm’s access shows nothing. `workspaceId` is set only when the caller has a role in that client’s workspace.',
+      'x-xo-permission': 'read',
+      parameters: [WS],
+      responses: {
+        '200': ok(
+          '{ practice: { name, items: [{ itemId, kind, rev, duty?, question?, inWords?, clients: { taken, left, waiting, stopped } }], sent: [{ lessonId, from, at, question, inWords, covers }], clients: [{ linkId, name, state, since, workspaceId, late, soon, kept, lessons, waiting }] } | null }',
+        ),
+        ...standard(),
+      },
+    },
+    put: {
+      summary: 'Say that this workspace looks after other businesses, under this name',
+      'x-xo-permission': 'manage',
+      parameters: [WS],
+      requestBody: body(obj({ name: str }, ['name'])),
+      responses: {
+        '200': ok(
+          '{ practice: { name, items: [{ itemId, kind, rev, duty?, question?, inWords?, clients: { taken, left, waiting, stopped } }], sent: [{ lessonId, from, at, question, inWords, covers }], clients: [{ linkId, name, state, since, workspaceId, late, soon, kept, lessons, waiting }] } | null }',
+        ),
+        '400': R_400,
+        '403': R_403,
+        ...standard(),
+      },
+    },
+  },
+  '/workspaces/{workspaceId}/practice/here': {
+    get: {
+      summary: 'Whether this workspace is a firm, and which firms it let in, by name',
+      'x-xo-permission': 'read',
+      parameters: [WS],
+      responses: { '200': ok('{ firm: string | null, letIn: [{ linkId, firm }] }'), ...standard() },
+    },
+  },
+  '/workspaces/{workspaceId}/practice/clients': {
+    post: {
+      summary: 'A code for one client to let the firm in; shown once, good for 14 days',
+      'x-xo-permission': 'manage',
+      parameters: [WS],
+      requestBody: body(obj({ name: str }, ['name'])),
+      responses: { '201': ok('{ linkId, name, code, expiresAt, practice }'), '400': R_400, '403': R_403, '412': R_412, ...standard() },
+    },
+  },
+  '/workspaces/{workspaceId}/practice/clients/{linkId}/end': {
+    post: {
+      summary: 'Stop looking after a client, at once',
+      'x-xo-permission': 'manage',
+      parameters: [WS, pathParam('linkId')],
+      responses: {
+        '200': ok(
+          '{ practice: { name, items: [{ itemId, kind, rev, duty?, question?, inWords?, clients: { taken, left, waiting, stopped } }], sent: [{ lessonId, from, at, question, inWords, covers }], clients: [{ linkId, name, state, since, workspaceId, late, soon, kept, lessons, waiting }] } | null }',
+        ),
+        '403': R_403,
+        ...standard(['404', ok('No such client')]),
+      },
+    },
+  },
+  '/workspaces/{workspaceId}/practice/duties': {
+    post: {
+      summary: 'A due date every client is offered',
+      'x-xo-permission': 'review',
+      parameters: [WS],
+      requestBody: body(
+        obj(
+          {
+            title: str,
+            every: { type: 'string', enum: ['month', 'quarter', 'half_year', 'year', 'once'] },
+            due: { type: 'object', additionalProperties: true },
+            on: str,
+            yearStarts: { type: 'integer' },
+            from: str,
+            until: str,
+            document: { type: 'boolean' },
+            words: { type: 'array', items: str },
+            note: str,
+          },
+          ['title', 'every'],
+        ),
+      ),
+      responses: {
+        '201': ok(
+          '{ practice: { name, items: [{ itemId, kind, rev, duty?, question?, inWords?, clients: { taken, left, waiting, stopped } }], sent: [{ lessonId, from, at, question, inWords, covers }], clients: [{ linkId, name, state, since, workspaceId, late, soon, kept, lessons, waiting }] } | null }',
+        ),
+        '400': R_400,
+        '403': R_403,
+        '412': R_412,
+        ...standard(),
+      },
+    },
+  },
+  '/workspaces/{workspaceId}/practice/duties/{itemId}': {
+    put: {
+      summary: 'Change it; whoever took it is asked again, and nothing changes there until they say so',
+      'x-xo-permission': 'review',
+      parameters: [WS, pathParam('itemId')],
+      requestBody: body(
+        obj(
+          {
+            title: str,
+            every: { type: 'string', enum: ['month', 'quarter', 'half_year', 'year', 'once'] },
+            due: { type: 'object', additionalProperties: true },
+            on: str,
+            yearStarts: { type: 'integer' },
+            from: str,
+            until: str,
+            document: { type: 'boolean' },
+            words: { type: 'array', items: str },
+            note: str,
+          },
+          ['title', 'every'],
+        ),
+      ),
+      responses: {
+        '200': ok(
+          '{ practice: { name, items: [{ itemId, kind, rev, duty?, question?, inWords?, clients: { taken, left, waiting, stopped } }], sent: [{ lessonId, from, at, question, inWords, covers }], clients: [{ linkId, name, state, since, workspaceId, late, soon, kept, lessons, waiting }] } | null }',
+        ),
+        '400': R_400,
+        '403': R_403,
+        '412': R_412,
+        ...standard(['404', ok('No such part of the method')]),
+      },
+    },
+  },
+  '/workspaces/{workspaceId}/practice/items/{itemId}/drop': {
+    post: {
+      summary: 'Not offered any more; whoever took it keeps it',
+      'x-xo-permission': 'review',
+      parameters: [WS, pathParam('itemId')],
+      responses: {
+        '200': ok(
+          '{ practice: { name, items: [{ itemId, kind, rev, duty?, question?, inWords?, clients: { taken, left, waiting, stopped } }], sent: [{ lessonId, from, at, question, inWords, covers }], clients: [{ linkId, name, state, since, workspaceId, late, soon, kept, lessons, waiting }] } | null }',
+        ),
+        '403': R_403,
+        '412': R_412,
+        ...standard(['404', ok('No such part of the method')]),
+      },
+    },
+  },
+  '/workspaces/{workspaceId}/practice/sent/{lessonId}': {
+    post: {
+      summary: 'Put a lesson a client sent into the method, or leave it',
+      'x-xo-permission': 'review',
+      parameters: [WS, pathParam('lessonId')],
+      requestBody: body(obj({ act: { type: 'string', enum: ['add', 'leave'] } }, ['act'])),
+      responses: {
+        '200': ok(
+          '{ practice: { name, items: [{ itemId, kind, rev, duty?, question?, inWords?, clients: { taken, left, waiting, stopped } }], sent: [{ lessonId, from, at, question, inWords, covers }], clients: [{ linkId, name, state, since, workspaceId, late, soon, kept, lessons, waiting }] } | null }',
+        ),
+        '400': R_400,
+        '403': R_403,
+        '412': R_412,
+        ...standard(['404', ok('No such lesson')]),
+      },
+    },
+  },
+  '/workspaces/{workspaceId}/advisers': {
+    get: {
+      summary: 'The firms let in, what they suggest, and lessons that could be sent to them (ADR 0113, 0114)',
+      description: 'A suggested lesson is tried on this workspace’s own settled answers first; `trial` says how it did.',
+      'x-xo-permission': 'read',
+      parameters: [WS],
+      responses: {
+        '200': ok(
+          '{ sees, doesNotSee, advisers: [{ linkId, firm, letInAt, endedAt, taken, seesNow }], offers: [{ linkId, firm, itemId, kind, rev, changed, duty?, question?, inWords?, trial? }], couldSend: [{ ruleId, inWords, texts, keeps }] }',
+        ),
+        ...standard(),
+      },
+    },
+    post: {
+      summary: 'Let a firm in with the code it gave',
+      'x-xo-permission': 'manage',
+      parameters: [WS],
+      requestBody: body(obj({ code: str }, ['code'])),
+      responses: {
+        '201': ok(
+          '{ sees, doesNotSee, advisers: [{ linkId, firm, letInAt, endedAt, taken, seesNow }], offers: [{ linkId, firm, itemId, kind, rev, changed, duty?, question?, inWords?, trial? }], couldSend: [{ ruleId, inWords, texts, keeps }] }',
+        ),
+        '400': R_400,
+        '403': R_403,
+        '412': R_412,
+        ...standard(),
+      },
+    },
+  },
+  '/workspaces/{workspaceId}/advisers/look': {
+    post: {
+      summary: 'Whose code it is and what they would see; nothing changes',
+      'x-xo-permission': 'manage',
+      parameters: [WS],
+      requestBody: body(obj({ code: str }, ['code'])),
+      responses: {
+        '200': ok('{ firm, callsYou, dueDates, lessons, sees, doesNotSee }'),
+        '400': R_400,
+        '403': R_403,
+        '412': R_412,
+        ...standard(),
+      },
+    },
+  },
+  '/workspaces/{workspaceId}/advisers/{linkId}/end': {
+    post: {
+      summary: 'End a firm’s access, at once',
+      'x-xo-permission': 'manage',
+      parameters: [WS, pathParam('linkId')],
+      responses: {
+        '200': ok(
+          '{ sees, doesNotSee, advisers: [{ linkId, firm, letInAt, endedAt, taken, seesNow }], offers: [{ linkId, firm, itemId, kind, rev, changed, duty?, question?, inWords?, trial? }], couldSend: [{ ruleId, inWords, texts, keeps }] }',
+        ),
+        '403': R_403,
+        ...standard(['404', ok('No such firm')]),
+      },
+    },
+  },
+  '/workspaces/{workspaceId}/advisers/{linkId}/offers/{itemId}': {
+    post: {
+      summary: 'Take or leave one suggestion',
+      description: '412 (`does_not_hold`) when a lesson is wrong on answers settled here.',
+      'x-xo-permission': 'review',
+      parameters: [WS, pathParam('linkId'), pathParam('itemId')],
+      requestBody: body(obj({ act: { type: 'string', enum: ['take', 'leave'] } }, ['act'])),
+      responses: {
+        '200': ok(
+          '{ sees, doesNotSee, advisers: [{ linkId, firm, letInAt, endedAt, taken, seesNow }], offers: [{ linkId, firm, itemId, kind, rev, changed, duty?, question?, inWords?, trial? }], couldSend: [{ ruleId, inWords, texts, keeps }] }',
+        ),
+        '400': R_400,
+        '403': R_403,
+        '412': R_412,
+        ...standard(['404', ok('No such suggestion')]),
+      },
+    },
+  },
+  '/workspaces/{workspaceId}/advisers/{linkId}/lessons': {
+    post: {
+      summary: 'Send one approved rule to the firm, with nothing of this business in it',
+      description: '412 (`carries`) when its words hold a name, an address or a long number.',
+      'x-xo-permission': 'review',
+      parameters: [WS, pathParam('linkId')],
+      requestBody: body(obj({ ruleId: str }, ['ruleId'])),
+      responses: {
+        '201': ok(
+          '{ sees, doesNotSee, advisers: [{ linkId, firm, letInAt, endedAt, taken, seesNow }], offers: [{ linkId, firm, itemId, kind, rev, changed, duty?, question?, inWords?, trial? }], couldSend: [{ ruleId, inWords, texts, keeps }] }',
+        ),
+        '400': R_400,
+        '403': R_403,
+        '412': R_412,
+        ...standard(['404', ok('No such rule')]),
+      },
+    },
+  },
+
   // ---- ADR 0109 to 0111: what was agreed, what only one person knows, and what it brought in --------------------------------------
   '/workspaces/{workspaceId}/agreements': {
     get: {

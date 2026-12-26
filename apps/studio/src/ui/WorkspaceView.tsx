@@ -18,6 +18,8 @@ import {
   FollowUpScreen,
   AgreedScreen,
   HandingOverScreen,
+  DueDatesScreen,
+  ClientsScreen,
   ProofsScreen,
   ResultsScreen,
   ModelUseScreen,
@@ -37,7 +39,18 @@ import {
   WorkflowEditor,
 } from './screens';
 import { preloadScreens } from './lazyScreen';
-import { Badge, Button, EmptyState, formatWhen, ProblemNotice, Section as PageSection, Skeleton, SubNav, loadedValue } from './primitives';
+import {
+  Badge,
+  Button,
+  EmptyState,
+  formatWhen,
+  ProblemNotice,
+  Section as PageSection,
+  Skeleton,
+  SubNav,
+  loadedValue,
+  useLoad,
+} from './primitives';
 import { useSession } from './session';
 import {
   BUILDER_SECTIONS,
@@ -112,6 +125,8 @@ const PAGE_LABEL: Record<View, string> = {
   proofs: 'Proofs',
   agreed: 'Agreed rates',
   results: 'Results',
+  duedates: 'Due dates',
+  clients: 'Clients',
   handingover: 'Handing over',
   modeluse: 'AI models',
   work: 'Workflows',
@@ -345,7 +360,19 @@ export function WorkspaceView(props: {
   // an XO's page belongs to where it was opened: the Library (installed XOs) or Sources (XOs built from documents)
   const shownAs: Section = view === 'xo' ? (xoFrom === 'library' ? 'library' : 'setup') : view;
   const place = placeOf(shownAs);
-  const placeTabs = viewsOf(place, mode);
+  // ADR 0113: Clients is a tab only where there are some to look after
+  const inGoals = place.id === 'goals';
+  const practice = useLoad(
+    () => (inGoals ? client.practiceHere(ws) : Promise.resolve({ ok: true as const, value: { firm: null, letIn: [] } })),
+    [client, ws, inGoals],
+  );
+  const isHome = view === 'home' || view === 'chat';
+  const dueMine = useLoad(
+    () => (isHome ? client.dutiesMine(ws) : Promise.resolve({ ok: true as const, value: undefined })),
+    [client, ws, isHome],
+  );
+  const isFirm = view === 'clients' || (loadedValue(practice.state)?.firm ?? null) !== null;
+  const placeTabs = viewsOf(place, mode, isFirm);
   const countFor = (p: Place): { count?: number; countLabel?: string } =>
     p === 'inbox'
       ? { count: taskCount, countLabel: 'need attention' }
@@ -516,7 +543,7 @@ export function WorkspaceView(props: {
       id: 'goals',
       label: 'Goals',
       icon: 'goal',
-      sections: ['goals', 'bothsides', 'promises', 'followup', 'agreed', 'proofs', 'results'],
+      sections: ['goals', 'bothsides', 'promises', 'followup', 'agreed', 'proofs', 'results', 'duedates', 'clients'],
       go: 'goals',
     },
     {
@@ -722,7 +749,6 @@ export function WorkspaceView(props: {
       ) : null}
     </>
   );
-  const isHome = view === 'home' || view === 'chat';
   const pageContent = (
     <main className="page">
       <header className="page-head">
@@ -798,6 +824,7 @@ export function WorkspaceView(props: {
                 }}
                 onWorkflows={() => setView('work')}
                 onAi={() => setView('modeluse')}
+                onDueDates={() => setView('duedates')}
               />
             ) : null}
             {view === 'bothsides' ? (
@@ -838,6 +865,24 @@ export function WorkspaceView(props: {
                 canAccept={can(props.workspace.role, 'review')}
                 canClose={can(props.workspace.role, 'manage')}
                 onAgreed={() => setView('agreed')}
+              />
+            ) : null}
+            {view === 'duedates' ? (
+              <DueDatesScreen
+                workspaceId={ws}
+                canKeep={can(props.workspace.role, 'author')}
+                canAnswer={can(props.workspace.role, 'review')}
+              />
+            ) : null}
+            {view === 'clients' ? (
+              <ClientsScreen
+                workspaceId={ws}
+                canManage={can(props.workspace.role, 'manage')}
+                canOffer={can(props.workspace.role, 'review')}
+                onOpen={(id) => {
+                  props.onSelectWorkspace(id);
+                  setView('home');
+                }}
               />
             ) : null}
             {view === 'handingover' ? <HandingOverScreen workspaceId={ws} canWrite={can(props.workspace.role, 'author')} /> : null}
@@ -1202,6 +1247,9 @@ export function WorkspaceView(props: {
             setView('executions');
           }}
           goToActivity={() => setView('activity')}
+          due={loadedValue(dueMine.state)}
+          onDueDates={() => setView('duedates')}
+          onClients={() => setView('clients')}
         />
       </Suspense>
     </ErrorBoundary>
@@ -1218,6 +1266,8 @@ export function WorkspaceView(props: {
     { id: 'proofs', label: 'Go to Proofs', run: () => setView('proofs') },
     { id: 'agreed', label: 'Go to Agreed rates', run: () => setView('agreed') },
     { id: 'results', label: 'Go to Results', run: () => setView('results') },
+    { id: 'duedates', label: 'Go to Due dates', run: () => setView('duedates') },
+    { id: 'clients', label: 'Go to Clients', run: () => setView('clients') },
     { id: 'handingover', label: 'Go to Handing over', run: () => setView('handingover') },
     { id: 'modeluse', label: 'Go to AI models', run: () => setView('modeluse') },
     { id: 'work', label: 'Go to Workflows', run: () => setView('work') },

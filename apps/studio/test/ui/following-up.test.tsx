@@ -96,6 +96,7 @@ describe('promises', () => {
         onProof={vi.fn()}
         onWorkflows={vi.fn()}
         onAi={vi.fn()}
+        onDueDates={vi.fn()}
       />,
     );
     await userEvent.click((await screen.findAllByRole('button', { name: 'See the promise' }))[0]!);

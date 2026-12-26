@@ -246,6 +246,21 @@ export const AUDIT_EVENTS = [
   /** The month that ended has results waiting to be accepted (once a month; the number of lines). */
   'results.ready',
   'results.closed',
+  /** ADR 0112: a due date was added, changed, kept (done, moved, not needed) or ended (ids; never its title). */
+  'duty.added',
+  'duty.changed',
+  'duty.kept',
+  'duty.ended',
+  /** ADR 0113, 0114: a firm's method and clients, and a client letting a firm in, answering it or sending it a lesson (ids and counts). */
+  'practice.started',
+  'practice.client_invited',
+  'practice.client_ended',
+  'practice.method_changed',
+  'practice.lesson_decided',
+  'adviser.let_in',
+  'adviser.ended',
+  'adviser.offer_answered',
+  'adviser.lesson_sent',
   'chat.message',
   'intelligence.turn',
   'intelligence.feedback',

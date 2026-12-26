@@ -28,6 +28,7 @@ import { settle } from '@xo/decision-ledger';
 import { ErrorCode, NotFoundError, XoError } from '@xo/errors';
 import { caseViews, type ExpectedView } from '@xo/ledger';
 import { heldByLedger } from '../agreements/service.js';
+import { board, dueNow } from '../duties/service.js';
 import { listAsked, isOpen, type Asked } from '../both-sides/service.js';
 import { goalOutcome, type GoalOutcome } from '../goals/outcome.js';
 import { recentRuns } from '../goals/runs.js';
@@ -52,6 +53,8 @@ export type Measure =
   | { readonly kind: 'model_share' }
   /** ADR 0109: money short of the rates agreed, in one ledger, that has not come in. */
   | { readonly kind: 'agreed_short'; readonly ledgerId: string }
+  /** ADR 0112: due dates kept on time over a year, or how many are late now. */
+  | { readonly kind: 'duties'; readonly what: 'on_time_share' | 'late' }
   | { readonly kind: 'person'; readonly unit: Unit };
 
 export interface KeptGoal {
@@ -200,6 +203,21 @@ export async function measureNow(c: Where, m: Measure, now: Date): Promise<Measu
         basis: { lines: checked, counted: h.holding.held.filter((x) => x.missing > 0).length },
       };
     }
+    case 'duties': {
+      const all = (await board(c, now)).filter((x) => x.duty.endedAt === undefined);
+      if (all.length === 0) return none('no due date is kept here yet');
+      const late = all.reduce((n, x) => n + x.occurrences.filter((o) => o.state === 'late').length, 0);
+      if (m.what === 'late')
+        return { value: late, unit: { kind: 'count', noun: 'late' }, from: 'due dates that are late now', basis: { duties: all.length } };
+      const [onTime, times] = [all.reduce((n, x) => n + x.kept.onTime, 0), all.reduce((n, x) => n + x.kept.times, 0)];
+      if (times === 0) return none('nothing has fallen due yet');
+      return {
+        value: share(onTime, times),
+        unit: { kind: 'percent' },
+        from: 'due dates kept on time over the last year',
+        basis: { times, onTime },
+      };
+    }
     default:
       return none('a person reads this number: give it with the day it is from');
   }
@@ -343,7 +361,9 @@ export interface Holding {
       /** ADR 0106: they agree and have not paid; a proof takes it to a bank or to whoever helps collect. */
       | 'prove'
       /** ADR 0109: paid or asked for below the rate agreed. */
-      | 'ask_agreed';
+      | 'ask_agreed'
+      /** ADR 0112: something due that is late. */
+      | 'due_date';
     readonly ref?: string;
   };
 }
@@ -368,6 +388,13 @@ export async function holdingBack(c: Where, g: KeptGoal, now = new Date()): Prom
       next: { say: outcome!.next[0]?.say ?? 'Open the run and settle these.', action: 'open_run', ref: `${workflow.workflowId}/${runId}` },
     }));
   }
+  if (m.kind === 'duties')
+    return (await dueNow(c, now)).late.slice(0, 5).map((d) => ({
+      what: d.title,
+      count: 1,
+      why: `was due on ${dayInWords(d.due)}, ${plural(-d.days, 'day')} ago`,
+      next: { say: 'Do it, then say what shows it.', action: 'due_date', ref: d.dutyId },
+    }));
   if (m.kind === 'agreed_short') {
     const [h] = await heldByLedger(c, now, m.ledgerId);
     return (h?.holding.parties ?? [])

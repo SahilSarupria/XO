@@ -80,7 +80,9 @@ export function ConfirmButton(props: {
   consequence: string;
   confirmLabel: string;
   onConfirm: () => void;
-  variant?: 'secondary' | 'danger';
+  /** `quiet`: for a list, where the same action stands on every row. */
+  variant?: 'secondary' | 'danger' | 'quiet';
+  size?: ButtonSize;
   /** When set, the confirm stays unavailable until this exact text is typed. */
   typeToConfirm?: string;
   disabledReason?: string;
@@ -101,6 +103,7 @@ export function ConfirmButton(props: {
       <Button
         ref={first}
         variant={props.variant ?? 'secondary'}
+        {...(props.size !== undefined ? { size: props.size } : {})}
         disabledReason={props.disabledReason}
         onClick={() => {
           setTyped('');

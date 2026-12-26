@@ -35,6 +35,9 @@ import { Composer, type Mode } from './Composer';
 import { useHomeSnap } from './snap';
 import { G, Pill, Sparkle, greetingFor, type Tone } from './parts';
 import { tr } from '../../i18n/tr';
+import { sentence, whenInWords } from '../../domain/duty-words';
+import { formatDate } from '../../domain/locale';
+import type { MineView } from '../../platform/wire-lasting';
 
 export interface HomeProps {
   readonly workspaceId: string;
@@ -69,6 +72,10 @@ export interface HomeProps {
   readonly onOpenDesk?: (extensionId: string) => void;
   readonly onOpenRun: (run: WorkflowRun) => void;
   readonly goToActivity: () => void;
+  /** ADR 0112: what is due for this person, and for a firm, late at its clients. */
+  readonly due?: MineView | undefined;
+  readonly onDueDates?: () => void;
+  readonly onClients?: () => void;
   /** Ask XO's state, shared with every other screen. */
   readonly dock: DockProps;
   /** The thread's closing: also leaves the address `/chat` when the chat was opened from there. */
@@ -703,6 +710,38 @@ function buildModel(
       sub: describeRun(r).summary,
       action: 'See what happened',
       go: p.goToActivity,
+    });
+  // ADR 0112: work that comes back. What is late is named; what is only near is one line.
+  for (const d of (p.due?.late ?? []).slice(0, 3))
+    needs.push({
+      key: `due-${d.dutyId}-${d.period}`,
+      title: d.title,
+      sub: `${sentence(whenInWords(d.days))}, was due ${formatDate(d.due)}${
+        d.with === null ? '' : d.with.here ? `. Kept by ${d.with.name ?? 'a colleague'}` : '. Nobody here keeps it now'
+      }.`,
+      action: 'Open due dates',
+      go: () => p.onDueDates?.(),
+    });
+  const soon = p.due?.soon ?? [];
+  if (soon.length > 0)
+    needs.push({
+      key: 'due-soon',
+      title: soon.length === 1 ? soon[0]!.title : `${soon.length} things are due in the next seven days`,
+      sub:
+        soon.length === 1
+          ? `${sentence(whenInWords(soon[0]!.days))}, by ${formatDate(soon[0]!.due)}.`
+          : `The first is ${soon[0]!.title}, by ${formatDate(soon[0]!.due)}.`,
+      action: 'Open due dates',
+      go: () => p.onDueDates?.(),
+    });
+  const theirs = p.due?.clients ?? null;
+  if (theirs !== null && theirs.late > 0)
+    needs.push({
+      key: 'due-clients',
+      title: `${theirs.late === 1 ? '1 due date is' : `${theirs.late} due dates are`} late at ${theirs.clients === 1 ? '1 client' : `${theirs.clients} clients`}`,
+      sub: 'Of the ones they took from you.',
+      action: 'Open clients',
+      go: () => p.onClients?.(),
     });
   if (blocked.length > 0)
     needs.push({

@@ -61,6 +61,8 @@ export interface KeptRule extends LearnedRule {
   readonly checkedOn: number;
   readonly decidedAt: string;
   readonly decidedBy: string;
+  /** ADR 0114: a lesson taken from the firm that looks after this business. */
+  readonly from?: { readonly linkId: string; readonly firm: string };
 }
 interface RulesDoc {
   readonly schema: 'xo.judgment-rules.v1';

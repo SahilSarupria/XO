@@ -6,7 +6,18 @@ Every path is under `/v1` and takes an API key as a bearer token (`Authorization
 `{ "error": { "code", "message" } }` with its HTTP status. The machine-readable document is `GET /openapi.json`; the clients in
 `sdks/` have one method per operation, named as in the tables (TypeScript, then Python).
 
-698 operations in 123 areas.
+723 operations in 126 areas.
+
+## advisers
+
+| Operation | What it does | TypeScript / Python |
+| --- | --- | --- |
+| `GET /workspaces/{workspaceId}/advisers` | The firms let in, what they suggest, and lessons that could be sent to them (ADR 0113, 0114) | `listWorkspacesAdvisers` / `list_workspaces_advisers` |
+| `POST /workspaces/{workspaceId}/advisers` | Let a firm in with the code it gave | `postWorkspacesAdvisers` / `post_workspaces_advisers` |
+| `POST /workspaces/{workspaceId}/advisers/look` | Whose code it is and what they would see; nothing changes | `postWorkspacesAdvisersLook` / `post_workspaces_advisers_look` |
+| `POST /workspaces/{workspaceId}/advisers/{linkId}/end` | End a firm’s access, at once | `postWorkspacesAdvisersEnd` / `post_workspaces_advisers_end` |
+| `POST /workspaces/{workspaceId}/advisers/{linkId}/lessons` | Send one approved rule to the firm, with nothing of this business in it | `postWorkspacesAdvisersLessons` / `post_workspaces_advisers_lessons` |
+| `POST /workspaces/{workspaceId}/advisers/{linkId}/offers/{itemId}` | Take or leave one suggestion | `postWorkspacesAdvisersOffers` / `post_workspaces_advisers_offers` |
 
 ## agent
 
@@ -359,6 +370,21 @@ Every path is under `/v1` and takes an API key as a bearer token (`Authorization
 | `GET /workspaces/{workspaceId}/document-schemas` | The workspace’s document schemas, latest version of each (Phase 1.2; read role) | `listWorkspacesDocumentSchemas` / `list_workspaces_document_schemas` |
 | `POST /workspaces/{workspaceId}/document-schemas` | Add a document schema, or its next version (Phase 1.2; author role) | `postWorkspacesDocumentSchemas` / `post_workspaces_document_schemas` |
 | `GET /workspaces/{workspaceId}/document-schemas/{schemaId}` | Every version of one document schema (Phase 1.2; read role) | `getWorkspacesDocumentSchemas` / `get_workspaces_document_schemas` |
+
+## duties
+
+| Operation | What it does | TypeScript / Python |
+| --- | --- | --- |
+| `GET /workspaces/{workspaceId}/duties` | Due dates: each with its last three years, what is due next, and how it was kept over a year (ADR 0112) | `listWorkspacesDuties` / `list_workspaces_duties` |
+| `POST /workspaces/{workspaceId}/duties` | Record work that comes back | `postWorkspacesDuties` / `post_workspaces_duties` |
+| `GET /workspaces/{workspaceId}/duties/mine` | What is late, and due in seven days, for the caller; for a firm, how much is late at its clients too | `listWorkspacesDutiesMine` / `list_workspaces_duties_mine` |
+| `PUT /workspaces/{workspaceId}/duties/{dutyId}` | Change it from now on; what was kept stays as it was marked | `putWorkspacesDuties` / `put_workspaces_duties` |
+| `POST /workspaces/{workspaceId}/duties/{dutyId}/done` | Say one was done, with what shows it | `postWorkspacesDutiesDone` / `post_workspaces_duties_done` |
+| `POST /workspaces/{workspaceId}/duties/{dutyId}/end` | It does not come back any more; its record stays | `postWorkspacesDutiesEnd` / `post_workspaces_duties_end` |
+| `POST /workspaces/{workspaceId}/duties/{dutyId}/keep` | Whoever asks keeps it from now on | `postWorkspacesDutiesKeep` / `post_workspaces_duties_keep` |
+| `POST /workspaces/{workspaceId}/duties/{dutyId}/move` | The day was moved, once, by whoever sets it | `postWorkspacesDutiesMove` / `post_workspaces_duties_move` |
+| `POST /workspaces/{workspaceId}/duties/{dutyId}/not-needed` | This one is not needed | `postWorkspacesDutiesNotNeeded` / `post_workspaces_duties_not_needed` |
+| `POST /workspaces/{workspaceId}/duties/{dutyId}/unmark` | Take back a mark that was a mistake | `postWorkspacesDutiesUnmark` / `post_workspaces_duties_unmark` |
 
 ## earned-trust
 
@@ -889,6 +915,20 @@ Every path is under `/v1` and takes an API key as a bearer token (`Authorization
 | Operation | What it does | TypeScript / Python |
 | --- | --- | --- |
 | `GET /plans` | The plans, their prices and limits (configuration: XO_PLANS_FILE or config/plans.json) (P-3) | `listPlans` / `list_plans` |
+
+## practice
+
+| Operation | What it does | TypeScript / Python |
+| --- | --- | --- |
+| `GET /workspaces/{workspaceId}/practice` | A firm’s method, its clients, and what each client let it see (ADR 0113) | `listWorkspacesPractice` / `list_workspaces_practice` |
+| `PUT /workspaces/{workspaceId}/practice` | Say that this workspace looks after other businesses, under this name | `putWorkspacesPractice` / `put_workspaces_practice` |
+| `POST /workspaces/{workspaceId}/practice/clients` | A code for one client to let the firm in; shown once, good for 14 days | `postWorkspacesPracticeClients` / `post_workspaces_practice_clients` |
+| `POST /workspaces/{workspaceId}/practice/clients/{linkId}/end` | Stop looking after a client, at once | `postWorkspacesPracticeClientsEnd` / `post_workspaces_practice_clients_end` |
+| `POST /workspaces/{workspaceId}/practice/duties` | A due date every client is offered | `postWorkspacesPracticeDuties` / `post_workspaces_practice_duties` |
+| `PUT /workspaces/{workspaceId}/practice/duties/{itemId}` | Change it; whoever took it is asked again, and nothing changes there until they say so | `putWorkspacesPracticeDuties` / `put_workspaces_practice_duties` |
+| `GET /workspaces/{workspaceId}/practice/here` | Whether this workspace is a firm, and which firms it let in, by name | `listWorkspacesPracticeHere` / `list_workspaces_practice_here` |
+| `POST /workspaces/{workspaceId}/practice/items/{itemId}/drop` | Not offered any more; whoever took it keeps it | `postWorkspacesPracticeItemsDrop` / `post_workspaces_practice_items_drop` |
+| `POST /workspaces/{workspaceId}/practice/sent/{lessonId}` | Put a lesson a client sent into the method, or leave it | `postWorkspacesPracticeSent` / `post_workspaces_practice_sent` |
 
 ## procedure-executions
 

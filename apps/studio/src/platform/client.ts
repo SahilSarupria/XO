@@ -98,6 +98,22 @@ import {
   type NewLinkView,
   type ReceivedView,
   type RunAnswerView,
+  parseDuties,
+  parseMine,
+  type MineView,
+  parseOneDuty,
+  parsePracticeHere,
+  parsePractice,
+  parseInvited,
+  parseAdvisers,
+  parseLook,
+  type DutyView,
+  type NewDuty,
+  type PracticeHereView,
+  type PracticeView,
+  type InvitedView,
+  type AdvisersView,
+  type LookView,
 } from './wire-lasting';
 import { parseSuiteRunDetail, parseSuiteRunList, parseSuiteRunStarted, type SuiteRunDetail, type SuiteRunSummary } from './wire-suite';
 import {
@@ -3511,6 +3527,84 @@ export class XoClient {
   }
   closeHandover(ws: string, id: string): Promise<Result<HandoverView>> {
     return this.call('POST', `/workspaces/${enc(ws)}/know-how/handovers/${enc(id)}/close`, parseOneHandover, this.json({}));
+  }
+  // ---- ADR 0112 to 0114: due dates, and firms and clients
+  duties(ws: string): Promise<Result<DutyView[]>> {
+    return this.call('GET', `/workspaces/${enc(ws)}/duties`, parseDuties);
+  }
+  dutiesMine(ws: string): Promise<Result<MineView>> {
+    return this.call('GET', `/workspaces/${enc(ws)}/duties/mine`, parseMine);
+  }
+  addDuty(ws: string, d: NewDuty): Promise<Result<DutyView>> {
+    return this.call('POST', `/workspaces/${enc(ws)}/duties`, parseOneDuty, this.json(d));
+  }
+  changeDuty(ws: string, id: string, d: NewDuty): Promise<Result<DutyView>> {
+    return this.call('PUT', `/workspaces/${enc(ws)}/duties/${enc(id)}`, parseOneDuty, this.json(d));
+  }
+  dutyDone(
+    ws: string,
+    id: string,
+    how: { readonly period: string; readonly on?: string; readonly sourceId?: string; readonly note?: string },
+  ): Promise<Result<DutyView>> {
+    return this.call('POST', `/workspaces/${enc(ws)}/duties/${enc(id)}/done`, parseOneDuty, this.json(how));
+  }
+  dutyMark(
+    ws: string,
+    id: string,
+    act:
+      | { readonly act: 'unmark'; readonly period: string }
+      | { readonly act: 'move'; readonly period: string; readonly to: string; readonly why: string }
+      | { readonly act: 'not-needed'; readonly period: string; readonly why: string }
+      | { readonly act: 'keep' | 'end' },
+  ): Promise<Result<DutyView>> {
+    const { act: verb, ...rest } = act;
+    return this.call('POST', `/workspaces/${enc(ws)}/duties/${enc(id)}/${verb}`, parseOneDuty, this.json(rest));
+  }
+  practiceHere(ws: string): Promise<Result<PracticeHereView>> {
+    return this.call('GET', `/workspaces/${enc(ws)}/practice/here`, parsePracticeHere);
+  }
+  practice(ws: string): Promise<Result<PracticeView | null>> {
+    return this.call('GET', `/workspaces/${enc(ws)}/practice`, parsePractice);
+  }
+  startPractice(ws: string, name: string): Promise<Result<PracticeView | null>> {
+    return this.call('PUT', `/workspaces/${enc(ws)}/practice`, parsePractice, this.json({ name }));
+  }
+  inviteClient(ws: string, name: string): Promise<Result<InvitedView>> {
+    return this.call('POST', `/workspaces/${enc(ws)}/practice/clients`, parseInvited, this.json({ name }));
+  }
+  endClient(ws: string, linkId: string): Promise<Result<PracticeView | null>> {
+    return this.call('POST', `/workspaces/${enc(ws)}/practice/clients/${enc(linkId)}/end`, parsePractice, this.json({}));
+  }
+  /** A due date every client is offered: new, or changed. */
+  offerDuty(ws: string, d: NewDuty, itemId?: string): Promise<Result<PracticeView | null>> {
+    return itemId === undefined
+      ? this.call('POST', `/workspaces/${enc(ws)}/practice/duties`, parsePractice, this.json(d))
+      : this.call('PUT', `/workspaces/${enc(ws)}/practice/duties/${enc(itemId)}`, parsePractice, this.json(d));
+  }
+  dropFromMethod(ws: string, itemId: string): Promise<Result<PracticeView | null>> {
+    return this.call('POST', `/workspaces/${enc(ws)}/practice/items/${enc(itemId)}/drop`, parsePractice, this.json({}));
+  }
+  decideLesson(ws: string, lessonId: string, act: 'add' | 'leave'): Promise<Result<PracticeView | null>> {
+    return this.call('POST', `/workspaces/${enc(ws)}/practice/sent/${enc(lessonId)}`, parsePractice, this.json({ act }));
+  }
+  advisers(ws: string): Promise<Result<AdvisersView>> {
+    return this.call('GET', `/workspaces/${enc(ws)}/advisers`, parseAdvisers);
+  }
+  /** Whose code it is and what they would see. Nothing changes. */
+  lookAtCode(ws: string, code: string): Promise<Result<LookView>> {
+    return this.call('POST', `/workspaces/${enc(ws)}/advisers/look`, parseLook, this.json({ code }));
+  }
+  letFirmIn(ws: string, code: string): Promise<Result<AdvisersView>> {
+    return this.call('POST', `/workspaces/${enc(ws)}/advisers`, parseAdvisers, this.json({ code }));
+  }
+  endFirm(ws: string, linkId: string): Promise<Result<AdvisersView>> {
+    return this.call('POST', `/workspaces/${enc(ws)}/advisers/${enc(linkId)}/end`, parseAdvisers, this.json({}));
+  }
+  answerOffer(ws: string, linkId: string, itemId: string, act: 'take' | 'leave'): Promise<Result<AdvisersView>> {
+    return this.call('POST', `/workspaces/${enc(ws)}/advisers/${enc(linkId)}/offers/${enc(itemId)}`, parseAdvisers, this.json({ act }));
+  }
+  sendLesson(ws: string, linkId: string, ruleId: string): Promise<Result<AdvisersView>> {
+    return this.call('POST', `/workspaces/${enc(ws)}/advisers/${enc(linkId)}/lessons`, parseAdvisers, this.json({ ruleId }));
   }
   results(ws: string): Promise<Result<ResultsView>> {
     return this.call('GET', `/workspaces/${enc(ws)}/results`, parseBroughtIn);

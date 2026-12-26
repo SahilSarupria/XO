@@ -1,0 +1,1020 @@
+{
+  "look": {
+    "firm": "Mehta & Shah",
+    "callsYou": "Fir Textiles",
+    "dueDates": 4,
+    "lessons": 1,
+    "sees": [
+      "The due dates you take from them: which are done, which are due and which are late.",
+      "Which of their rules you use, and which you stopped because one was wrong here.",
+      "Which of their suggestions you have not answered."
+    ],
+    "doesNotSee": "They see no amounts, no documents, no names, and none of your own due dates."
+  },
+  "offersAtD": {
+    "sees": [
+      "The due dates you take from them: which are done, which are due and which are late.",
+      "Which of their rules you use, and which you stopped because one was wrong here.",
+      "Which of their suggestions you have not answered."
+    ],
+    "doesNotSee": "They see no amounts, no documents, no names, and none of your own due dates.",
+    "advisers": [
+      {
+        "linkId": "pl_f30811ddc39f76b31912",
+        "firm": "Mehta & Shah",
+        "letInAt": "2026-12-26T08:45:49.471Z",
+        "endedAt": null,
+        "taken": 3,
+        "seesNow": {
+          "since": "2026-12-26T08:45:49.471Z",
+          "late": [],
+          "soon": [],
+          "kept": {
+            "times": 14,
+            "onTime": 11,
+            "doneLate": 3,
+            "stillLate": 0,
+            "inARow": 0
+          },
+          "lessons": {
+            "inUse": 0,
+            "stopped": 0
+          },
+          "waiting": 2
+        }
+      }
+    ],
+    "offers": [
+      {
+        "linkId": "pl_f30811ddc39f76b31912",
+        "firm": "Mehta & Shah",
+        "changed": false,
+        "itemId": "mi_040f2ce4367b990d6625",
+        "kind": "duty",
+        "rev": 1,
+        "duty": {
+          "title": "Close the books",
+          "every": "month",
+          "due": {
+            "day": 30,
+            "monthsAfter": 0
+          },
+          "from": "2026-09-01",
+          "shownBy": {
+            "kind": "word"
+          }
+        }
+      },
+      {
+        "linkId": "pl_f30811ddc39f76b31912",
+        "firm": "Mehta & Shah",
+        "changed": false,
+        "itemId": "mi_a0620354d5df120b831b",
+        "kind": "lesson",
+        "rev": 1,
+        "question": "Which head does each bill go to?",
+        "inWords": "When Description says “toner”, Head is “Office”",
+        "trial": {
+          "verdict": "does_not_hold",
+          "inWords": "wrong on 1 of the 1 settled here that it speaks about"
+        }
+      }
+    ],
+    "couldSend": []
+  },
+  "duties": {
+    "duties": [
+      {
+        "dutyId": "du_f6a054f68e0019683310",
+        "terms": {
+          "title": "File the monthly return",
+          "every": "month",
+          "due": {
+            "day": 20,
+            "monthsAfter": 1
+          },
+          "from": "2026-06-01",
+          "shownBy": {
+            "kind": "document",
+            "words": ["acknowledgement"]
+          }
+        },
+        "keptBy": {
+          "me": true,
+          "here": true,
+          "name": "The owner"
+        },
+        "from": "Mehta & Shah",
+        "endedAt": null,
+        "kept": {
+          "times": 6,
+          "onTime": 5,
+          "doneLate": 1,
+          "stillLate": 0,
+          "inARow": 2
+        },
+        "occurrences": [
+          {
+            "period": "2026-06",
+            "first": "2026-06-01",
+            "last": "2026-06-30",
+            "due": "2026-07-20",
+            "state": "done",
+            "days": -159,
+            "moved": null,
+            "notNeeded": null,
+            "done": {
+              "on": "2026-07-18",
+              "recordedAt": "2026-12-26T08:45:49.073Z",
+              "document": "Return receipt.txt",
+              "note": null
+            }
+          },
+          {
+            "period": "2026-07",
+            "first": "2026-07-01",
+            "last": "2026-07-31",
+            "due": "2026-08-20",
+            "state": "done",
+            "days": -128,
+            "moved": null,
+            "notNeeded": null,
+            "done": {
+              "on": "2026-08-18",
+              "recordedAt": "2026-12-26T08:45:49.088Z",
+              "document": "Return receipt.txt",
+              "note": null
+            }
+          },
+          {
+            "period": "2026-08",
+            "first": "2026-08-01",
+            "last": "2026-08-31",
+            "due": "2026-09-20",
+            "state": "done",
+            "days": -97,
+            "moved": null,
+            "notNeeded": null,
+            "done": {
+              "on": "2026-09-18",
+              "recordedAt": "2026-12-26T08:45:49.093Z",
+              "document": "Return receipt.txt",
+              "note": null
+            }
+          },
+          {
+            "period": "2026-09",
+            "first": "2026-09-01",
+            "last": "2026-09-30",
+            "due": "2026-10-20",
+            "state": "done_late",
+            "days": -67,
+            "moved": null,
+            "notNeeded": null,
+            "done": {
+              "on": "2026-10-23",
+              "recordedAt": "2026-12-26T08:45:49.098Z",
+              "document": "Return receipt.txt",
+              "note": null
+            }
+          },
+          {
+            "period": "2026-10",
+            "first": "2026-10-01",
+            "last": "2026-10-31",
+            "due": "2026-11-20",
+            "state": "done",
+            "days": -36,
+            "moved": null,
+            "notNeeded": null,
+            "done": {
+              "on": "2026-11-18",
+              "recordedAt": "2026-12-26T08:45:49.103Z",
+              "document": "Return receipt.txt",
+              "note": null
+            }
+          },
+          {
+            "period": "2026-11",
+            "first": "2026-11-01",
+            "last": "2026-11-30",
+            "due": "2026-12-20",
+            "state": "done",
+            "days": -6,
+            "moved": null,
+            "notNeeded": null,
+            "done": {
+              "on": "2026-12-18",
+              "recordedAt": "2026-12-26T08:45:49.108Z",
+              "document": "Return receipt.txt",
+              "note": null
+            }
+          },
+          {
+            "period": "2026-12",
+            "first": "2026-12-01",
+            "last": "2026-12-31",
+            "due": "2027-01-20",
+            "state": "ahead",
+            "days": 25,
+            "moved": null,
+            "notNeeded": null,
+            "done": null
+          }
+        ]
+      },
+      {
+        "dutyId": "du_0f21bceae5719cc68adf",
+        "terms": {
+          "title": "Pay the tax held back from suppliers",
+          "every": "month",
+          "due": {
+            "day": 7,
+            "monthsAfter": 1
+          },
+          "from": "2026-06-01",
+          "shownBy": {
+            "kind": "word"
+          },
+          "note": "Before noon: the bank stops at one."
+        },
+        "keptBy": {
+          "me": true,
+          "here": true,
+          "name": "The owner"
+        },
+        "from": "Mehta & Shah",
+        "endedAt": null,
+        "kept": {
+          "times": 6,
+          "onTime": 4,
+          "doneLate": 1,
+          "stillLate": 1,
+          "inARow": 0
+        },
+        "occurrences": [
+          {
+            "period": "2026-06",
+            "first": "2026-06-01",
+            "last": "2026-06-30",
+            "due": "2026-07-07",
+            "state": "done",
+            "days": -172,
+            "moved": null,
+            "notNeeded": null,
+            "done": {
+              "on": "2026-07-05",
+              "recordedAt": "2026-12-26T08:45:49.114Z",
+              "document": null,
+              "note": "Bank reference 4100"
+            }
+          },
+          {
+            "period": "2026-07",
+            "first": "2026-07-01",
+            "last": "2026-07-31",
+            "due": "2026-08-07",
+            "state": "done",
+            "days": -141,
+            "moved": null,
+            "notNeeded": null,
+            "done": {
+              "on": "2026-08-05",
+              "recordedAt": "2026-12-26T08:45:49.119Z",
+              "document": null,
+              "note": "Bank reference 4101"
+            }
+          },
+          {
+            "period": "2026-08",
+            "first": "2026-08-01",
+            "last": "2026-08-31",
+            "due": "2026-09-07",
+            "state": "done",
+            "days": -110,
+            "moved": null,
+            "notNeeded": null,
+            "done": {
+              "on": "2026-09-05",
+              "recordedAt": "2026-12-26T08:45:49.123Z",
+              "document": null,
+              "note": "Bank reference 4102"
+            }
+          },
+          {
+            "period": "2026-09",
+            "first": "2026-09-01",
+            "last": "2026-09-30",
+            "due": "2026-10-07",
+            "state": "done_late",
+            "days": -80,
+            "moved": null,
+            "notNeeded": null,
+            "done": {
+              "on": "2026-10-10",
+              "recordedAt": "2026-12-26T08:45:49.138Z",
+              "document": null,
+              "note": "Bank reference 4103"
+            }
+          },
+          {
+            "period": "2026-10",
+            "first": "2026-10-01",
+            "last": "2026-10-31",
+            "due": "2026-11-07",
+            "state": "done",
+            "days": -49,
+            "moved": null,
+            "notNeeded": null,
+            "done": {
+              "on": "2026-11-05",
+              "recordedAt": "2026-12-26T08:45:49.143Z",
+              "document": null,
+              "note": "Bank reference 4104"
+            }
+          },
+          {
+            "period": "2026-11",
+            "first": "2026-11-01",
+            "last": "2026-11-30",
+            "due": "2026-12-07",
+            "state": "late",
+            "days": -19,
+            "moved": null,
+            "notNeeded": null,
+            "done": null
+          },
+          {
+            "period": "2026-12",
+            "first": "2026-12-01",
+            "last": "2026-12-31",
+            "due": "2027-01-07",
+            "state": "ahead",
+            "days": 12,
+            "moved": null,
+            "notNeeded": null,
+            "done": null
+          }
+        ]
+      },
+      {
+        "dutyId": "du_909aba47bbe6f4eae807",
+        "terms": {
+          "title": "Close the books",
+          "every": "month",
+          "due": {
+            "day": 30,
+            "monthsAfter": 0
+          },
+          "from": "2026-09-01",
+          "shownBy": {
+            "kind": "word"
+          }
+        },
+        "keptBy": {
+          "me": true,
+          "here": true,
+          "name": "The owner"
+        },
+        "from": "Mehta & Shah",
+        "endedAt": null,
+        "kept": {
+          "times": 3,
+          "onTime": 3,
+          "doneLate": 0,
+          "stillLate": 0,
+          "inARow": 3
+        },
+        "occurrences": [
+          {
+            "period": "2026-09",
+            "first": "2026-09-01",
+            "last": "2026-09-30",
+            "due": "2026-09-30",
+            "state": "done",
+            "days": -87,
+            "moved": null,
+            "notNeeded": null,
+            "done": {
+              "on": "2026-09-28",
+              "recordedAt": "2026-12-26T08:45:49.148Z",
+              "document": null,
+              "note": "Bank reference 4100"
+            }
+          },
+          {
+            "period": "2026-10",
+            "first": "2026-10-01",
+            "last": "2026-10-31",
+            "due": "2026-10-30",
+            "state": "done",
+            "days": -57,
+            "moved": null,
+            "notNeeded": null,
+            "done": {
+              "on": "2026-10-28",
+              "recordedAt": "2026-12-26T08:45:49.151Z",
+              "document": null,
+              "note": "Bank reference 4101"
+            }
+          },
+          {
+            "period": "2026-11",
+            "first": "2026-11-01",
+            "last": "2026-11-30",
+            "due": "2026-11-30",
+            "state": "done",
+            "days": -26,
+            "moved": null,
+            "notNeeded": null,
+            "done": {
+              "on": "2026-11-28",
+              "recordedAt": "2026-12-26T08:45:49.155Z",
+              "document": null,
+              "note": "Bank reference 4102"
+            }
+          },
+          {
+            "period": "2026-12",
+            "first": "2026-12-01",
+            "last": "2026-12-31",
+            "due": "2026-12-30",
+            "state": "due_soon",
+            "days": 4,
+            "moved": null,
+            "notNeeded": null,
+            "done": null
+          }
+        ]
+      },
+      {
+        "dutyId": "du_495357fdfb1f657c5b77",
+        "terms": {
+          "title": "Renew the shop licence",
+          "every": "year",
+          "due": {
+            "day": 31,
+            "monthsAfter": 0
+          },
+          "yearStarts": 4,
+          "from": "2026-08-01",
+          "shownBy": {
+            "kind": "word"
+          }
+        },
+        "keptBy": {
+          "me": true,
+          "here": true,
+          "name": "The owner"
+        },
+        "from": null,
+        "endedAt": null,
+        "kept": {
+          "times": 0,
+          "onTime": 0,
+          "doneLate": 0,
+          "stillLate": 0,
+          "inARow": 0
+        },
+        "occurrences": [
+          {
+            "period": "2026",
+            "first": "2026-04-01",
+            "last": "2027-03-31",
+            "due": "2027-03-31",
+            "state": "ahead",
+            "days": 95,
+            "moved": null,
+            "notNeeded": null,
+            "done": null
+          }
+        ]
+      }
+    ]
+  },
+  "advisers": {
+    "sees": [
+      "The due dates you take from them: which are done, which are due and which are late.",
+      "Which of their rules you use, and which you stopped because one was wrong here.",
+      "Which of their suggestions you have not answered."
+    ],
+    "doesNotSee": "They see no amounts, no documents, no names, and none of your own due dates.",
+    "advisers": [
+      {
+        "linkId": "pl_d644b0ff5a335cacab0f",
+        "firm": "Mehta & Shah",
+        "letInAt": "2026-12-26T08:45:48.994Z",
+        "endedAt": null,
+        "taken": 3,
+        "seesNow": {
+          "since": "2026-12-26T08:45:48.994Z",
+          "late": [
+            {
+              "itemId": "mi_b0ce316a47926b62d075",
+              "title": "Pay the tax held back from suppliers",
+              "period": "2026-11",
+              "due": "2026-12-07",
+              "days": -19
+            }
+          ],
+          "soon": [
+            {
+              "itemId": "mi_040f2ce4367b990d6625",
+              "title": "Close the books",
+              "period": "2026-12",
+              "due": "2026-12-30",
+              "days": 4
+            }
+          ],
+          "kept": {
+            "times": 15,
+            "onTime": 12,
+            "doneLate": 2,
+            "stillLate": 1,
+            "inARow": 0
+          },
+          "lessons": {
+            "inUse": 0,
+            "stopped": 0
+          },
+          "waiting": 2
+        }
+      }
+    ],
+    "offers": [
+      {
+        "linkId": "pl_d644b0ff5a335cacab0f",
+        "firm": "Mehta & Shah",
+        "changed": false,
+        "itemId": "mi_79cfae7077066400f3c7",
+        "kind": "duty",
+        "rev": 1,
+        "duty": {
+          "title": "Send the quarter’s figures to the bank",
+          "every": "quarter",
+          "due": {
+            "day": 15,
+            "monthsAfter": 1
+          },
+          "yearStarts": 4,
+          "from": "2026-04-01",
+          "shownBy": {
+            "kind": "word"
+          }
+        }
+      },
+      {
+        "linkId": "pl_d644b0ff5a335cacab0f",
+        "firm": "Mehta & Shah",
+        "changed": false,
+        "itemId": "mi_a0620354d5df120b831b",
+        "kind": "lesson",
+        "rev": 1,
+        "question": "Which head does each bill go to?",
+        "inWords": "When Description says “toner”, Head is “Office”",
+        "trial": {
+          "verdict": "holds",
+          "inWords": "right on all 2 settled here that it speaks about"
+        }
+      }
+    ],
+    "couldSend": [
+      {
+        "ruleId": "jr_de4d887ac38ff8d13b333c2c",
+        "inWords": "When Description says “airfare”, Head is “Travel”",
+        "texts": ["Which head does each bill go to?", "Head", "Travel", "Office", "Rent", "Description", "airfare"],
+        "keeps": []
+      },
+      {
+        "ruleId": "jr_a275aa60988bfcb318ea9e78",
+        "inWords": "When From is “rajesh kumar”, Head is “Travel”",
+        "texts": ["Which head does each bill go to?", "Head", "Travel", "Office", "Rent", "From", "rajesh kumar"],
+        "keeps": ["“rajesh kumar” may be the name of somebody you deal with"]
+      }
+    ]
+  },
+  "here": {
+    "firm": "Mehta & Shah",
+    "letIn": []
+  },
+  "practice": {
+    "practice": {
+      "name": "Mehta & Shah",
+      "items": [
+        {
+          "itemId": "mi_9496c8debad8e43aef02",
+          "kind": "duty",
+          "rev": 1,
+          "duty": {
+            "title": "File the monthly return",
+            "every": "month",
+            "due": {
+              "day": 20,
+              "monthsAfter": 1
+            },
+            "from": "2026-06-01",
+            "shownBy": {
+              "kind": "document",
+              "words": ["acknowledgement"]
+            }
+          },
+          "clients": {
+            "taken": 5,
+            "left": 0,
+            "waiting": 0,
+            "stopped": 0
+          }
+        },
+        {
+          "itemId": "mi_b0ce316a47926b62d075",
+          "kind": "duty",
+          "rev": 1,
+          "duty": {
+            "title": "Pay the tax held back from suppliers",
+            "every": "month",
+            "due": {
+              "day": 7,
+              "monthsAfter": 1
+            },
+            "from": "2026-06-01",
+            "shownBy": {
+              "kind": "word"
+            },
+            "note": "Before noon: the bank stops at one."
+          },
+          "clients": {
+            "taken": 5,
+            "left": 0,
+            "waiting": 0,
+            "stopped": 0
+          }
+        },
+        {
+          "itemId": "mi_79cfae7077066400f3c7",
+          "kind": "duty",
+          "rev": 1,
+          "duty": {
+            "title": "Send the quarter’s figures to the bank",
+            "every": "quarter",
+            "due": {
+              "day": 15,
+              "monthsAfter": 1
+            },
+            "yearStarts": 4,
+            "from": "2026-04-01",
+            "shownBy": {
+              "kind": "word"
+            }
+          },
+          "clients": {
+            "taken": 4,
+            "left": 0,
+            "waiting": 1,
+            "stopped": 0
+          }
+        },
+        {
+          "itemId": "mi_040f2ce4367b990d6625",
+          "kind": "duty",
+          "rev": 1,
+          "duty": {
+            "title": "Close the books",
+            "every": "month",
+            "due": {
+              "day": 30,
+              "monthsAfter": 0
+            },
+            "from": "2026-09-01",
+            "shownBy": {
+              "kind": "word"
+            }
+          },
+          "clients": {
+            "taken": 4,
+            "left": 0,
+            "waiting": 1,
+            "stopped": 0
+          }
+        },
+        {
+          "itemId": "mi_a0620354d5df120b831b",
+          "kind": "lesson",
+          "rev": 1,
+          "question": "Which head does each bill go to?",
+          "inWords": "When Description says “toner”, Head is “Office”",
+          "clients": {
+            "taken": 2,
+            "left": 0,
+            "waiting": 3,
+            "stopped": 0
+          }
+        }
+      ],
+      "sent": [
+        {
+          "lessonId": "le_0ab02fc5761e566897e6",
+          "from": "Birch Foods",
+          "at": "2026-12-26T08:45:49.787Z",
+          "question": "Which head does each bill go to?",
+          "inWords": "When Description says “godown rent”, Head is “Rent”",
+          "covers": 9
+        }
+      ],
+      "clients": [
+        {
+          "linkId": "pl_ae4a9ce3f3139d28b449",
+          "name": "Alder",
+          "state": "invited",
+          "since": null,
+          "workspaceId": null,
+          "late": [],
+          "soon": [],
+          "kept": {
+            "times": 0,
+            "onTime": 0,
+            "doneLate": 0,
+            "stillLate": 0,
+            "inARow": 0
+          },
+          "lessons": {
+            "inUse": 0,
+            "stopped": 0
+          },
+          "waiting": 0
+        },
+        {
+          "linkId": "pl_d644b0ff5a335cacab0f",
+          "name": "Alder Traders",
+          "state": "in",
+          "workspaceId": "ws_c0114dd3b6c548758f15fd506b443b18",
+          "since": "2026-12-26T08:45:48.994Z",
+          "late": [
+            {
+              "itemId": "mi_b0ce316a47926b62d075",
+              "title": "Pay the tax held back from suppliers",
+              "period": "2026-11",
+              "due": "2026-12-07",
+              "days": -19
+            }
+          ],
+          "soon": [
+            {
+              "itemId": "mi_040f2ce4367b990d6625",
+              "title": "Close the books",
+              "period": "2026-12",
+              "due": "2026-12-30",
+              "days": 4
+            }
+          ],
+          "kept": {
+            "times": 15,
+            "onTime": 12,
+            "doneLate": 2,
+            "stillLate": 1,
+            "inARow": 0
+          },
+          "lessons": {
+            "inUse": 0,
+            "stopped": 0
+          },
+          "waiting": 2
+        },
+        {
+          "linkId": "pl_1f8dcf5dd41e7b1625f2",
+          "name": "Birch Foods",
+          "state": "in",
+          "workspaceId": null,
+          "since": "2026-12-26T08:45:49.173Z",
+          "late": [
+            {
+              "itemId": "mi_9496c8debad8e43aef02",
+              "title": "File the monthly return",
+              "period": "2026-11",
+              "due": "2026-12-20",
+              "days": -6
+            }
+          ],
+          "soon": [
+            {
+              "itemId": "mi_040f2ce4367b990d6625",
+              "title": "Close the books",
+              "period": "2026-12",
+              "due": "2026-12-30",
+              "days": 4
+            }
+          ],
+          "kept": {
+            "times": 17,
+            "onTime": 13,
+            "doneLate": 3,
+            "stillLate": 1,
+            "inARow": 0
+          },
+          "lessons": {
+            "inUse": 0,
+            "stopped": 0
+          },
+          "waiting": 0
+        },
+        {
+          "linkId": "pl_fee315ffbb8c08bb1a25",
+          "name": "Cedar Prints",
+          "state": "in",
+          "workspaceId": null,
+          "since": "2026-12-26T08:45:49.330Z",
+          "late": [
+            {
+              "itemId": "mi_9496c8debad8e43aef02",
+              "title": "File the monthly return",
+              "period": "2026-11",
+              "due": "2026-12-20",
+              "days": -6
+            }
+          ],
+          "soon": [
+            {
+              "itemId": "mi_040f2ce4367b990d6625",
+              "title": "Close the books",
+              "period": "2026-12",
+              "due": "2026-12-30",
+              "days": 4
+            }
+          ],
+          "kept": {
+            "times": 17,
+            "onTime": 12,
+            "doneLate": 4,
+            "stillLate": 1,
+            "inARow": 0
+          },
+          "lessons": {
+            "inUse": 1,
+            "stopped": 0
+          },
+          "waiting": 0
+        },
+        {
+          "linkId": "pl_f30811ddc39f76b31912",
+          "name": "Deodar Motors",
+          "state": "in",
+          "workspaceId": null,
+          "since": "2026-12-26T08:45:49.471Z",
+          "late": [],
+          "soon": [],
+          "kept": {
+            "times": 14,
+            "onTime": 11,
+            "doneLate": 3,
+            "stillLate": 0,
+            "inARow": 0
+          },
+          "lessons": {
+            "inUse": 0,
+            "stopped": 0
+          },
+          "waiting": 2
+        },
+        {
+          "linkId": "pl_cfdd0a08c3af5cf2b4d4",
+          "name": "Elm Pharmacy",
+          "state": "in",
+          "workspaceId": null,
+          "since": "2026-12-26T08:45:49.612Z",
+          "late": [],
+          "soon": [
+            {
+              "itemId": "mi_040f2ce4367b990d6625",
+              "title": "Close the books",
+              "period": "2026-12",
+              "due": "2026-12-30",
+              "days": 4
+            }
+          ],
+          "kept": {
+            "times": 17,
+            "onTime": 17,
+            "doneLate": 0,
+            "stillLate": 0,
+            "inARow": 0
+          },
+          "lessons": {
+            "inUse": 0,
+            "stopped": 0
+          },
+          "waiting": 1
+        },
+        {
+          "linkId": "pl_d0bdbc3397d2c9496d42",
+          "name": "Fir Textiles",
+          "state": "invited",
+          "since": null,
+          "workspaceId": null,
+          "late": [],
+          "soon": [],
+          "kept": {
+            "times": 0,
+            "onTime": 0,
+            "doneLate": 0,
+            "stillLate": 0,
+            "inARow": 0
+          },
+          "lessons": {
+            "inUse": 0,
+            "stopped": 0
+          },
+          "waiting": 0
+        }
+      ]
+    }
+  },
+  "sources": {
+    "sources": [
+      {
+        "sourceId": "src_f6fb417e9bae43faaedf7e4b26ce3b23",
+        "workspaceId": "ws_c0114dd3b6c548758f15fd506b443b18",
+        "identityId": "test-identity",
+        "originalFilename": "Return receipt.txt",
+        "mediaType": "text/plain",
+        "extension": ".txt",
+        "byteSize": 36,
+        "digestSha256": "de7c6f69fb527aba62118af78cd2a2be62f3ecdc4eec317eb0fd65934b36d62b",
+        "createdAt": "2026-12-26T08:45:49.065Z",
+        "contentStorageKey": "src_f6fb417e9bae43faaedf7e4b26ce3b23/content",
+        "status": "stored",
+        "origin": {
+          "kind": "upload"
+        },
+        "stats": {
+          "words": 4
+        }
+      }
+    ]
+  },
+  "invited": {
+    "linkId": "pl_x",
+    "name": "Gul Stores",
+    "code": "ws_1.pl_1.secret",
+    "expiresAt": "2027-01-09"
+  },
+  "goal": {
+    "goals": [
+      {
+        "goal": {
+          "goalId": "kg_dd7d781f6ef042319fa4",
+          "title": "Nothing late, all year",
+          "measure": {
+            "kind": "duties",
+            "what": "on_time_share"
+          },
+          "measuredFrom": "due dates kept on time over the last year",
+          "unit": {
+            "kind": "percent"
+          },
+          "terms": {
+            "direction": "up_to",
+            "target": 98,
+            "by": "2027-03-31"
+          },
+          "setAt": "2026-12-26T08:45:49.844Z",
+          "setBy": "test-identity",
+          "readings": [
+            {
+              "at": "2026-12-26T08:45:49.844Z",
+              "value": 80,
+              "basis": {
+                "times": 15,
+                "onTime": 12
+              }
+            }
+          ],
+          "status": "open"
+        },
+        "course": {
+          "first": {
+            "at": "2026-12-26T08:45:49.844Z",
+            "value": 80,
+            "basis": {
+              "times": 15,
+              "onTime": 12
+            }
+          },
+          "latest": {
+            "at": "2026-12-26T08:45:49.844Z",
+            "value": 80,
+            "basis": {
+              "times": 15,
+              "onTime": 12
+            }
+          },
+          "progress": 0,
+          "neededPerDay": 0.1882159517506665,
+          "state": "too_early"
+        },
+        "inWords": "80% now, target 98% by 31 Mar 2027. Too early to say how it is going.",
+        "result": null
+      }
+    ],
+    "reached": 0,
+    "open": 1
+  }
+}

@@ -39,6 +39,12 @@ export interface BriefInput {
   readonly audit: readonly BriefAuditLine[];
   readonly setAside: { readonly total: number; readonly groups: readonly { readonly reason: string; readonly count: number }[] };
   readonly stops: { readonly instance: boolean; readonly workspacePaused: boolean; readonly named: number };
+  /** ADR 0112: due dates that are late, or due in the next three days; and, for a firm, the same across its clients (ADR 0113). */
+  readonly due?: {
+    readonly late: readonly string[];
+    readonly soon: readonly string[];
+    readonly clients?: { readonly late: number; readonly soon: number; readonly clients: number };
+  };
   /** The plan's limits near or at their end, in words (U7). */
   readonly limits: readonly string[];
 }
@@ -115,6 +121,17 @@ export function composeBrief(input: BriefInput, timeZone = 'UTC'): DailyBrief {
   if (input.audit.some((e) => e.event === 'results.ready'))
     needsYou.push('Last month’s results are ready: accept or strike out each line of what XO says it brought in.');
 
+  // ADR 0112, 0113: work that comes back
+  const due = input.due;
+  if (due !== undefined && due.soon.length > 0)
+    needsYou.push(
+      `Due in the next three days: ${due.soon.slice(0, 5).join('; ')}${due.soon.length > 5 ? `; and ${due.soon.length - 5} more` : ''}.`,
+    );
+  if (due?.clients !== undefined && due.clients.soon > 0)
+    needsYou.push(
+      `Across your clients, ${plural(due.clients.soon, 'due date')} ${due.clients.soon === 1 ? 'falls' : 'fall'} in the next three days.`,
+    );
+
   const xoDid: string[] = [];
   for (const p of [...input.plans].sort((a, b) => b.runs - a.runs || a.name.localeCompare(b.name))) {
     if (p.runs === 0) continue;
@@ -154,6 +171,12 @@ export function composeBrief(input: BriefInput, timeZone = 'UTC'): DailyBrief {
   // ADR 0110: a permission is a person's word, and ends with them
   if (input.audit.some((e) => e.event === 'earned_trust.ended' && e.detail?.['left'] === true))
     atRisk.push('XO stopped sending reminders by itself: the person who allowed it is no longer here. Somebody else can allow it again.');
+  if (due !== undefined && due.late.length > 0)
+    atRisk.push(`Late: ${due.late.slice(0, 5).join('; ')}${due.late.length > 5 ? `; and ${due.late.length - 5} more` : ''}.`);
+  if (due?.clients !== undefined && due.clients.late > 0)
+    atRisk.push(
+      `${plural(due.clients.late, 'due date')} ${due.clients.late === 1 ? 'is' : 'are'} late at ${plural(due.clients.clients, 'client')}: open Clients.`,
+    );
   const overdue = input.tasks.filter((t) => t.overdue === true).length;
   const dueSoon = input.tasks.filter((t) => t.overdue !== true && t.dueAt !== undefined && hoursUntil(t.dueAt, now) <= 24).length;
   if (overdue > 0)

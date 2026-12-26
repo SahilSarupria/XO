@@ -1020,6 +1020,39 @@
       "level": "tested",
       "evidence": ["packages/results/test", "apps/api/test/agreed-know-how-results.test.ts", "docs/adr/0111-results-a-customer-accepts.md"],
       "limits": "Agreed rates and fair tests only. No plan charges for results and no payment is taken."
+    },
+    {
+      "id": "operate.due-dates",
+      "area": "operate",
+      "capability": "Work that comes back: when it is due, who keeps it, and the document or word that shows it was done; late ones on Home and in the daily brief; a goal can be about it (ADR 0112)",
+      "level": "tested",
+      "evidence": [
+        "packages/duties/test",
+        "apps/api/test/due-dates-and-practice.test.ts",
+        "apps/studio/test/ui/due-dates.test.tsx",
+        "docs/adr/0112-due-dates.md"
+      ],
+      "limits": "The days are the ones people give: XO knows no law. No message to a phone or a calendar."
+    },
+    {
+      "id": "ecosystem.firm-method",
+      "area": "ecosystem",
+      "capability": "A firm offers one set of due dates and rules to the clients that let it in with a code, and sees across them only what each client was told and is shown (ADR 0113)",
+      "level": "tested",
+      "evidence": [
+        "packages/practice/test",
+        "apps/api/test/due-dates-and-practice.test.ts",
+        "docs/adr/0113-a-firms-method-across-its-clients.md"
+      ],
+      "limits": "Made-up firm and clients only. Firm and clients on the same instance."
+    },
+    {
+      "id": "learn.travelling-lessons",
+      "area": "learn",
+      "capability": "A rule learned at one client, sent by a person there with every word shown, kept home if it carries a name or number of theirs, and tried on each other client's own answers before use (ADR 0114)",
+      "level": "tested",
+      "evidence": ["packages/practice/test", "apps/api/test/due-dates-and-practice.test.ts", "docs/adr/0114-lessons-that-travel.md"],
+      "limits": "Only between questions asked in the same words. A name XO has never seen can pass the check, so a person reads it first."
     }
   ]
 }

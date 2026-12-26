@@ -53,7 +53,9 @@ export type FindingArea =
   | 'proof'
   | 'agreement'
   | 'note'
-  | 'result';
+  | 'result'
+  | 'duty'
+  | 'practice';
 
 export interface Finding {
   readonly area: FindingArea;
@@ -251,6 +253,9 @@ async function searchAll(w: WorkspaceRecord, c: WorkspaceDataConfig, subject: Su
     ['agreements/', 'agreement'],
     ['know-how/', 'note'],
     ['results/', 'result'],
+    // ADR 0112 to 0114: due dates (their words and notes), and a firm's clients and method
+    ['duties/', 'duty'],
+    ['practice/', 'practice'],
   ] as const) {
     const keys = await st.list(prefix);
     if (!keys.ok) continue;
@@ -358,6 +363,8 @@ async function rewriteState(
     'agreements/',
     'know-how/',
     'results/',
+    'duties/',
+    'practice/',
   ]) {
     const keys = await st.list(prefix);
     if (!keys.ok) continue;
