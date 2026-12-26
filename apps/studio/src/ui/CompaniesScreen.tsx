@@ -5,6 +5,7 @@ import type { ApiProblem, Result } from '../platform/client';
 import type { AccountStateView, AccountView, CompanyPageView, HowView } from '../platform/wire-lasting';
 import { useGuardedAction } from './actions';
 import { calledInWords, NoteForm, NoteText } from './CompanyNote';
+import { GoneQuiet } from './GoneQuiet';
 import { Button, Checkbox, Disclosure, EmptyState, Field, RadioGroup, StatusPill, TextField, type Status } from './kit';
 import { loadedValue, ProblemNotice, Skeleton, useLoad } from './primitives';
 import { useSession } from './session';
@@ -40,6 +41,7 @@ export function CompaniesScreen(props: {
   return (
     <div className="goals">
       <p className="goals-lede">Everyone your records name. Open one before you call them: it holds everything settled with them.</p>
+      <GoneQuiet workspaceId={props.workspaceId} canSay={props.canWrite} onCompany={props.onCompany} />
       {v.companies.length === 0 ? (
         <EmptyState title="No companies yet">
           They come from what you keep in XO: money owed, rates agreed, and what you asked other companies to check.

@@ -36,7 +36,9 @@ export type GoalAction =
   | 'promised'
   | 'prove'
   | 'ask_agreed'
-  | 'due_date';
+  | 'due_date'
+  | 'own_word'
+  | 'company';
 const ACTIONS: readonly GoalAction[] = [
   'ask',
   'remind',
@@ -51,6 +53,8 @@ const ACTIONS: readonly GoalAction[] = [
   'prove',
   'ask_agreed',
   'due_date',
+  'own_word',
+  'company',
 ];
 export interface HoldingView {
   readonly what: string;
@@ -1274,7 +1278,7 @@ export function parseCompanyNote(v: unknown): CompanyNoteView {
 export type HandedHow = 'note' | 'taken' | 'given_again' | 'ended' | 'not_needed';
 export interface HandoverItemView {
   readonly id: string;
-  readonly kind: 'know_how' | 'permission' | 'goal' | 'due_date';
+  readonly kind: 'know_how' | 'permission' | 'goal' | 'due_date' | 'own_word';
   readonly label: string;
   readonly why: string;
   readonly done: { readonly at: string; readonly how: HandedHow; readonly by: CalledView | null } | null;
@@ -1299,7 +1303,7 @@ function parseHandover(v: unknown, p: string): HandoverView {
       const i = obj(x, q);
       return {
         id: str(i['id'], `${q}.id`),
-        kind: oneOf(i['kind'], `${q}.kind`, ['know_how', 'permission', 'goal', 'due_date'], 'know_how'),
+        kind: oneOf(i['kind'], `${q}.kind`, ['know_how', 'permission', 'goal', 'due_date', 'own_word'], 'know_how'),
         label: str(i['label'], `${q}.label`),
         why: str(i['why'], `${q}.why`),
         done: orNull(i['done'], `${q}.done`, (d, r) => {
@@ -1965,7 +1969,33 @@ export interface CompanyAttentionView {
     readonly was: string | null;
   }[];
   readonly rows: number;
+  /** ADR 0118 to 0120: what other companies asked, what we said we would do, and whose work stopped. */
+  readonly questions: readonly { readonly company: string; readonly at: string }[];
+  readonly words: { readonly late: readonly NearWordView[]; readonly soon: readonly NearWordView[] };
+  readonly quiet: readonly QuietRowView[];
 }
+export interface NearWordView {
+  readonly wordId: string;
+  readonly company: string;
+  readonly what: string;
+  readonly by: string;
+  readonly days: number;
+  readonly with: { readonly name: string | null; readonly here: boolean } | null;
+}
+const parseNearWord = (v: unknown, p: string): NearWordView => {
+  const w = obj(v, p);
+  return {
+    wordId: str(w['wordId'], `${p}.wordId`),
+    company: str(w['company'], `${p}.company`),
+    what: str(w['what'], `${p}.what`),
+    by: str(w['by'], `${p}.by`),
+    days: num(w['days'], `${p}.days`),
+    with: orNull(w['with'], `${p}.with`, (x, q) => ({
+      name: orNull(obj(x, q)['name'], `${q}.name`, str),
+      here: bool(obj(x, q)['here'], `${q}.here`),
+    })),
+  };
+};
 export function parseCompanyAttention(v: unknown): CompanyAttentionView {
   const o = obj(v, 'body');
   return {
@@ -1979,6 +2009,15 @@ export function parseCompanyAttention(v: unknown): CompanyAttentionView {
       };
     }),
     rows: num(o['rows'], 'rows'),
+    questions: list(o['questions'], 'questions', (x, p) => ({
+      company: str(obj(x, p)['company'], `${p}.company`),
+      at: str(obj(x, p)['at'], `${p}.at`),
+    })),
+    words: {
+      late: list(obj(o['words'], 'words')['late'], 'words.late', parseNearWord),
+      soon: list(obj(o['words'], 'words')['soon'], 'words.soon', parseNearWord),
+    },
+    quiet: list(o['quiet'], 'quiet', parseQuietRow),
   };
 }
 /** One thing to know before talking to a company: its kind, and what the sentence needs. */
@@ -2134,5 +2173,204 @@ export function parseOwnAccounts(v: unknown): OwnAccountsView {
       };
     }),
     told: list(o['told'], 'told', str),
+  };
+}
+
+// ---- ADR 0118 to 0120: questions from outside, what we said we would do, and companies whose work stopped ----
+export type DeskKind = 'answers' | 'open' | 'received' | 'account' | 'letters' | 'rate' | 'word';
+export const DESK_KINDS: readonly DeskKind[] = ['answers', 'open', 'received', 'account', 'letters', 'rate', 'word'];
+export interface DeskQuestionView {
+  readonly questionId: string;
+  readonly company: string;
+  readonly who: string | null;
+  readonly text: string;
+  readonly at: string;
+  readonly via: 'page' | 'assistant';
+  readonly answer: { readonly text: string; readonly at: string; readonly by: CalledView } | null;
+}
+export interface DeskLinkView {
+  readonly linkId: string;
+  readonly company: string;
+  readonly kinds: readonly DeskKind[];
+  readonly endsAt: string;
+  readonly state: 'on' | 'over' | 'ended';
+  /** By month, how often it asked XO, and how often a person. */
+  readonly months: readonly { readonly month: string; readonly xo: number; readonly person: number }[];
+  readonly last: { readonly at: string; readonly via: 'page' | 'assistant' } | null;
+}
+export interface DeskView {
+  readonly canBeAsked: readonly { readonly kind: DeskKind; readonly title: string }[];
+  readonly answers: readonly { readonly answerId: string; readonly question: string; readonly answer: string; readonly at: string }[];
+  readonly links: readonly DeskLinkView[];
+  readonly waiting: readonly DeskQuestionView[];
+  readonly answered: readonly DeskQuestionView[];
+}
+const parseDeskQuestion = (v: unknown, p: string): DeskQuestionView => {
+  const q = obj(v, p);
+  return {
+    questionId: str(q['questionId'], `${p}.questionId`),
+    company: str(q['company'], `${p}.company`),
+    who: orNull(q['who'], `${p}.who`, str),
+    text: str(q['text'], `${p}.text`),
+    at: str(q['at'], `${p}.at`),
+    via: oneOf(q['via'], `${p}.via`, ['page', 'assistant'], 'page'),
+    answer: orNull(q['answer'], `${p}.answer`, (y, z) => {
+      const a = obj(y, z);
+      return { text: str(a['text'], `${z}.text`), at: str(a['at'], `${z}.at`), by: parseCalled(a['by'], `${z}.by`) };
+    }),
+  };
+};
+export function parseDesk(v: unknown): DeskView {
+  const o = obj(v, 'body');
+  return {
+    canBeAsked: list(o['canBeAsked'], 'canBeAsked', (x, p) => {
+      const k = obj(x, p);
+      return { kind: oneOf(k['kind'], `${p}.kind`, DESK_KINDS, 'answers'), title: str(k['title'], `${p}.title`) };
+    }),
+    answers: list(o['answers'], 'answers', (x, p) => {
+      const a = obj(x, p);
+      return {
+        answerId: str(a['answerId'], `${p}.answerId`),
+        question: str(a['question'], `${p}.question`),
+        answer: str(a['answer'], `${p}.answer`),
+        at: str(a['at'], `${p}.at`),
+      };
+    }),
+    links: list(o['links'], 'links', (x, p): DeskLinkView => {
+      const l = obj(x, p);
+      const recent = list(l['recent'], `${p}.recent`, (y, q) => {
+        const r = obj(y, q);
+        return { at: str(r['at'], `${q}.at`), via: oneOf(r['via'], `${q}.via`, ['page', 'assistant'] as const, 'page') };
+      });
+      return {
+        linkId: str(l['linkId'], `${p}.linkId`),
+        company: str(l['company'], `${p}.company`),
+        kinds: list(l['kinds'], `${p}.kinds`, (k, q) => oneOf(k, q, DESK_KINDS, 'answers')),
+        endsAt: str(l['endsAt'], `${p}.endsAt`),
+        state: oneOf(l['state'], `${p}.state`, ['on', 'over', 'ended'], 'ended'),
+        months: Object.entries(obj(l['asked'], `${p}.asked`))
+          .map(([month, m]) => {
+            const n = Object.entries(obj(m, `${p}.asked.${month}`)).map(([k, c]) => [k, num(c, `${p}.asked.${month}.${k}`)] as const);
+            return {
+              month,
+              xo: n.filter(([k]) => k !== 'person').reduce((t, [, c]) => t + c, 0),
+              person: n.find(([k]) => k === 'person')?.[1] ?? 0,
+            };
+          })
+          .sort((a, b) => b.month.localeCompare(a.month)),
+        last: recent[0] ?? null,
+      };
+    }),
+    waiting: list(o['waiting'], 'waiting', parseDeskQuestion),
+    answered: list(o['answered'], 'answered', parseDeskQuestion),
+  };
+}
+/** The desk, with an address that is shown this once. */
+export const parseDeskAddress = (v: unknown): { readonly desk: DeskView; readonly address: LinkView; readonly linkId: string } => {
+  const o = obj(v, 'body');
+  return { desk: parseDesk(v), address: parseLink(o['address'], 'address'), linkId: str(o['linkId'], 'linkId') };
+};
+
+export type OwnWordState = 'ahead' | 'soon' | 'late' | 'kept' | 'kept_late' | 'dropped';
+export interface OwnWordView {
+  readonly wordId: string;
+  readonly company: string;
+  readonly what: string;
+  readonly by: string;
+  readonly first: string | null;
+  readonly state: OwnWordState;
+  readonly days: number;
+  readonly keptBy: CalledView;
+  readonly fromQuestion: boolean;
+  readonly doneAt: string | null;
+  readonly dropped: string | null;
+  readonly note: string | null;
+}
+export interface OwnWordsView {
+  readonly record: { readonly times: number; readonly kept: number };
+  readonly words: readonly OwnWordView[];
+}
+export function parseOwnWords(v: unknown): OwnWordsView {
+  const o = obj(v, 'body');
+  const r = obj(o['record'], 'record');
+  return {
+    record: { times: num(r['times'], 'record.times'), kept: num(r['kept'], 'record.kept') },
+    words: list(o['words'], 'words', (x, p): OwnWordView => {
+      const w = obj(x, p);
+      return {
+        wordId: str(w['wordId'], `${p}.wordId`),
+        company: str(w['company'], `${p}.company`),
+        what: str(w['what'], `${p}.what`),
+        by: str(w['by'], `${p}.by`),
+        first: orNull(w['first'], `${p}.first`, str),
+        state: oneOf(w['state'], `${p}.state`, ['ahead', 'soon', 'late', 'kept', 'kept_late', 'dropped'], 'ahead'),
+        days: num(w['days'], `${p}.days`),
+        keptBy: parseCalled(w['keptBy'], `${p}.keptBy`),
+        fromQuestion: bool(w['fromQuestion'], `${p}.fromQuestion`),
+        doneAt: orNull(w['doneAt'], `${p}.doneAt`, str),
+        dropped: orNull(w['dropped'], `${p}.dropped`, str),
+        note: orNull(w['note'], `${p}.note`, str),
+      };
+    }),
+  };
+}
+
+export type QuietWhy = 'left' | 'paused' | 'season' | 'other';
+export interface QuietRowView {
+  readonly companyId: string;
+  readonly company: string;
+  readonly ledgerId: string;
+  readonly ledger: string;
+  readonly currency: string;
+  readonly last: string;
+  readonly every: string | null;
+  readonly each: number;
+  readonly missed: number;
+  readonly lastYearToo: boolean;
+}
+export interface QuietView {
+  readonly quiet: readonly QuietRowView[];
+  readonly back: readonly (QuietRowView & { readonly said: string })[];
+  readonly watched: number;
+  readonly irregular: number;
+  readonly tooFew: number;
+  readonly why: readonly { readonly company: string; readonly why: QuietWhy; readonly text: string; readonly at: string }[];
+}
+const parseQuietRow = (v: unknown, p: string): QuietRowView => {
+  const x = obj(v, p);
+  return {
+    companyId: str(x['companyId'], `${p}.companyId`),
+    company: str(x['company'], `${p}.company`),
+    ledgerId: str(x['ledgerId'], `${p}.ledgerId`),
+    ledger: str(x['ledger'], `${p}.ledger`),
+    currency: str(x['currency'], `${p}.currency`),
+    last: str(x['last'], `${p}.last`),
+    every: orNull(x['every'], `${p}.every`, str),
+    each: num(x['each'], `${p}.each`),
+    missed: num(x['missed'], `${p}.missed`),
+    lastYearToo: bool(x['lastYearToo'], `${p}.lastYearToo`),
+  };
+};
+export function parseQuiet(v: unknown): QuietView {
+  const o = obj(v, 'body');
+  const not = obj(o['notWatched'], 'notWatched');
+  return {
+    quiet: list(o['quiet'], 'quiet', parseQuietRow),
+    back: list(o['back'], 'back', (x, p) => ({
+      ...parseQuietRow(x, p),
+      said: str(obj(obj(x, p)['said'], `${p}.said`)['text'], `${p}.said.text`),
+    })),
+    watched: num(o['watched'], 'watched'),
+    irregular: num(not['irregular'], 'notWatched.irregular'),
+    tooFew: num(not['tooFew'], 'notWatched.tooFew'),
+    why: list(o['why'], 'why', (x, p) => {
+      const w = obj(x, p);
+      return {
+        company: str(w['company'], `${p}.company`),
+        why: oneOf(w['why'], `${p}.why`, ['left', 'paused', 'season', 'other'], 'other'),
+        text: str(w['text'], `${p}.text`),
+        at: str(w['at'], `${p}.at`),
+      };
+    }),
   };
 }

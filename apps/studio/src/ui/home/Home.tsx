@@ -81,6 +81,9 @@ export interface HomeProps {
   readonly attention?: CompanyAttentionView | undefined;
   readonly onCompany?: (company: string) => void;
   readonly onExceptions?: () => void;
+  /** ADR 0118, 0119: what other companies asked a person here, and what we said we would do. */
+  readonly onQuestions?: () => void;
+  readonly onOwnWord?: () => void;
   /** Ask XO's state, shared with every other screen. */
   readonly dock: DockProps;
   /** The thread's closing: also leaves the address `/chat` when the chat was opened from there. */
@@ -674,6 +677,40 @@ function buildModel(
       action: `Open ${a.company}`,
       go: () => p.onCompany?.(a.company),
     });
+  const asked = p.attention?.questions ?? [];
+  if (asked.length > 0) {
+    const who = [...new Set(asked.map((q) => q.company))];
+    needs.push({
+      key: 'asked',
+      title: asked.length === 1 ? `${who[0]!} asked you something` : `${asked.length} questions from other companies`,
+      sub:
+        asked.length === 1
+          ? 'XO could not answer it from your records.'
+          : `From ${who.slice(0, 3).join(', ')}${who.length > 3 ? ` and ${who.length - 3} more` : ''}.`,
+      action: 'Answer',
+      go: () => p.onQuestions?.(),
+    });
+  }
+  for (const w of (p.attention?.words.late ?? []).slice(0, 3))
+    needs.push({
+      key: `word-${w.wordId}`,
+      title: `You told ${w.company}: ${w.what}`,
+      sub: `That was for ${formatDate(w.by)}${w.with !== null ? `. Kept by ${w.with.name ?? (w.with.here ? 'a colleague' : 'nobody here now')}` : ''}.`,
+      action: 'Open',
+      go: () => p.onOwnWord?.(),
+    });
+  const wordsSoon = p.attention?.words.soon ?? [];
+  if (wordsSoon.length > 0)
+    needs.push({
+      key: 'words-soon',
+      title:
+        wordsSoon.length === 1
+          ? `You told ${wordsSoon[0]!.company}: ${wordsSoon[0]!.what}`
+          : `${wordsSoon.length} things you said you would do`,
+      sub: wordsSoon.length === 1 ? `By ${formatDate(wordsSoon[0]!.by)}.` : 'In the next three days.',
+      action: 'Open',
+      go: () => p.onOwnWord?.(),
+    });
   const rows_ = p.attention?.rows ?? 0;
   if (rows_ > 0)
     needs.push({
@@ -756,6 +793,21 @@ function buildModel(
           : `The first is ${soon[0]!.title}, by ${formatDate(soon[0]!.due)}.`,
       action: 'Open due dates',
       go: () => p.onDueDates?.(),
+    });
+  const quiet = p.attention?.quiet ?? [];
+  if (quiet.length > 0)
+    needs.push({
+      key: 'quiet',
+      title: quiet.length === 1 ? `${quiet[0]!.company} has gone quiet` : `${quiet.length} companies have gone quiet`,
+      sub:
+        quiet.length === 1
+          ? `Something usually comes ${quiet[0]!.every ?? 'often'}. Nothing has since ${formatDate(quiet[0]!.last)}.`
+          : `${quiet
+              .slice(0, 3)
+              .map((x) => x.company)
+              .join(', ')}${quiet.length > 3 ? ` and ${quiet.length - 3} more` : ''}: their work used to come, and stopped.`,
+      action: quiet.length === 1 ? `Open ${quiet[0]!.company}` : 'Open companies',
+      go: () => p.onCompany?.(quiet.length === 1 ? quiet[0]!.company : ''),
     });
   const theirs = p.due?.clients ?? null;
   if (theirs !== null && theirs.late > 0)

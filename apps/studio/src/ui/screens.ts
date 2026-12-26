@@ -17,6 +17,7 @@ export const FollowUpScreen = lazyScreen(() => import('./FollowUpScreen').then((
 export const AgreedScreen = lazyScreen(() => import('./AgreedScreen').then((m) => m.AgreedScreen));
 export const ResultsScreen = lazyScreen(() => import('./ResultsScreen').then((m) => m.ResultsScreen));
 export const ExceptionsScreen = lazyScreen(() => import('./ExceptionsScreen').then((m) => m.ExceptionsScreen));
+export const QuestionsScreen = lazyScreen(() => import('./QuestionsScreen').then((m) => m.QuestionsScreen));
 export const CompaniesScreen = lazyScreen(() => import('./CompaniesScreen').then((m) => m.CompaniesScreen));
 export const DueDatesScreen = lazyScreen(() => import('./DueDatesScreen').then((m) => m.DueDatesScreen));
 export const ClientsScreen = lazyScreen(() => import('./ClientsScreen').then((m) => m.ClientsScreen));

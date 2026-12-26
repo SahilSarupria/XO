@@ -1,10 +1,11 @@
-import { useState } from 'react';
+import { useContext, useState } from 'react';
 import { datesInWords, formatDate, formatMoney, formatNumber } from '../domain/locale';
 import type { ApiProblem } from '../platform/client';
 import type { CourseState, GoalAction, GoalView, HoldingView, MeasureView, UnitView } from '../platform/wire-lasting';
 import { useGuardedAction } from './actions';
 import { Button, EmptyState, Field, Select, StatusPill, TextField } from './kit';
 import { loadedValue, ProblemNotice, Skeleton, useLoad } from './primitives';
+import { OpenCompany } from './open-company';
 import { useSession } from './session';
 
 /**
@@ -57,6 +58,8 @@ const ACT: Readonly<Record<GoalAction, string>> = {
   prove: 'Make a proof',
   ask_agreed: 'See the lines',
   due_date: 'Open due dates',
+  own_word: 'See what we said',
+  company: 'Open the company',
 };
 
 export function GoalsScreen(props: { workspaceId: string; canSet: boolean } & GoalLinks) {
@@ -168,6 +171,7 @@ function GoalCard(props: {
       after();
     });
   const typed = Number(value.replace(/[,\s]/g, ''));
+  const openCompany = useContext(OpenCompany);
   const follow = (h: HoldingView) => {
     const L = props.links;
     if (h.action === 'ask') {
@@ -175,6 +179,8 @@ function GoalCard(props: {
       else L.onBothSides({});
     } else if (h.action === 'ask_agreed') L.onAgreed(h.ref ?? undefined);
     else if (h.action === 'due_date') L.onDueDates();
+    else if (h.action === 'own_word') L.onPromises(undefined);
+    else if (h.action === 'company') openCompany?.(h.what);
     else if (h.action === 'prove') L.onProof({ ...(h.ref !== null ? { ledgerId: h.ref } : {}), party: h.what });
     else if (h.action === 'promised') L.onPromises(h.ref ?? undefined);
     else if (h.ref !== null && h.ref.startsWith('bs_')) L.onBothSides({ requestId: h.ref });

@@ -43,6 +43,9 @@
     "@xo/fair-tests": "0.1.0",
     "@xo/paid-at": "0.1.0",
     "@xo/precedents": "0.1.0",
+    "@xo/rhythm": "0.1.0",
+    "@xo/own-word": "0.1.0",
+    "@xo/desk": "0.1.0",
     "@xo/agreements": "0.1.0",
     "@xo/know-how": "0.1.0",
     "@xo/results": "0.1.0",
@@ -78,6 +81,7 @@
     "yaml": "2.9.0"
   },
   "devDependencies": {
+    "@modelcontextprotocol/sdk": "1.32.1",
     "@xo/ab-eval": "0.1.0",
     "@xo/adapters": "0.1.0",
     "@xo/benchmark": "0.1.0",

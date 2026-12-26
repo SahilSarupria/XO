@@ -56,6 +56,17 @@ export function knowInWords(k: KnowView, company: string): { readonly say: strin
         urgent: false,
         say: `On ${formatDate(t('at'))} somebody here said ${t('said') === 'go_ahead' ? 'go ahead' : 'no'} to an exception for them: ${quoted(t('why'))}`,
       };
+    case 'asked_us':
+      return { urgent: false, say: `They asked on ${formatDate(t('at'))}, and nobody here has answered: ${quoted(t('text'))}` };
+    case 'our_word_late':
+      return { urgent: false, say: `We said we would do this by ${formatDate(t('by'))}, and it is not done: ${quoted(t('what'))}` };
+    case 'our_word':
+      return { urgent: false, say: `We said we would do this by ${formatDate(t('by'))}: ${quoted(t('what'))}` };
+    case 'quiet':
+      return {
+        urgent: false,
+        say: `Something usually comes ${t('every')}, and nothing has since ${formatDate(t('last'))}.`,
+      };
     default:
       return undefined;
   }
@@ -90,6 +101,14 @@ export function happenedInWords(h: CompanyPageView['happened'][number]): string 
       return `An exception was decided: “${h.text ?? ''}”`;
     case 'note':
       return 'A colleague left a note about them';
+    case 'asked_us':
+      return `They asked: “${h.text ?? ''}”`;
+    case 'we_said':
+      return `We said we would: “${h.text ?? ''}”`;
+    case 'we_did':
+      return `We did what we said: “${h.text ?? ''}”`;
+    case 'quiet':
+      return `Their work had stopped. Somebody here wrote: “${h.text ?? ''}”`;
     default:
       return 'Something was recorded';
   }

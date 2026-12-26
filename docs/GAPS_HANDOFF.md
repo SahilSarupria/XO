@@ -151,6 +151,16 @@ The sixth round, the same day, on what is decided outside every system and on wh
   so. Studio: Knowledge, Companies; Home; Goals, Both sides ("Where you are paid").
 - ADR 0117: one page for each company, made from what the other parts hold.
 
+The seventh round, the same day, on what other companies' assistants need and on what nobody notices:
+
+- ADR 0118: one private address for each company, where a person or their assistant (Model Context Protocol) asks and is answered from the
+  records; answers given once for everybody; the rest to a person. Studio: Approvals, Questions; Home. Public: `/ask/<token>`.
+- ADR 0119: what we said we would do for another company, and whether we did. Studio: Goals, Promises; Home; the daily brief; handovers.
+- ADR 0120: companies whose work usually comes and has stopped, and why. Studio: Knowledge, Companies; Home; the daily brief.
+
+Left to do for the seventh round: set `XO_PUBLIC_API_URL` and try an address from a real Claude account; the pilot's biggest counterpart
+as the first to ask; papers that usually arrive and did not, beside lines.
+
 Left to do for the sixth round: the pilot's real papers, to see how many name an account XO can read; exceptions in installed XOs; the
 bank's own look-up of an account holder's name, where a customer's bank offers it.
 

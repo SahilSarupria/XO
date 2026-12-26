@@ -57,7 +57,10 @@ export type FindingArea =
   | 'duty'
   | 'practice'
   | 'decision'
-  | 'account';
+  | 'account'
+  | 'question'
+  | 'own_word'
+  | 'quiet';
 
 export interface Finding {
   readonly area: FindingArea;
@@ -261,6 +264,10 @@ async function searchAll(w: WorkspaceRecord, c: WorkspaceDataConfig, subject: Su
     // ADR 0115, 0116: exceptions with their reasons, and where companies are paid (their names; no number is kept)
     ['precedents/', 'decision'],
     ['paid-at/', 'account'],
+    // ADR 0118 to 0120: what other companies asked and were told, what we said we would do, and why companies went quiet
+    ['desk/', 'question'],
+    ['own-word/', 'own_word'],
+    ['quiet/', 'quiet'],
   ] as const) {
     const keys = await st.list(prefix);
     if (!keys.ok) continue;

@@ -583,3 +583,15 @@ Each item names the workstream that owns the fix. None is fixed by UW-0 except w
 - [accepted: a number is not looked up anywhere] **An IBAN and a plain number of the same account are held as two**, so a company that writes both is asked about once.
 - [accepted: one instance is one place where both sides can be read] **A company's own word works between two companies on the same XO instance that both keep the connection.**
 - [accepted: the papers beside it hold the number itself] **The fingerprint of an account keeps the number out of sight, not out of reach** of somebody who holds the disk and has time.
+
+## Questions from outside, what we said we would do, and gone quiet (ADR 0118 to 0120)
+
+- [accepted: measured only on made-up data until the first pilot runs on it] **No other company has asked yet, and no live assistant.** The protocol was tested with its own official client, not from Claude or ChatGPT over the internet.
+- [accepted: the address is the key, as with ADR 0101] **Whoever holds a company's address can ask about that company.** A name on a question is what somebody typed. The address ends after a year, when a new one is made, or when it is ended.
+- [accepted: nothing leaves without a person] **XO does not tell the other company that an answer is there.** It is read where the question was asked.
+- [accepted: the count is a brake, not a wall] **The limit of 30 questions a minute and 500 a day is kept by one process** and forgotten when it restarts.
+- [accepted: a payment without its reference is a person's to find] **"Not yet" means no payment has been put to the line.** One may have come without its reference; the answer says so.
+- [accepted: only a person knows what was meant] **XO finds no promise of ours in a letter or a chat**, and takes a person's word that one was kept.
+- [accepted: a rhythm is all there is to go by] **Gone quiet covers companies with lines in a ledger that come with a rhythm.** One that buys less each time but as often is not noticed, and neither is anything that never reaches a ledger.
+- [accepted: simulated companies, not real ones] **The bounds of gone quiet were chosen on simulated companies.** How many false alarms real customers cause is not known.
+- [accepted: an English page first] **The page for the other company is in English only.**

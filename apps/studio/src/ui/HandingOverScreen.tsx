@@ -272,7 +272,7 @@ function Handover(props: { workspaceId: string; canWrite: boolean; handover: Han
                   </Button>
                 ) : !h.person.me ? (
                   <Button
-                    variant={x.kind === 'goal' || x.kind === 'due_date' ? 'secondary' : 'quiet'}
+                    variant={x.kind === 'goal' || x.kind === 'due_date' || x.kind === 'own_word' ? 'secondary' : 'quiet'}
                     size="sm"
                     loading={busy}
                     onClick={() => settle(x, 'take')}

@@ -4,6 +4,7 @@ import type { ApiProblem } from '../platform/client';
 import type { PromisesView, PromiseStateView, WordStanding } from '../platform/wire-lasting';
 import { useGuardedAction } from './actions';
 import { CompanyNote } from './CompanyNote';
+import { OwnWords } from './OwnWords';
 import { Button, EmptyState, Field, Select, StatusPill, TextField } from './kit';
 import { loadedValue, ProblemNotice, Skeleton, useLoad } from './primitives';
 import { useSession } from './session';
@@ -68,6 +69,7 @@ export function PromisesScreen(props: { workspaceId: string; canRecord: boolean;
           <Book key={ledgerId} workspaceId={props.workspaceId} ledgerId={ledgerId} canRecord={props.canRecord} />
         </>
       )}
+      <OwnWords workspaceId={props.workspaceId} canRecord={props.canRecord} />
     </div>
   );
 }

@@ -62,6 +62,7 @@ button.quiet{background:#fff;color:var(--act)}
 table{width:100%;border-collapse:collapse}td,th{text-align:left;padding:.5rem .4rem;border-bottom:1px solid var(--line);vertical-align:top}
 td.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 a{color:var(--act)}
+.say{font-size:1.2rem;font-weight:600;margin:0}h2{font-size:1.15rem;margin:1.5rem 0 0}ul.plain{list-style:none;margin:0;padding:0}
 @media (prefers-reduced-motion:no-preference){button{transition:filter .12s}}button:hover{filter:brightness(1.08)}`;
 
 export function htmlPage(status: number, title: string, body: string): ApiResponse {

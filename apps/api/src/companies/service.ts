@@ -11,6 +11,7 @@ import { standingOf } from '@xo/both-sides';
 import { NotFoundError } from '@xo/errors';
 import type { CompanyWord, LedgerState } from '@xo/ledger';
 import type { Decision } from '@xo/precedents';
+import { everyInWords } from '@xo/rhythm';
 import { heldByLedger, liveTerms } from '../agreements/service.js';
 import { listAsked } from '../both-sides/service.js';
 import { book, companySubject, noteOn } from '../know-how/service.js';
@@ -18,6 +19,9 @@ import { bookOf } from '../ledgers/promises.js';
 import type { LedgerDefinition } from '../ledgers/store.js';
 import { allAccounts, namedAgain, theirWord, warningsIn, type CompanyAccounts } from '../paid-at/service.js';
 import { allDecisions, type KeptDecision } from '../precedents/service.js';
+import { waitingQuestions, listQuestions } from '../desk/service.js';
+import { wordsNow } from '../own-word/service.js';
+import { rhythms } from '../quiet/service.js';
 import { ledgerStore } from '../routes/ledger-routes.js';
 import { knownCompanies, type Here } from './known.js';
 
@@ -102,7 +106,21 @@ export type Know =
   | { readonly kind: 'short_of_agreed'; readonly amount: number; readonly currency: string; readonly lines: number }
   | { readonly kind: 'waits_for_them'; readonly since: string; readonly lines: number }
   | { readonly kind: 'answered'; readonly at: string; readonly lines: number }
-  | { readonly kind: 'exception'; readonly said: Decision['said']; readonly why: string; readonly at: string };
+  | { readonly kind: 'exception'; readonly said: Decision['said']; readonly why: string; readonly at: string }
+  /** ADR 0118: something they asked waits for a person here. */
+  | { readonly kind: 'asked_us'; readonly at: string; readonly text: string }
+  /** ADR 0119: what we said we would do for them. */
+  | { readonly kind: 'our_word_late'; readonly what: string; readonly by: string }
+  | { readonly kind: 'our_word'; readonly what: string; readonly by: string }
+  /** ADR 0120: their work usually comes, and has stopped. */
+  | {
+      readonly kind: 'quiet';
+      readonly every: string;
+      readonly last: string;
+      readonly each: number;
+      readonly currency: string;
+      readonly missed: number;
+    };
 
 export interface Happened {
   readonly at: string;
@@ -119,7 +137,11 @@ export interface Happened {
     | 'rate'
     | 'account'
     | 'exception'
-    | 'note';
+    | 'note'
+    | 'asked_us'
+    | 'we_said'
+    | 'we_did'
+    | 'quiet';
   readonly amount?: number;
   readonly currency?: string;
   readonly text?: string;
@@ -246,6 +268,29 @@ export async function companyPage(c: Here, companyId: string, now = new Date()):
   for (const d of exceptions) happened.push({ at: d.at, kind: 'exception', text: d.why });
   const lately = exceptions.find((d) => d.takenBack === undefined);
   if (lately !== undefined) say(9, { kind: 'exception', said: lately.said, why: lately.why, at: lately.at });
+  // what they asked, what we said we would do, and whether their work stopped
+  for (const q of (await waitingQuestions(c)).filter((x) => is(x.company)))
+    say(1, { kind: 'asked_us', at: q.at, text: q.text.slice(0, 300) });
+  for (const q of (await listQuestions(c)).filter((x) => is(x.company) && x.closed === undefined))
+    happened.push({ at: q.at, kind: 'asked_us', text: q.text.slice(0, 300) });
+  for (const w of (await wordsNow(c, now)).words.filter((x) => is(x.word.company))) {
+    happened.push({ at: w.word.saidAt, kind: 'we_said', text: w.word.what });
+    if (w.word.doneAt !== undefined) happened.push({ at: w.word.doneAt, kind: 'we_did', text: w.word.what });
+    if (w.state === 'late') say(1, { kind: 'our_word_late', what: w.word.what, by: w.word.by });
+    else if (w.state === 'soon' || w.state === 'ahead') say(4, { kind: 'our_word', what: w.word.what, by: w.word.by });
+  }
+  for (const x of (await rhythms(c, now)).filter((y) => y.companyId === companyId)) {
+    if (x.state === 'quiet')
+      say(2, {
+        kind: 'quiet',
+        every: everyInWords(x.rhythm.usual!),
+        last: x.rhythm.last,
+        each: x.each,
+        currency: x.currency,
+        missed: x.rhythm.missed!,
+      });
+    if (x.said !== undefined) happened.push({ at: x.said.at, kind: 'quiet', text: x.said.text });
+  }
   const note = await noteOn(c, companyId);
   if (note !== undefined) happened.push({ at: note.at, kind: 'note' });
 

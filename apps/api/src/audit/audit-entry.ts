@@ -269,6 +269,19 @@ export const AUDIT_EVENTS = [
   'paid_at.settled',
   'paid_at.stated',
   'paid_at.dropped',
+  /** ADR 0118: another company may ask, by link; what it left for a person was answered or put aside (ids and counts; never what was asked). */
+  'desk.link_made',
+  'desk.link_changed',
+  'desk.link_ended',
+  'desk.question_left',
+  'desk.answered',
+  'desk.closed',
+  /** ADR 0119: what this business said it would do, and what became of it (ids; never the words). */
+  'own_word.said',
+  'own_word.done',
+  'own_word.changed',
+  /** ADR 0120: a person said why a company went quiet (the kind of reason; never the words). */
+  'quiet.explained',
   'chat.message',
   'intelligence.turn',
   'intelligence.feedback',

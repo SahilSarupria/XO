@@ -29,6 +29,9 @@ import { ErrorCode, NotFoundError, XoError } from '@xo/errors';
 import { caseViews, type ExpectedView } from '@xo/ledger';
 import { heldByLedger } from '../agreements/service.js';
 import { board, dueNow } from '../duties/service.js';
+import { wordsNow } from '../own-word/service.js';
+import { goneQuiet, rhythms } from '../quiet/service.js';
+import { everyInWords } from '@xo/rhythm';
 import { listAsked, isOpen, type Asked } from '../both-sides/service.js';
 import { goalOutcome, type GoalOutcome } from '../goals/outcome.js';
 import { recentRuns } from '../goals/runs.js';
@@ -55,6 +58,10 @@ export type Measure =
   | { readonly kind: 'agreed_short'; readonly ledgerId: string }
   /** ADR 0112: due dates kept on time over a year, or how many are late now. */
   | { readonly kind: 'duties'; readonly what: 'on_time_share' | 'late' }
+  /** ADR 0119: how much of what was said to other companies was done by the day first given. */
+  | { readonly kind: 'own_word' }
+  /** ADR 0120: companies whose work stopped and nobody has said why. */
+  | { readonly kind: 'quiet' }
   | { readonly kind: 'person'; readonly unit: Unit };
 
 export interface KeptGoal {
@@ -218,6 +225,27 @@ export async function measureNow(c: Where, m: Measure, now: Date): Promise<Measu
         basis: { times, onTime },
       };
     }
+    case 'own_word': {
+      const { record } = await wordsNow(c, now);
+      if (record.times === 0) return none('nothing that was said to another company has come to its day yet');
+      return {
+        value: share(record.kept, record.times),
+        unit: { kind: 'percent' },
+        from: 'what we said we would do, done by the day first given',
+        basis: { times: record.times, kept: record.kept },
+      };
+    }
+    case 'quiet': {
+      const all = await rhythms(c, now);
+      const watched = all.filter((x) => x.rhythm.state === 'steady' || x.rhythm.state === 'quiet').length;
+      if (watched === 0) return none('no company’s work comes often enough yet to know when it stops');
+      return {
+        value: all.filter((x) => x.state === 'quiet').length,
+        unit: { kind: 'count', noun: 'companies' },
+        from: 'companies that went quiet and nobody has said why',
+        basis: { watched },
+      };
+    }
     default:
       return none('a person reads this number: give it with the day it is from');
   }
@@ -363,7 +391,10 @@ export interface Holding {
       /** ADR 0109: paid or asked for below the rate agreed. */
       | 'ask_agreed'
       /** ADR 0112: something due that is late. */
-      | 'due_date';
+      | 'due_date'
+      /** ADR 0119, 0120: something we said we would do; a company to ring. */
+      | 'own_word'
+      | 'company';
     readonly ref?: string;
   };
 }
@@ -394,6 +425,23 @@ export async function holdingBack(c: Where, g: KeptGoal, now = new Date()): Prom
       count: 1,
       why: `was due on ${dayInWords(d.due)}, ${plural(-d.days, 'day')} ago`,
       next: { say: 'Do it, then say what shows it.', action: 'due_date', ref: d.dutyId },
+    }));
+  if (m.kind === 'own_word')
+    return (await wordsNow(c, now)).words
+      .filter((x) => x.state === 'late')
+      .slice(0, 5)
+      .map((x) => ({
+        what: x.word.company,
+        count: 1,
+        why: `${x.word.what}: it was said for ${dayInWords(x.word.by)}, ${plural(-x.days, 'day')} ago`,
+        next: { say: 'Do it, or tell them another day.', action: 'own_word', ref: x.word.wordId },
+      }));
+  if (m.kind === 'quiet')
+    return (await goneQuiet(c, now)).slice(0, 5).map((x) => ({
+      what: x.company,
+      count: x.rhythm.missed ?? 1,
+      why: `something came ${everyInWords(x.rhythm.usual!)}, and nothing since ${dayInWords(x.rhythm.last)}`,
+      next: { say: 'Ring them, then say what happened.', action: 'company', ref: x.company },
     }));
   if (m.kind === 'agreed_short') {
     const [h] = await heldByLedger(c, now, m.ledgerId);

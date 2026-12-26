@@ -116,6 +116,15 @@ import {
   type LookView,
   parseRuleDecisions,
   parseCompanies,
+  parseDesk,
+  parseDeskAddress,
+  parseOwnWords,
+  parseQuiet,
+  type DeskKind,
+  type DeskView,
+  type OwnWordsView,
+  type QuietView,
+  type QuietWhy,
   parseCompanyAttention,
   parseCompanyPage,
   parseOwnAccounts,
@@ -3738,6 +3747,72 @@ export class XoClient {
   /** The address to give the other company: the instance's public one, or this API's own when it has none set. */
   linkAddress(link: LinkView): string {
     return link.url ?? new URL(`${this.baseUrl}${link.path}`, window.location.origin).href;
+  }
+
+  // ---- ADR 0118 to 0120: questions from outside, what we said we would do, and companies whose work stopped
+  desk(ws: string): Promise<Result<DeskView>> {
+    return this.call('GET', `/workspaces/${enc(ws)}/desk`, parseDesk);
+  }
+  letAsk(ws: string, company: string, kinds: readonly DeskKind[]): Promise<Result<ReturnType<typeof parseDeskAddress>>> {
+    return this.call('POST', `/workspaces/${enc(ws)}/desk/links`, parseDeskAddress, this.json({ company, kinds }));
+  }
+  mayAsk(ws: string, linkId: string, kinds: readonly DeskKind[]): Promise<Result<DeskView>> {
+    return this.call('POST', `/workspaces/${enc(ws)}/desk/links/${enc(linkId)}`, parseDesk, this.json({ kinds }));
+  }
+  newDeskAddress(ws: string, linkId: string): Promise<Result<ReturnType<typeof parseDeskAddress>>> {
+    return this.call('POST', `/workspaces/${enc(ws)}/desk/links/${enc(linkId)}/address`, parseDeskAddress, this.json({}));
+  }
+  endDeskLink(ws: string, linkId: string): Promise<Result<DeskView>> {
+    return this.call('POST', `/workspaces/${enc(ws)}/desk/links/${enc(linkId)}/end`, parseDesk, this.json({}));
+  }
+  answerOutside(
+    ws: string,
+    questionId: string,
+    a: {
+      readonly text: string;
+      readonly word?: { readonly what: string; readonly by: string };
+      readonly everybody?: { readonly question: string };
+    },
+  ): Promise<Result<DeskView>> {
+    return this.call('POST', `/workspaces/${enc(ws)}/desk/questions/${enc(questionId)}/answer`, parseDesk, this.json(a));
+  }
+  putAsideOutside(ws: string, questionId: string): Promise<Result<DeskView>> {
+    return this.call('POST', `/workspaces/${enc(ws)}/desk/questions/${enc(questionId)}/close`, parseDesk, this.json({}));
+  }
+  answerForAll(
+    ws: string,
+    a: { readonly question: string; readonly answer: string; readonly answerId?: string },
+  ): Promise<Result<DeskView>> {
+    return this.call('POST', `/workspaces/${enc(ws)}/desk/answers`, parseDesk, this.json(a));
+  }
+  dropAnswerForAll(ws: string, answerId: string): Promise<Result<DeskView>> {
+    return this.call('POST', `/workspaces/${enc(ws)}/desk/answers/${enc(answerId)}/drop`, parseDesk, this.json({}));
+  }
+  ownWords(ws: string): Promise<Result<OwnWordsView>> {
+    return this.call('GET', `/workspaces/${enc(ws)}/own-word`, parseOwnWords);
+  }
+  sayOwnWord(ws: string, w: { readonly company: string; readonly what: string; readonly by: string }): Promise<Result<OwnWordsView>> {
+    return this.call('POST', `/workspaces/${enc(ws)}/own-word`, parseOwnWords, this.json(w));
+  }
+  settleOwnWord(
+    ws: string,
+    wordId: string,
+    s:
+      | { readonly say: 'done' | 'not_done' | 'keep' }
+      | { readonly say: 'move'; readonly to: string; readonly why: string }
+      | { readonly say: 'drop'; readonly why: string },
+  ): Promise<Result<OwnWordsView>> {
+    return this.call('POST', `/workspaces/${enc(ws)}/own-word/${enc(wordId)}`, parseOwnWords, this.json(s));
+  }
+  goneQuiet(ws: string): Promise<Result<QuietView>> {
+    return this.call('GET', `/workspaces/${enc(ws)}/quiet`, parseQuiet);
+  }
+  sayWhyQuiet(
+    ws: string,
+    companyId: string,
+    s: { readonly ledgerId: string; readonly why: QuietWhy; readonly text: string },
+  ): Promise<Result<QuietView>> {
+    return this.call('POST', `/workspaces/${enc(ws)}/quiet/${enc(companyId)}`, parseQuiet, this.json(s));
   }
 
   // ---- ADR 0100: judgments that become the business's own, and the exam any model sits

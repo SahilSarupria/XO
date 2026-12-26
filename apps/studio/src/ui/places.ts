@@ -49,6 +49,7 @@ export const PLACES: readonly PlaceInfo[] = [
     views: [
       { section: 'tasks', label: 'Approvals' },
       { section: 'exceptions', label: 'Exceptions' },
+      { section: 'questions', label: 'Questions' },
     ],
   },
   {

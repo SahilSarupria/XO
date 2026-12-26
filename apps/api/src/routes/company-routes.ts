@@ -44,7 +44,11 @@ import {
   type WorkspaceDataConfig,
 } from '../workspace/workspace-context.js';
 import type { WorkspaceStore } from '../workspace/workspace.js';
+import { waitingQuestions } from '../desk/service.js';
+import { wordsFor } from '../own-word/for-person.js';
+import { goneQuiet } from '../quiet/service.js';
 import { calledBy, decisionView, readBody } from './precedent-routes.js';
+import { quietView } from './quiet-routes.js';
 
 const bad = (m: string): never => {
   throw new XoError(ErrorCode.INVALID_ARGUMENT, m);
@@ -126,6 +130,10 @@ export function registerCompanyRoutes(
         what: w.what,
       })),
       rows: (await waitingRows(c, callerIdentityId(req))).length,
+      // ADR 0118 to 0120: what another company asked, what we said we would do, and whose work stopped
+      questions: (await waitingQuestions(c)).map((q) => ({ company: q.company, at: q.at })),
+      words: await wordsFor(c, callerIdentityId(req)),
+      quiet: (await goneQuiet(c)).map(quietView),
     });
   });
   router.get(`${base}/:companyId`, async (req) => {

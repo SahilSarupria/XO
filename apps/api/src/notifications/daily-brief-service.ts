@@ -158,6 +158,27 @@ async function beforePaying(
   };
 }
 
+/** ADR 0118 to 0120: what other companies asked, what we said we would do, and whose work stopped. */
+async function outside(
+  deps: ConstructedEngineDeps,
+  w: WorkspaceRecord,
+  person: string,
+  now: Date,
+): Promise<Pick<BriefInput, 'asked' | 'ownWord' | 'quiet'>> {
+  const { waitingQuestions } = await import('../desk/service.js');
+  const { wordsFor } = await import('../own-word/for-person.js');
+  const { goneQuiet } = await import('../quiet/service.js');
+  const { everyInWords } = await import('@xo/rhythm');
+  const c = { workspace: w, dataConfig: deps.dataConfig, env: deps.env };
+  const words = await wordsFor(c, person, now);
+  const say = (x: (typeof words.late)[number]) => `${x.what} (${x.company}, ${x.by})`;
+  return {
+    asked: (await waitingQuestions(c)).map((q) => q.company),
+    ownWord: { late: words.late.map(say), soon: words.soon.map(say) },
+    quiet: (await goneQuiet(c, now)).map((x) => `${x.company}, usually ${everyInWords(x.rhythm.usual!)}, nothing since ${x.rhythm.last}`),
+  };
+}
+
 /** Everything one person's brief is written from, read as that person. */
 export async function briefInputFor(
   deps: ConstructedEngineDeps,
@@ -222,6 +243,7 @@ export async function briefInputFor(
     setAside: { total: aside.total, groups: aside.groups.map((g) => ({ reason: g.reason, count: g.count })) },
     stops: { instance: instance !== undefined && instance !== null, workspacePaused: controls?.paused === true, named: named.length },
     ...(await beforePaying(deps, w, identityId, now).catch(() => ({}))),
+    ...(await outside(deps, w, identityId, now).catch(() => ({}))),
     due: await dueWords(deps, w, identityId, now).catch(() => ({ late: [], soon: [] })),
     limits: await limitWords(w, deps.dataConfig).catch(() => []),
   };

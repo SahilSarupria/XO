@@ -59,6 +59,8 @@ interface ReadDoc {
   readonly unsure: readonly string[];
 }
 interface OwnAccount extends Fingerprint {
+  /** How it is written: an IBAN, a plain number or a payment address. */
+  readonly kind?: Account['kind'];
   readonly shown: string;
   readonly bank?: string;
   readonly at: string;
@@ -309,7 +311,14 @@ export async function stateOwn(c: Here, number: string, bank: string | undefined
       ErrorCode.INVALID_ARGUMENT,
       'this does not read as an account: give the number, the IBAN or the payment address alone',
     );
-  const kept: OwnAccount = { ...fingerprint(a), shown: shown(a), ...(bank !== undefined ? { bank } : {}), at: now.toISOString(), by };
+  const kept: OwnAccount = {
+    ...fingerprint(a),
+    kind: a.kind,
+    shown: shown(a),
+    ...(bank !== undefined ? { bank } : {}),
+    at: now.toISOString(),
+    by,
+  };
   let had: OwnAccount | undefined;
   await updateDoc<OwnDoc>(store(c), c.workspace.workspaceId, OWN, (cur) => {
     const all = cur?.accounts ?? [];

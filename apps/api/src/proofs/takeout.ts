@@ -12,6 +12,9 @@ import { listAsked, nameOf, signedRecord } from '../both-sides/service.js';
 import { allTerms } from '../agreements/service.js';
 import { board } from '../duties/service.js';
 import { allAccounts } from '../paid-at/service.js';
+import { listQuestions } from '../desk/service.js';
+import { listWords } from '../own-word/service.js';
+import { allWhy } from '../quiet/service.js';
 import { allDecisions } from '../precedents/service.js';
 import { listTests } from '../fair-tests/service.js';
 import { judgedRuns, memorySteps, readRules } from '../judgments/store.js';
@@ -250,6 +253,33 @@ export async function gatherTakeout(c: Where, now = new Date()): Promise<Takeout
     'The last characters of each account, and what was said about it. XO keeps no account number.',
     ['Company', 'Account ends', 'Bank or branch', 'State', 'First seen'],
     paid.flatMap((x) => x.accounts.map((a): Cell[] => [x.company, a.shown, cell(a.bank), a.state, a.firstSeen.slice(0, 10)])),
+  );
+
+  const words = await listWords(c);
+  table(
+    'What we said we would do',
+    'What was said to other companies, by which day, and when it was done.',
+    ['Company', 'What', 'By', 'Said on', 'Done on'],
+    words.map((w): Cell[] => [w.company, w.what, w.by, w.saidAt.slice(0, 10), cell(w.doneAt?.slice(0, 10) ?? w.dropped?.why)]),
+  );
+  const fromOutside = (await listQuestions(c)).filter((q) => q.closed === undefined);
+  table(
+    'What other companies asked',
+    'Questions left for a person here, and the answers given.',
+    ['Company', 'Asked on', 'Question', 'Answer'],
+    fromOutside.map((q): Cell[] => [q.company, q.at.slice(0, 10), q.text, cell(q.answer?.text)]),
+  );
+  const whys = await allWhy(c);
+  table(
+    'Why companies went quiet',
+    'What people here said happened when a company’s work stopped.',
+    ['Company', 'Said on', 'What happened', 'In words'],
+    whys.map((s): Cell[] => [
+      s.company,
+      s.at.slice(0, 10),
+      { left: 'they left', paused: 'a pause', season: 'the season', other: 'something else' }[s.why],
+      s.text,
+    ]),
   );
 
   const notes = await allNotes(c);

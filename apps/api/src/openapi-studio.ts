@@ -1948,7 +1948,12 @@ export const passwordAuthPaths = {
       summary: 'Accounts nobody has confirmed, and how many rows a rule left for a person',
       'x-xo-permission': 'read',
       parameters: [WS],
-      responses: { '200': ok('{ accounts: [{ companyId, company, shown, was, what }], rows }'), ...standard() },
+      responses: {
+        '200': ok(
+          '{ accounts: [{ companyId, company, shown, was, what }], rows, questions: [{ company, at }], words: { late, soon }, quiet }',
+        ),
+        ...standard(),
+      },
     },
   },
   '/workspaces/{workspaceId}/companies/{companyId}': {
@@ -2045,6 +2050,301 @@ export const passwordAuthPaths = {
         '200': ok('{ accounts: [{ digest, shown, bank, at }], told: [string] }'),
         '403': R_403,
         ...standard(['404', ok('No such account')]),
+      },
+    },
+  },
+
+  // ---- ADR 0118 to 0120: questions from outside, what we said we would do, and companies whose work stopped ----
+  '/workspaces/{workspaceId}/desk': {
+    get: {
+      summary: 'What other companies may ask here and how often they did; what waits for a person; what was answered (ADR 0118)',
+      'x-xo-permission': 'read',
+      parameters: [WS],
+      responses: {
+        '200': ok(
+          '{ canBeAsked: [{ kind, title }], answers: [{ answerId, question, answer, at, by }], links: [{ linkId, company, companyId, kinds, madeAt, endsAt, state, asked, recent }], waiting: [{ questionId, company, companyId, who, text, at, via, answer }], answered }',
+        ),
+        ...standard(),
+      },
+    },
+  },
+  '/workspaces/{workspaceId}/desk/links': {
+    post: {
+      summary: 'Let one company ask, by a private address',
+      description:
+        'Returns `address: { path, url }` once: only a digest of its secret is kept. One live address a company, for a year. `account` needs this business to have said where it is paid (`POST /paid-at`). Whoever holds the address asks about that company only.',
+      'x-xo-permission': 'manage',
+      parameters: [WS],
+      requestBody: body(
+        obj({ company: str, kinds: arr({ type: 'string', enum: ['answers', 'open', 'received', 'account', 'letters', 'rate', 'word'] }) }, [
+          'company',
+          'kinds',
+        ]),
+      ),
+      responses: {
+        '201': ok(
+          'the address, shown this once, with ' +
+            '{ canBeAsked: [{ kind, title }], answers: [{ answerId, question, answer, at, by }], links: [{ linkId, company, companyId, kinds, madeAt, endsAt, state, asked, recent }], waiting: [{ questionId, company, companyId, who, text, at, via, answer }], answered }',
+        ),
+        '400': R_400,
+        '403': R_403,
+        '412': R_412,
+        ...standard(),
+      },
+    },
+  },
+  '/workspaces/{workspaceId}/desk/links/{linkId}': {
+    post: {
+      summary: 'Change what a company may ask',
+      'x-xo-permission': 'manage',
+      parameters: [WS, pathParam('linkId')],
+      requestBody: body(obj({ kinds: arr(str) }, ['kinds'])),
+      responses: {
+        '200': ok(
+          '{ canBeAsked: [{ kind, title }], answers: [{ answerId, question, answer, at, by }], links: [{ linkId, company, companyId, kinds, madeAt, endsAt, state, asked, recent }], waiting: [{ questionId, company, companyId, who, text, at, via, answer }], answered }',
+        ),
+        '400': R_400,
+        '403': R_403,
+        '412': R_412,
+        ...standard(['404', ok('No such link')]),
+      },
+    },
+  },
+  '/workspaces/{workspaceId}/desk/links/{linkId}/address': {
+    post: {
+      summary: 'Make a new address; the old one stops at once',
+      'x-xo-permission': 'manage',
+      parameters: [WS, pathParam('linkId')],
+      responses: {
+        '200': ok(
+          'the new address, shown this once, with ' +
+            '{ canBeAsked: [{ kind, title }], answers: [{ answerId, question, answer, at, by }], links: [{ linkId, company, companyId, kinds, madeAt, endsAt, state, asked, recent }], waiting: [{ questionId, company, companyId, who, text, at, via, answer }], answered }',
+        ),
+        '400': R_400,
+        '403': R_403,
+        '412': R_412,
+        ...standard(['404', ok('No such link')]),
+      },
+    },
+  },
+  '/workspaces/{workspaceId}/desk/links/{linkId}/end': {
+    post: {
+      summary: 'End a company’s address',
+      'x-xo-permission': 'manage',
+      parameters: [WS, pathParam('linkId')],
+      responses: {
+        '200': ok(
+          '{ canBeAsked: [{ kind, title }], answers: [{ answerId, question, answer, at, by }], links: [{ linkId, company, companyId, kinds, madeAt, endsAt, state, asked, recent }], waiting: [{ questionId, company, companyId, who, text, at, via, answer }], answered }',
+        ),
+        '400': R_400,
+        '403': R_403,
+        '412': R_412,
+        ...standard(['404', ok('No such link')]),
+      },
+    },
+  },
+  '/workspaces/{workspaceId}/desk/questions/{questionId}/answer': {
+    post: {
+      summary: 'Answer a question left for a person',
+      description:
+        'The answer is read where it was asked. `word` also keeps what was said would be done, by which day (ADR 0119). `everybody` gives the same answer to everyone who may ask, under the question as anybody would put it.',
+      'x-xo-permission': 'review',
+      parameters: [WS, pathParam('questionId')],
+      requestBody: body(
+        obj({ text: str, word: obj({ what: str, by: str }, ['what', 'by']), everybody: obj({ question: str }, ['question']) }, ['text']),
+      ),
+      responses: {
+        '200': ok(
+          '{ canBeAsked: [{ kind, title }], answers: [{ answerId, question, answer, at, by }], links: [{ linkId, company, companyId, kinds, madeAt, endsAt, state, asked, recent }], waiting: [{ questionId, company, companyId, who, text, at, via, answer }], answered }',
+        ),
+        '400': R_400,
+        '403': R_403,
+        '412': R_412,
+        ...standard(['404', ok('No such question')]),
+      },
+    },
+  },
+  '/workspaces/{workspaceId}/desk/questions/{questionId}/close': {
+    post: {
+      summary: 'Put a question aside without an answer',
+      'x-xo-permission': 'review',
+      parameters: [WS, pathParam('questionId')],
+      responses: {
+        '200': ok(
+          '{ canBeAsked: [{ kind, title }], answers: [{ answerId, question, answer, at, by }], links: [{ linkId, company, companyId, kinds, madeAt, endsAt, state, asked, recent }], waiting: [{ questionId, company, companyId, who, text, at, via, answer }], answered }',
+        ),
+        '400': R_400,
+        '403': R_403,
+        '412': R_412,
+        ...standard(['404', ok('No such question')]),
+      },
+    },
+  },
+  '/workspaces/{workspaceId}/desk/answers': {
+    post: {
+      summary: 'Answer a question once, for everybody who may ask',
+      description: 'With `answerId`, the answer is said again in other words, and holds from today.',
+      'x-xo-permission': 'review',
+      parameters: [WS],
+      requestBody: body(obj({ question: str, answer: str, answerId: str }, ['question', 'answer'])),
+      responses: {
+        '200': ok(
+          '{ canBeAsked: [{ kind, title }], answers: [{ answerId, question, answer, at, by }], links: [{ linkId, company, companyId, kinds, madeAt, endsAt, state, asked, recent }], waiting: [{ questionId, company, companyId, who, text, at, via, answer }], answered }',
+        ),
+        '400': R_400,
+        '403': R_403,
+        '412': R_412,
+        ...standard(['404', ok('No such answer')]),
+      },
+    },
+  },
+  '/workspaces/{workspaceId}/desk/answers/{answerId}/drop': {
+    post: {
+      summary: 'Take back an answer for everybody',
+      'x-xo-permission': 'review',
+      parameters: [WS, pathParam('answerId')],
+      responses: {
+        '200': ok(
+          '{ canBeAsked: [{ kind, title }], answers: [{ answerId, question, answer, at, by }], links: [{ linkId, company, companyId, kinds, madeAt, endsAt, state, asked, recent }], waiting: [{ questionId, company, companyId, who, text, at, via, answer }], answered }',
+        ),
+        '400': R_400,
+        '403': R_403,
+        '412': R_412,
+        ...standard(['404', ok('No such answer')]),
+      },
+    },
+  },
+  '/ask/{token}': {
+    get: {
+      summary: 'Where another company asks: what it may ask, and what a person answered (HTML; ADR 0118)',
+      description:
+        'No credential: the token in the address is the key, and only a digest of its secret is kept. Every token that opens nothing gets the same 404 page.',
+      security: [],
+      parameters: [pathParam('token')],
+      responses: { '200': ok('The page (text/html)'), '404': ok('The address opens nothing') },
+    },
+    post: {
+      summary: 'The page’s form: one question, answered from the records at once or left for a person',
+      security: [],
+      parameters: [pathParam('token')],
+      requestBody: {
+        required: true,
+        content: { 'application/x-www-form-urlencoded': { schema: { type: 'object', additionalProperties: str } } },
+      },
+      responses: {
+        '200': ok('The page with the answer (text/html)'),
+        '400': ok('The page again, saying what to correct'),
+        '404': ok('The address opens nothing'),
+        '429': ok('Too many questions at once'),
+      },
+    },
+  },
+  '/ask/{token}/assistant': {
+    get: {
+      summary: 'Nothing is pushed to an assistant: it asks with POST',
+      security: [],
+      parameters: [pathParam('token')],
+      responses: { '405': ok('Ask with POST') },
+    },
+    post: {
+      summary: 'The same questions for the assistant the other company uses (Model Context Protocol, streamable HTTP, no session)',
+      description:
+        'One JSON-RPC message a request: `initialize`, `ping`, `tools/list`, `tools/call`. A notification gets 202 and no body. The tools are the questions switched on for the company, `ask_a_person` and `answers_from_a_person`. No model reads a question or writes an answer.',
+      security: [],
+      parameters: [pathParam('token')],
+      requestBody: body({ type: 'object' }),
+      responses: {
+        '200': ok('The JSON-RPC answer'),
+        '202': ok('A notification was taken'),
+        '400': ok('Not JSON'),
+        '404': ok('The address opens nothing'),
+      },
+    },
+  },
+  '/workspaces/{workspaceId}/own-word': {
+    get: {
+      summary: 'What this business said it would do for other companies, and how it keeps its word (ADR 0119)',
+      'x-xo-permission': 'read',
+      parameters: [WS],
+      responses: {
+        '200': ok(
+          '{ record: { times, kept }, words: [{ wordId, company, what, by, first, state, days, saidAt, saidBy, keptBy, fromQuestion, doneAt, note, dropped, moved }] }',
+        ),
+        ...standard(),
+      },
+    },
+    post: {
+      summary: 'Write down what was said',
+      'x-xo-permission': 'author',
+      parameters: [WS],
+      requestBody: body(obj({ company: str, what: str, by: str, keptBy: str }, ['company', 'what', 'by'])),
+      responses: {
+        '201': ok(
+          '{ record: { times, kept }, words: [{ wordId, company, what, by, first, state, days, saidAt, saidBy, keptBy, fromQuestion, doneAt, note, dropped, moved }] }',
+        ),
+        '400': R_400,
+        '403': R_403,
+        '412': R_412,
+        ...standard(['404', ok('Nobody with that id')]),
+      },
+    },
+  },
+  '/workspaces/{workspaceId}/own-word/{wordId}': {
+    post: {
+      summary: 'Say it is done, move its day, drop it, or keep it yourself',
+      description:
+        '`move` takes `to` and `why`, and the first day stays on record: kept means done by the day first given. `drop` takes `why`. `not_done` takes back a mark that was a mistake.',
+      'x-xo-permission': 'author',
+      parameters: [WS, pathParam('wordId')],
+      requestBody: body(
+        obj({ say: { type: 'string', enum: ['done', 'not_done', 'move', 'drop', 'keep'] }, note: str, to: str, why: str }, ['say']),
+      ),
+      responses: {
+        '200': ok(
+          '{ record: { times, kept }, words: [{ wordId, company, what, by, first, state, days, saidAt, saidBy, keptBy, fromQuestion, doneAt, note, dropped, moved }] }',
+        ),
+        '400': R_400,
+        '403': R_403,
+        '412': R_412,
+        ...standard(['404', ok('Nothing like this was said here')]),
+      },
+    },
+  },
+  '/workspaces/{workspaceId}/quiet': {
+    get: {
+      summary: 'Companies whose work usually comes and has stopped; who came back; every reason given (ADR 0120)',
+      'x-xo-permission': 'read',
+      parameters: [WS],
+      responses: {
+        '200': ok(
+          '{ quiet: [{ companyId, company, ledgerId, ledger, currency, last, times, every, each, missed, lastYearToo }], back, watched, notWatched: { irregular, tooFew }, why: [{ companyId, company, why, text, at, by, until }] }',
+        ),
+        ...standard(),
+      },
+    },
+  },
+  '/workspaces/{workspaceId}/quiet/{companyId}': {
+    post: {
+      summary: 'Say why a company went quiet',
+      description:
+        'XO stops naming it: for good when it left, else until `until` (90 days, or 180 for a season). New work brings it back by itself.',
+      'x-xo-permission': 'author',
+      parameters: [WS, pathParam('companyId')],
+      requestBody: body(
+        obj({ ledgerId: str, why: { type: 'string', enum: ['left', 'paused', 'season', 'other'] }, text: str, until: str }, [
+          'ledgerId',
+          'why',
+          'text',
+        ]),
+      ),
+      responses: {
+        '200': ok(
+          '{ quiet: [{ companyId, company, ledgerId, ledger, currency, last, times, every, each, missed, lastYearToo }], back, watched, notWatched: { irregular, tooFew }, why: [{ companyId, company, why, text, at, by, until }] }',
+        ),
+        '400': R_400,
+        '403': R_403,
+        '412': R_412,
+        ...standard(['404', ok('Nothing is known of how work comes from it')]),
       },
     },
   },

@@ -6,7 +6,7 @@ Every path is under `/v1` and takes an API key as a bearer token (`Authorization
 `{ "error": { "code", "message" } }` with its HTTP status. The machine-readable document is `GET /openapi.json`; the clients in
 `sdks/` have one method per operation, named as in the tables (TypeScript, then Python).
 
-735 operations in 129 areas.
+753 operations in 132 areas.
 
 ## advisers
 
@@ -66,6 +66,10 @@ Every path is under `/v1` and takes an API key as a bearer token (`Authorization
 
 | Operation | What it does | TypeScript / Python |
 | --- | --- | --- |
+| `GET /ask/{token}` | Where another company asks: what it may ask, and what a person answered (HTML; ADR 0118) | `getAsk` / `get_ask` |
+| `POST /ask/{token}` | The page’s form: one question, answered from the records at once or left for a person | `postAsk` / `post_ask` |
+| `GET /ask/{token}/assistant` | Nothing is pushed to an assistant: it asks with POST | `listAskAssistant` / `list_ask_assistant` |
+| `POST /ask/{token}/assistant` | The same questions for the assistant the other company uses (Model Context Protocol, streamable HTTP, no session) | `postAskAssistant` / `post_ask_assistant` |
 | `POST /workspaces/{workspaceId}/ask` | Ask XO from any screen: one typed answer (answer, analyse, start, navigate, compose, clarify or cannot) | `postWorkspacesAsk` / `post_workspaces_ask` |
 | `POST /workspaces/{workspaceId}/ask/stream` | Ask, answered as server-sent events: each step as it happens (`event: step`), then the answer (`event: answer`) or `event: error` (A1) | `postWorkspacesAskStream` / `post_workspaces_ask_stream` |
 
@@ -347,6 +351,20 @@ Every path is under `/v1` and takes an API key as a bearer token (`Authorization
 | --- | --- | --- |
 | `POST /deletion-certificates/verify` | Verify a certificate of deletion against this instance keyring (body { certificate }) (S9) | `postDeletionCertificatesVerify` / `post_deletion_certificates_verify` |
 | `GET /deletion-certificates/{certificateId}` | A certificate of deletion (any signed-in person holding its id) (S9) | `getDeletionCertificates` / `get_deletion_certificates` |
+
+## desk
+
+| Operation | What it does | TypeScript / Python |
+| --- | --- | --- |
+| `GET /workspaces/{workspaceId}/desk` | What other companies may ask here and how often they did; what waits for a person; what was answered (ADR 0118) | `listWorkspacesDesk` / `list_workspaces_desk` |
+| `POST /workspaces/{workspaceId}/desk/answers` | Answer a question once, for everybody who may ask | `postWorkspacesDeskAnswers` / `post_workspaces_desk_answers` |
+| `POST /workspaces/{workspaceId}/desk/answers/{answerId}/drop` | Take back an answer for everybody | `postWorkspacesDeskAnswersDrop` / `post_workspaces_desk_answers_drop` |
+| `POST /workspaces/{workspaceId}/desk/links` | Let one company ask, by a private address | `postWorkspacesDeskLinksByWorkspaceId` / `post_workspaces_desk_links_by_workspace_id` |
+| `POST /workspaces/{workspaceId}/desk/links/{linkId}` | Change what a company may ask | `postWorkspacesDeskLinksByWorkspaceIdLinkId` / `post_workspaces_desk_links_by_workspace_id_link_id` |
+| `POST /workspaces/{workspaceId}/desk/links/{linkId}/address` | Make a new address; the old one stops at once | `postWorkspacesDeskLinksAddress` / `post_workspaces_desk_links_address` |
+| `POST /workspaces/{workspaceId}/desk/links/{linkId}/end` | End a company’s address | `postWorkspacesDeskLinksEnd` / `post_workspaces_desk_links_end` |
+| `POST /workspaces/{workspaceId}/desk/questions/{questionId}/answer` | Answer a question left for a person | `postWorkspacesDeskQuestionsAnswer` / `post_workspaces_desk_questions_answer` |
+| `POST /workspaces/{workspaceId}/desk/questions/{questionId}/close` | Put a question aside without an answer | `postWorkspacesDeskQuestionsClose` / `post_workspaces_desk_questions_close` |
 
 ## destinations
 
@@ -908,6 +926,14 @@ Every path is under `/v1` and takes an API key as a bearer token (`Authorization
 | `GET /organizations/{orgId}/usage` | The organization's plan, this month's meters, its gauges and the limits (any member) (P-3) | `listOrganizationsUsage` / `list_organizations_usage` |
 | `GET /organizations/{orgId}/workspaces` | The organization's workspaces: ids, names, owner, member counts (owner, admin). No content. | `listOrganizationsWorkspaces` / `list_organizations_workspaces` |
 
+## own-word
+
+| Operation | What it does | TypeScript / Python |
+| --- | --- | --- |
+| `GET /workspaces/{workspaceId}/own-word` | What this business said it would do for other companies, and how it keeps its word (ADR 0119) | `listWorkspacesOwnWord` / `list_workspaces_own_word` |
+| `POST /workspaces/{workspaceId}/own-word` | Write down what was said | `postWorkspacesOwnWordByWorkspaceId` / `post_workspaces_own_word_by_workspace_id` |
+| `POST /workspaces/{workspaceId}/own-word/{wordId}` | Say it is done, move its day, drop it, or keep it yourself | `postWorkspacesOwnWordByWorkspaceIdWordId` / `post_workspaces_own_word_by_workspace_id_word_id` |
+
 ## packages
 
 | Operation | What it does | TypeScript / Python |
@@ -997,6 +1023,13 @@ Every path is under `/v1` and takes an API key as a bearer token (`Authorization
 | `POST /workspaces/{workspaceId}/proofs/{proofId}/end` | Stop offering a proof: its link opens nothing from now on | `postWorkspacesProofsEnd` / `post_workspaces_proofs_end` |
 | `GET /workspaces/{workspaceId}/proofs/{proofId}/file` | The sealed file again, without its link | `listWorkspacesProofsFile` / `list_workspaces_proofs_file` |
 | `POST /workspaces/{workspaceId}/proofs/{proofId}/link` | A new link to a proof; the old one stops at once | `postWorkspacesProofsLink` / `post_workspaces_proofs_link` |
+
+## quiet
+
+| Operation | What it does | TypeScript / Python |
+| --- | --- | --- |
+| `GET /workspaces/{workspaceId}/quiet` | Companies whose work usually comes and has stopped; who came back; every reason given (ADR 0120) | `listWorkspacesQuiet` / `list_workspaces_quiet` |
+| `POST /workspaces/{workspaceId}/quiet/{companyId}` | Say why a company went quiet | `postWorkspacesQuiet` / `post_workspaces_quiet` |
 
 ## readiness-certificates
 

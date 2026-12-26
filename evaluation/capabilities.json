@@ -1092,6 +1092,45 @@
         "docs/adr/0117-one-page-for-each-company.md"
       ],
       "limits": "Two names of one company are two companies until a person says otherwise. No score."
+    },
+    {
+      "id": "ecosystem.questions-from-outside",
+      "area": "ecosystem",
+      "capability": "Another company, or the assistant it uses, asks at one private address and is answered from the records at once, about itself only and only what is switched on; the rest waits for a person (ADR 0118)",
+      "level": "tested",
+      "evidence": [
+        "packages/desk/test",
+        "apps/api/test/asked-from-outside.test.ts",
+        "apps/studio/test/ui/questions-quiet.test.tsx",
+        "docs/adr/0118-questions-from-outside.md"
+      ],
+      "limits": "Tested with the protocol's own client, not from a live assistant. The address is the key: it proves nobody."
+    },
+    {
+      "id": "operate.own-word",
+      "area": "operate",
+      "capability": "What this business said it would do for another company, by which day, who keeps it, and whether it was done by the day first given (ADR 0119)",
+      "level": "tested",
+      "evidence": [
+        "packages/own-word/test",
+        "apps/api/test/asked-from-outside.test.ts",
+        "apps/studio/test/ui/questions-quiet.test.tsx",
+        "docs/adr/0119-what-we-said-we-would-do.md"
+      ],
+      "limits": "A person writes it down and says when it is done."
+    },
+    {
+      "id": "learn.gone-quiet",
+      "area": "learn",
+      "capability": "Companies whose work usually comes with a rhythm and has stopped, what usually came, and why, in the words of a person here (ADR 0120)",
+      "level": "tested",
+      "evidence": [
+        "packages/rhythm/test",
+        "apps/api/test/asked-from-outside.test.ts",
+        "apps/studio/test/ui/questions-quiet.test.tsx",
+        "docs/adr/0120-gone-quiet.md"
+      ],
+      "limits": "Bounds chosen on simulated companies. Ledger lines only."
     }
   ]
 }

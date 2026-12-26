@@ -22,6 +22,7 @@ import {
   ClientsScreen,
   ExceptionsScreen,
   CompaniesScreen,
+  QuestionsScreen,
   ProofsScreen,
   ResultsScreen,
   ModelUseScreen,
@@ -132,6 +133,7 @@ const PAGE_LABEL: Record<View, string> = {
   clients: 'Clients',
   exceptions: 'Exceptions',
   companies: 'Companies',
+  questions: 'Questions',
   handingover: 'Handing over',
   modeluse: 'AI models',
   work: 'Workflows',
@@ -567,7 +569,7 @@ export function WorkspaceView(props: {
       sections: ['work', 'workflow', 'graph', 'executions', 'processes'],
       go: 'work',
     },
-    { id: 'tasks', label: 'Approvals', icon: 'inbox', sections: ['tasks', 'exceptions'], go: 'tasks' },
+    { id: 'tasks', label: 'Approvals', icon: 'inbox', sections: ['tasks', 'exceptions', 'questions'], go: 'tasks' },
     { id: 'setup', label: 'Sources', icon: 'database', sections: ['setup', 'connect', 'contracts', 'create', 'xo'], go: sourcesHome },
     {
       id: 'know',
@@ -885,6 +887,13 @@ export function WorkspaceView(props: {
                 canAccept={can(props.workspace.role, 'review')}
                 canClose={can(props.workspace.role, 'manage')}
                 onAgreed={() => setView('agreed')}
+              />
+            ) : null}
+            {view === 'questions' ? (
+              <QuestionsScreen
+                workspaceId={ws}
+                canAnswer={can(props.workspace.role, 'review')}
+                canManage={can(props.workspace.role, 'manage')}
               />
             ) : null}
             {view === 'exceptions' ? (
@@ -1290,6 +1299,8 @@ export function WorkspaceView(props: {
           attention={loadedValue(attention.state)}
           onCompany={openCompany}
           onExceptions={() => setView('exceptions')}
+          onQuestions={() => setView('questions')}
+          onOwnWord={() => setView('promises')}
         />
       </Suspense>
     </ErrorBoundary>
@@ -1306,6 +1317,7 @@ export function WorkspaceView(props: {
     { id: 'proofs', label: 'Go to Proofs', run: () => setView('proofs') },
     { id: 'agreed', label: 'Go to Agreed rates', run: () => setView('agreed') },
     { id: 'results', label: 'Go to Results', run: () => setView('results') },
+    { id: 'questions', label: 'Go to Questions', run: () => setView('questions') },
     { id: 'exceptions', label: 'Go to Exceptions', run: () => setView('exceptions') },
     { id: 'companies', label: 'Go to Companies', run: () => setView('companies') },
     { id: 'duedates', label: 'Go to Due dates', run: () => setView('duedates') },

@@ -13,6 +13,7 @@ import { partyKey } from '@xo/agreements';
 import { ErrorCode, NotFoundError, XoError } from '@xo/errors';
 import { KNOW_HOW, merge, restingOn, standings, type HandoverItem, type Note, type Settled, type Standing } from '@xo/know-how';
 import { heldDuties, keepDuty } from '../duties/service.js';
+import { heldWords, keepWord } from '../own-word/service.js';
 import { end, listPermissions } from '../earned-trust/service.js';
 import { judgedRuns, knownSteps } from '../judgments/store.js';
 import { heldGoals, takeGoal } from '../kept-goals/holder.js';
@@ -189,7 +190,13 @@ async function itemsOf(c: Where, person: string, now: Date): Promise<HandoverIte
     label: d.terms.title,
     why: 'They keep this due date.',
   }));
-  return [...subjects, ...permissions, ...goals, ...dates];
+  const words = (await heldWords(c, person)).map((w): HandoverItem => ({
+    id: w.wordId,
+    kind: 'own_word',
+    label: `${w.what} (${w.company}, by ${w.by})`,
+    why: 'They said it would be done, and keep it.',
+  }));
+  return [...subjects, ...permissions, ...goals, ...dates, ...words];
 }
 
 export async function startHandover(
@@ -271,6 +278,7 @@ export async function settleItem(
   if (act === 'end' && x.kind !== 'permission') return refuse('only a permission is ended here', 'not_a_permission');
   if (act === 'take' && x.kind === 'goal') await takeGoal(c, x.id, by);
   if (act === 'take' && x.kind === 'due_date') await keepDuty(c, x.id, by);
+  if (act === 'take' && x.kind === 'own_word') await keepWord(c, x.id, by);
   if (act === 'end') await end(c, x.id, by, 'the person who gave it is leaving', now);
   const how = act === 'take' ? 'taken' : act === 'end' ? 'ended' : 'not_needed';
   const next = await updateDoc<Handover>(store(c), c.workspace.workspaceId, keyOf(id), (cur) => ({

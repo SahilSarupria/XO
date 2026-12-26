@@ -48,6 +48,10 @@ export interface BriefInput {
   /** ADR 0116: accounts papers named that nobody has confirmed. ADR 0115: rows a rule left for a person. */
   readonly accounts?: readonly { readonly company: string; readonly shown: string; readonly was: string | null }[];
   readonly ruleRows?: number;
+  /** ADR 0118 to 0120: companies that asked a person here, what we said we would do, and whose work stopped. */
+  readonly asked?: readonly string[];
+  readonly ownWord?: { readonly late: readonly string[]; readonly soon: readonly string[] };
+  readonly quiet?: readonly string[];
   /** The plan's limits near or at their end, in words (U7). */
   readonly limits: readonly string[];
 }
@@ -139,6 +143,9 @@ export function composeBrief(input: BriefInput, timeZone = 'UTC'): DailyBrief {
     needsYou.push(
       `${plural(input.ruleRows!, 'row')} ${input.ruleRows === 1 ? 'waits' : 'wait'} because a rule asks a person: open Exceptions.`,
     );
+  const some = (xs: readonly string[]) => `${xs.slice(0, 5).join('; ')}${xs.length > 5 ? `; and ${xs.length - 5} more` : ''}`;
+  if ((input.asked ?? []).length > 0) needsYou.push(`Asked from outside and waiting for a person: ${some(input.asked!)}.`);
+  if ((input.ownWord?.soon ?? []).length > 0) needsYou.push(`We said we would, in the next three days: ${some(input.ownWord!.soon)}.`);
   // ADR 0112, 0113: work that comes back
   const due = input.due;
   if (due !== undefined && due.soon.length > 0)
@@ -195,6 +202,8 @@ export function composeBrief(input: BriefInput, timeZone = 'UTC'): DailyBrief {
     atRisk.push(
       `${plural(due.clients.late, 'due date')} ${due.clients.late === 1 ? 'is' : 'are'} late at ${plural(due.clients.clients, 'client')}: open Clients.`,
     );
+  if ((input.ownWord?.late ?? []).length > 0) atRisk.push(`We said we would, and the day has passed: ${some(input.ownWord!.late)}.`);
+  if ((input.quiet ?? []).length > 0) atRisk.push(`Gone quiet: ${some(input.quiet!)}.`);
   const overdue = input.tasks.filter((t) => t.overdue === true).length;
   const dueSoon = input.tasks.filter((t) => t.overdue !== true && t.dueAt !== undefined && hoursUntil(t.dueAt, now) <= 24).length;
   if (overdue > 0)

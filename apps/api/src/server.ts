@@ -2,6 +2,7 @@ import { suppressedContacts } from './protection/data-requests.js';
 import { HOOK_PUBLIC_PREFIX } from './routes/inbound-hook-routes.js';
 import { BOTH_SIDES_PUBLIC_PREFIX } from './routes/both-sides-routes.js';
 import { PROOF_PUBLIC_PREFIX } from './routes/proof-routes.js';
+import { DESK_PUBLIC_PREFIX } from './routes/desk-routes.js';
 import { sendLedgerDir } from './email/send-ledger.js';
 import type { SendContext } from './ledgers/sending.js';
 import { companyDomainJoin } from './organizations/domain-join.js';
@@ -527,6 +528,8 @@ export function buildRouter(deps: ServerDeps = {}): Router {
         BOTH_SIDES_PUBLIC_PREFIX,
         // ADR 0106: a proof's page, opened by its link's own secret, and the page that checks a file against its seal
         PROOF_PUBLIC_PREFIX,
+        // ADR 0118: where another company or its assistant asks; the address's own secret opens one company's questions and nothing else
+        DESK_PUBLIC_PREFIX,
         ...(signinBundle !== undefined ? [SAML_PUBLIC_PREFIX] : []),
       ],
     }),

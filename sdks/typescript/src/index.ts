@@ -101,6 +101,26 @@ export class XoClient {
     return this.request<T>('POST', `/apps/v1/outcomes`, query, body);
   }
 
+  /** GET /ask/{token} — Where another company asks: what it may ask, and what a person answered (HTML; ADR 0118) */
+  getAsk<T = unknown>(token: string, query?: Query): Promise<T> {
+    return this.request<T>('GET', `/ask/${encodeURIComponent(token)}`, query);
+  }
+
+  /** POST /ask/{token} — The page’s form: one question, answered from the records at once or left for a person */
+  postAsk<T = unknown>(token: string, query?: Query, body?: unknown): Promise<T> {
+    return this.request<T>('POST', `/ask/${encodeURIComponent(token)}`, query, body);
+  }
+
+  /** GET /ask/{token}/assistant — Nothing is pushed to an assistant: it asks with POST */
+  listAskAssistant<T = unknown>(token: string, query?: Query): Promise<T> {
+    return this.request<T>('GET', `/ask/${encodeURIComponent(token)}/assistant`, query);
+  }
+
+  /** POST /ask/{token}/assistant — The same questions for the assistant the other company uses (Model Context Protocol, streamable HTTP, no session) */
+  postAskAssistant<T = unknown>(token: string, query?: Query, body?: unknown): Promise<T> {
+    return this.request<T>('POST', `/ask/${encodeURIComponent(token)}/assistant`, query, body);
+  }
+
   /** GET /audit/events — Read the platform audit log (needs the audit.read permission) */
   listAuditEvents<T = unknown>(query?: Query): Promise<T> {
     return this.request<T>('GET', `/audit/events`, query);
@@ -1516,6 +1536,51 @@ export class XoClient {
     return this.request<T>('GET', `/workspaces/${encodeURIComponent(workspaceId)}/decision-runs/${encodeURIComponent(decisionRunId)}`, query);
   }
 
+  /** GET /workspaces/{workspaceId}/desk — What other companies may ask here and how often they did; what waits for a person; what was answered (ADR 0118) */
+  listWorkspacesDesk<T = unknown>(workspaceId: string, query?: Query): Promise<T> {
+    return this.request<T>('GET', `/workspaces/${encodeURIComponent(workspaceId)}/desk`, query);
+  }
+
+  /** POST /workspaces/{workspaceId}/desk/answers — Answer a question once, for everybody who may ask */
+  postWorkspacesDeskAnswers<T = unknown>(workspaceId: string, query?: Query, body?: unknown): Promise<T> {
+    return this.request<T>('POST', `/workspaces/${encodeURIComponent(workspaceId)}/desk/answers`, query, body);
+  }
+
+  /** POST /workspaces/{workspaceId}/desk/answers/{answerId}/drop — Take back an answer for everybody */
+  postWorkspacesDeskAnswersDrop<T = unknown>(workspaceId: string, answerId: string, query?: Query, body?: unknown): Promise<T> {
+    return this.request<T>('POST', `/workspaces/${encodeURIComponent(workspaceId)}/desk/answers/${encodeURIComponent(answerId)}/drop`, query, body);
+  }
+
+  /** POST /workspaces/{workspaceId}/desk/links — Let one company ask, by a private address */
+  postWorkspacesDeskLinksByWorkspaceId<T = unknown>(workspaceId: string, query?: Query, body?: unknown): Promise<T> {
+    return this.request<T>('POST', `/workspaces/${encodeURIComponent(workspaceId)}/desk/links`, query, body);
+  }
+
+  /** POST /workspaces/{workspaceId}/desk/links/{linkId} — Change what a company may ask */
+  postWorkspacesDeskLinksByWorkspaceIdLinkId<T = unknown>(workspaceId: string, linkId: string, query?: Query, body?: unknown): Promise<T> {
+    return this.request<T>('POST', `/workspaces/${encodeURIComponent(workspaceId)}/desk/links/${encodeURIComponent(linkId)}`, query, body);
+  }
+
+  /** POST /workspaces/{workspaceId}/desk/links/{linkId}/address — Make a new address; the old one stops at once */
+  postWorkspacesDeskLinksAddress<T = unknown>(workspaceId: string, linkId: string, query?: Query, body?: unknown): Promise<T> {
+    return this.request<T>('POST', `/workspaces/${encodeURIComponent(workspaceId)}/desk/links/${encodeURIComponent(linkId)}/address`, query, body);
+  }
+
+  /** POST /workspaces/{workspaceId}/desk/links/{linkId}/end — End a company’s address */
+  postWorkspacesDeskLinksEnd<T = unknown>(workspaceId: string, linkId: string, query?: Query, body?: unknown): Promise<T> {
+    return this.request<T>('POST', `/workspaces/${encodeURIComponent(workspaceId)}/desk/links/${encodeURIComponent(linkId)}/end`, query, body);
+  }
+
+  /** POST /workspaces/{workspaceId}/desk/questions/{questionId}/answer — Answer a question left for a person */
+  postWorkspacesDeskQuestionsAnswer<T = unknown>(workspaceId: string, questionId: string, query?: Query, body?: unknown): Promise<T> {
+    return this.request<T>('POST', `/workspaces/${encodeURIComponent(workspaceId)}/desk/questions/${encodeURIComponent(questionId)}/answer`, query, body);
+  }
+
+  /** POST /workspaces/{workspaceId}/desk/questions/{questionId}/close — Put a question aside without an answer */
+  postWorkspacesDeskQuestionsClose<T = unknown>(workspaceId: string, questionId: string, query?: Query, body?: unknown): Promise<T> {
+    return this.request<T>('POST', `/workspaces/${encodeURIComponent(workspaceId)}/desk/questions/${encodeURIComponent(questionId)}/close`, query, body);
+  }
+
   /** GET /workspaces/{workspaceId}/destinations — Places outside XO a workflow may send rows to (ADR 0090) */
   listWorkspacesDestinations<T = unknown>(workspaceId: string, query?: Query): Promise<T> {
     return this.request<T>('GET', `/workspaces/${encodeURIComponent(workspaceId)}/destinations`, query);
@@ -2836,6 +2901,21 @@ export class XoClient {
     return this.request<T>('DELETE', `/workspaces/${encodeURIComponent(workspaceId)}/organisation/statements/${encodeURIComponent(claimId)}`, query);
   }
 
+  /** GET /workspaces/{workspaceId}/own-word — What this business said it would do for other companies, and how it keeps its word (ADR 0119) */
+  listWorkspacesOwnWord<T = unknown>(workspaceId: string, query?: Query): Promise<T> {
+    return this.request<T>('GET', `/workspaces/${encodeURIComponent(workspaceId)}/own-word`, query);
+  }
+
+  /** POST /workspaces/{workspaceId}/own-word — Write down what was said */
+  postWorkspacesOwnWordByWorkspaceId<T = unknown>(workspaceId: string, query?: Query, body?: unknown): Promise<T> {
+    return this.request<T>('POST', `/workspaces/${encodeURIComponent(workspaceId)}/own-word`, query, body);
+  }
+
+  /** POST /workspaces/{workspaceId}/own-word/{wordId} — Say it is done, move its day, drop it, or keep it yourself */
+  postWorkspacesOwnWordByWorkspaceIdWordId<T = unknown>(workspaceId: string, wordId: string, query?: Query, body?: unknown): Promise<T> {
+    return this.request<T>('POST', `/workspaces/${encodeURIComponent(workspaceId)}/own-word/${encodeURIComponent(wordId)}`, query, body);
+  }
+
   /** POST /workspaces/{workspaceId}/packages/lock — Resolve and write xo.lock into this workspace (mirrors `xo lock` exactly) */
   postWorkspacesPackagesLock<T = unknown>(workspaceId: string, query?: Query, body?: unknown): Promise<T> {
     return this.request<T>('POST', `/workspaces/${encodeURIComponent(workspaceId)}/packages/lock`, query, body);
@@ -3024,6 +3104,16 @@ export class XoClient {
   /** POST /workspaces/{workspaceId}/proofs/{proofId}/link — A new link to a proof; the old one stops at once */
   postWorkspacesProofsLink<T = unknown>(workspaceId: string, proofId: string, query?: Query, body?: unknown): Promise<T> {
     return this.request<T>('POST', `/workspaces/${encodeURIComponent(workspaceId)}/proofs/${encodeURIComponent(proofId)}/link`, query, body);
+  }
+
+  /** GET /workspaces/{workspaceId}/quiet — Companies whose work usually comes and has stopped; who came back; every reason given (ADR 0120) */
+  listWorkspacesQuiet<T = unknown>(workspaceId: string, query?: Query): Promise<T> {
+    return this.request<T>('GET', `/workspaces/${encodeURIComponent(workspaceId)}/quiet`, query);
+  }
+
+  /** POST /workspaces/{workspaceId}/quiet/{companyId} — Say why a company went quiet */
+  postWorkspacesQuiet<T = unknown>(workspaceId: string, companyId: string, query?: Query, body?: unknown): Promise<T> {
+    return this.request<T>('POST', `/workspaces/${encodeURIComponent(workspaceId)}/quiet/${encodeURIComponent(companyId)}`, query, body);
   }
 
   /** GET /workspaces/{workspaceId}/readiness-certificates — List readiness certificates (PX-7) */

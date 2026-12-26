@@ -731,3 +731,18 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
+/* ADR 0118: a question from outside, in the words it came in. */
+.desk-question {
+  max-width: var(--measure);
+  margin: 0;
+  font-size: var(--fs-18, 1.125rem);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.desk-kinds {
+  display: grid;
+  gap: var(--s-2);
+  margin: 0;
+  padding: 0;
+  border: 0;
+}

@@ -91,7 +91,7 @@ export function standings(settled: readonly Settled[], here: ReadonlySet<string>
 export interface HandoverItem {
   /** Stable: the same thing is the same item. */
   readonly id: string;
-  readonly kind: 'know_how' | 'permission' | 'goal' | 'due_date';
+  readonly kind: 'know_how' | 'permission' | 'goal' | 'due_date' | 'own_word';
   readonly label: string;
   /** Why it is on the list. */
   readonly why: string;
