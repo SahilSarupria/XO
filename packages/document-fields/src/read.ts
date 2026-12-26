@@ -13,6 +13,7 @@
  */
 import type { CheckDef, DocumentSchema, FieldDef, FieldType, TableDef } from './schema.js';
 import { findQuote, normalizeText, parseValue, quoteSupports, type Value } from './values.js';
+import { INDIC_CURRENCY, asciiDigits, crossLanguage, isIndicTotal, labelSays } from './languages.js';
 
 /** One document as the reader sees it: its text, and any tables it holds (header row first). */
 export interface DocumentInput {
@@ -120,14 +121,37 @@ const SYSTEM = [
   'For a table, answer every row the document lists, in order. Reply with JSON only.',
 ].join('\n');
 
-/** A header or label as XO compares it: normalised, lower case, every run of other characters one space. */
+/**
+ * A header or label as XO compares it: normalised, lower case, digits of any script as 0–9, letters of any script kept (K5: a
+ * Hindi label is its words, not nothing), every run of other characters one space.
+ */
 export const headerKey = (s: string): string =>
-  normalizeText(s)
+  asciiDigits(normalizeText(s))
     .toLowerCase()
-    .replace(/[^a-z0-9%]+/g, ' ')
+    .replace(/[\u200c\u200d]/g, '')
+    .replace(/[^\p{L}\p{M}0-9%]+/gu, ' ')
     .trim();
-const namesOf = (f: { name: string; label: string; aliases?: readonly string[] }): string[] =>
-  [f.label, f.name.replace(/_/g, ' '), ...(f.aliases ?? [])].map(headerKey);
+const NAMES = new WeakMap<object, readonly string[]>();
+const namesOf = (f: { name: string; label: string; aliases?: readonly string[] }): readonly string[] => {
+  let n = NAMES.get(f);
+  if (n === undefined)
+    NAMES.set(f, (n = [f.label, f.name.replace(/_/g, ' '), ...(f.aliases ?? [])].map(headerKey).filter((k) => k !== '')));
+  return n;
+};
+
+/**
+ * Which of `defs` a label names. Its own names first, exactly (in any script: a pack may give aliases in Hindi). A label in
+ * another language that no name matches exactly is compared word by word (K5: "ग्राहक का नाम" is "customer name", "पॉलिसी
+ * संख्या" is "policy number"), and used only when it picks out exactly one.
+ */
+function namedBy<T extends FieldDef>(label: string, defs: readonly T[]): T[] {
+  const key = headerKey(label);
+  if (key === '') return [];
+  const exact = defs.filter((d) => namesOf(d).includes(key));
+  if (exact.length > 0 || !crossLanguage(key)) return exact;
+  const said = defs.filter((d) => namesOf(d).some((n) => labelSays(key, n)));
+  return said.length === 1 ? said : [];
+}
 
 export async function readDocumentFields(doc: DocumentInput, schema: DocumentSchema, o: ReadOptions = {}): Promise<DocumentReading> {
   const ctx = { dateOrder: schema.dateOrder ?? 'DMY' } as const;
@@ -207,15 +231,22 @@ export async function readDocumentFields(doc: DocumentInput, schema: DocumentSch
     tables[t.name] = rows;
   }
 
-  // 2. `Label: value` lines
+  // 2. `Label: value` lines (also `Label :- value`, as Indian forms often write it)
   const lines = doc.text.split(/\r?\n/);
+  const confirmed = (f: FieldDef) => (o.fieldLabels?.[f.name] !== undefined ? headerKey(o.fieldLabels[f.name]!) : undefined);
+  const allDefs: readonly FieldDef[] = [...schema.fields, ...schema.tables.flatMap((t) => t.columns)];
+  const headerNames = (cell: string) => namedBy(cell, allDefs).length > 0;
+  const named = new Map<string, readonly FieldDef[]>();
+  const names = (label: string, f: FieldDef) => {
+    let by = named.get(label);
+    if (by === undefined) named.set(label, (by = namedBy(label, schema.fields)));
+    return confirmed(f) === headerKey(label) || by.includes(f);
+  };
   for (const f of schema.fields) {
-    const label = o.fieldLabels?.[f.name];
-    const names = new Set(label !== undefined ? [headerKey(label), ...namesOf(f)] : namesOf(f));
     const hits: ReadValue[] = [];
     for (const line of lines) {
-      const m = /^\s*([^:]{1,80}?)\s*[:\-–]\s+(.+?)\s*$/.exec(line);
-      if (m === null || !names.has(headerKey(m[1]!))) continue;
+      const m = /^\s*([^:]{1,80}?)\s*(?::-|[:\-–])\s+(.+?)\s*$/.exec(line);
+      if (m === null || !names(m[1]!, f)) continue;
       const p = parseValue(f, m[2]!, ctx);
       if ('value' in p) hits.push({ value: p.value, quote: normalizeText(line), via: 'label' });
     }
@@ -223,9 +254,10 @@ export async function readDocumentFields(doc: DocumentInput, schema: DocumentSch
     for (const table of doc.tables ?? [])
       for (const cells of table.rows)
         cells.forEach((cell, i) => {
-          if (!names.has(headerKey(cell))) return;
+          if (normalizeText(cell) === '' || !names(cell, f)) return;
           const next = cells.slice(i + 1).find((c) => normalizeText(c) !== '');
-          if (next === undefined) return;
+          // a header row names fields side by side: the cell after a name is another name, not its value
+          if (next === undefined || headerNames(next)) return;
           const p = parseValue(f, next, ctx);
           if ('value' in p) hits.push({ value: p.value, quote: normalizeText(`${cell} ${next}`), via: 'label' });
         });
@@ -348,11 +380,15 @@ export async function readDocumentFields(doc: DocumentInput, schema: DocumentSch
   }
 }
 
-const TOTAL_WORDS = /^\s*(?:grand\s*|sub\s*-?\s*|net\s*)?totals?\b/i;
+const TOTAL_EN = /^\s*(?:grand\s*|sub\s*-?\s*|net\s*)?totals?\b/i;
+/** A row heading that totals the rows above it: "Grand Total", "Sub Total - Motor", or (K5) "कुल", "एकूण". */
+const TOTAL_WORDS = { test: (cell: string): boolean => TOTAL_EN.test(cell) || isIndicTotal(cell) };
 const NUMERIC: ReadonlySet<FieldType> = new Set<FieldType>(['money', 'number', 'percent']);
 /** A cell holding only a number, as an amount or count is written ("1,23,456.50", "(120)", "-45", "12%"). */
 const looksNumeric = (cell: string): boolean =>
-  /^[-+(]?\s*(?:rs\.?|inr|₹|\$)?\s*[\d,]*\.?\d+(?:e[-+]?\d+)?\s*\)?\s*%?$/i.test(normalizeText(cell));
+  /^[-+(]?\s*(?:rs\.?|inr|₹|\$)?\s*[\d,]*\.?\d+(?:e[-+]?\d+)?\s*\)?\s*%?(?:\s*\/-)?$/i.test(
+    asciiDigits(normalizeText(cell)).replace(INDIC_CURRENCY, '').trim(),
+  );
 
 const isRequired = (s: DocumentSchema, n: NotRead): boolean =>
   n.table === undefined
@@ -423,10 +459,10 @@ function matchTable(t: TableDef, doc: DocumentInput, filled: ReadonlySet<string>
   for (const [ti, table] of (doc.tables ?? []).entries()) {
     // the header is the first row, among the first thirty (a statement often opens with its own details), that names the most columns
     for (let h = 0; h < Math.min(30, table.rows.length); h++) {
-      const header = table.rows[h]!.map(headerKey);
+      const header = table.rows[h]!;
       const columns: [FieldDef, number][] = [];
       for (const c of t.columns) {
-        const at = header.findIndex((x) => namesOf(c).includes(x));
+        const at = header.findIndex((x) => namedBy(x, t.columns).includes(c));
         if (at >= 0 && !columns.some(([, i]) => i === at)) columns.push([c, at]);
       }
       const required = t.columns.filter((c) => c.required === true && !filled.has(c.name));

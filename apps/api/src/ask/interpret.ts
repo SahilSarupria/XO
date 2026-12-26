@@ -74,6 +74,29 @@ export function runLookupByWords(text: string): { readonly failedOnly: boolean }
   return failed || latest ? { failedOnly: failed } : undefined;
 }
 
+/** What the words alone decide, in the order the Ask box tries them; undefined when only a model can tell. */
+export type WordsRoute =
+  | { readonly kind: 'navigate'; readonly place: AskPlace }
+  | { readonly kind: 'run'; readonly failedOnly: boolean }
+  | { readonly kind: 'compose'; readonly goal: string }
+  | { readonly kind: 'attention' };
+
+export function routeByWords(text: string): WordsRoute | undefined {
+  const place = navigateByWords(text);
+  if (place !== undefined) return { kind: 'navigate', place };
+  const run = runLookupByWords(text);
+  if (run !== undefined) return { kind: 'run', failedOnly: run.failedOnly };
+  const goal = composeByWords(text);
+  if (goal !== undefined) return { kind: 'compose', goal };
+  return attentionByWords(text) ? { kind: 'attention' } : undefined;
+}
+
+/** A route as a label, for measuring routing against labelled requests: `navigate:<place>`, `run:latest`, `run:failed`, … or `model`. */
+export function routeLabel(r: WordsRoute | undefined): string {
+  if (r === undefined) return 'model';
+  return r.kind === 'navigate' ? `navigate:${r.place}` : r.kind === 'run' ? (r.failedOnly ? 'run:failed' : 'run:latest') : r.kind;
+}
+
 const str: JsonSchema = { type: 'string' };
 export const INTERPRET_SCHEMA: JsonSchema = {
   type: 'object',

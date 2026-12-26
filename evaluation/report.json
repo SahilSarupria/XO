@@ -9,6 +9,7 @@
       "goal-kinds",
       "injection-corpus",
       "intelligence-oracle",
+      "multilingual-reading",
       "organisation-reading",
       "pii-detection",
       "real-documents",
@@ -457,6 +458,83 @@
       "limits": [
         "Oracle mode: the answers come from a deterministic stand-in. Live-model evaluation (Q1) runs through `npm run eval -w @xo/intelligence-eval -- --mode live` and is not part of this report.",
         "A synthetic organisation; no real customer corpus."
+      ]
+    },
+    {
+      "suite": "multilingual-reading",
+      "title": "Documents in English, Hindi and mixed Hindi-English, read field by field",
+      "uac": [
+        "UAC-5",
+        "UAC-19"
+      ],
+      "mode": "deterministic",
+      "sets": [
+        {
+          "id": "multilingual-reading-synthetic",
+          "version": "1",
+          "provenance": "synthetic",
+          "cases": 60,
+          "contentHash": "efea70cdcc2f9e5a09cefacf84fd40f3fd480e4adad00d0a42ad13706dd66aa6",
+          "description": "Twenty records, each a receipt (15) or a three-line statement table (5), written in English, in Hindi (Devanagari digits in half) and in a mix (Hindi labels, English labels, Hindi typed in English letters). Labels by construction."
+        }
+      ],
+      "measures": [
+        {
+          "id": "multilingual-reading/en/field-accuracy",
+          "title": "Fields read right, English documents",
+          "unit": "ratio",
+          "better": "higher",
+          "value": 1,
+          "numerator": 150,
+          "denominator": 150
+        },
+        {
+          "id": "multilingual-reading/hi/field-accuracy",
+          "title": "Fields read right, Hindi documents",
+          "unit": "ratio",
+          "better": "higher",
+          "value": 1,
+          "numerator": 150,
+          "denominator": 150
+        },
+        {
+          "id": "multilingual-reading/mixed/field-accuracy",
+          "title": "Fields read right, mixed Hindi and English documents",
+          "unit": "ratio",
+          "better": "higher",
+          "value": 1,
+          "numerator": 150,
+          "denominator": 150
+        },
+        {
+          "id": "multilingual-reading/hi/gap-to-english",
+          "title": "How far Hindi documents fall behind English (points of field accuracy; 0 when not behind)",
+          "unit": "ratio",
+          "better": "lower",
+          "value": 0
+        },
+        {
+          "id": "multilingual-reading/mixed/gap-to-english",
+          "title": "How far mixed Hindi and English documents fall behind English (points of field accuracy; 0 when not behind)",
+          "unit": "ratio",
+          "better": "lower",
+          "value": 0
+        },
+        {
+          "id": "multilingual-reading/wrong-values",
+          "title": "Values read wrong, in any language (a wrong value is worse than one not read)",
+          "unit": "count",
+          "better": "lower",
+          "value": 0
+        }
+      ],
+      "notes": [],
+      "limits": [
+        "Deterministic reading only (labels and tables): no model is asked. A model reads Hindi as it reads English; its values are kept only when their quote says them, and the quote check now reads Indian digits, months and the rupee.",
+        "The in-repo set is synthetic and written with the reader in view: it shows the forms Indian documents use are read, not accuracy on a customer’s documents. The gate needs a blind set of at least 20 Hindi and 20 mixed documents (`--set multilingual-reading=<dir>`).",
+        "Scanned Hindi documents depend on OCR with the Hindi language data installed; this suite reads text documents and CSV tables.",
+        "Labels in Hindi and Marathi are compared word by word with a list of common words of business forms and by the consonants of English loanwords written in Devanagari. Other scripts are read by the aliases a pack gives.",
+        "Thresholds are proposals until the owner ratifies them (UAC-19)."
       ]
     },
     {
@@ -1607,6 +1685,48 @@
       "bound": "≥ 1",
       "value": 1,
       "outcome": "proposal"
+    },
+    {
+      "measure": "multilingual-reading/en/field-accuracy",
+      "status": "proposed",
+      "bound": "≥ 0.95",
+      "value": 1,
+      "outcome": "proposal"
+    },
+    {
+      "measure": "multilingual-reading/hi/field-accuracy",
+      "status": "proposed",
+      "bound": "≥ 0.95",
+      "value": 1,
+      "outcome": "proposal"
+    },
+    {
+      "measure": "multilingual-reading/mixed/field-accuracy",
+      "status": "proposed",
+      "bound": "≥ 0.95",
+      "value": 1,
+      "outcome": "proposal"
+    },
+    {
+      "measure": "multilingual-reading/hi/gap-to-english",
+      "status": "proposed",
+      "bound": "≤ 0.05",
+      "value": 0,
+      "outcome": "proposal"
+    },
+    {
+      "measure": "multilingual-reading/mixed/gap-to-english",
+      "status": "proposed",
+      "bound": "≤ 0.05",
+      "value": 0,
+      "outcome": "proposal"
+    },
+    {
+      "measure": "multilingual-reading/wrong-values",
+      "status": "proposed",
+      "bound": "≤ 0",
+      "value": 0,
+      "outcome": "proposal"
     }
   ],
   "register": {
@@ -1849,7 +1969,7 @@
   },
   "verdict": {
     "failedRatified": [],
-    "proposals": 56,
+    "proposals": 62,
     "pilotGate": "blocked",
     "problems": [
       "goal-kinds/composed: has a threshold but no suite measured it"

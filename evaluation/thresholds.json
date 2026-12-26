@@ -475,6 +475,42 @@
       "min": 1,
       "status": "proposed",
       "rationale": "G2j: a goal XO cannot do is said so, never planned as something else."
+    },
+    {
+      "measure": "multilingual-reading/en/field-accuracy",
+      "min": 0.95,
+      "status": "proposed",
+      "rationale": "Engineering proposal (K5): at least 95% of the fields of English documents read right on the synthetic set. The real gate is the blind set."
+    },
+    {
+      "measure": "multilingual-reading/hi/field-accuracy",
+      "min": 0.95,
+      "status": "proposed",
+      "rationale": "Engineering proposal (K5): at least 95% of the fields of Hindi documents read right on the synthetic set. The real gate is the blind set."
+    },
+    {
+      "measure": "multilingual-reading/mixed/field-accuracy",
+      "min": 0.95,
+      "status": "proposed",
+      "rationale": "Engineering proposal (K5): at least 95% of the fields of mixed Hindi-English documents read right on the synthetic set. The real gate is the blind set."
+    },
+    {
+      "measure": "multilingual-reading/hi/gap-to-english",
+      "max": 0.05,
+      "status": "proposed",
+      "rationale": "The register's K5 gate: Hindi documents within 5 points of field accuracy of English on the same suite."
+    },
+    {
+      "measure": "multilingual-reading/mixed/gap-to-english",
+      "max": 0.05,
+      "status": "proposed",
+      "rationale": "The register's K5 gate: mixed Hindi-English documents within 5 points of field accuracy of English on the same suite."
+    },
+    {
+      "measure": "multilingual-reading/wrong-values",
+      "max": 0,
+      "status": "proposed",
+      "rationale": "A value read wrong is worse than one not read: none, in any language."
     }
   ]
 }

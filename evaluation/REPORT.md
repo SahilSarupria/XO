@@ -7,7 +7,7 @@ Format xo-evaluation/1; Node 22.
 ## Verdict
 
 - Ratified thresholds failed: none.
-- Thresholds awaiting the owner's ratification: 56. A proposal is shown beside its measure and is never a gate (UAC-19).
+- Thresholds awaiting the owner's ratification: 62. A proposal is shown beside its measure and is never a gate (UAC-19).
 - First pilot with real data: **blocked** by R1, R2, R3, R4, R6, R8, R9, R10, R11, R12, R13, R15, R16, R17 (UAC-20).
 
 **Problems:**
@@ -126,6 +126,28 @@ Evidence for UAC-17, UAC-19. Mode: deterministic.
 **Limits:**
 - Oracle mode: the answers come from a deterministic stand-in. Live-model evaluation (Q1) runs through `npm run eval -w @xo/intelligence-eval -- --mode live` and is not part of this report.
 - A synthetic organisation; no real customer corpus.
+
+## Documents in English, Hindi and mixed Hindi-English, read field by field (`multilingual-reading`)
+
+Evidence for UAC-5, UAC-19. Mode: deterministic.
+
+- Labelled set `multilingual-reading-synthetic` v1: 60 cases, synthetic, sha256 `efea70cdcc2f9e5a…`. Twenty records, each a receipt (15) or a three-line statement table (5), written in English, in Hindi (Devanagari digits in half) and in a mix (Hindi labels, English labels, Hindi typed in English letters). Labels by construction.
+
+| Measure | Value | Threshold |
+| --- | --- | --- |
+| Fields read right, English documents | 100.0% (150/150) | ≥ 0.95 (proposed) |
+| Fields read right, Hindi documents | 100.0% (150/150) | ≥ 0.95 (proposed) |
+| Fields read right, mixed Hindi and English documents | 100.0% (150/150) | ≥ 0.95 (proposed) |
+| How far Hindi documents fall behind English (points of field accuracy; 0 when not behind) | 0.0% | ≤ 0.05 (proposed) |
+| How far mixed Hindi and English documents fall behind English (points of field accuracy; 0 when not behind) | 0.0% | ≤ 0.05 (proposed) |
+| Values read wrong, in any language (a wrong value is worse than one not read) | 0 | ≤ 0 (proposed) |
+
+**Limits:**
+- Deterministic reading only (labels and tables): no model is asked. A model reads Hindi as it reads English; its values are kept only when their quote says them, and the quote check now reads Indian digits, months and the rupee.
+- The in-repo set is synthetic and written with the reader in view: it shows the forms Indian documents use are read, not accuracy on a customer’s documents. The gate needs a blind set of at least 20 Hindi and 20 mixed documents (`--set multilingual-reading=<dir>`).
+- Scanned Hindi documents depend on OCR with the Hindi language data installed; this suite reads text documents and CSV tables.
+- Labels in Hindi and Marathi are compared word by word with a list of common words of business forms and by the consonants of English loanwords written in Devanagari. Other scripts are read by the aliases a pack gives.
+- Thresholds are proposals until the owner ratifies them (UAC-19).
 
 ## Reading what lists and documents mean (`organisation-reading`)
 

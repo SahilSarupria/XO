@@ -234,7 +234,15 @@ export const HELP_ARTICLES: readonly HelpArticle[] = [
       {
         heading: 'Bringing documents in',
         paragraphs: [
-          'In Sources, Connections, connect a mailbox, a drive or a folder on a computer. New documents arrive by themselves, and XO reads each once.',
+          'In Sources, Connections, connect a mailbox, a calendar, a drive or a folder on a computer. New documents arrive by themselves, and XO reads each once. XO only reads them: it never sends, moves or deletes anything where they live.',
+          'From the mail and calendars it holds, XO can propose the work that repeats, who it is done with, deadlines and what the team promised, each with the words it came from. Nothing is acted on until you confirm it.',
+        ],
+      },
+      {
+        heading: 'Documents in Hindi and other Indian languages',
+        paragraphs: [
+          'XO reads documents written in Hindi, in Marathi, and in a mix of Hindi and English, as it reads English ones: labels such as “ग्राहक का नाम” or “Policy संख्या”, amounts in rupees, digits written as १२३, and dates such as “१५ दिसंबर २०२६”. Dates and digits in Bengali, Gujarati, Punjabi, Tamil, Telugu, Kannada and Malayalam are read too.',
+          'You can also ask in Hinglish or Hindi: “inbox kholo”, “last run dikhao”, “har client ko reminder bhejo”.',
         ],
       },
       {

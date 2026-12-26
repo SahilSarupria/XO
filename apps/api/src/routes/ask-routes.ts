@@ -43,7 +43,7 @@ import { compileSourceById } from './source-compilation-routes.js';
 import { defaultKnowledgePort } from './intelligence-routes.js';
 import type { RunnerDeps } from './generated-run-routes.js';
 import { ASK_PLACES, PLACE_LABEL, type AskAnswer, type AskContext, type AskPlace, type Interpretation } from '../ask/ask-types.js';
-import { attentionByWords, composeByWords, interpretGoverned, navigateByWords, runLookupByWords } from '../ask/interpret.js';
+import { interpretGoverned, routeByWords } from '../ask/interpret.js';
 import { briefInputFor, readBriefPreference } from '../notifications/daily-brief-service.js';
 import { composeBrief } from '../notifications/daily-brief.js';
 import { reachableModels } from '../chat/governed.js';
@@ -518,17 +518,14 @@ export function registerAskRoutes(
 
     let answer: AskAnswer;
     let usedModel = false;
-    const place = navigateByWords(text);
-    const runLookup = place === undefined ? runLookupByWords(text) : undefined;
-    const composeGoal = place === undefined && runLookup === undefined ? composeByWords(text) : undefined;
-    const needsMe = place === undefined && runLookup === undefined && composeGoal === undefined && attentionByWords(text);
-    if (place !== undefined) {
-      answer = { kind: 'navigate', place, label: PLACE_LABEL[place] };
-    } else if (runLookup !== undefined) {
-      answer = await findRun(workspace, entities, runLookup.failedOnly);
-    } else if (composeGoal !== undefined) {
-      answer = { kind: 'compose', goal: composeGoal };
-    } else if (needsMe && documents.length === 0) {
+    const byWords = routeByWords(text);
+    if (byWords?.kind === 'navigate') {
+      answer = { kind: 'navigate', place: byWords.place, label: PLACE_LABEL[byWords.place] };
+    } else if (byWords?.kind === 'run') {
+      answer = await findRun(workspace, entities, byWords.failedOnly);
+    } else if (byWords?.kind === 'compose') {
+      answer = { kind: 'compose', goal: byWords.goal };
+    } else if (byWords?.kind === 'attention' && documents.length === 0) {
       answer = await attention(workspace, callerIdentityId(req));
     } else if (text.length === 0 && context.documentId !== undefined) {
       answer = await analyse(req, workspace, context.documentId);
