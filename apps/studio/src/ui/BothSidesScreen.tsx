@@ -5,6 +5,7 @@ import type { ApiProblem } from '../platform/client';
 import type { AnswerView, AskedStatus, AskedView, ConnectionState, NewLinkView, SaysView } from '../platform/wire-lasting';
 import { useGuardedAction } from './actions';
 import { CompanyNote } from './CompanyNote';
+import { OwnAccounts } from './OwnAccounts';
 import { Button, Checkbox, EmptyState, Field, Select, StatusPill, TextArea, TextField } from './kit';
 import { loadedValue, ProblemNotice, Skeleton, useLoad } from './primitives';
 import { useSession } from './session';
@@ -192,6 +193,7 @@ export function BothSidesScreen(props: {
           </ul>
         </section>
       ) : null}
+      <OwnAccounts workspaceId={props.workspaceId} canManage={props.canManage} />
     </div>
   );
 }

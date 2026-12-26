@@ -571,3 +571,15 @@ Each item names the workstream that owns the fix. None is fixed by UW-0 except w
 - [accepted: one instance is one place where consent can be read] **A firm and its clients must be on the same XO instance.** A code from another instance opens nothing.
 - [accepted: a doubt keeps a rule at home, and a person reads what is left] **The check for names in a rule can miss one**: a name XO has not seen, written as plain words. Every word that would leave is shown before it does.
 - [accepted: the same words are the same question] **A rule travels only between questions asked in the same words.** Two clients whose workflows ask differently cannot use each other's.
+
+## Exceptions, where companies are paid, and a page for each (ADR 0115 to 0117)
+
+- [accepted: measured only on made-up data until the first pilot runs on it] **None of the three has run on a customer's records.** How often people write a reason worth reading, and how often a real paper names an account XO can read, is not known.
+- [accepted: a run is where XO both acts and leaves a row] **Exceptions cover the rules of workflows built from a goal.** A rule met in an installed XO, or an exception made outside XO, leaves nothing here.
+- [accepted: a rule a person cannot read is not offered] **A better rule changes one number or leaves out one company.** Conditions with an "or" or brackets get no suggestion, and neither does a rule decided on fewer than five times.
+- [accepted: XO is not where money leaves] **XO pays nobody and cannot stop a payment made elsewhere.** It says that an account changed and leaves its own rows waiting. A row whose account stands in no column named like one is not held.
+- [accepted: a doubt is said, not guessed] **Accounts are read from papers with text, when the paper names one company XO knows.** A picture without text, or a paper naming two companies, is not put down to anybody; the second kind is counted on the Companies page.
+- [accepted: something has to come first] **The first account seen for a company is taken as it is.** If that first paper was false, XO says nothing until another one names a different account.
+- [accepted: a number is not looked up anywhere] **An IBAN and a plain number of the same account are held as two**, so a company that writes both is asked about once.
+- [accepted: one instance is one place where both sides can be read] **A company's own word works between two companies on the same XO instance that both keep the connection.**
+- [accepted: the papers beside it hold the number itself] **The fingerprint of an account keeps the number out of sight, not out of reach** of somebody who holds the disk and has time.

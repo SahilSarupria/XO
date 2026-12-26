@@ -865,6 +865,26 @@ class XoClient:
         """POST /workspaces/{workspaceId}/chats/{threadId}/messages — Send a message and receive the model reply"""
         return self.request("POST", "/workspaces/%s/chats/%s/messages" % (urllib.parse.quote(workspace_id, safe=""), urllib.parse.quote(thread_id, safe="")), query, body)
 
+    def list_workspaces_companies(self, workspace_id: str, query: Optional[Mapping[str, Any]] = None) -> Any:
+        """GET /workspaces/{workspaceId}/companies — Everyone this workspace deals with: what is overdue, and whether an account changed (ADR 0117)"""
+        return self.request("GET", "/workspaces/%s/companies" % (urllib.parse.quote(workspace_id, safe=""),), query)
+
+    def list_workspaces_companies_attention(self, workspace_id: str, query: Optional[Mapping[str, Any]] = None) -> Any:
+        """GET /workspaces/{workspaceId}/companies/attention — Accounts nobody has confirmed, and how many rows a rule left for a person"""
+        return self.request("GET", "/workspaces/%s/companies/attention" % (urllib.parse.quote(workspace_id, safe=""),), query)
+
+    def get_workspaces_companies(self, workspace_id: str, company_id: str, query: Optional[Mapping[str, Any]] = None) -> Any:
+        """GET /workspaces/{workspaceId}/companies/{companyId} — Everything settled with one company, and what to know before talking to them"""
+        return self.request("GET", "/workspaces/%s/companies/%s" % (urllib.parse.quote(workspace_id, safe=""), urllib.parse.quote(company_id, safe="")), query)
+
+    def post_workspaces_companies_accounts_by_workspace_id_company_id(self, workspace_id: str, company_id: str, query: Optional[Mapping[str, Any]] = None, body: Any = None) -> Any:
+        """POST /workspaces/{workspaceId}/companies/{companyId}/accounts — An account a person knows another way"""
+        return self.request("POST", "/workspaces/%s/companies/%s/accounts" % (urllib.parse.quote(workspace_id, safe=""), urllib.parse.quote(company_id, safe="")), query, body)
+
+    def post_workspaces_companies_accounts_by_workspace_id_company_id_account_id(self, workspace_id: str, company_id: str, account_id: str, query: Optional[Mapping[str, Any]] = None, body: Any = None) -> Any:
+        """POST /workspaces/{workspaceId}/companies/{companyId}/accounts/{accountId} — Say whether an account a paper names is the company’s"""
+        return self.request("POST", "/workspaces/%s/companies/%s/accounts/%s" % (urllib.parse.quote(workspace_id, safe=""), urllib.parse.quote(company_id, safe=""), urllib.parse.quote(account_id, safe="")), query, body)
+
     def list_workspaces_compilations(self, workspace_id: str, query: Optional[Mapping[str, Any]] = None) -> Any:
         """GET /workspaces/{workspaceId}/compilations — List compilations run in this workspace"""
         return self.request("GET", "/workspaces/%s/compilations" % (urllib.parse.quote(workspace_id, safe=""),), query)
@@ -2269,6 +2289,18 @@ class XoClient:
         """GET /workspaces/{workspaceId}/packages/{name}/{version}/manifest — Read an installed package's manifest within this workspace"""
         return self.request("GET", "/workspaces/%s/packages/%s/%s/manifest" % (urllib.parse.quote(workspace_id, safe=""), urllib.parse.quote(name, safe=""), urllib.parse.quote(version, safe="")), query)
 
+    def list_workspaces_paid_at(self, workspace_id: str, query: Optional[Mapping[str, Any]] = None) -> Any:
+        """GET /workspaces/{workspaceId}/paid-at — Where this business says it is paid, and which connected companies are told (ADR 0116)"""
+        return self.request("GET", "/workspaces/%s/paid-at" % (urllib.parse.quote(workspace_id, safe=""),), query)
+
+    def post_workspaces_paid_at(self, workspace_id: str, query: Optional[Mapping[str, Any]] = None, body: Any = None) -> Any:
+        """POST /workspaces/{workspaceId}/paid-at — Say where this business is paid"""
+        return self.request("POST", "/workspaces/%s/paid-at" % (urllib.parse.quote(workspace_id, safe=""),), query, body)
+
+    def post_workspaces_paid_at_drop(self, workspace_id: str, digest: str, query: Optional[Mapping[str, Any]] = None, body: Any = None) -> Any:
+        """POST /workspaces/{workspaceId}/paid-at/{digest}/drop — This business is not paid there any more"""
+        return self.request("POST", "/workspaces/%s/paid-at/%s/drop" % (urllib.parse.quote(workspace_id, safe=""), urllib.parse.quote(digest, safe="")), query, body)
+
     def list_workspaces_practice(self, workspace_id: str, query: Optional[Mapping[str, Any]] = None) -> Any:
         """GET /workspaces/{workspaceId}/practice — A firm’s method, its clients, and what each client let it see (ADR 0113)"""
         return self.request("GET", "/workspaces/%s/practice" % (urllib.parse.quote(workspace_id, safe=""),), query)
@@ -2304,6 +2336,22 @@ class XoClient:
     def post_workspaces_practice_sent(self, workspace_id: str, lesson_id: str, query: Optional[Mapping[str, Any]] = None, body: Any = None) -> Any:
         """POST /workspaces/{workspaceId}/practice/sent/{lessonId} — Put a lesson a client sent into the method, or leave it"""
         return self.request("POST", "/workspaces/%s/practice/sent/%s" % (urllib.parse.quote(workspace_id, safe=""), urllib.parse.quote(lesson_id, safe="")), query, body)
+
+    def list_workspaces_precedents(self, workspace_id: str, query: Optional[Mapping[str, Any]] = None) -> Any:
+        """GET /workspaces/{workspaceId}/precedents — Rows a rule left for a person, each with the nearest earlier decisions; every decision; the rules by what people did with them (ADR 0115)"""
+        return self.request("GET", "/workspaces/%s/precedents" % (urllib.parse.quote(workspace_id, safe=""),), query)
+
+    def post_workspaces_precedents(self, workspace_id: str, query: Optional[Mapping[str, Any]] = None, body: Any = None) -> Any:
+        """POST /workspaces/{workspaceId}/precedents — Say go ahead or no to one row, and why"""
+        return self.request("POST", "/workspaces/%s/precedents" % (urllib.parse.quote(workspace_id, safe=""),), query, body)
+
+    def post_workspaces_precedents_rules(self, workspace_id: str, policy_id: str, query: Optional[Mapping[str, Any]] = None, body: Any = None) -> Any:
+        """POST /workspaces/{workspaceId}/precedents/rules/{policyId} — Take the better rule the decisions show"""
+        return self.request("POST", "/workspaces/%s/precedents/rules/%s" % (urllib.parse.quote(workspace_id, safe=""), urllib.parse.quote(policy_id, safe="")), query, body)
+
+    def post_workspaces_precedents_undo(self, workspace_id: str, decision_id: str, query: Optional[Mapping[str, Any]] = None, body: Any = None) -> Any:
+        """POST /workspaces/{workspaceId}/precedents/{decisionId}/undo — Take a decision back; the rule asks again from the next run on"""
+        return self.request("POST", "/workspaces/%s/precedents/%s/undo" % (urllib.parse.quote(workspace_id, safe=""), urllib.parse.quote(decision_id, safe="")), query, body)
 
     def get_workspaces_procedure_executions(self, workspace_id: str, execution_id: str, query: Optional[Mapping[str, Any]] = None) -> Any:
         """GET /workspaces/{workspaceId}/procedure-executions/{executionId} — Read a procedure execution"""

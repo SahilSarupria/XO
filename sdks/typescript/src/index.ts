@@ -1071,6 +1071,31 @@ export class XoClient {
     return this.request<T>('POST', `/workspaces/${encodeURIComponent(workspaceId)}/chats/${encodeURIComponent(threadId)}/messages`, query, body);
   }
 
+  /** GET /workspaces/{workspaceId}/companies — Everyone this workspace deals with: what is overdue, and whether an account changed (ADR 0117) */
+  listWorkspacesCompanies<T = unknown>(workspaceId: string, query?: Query): Promise<T> {
+    return this.request<T>('GET', `/workspaces/${encodeURIComponent(workspaceId)}/companies`, query);
+  }
+
+  /** GET /workspaces/{workspaceId}/companies/attention — Accounts nobody has confirmed, and how many rows a rule left for a person */
+  listWorkspacesCompaniesAttention<T = unknown>(workspaceId: string, query?: Query): Promise<T> {
+    return this.request<T>('GET', `/workspaces/${encodeURIComponent(workspaceId)}/companies/attention`, query);
+  }
+
+  /** GET /workspaces/{workspaceId}/companies/{companyId} — Everything settled with one company, and what to know before talking to them */
+  getWorkspacesCompanies<T = unknown>(workspaceId: string, companyId: string, query?: Query): Promise<T> {
+    return this.request<T>('GET', `/workspaces/${encodeURIComponent(workspaceId)}/companies/${encodeURIComponent(companyId)}`, query);
+  }
+
+  /** POST /workspaces/{workspaceId}/companies/{companyId}/accounts — An account a person knows another way */
+  postWorkspacesCompaniesAccountsByWorkspaceIdCompanyId<T = unknown>(workspaceId: string, companyId: string, query?: Query, body?: unknown): Promise<T> {
+    return this.request<T>('POST', `/workspaces/${encodeURIComponent(workspaceId)}/companies/${encodeURIComponent(companyId)}/accounts`, query, body);
+  }
+
+  /** POST /workspaces/{workspaceId}/companies/{companyId}/accounts/{accountId} — Say whether an account a paper names is the company’s */
+  postWorkspacesCompaniesAccountsByWorkspaceIdCompanyIdAccountId<T = unknown>(workspaceId: string, companyId: string, accountId: string, query?: Query, body?: unknown): Promise<T> {
+    return this.request<T>('POST', `/workspaces/${encodeURIComponent(workspaceId)}/companies/${encodeURIComponent(companyId)}/accounts/${encodeURIComponent(accountId)}`, query, body);
+  }
+
   /** GET /workspaces/{workspaceId}/compilations — List compilations run in this workspace */
   listWorkspacesCompilations<T = unknown>(workspaceId: string, query?: Query): Promise<T> {
     return this.request<T>('GET', `/workspaces/${encodeURIComponent(workspaceId)}/compilations`, query);
@@ -2826,6 +2851,21 @@ export class XoClient {
     return this.request<T>('GET', `/workspaces/${encodeURIComponent(workspaceId)}/packages/${encodeURIComponent(name)}/${encodeURIComponent(version)}/manifest`, query);
   }
 
+  /** GET /workspaces/{workspaceId}/paid-at — Where this business says it is paid, and which connected companies are told (ADR 0116) */
+  listWorkspacesPaidAt<T = unknown>(workspaceId: string, query?: Query): Promise<T> {
+    return this.request<T>('GET', `/workspaces/${encodeURIComponent(workspaceId)}/paid-at`, query);
+  }
+
+  /** POST /workspaces/{workspaceId}/paid-at — Say where this business is paid */
+  postWorkspacesPaidAt<T = unknown>(workspaceId: string, query?: Query, body?: unknown): Promise<T> {
+    return this.request<T>('POST', `/workspaces/${encodeURIComponent(workspaceId)}/paid-at`, query, body);
+  }
+
+  /** POST /workspaces/{workspaceId}/paid-at/{digest}/drop — This business is not paid there any more */
+  postWorkspacesPaidAtDrop<T = unknown>(workspaceId: string, digest: string, query?: Query, body?: unknown): Promise<T> {
+    return this.request<T>('POST', `/workspaces/${encodeURIComponent(workspaceId)}/paid-at/${encodeURIComponent(digest)}/drop`, query, body);
+  }
+
   /** GET /workspaces/{workspaceId}/practice — A firm’s method, its clients, and what each client let it see (ADR 0113) */
   listWorkspacesPractice<T = unknown>(workspaceId: string, query?: Query): Promise<T> {
     return this.request<T>('GET', `/workspaces/${encodeURIComponent(workspaceId)}/practice`, query);
@@ -2869,6 +2909,26 @@ export class XoClient {
   /** POST /workspaces/{workspaceId}/practice/sent/{lessonId} — Put a lesson a client sent into the method, or leave it */
   postWorkspacesPracticeSent<T = unknown>(workspaceId: string, lessonId: string, query?: Query, body?: unknown): Promise<T> {
     return this.request<T>('POST', `/workspaces/${encodeURIComponent(workspaceId)}/practice/sent/${encodeURIComponent(lessonId)}`, query, body);
+  }
+
+  /** GET /workspaces/{workspaceId}/precedents — Rows a rule left for a person, each with the nearest earlier decisions; every decision; the rules by what people did with them (ADR 0115) */
+  listWorkspacesPrecedents<T = unknown>(workspaceId: string, query?: Query): Promise<T> {
+    return this.request<T>('GET', `/workspaces/${encodeURIComponent(workspaceId)}/precedents`, query);
+  }
+
+  /** POST /workspaces/{workspaceId}/precedents — Say go ahead or no to one row, and why */
+  postWorkspacesPrecedents<T = unknown>(workspaceId: string, query?: Query, body?: unknown): Promise<T> {
+    return this.request<T>('POST', `/workspaces/${encodeURIComponent(workspaceId)}/precedents`, query, body);
+  }
+
+  /** POST /workspaces/{workspaceId}/precedents/rules/{policyId} — Take the better rule the decisions show */
+  postWorkspacesPrecedentsRules<T = unknown>(workspaceId: string, policyId: string, query?: Query, body?: unknown): Promise<T> {
+    return this.request<T>('POST', `/workspaces/${encodeURIComponent(workspaceId)}/precedents/rules/${encodeURIComponent(policyId)}`, query, body);
+  }
+
+  /** POST /workspaces/{workspaceId}/precedents/{decisionId}/undo — Take a decision back; the rule asks again from the next run on */
+  postWorkspacesPrecedentsUndo<T = unknown>(workspaceId: string, decisionId: string, query?: Query, body?: unknown): Promise<T> {
+    return this.request<T>('POST', `/workspaces/${encodeURIComponent(workspaceId)}/precedents/${encodeURIComponent(decisionId)}/undo`, query, body);
   }
 
   /** GET /workspaces/{workspaceId}/procedure-executions/{executionId} — Read a procedure execution */

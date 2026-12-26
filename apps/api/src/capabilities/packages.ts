@@ -19,7 +19,8 @@ import {
 } from '@xo/capability-layer';
 import { headerOf, packageCapabilities, type DecisionShape, type JudgmentShape, type PackageCapabilities } from '@xo/capability-registry';
 import { ConnectorError } from '@xo/connectors';
-import { factsOfRow, FOR_A_PERSON, policyStops, type Policy } from '../organisation/policies.js';
+import { factsOfRow, policyStops, type Policy } from '../organisation/policies.js';
+import { stopSaid, type AskedOfRow, type RowExceptions } from '../precedents/service.js';
 import { PackageInstaller } from '@xo/package-sdk';
 import type { CapabilityDeclaration, ComponentKind, XoManifest } from '@xo/types';
 import { FsSettingsStore } from '../settings/fs-settings-store.js';
@@ -286,6 +287,8 @@ export interface DecisionResult {
   /** V3: the XO's rules it went by, and the organisation's rule that withheld it. */
   readonly rules?: readonly string[];
   readonly policy?: string;
+  /** ADR 0115: what the rule asks a person about this row. */
+  readonly asked?: AskedOfRow;
 }
 
 /** V3: the path through a decision, as a person reads it. */
@@ -321,6 +324,8 @@ export function decide(
     /** The whole row, so a rule may name any of its columns. */
     readonly row?: Readonly<Record<string, string>>;
     readonly today?: string;
+    /** ADR 0115: what a person said about this row before. */
+    readonly exceptions?: RowExceptions;
   } = {},
 ): DecisionResult {
   const tree = pkg.trees.find((t) => t.id === treeId);
@@ -339,16 +344,12 @@ export function decide(
   }
   // the organisation's rules first: they outrank every installed XO's (ADR 0094)
   const capability = pkg.capabilities.contracts.find((c) => pkg.capabilities.trees[c.id] === treeId)?.id ?? '';
-  const stop = policyStops(
-    opts.policies ?? [],
-    { capability, family: 'decisions' },
-    { ...factsOfRow(opts.row ?? {}), ...facts, ...r.output },
-    opts.today,
-  );
+  const seen = { ...factsOfRow(opts.row ?? {}), ...facts, ...r.output };
+  const stop = policyStops(opts.policies ?? [], { capability, family: 'decisions' }, seen, opts.today, opts.exceptions?.setAside);
   const because = becauseOf(r.trace);
   if (stop !== undefined) {
     // V10: a rule asking for a person's check holds the decision back for a person (the run names the row for one)
-    const why = stop.outcome === 'review' ? `${FOR_A_PERSON}${stop.why}` : `withheld by ${stop.why}`;
+    const why = stopSaid(stop, seen, opts.exceptions);
     return {
       outputs: { 'Decided by': why },
       decided: false,
@@ -357,6 +358,7 @@ export function decide(
       facts: read,
       rules: r.rules,
       policy: stop.policy.policyId,
+      ...(stop.outcome === 'review' && opts.exceptions !== undefined ? { asked: opts.exceptions.asked(stop.policy, seen) } : {}),
     };
   }
   const gate = evaluateSafetyRules(pkg.rules, { output: { ...facts, ...r.output } });

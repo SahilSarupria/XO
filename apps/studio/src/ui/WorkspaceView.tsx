@@ -20,6 +20,8 @@ import {
   HandingOverScreen,
   DueDatesScreen,
   ClientsScreen,
+  ExceptionsScreen,
+  CompaniesScreen,
   ProofsScreen,
   ResultsScreen,
   ModelUseScreen,
@@ -39,6 +41,7 @@ import {
   WorkflowEditor,
 } from './screens';
 import { preloadScreens } from './lazyScreen';
+import { OpenCompany } from './open-company';
 import {
   Badge,
   Button,
@@ -127,6 +130,8 @@ const PAGE_LABEL: Record<View, string> = {
   results: 'Results',
   duedates: 'Due dates',
   clients: 'Clients',
+  exceptions: 'Exceptions',
+  companies: 'Companies',
   handingover: 'Handing over',
   modeluse: 'AI models',
   work: 'Workflows',
@@ -171,6 +176,7 @@ export function WorkspaceView(props: {
   const [proofStart, setProofStart] = useState<ProofStart | undefined>(undefined);
   const [promisesOf, setPromisesOf] = useState<string | undefined>(undefined);
   const [agreedOf, setAgreedOf] = useState<string | undefined>(undefined);
+  const [companyOf, setCompanyOf] = useState<string | undefined>(undefined);
   const [bothSidesStart, setBothSidesStart] = useState<BothSidesStart | undefined>(undefined);
   const [deskToOpen, setDeskToOpen] = useState<string | undefined>(undefined);
   // M6: the help centre opens beside the work; `helpArticle` undefined with `helpOpen` true is the list of topics
@@ -371,6 +377,14 @@ export function WorkspaceView(props: {
     () => (isHome ? client.dutiesMine(ws) : Promise.resolve({ ok: true as const, value: undefined })),
     [client, ws, isHome],
   );
+  const attention = useLoad(
+    () => (isHome ? client.companyAttention(ws) : Promise.resolve({ ok: true as const, value: undefined })),
+    [client, ws, isHome],
+  );
+  const openCompany = (company: string) => {
+    setCompanyOf(company);
+    setView('companies');
+  };
   const isFirm = view === 'clients' || (loadedValue(practice.state)?.firm ?? null) !== null;
   const placeTabs = viewsOf(place, mode, isFirm);
   const countFor = (p: Place): { count?: number; countLabel?: string } =>
@@ -553,9 +567,15 @@ export function WorkspaceView(props: {
       sections: ['work', 'workflow', 'graph', 'executions', 'processes'],
       go: 'work',
     },
-    { id: 'tasks', label: 'Approvals', icon: 'inbox', sections: ['tasks'], go: 'tasks' },
+    { id: 'tasks', label: 'Approvals', icon: 'inbox', sections: ['tasks', 'exceptions'], go: 'tasks' },
     { id: 'setup', label: 'Sources', icon: 'database', sections: ['setup', 'connect', 'contracts', 'create', 'xo'], go: sourcesHome },
-    { id: 'know', label: 'Knowledge', icon: 'book', sections: ['whatxoknows', 'knowledge', 'modeluse', 'handingover'], go: 'whatxoknows' },
+    {
+      id: 'know',
+      label: 'Knowledge',
+      icon: 'book',
+      sections: ['whatxoknows', 'knowledge', 'companies', 'modeluse', 'handingover'],
+      go: 'whatxoknows',
+    },
     { id: 'xos', label: 'XOs', icon: 'xos', sections: ['library'], go: 'library' },
     // the Activity place (its runs and the audit log) is this item's; Workflows does not claim it too, so one item is lit
     { id: 'audit', label: 'Audit log', icon: 'shield', sections: ['audit', 'activity', 'run'], go: 'audit', tag: 'Preview' },
@@ -865,6 +885,23 @@ export function WorkspaceView(props: {
                 canAccept={can(props.workspace.role, 'review')}
                 canClose={can(props.workspace.role, 'manage')}
                 onAgreed={() => setView('agreed')}
+              />
+            ) : null}
+            {view === 'exceptions' ? (
+              <ExceptionsScreen
+                workspaceId={ws}
+                canDecide={can(props.workspace.role, 'review')}
+                canManage={can(props.workspace.role, 'manage')}
+                onRules={() => setView('whatxoknows')}
+              />
+            ) : null}
+            {view === 'companies' ? (
+              <CompaniesScreen
+                workspaceId={ws}
+                canSettle={can(props.workspace.role, 'review')}
+                canWrite={can(props.workspace.role, 'author')}
+                {...(companyOf !== undefined ? { company: companyOf } : {})}
+                onCompany={setCompanyOf}
               />
             ) : null}
             {view === 'duedates' ? (
@@ -1250,11 +1287,14 @@ export function WorkspaceView(props: {
           due={loadedValue(dueMine.state)}
           onDueDates={() => setView('duedates')}
           onClients={() => setView('clients')}
+          attention={loadedValue(attention.state)}
+          onCompany={openCompany}
+          onExceptions={() => setView('exceptions')}
         />
       </Suspense>
     </ErrorBoundary>
   );
-  const content = isHome ? homeContent : pageContent;
+  const content = <OpenCompany.Provider value={openCompany}>{isHome ? homeContent : pageContent}</OpenCompany.Provider>;
   const commands: PaletteCommand[] = [
     { id: 'home', label: 'Go to Home', run: () => setView('home') },
     { id: 'ask', label: 'Ask XO', hint: '⌘J', run: askFocus },
@@ -1266,6 +1306,8 @@ export function WorkspaceView(props: {
     { id: 'proofs', label: 'Go to Proofs', run: () => setView('proofs') },
     { id: 'agreed', label: 'Go to Agreed rates', run: () => setView('agreed') },
     { id: 'results', label: 'Go to Results', run: () => setView('results') },
+    { id: 'exceptions', label: 'Go to Exceptions', run: () => setView('exceptions') },
+    { id: 'companies', label: 'Go to Companies', run: () => setView('companies') },
     { id: 'duedates', label: 'Go to Due dates', run: () => setView('duedates') },
     { id: 'clients', label: 'Go to Clients', run: () => setView('clients') },
     { id: 'handingover', label: 'Go to Handing over', run: () => setView('handingover') },

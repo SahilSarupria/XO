@@ -41,6 +41,8 @@
     "@xo/judgments": "0.1.0",
     "@xo/kept-goals": "0.1.0",
     "@xo/fair-tests": "0.1.0",
+    "@xo/paid-at": "0.1.0",
+    "@xo/precedents": "0.1.0",
     "@xo/agreements": "0.1.0",
     "@xo/know-how": "0.1.0",
     "@xo/results": "0.1.0",

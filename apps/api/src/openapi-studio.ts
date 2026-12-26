@@ -1860,6 +1860,195 @@ export const passwordAuthPaths = {
     },
   },
 
+  // ---- ADR 0115 to 0117: exceptions with their reasons, where each company is paid, and one page for each company ----
+  '/workspaces/{workspaceId}/precedents': {
+    get: {
+      summary:
+        'Rows a rule left for a person, each with the nearest earlier decisions; every decision; the rules by what people did with them (ADR 0115)',
+      'x-xo-permission': 'read',
+      parameters: [WS],
+      responses: {
+        '200': ok(
+          '{ days, waiting: [{ rule, because, row, runId, at, label, workflowId, workflow, step, facts, missing, company, record, before }], decisions: [{ decisionId, said, why, at, by, facts, company, rule, label, workflow, step, until, takenBack }], rules: [{ policyId, name, inWords, record, better }] }',
+        ),
+        ...standard(),
+      },
+    },
+    post: {
+      summary: 'Say go ahead or no to one row, and why',
+      description:
+        'A go-ahead covers exactly this row with these values, for `days` (90 when left out). XO does it in the next run, under the approval of the workflow like everything else. Only a rule that asks for a person can be set aside; one that forbids cannot.',
+      'x-xo-permission': 'review',
+      parameters: [WS],
+      requestBody: body(
+        obj({ rule: str, row: str, runId: str, say: { type: 'string', enum: ['go_ahead', 'no'] }, why: str, days: { type: 'integer' } }, [
+          'rule',
+          'row',
+          'runId',
+          'say',
+          'why',
+        ]),
+      ),
+      responses: {
+        '201': ok(
+          '{ days, waiting: [{ rule, because, row, runId, at, label, workflowId, workflow, step, facts, missing, company, record, before }], decisions: [{ decisionId, said, why, at, by, facts, company, rule, label, workflow, step, until, takenBack }], rules: [{ policyId, name, inWords, record, better }] }',
+        ),
+        '400': R_400,
+        '403': R_403,
+        ...standard(['404', ok('The row does not wait any more')]),
+      },
+    },
+  },
+  '/workspaces/{workspaceId}/precedents/{decisionId}/undo': {
+    post: {
+      summary: 'Take a decision back; the rule asks again from the next run on',
+      'x-xo-permission': 'review',
+      parameters: [WS, pathParam('decisionId')],
+      responses: {
+        '200': ok(
+          '{ days, waiting: [{ rule, because, row, runId, at, label, workflowId, workflow, step, facts, missing, company, record, before }], decisions: [{ decisionId, said, why, at, by, facts, company, rule, label, workflow, step, until, takenBack }], rules: [{ policyId, name, inWords, record, better }] }',
+        ),
+        '403': R_403,
+        ...standard(['404', ok('No such decision')]),
+      },
+    },
+  },
+  '/workspaces/{workspaceId}/precedents/rules/{policyId}': {
+    post: {
+      summary: 'Take the better rule the decisions show',
+      description: '`when` is the condition shown under `better`; 412 when the decisions no longer show it.',
+      'x-xo-permission': 'manage',
+      parameters: [WS, pathParam('policyId')],
+      requestBody: body(obj({ when: str }, ['when'])),
+      responses: {
+        '200': ok(
+          '{ days, waiting: [{ rule, because, row, runId, at, label, workflowId, workflow, step, facts, missing, company, record, before }], decisions: [{ decisionId, said, why, at, by, facts, company, rule, label, workflow, step, until, takenBack }], rules: [{ policyId, name, inWords, record, better }] }',
+        ),
+        '400': R_400,
+        '403': R_403,
+        '412': R_412,
+        ...standard(['404', ok('No such rule')]),
+      },
+    },
+  },
+  '/workspaces/{workspaceId}/companies': {
+    get: {
+      summary: 'Everyone this workspace deals with: what is overdue, and whether an account changed (ADR 0117)',
+      description: '`unsure` counts papers that name an account and more than one company, or none XO knows.',
+      'x-xo-permission': 'read',
+      parameters: [WS],
+      responses: {
+        '200': ok('{ companies: [{ companyId, company, overdue: [{ currency, amount }], accountChanged }], unsure }'),
+        ...standard(),
+      },
+    },
+  },
+  '/workspaces/{workspaceId}/companies/attention': {
+    get: {
+      summary: 'Accounts nobody has confirmed, and how many rows a rule left for a person',
+      'x-xo-permission': 'read',
+      parameters: [WS],
+      responses: { '200': ok('{ accounts: [{ companyId, company, shown, was, what }], rows }'), ...standard() },
+    },
+  },
+  '/workspaces/{workspaceId}/companies/{companyId}': {
+    get: {
+      summary: 'Everything settled with one company, and what to know before talking to them',
+      description:
+        '`know` is in a fixed order, the most important first. Nothing scores the company. An account is shown by its last characters; XO keeps no number.',
+      'x-xo-permission': 'read',
+      parameters: [WS, pathParam('companyId')],
+      responses: {
+        '200': ok(
+          '{ companyId, company, know, owes, word, rates, short, accounts: [{ accountId, shown, bank, state, firstSeen, again, papers, settled }], theirWord, exceptions, happened, who, note }',
+        ),
+        ...standard(['404', ok('No such company')]),
+      },
+    },
+  },
+  '/workspaces/{workspaceId}/companies/{companyId}/accounts': {
+    post: {
+      summary: 'An account a person knows another way',
+      description: 'The number is read once and not kept. `with` says who confirmed it, for `rang` and `met`.',
+      'x-xo-permission': 'review',
+      parameters: [WS, pathParam('companyId')],
+      requestBody: body(
+        obj({ number: str, bank: str, how: { type: 'string', enum: ['rang', 'met', 'paid_before'] }, with: str }, ['number', 'how']),
+      ),
+      responses: {
+        '201': ok(
+          '{ companyId, company, know, owes, word, rates, short, accounts: [{ accountId, shown, bank, state, firstSeen, again, papers, settled }], theirWord, exceptions, happened, who, note }',
+        ),
+        '400': R_400,
+        '403': R_403,
+        ...standard(['404', ok('No such company')]),
+      },
+    },
+  },
+  '/workspaces/{workspaceId}/companies/{companyId}/accounts/{accountId}': {
+    post: {
+      summary: 'Say whether an account a paper names is the company’s',
+      description:
+        'An answer to the message that brought the paper is not a way to confirm it, and there is none for it. With `keepOthers` false the earlier accounts are old from now on.',
+      'x-xo-permission': 'review',
+      parameters: [WS, pathParam('companyId'), pathParam('accountId')],
+      requestBody: body(
+        obj(
+          {
+            say: { type: 'string', enum: ['theirs', 'not_theirs'] },
+            how: { type: 'string', enum: ['rang', 'met', 'paid_before'] },
+            with: str,
+            keepOthers: { type: 'boolean' },
+            note: str,
+          },
+          ['say'],
+        ),
+      ),
+      responses: {
+        '200': ok(
+          '{ companyId, company, know, owes, word, rates, short, accounts: [{ accountId, shown, bank, state, firstSeen, again, papers, settled }], theirWord, exceptions, happened, who, note }',
+        ),
+        '400': R_400,
+        '403': R_403,
+        ...standard(['404', ok('No such account')]),
+      },
+    },
+  },
+  '/workspaces/{workspaceId}/paid-at': {
+    get: {
+      summary: 'Where this business says it is paid, and which connected companies are told (ADR 0116)',
+      'x-xo-permission': 'read',
+      parameters: [WS],
+      responses: { '200': ok('{ accounts: [{ digest, shown, bank, at }], told: [string] }'), ...standard() },
+    },
+    post: {
+      summary: 'Say where this business is paid',
+      description: 'Told at once to every company with a connection both sides keep (ADR 0101). The number is read once and not kept.',
+      'x-xo-permission': 'manage',
+      parameters: [WS],
+      requestBody: body(obj({ number: str, bank: str }, ['number'])),
+      responses: {
+        '201': ok('{ accounts: [{ digest, shown, bank, at }], told: [string] }'),
+        '400': R_400,
+        '403': R_403,
+        '412': R_412,
+        ...standard(),
+      },
+    },
+  },
+  '/workspaces/{workspaceId}/paid-at/{digest}/drop': {
+    post: {
+      summary: 'This business is not paid there any more',
+      'x-xo-permission': 'manage',
+      parameters: [WS, pathParam('digest')],
+      responses: {
+        '200': ok('{ accounts: [{ digest, shown, bank, at }], told: [string] }'),
+        '403': R_403,
+        ...standard(['404', ok('No such account')]),
+      },
+    },
+  },
+
   // ---- ADR 0112 to 0114: work that comes back, a firm's method across its clients, and lessons that travel without the data ----
   '/workspaces/{workspaceId}/duties': {
     get: {

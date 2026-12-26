@@ -114,6 +114,17 @@ import {
   type InvitedView,
   type AdvisersView,
   type LookView,
+  parseRuleDecisions,
+  parseCompanies,
+  parseCompanyAttention,
+  parseCompanyPage,
+  parseOwnAccounts,
+  type RuleDecisionsView,
+  type CompaniesView,
+  type CompanyAttentionView,
+  type CompanyPageView,
+  type OwnAccountsView,
+  type HowView,
 } from './wire-lasting';
 import { parseSuiteRunDetail, parseSuiteRunList, parseSuiteRunStarted, type SuiteRunDetail, type SuiteRunSummary } from './wire-suite';
 import {
@@ -3559,6 +3570,62 @@ export class XoClient {
   ): Promise<Result<DutyView>> {
     const { act: verb, ...rest } = act;
     return this.call('POST', `/workspaces/${enc(ws)}/duties/${enc(id)}/${verb}`, parseOneDuty, this.json(rest));
+  }
+  // ---- ADR 0115 to 0117: exceptions with their reasons, and each company on one page
+  ruleDecisions(ws: string): Promise<Result<RuleDecisionsView>> {
+    return this.call('GET', `/workspaces/${enc(ws)}/precedents`, parseRuleDecisions);
+  }
+  decideRow(
+    ws: string,
+    d: { readonly rule: string; readonly row: string; readonly runId: string; readonly say: 'go_ahead' | 'no'; readonly why: string },
+  ): Promise<Result<RuleDecisionsView>> {
+    return this.call('POST', `/workspaces/${enc(ws)}/precedents`, parseRuleDecisions, this.json(d));
+  }
+  undoDecision(ws: string, id: string): Promise<Result<RuleDecisionsView>> {
+    return this.call('POST', `/workspaces/${enc(ws)}/precedents/${enc(id)}/undo`, parseRuleDecisions, this.json({}));
+  }
+  takeBetterRule(ws: string, policyId: string, when: string): Promise<Result<RuleDecisionsView>> {
+    return this.call('POST', `/workspaces/${enc(ws)}/precedents/rules/${enc(policyId)}`, parseRuleDecisions, this.json({ when }));
+  }
+  companies(ws: string): Promise<Result<CompaniesView>> {
+    return this.call('GET', `/workspaces/${enc(ws)}/companies`, parseCompanies);
+  }
+  companyAttention(ws: string): Promise<Result<CompanyAttentionView>> {
+    return this.call('GET', `/workspaces/${enc(ws)}/companies/attention`, parseCompanyAttention);
+  }
+  companyPage(ws: string, companyId: string): Promise<Result<CompanyPageView>> {
+    return this.call('GET', `/workspaces/${enc(ws)}/companies/${enc(companyId)}`, parseCompanyPage);
+  }
+  settleAccount(
+    ws: string,
+    companyId: string,
+    accountId: string,
+    s:
+      | { readonly say: 'theirs'; readonly how: HowView; readonly with?: string; readonly keepOthers: boolean }
+      | { readonly say: 'not_theirs' },
+  ): Promise<Result<CompanyPageView>> {
+    return this.call(
+      'POST',
+      `/workspaces/${enc(ws)}/companies/${enc(companyId)}/accounts/${enc(accountId)}`,
+      parseCompanyPage,
+      this.json(s),
+    );
+  }
+  addAccount(
+    ws: string,
+    companyId: string,
+    a: { readonly number: string; readonly how: HowView; readonly with?: string },
+  ): Promise<Result<CompanyPageView>> {
+    return this.call('POST', `/workspaces/${enc(ws)}/companies/${enc(companyId)}/accounts`, parseCompanyPage, this.json(a));
+  }
+  ownAccounts(ws: string): Promise<Result<OwnAccountsView>> {
+    return this.call('GET', `/workspaces/${enc(ws)}/paid-at`, parseOwnAccounts);
+  }
+  stateOwnAccount(ws: string, number: string): Promise<Result<OwnAccountsView>> {
+    return this.call('POST', `/workspaces/${enc(ws)}/paid-at`, parseOwnAccounts, this.json({ number }));
+  }
+  dropOwnAccount(ws: string, digest: string): Promise<Result<OwnAccountsView>> {
+    return this.call('POST', `/workspaces/${enc(ws)}/paid-at/${enc(digest)}/drop`, parseOwnAccounts, this.json({}));
   }
   practiceHere(ws: string): Promise<Result<PracticeHereView>> {
     return this.call('GET', `/workspaces/${enc(ws)}/practice/here`, parsePracticeHere);

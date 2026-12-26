@@ -33,6 +33,8 @@ import { registerFairTestRoutes } from './fair-test-routes.js';
 import { registerAgreementRoutes } from './agreement-routes.js';
 import { registerDutyRoutes } from './duty-routes.js';
 import { registerPracticeRoutes } from './practice-routes.js';
+import { registerPrecedentRoutes } from './precedent-routes.js';
+import { registerCompanyRoutes } from './company-routes.js';
 import { registerKnowHowRoutes } from './know-how-routes.js';
 import { registerResultRoutes } from './result-routes.js';
 import { registerEarnedTrustRoutes } from './earned-trust-routes.js';
@@ -278,6 +280,8 @@ export function registerRoutes(router: Router, deps: RegisterRoutesDeps): void {
   registerAgreementRoutes(router, deps.workspaceStore, deps.workspaceDataConfig);
   registerDutyRoutes(router, deps.workspaceStore, deps.workspaceDataConfig);
   registerPracticeRoutes(router, deps.workspaceStore, deps.workspaceDataConfig);
+  registerPrecedentRoutes(router, deps.workspaceStore, deps.workspaceDataConfig, deps.env ?? process.env);
+  registerCompanyRoutes(router, deps.workspaceStore, deps.workspaceDataConfig, deps.env ?? process.env);
   registerKnowHowRoutes(router, deps.workspaceStore, deps.workspaceDataConfig, deps.env ?? process.env);
   registerResultRoutes(router, deps.workspaceStore, deps.workspaceDataConfig, deps.env ?? process.env);
   registerEarnedTrustRoutes(router, deps.workspaceStore, deps.workspaceDataConfig, deps.env ?? process.env, deps.audit);

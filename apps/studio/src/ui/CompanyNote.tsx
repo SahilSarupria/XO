@@ -1,8 +1,9 @@
-import { useState } from 'react';
+import { useContext, useState } from 'react';
 import { formatDate } from '../domain/locale';
 import type { ApiProblem } from '../platform/client';
 import type { CalledView, NoteView } from '../platform/wire-lasting';
 import { useGuardedAction } from './actions';
+import { CompanyLink, OpenCompany } from './open-company';
 import { Button, Field, TextArea } from './kit';
 import { loadedValue, ProblemNotice, useLoad } from './primitives';
 import { useSession } from './session';
@@ -75,6 +76,7 @@ export function CompanyNote(props: { workspaceId: string; company: string; canWr
   const { client } = useSession();
   const got = useLoad(() => client.companyNote(props.workspaceId, props.company), [client, props.workspaceId, props.company]);
   const [writing, setWriting] = useState(false);
+  const canOpen = useContext(OpenCompany) !== undefined;
   const v = loadedValue(got.state);
   // a note is a help here, never a reason to stop: when it cannot be read the page works without it
   if (v === undefined) return null;
@@ -92,7 +94,12 @@ export function CompanyNote(props: { workspaceId: string; company: string; canWr
         }}
       />
     );
-  if (v.note === null && !(v.onMe && props.canWrite)) return null;
+  if (v.note === null && !(v.onMe && props.canWrite))
+    return canOpen ? (
+      <div className="know-aside">
+        <CompanyLink company={props.company} />
+      </div>
+    ) : null;
   return (
     <div className="know-aside">
       {v.note !== null ? (
@@ -105,6 +112,7 @@ export function CompanyNote(props: { workspaceId: string; company: string; canWr
           {v.note !== null ? 'Change the note' : 'Leave a note'}
         </Button>
       ) : null}
+      <CompanyLink company={props.company} />
     </div>
   );
 }

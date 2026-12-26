@@ -39,6 +39,8 @@ import {
   type IntegrationOperation,
 } from './integrations.js';
 import { factsOfRow, FOR_A_PERSON, listPolicies, policyStops } from '../organisation/policies.js';
+import { accountHolds } from '../paid-at/service.js';
+import { exceptionsFor, saysNo, stopSaid, type AskedOfRow } from '../precedents/service.js';
 import { judgeRow } from './judgments.js';
 import { decide as decideRow, pinnedPackage } from './packages.js';
 
@@ -79,7 +81,9 @@ export interface CapabilityRun {
   /** G2f: how far a step that works in batches got (the next row, and its counts so far), so a restart goes on from there. */
   readonly progress?: Readonly<Record<string, { readonly next: number; readonly ok: number; readonly failed: number }>>;
   readonly prepared?: readonly PreparedEffect[];
-  readonly left?: readonly { readonly use: string; readonly label: string; readonly why: string; readonly person?: boolean }[];
+  readonly left?: readonly LeftOut[];
+  /** ADR 0115: what a rule asked a person about a row while it was decided, by the row's index. */
+  readonly asked?: Readonly<Record<string, AskedOfRow>>;
   readonly results?: Readonly<
     Record<string, { readonly done: number; readonly failed: number; readonly unknown: number; readonly summary: string }>
   >;
@@ -207,11 +211,15 @@ const YES = new Set(['yes', 'y', 'true', '1', 'paid', 'found', 'done']);
 const truthy = (v: string | undefined) => v !== undefined && YES.has(v.trim().toLowerCase());
 
 /** A row left out of a change, and why; `person` when an installed XO said a person must look at it (ADR 0095). */
-interface LeftOut {
+export interface LeftOut {
   readonly use: string;
   readonly label: string;
   readonly why: string;
   readonly person?: boolean;
+  /** ADR 0115: the rule that asks, and what it read: a person can say go ahead or no. */
+  readonly asked?: AskedOfRow;
+  /** ADR 0115: a person looked at it before and said no; it is settled, not waiting. */
+  readonly refused?: true;
 }
 
 /**
@@ -391,6 +399,8 @@ export function capabilityRuntime(
     const pkg = await pinnedPackage(c, u.means.package);
     const b = await load(ctx.runId);
     const policies = await listPolicies(c.workspace, c.dataConfig);
+    const exceptions = await exceptionsFor(c);
+    const asked: Record<string, AskedOfRow> = { ...run.asked };
     const added: Record<string, Record<string, string>> = Object.fromEntries(Object.entries(run.added).map(([k, v]) => [k, { ...v }]));
     // G2f: every row up to the run's limit, in batches of 5,000, each batch kept (and its decisions recorded) before the next
     const limit = Math.min(b.batch.items.length, maxRows);
@@ -404,7 +414,13 @@ export function capabilityRuntime(
       const explained: RowExplanation[] = [];
       for (let k = start; k < end; k++) {
         const values = rowValues(run, b.batch.items, k);
-        const r = decideRow(pkg, u.means.package.tree, inputsOf(u, values, b.asOf), { policies, row: values, today: b.asOf });
+        const r = decideRow(pkg, u.means.package.tree, inputsOf(u, values, b.asOf), {
+          policies,
+          row: values,
+          today: b.asOf,
+          exceptions: exceptions(b.batch.items[k]!.values),
+        });
+        if (r.asked !== undefined) asked[String(k)] ??= r.asked;
         ledgerRows.push({ outputs: r.outputs, decided: r.decided && r.withheld === undefined });
         explained.push({
           row: k,
@@ -426,7 +442,7 @@ export function capabilityRuntime(
         if (r.decided && r.withheld === undefined) decided++;
         else withheld++;
       }
-      current = { ...current, added, progress: { ...current.progress, [u.id]: { next: end, ok: decided, failed: withheld } } };
+      current = { ...current, added, asked, progress: { ...current.progress, [u.id]: { next: end, ok: decided, failed: withheld } } };
       await appendExplanations(c, workflowId, ctx.runId, explained);
       if (end < limit) await writeRun(c, workflowId, ctx.runId, current);
       // X11: each row's decision, for the XO's quality in production (a digest of what it said, never the values); rows keep
@@ -464,6 +480,8 @@ export function capabilityRuntime(
     const pkg = await pinnedPackage(c, u.means.package);
     const b = await load(ctx.runId);
     const policies = await listPolicies(c.workspace, c.dataConfig);
+    const exceptions = await exceptionsFor(c);
+    const asked: Record<string, AskedOfRow> = { ...run.asked };
     const added: Record<string, Record<string, string>> = Object.fromEntries(Object.entries(run.added).map(([k, v]) => [k, { ...v }]));
     let judged = 0;
     let not = 0;
@@ -480,8 +498,9 @@ export function capabilityRuntime(
               u.means.package.tree,
               u.capability,
               inputsOf(u, values, b.asOf),
-              { policies, row: values, today: b.asOf },
+              { policies, row: values, today: b.asOf, exceptions: exceptions(b.batch.items[k]!.values) },
             );
+      if (r.asked !== undefined) asked[String(k)] ??= r.asked;
       const cols = added[String(k)] ?? {};
       for (const [out, col] of Object.entries(u.outputs)) cols[col] = r.outputs[out] ?? '';
       added[String(k)] = cols;
@@ -496,7 +515,7 @@ export function capabilityRuntime(
       added[String(k)] = cols;
       not++;
     }
-    await writeRun(c, workflowId, ctx.runId, { ...run, added, reads: { ...run.reads, [u.id]: { read: judged, failed: not } } });
+    await writeRun(c, workflowId, ctx.runId, { ...run, added, asked, reads: { ...run.reads, [u.id]: { read: judged, failed: not } } });
     await decisionLedger(c.workspace, c.dataConfig)
       .append(xoDecisionRecords(pkg.name, ctx.runId, u.id, ledgerRows, 'model', new Date().toISOString()))
       .catch(() => undefined);
@@ -525,6 +544,8 @@ export function capabilityRuntime(
       const prepared: PreparedEffect[] = [];
       const left: LeftOut[] = [];
       const policies = await listPolicies(c.workspace, c.dataConfig);
+      const exceptions = await exceptionsFor(c);
+      const accountHold = await accountHolds(c);
       for (const u of effects) {
         const contract = contractById(u.capability)!;
         const op = u.means.via === 'integration' ? (await integration(u).catch(() => undefined))?.o : undefined;
@@ -541,6 +562,9 @@ export function capabilityRuntime(
         for (let k = 0; k < Math.min(b.batch.items.length, maxRows); k++) {
           const item = b.batch.items[k]!;
           const values = rowValues(run, b.batch.items, k);
+          const ex = exceptions(item.values);
+          // ADR 0115: a rule that asked while the row was decided: its question goes with the row to the person
+          const askedThen = run.asked?.[String(k)] !== undefined ? { asked: run.asked[String(k)]! } : {};
           // ADR 0095: an installed XO that says a row needs a person (its decision's `needs_person`): never acted on, and named
           // for a person whichever way its other answers went
           const person = needsPerson(run.added[String(k)] ?? {});
@@ -563,8 +587,13 @@ export function capabilityRuntime(
             // V10: a decision held back for a person's check by the organisation's rule is named for a person
             left.push(
               because?.startsWith(FOR_A_PERSON) === true
-                ? { use: u.id, label: item.label, why: because.slice(FOR_A_PERSON.length), person: true }
-                : { use: u.id, label: item.label, why: because ?? `“${u.when.column}” could not be read` },
+                ? { use: u.id, label: item.label, why: because.slice(FOR_A_PERSON.length), person: true, ...askedThen }
+                : {
+                    use: u.id,
+                    label: item.label,
+                    why: because ?? `“${u.when.column}” could not be read`,
+                    ...(because !== undefined && saysNo(because) ? { refused: true as const } : {}),
+                  },
             );
             continue;
           }
@@ -584,7 +613,7 @@ export function capabilityRuntime(
             );
             left.push(
               because?.startsWith(FOR_A_PERSON) === true
-                ? { use: u.id, label: item.label, why: because.slice(FOR_A_PERSON.length), person: true }
+                ? { use: u.id, label: item.label, why: because.slice(FOR_A_PERSON.length), person: true, ...askedThen }
                 : {
                     use: u.id,
                     label: item.label,
@@ -599,14 +628,39 @@ export function capabilityRuntime(
             continue;
           }
           // ADR 0094: the organisation's own rules outrank everything else; one that cannot be checked stops the row
-          const stop = policyStops(policies, { capability: u.capability, family: contract.family }, factsOfRow(values), b.asOf);
+          const facts = factsOfRow(values);
+          const stop = policyStops(policies, { capability: u.capability, family: contract.family }, facts, b.asOf, ex.setAside);
           if (stop !== undefined) {
             // V10: a rule that asks for a person's check names the row for a person; one that forbids leaves it out
+            // ADR 0115: what was done before is not asked about again, and neither is what a person said no to
+            const refused = ex.refusal(stop.policy, facts) !== undefined;
+            const doneBefore =
+              stop.outcome === 'review' &&
+              held.has(
+                fingerprint(
+                  u,
+                  inputsOf(u, values, b.asOf),
+                  (Object.values(u.inputs).some((v) => 'files' in v) ? item.files : []).map((f) => f.sha256),
+                ),
+              );
             left.push(
-              stop.outcome === 'review'
-                ? { use: u.id, label: item.label, why: stop.why, person: true }
-                : { use: u.id, label: item.label, why: stop.why },
+              doneBefore
+                ? { use: u.id, label: item.label, why: 'done before (or in doubt), so not done again' }
+                : stop.outcome === 'review' && !refused
+                  ? { use: u.id, label: item.label, why: stop.why, person: true, asked: ex.asked(stop.policy, facts) }
+                  : {
+                      use: u.id,
+                      label: item.label,
+                      why: refused ? stopSaid(stop, facts, ex).replace(/^withheld by /, '') : stop.why,
+                      ...(refused ? { refused: true as const } : {}),
+                    },
             );
+            continue;
+          }
+          // ADR 0116: a row that names an account its company is not known to be paid at waits for a person to confirm it
+          const account = accountHold(values);
+          if (account !== undefined) {
+            left.push({ use: u.id, label: item.label, why: account, person: true });
             continue;
           }
           const inputs = inputsOf(u, values, b.asOf);

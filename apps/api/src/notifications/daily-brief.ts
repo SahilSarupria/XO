@@ -45,6 +45,9 @@ export interface BriefInput {
     readonly soon: readonly string[];
     readonly clients?: { readonly late: number; readonly soon: number; readonly clients: number };
   };
+  /** ADR 0116: accounts papers named that nobody has confirmed. ADR 0115: rows a rule left for a person. */
+  readonly accounts?: readonly { readonly company: string; readonly shown: string; readonly was: string | null }[];
+  readonly ruleRows?: number;
   /** The plan's limits near or at their end, in words (U7). */
   readonly limits: readonly string[];
 }
@@ -121,6 +124,21 @@ export function composeBrief(input: BriefInput, timeZone = 'UTC'): DailyBrief {
   if (input.audit.some((e) => e.event === 'results.ready'))
     needsYou.push('Last month’s results are ready: accept or strike out each line of what XO says it brought in.');
 
+  // ADR 0116, 0115: money that could go to the wrong place comes before everything else
+  const accounts = input.accounts ?? [];
+  if (accounts.length > 0)
+    needsYou.unshift(
+      `Confirm before anybody pays: ${accounts
+        .slice(0, 5)
+        .map(
+          (a) => `a paper of ${a.company} names an account ending ${a.shown}${a.was !== null ? `, not the usual one ending ${a.was}` : ''}`,
+        )
+        .join('; ')}${accounts.length > 5 ? `; and ${accounts.length - 5} more` : ''}.`,
+    );
+  if ((input.ruleRows ?? 0) > 0)
+    needsYou.push(
+      `${plural(input.ruleRows!, 'row')} ${input.ruleRows === 1 ? 'waits' : 'wait'} because a rule asks a person: open Exceptions.`,
+    );
   // ADR 0112, 0113: work that comes back
   const due = input.due;
   if (due !== undefined && due.soon.length > 0)

@@ -1053,6 +1053,45 @@
       "level": "tested",
       "evidence": ["packages/practice/test", "apps/api/test/due-dates-and-practice.test.ts", "docs/adr/0114-lessons-that-travel.md"],
       "limits": "Only between questions asked in the same words. A name XO has never seen can pass the check, so a person reads it first."
+    },
+    {
+      "id": "trust.exceptions-with-reasons",
+      "area": "trust",
+      "capability": "A row a rule left for a person is decided with a reason; the nearest earlier decisions are shown the next time; a rule nearly always set aside gets a better one for a manager to take (ADR 0115)",
+      "level": "tested",
+      "evidence": [
+        "packages/precedents/test",
+        "apps/api/test/exceptions-accounts-companies.test.ts",
+        "apps/studio/test/ui/exceptions-companies.test.tsx",
+        "docs/adr/0115-exceptions-with-their-reasons.md"
+      ],
+      "limits": "Workflows built from a goal only. A better rule changes one number or leaves out one company."
+    },
+    {
+      "id": "trust.where-paid",
+      "area": "trust",
+      "capability": "A paper that names another account for a company is said, and XO's own rows for it wait until a person confirms it another way or the company's own XO says so (ADR 0116)",
+      "level": "tested",
+      "evidence": [
+        "packages/paid-at/test",
+        "apps/api/test/exceptions-accounts-companies.test.ts",
+        "apps/studio/test/ui/exceptions-companies.test.tsx",
+        "docs/adr/0116-where-a-company-is-paid.md"
+      ],
+      "limits": "XO pays nobody and cannot stop a payment made elsewhere. The first account seen is taken as it is."
+    },
+    {
+      "id": "know.company-page",
+      "area": "know",
+      "capability": "One page for each company, made from what is held: what to know before talking to them, where they are paid, money, exceptions and what happened (ADR 0117)",
+      "level": "tested",
+      "evidence": [
+        "apps/api/test/exceptions-accounts-companies.test.ts",
+        "apps/studio/test/ui/exceptions-companies.test.tsx",
+        "apps/studio/test/ui/home-companies.test.tsx",
+        "docs/adr/0117-one-page-for-each-company.md"
+      ],
+      "limits": "Two names of one company are two companies until a person says otherwise. No score."
     }
   ]
 }

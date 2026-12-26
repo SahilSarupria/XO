@@ -19,7 +19,8 @@ import { ConnectorError } from '@xo/connectors';
 import { PackageInstaller, type PackageBundle } from '@xo/package-sdk';
 import type { ComponentKind, ModelFamily } from '@xo/types';
 import { governedText, type GovernedDeps } from '../chat/governed.js';
-import { factsOfRow, FOR_A_PERSON, policyStops, type Policy } from '../organisation/policies.js';
+import { factsOfRow, policyStops, type Policy } from '../organisation/policies.js';
+import { stopSaid, type AskedOfRow, type RowExceptions } from '../precedents/service.js';
 import { FsSettingsStore } from '../settings/fs-settings-store.js';
 import { workspacePackagesStore, workspacePackageValidator, workspaceStateStore } from '../workspace/workspace-context.js';
 import type { LoadedPackage } from './packages.js';
@@ -91,6 +92,8 @@ export interface JudgmentResult {
   readonly outputs: Readonly<Record<string, string>>;
   readonly judged: boolean;
   readonly why?: string;
+  /** ADR 0115: what the rule asks a person about this row. */
+  readonly asked?: AskedOfRow;
 }
 
 /** One row judged by one of the package's model-run capabilities, under the organisation's and the package's rules. */
@@ -100,7 +103,12 @@ export async function judgeRow(
   judgmentId: string,
   capability: string,
   facts: Readonly<Record<string, string>>,
-  opts: { readonly policies?: readonly Policy[]; readonly row?: Readonly<Record<string, string>>; readonly today?: string } = {},
+  opts: {
+    readonly policies?: readonly Policy[];
+    readonly row?: Readonly<Record<string, string>>;
+    readonly today?: string;
+    readonly exceptions?: RowExceptions;
+  } = {},
 ): Promise<JudgmentResult> {
   const j: JudgmentShape | undefined = pkg.judgments.find((x) => x.id === judgmentId);
   if (j === undefined) throw new ConnectorError('DENIED', `“${pkg.name}” no longer has this capability`, 'none');
@@ -125,7 +133,12 @@ export async function judgeWith(
   j: JudgmentShape,
   capability: string,
   facts: Readonly<Record<string, string>>,
-  opts: { readonly policies?: readonly Policy[]; readonly row?: Readonly<Record<string, string>>; readonly today?: string } = {},
+  opts: {
+    readonly policies?: readonly Policy[];
+    readonly row?: Readonly<Record<string, string>>;
+    readonly today?: string;
+    readonly exceptions?: RowExceptions;
+  } = {},
 ): Promise<JudgmentResult> {
   const head = headerOf(j.name);
   const blank = (why: string): JudgmentResult => ({ outputs: { 'Judged by': why }, judged: false, why });
@@ -181,16 +194,16 @@ export async function judgeWith(
   const basis = answer.basis.slice(0, 600);
   const outputBool = verdict === 'unsure' ? undefined : verdict === 'yes';
   // the organisation's rules first, over the facts and the answer
-  const stop = policyStops(
-    opts.policies ?? [],
-    { capability, family: 'decisions' },
-    {
-      ...factsOfRow(opts.row ?? facts),
-      ...(outputBool !== undefined ? { [head.toLowerCase().replace(/[^a-z0-9]+/g, '_')]: outputBool } : {}),
-    },
-    opts.today,
-  );
-  if (stop !== undefined) return blank(stop.outcome === 'review' ? `${FOR_A_PERSON}${stop.why}` : `withheld by ${stop.why}`);
+  const seen = {
+    ...factsOfRow(opts.row ?? facts),
+    ...(outputBool !== undefined ? { [head.toLowerCase().replace(/[^a-z0-9]+/g, '_')]: outputBool } : {}),
+  };
+  const stop = policyStops(opts.policies ?? [], { capability, family: 'decisions' }, seen, opts.today, opts.exceptions?.setAside);
+  if (stop !== undefined)
+    return {
+      ...blank(stopSaid(stop, seen, opts.exceptions)),
+      ...(stop.outcome === 'review' && opts.exceptions !== undefined ? { asked: opts.exceptions.asked(stop.policy, seen) } : {}),
+    };
   const after = layer.safetyGate({ output: { verdict, answer: said, basis, ...(outputBool !== undefined ? { [j.id]: outputBool } : {}) } });
   if (!after.allowed)
     return blank(

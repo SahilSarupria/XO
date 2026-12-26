@@ -142,6 +142,22 @@ async function dueWords(
   return { late: d.late.map(words), soon: d.soon.map(words), ...(clients !== undefined ? { clients } : {}) };
 }
 
+/** ADR 0115, 0116: accounts nobody has confirmed, and rows a rule left for a person. */
+async function beforePaying(
+  deps: ConstructedEngineDeps,
+  w: WorkspaceRecord,
+  person: string,
+  now: Date,
+): Promise<Pick<BriefInput, 'accounts' | 'ruleRows'>> {
+  const { warnings } = await import('../paid-at/service.js');
+  const { waitingRows } = await import('../precedents/service.js');
+  const c = { workspace: w, dataConfig: deps.dataConfig, env: deps.env };
+  return {
+    accounts: (await warnings(c)).map((x) => ({ company: x.company, shown: x.account.shown, was: x.was?.shown ?? null })),
+    ruleRows: (await waitingRows(c, person, now)).length,
+  };
+}
+
 /** Everything one person's brief is written from, read as that person. */
 export async function briefInputFor(
   deps: ConstructedEngineDeps,
@@ -205,6 +221,7 @@ export async function briefInputFor(
     })),
     setAside: { total: aside.total, groups: aside.groups.map((g) => ({ reason: g.reason, count: g.count })) },
     stops: { instance: instance !== undefined && instance !== null, workspacePaused: controls?.paused === true, named: named.length },
+    ...(await beforePaying(deps, w, identityId, now).catch(() => ({}))),
     due: await dueWords(deps, w, identityId, now).catch(() => ({ late: [], soon: [] })),
     limits: await limitWords(w, deps.dataConfig).catch(() => []),
   };

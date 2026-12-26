@@ -11,6 +11,8 @@ import { courseInWords, courseOf, say } from '@xo/kept-goals';
 import { listAsked, nameOf, signedRecord } from '../both-sides/service.js';
 import { allTerms } from '../agreements/service.js';
 import { board } from '../duties/service.js';
+import { allAccounts } from '../paid-at/service.js';
+import { allDecisions } from '../precedents/service.js';
 import { listTests } from '../fair-tests/service.js';
 import { judgedRuns, memorySteps, readRules } from '../judgments/store.js';
 import { listGoals } from '../kept-goals/service.js';
@@ -227,6 +229,28 @@ export async function gatherTakeout(c: Where, now = new Date()): Promise<Takeout
     ),
   );
   if (duties.length > 0) records['dueDates'] = duties.map((x) => x.duty);
+
+  const decisions = await allDecisions(c);
+  table(
+    'Exceptions and why',
+    'Rows a rule left for a person, what the person said, and the reason in their words.',
+    ['When', 'Rule', 'Row', 'Said', 'Why', 'Company'],
+    decisions.map((d): Cell[] => [
+      d.at.slice(0, 10),
+      d.rule,
+      d.label,
+      d.said === 'go_ahead' ? 'go ahead' : 'no',
+      d.why,
+      cell(d.company?.name),
+    ]),
+  );
+  const paid = await allAccounts(c);
+  table(
+    'Where companies are paid',
+    'The last characters of each account, and what was said about it. XO keeps no account number.',
+    ['Company', 'Account ends', 'Bank or branch', 'State', 'First seen'],
+    paid.flatMap((x) => x.accounts.map((a): Cell[] => [x.company, a.shown, cell(a.bank), a.state, a.firstSeen.slice(0, 10)])),
+  );
 
   const notes = await allNotes(c);
   table(

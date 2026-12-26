@@ -293,6 +293,8 @@ export function policyStops(
   target: { readonly capability: string; readonly family: string },
   facts: Readonly<Record<string, unknown>>,
   today: string = new Date().toISOString().slice(0, 10),
+  /** ADR 0115: a person said go ahead for this very row. Only a rule that asks for a person can be set aside; forbidding is final. */
+  setAside?: (p: Policy, facts: Readonly<Record<string, unknown>>) => boolean,
 ): PolicyOutcome | undefined {
   let review: PolicyOutcome | undefined;
   for (const p of [...policies].sort(orderOf)) {
@@ -308,6 +310,7 @@ export function policyStops(
           outcome: 'undetermined',
           why: `the organisation’s rule “${p.name}” could not be checked (${missing}), so XO did not act`,
         };
+      if (setAside?.(p, facts) === true) continue;
       review ??= {
         policy: p,
         outcome: 'review',
@@ -318,6 +321,7 @@ export function policyStops(
     if (!holds) continue;
     if ((p.effect ?? 'prohibit') === 'prohibit')
       return { policy: p, outcome: 'prohibited', why: `the organisation’s rule “${p.name}” does not allow it: ${p.because}` };
+    if (setAside?.(p, facts) === true) continue;
     review ??= { policy: p, outcome: 'review', why: `the organisation’s rule “${p.name}” asks a person to check it first: ${p.because}` };
   }
   return review;

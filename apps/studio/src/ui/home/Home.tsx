@@ -37,7 +37,8 @@ import { G, Pill, Sparkle, greetingFor, type Tone } from './parts';
 import { tr } from '../../i18n/tr';
 import { sentence, whenInWords } from '../../domain/duty-words';
 import { formatDate } from '../../domain/locale';
-import type { MineView } from '../../platform/wire-lasting';
+import { accountEnds } from '../../domain/company-words';
+import type { CompanyAttentionView, MineView } from '../../platform/wire-lasting';
 
 export interface HomeProps {
   readonly workspaceId: string;
@@ -76,6 +77,10 @@ export interface HomeProps {
   readonly due?: MineView | undefined;
   readonly onDueDates?: () => void;
   readonly onClients?: () => void;
+  /** ADR 0116, 0115: accounts nobody has confirmed, and rows a rule left for a person. */
+  readonly attention?: CompanyAttentionView | undefined;
+  readonly onCompany?: (company: string) => void;
+  readonly onExceptions?: () => void;
   /** Ask XO's state, shared with every other screen. */
   readonly dock: DockProps;
   /** The thread's closing: also leaves the address `/chat` when the chat was opened from there. */
@@ -660,6 +665,24 @@ function buildModel(
   const blocked = here.filter((w) => w.executable && startReadiness(w, p.caps).needApproval.length > 0 && !busy(w));
 
   const needs: Need[] = [];
+  // ADR 0116: money that could go to the wrong place comes before everything else
+  for (const a of (p.attention?.accounts ?? []).slice(0, 3))
+    needs.push({
+      key: `account-${a.companyId}-${a.shown}`,
+      title: `Is this ${a.company}’s account?`,
+      sub: `A paper names one ${accountEnds(a.shown)}${a.was !== null ? `, not the usual one ${accountEnds(a.was)}` : ''}. Confirm it before anybody pays.`,
+      action: `Open ${a.company}`,
+      go: () => p.onCompany?.(a.company),
+    });
+  const rows_ = p.attention?.rows ?? 0;
+  if (rows_ > 0)
+    needs.push({
+      key: 'rule-rows',
+      title: rows_ === 1 ? 'A row waits because of your rule' : `${rows_} rows wait because of your rules`,
+      sub: 'Say go ahead or no, and why. XO shows what was decided before.',
+      action: 'Decide',
+      go: () => p.onExceptions?.(),
+    });
   for (const r of rtWaiting)
     needs.push({ key: `rt-${r.runId}`, title: tidyName(r.name, 70), sub: runtimeRunWords(r), action: 'Review', go: () => p.goTo('tasks') });
   for (const r of waiting)

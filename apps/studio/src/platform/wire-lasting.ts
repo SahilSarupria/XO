@@ -1797,3 +1797,342 @@ export function parseAdvisers(v: unknown): AdvisersView {
     }),
   };
 }
+
+// ---- exceptions with their reasons, and one page for each company (ADR 0115 to 0117) ---------------------------------------------------
+
+export type FactsView = readonly { readonly name: string; readonly value: string }[];
+const parseFacts = (v: unknown, p: string): FactsView =>
+  Object.entries(obj(v, p)).map(([name, x]) => ({
+    name: name.replace(/_/g, ' ').trim(),
+    value: x === true ? 'yes' : x === false ? 'no' : String(x),
+  }));
+export interface DecisionView {
+  readonly decisionId: string;
+  readonly said: 'go_ahead' | 'no';
+  readonly why: string;
+  readonly at: string;
+  readonly by: CalledView;
+  readonly facts: FactsView;
+  readonly company: string | null;
+  readonly rule: string | null;
+  readonly label: string | null;
+  readonly workflow: string | null;
+  readonly until: string | null;
+  readonly takenBack: boolean;
+}
+function parseDecision(v: unknown, p: string): DecisionView {
+  const o = obj(v, p);
+  return {
+    decisionId: str(o['decisionId'], `${p}.decisionId`),
+    said: oneOf(o['said'], `${p}.said`, ['go_ahead', 'no'], 'no'),
+    why: str(o['why'], `${p}.why`),
+    at: str(o['at'], `${p}.at`),
+    by: parseCalled(o['by'], `${p}.by`),
+    facts: parseFacts(o['facts'], `${p}.facts`),
+    company: orNull(o['company'], `${p}.company`, str),
+    rule: orNull(o['rule'], `${p}.rule`, str),
+    label: orNull(o['label'], `${p}.label`, str),
+    workflow: orNull(o['workflow'], `${p}.workflow`, str),
+    until: orNull(o['until'], `${p}.until`, str),
+    takenBack: o['takenBack'] !== null && o['takenBack'] !== undefined,
+  };
+}
+export interface TrackRecordView {
+  readonly times: number;
+  readonly wentAhead: number;
+  readonly refused: number;
+}
+const parseRecord = (v: unknown, p: string): TrackRecordView => {
+  const o = obj(v, p);
+  return {
+    times: num(o['times'], `${p}.times`),
+    wentAhead: num(o['wentAhead'], `${p}.wentAhead`),
+    refused: num(o['refused'], `${p}.refused`),
+  };
+};
+export interface WaitingRowView {
+  readonly rule: string;
+  readonly because: string;
+  readonly row: string;
+  readonly runId: string;
+  readonly at: string;
+  readonly label: string;
+  readonly workflowId: string;
+  readonly workflow: string;
+  readonly step: string;
+  readonly facts: FactsView;
+  /** What the rule needs and the row does not say. */
+  readonly missing: readonly string[];
+  readonly company: string | null;
+  readonly record: TrackRecordView;
+  readonly before: readonly (DecisionView & { readonly sameCompany: boolean })[];
+}
+export interface RuleRecordView {
+  readonly policyId: string;
+  readonly name: string;
+  readonly inWords: string;
+  readonly record: TrackRecordView;
+  readonly better: { readonly when: string; readonly inWords: string; readonly notAsked: number; readonly stillAsked: number } | null;
+}
+export interface RuleDecisionsView {
+  readonly days: number;
+  readonly waiting: readonly WaitingRowView[];
+  readonly decisions: readonly DecisionView[];
+  readonly rules: readonly RuleRecordView[];
+}
+export function parseRuleDecisions(v: unknown): RuleDecisionsView {
+  const o = obj(v, 'body');
+  return {
+    days: num(o['days'], 'days'),
+    waiting: list(o['waiting'], 'waiting', (x, p): WaitingRowView => {
+      const w = obj(x, p);
+      return {
+        rule: str(w['rule'], `${p}.rule`),
+        because: str(w['because'], `${p}.because`),
+        row: str(w['row'], `${p}.row`),
+        runId: str(w['runId'], `${p}.runId`),
+        at: str(w['at'], `${p}.at`),
+        label: str(w['label'], `${p}.label`),
+        workflowId: str(w['workflowId'], `${p}.workflowId`),
+        workflow: str(w['workflow'], `${p}.workflow`),
+        step: str(w['step'], `${p}.step`),
+        facts: parseFacts(w['facts'], `${p}.facts`),
+        missing: list(w['missing'], `${p}.missing`, str).map((n) => n.replace(/_/g, ' ')),
+        company: orNull(w['company'], `${p}.company`, str),
+        record: parseRecord(w['record'], `${p}.record`),
+        before: list(w['before'], `${p}.before`, (y, q) => ({
+          ...parseDecision(y, q),
+          sameCompany: bool(obj(y, q)['sameCompany'], `${q}.sameCompany`),
+        })),
+      };
+    }),
+    decisions: list(o['decisions'], 'decisions', parseDecision),
+    rules: list(o['rules'], 'rules', (x, p): RuleRecordView => {
+      const r = obj(x, p);
+      return {
+        policyId: str(r['policyId'], `${p}.policyId`),
+        name: str(r['name'], `${p}.name`),
+        inWords: str(r['inWords'], `${p}.inWords`),
+        record: parseRecord(r['record'], `${p}.record`),
+        better: orNull(r['better'], `${p}.better`, (y, q) => {
+          const b = obj(y, q);
+          return {
+            when: str(b['when'], `${q}.when`),
+            inWords: str(b['inWords'], `${q}.inWords`),
+            notAsked: num(b['notAsked'], `${q}.notAsked`),
+            stillAsked: num(b['stillAsked'], `${q}.stillAsked`),
+          };
+        }),
+      };
+    }),
+  };
+}
+
+export interface CompanyRowView {
+  readonly companyId: string;
+  readonly company: string;
+  readonly overdue: readonly { readonly currency: string; readonly amount: number }[];
+  readonly accountChanged: boolean;
+}
+export interface CompaniesView {
+  readonly companies: readonly CompanyRowView[];
+  /** Papers that name an account and could not be put down to one company. */
+  readonly unsure: number;
+}
+export function parseCompanies(v: unknown): CompaniesView {
+  const o = obj(v, 'body');
+  return {
+    companies: list(o['companies'], 'companies', (x, p): CompanyRowView => {
+      const c = obj(x, p);
+      return {
+        companyId: str(c['companyId'], `${p}.companyId`),
+        company: str(c['company'], `${p}.company`),
+        overdue: list(c['overdue'], `${p}.overdue`, (y, q) => {
+          const a = obj(y, q);
+          return { currency: str(a['currency'], `${q}.currency`), amount: num(a['amount'], `${q}.amount`) };
+        }),
+        accountChanged: bool(c['accountChanged'], `${p}.accountChanged`),
+      };
+    }),
+    unsure: num(o['unsure'], 'unsure'),
+  };
+}
+export interface CompanyAttentionView {
+  readonly accounts: readonly {
+    readonly companyId: string;
+    readonly company: string;
+    readonly shown: string;
+    readonly was: string | null;
+  }[];
+  readonly rows: number;
+}
+export function parseCompanyAttention(v: unknown): CompanyAttentionView {
+  const o = obj(v, 'body');
+  return {
+    accounts: list(o['accounts'], 'accounts', (x, p) => {
+      const a = obj(x, p);
+      return {
+        companyId: str(a['companyId'], `${p}.companyId`),
+        company: str(a['company'], `${p}.company`),
+        shown: str(a['shown'], `${p}.shown`),
+        was: orNull(a['was'], `${p}.was`, str),
+      };
+    }),
+    rows: num(o['rows'], 'rows'),
+  };
+}
+/** One thing to know before talking to a company: its kind, and what the sentence needs. */
+export interface KnowView {
+  readonly kind: string;
+  readonly text: Readonly<Record<string, string>>;
+  readonly number: Readonly<Record<string, number>>;
+}
+const parseKnow = (v: unknown, p: string): KnowView => {
+  const o = obj(v, p);
+  const entries = Object.entries(o).filter(([k]) => k !== 'kind');
+  return {
+    kind: str(o['kind'], `${p}.kind`),
+    text: Object.fromEntries(
+      entries.flatMap(([k, x]) => (typeof x === 'string' || typeof x === 'boolean' ? [[k, String(x)] as const] : [])),
+    ),
+    number: Object.fromEntries(entries.flatMap(([k, x]) => (typeof x === 'number' ? [[k, x] as const] : []))),
+  };
+};
+export type AccountStateView = 'first' | 'new' | 'confirmed' | 'old' | 'refused';
+export type HowView = 'rang' | 'met' | 'paid_before';
+export interface AccountView {
+  readonly accountId: string;
+  readonly shown: string;
+  readonly bank: string | null;
+  readonly state: AccountStateView;
+  readonly firstSeen: string;
+  readonly again: boolean;
+  readonly papers: readonly { readonly at: string; readonly name: string }[];
+  readonly settled: { readonly how: string | null; readonly with: string | null; readonly at: string; readonly by: CalledView } | null;
+}
+export interface CompanyPageView {
+  readonly companyId: string;
+  readonly company: string;
+  readonly know: readonly KnowView[];
+  readonly owes: readonly {
+    readonly ledgerId: string;
+    readonly ledger: string;
+    readonly currency: string;
+    readonly open: number;
+    readonly overdue: number;
+    readonly lines: number;
+  }[];
+  readonly word: readonly { readonly ledger: string; readonly inWords: string; readonly finished: number }[];
+  readonly rates: readonly { readonly rate: number; readonly per: string; readonly from: string; readonly startsWith: string | null }[];
+  readonly accounts: readonly AccountView[];
+  readonly theirWord: readonly { readonly shown: string; readonly at: string }[];
+  readonly exceptions: readonly DecisionView[];
+  readonly happened: readonly {
+    readonly at: string;
+    readonly kind: string;
+    readonly amount: number | null;
+    readonly currency: string | null;
+    readonly text: string | null;
+  }[];
+  readonly onMe: boolean;
+  readonly restsOn: string | null;
+  readonly note: NoteView | null;
+}
+export function parseCompanyPage(v: unknown): CompanyPageView {
+  const o = obj(v, 'body');
+  const who = obj(o['who'], 'who');
+  return {
+    companyId: str(o['companyId'], 'companyId'),
+    company: str(o['company'], 'company'),
+    know: list(o['know'], 'know', parseKnow),
+    owes: list(o['owes'], 'owes', (x, p) => {
+      const w = obj(x, p);
+      return {
+        ledgerId: str(w['ledgerId'], `${p}.ledgerId`),
+        ledger: str(w['ledger'], `${p}.ledger`),
+        currency: str(w['currency'], `${p}.currency`),
+        open: num(w['open'], `${p}.open`),
+        overdue: num(w['overdue'], `${p}.overdue`),
+        lines: num(w['lines'], `${p}.lines`),
+      };
+    }),
+    word: list(o['word'], 'word', (x, p) => {
+      const w = obj(x, p);
+      return {
+        ledger: str(w['ledger'], `${p}.ledger`),
+        inWords: str(w['inWords'], `${p}.inWords`),
+        finished: num(w['finished'], `${p}.finished`),
+      };
+    }),
+    rates: list(o['rates'], 'rates', (x, p) => {
+      const r = obj(x, p);
+      return {
+        rate: num(r['rate'], `${p}.rate`),
+        per: str(r['per'], `${p}.per`),
+        from: str(r['from'], `${p}.from`),
+        startsWith: orNull(r['startsWith'], `${p}.startsWith`, str),
+      };
+    }),
+    accounts: list(o['accounts'], 'accounts', (x, p): AccountView => {
+      const a = obj(x, p);
+      return {
+        accountId: str(a['accountId'], `${p}.accountId`),
+        shown: str(a['shown'], `${p}.shown`),
+        bank: orNull(a['bank'], `${p}.bank`, str),
+        state: oneOf(a['state'], `${p}.state`, ['first', 'new', 'confirmed', 'old', 'refused'], 'new'),
+        firstSeen: str(a['firstSeen'], `${p}.firstSeen`),
+        again: bool(a['again'], `${p}.again`),
+        papers: list(a['papers'], `${p}.papers`, (y, q) => {
+          const d = obj(y, q);
+          return { at: str(d['at'], `${q}.at`), name: str(d['name'], `${q}.name`) };
+        }),
+        settled: orNull(a['settled'], `${p}.settled`, (y, q) => {
+          const s = obj(y, q);
+          return {
+            how: orNull(s['how'], `${q}.how`, str),
+            with: orNull(s['with'], `${q}.with`, str),
+            at: str(s['at'], `${q}.at`),
+            by: parseCalled(s['by'], `${q}.by`),
+          };
+        }),
+      };
+    }),
+    theirWord: list(o['theirWord'], 'theirWord', (x, p) => {
+      const w = obj(x, p);
+      return { shown: str(w['shown'], `${p}.shown`), at: str(w['at'], `${p}.at`) };
+    }),
+    exceptions: list(o['exceptions'], 'exceptions', parseDecision),
+    happened: list(o['happened'], 'happened', (x, p) => {
+      const h = obj(x, p);
+      return {
+        at: str(h['at'], `${p}.at`),
+        kind: str(h['kind'], `${p}.kind`),
+        amount: orNull(h['amount'], `${p}.amount`, num),
+        currency: orNull(h['currency'], `${p}.currency`, str),
+        text: orNull(h['text'], `${p}.text`, str),
+      };
+    }),
+    onMe: bool(who['onMe'], 'who.onMe'),
+    restsOn: orNull(who['restsOn'], 'who.restsOn', str),
+    note: parseNote(o['note'], 'note'),
+  };
+}
+export interface OwnAccountsView {
+  readonly accounts: readonly { readonly digest: string; readonly shown: string; readonly bank: string | null; readonly at: string }[];
+  readonly told: readonly string[];
+}
+export function parseOwnAccounts(v: unknown): OwnAccountsView {
+  const o = obj(v, 'body');
+  return {
+    accounts: list(o['accounts'], 'accounts', (x, p) => {
+      const a = obj(x, p);
+      return {
+        digest: str(a['digest'], `${p}.digest`),
+        shown: str(a['shown'], `${p}.shown`),
+        bank: orNull(a['bank'], `${p}.bank`, str),
+        at: str(a['at'], `${p}.at`),
+      };
+    }),
+    told: list(o['told'], 'told', str),
+  };
+}

@@ -33,6 +33,8 @@
     { "path": "packages/kept-goals" },
     { "path": "packages/earned-trust" },
     { "path": "packages/fair-tests" },
+    { "path": "packages/paid-at" },
+    { "path": "packages/precedents" },
     { "path": "packages/agreements" },
     { "path": "packages/know-how" },
     { "path": "packages/results" },

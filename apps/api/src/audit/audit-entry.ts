@@ -261,6 +261,14 @@ export const AUDIT_EVENTS = [
   'adviser.ended',
   'adviser.offer_answered',
   'adviser.lesson_sent',
+  /** ADR 0115: a person said go ahead or no to a row a rule left for them, or took it back (ids; never the reason or the row). */
+  'rule.decided',
+  'rule.decision_undone',
+  /** ADR 0116: a paper named another account for a company; a person settled one; this business stated or dropped its own (no numbers). */
+  'paid_at.changed',
+  'paid_at.settled',
+  'paid_at.stated',
+  'paid_at.dropped',
   'chat.message',
   'intelligence.turn',
   'intelligence.feedback',

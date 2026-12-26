@@ -6,7 +6,7 @@ Every path is under `/v1` and takes an API key as a bearer token (`Authorization
 `{ "error": { "code", "message" } }` with its HTTP status. The machine-readable document is `GET /openapi.json`; the clients in
 `sdks/` have one method per operation, named as in the tables (TypeScript, then Python).
 
-723 operations in 126 areas.
+735 operations in 129 areas.
 
 ## advisers
 
@@ -155,6 +155,16 @@ Every path is under `/v1` and takes an API key as a bearer token (`Authorization
 | Operation | What it does | TypeScript / Python |
 | --- | --- | --- |
 | `POST /client-errors` | Report an error in Studio, without content (S1-3) | `postClientErrors` / `post_client_errors` |
+
+## companies
+
+| Operation | What it does | TypeScript / Python |
+| --- | --- | --- |
+| `GET /workspaces/{workspaceId}/companies` | Everyone this workspace deals with: what is overdue, and whether an account changed (ADR 0117) | `listWorkspacesCompanies` / `list_workspaces_companies` |
+| `GET /workspaces/{workspaceId}/companies/attention` | Accounts nobody has confirmed, and how many rows a rule left for a person | `listWorkspacesCompaniesAttention` / `list_workspaces_companies_attention` |
+| `GET /workspaces/{workspaceId}/companies/{companyId}` | Everything settled with one company, and what to know before talking to them | `getWorkspacesCompanies` / `get_workspaces_companies` |
+| `POST /workspaces/{workspaceId}/companies/{companyId}/accounts` | An account a person knows another way | `postWorkspacesCompaniesAccountsByWorkspaceIdCompanyId` / `post_workspaces_companies_accounts_by_workspace_id_company_id` |
+| `POST /workspaces/{workspaceId}/companies/{companyId}/accounts/{accountId}` | Say whether an account a paper names is the company’s | `postWorkspacesCompaniesAccountsByWorkspaceIdCompanyIdAccountId` / `post_workspaces_companies_accounts_by_workspace_id_company_id_account_id` |
 
 ## compilations
 
@@ -910,6 +920,14 @@ Every path is under `/v1` and takes an API key as a bearer token (`Authorization
 | `POST /workspaces/{workspaceId}/packages/resolve` | Dry-run dependency resolution against this workspace's installed packages (nothing written) | `postWorkspacesPackagesResolve` / `post_workspaces_packages_resolve` |
 | `GET /workspaces/{workspaceId}/packages/{name}/{version}/manifest` | Read an installed package's manifest within this workspace | `listWorkspacesPackagesManifest` / `list_workspaces_packages_manifest` |
 
+## paid-at
+
+| Operation | What it does | TypeScript / Python |
+| --- | --- | --- |
+| `GET /workspaces/{workspaceId}/paid-at` | Where this business says it is paid, and which connected companies are told (ADR 0116) | `listWorkspacesPaidAt` / `list_workspaces_paid_at` |
+| `POST /workspaces/{workspaceId}/paid-at` | Say where this business is paid | `postWorkspacesPaidAt` / `post_workspaces_paid_at` |
+| `POST /workspaces/{workspaceId}/paid-at/{digest}/drop` | This business is not paid there any more | `postWorkspacesPaidAtDrop` / `post_workspaces_paid_at_drop` |
+
 ## plans
 
 | Operation | What it does | TypeScript / Python |
@@ -929,6 +947,15 @@ Every path is under `/v1` and takes an API key as a bearer token (`Authorization
 | `GET /workspaces/{workspaceId}/practice/here` | Whether this workspace is a firm, and which firms it let in, by name | `listWorkspacesPracticeHere` / `list_workspaces_practice_here` |
 | `POST /workspaces/{workspaceId}/practice/items/{itemId}/drop` | Not offered any more; whoever took it keeps it | `postWorkspacesPracticeItemsDrop` / `post_workspaces_practice_items_drop` |
 | `POST /workspaces/{workspaceId}/practice/sent/{lessonId}` | Put a lesson a client sent into the method, or leave it | `postWorkspacesPracticeSent` / `post_workspaces_practice_sent` |
+
+## precedents
+
+| Operation | What it does | TypeScript / Python |
+| --- | --- | --- |
+| `GET /workspaces/{workspaceId}/precedents` | Rows a rule left for a person, each with the nearest earlier decisions; every decision; the rules by what people did with them (ADR 0115) | `listWorkspacesPrecedents` / `list_workspaces_precedents` |
+| `POST /workspaces/{workspaceId}/precedents` | Say go ahead or no to one row, and why | `postWorkspacesPrecedents` / `post_workspaces_precedents` |
+| `POST /workspaces/{workspaceId}/precedents/rules/{policyId}` | Take the better rule the decisions show | `postWorkspacesPrecedentsRules` / `post_workspaces_precedents_rules` |
+| `POST /workspaces/{workspaceId}/precedents/{decisionId}/undo` | Take a decision back; the rule asks again from the next run on | `postWorkspacesPrecedentsUndo` / `post_workspaces_precedents_undo` |
 
 ## procedure-executions
 

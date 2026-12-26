@@ -654,3 +654,80 @@
 .k-disclosure-body > .goal-words + .goal-holds {
   margin-top: var(--s-3);
 }
+/* ADR 0115 to 0117: exceptions with their reasons, and one page for each company. */
+.company-name {
+  margin: 0;
+  font-size: var(--fs-24);
+  font-weight: var(--fw-strong);
+  letter-spacing: var(--tracking-heading);
+}
+.company-know {
+  display: grid;
+  gap: var(--s-2);
+  max-width: var(--measure);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.company-know > li {
+  padding-left: var(--s-4);
+  border-left: 2px solid var(--border-strong, var(--control-border));
+}
+.company-know > [data-urgent] {
+  padding: var(--s-3) var(--s-4);
+  font-weight: var(--fw-strong);
+  background: var(--danger-wash, var(--bg-sunken));
+  border-left: 4px solid var(--danger);
+  border-radius: var(--radius-sm);
+}
+.ex-before {
+  display: grid;
+  gap: var(--s-3);
+  margin: 0 0 var(--s-2);
+  padding: 0;
+  list-style: none;
+}
+.ex-before > li {
+  display: grid;
+  grid-template-columns: 7rem minmax(0, 1fr);
+  gap: var(--s-1) var(--s-3);
+  align-items: start;
+  justify-items: start;
+}
+.ex-before .sides-meta {
+  display: block;
+}
+.ex-say {
+  display: grid;
+  gap: var(--s-3);
+}
+.ex-better {
+  display: grid;
+  gap: var(--s-2);
+  justify-items: start;
+  margin-top: var(--s-2);
+  padding: var(--s-4);
+  background: var(--accent-wash);
+  border-radius: var(--radius);
+}
+.ex-better > p {
+  margin: 0;
+}
+.company-happened {
+  display: grid;
+  gap: var(--s-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.company-happened > li {
+  display: grid;
+  grid-template-columns: 7rem minmax(0, 1fr);
+  gap: var(--s-1) var(--s-3);
+}
+@media (max-width: 40rem) {
+  .ex-before > li,
+  .company-happened > li {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

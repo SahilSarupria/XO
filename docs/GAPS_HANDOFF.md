@@ -143,6 +143,17 @@ The fifth round, the same day, on work that comes back and on the firms that do 
   workspace that is a firm); Settings, Firms and clients.
 - ADR 0114: a rule learned at one client offered to the others without that client's data, tried on each one's own answers first.
 
+The sixth round, the same day, on what is decided outside every system and on whom to trust:
+
+- ADR 0115: rows a rule left for a person, decided with a reason that is there the next time; a better rule where the decisions show one.
+  Studio: Approvals, Exceptions; Home; the daily brief.
+- ADR 0116: where each company is paid; a changed account waits until somebody confirms it another way, or until the company's own XO says
+  so. Studio: Knowledge, Companies; Home; Goals, Both sides ("Where you are paid").
+- ADR 0117: one page for each company, made from what the other parts hold.
+
+Left to do for the sixth round: the pilot's real papers, to see how many name an account XO can read; exceptions in installed XOs; the
+bank's own look-up of an account holder's name, where a customer's bank offers it.
+
 Left to do for the fifth round: one real firm with three of its clients; a file of due dates to bring in at once; firms and clients on
 two instances.
 

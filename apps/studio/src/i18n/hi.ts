@@ -14,6 +14,8 @@ export const HI: Readonly<Record<string, string>> = {
   'Agreed rates': 'तय दरें',
   Results: 'नतीजे',
   'Due dates': 'तय तारीखें',
+  Exceptions: 'अपवाद',
+  Companies: 'कंपनियाँ',
   Clients: 'ग्राहक',
   'Firms and clients': 'फ़र्म और ग्राहक',
   'Handing over': 'काम सौंपना',

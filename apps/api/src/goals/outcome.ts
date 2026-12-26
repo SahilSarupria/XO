@@ -171,8 +171,10 @@ export async function goalOutcome(
         else if (s === 'started' || s === 'unknown') doubt.push(p.label);
         else waiting.push(p.label);
       }
-      const left = (caps.left ?? []).map((x) => x.label);
-      target = prepared.length + left.length;
+      const refused = (caps.left ?? []).filter((x) => x.refused === true).map((x) => x.label);
+      const left = (caps.left ?? []).filter((x) => x.refused !== true).map((x) => x.label);
+      const asked = (caps.left ?? []).some((x) => x.asked !== undefined);
+      target = prepared.length + left.length + refused.length;
       reached = made.length;
       doneWords = 'were changed';
       gap('failed in the other system (no effect)', failed);
@@ -180,13 +182,14 @@ export async function goalOutcome(
       gap('made, then undone when the run was cancelled', undone);
       gap(cancelled ? 'not made (the run was cancelled first)' : 'not made yet (waiting for approval)', waiting);
       gap('left for a person', left);
+      gap('not done, because a person said no', refused);
       if (failed.length > 0) next.push({ action: 'retry', say: `Retry the ${plural(failed.length, 'change')} that failed.` });
       if (doubt.length > 0)
         next.push({ action: 'check_other_side', say: `Look in the other system for ${plural(doubt.length, 'change')} in doubt first.` });
       if (left.length > 0)
         next.push({
           action: 'fix_and_run_again',
-          say: `${plural(left.length, 'row')} need a person's decision before XO can change them.`,
+          say: `${plural(left.length, 'row')} need a person's decision before XO can change them.${asked ? ' Open Exceptions to decide.' : ''}`,
         });
     } else if ((b.calls ?? []).length > 0) {
       kind = 'calls';

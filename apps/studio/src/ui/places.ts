@@ -42,7 +42,15 @@ export const PLACES: readonly PlaceInfo[] = [
       { section: 'results', label: 'Results' },
     ],
   },
-  { id: 'inbox', label: 'Approvals', hint: 'Everything waiting for a person', views: [{ section: 'tasks', label: 'Approvals' }] },
+  {
+    id: 'inbox',
+    label: 'Approvals',
+    hint: 'Everything waiting for a person',
+    views: [
+      { section: 'tasks', label: 'Approvals' },
+      { section: 'exceptions', label: 'Exceptions' },
+    ],
+  },
   {
     id: 'work',
     label: 'Workflows',
@@ -72,6 +80,7 @@ export const PLACES: readonly PlaceInfo[] = [
     // One screen (S1-10): what XO knows, its records and what waits for review. `knowledge` is still an address that opens it.
     views: [
       { section: 'whatxoknows', label: 'What XO knows' },
+      { section: 'companies', label: 'Companies' },
       { section: 'modeluse', label: 'AI models' },
       { section: 'handingover', label: 'Handing over' },
     ],

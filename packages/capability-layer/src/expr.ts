@@ -275,6 +275,20 @@ export function evaluateExpression(source: string, scope: Scope): Value {
   return ev(compile(source), scope);
 }
 
+/** The facts an expression reads, each once, in the order it names them. */
+export function factsNamed(source: string): string[] {
+  const out = new Set<string>();
+  const walk = (a: Ast): void => {
+    if (a.k === 'id') out.add(a.name);
+    else if (a.k === 'un') walk(a.a);
+    else if (a.k === 'bin') [a.a, a.b].forEach(walk);
+    else if (a.k === 'cond') [a.c, a.a, a.b].forEach(walk);
+    else if (a.k === 'call') a.args.forEach(walk);
+  };
+  walk(compile(source));
+  return [...out];
+}
+
 /** Static syntax check — throws {@link ExpressionError} if `source` does not parse. */
 export function assertExpressionParses(source: string): void {
   compile(source);

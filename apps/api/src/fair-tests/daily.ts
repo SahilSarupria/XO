@@ -1,6 +1,6 @@
 /**
  * ADR 0104, 0105 and 0109 — once an hour, in every workspace, by the scheduler: fair tests whose cases are all measured are ended,
- * questions about a rate are kept to what is still short, and the reminders a permission covers are sent. The workspace's log says what ended and how many went; the daily brief takes it from there.
+ * questions about a rate are kept to what is still short, new papers are read for accounts that changed (ADR 0116), and the reminders a permission covers are sent. The workspace's log says what ended and how many went; the daily brief takes it from there.
  */
 import { readdir } from 'node:fs/promises';
 import type { AuditService } from '../audit/audit-service.js';
@@ -9,6 +9,8 @@ import { keepCasesTrue } from '../agreements/service.js';
 import { checkPermissions, LEFT, useTrust, type Where } from '../earned-trust/service.js';
 import { isValidWorkspaceId, type WorkspaceStore } from '../workspace/workspace.js';
 import type { WorkspaceDataConfig } from '../workspace/workspace-context.js';
+import { companySubject } from '../know-how/service.js';
+import { readPapers, syncWord } from '../paid-at/service.js';
 import { monthToAccept } from '../results/service.js';
 import { settleTests } from './service.js';
 
@@ -43,13 +45,16 @@ export async function followUpDue(
       ...(deps.endpoints !== undefined ? { endpoints: deps.endpoints } : {}),
     };
     const say = (
-      event: 'fair_test.finished' | 'fair_test.stopped' | 'earned_trust.ended' | 'earned_trust.used' | 'results.ready',
+      event: 'fair_test.finished' | 'fair_test.stopped' | 'earned_trust.ended' | 'earned_trust.used' | 'results.ready' | 'paid_at.changed',
       target: { kind: string; id: string },
       detail: Record<string, string | number | boolean>,
     ) =>
       openWorkspaceAuditLog(ws.value, deps.dataConfig).append({
         event,
-        actor: { identityId: { 'fair-test': 'fair-tests', results: 'results' }[target.kind] ?? 'earned-trust', kind: 'system' },
+        actor: {
+          identityId: { 'fair-test': 'fair-tests', results: 'results', company: 'paid-at' }[target.kind] ?? 'earned-trust',
+          kind: 'system',
+        },
         result: 'succeeded',
         target,
         detail,
@@ -73,6 +78,10 @@ export async function followUpDue(
           { kind: 'earned-trust', id: p.given.permissionId },
           { byMistake: p.ended?.why !== LEFT, left: p.ended?.why === LEFT },
         );
+      // ADR 0116: an account that changed is known within the hour, whoever looks
+      await syncWord(c, deps.workspaceStore);
+      for (const x of await readPapers(c))
+        await say('paid_at.changed', { kind: 'company', id: companySubject(x.company).id }, { what: x.what });
       const ready = await monthToAccept(c, now);
       if (ready !== undefined) await say('results.ready', { kind: 'results', id: ready.month }, { lines: ready.lines });
       for (const r of await useTrust(c, now)) {
