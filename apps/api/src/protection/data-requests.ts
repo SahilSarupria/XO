@@ -38,7 +38,18 @@ export interface Subject {
 }
 
 export type FindingArea =
-  'document' | 'knowledge' | 'chat' | 'conversation' | 'run' | 'preview' | 'ledger' | 'judgment' | 'confirmation' | 'goal';
+  | 'document'
+  | 'knowledge'
+  | 'chat'
+  | 'conversation'
+  | 'run'
+  | 'preview'
+  | 'ledger'
+  | 'judgment'
+  | 'confirmation'
+  | 'goal'
+  | 'test'
+  | 'permission';
 
 export interface Finding {
   readonly area: FindingArea;
@@ -227,6 +238,9 @@ async function searchAll(w: WorkspaceRecord, c: WorkspaceDataConfig, subject: Su
     ['judgments/', 'judgment'],
     ['both-sides/', 'confirmation'],
     ['kept-goals/', 'goal'],
+    // ADR 0104, 0105: fair tests (their wording) and permissions (the companies they name)
+    ['fair-tests/', 'test'],
+    ['earned-trust/', 'permission'],
   ] as const) {
     const keys = await st.list(prefix);
     if (!keys.ok) continue;
@@ -322,7 +336,8 @@ async function rewriteState(
 ): Promise<number> {
   const st = store(w, c);
   let changed = 0;
-  for (const prefix of ['chats/', 'conversations/', 'judgments/', 'kept-goals/']) {
+  // a permission whose names are rewritten is no longer as it was signed, and so ends: that is meant
+  for (const prefix of ['chats/', 'conversations/', 'judgments/', 'kept-goals/', 'fair-tests/', 'earned-trust/']) {
     const keys = await st.list(prefix);
     if (!keys.ok) continue;
     for (const k of keys.value) {

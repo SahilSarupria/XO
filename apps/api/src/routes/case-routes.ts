@@ -83,7 +83,9 @@ function validFollowUp(v: unknown): FollowUpPolicy {
     )
       bad('"phrases" lists words by intent (paid, will_pay, dispute, needs_document, acknowledged)');
   }
-  return f as unknown as FollowUpPolicy;
+  // a running test is XO's to set, never a caller's
+  const { test: _t, ...own } = f;
+  return own as unknown as FollowUpPolicy;
 }
 
 /** Links email sources to their cases by thread or case token, and reads what each says. Used by the route and by extension runs. */
@@ -202,7 +204,20 @@ export function registerCaseRoutes(
 
   router.add('PUT', `${BASE}/follow-up`, async (req) => {
     const { w, d, store } = await load(req, 'author', 'set how a ledger follows up');
-    const followUp = validFollowUp((await body(req))['followUp']);
+    const asked = validFollowUp((await body(req))['followUp']);
+    const test = d.followUp?.test;
+    // ADR 0104: while two ways are compared, what they differ in stays as it was when it started; who is written to may change
+    if (test !== undefined)
+      for (const k of ['subject', 'body', 'chaseAfterDaysOverdue', 'rechaseAfterDays', 'escalateAfterChasers'] as const)
+        if (asked[k] !== d.followUp![k])
+          throw new XoError(
+            ErrorCode.PRECONDITION_FAILED,
+            'a fair test is comparing two ways of following up here: stop it first, or wait for it to end',
+            {
+              context: { reason: 'test_running' },
+            },
+          );
+    const followUp: FollowUpPolicy = { ...asked, ...(test !== undefined ? { test } : {}) };
     await store.update({ ...d, followUp });
     await recordAudit(req, w, dataConfig, {
       event: 'ledger.changed',

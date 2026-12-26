@@ -28,6 +28,8 @@ import { registerConstructedWorkflowRoutes } from './constructed-workflow-routes
 import { registerOrganisationRoutes } from './organisation-routes.js';
 import { registerBothSidesRoutes } from './both-sides-routes.js';
 import { registerKeptGoalRoutes } from './kept-goal-routes.js';
+import { registerFairTestRoutes } from './fair-test-routes.js';
+import { registerEarnedTrustRoutes } from './earned-trust-routes.js';
 import { registerJudgmentRoutes } from './judgment-routes.js';
 import { registerCapabilityRoutes } from './capability-routes.js';
 import { registerApplicationRoutes } from './application-routes.js';
@@ -264,6 +266,9 @@ export function registerRoutes(router: Router, deps: RegisterRoutesDeps): void {
   registerBothSidesRoutes(router, deps.workspaceStore, deps.workspaceDataConfig, deps.env ?? process.env, deps.audit, deps.emailEndpoints);
   // ADR 0102: goals XO keeps until they are reached
   registerKeptGoalRoutes(router, deps.workspaceStore, deps.workspaceDataConfig, deps.env ?? process.env);
+  // ADR 0103 to 0105: promises to pay, fair tests of how a ledger follows up, and trust XO earns
+  registerFairTestRoutes(router, deps.workspaceStore, deps.workspaceDataConfig);
+  registerEarnedTrustRoutes(router, deps.workspaceStore, deps.workspaceDataConfig, deps.env ?? process.env, deps.audit);
   registerSuggestionRoutes(router, deps.workspaceStore, deps.workspaceDataConfig);
   registerScorecardRoutes(router, deps.workspaceStore, deps.workspaceDataConfig);
   registerPilotRoutes(router, deps.workspaceStore, deps.workspaceDataConfig);

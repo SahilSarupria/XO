@@ -1,0 +1,521 @@
+{
+  "ledgers": {
+    "ledgers": [
+      {
+        "ledgerId": "ldg_2b780906ef335430b589",
+        "name": "Trade customers"
+      },
+      {
+        "ledgerId": "ldg_ba0a80fb317e48bf21ef",
+        "name": "Shops"
+      }
+    ]
+  },
+  "promises": {
+    "asOf": "2026-12-26",
+    "currency": "INR",
+    "promises": [
+      {
+        "party": "Kettle & Co",
+        "saidAt": "2026-09-27",
+        "payBy": "2026-10-03",
+        "via": "person",
+        "expectedIds": ["exp:K-1"],
+        "promised": 43500,
+        "paid": 43500,
+        "state": "kept",
+        "paidOn": "2026-10-03"
+      },
+      {
+        "party": "Harbour Hotel",
+        "saidAt": "2026-10-07",
+        "payBy": "2026-10-12",
+        "via": "person",
+        "expectedIds": ["exp:H-1"],
+        "promised": 98000,
+        "paid": 98000,
+        "state": "late",
+        "paidOn": "2026-10-21",
+        "daysLate": 9
+      },
+      {
+        "party": "Kettle & Co",
+        "saidAt": "2026-10-17",
+        "payBy": "2026-10-24",
+        "via": "person",
+        "expectedIds": ["exp:K-2"],
+        "promised": 47000,
+        "paid": 47000,
+        "state": "kept",
+        "paidOn": "2026-10-25"
+      },
+      {
+        "party": "Harbour Hotel",
+        "saidAt": "2026-10-27",
+        "payBy": "2026-11-04",
+        "via": "person",
+        "expectedIds": ["exp:H-2"],
+        "promised": 106000,
+        "paid": 106000,
+        "state": "kept",
+        "paidOn": "2026-11-05"
+      },
+      {
+        "party": "Kettle & Co",
+        "saidAt": "2026-11-11",
+        "payBy": "2026-11-16",
+        "via": "person",
+        "expectedIds": ["exp:K-3"],
+        "promised": 50500,
+        "paid": 50500,
+        "state": "kept",
+        "paidOn": "2026-11-16"
+      },
+      {
+        "party": "Harbour Hotel",
+        "saidAt": "2026-11-16",
+        "payBy": "2026-11-21",
+        "via": "person",
+        "expectedIds": ["exp:H-3"],
+        "promised": 114000,
+        "paid": 114000,
+        "state": "late",
+        "paidOn": "2026-12-02",
+        "daysLate": 11
+      },
+      {
+        "party": "Kettle & Co",
+        "saidAt": "2026-11-26",
+        "payBy": "2026-12-01",
+        "via": "person",
+        "expectedIds": ["exp:K-4"],
+        "promised": 54000,
+        "paid": 54000,
+        "state": "kept",
+        "paidOn": "2026-12-01"
+      },
+      {
+        "party": "Harbour Hotel",
+        "saidAt": "2026-12-14",
+        "payBy": "2026-12-21",
+        "via": "person",
+        "expectedIds": ["exp:H-4"],
+        "promised": 126000,
+        "paid": 0,
+        "state": "broken"
+      },
+      {
+        "party": "Bean There",
+        "saidAt": "2026-12-23",
+        "payBy": "2026-12-29",
+        "via": "person",
+        "expectedIds": ["exp:B-1"],
+        "promised": 22000,
+        "paid": 0,
+        "state": "waiting"
+      },
+      {
+        "party": "Kettle & Co",
+        "saidAt": "2026-12-24",
+        "payBy": "2026-12-31",
+        "via": "person",
+        "expectedIds": ["exp:K-5"],
+        "promised": 184000,
+        "paid": 0,
+        "state": "waiting"
+      },
+      {
+        "party": "Harbour Hotel",
+        "saidAt": "2026-12-25",
+        "payBy": "2027-01-04",
+        "via": "person",
+        "expectedIds": ["exp:H-5"],
+        "promised": 98500,
+        "paid": 0,
+        "state": "waiting"
+      }
+    ],
+    "companies": [
+      {
+        "party": "Kettle & Co",
+        "kept": 4,
+        "late": 0,
+        "moved": 0,
+        "broken": 0,
+        "waiting": 1,
+        "finished": 4,
+        "ahead": 184000,
+        "standing": "keeps",
+        "inWords": "kept 4 of 4 promises"
+      },
+      {
+        "party": "Harbour Hotel",
+        "kept": 1,
+        "late": 2,
+        "moved": 0,
+        "broken": 1,
+        "waiting": 1,
+        "finished": 4,
+        "usualDaysLate": 9,
+        "ahead": 98500,
+        "standing": "often_late",
+        "inWords": "kept 1 of 4 promises, and when late, usually by 9 days"
+      },
+      {
+        "party": "Bean There",
+        "kept": 0,
+        "late": 0,
+        "moved": 0,
+        "broken": 0,
+        "waiting": 1,
+        "finished": 0,
+        "ahead": 22000,
+        "standing": "too_new",
+        "inWords": "no promise of theirs has come due yet"
+      }
+    ],
+    "ahead": {
+      "total": 304500,
+      "keeps": 184000,
+      "oftenLate": 98500,
+      "tooNew": 22000
+    }
+  },
+  "tests": {
+    "tests": [
+      {
+        "testId": "ft_d7d4d7cf0707b299862b",
+        "ledgerId": "ldg_2b780906ef335430b589",
+        "ledgerName": "Trade customers",
+        "currency": "INR",
+        "status": "running",
+        "startedAt": "2026-12-26T05:41:42.856Z",
+        "ways": {
+          "a": {
+            "name": "The way it is done now"
+          },
+          "b": {
+            "name": "First reminder after 7 days",
+            "firstAfterDays": 7
+          }
+        },
+        "of": 24,
+        "windowDays": 14,
+        "canSpot": 0.7155,
+        "progress": {
+          "joined": 11,
+          "measured": 0,
+          "lastDay": null
+        }
+      },
+      {
+        "testId": "ft_0d11728ad8055124451c",
+        "ledgerId": "ldg_ba0a80fb317e48bf21ef",
+        "ledgerName": "Shops",
+        "currency": "INR",
+        "status": "finished",
+        "startedAt": "2026-11-15T05:00:00.000Z",
+        "ways": {
+          "a": {
+            "name": "The way it is done now"
+          },
+          "b": {
+            "name": "No reminder",
+            "nothing": true
+          }
+        },
+        "of": 24,
+        "windowDays": 14,
+        "canSpot": 0.7155,
+        "endedAt": "2026-12-26T05:41:42.915Z",
+        "result": {
+          "comparison": {
+            "pairs": 12,
+            "a": {
+              "cases": 12,
+              "mean": 0.75,
+              "asked": 301760,
+              "got": 235410
+            },
+            "b": {
+              "cases": 12,
+              "mean": 0.25,
+              "asked": 301360,
+              "got": 86500
+            },
+            "difference": -0.5,
+            "low": -0.8333,
+            "high": -0.1667,
+            "chance": 0.0313,
+            "verdict": "a",
+            "extra": {
+              "amount": 150880,
+              "low": 50317.89,
+              "high": 251442.11
+            }
+          },
+          "inWords": "“The way it is done now” works better than “No reminder” here: “The way it is done now” brought in 75% within 14 days, “No reminder” 25%, on 24 cases. Chance alone would show this about 3 times in 100.",
+          "offPlan": 0
+        }
+      }
+    ]
+  },
+  "outlook": {
+    "ledgerId": "ldg_ba0a80fb317e48bf21ef",
+    "name": "Shops",
+    "ready": 2,
+    "aMonth": 17,
+    "sizes": [
+      {
+        "pairs": 6,
+        "canSpot": 1,
+        "monthsToFill": 1
+      },
+      {
+        "pairs": 12,
+        "canSpot": 0.7309,
+        "monthsToFill": 2
+      },
+      {
+        "pairs": 25,
+        "canSpot": 0.482,
+        "monthsToFill": 3
+      },
+      {
+        "pairs": 50,
+        "canSpot": 0.3336,
+        "monthsToFill": 6
+      },
+      {
+        "pairs": 88,
+        "canSpot": 0.2492,
+        "monthsToFill": 11
+      }
+    ],
+    "usual": {
+      "name": "The way it is done now",
+      "rechaseAfterDays": 7
+    }
+  },
+  "trust": {
+    "inARowNeeded": 20,
+    "maxDays": 90,
+    "ledgers": [
+      {
+        "ledgerId": "ldg_2b780906ef335430b589",
+        "name": "Trade customers",
+        "currency": "INR",
+        "sendingOn": false,
+        "done": 24,
+        "inARow": 24,
+        "toGo": 0,
+        "mistakes": 0,
+        "lastMistake": null,
+        "offer": {
+          "parties": ["Bean There", "Corner Pharmacy", "Harbour Hotel", "Kettle & Co", "Lakeview Dental", "Mill Street Books"],
+          "maxAmount": 60300,
+          "maxADay": 1,
+          "oneIn": 10
+        },
+        "permissionId": null
+      },
+      {
+        "ledgerId": "ldg_ba0a80fb317e48bf21ef",
+        "name": "Shops",
+        "currency": "INR",
+        "sendingOn": true,
+        "done": 40,
+        "inARow": 40,
+        "toGo": 0,
+        "mistakes": 0,
+        "lastMistake": null,
+        "offer": {
+          "parties": [
+            "Amber Stores",
+            "Birch Stores",
+            "Cedar Stores",
+            "Dune Stores",
+            "Elm Stores",
+            "Fern Stores",
+            "Grove Stores",
+            "Hazel Stores",
+            "Iris Stores",
+            "Juniper Stores",
+            "Kite Stores",
+            "Lotus Stores",
+            "Maple Stores",
+            "Olive Stores",
+            "Pine Stores",
+            "Rowan Stores",
+            "Umber Stores",
+            "Violet Stores",
+            "Willow Stores"
+          ],
+          "maxAmount": 29220,
+          "maxADay": 12,
+          "oneIn": 10
+        },
+        "permissionId": "et_371fb130469784193165"
+      }
+    ],
+    "permissions": [
+      {
+        "permissionId": "et_371fb130469784193165",
+        "ledgerId": "ldg_ba0a80fb317e48bf21ef",
+        "kind": "reminders",
+        "terms": {
+          "parties": [
+            "Amber Stores",
+            "Birch Stores",
+            "Cedar Stores",
+            "Dune Stores",
+            "Elm Stores",
+            "Fern Stores",
+            "Grove Stores",
+            "Hazel Stores",
+            "Iris Stores",
+            "Juniper Stores",
+            "Kite Stores",
+            "Lotus Stores",
+            "Maple Stores",
+            "Olive Stores",
+            "Pine Stores",
+            "Rowan Stores",
+            "Umber Stores",
+            "Violet Stores",
+            "Willow Stores"
+          ],
+          "maxAmount": 25000,
+          "maxADay": 12,
+          "oneIn": 10,
+          "until": "2027-01-25"
+        },
+        "record": {
+          "inARow": 34,
+          "done": 34,
+          "since": "2026-11-16T05:00:00.000Z"
+        },
+        "by": "dana",
+        "at": "2026-12-26T05:41:42.982Z",
+        "timeZone": "Asia/Kolkata",
+        "used": 6,
+        "state": "on",
+        "ended": null
+      }
+    ]
+  },
+  "goal": {
+    "goal": {
+      "goalId": "kg_b17f37bc9d0a1de327a5",
+      "title": "Overdue money under 1 lakh by the end of January",
+      "measure": {
+        "kind": "ledger",
+        "ledgerId": "ldg_2b780906ef335430b589",
+        "what": "overdue"
+      },
+      "measuredFrom": "overdue in “Trade customers”",
+      "unit": {
+        "kind": "money",
+        "currency": "INR"
+      },
+      "terms": {
+        "direction": "down_to",
+        "target": 100000,
+        "by": "2027-01-31"
+      },
+      "setAt": "2026-12-26T05:41:43.006Z",
+      "setBy": "test-identity",
+      "readings": [
+        {
+          "at": "2026-12-26T05:41:43.006Z",
+          "value": 774250,
+          "basis": {
+            "lines": 22,
+            "counted": 15
+          }
+        }
+      ],
+      "status": "open"
+    },
+    "course": {
+      "first": {
+        "at": "2026-12-26T05:41:43.006Z",
+        "value": 774250,
+        "basis": {
+          "lines": 22,
+          "counted": 15
+        }
+      },
+      "latest": {
+        "at": "2026-12-26T05:41:43.006Z",
+        "value": 774250,
+        "basis": {
+          "lines": 22,
+          "counted": 15
+        }
+      },
+      "progress": 0,
+      "neededPerDay": -18341.176104134523,
+      "state": "too_early"
+    },
+    "inWords": "₹7,74,250 now, target ₹1,00,000 by 31 Jan 2027. Too early to say how it is going.",
+    "result": null,
+    "holdingBack": [
+      {
+        "what": "Harbour Hotel",
+        "amount": 224500,
+        "count": 2,
+        "why": "promised by 21 Dec 2026 and it has not come; kept 1 of 4 promises, and when late, usually by 9 days",
+        "next": {
+          "say": "Follow up, and ask for a new day.",
+          "action": "promised",
+          "ref": "ldg_2b780906ef335430b589"
+        }
+      },
+      {
+        "what": "Kettle & Co",
+        "amount": 184000,
+        "count": 1,
+        "why": "promised by 31 Dec 2026; kept 4 of 4 promises",
+        "next": {
+          "say": "Wait until then. XO follows up if it has not come.",
+          "action": "promised",
+          "ref": "ldg_2b780906ef335430b589"
+        }
+      },
+      {
+        "what": "Copper & Clay",
+        "amount": 44500,
+        "count": 1,
+        "why": "1 line, the oldest 6 days late",
+        "next": {
+          "say": "Wait until 2027-01-02: a fair test is comparing two ways (“First reminder after 7 days”).",
+          "action": "follow_up",
+          "ref": "case_bf672adb681dbc112861"
+        }
+      },
+      {
+        "what": "Tall Pines Resort",
+        "amount": 41850,
+        "count": 1,
+        "why": "1 line, the oldest 6 days late",
+        "next": {
+          "say": "Draft a chaser.",
+          "action": "follow_up",
+          "ref": "case_cfa9da74c5116d104bbe"
+        }
+      },
+      {
+        "what": "Bluebird Travels",
+        "amount": 39200,
+        "count": 1,
+        "why": "1 line, the oldest 6 days late",
+        "next": {
+          "say": "Draft a chaser.",
+          "action": "follow_up",
+          "ref": "case_c5b9380cdd2474e58186"
+        }
+      }
+    ]
+  }
+}

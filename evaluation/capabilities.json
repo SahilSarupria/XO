@@ -918,6 +918,38 @@
       "level": "tested",
       "evidence": ["packages/kept-goals/test", "apps/api/test/kept-goals.test.ts", "docs/adr/0102-goals-kept-until-reached.md"],
       "limits": "Made-up data only. It shows what changed, not what caused it."
+    },
+    {
+      "id": "operate.promises",
+      "area": "operate",
+      "capability": "What companies promised to pay, from replies, their own answers or a person here: not chased until the day has passed, and each company's word counted by what it kept (ADR 0103)",
+      "level": "tested",
+      "evidence": [
+        "packages/ledger/test/promises-and-ways.test.ts",
+        "apps/api/test/promises-and-fair-tests.test.ts",
+        "docs/adr/0103-promises-to-pay.md"
+      ],
+      "limits": "Made-up data only. No word is judged before three promises have finished."
+    },
+    {
+      "id": "learn.fair-tests",
+      "area": "learn",
+      "capability": "Two ways of following up compared on cases chosen by chance, with the money the better one brought in, its range, and an honest \"cannot tell\" (ADR 0104)",
+      "level": "tested",
+      "evidence": [
+        "packages/fair-tests/test",
+        "apps/api/test/promises-and-fair-tests.test.ts",
+        "docs/adr/0104-fair-tests-of-following-up.md"
+      ],
+      "limits": "Made-up data and simulated tests only. A ledger's reminders only; small tests show only big differences."
+    },
+    {
+      "id": "trust.earned",
+      "area": "trust",
+      "capability": "XO asks to send the kind of reminder a person always approves, within what was approved, and loses the permission at the first mistake (ADR 0105)",
+      "level": "tested",
+      "evidence": ["packages/earned-trust/test", "apps/api/test/earned-trust.test.ts", "docs/adr/0105-earned-trust.md"],
+      "limits": "Made-up data only. A ledger's reminders only; a mistake nobody reports is not counted."
     }
   ]
 }

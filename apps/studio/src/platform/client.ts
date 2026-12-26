@@ -38,6 +38,11 @@ import {
   parseAsked,
   parseAskMade,
   parseBothSides,
+  parseFairTest,
+  parseFairTests,
+  parseOutlook,
+  parsePromises,
+  parseTrust,
   parseExams,
   parseGoal,
   parseGoals,
@@ -52,6 +57,11 @@ import {
   type AnswerView,
   type AskedView,
   type BothSidesView,
+  type FairTestView,
+  type OutlookView,
+  type PromisesView,
+  type TrustView,
+  type WayInput,
   type ExamsView,
   type GoalView,
   type IndependenceView,
@@ -3310,11 +3320,18 @@ export class XoClient {
       this.json({}),
     );
   }
-  takeAnswers(ws: string, requestId: string): Promise<Result<{ readonly request: AskedView; readonly markedDisputed: number }>> {
+  takeAnswers(
+    ws: string,
+    requestId: string,
+  ): Promise<Result<{ readonly request: AskedView; readonly markedDisputed: number; readonly promised: number }>> {
     return this.call(
       'POST',
       `/workspaces/${enc(ws)}/both-sides/${enc(requestId)}/take`,
-      (b) => ({ request: parseAsked(obj(b, 'body')['request']), markedDisputed: num(obj(b, 'body')['markedDisputed'], 'markedDisputed') }),
+      (b) => ({
+        request: parseAsked(obj(b, 'body')['request']),
+        markedDisputed: num(obj(b, 'body')['markedDisputed'], 'markedDisputed'),
+        promised: num(obj(b, 'body')['promised'], 'promised'),
+      }),
       this.json({}),
     );
   }
@@ -3368,6 +3385,59 @@ export class XoClient {
       () => true as const,
       this.json({ state }),
     );
+  }
+
+  // ---- ADR 0103: what somebody promised to pay
+  promises(ws: string, ledgerId: string): Promise<Result<PromisesView>> {
+    return this.call('GET', `/workspaces/${enc(ws)}/ledgers/${enc(ledgerId)}/promises`, parsePromises);
+  }
+  recordPromise(
+    ws: string,
+    ledgerId: string,
+    told: { readonly party: string; readonly payBy: string; readonly who?: string; readonly note?: string },
+  ): Promise<Result<PromisesView>> {
+    return this.call('POST', `/workspaces/${enc(ws)}/ledgers/${enc(ledgerId)}/promises`, parsePromises, this.json(told));
+  }
+
+  // ---- ADR 0104: two ways of following up, compared by chance
+  fairTests(ws: string): Promise<Result<FairTestView[]>> {
+    return this.call('GET', `/workspaces/${enc(ws)}/fair-tests`, parseFairTests);
+  }
+  fairTestOutlook(ws: string, ledgerId: string, windowDays: number): Promise<Result<OutlookView>> {
+    const q = new URLSearchParams({ ledgerId, windowDays: String(windowDays) });
+    return this.call('GET', `/workspaces/${enc(ws)}/fair-tests/outlook?${q.toString()}`, parseOutlook);
+  }
+  startFairTest(
+    ws: string,
+    test: {
+      readonly ledgerId: string;
+      readonly pairs: number;
+      readonly windowDays: number;
+      readonly a: WayInput;
+      readonly b: WayInput;
+    },
+  ): Promise<Result<FairTestView>> {
+    return this.call('POST', `/workspaces/${enc(ws)}/fair-tests`, (b) => parseFairTest(b), this.json(test));
+  }
+  stopFairTest(ws: string, testId: string): Promise<Result<FairTestView>> {
+    return this.call('POST', `/workspaces/${enc(ws)}/fair-tests/${enc(testId)}/stop`, (b) => parseFairTest(b), this.json({}));
+  }
+  adoptFairTest(ws: string, testId: string): Promise<Result<FairTestView>> {
+    return this.call('POST', `/workspaces/${enc(ws)}/fair-tests/${enc(testId)}/adopt`, (b) => parseFairTest(b), this.json({}));
+  }
+
+  // ---- ADR 0105: what XO may send by itself, after enough of them were right
+  earnedTrust(ws: string): Promise<Result<TrustView>> {
+    return this.call('GET', `/workspaces/${enc(ws)}/earned-trust`, parseTrust);
+  }
+  giveTrust(
+    ws: string,
+    terms: { readonly ledgerId: string; readonly maxAmount: number; readonly maxADay: number; readonly oneIn: number },
+  ): Promise<Result<true>> {
+    return this.call('POST', `/workspaces/${enc(ws)}/earned-trust`, () => true as const, this.json(terms));
+  }
+  endTrust(ws: string, permissionId: string): Promise<Result<true>> {
+    return this.call('POST', `/workspaces/${enc(ws)}/earned-trust/${enc(permissionId)}/end`, () => true as const, this.json({}));
   }
   /** The address to give the other company: the instance's public one, or this API's own when it has none set. */
   linkAddress(link: LinkView): string {

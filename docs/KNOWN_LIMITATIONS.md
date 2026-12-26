@@ -529,4 +529,14 @@ Each item names the workstream that owns the fix. None is fixed by UW-0 except w
 - [accepted: the exam copies what a judging step asks] **An installed XO's own judgments are not covered** (ADR 0094): they are neither remembered nor on the exam, and the report on running without a model counts such a workflow by its last run only.
 - [accepted: the link and its page work between any two companies] **A prepared answer and a kept connection need both companies on the same XO instance.** Between two instances the other company answers on the page. The page is in English only.
 - [accepted: whoever holds the link answers, as with a paper confirmation] **The other company's name on an answer is what the person typed.** The link is the only proof of who answered; send it to the person who should.
-- [accepted: attribution would need a comparison nobody can run in one business] **A reached goal shows what changed, not what caused it.** XO does not work out how much of the change was its doing.
+- [accepted: only a comparison by chance can show a cause] **A reached goal shows what changed, not what caused it.** A fair test (ADR 0104) measures what one way of following up brought in on the cases in the test; that is not added up into the goal.
+
+## Promises, fair tests and earned trust (ADR 0103 to 0105)
+
+- [accepted: measured only on made-up data until the first pilot runs on it] **None of the three has run on a customer's records.** The arithmetic of a fair test was checked on simulated tests, not on real payments.
+- [accepted: chance needs numbers, and saying so is the point] **A small business can test only big differences.** 12 cases show only an all-or-nothing difference and 50 about 50 points; with few new cases a month a test takes months to fill. The start form says this first, and a test may end with "it cannot tell".
+- [accepted: the ledger is where XO both acts and sees the money] **Fair tests and earned trust cover a ledger's reminders only**, not workflows built from a goal, and only one test runs on a ledger at a time.
+- [accepted: a case is what is followed up] **A company with two cases during one test can be on both sides of it.** A reminder on one may move the other, which makes a real difference look smaller.
+- [accepted: the reason is shown with the result] **A person can still write to anyone outside XO.** XO cannot see that; cases followed up otherwise inside XO are counted where chance put them, and their number is shown.
+- [accepted: too few to judge is said as such] **A company's word is not judged before three promises have finished**, and a promise made for one line of several is counted per company, day said and day promised.
+- [accepted: the count is of what XO could see] **A mistake nobody reports is not counted.** Earned trust knows a wrong address, something already paid, and what a person reports. The one in ten a person still sees is there to find the rest.

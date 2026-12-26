@@ -529,7 +529,7 @@ const answerWords = (a: AnswerView, currency: string): string =>
   [
     SAYS_WORDS[a.says],
     a.amount !== undefined ? formatMoney(a.amount, currency) : '',
-    a.date !== undefined ? `on ${formatDate(a.date)}` : '',
+    a.date !== undefined ? (a.says === 'agree' ? `and will pay by ${formatDate(a.date)}` : `on ${formatDate(a.date)}`) : '',
     a.reference !== undefined ? `reference ${a.reference}` : '',
     a.note !== undefined ? `“${a.note}”` : '',
   ]
@@ -571,7 +571,7 @@ function OneAsked(props: {
         <div className="sides-offer" role="group" aria-label="Take their answers in">
           <p>
             {a.toTake === 1 ? 'One answer is' : `${a.toTake} answers are`} new. Taking them in marks what they do not accept as disputed in
-            your ledger. Nothing is recorded as paid until the money arrives.
+            your ledger, and keeps any day they gave as a promise. Nothing is recorded as paid until the money arrives.
           </p>
           <Button
             variant="primary"
@@ -581,10 +581,15 @@ function OneAsked(props: {
                 setProblem(undefined);
                 const r = await client.takeAnswers(props.workspaceId, a.requestId);
                 if (!r.ok) return setProblem(r.problem);
+                const { markedDisputed: d, promised: p } = r.value;
                 setNote(
-                  r.value.markedDisputed > 0
-                    ? `Taken in. ${r.value.markedDisputed === 1 ? '1 line is' : `${r.value.markedDisputed} lines are`} marked disputed.`
-                    : 'Taken in.',
+                  [
+                    'Taken in.',
+                    d > 0 ? `${d === 1 ? '1 line is' : `${d} lines are`} marked disputed.` : '',
+                    p > 0 ? `${p === 1 ? '1 line is' : `${p} lines are`} promised, and not chased until then.` : '',
+                  ]
+                    .filter((x) => x !== '')
+                    .join(' '),
                 );
                 props.onChanged();
               })
@@ -756,6 +761,18 @@ function OneReceived(props: {
                     ]}
                   />
                 </Field>
+                {a.says === 'agree' ? (
+                  <Field label="You will pay by" optional>
+                    <TextField
+                      type="date"
+                      value={a.date ?? ''}
+                      onChange={(e) => {
+                        const { date: _old, ...rest } = answerOf(l.id);
+                        setEdits((x) => ({ ...x, [l.id]: e.target.value !== '' ? { ...rest, date: e.target.value } : rest }));
+                      }}
+                    />
+                  </Field>
+                ) : null}
                 {a.says === 'different' ? (
                   <Field label="Your amount">
                     <TextField
@@ -801,7 +818,7 @@ function OneReceived(props: {
                   line,
                   says,
                   ...(says === 'different' && amount !== undefined ? { amount } : {}),
-                  ...(says === 'paid' && date !== undefined ? { date } : {}),
+                  ...((says === 'paid' || says === 'agree') && date !== undefined ? { date } : {}),
                   ...(says === 'paid' && reference !== undefined && reference !== '' ? { reference } : {}),
                   ...(note !== undefined && note !== '' ? { note } : {}),
                 })),

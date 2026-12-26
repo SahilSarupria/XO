@@ -24,7 +24,16 @@ function parseUnit(v: unknown, p: string): UnitView {
 export const COURSE_STATES = ['no_reading', 'too_early', 'on_course', 'behind', 'not_moving', 'missed', 'reached', 'slipped'] as const;
 export type CourseState = (typeof COURSE_STATES)[number];
 export type GoalAction =
-  'ask' | 'remind' | 'take_answers' | 'find_payment' | 'settle_dispute' | 'follow_up' | 'open_run' | 'approve_rules' | 'measure';
+  | 'ask'
+  | 'remind'
+  | 'take_answers'
+  | 'find_payment'
+  | 'settle_dispute'
+  | 'follow_up'
+  | 'open_run'
+  | 'approve_rules'
+  | 'measure'
+  | 'promised';
 const ACTIONS: readonly GoalAction[] = [
   'ask',
   'remind',
@@ -35,6 +44,7 @@ const ACTIONS: readonly GoalAction[] = [
   'open_run',
   'approve_rules',
   'measure',
+  'promised',
 ];
 export interface HoldingView {
   readonly what: string;
@@ -565,6 +575,256 @@ export function parseIndependence(v: unknown): IndependenceView {
         name: str(y['name'], `${p}.name`),
         standing: oneOf(y['standing'], `${p}.standing`, ['no_model', 'decided_by_you', 'can_move', 'would_wait'], 'would_wait'),
         say: str(y['say'], `${p}.say`),
+      };
+    }),
+  };
+}
+
+// ---- promises to pay (ADR 0103) --------------------------------------------------------------------------------------------------------
+
+export const PROMISE_STATES = ['waiting', 'kept', 'late', 'moved', 'broken'] as const;
+export type PromiseStateView = (typeof PROMISE_STATES)[number];
+export type WordStanding = 'keeps' | 'often_late' | 'too_new';
+export interface PromisesView {
+  readonly currency: string;
+  readonly promises: readonly {
+    readonly party: string;
+    readonly saidAt: string;
+    readonly payBy: string;
+    readonly promised: number;
+    readonly state: PromiseStateView;
+    readonly daysLate: number | null;
+    readonly via: 'reply' | 'both_sides' | 'person';
+    readonly quote: string | null;
+  }[];
+  readonly companies: readonly {
+    readonly party: string;
+    readonly ahead: number;
+    readonly standing: WordStanding;
+    readonly inWords: string;
+  }[];
+  readonly ahead: { readonly total: number; readonly keeps: number; readonly oftenLate: number; readonly tooNew: number };
+}
+export function parsePromises(v: unknown): PromisesView {
+  const o = obj(v, 'body');
+  const a = obj(o['ahead'], 'ahead');
+  return {
+    currency: str(o['currency'], 'currency'),
+    promises: list(o['promises'], 'promises', (x, p) => {
+      const y = obj(x, p);
+      return {
+        party: str(y['party'], `${p}.party`),
+        saidAt: str(y['saidAt'], `${p}.saidAt`),
+        payBy: str(y['payBy'], `${p}.payBy`),
+        promised: num(y['promised'], `${p}.promised`),
+        state: oneOf(y['state'], `${p}.state`, PROMISE_STATES, 'waiting'),
+        daysLate: orNull(y['daysLate'], `${p}.daysLate`, num),
+        via: oneOf(y['via'], `${p}.via`, ['reply', 'both_sides', 'person'], 'person'),
+        quote: optStr(y['quote'], `${p}.quote`) ?? null,
+      };
+    }),
+    companies: list(o['companies'], 'companies', (x, p) => {
+      const y = obj(x, p);
+      return {
+        party: str(y['party'], `${p}.party`),
+        ahead: num(y['ahead'], `${p}.ahead`),
+        standing: oneOf(y['standing'], `${p}.standing`, ['keeps', 'often_late', 'too_new'], 'too_new'),
+        inWords: str(y['inWords'], `${p}.inWords`),
+      };
+    }),
+    ahead: {
+      total: num(a['total'], 'ahead.total'),
+      keeps: num(a['keeps'], 'ahead.keeps'),
+      oftenLate: num(a['oftenLate'], 'ahead.oftenLate'),
+      tooNew: num(a['tooNew'], 'ahead.tooNew'),
+    },
+  };
+}
+
+// ---- fair tests (ADR 0104) --------------------------------------------------------------------------------------------------------------
+
+/** One way of following up, as the API takes it. */
+export interface WayInput {
+  readonly name: string;
+  readonly nothing?: true;
+  readonly firstAfterDays?: number;
+  readonly rechaseAfterDays?: number;
+  readonly subject?: string;
+  readonly body?: string;
+}
+const parseWay = (v: unknown, p: string): WayInput => {
+  const o = obj(v, p);
+  return { name: str(o['name'], `${p}.name`), ...(o['nothing'] === true ? { nothing: true as const } : {}) };
+};
+export interface OutlookView {
+  readonly ready: number;
+  readonly aMonth: number;
+  readonly running: boolean;
+  readonly sizes: readonly { readonly pairs: number; readonly canSpot: number; readonly monthsToFill: number | null }[];
+}
+export function parseOutlook(v: unknown): OutlookView {
+  const o = obj(v, 'body');
+  return {
+    ready: num(o['ready'], 'ready'),
+    aMonth: num(o['aMonth'], 'aMonth'),
+    running: o['running'] !== undefined,
+    sizes: list(o['sizes'], 'sizes', (x, p) => {
+      const y = obj(x, p);
+      return {
+        pairs: num(y['pairs'], `${p}.pairs`),
+        canSpot: num(y['canSpot'], `${p}.canSpot`),
+        monthsToFill: orNull(y['monthsToFill'], `${p}.monthsToFill`, num),
+      };
+    }),
+  };
+}
+export interface FairTestView {
+  readonly testId: string;
+  readonly ledgerId: string;
+  readonly ledgerName: string;
+  readonly currency: string;
+  readonly status: 'running' | 'finished' | 'stopped';
+  readonly startedAt: string;
+  readonly ways: { readonly a: WayInput; readonly b: WayInput };
+  readonly of: number;
+  readonly windowDays: number;
+  readonly canSpot: number;
+  readonly progress: { readonly joined: number; readonly measured: number; readonly lastDay: string | null } | null;
+  readonly stoppedWhy: string | null;
+  readonly result: {
+    readonly inWords: string;
+    readonly verdict: 'a' | 'b' | 'cannot_tell';
+    /** How often chance alone would show a difference this large. */
+    readonly chance: number;
+    readonly a: number;
+    readonly b: number;
+    readonly extra: { readonly amount: number; readonly low: number; readonly high: number };
+    readonly offPlan: number;
+  } | null;
+  readonly adopted: boolean;
+}
+export function parseFairTest(v: unknown, p = 'test'): FairTestView {
+  const o = obj(v, p);
+  const w = obj(o['ways'], `${p}.ways`);
+  return {
+    testId: str(o['testId'], `${p}.testId`),
+    ledgerId: str(o['ledgerId'], `${p}.ledgerId`),
+    ledgerName: str(o['ledgerName'], `${p}.ledgerName`),
+    currency: str(o['currency'], `${p}.currency`),
+    status: oneOf(o['status'], `${p}.status`, ['running', 'finished', 'stopped'], 'stopped'),
+    startedAt: str(o['startedAt'], `${p}.startedAt`),
+    ways: { a: parseWay(w['a'], `${p}.ways.a`), b: parseWay(w['b'], `${p}.ways.b`) },
+    of: num(o['of'], `${p}.of`),
+    windowDays: num(o['windowDays'], `${p}.windowDays`),
+    canSpot: num(o['canSpot'], `${p}.canSpot`),
+    progress: orNull(o['progress'], `${p}.progress`, (x, q) => {
+      const y = obj(x, q);
+      return {
+        joined: num(y['joined'], `${q}.joined`),
+        measured: num(y['measured'], `${q}.measured`),
+        lastDay: orNull(y['lastDay'], `${q}.lastDay`, str),
+      };
+    }),
+    stoppedWhy: optStr(o['stoppedWhy'], `${p}.stoppedWhy`) ?? null,
+    result: orNull(o['result'], `${p}.result`, (x, q) => {
+      const y = obj(x, q);
+      const c = obj(y['comparison'], `${q}.comparison`);
+      const e = obj(c['extra'], `${q}.extra`);
+      return {
+        inWords: str(y['inWords'], `${q}.inWords`),
+        verdict: oneOf(c['verdict'], `${q}.verdict`, ['a', 'b', 'cannot_tell'], 'cannot_tell'),
+        chance: num(c['chance'], `${q}.chance`),
+        a: num(obj(c['a'], `${q}.a`)['mean'], `${q}.a.mean`),
+        b: num(obj(c['b'], `${q}.b`)['mean'], `${q}.b.mean`),
+        extra: {
+          amount: num(e['amount'], `${q}.extra.amount`),
+          low: num(e['low'], `${q}.extra.low`),
+          high: num(e['high'], `${q}.extra.high`),
+        },
+        offPlan: num(y['offPlan'], `${q}.offPlan`),
+      };
+    }),
+    adopted: o['adopted'] !== undefined,
+  };
+}
+export const parseFairTests = (v: unknown): FairTestView[] => list(obj(v, 'body')['tests'], 'tests', parseFairTest);
+
+// ---- earned trust (ADR 0105) -------------------------------------------------------------------------------------------------------------
+
+export interface TrustTermsView {
+  readonly parties: readonly string[];
+  readonly maxAmount: number;
+  readonly maxADay: number;
+  readonly oneIn: number;
+}
+const parseTerms = (v: unknown, p: string): TrustTermsView => {
+  const o = obj(v, p);
+  return {
+    parties: list(o['parties'], `${p}.parties`, str),
+    maxAmount: num(o['maxAmount'], `${p}.maxAmount`),
+    maxADay: num(o['maxADay'], `${p}.maxADay`),
+    oneIn: num(o['oneIn'], `${p}.oneIn`),
+  };
+};
+export interface TrustView {
+  readonly needed: number;
+  readonly maxDays: number;
+  readonly ledgers: readonly {
+    readonly ledgerId: string;
+    readonly name: string;
+    readonly currency: string;
+    readonly sendingOn: boolean;
+    readonly done: number;
+    readonly inARow: number;
+    readonly toGo: number;
+    readonly lastMistake: { readonly at: string; readonly why: string } | null;
+    readonly offer: TrustTermsView | null;
+    readonly permissionId: string | null;
+  }[];
+  readonly permissions: readonly {
+    readonly permissionId: string;
+    readonly ledgerId: string;
+    readonly terms: TrustTermsView & { readonly until: string };
+    readonly at: string;
+    readonly used: number;
+    readonly state: 'on' | 'over' | 'ended';
+    readonly ended: { readonly at: string; readonly why: string } | null;
+  }[];
+}
+const parseWhen = (v: unknown, p: string) => {
+  const o = obj(v, p);
+  return { at: str(o['at'], `${p}.at`), why: str(o['why'], `${p}.why`) };
+};
+export function parseTrust(v: unknown): TrustView {
+  const o = obj(v, 'body');
+  return {
+    needed: num(o['inARowNeeded'], 'inARowNeeded'),
+    maxDays: num(o['maxDays'], 'maxDays'),
+    ledgers: list(o['ledgers'], 'ledgers', (x, p) => {
+      const y = obj(x, p);
+      return {
+        ledgerId: str(y['ledgerId'], `${p}.ledgerId`),
+        name: str(y['name'], `${p}.name`),
+        currency: str(y['currency'], `${p}.currency`),
+        sendingOn: bool(y['sendingOn'], `${p}.sendingOn`),
+        done: num(y['done'], `${p}.done`),
+        inARow: num(y['inARow'], `${p}.inARow`),
+        toGo: num(y['toGo'], `${p}.toGo`),
+        lastMistake: orNull(y['lastMistake'], `${p}.lastMistake`, parseWhen),
+        offer: orNull(y['offer'], `${p}.offer`, parseTerms),
+        permissionId: orNull(y['permissionId'], `${p}.permissionId`, str),
+      };
+    }),
+    permissions: list(o['permissions'], 'permissions', (x, p) => {
+      const y = obj(x, p);
+      return {
+        permissionId: str(y['permissionId'], `${p}.permissionId`),
+        ledgerId: str(y['ledgerId'], `${p}.ledgerId`),
+        terms: { ...parseTerms(y['terms'], `${p}.terms`), until: str(obj(y['terms'], `${p}.terms`)['until'], `${p}.until`) },
+        at: str(y['at'], `${p}.at`),
+        used: num(y['used'], `${p}.used`),
+        state: oneOf(y['state'], `${p}.state`, ['on', 'over', 'ended'], 'ended'),
+        ended: orNull(y['ended'], `${p}.ended`, parseWhen),
       };
     }),
   };

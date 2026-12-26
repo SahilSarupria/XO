@@ -521,6 +521,12 @@ export async function tickWithLease(
     .catch((cause: unknown) => {
       deps.log?.(`scheduler: goals not measured: ${cause instanceof Error ? cause.message : String(cause)}`);
     });
+  // ADR 0104, 0105: fair tests whose cases are measured are ended, and reminders XO has earned the permission for are sent
+  await import('../fair-tests/daily.js')
+    .then(({ followUpDue }) => followUpDue(deps, now))
+    .catch((cause: unknown) => {
+      deps.log?.(`scheduler: follow-up not done: ${cause instanceof Error ? cause.message : String(cause)}`);
+    });
   // D7: sandboxes past their expiry are erased, with a deletion certificate (once an hour)
   await import('../sandbox/expire.js')
     .then(({ expireSandboxes }) => expireSandboxes(deps, now))

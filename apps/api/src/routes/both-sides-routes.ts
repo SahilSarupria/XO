@@ -388,9 +388,9 @@ export function registerBothSidesRoutes(
       event: 'both_sides.taken',
       result: 'succeeded',
       target: { kind: 'both-sides', id: a.request.requestId },
-      detail: { lines: r.taken, disputed: r.disputed },
+      detail: { lines: r.taken, disputed: r.disputed, promised: r.promised },
     });
-    return json(200, { request: view(r.asked), taken: r.taken, markedDisputed: r.disputed });
+    return json(200, { request: view(r.asked), taken: r.taken, markedDisputed: r.disputed, promised: r.promised });
   });
   router.post(`${base}/:requestId/send`, async (req) => {
     const c = await may(req, 'review', 'email a request to another company');

@@ -6,7 +6,7 @@ Every path is under `/v1` and takes an API key as a bearer token (`Authorization
 `{ "error": { "code", "message" } }` with its HTTP status. The machine-readable document is `GET /openapi.json`; the clients in
 `sdks/` have one method per operation, named as in the tables (TypeScript, then Python).
 
-648 operations in 116 areas.
+669 operations in 118 areas.
 
 ## agent
 
@@ -350,6 +350,14 @@ Every path is under `/v1` and takes an API key as a bearer token (`Authorization
 | `POST /workspaces/{workspaceId}/document-schemas` | Add a document schema, or its next version (Phase 1.2; author role) | `postWorkspacesDocumentSchemas` / `post_workspaces_document_schemas` |
 | `GET /workspaces/{workspaceId}/document-schemas/{schemaId}` | Every version of one document schema (Phase 1.2; read role) | `getWorkspacesDocumentSchemas` / `get_workspaces_document_schemas` |
 
+## earned-trust
+
+| Operation | What it does | TypeScript / Python |
+| --- | --- | --- |
+| `GET /workspaces/{workspaceId}/earned-trust` | The record of reminders people approved on each ledger, what XO may ask for on it, and the permissions given (ADR 0105) | `listWorkspacesEarnedTrust` / `list_workspaces_earned_trust` |
+| `POST /workspaces/{workspaceId}/earned-trust` | Let XO send reminders by itself, within what its record supports | `postWorkspacesEarnedTrust` / `post_workspaces_earned_trust` |
+| `POST /workspaces/{workspaceId}/earned-trust/{permissionId}/end` | Take the permission back, at once | `postWorkspacesEarnedTrustEnd` / `post_workspaces_earned_trust_end` |
+
 ## email
 
 | Operation | What it does | TypeScript / Python |
@@ -452,6 +460,17 @@ Every path is under `/v1` and takes an API key as a bearer token (`Authorization
 | `POST /workspaces/{workspaceId}/extensions/{extensionId}/versions/{version}/restore` | Publish an earlier version again (ADR 0088) | `postWorkspacesExtensionsVersionsRestore` / `post_workspaces_extensions_versions_restore` |
 | `POST /workspaces/{workspaceId}/extensions/{extensionId}/waiting/{sourceId}` | Decide on a document the extension could not record (author role) | `postWorkspacesExtensionsWaiting` / `post_workspaces_extensions_waiting` |
 
+## fair-tests
+
+| Operation | What it does | TypeScript / Python |
+| --- | --- | --- |
+| `GET /workspaces/{workspaceId}/fair-tests` | Every fair test: running ones by how far they are, finished ones with what they showed (ADR 0104) | `listWorkspacesFairTests` / `list_workspaces_fair_tests` |
+| `POST /workspaces/{workspaceId}/fair-tests` | Start a fair test of two ways to follow up on a ledger | `postWorkspacesFairTests` / `post_workspaces_fair_tests` |
+| `GET /workspaces/{workspaceId}/fair-tests/outlook` | What a test on a ledger could find at a few sizes, and about how long it would take to fill | `listWorkspacesFairTestsOutlook` / `list_workspaces_fair_tests_outlook` |
+| `GET /workspaces/{workspaceId}/fair-tests/{testId}` | One fair test | `getWorkspacesFairTests` / `get_workspaces_fair_tests` |
+| `POST /workspaces/{workspaceId}/fair-tests/{testId}/adopt` | Use the way that won for every case from now on | `postWorkspacesFairTestsAdopt` / `post_workspaces_fair_tests_adopt` |
+| `POST /workspaces/{workspaceId}/fair-tests/{testId}/stop` | Stop a fair test early; it then has no result | `postWorkspacesFairTestsStop` / `post_workspaces_fair_tests_stop` |
+
 ## generated-workflows
 
 | Operation | What it does | TypeScript / Python |
@@ -548,6 +567,8 @@ Every path is under `/v1` and takes an API key as a bearer token (`Authorization
 | `POST /workspaces/{workspaceId}/integrations` | Declare another system XO may use through the capability contracts (ADR 0092; manage role, recent sign-in) | `postWorkspacesIntegrations` / `post_workspaces_integrations` |
 | `POST /workspaces/{workspaceId}/integrations/openapi` | Declare an integration from an OpenAPI document, with the proposals a manager takes (C10; manage role, recently signed in) | `postWorkspacesIntegrationsOpenapi` / `post_workspaces_integrations_openapi` |
 | `POST /workspaces/{workspaceId}/integrations/openapi/proposals` | Read an OpenAPI document into proposals: each operation as one of XO’s contracts, or why none fits (C10; manage role) | `postWorkspacesIntegrationsOpenapiProposals` / `post_workspaces_integrations_openapi_proposals` |
+| `GET /workspaces/{workspaceId}/integrations/recipes` | The named systems XO knows the API of (connector recipes), as a person chooses one (C4) | `listWorkspacesIntegrationsRecipes` / `list_workspaces_integrations_recipes` |
+| `POST /workspaces/{workspaceId}/integrations/recipes/{recipeId}` | Connect a named system from its recipe: an ordinary declared integration, each operation still checked before use (C4; manage role, recently signed in) | `postWorkspacesIntegrationsRecipes` / `post_workspaces_integrations_recipes` |
 | `DELETE /workspaces/{workspaceId}/integrations/{integrationId}` | Remove a declared integration (ADR 0092; manage role) | `deleteWorkspacesIntegrations` / `delete_workspaces_integrations` |
 | `PUT /workspaces/{workspaceId}/integrations/{integrationId}/operations` | Add or replace an operation: the contract it fulfils, method, path, fields and where its outputs are (ADR 0092; manage role, recent sign-in) | `putWorkspacesIntegrationsOperations` / `put_workspaces_integrations_operations` |
 | `DELETE /workspaces/{workspaceId}/integrations/{integrationId}/operations/{operationId}` | Remove an operation (ADR 0092; manage role) | `deleteWorkspacesIntegrationsOperations` / `delete_workspaces_integrations_operations` |
@@ -656,6 +677,14 @@ Every path is under `/v1` and takes an API key as a bearer token (`Authorization
 | `PUT /workspaces/{workspaceId}/ledgers/{ledgerId}/intake/{schemaId}` | Set how one kind of document feeds a ledger (Phase 1.3; author role) | `putWorkspacesLedgersIntake` / `put_workspaces_ledgers_intake` |
 | `POST /workspaces/{workspaceId}/ledgers/{ledgerId}/match` | Apply the matches the rules make by themselves (Phase 1.3; author role) | `postWorkspacesLedgersMatch` / `post_workspaces_ledgers_match` |
 | `GET /workspaces/{workspaceId}/ledgers/{ledgerId}/measures` | A ledger’s measures over a period (Phase 1.5; read role) | `listWorkspacesLedgersMeasures` / `list_workspaces_ledgers_measures` |
+| `GET /workspaces/{workspaceId}/ledgers/{ledgerId}/pilot` | A ledger’s pilot: the team’s baseline from before XO and what people recorded during the pilot (E4; read role) | `listWorkspacesLedgersPilot` / `list_workspaces_ledgers_pilot` |
+| `PUT /workspaces/{workspaceId}/ledgers/{ledgerId}/pilot/baseline` | Set the team’s baseline from before XO: a new version, the latest applies (E4; manage role) | `putWorkspacesLedgersPilotBaseline` / `put_workspaces_ledgers_pilot_baseline` |
+| `POST /workspaces/{workspaceId}/ledgers/{ledgerId}/pilot/entries` | Record a pilot measure only people can give (E4; author role) | `postWorkspacesLedgersPilotEntries` / `post_workspaces_ledgers_pilot_entries` |
+| `GET /workspaces/{workspaceId}/ledgers/{ledgerId}/pilot/report` | The pilot report: the outcome against the team’s baseline, every success criterion, and the exit it points to (E4; read role) | `listWorkspacesLedgersPilotReport` / `list_workspaces_ledgers_pilot_report` |
+| `POST /workspaces/{workspaceId}/ledgers/{ledgerId}/pilot/report` | Record the pilot report for a period, so a must-pass gate failing in two reports is counted (E4; author role) | `postWorkspacesLedgersPilotReport` / `post_workspaces_ledgers_pilot_report` |
+| `POST /workspaces/{workspaceId}/ledgers/{ledgerId}/pilot/satisfaction` | Answer the pilot survey: the caller’s own score, 1 to 5; a later answer replaces it (E4; read role) | `postWorkspacesLedgersPilotSatisfaction` / `post_workspaces_ledgers_pilot_satisfaction` |
+| `GET /workspaces/{workspaceId}/ledgers/{ledgerId}/promises` | Every promise to pay, what became of it, and what each company’s word has been worth (ADR 0103) | `listWorkspacesLedgersPromises` / `list_workspaces_ledgers_promises` |
+| `POST /workspaces/{workspaceId}/ledgers/{ledgerId}/promises` | Record a day somebody promised to pay by, told to a person here | `postWorkspacesLedgersPromises` / `post_workspaces_ledgers_promises` |
 | `POST /workspaces/{workspaceId}/ledgers/{ledgerId}/replies` | Link email replies to their cases and read what they say (Phase 1.4; author role) | `postWorkspacesLedgersReplies` / `post_workspaces_ledgers_replies` |
 | `GET /workspaces/{workspaceId}/ledgers/{ledgerId}/scorecard` | The pilot scorecard: the fourteen success criteria from what was recorded (read role) | `listWorkspacesLedgersScorecard` / `list_workspaces_ledgers_scorecard` |
 | `PUT /workspaces/{workspaceId}/ledgers/{ledgerId}/sending` | Switch chaser sending on or off (on: manage role and a recent sign-in; off: author role) | `putWorkspacesLedgersSending` / `put_workspaces_ledgers_sending` |
@@ -676,6 +705,8 @@ Every path is under `/v1` and takes an API key as a bearer token (`Authorization
 | `GET /workspaces/{workspaceId}/library/packages/{packageId}/suite-runs` | This XO’s test suite runs on this workspace’s model, newest first, without the answers (X3) | `listWorkspacesLibraryPackagesSuiteRuns` / `list_workspaces_library_packages_suite_runs` |
 | `POST /workspaces/{workspaceId}/library/packages/{packageId}/suite-runs` | Run this XO’s own test suite on the workspace’s model, with the XO and without it, before installing it (X3) | `postWorkspacesLibraryPackagesSuiteRuns` / `post_workspaces_library_packages_suite_runs` |
 | `GET /workspaces/{workspaceId}/library/packages/{packageId}/suite-runs/{runId}` | One test suite run: every task, both answers and whether each was right, the scores, and what a rerun reproduced (X3) | `getWorkspacesLibraryPackagesSuiteRuns` / `get_workspaces_library_packages_suite_runs` |
+| `GET /workspaces/{workspaceId}/library/starters` | The starter XOs a workspace can add from the Library, with their review status (X14) | `listWorkspacesLibraryStarters` / `list_workspaces_library_starters` |
+| `POST /workspaces/{workspaceId}/library/starters/{collection}/{name}` | Put a starter XO into this workspace registry, ready to install (X14) | `postWorkspacesLibraryStarters` / `post_workspaces_library_starters` |
 
 ## matching-runs
 

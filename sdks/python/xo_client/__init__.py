@@ -1201,6 +1201,18 @@ class XoClient:
         """GET /workspaces/{workspaceId}/document-schemas/{schemaId} — Every version of one document schema (Phase 1.2; read role)"""
         return self.request("GET", "/workspaces/%s/document-schemas/%s" % (urllib.parse.quote(workspace_id, safe=""), urllib.parse.quote(schema_id, safe="")), query)
 
+    def list_workspaces_earned_trust(self, workspace_id: str, query: Optional[Mapping[str, Any]] = None) -> Any:
+        """GET /workspaces/{workspaceId}/earned-trust — The record of reminders people approved on each ledger, what XO may ask for on it, and the permissions given (ADR 0105)"""
+        return self.request("GET", "/workspaces/%s/earned-trust" % (urllib.parse.quote(workspace_id, safe=""),), query)
+
+    def post_workspaces_earned_trust(self, workspace_id: str, query: Optional[Mapping[str, Any]] = None, body: Any = None) -> Any:
+        """POST /workspaces/{workspaceId}/earned-trust — Let XO send reminders by itself, within what its record supports"""
+        return self.request("POST", "/workspaces/%s/earned-trust" % (urllib.parse.quote(workspace_id, safe=""),), query, body)
+
+    def post_workspaces_earned_trust_end(self, workspace_id: str, permission_id: str, query: Optional[Mapping[str, Any]] = None, body: Any = None) -> Any:
+        """POST /workspaces/{workspaceId}/earned-trust/{permissionId}/end — Take the permission back, at once"""
+        return self.request("POST", "/workspaces/%s/earned-trust/%s/end" % (urllib.parse.quote(workspace_id, safe=""), urllib.parse.quote(permission_id, safe="")), query, body)
+
     def list_workspaces_email_provider_guess(self, workspace_id: str, query: Optional[Mapping[str, Any]] = None) -> Any:
         """GET /workspaces/{workspaceId}/email/provider-guess — Which email tier an address would get, in plain words (UW-10c)"""
         return self.request("GET", "/workspaces/%s/email/provider-guess" % (urllib.parse.quote(workspace_id, safe=""),), query)
@@ -1428,6 +1440,30 @@ class XoClient:
     def post_workspaces_extensions_waiting(self, workspace_id: str, extension_id: str, source_id: str, query: Optional[Mapping[str, Any]] = None, body: Any = None) -> Any:
         """POST /workspaces/{workspaceId}/extensions/{extensionId}/waiting/{sourceId} — Decide on a document the extension could not record (author role)"""
         return self.request("POST", "/workspaces/%s/extensions/%s/waiting/%s" % (urllib.parse.quote(workspace_id, safe=""), urllib.parse.quote(extension_id, safe=""), urllib.parse.quote(source_id, safe="")), query, body)
+
+    def list_workspaces_fair_tests(self, workspace_id: str, query: Optional[Mapping[str, Any]] = None) -> Any:
+        """GET /workspaces/{workspaceId}/fair-tests — Every fair test: running ones by how far they are, finished ones with what they showed (ADR 0104)"""
+        return self.request("GET", "/workspaces/%s/fair-tests" % (urllib.parse.quote(workspace_id, safe=""),), query)
+
+    def post_workspaces_fair_tests(self, workspace_id: str, query: Optional[Mapping[str, Any]] = None, body: Any = None) -> Any:
+        """POST /workspaces/{workspaceId}/fair-tests — Start a fair test of two ways to follow up on a ledger"""
+        return self.request("POST", "/workspaces/%s/fair-tests" % (urllib.parse.quote(workspace_id, safe=""),), query, body)
+
+    def list_workspaces_fair_tests_outlook(self, workspace_id: str, query: Optional[Mapping[str, Any]] = None) -> Any:
+        """GET /workspaces/{workspaceId}/fair-tests/outlook — What a test on a ledger could find at a few sizes, and about how long it would take to fill"""
+        return self.request("GET", "/workspaces/%s/fair-tests/outlook" % (urllib.parse.quote(workspace_id, safe=""),), query)
+
+    def get_workspaces_fair_tests(self, workspace_id: str, test_id: str, query: Optional[Mapping[str, Any]] = None) -> Any:
+        """GET /workspaces/{workspaceId}/fair-tests/{testId} — One fair test"""
+        return self.request("GET", "/workspaces/%s/fair-tests/%s" % (urllib.parse.quote(workspace_id, safe=""), urllib.parse.quote(test_id, safe="")), query)
+
+    def post_workspaces_fair_tests_adopt(self, workspace_id: str, test_id: str, query: Optional[Mapping[str, Any]] = None, body: Any = None) -> Any:
+        """POST /workspaces/{workspaceId}/fair-tests/{testId}/adopt — Use the way that won for every case from now on"""
+        return self.request("POST", "/workspaces/%s/fair-tests/%s/adopt" % (urllib.parse.quote(workspace_id, safe=""), urllib.parse.quote(test_id, safe="")), query, body)
+
+    def post_workspaces_fair_tests_stop(self, workspace_id: str, test_id: str, query: Optional[Mapping[str, Any]] = None, body: Any = None) -> Any:
+        """POST /workspaces/{workspaceId}/fair-tests/{testId}/stop — Stop a fair test early; it then has no result"""
+        return self.request("POST", "/workspaces/%s/fair-tests/%s/stop" % (urllib.parse.quote(workspace_id, safe=""), urllib.parse.quote(test_id, safe="")), query, body)
 
     def list_workspaces_generated_workflows(self, workspace_id: str, query: Optional[Mapping[str, Any]] = None) -> Any:
         """GET /workspaces/{workspaceId}/generated-workflows — List generated workflows (PX-6)"""
@@ -1892,6 +1928,14 @@ class XoClient:
     def post_workspaces_ledgers_pilot_satisfaction(self, workspace_id: str, ledger_id: str, query: Optional[Mapping[str, Any]] = None, body: Any = None) -> Any:
         """POST /workspaces/{workspaceId}/ledgers/{ledgerId}/pilot/satisfaction — Answer the pilot survey: the caller’s own score, 1 to 5; a later answer replaces it (E4; read role)"""
         return self.request("POST", "/workspaces/%s/ledgers/%s/pilot/satisfaction" % (urllib.parse.quote(workspace_id, safe=""), urllib.parse.quote(ledger_id, safe="")), query, body)
+
+    def list_workspaces_ledgers_promises(self, workspace_id: str, ledger_id: str, query: Optional[Mapping[str, Any]] = None) -> Any:
+        """GET /workspaces/{workspaceId}/ledgers/{ledgerId}/promises — Every promise to pay, what became of it, and what each company’s word has been worth (ADR 0103)"""
+        return self.request("GET", "/workspaces/%s/ledgers/%s/promises" % (urllib.parse.quote(workspace_id, safe=""), urllib.parse.quote(ledger_id, safe="")), query)
+
+    def post_workspaces_ledgers_promises(self, workspace_id: str, ledger_id: str, query: Optional[Mapping[str, Any]] = None, body: Any = None) -> Any:
+        """POST /workspaces/{workspaceId}/ledgers/{ledgerId}/promises — Record a day somebody promised to pay by, told to a person here"""
+        return self.request("POST", "/workspaces/%s/ledgers/%s/promises" % (urllib.parse.quote(workspace_id, safe=""), urllib.parse.quote(ledger_id, safe="")), query, body)
 
     def post_workspaces_ledgers_replies(self, workspace_id: str, ledger_id: str, query: Optional[Mapping[str, Any]] = None, body: Any = None) -> Any:
         """POST /workspaces/{workspaceId}/ledgers/{ledgerId}/replies — Link email replies to their cases and read what they say (Phase 1.4; author role)"""

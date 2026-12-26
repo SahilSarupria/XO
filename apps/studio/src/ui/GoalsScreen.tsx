@@ -33,6 +33,8 @@ const FIRST: readonly CourseState[] = ['missed', 'slipped', 'not_moving', 'behin
 export interface GoalLinks {
   /** Opens Both sides: on a request, or ready to ask a company about a ledger's lines. */
   readonly onBothSides: (to: { requestId?: string; ask?: { ledgerId: string; party: string } }) => void;
+  /** Opens what companies promised to pay, on one ledger. */
+  readonly onPromises: (ledgerId?: string) => void;
   readonly onWorkflows: () => void;
   readonly onAi: () => void;
 }
@@ -47,6 +49,7 @@ const ACT: Readonly<Record<GoalAction, string>> = {
   open_run: 'Open workflows',
   approve_rules: 'See what XO learned',
   measure: 'Enter the number',
+  promised: 'See the promise',
 };
 
 export function GoalsScreen(props: { workspaceId: string; canSet: boolean } & GoalLinks) {
@@ -163,7 +166,8 @@ function GoalCard(props: {
     if (h.action === 'ask') {
       if (g.ledgerId !== null) L.onBothSides({ ask: { ledgerId: g.ledgerId, party: h.what } });
       else L.onBothSides({});
-    } else if (h.ref !== null && h.ref.startsWith('bs_')) L.onBothSides({ requestId: h.ref });
+    } else if (h.action === 'promised') L.onPromises(h.ref ?? undefined);
+    else if (h.ref !== null && h.ref.startsWith('bs_')) L.onBothSides({ requestId: h.ref });
     else if (h.action === 'approve_rules') L.onAi();
     else L.onWorkflows();
   };

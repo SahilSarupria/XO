@@ -1491,6 +1491,21 @@ export class XoClient {
     return this.request<T>('GET', `/workspaces/${encodeURIComponent(workspaceId)}/document-schemas/${encodeURIComponent(schemaId)}`, query);
   }
 
+  /** GET /workspaces/{workspaceId}/earned-trust — The record of reminders people approved on each ledger, what XO may ask for on it, and the permissions given (ADR 0105) */
+  listWorkspacesEarnedTrust<T = unknown>(workspaceId: string, query?: Query): Promise<T> {
+    return this.request<T>('GET', `/workspaces/${encodeURIComponent(workspaceId)}/earned-trust`, query);
+  }
+
+  /** POST /workspaces/{workspaceId}/earned-trust — Let XO send reminders by itself, within what its record supports */
+  postWorkspacesEarnedTrust<T = unknown>(workspaceId: string, query?: Query, body?: unknown): Promise<T> {
+    return this.request<T>('POST', `/workspaces/${encodeURIComponent(workspaceId)}/earned-trust`, query, body);
+  }
+
+  /** POST /workspaces/{workspaceId}/earned-trust/{permissionId}/end — Take the permission back, at once */
+  postWorkspacesEarnedTrustEnd<T = unknown>(workspaceId: string, permissionId: string, query?: Query, body?: unknown): Promise<T> {
+    return this.request<T>('POST', `/workspaces/${encodeURIComponent(workspaceId)}/earned-trust/${encodeURIComponent(permissionId)}/end`, query, body);
+  }
+
   /** GET /workspaces/{workspaceId}/email/provider-guess — Which email tier an address would get, in plain words (UW-10c) */
   listWorkspacesEmailProviderGuess<T = unknown>(workspaceId: string, query?: Query): Promise<T> {
     return this.request<T>('GET', `/workspaces/${encodeURIComponent(workspaceId)}/email/provider-guess`, query);
@@ -1774,6 +1789,36 @@ export class XoClient {
   /** POST /workspaces/{workspaceId}/extensions/{extensionId}/waiting/{sourceId} — Decide on a document the extension could not record (author role) */
   postWorkspacesExtensionsWaiting<T = unknown>(workspaceId: string, extensionId: string, sourceId: string, query?: Query, body?: unknown): Promise<T> {
     return this.request<T>('POST', `/workspaces/${encodeURIComponent(workspaceId)}/extensions/${encodeURIComponent(extensionId)}/waiting/${encodeURIComponent(sourceId)}`, query, body);
+  }
+
+  /** GET /workspaces/{workspaceId}/fair-tests — Every fair test: running ones by how far they are, finished ones with what they showed (ADR 0104) */
+  listWorkspacesFairTests<T = unknown>(workspaceId: string, query?: Query): Promise<T> {
+    return this.request<T>('GET', `/workspaces/${encodeURIComponent(workspaceId)}/fair-tests`, query);
+  }
+
+  /** POST /workspaces/{workspaceId}/fair-tests — Start a fair test of two ways to follow up on a ledger */
+  postWorkspacesFairTests<T = unknown>(workspaceId: string, query?: Query, body?: unknown): Promise<T> {
+    return this.request<T>('POST', `/workspaces/${encodeURIComponent(workspaceId)}/fair-tests`, query, body);
+  }
+
+  /** GET /workspaces/{workspaceId}/fair-tests/outlook — What a test on a ledger could find at a few sizes, and about how long it would take to fill */
+  listWorkspacesFairTestsOutlook<T = unknown>(workspaceId: string, query?: Query): Promise<T> {
+    return this.request<T>('GET', `/workspaces/${encodeURIComponent(workspaceId)}/fair-tests/outlook`, query);
+  }
+
+  /** GET /workspaces/{workspaceId}/fair-tests/{testId} — One fair test */
+  getWorkspacesFairTests<T = unknown>(workspaceId: string, testId: string, query?: Query): Promise<T> {
+    return this.request<T>('GET', `/workspaces/${encodeURIComponent(workspaceId)}/fair-tests/${encodeURIComponent(testId)}`, query);
+  }
+
+  /** POST /workspaces/{workspaceId}/fair-tests/{testId}/adopt — Use the way that won for every case from now on */
+  postWorkspacesFairTestsAdopt<T = unknown>(workspaceId: string, testId: string, query?: Query, body?: unknown): Promise<T> {
+    return this.request<T>('POST', `/workspaces/${encodeURIComponent(workspaceId)}/fair-tests/${encodeURIComponent(testId)}/adopt`, query, body);
+  }
+
+  /** POST /workspaces/{workspaceId}/fair-tests/{testId}/stop — Stop a fair test early; it then has no result */
+  postWorkspacesFairTestsStop<T = unknown>(workspaceId: string, testId: string, query?: Query, body?: unknown): Promise<T> {
+    return this.request<T>('POST', `/workspaces/${encodeURIComponent(workspaceId)}/fair-tests/${encodeURIComponent(testId)}/stop`, query, body);
   }
 
   /** GET /workspaces/{workspaceId}/generated-workflows — List generated workflows (PX-6) */
@@ -2354,6 +2399,16 @@ export class XoClient {
   /** POST /workspaces/{workspaceId}/ledgers/{ledgerId}/pilot/satisfaction — Answer the pilot survey: the caller’s own score, 1 to 5; a later answer replaces it (E4; read role) */
   postWorkspacesLedgersPilotSatisfaction<T = unknown>(workspaceId: string, ledgerId: string, query?: Query, body?: unknown): Promise<T> {
     return this.request<T>('POST', `/workspaces/${encodeURIComponent(workspaceId)}/ledgers/${encodeURIComponent(ledgerId)}/pilot/satisfaction`, query, body);
+  }
+
+  /** GET /workspaces/{workspaceId}/ledgers/{ledgerId}/promises — Every promise to pay, what became of it, and what each company’s word has been worth (ADR 0103) */
+  listWorkspacesLedgersPromises<T = unknown>(workspaceId: string, ledgerId: string, query?: Query): Promise<T> {
+    return this.request<T>('GET', `/workspaces/${encodeURIComponent(workspaceId)}/ledgers/${encodeURIComponent(ledgerId)}/promises`, query);
+  }
+
+  /** POST /workspaces/{workspaceId}/ledgers/{ledgerId}/promises — Record a day somebody promised to pay by, told to a person here */
+  postWorkspacesLedgersPromises<T = unknown>(workspaceId: string, ledgerId: string, query?: Query, body?: unknown): Promise<T> {
+    return this.request<T>('POST', `/workspaces/${encodeURIComponent(workspaceId)}/ledgers/${encodeURIComponent(ledgerId)}/promises`, query, body);
   }
 
   /** POST /workspaces/{workspaceId}/ledgers/{ledgerId}/replies — Link email replies to their cases and read what they say (Phase 1.4; author role) */

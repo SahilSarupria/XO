@@ -402,8 +402,96 @@
   text-align: center;
   white-space: nowrap;
 }
+/* ADR 0103 to 0105: promises, fair tests and what XO may send by itself. */
+.promise-who {
+  flex: 1 1 12rem;
+}
+.promise-split {
+  display: flex;
+  gap: 2px;
+  height: 10px;
+}
+.promise-split > span {
+  flex-basis: 4px;
+  border-radius: 2px;
+}
+.promise-split > [data-word='keeps'],
+.use-key[data-word='keeps'] {
+  background: var(--positive);
+}
+.promise-split > [data-word='oftenLate'],
+.use-key[data-word='oftenLate'] {
+  background: var(--attention);
+}
+.promise-split > [data-word='tooNew'],
+.use-key[data-word='tooNew'] {
+  background: var(--control-border);
+}
+.follow-part {
+  display: grid;
+  gap: var(--s-4);
+}
+.follow-part + .follow-part {
+  padding-top: var(--s-5);
+  border-top: 1px solid var(--border);
+}
+.follow-part > *,
+.follow-give > * {
+  min-width: 0;
+}
+.follow-lede {
+  flex: 1 1 20rem;
+}
+.follow-name {
+  font-size: var(--fs-16);
+}
+.follow-give {
+  display: grid;
+  gap: var(--s-4);
+}
+.follow-bars {
+  display: grid;
+  gap: var(--s-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.follow-bars > li {
+  display: grid;
+  grid-template-columns: minmax(6rem, 14rem) 1fr 3rem;
+  gap: var(--s-3);
+  align-items: center;
+}
+.follow-bar-name {
+  font-size: var(--fs-13);
+  overflow-wrap: anywhere;
+}
+.follow-bar {
+  height: 14px;
+  background: var(--surface-3);
+  border-radius: 0 4px 4px 0;
+}
+.follow-bar > span {
+  display: block;
+  height: 100%;
+  background: var(--control-border);
+  border-radius: 0 4px 4px 0;
+}
+.follow-bars > [data-won] .follow-bar > span {
+  background: var(--accent);
+}
+.follow-bars > [data-won] .goals-num {
+  font-weight: var(--fw-strong);
+}
 @media (max-width: 40rem) {
   .goal {
     padding: var(--s-4);
+  }
+  .follow-bars > li {
+    grid-template-columns: 1fr 3rem;
+    gap: var(--s-1) var(--s-3);
+  }
+  .follow-bar-name {
+    grid-column: 1 / -1;
   }
 }

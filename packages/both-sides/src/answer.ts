@@ -81,7 +81,9 @@ export function parseReply(request: Request, raw: unknown, via: Reply['via'], at
     const note = text(x['note'], 500);
     if (says === 'different' && given === undefined) throw new AnswerError(`${asked.reference}: give the amount you have`);
     if (says === 'dispute' && note === undefined) throw new AnswerError(`${asked.reference}: say why you do not accept it`);
-    const date = says === 'paid' ? day(x['date']) : undefined;
+    const date = says === 'paid' || says === 'agree' ? day(x['date']) : undefined;
+    if (says === 'agree' && date !== undefined && date < at.slice(0, 10))
+      throw new AnswerError(`${asked.reference}: the day you will pay is still to come`);
     const reference = says === 'paid' ? text(x['reference'], 120) : undefined;
     answers.push({
       line,

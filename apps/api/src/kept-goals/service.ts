@@ -13,6 +13,7 @@ import { randomBytes } from 'node:crypto';
 import {
   courseInWords,
   courseOf,
+  dayInWords,
   resultOf,
   type Course,
   type Direction,
@@ -31,6 +32,7 @@ import { recentRuns } from '../goals/runs.js';
 import { decisionLedger } from '../learning/decisions.js';
 import { JUDGMENT } from '../judgments/store.js';
 import { constructedWorkflowsStore } from '../routes/constructed-workflow-routes.js';
+import { bookOf } from '../ledgers/promises.js';
 import { ledgerStore } from '../routes/ledger-routes.js';
 import { listDocs, readDoc, updateDoc } from '../state/json-doc.js';
 import { workspaceStateStore, type WorkspaceDataConfig } from '../workspace/workspace-context.js';
@@ -310,7 +312,16 @@ export interface Holding {
   readonly next: {
     readonly say: string;
     readonly action:
-      'ask' | 'remind' | 'take_answers' | 'find_payment' | 'settle_dispute' | 'follow_up' | 'open_run' | 'approve_rules' | 'measure';
+      | 'ask'
+      | 'remind'
+      | 'take_answers'
+      | 'find_payment'
+      | 'settle_dispute'
+      | 'follow_up'
+      | 'open_run'
+      | 'approve_rules'
+      | 'measure'
+      | 'promised';
     readonly ref?: string;
   };
 }
@@ -417,6 +428,8 @@ async function byCompany(c: Where, m: Extract<Measure, { kind: 'ledger' }>, now:
     .sort((a, b) => b.amount - a.amount)
     .slice(0, 5);
   const asked = latestByCompany(await listAsked(c), m.ledgerId);
+  // ADR 0103: what each company said it would pay, and what its word has been worth
+  const words = new Map((await bookOf(ledgers, d, asOf)).companies.map((x) => [x.party.trim().toUpperCase(), x]));
   const cases = d.followUp === undefined ? [] : caseViews(await ledgers.caseEvents(m.ledgerId), st, d.followUp, asOf);
   return top.map(({ lines, amount }): Holding => {
     const party = lines[0]!.party;
@@ -425,12 +438,43 @@ async function byCompany(c: Where, m: Extract<Measure, { kind: 'ledger' }>, now:
     const k = cases.find((x) => sameParty(x.party, party) && x.status !== 'resolved');
     const oldest = Math.max(0, ...lines.map((x) => x.daysOverdue ?? 0));
     const late = oldest > 0 ? `${plural(lines.length, 'line')}, the oldest ${plural(oldest, 'day')} late` : plural(lines.length, 'line');
+    const word = words.get(party.trim().toUpperCase());
+    const said = lines.flatMap((x) => (x.promise !== undefined && x.status !== 'disputed' ? [x.promise] : []));
+    const ahead = said
+      .filter((x) => x.live)
+      .map((x) => x.payBy)
+      .sort()
+      .at(-1);
+    if (ahead !== undefined && said.filter((x) => x.live).length === lines.length)
+      return {
+        ...base,
+        why: `promised by ${dayInWords(ahead)}; ${word!.inWords}`,
+        next:
+          word!.standing === 'often_late'
+            ? { say: 'Ask them to confirm the day: it has not held often enough to wait for.', action: 'promised', ref: m.ledgerId }
+            : {
+                say: d.followUp !== undefined ? 'Wait until then. XO follows up if it has not come.' : 'Wait until then.',
+                action: 'promised',
+                ref: m.ledgerId,
+              },
+      };
     if (a !== undefined) {
       const h = fromRequest(a, standingOf(a.request, a.replies, a.taken), amount);
       // everything they answered agrees and is taken in, and it is still open: now it is about being paid
       if (h.next.action !== 'settle_dispute' || standingOf(a.request, a.replies).counts.agree < a.request.lines.length)
         return { ...h, ...base };
     }
+    const missed = said
+      .filter((x) => !x.live)
+      .map((x) => x.payBy)
+      .sort()
+      .at(-1);
+    if (missed !== undefined)
+      return {
+        ...base,
+        why: `promised by ${dayInWords(missed)} and it has not come; ${word!.inWords}`,
+        next: { say: 'Follow up, and ask for a new day.', action: 'promised', ref: m.ledgerId },
+      };
     if (lines.every((x) => x.status === 'disputed'))
       return {
         ...base,

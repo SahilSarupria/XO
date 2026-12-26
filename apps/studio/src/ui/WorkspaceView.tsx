@@ -14,6 +14,8 @@ import {
   TasksSection,
   GoalsScreen,
   BothSidesScreen,
+  PromisesScreen,
+  FollowUpScreen,
   ModelUseScreen,
   WorkSection,
   ProcessesSection,
@@ -100,6 +102,8 @@ const PAGE_LABEL: Record<View, string> = {
   workspaces: 'Workspaces',
   goals: 'Goals',
   bothsides: 'Both sides',
+  promises: 'Promises',
+  followup: 'Following up',
   modeluse: 'AI models',
   work: 'Workflows',
   tasks: 'Approvals',
@@ -140,6 +144,7 @@ export function WorkspaceView(props: {
   const [setupView, setSetupView] = useState<SetupView>('documents');
   const [settingsTab, setSettingsTab] = useState<SettingsTab>(props.initialSettingsTab ?? 'General');
   /** What Both sides opens on, when a goal sent the person there; a visit from the sidebar starts at the list. */
+  const [promisesOf, setPromisesOf] = useState<string | undefined>(undefined);
   const [bothSidesStart, setBothSidesStart] = useState<BothSidesStart | undefined>(undefined);
   const [deskToOpen, setDeskToOpen] = useState<string | undefined>(undefined);
   // M6: the help centre opens beside the work; `helpArticle` undefined with `helpOpen` true is the list of topics
@@ -496,7 +501,7 @@ export function WorkspaceView(props: {
   };
   const NAV: readonly { id: string; label: string; icon: IconName; sections: readonly Section[]; go: Section; tag?: string }[] = [
     { id: 'home', label: 'Home', icon: 'home', sections: ['home', 'chat'], go: 'home' },
-    { id: 'goals', label: 'Goals', icon: 'goal', sections: ['goals', 'bothsides'], go: 'goals' },
+    { id: 'goals', label: 'Goals', icon: 'goal', sections: ['goals', 'bothsides', 'promises', 'followup'], go: 'goals' },
     {
       id: 'work',
       label: 'Workflows',
@@ -762,6 +767,10 @@ export function WorkspaceView(props: {
                   setBothSidesStart(to);
                   setView('bothsides');
                 }}
+                onPromises={(ledgerId) => {
+                  setPromisesOf(ledgerId);
+                  setView('promises');
+                }}
                 onWorkflows={() => setView('work')}
                 onAi={() => setView('modeluse')}
               />
@@ -774,6 +783,20 @@ export function WorkspaceView(props: {
                 canManage={can(props.workspace.role, 'manage')}
                 myName={(props.email ?? '').split('@')[0]!.replace(/[._]+/g, ' ')}
                 {...(bothSidesStart !== undefined ? { start: bothSidesStart } : {})}
+              />
+            ) : null}
+            {view === 'promises' ? (
+              <PromisesScreen
+                workspaceId={ws}
+                canRecord={can(props.workspace.role, 'author')}
+                {...(promisesOf !== undefined ? { ledgerId: promisesOf } : {})}
+              />
+            ) : null}
+            {view === 'followup' ? (
+              <FollowUpScreen
+                workspaceId={ws}
+                canDecide={can(props.workspace.role, 'review')}
+                canEnd={can(props.workspace.role, 'author')}
               />
             ) : null}
             {view === 'modeluse' ? (
@@ -1136,6 +1159,8 @@ export function WorkspaceView(props: {
     { id: 'chat', label: 'Open full chat', run: () => setView('chat') },
     { id: 'goals', label: 'Go to Goals', run: () => setView('goals') },
     { id: 'bothsides', label: 'Go to Both sides', run: () => setView('bothsides') },
+    { id: 'promises', label: 'Go to Promises', run: () => setView('promises') },
+    { id: 'followup', label: 'Go to Following up', run: () => setView('followup') },
     { id: 'modeluse', label: 'Go to AI models', run: () => setView('modeluse') },
     { id: 'work', label: 'Go to Workflows', run: () => setView('work') },
     { id: 'setup', label: 'Go to Sources', run: () => setView(sourcesHome) },

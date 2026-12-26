@@ -1589,6 +1589,154 @@ export const passwordAuthPaths = {
     },
   },
 
+  // ---- ADR 0103 to 0105: promises, fair tests and earned trust ---------------------------------------------------------------------
+  '/workspaces/{workspaceId}/ledgers/{ledgerId}/promises': {
+    get: {
+      summary: 'Every promise to pay, what became of it, and what each company’s word has been worth (ADR 0103)',
+      description:
+        'A promise is a day somebody who owes money said they would pay by: in a reply, on a line they confirmed, or told to a person here. States: waiting, kept (paid by the day, with two days for the money to show), late, moved, broken. A company’s word is not judged before three promises are finished.',
+      'x-xo-permission': 'read',
+      parameters: [WS, pathParam('ledgerId'), query('asOf', 'The day to show it for, YYYY-MM-DD (today when absent)')],
+      responses: {
+        '200': ok('{ asOf, currency, promises, companies, ahead: { total, keeps, oftenLate, tooNew } }'),
+        ...standard(['404', ok('No such ledger')]),
+      },
+    },
+    post: {
+      summary: 'Record a day somebody promised to pay by, told to a person here',
+      description:
+        'Body `{ party, payBy, references?, who?, note? }`; every open line of the company when `references` is absent. The lines are not chased until the day has passed.',
+      'x-xo-permission': 'author',
+      parameters: [WS, pathParam('ledgerId')],
+      requestBody: body(
+        obj({ party: str, payBy: str, references: { type: 'array', items: str }, who: str, note: str }, ['party', 'payBy']),
+      ),
+      responses: {
+        '201': ok('{ lines, currency, promises, companies, ahead }'),
+        '400': R_400,
+        '403': R_403,
+        '412': R_412,
+        ...standard(['404', ok('No such ledger')]),
+      },
+    },
+  },
+  '/workspaces/{workspaceId}/fair-tests': {
+    get: {
+      summary: 'Every fair test: running ones by how far they are, finished ones with what they showed (ADR 0104)',
+      'x-xo-permission': 'read',
+      parameters: [WS],
+      responses: {
+        '200': ok('{ tests: [{ testId, ledgerId, status, ways, of, windowDays, canSpot, progress?, result?, adopted? }] }'),
+        ...standard(),
+      },
+    },
+    post: {
+      summary: 'Start a fair test of two ways to follow up on a ledger',
+      description:
+        'Body `{ ledgerId, pairs, windowDays, a, b }`. A way is `{ name, firstAfterDays?, rechaseAfterDays?, subject?, body? }`, or `{ name, nothing: true }` for no message while a case is measured. One of each pair of cases follows each way, by chance. The result is not shown before the last case is measured. 412 when the ledger has no follow-up or a test is running on it.',
+      'x-xo-permission': 'review',
+      parameters: [WS],
+      requestBody: body(
+        obj(
+          {
+            ledgerId: str,
+            pairs: { type: 'integer', minimum: 6, maximum: 200 },
+            windowDays: { type: 'integer', minimum: 5, maximum: 60 },
+            a: { type: 'object', additionalProperties: true },
+            b: { type: 'object', additionalProperties: true },
+          },
+          ['ledgerId', 'pairs', 'windowDays', 'a', 'b'],
+        ),
+      ),
+      responses: { '201': ok('The test'), '400': R_400, '403': R_403, '412': R_412, ...standard(['404', ok('No such ledger')]) },
+    },
+  },
+  '/workspaces/{workspaceId}/fair-tests/outlook': {
+    get: {
+      summary: 'What a test on a ledger could find at a few sizes, and about how long it would take to fill',
+      'x-xo-permission': 'read',
+      parameters: [
+        WS,
+        query('ledgerId', 'The ledger to test on'),
+        query('windowDays', 'Days each case is measured for, 5 to 60 (14 when absent)', int),
+      ],
+      responses: {
+        '200': ok('{ ledgerId, name, ready, aMonth, sizes: [{ pairs, canSpot, monthsToFill }], usual, running? }'),
+        '400': R_400,
+        '412': R_412,
+        ...standard(['404', ok('No such ledger')]),
+      },
+    },
+  },
+  '/workspaces/{workspaceId}/fair-tests/{testId}': {
+    get: {
+      summary: 'One fair test',
+      'x-xo-permission': 'read',
+      parameters: [WS, pathParam('testId')],
+      responses: { '200': ok('The test'), ...standard(['404', ok('No such test')]) },
+    },
+  },
+  '/workspaces/{workspaceId}/fair-tests/{testId}/stop': {
+    post: {
+      summary: 'Stop a fair test early; it then has no result',
+      'x-xo-permission': 'review',
+      parameters: [WS, pathParam('testId')],
+      requestBody: body(obj({ why: str })),
+      responses: { '200': ok('The test'), '400': R_400, '403': R_403, '412': R_412, ...standard(['404', ok('No such test')]) },
+    },
+  },
+  '/workspaces/{workspaceId}/fair-tests/{testId}/adopt': {
+    post: {
+      summary: 'Use the way that won for every case from now on',
+      'x-xo-permission': 'review',
+      parameters: [WS, pathParam('testId')],
+      responses: { '200': ok('The test, with `adopted`'), '403': R_403, '412': R_412, ...standard(['404', ok('No such test')]) },
+    },
+  },
+  '/workspaces/{workspaceId}/earned-trust': {
+    get: {
+      summary: 'The record of reminders people approved on each ledger, what XO may ask for on it, and the permissions given (ADR 0105)',
+      'x-xo-permission': 'read',
+      parameters: [WS],
+      responses: {
+        '200': ok(
+          '{ inARowNeeded, maxDays, ledgers: [{ ledgerId, name, done, inARow, toGo, mistakes, offer, permissionId }], permissions }',
+        ),
+        ...standard(),
+      },
+    },
+    post: {
+      summary: 'Let XO send reminders by itself, within what its record supports',
+      description:
+        'Body `{ ledgerId, parties?, maxAmount?, maxADay?, oneIn?, until? }`; what is left out is taken from the record. Never wider than what people approved before, for at most 90 days, and one in so many still waits for a person. Given by a person who signed in recently, never by a key (412 `trust_requires_person`). One reminder reported wrong, or bounced, ends it at once.',
+      'x-xo-permission': 'review',
+      parameters: [WS],
+      requestBody: body(
+        obj(
+          {
+            ledgerId: str,
+            parties: { type: 'array', items: str },
+            maxAmount: { type: 'number' },
+            maxADay: { type: 'integer' },
+            oneIn: { type: 'integer' },
+            until: str,
+          },
+          ['ledgerId'],
+        ),
+      ),
+      responses: { '201': ok('{ permission }'), '400': R_400, '403': R_403, '412': R_412, ...standard(['404', ok('No such ledger')]) },
+    },
+  },
+  '/workspaces/{workspaceId}/earned-trust/{permissionId}/end': {
+    post: {
+      summary: 'Take the permission back, at once',
+      'x-xo-permission': 'author',
+      parameters: [WS, pathParam('permissionId')],
+      requestBody: body(obj({ why: str })),
+      responses: { '200': ok('{ permission }'), '400': R_400, '403': R_403, ...standard(['404', ok('No such permission')]) },
+    },
+  },
+
   // ---- ADR 0102: goals XO keeps until they are reached -------------------------------------------------------------------------
   '/workspaces/{workspaceId}/kept-goals': {
     get: {

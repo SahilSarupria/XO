@@ -115,7 +115,16 @@ Four things that build up for a customer with use, made after an investor asked 
 - ADR 0101: another company answers a ledger's lines one by one, by link or from its own XO. Studio: Goals, Both sides.
 - ADR 0102: goals XO measures every day until they are reached. Studio: Goals (a ninth item in the sidebar).
 
-Left to do, in order: run all three on the pilot's real month; let the exam cover an installed XO's own judgments; prepared answers
+The second round, the same day, on what XO learns by acting and waiting:
+
+- ADR 0103: what companies promised to pay, whether they did, and no reminder before the day. Studio: Goals, Promises.
+- ADR 0104: two ways of following up compared by chance, with the money the better one brought in. Studio: Goals, Following up.
+- ADR 0105: XO asks to send by itself what a person always approves, within what was approved. Studio: the same screen.
+
+Left to do for the second round: a first test on the pilot's ledger (reminders against none, if the customer agrees); fair tests and
+earned trust for workflows built from a goal; one live reminder sent under a permission from a real mailbox.
+
+Left to do for the first, in order: run all three on the pilot's real month; let the exam cover an installed XO's own judgments; prepared answers
 and connections between two instances; the answering page in Hindi. `goal-kinds/composed` in `evaluation/thresholds.json` has no goals
 in its set, so one test in `packages/evaluation` (`harness.test.ts`, "the committed thresholds are valid") fails, as it did before
 this branch.

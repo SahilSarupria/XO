@@ -214,6 +214,17 @@ export const AUDIT_EVENTS = [
   'kept_goal.closed',
   /** The daily reading found the goal's course changed (its state before and now, no figure). */
   'kept_goal.course_changed',
+  /** ADR 0103: a person recorded a day somebody promised to pay by (counts only). */
+  'ledger.promise_recorded',
+  /** ADR 0104: a fair test started, ended or was stopped, and the way that won was put to use (ids, counts and the verdict). */
+  'fair_test.started',
+  'fair_test.finished',
+  'fair_test.stopped',
+  'fair_test.adopted',
+  /** ADR 0105: XO was given a permission it earned, used it, or lost it (ids and counts; never an address or an amount). */
+  'earned_trust.given',
+  'earned_trust.used',
+  'earned_trust.ended',
   'chat.message',
   'intelligence.turn',
   'intelligence.feedback',

@@ -800,6 +800,7 @@ function Cases(props: { workspaceId: string; ledgerId: string; board: CaseBoard 
     awaiting_reply: 'Waiting for their reply',
     chase_again: 'Time to chase again',
     promised: 'They promised to pay',
+    held: 'Waiting, for a fair test',
     promise_broken: 'Promise passed',
     paid_claimed: 'They say it is paid',
     disputed: 'They dispute it',

@@ -46,7 +46,7 @@ export interface LineAnswer {
   readonly says: Says;
   /** different: our figure. paid: how much was paid. */
   readonly amount?: number;
-  /** paid: when. */
+  /** paid: when. agree: the day they will pay, when they say one (ADR 0103). */
   readonly date?: string;
   /** paid: the payment's own reference. */
   readonly reference?: string;

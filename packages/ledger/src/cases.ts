@@ -12,6 +12,7 @@ import { DEFAULT_PHRASES } from './lexicon/reply-phrases.js';
 import { createHash } from 'node:crypto';
 import type { ExpectedView, LedgerState } from './ledger.js';
 import { chaseable, keyOf, unexplainedFrom } from './ledger.js';
+import { policyFor, unitsOf, type Arm, type FollowUpTest } from './ways.js';
 
 export type ReplyIntent = 'paid' | 'will_pay' | 'dispute' | 'needs_document' | 'acknowledged' | 'unclear';
 export const REPLY_INTENTS: readonly ReplyIntent[] = ['paid', 'will_pay', 'dispute', 'needs_document', 'acknowledged', 'unclear'];
@@ -41,6 +42,8 @@ export interface FollowUpPolicy {
   readonly signature?: string;
   /** Phrases that say what a reply means, by intent. The pack supplies them, in the languages its customers write. */
   readonly phrases?: Readonly<Partial<Record<Exclude<ReplyIntent, 'unclear'>, readonly string[]>>>;
+  /** ADR 0104: two ways of following up being compared now. Set by XO when a test starts, taken out when it ends. */
+  readonly test?: FollowUpTest;
 }
 
 export { DEFAULT_PHRASES };
@@ -176,6 +179,7 @@ export type CaseStatus =
   | 'needs_document'
   | 'needs_person' // an unclear reply, or a party with no address to write to
   | 'escalated'
+  | 'held' // a fair test compares two ways, and this case's says to wait (ADR 0104)
   | 'resolved';
 
 export interface CaseView {
@@ -205,6 +209,8 @@ export interface CaseView {
   readonly sentMessageIds: readonly string[];
   /** C6: chasers the mail server could not deliver. */
   readonly bounced: readonly string[];
+  /** ADR 0104: the way this case follows in a fair test, and the day before which nothing is sent about it. */
+  readonly way?: { readonly testId: string; readonly arm: Arm; readonly name: string; readonly heldUntil?: string };
   readonly history: readonly CaseEvent[];
 }
 
@@ -397,6 +403,9 @@ export function draftChaser(
   at: string,
 ): Extract<CaseEvent, { type: 'chaser.drafted' }> | { readonly problem: string } {
   if (c.kind === 'query') return draftLetter(c, policy, currency, at);
+  if (c.way?.heldUntil !== undefined && at.slice(0, 10) < c.way.heldUntil)
+    return { problem: `it waits until ${c.way.heldUntil}: a fair test is comparing two ways of following up (“${c.way.name}”)` };
+  const own = c.way !== undefined ? policy.test?.[c.way.arm] : undefined;
   const to = Object.entries(policy.contacts).find(([p]) => keyOf(p) === keyOf(c.party))?.[1] ?? [];
   if (to.length === 0) return { problem: `no address is set for ${c.party}; a person has to follow this up` };
   // Only what is owed and overdue today: an item paid, paid less tax, or short at a different rate since the case opened is left out.
@@ -421,7 +430,7 @@ export function draftChaser(
           )
           .join('\n'),
       );
-  const subject = fill(policy.subject);
+  const subject = fill(own?.subject ?? policy.subject);
   return {
     type: 'chaser.drafted',
     at,
@@ -429,7 +438,7 @@ export function draftChaser(
     draftId: `drf_${createHash('sha256').update(`${c.caseId}|${c.chasersSent}|${at}`).digest('hex').slice(0, 16)}`,
     to: [...to],
     subject: subject.includes(c.token) ? subject : `${subject} [${c.token}]`,
-    body: fill(policy.body),
+    body: fill(own?.body ?? policy.body),
     items: items.map((x) => ({ expectedId: x.id, amount: x.outstanding })),
   };
 }
@@ -448,6 +457,7 @@ export function draftStillTrue(
     return { ok: false, why: `${first.party} has paid money that is not explained yet` };
   for (const it of draft.items) {
     const x = ledger.expected.find((e) => e.id === it.expectedId);
+    if (x?.promise?.live === true) return { ok: false, why: `${x.reference} is promised for ${x.promise.payBy}` };
     if (x === undefined || !chaseable(x)) return { ok: false, why: `${x?.reference ?? it.expectedId} is no longer owed and overdue` };
     if (Math.abs(x.outstanding - it.amount) > 0.005)
       return { ok: false, why: `${x.reference} now has ${x.outstanding} outstanding, not ${it.amount}` };
@@ -519,9 +529,11 @@ export function caseForReply(
 export function caseViews(events: readonly CaseEvent[], ledger: LedgerState, policy: FollowUpPolicy, asOf: string): CaseView[] {
   const until = events.filter((e) => e.at.slice(0, 10) <= asOf);
   const ids = [...new Set(until.filter((e) => e.type === 'case.opened').map((e) => e.caseId))];
-  const rechase = policy.rechaseAfterDays ?? 7;
   const escalateAfter = policy.escalateAfterChasers ?? 2;
+  const units = new Map(policy.test === undefined ? [] : unitsOf(policy.test, events).map((u) => [u.caseId, u] as const));
   return ids.map((caseId) => {
+    const own = policyFor(policy, units.get(caseId));
+    const rechase = own.policy.rechaseAfterDays ?? 7;
     const h = until.filter((e) => e.caseId === caseId);
     const opened = h.find((e) => e.type === 'case.opened') as Extract<CaseEvent, { type: 'case.opened' }>;
     const expectedIds = [...new Set(h.flatMap((e) => (e.type === 'case.opened' || e.type === 'case.items_added' ? e.expectedIds : [])))];
@@ -530,7 +542,10 @@ export function caseViews(events: readonly CaseEvent[], ledger: LedgerState, pol
     const lines = query ? (latest?.lines ?? []) : undefined;
     const items = ledger.expected.filter((x) => expectedIds.includes(x.id));
     const live = items.filter((x) => chaseable(x) || x.mark === 'disputed');
-    const outstanding = r2(lines !== undefined ? lines.reduce((s, x) => s + x.short, 0) : live.reduce((s, x) => s + x.outstanding, 0));
+    const waiting = items.filter((x) => x.mark === undefined && x.promise?.live === true);
+    const outstanding = r2(
+      lines !== undefined ? lines.reduce((s, x) => s + x.short, 0) : [...live, ...waiting].reduce((s, x) => s + x.outstanding, 0),
+    );
     const rateQueries = items.filter((x) => x.mark === undefined && x.status === 'rate_difference');
     const sent = h.filter((e): e is Extract<CaseEvent, { type: 'chaser.sent' }> => e.type === 'chaser.sent');
     const drafts = h.filter((e): e is Extract<CaseEvent, { type: 'chaser.drafted' }> => e.type === 'chaser.drafted');
@@ -569,11 +584,31 @@ export function caseViews(events: readonly CaseEvent[], ledger: LedgerState, pol
       awaitingApproval: unsent.filter((d) => !inDoubt.includes(d)).map((d) => d.draftId),
       sentMessageIds: sent.map((s) => s.messageId),
       bounced: h.filter((e) => e.type === 'chaser.bounced').map((e) => (e as { draftId: string }).draftId),
+      ...(own.way !== undefined
+        ? {
+            way: {
+              testId: policy.test!.testId,
+              arm: units.get(caseId)!.arm,
+              name: own.way.name,
+              ...(own.heldUntil !== undefined ? { heldUntil: own.heldUntil } : {}),
+            },
+          }
+        : {}),
       history: h,
     };
     const say = (status: CaseStatus, next: string): CaseView => ({ ...base, status, next });
     if (lastClose?.type === 'case.resolved') return say('resolved', lastClose.why);
     if (lines !== undefined && lines.length === 0) return say('resolved', 'the latest documents agree with the reference');
+    // ADR 0103: what is promised for a day still to come is owed, and waits for that day
+    const promisedFor = items.filter((x) => x.mark === undefined && x.outstanding > 0 && x.promise?.live === true);
+    if (promisedFor.length > 0 && live.length === 0)
+      return say(
+        'promised',
+        `wait until ${promisedFor
+          .map((x) => x.promise!.payBy)
+          .sort()
+          .at(-1)!}`,
+      );
     if (items.length > 0 && live.length === 0 && rateQueries.length === 0) return say('resolved', 'everything in the case is settled');
     if (items.length > 0 && live.length === 0)
       return say(
@@ -587,6 +622,12 @@ export function caseViews(events: readonly CaseEvent[], ledger: LedgerState, pol
     if (lastSent !== undefined && h.some((e) => e.type === 'chaser.bounced' && (e as { draftId: string }).draftId === lastSent.draftId))
       return say('needs_person', 'the last chaser bounced: check the address on record, then send again');
     if (unsent.length > 0) return say('awaiting_approval', 'approve and send the drafted chaser');
+    const brokenOn = live
+      .filter((x) => x.promise !== undefined && (lastSent === undefined || lastSent.at.slice(0, 10) <= x.promise.payBy))
+      .map((x) => x.promise!.payBy)
+      .sort()
+      .at(-1);
+    if (brokenOn !== undefined) return say('promise_broken', `they promised payment by ${brokenOn}; chase again`);
     const replyAfterLastChaser = lastReply !== undefined && (lastSent === undefined || lastReply.receivedAt >= lastSent.at);
     if (replyAfterLastChaser && lastReply !== undefined) {
       switch (lastReply.intent) {
@@ -617,6 +658,8 @@ export function caseViews(events: readonly CaseEvent[], ledger: LedgerState, pol
         'needs_person',
         `${opened.party} paid ${unexplained.map((r) => `${r.unallocated} on ${r.date}`).join(' and ')} without saying what for: match it, or wait for the breakdown, before chasing`,
       );
+    if (own.heldUntil !== undefined && asOf < own.heldUntil && !query)
+      return say('held', `wait until ${own.heldUntil}: a fair test is comparing two ways (“${own.way!.name}”)`);
     if (lastSent === undefined) return say('needs_chaser', query ? 'draft the letter asking about the differences' : 'draft a chaser');
     if (sent.length >= escalateAfter && days(lastSent.at, asOf) >= rechase)
       return say('needs_person', `${sent.length} chasers had no settling reply; escalate to ${policy.escalateTo ?? 'a person'}`);

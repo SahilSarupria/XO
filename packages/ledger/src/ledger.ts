@@ -31,6 +31,8 @@ export interface ExpectedView extends ExpectedItem {
   readonly outstanding: number;
   readonly matches: readonly { readonly matchId: string; readonly receivedId: string; readonly amount: number }[];
   readonly mark?: Mark;
+  /** ADR 0103: the latest promise to pay it. `live` until its day has passed, with two days for the money to show. */
+  readonly promise?: { readonly payBy: string; readonly saidAt: string; readonly live: boolean };
   /** Days past due (overdue items), or until due (unpaid, not due). */
   readonly daysOverdue?: number;
   readonly daysToDue?: number;
@@ -103,6 +105,14 @@ function bucketOf(daysOverdue: number, policy: LedgerPolicy): string {
 }
 
 type MatchMade = Extract<LedgerEvent, { type: 'match.made' }>;
+interface PromisedFor {
+  readonly payBy: string;
+  readonly saidAt: string;
+}
+/** Days after a promised day before it counts as broken: a transfer made that day can take two to show. */
+export const PROMISE_GRACE_DAYS = 2;
+export const addDays = (day: string, n: number): string =>
+  new Date(Date.parse(`${day.slice(0, 10)}T00:00:00Z`) + n * 86_400_000).toISOString().slice(0, 10);
 
 /**
  * RT14 — what the events of a ledger add up to before any day's view is drawn: every item as last recorded, the marks, the
@@ -114,6 +124,7 @@ export interface LedgerFold {
   readonly received: Map<string, ReceivedItem>;
   readonly expectedMark: Map<string, Mark>;
   readonly receivedMark: Map<string, ReceivedMark>;
+  readonly promised: Map<string, PromisedFor>;
   readonly matches: Map<string, MatchMade>;
   readonly changedAfterMatch: Set<string>;
   /** How many live matches name each item (received or expected): an item is matched while this is above zero. */
@@ -126,6 +137,7 @@ export function emptyFold(): LedgerFold {
     received: new Map(),
     expectedMark: new Map(),
     receivedMark: new Map(),
+    promised: new Map(),
     matches: new Map(),
     changedAfterMatch: new Set(),
     matchedCount: new Map(),
@@ -175,6 +187,9 @@ export function foldEvents(events: Iterable<LedgerEvent>, f: LedgerFold = emptyF
         if (e.mark === 'open') f.expectedMark.delete(e.expectedId);
         else f.expectedMark.set(e.expectedId, e.mark);
         break;
+      case 'expected.promised':
+        f.promised.set(e.expectedId, { payBy: e.payBy, saidAt: e.at.slice(0, 10) });
+        break;
       case 'received.marked':
         if (e.mark === 'open') f.receivedMark.delete(e.receivedId);
         else f.receivedMark.set(e.receivedId, e.mark);
@@ -196,6 +211,8 @@ export interface LedgerSnapshot {
   readonly received: readonly ReceivedItem[];
   readonly expectedMark: readonly (readonly [string, Mark])[];
   readonly receivedMark: readonly (readonly [string, ReceivedMark])[];
+  /** Absent in snapshots kept before promises were recorded: there were none. */
+  readonly promised?: readonly (readonly [string, PromisedFor])[];
   readonly matches: readonly MatchMade[];
   readonly changedAfterMatch: readonly string[];
 }
@@ -217,6 +234,7 @@ export function snapshotOf(events: readonly LedgerEvent[], through: string): Led
     received: [...f.received.values()],
     expectedMark: [...f.expectedMark.entries()],
     receivedMark: [...f.receivedMark.entries()],
+    ...(f.promised.size > 0 ? { promised: [...f.promised.entries()] } : {}),
     matches: [...f.matches.values()],
     changedAfterMatch: [...f.changedAfterMatch],
   };
@@ -228,6 +246,7 @@ export function foldOf(s: LedgerSnapshot): LedgerFold {
   for (const x of s.received) f.received.set(x.id, x);
   for (const [k, v] of s.expectedMark) f.expectedMark.set(k, v);
   for (const [k, v] of s.receivedMark) f.receivedMark.set(k, v);
+  for (const [k, v] of s.promised ?? []) f.promised.set(k, v);
   for (const m of s.matches) {
     f.matches.set(m.matchId, m);
     count(f, m, 1);
@@ -250,7 +269,7 @@ export function ledgerState(events: readonly LedgerEvent[], policy: LedgerPolicy
     rest.filter((e) => e.at.slice(0, 10) <= asOf),
     f,
   );
-  const { expected, received, expectedMark, receivedMark, matches, changedAfterMatch } = f;
+  const { expected, received, expectedMark, receivedMark, promised, matches, changedAfterMatch } = f;
   // each item's allocations, and each receipt's total allocated, once (not once per item)
   const allocationsOf = new Map<string, { matchId: string; receivedId: string; amount: number }[]>();
   const allocatedOf = new Map<string, number>();
@@ -270,12 +289,14 @@ export function ledgerState(events: readonly LedgerEvent[], policy: LedgerPolicy
       const ms = allocationsOf.get(x.id) ?? [];
       const got = r2(ms.reduce((s, m) => s + m.amount, 0));
       const mark = expectedMark.get(x.id);
+      const said = promised.get(x.id);
       const base = {
         ...x,
         received: got,
         outstanding: r2(Math.max(0, x.amount - got)),
         matches: ms,
         ...(mark !== undefined ? { mark } : {}),
+        ...(said !== undefined ? { promise: { ...said, live: asOf <= addDays(said.payBy, PROMISE_GRACE_DAYS) } } : {}),
       };
       const changed = changedAfterMatch.has(x.id) ? { changedAfterMatch: true } : {};
       if (mark !== undefined)
@@ -679,6 +700,7 @@ function combinationFor(
  * query for a person, never a payment demand; a disputed or marked item is never chased.
  */
 export function chaseable(x: ExpectedView): boolean {
+  if (x.promise?.live === true) return false;
   return x.mark === undefined && x.outstanding > 0 && (x.daysOverdue ?? 0) > 0 && (x.status === 'overdue' || x.status === 'part_paid');
 }
 

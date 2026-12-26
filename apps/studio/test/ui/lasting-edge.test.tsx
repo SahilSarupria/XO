@@ -45,7 +45,7 @@ describe('goals XO keeps', () => {
     'POST /kept-goals': data.goal,
     [`POST /kept-goals/${byHand.goal.goalId}/readings`]: { ...byHand, holdingBack: [] },
   };
-  const links = { onBothSides: vi.fn(), onWorkflows: vi.fn(), onAi: vi.fn() };
+  const links = { onBothSides: vi.fn(), onPromises: vi.fn(), onWorkflows: vi.fn(), onAi: vi.fn() };
 
   it('shows where the number is, the way to the target and who is holding it back, each with one next step', async () => {
     const { show } = api(routes);
@@ -103,7 +103,7 @@ describe('both sides', () => {
   it('reads each line’s answer and takes them in once', async () => {
     const { show, sent } = api({
       'GET /both-sides': data.both,
-      [`POST /both-sides/${kettle.requestId}/take`]: { request: { ...kettle, toTake: 0 }, taken: 3, markedDisputed: 1 },
+      [`POST /both-sides/${kettle.requestId}/take`]: { request: { ...kettle, toTake: 0 }, taken: 3, markedDisputed: 1, promised: 0 },
     });
     show(<BothSidesScreen {...who} start={{ requestId: kettle.requestId }} />);
     const rows = (await screen.findAllByRole('row')).slice(1).map((r) => r.textContent);

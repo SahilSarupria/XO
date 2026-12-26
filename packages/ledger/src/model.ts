@@ -86,6 +86,21 @@ export type LedgerEvent =
       readonly note?: string;
     }
   | {
+      /** ADR 0103: whoever owes it said they will pay by this day. Not a payment: it is not chased until the day has passed. */
+      readonly type: 'expected.promised';
+      readonly at: string;
+      readonly expectedId: string;
+      /** YYYY-MM-DD. */
+      readonly payBy: string;
+      /** Confirmed line by line by the other company (ADR 0101), or told to a person here (a call, a message). */
+      readonly via: 'both_sides' | 'person';
+      /** Who here recorded it. */
+      readonly by: string;
+      /** Who said it, as they gave their name. */
+      readonly who?: string;
+      readonly note?: string;
+    }
+  | {
       readonly type: 'received.marked';
       readonly at: string;
       readonly receivedId: string;

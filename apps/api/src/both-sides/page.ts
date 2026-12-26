@@ -49,7 +49,7 @@ legend .amt{font-variant-numeric:tabular-nums;white-space:nowrap}legend .ref{ove
 label.pick{display:flex;gap:.6rem;align-items:flex-start;padding:.45rem 0;cursor:pointer}
 label.pick input{margin:.28rem 0 0;width:1.1rem;height:1.1rem;flex:none;accent-color:var(--act)}
 .more{display:none;padding:.25rem 0 .5rem 1.7rem;gap:.75rem;flex-wrap:wrap}
-fieldset:has(input[value=different]:checked) .f-amount,fieldset:has(input[value=paid]:checked) .f-paid,
+fieldset:has(input[value=agree]:checked) .f-by,fieldset:has(input[value=different]:checked) .f-amount,fieldset:has(input[value=paid]:checked) .f-paid,
 fieldset:has(input[value=dispute]:checked) .f-note{display:flex}
 @supports not selector(:has(*)){.more{display:flex}}
 .field{display:flex;flex-direction:column;gap:.25rem;flex:1 1 11rem;font-size:.9rem;color:var(--soft)}
@@ -94,7 +94,7 @@ const answerWords = (r: Request, a: LineAnswer): string =>
   [
     WORDS[a.says],
     a.amount !== undefined ? money(a.amount, r.currency) : '',
-    a.date !== undefined ? `on ${day(a.date)}` : '',
+    a.date !== undefined ? `${a.says === 'agree' ? 'and will pay by' : 'on'} ${day(a.date)}` : '',
     a.reference !== undefined ? `reference ${a.reference}` : '',
     a.note !== undefined ? `“${a.note}”` : '',
   ]
@@ -120,13 +120,15 @@ export function askPage(a: Asked, opts: { readonly problem?: string; readonly fo
       .join(' · ')}</p>${SAYS.map(
       (s) =>
         `<label class="pick"><input type="radio" name="says_${l.id}" value="${s}"${chosen === s ? ' checked' : ''}><span>${WORDS[s]}</span></label>${
-          s === 'different'
-            ? `<div class="more f-amount"><label class="field">The amount you have (${esc(r.currency)})<input name="amount_${l.id}" inputmode="decimal" maxlength="24" value="${val(`amount_${l.id}`, keep('different', was?.amount?.toString()))}"></label></div>`
-            : s === 'paid'
-              ? `<div class="more f-paid"><label class="field">Paid on<input type="date" name="date_${l.id}" value="${val(`date_${l.id}`, keep('paid', was?.date))}"></label><label class="field">Payment reference<input name="ref_${l.id}" maxlength="120" value="${val(`ref_${l.id}`, keep('paid', was?.reference))}"></label></div>`
-              : s === 'dispute'
-                ? `<div class="more f-note"><label class="field">Why not<textarea name="note_${l.id}" rows="2" maxlength="500">${val(`note_${l.id}`, keep('dispute', was?.note))}</textarea></label></div>`
-                : ''
+          s === 'agree'
+            ? `<div class="more f-by"><label class="field">You will pay by (if you can say)<input type="date" name="by_${l.id}" value="${val(`by_${l.id}`, keep('agree', was?.date))}"></label></div>`
+            : s === 'different'
+              ? `<div class="more f-amount"><label class="field">The amount you have (${esc(r.currency)})<input name="amount_${l.id}" inputmode="decimal" maxlength="24" value="${val(`amount_${l.id}`, keep('different', was?.amount?.toString()))}"></label></div>`
+              : s === 'paid'
+                ? `<div class="more f-paid"><label class="field">Paid on<input type="date" name="date_${l.id}" value="${val(`date_${l.id}`, keep('paid', was?.date))}"></label><label class="field">Payment reference<input name="ref_${l.id}" maxlength="120" value="${val(`ref_${l.id}`, keep('paid', was?.reference))}"></label></div>`
+                : s === 'dispute'
+                  ? `<div class="more f-note"><label class="field">Why not<textarea name="note_${l.id}" rows="2" maxlength="500">${val(`note_${l.id}`, keep('dispute', was?.note))}</textarea></label></div>`
+                  : ''
         }`,
     ).join('')}</fieldset>`;
   };
@@ -180,6 +182,7 @@ export function answerOfForm(r: Request, f: URLSearchParams): unknown {
       {
         line: l.id,
         says,
+        ...(says === 'agree' ? { date: f.get(`by_${l.id}`) ?? '' } : {}),
         ...(says === 'different' ? { amount: f.get(`amount_${l.id}`) ?? '' } : {}),
         ...(says === 'paid' ? { date: f.get(`date_${l.id}`) ?? '', reference: f.get(`ref_${l.id}`) ?? '' } : {}),
         ...(says === 'dispute' ? { note: f.get(`note_${l.id}`) ?? '' } : {}),

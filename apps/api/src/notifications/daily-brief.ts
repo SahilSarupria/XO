@@ -95,6 +95,11 @@ export function composeBrief(input: BriefInput, timeZone = 'UTC'): DailyBrief {
       `${plural(answered, 'request')} to another company ${answered === 1 ? 'was' : 'were'} answered: read the answers and take them in.`,
     );
 
+  // ADR 0104: a test ended, and what it showed waits to be read
+  const tests = input.audit.filter((e) => e.event === 'fair_test.finished');
+  if (tests.length > 0)
+    needsYou.push(`${plural(tests.length, 'fair test')} ended: read what works better, and say whether XO should use it.`);
+
   const xoDid: string[] = [];
   for (const p of [...input.plans].sort((a, b) => b.runs - a.runs || a.name.localeCompare(b.name))) {
     if (p.runs === 0) continue;
@@ -103,6 +108,9 @@ export function composeBrief(input: BriefInput, timeZone = 'UTC'): DailyBrief {
     if (p.sent > 0) parts.push(`sent ${plural(p.sent, 'message')}`);
     xoDid.push(`${p.name}: ${parts.join(', ')}.`);
   }
+  // ADR 0105: what XO sent under a permission it earned
+  const trusted = input.audit.filter((e) => e.event === 'earned_trust.used').reduce((n, e) => n + Number(e.detail?.['sent'] ?? 0), 0);
+  if (trusted > 0) xoDid.push(`Sent ${plural(trusted, 'reminder')} under the permission you gave it.`);
   const finished = input.audit.filter(
     (e) =>
       RUN_EVENTS.has(e.event) && e.result === 'succeeded' && (e.detail?.['status'] === 'succeeded' || e.detail?.['status'] === 'completed'),
@@ -126,6 +134,8 @@ export function composeBrief(input: BriefInput, timeZone = 'UTC'): DailyBrief {
     atRisk.push(
       `${plural(off, 'goal')} ${off === 1 ? 'is' : 'are'} off course: open Goals to see what is holding ${off === 1 ? 'it' : 'them'} back.`,
     );
+  const lost = input.audit.filter((e) => e.event === 'earned_trust.ended' && e.detail?.['byMistake'] === true).length;
+  if (lost > 0) atRisk.push('A reminder XO sent by itself was wrong or bounced: it asks before every one again.');
   const overdue = input.tasks.filter((t) => t.overdue === true).length;
   const dueSoon = input.tasks.filter((t) => t.overdue !== true && t.dueAt !== undefined && hoursUntil(t.dueAt, now) <= 24).length;
   if (overdue > 0)

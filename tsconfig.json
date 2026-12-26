@@ -31,6 +31,8 @@
     { "path": "packages/judgments" },
     { "path": "packages/both-sides" },
     { "path": "packages/kept-goals" },
+    { "path": "packages/earned-trust" },
+    { "path": "packages/fair-tests" },
     { "path": "packages/capability-registry" },
     { "path": "packages/app-sdk" },
     { "path": "packages/ledger" },

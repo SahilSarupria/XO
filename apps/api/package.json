@@ -40,6 +40,8 @@
     "@xo/decision-ledger": "0.1.0",
     "@xo/judgments": "0.1.0",
     "@xo/kept-goals": "0.1.0",
+    "@xo/fair-tests": "0.1.0",
+    "@xo/earned-trust": "0.1.0",
     "@xo/document-fields": "0.1.0",
     "@xo/errors": "0.1.0",
     "@xo/improvements": "0.1.0",

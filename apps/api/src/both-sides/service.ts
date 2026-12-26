@@ -328,7 +328,7 @@ export async function takeAnswers(
   id: string,
   lines: readonly string[] | undefined,
   by: string,
-): Promise<{ readonly asked: Asked; readonly taken: number; readonly disputed: number }> {
+): Promise<{ readonly asked: Asked; readonly taken: number; readonly disputed: number; readonly promised: number }> {
   const at = new Date().toISOString();
   let picked: Standing['lines'] = [];
   const asked = await changeAsked(c, id, (a) => {
@@ -339,7 +339,29 @@ export async function takeAnswers(
   });
   const src = asked.source;
   let disputed = 0;
+  let promised = 0;
   if (src !== undefined) {
+    // ADR 0103: a line they agree is owed, with the day they will pay it, is a promise the ledger keeps count of
+    const dated = picked.filter((l) => l.answer!.says === 'agree' && l.answer!.date !== undefined && src.items[l.line] !== undefined);
+    if (dated.length > 0) {
+      const who = asked.replies.at(-1)?.by.name;
+      promised = await ledgerStore(c.workspace, c.dataConfig).append(src.ledgerId, (events) => {
+        const known = new Set(events.flatMap((e) => (e.type === 'expected.recorded' ? [e.item.id] : [])));
+        const said = dated
+          .filter((l) => known.has(src.items[l.line]!))
+          .map((l) => ({
+            type: 'expected.promised' as const,
+            // the day they said it, which is the day their word is counted from
+            at: l.at!,
+            expectedId: src.items[l.line]!,
+            payBy: l.answer!.date!,
+            via: 'both_sides' as const,
+            by,
+            ...(who !== undefined ? { who } : {}),
+          }));
+        return { events: said, result: said.length };
+      });
+    }
     const disputes = picked.filter((l) => l.answer!.says === 'dispute' && src.items[l.line] !== undefined);
     if (disputes.length > 0) {
       const who = asked.replies.at(-1)?.by.name ?? asked.request.to;
@@ -362,7 +384,7 @@ export async function takeAnswers(
       });
     }
   }
-  return { asked, taken: picked.length, disputed };
+  return { asked, taken: picked.length, disputed, promised };
 }
 
 // ---- the record both sides keep -------------------------------------------------------------------------------------------------
