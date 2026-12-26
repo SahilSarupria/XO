@@ -20,6 +20,8 @@ import { listHowTos, suggestFact, TEAM_MEMORY_LIMITS } from '../team-memory/serv
 import { flowNow, gridsOf, holdAgainst, listSides, type KeptTime } from '../side-by-side/service.js';
 import { enforceStartChecks } from '../workflow-controls/emergency-stops.js';
 import type { WorkspacePermission } from '../workspace/permissions.js';
+import { askForPicture } from '../ask/pictures.js';
+import { written } from '@xo/pictures';
 import { finishedAbout, textOf } from '../finished/for-others.js';
 import { keepFinished, listFinished } from '../finished/service.js';
 import { passagesFor } from './passages.js';
@@ -35,6 +37,7 @@ export type ToolName =
   | 'compare_with_xo'
   | 'finished_document'
   | 'keep_finished_document'
+  | 'our_numbers'
   | 'remember_for_the_team';
 interface Named extends Tool {
   readonly name: ToolName;
@@ -47,6 +50,15 @@ const TOOLS: readonly Named[] = [
     description:
       'Finds what this company has written down: its documents, approved knowledge, team memory and connected systems. Use it first for any question about the company, its customers, people, rules or past decisions. Returns passages with their source and date, not an answer.',
     input: { question: { description: 'The whole question, in words', maxLength: 500 } },
+    readOnly: true,
+    needs: 'read',
+  },
+  {
+    name: 'our_numbers',
+    title: 'Our numbers',
+    description:
+      'Answers a question about the company’s own figures (totals, counts, averages, comparisons, trends) from its files and connected apps, in the company’s own words. XO adds up the rows itself, so the same question gives the same number to everybody. Use it instead of adding up rows from a file yourself. Ask one thing at a time, for example “takings by shop in November compared with October”.',
+    input: { question: { description: 'The question, in words', maxLength: 400 } },
     readOnly: true,
     needs: 'read',
   },
@@ -407,6 +419,54 @@ export function hostFor(o: Asking, d: ToolDeps, now = () => new Date()): Host {
             compared: f.cells.compared,
             same: f.cells.same,
             differences: t.differences.length,
+          },
+        );
+      }
+      case 'our_numbers': {
+        const p = await askForPicture(c, args['question']!, undefined, undefined);
+        const { drawn, unsure } = p.asked;
+        if (drawn === undefined)
+          return cannot(
+            unsure !== undefined && unsure.choices.length > 0
+              ? `XO does not know what “${unsure.word}” means here. It could be: ${unsure.choices.map((x) => passage(x.label)).join('; ')}. Ask the person which, then ask again with that word.`
+              : p.tables.length === 0
+                ? 'No file with rows is connected to XO.'
+                : `XO could not read that as a question about its rows. There is: ${p.tables
+                    .slice(0, 12)
+                    .map(
+                      (t) =>
+                        `${passage(t.name)} (${t.columns
+                          .slice(0, 10)
+                          .map((x) => passage(x.name))
+                          .join(', ')})`,
+                    )
+                    .join('; ')}. Ask with those words.`,
+          );
+        const x = drawn.picture;
+        const fig = (n: number | null | undefined) => (n === undefined ? '' : written(n, x.unit));
+        const left = x.leftOut.map((l) => `${l.rows} rows ${l.why === 'no_number' ? 'say no number' : 'say no day'} and are not in it.`);
+        return say(
+          [
+            x.title,
+            x.value !== undefined
+              ? `${x.each !== undefined ? `A usual ${x.each}` : 'In all'}: ${fig(x.value)}${x.was !== undefined ? ` (${x.then}: ${fig(x.was)})` : ''}`
+              : '',
+            ...(x.points ?? [])
+              .slice(0, 60)
+              .map((q) => `- ${passage(q.label)}: ${fig(q.value)}${q.was !== undefined ? ` (${x.then}: ${fig(q.was)})` : ''}`),
+            x.others !== undefined ? `- ${x.others.count} others: ${fig(x.others.value)}` : '',
+            ...(x.rows ?? []).slice(0, 30).map((r) => `- ${r.map(passage).join(' | ')}`),
+            x.says ?? '',
+            `How XO read it: ${x.read} From ${x.from.rows} of ${x.from.of} rows of ${passage(x.from.source)}${x.from.asOf !== undefined ? `, as of ${x.from.asOf.slice(0, 10)}` : ''}.`,
+            ...left,
+          ]
+            .filter((l) => l !== '')
+            .join('\n'),
+          {
+            title: x.title,
+            ...(x.value !== undefined ? { value: x.value } : {}),
+            points: (x.points ?? []).slice(0, 60).map((q) => ({ label: passage(q.label), value: q.value })),
+            source: passage(x.from.source),
           },
         );
       }

@@ -195,6 +195,17 @@ The tenth round, the same day, on what is still held elsewhere: finished documen
 - Requests about a person's data now also reach what the seventh to ninth rounds keep (questions from outside, our own word, gone quiet,
   team memory, side by side), which they did not before.
 
+The eleventh round, the same day, on what a person sees and can do in the chat, and on what is plugged into an assistant.
+
+- ADR 0130: any app that offers a connector address is plugged in by that address; what XO looks up there is a document that stays up to date.
+  `packages/look-ups`, `apps/api/src/plugs`; Studio: Sources, Apps, or the address pasted into the chat.
+- ADR 0131: a question about the workspace's tables is answered with a picture XO works out itself; a word is asked about once; pictures are
+  kept on Home. `packages/pictures`, `apps/api/src/pictures`; an assistant's `our_numbers`; Studio: the chat, Home, Knowledge, Team memory.
+- ADR 0132: Home and the chat first, decisions in the chat, everything XO does on one page in drawings.
+
+Left to do for the eleventh round: one real app and its sign-in; the pilot's real files with twenty questions its people would ask; a live
+model on the questions XO leaves to it; the new screens in Hindi.
+
 Left to do for the tenth round: ten real finished documents, to see how many of their figures can be traced; one real mailbox with an address
 for XO; one download that lists newer documents as links.
 

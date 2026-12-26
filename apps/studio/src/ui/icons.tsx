@@ -41,7 +41,13 @@ export type IconName =
   | 'warn'
   | 'dots'
   | 'chevron'
-  | 'key';
+  | 'key'
+  | 'chart'
+  | 'pin'
+  | 'plug'
+  | 'hand'
+  | 'clock'
+  | 'mail';
 
 const PATHS: Record<IconName, string> = {
   workspaces: 'M4 5h7v6H4zM13 5h7v6h-7zM4 13h7v6H4zM13 13h7v6h-7z',
@@ -86,6 +92,12 @@ const PATHS: Record<IconName, string> = {
   database: 'M4 6c0-1.7 3.6-3 8-3s8 1.3 8 3-3.6 3-8 3-8-1.3-8-3zM4 6v6c0 1.7 3.6 3 8 3s8-1.3 8-3V6M4 12v6c0 1.7 3.6 3 8 3s8-1.3 8-3v-6',
   shield: 'M12 3l8 3v6c0 4.5-3.2 7.8-8 9-4.8-1.2-8-4.5-8-9V6z',
   book: 'M6 3h12v18H6zM6 17h12M10 7h4',
+  chart: 'M5 20v-7M12 20V5M19 20v-10',
+  pin: 'M9 4h6l-1 6 3 3H7l3-3zM12 13v7',
+  plug: 'M9 3v5M15 3v5M6 8h12v3a6 6 0 0 1-12 0zM12 17v4',
+  hand: 'M8 12V6a1.5 1.5 0 0 1 3 0v5M11 10V4.5a1.5 1.5 0 0 1 3 0V11M14 10.5V6a1.5 1.5 0 0 1 3 0v8a6 6 0 0 1-6 6c-3 0-4.500-1.500-6-5l-1-2.500a1.500 1.500 0 0 1 2.700-1.200L8 13',
+  clock: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18M12 7v5l3 2',
+  mail: 'M3 6h18v12H3zM3 7l9 6 9-6',
   key: 'M8 19a4 4 0 1 0 0-8 4 4 0 0 0 0 8M11 12l9-9M16 7l3 3',
 };
 

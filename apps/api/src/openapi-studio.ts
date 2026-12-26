@@ -949,9 +949,10 @@ export const studioPaths = {
   },
   '/workspaces/{workspaceId}/ask': {
     post: {
-      summary: 'Ask XO from any screen: one typed answer (answer, analyse, start, navigate, compose, clarify or cannot)',
+      summary:
+        'Ask XO from any screen: one typed answer (answer, show, analyse, start, navigate, compose, clarify, mean, waiting, menu, plug or cannot)',
       description:
-        'The request is free text plus where the person is (place, and the workflow, run or document on screen). A model chooses the kind of request; the server checks every id and permission it names and builds the answer. A "start" answer is a prepared start for a person to confirm through the normal gated routes (readiness certificate, approvals, effect authorisation): nothing is started here. "analyse" reads one uploaded document (the same compilation as …/sources/{sourceId}/compile) and needs the author permission. The audit entry records the kind of answer and counts, never the text typed or the reply. A reviewer or viewer is never offered what they could not do. "clarify" (ADR 0087) asks one short question with two to four choices when the request could mean different things.',
+        'The request is free text plus where the person is (place, and the workflow, run or document on screen). A model chooses the kind of request; the server checks every id and permission it names and builds the answer. A "start" answer is a prepared start for a person to confirm through the normal gated routes (readiness certificate, approvals, effect authorisation): nothing is started here. "analyse" reads one uploaded document (the same compilation as …/sources/{sourceId}/compile) and needs the author permission. The audit entry records the kind of answer and counts, never the text typed or the reply. A reviewer or viewer is never offered what they could not do. "clarify" (ADR 0087) asks one short question with two to four choices when the request could mean different things. ADR 0131: a question about the rows of the workspace’s files is answered with a picture XO works out itself ("show"), with no model needed; "mean" asks once what a word means here. ADR 0132: "waiting" holds what waits for the caller, "menu" everything XO does. ADR 0130: "plug" names the host of an app whose address was given; the address itself is not kept.',
       'x-xo-permission': 'read',
       parameters: [WS],
       requestBody: body(
@@ -961,6 +962,13 @@ export const studioPaths = {
             conversationId: { type: 'string', description: "One of the caller's own saved conversations: an answer is saved in it." },
             attach: { ...arr(str), maxItems: 5, description: 'Names of installed XOs to focus an answer on' },
             documents: { ...arr(str), maxItems: 3, description: 'ADR 0087: ids of uploaded sources the question is about; needs text' },
+            view: { type: 'object', additionalProperties: true, description: 'ADR 0131: a picture that was pointed at; it is the answer' },
+            meaning: { type: 'object', additionalProperties: true, description: 'ADR 0131: { word, means } for this question alone' },
+            before: {
+              type: 'object',
+              additionalProperties: true,
+              description: 'ADR 0131: the view on the screen, which the words may change',
+            },
             context: obj(
               {
                 place: { type: 'string', enum: ['home', 'inbox', 'work', 'sources', 'knowledge', 'activity', 'settings'] },
@@ -976,7 +984,7 @@ export const studioPaths = {
       ),
       responses: {
         '200': ok(
-          '{ answer, provenance } where answer.kind is answer, analyse, start, navigate, compose, clarify or cannot; provenance (A3): the models that answered and how each was reached, protected values masked, the knowledge cited (documents, XO packs, rules), installed XO versions and organisation rules in force',
+          '{ answer, provenance } where answer.kind is answer, show, analyse, start, navigate, compose, clarify, mean, waiting, menu, plug or cannot; provenance (A3): the models that answered and how each was reached, protected values masked, the knowledge cited (documents, XO packs, rules), installed XO versions and organisation rules in force',
         ),
         '400': R_400,
         ...standard(['404', ok('No such workspace, or no such document in this workspace')]),
@@ -2372,6 +2380,292 @@ export const passwordAuthPaths = {
         '403': R_403,
         '412': R_412,
         ...standard(['404', ok('No such comparison')]),
+      },
+    },
+  },
+  // ---- ADR 0130: apps by the address of their connector for assistants ----
+  '/workspaces/{workspaceId}/plugs': {
+    get: {
+      summary: 'The apps plugged in here, what is looked up in each and how current it is (ADR 0130)',
+      'x-xo-permission': 'read',
+      parameters: [WS],
+      responses: {
+        '200': ok(
+          '{ apps: [{ plugId, name, host, way: open | key | sign_in, state: ready | sign_in | needs_client, by, at, signedIn: { by, at }, offers, leftOut, every: hour | day | week, connectionId, asOf, freshness, lookUps: [{ lookUpId, name, as: rows | words, part, moves, by, at, sourceId, changedAt, problem }], problem }], room, canSignIn }',
+        ),
+        ...standard(),
+      },
+    },
+    post: {
+      summary: 'Plug in an app by the address of its connector for assistants',
+      description:
+        'The address that is given to Claude or ChatGPT. `key` for one that wants a key, in `header` where it is not Authorization. The address and the key are sealed. Needs a recent sign-in.',
+      'x-xo-permission': 'manage',
+      parameters: [WS],
+      requestBody: body(obj({ address: str, name: str, key: str, header: str }, ['address'])),
+      responses: {
+        '201': ok(
+          'the app, with tools: [{ tool, name, about, reads: app | person | unsaid, fields: [{ name, title, about, kind, needed, choices, usual }] }], toolsAt',
+        ),
+        '400': R_400,
+        '403': R_403,
+        '412': R_412,
+        ...standard(),
+      },
+    },
+  },
+  '/workspaces/{workspaceId}/plugs/signed-in': {
+    post: {
+      summary: 'Finish a sign-in to an app with what it sent back; only by the person who began it, once',
+      'x-xo-permission': 'manage',
+      parameters: [WS],
+      requestBody: body(obj({ state: str, code: str, iss: str }, ['state', 'code'])),
+      responses: {
+        '200': ok(
+          'the app, with tools: [{ tool, name, about, reads: app | person | unsaid, fields: [{ name, title, about, kind, needed, choices, usual }] }], toolsAt',
+        ),
+        '400': R_400,
+        '403': R_403,
+        '412': R_412,
+        ...standard(),
+      },
+    },
+  },
+  '/workspaces/{workspaceId}/plugs/{plugId}': {
+    get: {
+      summary: 'One app: what it offers to look up and what each asks for',
+      description: 'What changes something in the app is counted in `leftOut` and never offered.',
+      'x-xo-permission': 'read',
+      parameters: [WS, pathParam('plugId')],
+      responses: {
+        '200': ok(
+          'the app, with tools: [{ tool, name, about, reads: app | person | unsaid, fields: [{ name, title, about, kind, needed, choices, usual }] }], toolsAt',
+        ),
+        ...standard(['404', ok('No such app')]),
+      },
+    },
+  },
+  '/workspaces/{workspaceId}/plugs/{plugId}/sign-in': {
+    post: {
+      summary: 'Begin to sign in to an app: the address to go to',
+      description: 'Needs a recent sign-in, and an instance with a public address.',
+      'x-xo-permission': 'manage',
+      parameters: [WS, pathParam('plugId')],
+      responses: { '200': ok('{ address }'), '403': R_403, '412': R_412, ...standard(['404', ok('No such app')]) },
+    },
+  },
+  '/workspaces/{workspaceId}/plugs/{plugId}/client': {
+    post: {
+      summary: 'Give the client id an app handed out, for one that lets in only what it knows',
+      'x-xo-permission': 'manage',
+      parameters: [WS, pathParam('plugId')],
+      requestBody: body(obj({ clientId: str, clientSecret: str }, ['clientId'])),
+      responses: {
+        '200': ok(
+          'the app, with tools: [{ tool, name, about, reads: app | person | unsaid, fields: [{ name, title, about, kind, needed, choices, usual }] }], toolsAt',
+        ),
+        '400': R_400,
+        '403': R_403,
+        '412': R_412,
+        ...standard(['404', ok('No such app')]),
+      },
+    },
+  },
+  '/workspaces/{workspaceId}/plugs/{plugId}/look-again': {
+    post: {
+      summary: 'Ask the app again what it offers',
+      'x-xo-permission': 'manage',
+      parameters: [WS, pathParam('plugId')],
+      responses: {
+        '200': ok(
+          'the app, with tools: [{ tool, name, about, reads: app | person | unsaid, fields: [{ name, title, about, kind, needed, choices, usual }] }], toolsAt',
+        ),
+        '403': R_403,
+        '412': R_412,
+        ...standard(['404', ok('No such app')]),
+      },
+    },
+  },
+  '/workspaces/{workspaceId}/plugs/{plugId}/try': {
+    post: {
+      summary: 'Look something up once, to see it; nothing is kept',
+      description: '`onlyReads`: a person says that a tool the app says nothing of only reads.',
+      'x-xo-permission': 'manage',
+      parameters: [WS, pathParam('plugId')],
+      requestBody: body(obj({ tool: str, filled: { type: 'object', additionalProperties: str }, onlyReads: bool }, ['tool'])),
+      responses: {
+        '200': ok('{ kind: rows | words | nothing, more, columns, rows, count, text }'),
+        '400': R_400,
+        '403': R_403,
+        '412': R_412,
+        ...standard(['404', ok('No such app')]),
+      },
+    },
+  },
+  '/workspaces/{workspaceId}/plugs/{plugId}/look-ups': {
+    post: {
+      summary: 'Keep a look-up as a document of the workspace that stays up to date',
+      description: 'Refused where the app holds more than it gives at once, unless `part` says that a part is enough.',
+      'x-xo-permission': 'manage',
+      parameters: [WS, pathParam('plugId')],
+      requestBody: body(
+        obj(
+          {
+            name: str,
+            tool: str,
+            filled: { type: 'object', additionalProperties: str },
+            every: { type: 'string', enum: ['hour', 'day', 'week'] },
+            part: bool,
+            onlyReads: bool,
+          },
+          ['name', 'tool'],
+        ),
+      ),
+      responses: {
+        '201': ok(
+          'the app, with tools: [{ tool, name, about, reads: app | person | unsaid, fields: [{ name, title, about, kind, needed, choices, usual }] }], toolsAt',
+        ),
+        '400': R_400,
+        '403': R_403,
+        '412': R_412,
+        ...standard(['404', ok('No such app')]),
+      },
+    },
+  },
+  '/workspaces/{workspaceId}/plugs/{plugId}/look-ups/{lookUpId}/end': {
+    post: {
+      summary: 'Stop a look-up; its document is no longer current',
+      'x-xo-permission': 'manage',
+      parameters: [WS, pathParam('plugId'), pathParam('lookUpId')],
+      responses: {
+        '200': ok(
+          'the app, with tools: [{ tool, name, about, reads: app | person | unsaid, fields: [{ name, title, about, kind, needed, choices, usual }] }], toolsAt',
+        ),
+        '403': R_403,
+        ...standard(['404', ok('No such app')]),
+      },
+    },
+  },
+  '/workspaces/{workspaceId}/plugs/{plugId}/end': {
+    post: {
+      summary: 'Take an app out, with all it brought; its sign-in is given back',
+      description: 'Nothing changes in the app. Needs a recent sign-in.',
+      'x-xo-permission': 'manage',
+      parameters: [WS, pathParam('plugId')],
+      responses: { '200': ok('{}'), '403': R_403, ...standard(['404', ok('No such app')]) },
+    },
+  },
+  // ---- ADR 0131: ask and see: pictures of the workspace's own rows, its words, and the board ----
+  '/workspaces/{workspaceId}/pictures/draw': {
+    post: {
+      summary: 'The picture of a view, worked out from what the files say now (ADR 0131)',
+      description: 'A view says what is added up, by what and for which rows. No model takes part.',
+      'x-xo-permission': 'read',
+      parameters: [WS],
+      requestBody: body(obj({ view: { type: 'object', additionalProperties: true } }, ['view'])),
+      responses: {
+        '200': ok(
+          '{ view, picture: { as: number | bars | line | table, title, says, unit: { kind, sign, grouping, places }, value, each, was, now, then, points: [{ key, label, value, rows, was, share, mark, open }], others: { count, value, rows }, columns, rows, from: { table, name, source, rows, of, asOf }, read, leftOut: [{ why: no_number | no_day, rows }] }, next: [{ kind, what, view }] }',
+        ),
+        '400': R_400,
+        '412': R_412,
+        ...standard(['404', ok('The rows it was drawn from are not here any more')]),
+      },
+    },
+  },
+  '/workspaces/{workspaceId}/pictures/behind': {
+    post: {
+      summary: 'The rows behind a picture, or behind one bar or point of it',
+      'x-xo-permission': 'read',
+      parameters: [WS],
+      requestBody: body(obj({ view: { type: 'object', additionalProperties: true }, key: str }, ['view'])),
+      responses: {
+        '200': ok('{ columns, rows, count, source, name }'),
+        '400': R_400,
+        '412': R_412,
+        ...standard(['404', ok('The rows it was drawn from are not here any more')]),
+      },
+    },
+  },
+  '/workspaces/{workspaceId}/pictures/first-look': {
+    get: {
+      summary: 'A few pictures of what is here, for somebody who has not asked yet',
+      'x-xo-permission': 'read',
+      parameters: [WS],
+      responses: {
+        '200': ok('{ pictures: [{ view, picture }], tables: [{ name, source, rows, columns: [{ name, kind }] }] }'),
+        ...standard(),
+      },
+    },
+  },
+  '/workspaces/{workspaceId}/our-words': {
+    get: {
+      summary: 'The business’s own words, and what each means in which file',
+      'x-xo-permission': 'read',
+      parameters: [WS],
+      responses: {
+        '200': ok('{ words: [{ wordId, word, means: { kind: column | rows | nothing, source, column, test }, by, at }] }'),
+        ...standard(),
+      },
+    },
+    post: {
+      summary: 'Say what a word means in a file; what is said last holds',
+      description: 'An empty word says what “how much” means in that file.',
+      'x-xo-permission': 'author',
+      parameters: [WS],
+      requestBody: body(obj({ word: str, means: { type: 'object', additionalProperties: true } }, ['word', 'means'])),
+      responses: { '201': ok('{ wordId, word, means, by, at }'), '400': R_400, '403': R_403, ...standard() },
+    },
+  },
+  '/workspaces/{workspaceId}/our-words/{wordId}/end': {
+    post: {
+      summary: 'Take back what a word means',
+      'x-xo-permission': 'author',
+      parameters: [WS, pathParam('wordId')],
+      responses: { '200': ok('{ wordId }'), '403': R_403, ...standard(['404', ok('No such word')]) },
+    },
+  },
+  '/workspaces/{workspaceId}/board': {
+    get: {
+      summary: 'The pictures the caller keeps and those shared here, drawn afresh',
+      description: 'One that cannot be drawn any more says why in `problem`.',
+      'x-xo-permission': 'read',
+      parameters: [WS],
+      responses: { '200': ok('{ board: [{ pinId, title, named, view, picture, problem, by, mine, shared, at }], room }'), ...standard() },
+    },
+    post: {
+      summary: 'Keep a picture on the board',
+      description: 'Only for the caller, unless `shared`, which needs author.',
+      'x-xo-permission': 'read',
+      parameters: [WS],
+      requestBody: body(obj({ view: { type: 'object', additionalProperties: true }, title: str, shared: bool }, ['view'])),
+      responses: { '201': ok('{ pinId, board, room }'), '400': R_400, '403': R_403, '412': R_412, ...standard() },
+    },
+  },
+  '/workspaces/{workspaceId}/board/{pinId}': {
+    post: {
+      summary: 'Rename a picture, share it, or move it before another',
+      description: 'Its keeper, or whoever manages the workspace.',
+      'x-xo-permission': 'read',
+      parameters: [WS, pathParam('pinId')],
+      requestBody: body(obj({ title: str, shared: bool, before: { type: ['string', 'null'] } })),
+      responses: {
+        '200': ok('{ board: [{ pinId, title, named, view, picture, problem, by, mine, shared, at }], room }'),
+        '400': R_400,
+        '403': R_403,
+        ...standard(['404', ok('No such picture')]),
+      },
+    },
+  },
+  '/workspaces/{workspaceId}/board/{pinId}/end': {
+    post: {
+      summary: 'Take a picture off the board',
+      'x-xo-permission': 'read',
+      parameters: [WS, pathParam('pinId')],
+      responses: {
+        '200': ok('{ board: [{ pinId, title, named, view, picture, problem, by, mine, shared, at }], room }'),
+        '403': R_403,
+        ...standard(['404', ok('No such picture')]),
       },
     },
   },

@@ -14,6 +14,8 @@ import '../styles/drawer.css';
 export { DOCK_MS };
 
 export interface DockProps {
+  /** ADR 0132: the beginning of a question put into the box, for the person to finish. */
+  readonly draft?: { readonly text: string; readonly n: number };
   readonly open: boolean;
   readonly onOpenChange: (open: boolean) => void;
   /** Changes whenever something (⌘J, the palette) asks for the cursor to go to the bar. */

@@ -4,6 +4,7 @@ import { BOTH_SIDES_PUBLIC_PREFIX } from './routes/both-sides-routes.js';
 import { PROOF_PUBLIC_PREFIX } from './routes/proof-routes.js';
 import { DESK_PUBLIC_PREFIX } from './routes/desk-routes.js';
 import { INSIDE_PUBLIC_PATHS, INSIDE_PUBLIC_PREFIXES } from './routes/inside-routes.js';
+import { PLUG_PUBLIC_PATHS } from './routes/plug-routes.js';
 import { accountsOn } from './inside/accounts.js';
 import { sendLedgerDir } from './email/send-ledger.js';
 import type { SendContext } from './ledgers/sending.js';
@@ -521,6 +522,8 @@ export function buildRouter(deps: ServerDeps = {}): Router {
         ...APP_PATHS,
         // ADR 0123: where a person's assistant asks, with the credential it got when the person signed in
         ...INSIDE_PUBLIC_PATHS,
+        // ADR 0130: who XO is, read by whoever signs people in to an app they plug in
+        ...PLUG_PUBLIC_PATHS,
       ],
       // C5: inbound webhooks prove themselves by their system's signature over the bytes received, never by a credential
       // S8: a SAML identity provider posts to its connection's ACS; the sign-in's state and request id are the binding

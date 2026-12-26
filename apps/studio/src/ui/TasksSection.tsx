@@ -553,7 +553,7 @@ function MatchingWaiting(props: { workspaceId: string; onOpen: () => void }) {
 }
 
 /** A run of a workflow built from a goal, waiting for a person: the same run view as on the workflow's card, to decide here. */
-function PlanApproval(props: { workspaceId: string; plan: PlanWaitingView; canManage: boolean; onDecided: () => void }) {
+export function PlanApproval(props: { workspaceId: string; plan: PlanWaitingView; canManage: boolean; onDecided: () => void }) {
   const { client } = useSession();
   const list = useQuery(wsKey(props.workspaceId, 'constructed-workflows'), () => client.constructedWorkflows(props.workspaceId));
   const w = (loadedValue(list.state) ?? []).find((x) => x.workflowId === props.plan.workflowId);

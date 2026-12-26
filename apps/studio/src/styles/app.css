@@ -3865,21 +3865,6 @@ html[data-bottom-bar='on'] .cmdbar-kbd {
 }
 
 /* M6: the help centre */
-.fx-help {
-  margin: var(--s-2) var(--s-3) 0;
-  padding: var(--s-2) var(--s-3);
-  border: 0;
-  border-radius: var(--radius-sm);
-  background: transparent;
-  color: inherit;
-  font: inherit;
-  text-align: start;
-  cursor: pointer;
-}
-.fx-help:hover,
-.fx-help:focus-visible {
-  background: var(--surface-2);
-}
 .help-search {
   display: grid;
   gap: var(--s-1);

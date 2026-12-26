@@ -68,7 +68,9 @@ describe('Home: first steps', () => {
     expect(await screen.findByRole('textbox', { name: 'Ask XO' })).toHaveValue('');
     expect(screen.queryByLabelText(/what are you trying to achieve/i)).not.toBeInTheDocument();
     // The ways to be careful are a choice the person makes, and the default is to ask before acting.
-    expect(screen.getByRole('button', { name: 'Ask before acting' })).toHaveAttribute('aria-pressed', 'true');
+    const user = userEvent.setup();
+    await user.click(screen.getByRole('button', { name: 'How careful XO should be: Ask before acting' }));
+    expect(screen.getByRole('button', { name: /^Ask before acting/ })).toHaveAttribute('aria-pressed', 'true');
   });
 
   it('in an empty workspace the primary action leads to adding a document, and sends no request', async () => {

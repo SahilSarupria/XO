@@ -41,8 +41,14 @@ test('FileAuditAnchorSink.publish keeps anchors of different scopes in separate 
     const sink = new FileAuditAnchorSink(dir);
     await sink.publish(anchor(1));
     await sink.publish({ ...anchor(7), scope: 'workspace:ws_other' });
-    assert.deepEqual((await sink.list('workspace:ws_test')).map((a) => a.seq), [1]);
-    assert.deepEqual((await sink.list('workspace:ws_other')).map((a) => a.seq), [7]);
+    assert.deepEqual(
+      (await sink.list('workspace:ws_test')).map((a) => a.seq),
+      [1],
+    );
+    assert.deepEqual(
+      (await sink.list('workspace:ws_other')).map((a) => a.seq),
+      [7],
+    );
   } finally {
     await rm(dir, { recursive: true, force: true });
   }

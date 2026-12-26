@@ -1,4 +1,5 @@
 import { WireParseError, arr, bool, num, obj, optStr, str, strArr } from './wire';
+import { parseDrawn, parseMeans, parseView, type DrawnWire, type MeansWire, type ViewWire } from './wire-pictures';
 
 /**
  * S1-3b — what `POST /workspaces/{ws}/ask` returns: exactly one typed answer. Mirrors apps/api/src/ask/ask-types.ts. A kind this Studio
@@ -71,7 +72,46 @@ export type AskAnswer =
     }
   | { readonly kind: 'cannot'; readonly reason: string; readonly whatWouldHelp: string }
   /** ADR 0087: the request could mean different things; one short question and two to four choices that can be sent as they are. */
-  | { readonly kind: 'clarify'; readonly question: string; readonly choices: readonly string[] };
+  | { readonly kind: 'clarify'; readonly question: string; readonly choices: readonly string[] }
+  /** ADR 0131: a picture of the business's own rows; how it is made can be changed, kept and looked behind. */
+  | ({
+      readonly kind: 'show';
+      readonly ours: readonly { readonly word: string; readonly as: string }[];
+      readonly byModel: boolean;
+    } & DrawnWire)
+  /** ADR 0131: a word XO does not know here, with what it could mean. */
+  | {
+      readonly kind: 'mean';
+      readonly why: string;
+      readonly word: string;
+      readonly question: string;
+      readonly asked: string;
+      readonly choices: readonly { readonly label: string; readonly means?: MeansWire; readonly view?: ViewWire }[];
+    }
+  /** ADR 0132: what waits for this person. */
+  | {
+      readonly kind: 'waiting';
+      readonly items: readonly WaitingWire[];
+      readonly more: number;
+      readonly atRisk: readonly string[];
+      readonly did: readonly string[];
+    }
+  /** ADR 0132: everything XO does, in pictures. */
+  | { readonly kind: 'menu' }
+  /** ADR 0130: an app's address was given; only its host is known here. */
+  | { readonly kind: 'plug'; readonly host: string };
+
+export interface WaitingWire {
+  readonly kind: string;
+  readonly title: string;
+  readonly line?: string;
+  readonly count?: number;
+  readonly late: boolean;
+  readonly dueAt?: string;
+  readonly mine: boolean;
+  readonly runId?: string;
+  readonly approvalId?: string;
+}
 
 function place(v: unknown, path: string): AskPlace {
   const s = str(v, path);
@@ -163,6 +203,57 @@ export function parseAskReply(body: unknown): AskAnswer {
           .map((c) => str(c, 'answer.choices[]'))
           .slice(0, 4),
       };
+    case 'show':
+      return {
+        kind,
+        ...parseDrawn(a, 'answer'),
+        ours: arr(a.ours ?? [], 'answer.ours').map((w) => {
+          const o = obj(w, 'ours');
+          return { word: str(o.word, 'word'), as: str(o.as, 'as') };
+        }),
+        byModel: a.byModel === true,
+      };
+    case 'mean':
+      return {
+        kind,
+        why: str(a.why, 'answer.why'),
+        word: str(a.word, 'answer.word'),
+        question: str(a.question, 'answer.question'),
+        asked: str(a.asked, 'answer.asked'),
+        choices: arr(a.choices, 'answer.choices').map((c) => {
+          const o = obj(c, 'choice');
+          return {
+            label: str(o.label, 'label'),
+            ...(o.means !== undefined ? { means: parseMeans(o.means) } : {}),
+            ...(o.view !== undefined ? { view: parseView(o.view) } : {}),
+          };
+        }),
+      };
+    case 'waiting':
+      return {
+        kind,
+        items: arr(a.items, 'answer.items').map((i) => {
+          const o = obj(i, 'item');
+          return {
+            kind: str(o.kind, 'kind'),
+            title: str(o.title, 'title'),
+            ...(optStr(o.line, 'line') !== undefined ? { line: str(o.line, 'line') } : {}),
+            ...(o.count !== undefined ? { count: num(o.count, 'count') } : {}),
+            late: o.late === true,
+            ...(optStr(o.dueAt, 'dueAt') !== undefined ? { dueAt: str(o.dueAt, 'dueAt') } : {}),
+            mine: o.mine === true,
+            ...(optStr(o.runId, 'runId') !== undefined ? { runId: str(o.runId, 'runId') } : {}),
+            ...(optStr(o.approvalId, 'approvalId') !== undefined ? { approvalId: str(o.approvalId, 'approvalId') } : {}),
+          };
+        }),
+        more: num(a.more, 'answer.more'),
+        atRisk: strArr(a.atRisk, 'answer.atRisk'),
+        did: strArr(a.did, 'answer.did'),
+      };
+    case 'menu':
+      return { kind };
+    case 'plug':
+      return { kind, host: str(a.host, 'answer.host') };
     default:
       throw new WireParseError('answer.kind', 'answer, analyse, start, compose, navigate, clarify or cannot');
   }

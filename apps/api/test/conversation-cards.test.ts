@@ -33,7 +33,7 @@ test('a card answer is saved in its conversation, after its question, once', asy
         ],
       );
       assert.equal(c.messages[0]!.content, 'what is due this week?');
-      assert.match(c.messages[1]!.content, /no model/i);
+      assert.match(c.messages[1]!.content, /needs an AI model/);
       // without a conversation nothing is saved anywhere
       await server.request('POST', `${base}/ask`, { text: 'and next week?', context: { place: 'home' } });
       const all = (await server.request('GET', `${base}/intelligence/conversations`)).json<{ conversations: { messageCount: number }[] }>();

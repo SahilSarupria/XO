@@ -14,6 +14,7 @@ import { board } from '../duties/service.js';
 import { allAccounts } from '../paid-at/service.js';
 import { listQuestions } from '../desk/service.js';
 import { listWords } from '../own-word/service.js';
+import { listWords as listOurWords } from '../pictures/service.js';
 import { allWhy } from '../quiet/service.js';
 import { allDecisions } from '../precedents/service.js';
 import { listTests } from '../fair-tests/service.js';
@@ -307,6 +308,23 @@ export async function gatherTakeout(c: Where, now = new Date()): Promise<Takeout
       asText: asOneFile(known, howTos),
       instructionFiles: howTos.map((h) => ({ title: h.title, file: asSkill(h) })),
     };
+
+  const ours = await listOurWords(c);
+  table(
+    'What our words mean',
+    'What people here call things, and which column or rows of which file that is.',
+    ['Word', 'Means', 'In', 'Said on'],
+    ours.map((w): Cell[] => [
+      w.word === '' ? 'how much' : w.word,
+      w.means.kind === 'column'
+        ? w.means.column
+        : w.means.kind === 'nothing'
+          ? 'nothing in a question'
+          : `${w.means.test.column}${'is' in w.means.test ? `: ${w.means.test.is.join(' or ')}` : ''}`,
+      w.means.source,
+      w.at.slice(0, 10),
+    ]),
+  );
 
   const finished = [];
   for (const d of (await listFinished(c)).filter((x) => x.waiting === undefined)) {

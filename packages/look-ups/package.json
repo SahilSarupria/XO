@@ -1,0 +1,28 @@
+{
+  "name": "@xo/look-ups",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Looking something up in an app that offers a connector for assistants: what it asks for, what a person filled in, and its answer as rows. Pure functions, no I/O.",
+  "license": "Apache-2.0",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "scripts": {
+    "build": "tsc -b tsconfig.json",
+    "clean": "rm -rf dist *.tsbuildinfo",
+    "test": "node ../../scripts/run-tests.mjs test",
+    "test:coverage": "node ../../scripts/run-tests.mjs --coverage test"
+  },
+  "devDependencies": {
+    "tsx": "^4.16.0"
+  },
+  "dependencies": {
+    "@xo/side-by-side": "0.1.0"
+  }
+}

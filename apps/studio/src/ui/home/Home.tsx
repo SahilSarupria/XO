@@ -32,6 +32,9 @@ import { useSession } from '../session';
 import { ForgeLogo } from '../signin/icons';
 import { firstNameOf } from '../workspaces/parts';
 import { Composer, type Mode } from './Composer';
+import { HomePictures } from '../pictures/Board';
+import { Icon } from '../icons';
+import type { ViewWire } from '../../platform/wire-pictures';
 import { useHomeSnap } from './snap';
 import { G, Pill, Sparkle, greetingFor, type Tone } from './parts';
 import { tr } from '../../i18n/tr';
@@ -204,10 +207,12 @@ export function Home(props: HomeProps) {
     dock.onOpenChange(true);
     send(text);
   };
+  // ADR 0131: a picture on Home opens in the chat, to go on from there
+  const see = (title: string, view: ViewWire) => dock.actions.see?.ask(title, { view });
   const jump = (id: string) => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   const focusAsk = () => {
     snap.toChat();
-    document.getElementById('hm-ask')?.focus();
+    document.querySelector<HTMLTextAreaElement>('.hm-input')?.focus();
   };
 
   const composer = (
@@ -219,6 +224,7 @@ export function Home(props: HomeProps) {
       mode={mode}
       onMode={setMode}
       focusTick={dock.focusTick}
+      {...(dock.draft !== undefined ? { draft: dock.draft } : {})}
     />
   );
 
@@ -343,10 +349,9 @@ export function Home(props: HomeProps) {
       <section ref={hero} className="hm-hero" aria-label="Home">
         <div className="hm-hero-intro" aria-hidden={dock.open || undefined}>
           <span className="hm-logo">
-            <ForgeLogo size={52} />
+            <ForgeLogo size={44} />
           </span>
           <h2 className="hm-greet">{greetingFor(new Date(), name)}</h2>
-          <p className="hm-sub">{tr('What outcome do you want today?')}</p>
         </div>
         {composer}
         {dock.open ? null : (
@@ -372,18 +377,54 @@ export function Home(props: HomeProps) {
               </div>
             ) : (
               <ul className="hm-starters bare-list" aria-label="Ways to start">
-                {starters.map((s) => (
+                {starters.slice(0, 2).map((s) => (
                   <li key={s.label}>
                     <button type="button" className="hm-starter-chip" title={s.ask} onClick={() => startWith(s.ask)}>
                       {s.label}
                     </button>
                   </li>
                 ))}
+                {dock.actions.see !== undefined ? (
+                  <li>
+                    <button type="button" className="hm-starter-chip" onClick={() => dock.actions.see?.open('explore')}>
+                      <Icon name="library" size={16} />
+                      {tr('Everything XO does')}
+                    </button>
+                  </li>
+                ) : null}
               </ul>
+            )}
+            {!model.firstRun && !props.incomplete && needs.length > 0 ? (
+              <button type="button" className="hm-waiting" onClick={() => startWith('What needs my attention today?')}>
+                <span className="hm-waiting-stack" aria-hidden="true">
+                  <i />
+                  <i />
+                  <i>{needs.length}</i>
+                </span>
+                <span>
+                  <b>
+                    {needs.length} {needs.length === 1 ? 'thing needs you' : 'things need you'}
+                  </b>
+                  <small>{needs[0]!.title}</small>
+                </span>
+                <span className="hm-waiting-go">Decide</span>
+              </button>
+            ) : null}
+            {model.firstRun ? null : (
+              <div className="hm-pictures">
+                <HomePictures
+                  workspaceId={props.workspaceId}
+                  canAuthor={dock.actions.see?.canAuthor === true}
+                  onPick={see}
+                  onAsk={focusAsk}
+                />
+              </div>
             )}
             {props.incomplete || model.firstRun ? null : (
               <div className="hm-glance">
-                <Counts needs={needs.length} running={running} learn={props.readyForReview} onJump={jump} />
+                {running > 0 || props.readyForReview > 0 ? (
+                  <Counts needs={0} running={running} learn={props.readyForReview} onJump={jump} />
+                ) : null}
                 {resumable ? (
                   <button type="button" className="hm-resume" onClick={() => dock.onOpenChange(true)}>
                     Resume: {dock.chat.thread?.title}
@@ -582,19 +623,21 @@ function Counts(props: { needs: number; running: number; learn: number; onJump?:
   ];
   return (
     <>
-      {items.map((i) => (
-        <button
-          key={i.id}
-          type="button"
-          className="hm-count"
-          data-tone={i.tone}
-          disabled={props.onJump === undefined}
-          onClick={() => props.onJump?.(i.id)}
-        >
-          <span className={`hm-dot${i.n > 0 ? ' hm-pulse' : ''}`} aria-hidden="true" />
-          {i.n} {i.text}
-        </button>
-      ))}
+      {items
+        .filter((i) => i.n > 0 || props.onJump === undefined)
+        .map((i) => (
+          <button
+            key={i.id}
+            type="button"
+            className="hm-count"
+            data-tone={i.tone}
+            disabled={props.onJump === undefined}
+            onClick={() => props.onJump?.(i.id)}
+          >
+            <span className={`hm-dot${i.n > 0 ? ' hm-pulse' : ''}`} aria-hidden="true" />
+            {i.n} {i.text}
+          </button>
+        ))}
     </>
   );
 }

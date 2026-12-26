@@ -21,6 +21,8 @@ export const QuestionsScreen = lazyScreen(() => import('./QuestionsScreen').then
 export const TeamMemoryScreen = lazyScreen(() => import('./TeamMemoryScreen').then((m) => m.TeamMemoryScreen));
 export const SideBySideScreen = lazyScreen(() => import('./SideBySideScreen').then((m) => m.SideBySideScreen));
 export const FinishedScreen = lazyScreen(() => import('./FinishedScreen').then((m) => m.FinishedScreen));
+export const AppsScreen = lazyScreen(() => import('./AppsScreen').then((m) => m.AppsScreen));
+export const ExploreScreen = lazyScreen(() => import('./pictures/Explore').then((m) => m.ExploreScreen));
 export const MovingScreen = lazyScreen(() => import('./MovingScreen').then((m) => m.MovingScreen));
 export const BringOverScreen = lazyScreen(() => import('./BringOverScreen').then((m) => m.BringOverScreen));
 export const CompaniesScreen = lazyScreen(() => import('./CompaniesScreen').then((m) => m.CompaniesScreen));

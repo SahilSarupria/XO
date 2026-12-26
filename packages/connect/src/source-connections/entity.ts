@@ -11,7 +11,7 @@ import type { CalendarLocation } from './calendars.js';
 export const SOURCE_CONNECTION_ID = /^scn_[0-9a-f]{24}$/;
 export const SOURCE_CONNECTION_SCHEMA = 'xo.source-connection/1' as const;
 
-export type SourceConnectionKind = 'local_folder' | 'agent_folder' | 'microsoft_drive' | 'google_drive' | 'mailbox' | 'calendar';
+export type SourceConnectionKind = 'local_folder' | 'agent_folder' | 'microsoft_drive' | 'google_drive' | 'mailbox' | 'calendar' | 'app';
 export const SOURCE_CONNECTION_KINDS: readonly SourceConnectionKind[] = [
   'local_folder',
   'agent_folder',
@@ -19,6 +19,7 @@ export const SOURCE_CONNECTION_KINDS: readonly SourceConnectionKind[] = [
   'google_drive',
   'mailbox',
   'calendar',
+  'app',
 ];
 
 /** A cloud drive folder, read through a UW-9 credential of the workspace. */
@@ -109,6 +110,8 @@ export interface SourceConnection {
   readonly mailbox?: MailboxLocation;
   /** K2: `calendar` connections — which calendar, how, and from when. */
   readonly calendar?: CalendarLocation;
+  /** ADR 0130: `app` connections — the app plugged in by its connector address, whose kept look-ups are its files. */
+  readonly app?: { readonly plugId: string };
   /** `agent_folder`. */
   readonly agent?: AgentLink;
   /** `manual`, or sync every N minutes (the scheduler runs it). */

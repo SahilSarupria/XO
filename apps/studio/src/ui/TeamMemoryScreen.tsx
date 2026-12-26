@@ -20,6 +20,7 @@ import { useGuardedAction } from './actions';
 import { calledInWords } from './CompanyNote';
 import { Button, ConfirmButton, Disclosure, EmptyState, Field, TextArea, TextField } from './kit';
 import { loadedValue, ProblemNotice, Skeleton, useLoad } from './primitives';
+import { OurWords } from './pictures/OurWords';
 import { useSession } from './session';
 
 /**
@@ -158,6 +159,7 @@ export function TeamMemoryScreen(props: { workspaceId: string; canWrite: boolean
           {groups.length === 0 ? <p className="goal-words">No line says “{look.trim()}”.</p> : null}
         </section>
       ) : null}
+      <OurWords workspaceId={props.workspaceId} canWrite={props.canWrite} />
       {v.lines.length + v.howTos.length > 0 ? (
         <Copies workspaceId={props.workspaceId} mine={loadedValue(mine.state)} onTaken={mine.reload} />
       ) : null}

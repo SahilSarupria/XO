@@ -6,6 +6,8 @@ import { G } from './parts';
 import { AttachButton, AttachmentChips, DropArea, sendFilesOnly, useAttachments } from '../chat/attachments';
 import '../../styles/attachments.css';
 import { useAutoGrow } from '../autogrow';
+import { Icon } from '../icons';
+import { MicButton } from '../Voice';
 
 export type Mode = 'ask' | 'plan' | 'read';
 export const MODES: readonly { readonly id: Mode; readonly label: string; readonly hint: string }[] = [
@@ -28,10 +30,13 @@ export function Composer(props: {
   /** Changes whenever something (⌘J, the palette) asks for the cursor to go to the box. */
   focusTick: number;
   placeholder?: string;
+  /** The beginning of a question, for the person to finish: a new number puts it into the box. */
+  draft?: { readonly text: string; readonly n: number };
 }) {
   const [text, setText] = useState('');
   const [attached, setAttached] = useState<readonly string[]>([]);
   const [picking, setPicking] = useState(false);
+  const [choosing, setChoosing] = useState(false);
   const area = useRef<HTMLTextAreaElement>(null);
   const files = useAttachments(props.chat.upload);
   // the box grows with the message, up to about ten lines, then scrolls without a bar
@@ -45,6 +50,16 @@ export function Composer(props: {
   useEffect(() => {
     if (props.focusTick > 0) area.current?.focus();
   }, [props.focusTick]);
+
+  const draft = props.draft;
+  useEffect(() => {
+    if (draft === undefined || draft.n === 0) return;
+    setText(draft.text);
+    const el = area.current;
+    el?.focus();
+    // the cursor stands where the person goes on
+    window.requestAnimationFrame?.(() => el?.setSelectionRange(draft.text.length, draft.text.length));
+  }, [draft]);
 
   const query = mentionQuery(text);
   const suggestions = query === undefined ? [] : matchXos(props.xos, query).filter((x) => !attached.includes(x.label));
@@ -83,25 +98,23 @@ export function Composer(props: {
     <div ref={slot} className="hm-slot">
       <form ref={form} className={`hm-composer${props.open ? ' is-docked' : ''}`} onSubmit={(e) => void submit(e)}>
         <DropArea attachments={files} className="hm-card" disabled={props.chat.sending}>
-          <div className="hm-chips" role="group" aria-label="Sources to focus on">
-            {attached.map((a) => (
-              <button
-                key={a}
-                type="button"
-                className="hm-chip"
-                aria-label={`Remove ${a}`}
-                onClick={() => setAttached((x) => x.filter((y) => y !== a))}
-              >
-                <G name="file" size={14} />
-                {a}
-                <span aria-hidden="true"> ×</span>
-              </button>
-            ))}
-            <button type="button" className="hm-chip hm-chip-add" aria-expanded={picking} onClick={() => setPicking((p) => !p)}>
-              <G name="plus" size={14} />
-              Add source
-            </button>
-          </div>
+          {attached.length > 0 ? (
+            <div className="hm-chips" role="group" aria-label="Sources to focus on">
+              {attached.map((a) => (
+                <button
+                  key={a}
+                  type="button"
+                  className="hm-chip"
+                  aria-label={`Remove ${a}`}
+                  onClick={() => setAttached((x) => x.filter((y) => y !== a))}
+                >
+                  <G name="file" size={14} />
+                  {a}
+                  <span aria-hidden="true"> ×</span>
+                </button>
+              ))}
+            </div>
+          ) : null}
           {picking ? (
             <ul className="hm-pick" aria-label="XOs you can attach">
               {pickable.length === 0 ? (
@@ -129,11 +142,37 @@ export function Composer(props: {
               className="hm-input autogrow"
               rows={1}
               value={text}
-              placeholder={props.open ? 'Reply to XO…' : (props.placeholder ?? 'Describe the outcome you want. Type / for commands.')}
+              placeholder={props.open ? 'Reply to XO…' : (props.placeholder ?? 'Ask or tell XO anything')}
               aria-describedby={hintId}
               onChange={(e) => setText(e.target.value)}
               onKeyDown={onKey}
             />
+            <MicButton text={text} onText={setText} disabled={props.chat.sending} />
+            <span className="hm-tools">
+              {props.xos.length > 0 ? (
+                <button
+                  type="button"
+                  className="hm-tool"
+                  title="Ask only one of your XOs"
+                  aria-label="Add source"
+                  aria-expanded={picking}
+                  onClick={() => setPicking((p) => !p)}
+                >
+                  <Icon name="xos" size={18} />
+                </button>
+              ) : null}
+              <button
+                type="button"
+                className="hm-tool"
+                data-mode={mode.id}
+                title={mode.hint}
+                aria-label={`How careful XO should be: ${mode.label}`}
+                aria-expanded={choosing}
+                onClick={() => setChoosing((c) => !c)}
+              >
+                <Icon name={mode.id === 'ask' ? 'hand' : mode.id === 'plan' ? 'tasks' : 'search'} size={18} />
+              </button>
+            </span>
             <button
               type="submit"
               className="hm-send"
@@ -154,22 +193,31 @@ export function Composer(props: {
               ))}
             </ul>
           ) : null}
-          <div className="hm-modes">
+          {choosing ? (
             <div className="hm-seg" role="group" aria-label="How careful XO should be">
               {MODES.map((m) => (
-                <button key={m.id} type="button" aria-pressed={m.id === props.mode} onClick={() => props.onMode(m.id)}>
-                  {m.label}
+                <button
+                  key={m.id}
+                  type="button"
+                  aria-pressed={m.id === props.mode}
+                  onClick={() => {
+                    props.onMode(m.id);
+                    setChoosing(false);
+                    area.current?.focus();
+                  }}
+                >
+                  <Icon name={m.id === 'ask' ? 'hand' : m.id === 'plan' ? 'tasks' : 'search'} size={16} />
+                  <span>
+                    <b>{m.label}</b>
+                    <small>{m.hint}</small>
+                  </span>
                 </button>
               ))}
             </div>
-            <span className="hm-mode-hint" id={hintId}>
-              {mode.hint}
-            </span>
-          </div>
+          ) : null}
         </DropArea>
-        <p className="hm-caption">
-          Enter to send · Shift+Enter for a new line · Drop or paste files to attach · XO never acts without the permissions and approvals
-          you set
+        <p className="visually-hidden" id={hintId}>
+          {mode.hint}. Enter to send, Shift and Enter for a new line. Drop or paste files to attach.
         </p>
       </form>
     </div>

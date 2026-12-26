@@ -43,6 +43,8 @@ import {
   XoInspector,
   SettingsScreen,
   FinishedScreen,
+  AppsScreen,
+  ExploreScreen,
   MovingScreen,
   WorkflowEditor,
 } from './screens';
@@ -99,6 +101,9 @@ import type { AskPlace } from '../platform/wire-ask';
 import type { BothSidesStart } from './BothSidesScreen';
 import type { ProofStart } from './ProofsScreen';
 import { WorkspaceMenu } from './WorkspaceMenu';
+import { bringAddress } from './address-on-its-way';
+import type { SeeActions } from './pictures/AskCards';
+import type { AskMore } from '../platform/client';
 import type { FrameLayout } from './AppChrome';
 import { BusinessMap } from './BusinessMap';
 import { RuleReadings } from './RuleReadings';
@@ -156,6 +161,8 @@ const PAGE_LABEL: Record<View, string> = {
   platform: 'Platform',
   library: 'Library',
   connect: 'Connect',
+  apps: 'Apps',
+  explore: 'Everything XO does',
   knowledge: 'Knowledge',
   whatxoknows: 'What XO knows',
   audit: 'Audit log',
@@ -491,7 +498,40 @@ export function WorkspaceView(props: {
       if (answer.kind === 'analyse') refreshAll();
     },
   );
+  /** ADR 0132: a card in the chat opens a screen: the chat closes and the screen is there. */
+  const openSection = (s: Section, tab?: SettingsTab) => {
+    setDrawerOpen(false);
+    if (tab !== undefined) setSettingsTab(tab);
+    setView(s);
+  };
+  const askInChat = (text: string, more?: AskMore) => {
+    setDrawerOpen(true);
+    void chat.send(text, [], [], more);
+  };
+  const [draft, setDraft] = useState({ text: '', n: 0 });
+  const fillAsk = (text: string) => {
+    if (view !== 'home' && view !== 'chat') setView('home');
+    setDraft((d) => ({ text, n: d.n + 1 }));
+  };
+  const see: SeeActions = {
+    workspaceId: ws,
+    canAuthor: can(props.workspace.role, 'author'),
+    canManage: can(props.workspace.role, 'manage'),
+    ask: askInChat,
+    fill: fillAsk,
+    look: chat.look,
+    open: openSection,
+    plug: (host) => {
+      // the address itself was never kept in the conversation: it is taken from what was just typed, in this window
+      const at = /https:\/\/[^\s<>"“”]+/i.exec(chat.typed())?.[0]?.replace(/[.,;!?)]+$/, '');
+      bringAddress(at !== undefined && at.includes(host) ? at : undefined);
+      openSection('apps');
+    },
+    plans: loadedValue(planWaiting.state) ?? [],
+    onDecided: refreshAll,
+  };
   const askActions: AskActions = {
+    see,
     onGo: (target) => {
       setDrawerOpen(false);
       if (target.workflowId !== undefined) {
@@ -522,6 +562,7 @@ export function WorkspaceView(props: {
   const dock: DockProps = {
     placeholder: askPlaceholder(askPlace, askedWorkflow?.name),
     actions: askActions,
+    draft,
     open: drawerOpen || view === 'chat',
     onOpenChange: (o) => {
       setDrawerOpen(o);
@@ -592,7 +633,13 @@ export function WorkspaceView(props: {
       go: 'work',
     },
     { id: 'tasks', label: 'Approvals', icon: 'inbox', sections: ['tasks', 'exceptions', 'questions'], go: 'tasks' },
-    { id: 'setup', label: 'Sources', icon: 'database', sections: ['setup', 'connect', 'contracts', 'create', 'xo'], go: sourcesHome },
+    {
+      id: 'setup',
+      label: 'Sources',
+      icon: 'database',
+      sections: ['setup', 'connect', 'apps', 'contracts', 'create', 'xo'],
+      go: sourcesHome,
+    },
     {
       id: 'know',
       label: 'Knowledge',
@@ -645,6 +692,8 @@ export function WorkspaceView(props: {
         onNew: () => goChat(),
         onDelete: (id) => void chat.remove(id),
       }}
+      onEverything={() => openSection('explore')}
+      everything={view === 'explore'}
       items={NAV.map((n) => ({
         id: n.id,
         label: tr(n.label),
@@ -930,6 +979,10 @@ export function WorkspaceView(props: {
             {view === 'finished' ? (
               <FinishedScreen workspaceId={ws} canWrite={can(props.workspace.role, 'author')} onBring={() => setView('bringover')} />
             ) : null}
+            {view === 'apps' ? (
+              <AppsScreen workspaceId={ws} canManage={can(props.workspace.role, 'manage')} onAsk={(t) => askInChat(t)} />
+            ) : null}
+            {view === 'explore' ? <ExploreScreen onOpen={openSection} onAsk={(t) => askInChat(t)} onFill={fillAsk} /> : null}
             {view === 'moving' ? (
               <MovingScreen
                 workspaceId={ws}
@@ -1402,6 +1455,8 @@ export function WorkspaceView(props: {
     { id: 'teammemory', label: 'Go to Team memory', run: () => setView('teammemory') },
     { id: 'bringover', label: 'Bring what Claude or ChatGPT knows', run: () => setView('bringover') },
     { id: 'finished', label: 'Go to Finished documents', run: () => setView('finished') },
+    { id: 'explore', label: 'Everything XO does', run: () => setView('explore') },
+    { id: 'apps', label: 'Go to Apps', run: () => setView('apps') },
     { id: 'moving', label: 'Go to Moving over', run: () => setView('moving') },
     { id: 'sidebyside', label: 'Go to Side by side', run: () => setView('sidebyside') },
     { id: 'exceptions', label: 'Go to Exceptions', run: () => setView('exceptions') },

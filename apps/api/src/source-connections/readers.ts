@@ -56,6 +56,7 @@ import {
 import { ErrorCode, XoError } from '@xo/errors';
 import type { AuditService } from '../audit/audit-service.js';
 import { workspaceBroker, type CredentialsConfig } from '../credentials/credentials.js';
+import { appSourceReader } from '../plugs/reader.js';
 import { SUPPORTED_EXTENSIONS } from '../sources/source.js';
 import type { WorkspaceDataConfig } from '../workspace/workspace-context.js';
 import type { WorkspaceRecord } from '../workspace/workspace.js';
@@ -203,6 +204,10 @@ export async function readerFor(ctx: ReaderContext, c: SourceConnection): Promis
       if (m === undefined) throw new XoError(ErrorCode.UNKNOWN, 'a mailbox connection without a mailbox');
       const newestHeld = c.items.reduce<string | undefined>((a, i) => (a === undefined || i.modifiedAt > a ? i.modifiedAt : a), undefined);
       return mailboxSourceReader(await mailboxPort(ctx, m), mailboxWindowStart(m, newestHeld));
+    }
+    case 'app': {
+      if (c.app === undefined) throw new XoError(ErrorCode.UNKNOWN, 'an app connection without an app');
+      return appSourceReader(ctx, c.app.plugId);
     }
     case 'calendar': {
       const cal = c.calendar;

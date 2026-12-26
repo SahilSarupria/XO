@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { Attachable } from '../domain/chat';
-import type { ApiProblem } from '../platform/client';
+import type { ApiProblem, AskMore } from '../platform/client';
+import type { ViewWire } from '../platform/wire-pictures';
 import type { AskAnswer, AskContext } from '../platform/wire-ask';
 import type { ChatSummary, ChatThreadFull } from '../platform/wire-studio';
 import type { WorkflowSummaryView } from '../platform/wire-workflows';
@@ -45,7 +46,11 @@ export interface ChatController {
    * Resolves true when the message was saved and answered; false leaves the person's text for them to resend. `documents` are ids of
    * files already uploaded (ADR 0087): the question is answered from them.
    */
-  readonly send: (text: string, attach: readonly string[], documents?: readonly string[]) => Promise<boolean>;
+  readonly send: (text: string, attach: readonly string[], documents?: readonly string[], more?: AskMore) => Promise<boolean>;
+  /** ADR 0131: the picture a person changed where it stands; the next words are about that one. */
+  readonly look: (view: ViewWire | undefined) => void;
+  /** What was sent last from this window, as it was typed. */
+  readonly typed: () => string;
   /** Upload a file to the workspace so it can be attached to a message. */
   readonly upload: (file: File, onProgress?: (sent: number, total: number) => void) => Promise<UploadOutcome>;
   readonly remove: (id: string) => Promise<void>;
@@ -74,6 +79,12 @@ export function useChat(
   onAnswerRef.current = onAnswer;
   const [asked, setAsked] = useState<readonly AskedTurn[]>([]);
   const askedN = useRef(0);
+  const onScreen = useRef<ViewWire | undefined>(undefined);
+  const typedText = useRef('');
+  const typed = useCallback(() => typedText.current, []);
+  const look = useCallback((view: ViewWire | undefined) => {
+    onScreen.current = view;
+  }, []);
   const { client } = useSession();
   const [list, setList] = useState<ChatController['list']>({ phase: 'loading' });
   const [activeId, setActiveId] = useState<string | undefined>();
@@ -110,6 +121,7 @@ export function useChat(
   const select = useCallback(
     (id: string) => {
       const mine = ++requested.current;
+      onScreen.current = undefined;
       setActiveId(id);
       setThread(undefined);
       setAsked([]);
@@ -138,6 +150,7 @@ export function useChat(
 
   const startNew = useCallback(() => {
     requested.current++;
+    onScreen.current = undefined;
     setAsked([]);
     setActiveId(undefined);
     setThread(undefined);
@@ -147,7 +160,10 @@ export function useChat(
   }, []);
 
   const send = useCallback(
-    async (text: string, attach: readonly string[], documents: readonly string[] = []): Promise<boolean> => {
+    async (text: string, attach: readonly string[], documents: readonly string[] = [], more: AskMore = {}): Promise<boolean> => {
+      typedText.current = text;
+      const before = onScreen.current;
+      onScreen.current = undefined;
       setSending(true);
       setPending(text);
       setProblem(undefined);
@@ -168,7 +184,12 @@ export function useChat(
       // S1-3b: every question goes through the Ask route with where the person is. An answer that is a chat reply is saved in this
       // conversation by the platform; any other kind comes back as a card.
       const mine = requested.current;
-      const r = await client.ask(workspaceId, text, ctxRef.current, { conversationId: id, attach, documents });
+      const r = await client.ask(workspaceId, text, ctxRef.current, {
+        conversationId: id,
+        attach,
+        documents,
+        more: { ...(before !== undefined ? { before } : {}), ...more },
+      });
       if (!r.ok) {
         setSending(false);
         setPending(undefined);
@@ -313,6 +334,8 @@ export function useChat(
     select,
     startNew,
     send,
+    look,
+    typed,
     upload,
     remove,
     rate,

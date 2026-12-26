@@ -65,7 +65,10 @@ export type FindingArea =
   | 'team_memory'
   | 'side_by_side'
   | 'finished_document'
-  | 'moving';
+  | 'moving'
+  | 'our_word'
+  | 'picture'
+  | 'app';
 
 export interface Finding {
   readonly area: FindingArea;
@@ -281,6 +284,11 @@ async function searchAll(w: WorkspaceRecord, c: WorkspaceDataConfig, subject: Su
     ['finished/', 'finished_document'],
     // ADR 0128: work people put on the moving list, in their own words
     ['moving/', 'moving'],
+    // ADR 0131: the business's own words, and which rows a kept picture is of (never a figure)
+    ['our-words/', 'our_word'],
+    ['board/', 'picture'],
+    // ADR 0130: what is looked up in an app, and with which words (its address and keys are sealed)
+    ['plugs/', 'app'],
   ] as const) {
     const keys = await st.list(prefix);
     if (!keys.ok) continue;

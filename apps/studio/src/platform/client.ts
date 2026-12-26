@@ -1,3 +1,18 @@
+import { parsePlug, parsePlugs, parseTried, type PlugDetail, type PlugWire, type TriedWire } from './wire-plugs';
+import {
+  parseBehind,
+  parseBoard,
+  parseDrawn,
+  parseFirstLook,
+  parseOurWords,
+  type BehindWire,
+  type DrawnWire,
+  type FirstLookWire,
+  type MeansWire,
+  type OurWordWire,
+  type PinWire,
+  type ViewWire,
+} from './wire-pictures';
 import { parsePilot, parsePilotReport, type PilotReportView, type PilotView } from './wire-pilot';
 import { parseStarterAdded, parseStarters, type StarterList } from './wire-starters';
 import { parseDailyBrief, type DailyBriefView } from './wire-brief';
@@ -720,6 +735,13 @@ export const SUPPORTED_UPLOAD_EXTENSIONS: readonly string[] = [
   '.heic',
   '.heif',
 ];
+
+/** ADR 0131: a picture that was pointed at, what a word means in this question, or the picture that is on the screen. */
+export interface AskMore {
+  readonly view?: ViewWire;
+  readonly meaning?: { readonly word: string; readonly means: MeansWire };
+  readonly before?: ViewWire;
+}
 
 export class XoClient {
   private readonly baseUrl: string;
@@ -1574,7 +1596,12 @@ export class XoClient {
     ws: string,
     text: string,
     context: AskContext,
-    options: { readonly conversationId?: string; readonly attach?: readonly string[]; readonly documents?: readonly string[] } = {},
+    options: {
+      readonly conversationId?: string;
+      readonly attach?: readonly string[];
+      readonly documents?: readonly string[];
+      readonly more?: AskMore;
+    } = {},
   ): Promise<Result<AskAnswer>> {
     return this.call(
       'POST',
@@ -1586,8 +1613,104 @@ export class XoClient {
         ...(options.conversationId !== undefined ? { conversationId: options.conversationId } : {}),
         ...(options.attach !== undefined && options.attach.length > 0 ? { attach: options.attach } : {}),
         ...(options.documents !== undefined && options.documents.length > 0 ? { documents: options.documents } : {}),
+        ...(options.more ?? {}),
       }),
     );
+  }
+
+  // ---- apps by their connector address (ADR 0130)
+  plugs(ws: string): Promise<Result<{ readonly apps: readonly PlugWire[]; readonly canSignIn: boolean }>> {
+    return this.call('GET', `/workspaces/${enc(ws)}/plugs`, parsePlugs);
+  }
+  plug(ws: string, plugId: string): Promise<Result<PlugDetail>> {
+    return this.call('GET', `/workspaces/${enc(ws)}/plugs/${enc(plugId)}`, parsePlug);
+  }
+  plugIn(ws: string, address: string, key?: string): Promise<Result<PlugDetail>> {
+    return this.call('POST', `/workspaces/${enc(ws)}/plugs`, parsePlug, this.json({ address, ...(key !== undefined ? { key } : {}) }));
+  }
+  plugSignIn(ws: string, plugId: string): Promise<Result<string>> {
+    return this.call(
+      'POST',
+      `/workspaces/${enc(ws)}/plugs/${enc(plugId)}/sign-in`,
+      (b) => String((b as { address?: unknown }).address),
+      this.json({}),
+    );
+  }
+  plugSignedIn(ws: string, back: { readonly state: string; readonly code: string; readonly iss?: string }): Promise<Result<PlugDetail>> {
+    return this.call('POST', `/workspaces/${enc(ws)}/plugs/signed-in`, parsePlug, this.json(back));
+  }
+  plugClient(ws: string, plugId: string, clientId: string): Promise<Result<PlugDetail>> {
+    return this.call('POST', `/workspaces/${enc(ws)}/plugs/${enc(plugId)}/client`, parsePlug, this.json({ clientId }));
+  }
+  plugLookAgain(ws: string, plugId: string): Promise<Result<PlugDetail>> {
+    return this.call('POST', `/workspaces/${enc(ws)}/plugs/${enc(plugId)}/look-again`, parsePlug, this.json({}));
+  }
+  tryPlug(ws: string, plugId: string, ask: Readonly<Record<string, unknown>>): Promise<Result<TriedWire>> {
+    return this.call('POST', `/workspaces/${enc(ws)}/plugs/${enc(plugId)}/try`, parseTried, this.json(ask));
+  }
+  keepPlugLookUp(ws: string, plugId: string, ask: Readonly<Record<string, unknown>>): Promise<Result<PlugDetail>> {
+    return this.call('POST', `/workspaces/${enc(ws)}/plugs/${enc(plugId)}/look-ups`, parsePlug, this.json(ask));
+  }
+  dropPlugLookUp(ws: string, plugId: string, lookUpId: string): Promise<Result<PlugDetail>> {
+    return this.call('POST', `/workspaces/${enc(ws)}/plugs/${enc(plugId)}/look-ups/${enc(lookUpId)}/end`, parsePlug, this.json({}));
+  }
+  unplug(ws: string, plugId: string): Promise<Result<null>> {
+    return this.call('POST', `/workspaces/${enc(ws)}/plugs/${enc(plugId)}/end`, () => null, this.json({}));
+  }
+
+  // ---- ask and see (ADR 0131): pictures the platform works out from the workspace's own rows
+  drawPicture(ws: string, view: ViewWire): Promise<Result<DrawnWire>> {
+    return this.call('POST', `/workspaces/${enc(ws)}/pictures/draw`, parseDrawn, this.json({ view }));
+  }
+  rowsBehind(ws: string, view: ViewWire, key?: string): Promise<Result<BehindWire>> {
+    return this.call(
+      'POST',
+      `/workspaces/${enc(ws)}/pictures/behind`,
+      parseBehind,
+      this.json({ view, ...(key !== undefined ? { key } : {}) }),
+    );
+  }
+  firstLook(ws: string): Promise<Result<FirstLookWire>> {
+    return this.call('GET', `/workspaces/${enc(ws)}/pictures/first-look`, parseFirstLook);
+  }
+  ourWords(ws: string): Promise<Result<readonly OurWordWire[]>> {
+    return this.call('GET', `/workspaces/${enc(ws)}/our-words`, parseOurWords);
+  }
+  keepOurWord(ws: string, word: string, means: MeansWire): Promise<Result<string>> {
+    return this.call(
+      'POST',
+      `/workspaces/${enc(ws)}/our-words`,
+      (b) => String((b as { wordId?: unknown }).wordId),
+      this.json({ word, means }),
+    );
+  }
+  endOurWord(ws: string, wordId: string): Promise<Result<string>> {
+    return this.call(
+      'POST',
+      `/workspaces/${enc(ws)}/our-words/${enc(wordId)}/end`,
+      (b) => String((b as { wordId?: unknown }).wordId),
+      this.json({}),
+    );
+  }
+  board(ws: string): Promise<Result<readonly PinWire[]>> {
+    return this.call('GET', `/workspaces/${enc(ws)}/board`, parseBoard);
+  }
+  keepOnBoard(
+    ws: string,
+    view: ViewWire,
+    more: { readonly title?: string; readonly shared?: boolean } = {},
+  ): Promise<Result<readonly PinWire[]>> {
+    return this.call('POST', `/workspaces/${enc(ws)}/board`, parseBoard, this.json({ view, ...more }));
+  }
+  changeOnBoard(
+    ws: string,
+    pinId: string,
+    change: { readonly title?: string; readonly shared?: boolean; readonly before?: string | null },
+  ): Promise<Result<readonly PinWire[]>> {
+    return this.call('POST', `/workspaces/${enc(ws)}/board/${enc(pinId)}`, parseBoard, this.json(change));
+  }
+  takeOffBoard(ws: string, pinId: string): Promise<Result<readonly PinWire[]>> {
+    return this.call('POST', `/workspaces/${enc(ws)}/board/${enc(pinId)}/end`, parseBoard, this.json({}));
   }
   /** Rate an answer. Filed for review; it does not change any answer. */
   rateChatMessage(

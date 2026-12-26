@@ -45,6 +45,8 @@
     "@xo/paid-at": "0.1.0",
     "@xo/precedents": "0.1.0",
     "@xo/rhythm": "0.1.0",
+    "@xo/look-ups": "0.1.0",
+    "@xo/pictures": "0.1.0",
     "@xo/made-from": "0.1.0",
     "@xo/side-by-side": "0.1.0",
     "@xo/own-word": "0.1.0",

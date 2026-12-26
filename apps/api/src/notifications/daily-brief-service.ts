@@ -217,6 +217,9 @@ export async function briefInputFor(
     ...(typeof t['dueAt'] === 'string' ? { dueAt: t['dueAt'] } : {}),
     ...(t['overdue'] === true ? { overdue: true } : {}),
     ...(t['mine'] === true ? { mine: true } : {}),
+    ...(typeof t['workflowId'] === 'string' ? { workflowId: t['workflowId'] } : {}),
+    ...(typeof t['runId'] === 'string' ? { runId: t['runId'] } : {}),
+    ...(typeof t['approvalId'] === 'string' ? { approvalId: t['approvalId'] } : {}),
   }));
 
   const plans: BriefInput['plans'][number][] = [];

@@ -319,6 +319,15 @@ export const AUDIT_EVENTS = [
   /** ADR 0129: XO's address for email was set up, switched or taken away, and a message was answered (its kind and size; never what it said). */
   'by_mail.switched',
   'by_mail.answered',
+  /** ADR 0131: a word of the business was explained or taken back, and a picture kept on the board, changed or taken off (ids only). */
+  'our_word.kept',
+  'our_word.removed',
+  'board.changed',
+  /** ADR 0130: apps plugged in by their connector's address: how, and how many look-ups; never the address, a key or an answer. */
+  'app.connected',
+  'app.signed_in',
+  'app.changed',
+  'app.removed',
   /** ADR 0120: a person said why a company went quiet (the kind of reason; never the words). */
   'quiet.explained',
   'chat.message',

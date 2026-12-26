@@ -323,6 +323,23 @@ POST /workspaces/{ws}/source-connections
 - **Writing to XO.** An address that lands in a connected mailbox can be the one people write to XO at ([ADR 0129](adr/0129-xo-by-email.md)).
   Those messages are answered and do not stay among the documents.
 
+## Apps, by the address they give to assistants
+
+Any app with a connector address for assistants (the Model Context Protocol, over HTTPS) can be plugged in under Sources, Apps, or by pasting the
+address into the chat ([ADR 0130](adr/0130-apps-by-connector-address.md)). A connection of the kind `app` is made for each app; each look-up
+a person keeps is one of its documents, a table (`.csv`) or a text, and is looked up again on the connection's schedule.
+
+```http
+POST /workspaces/{ws}/plugs               { "address": "https://mcp.example.com/mcp" }
+POST /workspaces/{ws}/plugs/{id}/sign-in  → { "address": "https://…" }   the person signs in there, at the app
+POST /workspaces/{ws}/plugs/{id}/try      { "tool": "list_orders", "filled": { … } }
+POST /workspaces/{ws}/plugs/{id}/look-ups { "name": "Orders", "tool": "list_orders", "filled": { … } }
+```
+
+- **Looking up only.** A tool that says it changes something is refused. One that says nothing is used after a person has said that it reads.
+- **Whole lists.** An answer that is part of a list is refused unless a part was asked for.
+- **Needs** `XO_CREDENTIALS_KEY`, and `XO_PUBLIC_BASE_URL` for apps that want a sign-in.
+
 ## Calendars
 
 K2. A calendar says what work repeats and who it is done with: the month-end review, the weekly call with a client. A calendar

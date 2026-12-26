@@ -1216,6 +1216,27 @@
       "limits": "Holds what people put on it or bring from their own download. XO signs in to nobody's account and cancels nothing."
     },
     {
+      "id": "learn.ask-and-see",
+      "area": "learn",
+      "capability": "A question about the workspace's tables is answered in the chat with a picture XO works out itself, with the rows behind each bar; a word is asked about once and then means that for the team; a picture kept on Home says what the files say now (ADR 0131)",
+      "level": "tested",
+      "evidence": [
+        "packages/pictures/test/pictures.test.ts",
+        "apps/api/test/ask-and-see.test.ts",
+        "apps/studio/test/ui/ask-and-see.test.tsx",
+        "docs/adr/0131-ask-and-see.md"
+      ],
+      "limits": "Read by words, in English, one table and one measure at a time. The help of a model was tested with prepared answers. It shows where a change is, not why."
+    },
+    {
+      "id": "learn.a-forge-you-can-see",
+      "area": "learn",
+      "capability": "What needs a person is shown and decided in the chat with the same checks as on its page, and everything XO does is on one page in drawings, each a way in (ADR 0132)",
+      "level": "tested",
+      "evidence": ["apps/api/test/ask-and-see.test.ts", "apps/studio/test/ui/ask-and-see.test.tsx", "docs/adr/0132-a-forge-you-can-see.md"],
+      "limits": "Not yet tried with people who have never seen XO. The new screens are in Hindi only in part."
+    },
+    {
       "id": "learn.side-by-side",
       "area": "learn",
       "capability": "XO's result is held against the one people get today from an assistant or by hand, only what differs is shown, a person says who was right, and a person lets XO take over after so many times in a row; until then it starts nothing for real (ADR 0124)",
@@ -1240,6 +1261,19 @@
         "docs/adr/0123-xo-in-your-assistant.md"
       ],
       "limits": "Tested with the protocol's own client, not from a live Claude or ChatGPT account. Off where the instance keeps everything local."
+    },
+    {
+      "id": "ecosystem.apps-by-address",
+      "area": "ecosystem",
+      "capability": "Any app that offers a connector address for assistants is plugged in by that address and one sign-in; what a person chooses to look up there is a document of the workspace that stays up to date, and nothing is changed in the app (ADR 0130)",
+      "level": "tested",
+      "evidence": [
+        "packages/look-ups/test/look-ups.test.ts",
+        "apps/api/test/plugged-in-apps.test.ts",
+        "apps/studio/test/ui/ask-and-see.test.tsx",
+        "docs/adr/0130-apps-by-connector-address.md"
+      ],
+      "limits": "Tested with the protocol's own server and a sign-in made for the test, not with a live app. Everybody in the workspace reads what was looked up."
     }
   ]
 }

@@ -44,6 +44,11 @@ import { defaultKnowledgePort } from './intelligence-routes.js';
 import type { RunnerDeps } from './generated-run-routes.js';
 import { ASK_PLACES, PLACE_LABEL, type AskAnswer, type AskContext, type AskPlace, type Interpretation } from '../ask/ask-types.js';
 import { interpretGoverned, routeByWords } from '../ask/interpret.js';
+import { asksForMenu, askForPicture, connectorAddress, lastView, meanAnswer, showAnswer, type PictureAsked } from '../ask/pictures.js';
+import { waitingCards, WAITING_SHOWN } from '../ask/waiting.js';
+import { nextViews } from '@xo/pictures';
+import { viewByModel } from '../pictures/model.js';
+import { draw, readView, tablesHere, todayOf } from '../pictures/service.js';
 import { briefInputFor, readBriefPreference } from '../notifications/daily-brief-service.js';
 import { composeBrief } from '../notifications/daily-brief.js';
 import { reachableModels } from '../chat/governed.js';
@@ -70,6 +75,12 @@ function answerOf(r: TurnResult): AskAnswer {
   };
 }
 
+/** A conversation is called what was asked first; a long one is cut between two words. */
+const titleFrom = (text: string): string => {
+  const t = text.replace(/\s+/g, ' ').trim();
+  return t.length <= 60 ? t : `${t.slice(0, 59).replace(/\s+\S*$/, '')}…`;
+};
+
 /** A card answer in plain words, kept as the message's text (what a list or an export shows). */
 function cardWords(a: Exclude<AskAnswer, { kind: 'answer' }>): string {
   switch (a.kind) {
@@ -85,6 +96,16 @@ function cardWords(a: Exclude<AskAnswer, { kind: 'answer' }>): string {
       return a.summary;
     case 'analyse':
       return a.summary;
+    case 'show':
+      return `${a.picture.title}. ${a.picture.says ?? ''}`.trim();
+    case 'mean':
+      return a.question;
+    case 'waiting':
+      return a.items.length === 0 ? 'Nothing needs you right now.' : a.items.map((i) => i.title).join('. ');
+    case 'menu':
+      return 'What XO can do.';
+    case 'plug':
+      return `Plug in ${a.host}.`;
   }
 }
 
@@ -405,34 +426,27 @@ export function registerAskRoutes(
   }
 
   /**
-   * "What needs my attention today?": what waits for this person, what is at risk and what XO did in the last day — the daily
-   * brief's reading, answered at once and with no model.
+   * "What needs my attention today?": what waits for this person, as cards to decide right there, with what is at risk and what XO did
+   * in the last day — the daily brief's reading, answered at once and with no model.
    */
   async function attention(workspace: WorkspaceRecord, identityId: string): Promise<AskAnswer> {
     const now = new Date();
     const pref = await readBriefPreference(workspace, dataConfig, identityId);
-    const b = composeBrief(
-      await briefInputFor(
-        { dataConfig, env, workspaceStore, ...(audit !== undefined ? { audit } : {}) },
-        workspace,
-        identityId,
-        new Date(now.getTime() - 86_400_000),
-        now,
-      ),
-      pref.timeZone,
+    const input = await briefInputFor(
+      { dataConfig, env, workspaceStore, ...(audit !== undefined ? { audit } : {}) },
+      workspace,
+      identityId,
+      new Date(now.getTime() - 86_400_000),
+      now,
     );
-    const parts: string[] = [];
-    if (b.needsYou.length > 0) parts.push(['What needs you:', ...b.needsYou].join('\n'));
-    else parts.push('Nothing needs a decision from you right now.');
-    if (b.atRisk.length > 0) parts.push(['Worth a look:', ...b.atRisk.map((l) => `  - ${l}`)].join('\n'));
-    if (b.xoDid.length > 0) parts.push(['In the last day XO:', ...b.xoDid.map((l) => `  - ${l}`)].join('\n'));
+    const b = composeBrief(input, pref.timeZone);
+    const items = waitingCards(input);
     return {
-      kind: 'answer',
-      text: parts.join('\n\n'),
-      grounded: true,
-      confidence: 'high',
-      citations: [],
-      notices: b.needsYou.length > 0 ? ['Decide them in Approvals.'] : [],
+      kind: 'waiting',
+      items: items.slice(0, WAITING_SHOWN),
+      more: Math.max(0, items.length - WAITING_SHOWN),
+      atRisk: b.atRisk,
+      did: b.xoDid,
     };
   }
 
@@ -445,7 +459,9 @@ export function registerAskRoutes(
     if (!parsed.ok) throw parsed.error;
     const body = parsed.value ?? {};
     if (typeof body !== 'object' || Array.isArray(body)) throw bad('body must be an object');
-    const extra = Object.keys(body).filter((k) => !['text', 'context', 'conversationId', 'attach', 'documents'].includes(k));
+    const extra = Object.keys(body).filter(
+      (k) => !['text', 'context', 'conversationId', 'attach', 'documents', 'view', 'meaning', 'before'].includes(k),
+    );
     if (extra.length > 0) throw bad(`unknown field(s): ${extra.join(', ')}`);
     const text = typeof body['text'] === 'string' ? body['text'].trim() : '';
     if (body['text'] !== undefined && typeof body['text'] !== 'string') throw bad('"text" must be a string');
@@ -456,7 +472,7 @@ export function registerAskRoutes(
     // An optional saved conversation (the caller's own, or a 404) and installed XOs to focus on, checked as chat's turns check them.
     const conversations = new FsConversationStore(workspaceStateStore(workspace, dataConfig), workspace.workspaceId);
     let conversationId: string | undefined;
-    let history: readonly { role: string; content: string }[] = [];
+    let history: readonly { role: string; content: string; card?: Readonly<Record<string, unknown>> }[] = [];
     let firstMessage = false;
     if (body['conversationId'] !== undefined) {
       const id = body['conversationId'];
@@ -497,7 +513,7 @@ export function registerAskRoutes(
                   },
                 ],
                 new Date(),
-                firstMessage ? text.replace(/\s+/g, ' ').slice(0, 60) : undefined,
+                firstMessage ? titleFrom(text) : undefined,
               );
               if (saved === undefined) throw new XoError(ErrorCode.PRECONDITION_FAILED, 'this conversation is full; start a new one');
             },
@@ -518,8 +534,35 @@ export function registerAskRoutes(
 
     let answer: AskAnswer;
     let usedModel = false;
-    const byWords = routeByWords(text);
-    if (byWords?.kind === 'navigate') {
+    const c = { workspace, dataConfig };
+    // ADR 0130: an app's address may hold a key, so what is kept of the message is its host
+    const app = documents.length === 0 ? connectorAddress(text) : undefined;
+    const byWords = app !== undefined ? undefined : routeByWords(text);
+    const free =
+      byWords === undefined &&
+      app === undefined &&
+      documents.length === 0 &&
+      scope.length === 0 &&
+      context.documentId === undefined &&
+      text.length > 0;
+    let picture: PictureAsked | undefined;
+    if (free && body['view'] === undefined && !asksForMenu(text))
+      picture = await askForPicture(c, text, body['before'] ?? lastView(history), body['meaning']);
+    if (body['view'] !== undefined) {
+      // a picture that was pointed at: one of the choices, or one on Home
+      const tables = await tablesHere(c);
+      const r = readView(body['view'], tables);
+      const today = todayOf(new Date());
+      answer = { kind: 'show', view: r.view, picture: draw(r.view, r.table, today), next: nextViews(r.view, r.table, today) };
+    } else if (app !== undefined) {
+      answer = { kind: 'plug', host: app.host };
+    } else if (free && asksForMenu(text)) {
+      answer = { kind: 'menu' };
+    } else if (picture?.asked.drawn !== undefined) {
+      answer = showAnswer(picture, text, picture.asked.drawn);
+    } else if (picture?.asked.unsure?.sure === true) {
+      answer = meanAnswer(text, picture.asked.unsure);
+    } else if (byWords?.kind === 'navigate') {
       answer = { kind: 'navigate', place: byWords.place, label: PLACE_LABEL[byWords.place] };
     } else if (byWords?.kind === 'run') {
       answer = await findRun(workspace, entities, byWords.failedOnly);
@@ -544,10 +587,12 @@ export function registerAskRoutes(
       } catch (e) {
         unusableWhy = e instanceof XoError ? e.message : 'No model is available.';
       }
-      if (reachable === undefined) {
+      if (reachable === undefined && picture?.asked.unsure !== undefined) {
+        answer = meanAnswer(text, picture.asked.unsure);
+      } else if (reachable === undefined) {
         answer = cannot(
-          'XO has no model it can use here, so it can only open places in Studio for now.',
-          `${unusableWhy}`.slice(0, 300) || 'Choose a model in Settings.',
+          'XO needs an AI model to answer that one.',
+          `Without one it still draws your numbers, opens places and sets up work. ${/no model is selected/i.test(unusableWhy) || unusableWhy === '' ? 'Choose one in Settings, under Models and runtime.' : unusableWhy.slice(0, 200)}`,
         );
       } else {
         usedModel = true;
@@ -567,6 +612,11 @@ export function registerAskRoutes(
         if (!picked.ok) {
           noteStep('reading', 'Looking through the workspace’s knowledge');
           answer = await answerGrounded(req, workspace, text, here, scope, history, [], save);
+        } else if (picked.value.kind === 'show') {
+          noteStep('reading', 'Looking at your rows');
+          answer =
+            (await shownByModel(workspace, text, picture, conversationId)) ??
+            (await answerGrounded(req, workspace, text, here, scope, history, [], save));
         } else {
           noteStep('reading', 'Looking through the workspace’s knowledge');
           answer = await build(req, workspace, picked.value, text, context, here, entities, plain, scope, save, history);
@@ -576,15 +626,16 @@ export function registerAskRoutes(
 
     // ADR 0095: an answer that is a card is saved in the conversation like a reply (the question, then the card), so reopening or
     // reloading shows it in its place; a conversation whose first question was answered with a card is named after that question
+    const said = app?.without ?? text;
     if (conversationId !== undefined && answer.kind !== 'answer' && text !== '') {
       const saved = await conversations.append(
         conversationId,
         [
-          { role: 'user', content: text, ...(documents.length > 0 ? { documents: documents.map((d) => d.ref) } : {}) },
+          { role: 'user', content: said, ...(documents.length > 0 ? { documents: documents.map((d) => d.ref) } : {}) },
           { role: 'assistant', content: cardWords(answer), card: answer as Readonly<Record<string, unknown>> & { kind: string } },
         ],
         new Date(),
-        firstMessage ? text.replace(/\s+/g, ' ').slice(0, 60) : undefined,
+        firstMessage ? titleFrom(said) : undefined,
       );
       if (saved === undefined) throw new XoError(ErrorCode.PRECONDITION_FAILED, 'this conversation is full; start a new one');
     }
@@ -611,6 +662,37 @@ export function registerAskRoutes(
     return json(200, { answer, provenance });
   }
 
+  /** ADR 0131: a figure is asked for in words XO does not read by itself; the model says which columns, and XO works it out. */
+  async function shownByModel(
+    workspace: WorkspaceRecord,
+    text: string,
+    p: PictureAsked | undefined,
+    conversationId: string | undefined,
+  ): Promise<AskAnswer | undefined> {
+    if (p === undefined || p.tables.length === 0) return undefined;
+    const today = new Date(p.today * 86_400_000).toISOString().slice(0, 10);
+    const view = await viewByModel(
+      { workspace, dataConfig, env, providerFor, ...(conversationId !== undefined ? { conversationId } : {}) },
+      text,
+      p.tables,
+      today,
+    );
+    if (view === undefined) return p.asked.unsure !== undefined ? meanAnswer(text, p.asked.unsure) : undefined;
+    return showAnswer(
+      p,
+      text,
+      {
+        view,
+        picture: draw(
+          view,
+          p.tables.find((t) => t.id === view.table)!,
+          p.today,
+        ),
+      },
+      true,
+    );
+  }
+
   /** The model chose; the server decides. Each branch re-checks what the choice names. */
   async function build(
     req: ApiRequest,
@@ -626,6 +708,7 @@ export function registerAskRoutes(
     history: readonly { role: string; content: string }[],
   ): Promise<AskAnswer> {
     switch (choice.kind) {
+      case 'show':
       case 'answer':
         // with only a typed-only hosted model (masked_hosted), the question is answered through the governed call
         if (usable.length === 0) return answerGrounded(req, workspace, text, here, scope, history, [], save);

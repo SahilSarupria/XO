@@ -27,6 +27,15 @@ const OPEN_TO_ANY_MEMBER: Readonly<Record<string, string>> = {
     'A1: the same question as POST /ask, its steps streamed; it acts under the same checks as /ask (each action it offers is its own route)',
   'POST /workspaces/{workspaceId}/ask':
     'conversation only: answers read what the caller may read; reading a document and preparing a start each need the author role and otherwise return a plain refusal; nothing starts; verified in ask-routes.test.ts',
+  'POST /workspaces/{workspaceId}/pictures/draw':
+    'a read: a view travels in a body because it has many parts; nothing is kept (ask-and-see.test.ts)',
+  'POST /workspaces/{workspaceId}/pictures/behind':
+    'a read: the rows behind a picture, which any member may read in the file itself; nothing is kept',
+  'POST /workspaces/{workspaceId}/board':
+    'keeps a picture for the caller alone; showing it to everybody needs the author role (ask-and-see.test.ts)',
+  'POST /workspaces/{workspaceId}/board/{pinId}': 'the caller’s own picture; somebody else’s needs manage, and sharing one needs author',
+  'POST /workspaces/{workspaceId}/board/{pinId}/end':
+    'takes off the caller’s own picture; somebody else’s needs manage (ask-and-see.test.ts)',
   'POST /workspaces/{workspaceId}/chats': 'creates the caller’s own private chat; touches no workspace state',
   'DELETE /workspaces/{workspaceId}/chats/{threadId}': 'deletes the caller’s own private chat',
   'POST /workspaces/{workspaceId}/chats/{threadId}/messages':

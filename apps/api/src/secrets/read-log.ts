@@ -8,7 +8,7 @@
 import { appendFile, mkdir, readdir, readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 
-export type SecretKind = 'credential' | 'integration';
+export type SecretKind = 'credential' | 'integration' | 'app';
 const dirOf = (dataRoot: string, workspaceId: string) => join(dataRoot, workspaceId, 'audit', 'secret-reads');
 const made = new Set<string>();
 

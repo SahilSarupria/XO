@@ -1,0 +1,199 @@
+/** ADR 0132 — a small picture for each thing XO does. Decorative: the words beside them carry the meaning. */
+import type { ReactNode } from 'react';
+
+const S = (p: { children: ReactNode }) => (
+  <svg className="art" viewBox="0 0 120 68" aria-hidden="true" focusable="false">
+    {p.children}
+  </svg>
+);
+const card = (x: number, y: number, w: number, h: number, on = false) => (
+  <rect className={on ? 'art-on' : 'art-card'} x={x} y={y} width={w} height={h} rx="5" />
+);
+const lines = (x: number, y: number, ws: readonly number[], gap = 7) =>
+  ws.map((w, i) => <rect key={i} className="art-quiet" x={x} y={y + i * gap} width={w} height="3" rx="1.5" />);
+
+export const ART = {
+  numbers: (
+    <S>
+      {[
+        [18, 26],
+        [36, 38],
+        [54, 20],
+        [72, 46],
+        [90, 32],
+      ].map(([x, h], i) => (
+        <rect key={x} className={i === 3 ? 'art-1' : 'art-1q'} x={x} y={60 - h!} width="12" height={h} rx="3" />
+      ))}
+      <path className="art-line-2" d="M12 40L32 30L52 36L74 12L106 20" />
+      <circle className="art-2" cx="74" cy="12" r="4" />
+    </S>
+  ),
+  business: (
+    <S>
+      <path className="art-line" d="M60 34L26 18M60 34L94 16M60 34L30 54M60 34L92 52" />
+      <circle className="art-1" cx="60" cy="34" r="11" />
+      <circle className="art-card" cx="26" cy="18" r="8" />
+      <circle className="art-3" cx="94" cy="16" r="7" />
+      <circle className="art-2" cx="30" cy="54" r="7" />
+      <circle className="art-card" cx="92" cy="52" r="8" />
+    </S>
+  ),
+  waiting: (
+    <S>
+      {card(34, 8, 56, 34)}
+      {card(29, 14, 62, 36)}
+      {card(24, 20, 68, 40, true)}
+      {lines(32, 28, [34, 24])}
+      <rect className="art-2" x="32" y="44" width="24" height="9" rx="4.5" />
+      <rect className="art-quiet" x="60" y="44" width="20" height="9" rx="4.5" />
+    </S>
+  ),
+  goal: (
+    <S>
+      <circle className="art-ring" cx="54" cy="36" r="25" />
+      <circle className="art-ring" cx="54" cy="36" r="15" />
+      <circle className="art-1" cx="54" cy="36" r="6" />
+      <path className="art-line-2" d="M56 34L92 10M92 10l-2 9M92 10l-9 1" />
+    </S>
+  ),
+  work: (
+    <S>
+      <path className="art-line" d="M30 34H90" />
+      <rect className="art-card" x="12" y="24" width="24" height="20" rx="6" />
+      <rect className="art-1" x="48" y="24" width="24" height="20" rx="6" />
+      <path className="art-ink" d="M56 29l9 5-9 5z" />
+      <rect className="art-2" x="84" y="24" width="24" height="20" rx="6" />
+      <path className="art-line-ink" d="M91 34l4 4 7-8" />
+    </S>
+  ),
+  beside: (
+    <S>
+      {card(14, 12, 40, 46)}
+      {card(66, 12, 40, 46, true)}
+      {lines(21, 21, [26, 18, 24, 14])}
+      {lines(73, 21, [26, 18, 24, 14])}
+      <circle className="art-1" cx="60" cy="35" r="9" />
+      <path className="art-line-ink" d="M56 32.500h8M56 37.500h8" />
+    </S>
+  ),
+  dates: (
+    <S>
+      {card(26, 12, 68, 48)}
+      <rect className="art-1" x="26" y="12" width="68" height="11" rx="5" />
+      {[0, 1, 2, 3, 4].flatMap((x) =>
+        [0, 1, 2].map((y) => (
+          <circle
+            key={`${x}${y}`}
+            className={x === 3 && y === 1 ? 'art-2' : 'art-quiet'}
+            cx={36 + x * 12}
+            cy={32 + y * 10}
+            r={x === 3 && y === 1 ? 5 : 2.5}
+          />
+        )),
+      )}
+    </S>
+  ),
+  follow: (
+    <S>
+      {card(20, 18, 46, 32)}
+      <path className="art-line" d="M20 21l23 16 23-16" />
+      <path className="art-line-2" d="M76 44a15 15 0 1 0-3-19M73 17v8h8" />
+      <circle className="art-1" cx="88" cy="34" r="4" />
+    </S>
+  ),
+  memory: (
+    <S>
+      {card(16, 14, 38, 18)}
+      {card(66, 10, 38, 18, true)}
+      {card(24, 40, 38, 18, true)}
+      {card(72, 38, 34, 18)}
+      {lines(22, 21, [24])}
+      {lines(72, 17, [24])}
+      {lines(30, 47, [24])}
+      {lines(78, 45, [20])}
+      <circle className="art-2" cx="60" cy="34" r="6" />
+    </S>
+  ),
+  document: (
+    <S>
+      {card(34, 6, 48, 56)}
+      {lines(42, 14, [30, 24])}
+      <rect className="art-2q" x="42" y="30" width="22" height="9" rx="3" />
+      {lines(42, 46, [32, 20])}
+      <circle className="art-1" cx="84" cy="50" r="10" />
+      <path className="art-line-ink" d="M79.5 50l3.5 3.5 6-7" />
+    </S>
+  ),
+  company: (
+    <S>
+      {card(18, 14, 84, 42)}
+      <circle className="art-3" cx="36" cy="35" r="11" />
+      {lines(54, 25, [36, 26, 32], 8)}
+      <circle className="art-2" cx="94" cy="20" r="5" />
+    </S>
+  ),
+  exception: (
+    <S>
+      <path className="art-line" d="M14 34H48C62 34 60 16 76 16H106" />
+      <path className="art-line-2" d="M48 34C62 34 60 52 76 52H92" />
+      <circle className="art-1" cx="48" cy="34" r="6" />
+      <circle className="art-2" cx="98" cy="52" r="7" />
+    </S>
+  ),
+  files: (
+    <S>
+      <path className="art-card" d="M22 20a5 5 0 0 1 5-5h16l6 7h40a5 5 0 0 1 5 5v26a5 5 0 0 1-5 5H27a5 5 0 0 1-5-5z" />
+      <path className="art-line-1" d="M58 30v18M50 41l8 8 8-8" />
+    </S>
+  ),
+  apps: (
+    <S>
+      <rect className="art-card" x="14" y="12" width="20" height="20" rx="6" />
+      <rect className="art-3" x="14" y="38" width="20" height="20" rx="6" />
+      <rect className="art-2" x="40" y="38" width="20" height="20" rx="6" />
+      <rect className="art-card" x="40" y="12" width="20" height="20" rx="6" />
+      <path className="art-line-1" d="M64 35H80" />
+      <path className="art-1" d="M80 24h10a11 11 0 0 1 0 22H80z" />
+      <path className="art-line-1" d="M100 30h8M100 40h8" />
+    </S>
+  ),
+  mail: (
+    <S>
+      {card(24, 14, 72, 42)}
+      <path className="art-line-1" d="M24 18l36 24 36-24" />
+      <circle className="art-2" cx="94" cy="16" r="7" />
+    </S>
+  ),
+  assistant: (
+    <S>
+      <path className="art-card" d="M18 12h54a6 6 0 0 1 6 6v22a6 6 0 0 1-6 6H36l-10 9v-9h-8a6 6 0 0 1-6-6V18a6 6 0 0 1 6-6z" />
+      {lines(22, 22, [40, 30])}
+      <rect className="art-1" x="66" y="30" width="40" height="26" rx="8" />
+      <path className="art-line-ink" d="M77 43l6 6 11-12" />
+    </S>
+  ),
+  bring: (
+    <S>
+      <path className="art-card" d="M12 14h34a5 5 0 0 1 5 5v18a5 5 0 0 1-5 5H28l-8 7v-7h-8z" />
+      {lines(20, 23, [22, 16])}
+      <path className="art-line-2" d="M56 34h20M70 27l7 7-7 7" />
+      <rect className="art-1" x="84" y="20" width="26" height="28" rx="7" />
+    </S>
+  ),
+  leave: (
+    <S>
+      <path className="art-card" d="M28 30h64v24a5 5 0 0 1-5 5H33a5 5 0 0 1-5-5z" />
+      <path className="art-line" d="M28 30l8-10h48l8 10" />
+      <path className="art-line-1" d="M60 44V8M51 17l9-9 9 9" />
+    </S>
+  ),
+  proof: (
+    <S>
+      {card(30, 8, 60, 50)}
+      {lines(38, 17, [40, 30, 36])}
+      <circle className="art-2" cx="80" cy="48" r="11" />
+      <path className="art-line-ink" d="M75 48l4 4 7-8" />
+    </S>
+  ),
+} as const;
+export type ArtName = keyof typeof ART;

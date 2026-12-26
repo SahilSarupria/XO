@@ -667,3 +667,15 @@ Each item names the workstream that owns the fix. None is fixed by UW-0 except w
 - [accepted: tested against a mail server made for the test] **No real mail provider has carried a message to XO yet.** How it marks a sender it checked is learned from the first message, and what it does not mark is not acted on.
 - [accepted: the mailbox is looked at, not listened to] **An answer by email takes up to a few minutes.** The mailbox is looked at every two.
 - [accepted: a question can be in any language the model reads] **What is asked of XO by email beyond a question is understood in English only** (“start”, “remember that”, “compare”, “keep this”).
+
+## Apps by their address, ask and see, and a Forge you can see (ADR 0130 to 0132)
+
+- [accepted: tested with the protocol's own server and sign-in, made for the test] **No live app has been plugged in yet.** Each maker's sign-in has its habits; one that takes only clients it knows needs an id fetched there by a person.
+- [accepted: one sign-in for one workspace is what makes it a source] **Everybody in the workspace reads what the person who signed in looked up.** An app for some people only needs a workspace of its own.
+- [accepted: only the app knows what its tools do] **Whether a tool changes something is taken from the app's own description**, and from a person's word where it gives none.
+- [accepted: asking is cheaper than a wrong figure] **A question is read by its words, in English, and only about one table.** On 45 questions nobody had tuned it for, over three new trades, 28 were answered rightly, one was not and is refused now, nine were met with a question and seven were left to the model.
+- [accepted: one picture answers one question] **Two measures, or two ways of dividing, are not drawn in one picture.** “A day, by shop” is left to the model or asked in two steps.
+- [accepted: rows say where, not why] **“Why” is answered with where the change is**, and by how much. The reason is for people.
+- [accepted: no live model was used for the test] **What a model makes of a harder question was tested with answers prepared for it.** Whatever it says is held against the columns, and it gives no number.
+- [accepted: words are kept as they are said] **A word means one thing in one file.** Where two files use it differently, XO asks once for each.
+- [accepted: the English came first] **The new screens are in Hindi only in part.**

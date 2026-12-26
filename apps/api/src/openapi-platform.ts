@@ -107,6 +107,18 @@ export const platformPaths = {
       },
     ),
   },
+  // ---- ADR 0130: who XO is, for whoever signs people in to an app --------------------------------------------------------------------
+  '/plugs/client': {
+    get: {
+      summary: 'Who XO is, for a server that signs people in to an app (an OAuth client ID metadata document)',
+      description: 'Public by its nature: the server that signs people in reads it. It names this instance’s address and nothing else.',
+      security: [],
+      responses: {
+        '200': r('{ client_id, client_name, client_uri, redirect_uris, grant_types, response_types, token_endpoint_auth_method }'),
+        '404': r('This instance has no public address'),
+      },
+    },
+  },
   '/inside': {
     get: {
       summary: 'A page saying what the address is for; an assistant asks with POST',

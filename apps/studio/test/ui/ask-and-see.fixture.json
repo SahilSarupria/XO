@@ -1,0 +1,1649 @@
+{
+  "compare": {
+    "answer": {
+      "kind": "show",
+      "view": {
+        "table": "f:sales.csv#",
+        "as": "bars",
+        "of": "sum",
+        "column": "Takings (£)",
+        "by": {
+          "column": "Shop"
+        },
+        "where": [],
+        "days": {
+          "column": "Day",
+          "period": {
+            "kind": "span",
+            "from": "2026-11-01",
+            "to": "2026-11-30"
+          }
+        },
+        "against": {
+          "kind": "span",
+          "from": "2026-10-01",
+          "to": "2026-10-31"
+        }
+      },
+      "picture": {
+        "title": "Takings (£) by shop: November 2026",
+        "unit": {
+          "kind": "money",
+          "sign": "£",
+          "grouping": "western",
+          "places": 2
+        },
+        "from": {
+          "table": "f:sales.csv#",
+          "name": "Sales",
+          "source": "sales.csv",
+          "rows": 85,
+          "of": 1200,
+          "asOf": "2026-12-26T16:29:35.624Z"
+        },
+        "read": "“Takings (£)”, added up, for each “Shop”, for November 2026 (“Day”).",
+        "leftOut": [],
+        "now": "November 2026",
+        "then": "October 2026",
+        "as": "bars",
+        "value": 26634.09,
+        "was": 42611.51,
+        "points": [
+          {
+            "key": "cowgate",
+            "label": "Cowgate",
+            "value": 10977.83,
+            "rows": 30,
+            "was": 14450.5,
+            "share": 41.2
+          },
+          {
+            "key": "leith",
+            "label": "Leith",
+            "value": 8730.5,
+            "rows": 30,
+            "was": 18708.29,
+            "share": 32.8
+          },
+          {
+            "key": "portobello",
+            "label": "Portobello",
+            "value": 6925.76,
+            "rows": 25,
+            "was": 9452.72,
+            "share": 26
+          }
+        ],
+        "says": "Cowgate has the most: £10,978, 41% of all."
+      },
+      "next": [
+        {
+          "kind": "moved",
+          "what": "Shop",
+          "view": {
+            "table": "f:sales.csv#",
+            "as": "bars",
+            "of": "sum",
+            "column": "Takings (£)",
+            "where": [],
+            "days": {
+              "column": "Day",
+              "period": {
+                "kind": "span",
+                "from": "2026-11-01",
+                "to": "2026-11-30"
+              }
+            },
+            "by": {
+              "column": "Shop"
+            },
+            "against": {
+              "kind": "span",
+              "from": "2026-10-01",
+              "to": "2026-10-31"
+            },
+            "order": "change"
+          }
+        },
+        {
+          "kind": "time",
+          "what": "Day",
+          "view": {
+            "table": "f:sales.csv#",
+            "as": "line",
+            "of": "sum",
+            "column": "Takings (£)",
+            "where": [],
+            "days": {
+              "column": "Day",
+              "period": {
+                "kind": "span",
+                "from": "2026-11-01",
+                "to": "2026-11-30"
+              }
+            },
+            "by": {
+              "column": "Day",
+              "step": "day"
+            }
+          }
+        }
+      ]
+    },
+    "provenance": {
+      "models": [],
+      "masked": 0,
+      "knowledge": {
+        "documents": [],
+        "packs": [],
+        "rules": []
+      },
+      "xos": [],
+      "organisationRules": 0
+    }
+  },
+  "behind": {
+    "columns": ["Day", "Shop", "Takings (£)", "Bikes sold"],
+    "rows": [
+      ["2026-11-01", "Leith", "302.59", "1"],
+      ["2026-11-02", "Leith", "262.84", "1"],
+      ["2026-11-03", "Leith", "267.13", "1"]
+    ],
+    "count": 30,
+    "source": "sales.csv",
+    "name": "Sales"
+  },
+  "changed": {
+    "view": {
+      "table": "f:sales.csv#",
+      "as": "bars",
+      "of": "sum",
+      "column": "Takings (£)",
+      "by": {
+        "column": "Shop"
+      },
+      "where": [],
+      "days": {
+        "column": "Day",
+        "period": {
+          "kind": "span",
+          "from": "2026-11-01",
+          "to": "2026-11-30"
+        }
+      },
+      "against": {
+        "kind": "span",
+        "from": "2026-10-01",
+        "to": "2026-10-31"
+      },
+      "order": "change"
+    },
+    "picture": {
+      "title": "Takings (£) by shop: November 2026",
+      "unit": {
+        "kind": "money",
+        "sign": "£",
+        "grouping": "western",
+        "places": 2
+      },
+      "from": {
+        "table": "f:sales.csv#",
+        "name": "Sales",
+        "source": "sales.csv",
+        "rows": 85,
+        "of": 1200,
+        "asOf": "2026-12-26T16:29:35.624Z"
+      },
+      "read": "“Takings (£)”, added up, for each “Shop”, for November 2026 (“Day”).",
+      "leftOut": [],
+      "now": "November 2026",
+      "then": "October 2026",
+      "as": "bars",
+      "value": 26634.09,
+      "was": 42611.51,
+      "points": [
+        {
+          "key": "leith",
+          "label": "Leith",
+          "value": 8730.5,
+          "rows": 30,
+          "was": 18708.29,
+          "share": 32.8
+        },
+        {
+          "key": "cowgate",
+          "label": "Cowgate",
+          "value": 10977.83,
+          "rows": 30,
+          "was": 14450.5,
+          "share": 41.2
+        },
+        {
+          "key": "portobello",
+          "label": "Portobello",
+          "value": 6925.76,
+          "rows": 25,
+          "was": 9452.72,
+          "share": 26
+        }
+      ],
+      "says": "Down £15,977 in all. Leith moved the most: down £9,978."
+    },
+    "next": [
+      {
+        "kind": "time",
+        "what": "Day",
+        "view": {
+          "table": "f:sales.csv#",
+          "as": "line",
+          "of": "sum",
+          "column": "Takings (£)",
+          "where": [],
+          "days": {
+            "column": "Day",
+            "period": {
+              "kind": "span",
+              "from": "2026-11-01",
+              "to": "2026-11-30"
+            }
+          },
+          "by": {
+            "column": "Day",
+            "step": "day"
+          }
+        }
+      }
+    ]
+  },
+  "months": {
+    "answer": {
+      "kind": "show",
+      "view": {
+        "table": "f:sales.csv#",
+        "as": "line",
+        "of": "sum",
+        "column": "Takings (£)",
+        "by": {
+          "column": "Day",
+          "step": "month"
+        },
+        "where": []
+      },
+      "picture": {
+        "title": "Takings (£) by month",
+        "unit": {
+          "kind": "money",
+          "sign": "£",
+          "grouping": "western",
+          "places": 2
+        },
+        "from": {
+          "table": "f:sales.csv#",
+          "name": "Sales",
+          "source": "sales.csv",
+          "rows": 1200,
+          "of": 1200,
+          "asOf": "2026-12-26T16:29:35.624Z"
+        },
+        "read": "“Takings (£)”, added up, for each month of “Day”.",
+        "leftOut": [],
+        "as": "line",
+        "value": 543294.22,
+        "points": [
+          {
+            "key": "2025-11-01",
+            "label": "Nov 2025",
+            "value": 32586.5,
+            "rows": 86
+          },
+          {
+            "key": "2025-12-01",
+            "label": "Dec 2025",
+            "value": 25393.64,
+            "rows": 88
+          },
+          {
+            "key": "2026-01-01",
+            "label": "Jan 2026",
+            "value": 23292.69,
+            "rows": 89
+          },
+          {
+            "key": "2026-02-01",
+            "label": "Feb 2026",
+            "value": 23691.82,
+            "rows": 80
+          },
+          {
+            "key": "2026-03-01",
+            "label": "Mar 2026",
+            "value": 32126.97,
+            "rows": 88
+          },
+          {
+            "key": "2026-04-01",
+            "label": "Apr 2026",
+            "value": 40768.1,
+            "rows": 86
+          },
+          {
+            "key": "2026-05-01",
+            "label": "May 2026",
+            "value": 52573.53,
+            "rows": 89
+          },
+          {
+            "key": "2026-06-01",
+            "label": "Jun 2026",
+            "value": 55539.64,
+            "rows": 85
+          },
+          {
+            "key": "2026-07-01",
+            "label": "Jul 2026",
+            "value": 60567.23,
+            "rows": 89
+          },
+          {
+            "key": "2026-08-01",
+            "label": "Aug 2026",
+            "value": 57951.11,
+            "rows": 88
+          },
+          {
+            "key": "2026-09-01",
+            "label": "Sep 2026",
+            "value": 49127.55,
+            "rows": 86
+          },
+          {
+            "key": "2026-10-01",
+            "label": "Oct 2026",
+            "value": 42611.51,
+            "rows": 89
+          },
+          {
+            "key": "2026-11-01",
+            "label": "Nov 2026",
+            "value": 26634.09,
+            "rows": 85
+          },
+          {
+            "key": "2026-12-01",
+            "label": "Dec 2026",
+            "open": true,
+            "value": 20429.84,
+            "rows": 72
+          }
+        ],
+        "says": "Highest in Jul 2026 (£60,567), lowest in Jan 2026 (£23,293). Dec 2026 so far: £20,430."
+      },
+      "next": [
+        {
+          "kind": "by",
+          "what": "Shop",
+          "view": {
+            "table": "f:sales.csv#",
+            "as": "bars",
+            "of": "sum",
+            "column": "Takings (£)",
+            "where": [],
+            "by": {
+              "column": "Shop"
+            }
+          }
+        },
+        {
+          "kind": "finer",
+          "what": "week",
+          "view": {
+            "table": "f:sales.csv#",
+            "as": "line",
+            "of": "sum",
+            "column": "Takings (£)",
+            "where": [],
+            "by": {
+              "column": "Day",
+              "step": "week"
+            }
+          }
+        },
+        {
+          "kind": "coarser",
+          "what": "quarter",
+          "view": {
+            "table": "f:sales.csv#",
+            "as": "line",
+            "of": "sum",
+            "column": "Takings (£)",
+            "where": [],
+            "by": {
+              "column": "Day",
+              "step": "quarter"
+            }
+          }
+        },
+        {
+          "kind": "last",
+          "what": "month",
+          "view": {
+            "table": "f:sales.csv#",
+            "as": "line",
+            "of": "sum",
+            "column": "Takings (£)",
+            "by": {
+              "column": "Day",
+              "step": "month"
+            },
+            "where": [],
+            "days": {
+              "column": "Day",
+              "period": {
+                "kind": "whole",
+                "unit": "month",
+                "back": 1
+              }
+            }
+          }
+        }
+      ]
+    },
+    "provenance": {
+      "models": [],
+      "masked": 0,
+      "knowledge": {
+        "documents": [],
+        "packs": [],
+        "rules": []
+      },
+      "xos": [],
+      "organisationRules": 0
+    }
+  },
+  "mean": {
+    "answer": {
+      "kind": "mean",
+      "why": "word",
+      "word": "turnover",
+      "question": "What does “turnover” mean here?",
+      "asked": "turnover by shop",
+      "choices": [
+        {
+          "label": "Takings (£)",
+          "means": {
+            "kind": "column",
+            "source": "sales.csv",
+            "column": "Takings (£)"
+          }
+        },
+        {
+          "label": "Bikes sold",
+          "means": {
+            "kind": "column",
+            "source": "sales.csv",
+            "column": "Bikes sold"
+          }
+        }
+      ]
+    },
+    "provenance": {
+      "models": [],
+      "masked": 0,
+      "knowledge": {
+        "documents": [],
+        "packs": [],
+        "rules": []
+      },
+      "xos": [],
+      "organisationRules": 0
+    }
+  },
+  "learned": {
+    "answer": {
+      "kind": "show",
+      "view": {
+        "table": "f:sales.csv#",
+        "as": "bars",
+        "of": "sum",
+        "column": "Takings (£)",
+        "by": {
+          "column": "Shop"
+        },
+        "where": []
+      },
+      "picture": {
+        "title": "Takings (£) by shop",
+        "unit": {
+          "kind": "money",
+          "sign": "£",
+          "grouping": "western",
+          "places": 2
+        },
+        "from": {
+          "table": "f:sales.csv#",
+          "name": "Sales",
+          "source": "sales.csv",
+          "rows": 1200,
+          "of": 1200,
+          "asOf": "2026-12-26T16:29:35.624Z"
+        },
+        "read": "“Takings (£)”, added up, for each “Shop”.",
+        "leftOut": [],
+        "as": "bars",
+        "value": 543294.22,
+        "points": [
+          {
+            "key": "leith",
+            "label": "Leith",
+            "value": 233787.54,
+            "rows": 420,
+            "share": 43
+          },
+          {
+            "key": "cowgate",
+            "label": "Cowgate",
+            "value": 189274.2,
+            "rows": 420,
+            "share": 34.8
+          },
+          {
+            "key": "portobello",
+            "label": "Portobello",
+            "value": 120232.48,
+            "rows": 360,
+            "share": 22.1
+          }
+        ],
+        "says": "Leith has the most: £233,788, 43% of all."
+      },
+      "next": [
+        {
+          "kind": "time",
+          "what": "Day",
+          "view": {
+            "table": "f:sales.csv#",
+            "as": "line",
+            "of": "sum",
+            "column": "Takings (£)",
+            "where": [],
+            "by": {
+              "column": "Day",
+              "step": "month"
+            }
+          }
+        },
+        {
+          "kind": "last",
+          "what": "month",
+          "view": {
+            "table": "f:sales.csv#",
+            "as": "bars",
+            "of": "sum",
+            "column": "Takings (£)",
+            "by": {
+              "column": "Shop"
+            },
+            "where": [],
+            "days": {
+              "column": "Day",
+              "period": {
+                "kind": "whole",
+                "unit": "month",
+                "back": 1
+              }
+            }
+          }
+        }
+      ],
+      "ours": [
+        {
+          "word": "turnover",
+          "as": "Takings (£)"
+        }
+      ]
+    },
+    "provenance": {
+      "models": [],
+      "masked": 0,
+      "knowledge": {
+        "documents": [],
+        "packs": [],
+        "rules": []
+      },
+      "xos": [],
+      "organisationRules": 0
+    }
+  },
+  "which": {
+    "answer": {
+      "kind": "mean",
+      "why": "which",
+      "word": "",
+      "question": "Which one?",
+      "asked": "which day of the week is busiest?",
+      "choices": [
+        {
+          "label": "Sales",
+          "view": {
+            "table": "f:sales.csv#",
+            "as": "bars",
+            "of": "count",
+            "by": {
+              "column": "Day",
+              "step": "weekday"
+            },
+            "where": []
+          }
+        },
+        {
+          "label": "Repairs",
+          "view": {
+            "table": "f:repairs.csv#",
+            "as": "bars",
+            "of": "count",
+            "by": {
+              "column": "Received",
+              "step": "weekday"
+            },
+            "where": []
+          }
+        }
+      ]
+    },
+    "provenance": {
+      "models": [],
+      "masked": 0,
+      "knowledge": {
+        "documents": [],
+        "packs": [],
+        "rules": []
+      },
+      "xos": [],
+      "organisationRules": 0
+    }
+  },
+  "waiting": {
+    "answer": {
+      "kind": "waiting",
+      "items": [
+        {
+          "kind": "approval",
+          "title": "For each repair where Status is Ready, email the customer that they can…",
+          "line": "Send these? 6 emails: 2026-12-18 and 1 more → priya@mail.example; 2026-12-19 and 1 more → marek@mail.example; 2026-12-21 and 1 more → isla@mail.example; 2026-12-22 → tom@mail.ex…",
+          "workflowId": "cwf_1aaba6ee7411fa5d79925d97",
+          "runId": "run_71519990dff8ad1ff25cea85439aab3d",
+          "approvalId": "appr_13680a6499895addd1fa1ae4ba29dd2e882e04b130e5be6473fca7f0d815d4d4"
+        }
+      ],
+      "more": 0,
+      "atRisk": [],
+      "did": ["For each repair where Status is Ready, email the customer that they can…: ran once, went through 9 rows."]
+    },
+    "provenance": {
+      "models": [],
+      "masked": 0,
+      "knowledge": {
+        "documents": [],
+        "packs": [],
+        "rules": []
+      },
+      "xos": [],
+      "organisationRules": 0
+    }
+  },
+  "look": {
+    "pictures": [
+      {
+        "view": {
+          "table": "f:sales.csv#",
+          "where": [],
+          "as": "line",
+          "of": "sum",
+          "column": "Takings (£)",
+          "by": {
+            "column": "Day",
+            "step": "month"
+          }
+        },
+        "picture": {
+          "title": "Takings (£) by month",
+          "unit": {
+            "kind": "money",
+            "sign": "£",
+            "grouping": "western",
+            "places": 2
+          },
+          "from": {
+            "table": "f:sales.csv#",
+            "name": "Sales",
+            "source": "sales.csv",
+            "rows": 1200,
+            "of": 1200,
+            "asOf": "2026-12-26T16:29:35.624Z"
+          },
+          "read": "“Takings (£)”, added up, for each month of “Day”.",
+          "leftOut": [],
+          "as": "line",
+          "value": 543294.22,
+          "points": [
+            {
+              "key": "2025-11-01",
+              "label": "Nov 2025",
+              "value": 32586.5,
+              "rows": 86
+            },
+            {
+              "key": "2025-12-01",
+              "label": "Dec 2025",
+              "value": 25393.64,
+              "rows": 88
+            },
+            {
+              "key": "2026-01-01",
+              "label": "Jan 2026",
+              "value": 23292.69,
+              "rows": 89
+            },
+            {
+              "key": "2026-02-01",
+              "label": "Feb 2026",
+              "value": 23691.82,
+              "rows": 80
+            },
+            {
+              "key": "2026-03-01",
+              "label": "Mar 2026",
+              "value": 32126.97,
+              "rows": 88
+            },
+            {
+              "key": "2026-04-01",
+              "label": "Apr 2026",
+              "value": 40768.1,
+              "rows": 86
+            },
+            {
+              "key": "2026-05-01",
+              "label": "May 2026",
+              "value": 52573.53,
+              "rows": 89
+            },
+            {
+              "key": "2026-06-01",
+              "label": "Jun 2026",
+              "value": 55539.64,
+              "rows": 85
+            },
+            {
+              "key": "2026-07-01",
+              "label": "Jul 2026",
+              "value": 60567.23,
+              "rows": 89
+            },
+            {
+              "key": "2026-08-01",
+              "label": "Aug 2026",
+              "value": 57951.11,
+              "rows": 88
+            },
+            {
+              "key": "2026-09-01",
+              "label": "Sep 2026",
+              "value": 49127.55,
+              "rows": 86
+            },
+            {
+              "key": "2026-10-01",
+              "label": "Oct 2026",
+              "value": 42611.51,
+              "rows": 89
+            },
+            {
+              "key": "2026-11-01",
+              "label": "Nov 2026",
+              "value": 26634.09,
+              "rows": 85
+            },
+            {
+              "key": "2026-12-01",
+              "label": "Dec 2026",
+              "open": true,
+              "value": 20429.84,
+              "rows": 72
+            }
+          ],
+          "says": "Highest in Jul 2026 (£60,567), lowest in Jan 2026 (£23,293). Dec 2026 so far: £20,430."
+        }
+      },
+      {
+        "view": {
+          "table": "f:repairs.csv#",
+          "where": [],
+          "as": "line",
+          "of": "sum",
+          "column": "Price (£)",
+          "by": {
+            "column": "Received",
+            "step": "week"
+          }
+        },
+        "picture": {
+          "title": "Price (£) by week",
+          "unit": {
+            "kind": "money",
+            "sign": "£",
+            "grouping": "western",
+            "places": 0
+          },
+          "from": {
+            "table": "f:repairs.csv#",
+            "name": "Repairs",
+            "source": "repairs.csv",
+            "rows": 160,
+            "of": 160,
+            "asOf": "2026-12-26T16:29:35.576Z"
+          },
+          "read": "“Price (£)”, added up, for each week of “Received”.",
+          "leftOut": [],
+          "as": "line",
+          "value": 13736,
+          "points": [
+            {
+              "key": "2026-08-03",
+              "label": "3 Aug",
+              "value": 545,
+              "rows": 7
+            },
+            {
+              "key": "2026-08-10",
+              "label": "10 Aug",
+              "value": 562,
+              "rows": 7
+            },
+            {
+              "key": "2026-08-17",
+              "label": "17 Aug",
+              "value": 792,
+              "rows": 8
+            },
+            {
+              "key": "2026-08-24",
+              "label": "24 Aug",
+              "value": 682,
+              "rows": 8
+            },
+            {
+              "key": "2026-08-31",
+              "label": "31 Aug",
+              "value": 865,
+              "rows": 8
+            },
+            {
+              "key": "2026-09-07",
+              "label": "7 Sep",
+              "value": 618,
+              "rows": 8
+            },
+            {
+              "key": "2026-09-14",
+              "label": "14 Sep",
+              "value": 586,
+              "rows": 7
+            },
+            {
+              "key": "2026-09-21",
+              "label": "21 Sep",
+              "value": 643,
+              "rows": 8
+            },
+            {
+              "key": "2026-09-28",
+              "label": "28 Sep",
+              "value": 605,
+              "rows": 8
+            },
+            {
+              "key": "2026-10-05",
+              "label": "5 Oct",
+              "value": 486,
+              "rows": 8
+            },
+            {
+              "key": "2026-10-12",
+              "label": "12 Oct",
+              "value": 801,
+              "rows": 7
+            },
+            {
+              "key": "2026-10-19",
+              "label": "19 Oct",
+              "value": 730,
+              "rows": 8
+            },
+            {
+              "key": "2026-10-26",
+              "label": "26 Oct",
+              "value": 608,
+              "rows": 8
+            },
+            {
+              "key": "2026-11-02",
+              "label": "2 Nov",
+              "value": 752,
+              "rows": 8
+            },
+            {
+              "key": "2026-11-09",
+              "label": "9 Nov",
+              "value": 703,
+              "rows": 8
+            },
+            {
+              "key": "2026-11-16",
+              "label": "16 Nov",
+              "value": 519,
+              "rows": 7
+            },
+            {
+              "key": "2026-11-23",
+              "label": "23 Nov",
+              "value": 950,
+              "rows": 8
+            },
+            {
+              "key": "2026-11-30",
+              "label": "30 Nov",
+              "value": 617,
+              "rows": 8
+            },
+            {
+              "key": "2026-12-07",
+              "label": "7 Dec",
+              "value": 493,
+              "rows": 8
+            },
+            {
+              "key": "2026-12-14",
+              "label": "14 Dec",
+              "value": 615,
+              "rows": 7
+            },
+            {
+              "key": "2026-12-21",
+              "label": "21 Dec",
+              "open": true,
+              "value": 564,
+              "rows": 6
+            }
+          ],
+          "says": "Highest in 23 Nov (£950), lowest in 5 Oct (£486). 21 Dec so far: £564."
+        }
+      },
+      {
+        "view": {
+          "table": "f:sales.csv#",
+          "where": [],
+          "as": "bars",
+          "of": "sum",
+          "column": "Takings (£)",
+          "by": {
+            "column": "Shop"
+          }
+        },
+        "picture": {
+          "title": "Takings (£) by shop",
+          "unit": {
+            "kind": "money",
+            "sign": "£",
+            "grouping": "western",
+            "places": 2
+          },
+          "from": {
+            "table": "f:sales.csv#",
+            "name": "Sales",
+            "source": "sales.csv",
+            "rows": 1200,
+            "of": 1200,
+            "asOf": "2026-12-26T16:29:35.624Z"
+          },
+          "read": "“Takings (£)”, added up, for each “Shop”.",
+          "leftOut": [],
+          "as": "bars",
+          "value": 543294.22,
+          "points": [
+            {
+              "key": "leith",
+              "label": "Leith",
+              "value": 233787.54,
+              "rows": 420,
+              "share": 43
+            },
+            {
+              "key": "cowgate",
+              "label": "Cowgate",
+              "value": 189274.2,
+              "rows": 420,
+              "share": 34.8
+            },
+            {
+              "key": "portobello",
+              "label": "Portobello",
+              "value": 120232.48,
+              "rows": 360,
+              "share": 22.1
+            }
+          ],
+          "says": "Leith has the most: £233,788, 43% of all."
+        }
+      },
+      {
+        "view": {
+          "table": "f:repairs.csv#",
+          "where": [],
+          "as": "bars",
+          "of": "sum",
+          "column": "Price (£)",
+          "by": {
+            "column": "Job"
+          }
+        },
+        "picture": {
+          "title": "Price (£) by job",
+          "unit": {
+            "kind": "money",
+            "sign": "£",
+            "grouping": "western",
+            "places": 0
+          },
+          "from": {
+            "table": "f:repairs.csv#",
+            "name": "Repairs",
+            "source": "repairs.csv",
+            "rows": 160,
+            "of": 160,
+            "asOf": "2026-12-26T16:29:35.576Z"
+          },
+          "read": "“Price (£)”, added up, for each “Job”.",
+          "leftOut": [],
+          "as": "bars",
+          "value": 13736,
+          "points": [
+            {
+              "key": "wheel true",
+              "label": "Wheel true",
+              "value": 3275,
+              "rows": 36,
+              "share": 23.8
+            },
+            {
+              "key": "brake service",
+              "label": "Brake service",
+              "value": 3021,
+              "rows": 35,
+              "share": 22
+            },
+            {
+              "key": "gear tune",
+              "label": "Gear tune",
+              "value": 2825,
+              "rows": 32,
+              "share": 20.6
+            },
+            {
+              "key": "puncture",
+              "label": "Puncture",
+              "value": 2729,
+              "rows": 33,
+              "share": 19.9
+            },
+            {
+              "key": "full service",
+              "label": "Full service",
+              "value": 1886,
+              "rows": 24,
+              "share": 13.7
+            }
+          ],
+          "says": "Wheel true has the most: £3,275, 24% of all."
+        }
+      },
+      {
+        "view": {
+          "table": "f:sales.csv#",
+          "where": [],
+          "as": "bars",
+          "of": "count",
+          "by": {
+            "column": "Shop"
+          }
+        },
+        "picture": {
+          "title": "Sales by shop",
+          "unit": {
+            "kind": "number",
+            "grouping": "western",
+            "places": 0
+          },
+          "from": {
+            "table": "f:sales.csv#",
+            "name": "Sales",
+            "source": "sales.csv",
+            "rows": 1200,
+            "of": 1200,
+            "asOf": "2026-12-26T16:29:35.624Z"
+          },
+          "read": "The rows, counted, for each “Shop”.",
+          "leftOut": [],
+          "as": "bars",
+          "value": 1200,
+          "points": [
+            {
+              "key": "cowgate",
+              "label": "Cowgate",
+              "value": 420,
+              "rows": 420,
+              "share": 35
+            },
+            {
+              "key": "leith",
+              "label": "Leith",
+              "value": 420,
+              "rows": 420,
+              "share": 35
+            },
+            {
+              "key": "portobello",
+              "label": "Portobello",
+              "value": 360,
+              "rows": 360,
+              "share": 30
+            }
+          ],
+          "says": "Cowgate and Leith have the most: 420, 35% of all."
+        }
+      },
+      {
+        "view": {
+          "table": "f:repairs.csv#",
+          "where": [],
+          "as": "bars",
+          "of": "sum",
+          "column": "Price (£)",
+          "by": {
+            "column": "Customer"
+          }
+        },
+        "picture": {
+          "title": "Price (£) by customer",
+          "unit": {
+            "kind": "money",
+            "sign": "£",
+            "grouping": "western",
+            "places": 0
+          },
+          "from": {
+            "table": "f:repairs.csv#",
+            "name": "Repairs",
+            "source": "repairs.csv",
+            "rows": 160,
+            "of": 160,
+            "asOf": "2026-12-26T16:29:35.576Z"
+          },
+          "read": "“Price (£)”, added up, for each “Customer”.",
+          "leftOut": [],
+          "as": "bars",
+          "value": 13736,
+          "points": [
+            {
+              "key": "marek nowak",
+              "label": "Marek Nowak",
+              "value": 2268,
+              "rows": 23,
+              "share": 16.5
+            },
+            {
+              "key": "sofia rossi",
+              "label": "Sofia Rossi",
+              "value": 2095,
+              "rows": 21,
+              "share": 15.3
+            },
+            {
+              "key": "callum fraser",
+              "label": "Callum Fraser",
+              "value": 2027,
+              "rows": 24,
+              "share": 14.8
+            },
+            {
+              "key": "aileen grant",
+              "label": "Aileen Grant",
+              "value": 1907,
+              "rows": 23,
+              "share": 13.9
+            },
+            {
+              "key": "ewan muir",
+              "label": "Ewan Muir",
+              "value": 1887,
+              "rows": 20,
+              "share": 13.7
+            },
+            {
+              "key": "priya nair",
+              "label": "Priya Nair",
+              "value": 1260,
+              "rows": 16,
+              "share": 9.2
+            },
+            {
+              "key": "tom baird",
+              "label": "Tom Baird",
+              "value": 1192,
+              "rows": 16,
+              "share": 8.7
+            },
+            {
+              "key": "isla reid",
+              "label": "Isla Reid",
+              "value": 1100,
+              "rows": 17,
+              "share": 8
+            }
+          ],
+          "says": "Marek Nowak has the most: £2,268, 17% of all."
+        }
+      }
+    ],
+    "tables": [
+      {
+        "name": "Sales",
+        "source": "sales.csv",
+        "rows": 1200,
+        "columns": [
+          {
+            "name": "Day",
+            "kind": "day"
+          },
+          {
+            "name": "Shop",
+            "kind": "words"
+          },
+          {
+            "name": "Takings (£)",
+            "kind": "money"
+          },
+          {
+            "name": "Bikes sold",
+            "kind": "number"
+          }
+        ]
+      },
+      {
+        "name": "Repairs",
+        "source": "repairs.csv",
+        "rows": 160,
+        "columns": [
+          {
+            "name": "Job no",
+            "kind": "name"
+          },
+          {
+            "name": "Received",
+            "kind": "day"
+          },
+          {
+            "name": "Shop",
+            "kind": "words"
+          },
+          {
+            "name": "Job",
+            "kind": "words"
+          },
+          {
+            "name": "Customer",
+            "kind": "words"
+          },
+          {
+            "name": "Email",
+            "kind": "words"
+          },
+          {
+            "name": "Price (£)",
+            "kind": "money"
+          },
+          {
+            "name": "Status",
+            "kind": "words"
+          }
+        ]
+      }
+    ]
+  },
+  "board": {
+    "board": [
+      {
+        "pinId": "bd_4fa276c0eaf8f61f8664",
+        "title": "Takings (£) by shop: November 2026",
+        "named": false,
+        "view": {
+          "table": "f:sales.csv#",
+          "as": "bars",
+          "of": "sum",
+          "column": "Takings (£)",
+          "by": {
+            "column": "Shop"
+          },
+          "where": [],
+          "days": {
+            "column": "Day",
+            "period": {
+              "kind": "span",
+              "from": "2026-11-01",
+              "to": "2026-11-30"
+            }
+          },
+          "against": {
+            "kind": "span",
+            "from": "2026-10-01",
+            "to": "2026-10-31"
+          }
+        },
+        "picture": {
+          "title": "Takings (£) by shop: November 2026",
+          "unit": {
+            "kind": "money",
+            "sign": "£",
+            "grouping": "western",
+            "places": 2
+          },
+          "from": {
+            "table": "f:sales.csv#",
+            "name": "Sales",
+            "source": "sales.csv",
+            "rows": 85,
+            "of": 1200,
+            "asOf": "2026-12-26T16:29:35.624Z"
+          },
+          "read": "“Takings (£)”, added up, for each “Shop”, for November 2026 (“Day”).",
+          "leftOut": [],
+          "now": "November 2026",
+          "then": "October 2026",
+          "as": "bars",
+          "value": 26634.09,
+          "was": 42611.51,
+          "points": [
+            {
+              "key": "cowgate",
+              "label": "Cowgate",
+              "value": 10977.83,
+              "rows": 30,
+              "was": 14450.5,
+              "share": 41.2
+            },
+            {
+              "key": "leith",
+              "label": "Leith",
+              "value": 8730.5,
+              "rows": 30,
+              "was": 18708.29,
+              "share": 32.8
+            },
+            {
+              "key": "portobello",
+              "label": "Portobello",
+              "value": 6925.76,
+              "rows": 25,
+              "was": 9452.72,
+              "share": 26
+            }
+          ],
+          "says": "Cowgate has the most: £10,978, 41% of all."
+        },
+        "problem": null,
+        "by": {
+          "me": true,
+          "here": true,
+          "name": null
+        },
+        "mine": true,
+        "shared": false,
+        "at": "2026-12-26T16:29:43.557Z"
+      }
+    ],
+    "room": 39
+  },
+  "noBoard": {
+    "board": [],
+    "room": 40
+  },
+  "word": {
+    "wordId": "ow_24f9a4caaa2d4f9a1e0d",
+    "word": "turnover",
+    "means": {
+      "kind": "column",
+      "source": "sales.csv",
+      "column": "Takings (£)"
+    },
+    "by": {
+      "me": true,
+      "here": true,
+      "name": null
+    },
+    "at": "2026-12-26T16:29:43.606Z"
+  },
+  "words": {
+    "words": [
+      {
+        "wordId": "ow_24f9a4caaa2d4f9a1e0d",
+        "word": "turnover",
+        "means": {
+          "kind": "column",
+          "source": "sales.csv",
+          "column": "Takings (£)"
+        },
+        "by": {
+          "me": true,
+          "here": true,
+          "name": null
+        },
+        "at": "2026-12-26T16:29:43.606Z"
+      }
+    ]
+  },
+  "noApps": {
+    "apps": [],
+    "room": 40,
+    "canSignIn": true
+  },
+  "app": {
+    "plugId": "pg_2c5a9972ffcc6dc78030",
+    "name": "Rides",
+    "host": "127.0.0.1",
+    "way": "open",
+    "state": "ready",
+    "by": {
+      "me": true,
+      "here": true,
+      "name": null
+    },
+    "at": "2026-12-26T16:29:43.634Z",
+    "signedIn": null,
+    "offers": 2,
+    "leftOut": 1,
+    "every": null,
+    "connectionId": null,
+    "asOf": null,
+    "freshness": null,
+    "lookUps": [],
+    "problem": null,
+    "tools": [
+      {
+        "tool": "list_bookings",
+        "name": "Bookings",
+        "about": "Rides and classes people have booked, with how many places and what they paid",
+        "reads": "app",
+        "fields": [
+          {
+            "name": "since",
+            "title": "Since",
+            "kind": "day",
+            "needed": false,
+            "about": null,
+            "choices": [],
+            "usual": null
+          },
+          {
+            "name": "status",
+            "title": "Status",
+            "kind": "choice",
+            "needed": false,
+            "choices": ["booked", "cancelled"],
+            "about": null,
+            "usual": null
+          }
+        ]
+      },
+      {
+        "tool": "list_guides",
+        "name": "Guides",
+        "about": "Who leads the rides",
+        "reads": "app",
+        "fields": []
+      }
+    ],
+    "toolsAt": "2026-12-26T16:29:43.634Z"
+  },
+  "tried": {
+    "kind": "rows",
+    "more": false,
+    "columns": ["id", "day", "class", "places", "paid", "status"],
+    "rows": [
+      ["900", "2026-10-27", "Sunday ride", "1", "£12", "cancelled"],
+      ["901", "2026-10-28", "Learn to ride", "2", "£24", "booked"],
+      ["902", "2026-10-29", "Repair class", "3", "£36", "booked"]
+    ],
+    "count": 48,
+    "text": null
+  },
+  "keptApp": {
+    "plugId": "pg_2c5a9972ffcc6dc78030",
+    "name": "Rides",
+    "host": "127.0.0.1",
+    "way": "open",
+    "state": "ready",
+    "by": {
+      "me": true,
+      "here": true,
+      "name": null
+    },
+    "at": "2026-12-26T16:29:43.634Z",
+    "signedIn": null,
+    "offers": 2,
+    "leftOut": 1,
+    "every": "day",
+    "connectionId": "scn_a1fee65aec391fd511214735",
+    "asOf": "2026-12-26T16:29:43.769Z",
+    "freshness": "current",
+    "lookUps": [
+      {
+        "lookUpId": "lk_fa625f9203046426",
+        "name": "Bookings",
+        "as": "rows",
+        "part": false,
+        "moves": false,
+        "by": {
+          "me": true,
+          "here": true,
+          "name": null
+        },
+        "at": "2026-12-26T16:29:43.769Z",
+        "sourceId": "src_cefcc8aeec064196ba6801b4b24e6447",
+        "changedAt": "2026-12-26T16:29:43.769Z",
+        "problem": null
+      }
+    ],
+    "problem": null,
+    "tools": [
+      {
+        "tool": "list_bookings",
+        "name": "Bookings",
+        "about": "Rides and classes people have booked, with how many places and what they paid",
+        "reads": "app",
+        "fields": [
+          {
+            "name": "since",
+            "title": "Since",
+            "kind": "day",
+            "needed": false,
+            "about": null,
+            "choices": [],
+            "usual": null
+          },
+          {
+            "name": "status",
+            "title": "Status",
+            "kind": "choice",
+            "needed": false,
+            "choices": ["booked", "cancelled"],
+            "about": null,
+            "usual": null
+          }
+        ]
+      },
+      {
+        "tool": "list_guides",
+        "name": "Guides",
+        "about": "Who leads the rides",
+        "reads": "app",
+        "fields": []
+      }
+    ],
+    "toolsAt": "2026-12-26T16:29:43.634Z"
+  },
+  "apps": {
+    "apps": [
+      {
+        "plugId": "pg_2c5a9972ffcc6dc78030",
+        "name": "Rides",
+        "host": "127.0.0.1",
+        "way": "open",
+        "state": "ready",
+        "by": {
+          "me": true,
+          "here": true,
+          "name": null
+        },
+        "at": "2026-12-26T16:29:43.634Z",
+        "signedIn": null,
+        "offers": 2,
+        "leftOut": 1,
+        "every": "day",
+        "connectionId": "scn_a1fee65aec391fd511214735",
+        "asOf": "2026-12-26T16:29:43.769Z",
+        "freshness": "current",
+        "lookUps": [
+          {
+            "lookUpId": "lk_fa625f9203046426",
+            "name": "Bookings",
+            "as": "rows",
+            "part": false,
+            "moves": false,
+            "by": {
+              "me": true,
+              "here": true,
+              "name": null
+            },
+            "at": "2026-12-26T16:29:43.769Z",
+            "sourceId": "src_cefcc8aeec064196ba6801b4b24e6447",
+            "changedAt": "2026-12-26T16:29:43.769Z",
+            "problem": null
+          }
+        ],
+        "problem": null
+      }
+    ],
+    "room": 40,
+    "canSignIn": true
+  }
+}

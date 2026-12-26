@@ -40,7 +40,7 @@ describe('Studio in Hindi (U10)', () => {
     expect(window.localStorage.getItem('xo.studio.locale')).toContain('"hi"');
 
     await user.click(within(places).getByRole('button', { name: /होम/ }));
-    expect(await screen.findByText('आज आप कौन-सा नतीजा चाहते हैं?')).toBeInTheDocument();
+    expect((await screen.findAllByText('आपका वर्कस्पेस')).length).toBeGreaterThan(0);
     expect(screen.getByRole('region', { name: 'शुरुआत' })).toBeInTheDocument();
 
     await user.click(within(places).getByRole('button', { name: /सेटिंग्स/ }));

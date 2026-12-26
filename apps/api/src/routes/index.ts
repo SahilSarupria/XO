@@ -108,6 +108,8 @@ import { registerInsideRoutes } from './inside-routes.js';
 import { registerTeamMemoryRoutes } from './team-memory-routes.js';
 import { registerSideBySideRoutes } from './side-by-side-routes.js';
 import { registerFinishedRoutes } from './finished-routes.js';
+import { registerPictureRoutes } from './picture-routes.js';
+import { registerPlugRoutes } from './plug-routes.js';
 import { registerMovingRoutes } from './moving-routes.js';
 import { registerByMailRoutes } from './by-mail-routes.js';
 import { registerConnectRoutes } from './connect-routes.js';
@@ -280,6 +282,8 @@ export function registerRoutes(router: Router, deps: RegisterRoutesDeps): void {
     registerCredentialRoutes(router, deps.workspaceStore, deps.workspaceDataConfig, deps.audit, credentials);
   }
   registerSourceConnectionRoutes(router, deps.workspaceStore, deps.workspaceDataConfig, deps.env ?? process.env, deps.audit);
+  registerPictureRoutes(router, deps.workspaceStore, deps.workspaceDataConfig, deps.env ?? process.env);
+  registerPlugRoutes(router, deps.workspaceStore, deps.workspaceDataConfig, deps.env ?? process.env, deps.audit);
   registerDocumentFieldRoutes(router, deps.workspaceStore, deps.workspaceDataConfig, deps.env ?? process.env, deps.audit);
   registerLedgerRoutes(router, deps.workspaceStore, deps.workspaceDataConfig);
   registerCaseRoutes(router, deps.workspaceStore, deps.workspaceDataConfig, deps.env ?? process.env, deps.audit, deps.emailEndpoints);

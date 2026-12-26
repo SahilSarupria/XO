@@ -4,7 +4,7 @@
  */
 import { WireParseError, arr, bool, num, obj, optStr, str, strArr } from './wire';
 
-export type SourceConnectionKind = 'local_folder' | 'agent_folder' | 'microsoft_drive' | 'google_drive' | 'mailbox' | 'calendar';
+export type SourceConnectionKind = 'local_folder' | 'agent_folder' | 'microsoft_drive' | 'google_drive' | 'mailbox' | 'calendar' | 'app';
 export const SOURCE_CONNECTION_KINDS: readonly SourceConnectionKind[] = [
   'local_folder',
   'agent_folder',
@@ -12,6 +12,7 @@ export const SOURCE_CONNECTION_KINDS: readonly SourceConnectionKind[] = [
   'google_drive',
   'mailbox',
   'calendar',
+  'app',
 ];
 export type DriveProvider = 'microsoft' | 'google';
 /** Phase 1.1 (ADR 0068): how XO reads a mailbox. */

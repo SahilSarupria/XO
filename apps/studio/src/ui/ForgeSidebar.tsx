@@ -36,12 +36,15 @@ export function ForgeSidebar(props: {
   chats: SidebarChats;
   items: readonly SidebarItem[];
   email: string | undefined;
+  /** ADR 0132: everything XO does, on one page in pictures. */
+  onEverything?: () => void;
+  everything?: boolean;
   /** M6: opens the help centre beside the work. */
   onHelp?: () => void;
 }) {
   const { chats } = props;
   const [asking, setAsking] = useState<string | undefined>();
-  const groups = groupByDay(chats.threads).slice(0, 3);
+  const groups = groupByDay(chats.threads).slice(0, 6);
   return (
     <>
       <div className="fx-switcher">{props.switcher}</div>
@@ -61,7 +64,7 @@ export function ForgeSidebar(props: {
             <div key={g.label} className="fx-group">
               <p className="fx-label">{g.label}</p>
               <ul className="bare-list">
-                {g.threads.slice(0, 6).map((t) => {
+                {g.threads.slice(0, 12).map((t) => {
                   const current = chats.showing && t.threadId === chats.activeId;
                   return (
                     <li key={t.threadId} className="fx-row">
@@ -103,14 +106,13 @@ export function ForgeSidebar(props: {
         )}
       </nav>
       <nav className="fx-nav fx-places" aria-label="Workspace">
-        <p className="fx-label">{tr('Workspace')}</p>
-        <ul className="bare-list">
+        <ul className="bare-list fx-grid">
           {props.items.map((it) => (
             <li key={it.id}>
               <button type="button" className="fx-item" aria-current={it.current ? 'page' : undefined} onClick={it.onSelect}>
-                <Icon name={it.icon} />
+                <Icon name={it.icon} size={22} />
                 <span className="fx-item-label">{it.label}</span>
-                {it.tag !== undefined ? <span className="fx-tag">{it.tag}</span> : null}
+                {it.tag !== undefined ? <span className="visually-hidden">{it.tag}</span> : null}
                 {it.count !== undefined && it.count > 0 ? (
                   <span className="fx-badge">
                     {it.count}
@@ -122,11 +124,25 @@ export function ForgeSidebar(props: {
           ))}
         </ul>
       </nav>
-      {props.onHelp !== undefined ? (
-        <button type="button" className="fx-help" onClick={props.onHelp}>
-          Help
-        </button>
-      ) : null}
+      <div className="fx-more">
+        {props.onEverything !== undefined ? (
+          <button
+            type="button"
+            className="fx-all"
+            onClick={props.onEverything}
+            aria-current={props.everything === true ? 'page' : undefined}
+          >
+            <Icon name="library" size={18} />
+            {tr('Everything XO does')}
+          </button>
+        ) : null}
+        {props.onHelp !== undefined ? (
+          <button type="button" className="fx-help" onClick={props.onHelp}>
+            <span aria-hidden="true">?</span>
+            <span className="visually-hidden">Help</span>
+          </button>
+        ) : null}
+      </div>
       {props.email !== undefined ? (
         <div className="fx-foot">
           <span className="fx-av" aria-hidden="true">

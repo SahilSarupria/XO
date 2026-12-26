@@ -49,6 +49,17 @@ const e = (x: DirectoryEntry): DirectoryEntry => Object.freeze({ ...x, requires:
 export const CONNECTOR_DIRECTORY: readonly DirectoryEntry[] = Object.freeze([
   // ---- documents XO reads ----
   e({
+    id: 'documents.app',
+    name: 'Any app with a connector for assistants',
+    category: 'documents',
+    direction: 'reads',
+    connectWith: 'sign_in',
+    does: 'Looks up what you choose in the app, by the same address you would give an assistant, and keeps it up to date as a document.',
+    never: 'Changes anything in the app, or looks up what nobody chose.',
+    setup: { via: 'source_connection', kind: 'app' },
+    requires: ['credentials_key'],
+  }),
+  e({
     id: 'documents.upload',
     name: 'Files you upload',
     category: 'documents',

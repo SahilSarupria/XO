@@ -577,6 +577,10 @@ class XoClient:
         """GET /plans — The plans, their prices and limits (configuration: XO_PLANS_FILE or config/plans.json) (P-3)"""
         return self.request("GET", "/plans", query)
 
+    def list_plugs_client(self, query: Optional[Mapping[str, Any]] = None) -> Any:
+        """GET /plugs/client — Who XO is, for a server that signs people in to an app (an OAuth client ID metadata document)"""
+        return self.request("GET", "/plugs/client", query)
+
     def post_proofs_check(self, query: Optional[Mapping[str, Any]] = None, body: Any = None) -> Any:
         """POST /proofs/check — Whether a file was sealed by this XO and is unchanged (HTML; the file is read and not kept)"""
         return self.request("POST", "/proofs/check", query, body)
@@ -822,7 +826,7 @@ class XoClient:
         return self.request("POST", "/workspaces/%s/applications/%s/upgrade" % (urllib.parse.quote(workspace_id, safe=""), urllib.parse.quote(application_id, safe="")), query, body)
 
     def post_workspaces_ask(self, workspace_id: str, query: Optional[Mapping[str, Any]] = None, body: Any = None) -> Any:
-        """POST /workspaces/{workspaceId}/ask — Ask XO from any screen: one typed answer (answer, analyse, start, navigate, compose, clarify or cannot)"""
+        """POST /workspaces/{workspaceId}/ask — Ask XO from any screen: one typed answer (answer, show, analyse, start, navigate, compose, clarify, mean, waiting, menu, plug or cannot)"""
         return self.request("POST", "/workspaces/%s/ask" % (urllib.parse.quote(workspace_id, safe=""),), query, body)
 
     def post_workspaces_ask_stream(self, workspace_id: str, query: Optional[Mapping[str, Any]] = None, body: Any = None) -> Any:
@@ -852,6 +856,22 @@ class XoClient:
     def list_workspaces_audit_verify(self, workspace_id: str, query: Optional[Mapping[str, Any]] = None) -> Any:
         """GET /workspaces/{workspaceId}/audit/verify — Re-verify the audit hash chain"""
         return self.request("GET", "/workspaces/%s/audit/verify" % (urllib.parse.quote(workspace_id, safe=""),), query)
+
+    def list_workspaces_board(self, workspace_id: str, query: Optional[Mapping[str, Any]] = None) -> Any:
+        """GET /workspaces/{workspaceId}/board — The pictures the caller keeps and those shared here, drawn afresh"""
+        return self.request("GET", "/workspaces/%s/board" % (urllib.parse.quote(workspace_id, safe=""),), query)
+
+    def post_workspaces_board_by_workspace_id(self, workspace_id: str, query: Optional[Mapping[str, Any]] = None, body: Any = None) -> Any:
+        """POST /workspaces/{workspaceId}/board — Keep a picture on the board"""
+        return self.request("POST", "/workspaces/%s/board" % (urllib.parse.quote(workspace_id, safe=""),), query, body)
+
+    def post_workspaces_board_by_workspace_id_pin_id(self, workspace_id: str, pin_id: str, query: Optional[Mapping[str, Any]] = None, body: Any = None) -> Any:
+        """POST /workspaces/{workspaceId}/board/{pinId} — Rename a picture, share it, or move it before another"""
+        return self.request("POST", "/workspaces/%s/board/%s" % (urllib.parse.quote(workspace_id, safe=""), urllib.parse.quote(pin_id, safe="")), query, body)
+
+    def post_workspaces_board_end(self, workspace_id: str, pin_id: str, query: Optional[Mapping[str, Any]] = None, body: Any = None) -> Any:
+        """POST /workspaces/{workspaceId}/board/{pinId}/end — Take a picture off the board"""
+        return self.request("POST", "/workspaces/%s/board/%s/end" % (urllib.parse.quote(workspace_id, safe=""), urllib.parse.quote(pin_id, safe="")), query, body)
 
     def list_workspaces_both_sides(self, workspace_id: str, query: Optional[Mapping[str, Any]] = None) -> Any:
         """GET /workspaces/{workspaceId}/both-sides — What this workspace asked other companies to confirm, what it was asked, how each company answers, and connections (ADR 0101)"""
@@ -2497,6 +2517,18 @@ class XoClient:
         """DELETE /workspaces/{workspaceId}/organisation/statements/{claimId} — Forget something the organisation said (retired in a new change set; ADR 0091; author role)"""
         return self.request("DELETE", "/workspaces/%s/organisation/statements/%s" % (urllib.parse.quote(workspace_id, safe=""), urllib.parse.quote(claim_id, safe="")), query)
 
+    def list_workspaces_our_words(self, workspace_id: str, query: Optional[Mapping[str, Any]] = None) -> Any:
+        """GET /workspaces/{workspaceId}/our-words — The business’s own words, and what each means in which file"""
+        return self.request("GET", "/workspaces/%s/our-words" % (urllib.parse.quote(workspace_id, safe=""),), query)
+
+    def post_workspaces_our_words(self, workspace_id: str, query: Optional[Mapping[str, Any]] = None, body: Any = None) -> Any:
+        """POST /workspaces/{workspaceId}/our-words — Say what a word means in a file; what is said last holds"""
+        return self.request("POST", "/workspaces/%s/our-words" % (urllib.parse.quote(workspace_id, safe=""),), query, body)
+
+    def post_workspaces_our_words_end(self, workspace_id: str, word_id: str, query: Optional[Mapping[str, Any]] = None, body: Any = None) -> Any:
+        """POST /workspaces/{workspaceId}/our-words/{wordId}/end — Take back what a word means"""
+        return self.request("POST", "/workspaces/%s/our-words/%s/end" % (urllib.parse.quote(workspace_id, safe=""), urllib.parse.quote(word_id, safe="")), query, body)
+
     def list_workspaces_own_word(self, workspace_id: str, query: Optional[Mapping[str, Any]] = None) -> Any:
         """GET /workspaces/{workspaceId}/own-word — What this business said it would do for other companies, and how it keeps its word (ADR 0119)"""
         return self.request("GET", "/workspaces/%s/own-word" % (urllib.parse.quote(workspace_id, safe=""),), query)
@@ -2532,6 +2564,62 @@ class XoClient:
     def post_workspaces_paid_at_drop(self, workspace_id: str, digest: str, query: Optional[Mapping[str, Any]] = None, body: Any = None) -> Any:
         """POST /workspaces/{workspaceId}/paid-at/{digest}/drop — This business is not paid there any more"""
         return self.request("POST", "/workspaces/%s/paid-at/%s/drop" % (urllib.parse.quote(workspace_id, safe=""), urllib.parse.quote(digest, safe="")), query, body)
+
+    def post_workspaces_pictures_behind(self, workspace_id: str, query: Optional[Mapping[str, Any]] = None, body: Any = None) -> Any:
+        """POST /workspaces/{workspaceId}/pictures/behind — The rows behind a picture, or behind one bar or point of it"""
+        return self.request("POST", "/workspaces/%s/pictures/behind" % (urllib.parse.quote(workspace_id, safe=""),), query, body)
+
+    def post_workspaces_pictures_draw(self, workspace_id: str, query: Optional[Mapping[str, Any]] = None, body: Any = None) -> Any:
+        """POST /workspaces/{workspaceId}/pictures/draw — The picture of a view, worked out from what the files say now (ADR 0131)"""
+        return self.request("POST", "/workspaces/%s/pictures/draw" % (urllib.parse.quote(workspace_id, safe=""),), query, body)
+
+    def list_workspaces_pictures_first_look(self, workspace_id: str, query: Optional[Mapping[str, Any]] = None) -> Any:
+        """GET /workspaces/{workspaceId}/pictures/first-look — A few pictures of what is here, for somebody who has not asked yet"""
+        return self.request("GET", "/workspaces/%s/pictures/first-look" % (urllib.parse.quote(workspace_id, safe=""),), query)
+
+    def list_workspaces_plugs(self, workspace_id: str, query: Optional[Mapping[str, Any]] = None) -> Any:
+        """GET /workspaces/{workspaceId}/plugs — The apps plugged in here, what is looked up in each and how current it is (ADR 0130)"""
+        return self.request("GET", "/workspaces/%s/plugs" % (urllib.parse.quote(workspace_id, safe=""),), query)
+
+    def post_workspaces_plugs(self, workspace_id: str, query: Optional[Mapping[str, Any]] = None, body: Any = None) -> Any:
+        """POST /workspaces/{workspaceId}/plugs — Plug in an app by the address of its connector for assistants"""
+        return self.request("POST", "/workspaces/%s/plugs" % (urllib.parse.quote(workspace_id, safe=""),), query, body)
+
+    def post_workspaces_plugs_signed_in(self, workspace_id: str, query: Optional[Mapping[str, Any]] = None, body: Any = None) -> Any:
+        """POST /workspaces/{workspaceId}/plugs/signed-in — Finish a sign-in to an app with what it sent back; only by the person who began it, once"""
+        return self.request("POST", "/workspaces/%s/plugs/signed-in" % (urllib.parse.quote(workspace_id, safe=""),), query, body)
+
+    def get_workspaces_plugs(self, workspace_id: str, plug_id: str, query: Optional[Mapping[str, Any]] = None) -> Any:
+        """GET /workspaces/{workspaceId}/plugs/{plugId} — One app: what it offers to look up and what each asks for"""
+        return self.request("GET", "/workspaces/%s/plugs/%s" % (urllib.parse.quote(workspace_id, safe=""), urllib.parse.quote(plug_id, safe="")), query)
+
+    def post_workspaces_plugs_client(self, workspace_id: str, plug_id: str, query: Optional[Mapping[str, Any]] = None, body: Any = None) -> Any:
+        """POST /workspaces/{workspaceId}/plugs/{plugId}/client — Give the client id an app handed out, for one that lets in only what it knows"""
+        return self.request("POST", "/workspaces/%s/plugs/%s/client" % (urllib.parse.quote(workspace_id, safe=""), urllib.parse.quote(plug_id, safe="")), query, body)
+
+    def post_workspaces_plugs_end(self, workspace_id: str, plug_id: str, query: Optional[Mapping[str, Any]] = None, body: Any = None) -> Any:
+        """POST /workspaces/{workspaceId}/plugs/{plugId}/end — Take an app out, with all it brought; its sign-in is given back"""
+        return self.request("POST", "/workspaces/%s/plugs/%s/end" % (urllib.parse.quote(workspace_id, safe=""), urllib.parse.quote(plug_id, safe="")), query, body)
+
+    def post_workspaces_plugs_look_again(self, workspace_id: str, plug_id: str, query: Optional[Mapping[str, Any]] = None, body: Any = None) -> Any:
+        """POST /workspaces/{workspaceId}/plugs/{plugId}/look-again — Ask the app again what it offers"""
+        return self.request("POST", "/workspaces/%s/plugs/%s/look-again" % (urllib.parse.quote(workspace_id, safe=""), urllib.parse.quote(plug_id, safe="")), query, body)
+
+    def post_workspaces_plugs_look_ups(self, workspace_id: str, plug_id: str, query: Optional[Mapping[str, Any]] = None, body: Any = None) -> Any:
+        """POST /workspaces/{workspaceId}/plugs/{plugId}/look-ups — Keep a look-up as a document of the workspace that stays up to date"""
+        return self.request("POST", "/workspaces/%s/plugs/%s/look-ups" % (urllib.parse.quote(workspace_id, safe=""), urllib.parse.quote(plug_id, safe="")), query, body)
+
+    def post_workspaces_plugs_look_ups_end(self, workspace_id: str, plug_id: str, look_up_id: str, query: Optional[Mapping[str, Any]] = None, body: Any = None) -> Any:
+        """POST /workspaces/{workspaceId}/plugs/{plugId}/look-ups/{lookUpId}/end — Stop a look-up; its document is no longer current"""
+        return self.request("POST", "/workspaces/%s/plugs/%s/look-ups/%s/end" % (urllib.parse.quote(workspace_id, safe=""), urllib.parse.quote(plug_id, safe=""), urllib.parse.quote(look_up_id, safe="")), query, body)
+
+    def post_workspaces_plugs_sign_in(self, workspace_id: str, plug_id: str, query: Optional[Mapping[str, Any]] = None, body: Any = None) -> Any:
+        """POST /workspaces/{workspaceId}/plugs/{plugId}/sign-in — Begin to sign in to an app: the address to go to"""
+        return self.request("POST", "/workspaces/%s/plugs/%s/sign-in" % (urllib.parse.quote(workspace_id, safe=""), urllib.parse.quote(plug_id, safe="")), query, body)
+
+    def post_workspaces_plugs_try(self, workspace_id: str, plug_id: str, query: Optional[Mapping[str, Any]] = None, body: Any = None) -> Any:
+        """POST /workspaces/{workspaceId}/plugs/{plugId}/try — Look something up once, to see it; nothing is kept"""
+        return self.request("POST", "/workspaces/%s/plugs/%s/try" % (urllib.parse.quote(workspace_id, safe=""), urllib.parse.quote(plug_id, safe="")), query, body)
 
     def list_workspaces_practice(self, workspace_id: str, query: Optional[Mapping[str, Any]] = None) -> Any:
         """GET /workspaces/{workspaceId}/practice — A firm’s method, its clients, and what each client let it see (ADR 0113)"""

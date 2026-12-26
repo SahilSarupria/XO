@@ -20,6 +20,7 @@ export const KIND_LABEL: Readonly<Record<SourceConnectionKind, string>> = {
   google_drive: 'Google Drive',
   mailbox: 'Mailbox',
   calendar: 'Calendar',
+  app: 'App',
 };
 
 export const CALENDAR_PROTOCOL_LABEL: Readonly<Record<CalendarProtocol, string>> = {

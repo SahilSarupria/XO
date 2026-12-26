@@ -5,6 +5,7 @@ import { Button, Field, TextField } from './kit';
 import { ProblemNotice, Spinner } from './primitives';
 import { SessionProvider, useSession } from './session';
 import { JoinGate } from './JoinPage';
+import { AppSignedInGate, keepAppSignIn } from './AppSignedIn';
 import { keepLetInRequest, letInWaits, LetInGate } from './LetInPage';
 import { WorkspaceHome } from './WorkspaceHome';
 import { SignInPage } from './signin/SignInPage';
@@ -81,6 +82,8 @@ export function App(props: AppProps) {
   }, []);
   // ADR 0123: an assistant sent the person here; what it asked for is kept while they sign in
   useState(() => (typeof window !== 'undefined' ? keepLetInRequest() : undefined));
+  // ADR 0130: an app sent the person back with a code; it is taken out of the address before anything is drawn
+  useState(() => (typeof window !== 'undefined' ? keepAppSignIn() : undefined));
   const oidcCfg = props.oidc;
   const fetchFn = useMemo<FetchLike>(() => props.fetchImpl ?? ((i, init) => globalThis.fetch(i, init)), [props.fetchImpl]);
 
@@ -544,7 +547,9 @@ function Shell(props: { readonly notice: Notice | undefined; readonly onDismissN
         <PlatformGate>
           <LetInGate account={account}>
             <JoinGate account={account}>
-              <WorkspaceHome account={account} />
+              <AppSignedInGate account={account}>
+                <WorkspaceHome account={account} />
+              </AppSignedInGate>
             </JoinGate>
           </LetInGate>
         </PlatformGate>

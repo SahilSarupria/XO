@@ -362,7 +362,12 @@ export function ChatLog(props: {
   const { thread } = props;
   const end = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    end.current?.scrollIntoView?.({ block: 'end' });
+    const last = end.current?.previousElementSibling as HTMLElement | null | undefined;
+    // an answer that is taller than the window is read from its question down, not from its end up
+    const asked = last?.previousElementSibling as HTMLElement | null | undefined;
+    if (props.sending !== true && last !== null && last !== undefined && last.offsetHeight > window.innerHeight * 0.55 && asked)
+      asked.scrollIntoView?.({ block: 'start' });
+    else end.current?.scrollIntoView?.({ block: 'end' });
   }, [thread?.messages.length, props.sending, props.pending]);
   return (
     <div className="chat-log" role="log" aria-live="polite" aria-label="Messages">

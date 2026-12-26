@@ -1,0 +1,36 @@
+/** ADR 0131 — what is worth looking at in a table nobody has asked about yet: a few pictures, from what its columns hold. */
+import { adds, type Column, type Table } from './table.js';
+import { stepFor } from './question.js';
+import type { View } from './view.js';
+
+const filled = (c: Column) => c.values.filter((v) => v !== undefined).length;
+export function suggestViews(t: Table): View[] {
+  if (t.rows < 3) return [];
+  const nums = t.columns
+    .filter((c) => adds(c) && filled(c) > 0)
+    .sort((a, b) => Number(b.kind === 'money') - Number(a.kind === 'money') || Number(a.kind === 'percent') - Number(b.kind === 'percent'));
+  const kinds = t.columns
+    .filter((c) => c.kind === 'words' && c.says.size >= 2 && c.says.size <= 25 && c.says.size <= t.rows / 1.5)
+    .sort((a, b) => Math.abs(a.says.size - 6) - Math.abs(b.says.size - 6));
+  const day = t.columns.filter((c) => c.kind === 'day').sort((a, b) => filled(b) - filled(a))[0];
+  const main = nums[0];
+  const measure =
+    main === undefined
+      ? { of: 'count' as const }
+      : { of: main.kind === 'percent' ? ('average' as const) : ('sum' as const), column: main.name };
+  const count = { of: 'count' as const };
+  // where there is no money, how many there are says more than what their numbers add up to
+  const first = main?.kind === 'money' || kinds.length === 0 ? measure : count;
+  const out: View[] = [];
+  const on = { table: t.id, where: [] };
+  if (day !== undefined) {
+    const v = day.values.filter((n): n is number => n !== undefined);
+    const long = v.reduce((a, b) => Math.max(a, b)) - v.reduce((a, b) => Math.min(a, b));
+    if (new Set(v).size >= 3) out.push({ ...on, as: 'line', ...first, by: { column: day.name, step: stepFor(long) } });
+  }
+  for (const k of kinds.slice(0, 2)) out.push({ ...on, as: 'bars', ...first, by: { column: k.name } });
+  if (main !== undefined && kinds[0] !== undefined)
+    out.push({ ...on, as: 'bars', ...(first === count ? measure : count), by: { column: kinds[0].name } });
+  if (main !== undefined && kinds[0] === undefined) out.push({ ...on, as: 'number', ...measure });
+  return out;
+}

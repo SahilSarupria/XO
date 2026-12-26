@@ -6,7 +6,7 @@ Every path is under `/v1` and takes an API key as a bearer token (`Authorization
 `{ "error": { "code", "message" } }` with its HTTP status. The machine-readable document is `GET /openapi.json`; the clients in
 `sdks/` have one method per operation, named as in the tables (TypeScript, then Python).
 
-832 operations in 141 areas.
+854 operations in 145 areas.
 
 ## .well-known
 
@@ -80,7 +80,7 @@ Every path is under `/v1` and takes an API key as a bearer token (`Authorization
 | `POST /ask/{token}` | The page’s form: one question, answered from the records at once or left for a person | `postAsk` / `post_ask` |
 | `GET /ask/{token}/assistant` | Nothing is pushed to an assistant: it asks with POST | `listAskAssistant` / `list_ask_assistant` |
 | `POST /ask/{token}/assistant` | The same questions for the assistant the other company uses (Model Context Protocol, streamable HTTP, no session) | `postAskAssistant` / `post_ask_assistant` |
-| `POST /workspaces/{workspaceId}/ask` | Ask XO from any screen: one typed answer (answer, analyse, start, navigate, compose, clarify or cannot) | `postWorkspacesAsk` / `post_workspaces_ask` |
+| `POST /workspaces/{workspaceId}/ask` | Ask XO from any screen: one typed answer (answer, show, analyse, start, navigate, compose, clarify, mean, waiting, menu, plug or cannot) | `postWorkspacesAsk` / `post_workspaces_ask` |
 | `POST /workspaces/{workspaceId}/ask/stream` | Ask, answered as server-sent events: each step as it happens (`event: step`), then the answer (`event: answer`) or `event: error` (A1) | `postWorkspacesAskStream` / `post_workspaces_ask_stream` |
 
 ## audit
@@ -120,6 +120,15 @@ Every path is under `/v1` and takes an API key as a bearer token (`Authorization
 | Operation | What it does | TypeScript / Python |
 | --- | --- | --- |
 | `POST /billing/webhook` | The billing provider's signed event (public; only when a provider is configured) (P-3) | `postBillingWebhook` / `post_billing_webhook` |
+
+## board
+
+| Operation | What it does | TypeScript / Python |
+| --- | --- | --- |
+| `GET /workspaces/{workspaceId}/board` | The pictures the caller keeps and those shared here, drawn afresh | `listWorkspacesBoard` / `list_workspaces_board` |
+| `POST /workspaces/{workspaceId}/board` | Keep a picture on the board | `postWorkspacesBoardByWorkspaceId` / `post_workspaces_board_by_workspace_id` |
+| `POST /workspaces/{workspaceId}/board/{pinId}` | Rename a picture, share it, or move it before another | `postWorkspacesBoardByWorkspaceIdPinId` / `post_workspaces_board_by_workspace_id_pin_id` |
+| `POST /workspaces/{workspaceId}/board/{pinId}/end` | Take a picture off the board | `postWorkspacesBoardEnd` / `post_workspaces_board_end` |
 
 ## both-sides
 
@@ -993,6 +1002,14 @@ Every path is under `/v1` and takes an API key as a bearer token (`Authorization
 | `GET /organizations/{orgId}/usage` | The organization's plan, this month's meters, its gauges and the limits (any member) (P-3) | `listOrganizationsUsage` / `list_organizations_usage` |
 | `GET /organizations/{orgId}/workspaces` | The organization's workspaces: ids, names, owner, member counts (owner, admin). No content. | `listOrganizationsWorkspaces` / `list_organizations_workspaces` |
 
+## our-words
+
+| Operation | What it does | TypeScript / Python |
+| --- | --- | --- |
+| `GET /workspaces/{workspaceId}/our-words` | The business’s own words, and what each means in which file | `listWorkspacesOurWords` / `list_workspaces_our_words` |
+| `POST /workspaces/{workspaceId}/our-words` | Say what a word means in a file; what is said last holds | `postWorkspacesOurWords` / `post_workspaces_our_words` |
+| `POST /workspaces/{workspaceId}/our-words/{wordId}/end` | Take back what a word means | `postWorkspacesOurWordsEnd` / `post_workspaces_our_words_end` |
+
 ## own-word
 
 | Operation | What it does | TypeScript / Python |
@@ -1021,11 +1038,36 @@ Every path is under `/v1` and takes an API key as a bearer token (`Authorization
 | `POST /workspaces/{workspaceId}/paid-at` | Say where this business is paid | `postWorkspacesPaidAt` / `post_workspaces_paid_at` |
 | `POST /workspaces/{workspaceId}/paid-at/{digest}/drop` | This business is not paid there any more | `postWorkspacesPaidAtDrop` / `post_workspaces_paid_at_drop` |
 
+## pictures
+
+| Operation | What it does | TypeScript / Python |
+| --- | --- | --- |
+| `POST /workspaces/{workspaceId}/pictures/behind` | The rows behind a picture, or behind one bar or point of it | `postWorkspacesPicturesBehind` / `post_workspaces_pictures_behind` |
+| `POST /workspaces/{workspaceId}/pictures/draw` | The picture of a view, worked out from what the files say now (ADR 0131) | `postWorkspacesPicturesDraw` / `post_workspaces_pictures_draw` |
+| `GET /workspaces/{workspaceId}/pictures/first-look` | A few pictures of what is here, for somebody who has not asked yet | `listWorkspacesPicturesFirstLook` / `list_workspaces_pictures_first_look` |
+
 ## plans
 
 | Operation | What it does | TypeScript / Python |
 | --- | --- | --- |
 | `GET /plans` | The plans, their prices and limits (configuration: XO_PLANS_FILE or config/plans.json) (P-3) | `listPlans` / `list_plans` |
+
+## plugs
+
+| Operation | What it does | TypeScript / Python |
+| --- | --- | --- |
+| `GET /plugs/client` | Who XO is, for a server that signs people in to an app (an OAuth client ID metadata document) | `listPlugsClient` / `list_plugs_client` |
+| `GET /workspaces/{workspaceId}/plugs` | The apps plugged in here, what is looked up in each and how current it is (ADR 0130) | `listWorkspacesPlugs` / `list_workspaces_plugs` |
+| `POST /workspaces/{workspaceId}/plugs` | Plug in an app by the address of its connector for assistants | `postWorkspacesPlugs` / `post_workspaces_plugs` |
+| `POST /workspaces/{workspaceId}/plugs/signed-in` | Finish a sign-in to an app with what it sent back; only by the person who began it, once | `postWorkspacesPlugsSignedIn` / `post_workspaces_plugs_signed_in` |
+| `GET /workspaces/{workspaceId}/plugs/{plugId}` | One app: what it offers to look up and what each asks for | `getWorkspacesPlugs` / `get_workspaces_plugs` |
+| `POST /workspaces/{workspaceId}/plugs/{plugId}/client` | Give the client id an app handed out, for one that lets in only what it knows | `postWorkspacesPlugsClient` / `post_workspaces_plugs_client` |
+| `POST /workspaces/{workspaceId}/plugs/{plugId}/end` | Take an app out, with all it brought; its sign-in is given back | `postWorkspacesPlugsEnd` / `post_workspaces_plugs_end` |
+| `POST /workspaces/{workspaceId}/plugs/{plugId}/look-again` | Ask the app again what it offers | `postWorkspacesPlugsLookAgain` / `post_workspaces_plugs_look_again` |
+| `POST /workspaces/{workspaceId}/plugs/{plugId}/look-ups` | Keep a look-up as a document of the workspace that stays up to date | `postWorkspacesPlugsLookUps` / `post_workspaces_plugs_look_ups` |
+| `POST /workspaces/{workspaceId}/plugs/{plugId}/look-ups/{lookUpId}/end` | Stop a look-up; its document is no longer current | `postWorkspacesPlugsLookUpsEnd` / `post_workspaces_plugs_look_ups_end` |
+| `POST /workspaces/{workspaceId}/plugs/{plugId}/sign-in` | Begin to sign in to an app: the address to go to | `postWorkspacesPlugsSignIn` / `post_workspaces_plugs_sign_in` |
+| `POST /workspaces/{workspaceId}/plugs/{plugId}/try` | Look something up once, to see it; nothing is kept | `postWorkspacesPlugsTry` / `post_workspaces_plugs_try` |
 
 ## practice
 

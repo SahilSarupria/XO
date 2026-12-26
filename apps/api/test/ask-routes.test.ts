@@ -300,8 +300,8 @@ test('attention: "what needs my attention today?" is answered from what waits fo
         'mere liye kya pending hai',
       ]) {
         const r = await ask(e, q);
-        assert.equal(r.answer!.kind, 'answer', q);
-        assert.match(String(r.answer!['text']), /Nothing needs a decision from you right now|What needs you/, q);
+        // ADR 0132: as cards to decide in the chat, not as a paragraph
+        assert.deepEqual(r.answer, { kind: 'waiting', items: [], more: 0, atRisk: [], did: [] }, q);
       }
       assert.equal(e.provider.callLog.length, 0, 'no model was asked');
       // a request to open a place stays a navigation, and new work stays a plan to compose
@@ -347,7 +347,7 @@ test('cannot: what the Ask box does not do is said with why; with no model chose
       const r = await ask(e, 'What is going on?');
       assert.equal(r.status, 200, r.body);
       assert.equal(r.answer!.kind, 'cannot');
-      assert.match(String(r.answer!['reason']), /no model/i);
+      assert.match(String(r.answer!['reason']), /needs an AI model/);
     },
     false,
   );

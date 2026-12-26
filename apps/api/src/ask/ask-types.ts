@@ -5,11 +5,19 @@
  *   analyse   what XO found in one uploaded document, and an offer to use it as a source
  *   start     a PREPARED start for a person to confirm (or a proposed workflow to create); nothing has started
  *   navigate  somewhere in Studio
+ *   show      a picture of the business's own rows, worked out by XO (ADR 0131)
+ *   mean      a word XO does not know here, with what it could mean, to choose from once
+ *   waiting   what waits for this person, as cards to decide right there (ADR 0132)
+ *   menu      everything XO does, in pictures (ADR 0132)
+ *   plug      an app's address was given: it can be plugged in (ADR 0130)
  *   cannot    why not, and what would make it possible
  *
  * The route never starts a run, approves or changes anything on its own. A prepared start is confirmed through the existing,
  * gated routes (readiness certificate, approvals, effect authorisation), so those rules are unchanged.
  */
+
+import type { Means, NextView, Picture, View } from '@xo/pictures';
+import type { WaitingCard } from './waiting.js';
 
 export const ASK_PLACES = ['home', 'inbox', 'work', 'sources', 'knowledge', 'activity', 'settings'] as const;
 export type AskPlace = (typeof ASK_PLACES)[number];
@@ -102,9 +110,39 @@ export type AskAnswer =
       readonly question: string;
       readonly choices: readonly string[];
     }
-  | { readonly kind: 'cannot'; readonly reason: string; readonly whatWouldHelp: string };
+  | { readonly kind: 'cannot'; readonly reason: string; readonly whatWouldHelp: string }
+  | {
+      readonly kind: 'show';
+      /** How it is made: sent back to change it, to see the rows behind it or to keep it. */
+      readonly view: View;
+      readonly picture: Picture;
+      /** Other looks at the same rows, one tap away. */
+      readonly next?: readonly NextView[];
+      /** The words of this business that were in it. */
+      readonly ours?: readonly { readonly word: string; readonly as: string }[];
+      /** Which columns it is about was worked out by the model; the numbers never are. */
+      readonly byModel?: true;
+    }
+  | {
+      readonly kind: 'mean';
+      readonly why: 'word' | 'which' | 'nothing_called';
+      readonly word: string;
+      readonly question: string;
+      /** The whole question, to be asked again once the word is known. */
+      readonly asked: string;
+      readonly choices: readonly { readonly label: string; readonly means?: Means; readonly view?: View }[];
+    }
+  | {
+      readonly kind: 'waiting';
+      readonly items: readonly WaitingCard[];
+      readonly more: number;
+      readonly atRisk: readonly string[];
+      readonly did: readonly string[];
+    }
+  | { readonly kind: 'menu' }
+  | { readonly kind: 'plug'; readonly host: string };
 
-export type InterpretedKind = 'answer' | 'analyse' | 'start' | 'compose' | 'navigate' | 'clarify' | 'cannot';
+export type InterpretedKind = 'show' | 'answer' | 'analyse' | 'start' | 'compose' | 'navigate' | 'clarify' | 'cannot';
 
 /** What the model chose. Every id in it is checked by the server before it is used. */
 export interface Interpretation {

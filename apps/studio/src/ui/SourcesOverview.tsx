@@ -8,6 +8,7 @@ import type { SourceConnectionOptions, SourceConnectionSummary } from '../platfo
 import type { ExtensionDetail } from '../platform/wire-understanding';
 import type { WorkspaceRole } from '../platform/wire';
 import { Button, ProblemNotice, Skeleton, formatBytes, formatWhen, loadedValue, useLoad } from './primitives';
+import { Icon } from './icons';
 import { useSession } from './session';
 import { driveUnavailableLine } from '../domain/sourceConnections';
 import { CalendarGlyph, Figure, FolderGlyph, MailGlyph, State, UploadGlyph, plural, type DeskTone } from './desk';
@@ -207,7 +208,15 @@ export function SourcesOverview(props: { ws: string; role: WorkspaceRole | undef
             <div className="desk-lane-head">
               <div className="desk-lane-title">
                 <span className="desk-lane-icon">
-                  {c.kind === 'mailbox' ? <MailGlyph /> : c.kind === 'calendar' ? <CalendarGlyph /> : <FolderGlyph />}
+                  {c.kind === 'mailbox' ? (
+                    <MailGlyph />
+                  ) : c.kind === 'calendar' ? (
+                    <CalendarGlyph />
+                  ) : c.kind === 'app' ? (
+                    <Icon name="plug" />
+                  ) : (
+                    <FolderGlyph />
+                  )}
                 </span>
                 <div>
                   <h3 id={`lane-${c.connectionId}`}>{c.displayName}</h3>

@@ -160,7 +160,7 @@ const newestOf = (all: Map<string, SourceRecord[]>): Map<string, Current> =>
       return record === undefined ? [] : [[key, { key, record }] as const];
     }),
   );
-const currentSources = async (c: Where): Promise<Map<string, Current>> => newestOf(await versionsHere(c));
+export const currentSources = async (c: Where): Promise<Map<string, Current>> => newestOf(await versionsHere(c));
 /** By what the bytes are: a document is read once in this process, however often it is looked at. */
 const readSources = new Map<string, Omit<Source, 'key'>>();
 const shelves = new Map<string, Shelf>();
@@ -169,7 +169,7 @@ const keep = <T>(m: Map<string, T>, k: string, v: T, max: number): T => {
   if (m.size > max) m.delete(m.keys().next().value!);
   return v;
 };
-async function readSource(c: Where, x: Current): Promise<Source> {
+export async function readSource(c: Where, x: Current): Promise<Source> {
   const k = `${x.record.digestSha256}/${x.record.originalFilename}`;
   const have = readSources.get(k);
   if (have !== undefined) return { ...have, key: x.key };

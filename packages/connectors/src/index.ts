@@ -5,6 +5,8 @@ export * from './net.js';
 export * from './http.js';
 export * from './file.js';
 export * from './mcp.js';
+export * from './mcp-reader.js';
+export * from './mcp-signin.js';
 export * from './smtp.js';
 export * from './egress.js';
 export * from './pinned-fetch.js';

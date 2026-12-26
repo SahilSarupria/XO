@@ -711,6 +711,11 @@ export class XoClient {
     return this.request<T>('GET', `/plans`, query);
   }
 
+  /** GET /plugs/client — Who XO is, for a server that signs people in to an app (an OAuth client ID metadata document) */
+  listPlugsClient<T = unknown>(query?: Query): Promise<T> {
+    return this.request<T>('GET', `/plugs/client`, query);
+  }
+
   /** POST /proofs/check — Whether a file was sealed by this XO and is unchanged (HTML; the file is read and not kept) */
   postProofsCheck<T = unknown>(query?: Query, body?: unknown): Promise<T> {
     return this.request<T>('POST', `/proofs/check`, query, body);
@@ -1016,7 +1021,7 @@ export class XoClient {
     return this.request<T>('POST', `/workspaces/${encodeURIComponent(workspaceId)}/applications/${encodeURIComponent(applicationId)}/upgrade`, query, body);
   }
 
-  /** POST /workspaces/{workspaceId}/ask — Ask XO from any screen: one typed answer (answer, analyse, start, navigate, compose, clarify or cannot) */
+  /** POST /workspaces/{workspaceId}/ask — Ask XO from any screen: one typed answer (answer, show, analyse, start, navigate, compose, clarify, mean, waiting, menu, plug or cannot) */
   postWorkspacesAsk<T = unknown>(workspaceId: string, query?: Query, body?: unknown): Promise<T> {
     return this.request<T>('POST', `/workspaces/${encodeURIComponent(workspaceId)}/ask`, query, body);
   }
@@ -1054,6 +1059,26 @@ export class XoClient {
   /** GET /workspaces/{workspaceId}/audit/verify — Re-verify the audit hash chain */
   listWorkspacesAuditVerify<T = unknown>(workspaceId: string, query?: Query): Promise<T> {
     return this.request<T>('GET', `/workspaces/${encodeURIComponent(workspaceId)}/audit/verify`, query);
+  }
+
+  /** GET /workspaces/{workspaceId}/board — The pictures the caller keeps and those shared here, drawn afresh */
+  listWorkspacesBoard<T = unknown>(workspaceId: string, query?: Query): Promise<T> {
+    return this.request<T>('GET', `/workspaces/${encodeURIComponent(workspaceId)}/board`, query);
+  }
+
+  /** POST /workspaces/{workspaceId}/board — Keep a picture on the board */
+  postWorkspacesBoardByWorkspaceId<T = unknown>(workspaceId: string, query?: Query, body?: unknown): Promise<T> {
+    return this.request<T>('POST', `/workspaces/${encodeURIComponent(workspaceId)}/board`, query, body);
+  }
+
+  /** POST /workspaces/{workspaceId}/board/{pinId} — Rename a picture, share it, or move it before another */
+  postWorkspacesBoardByWorkspaceIdPinId<T = unknown>(workspaceId: string, pinId: string, query?: Query, body?: unknown): Promise<T> {
+    return this.request<T>('POST', `/workspaces/${encodeURIComponent(workspaceId)}/board/${encodeURIComponent(pinId)}`, query, body);
+  }
+
+  /** POST /workspaces/{workspaceId}/board/{pinId}/end — Take a picture off the board */
+  postWorkspacesBoardEnd<T = unknown>(workspaceId: string, pinId: string, query?: Query, body?: unknown): Promise<T> {
+    return this.request<T>('POST', `/workspaces/${encodeURIComponent(workspaceId)}/board/${encodeURIComponent(pinId)}/end`, query, body);
   }
 
   /** GET /workspaces/{workspaceId}/both-sides — What this workspace asked other companies to confirm, what it was asked, how each company answers, and connections (ADR 0101) */
@@ -3111,6 +3136,21 @@ export class XoClient {
     return this.request<T>('DELETE', `/workspaces/${encodeURIComponent(workspaceId)}/organisation/statements/${encodeURIComponent(claimId)}`, query);
   }
 
+  /** GET /workspaces/{workspaceId}/our-words — The business’s own words, and what each means in which file */
+  listWorkspacesOurWords<T = unknown>(workspaceId: string, query?: Query): Promise<T> {
+    return this.request<T>('GET', `/workspaces/${encodeURIComponent(workspaceId)}/our-words`, query);
+  }
+
+  /** POST /workspaces/{workspaceId}/our-words — Say what a word means in a file; what is said last holds */
+  postWorkspacesOurWords<T = unknown>(workspaceId: string, query?: Query, body?: unknown): Promise<T> {
+    return this.request<T>('POST', `/workspaces/${encodeURIComponent(workspaceId)}/our-words`, query, body);
+  }
+
+  /** POST /workspaces/{workspaceId}/our-words/{wordId}/end — Take back what a word means */
+  postWorkspacesOurWordsEnd<T = unknown>(workspaceId: string, wordId: string, query?: Query, body?: unknown): Promise<T> {
+    return this.request<T>('POST', `/workspaces/${encodeURIComponent(workspaceId)}/our-words/${encodeURIComponent(wordId)}/end`, query, body);
+  }
+
   /** GET /workspaces/{workspaceId}/own-word — What this business said it would do for other companies, and how it keeps its word (ADR 0119) */
   listWorkspacesOwnWord<T = unknown>(workspaceId: string, query?: Query): Promise<T> {
     return this.request<T>('GET', `/workspaces/${encodeURIComponent(workspaceId)}/own-word`, query);
@@ -3154,6 +3194,76 @@ export class XoClient {
   /** POST /workspaces/{workspaceId}/paid-at/{digest}/drop — This business is not paid there any more */
   postWorkspacesPaidAtDrop<T = unknown>(workspaceId: string, digest: string, query?: Query, body?: unknown): Promise<T> {
     return this.request<T>('POST', `/workspaces/${encodeURIComponent(workspaceId)}/paid-at/${encodeURIComponent(digest)}/drop`, query, body);
+  }
+
+  /** POST /workspaces/{workspaceId}/pictures/behind — The rows behind a picture, or behind one bar or point of it */
+  postWorkspacesPicturesBehind<T = unknown>(workspaceId: string, query?: Query, body?: unknown): Promise<T> {
+    return this.request<T>('POST', `/workspaces/${encodeURIComponent(workspaceId)}/pictures/behind`, query, body);
+  }
+
+  /** POST /workspaces/{workspaceId}/pictures/draw — The picture of a view, worked out from what the files say now (ADR 0131) */
+  postWorkspacesPicturesDraw<T = unknown>(workspaceId: string, query?: Query, body?: unknown): Promise<T> {
+    return this.request<T>('POST', `/workspaces/${encodeURIComponent(workspaceId)}/pictures/draw`, query, body);
+  }
+
+  /** GET /workspaces/{workspaceId}/pictures/first-look — A few pictures of what is here, for somebody who has not asked yet */
+  listWorkspacesPicturesFirstLook<T = unknown>(workspaceId: string, query?: Query): Promise<T> {
+    return this.request<T>('GET', `/workspaces/${encodeURIComponent(workspaceId)}/pictures/first-look`, query);
+  }
+
+  /** GET /workspaces/{workspaceId}/plugs — The apps plugged in here, what is looked up in each and how current it is (ADR 0130) */
+  listWorkspacesPlugs<T = unknown>(workspaceId: string, query?: Query): Promise<T> {
+    return this.request<T>('GET', `/workspaces/${encodeURIComponent(workspaceId)}/plugs`, query);
+  }
+
+  /** POST /workspaces/{workspaceId}/plugs — Plug in an app by the address of its connector for assistants */
+  postWorkspacesPlugs<T = unknown>(workspaceId: string, query?: Query, body?: unknown): Promise<T> {
+    return this.request<T>('POST', `/workspaces/${encodeURIComponent(workspaceId)}/plugs`, query, body);
+  }
+
+  /** POST /workspaces/{workspaceId}/plugs/signed-in — Finish a sign-in to an app with what it sent back; only by the person who began it, once */
+  postWorkspacesPlugsSignedIn<T = unknown>(workspaceId: string, query?: Query, body?: unknown): Promise<T> {
+    return this.request<T>('POST', `/workspaces/${encodeURIComponent(workspaceId)}/plugs/signed-in`, query, body);
+  }
+
+  /** GET /workspaces/{workspaceId}/plugs/{plugId} — One app: what it offers to look up and what each asks for */
+  getWorkspacesPlugs<T = unknown>(workspaceId: string, plugId: string, query?: Query): Promise<T> {
+    return this.request<T>('GET', `/workspaces/${encodeURIComponent(workspaceId)}/plugs/${encodeURIComponent(plugId)}`, query);
+  }
+
+  /** POST /workspaces/{workspaceId}/plugs/{plugId}/client — Give the client id an app handed out, for one that lets in only what it knows */
+  postWorkspacesPlugsClient<T = unknown>(workspaceId: string, plugId: string, query?: Query, body?: unknown): Promise<T> {
+    return this.request<T>('POST', `/workspaces/${encodeURIComponent(workspaceId)}/plugs/${encodeURIComponent(plugId)}/client`, query, body);
+  }
+
+  /** POST /workspaces/{workspaceId}/plugs/{plugId}/end — Take an app out, with all it brought; its sign-in is given back */
+  postWorkspacesPlugsEnd<T = unknown>(workspaceId: string, plugId: string, query?: Query, body?: unknown): Promise<T> {
+    return this.request<T>('POST', `/workspaces/${encodeURIComponent(workspaceId)}/plugs/${encodeURIComponent(plugId)}/end`, query, body);
+  }
+
+  /** POST /workspaces/{workspaceId}/plugs/{plugId}/look-again — Ask the app again what it offers */
+  postWorkspacesPlugsLookAgain<T = unknown>(workspaceId: string, plugId: string, query?: Query, body?: unknown): Promise<T> {
+    return this.request<T>('POST', `/workspaces/${encodeURIComponent(workspaceId)}/plugs/${encodeURIComponent(plugId)}/look-again`, query, body);
+  }
+
+  /** POST /workspaces/{workspaceId}/plugs/{plugId}/look-ups — Keep a look-up as a document of the workspace that stays up to date */
+  postWorkspacesPlugsLookUps<T = unknown>(workspaceId: string, plugId: string, query?: Query, body?: unknown): Promise<T> {
+    return this.request<T>('POST', `/workspaces/${encodeURIComponent(workspaceId)}/plugs/${encodeURIComponent(plugId)}/look-ups`, query, body);
+  }
+
+  /** POST /workspaces/{workspaceId}/plugs/{plugId}/look-ups/{lookUpId}/end — Stop a look-up; its document is no longer current */
+  postWorkspacesPlugsLookUpsEnd<T = unknown>(workspaceId: string, plugId: string, lookUpId: string, query?: Query, body?: unknown): Promise<T> {
+    return this.request<T>('POST', `/workspaces/${encodeURIComponent(workspaceId)}/plugs/${encodeURIComponent(plugId)}/look-ups/${encodeURIComponent(lookUpId)}/end`, query, body);
+  }
+
+  /** POST /workspaces/{workspaceId}/plugs/{plugId}/sign-in — Begin to sign in to an app: the address to go to */
+  postWorkspacesPlugsSignIn<T = unknown>(workspaceId: string, plugId: string, query?: Query, body?: unknown): Promise<T> {
+    return this.request<T>('POST', `/workspaces/${encodeURIComponent(workspaceId)}/plugs/${encodeURIComponent(plugId)}/sign-in`, query, body);
+  }
+
+  /** POST /workspaces/{workspaceId}/plugs/{plugId}/try — Look something up once, to see it; nothing is kept */
+  postWorkspacesPlugsTry<T = unknown>(workspaceId: string, plugId: string, query?: Query, body?: unknown): Promise<T> {
+    return this.request<T>('POST', `/workspaces/${encodeURIComponent(workspaceId)}/plugs/${encodeURIComponent(plugId)}/try`, query, body);
   }
 
   /** GET /workspaces/{workspaceId}/practice — A firm’s method, its clients, and what each client let it see (ADR 0113) */

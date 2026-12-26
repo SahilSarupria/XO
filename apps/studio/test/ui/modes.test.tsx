@@ -87,7 +87,7 @@ describe('mode: default, switching and persistence', () => {
       'Processes',
     ]);
     await goNav(user, /^sources/i);
-    expect(screen.getAllByRole('tab').map((t) => t.textContent)).toEqual(['Connections', 'Documents and rules', 'Contracts']);
+    expect(screen.getAllByRole('tab').map((t) => t.textContent)).toEqual(['Connections', 'Apps', 'Documents and rules', 'Contracts']);
     await goNav(user, /^settings/i);
     expect(screen.getAllByRole('tab', { name: /^(Settings|All workspaces|Platform)$/ }).map((t) => t.textContent)).toEqual([
       'Settings',

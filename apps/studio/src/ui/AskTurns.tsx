@@ -4,6 +4,9 @@ import { Banner, Button, Card, EvidenceQuote } from './kit';
 import type { AskedTurn } from './useChat';
 import { Compose } from './ExtensionsPanel';
 import '../styles/attachments.css';
+import { Everything, MeanCard, PlugCard, WaitingCards, type SeeActions } from './pictures/AskCards';
+import { FirstLook } from './pictures/Board';
+import { ShowCard } from './pictures/ShowCard';
 
 /** What the person can do from an answer card. The Ask route starts nothing: every action here opens a normal screen. */
 export interface AskActions {
@@ -12,6 +15,8 @@ export interface AskActions {
   /** Create the proposed workflow from a goal and a read source. Creating is not starting. */
   readonly onCreateWorkflow: (goal: string, compilationId: string) => Promise<boolean>;
   /** Set up new ongoing work from a goal, right in the card: the workspace, and whether this person may approve a design. */
+  /** ADR 0131, 0132: pictures, what waits and what XO can do, right in the conversation. */
+  readonly see?: SeeActions;
   readonly compose?: { readonly workspaceId: string; readonly canManage: boolean; readonly onInstalled: (extensionId: string) => void };
 }
 
@@ -70,7 +75,22 @@ export function AnswerCard(props: {
 }) {
   const a = props.answer;
   const [refused, setRefused] = useState(false);
+  const see = props.actions.see;
   switch (a.kind) {
+    case 'show':
+      return see === undefined ? (
+        <p>{a.picture.says ?? a.picture.title}</p>
+      ) : (
+        <ShowCard workspaceId={see.workspaceId} drawn={a} ours={a.ours} byModel={a.byModel} onLook={see.look} />
+      );
+    case 'mean':
+      return see === undefined ? <p>{a.question}</p> : <MeanCard answer={a} see={see} />;
+    case 'waiting':
+      return see === undefined ? <p>Open Approvals to see what needs you.</p> : <WaitingCards answer={a} see={see} />;
+    case 'menu':
+      return see === undefined ? null : <Everything onOpen={see.open} onAsk={(t) => see.ask(t)} onFill={see.fill} />;
+    case 'plug':
+      return see === undefined ? <p>Open Sources, Apps to plug in {a.host}.</p> : <PlugCard host={a.host} see={see} />;
     case 'clarify':
       return (
         <div className="ask-clarify">
@@ -107,6 +127,9 @@ export function AnswerCard(props: {
         <div className="ask-cannot">
           <p className="ask-say">{a.reason}</p>
           {a.whatWouldHelp !== '' ? <p className="ask-help">{a.whatWouldHelp}</p> : null}
+          {see !== undefined && /still draws your numbers/.test(a.whatWouldHelp) ? (
+            <FirstLook workspaceId={see.workspaceId} most={3} onPick={(title, view) => see.ask(title, { view })} />
+          ) : null}
         </div>
       );
     case 'navigate':

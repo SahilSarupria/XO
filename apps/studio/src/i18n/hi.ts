@@ -52,6 +52,7 @@ export const HI: Readonly<Record<string, string>> = {
   'need attention': 'ध्यान चाहिए',
   // conversations
   'New chat': 'नई बातचीत',
+  'Everything XO does': 'XO के सारे काम',
   Conversations: 'बातचीत',
   'Loading conversations…': 'बातचीत लोड हो रही है…',
   'No conversations yet.': 'अभी कोई बातचीत नहीं।',
@@ -64,7 +65,6 @@ export const HI: Readonly<Record<string, string>> = {
   'Good afternoon': 'नमस्कार',
   'Good evening': 'शुभ संध्या',
   '{greeting}, {name}': '{greeting}, {name}',
-  'What outcome do you want today?': 'आज आप कौन-सा नतीजा चाहते हैं?',
   'Your workspace': 'आपका वर्कस्पेस',
   'Everything here updates as you work in the chat above.': 'ऊपर बातचीत में काम करते ही यहाँ सब कुछ बदलता है।',
   'Needs you': 'आपकी ज़रूरत है',

@@ -98,6 +98,7 @@ export function connectionView(c: SourceConnection, now = new Date()): Record<st
           },
         }
       : {}),
+    ...(c.app !== undefined ? { app: c.app } : {}),
     ...(c.kind === 'agent_folder'
       ? {
           agent: {

@@ -17,6 +17,10 @@ export interface BriefTask {
   readonly dueAt?: string;
   readonly overdue?: boolean;
   readonly mine?: boolean;
+  /** Where it is decided. */
+  readonly workflowId?: string;
+  readonly runId?: string;
+  readonly approvalId?: string;
 }
 export interface BriefPlanActivity {
   readonly name: string;

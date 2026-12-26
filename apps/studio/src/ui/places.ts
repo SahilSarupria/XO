@@ -25,7 +25,7 @@ export interface PlaceInfo {
 }
 
 export const PLACES: readonly PlaceInfo[] = [
-  { id: 'home', label: 'Home', hint: 'What needs you now', views: [{ section: 'home', label: 'Home' }], also: ['chat'] },
+  { id: 'home', label: 'Home', hint: 'What needs you now', views: [{ section: 'home', label: 'Home' }], also: ['chat', 'explore'] },
   {
     id: 'goals',
     label: 'Goals',
@@ -71,6 +71,7 @@ export const PLACES: readonly PlaceInfo[] = [
     hint: 'Documents, folders and what XO found in them',
     views: [
       { section: 'connect', label: 'Connections' },
+      { section: 'apps', label: 'Apps' },
       { section: 'setup', label: 'Documents and rules' },
       { section: 'contracts', label: 'Contracts', builderOnly: true },
     ],
