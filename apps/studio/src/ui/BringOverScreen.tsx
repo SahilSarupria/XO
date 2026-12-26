@@ -771,8 +771,8 @@ function OnlyLinks(props: { workspaceId: string; of: readonly MadeDoc[]; from: A
     <section className="goal" aria-label="Only links to these">
       <h2 className="goal-title follow-name">{counted(props.of.length, 'One document is', 'documents are')} only a link</h2>
       <p className="goal-words">
-        The download has the name and a link, not the document. When the account ends, it is gone. Open each, save it, and drop the files
-        here.
+        The download has the name and a link, not the document. When the account ends, the link may not open any more. Open each, save it,
+        and drop the files here.
       </p>
       <ul className="due-plain">
         {shown.map((d) => (

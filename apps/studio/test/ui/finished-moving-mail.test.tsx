@@ -134,7 +134,9 @@ describe('moving over (ADR 0128)', () => {
     const pay = screen.getByRole('region', { name: 'What you pay for' });
     expect(within(pay).getByText('6 seats, £1,440 a year')).toBeInTheDocument();
     expect(within(pay).getByText(/^Renews on .* Say so by .*, in 21 days\.$/)).toBeInTheDocument();
-    expect(within(pay).getByText('2 documents it made are only a link in the download, and go with the account')).toBeInTheDocument();
+    expect(
+      within(pay).getByText('2 documents it made are only a link in the download, which may not open once the account ends'),
+    ).toBeInTheDocument();
     expect(within(pay).getByText(/What others have there is not known\./)).toBeInTheDocument();
     expect(
       within(screen.getByRole('region', { name: 'Stays where it is' })).getByText('It is done once a year, and we like it there'),

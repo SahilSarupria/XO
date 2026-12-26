@@ -119,8 +119,11 @@ test('a person puts their own work on the list; XO says what it does itself, and
       { words: 'Do it', where: 'other' },
     ])
       assert.equal((await x.server.request('POST', `${x.base}/moving/pieces`, { pieces: [bad] } as never)).status, 400);
+    // what is written down, without the ids and seals beside it
     const log = JSON.stringify(
-      (await x.ok('GET', `${x.base}/audit/events?limit=200`)).events.filter((e: any) => e.event.startsWith('moving.')),
+      (await x.ok('GET', `${x.base}/audit/events?limit=200`)).events
+        .filter((e: any) => e.event.startsWith('moving.'))
+        .map((e: any) => [e.event, e.detail]),
     );
     assert.ok(log.includes('moving.plan_changed') && !/reminder|poem|1500|Claude Team/.test(log), log);
   });

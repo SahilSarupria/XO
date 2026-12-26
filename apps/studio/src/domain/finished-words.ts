@@ -137,7 +137,7 @@ export function wouldLose(p: Pick<MovingPlanView, 'still' | 'left' | 'where'>): 
     ...(p.still > 0 ? [`${count(p.still, 'One piece of work is', 'pieces of work are')} still done there`] : []),
     ...(links > 0
       ? [
-          `${count(links, 'One document it made is', 'documents it made are')} only a link in the download, and ${links === 1 ? 'goes' : 'go'} with the account`,
+          `${count(links, 'One document it made is', 'documents it made are')} only a link in the download, which may not open once the account ends`,
         ]
       : []),
     ...(documents > 0
