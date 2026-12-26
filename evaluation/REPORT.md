@@ -7,7 +7,7 @@ Format xo-evaluation/1; Node 22.
 ## Verdict
 
 - Ratified thresholds failed: none.
-- Thresholds awaiting the owner's ratification: 62. A proposal is shown beside its measure and is never a gate (UAC-19).
+- Thresholds awaiting the owner's ratification: 64. A proposal is shown beside its measure and is never a gate (UAC-19).
 - First pilot with real data: **blocked** by R1, R2, R3, R4, R6, R8, R9, R10, R11, R12, R13, R15, R16, R17 (UAC-20).
 
 **Problems:**
@@ -62,6 +62,35 @@ Evidence for UAC-5, UAC-19. Mode: deterministic.
 - Synthetic set written with the matcher tiers in view: it shows the rules hold, not how real name lists behave.
 - Thresholds ratified 2026-11-17 by owner delegation (handoff section 10); the labelled set is synthetic.
 - Names in non-Latin scripts and real transliteration variety are not covered.
+
+## An expert interview, compiled into a decision and checked on fresh cases (`expert-interview`)
+
+Evidence for UAC-19. Mode: deterministic.
+
+- Labelled set `expert-interview-simulated` v1: 5 cases, synthetic, sha256 `4f10f229cb3b7340…`. 5 simulated experts, each a hidden rule over 3 or 4 facts; 45 learning cases each (about 30 minutes at 40 seconds a case), then 50 fresh cases drawn over each fact's whole range.
+
+| Measure | Value | Threshold |
+| --- | --- | --- |
+| Fresh cases where the decision matches the expert: refund | 100.0% (50/50) |  |
+| Fresh cases where the decision matches the expert: motor-renewal | 100.0% (50/50) |  |
+| Fresh cases where the decision matches the expert: loan | 100.0% (50/50) |  |
+| Fresh cases where the decision matches the expert: claim-triage | 100.0% (50/50) |  |
+| Fresh cases where the decision matches the expert: dispatch | 100.0% (50/50) |  |
+| The lowest agreement on fresh cases, over the simulated experts (the gate: at least 90%) | 100.0% | ≥ 0.9 (proposed) |
+| The same when the expert slips on one answer in twenty | 90.0% | ≥ 0.85 (proposed) |
+
+**Notes:**
+- refund: 18 cases asked, 3 checks in the tree; 50 of 50 fresh cases agree; with one slip in twenty answers, 48
+- motor-renewal: 44 cases asked, 5 checks in the tree; 50 of 50 fresh cases agree; with one slip in twenty answers, 47
+- loan: 42 cases asked, 7 checks in the tree; 50 of 50 fresh cases agree; with one slip in twenty answers, 45
+- claim-triage: 40 cases asked, 7 checks in the tree; 50 of 50 fresh cases agree; with one slip in twenty answers, 50
+- dispatch: 42 cases asked, 5 checks in the tree; 50 of 50 fresh cases agree; with one slip in twenty answers, 50
+
+**Limits:**
+- Simulated experts name exactly the values their rule turns on; a real expert may name a different one, and the tree then cannot learn the boundary between the points.
+- A real expert may answer by something they did not list as a fact; XO cannot see it, and their answers then look inconsistent.
+- The gate is an interview with a real expert, checked on 50 fresh cases they answer blind (the interview’s own check step).
+- Thresholds are proposals until the owner ratifies them (UAC-19).
 
 ## Goals, kind by kind (`goal-kinds`)
 

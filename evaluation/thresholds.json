@@ -511,6 +511,18 @@
       "max": 0,
       "status": "proposed",
       "rationale": "A value read wrong is worse than one not read: none, in any language."
+    },
+    {
+      "measure": "expert-interview/min-agreement",
+      "min": 0.9,
+      "status": "proposed",
+      "rationale": "The register's K11 gate: the tree from about 30 minutes of interview matches the expert on at least 90% of 50 fresh cases. Here over simulated experts; the real gate is an interview with a real expert."
+    },
+    {
+      "measure": "expert-interview/min-agreement-with-slips",
+      "min": 0.85,
+      "status": "proposed",
+      "rationale": "Engineering proposal: one slip in twenty answers costs at most 5 points more."
     }
   ]
 }

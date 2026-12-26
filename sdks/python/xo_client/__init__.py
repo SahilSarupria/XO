@@ -3321,6 +3321,26 @@ class XoClient:
         """DELETE /workspaces/{workspaceId}/xo-drafts/{draftId} — Delete a draft (X1); what was published from it stays published"""
         return self.request("DELETE", "/workspaces/%s/xo-drafts/%s" % (urllib.parse.quote(workspace_id, safe=""), urllib.parse.quote(draft_id, safe="")), query)
 
+    def list_workspaces_xo_drafts_interview(self, workspace_id: str, draft_id: str, query: Optional[Mapping[str, Any]] = None) -> Any:
+        """GET /workspaces/{workspaceId}/xo-drafts/{draftId}/interview — Where an expert interview stands: the case waiting, the decision so far in words, and its check on fresh cases (K11)"""
+        return self.request("GET", "/workspaces/%s/xo-drafts/%s/interview" % (urllib.parse.quote(workspace_id, safe=""), urllib.parse.quote(draft_id, safe="")), query)
+
+    def put_workspaces_xo_drafts_interview(self, workspace_id: str, draft_id: str, query: Optional[Mapping[str, Any]] = None, body: Any = None) -> Any:
+        """PUT /workspaces/{workspaceId}/xo-drafts/{draftId}/interview — Start an expert interview: what the decision answers, and what the expert looks at (K11)"""
+        return self.request("PUT", "/workspaces/%s/xo-drafts/%s/interview" % (urllib.parse.quote(workspace_id, safe=""), urllib.parse.quote(draft_id, safe="")), query, body)
+
+    def post_workspaces_xo_drafts_interview_answers(self, workspace_id: str, draft_id: str, query: Optional[Mapping[str, Any]] = None, body: Any = None) -> Any:
+        """POST /workspaces/{workspaceId}/xo-drafts/{draftId}/interview/answers — The expert’s answer to the case in front of them (K11)"""
+        return self.request("POST", "/workspaces/%s/xo-drafts/%s/interview/answers" % (urllib.parse.quote(workspace_id, safe=""), urllib.parse.quote(draft_id, safe="")), query, body)
+
+    def post_workspaces_xo_drafts_interview_apply(self, workspace_id: str, draft_id: str, query: Optional[Mapping[str, Any]] = None, body: Any = None) -> Any:
+        """POST /workspaces/{workspaceId}/xo-drafts/{draftId}/interview/apply — Put the interview’s decision into the draft, with every answer as a worked example (K11)"""
+        return self.request("POST", "/workspaces/%s/xo-drafts/%s/interview/apply" % (urllib.parse.quote(workspace_id, safe=""), urllib.parse.quote(draft_id, safe="")), query, body)
+
+    def post_workspaces_xo_drafts_interview_check(self, workspace_id: str, draft_id: str, query: Optional[Mapping[str, Any]] = None, body: Any = None) -> Any:
+        """POST /workspaces/{workspaceId}/xo-drafts/{draftId}/interview/check — Fresh cases to check the decision on, answered by the expert without seeing XO’s answer (K11)"""
+        return self.request("POST", "/workspaces/%s/xo-drafts/%s/interview/check" % (urllib.parse.quote(workspace_id, safe=""), urllib.parse.quote(draft_id, safe="")), query, body)
+
     def post_workspaces_xo_drafts_preview(self, workspace_id: str, draft_id: str, query: Optional[Mapping[str, Any]] = None, body: Any = None) -> Any:
         """POST /workspaces/{workspaceId}/xo-drafts/{draftId}/preview — Run a draft on sample rows: each outcome, each check in words, and what its safety rules block or warn (X1)"""
         return self.request("POST", "/workspaces/%s/xo-drafts/%s/preview" % (urllib.parse.quote(workspace_id, safe=""), urllib.parse.quote(draft_id, safe="")), query, body)

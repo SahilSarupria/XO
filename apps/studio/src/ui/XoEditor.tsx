@@ -24,11 +24,13 @@ import { deviceKey, keyIdFor, makeDeviceKey, signWithDeviceKey } from '../platfo
 import { Banner, Checkbox, Field, Select, Tabs, TextArea, TextField, tabPanelProps } from './kit';
 import { Badge, Button, ProblemNotice, Skeleton, formatWhen, useLoad } from './primitives';
 import { useSession } from './session';
+import { XoInterview } from './XoInterview';
 
-type TabId = 'about' | 'knowledge' | 'decision' | 'safety' | 'examples' | 'preview' | 'publish';
+type TabId = 'about' | 'knowledge' | 'interview' | 'decision' | 'safety' | 'examples' | 'preview' | 'publish';
 const TABS: readonly { id: TabId; label: string }[] = [
   { id: 'about', label: 'About' },
   { id: 'knowledge', label: 'Knowledge' },
+  { id: 'interview', label: 'Interview' },
   { id: 'decision', label: 'Decision' },
   { id: 'safety', label: 'Safety rules' },
   { id: 'examples', label: 'Examples' },
@@ -166,13 +168,31 @@ export function XoEditor(props: {
       )}
       <Tabs label="Parts of the XO" idBase="xe" current={tab} onSelect={(id) => setTab(id as TabId)} items={TABS} />
       <div {...tabPanelProps('xe', tab)}>
-        <fieldset className="xe-fieldset" disabled={!editable && tab !== 'preview' && tab !== 'publish'}>
+        <fieldset className="xe-fieldset" disabled={!editable}>
           {tab === 'about' ? <About c={c} set={set} /> : null}
           {tab === 'knowledge' ? <Knowledge c={c} set={set} /> : null}
           {tab === 'decision' ? <Decision c={c} set={set} words={dirty ? {} : check.words.steps} /> : null}
           {tab === 'safety' ? <Safety c={c} set={set} words={dirty ? {} : check.words.safety} /> : null}
           {tab === 'examples' ? <Examples c={c} set={set} results={dirty ? undefined : check.examples} /> : null}
         </fieldset>
+        {tab === 'interview' ? (
+          dirty ? (
+            <Banner tone="info" title="Save first">
+              The interview builds the decision into what is saved: save your changes, then interview.
+            </Banner>
+          ) : (
+            <XoInterview
+              ws={props.ws}
+              draftId={props.draftId}
+              detail={d}
+              editable={editable}
+              onApplied={(next) => {
+                setDetail(next);
+                setContent(stripMeta(next));
+              }}
+            />
+          )
+        ) : null}
         {tab === 'preview' ? <Preview ws={props.ws} draftId={props.draftId} c={c} /> : null}
         {tab === 'publish' ? (
           <SignAndPublish

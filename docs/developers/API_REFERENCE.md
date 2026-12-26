@@ -6,7 +6,7 @@ Every path is under `/v1` and takes an API key as a bearer token (`Authorization
 `{ "error": { "code", "message" } }` with its HTTP status. The machine-readable document is `GET /openapi.json`; the clients in
 `sdks/` have one method per operation, named as in the tables (TypeScript, then Python).
 
-827 operations in 141 areas.
+832 operations in 141 areas.
 
 ## .well-known
 
@@ -1514,6 +1514,11 @@ Every path is under `/v1` and takes an API key as a bearer token (`Authorization
 | `GET /workspaces/{workspaceId}/xo-drafts/{draftId}` | One draft, with what it still needs before it can be signed and published, its examples run, and each check in words (X1) | `getWorkspacesXoDrafts` / `get_workspaces_xo_drafts` |
 | `PUT /workspaces/{workspaceId}/xo-drafts/{draftId}` | Save a draft (X1) | `putWorkspacesXoDrafts` / `put_workspaces_xo_drafts` |
 | `DELETE /workspaces/{workspaceId}/xo-drafts/{draftId}` | Delete a draft (X1); what was published from it stays published | `deleteWorkspacesXoDrafts` / `delete_workspaces_xo_drafts` |
+| `GET /workspaces/{workspaceId}/xo-drafts/{draftId}/interview` | Where an expert interview stands: the case waiting, the decision so far in words, and its check on fresh cases (K11) | `listWorkspacesXoDraftsInterview` / `list_workspaces_xo_drafts_interview` |
+| `PUT /workspaces/{workspaceId}/xo-drafts/{draftId}/interview` | Start an expert interview: what the decision answers, and what the expert looks at (K11) | `putWorkspacesXoDraftsInterview` / `put_workspaces_xo_drafts_interview` |
+| `POST /workspaces/{workspaceId}/xo-drafts/{draftId}/interview/answers` | The expert’s answer to the case in front of them (K11) | `postWorkspacesXoDraftsInterviewAnswers` / `post_workspaces_xo_drafts_interview_answers` |
+| `POST /workspaces/{workspaceId}/xo-drafts/{draftId}/interview/apply` | Put the interview’s decision into the draft, with every answer as a worked example (K11) | `postWorkspacesXoDraftsInterviewApply` / `post_workspaces_xo_drafts_interview_apply` |
+| `POST /workspaces/{workspaceId}/xo-drafts/{draftId}/interview/check` | Fresh cases to check the decision on, answered by the expert without seeing XO’s answer (K11) | `postWorkspacesXoDraftsInterviewCheck` / `post_workspaces_xo_drafts_interview_check` |
 | `POST /workspaces/{workspaceId}/xo-drafts/{draftId}/preview` | Run a draft on sample rows: each outcome, each check in words, and what its safety rules block or warn (X1) | `postWorkspacesXoDraftsPreview` / `post_workspaces_xo_drafts_preview` |
 | `POST /workspaces/{workspaceId}/xo-drafts/{draftId}/publish` | Publish a draft to this workspace’s registry, with its signatures (X1) | `postWorkspacesXoDraftsPublish` / `post_workspaces_xo_drafts_publish` |
 | `POST /workspaces/{workspaceId}/xo-drafts/{draftId}/signatures` | Sign a draft as its author or as its reviewer (X1) | `postWorkspacesXoDraftsSignatures` / `post_workspaces_xo_drafts_signatures` |

@@ -4066,3 +4066,30 @@ html[data-bottom-bar='on'] .cmdbar-kbd {
     grid-template-columns: 1fr;
   }
 }
+
+/* K11 — the expert interview */
+.xi-case {
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-md, 8px);
+  padding: var(--s-4);
+  display: grid;
+  gap: var(--s-3);
+  background: var(--surface-1);
+}
+.xi-case h3 {
+  margin: 0;
+}
+.xi-facts {
+  margin: 0;
+  padding-left: var(--s-4);
+  font-size: var(--fs-16, 1rem);
+}
+.xi-tree {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: var(--s-1);
+  font-family: var(--font-mono, ui-monospace, monospace);
+  font-size: var(--text-sm);
+}

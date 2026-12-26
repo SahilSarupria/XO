@@ -415,3 +415,125 @@ export function parseSigningKeys(v: unknown): SigningKeyView[] {
     };
   });
 }
+
+// ------------------------------------------------------------------------------------------------------------ K11: the interview
+
+export type InterviewFactKind = 'number' | 'boolean' | 'choice';
+export interface InterviewFact {
+  readonly name: string;
+  readonly label: string;
+  readonly kind: InterviewFactKind;
+  readonly points?: readonly number[];
+  readonly values?: readonly string[];
+}
+
+export interface InterviewView {
+  readonly started: boolean;
+  readonly revision?: number;
+  readonly question?: string;
+  readonly outcomes: readonly string[];
+  readonly facts: readonly InterviewFact[];
+  readonly next?: {
+    readonly caseId: string;
+    readonly facts: Readonly<Record<string, PlainValue>>;
+    readonly words: string;
+    readonly phase: 'learning' | 'check';
+    readonly confirming?: { readonly said: string; readonly usual: string };
+  };
+  readonly progress: { readonly asked: number; readonly answered: number; readonly skipped: number; readonly minutes: number };
+  readonly tree?: {
+    readonly words: readonly { readonly text: string; readonly depth: number }[];
+    readonly checks: number;
+    readonly conflicting: number;
+  };
+  readonly check?: {
+    readonly asked: number;
+    readonly answered: number;
+    readonly agreed: number;
+    readonly agreement: number | null;
+    readonly disagreements: readonly { readonly caseId: string; readonly words: string; readonly expert: string; readonly xo: string }[];
+  };
+}
+
+export function parseInterview(v: unknown): InterviewView {
+  const o = obj(v, 'body');
+  const started = bool(o['started'], 'started');
+  if (!started) return { started, outcomes: [], facts: [], progress: { asked: 0, answered: 0, skipped: 0, minutes: 0 } };
+  const st = obj(o['state'], 'state');
+  const p = obj(o['progress'], 'progress');
+  const next = o['next'] === undefined ? undefined : obj(o['next'], 'next');
+  const conf = next?.['confirming'] === undefined ? undefined : obj(next['confirming'], 'next.confirming');
+  const tree = o['tree'] === undefined ? undefined : obj(o['tree'], 'tree');
+  const check = o['check'] === undefined ? undefined : obj(o['check'], 'check');
+  return {
+    started,
+    revision: num(st['revision'], 'state.revision'),
+    question: str(st['question'], 'state.question'),
+    outcomes: strArr(st['outcomes'], 'state.outcomes'),
+    facts: arr(st['facts'], 'state.facts').map((x, i) => {
+      const f = obj(x, `state.facts[${i}]`);
+      const points =
+        f['points'] === undefined
+          ? undefined
+          : arr(f['points'], `state.facts[${i}].points`).map((y, j) => num(y, `state.facts[${i}].points[${j}]`));
+      const values = f['values'] === undefined ? undefined : strArr(f['values'], `state.facts[${i}].values`);
+      return {
+        name: str(f['name'], `state.facts[${i}].name`),
+        label: str(f['label'], `state.facts[${i}].label`),
+        kind: oneOf(f['kind'], ['number', 'boolean', 'choice'] as const, `state.facts[${i}].kind`),
+        ...(points !== undefined ? { points } : {}),
+        ...(values !== undefined ? { values } : {}),
+      };
+    }),
+    ...(next !== undefined
+      ? {
+          next: {
+            caseId: str(next['caseId'], 'next.caseId'),
+            facts: plainRecord(next['facts'], 'next.facts'),
+            words: str(next['words'], 'next.words'),
+            phase: oneOf(next['phase'], ['learning', 'check'] as const, 'next.phase'),
+            ...(conf !== undefined
+              ? { confirming: { said: str(conf['said'], 'next.confirming.said'), usual: str(conf['usual'], 'next.confirming.usual') } }
+              : {}),
+          },
+        }
+      : {}),
+    progress: {
+      asked: num(p['asked'], 'progress.asked'),
+      answered: num(p['answered'], 'progress.answered'),
+      skipped: num(p['skipped'], 'progress.skipped'),
+      minutes: num(p['minutes'], 'progress.minutes'),
+    },
+    ...(tree !== undefined
+      ? {
+          tree: {
+            words: arr(tree['words'], 'tree.words').map((x, i) => {
+              const w = obj(x, `tree.words[${i}]`);
+              return { text: str(w['text'], `tree.words[${i}].text`), depth: num(w['depth'], `tree.words[${i}].depth`) };
+            }),
+            checks: num(tree['checks'], 'tree.checks'),
+            conflicting: num(tree['conflicting'], 'tree.conflicting'),
+          },
+        }
+      : {}),
+    ...(check !== undefined
+      ? {
+          check: {
+            asked: num(check['asked'], 'check.asked'),
+            answered: num(check['answered'], 'check.answered'),
+            agreed: num(check['agreed'], 'check.agreed'),
+            agreement: check['agreement'] === null ? null : num(check['agreement'], 'check.agreement'),
+            disagreements: arr(check['disagreements'], 'check.disagreements').map((x, i) => {
+              const d = obj(x, `check.disagreements[${i}]`);
+              return {
+                caseId: str(d['caseId'], `d[${i}].caseId`),
+                words: str(d['words'], `d[${i}].words`),
+                expert: str(d['expert'], `d[${i}].expert`),
+                xo: str(d['xo'], `d[${i}].xo`),
+              };
+            }),
+          },
+        }
+      : {}),
+  };
+}

@@ -252,6 +252,9 @@ import {
   parseXoDraftSigning,
   parseXoDraftPreview,
   parseSigningKeys,
+  parseInterview,
+  type InterviewFact,
+  type InterviewView,
   type DraftContent as XoDraftContent,
   type DraftDetail as XoDraftDetail,
   type DraftSigning as XoDraftSigning,
@@ -1456,6 +1459,41 @@ export class XoClient {
       const o = v as { package?: { id?: unknown }; alreadyInRegistry?: unknown };
       return { ...d, packageId: String(o.package?.id ?? d.check.packageId ?? ''), alreadyInRegistry: o.alreadyInRegistry === true };
     });
+  }
+  /** K11: the expert interview that builds a draft's decision. */
+  xoInterview(ws: string, id: string): Promise<Result<InterviewView>> {
+    return this.call('GET', `/workspaces/${enc(ws)}/xo-drafts/${enc(id)}/interview`, parseInterview);
+  }
+  setupXoInterview(
+    ws: string,
+    id: string,
+    body: {
+      readonly question: string;
+      readonly outcomes: readonly string[];
+      readonly facts: readonly InterviewFact[];
+      readonly restart?: boolean;
+    },
+  ): Promise<Result<InterviewView>> {
+    return this.call('PUT', `/workspaces/${enc(ws)}/xo-drafts/${enc(id)}/interview`, parseInterview, this.json(body));
+  }
+  answerXoInterview(ws: string, id: string, caseId: string, answer: string): Promise<Result<InterviewView>> {
+    return this.call(
+      'POST',
+      `/workspaces/${enc(ws)}/xo-drafts/${enc(id)}/interview/answers`,
+      parseInterview,
+      this.json({ caseId, answer }),
+    );
+  }
+  checkXoInterview(ws: string, id: string, count = 50): Promise<Result<InterviewView>> {
+    return this.call('POST', `/workspaces/${enc(ws)}/xo-drafts/${enc(id)}/interview/check`, parseInterview, this.json({ count }));
+  }
+  applyXoInterview(ws: string, id: string, expectedRevision: number): Promise<Result<XoDraftDetail>> {
+    return this.call(
+      'POST',
+      `/workspaces/${enc(ws)}/xo-drafts/${enc(id)}/interview/apply`,
+      parseXoDraftDetail,
+      this.json({ expectedRevision }),
+    );
   }
   /** X12: the signing keys registered in this workspace. */
   signingKeys(ws: string): Promise<Result<SigningKeyView[]>> {

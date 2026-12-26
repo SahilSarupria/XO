@@ -13,6 +13,7 @@ import { unseenNamesSuite } from './unseen-names.js';
 import { organisationReadingSuite } from './organisation-reading.js';
 import { goalKindsSuite } from './goal-kinds.js';
 import { multilingualReadingSuite } from './multilingual-reading.js';
+import { expertInterviewSuite } from './expert-interview.js';
 
 /** Every suite of the harness. Adding one: write a Suite, add it here, give its measures proposed thresholds (evaluation/thresholds.json). */
 export const SUITES: readonly Suite[] = [
@@ -30,4 +31,5 @@ export const SUITES: readonly Suite[] = [
   organisationReadingSuite,
   goalKindsSuite,
   multilingualReadingSuite,
+  expertInterviewSuite,
 ];

@@ -4141,6 +4141,31 @@ export class XoClient {
     return this.request<T>('DELETE', `/workspaces/${encodeURIComponent(workspaceId)}/xo-drafts/${encodeURIComponent(draftId)}`, query);
   }
 
+  /** GET /workspaces/{workspaceId}/xo-drafts/{draftId}/interview — Where an expert interview stands: the case waiting, the decision so far in words, and its check on fresh cases (K11) */
+  listWorkspacesXoDraftsInterview<T = unknown>(workspaceId: string, draftId: string, query?: Query): Promise<T> {
+    return this.request<T>('GET', `/workspaces/${encodeURIComponent(workspaceId)}/xo-drafts/${encodeURIComponent(draftId)}/interview`, query);
+  }
+
+  /** PUT /workspaces/{workspaceId}/xo-drafts/{draftId}/interview — Start an expert interview: what the decision answers, and what the expert looks at (K11) */
+  putWorkspacesXoDraftsInterview<T = unknown>(workspaceId: string, draftId: string, query?: Query, body?: unknown): Promise<T> {
+    return this.request<T>('PUT', `/workspaces/${encodeURIComponent(workspaceId)}/xo-drafts/${encodeURIComponent(draftId)}/interview`, query, body);
+  }
+
+  /** POST /workspaces/{workspaceId}/xo-drafts/{draftId}/interview/answers — The expert’s answer to the case in front of them (K11) */
+  postWorkspacesXoDraftsInterviewAnswers<T = unknown>(workspaceId: string, draftId: string, query?: Query, body?: unknown): Promise<T> {
+    return this.request<T>('POST', `/workspaces/${encodeURIComponent(workspaceId)}/xo-drafts/${encodeURIComponent(draftId)}/interview/answers`, query, body);
+  }
+
+  /** POST /workspaces/{workspaceId}/xo-drafts/{draftId}/interview/apply — Put the interview’s decision into the draft, with every answer as a worked example (K11) */
+  postWorkspacesXoDraftsInterviewApply<T = unknown>(workspaceId: string, draftId: string, query?: Query, body?: unknown): Promise<T> {
+    return this.request<T>('POST', `/workspaces/${encodeURIComponent(workspaceId)}/xo-drafts/${encodeURIComponent(draftId)}/interview/apply`, query, body);
+  }
+
+  /** POST /workspaces/{workspaceId}/xo-drafts/{draftId}/interview/check — Fresh cases to check the decision on, answered by the expert without seeing XO’s answer (K11) */
+  postWorkspacesXoDraftsInterviewCheck<T = unknown>(workspaceId: string, draftId: string, query?: Query, body?: unknown): Promise<T> {
+    return this.request<T>('POST', `/workspaces/${encodeURIComponent(workspaceId)}/xo-drafts/${encodeURIComponent(draftId)}/interview/check`, query, body);
+  }
+
   /** POST /workspaces/{workspaceId}/xo-drafts/{draftId}/preview — Run a draft on sample rows: each outcome, each check in words, and what its safety rules block or warn (X1) */
   postWorkspacesXoDraftsPreview<T = unknown>(workspaceId: string, draftId: string, query?: Query, body?: unknown): Promise<T> {
     return this.request<T>('POST', `/workspaces/${encodeURIComponent(workspaceId)}/xo-drafts/${encodeURIComponent(draftId)}/preview`, query, body);
