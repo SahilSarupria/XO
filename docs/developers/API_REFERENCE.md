@@ -6,7 +6,7 @@ Every path is under `/v1` and takes an API key as a bearer token (`Authorization
 `{ "error": { "code", "message" } }` with its HTTP status. The machine-readable document is `GET /openapi.json`; the clients in
 `sdks/` have one method per operation, named as in the tables (TypeScript, then Python).
 
-631 operations in 112 areas.
+640 operations in 113 areas.
 
 ## agent
 
@@ -1177,6 +1177,20 @@ Every path is under `/v1` and takes an API key as a bearer token (`Authorization
 | `POST /workspaces` | Create a workspace owned by the authenticated identity | `postWorkspaces` / `post_workspaces` |
 | `GET /workspaces/{workspaceId}` | Get a workspace — only if it belongs to the authenticated identity | `getWorkspaces` / `get_workspaces` |
 | `DELETE /workspaces/{workspaceId}` | Erase a workspace now (its owner, or an owner of its organization; recent sign-in; body { confirm: name or id }) (S9) | `deleteWorkspaces` / `delete_workspaces` |
+
+## xo-drafts
+
+| Operation | What it does | TypeScript / Python |
+| --- | --- | --- |
+| `GET /workspaces/{workspaceId}/xo-drafts` | XOs being written in Studio, with whether each is ready, how its examples fare and who has signed (X1) | `listWorkspacesXoDrafts` / `list_workspaces_xo_drafts` |
+| `POST /workspaces/{workspaceId}/xo-drafts` | Start writing an XO: blank, or from a starter XO (X1) | `postWorkspacesXoDrafts` / `post_workspaces_xo_drafts` |
+| `GET /workspaces/{workspaceId}/xo-drafts/{draftId}` | One draft, with what it still needs before it can be signed and published, its examples run, and each check in words (X1) | `getWorkspacesXoDrafts` / `get_workspaces_xo_drafts` |
+| `PUT /workspaces/{workspaceId}/xo-drafts/{draftId}` | Save a draft (X1) | `putWorkspacesXoDrafts` / `put_workspaces_xo_drafts` |
+| `DELETE /workspaces/{workspaceId}/xo-drafts/{draftId}` | Delete a draft (X1); what was published from it stays published | `deleteWorkspacesXoDrafts` / `delete_workspaces_xo_drafts` |
+| `POST /workspaces/{workspaceId}/xo-drafts/{draftId}/preview` | Run a draft on sample rows: each outcome, each check in words, and what its safety rules block or warn (X1) | `postWorkspacesXoDraftsPreview` / `post_workspaces_xo_drafts_preview` |
+| `POST /workspaces/{workspaceId}/xo-drafts/{draftId}/publish` | Publish a draft to this workspace’s registry, with its signatures (X1) | `postWorkspacesXoDraftsPublish` / `post_workspaces_xo_drafts_publish` |
+| `POST /workspaces/{workspaceId}/xo-drafts/{draftId}/signatures` | Sign a draft as its author or as its reviewer (X1) | `postWorkspacesXoDraftsSignatures` / `post_workspaces_xo_drafts_signatures` |
+| `GET /workspaces/{workspaceId}/xo-drafts/{draftId}/signing` | What to sign, and who has signed (X1) | `listWorkspacesXoDraftsSigning` / `list_workspaces_xo_drafts_signing` |
 
 ## xo-proposals
 

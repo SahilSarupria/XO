@@ -42,6 +42,8 @@ const OPEN_TO_ANY_MEMBER: Readonly<Record<string, string>> = {
     'E4: the caller’s own answer to the pilot survey (one per person, replaced by a later one); the team includes viewers',
   'POST /workspaces/{workspaceId}/organisation/policies/simulate':
     'a read (V6): a rule is tried on past runs the caller may read; the rule is not stated and nothing changes (application-xo.test.ts)',
+  'POST /workspaces/{workspaceId}/xo-drafts/{draftId}/preview':
+    'a read (X1): a draft run on sample rows the caller gives; nothing is stored (xo-drafts.test.ts)',
   'POST /workspaces/{workspaceId}/library/installs/preview':
     'a read (X10): what installing a version would change for each workflow, by a dry run; nothing is installed or changed (application-xo.test.ts)',
   'POST /workspaces/{workspaceId}/workflow-definitions/validate': 'pure analysis; stores nothing',

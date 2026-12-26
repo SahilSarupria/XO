@@ -21,6 +21,7 @@ import { registerCaseRoutes } from './case-routes.js';
 import { registerScorecardRoutes } from './scorecard-routes.js';
 import { registerPilotRoutes } from './pilot-routes.js';
 import { registerWorkSignalRoutes } from './work-signal-routes.js';
+import { registerXoDraftRoutes } from './xo-draft-routes.js';
 import type { SendContext } from '../ledgers/sending.js';
 import type { TxtResolver } from '../organizations/domains.js';
 import { registerSuggestionRoutes } from './suggestion-routes.js';
@@ -262,6 +263,7 @@ export function registerRoutes(router: Router, deps: RegisterRoutesDeps): void {
   registerScorecardRoutes(router, deps.workspaceStore, deps.workspaceDataConfig);
   registerPilotRoutes(router, deps.workspaceStore, deps.workspaceDataConfig);
   registerWorkSignalRoutes(router, deps.workspaceStore, deps.workspaceDataConfig);
+  registerXoDraftRoutes(router, deps.workspaceStore, deps.workspaceDataConfig);
   registerDashboardRoutes(router, deps.workspaceStore, deps.workspaceDataConfig, deps.env ?? process.env, deps.audit);
   registerCompositionRoutes(router, deps.workspaceStore, deps.workspaceDataConfig, deps.env ?? process.env, deps.audit);
   registerUnderstandingRoutes(router, deps.workspaceStore, deps.workspaceDataConfig, deps.env ?? process.env, deps.audit);

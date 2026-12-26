@@ -496,6 +496,13 @@ Each item names the workstream that owns the fix. None is fixed by UW-0 except w
   (it is shown as stopped). Not yet run against a live provider (E1).
 - [S1] **Audit.** The audit in ADR 0094 is by the author of the code, with tests as evidence; it is not an independent security review.
 
+## Writing an XO in Studio (X1)
+
+- [X1] **Not yet tried by an expert.** The done-when is a usability session: an expert with no command line creates, previews, signs and publishes an XO with one tree, two safety rules and five examples. The same path runs as a test against the real API (`apps/studio/test/ui/xo-editor.real-api.test.tsx`); a session with a real expert has not been held.
+- [X1] **One decision per XO.** A draft holds one tree; an XO with several decisions, or a judgment capability that a model answers, is still made with `xo create` or as a starter's folder.
+- [X1] **A key lives in one browser.** A signer's key is made and kept by their browser and cannot be exported; signing from a second device registers a second key, in force only after the rotation delay. A browser that keeps nothing (a private window) makes a key for that visit only.
+- [X1] **Conditions beyond "and" are text.** The builder makes comparisons joined by "and"; an "or", a calculation or a check on two facts at once is written in the expression language.
+
 ## Is it a job for an XO, and XO proposals (ADR 0095)
 
 - [G1] **Classification reads the design.** A goal whose judgment the deterministic planner treats as a plain filter is called a

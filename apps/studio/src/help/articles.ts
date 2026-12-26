@@ -256,8 +256,8 @@ export const HELP_ARTICLES: readonly HelpArticle[] = [
   },
   {
     id: 'ready-made-xos',
-    title: 'Ready-made XOs',
-    summary: 'Add expertise that others have written, and know who has checked it.',
+    title: 'Ready-made XOs, and writing your own',
+    summary: 'Add expertise that others have written, write your own without code, and know who has checked it.',
     group: 'How XO works',
     places: ['Workflows'],
     related: ['how-xo-decides'],
@@ -280,6 +280,20 @@ export const HELP_ARTICLES: readonly HelpArticle[] = [
         heading: 'Who has checked it',
         paragraphs: [
           'Each ready-made XO says whether a practising professional has signed it off. One marked “Awaiting sign-off” was drafted from public rules and has not been checked yet. A workspace that takes only signed XOs will not add it until it is signed.',
+        ],
+      },
+      {
+        heading: 'Writing your own',
+        steps: [
+          'In the Library, under Written here, choose Write an XO and give it a name, or choose Make your own version on a ready-made one.',
+          'Say what it is for and what it does not do, then the knowledge it rests on.',
+          'In Decision, list the facts it looks at and build its checks: each asks one question, yes goes one way and no the other, until an outcome.',
+          'Add safety rules: an answer it must never give, or one to warn about.',
+          'Add at least three worked examples, each with the outcome you expect. They are its tests, and it cannot be published until each gives its outcome. Save to run them, and try it on rows in Preview.',
+          'In Sign and publish, set up signing on your device and sign it as its author. A second person opens it and signs it as its reviewer. Then publish it and install it.',
+        ],
+        paragraphs: [
+          'Your signing key is made by your browser and never leaves it: XO keeps only its public half. Any change after signing needs signing again, because the signature was over what it said before.',
         ],
       },
     ],

@@ -32,5 +32,8 @@ export default defineConfig({
     globals: true,
     setupFiles: ['./test/setup.ts'],
     include: ['test/**/*.test.{ts,tsx}'],
+    // A screen test that boots the real API in-process: the API's modules find their data files by `new URL(…, import.meta.url)`,
+    // which the browser transform would rewrite to a web address. These files keep the server transform (still in jsdom).
+    testTransformMode: { ssr: ['**/test/ui/*.real-api.test.tsx', '**/test/ui/*.real-api.test.ts'] },
   },
 });

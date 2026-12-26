@@ -13,7 +13,7 @@ import { Disclosure } from './kit';
  * click away. Adding one puts it in this workspace's registry and installs it, through the same checks as any package; a workspace
  * that takes only signed XOs is told why it cannot add an unsigned one.
  */
-export function StarterXos(props: { workspace: Workspace; query: string; onAdded: () => void }) {
+export function StarterXos(props: { workspace: Workspace; query: string; onAdded: () => void; onCustomise?: (starterId: string) => void }) {
   const { client } = useSession();
   const ws = props.workspace.workspaceId;
   const starters = useLoad(() => client.listStarters(ws), [client, ws]);
@@ -145,6 +145,11 @@ export function StarterXos(props: { workspace: Workspace; query: string; onAdded
                         {busy === s.id ? 'Adding…' : s.inRegistry ? 'Install' : 'Add to workspace'}
                       </Button>
                     )}
+                    {props.onCustomise !== undefined && can(props.workspace.role, 'author') ? (
+                      <Button variant="quiet" aria-label={`Make your own version of ${s.title}`} onClick={() => props.onCustomise!(s.id)}>
+                        Make your own version
+                      </Button>
+                    ) : null}
                   </span>
                 </div>
               </li>

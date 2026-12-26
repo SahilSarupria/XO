@@ -98,16 +98,41 @@ const isObject = (v: unknown): v is Record<string, unknown> => typeof v === 'obj
 const strings = (v: unknown): v is string[] => Array.isArray(v) && v.every((x) => typeof x === 'string' && x.trim().length > 0);
 const plainValue = (v: unknown): boolean => v === null || ['string', 'number', 'boolean'].includes(typeof v);
 
-function readBytes(dir: string, file: string): Uint8Array {
-  const path = join(dir, file);
-  const size = statSync(path).size;
-  if (size > MAX_FILE_BYTES) throw new Error(`${file} is larger than ${MAX_FILE_BYTES / 1024} KB`);
-  return new Uint8Array(readFileSync(path));
+/** Where a starter's files come from: a folder on disk, or (X1) an XO drafted in Studio. */
+export interface StarterFiles {
+  has(file: string): boolean;
+  bytes(file: string): Uint8Array;
 }
 
-function readJson(dir: string, file: string): unknown {
+/** The files of a folder, each at most 512 KB. */
+export function folderFiles(dir: string): StarterFiles {
+  return {
+    has: (file) => existsSync(join(dir, file)),
+    bytes: (file) => {
+      const path = join(dir, file);
+      const size = statSync(path).size;
+      if (size > MAX_FILE_BYTES) throw new Error(`${file} is larger than ${MAX_FILE_BYTES / 1024} KB`);
+      return new Uint8Array(readFileSync(path));
+    },
+  };
+}
+
+/** Files held in memory, each at most 512 KB. */
+export function memoryFiles(files: ReadonlyMap<string, Uint8Array>): StarterFiles {
+  return {
+    has: (file) => files.has(file),
+    bytes: (file) => {
+      const b = files.get(file);
+      if (b === undefined) throw new Error(`missing ${file}`);
+      if (b.length > MAX_FILE_BYTES) throw new Error(`${file} is larger than ${MAX_FILE_BYTES / 1024} KB`);
+      return b;
+    },
+  };
+}
+
+function readJson(files: StarterFiles, file: string): unknown {
   try {
-    return JSON.parse(new TextDecoder().decode(readBytes(dir, file)));
+    return JSON.parse(new TextDecoder().decode(files.bytes(file)));
   } catch (e) {
     throw new Error(`${file}: ${(e as Error).message}`);
   }
@@ -125,9 +150,9 @@ function sourcesOf(v: unknown): StarterSource[] {
   });
 }
 
-function signaturesOf(dir: string): StarterSignature[] {
-  if (!existsSync(join(dir, 'signatures.json'))) return [];
-  const raw = readJson(dir, 'signatures.json');
+function signaturesOf(files: StarterFiles): StarterSignature[] {
+  if (!files.has('signatures.json')) return [];
+  const raw = readJson(files, 'signatures.json');
   const list = isObject(raw) ? raw['signatures'] : undefined;
   if (!Array.isArray(list)) throw new Error('signatures.json: needs a "signatures" list');
   return list.map((s, i) => {
@@ -142,9 +167,9 @@ function signaturesOf(dir: string): StarterSignature[] {
   });
 }
 
-function benchmarkOf(raw: unknown, tree: DecisionTree): StarterBenchmarkCase[] {
+function benchmarkOf(raw: unknown, tree: DecisionTree, min: number): StarterBenchmarkCase[] {
   const items = isObject(raw) ? raw['items'] : undefined;
-  if (!Array.isArray(items) || items.length < 8) throw new Error('benchmark.json: needs an "items" list of at least 8 cases');
+  if (!Array.isArray(items) || items.length < min) throw new Error(`benchmark.json: needs an "items" list of at least ${min} cases`);
   if (!isObject(raw) || typeof raw['methodology'] !== 'string') throw new Error('benchmark.json: needs a "methodology"');
   const declared = new Set(tree.inputs.map((i) => i.name));
   const seen = new Set<string>();
@@ -174,8 +199,21 @@ function checklistOf(text: string): string[] {
 
 /** Reads one starter folder, or throws the first thing wrong with it. */
 export function readStarter(collection: string, dir: string, name: string): Starter {
-  for (const f of REQUIRED_FILES) if (!existsSync(join(dir, f))) throw new Error(`missing ${f}`);
-  const meta = readJson(dir, 'xo.json');
+  return starterFromFiles(collection, name, folderFiles(dir));
+}
+
+export interface StarterRules {
+  /** Fewest test cases the benchmark holds: 8 for a shipped starter; an XO drafted in Studio may publish with fewer. */
+  readonly minCases?: number;
+  /** Whether a reviewer's checklist (REVIEW.md) is required: always for a shipped starter. */
+  readonly checklist?: boolean;
+}
+
+/** One starter from its files, or throws the first thing wrong with it. The same checks whether the files are a folder or a draft. */
+export function starterFromFiles(collection: string, name: string, files: StarterFiles, rules: StarterRules = {}): Starter {
+  const required = rules.checklist === false ? REQUIRED_FILES.filter((f) => f !== 'REVIEW.md') : REQUIRED_FILES;
+  for (const f of required) if (!files.has(f)) throw new Error(`missing ${f}`);
+  const meta = readJson(files, 'xo.json');
   if (!isObject(meta)) throw new Error('xo.json must be an object');
   if (meta['name'] !== name) throw new Error(`xo.json: "name" must be the folder's name, ${name}`);
   if (!NAME.test(name)) throw new Error('the folder name must be lower-case letters, digits and underscores');
@@ -190,15 +228,15 @@ export function readStarter(collection: string, dir: string, name: string): Star
   if (!isObject(review) || typeof review['status'] !== 'string' || typeof review['by'] !== 'string')
     throw new Error('xo.json: "review" needs a "status" and who reviews it ("by")');
 
-  const knowledge = readJson(dir, 'knowledge.json');
+  const knowledge = readJson(files, 'knowledge.json');
   const nodes = isObject(knowledge) ? knowledge['nodes'] : undefined;
   if (!Array.isArray(nodes) || nodes.length === 0) throw new Error('knowledge.json: needs "nodes"');
   for (const [i, n] of nodes.entries())
     if (!isObject(n) || typeof n['id'] !== 'string' || typeof n['text'] !== 'string' || typeof n['source'] !== 'string')
       throw new Error(`knowledge.json: node ${i + 1} needs "id", "text" and where it comes from ("source")`);
 
-  const decisionsBytes = readBytes(dir, 'decisions.json');
-  const decisionsRaw = readJson(dir, 'decisions.json');
+  const decisionsBytes = files.bytes('decisions.json');
+  const decisionsRaw = readJson(files, 'decisions.json');
   const rawTrees = isObject(decisionsRaw) && Array.isArray(decisionsRaw['trees']) ? decisionsRaw['trees'] : [];
   for (const t of rawTrees) {
     const problems = isObject(t) ? validateTree(t as unknown as DecisionTree) : ['a tree must be an object'];
@@ -209,15 +247,15 @@ export function readStarter(collection: string, dir: string, name: string): Star
   const decision = trees.find((t) => t.id === meta['decision']);
   if (decision === undefined) throw new Error(`decisions.json: no tree "${meta['decision'] as string}" (named by xo.json "decision")`);
 
-  const safetyBytes = readBytes(dir, 'safety.json');
-  const safetyRaw = readJson(dir, 'safety.json');
+  const safetyBytes = files.bytes('safety.json');
+  const safetyRaw = readJson(files, 'safety.json');
   const declaredRules = isObject(safetyRaw) && Array.isArray(safetyRaw['rules']) ? safetyRaw['rules'].length : -1;
   if (declaredRules <= 0) throw new Error('safety.json: needs "rules"');
   if (parseSafetyRules(safetyRaw).length !== declaredRules)
     throw new Error('safety.json: every rule needs "id", "applies_to" (input or output), "when" and "action" (block or warn)');
 
-  const benchmarkBytes = readBytes(dir, 'benchmark.json');
-  const benchmark = benchmarkOf(readJson(dir, 'benchmark.json'), decision);
+  const benchmarkBytes = files.bytes('benchmark.json');
+  const benchmark = benchmarkOf(readJson(files, 'benchmark.json'), decision, rules.minCases ?? 8);
 
   let judgment: Starter['judgment'];
   const j = meta['judgment'];
@@ -226,7 +264,7 @@ export function readStarter(collection: string, dir: string, name: string): Star
       throw new Error('xo.json: "judgment" needs "id", "name" and "description"');
     judgment = { id: j['id'], name: j['name'], description: j['description'] };
   }
-  const traces = existsSync(join(dir, 'traces.jsonl')) ? readBytes(dir, 'traces.jsonl') : undefined;
+  const traces = files.has('traces.jsonl') ? files.bytes('traces.jsonl') : undefined;
   if (traces !== undefined)
     for (const [i, line] of new TextDecoder().decode(traces).split('\n').entries()) {
       if (line.trim() === '') continue;
@@ -236,9 +274,9 @@ export function readStarter(collection: string, dir: string, name: string): Star
         throw new Error(`traces.jsonl: line ${i + 1} is not JSON`);
       }
     }
-  const prompts = existsSync(join(dir, 'prompts.json')) ? readBytes(dir, 'prompts.json') : undefined;
-  if (prompts !== undefined) readJson(dir, 'prompts.json');
-  const signatures = signaturesOf(dir);
+  const prompts = files.has('prompts.json') ? files.bytes('prompts.json') : undefined;
+  if (prompts !== undefined) readJson(files, 'prompts.json');
+  const signatures = signaturesOf(files);
   const sources = sourcesOf(meta['sources']);
   // The knowledge component carries where the starter came from and its review status, so both travel inside the package and a
   // new version (or a new review status) is new content with its own package id (the Merkle root covers components only).
@@ -259,7 +297,7 @@ export function readStarter(collection: string, dir: string, name: string): Star
     creatorDid: meta['creatorDid'] as string,
     review: { status: review['status'], by: review['by'], signedOff: signatures.some((s) => s.role === 'reviewer') },
     sources,
-    checklist: checklistOf(readFileSync(join(dir, 'REVIEW.md'), 'utf8')),
+    checklist: files.has('REVIEW.md') ? checklistOf(new TextDecoder().decode(files.bytes('REVIEW.md'))) : [],
     knowledge: { count: nodes.length },
     decision,
     ...(judgment !== undefined ? { judgment } : {}),
@@ -297,7 +335,7 @@ export function starterCatalogue(dir: string = STARTERS_DIR): StarterCatalogue {
     let description = '';
     let order: string[] = [];
     try {
-      const meta = existsSync(join(cdir, 'collection.json')) ? readJson(cdir, 'collection.json') : {};
+      const meta = existsSync(join(cdir, 'collection.json')) ? readJson(folderFiles(cdir), 'collection.json') : {};
       if (isObject(meta)) {
         if (typeof meta['title'] === 'string') title = meta['title'];
         if (typeof meta['description'] === 'string') description = meta['description'];

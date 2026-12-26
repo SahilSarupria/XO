@@ -81,6 +81,11 @@ export const AUDIT_EVENTS = [
   'ledger.pilot_answered',
   'ledger.pilot_report_recorded',
   // K2: mail and calendar read for recurring work, parties, deadlines and commitments (counts only); a proposal accepted or dismissed.
+  // X1: an XO written in Studio: created, saved, deleted, signed by its author or a reviewer (publishing is xo.published)
+  'xo_draft.created',
+  'xo_draft.saved',
+  'xo_draft.deleted',
+  'xo_draft.signed',
   'work_signals.scanned',
   'work_signals.decided',
   // Phase 2.1 (ADR 0075): candidates composed for a goal, one approved and installed, an extension run (ids and counts only).

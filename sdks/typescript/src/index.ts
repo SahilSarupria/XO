@@ -3181,6 +3181,51 @@ export class XoClient {
     return this.request<T>('POST', `/workspaces/${encodeURIComponent(workspaceId)}/workflows/${encodeURIComponent(workflowId)}/webhook`, query, body);
   }
 
+  /** GET /workspaces/{workspaceId}/xo-drafts — XOs being written in Studio, with whether each is ready, how its examples fare and who has signed (X1) */
+  listWorkspacesXoDrafts<T = unknown>(workspaceId: string, query?: Query): Promise<T> {
+    return this.request<T>('GET', `/workspaces/${encodeURIComponent(workspaceId)}/xo-drafts`, query);
+  }
+
+  /** POST /workspaces/{workspaceId}/xo-drafts — Start writing an XO: blank, or from a starter XO (X1) */
+  postWorkspacesXoDrafts<T = unknown>(workspaceId: string, query?: Query, body?: unknown): Promise<T> {
+    return this.request<T>('POST', `/workspaces/${encodeURIComponent(workspaceId)}/xo-drafts`, query, body);
+  }
+
+  /** GET /workspaces/{workspaceId}/xo-drafts/{draftId} — One draft, with what it still needs before it can be signed and published, its examples run, and each check in words (X1) */
+  getWorkspacesXoDrafts<T = unknown>(workspaceId: string, draftId: string, query?: Query): Promise<T> {
+    return this.request<T>('GET', `/workspaces/${encodeURIComponent(workspaceId)}/xo-drafts/${encodeURIComponent(draftId)}`, query);
+  }
+
+  /** PUT /workspaces/{workspaceId}/xo-drafts/{draftId} — Save a draft (X1) */
+  putWorkspacesXoDrafts<T = unknown>(workspaceId: string, draftId: string, query?: Query, body?: unknown): Promise<T> {
+    return this.request<T>('PUT', `/workspaces/${encodeURIComponent(workspaceId)}/xo-drafts/${encodeURIComponent(draftId)}`, query, body);
+  }
+
+  /** DELETE /workspaces/{workspaceId}/xo-drafts/{draftId} — Delete a draft (X1); what was published from it stays published */
+  deleteWorkspacesXoDrafts<T = unknown>(workspaceId: string, draftId: string, query?: Query): Promise<T> {
+    return this.request<T>('DELETE', `/workspaces/${encodeURIComponent(workspaceId)}/xo-drafts/${encodeURIComponent(draftId)}`, query);
+  }
+
+  /** POST /workspaces/{workspaceId}/xo-drafts/{draftId}/preview — Run a draft on sample rows: each outcome, each check in words, and what its safety rules block or warn (X1) */
+  postWorkspacesXoDraftsPreview<T = unknown>(workspaceId: string, draftId: string, query?: Query, body?: unknown): Promise<T> {
+    return this.request<T>('POST', `/workspaces/${encodeURIComponent(workspaceId)}/xo-drafts/${encodeURIComponent(draftId)}/preview`, query, body);
+  }
+
+  /** POST /workspaces/{workspaceId}/xo-drafts/{draftId}/publish — Publish a draft to this workspace’s registry, with its signatures (X1) */
+  postWorkspacesXoDraftsPublish<T = unknown>(workspaceId: string, draftId: string, query?: Query, body?: unknown): Promise<T> {
+    return this.request<T>('POST', `/workspaces/${encodeURIComponent(workspaceId)}/xo-drafts/${encodeURIComponent(draftId)}/publish`, query, body);
+  }
+
+  /** POST /workspaces/{workspaceId}/xo-drafts/{draftId}/signatures — Sign a draft as its author or as its reviewer (X1) */
+  postWorkspacesXoDraftsSignatures<T = unknown>(workspaceId: string, draftId: string, query?: Query, body?: unknown): Promise<T> {
+    return this.request<T>('POST', `/workspaces/${encodeURIComponent(workspaceId)}/xo-drafts/${encodeURIComponent(draftId)}/signatures`, query, body);
+  }
+
+  /** GET /workspaces/{workspaceId}/xo-drafts/{draftId}/signing — What to sign, and who has signed (X1) */
+  listWorkspacesXoDraftsSigning<T = unknown>(workspaceId: string, draftId: string, query?: Query): Promise<T> {
+    return this.request<T>('GET', `/workspaces/${encodeURIComponent(workspaceId)}/xo-drafts/${encodeURIComponent(draftId)}/signing`, query);
+  }
+
   /** GET /workspaces/{workspaceId}/xo-proposals — Proposals for XOs no installed one covers, each with its stage and the goals it was seen in (ADR 0095; read role) */
   listWorkspacesXoProposals<T = unknown>(workspaceId: string, query?: Query): Promise<T> {
     return this.request<T>('GET', `/workspaces/${encodeURIComponent(workspaceId)}/xo-proposals`, query);

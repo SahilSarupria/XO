@@ -9,6 +9,8 @@ import { Badge, Button, EmptyState, loadedValue, ProblemNotice, Skeleton, useLoa
 import { useSession } from './session';
 import { StarterXos } from './StarterXos';
 import { SuiteOnYourModel } from './SuiteOnYourModel';
+import { XoDrafts } from './XoDrafts';
+import { XoEditor } from './XoEditor';
 
 const FILTERS = ['All', 'Installed', 'Made by me'] as const;
 type Filter = (typeof FILTERS)[number];
@@ -45,6 +47,9 @@ export function LibraryScreen(props: {
   const [problems, setProblems] = useState<Readonly<Record<string, ApiProblem>>>({});
   const [busy, setBusy] = useState<string | undefined>();
   const [open, setOpen] = useState<string | undefined>();
+  // X1: an XO being written opens in the editor, in place of the library
+  const [editing, setEditing] = useState<string | undefined>(undefined);
+  const [customising, setCustomising] = useState<ApiProblem | undefined>(undefined);
   const canInstall = can(props.workspace.role, 'author');
   const installHint = canInstall ? undefined : whyNot(props.workspace.role, 'author', 'installing or removing XOs');
 
@@ -60,6 +65,25 @@ export function LibraryScreen(props: {
     }
     library.reload();
   }
+
+  if (editing !== undefined)
+    return (
+      <XoEditor
+        ws={ws}
+        role={props.workspace.role}
+        draftId={editing}
+        onClose={() => {
+          setEditing(undefined);
+          library.reload();
+        }}
+      />
+    );
+  const customise = async (starter: string) => {
+    setCustomising(undefined);
+    const r = await client.createXoDraft(ws, { from: { starter } });
+    if (!r.ok) return setCustomising(r.problem);
+    setEditing(r.value.draft.draftId);
+  };
 
   const loaded = loadedValue(library.state);
   const needle = query.toLowerCase();
@@ -237,7 +261,11 @@ export function LibraryScreen(props: {
             : 'XOs appear here when they are published to this workspace, or when you build one from your own document with + Create XO.'}
         </EmptyState>
       ) : null}
-      {filter === 'All' ? <StarterXos workspace={props.workspace} query={query} onAdded={library.reload} /> : null}
+      {filter === 'All' || filter === 'Made by me' ? <XoDrafts workspace={props.workspace} onOpen={setEditing} /> : null}
+      {customising !== undefined ? <ProblemNotice problem={customising} /> : null}
+      {filter === 'All' ? (
+        <StarterXos workspace={props.workspace} query={query} onAdded={library.reload} onCustomise={(id) => void customise(id)} />
+      ) : null}
       <p className="muted small">
         This library is this workspace&apos;s own registry: there is no public catalog, price or rating. A signature entry is shown as
         present, never as verified, because XO cannot check who signed a package. A benchmark score comes from runs the publisher recorded;

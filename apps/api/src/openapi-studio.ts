@@ -566,6 +566,107 @@ export const studioPaths = {
       },
     },
   },
+  '/workspaces/{workspaceId}/xo-drafts': {
+    get: {
+      summary: 'XOs being written in Studio, with whether each is ready, how its examples fare and who has signed (X1)',
+      'x-xo-permission': 'read',
+      parameters: [WS],
+      responses: {
+        '200': ok(
+          '{ drafts: [{ draftId, revision, name, version, title, updatedAt, updatedBy, ready, problems, examples: { total, passing }, signed: { author, reviewer }, published? }] }',
+        ),
+        ...standard(),
+      },
+    },
+    post: {
+      summary: 'Start writing an XO: blank, or from a starter XO (X1)',
+      description:
+        'Body `{ title, name? }` for a blank draft (one fact, one check, two outcomes, so it runs at once), or `{ from: { starter: "<collection>/<name>" } }` to start from a starter: its knowledge, decision, safety rules and test cases, under your name. The author is the caller (`creatorDid`). Answers 201 `{ draft: { draftId, revision, createdAt, createdBy, updatedAt, updatedBy, identity: { name, version, title, domain, description, scope, limitations, creatorDid, sources }, knowledge: [{ id, label, text, source }], tree (the executable decision-tree form: id, description, inputs, start, nodes), safety: [{ id, when, action: block | warn, message }], examples: [{ id, input, expected, explanation? }], signatures (over the current content only), published? }, check: { problems: [{ where, message }], examples: [{ id, passed, got?, why?, blockedBy? }], words: { steps, safety }, packageId?, ready } }`. Audited as xo_draft.created.',
+      'x-xo-permission': 'author',
+      parameters: [WS],
+      responses: { '201': ok('{ draft, check }'), '403': R_403, ...standard(['404', ok('No such starter')]) },
+    },
+  },
+  '/workspaces/{workspaceId}/xo-drafts/{draftId}': {
+    get: {
+      summary: 'One draft, with what it still needs before it can be signed and published, its examples run, and each check in words (X1)',
+      'x-xo-permission': 'read',
+      parameters: [WS, pathParam('draftId')],
+      responses: {
+        '200': ok(
+          '{ draft: { draftId, revision, createdAt, createdBy, updatedAt, updatedBy, identity: { name, version, title, domain, description, scope, limitations, creatorDid, sources }, knowledge: [{ id, label, text, source }], tree (the executable decision-tree form: id, description, inputs, start, nodes), safety: [{ id, when, action: block | warn, message }], examples: [{ id, input, expected, explanation? }], signatures (over the current content only), published? }, check: { problems: [{ where, message }], examples: [{ id, passed, got?, why?, blockedBy? }], words: { steps, safety }, packageId?, ready } }',
+        ),
+        ...standard(['404', ok('No such draft')]),
+      },
+    },
+    put: {
+      summary: 'Save a draft (X1)',
+      description:
+        'Body `{ expectedRevision, identity, knowledge, tree, safety, examples }`. A stale `expectedRevision` is refused with 412 and the newer draft is kept. Every condition is the safe expression language of decision trees; an example expecting `not decided` passes when a fact it leaves out is one the decision needs. New content drops the signatures, which were over the old. Who wrote it does not change. Audited as xo_draft.saved.',
+      'x-xo-permission': 'author',
+      parameters: [WS, pathParam('draftId')],
+      responses: { '200': ok('{ draft, check }'), '403': R_403, '412': R_412, ...standard(['404', ok('No such draft')]) },
+    },
+    delete: {
+      summary: 'Delete a draft (X1); what was published from it stays published',
+      'x-xo-permission': 'author',
+      parameters: [WS, pathParam('draftId')],
+      responses: { '200': ok('{ deleted }'), '403': R_403, ...standard(['404', ok('No such draft')]) },
+    },
+  },
+  '/workspaces/{workspaceId}/xo-drafts/{draftId}/preview': {
+    post: {
+      summary: 'Run a draft on sample rows: each outcome, each check in words, and what its safety rules block or warn (X1)',
+      description:
+        'Body `{ rows: [{ <fact>: value }] }` or `{ csv: "header naming the facts\\nrows…" }`, and optionally `content` (the draft as it is on screen, unsaved; nothing is stored). Yes/no and amounts as people write them ("yes", "1,200"). At most 500 rows. Answers `{ rows: [{ row, facts, ok, outcome?, output?, steps: [{ words, held, rests? }], blocked?, warned?, problem? }], summary: { rows, decided, blocked, outcomes } }`.',
+      'x-xo-permission': 'read',
+      parameters: [WS, pathParam('draftId')],
+      responses: { '200': ok('{ rows, summary }'), ...standard(['404', ok('No such draft')]) },
+    },
+  },
+  '/workspaces/{workspaceId}/xo-drafts/{draftId}/signing': {
+    get: {
+      summary: 'What to sign, and who has signed (X1)',
+      description:
+        'When the draft is ready, answers `{ ready: true, packageId, signable (base64: the manifest without signatures, which a signer signs with Ed25519 in their own browser), author, signatures: [{ signerDid, role, packageId, by, at }], you: { signerDid, keys, inForce, canSignAs } }`; otherwise `{ ready: false, problems }`. The server never holds a private key.',
+      'x-xo-permission': 'read',
+      parameters: [WS, pathParam('draftId')],
+      responses: { '200': ok('{ ready, … }'), ...standard(['404', ok('No such draft')]) },
+    },
+  },
+  '/workspaces/{workspaceId}/xo-drafts/{draftId}/signatures': {
+    post: {
+      summary: 'Sign a draft as its author or as its reviewer (X1)',
+      description:
+        'Body `{ role: creator | reviewer, packageId, signature }`. The signature must verify, over the current content, under one of the caller’s keys registered here and in force now. Its author signs as `creator` (author role); a different person signs as `reviewer` (review permission). A signature for content since changed is refused (412). Audited as xo_draft.signed.',
+      'x-xo-permission': 'author',
+      parameters: [WS, pathParam('draftId')],
+      responses: {
+        '200': ok('{ draft, check }'),
+        '400': ok('The signature does not verify'),
+        '403': R_403,
+        '412': R_412,
+        ...standard(['404', ok('No such draft')]),
+      },
+    },
+  },
+  '/workspaces/{workspaceId}/xo-drafts/{draftId}/publish': {
+    post: {
+      summary: 'Publish a draft to this workspace’s registry, with its signatures (X1)',
+      description:
+        'Builds the draft into an ordinary `.xo` package (the same reader and builder as a starter XO: the same content always gives the same package id) and publishes it under the instance trust policy and the workspace signing settings; install it with `POST /workspaces/{workspaceId}/library/installs`. Refused (412) when the draft is not ready or the workspace needs signatures it lacks; (409) when this name and version are already published with other content (raise the version). Answers 201, or 200 when that exact package is already there. Audited as xo.published.',
+      'x-xo-permission': 'publish',
+      parameters: [WS, pathParam('draftId')],
+      responses: {
+        '201': ok('{ package, alreadyInRegistry, draft, check }'),
+        '200': ok('Already in the registry'),
+        '403': R_403,
+        '409': ok('This name and version are published with other content'),
+        '412': R_412,
+        ...standard(['404', ok('No such draft')]),
+      },
+    },
+  },
   '/workspaces/{workspaceId}/work-signals': {
     get: {
       summary:
@@ -634,7 +735,7 @@ export const studioPaths = {
     post: {
       summary: 'Register an Ed25519 public key for signing XOs (X12)',
       description:
-        'Body `{ publicKeyPem, signerDid?, comment? }`. Without `signerDid`, the key is the caller’s own; a key for another signer needs the manage role. A signer’s first key is in force at once; a further key only after `XO_SIGNING_KEY_DELAY_HOURS` (default 72).',
+        'Body `{ publicKeyPem, signerDid?, comment? }`. Without `signerDid`, the key is the caller’s own: an author or a reviewer registers their own (X1: a reviewer signs what they review); a key for another signer needs the manage role. A signer’s first key is in force at once; a further key only after `XO_SIGNING_KEY_DELAY_HOURS` (default 72).',
       'x-xo-permission': 'author',
       parameters: [WS],
       requestBody: body(obj({ publicKeyPem: str, signerDid: str, comment: str }, ['publicKeyPem'])),

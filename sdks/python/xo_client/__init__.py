@@ -2553,6 +2553,42 @@ class XoClient:
         """POST /workspaces/{workspaceId}/workflows/{workflowId}/webhook — Start a workflow from outside (webhook)"""
         return self.request("POST", "/workspaces/%s/workflows/%s/webhook" % (urllib.parse.quote(workspace_id, safe=""), urllib.parse.quote(workflow_id, safe="")), query, body)
 
+    def list_workspaces_xo_drafts(self, workspace_id: str, query: Optional[Mapping[str, Any]] = None) -> Any:
+        """GET /workspaces/{workspaceId}/xo-drafts — XOs being written in Studio, with whether each is ready, how its examples fare and who has signed (X1)"""
+        return self.request("GET", "/workspaces/%s/xo-drafts" % (urllib.parse.quote(workspace_id, safe=""),), query)
+
+    def post_workspaces_xo_drafts(self, workspace_id: str, query: Optional[Mapping[str, Any]] = None, body: Any = None) -> Any:
+        """POST /workspaces/{workspaceId}/xo-drafts — Start writing an XO: blank, or from a starter XO (X1)"""
+        return self.request("POST", "/workspaces/%s/xo-drafts" % (urllib.parse.quote(workspace_id, safe=""),), query, body)
+
+    def get_workspaces_xo_drafts(self, workspace_id: str, draft_id: str, query: Optional[Mapping[str, Any]] = None) -> Any:
+        """GET /workspaces/{workspaceId}/xo-drafts/{draftId} — One draft, with what it still needs before it can be signed and published, its examples run, and each check in words (X1)"""
+        return self.request("GET", "/workspaces/%s/xo-drafts/%s" % (urllib.parse.quote(workspace_id, safe=""), urllib.parse.quote(draft_id, safe="")), query)
+
+    def put_workspaces_xo_drafts(self, workspace_id: str, draft_id: str, query: Optional[Mapping[str, Any]] = None, body: Any = None) -> Any:
+        """PUT /workspaces/{workspaceId}/xo-drafts/{draftId} — Save a draft (X1)"""
+        return self.request("PUT", "/workspaces/%s/xo-drafts/%s" % (urllib.parse.quote(workspace_id, safe=""), urllib.parse.quote(draft_id, safe="")), query, body)
+
+    def delete_workspaces_xo_drafts(self, workspace_id: str, draft_id: str, query: Optional[Mapping[str, Any]] = None) -> Any:
+        """DELETE /workspaces/{workspaceId}/xo-drafts/{draftId} — Delete a draft (X1); what was published from it stays published"""
+        return self.request("DELETE", "/workspaces/%s/xo-drafts/%s" % (urllib.parse.quote(workspace_id, safe=""), urllib.parse.quote(draft_id, safe="")), query)
+
+    def post_workspaces_xo_drafts_preview(self, workspace_id: str, draft_id: str, query: Optional[Mapping[str, Any]] = None, body: Any = None) -> Any:
+        """POST /workspaces/{workspaceId}/xo-drafts/{draftId}/preview — Run a draft on sample rows: each outcome, each check in words, and what its safety rules block or warn (X1)"""
+        return self.request("POST", "/workspaces/%s/xo-drafts/%s/preview" % (urllib.parse.quote(workspace_id, safe=""), urllib.parse.quote(draft_id, safe="")), query, body)
+
+    def post_workspaces_xo_drafts_publish(self, workspace_id: str, draft_id: str, query: Optional[Mapping[str, Any]] = None, body: Any = None) -> Any:
+        """POST /workspaces/{workspaceId}/xo-drafts/{draftId}/publish — Publish a draft to this workspace’s registry, with its signatures (X1)"""
+        return self.request("POST", "/workspaces/%s/xo-drafts/%s/publish" % (urllib.parse.quote(workspace_id, safe=""), urllib.parse.quote(draft_id, safe="")), query, body)
+
+    def post_workspaces_xo_drafts_signatures(self, workspace_id: str, draft_id: str, query: Optional[Mapping[str, Any]] = None, body: Any = None) -> Any:
+        """POST /workspaces/{workspaceId}/xo-drafts/{draftId}/signatures — Sign a draft as its author or as its reviewer (X1)"""
+        return self.request("POST", "/workspaces/%s/xo-drafts/%s/signatures" % (urllib.parse.quote(workspace_id, safe=""), urllib.parse.quote(draft_id, safe="")), query, body)
+
+    def list_workspaces_xo_drafts_signing(self, workspace_id: str, draft_id: str, query: Optional[Mapping[str, Any]] = None) -> Any:
+        """GET /workspaces/{workspaceId}/xo-drafts/{draftId}/signing — What to sign, and who has signed (X1)"""
+        return self.request("GET", "/workspaces/%s/xo-drafts/%s/signing" % (urllib.parse.quote(workspace_id, safe=""), urllib.parse.quote(draft_id, safe="")), query)
+
     def list_workspaces_xo_proposals(self, workspace_id: str, query: Optional[Mapping[str, Any]] = None) -> Any:
         """GET /workspaces/{workspaceId}/xo-proposals — Proposals for XOs no installed one covers, each with its stage and the goals it was seen in (ADR 0095; read role)"""
         return self.request("GET", "/workspaces/%s/xo-proposals" % (urllib.parse.quote(workspace_id, safe=""),), query)
