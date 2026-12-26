@@ -1146,6 +1146,18 @@
       "limits": "A contradiction in other words is not seen. Everybody who may read the workspace reads all of it."
     },
     {
+      "id": "know.memory-stays-true",
+      "area": "know",
+      "capability": "Lines of the team's memory that a newer document or another line speaks against, whose day has passed or that nobody has confirmed for long are asked about in one tap; until then every assistant is told of the doubt, and what a line said before is kept (ADR 0126)",
+      "level": "tested",
+      "evidence": [
+        "apps/api/test/memory-stays-true.test.ts",
+        "apps/studio/test/ui/side-by-side.test.tsx",
+        "docs/adr/0126-a-memory-that-stays-true.md"
+      ],
+      "limits": "Judged by words, in English; a contradiction in other words is not noticed."
+    },
+    {
       "id": "learn.bring-it-with-you",
       "area": "learn",
       "capability": "A download from Claude or ChatGPT is read in the browser, chosen line by line, and what the person keeps asking for becomes the start of a workflow; chats are never sent (ADR 0122)",
@@ -1156,6 +1168,32 @@
         "docs/adr/0122-bring-it-with-you.md"
       ],
       "limits": "Tested on downloads built to the makers' descriptions, not on a real one. Repeated requests are found by shared words."
+    },
+    {
+      "id": "learn.bring-again",
+      "area": "learn",
+      "capability": "A later download shows only what is new, what is still asked for elsewhere although XO does it, and copies that were changed there; copies go out in the open Agent Skills format and XO says when one is out of date (ADR 0125)",
+      "level": "tested",
+      "evidence": [
+        "apps/api/test/memory-stays-true.test.ts",
+        "apps/studio/test/arrivals/again.test.ts",
+        "apps/studio/test/ui/side-by-side.test.tsx",
+        "docs/adr/0125-bring-again-and-give-back.md"
+      ],
+      "limits": "No copy has been uploaded to a live Claude or ChatGPT account yet. The person uploads it."
+    },
+    {
+      "id": "learn.side-by-side",
+      "area": "learn",
+      "capability": "XO's result is held against the one people get today from an assistant or by hand, only what differs is shown, a person says who was right, and a person lets XO take over after so many times in a row; until then it starts nothing for real (ADR 0124)",
+      "level": "tested",
+      "evidence": [
+        "packages/side-by-side/test/compare.test.ts",
+        "apps/api/test/side-by-side.test.ts",
+        "apps/studio/test/ui/side-by-side.test.tsx",
+        "docs/adr/0124-side-by-side.md"
+      ],
+      "limits": "Measured on made-up work of eight kinds, not on a real business's. Only workflows made from a goal. Wording is not compared."
     },
     {
       "id": "ecosystem.in-your-assistant",

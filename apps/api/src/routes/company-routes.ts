@@ -36,7 +36,9 @@ import {
 import { waitingRows } from '../precedents/service.js';
 import { FsSourceStore } from '../sources/fs-source-store.js';
 import type { WorkspacePermission } from '../workspace/permissions.js';
+import { pressing } from '../team-memory/doubt.js';
 import { listSuggested } from '../team-memory/service.js';
+import { sidesFor } from '../side-by-side/for-person.js';
 import {
   callerIdentityId,
   hasPermission,
@@ -137,7 +139,9 @@ export function registerCompanyRoutes(
       words: await wordsFor(c, callerIdentityId(req)),
       quiet: (await goneQuiet(c)).map(quietView),
       // ADR 0121: what assistants suggested the team remember, for whoever may accept it
-      toRemember: (await hasPermission(req, c.workspace, 'author')) ? (await listSuggested(c)).length : 0,
+      ...((await hasPermission(req, c.workspace, 'author'))
+        ? { toRemember: (await listSuggested(c)).length, inDoubt: await pressing(c), sides: await sidesFor(c) }
+        : { toRemember: 0, inDoubt: 0, sides: { ready: [], toSay: [] } }),
     });
   });
   router.get(`${base}/:companyId`, async (req) => {

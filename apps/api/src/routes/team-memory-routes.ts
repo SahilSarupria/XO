@@ -9,6 +9,10 @@
  *   GET  /workspaces/:ws/team-memory/how-to/:id            one, whole, with the versions before it
  *   POST /workspaces/:ws/team-memory/how-to/:id/end
  *   GET  /workspaces/:ws/team-memory/file                  all of it as text any assistant reads
+ *   GET  /workspaces/:ws/team-memory/doubts                lines to look at again, and why (ADR 0126)
+ *   GET  /workspaces/:ws/team-memory/mine                  what the caller left out of a download, and the copies they took (ADR 0125)
+ *   POST /workspaces/:ws/team-memory/mine                  { salt, left: [mark], from, newest? } or { again: true }
+ *   POST /workspaces/:ws/team-memory/copy                  { for: claude | chatgpt | other }   folders an assistant takes in
  *
  * What a browser reads out of a download (ADR 0122) arrives at the POST above, after the person chose it line by line; the download and
  * the chats in it never do.
@@ -35,7 +39,9 @@ import {
   type HowTo,
   type Where,
 } from '../team-memory/service.js';
-import { asOneFile } from '../team-memory/file.js';
+import { BACK_LIMITS, copiesOf, FOR, offerAgain, personOf, takeCopy, wentThrough, type For } from '../team-memory/back-and-forth.js';
+import { doubtsOf, PRESSING, type Doubt } from '../team-memory/doubt.js';
+import { asOneFile, markOfHowTo } from '../team-memory/file.js';
 import { differsFrom, holdsSecret } from '../team-memory/lines.js';
 import type { WorkspacePermission } from '../workspace/permissions.js';
 import { callerIdentityId, requireOwnedWorkspace, requirePermission, type WorkspaceDataConfig } from '../workspace/workspace-context.js';
@@ -80,6 +86,7 @@ export function registerTeamMemoryRoutes(router: Router, workspaceStore: Workspa
       suggestedBy: f.suggestedBy !== undefined ? called(f.suggestedBy) : null,
       at: f.at,
       holds: f.holds ?? null,
+      was: (f.was ?? []).map((w) => ({ text: w.text, at: w.at, by: called(w.by) })),
     });
     const [facts, waiting, howTos] = [await listFacts(c), await listSuggested(c), await listHowTos(c)];
     return {
@@ -105,6 +112,7 @@ export function registerTeamMemoryRoutes(router: Router, workspaceStore: Workspa
     by: called(h.by),
     at: h.at,
     before: h.before?.length ?? 0,
+    mark: markOfHowTo(h),
   });
   const audited = (
     req: ApiRequest,
@@ -118,6 +126,76 @@ export function registerTeamMemoryRoutes(router: Router, workspaceStore: Workspa
   router.get(`${base}/file`, async (req) => {
     const c = await may(req, 'read');
     return json(200, { filename: 'team-memory.md', text: asOneFile(await listFacts(c), await listHowTos(c)) });
+  });
+  router.get(`${base}/doubts`, async (req) => {
+    const c = await may(req, 'read');
+    const called = calledBy({ ...c, env: {} }, callerIdentityId(req));
+    const [facts, doubts] = [await listFacts(c), await doubtsOf(c)];
+    const order: Doubt['why'][] = ['newer', 'other', 'passed', 'for_now', 'long'];
+    const all = facts
+      .flatMap((f) => {
+        const d = doubts.get(f.factId);
+        return d === undefined
+          ? []
+          : [{ factId: f.factId, text: f.text, topic: f.topic ?? null, by: called(f.by), at: f.holds ?? f.at, doubt: d }];
+      })
+      .sort(
+        (a, b) => order.indexOf(a.doubt.why) - order.indexOf(b.doubt.why) || Number(b.by.me) - Number(a.by.me) || a.at.localeCompare(b.at),
+      );
+    // the ones that press are all asked; of the rest, a few at a time
+    const press = all.filter((x) => PRESSING.has(x.doubt.why));
+    return json(200, {
+      ask: [...press.slice(0, 50), ...all.filter((x) => !PRESSING.has(x.doubt.why)).slice(0, 5)],
+      pressing: press.length,
+      total: all.length,
+    });
+  });
+  const mineView = async (c: Where, me: string) => {
+    const p = await personOf(c, me);
+    return {
+      salt: p.salt ?? null,
+      left: p.left ?? [],
+      last: p.last !== undefined ? { ...p.last, newest: p.last.newest ?? null } : null,
+      copies: await copiesOf(c, me),
+    };
+  };
+  router.get(`${base}/mine`, async (req) => json(200, await mineView(await may(req, 'read'), callerIdentityId(req))));
+  router.post(`${base}/mine`, async (req) => {
+    const c = await may(req, 'author', 'bring what another assistant learned');
+    const me = callerIdentityId(req);
+    const b = await readBody(req);
+    if (b['again'] === true) await offerAgain(c, me);
+    else {
+      const left = b['left'];
+      if (!Array.isArray(left) || left.length > BACK_LIMITS.left || left.some((x) => typeof x !== 'string' || !/^[0-9a-f]{8}$/.test(x)))
+        return bad(`"left" lists up to ${BACK_LIMITS.left} marks of eight characters: the lines themselves are not sent`);
+      if (typeof b['salt'] !== 'string' || !/^[0-9a-f]{32}$/.test(b['salt'])) return bad('"salt" is 32 characters, 0-9 and a-f');
+      const from = b['from'];
+      if (from !== 'claude' && from !== 'chatgpt' && from !== 'file') return bad('"from" is claude, chatgpt or file');
+      const newest = b['newest'];
+      if (newest !== undefined && (typeof newest !== 'string' || Number.isNaN(Date.parse(newest)))) return bad('"newest" is a time');
+      await wentThrough(c, me, {
+        salt: b['salt'],
+        left: left as string[],
+        from,
+        ...(newest !== undefined ? { newest: new Date(newest as string).toISOString() } : {}),
+      });
+    }
+    return json(200, await mineView(c, me));
+  });
+  router.post(`${base}/copy`, async (req) => {
+    const c = await may(req, 'read');
+    const me = callerIdentityId(req);
+    const to = (await readBody(req))['for'];
+    if (!(FOR as readonly unknown[]).includes(to)) return bad(`"for" is ${FOR.join(', ')}`);
+    const copy = await takeCopy(c, me, to as For);
+    await recordAudit(req, c.workspace, dataConfig, {
+      event: 'team_memory.copied',
+      result: 'succeeded',
+      target: { kind: 'team-memory', id: 'copy' },
+      detail: { for: to as string, folders: copy.files.length, heldBack: copy.held },
+    });
+    return json(200, { ...copy, copies: await copiesOf(c, me) });
   });
   router.post(base, async (req) => {
     const c = await may(req, 'author', 'add to the team’s memory');
@@ -162,7 +240,14 @@ export function registerTeamMemoryRoutes(router: Router, workspaceStore: Workspa
     const id = req.params['factId'] ?? '';
     const b = await readBody(req);
     if (!(await listFacts(c)).some((f) => f.factId === id)) throw new NotFoundError('no such line');
-    await sayFact(c, id, b['text'] !== undefined ? line(b['text']) : undefined, callerIdentityId(req));
+    await sayFact(
+      c,
+      id,
+      b['text'] !== undefined ? line(b['text']) : undefined,
+      callerIdentityId(req),
+      // taken from the document that says otherwise
+      b['source'] !== undefined ? { kind: 'file', label: text(b['source'], 'source', 120) } : undefined,
+    );
     await audited(req, c, 'team_memory.changed', id, { said: b['text'] === undefined ? 'holds' : 'other_words' });
     return json(200, await shown(req, c));
   });

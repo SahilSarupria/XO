@@ -148,7 +148,15 @@ import {
   type HowToWholeView,
   type InsideView,
   type TeamMemoryView,
+  parseDoubts,
+  parseMyMemory,
+  parseTakenCopy,
+  type CopyFor,
+  type DoubtsView,
+  type MyMemoryView,
+  type TakenCopyView,
 } from './wire-memory';
+import { parseSide, parseSides, type RightView, type SidesView, type SideView, type TodayWith } from './wire-side';
 import { parseSuiteRunDetail, parseSuiteRunList, parseSuiteRunStarted, type SuiteRunDetail, type SuiteRunSummary } from './wire-suite';
 import {
   parseCapabilities,
@@ -978,14 +986,81 @@ export class XoClient {
   ): Promise<Result<BroughtView>> {
     return this.call('POST', `/workspaces/${enc(ws)}/team-memory`, parseBrought, this.json(m));
   }
-  /** In other words, or with none that it still holds. */
-  sayLine(ws: string, factId: string, text?: string): Promise<Result<TeamMemoryView>> {
+  /** In other words (and from which document), or with none that it still holds. */
+  sayLine(ws: string, factId: string, text?: string, source?: string): Promise<Result<TeamMemoryView>> {
     return this.call(
       'POST',
       `/workspaces/${enc(ws)}/team-memory/lines/${enc(factId)}`,
       parseTeamMemory,
-      this.json(text !== undefined ? { text } : {}),
+      this.json({ ...(text !== undefined ? { text } : {}), ...(source !== undefined ? { source } : {}) }),
     );
+  }
+  // ---- ADR 0125, 0126: lines in doubt, what a person left out of a download, and copies for assistants
+  memoryDoubts(ws: string): Promise<Result<DoubtsView>> {
+    return this.call('GET', `/workspaces/${enc(ws)}/team-memory/doubts`, parseDoubts);
+  }
+  myMemory(ws: string): Promise<Result<MyMemoryView>> {
+    return this.call('GET', `/workspaces/${enc(ws)}/team-memory/mine`, parseMyMemory);
+  }
+  /** `left`: marks of the lines left out, never the lines. */
+  wentThroughDownload(
+    ws: string,
+    m: { readonly salt: string; readonly left: readonly string[]; readonly from: 'claude' | 'chatgpt' | 'file'; readonly newest?: string },
+  ): Promise<Result<MyMemoryView>> {
+    return this.call('POST', `/workspaces/${enc(ws)}/team-memory/mine`, parseMyMemory, this.json(m));
+  }
+  offerAgain(ws: string): Promise<Result<MyMemoryView>> {
+    return this.call('POST', `/workspaces/${enc(ws)}/team-memory/mine`, parseMyMemory, this.json({ again: true }));
+  }
+  takeMemoryCopy(ws: string, to: CopyFor): Promise<Result<TakenCopyView>> {
+    return this.call('POST', `/workspaces/${enc(ws)}/team-memory/copy`, parseTakenCopy, this.json({ for: to }));
+  }
+  // ---- ADR 0124: XO's result next to the one people get today
+  sides(ws: string): Promise<Result<SidesView>> {
+    return this.call('GET', `/workspaces/${enc(ws)}/side-by-side`, parseSides);
+  }
+  side(ws: string, sideId: string): Promise<Result<SideView>> {
+    return this.call('GET', `/workspaces/${enc(ws)}/side-by-side/${enc(sideId)}`, parseSide);
+  }
+  beginSide(
+    ws: string,
+    s: { readonly workflowId: string; readonly today: TodayWith; readonly need: number; readonly holds: boolean },
+  ): Promise<Result<SideView>> {
+    return this.call('POST', `/workspaces/${enc(ws)}/side-by-side`, parseSide, this.json(s));
+  }
+  holdAgainst(
+    ws: string,
+    sideId: string,
+    r: {
+      readonly text?: string;
+      readonly file?: { readonly name: string; readonly base64: string };
+      readonly asOf?: string;
+      readonly since?: string;
+    },
+  ): Promise<Result<SideView>> {
+    return this.call('POST', `/workspaces/${enc(ws)}/side-by-side/${enc(sideId)}/times`, parseSide, this.json(r));
+  }
+  sayWhoWasRight(
+    ws: string,
+    sideId: string,
+    timeId: string,
+    say: readonly { readonly id?: string; readonly kind?: string; readonly right: RightView }[],
+  ): Promise<Result<SideView>> {
+    return this.call('POST', `/workspaces/${enc(ws)}/side-by-side/${enc(sideId)}/times/${enc(timeId)}`, parseSide, this.json({ say }));
+  }
+  takeTimeOut(ws: string, sideId: string, timeId: string): Promise<Result<SideView>> {
+    return this.call('POST', `/workspaces/${enc(ws)}/side-by-side/${enc(sideId)}/times/${enc(timeId)}/take-out`, parseSide, this.json({}));
+  }
+  letTakeOver(ws: string, sideId: string, anyway = false): Promise<Result<SideView>> {
+    return this.call(
+      'POST',
+      `/workspaces/${enc(ws)}/side-by-side/${enc(sideId)}/take-over`,
+      parseSide,
+      this.json(anyway ? { anyway } : {}),
+    );
+  }
+  stopSide(ws: string, sideId: string): Promise<Result<SideView>> {
+    return this.call('POST', `/workspaces/${enc(ws)}/side-by-side/${enc(sideId)}/stop`, parseSide, this.json({}));
   }
   acceptLine(ws: string, factId: string, o: { readonly text?: string; readonly instead?: string } = {}): Promise<Result<TeamMemoryView>> {
     return this.call('POST', `/workspaces/${enc(ws)}/team-memory/lines/${enc(factId)}/accept`, parseTeamMemory, this.json(o));

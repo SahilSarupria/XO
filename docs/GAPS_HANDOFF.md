@@ -173,6 +173,17 @@ The eighth round, the same day, on the cost of leaving an assistant, for any kin
 Left to do for the eighth round: connect one real Claude account and one real ChatGPT account; read one real download of each; on an
 instance behind its own proxy, pass `/.well-known/oauth-` on (`apps/studio/deploy/nginx.conf.example`).
 
+The ninth round, the same day, on the last step of moving: letting go.
+
+- ADR 0124: XO's result next to the one people get today, only what differs, a person says who was right, and a person lets XO take over.
+  `packages/side-by-side`; Studio: Work, Side by side; Home; the daily brief; an assistant's own `compare_with_xo`.
+- ADR 0125: a later download shows only what is new and what is still asked for elsewhere; copies for assistants as skills that XO knows
+  again. Studio: Knowledge, Team memory and Bring.
+- ADR 0126: lines in doubt are asked about, and assistants are told of the doubt until somebody answers. Studio: Knowledge, Team memory.
+
+Left to do for the ninth round: compare one piece of real work three times with what a real Claude gives; upload one copy to a real Claude and
+one to a real ChatGPT.
+
 Left to do for the sixth round: the pilot's real papers, to see how many name an account XO can read; exceptions in installed XOs; the
 bank's own look-up of an account holder's name, where a customer's bank offers it.
 

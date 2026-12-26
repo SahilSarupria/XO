@@ -2701,6 +2701,38 @@ class XoClient:
         """PUT /workspaces/{workspaceId}/settings — Update settings (partial patch)"""
         return self.request("PUT", "/workspaces/%s/settings" % (urllib.parse.quote(workspace_id, safe=""),), query, body)
 
+    def list_workspaces_side_by_side(self, workspace_id: str, query: Optional[Mapping[str, Any]] = None) -> Any:
+        """GET /workspaces/{workspaceId}/side-by-side — What is being compared with the way it is done today, what ended, and what could be (ADR 0124)"""
+        return self.request("GET", "/workspaces/%s/side-by-side" % (urllib.parse.quote(workspace_id, safe=""),), query)
+
+    def post_workspaces_side_by_side(self, workspace_id: str, query: Optional[Mapping[str, Any]] = None, body: Any = None) -> Any:
+        """POST /workspaces/{workspaceId}/side-by-side — Begin comparing a workflow with the way it is done today"""
+        return self.request("POST", "/workspaces/%s/side-by-side" % (urllib.parse.quote(workspace_id, safe=""),), query, body)
+
+    def get_workspaces_side_by_side(self, workspace_id: str, side_id: str, query: Optional[Mapping[str, Any]] = None) -> Any:
+        """GET /workspaces/{workspaceId}/side-by-side/{sideId} — One comparison, with every time and what differed"""
+        return self.request("GET", "/workspaces/%s/side-by-side/%s" % (urllib.parse.quote(workspace_id, safe=""), urllib.parse.quote(side_id, safe="")), query)
+
+    def post_workspaces_side_by_side_stop(self, workspace_id: str, side_id: str, query: Optional[Mapping[str, Any]] = None, body: Any = None) -> Any:
+        """POST /workspaces/{workspaceId}/side-by-side/{sideId}/stop — Stop comparing; the workflow’s automatic starts stay off"""
+        return self.request("POST", "/workspaces/%s/side-by-side/%s/stop" % (urllib.parse.quote(workspace_id, safe=""), urllib.parse.quote(side_id, safe="")), query, body)
+
+    def post_workspaces_side_by_side_take_over(self, workspace_id: str, side_id: str, query: Optional[Mapping[str, Any]] = None, body: Any = None) -> Any:
+        """POST /workspaces/{workspaceId}/side-by-side/{sideId}/take-over — Let XO do this work from the next time on"""
+        return self.request("POST", "/workspaces/%s/side-by-side/%s/take-over" % (urllib.parse.quote(workspace_id, safe=""), urllib.parse.quote(side_id, safe="")), query, body)
+
+    def post_workspaces_side_by_side_times_by_workspace_id_side_id(self, workspace_id: str, side_id: str, query: Optional[Mapping[str, Any]] = None, body: Any = None) -> Any:
+        """POST /workspaces/{workspaceId}/side-by-side/{sideId}/times — Hold a result against XO’s own for the same work"""
+        return self.request("POST", "/workspaces/%s/side-by-side/%s/times" % (urllib.parse.quote(workspace_id, safe=""), urllib.parse.quote(side_id, safe="")), query, body)
+
+    def post_workspaces_side_by_side_times_by_workspace_id_side_id_time_id(self, workspace_id: str, side_id: str, time_id: str, query: Optional[Mapping[str, Any]] = None, body: Any = None) -> Any:
+        """POST /workspaces/{workspaceId}/side-by-side/{sideId}/times/{timeId} — Say who was right in what differed: XO (ours), the other (theirs), or it makes no difference (either)"""
+        return self.request("POST", "/workspaces/%s/side-by-side/%s/times/%s" % (urllib.parse.quote(workspace_id, safe=""), urllib.parse.quote(side_id, safe=""), urllib.parse.quote(time_id, safe="")), query, body)
+
+    def post_workspaces_side_by_side_times_take_out(self, workspace_id: str, side_id: str, time_id: str, query: Optional[Mapping[str, Any]] = None, body: Any = None) -> Any:
+        """POST /workspaces/{workspaceId}/side-by-side/{sideId}/times/{timeId}/take-out — Take a time out that should not count: the wrong file, the wrong day"""
+        return self.request("POST", "/workspaces/%s/side-by-side/%s/times/%s/take-out" % (urllib.parse.quote(workspace_id, safe=""), urllib.parse.quote(side_id, safe=""), urllib.parse.quote(time_id, safe="")), query, body)
+
     def list_workspaces_signing_keys(self, workspace_id: str, query: Optional[Mapping[str, Any]] = None) -> Any:
         """GET /workspaces/{workspaceId}/signing-keys — The keys of the people who author and review XOs here, and whether each is in force (X12)"""
         return self.request("GET", "/workspaces/%s/signing-keys" % (urllib.parse.quote(workspace_id, safe=""),), query)
@@ -2873,6 +2905,14 @@ class XoClient:
         """POST /workspaces/{workspaceId}/team-memory — Add lines and ways of doing things, written here or chosen from what an assistant kept"""
         return self.request("POST", "/workspaces/%s/team-memory" % (urllib.parse.quote(workspace_id, safe=""),), query, body)
 
+    def post_workspaces_team_memory_copy(self, workspace_id: str, query: Optional[Mapping[str, Any]] = None, body: Any = None) -> Any:
+        """POST /workspaces/{workspaceId}/team-memory/copy — A copy for an assistant that cannot sign in: folders in the open Agent Skills format, without the lines in doubt"""
+        return self.request("POST", "/workspaces/%s/team-memory/copy" % (urllib.parse.quote(workspace_id, safe=""),), query, body)
+
+    def list_workspaces_team_memory_doubts(self, workspace_id: str, query: Optional[Mapping[str, Any]] = None) -> Any:
+        """GET /workspaces/{workspaceId}/team-memory/doubts — Lines a person should look at again, and why (ADR 0126)"""
+        return self.request("GET", "/workspaces/%s/team-memory/doubts" % (urllib.parse.quote(workspace_id, safe=""),), query)
+
     def list_workspaces_team_memory_file(self, workspace_id: str, query: Optional[Mapping[str, Any]] = None) -> Any:
         """GET /workspaces/{workspaceId}/team-memory/file — All of it as one text any assistant takes in"""
         return self.request("GET", "/workspaces/%s/team-memory/file" % (urllib.parse.quote(workspace_id, safe=""),), query)
@@ -2896,6 +2936,14 @@ class XoClient:
     def post_workspaces_team_memory_lines_drop(self, workspace_id: str, fact_id: str, query: Optional[Mapping[str, Any]] = None, body: Any = None) -> Any:
         """POST /workspaces/{workspaceId}/team-memory/lines/{factId}/drop — Take a line or a suggestion out"""
         return self.request("POST", "/workspaces/%s/team-memory/lines/%s/drop" % (urllib.parse.quote(workspace_id, safe=""), urllib.parse.quote(fact_id, safe="")), query, body)
+
+    def list_workspaces_team_memory_mine(self, workspace_id: str, query: Optional[Mapping[str, Any]] = None) -> Any:
+        """GET /workspaces/{workspaceId}/team-memory/mine — What the caller left out of a download, as marks, and the copies they took for assistants (ADR 0125)"""
+        return self.request("GET", "/workspaces/%s/team-memory/mine" % (urllib.parse.quote(workspace_id, safe=""),), query)
+
+    def post_workspaces_team_memory_mine(self, workspace_id: str, query: Optional[Mapping[str, Any]] = None, body: Any = None) -> Any:
+        """POST /workspaces/{workspaceId}/team-memory/mine — Remember what the caller left out of a download, as marks of eight characters, never the lines; or, with `again`, forget it"""
+        return self.request("POST", "/workspaces/%s/team-memory/mine" % (urllib.parse.quote(workspace_id, safe=""),), query, body)
 
     def list_workspaces_understanding_layouts(self, workspace_id: str, query: Optional[Mapping[str, Any]] = None) -> Any:
         """GET /workspaces/{workspaceId}/understanding/layouts — The document layouts people confirmed (read role; ADR 0079)"""

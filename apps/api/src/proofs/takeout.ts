@@ -21,6 +21,7 @@ import { judgedRuns, memorySteps, readRules } from '../judgments/store.js';
 import { listGoals } from '../kept-goals/service.js';
 import { asOneFile, asSkill } from '../team-memory/file.js';
 import { listFacts, listHowTos } from '../team-memory/service.js';
+import { flowNow, listSides, standingOf as standingOfSide } from '../side-by-side/service.js';
 import { allNotes } from '../know-how/service.js';
 import { bookOf } from '../ledgers/promises.js';
 import { approvalKeyring } from '../pre-execution/approval-keys.js';
@@ -303,6 +304,24 @@ export async function gatherTakeout(c: Where, now = new Date()): Promise<Takeout
       asText: asOneFile(known, howTos),
       instructionFiles: howTos.map((h) => ({ title: h.title, file: asSkill(h) })),
     };
+
+  const flows = await constructedWorkflowsStore(c.workspace, c.dataConfig).list();
+  table(
+    'Held against how it was done before',
+    'Work XO was compared in, how often, how often in a row it was right, and who let it take over. The results themselves were not kept.',
+    ['Work', 'Done before with', 'Times', 'Right in a row', 'Ended', 'On'],
+    (await listSides(c)).map((s): Cell[] => {
+      const st = standingOfSide(s, flowNow(s, flows));
+      return [
+        cell(flowNow(s, flows)?.name),
+        s.today,
+        s.times.length,
+        s.ended?.inARow ?? st.inARow,
+        s.ended === undefined ? 'still compared' : s.ended.how === 'took_over' ? 'XO took over' : 'stopped',
+        cell(s.ended?.at.slice(0, 10)),
+      ];
+    }),
+  );
 
   const notes = await allNotes(c);
   table(

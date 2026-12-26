@@ -104,6 +104,7 @@ import { describeInferenceReadiness, resolveResidency, type ResidencyPolicy } fr
 import { envProviderFactory, guardedFactory } from '../chat/model-provider.js';
 import { registerInsideRoutes } from './inside-routes.js';
 import { registerTeamMemoryRoutes } from './team-memory-routes.js';
+import { registerSideBySideRoutes } from './side-by-side-routes.js';
 import { registerConnectRoutes } from './connect-routes.js';
 import type { ConnectService } from '@xo/connect';
 import { registerScimRoutes } from './scim-routes.js';
@@ -291,19 +292,21 @@ export function registerRoutes(router: Router, deps: RegisterRoutesDeps): void {
   registerCompanyRoutes(router, deps.workspaceStore, deps.workspaceDataConfig, deps.env ?? process.env);
   registerDeskRoutes(router, deps.workspaceStore, deps.workspaceDataConfig, deps.env ?? process.env);
   registerQuietRoutes(router, deps.workspaceStore, deps.workspaceDataConfig, deps.env ?? process.env);
-  // ADR 0121 and 0123: what the team knows, and XO inside the assistant a person already uses
+  // ADR 0121, 0123 and 0124: what the team knows, XO inside the assistant a person already uses, and the two results side by side
   registerTeamMemoryRoutes(router, deps.workspaceStore, deps.workspaceDataConfig);
   {
     const residency = deps.residency ?? resolveResidency(deps.env ?? process.env);
+    const engine = {
+      dataConfig: deps.workspaceDataConfig,
+      env: deps.env ?? process.env,
+      audit: deps.audit,
+      workspaceStore: deps.workspaceStore,
+      ...(deps.emailEndpoints !== undefined ? { endpoints: deps.emailEndpoints } : {}),
+      providerFor: guardedFactory(deps.chatProviderFactory ?? envProviderFactory(process.env, residency), residency),
+    };
+    registerSideBySideRoutes(router, deps.workspaceStore, deps.workspaceDataConfig, engine);
     registerInsideRoutes(router, deps.workspaceStore, deps.workspaceDataConfig, {
-      engine: {
-        dataConfig: deps.workspaceDataConfig,
-        env: deps.env ?? process.env,
-        audit: deps.audit,
-        workspaceStore: deps.workspaceStore,
-        ...(deps.emailEndpoints !== undefined ? { endpoints: deps.emailEndpoints } : {}),
-        providerFor: guardedFactory(deps.chatProviderFactory ?? envProviderFactory(process.env, residency), residency),
-      },
+      engine,
       residency,
       permissionManager: deps.permissionManager,
       knowledge: (w) => deps.intelligenceKnowledge?.(w) ?? defaultKnowledgePort(w, deps.workspaceDataConfig, deps.connect),

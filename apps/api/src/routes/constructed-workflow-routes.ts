@@ -157,6 +157,8 @@ import {
   type PlanContext,
 } from '../goals/operations.js';
 import { planWorkspace } from '../goals/workspace-view.js';
+import { carryOn } from '../side-by-side/service.js';
+import { comparedNow, isHeld } from '../side-by-side/hold.js';
 import { planGuard, preparedDigest, shownDigest } from '../constructed/approval-binding.js';
 import { routeApprovalsByDirectory, routingNoteOf } from '../approvals/directory-routing.js';
 
@@ -1412,6 +1414,7 @@ export function registerConstructedWorkflowRoutes(
           });
         const sending = await readSending(ctx, replaces);
         if (sending !== undefined) await writeSending(ctx, workflowId, sending);
+        await carryOn({ workspace: w, dataConfig }, replaces, workflowId);
         let moved = 0;
         for (let e = await takeNextEvent(ctx, replaces); e !== undefined; e = await takeNextEvent(ctx, replaces)) {
           const { id: _id, at: _at, ...event } = e;
@@ -1460,7 +1463,14 @@ export function registerConstructedWorkflowRoutes(
   router.get('/workspaces/:workspaceId/constructed-workflows', async (req) => {
     const w = await requireOwnedWorkspace(req, workspaceStore);
     await requirePermission(req, w, 'read', dataConfig);
-    return json(200, { workflows: await constructedWorkflowsStore(w, dataConfig).list() });
+    // ADR 0124: a workflow being compared says so, and whether it starts nothing for real meanwhile
+    const compared = await comparedNow({ workspace: w, dataConfig });
+    return json(200, {
+      workflows: (await constructedWorkflowsStore(w, dataConfig).list()).map((x) => {
+        const s = compared.get(x.workflowId);
+        return s === undefined ? x : { ...x, compared: s };
+      }),
+    });
   });
 
   router.post('/workspaces/:workspaceId/constructed-workflows/:workflowId/runs', async (req) => {
@@ -2327,6 +2337,12 @@ export function registerConstructedWorkflowRoutes(
     refuseReplaced(wf);
     const b = await body(req);
     if (typeof b['paused'] !== 'boolean') bad('"paused" is true or false');
+    if (b['paused'] === false && (await isHeld({ workspace: w, dataConfig }, wf.workflowId)))
+      throw new XoError(
+        ErrorCode.PRECONDITION_FAILED,
+        'this workflow is being compared with how it is done today: it starts by itself once somebody lets it take over',
+        { context: { reason: 'side_by_side' } },
+      );
     const ctx = planContext(w, callerIdentityId(req));
     const state = (await readTriggerState(ctx, wf.workflowId)) ?? {};
     await writeTriggerState(ctx, wf.workflowId, { ...state, paused: b['paused'] as boolean });

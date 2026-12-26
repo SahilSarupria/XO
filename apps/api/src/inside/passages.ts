@@ -16,7 +16,8 @@ export interface Passage {
   readonly text: string;
 }
 interface Read {
-  readonly passages: readonly { readonly text: string; readonly has: ReadonlySet<string> }[];
+  /** `row`: a row of a sheet, each value with its column's name. */
+  readonly passages: readonly { readonly text: string; readonly has: ReadonlySet<string>; readonly row: boolean }[];
   readonly problem?: string;
 }
 /** Paragraphs, short ones together, each under the heading it stands under; and a sheet's rows, each value with its column's name. */
@@ -76,13 +77,33 @@ async function readOne(store: FsSourceStore, r: SourceRecord): Promise<Read> {
       out =
         'problem' in input
           ? { passages: [], problem: input.problem }
-          : { passages: passagesOf(input.text, input.tables ?? []).map((text) => ({ text, has: new Set(terms(text)) })) };
+          : {
+              passages: [
+                ...((input.tables ?? []).some((t) => t.name !== undefined)
+                  ? []
+                  : passagesOf(input.text, []).map((text) => ({ text, row: false }))),
+                ...passagesOf('', input.tables ?? []).map((text) => ({ text, row: true })),
+              ].map((p) => ({ ...p, has: new Set(terms(p.text)) })),
+            };
     } catch {
       out = { passages: [], problem: 'it could not be read' };
     }
   }
   read.set(r.digestSha256, out);
   if (read.size > LIMITS.kept) read.delete(read.keys().next().value!);
+  return out;
+}
+
+/** Every document that came after a moment, with its passages, for whoever has to look at all of them. */
+export async function allPassages(
+  c: Where,
+  since: string,
+): Promise<{ readonly source: string; readonly asOf: string; readonly passages: Read['passages'] }[]> {
+  const store = new FsSourceStore(workspaceSourcesStore(c.workspace, c.dataConfig));
+  const listed = await store.list();
+  const out = [];
+  for (const r of listed.ok ? listed.value.filter((x) => x.retired === undefined && x.createdAt > since) : [])
+    out.push({ source: r.originalFilename, asOf: r.createdAt, passages: (await readOne(store, r)).passages });
   return out;
 }
 

@@ -1,0 +1,1265 @@
+{
+  "sidesBefore": {
+    "sides": [],
+    "could": [
+      {
+        "workflowId": "cwf_e817518685249db91a7eb0e7",
+        "name": "List the events in the next 14 days with their guests and crew",
+        "goal": "Every Monday, list the events in the next 14 days with their guests and crew",
+        "used": false
+      }
+    ]
+  },
+  "begun": {
+    "sideId": "sbs_86881bf07cea8381b3d0",
+    "workflowId": "cwf_e817518685249db91a7eb0e7",
+    "name": "List the events in the next 14 days with their guests and crew",
+    "today": "claude",
+    "need": 3,
+    "holds": true,
+    "by": {
+      "me": true,
+      "here": true,
+      "name": null
+    },
+    "at": "2026-12-26T13:21:58.488Z",
+    "inARow": 0,
+    "toSay": 0,
+    "ready": false,
+    "times": 0,
+    "changed": false,
+    "takenOut": 0,
+    "lastAt": null,
+    "lastFor": null,
+    "ended": null,
+    "starts": "every Monday at 09:00 (UTC)",
+    "startsOnNew": false,
+    "onlyNew": false,
+    "all": []
+  },
+  "same": {
+    "sideId": "sbs_86881bf07cea8381b3d0",
+    "workflowId": "cwf_e817518685249db91a7eb0e7",
+    "name": "List the events in the next 14 days with their guests and crew",
+    "today": "claude",
+    "need": 3,
+    "holds": true,
+    "by": {
+      "me": true,
+      "here": true,
+      "name": null
+    },
+    "at": "2026-12-26T13:21:58.488Z",
+    "inARow": 1,
+    "toSay": 0,
+    "ready": false,
+    "times": 1,
+    "changed": false,
+    "takenOut": 0,
+    "lastAt": "2026-12-26T13:21:58.568Z",
+    "lastFor": "2026-12-26",
+    "ended": null,
+    "starts": "every Monday at 09:00 (UTC)",
+    "startsOnNew": false,
+    "onlyNew": false,
+    "all": [
+      {
+        "timeId": "sbt_cfdd7050f944b630741e",
+        "at": "2026-12-26T13:21:58.568Z",
+        "asOf": "2026-12-26",
+        "by": {
+          "me": true,
+          "here": true,
+          "name": null
+        },
+        "app": null,
+        "state": "right",
+        "found": {
+          "by": "Event",
+          "columns": [
+            {
+              "ours": "Event",
+              "theirs": "Event"
+            },
+            {
+              "ours": "Day",
+              "theirs": "Date"
+            },
+            {
+              "ours": "Guests",
+              "theirs": "Guests"
+            },
+            {
+              "ours": "Crew",
+              "theirs": "Crew"
+            }
+          ],
+          "notCompared": {
+            "ours": ["Client", "Room"],
+            "theirs": [],
+            "wording": []
+          },
+          "rows": {
+            "ours": 8,
+            "theirs": 8,
+            "both": 8
+          },
+          "cells": {
+            "compared": 24,
+            "same": 24,
+            "rounded": 0
+          },
+          "spelt": 0,
+          "totals": 0
+        },
+        "cannot": [],
+        "differences": []
+      }
+    ],
+    "timeId": "sbt_cfdd7050f944b630741e"
+  },
+  "differs": {
+    "sideId": "sbs_86881bf07cea8381b3d0",
+    "workflowId": "cwf_e817518685249db91a7eb0e7",
+    "name": "List the events in the next 14 days with their guests and crew",
+    "today": "claude",
+    "need": 3,
+    "holds": true,
+    "by": {
+      "me": true,
+      "here": true,
+      "name": null
+    },
+    "at": "2026-12-26T13:21:58.488Z",
+    "inARow": 1,
+    "toSay": 4,
+    "ready": false,
+    "times": 2,
+    "changed": false,
+    "takenOut": 0,
+    "lastAt": "2026-12-26T13:21:58.619Z",
+    "lastFor": "2026-12-26",
+    "ended": null,
+    "starts": "every Monday at 09:00 (UTC)",
+    "startsOnNew": false,
+    "onlyNew": false,
+    "all": [
+      {
+        "timeId": "sbt_f82cf29e905ddca0872c",
+        "at": "2026-12-26T13:21:58.619Z",
+        "asOf": "2026-12-26",
+        "by": {
+          "me": true,
+          "here": true,
+          "name": null
+        },
+        "app": null,
+        "state": "waiting",
+        "found": {
+          "by": "Event",
+          "columns": [
+            {
+              "ours": "Event",
+              "theirs": "Event"
+            },
+            {
+              "ours": "Day",
+              "theirs": "Date"
+            },
+            {
+              "ours": "Guests",
+              "theirs": "Guests"
+            },
+            {
+              "ours": "Crew",
+              "theirs": "Crew"
+            }
+          ],
+          "notCompared": {
+            "ours": ["Client", "Room"],
+            "theirs": [],
+            "wording": []
+          },
+          "rows": {
+            "ours": 8,
+            "theirs": 7,
+            "both": 7
+          },
+          "cells": {
+            "compared": 21,
+            "same": 18,
+            "rounded": 0
+          },
+          "spelt": 0,
+          "totals": 0
+        },
+        "cannot": [],
+        "differences": [
+          {
+            "id": "d1",
+            "of": "cell|Guests",
+            "kind": "cell",
+            "row": "Lumen launch",
+            "column": "Guests",
+            "ours": "180",
+            "theirs": "160",
+            "right": null
+          },
+          {
+            "id": "d2",
+            "of": "cell|Guests",
+            "kind": "cell",
+            "row": "Sato anniversary",
+            "column": "Guests",
+            "ours": "30",
+            "theirs": "35",
+            "right": null
+          },
+          {
+            "id": "d3",
+            "of": "cell|Guests",
+            "kind": "cell",
+            "row": "Choir evening",
+            "column": "Guests",
+            "ours": "95",
+            "theirs": "90",
+            "right": null
+          },
+          {
+            "id": "d4",
+            "of": "only_ours|",
+            "kind": "only_ours",
+            "row": "Book fair",
+            "column": null,
+            "ours": null,
+            "theirs": null,
+            "right": null
+          }
+        ]
+      },
+      {
+        "timeId": "sbt_cfdd7050f944b630741e",
+        "at": "2026-12-26T13:21:58.568Z",
+        "asOf": "2026-12-26",
+        "by": {
+          "me": true,
+          "here": true,
+          "name": null
+        },
+        "app": null,
+        "state": "right",
+        "found": {
+          "by": "Event",
+          "columns": [
+            {
+              "ours": "Event",
+              "theirs": "Event"
+            },
+            {
+              "ours": "Day",
+              "theirs": "Date"
+            },
+            {
+              "ours": "Guests",
+              "theirs": "Guests"
+            },
+            {
+              "ours": "Crew",
+              "theirs": "Crew"
+            }
+          ],
+          "notCompared": {
+            "ours": ["Client", "Room"],
+            "theirs": [],
+            "wording": []
+          },
+          "rows": {
+            "ours": 8,
+            "theirs": 8,
+            "both": 8
+          },
+          "cells": {
+            "compared": 24,
+            "same": 24,
+            "rounded": 0
+          },
+          "spelt": 0,
+          "totals": 0
+        },
+        "cannot": [],
+        "differences": []
+      }
+    ],
+    "timeId": "sbt_f82cf29e905ddca0872c"
+  },
+  "said": {
+    "sideId": "sbs_86881bf07cea8381b3d0",
+    "workflowId": "cwf_e817518685249db91a7eb0e7",
+    "name": "List the events in the next 14 days with their guests and crew",
+    "today": "claude",
+    "need": 3,
+    "holds": true,
+    "by": {
+      "me": true,
+      "here": true,
+      "name": null
+    },
+    "at": "2026-12-26T13:21:58.488Z",
+    "inARow": 2,
+    "toSay": 0,
+    "ready": false,
+    "times": 2,
+    "changed": false,
+    "takenOut": 0,
+    "lastAt": "2026-12-26T13:21:58.619Z",
+    "lastFor": "2026-12-26",
+    "ended": null,
+    "starts": "every Monday at 09:00 (UTC)",
+    "startsOnNew": false,
+    "onlyNew": false,
+    "all": [
+      {
+        "timeId": "sbt_f82cf29e905ddca0872c",
+        "at": "2026-12-26T13:21:58.619Z",
+        "asOf": "2026-12-26",
+        "by": {
+          "me": true,
+          "here": true,
+          "name": null
+        },
+        "app": null,
+        "state": "right",
+        "found": {
+          "by": "Event",
+          "columns": [
+            {
+              "ours": "Event",
+              "theirs": "Event"
+            },
+            {
+              "ours": "Day",
+              "theirs": "Date"
+            },
+            {
+              "ours": "Guests",
+              "theirs": "Guests"
+            },
+            {
+              "ours": "Crew",
+              "theirs": "Crew"
+            }
+          ],
+          "notCompared": {
+            "ours": ["Client", "Room"],
+            "theirs": [],
+            "wording": []
+          },
+          "rows": {
+            "ours": 8,
+            "theirs": 7,
+            "both": 7
+          },
+          "cells": {
+            "compared": 21,
+            "same": 18,
+            "rounded": 0
+          },
+          "spelt": 0,
+          "totals": 0
+        },
+        "cannot": [],
+        "differences": [
+          {
+            "id": "d1",
+            "of": "cell|Guests",
+            "kind": "cell",
+            "row": "Lumen launch",
+            "column": "Guests",
+            "ours": "180",
+            "theirs": "160",
+            "right": "ours"
+          },
+          {
+            "id": "d2",
+            "of": "cell|Guests",
+            "kind": "cell",
+            "row": "Sato anniversary",
+            "column": "Guests",
+            "ours": "30",
+            "theirs": "35",
+            "right": "ours"
+          },
+          {
+            "id": "d3",
+            "of": "cell|Guests",
+            "kind": "cell",
+            "row": "Choir evening",
+            "column": "Guests",
+            "ours": "95",
+            "theirs": "90",
+            "right": "ours"
+          },
+          {
+            "id": "d4",
+            "of": "only_ours|",
+            "kind": "only_ours",
+            "row": "Book fair",
+            "column": null,
+            "ours": null,
+            "theirs": null,
+            "right": "ours"
+          }
+        ]
+      },
+      {
+        "timeId": "sbt_cfdd7050f944b630741e",
+        "at": "2026-12-26T13:21:58.568Z",
+        "asOf": "2026-12-26",
+        "by": {
+          "me": true,
+          "here": true,
+          "name": null
+        },
+        "app": null,
+        "state": "right",
+        "found": {
+          "by": "Event",
+          "columns": [
+            {
+              "ours": "Event",
+              "theirs": "Event"
+            },
+            {
+              "ours": "Day",
+              "theirs": "Date"
+            },
+            {
+              "ours": "Guests",
+              "theirs": "Guests"
+            },
+            {
+              "ours": "Crew",
+              "theirs": "Crew"
+            }
+          ],
+          "notCompared": {
+            "ours": ["Client", "Room"],
+            "theirs": [],
+            "wording": []
+          },
+          "rows": {
+            "ours": 8,
+            "theirs": 8,
+            "both": 8
+          },
+          "cells": {
+            "compared": 24,
+            "same": 24,
+            "rounded": 0
+          },
+          "spelt": 0,
+          "totals": 0
+        },
+        "cannot": [],
+        "differences": []
+      }
+    ]
+  },
+  "ready": {
+    "sideId": "sbs_86881bf07cea8381b3d0",
+    "workflowId": "cwf_e817518685249db91a7eb0e7",
+    "name": "List the events in the next 14 days with their guests and crew",
+    "today": "claude",
+    "need": 3,
+    "holds": true,
+    "by": {
+      "me": true,
+      "here": true,
+      "name": null
+    },
+    "at": "2026-12-26T13:21:58.488Z",
+    "inARow": 3,
+    "toSay": 0,
+    "ready": true,
+    "times": 3,
+    "changed": false,
+    "takenOut": 0,
+    "lastAt": "2026-12-26T13:21:58.656Z",
+    "lastFor": "2026-12-26",
+    "ended": null,
+    "starts": "every Monday at 09:00 (UTC)",
+    "startsOnNew": false,
+    "onlyNew": false,
+    "all": [
+      {
+        "timeId": "sbt_c11e106c9e8aeae55ede",
+        "at": "2026-12-26T13:21:58.656Z",
+        "asOf": "2026-12-26",
+        "by": {
+          "me": true,
+          "here": true,
+          "name": null
+        },
+        "app": null,
+        "state": "right",
+        "found": {
+          "by": "Event",
+          "columns": [
+            {
+              "ours": "Event",
+              "theirs": "Event"
+            },
+            {
+              "ours": "Day",
+              "theirs": "Date"
+            },
+            {
+              "ours": "Guests",
+              "theirs": "Guests"
+            },
+            {
+              "ours": "Crew",
+              "theirs": "Crew"
+            }
+          ],
+          "notCompared": {
+            "ours": ["Client", "Room"],
+            "theirs": [],
+            "wording": []
+          },
+          "rows": {
+            "ours": 8,
+            "theirs": 8,
+            "both": 8
+          },
+          "cells": {
+            "compared": 24,
+            "same": 23,
+            "rounded": 0
+          },
+          "spelt": 0,
+          "totals": 0
+        },
+        "cannot": [],
+        "differences": [
+          {
+            "id": "d1",
+            "of": "cell|Guests",
+            "kind": "cell",
+            "row": "Rao wedding",
+            "column": "Guests",
+            "ours": "140",
+            "theirs": "142",
+            "right": "ours"
+          }
+        ]
+      },
+      {
+        "timeId": "sbt_f82cf29e905ddca0872c",
+        "at": "2026-12-26T13:21:58.619Z",
+        "asOf": "2026-12-26",
+        "by": {
+          "me": true,
+          "here": true,
+          "name": null
+        },
+        "app": null,
+        "state": "right",
+        "found": {
+          "by": "Event",
+          "columns": [
+            {
+              "ours": "Event",
+              "theirs": "Event"
+            },
+            {
+              "ours": "Day",
+              "theirs": "Date"
+            },
+            {
+              "ours": "Guests",
+              "theirs": "Guests"
+            },
+            {
+              "ours": "Crew",
+              "theirs": "Crew"
+            }
+          ],
+          "notCompared": {
+            "ours": ["Client", "Room"],
+            "theirs": [],
+            "wording": []
+          },
+          "rows": {
+            "ours": 8,
+            "theirs": 7,
+            "both": 7
+          },
+          "cells": {
+            "compared": 21,
+            "same": 18,
+            "rounded": 0
+          },
+          "spelt": 0,
+          "totals": 0
+        },
+        "cannot": [],
+        "differences": [
+          {
+            "id": "d1",
+            "of": "cell|Guests",
+            "kind": "cell",
+            "row": "Lumen launch",
+            "column": "Guests",
+            "ours": "180",
+            "theirs": "160",
+            "right": "ours"
+          },
+          {
+            "id": "d2",
+            "of": "cell|Guests",
+            "kind": "cell",
+            "row": "Sato anniversary",
+            "column": "Guests",
+            "ours": "30",
+            "theirs": "35",
+            "right": "ours"
+          },
+          {
+            "id": "d3",
+            "of": "cell|Guests",
+            "kind": "cell",
+            "row": "Choir evening",
+            "column": "Guests",
+            "ours": "95",
+            "theirs": "90",
+            "right": "ours"
+          },
+          {
+            "id": "d4",
+            "of": "only_ours|",
+            "kind": "only_ours",
+            "row": "Book fair",
+            "column": null,
+            "ours": null,
+            "theirs": null,
+            "right": "ours"
+          }
+        ]
+      },
+      {
+        "timeId": "sbt_cfdd7050f944b630741e",
+        "at": "2026-12-26T13:21:58.568Z",
+        "asOf": "2026-12-26",
+        "by": {
+          "me": true,
+          "here": true,
+          "name": null
+        },
+        "app": null,
+        "state": "right",
+        "found": {
+          "by": "Event",
+          "columns": [
+            {
+              "ours": "Event",
+              "theirs": "Event"
+            },
+            {
+              "ours": "Day",
+              "theirs": "Date"
+            },
+            {
+              "ours": "Guests",
+              "theirs": "Guests"
+            },
+            {
+              "ours": "Crew",
+              "theirs": "Crew"
+            }
+          ],
+          "notCompared": {
+            "ours": ["Client", "Room"],
+            "theirs": [],
+            "wording": []
+          },
+          "rows": {
+            "ours": 8,
+            "theirs": 8,
+            "both": 8
+          },
+          "cells": {
+            "compared": 24,
+            "same": 24,
+            "rounded": 0
+          },
+          "spelt": 0,
+          "totals": 0
+        },
+        "cannot": [],
+        "differences": []
+      }
+    ]
+  },
+  "sides": {
+    "sides": [
+      {
+        "sideId": "sbs_86881bf07cea8381b3d0",
+        "workflowId": "cwf_e817518685249db91a7eb0e7",
+        "name": "List the events in the next 14 days with their guests and crew",
+        "today": "claude",
+        "need": 3,
+        "holds": true,
+        "by": {
+          "me": true,
+          "here": true,
+          "name": null
+        },
+        "at": "2026-12-26T13:21:58.488Z",
+        "inARow": 3,
+        "toSay": 0,
+        "ready": true,
+        "times": 3,
+        "changed": false,
+        "takenOut": 0,
+        "lastAt": "2026-12-26T13:21:58.656Z",
+        "lastFor": "2026-12-26",
+        "ended": null,
+        "starts": "every Monday at 09:00 (UTC)",
+        "startsOnNew": false,
+        "onlyNew": false
+      }
+    ],
+    "could": []
+  },
+  "attention": {
+    "accounts": [],
+    "rows": 0,
+    "questions": [],
+    "words": {
+      "late": [],
+      "soon": []
+    },
+    "quiet": [],
+    "toRemember": 0,
+    "inDoubt": 2,
+    "sides": {
+      "ready": ["List the events in the next 14 days with their guests and crew"],
+      "toSay": []
+    }
+  },
+  "over": {
+    "sideId": "sbs_86881bf07cea8381b3d0",
+    "workflowId": "cwf_e817518685249db91a7eb0e7",
+    "name": "List the events in the next 14 days with their guests and crew",
+    "today": "claude",
+    "need": 3,
+    "holds": true,
+    "by": {
+      "me": true,
+      "here": true,
+      "name": null
+    },
+    "at": "2026-12-26T13:21:58.488Z",
+    "inARow": 3,
+    "toSay": 0,
+    "ready": false,
+    "times": 3,
+    "changed": false,
+    "takenOut": 0,
+    "lastAt": "2026-12-26T13:21:58.656Z",
+    "lastFor": "2026-12-26",
+    "ended": {
+      "how": "took_over",
+      "by": {
+        "me": true,
+        "here": true,
+        "name": null
+      },
+      "at": "2026-12-26T13:21:58.699Z",
+      "inARow": 3,
+      "early": false
+    },
+    "starts": "every Monday at 09:00 (UTC)",
+    "startsOnNew": false,
+    "onlyNew": false,
+    "all": [
+      {
+        "timeId": "sbt_c11e106c9e8aeae55ede",
+        "at": "2026-12-26T13:21:58.656Z",
+        "asOf": "2026-12-26",
+        "by": {
+          "me": true,
+          "here": true,
+          "name": null
+        },
+        "app": null,
+        "state": "right",
+        "found": {
+          "by": "Event",
+          "columns": [
+            {
+              "ours": "Event",
+              "theirs": "Event"
+            },
+            {
+              "ours": "Day",
+              "theirs": "Date"
+            },
+            {
+              "ours": "Guests",
+              "theirs": "Guests"
+            },
+            {
+              "ours": "Crew",
+              "theirs": "Crew"
+            }
+          ],
+          "notCompared": {
+            "ours": ["Client", "Room"],
+            "theirs": [],
+            "wording": []
+          },
+          "rows": {
+            "ours": 8,
+            "theirs": 8,
+            "both": 8
+          },
+          "cells": {
+            "compared": 24,
+            "same": 23,
+            "rounded": 0
+          },
+          "spelt": 0,
+          "totals": 0
+        },
+        "cannot": [],
+        "differences": [
+          {
+            "id": "d1",
+            "of": "cell|Guests",
+            "kind": "cell",
+            "row": "Rao wedding",
+            "column": "Guests",
+            "ours": "140",
+            "theirs": "142",
+            "right": "ours"
+          }
+        ]
+      },
+      {
+        "timeId": "sbt_f82cf29e905ddca0872c",
+        "at": "2026-12-26T13:21:58.619Z",
+        "asOf": "2026-12-26",
+        "by": {
+          "me": true,
+          "here": true,
+          "name": null
+        },
+        "app": null,
+        "state": "right",
+        "found": {
+          "by": "Event",
+          "columns": [
+            {
+              "ours": "Event",
+              "theirs": "Event"
+            },
+            {
+              "ours": "Day",
+              "theirs": "Date"
+            },
+            {
+              "ours": "Guests",
+              "theirs": "Guests"
+            },
+            {
+              "ours": "Crew",
+              "theirs": "Crew"
+            }
+          ],
+          "notCompared": {
+            "ours": ["Client", "Room"],
+            "theirs": [],
+            "wording": []
+          },
+          "rows": {
+            "ours": 8,
+            "theirs": 7,
+            "both": 7
+          },
+          "cells": {
+            "compared": 21,
+            "same": 18,
+            "rounded": 0
+          },
+          "spelt": 0,
+          "totals": 0
+        },
+        "cannot": [],
+        "differences": [
+          {
+            "id": "d1",
+            "of": "cell|Guests",
+            "kind": "cell",
+            "row": "Lumen launch",
+            "column": "Guests",
+            "ours": "180",
+            "theirs": "160",
+            "right": "ours"
+          },
+          {
+            "id": "d2",
+            "of": "cell|Guests",
+            "kind": "cell",
+            "row": "Sato anniversary",
+            "column": "Guests",
+            "ours": "30",
+            "theirs": "35",
+            "right": "ours"
+          },
+          {
+            "id": "d3",
+            "of": "cell|Guests",
+            "kind": "cell",
+            "row": "Choir evening",
+            "column": "Guests",
+            "ours": "95",
+            "theirs": "90",
+            "right": "ours"
+          },
+          {
+            "id": "d4",
+            "of": "only_ours|",
+            "kind": "only_ours",
+            "row": "Book fair",
+            "column": null,
+            "ours": null,
+            "theirs": null,
+            "right": "ours"
+          }
+        ]
+      },
+      {
+        "timeId": "sbt_cfdd7050f944b630741e",
+        "at": "2026-12-26T13:21:58.568Z",
+        "asOf": "2026-12-26",
+        "by": {
+          "me": true,
+          "here": true,
+          "name": null
+        },
+        "app": null,
+        "state": "right",
+        "found": {
+          "by": "Event",
+          "columns": [
+            {
+              "ours": "Event",
+              "theirs": "Event"
+            },
+            {
+              "ours": "Day",
+              "theirs": "Date"
+            },
+            {
+              "ours": "Guests",
+              "theirs": "Guests"
+            },
+            {
+              "ours": "Crew",
+              "theirs": "Crew"
+            }
+          ],
+          "notCompared": {
+            "ours": ["Client", "Room"],
+            "theirs": [],
+            "wording": []
+          },
+          "rows": {
+            "ours": 8,
+            "theirs": 8,
+            "both": 8
+          },
+          "cells": {
+            "compared": 24,
+            "same": 24,
+            "rounded": 0
+          },
+          "spelt": 0,
+          "totals": 0
+        },
+        "cannot": [],
+        "differences": []
+      }
+    ]
+  },
+  "sidesAfter": {
+    "sides": [
+      {
+        "sideId": "sbs_86881bf07cea8381b3d0",
+        "workflowId": "cwf_e817518685249db91a7eb0e7",
+        "name": "List the events in the next 14 days with their guests and crew",
+        "today": "claude",
+        "need": 3,
+        "holds": true,
+        "by": {
+          "me": true,
+          "here": true,
+          "name": null
+        },
+        "at": "2026-12-26T13:21:58.488Z",
+        "inARow": 3,
+        "toSay": 0,
+        "ready": false,
+        "times": 3,
+        "changed": false,
+        "takenOut": 0,
+        "lastAt": "2026-12-26T13:21:58.656Z",
+        "lastFor": "2026-12-26",
+        "ended": {
+          "how": "took_over",
+          "by": {
+            "me": true,
+            "here": true,
+            "name": null
+          },
+          "at": "2026-12-26T13:21:58.699Z",
+          "inARow": 3,
+          "early": false
+        },
+        "starts": "every Monday at 09:00 (UTC)",
+        "startsOnNew": false,
+        "onlyNew": false
+      }
+    ],
+    "could": [
+      {
+        "workflowId": "cwf_e817518685249db91a7eb0e7",
+        "name": "List the events in the next 14 days with their guests and crew",
+        "goal": "Every Monday, list the events in the next 14 days with their guests and crew",
+        "used": false
+      }
+    ]
+  },
+  "doubts": {
+    "ask": [
+      {
+        "factId": "tm_4b0cacafdf37f6f887d6",
+        "text": "Music stops at 11 pm in the hall",
+        "topic": "House rules",
+        "by": {
+          "me": false,
+          "here": true,
+          "name": "Asha Rao"
+        },
+        "at": "2026-12-26T13:21:58.452Z",
+        "doubt": {
+          "why": "newer",
+          "source": "House rules 2027.md",
+          "asOf": "2026-12-26T13:21:58.466Z",
+          "says": "From January, music stops at 10 pm in the hall."
+        }
+      },
+      {
+        "factId": "tm_0d080a540c391b67f8f8",
+        "text": "The side entrance is closed until 5 January 2026",
+        "topic": "House rules",
+        "by": {
+          "me": false,
+          "here": true,
+          "name": "Asha Rao"
+        },
+        "at": "2026-12-26T13:21:58.452Z",
+        "doubt": {
+          "why": "passed",
+          "day": "2026-01-05"
+        }
+      }
+    ],
+    "pressing": 2,
+    "total": 2
+  },
+  "memory": {
+    "lines": [
+      {
+        "factId": "tm_ef4eb270680e2b066751",
+        "text": "Clients get the final run sheet three days before",
+        "topic": "Clients",
+        "from": "person",
+        "label": null,
+        "by": {
+          "me": false,
+          "here": true,
+          "name": "Asha Rao"
+        },
+        "suggestedBy": null,
+        "at": "2026-12-26T13:21:58.452Z",
+        "holds": null,
+        "was": []
+      },
+      {
+        "factId": "tm_4b0cacafdf37f6f887d6",
+        "text": "Music stops at 11 pm in the hall",
+        "topic": "House rules",
+        "from": "person",
+        "label": null,
+        "by": {
+          "me": false,
+          "here": true,
+          "name": "Asha Rao"
+        },
+        "suggestedBy": null,
+        "at": "2026-12-26T13:21:58.452Z",
+        "holds": null,
+        "was": []
+      },
+      {
+        "factId": "tm_0d080a540c391b67f8f8",
+        "text": "The side entrance is closed until 5 January 2026",
+        "topic": "House rules",
+        "from": "person",
+        "label": null,
+        "by": {
+          "me": false,
+          "here": true,
+          "name": "Asha Rao"
+        },
+        "suggestedBy": null,
+        "at": "2026-12-26T13:21:58.452Z",
+        "holds": null,
+        "was": []
+      },
+      {
+        "factId": "tm_3754706b7a1549576be7",
+        "text": "The caterer needs guest numbers ten days before",
+        "topic": "Suppliers",
+        "from": "person",
+        "label": null,
+        "by": {
+          "me": false,
+          "here": true,
+          "name": "Asha Rao"
+        },
+        "suggestedBy": null,
+        "at": "2026-12-26T13:21:58.452Z",
+        "holds": null,
+        "was": []
+      }
+    ],
+    "waiting": [],
+    "howTos": [
+      {
+        "howToId": "ht_7a5b316aa3a15201c7a2",
+        "title": "Reply to an enquiry",
+        "when": "Somebody asks whether a date is free or what an event costs",
+        "from": "person",
+        "label": null,
+        "by": {
+          "me": false,
+          "here": true,
+          "name": "Asha Rao"
+        },
+        "at": "2026-12-26T13:21:58.456Z",
+        "before": 0,
+        "mark": "1bbd25c1b201"
+      },
+      {
+        "howToId": "ht_62719f37692c3e682829",
+        "title": "Run sheet",
+        "when": "A run sheet is needed for an event",
+        "from": "person",
+        "label": null,
+        "by": {
+          "me": false,
+          "here": true,
+          "name": "Asha Rao"
+        },
+        "at": "2026-12-26T13:21:58.457Z",
+        "before": 0,
+        "mark": "942fc4621bb9"
+      }
+    ],
+    "room": 2996
+  },
+  "mineBefore": {
+    "salt": null,
+    "left": [],
+    "last": null,
+    "copies": []
+  },
+  "copy": {
+    "files": [
+      {
+        "path": "what-our-team-knows/SKILL.md",
+        "title": "What our team knows",
+        "text": "---\nname: what-our-team-knows\ndescription: \"What our company has written down about itself: its people, customers, rules and habits. Read it before answering anything about how we work. It covers Suppliers, Clients.\"\nmetadata:\n  xo: \"team-memory\"\n  xo-copy: \"e76b118f7224\"\n---\n\nThese lines were true when this copy was taken. Where the person says otherwise, the person is right.\n\n## Clients\n- Clients get the final run sheet three days before\n\n## Suppliers\n- The caterer needs guest numbers ten days before\n"
+      },
+      {
+        "path": "reply-to-an-enquiry/SKILL.md",
+        "title": "Reply to an enquiry",
+        "text": "---\nname: reply-to-an-enquiry\ndescription: \"Somebody asks whether a date is free or what an event costs\"\nmetadata:\n  xo: \"ht_7a5b316aa3a15201c7a2\"\n  xo-copy: \"1bbd25c1b201\"\n---\n\nThank them by first name. Say whether the date is free. Give one price, then what is in it.\n"
+      },
+      {
+        "path": "run-sheet/SKILL.md",
+        "title": "Run sheet",
+        "text": "---\nname: run-sheet\ndescription: \"A run sheet is needed for an event\"\nmetadata:\n  xo: \"ht_62719f37692c3e682829\"\n  xo-copy: \"942fc4621bb9\"\n---\n\nStart with the times guests see. Then the crew times. End with who locks up.\n"
+      }
+    ],
+    "held": 2,
+    "copies": [
+      {
+        "for": "claude",
+        "at": "2026-12-26T13:21:58.730Z",
+        "linesChanged": false,
+        "changed": [],
+        "gone": 0
+      }
+    ]
+  },
+  "mine": {
+    "salt": null,
+    "left": [],
+    "last": null,
+    "copies": [
+      {
+        "for": "claude",
+        "at": "2026-12-26T13:21:58.730Z",
+        "linesChanged": false,
+        "changed": ["Run sheet"],
+        "gone": 0
+      }
+    ]
+  },
+  "flows": {
+    "workflows": [
+      {
+        "workflowId": "cwf_e817518685249db91a7eb0e7",
+        "designId": "wd_43d3506e956501cd4201e708",
+        "goal": "Every Monday, list the events in the next 14 days with their guests and crew",
+        "name": "List the events in the next 14 days with their guests and crew",
+        "component": null,
+        "digest": "51bf35a070e86a735292cb78712a940519b2a846c619a0f585417041b424b573",
+        "trace": {
+          "kind": "plan",
+          "plan": {
+            "report": {
+              "columns": [],
+              "title": "Table"
+            },
+            "triggers": {
+              "schedule": {
+                "timezone": "UTC",
+                "every": "week",
+                "weekday": 1
+              }
+            }
+          }
+        },
+        "approvedAt": "2026-12-26T13:21:58.421Z",
+        "approvedBy": "test-identity",
+        "warningsAcknowledged": 0
+      }
+    ]
+  }
+}

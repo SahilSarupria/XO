@@ -87,6 +87,8 @@ export interface HomeProps {
   /** ADR 0121, 0122: what waits to be remembered, and bringing what another assistant learned. */
   readonly onTeamMemory?: () => void;
   readonly onBring?: () => void;
+  /** ADR 0124: work XO does beside a person until they let it take over. */
+  readonly onSides?: () => void;
   /** Ask XO's state, shared with every other screen. */
   readonly dock: DockProps;
   /** The thread's closing: also leaves the address `/chat` when the chat was opened from there. */
@@ -810,6 +812,35 @@ function buildModel(
       sub: 'Nobody uses it until a person accepts it.',
       action: 'Look',
       go: () => p.onTeamMemory?.(),
+    });
+  const inDoubt = p.attention?.inDoubt ?? 0;
+  if (inDoubt > 0)
+    needs.push({
+      key: 'in-doubt',
+      title:
+        inDoubt === 1
+          ? 'Something your team remembers may not be true any more'
+          : `${inDoubt} things your team remembers may not be true any more`,
+      sub: 'Say so in one tap. Until then, assistants are told it is in doubt.',
+      action: 'Look',
+      go: () => p.onTeamMemory?.(),
+    });
+  const { ready, toSay } = p.attention?.sides ?? { ready: [], toSay: [] };
+  if (ready.length > 0)
+    needs.push({
+      key: 'side-ready',
+      title: ready.length === 1 ? `XO has matched you in “${ready[0]!}”` : `XO has matched you in ${ready.length} kinds of work`,
+      sub: 'As often in a row as you asked for. You decide whether it takes over.',
+      action: 'Decide',
+      go: () => p.onSides?.(),
+    });
+  if (toSay.length > 0)
+    needs.push({
+      key: 'side-say',
+      title: toSay.length === 1 ? `Two results differ in “${toSay[0]!}”` : `Two results differ in ${toSay.length} kinds of work`,
+      sub: 'Say who was right.',
+      action: 'Look',
+      go: () => p.onSides?.(),
     });
   const quiet = p.attention?.quiet ?? [];
   if (quiet.length > 0)

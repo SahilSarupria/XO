@@ -2,112 +2,9 @@
 // client doing its own discovery, registration, sign-in, exchange and renewal; only the person's yes is pressed by the test.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { Client } from '@modelcontextprotocol/sdk/client/index.js';
-import { UnauthorizedError, type OAuthClientProvider } from '@modelcontextprotocol/sdk/client/auth.js';
-import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js';
-import { TestServer, withTempDir } from './test-helpers.js';
+import type { Client } from '@modelcontextprotocol/sdk/client/index.js';
+import { ADDRESS, CLAUDE, world, assistant, said, joins, type World } from './assistant-world.js';
 
-const STUDIO = 'https://xo.example.com';
-const ADDRESS = `${STUDIO}/api/inside`;
-const CLAUDE = 'https://claude.ai/api/mcp/auth_callback';
-
-type Ok = (method: string, path: string, body?: unknown, as?: Record<string, string>) => Promise<any>;
-interface World {
-  readonly server: TestServer;
-  readonly ok: Ok;
-  readonly ws: string;
-  readonly base: string;
-  readonly out: (url: string | URL, init?: RequestInit) => Promise<Response>;
-}
-async function world(run: (x: World) => Promise<void>, deps: Record<string, unknown> = {}) {
-  await withTempDir('xo-inside-', async (dir) => {
-    const server = await TestServer.start({
-      workspaceDataDir: dir,
-      workspacesDir: `${dir}/ws`,
-      env: { XO_PUBLIC_BASE_URL: STUDIO },
-      ...deps,
-    });
-    try {
-      const ok: Ok = async (method, path, body, as = {}) => {
-        const r = await server.request(method, path, body as never, as);
-        assert.ok(r.status === 200 || r.status === 201, `${method} ${path} → ${r.status}: ${r.bodyText}`);
-        return r.json();
-      };
-      const org = (await ok('POST', '/organizations', { name: 'Climb' })).orgId as string;
-      const ws = (await ok('POST', `/organizations/${org}/sandboxes`, {})).workspace.workspaceId as string;
-      // the internet as an assistant sees it: Studio and the API behind one address, and nothing else there
-      const out = (url: string | URL, init?: RequestInit) => {
-        const u = new URL(url);
-        assert.equal(u.origin, STUDIO, `asked ${u.origin}`);
-        const path = u.pathname.startsWith('/api/')
-          ? u.pathname.slice(4)
-          : u.pathname.startsWith('/.well-known/oauth-')
-            ? u.pathname
-            : '/nowhere-in-studio';
-        return fetch(`${server.baseUrl}${path}${u.search}`, { ...init, redirect: 'manual' });
-      };
-      await run({ server, ok, ws, base: `/workspaces/${ws}`, out });
-    } finally {
-      await server.stop();
-    }
-  });
-}
-/** An assistant that keeps what it is given, as Claude's servers would. */
-function assistant(x: World, o: { readonly name?: string; readonly redirect?: string } = {}) {
-  const kept: { info?: any; tokens?: any; verifier?: string; sentTo?: URL } = {};
-  const provider: OAuthClientProvider = {
-    redirectUrl: o.redirect ?? CLAUDE,
-    clientMetadata: { client_name: o.name ?? 'Claude', redirect_uris: [o.redirect ?? CLAUDE], token_endpoint_auth_method: 'none' },
-    state: () => 'st-1',
-    clientInformation: () => kept.info,
-    saveClientInformation: (i) => void (kept.info = i),
-    tokens: () => kept.tokens,
-    saveTokens: (t) => void (kept.tokens = t),
-    redirectToAuthorization: (u) => void (kept.sentTo = u),
-    saveCodeVerifier: (v) => void (kept.verifier = v),
-    codeVerifier: () => kept.verifier!,
-  };
-  const connect = async () => {
-    const t = new StreamableHTTPClientTransport(new URL(ADDRESS), { authProvider: provider, fetch: x.out as never });
-    const client = new Client({ name: 'test', version: '1' });
-    try {
-      await client.connect(t as never);
-      return { client, transport: t };
-    } catch (e) {
-      if (e instanceof UnauthorizedError) return { transport: t };
-      throw e;
-    }
-  };
-  /** The person's browser: from the assistant to XO, to Studio, a yes there, and back to the assistant with what it is given. */
-  const signIn = async (as?: Record<string, string>) => {
-    const first = await connect();
-    assert.equal('client' in first, false, 'nobody is let in before signing in');
-    const r = await x.out(kept.sentTo!);
-    assert.equal(r.status, 302, await r.text());
-    const to = new URL(r.headers.get('location')!);
-    assert.equal(`${to.origin}${to.pathname}`, `${STUDIO}/let-in`);
-    const request = to.hash.slice(1);
-    const asked = await x.ok('POST', '/me/assistant', { request }, as);
-    const back = new URL((await x.ok('POST', `${x.base}/inside/allow`, { request }, as)).to);
-    assert.equal(`${back.origin}${back.pathname}`, o.redirect ?? CLAUDE);
-    assert.equal(back.searchParams.get('state'), 'st-1');
-    assert.equal(back.searchParams.get('iss'), `${ADDRESS}/signin`);
-    const code = back.searchParams.get('code')!;
-    await first.transport.finishAuth(code);
-    const again = await connect();
-    assert.ok('client' in again && again.client !== undefined);
-    return { asked, code, client: again.client };
-  };
-  return { kept, connect, signIn };
-}
-const said = (r: any): string => r.content[0].text;
-const joins = async (x: World, person: string, role: string) => {
-  const k = await x.server.issueAdditionalIdentity(person);
-  const org = (await x.ok('GET', x.base)).orgId as string | undefined;
-  if (org !== undefined) await x.server.request('POST', `/organizations/${org}/members`, { identityId: person, role: 'member' });
-  await x.ok('POST', `${x.base}/members`, { identityId: person, role, displayName: person });
-  return TestServer.authHeader(k.apiKey) as Record<string, string>;
-};
 const MEMBERS = 'Member,Email,Plan\nNoor Achebe,noor@climb.example,Gold\nOtto Lind,otto@climb.example,Silver\nQuin Doyle,,Gold\n';
 async function workflow(x: World) {
   assert.equal((await x.server.request('POST', `${x.base}/sources?filename=members.csv`, Buffer.from(MEMBERS))).status, 201);
@@ -216,6 +113,7 @@ test('an assistant signs its person in, asks as them, and what only a person dec
       'what_needs_me',
       'list_workflows',
       'workflow_status',
+      'compare_with_xo',
       'remember_for_the_team',
     ]);
 

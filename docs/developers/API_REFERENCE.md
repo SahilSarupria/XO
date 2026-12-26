@@ -6,7 +6,7 @@ Every path is under `/v1` and takes an API key as a bearer token (`Authorization
 `{ "error": { "code", "message" } }` with its HTTP status. The machine-readable document is `GET /openapi.json`; the clients in
 `sdks/` have one method per operation, named as in the tables (TypeScript, then Python).
 
-779 operations in 135 areas.
+791 operations in 136 areas.
 
 ## .well-known
 
@@ -1194,6 +1194,19 @@ Every path is under `/v1` and takes an API key as a bearer token (`Authorization
 | `GET /workspaces/{workspaceId}/settings` | Workspace settings, plus what the server enforces vs merely records | `listWorkspacesSettings` / `list_workspaces_settings` |
 | `PUT /workspaces/{workspaceId}/settings` | Update settings (partial patch) | `putWorkspacesSettings` / `put_workspaces_settings` |
 
+## side-by-side
+
+| Operation | What it does | TypeScript / Python |
+| --- | --- | --- |
+| `GET /workspaces/{workspaceId}/side-by-side` | What is being compared with the way it is done today, what ended, and what could be (ADR 0124) | `listWorkspacesSideBySide` / `list_workspaces_side_by_side` |
+| `POST /workspaces/{workspaceId}/side-by-side` | Begin comparing a workflow with the way it is done today | `postWorkspacesSideBySide` / `post_workspaces_side_by_side` |
+| `GET /workspaces/{workspaceId}/side-by-side/{sideId}` | One comparison, with every time and what differed | `getWorkspacesSideBySide` / `get_workspaces_side_by_side` |
+| `POST /workspaces/{workspaceId}/side-by-side/{sideId}/stop` | Stop comparing; the workflow’s automatic starts stay off | `postWorkspacesSideBySideStop` / `post_workspaces_side_by_side_stop` |
+| `POST /workspaces/{workspaceId}/side-by-side/{sideId}/take-over` | Let XO do this work from the next time on | `postWorkspacesSideBySideTakeOver` / `post_workspaces_side_by_side_take_over` |
+| `POST /workspaces/{workspaceId}/side-by-side/{sideId}/times` | Hold a result against XO’s own for the same work | `postWorkspacesSideBySideTimesByWorkspaceIdSideId` / `post_workspaces_side_by_side_times_by_workspace_id_side_id` |
+| `POST /workspaces/{workspaceId}/side-by-side/{sideId}/times/{timeId}` | Say who was right in what differed: XO (ours), the other (theirs), or it makes no difference (either) | `postWorkspacesSideBySideTimesByWorkspaceIdSideIdTimeId` / `post_workspaces_side_by_side_times_by_workspace_id_side_id_time_id` |
+| `POST /workspaces/{workspaceId}/side-by-side/{sideId}/times/{timeId}/take-out` | Take a time out that should not count: the wrong file, the wrong day | `postWorkspacesSideBySideTimesTakeOut` / `post_workspaces_side_by_side_times_take_out` |
+
 ## signing-keys
 
 | Operation | What it does | TypeScript / Python |
@@ -1302,12 +1315,16 @@ Every path is under `/v1` and takes an API key as a bearer token (`Authorization
 | --- | --- | --- |
 | `GET /workspaces/{workspaceId}/team-memory` | What the team knows, line by line, the suggestions that wait, and how work is done here (ADR 0121) | `listWorkspacesTeamMemory` / `list_workspaces_team_memory` |
 | `POST /workspaces/{workspaceId}/team-memory` | Add lines and ways of doing things, written here or chosen from what an assistant kept | `postWorkspacesTeamMemory` / `post_workspaces_team_memory` |
+| `POST /workspaces/{workspaceId}/team-memory/copy` | A copy for an assistant that cannot sign in: folders in the open Agent Skills format, without the lines in doubt | `postWorkspacesTeamMemoryCopy` / `post_workspaces_team_memory_copy` |
+| `GET /workspaces/{workspaceId}/team-memory/doubts` | Lines a person should look at again, and why (ADR 0126) | `listWorkspacesTeamMemoryDoubts` / `list_workspaces_team_memory_doubts` |
 | `GET /workspaces/{workspaceId}/team-memory/file` | All of it as one text any assistant takes in | `listWorkspacesTeamMemoryFile` / `list_workspaces_team_memory_file` |
 | `GET /workspaces/{workspaceId}/team-memory/how-to/{howToId}` | One way of doing something, whole, with the versions before it | `getWorkspacesTeamMemoryHowTo` / `get_workspaces_team_memory_how_to` |
 | `POST /workspaces/{workspaceId}/team-memory/how-to/{howToId}/end` | Take out a way of doing something | `postWorkspacesTeamMemoryHowToEnd` / `post_workspaces_team_memory_how_to_end` |
 | `POST /workspaces/{workspaceId}/team-memory/lines/{factId}` | Say a line in other words, or, with nothing, say that it still holds | `postWorkspacesTeamMemoryLines` / `post_workspaces_team_memory_lines` |
 | `POST /workspaces/{workspaceId}/team-memory/lines/{factId}/accept` | Accept what an assistant suggested; until then nobody uses it | `postWorkspacesTeamMemoryLinesAccept` / `post_workspaces_team_memory_lines_accept` |
 | `POST /workspaces/{workspaceId}/team-memory/lines/{factId}/drop` | Take a line or a suggestion out | `postWorkspacesTeamMemoryLinesDrop` / `post_workspaces_team_memory_lines_drop` |
+| `GET /workspaces/{workspaceId}/team-memory/mine` | What the caller left out of a download, as marks, and the copies they took for assistants (ADR 0125) | `listWorkspacesTeamMemoryMine` / `list_workspaces_team_memory_mine` |
+| `POST /workspaces/{workspaceId}/team-memory/mine` | Remember what the caller left out of a download, as marks of eight characters, never the lines; or, with `again`, forget it | `postWorkspacesTeamMemoryMine` / `post_workspaces_team_memory_mine` |
 
 ## understanding
 

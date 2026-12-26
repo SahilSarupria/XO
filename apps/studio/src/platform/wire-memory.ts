@@ -20,6 +20,8 @@ export interface MemoryLineView {
   readonly by: CalledView;
   readonly at: string;
   readonly holds: string | null;
+  /** ADR 0126: what it said before, the latest first. */
+  readonly was: readonly { readonly text: string; readonly at: string; readonly by: CalledView }[];
 }
 export interface SuggestedLineView extends MemoryLineView {
   /** The line here that says otherwise. */
@@ -33,6 +35,8 @@ export interface HowToView {
   readonly by: CalledView;
   readonly at: string;
   readonly before: number;
+  /** ADR 0125: by which a copy given to an assistant is told from what is here now. */
+  readonly mark: string;
 }
 export interface TeamMemoryView {
   readonly lines: readonly MemoryLineView[];
@@ -50,6 +54,14 @@ const parseLine = (v: unknown, p: string): MemoryLineView => {
     by: parseCalled(o['by'], `${p}.by`),
     at: str(o['at'], `${p}.at`),
     holds: orNull(o['holds'], `${p}.holds`, str),
+    was:
+      o['was'] === undefined
+        ? []
+        : list(o['was'], `${p}.was`, (x, q) => ({
+            text: str(obj(x, q)['text'], `${q}.text`),
+            at: str(obj(x, q)['at'], `${q}.at`),
+            by: parseCalled(obj(x, q)['by'], `${q}.by`),
+          })),
   };
 };
 const parseHowTo = (v: unknown, p: string): HowToView => {
@@ -62,6 +74,7 @@ const parseHowTo = (v: unknown, p: string): HowToView => {
     by: parseCalled(o['by'], `${p}.by`),
     at: str(o['at'], `${p}.at`),
     before: num(o['before'], `${p}.before`),
+    mark: o['mark'] === undefined ? '' : str(o['mark'], `${p}.mark`),
   };
 };
 export function parseTeamMemory(v: unknown): TeamMemoryView {
@@ -235,3 +248,114 @@ export function parseAskedToLetIn(v: unknown): AskedToLetInView {
   };
 }
 export const parseGoTo = (v: unknown): { readonly to: string } => ({ to: str(obj(v, 'body')['to'], 'to') });
+
+// ---- ADR 0125, 0126: lines in doubt, what a person left out, and copies for assistants ----
+
+export type DoubtView =
+  | { readonly why: 'newer'; readonly source: string; readonly asOf: string; readonly says: string }
+  | { readonly why: 'other'; readonly factId: string; readonly says: string }
+  | { readonly why: 'passed'; readonly day: string }
+  | { readonly why: 'for_now' | 'long'; readonly since: string };
+export interface DoubtedView {
+  readonly factId: string;
+  readonly text: string;
+  readonly topic: string | null;
+  readonly by: CalledView;
+  readonly at: string;
+  readonly doubt: DoubtView;
+}
+export interface DoubtsView {
+  readonly ask: readonly DoubtedView[];
+  readonly pressing: number;
+  readonly total: number;
+}
+const parseDoubt = (v: unknown, p: string): DoubtView => {
+  const o = obj(v, p);
+  const get = (k: string) => str(o[k], `${p}.${k}`);
+  switch (o['why']) {
+    case 'newer':
+      return { why: 'newer', source: get('source'), asOf: get('asOf'), says: get('says') };
+    case 'other':
+      return { why: 'other', factId: get('factId'), says: get('says') };
+    case 'passed':
+      return { why: 'passed', day: get('day') };
+    case 'for_now':
+      return { why: 'for_now', since: get('since') };
+    default:
+      return { why: 'long', since: get('since') };
+  }
+};
+export function parseDoubts(v: unknown): DoubtsView {
+  const o = obj(v, 'body');
+  return {
+    ask: list(o['ask'], 'ask', (x, p) => {
+      const d = obj(x, p);
+      return {
+        factId: str(d['factId'], `${p}.factId`),
+        text: str(d['text'], `${p}.text`),
+        topic: orNull(d['topic'], `${p}.topic`, str),
+        by: parseCalled(d['by'], `${p}.by`),
+        at: str(d['at'], `${p}.at`),
+        doubt: parseDoubt(d['doubt'], `${p}.doubt`),
+      };
+    }),
+    pressing: num(o['pressing'], 'pressing'),
+    total: num(o['total'], 'total'),
+  };
+}
+export type CopyFor = 'claude' | 'chatgpt' | 'other';
+export interface CopyView {
+  readonly for: CopyFor;
+  readonly at: string;
+  readonly linesChanged: boolean;
+  readonly changed: readonly string[];
+  readonly gone: number;
+}
+export interface MyMemoryView {
+  readonly salt: string | null;
+  readonly left: readonly string[];
+  readonly last: { readonly at: string; readonly from: string; readonly newest: string | null } | null;
+  readonly copies: readonly CopyView[];
+}
+const parseCopies = (v: unknown): CopyView[] =>
+  list(v, 'copies', (x, p) => {
+    const o = obj(x, p);
+    return {
+      for: oneOf(o['for'], `${p}.for`, ['claude', 'chatgpt', 'other'], 'other'),
+      at: str(o['at'], `${p}.at`),
+      linesChanged: bool(o['linesChanged'], `${p}.linesChanged`),
+      changed: list(o['changed'], `${p}.changed`, str),
+      gone: num(o['gone'], `${p}.gone`),
+    };
+  });
+export function parseMyMemory(v: unknown): MyMemoryView {
+  const o = obj(v, 'body');
+  return {
+    salt: orNull(o['salt'], 'salt', str),
+    left: list(o['left'], 'left', str),
+    last: orNull(o['last'], 'last', (x, p) => ({
+      at: str(obj(x, p)['at'], `${p}.at`),
+      from: str(obj(x, p)['from'], `${p}.from`),
+      newest: orNull(obj(x, p)['newest'], `${p}.newest`, str),
+    })),
+    copies: parseCopies(o['copies']),
+  };
+}
+export interface TakenCopyView {
+  readonly files: readonly { readonly path: string; readonly title: string; readonly text: string }[];
+  /** Lines in doubt, not in it. */
+  readonly held: number;
+  readonly copies: readonly CopyView[];
+}
+export function parseTakenCopy(v: unknown): TakenCopyView {
+  const o = obj(v, 'body');
+  return {
+    files: list(o['files'], 'files', (x, p) => ({
+      path: str(obj(x, p)['path'], `${p}.path`),
+      title: str(obj(x, p)['title'], `${p}.title`),
+      text: str(obj(x, p)['text'], `${p}.text`),
+    })),
+    held: num(o['held'], 'held'),
+    copies: parseCopies(o['copies']),
+  };
+}

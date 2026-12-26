@@ -285,10 +285,18 @@ export const AUDIT_EVENTS = [
   'team_memory.changed',
   'team_memory.removed',
   'team_memory.suggested',
+  /** ADR 0125: somebody took a copy for an assistant that cannot sign in (counts; never the words). */
+  'team_memory.copied',
   /** ADR 0123: using XO from an assistant was switched, a person let theirs in, or one was ended (ids and the address it returns to). */
   'inside.switched',
   'inside.let_in',
   'inside.ended',
+  /** ADR 0124: XO's result was held against the one people get today, and who was right, and that it took over (ids and counts; never a value). */
+  'side_by_side.started',
+  'side_by_side.compared',
+  'side_by_side.judged',
+  'side_by_side.took_over',
+  'side_by_side.stopped',
   /** ADR 0120: a person said why a company went quiet (the kind of reason; never the words). */
   'quiet.explained',
   'chat.message',

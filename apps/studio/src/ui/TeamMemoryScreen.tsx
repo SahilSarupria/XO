@@ -1,9 +1,21 @@
 import { useMemo, useState } from 'react';
-import { downloadText } from '../domain/download';
+import { makeZip } from '../arrivals/make-zip';
+import { downloadBlob, downloadText } from '../domain/download';
 import { formatDate, formatNumber } from '../domain/locale';
 import { whereFrom } from '../domain/memory-words';
+import { COPY_FOR, copyInWords, doubtInWords } from '../domain/side-words';
 import type { ApiProblem, Result } from '../platform/client';
-import type { HowToView, HowToWholeView, MemoryLineView, SuggestedLineView, TeamMemoryView } from '../platform/wire-memory';
+import type {
+  CopyFor,
+  DoubtedView,
+  HowToView,
+  HowToWholeView,
+  MemoryLineView,
+  MyMemoryView,
+  SuggestedLineView,
+  TakenCopyView,
+  TeamMemoryView,
+} from '../platform/wire-memory';
 import { useGuardedAction } from './actions';
 import { calledInWords } from './CompanyNote';
 import { Button, ConfirmButton, Disclosure, EmptyState, Field, TextArea, TextField } from './kit';
@@ -25,7 +37,11 @@ export function TeamMemoryScreen(props: { workspaceId: string; canWrite: boolean
   const { client } = useSession();
   const got = useLoad(() => client.teamMemory(props.workspaceId), [client, props.workspaceId]);
   const [now, setNow] = useState<TeamMemoryView | undefined>();
+  // asked for apart: working it out reads what the documents say, and the lines do not wait for it
+  const doubts = useLoad(() => client.memoryDoubts(props.workspaceId), [client, props.workspaceId]);
+  const mine = useLoad(() => client.myMemory(props.workspaceId), [client, props.workspaceId]);
   const [adding, setAdding] = useState(false);
+  const [gone, setGone] = useState<DoubtedView | undefined>();
   const [look, setLook] = useState('');
   const v = now ?? loadedValue(got.state);
   const groups = useMemo(() => {
@@ -43,7 +59,16 @@ export function TeamMemoryScreen(props: { workspaceId: string; canWrite: boolean
     ) : (
       <Skeleton label="Looking at what the team knows" rows={5} />
     );
-  const shared: Shared = { workspaceId: props.workspaceId, canWrite: props.canWrite, onChanged: setNow };
+  const changed = (next: TeamMemoryView) => {
+    setNow(next);
+    doubts.reload();
+    mine.reload();
+  };
+  const shared: Shared = { workspaceId: props.workspaceId, canWrite: props.canWrite, onChanged: changed };
+  // one that was answered a moment ago is not asked again while the list is worked out anew
+  const ask = (loadedValue(doubts.state)?.ask ?? []).filter((d) =>
+    v.lines.some((l) => l.factId === d.factId && (l.holds ?? l.at) === d.at),
+  );
   const empty = v.lines.length + v.waiting.length + v.howTos.length === 0;
   return (
     <div className="goals">
@@ -98,6 +123,7 @@ export function TeamMemoryScreen(props: { workspaceId: string; canWrite: boolean
           </ul>
         </section>
       ) : null}
+      {ask.length > 0 || gone !== undefined ? <InDoubt {...shared} of={ask} gone={gone} onGone={setGone} /> : null}
       {v.howTos.length > 0 ? (
         <section className="goal" aria-label="How we do it here">
           <h2 className="goal-title follow-name">How we do it here</h2>
@@ -124,7 +150,7 @@ export function TeamMemoryScreen(props: { workspaceId: string; canWrite: boolean
               {topic !== '' || groups.length > 1 ? <h3 className="goals-sub">{topic === '' ? 'Everything else' : topic}</h3> : null}
               <ul className="goal-holds">
                 {lines.map((l) => (
-                  <OneLine key={l.factId} {...shared} of={l} />
+                  <OneLine key={l.factId} {...shared} of={l} inDoubt={ask.some((d) => d.factId === l.factId)} />
                 ))}
               </ul>
             </section>
@@ -132,7 +158,220 @@ export function TeamMemoryScreen(props: { workspaceId: string; canWrite: boolean
           {groups.length === 0 ? <p className="goal-words">No line says “{look.trim()}”.</p> : null}
         </section>
       ) : null}
+      {v.lines.length + v.howTos.length > 0 ? (
+        <Copies workspaceId={props.workspaceId} mine={loadedValue(mine.state)} onTaken={mine.reload} />
+      ) : null}
     </div>
+  );
+}
+
+/** ADR 0126: one question each, answered in one tap. Nothing is changed until somebody says so. */
+function InDoubt(
+  props: Shared & { of: readonly DoubtedView[]; gone: DoubtedView | undefined; onGone: (d: DoubtedView | undefined) => void },
+) {
+  const { client } = useSession();
+  const { act, busy, problem } = useAct();
+  const { gone } = props;
+  return (
+    <section className="goal" aria-label="Is this still true?">
+      <h2 className="goal-title follow-name">Is this still true?</h2>
+      {props.of.length > 0 ? (
+        <>
+          <p className="goal-words">Until somebody says, assistants are told that these are in doubt.</p>
+          <ul className="goal-holds">
+            {props.of.map((d) => (
+              <OneInDoubt key={d.factId} {...props} of={d} />
+            ))}
+          </ul>
+        </>
+      ) : null}
+      {gone !== undefined ? (
+        <p className="goal-words" role="status">
+          Taken out: “{gone.text}”.{' '}
+          <Button
+            variant="quiet"
+            size="sm"
+            loading={busy}
+            onClick={() =>
+              act(
+                () =>
+                  client.remember(props.workspaceId, {
+                    lines: [{ text: gone.text, ...(gone.topic !== null ? { topic: gone.topic } : {}) }],
+                    anyway: true,
+                  }),
+                (b) => {
+                  props.onGone(undefined);
+                  props.onChanged(b.memory);
+                },
+              )
+            }
+          >
+            Put it back
+          </Button>
+        </p>
+      ) : null}
+      {problem !== undefined ? <ProblemNotice problem={problem} /> : null}
+    </section>
+  );
+}
+function OneInDoubt(props: Shared & { of: DoubtedView; onGone: (d: DoubtedView | undefined) => void }) {
+  const { client } = useSession();
+  const { act, busy, problem } = useAct();
+  const [text, setText] = useState<string | undefined>();
+  const { doubt, factId } = props.of;
+  const ws = props.workspaceId;
+  const source = doubt.why === 'newer' ? doubt.source : undefined;
+  const holds = () => act(() => client.sayLine(ws, factId), props.onChanged);
+  const drop = (id: string) =>
+    act(
+      () => client.dropLine(ws, id),
+      (v) => {
+        // one tap is easily one too many
+        props.onGone(id === factId ? props.of : undefined);
+        props.onChanged(v);
+      },
+    );
+  return (
+    <li>
+      <div className="goal-hold-text">
+        <p className="goal-hold-what">{props.of.text}</p>
+        <p className="goal-words">{doubtInWords(doubt)}</p>
+        {text !== undefined ? (
+          <Field label="What is true now?">
+            <TextArea rows={2} value={text} onChange={(e) => setText(e.target.value)} />
+          </Field>
+        ) : null}
+        {problem !== undefined ? <ProblemNotice problem={problem} /> : null}
+      </div>
+      {!props.canWrite ? null : text !== undefined ? (
+        <div className="goal-acts">
+          <Button
+            variant="primary"
+            size="sm"
+            loading={busy}
+            disabledReason={text.trim() === '' ? 'Write the line first.' : undefined}
+            onClick={() => act(() => client.sayLine(ws, factId, text.trim(), source), props.onChanged)}
+          >
+            Save
+          </Button>
+          <Button variant="quiet" size="sm" onClick={() => setText(undefined)}>
+            Cancel
+          </Button>
+        </div>
+      ) : (
+        <div className="goal-acts">
+          {doubt.why === 'other' ? (
+            <>
+              <Button variant="secondary" size="sm" loading={busy} onClick={() => drop(factId)}>
+                The other one is right
+              </Button>
+              <Button variant="secondary" size="sm" onClick={() => drop(doubt.factId)}>
+                This one is right
+              </Button>
+              <Button variant="quiet" size="sm" onClick={holds}>
+                Both are
+              </Button>
+            </>
+          ) : (
+            <>
+              <Button variant="secondary" size="sm" loading={busy} onClick={holds}>
+                Still true
+              </Button>
+              <Button variant="secondary" size="sm" onClick={() => setText(doubt.why === 'newer' ? doubt.says : props.of.text)}>
+                It changed
+              </Button>
+              <Button variant="quiet" size="sm" onClick={() => drop(factId)}>
+                Not true any more
+              </Button>
+            </>
+          )}
+        </div>
+      )}
+    </li>
+  );
+}
+
+const TO: readonly CopyFor[] = ['claude', 'chatgpt', 'other'];
+/** ADR 0125: for an assistant that cannot sign in. The original stays here, and XO says when a copy is out of date. */
+function Copies(props: { workspaceId: string; mine: MyMemoryView | undefined; onTaken: () => void }) {
+  const { client } = useSession();
+  const { act, busy, problem } = useAct();
+  const [taken, setTaken] = useState<{ readonly to: CopyFor; readonly of: TakenCopyView } | undefined>();
+  const old = (props.mine?.copies ?? []).flatMap((c) => {
+    const what = copyInWords(c);
+    return what === undefined ? [] : [{ c, what }];
+  });
+  const take = (to: CopyFor) =>
+    act(
+      () => client.takeMemoryCopy(props.workspaceId, to),
+      (of) => {
+        setTaken({ to, of });
+        props.onTaken();
+      },
+    );
+  const save = (files: TakenCopyView['files'], name: string) =>
+    downloadBlob(`${name}.zip`, new Blob([makeZip(files) as BlobPart], { type: 'application/zip' }));
+  return (
+    <section className="goal" aria-label="Copies for assistants">
+      <h2 className="goal-title follow-name">Copies for assistants that cannot sign in</h2>
+      <p className="goal-words">
+        An assistant signed in to XO always reads what is here. For one that cannot, take a copy as skills, which Claude, ChatGPT and others
+        read. The original stays here.
+      </p>
+      {old.length > 0 ? (
+        <ul className="goal-holds" aria-label="Copies out of date">
+          {old.map(({ c, what }) => (
+            <li key={c.for}>
+              <div className="goal-hold-text">
+                <p className="goal-hold-what">Your copy for {COPY_FOR[c.for]} is out of date</p>
+                <p className="goal-hold-why">
+                  Taken on {formatDate(c.at)}. Changed here since: {what}.
+                </p>
+              </div>
+              <Button variant="secondary" size="sm" loading={busy} onClick={() => take(c.for)}>
+                Take a new one
+              </Button>
+            </li>
+          ))}
+        </ul>
+      ) : null}
+      <div className="goal-acts">
+        {TO.filter((to) => !old.some((o) => o.c.for === to)).map((to) => (
+          <Button key={to} variant="secondary" size="sm" loading={busy} onClick={() => take(to)}>
+            For {COPY_FOR[to]}
+          </Button>
+        ))}
+      </div>
+      {problem !== undefined ? <ProblemNotice problem={problem} /> : null}
+      {taken !== undefined ? (
+        <div className="tm-way" role="status">
+          <p className="goal-words">
+            {taken.of.files.length === 1 ? 'One skill is' : `${formatNumber(taken.of.files.length)} skills are`} ready.{' '}
+            {taken.to === 'other'
+              ? 'Put the folders where your assistant keeps its skills.'
+              : `${COPY_FOR[taken.to]} takes one .zip at a time, under Skills, Upload.`}
+            {taken.of.held > 0
+              ? ` ${taken.of.held === 1 ? 'One line in doubt is' : `${formatNumber(taken.of.held)} lines in doubt are`} left out.`
+              : ''}
+          </p>
+          <ul className="due-plain">
+            {taken.of.files.map((f) => (
+              <li key={f.path}>
+                {f.title}{' '}
+                <Button variant="quiet" size="sm" aria-label={`Download ${f.title}`} onClick={() => save([f], f.path.split('/')[0]!)}>
+                  Download
+                </Button>
+              </li>
+            ))}
+          </ul>
+          {taken.of.files.length > 1 ? (
+            <Button variant="secondary" size="sm" onClick={() => save(taken.of.files, 'team-skills')}>
+              Download all in one
+            </Button>
+          ) : null}
+        </div>
+      ) : null}
+    </section>
   );
 }
 
@@ -276,7 +515,7 @@ function Waiting(props: Shared & { of: SuggestedLineView; first: boolean }) {
   );
 }
 
-function OneLine(props: Shared & { of: MemoryLineView }) {
+function OneLine(props: Shared & { of: MemoryLineView; inDoubt: boolean }) {
   const { client } = useSession();
   const { act, busy, problem } = useAct();
   const l = props.of;
@@ -299,7 +538,21 @@ function OneLine(props: Shared & { of: MemoryLineView }) {
             <TextArea rows={2} value={text} onChange={(e) => setText(e.target.value)} />
           </Field>
         )}
-        <p className="goal-hold-why">{whereFrom(l, calledInWords(l.by))}</p>
+        <p className="goal-hold-why">
+          {whereFrom(l, calledInWords(l.by))}
+          {props.inDoubt ? '. In doubt: see above' : ''}
+        </p>
+        {l.was.length > 0 ? (
+          <Disclosure summary="What it said before">
+            <ul className="due-plain">
+              {l.was.map((w) => (
+                <li key={w.at}>
+                  “{w.text}”, by {calledInWords(w.by)} on {formatDate(w.at)}
+                </li>
+              ))}
+            </ul>
+          </Disclosure>
+        ) : null}
         {problem !== undefined ? <ProblemNotice problem={problem} /> : null}
       </div>
       {props.canWrite ? (

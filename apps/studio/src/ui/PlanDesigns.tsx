@@ -19,6 +19,7 @@ import type {
   WorkflowDesignView,
 } from '../platform/wire-constructed';
 import { Badge, Button, ProblemNotice, Spinner, loadedValue, useLoad } from './primitives';
+import { CompareButton } from './open-compare';
 import { useSession } from './session';
 import { useAutoGrow } from './autogrow';
 import { RunActions, RunFacts, runEnded } from './RunControl';
@@ -564,6 +565,7 @@ export function PlanWorkflow(props: {
   const runs = useLoad(() => client.planRuns(props.workspaceId, w.workflowId), [props.workspaceId, w.workflowId]);
   const waitingRuns = (loadedValue(runs.state) ?? []).filter((r) => r.waiting && r.runId !== run?.runId);
   const auto = loadedValue(triggers.state);
+  const held = w.compared?.holds === true;
   const open = async (runId: string) => {
     setProblem(undefined);
     const r = await client.constructedRun(props.workspaceId, w.workflowId, runId);
@@ -645,7 +647,13 @@ export function PlanWorkflow(props: {
           A changed version replaced this workflow: it starts no more runs. Runs it had started finish as they were.
         </p>
       ) : null}
-      {auto !== undefined && props.decideOnly !== true ? (
+      {held && props.decideOnly !== true ? (
+        <div className="plan-sending" role="group" aria-label="Side by side">
+          <span>XO does this beside you for now. It starts nothing for real until somebody lets it take over.</span>
+          <CompareButton workflowId={w.workflowId} label="Open the comparison" />
+        </div>
+      ) : null}
+      {auto !== undefined && !held && props.decideOnly !== true ? (
         <div className="plan-sending" role="group" aria-label="When it runs">
           <span>
             {auto.paused
@@ -674,9 +682,11 @@ export function PlanWorkflow(props: {
       ) : null}
       {props.decideOnly === true || w.replacedBy !== undefined ? null : (
         <div className="cmp-actions">
-          <Button variant={run === undefined ? 'primary' : 'secondary'} onClick={() => start()}>
-            {run === undefined ? 'Run it now' : 'Run it again'}
-          </Button>
+          {held ? null : (
+            <Button variant={run === undefined ? 'primary' : 'secondary'} onClick={() => start()}>
+              {run === undefined ? 'Run it now' : 'Run it again'}
+            </Button>
+          )}
           {run !== undefined && w.keepsTable === true ? (
             <Button variant="quiet" onClick={() => download()}>
               Download the table
@@ -686,6 +696,12 @@ export function PlanWorkflow(props: {
             <Button variant="quiet" onClick={() => setChanging(true)}>
               Change this workflow
             </Button>
+          ) : null}
+          {props.canManage && !held ? (
+            <CompareButton
+              workflowId={w.workflowId}
+              label={w.compared !== undefined ? 'Open the comparison' : 'Compare it with how you do it now'}
+            />
           ) : null}
         </div>
       )}

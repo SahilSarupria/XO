@@ -3366,6 +3366,46 @@ export class XoClient {
     return this.request<T>('PUT', `/workspaces/${encodeURIComponent(workspaceId)}/settings`, query, body);
   }
 
+  /** GET /workspaces/{workspaceId}/side-by-side — What is being compared with the way it is done today, what ended, and what could be (ADR 0124) */
+  listWorkspacesSideBySide<T = unknown>(workspaceId: string, query?: Query): Promise<T> {
+    return this.request<T>('GET', `/workspaces/${encodeURIComponent(workspaceId)}/side-by-side`, query);
+  }
+
+  /** POST /workspaces/{workspaceId}/side-by-side — Begin comparing a workflow with the way it is done today */
+  postWorkspacesSideBySide<T = unknown>(workspaceId: string, query?: Query, body?: unknown): Promise<T> {
+    return this.request<T>('POST', `/workspaces/${encodeURIComponent(workspaceId)}/side-by-side`, query, body);
+  }
+
+  /** GET /workspaces/{workspaceId}/side-by-side/{sideId} — One comparison, with every time and what differed */
+  getWorkspacesSideBySide<T = unknown>(workspaceId: string, sideId: string, query?: Query): Promise<T> {
+    return this.request<T>('GET', `/workspaces/${encodeURIComponent(workspaceId)}/side-by-side/${encodeURIComponent(sideId)}`, query);
+  }
+
+  /** POST /workspaces/{workspaceId}/side-by-side/{sideId}/stop — Stop comparing; the workflow’s automatic starts stay off */
+  postWorkspacesSideBySideStop<T = unknown>(workspaceId: string, sideId: string, query?: Query, body?: unknown): Promise<T> {
+    return this.request<T>('POST', `/workspaces/${encodeURIComponent(workspaceId)}/side-by-side/${encodeURIComponent(sideId)}/stop`, query, body);
+  }
+
+  /** POST /workspaces/{workspaceId}/side-by-side/{sideId}/take-over — Let XO do this work from the next time on */
+  postWorkspacesSideBySideTakeOver<T = unknown>(workspaceId: string, sideId: string, query?: Query, body?: unknown): Promise<T> {
+    return this.request<T>('POST', `/workspaces/${encodeURIComponent(workspaceId)}/side-by-side/${encodeURIComponent(sideId)}/take-over`, query, body);
+  }
+
+  /** POST /workspaces/{workspaceId}/side-by-side/{sideId}/times — Hold a result against XO’s own for the same work */
+  postWorkspacesSideBySideTimesByWorkspaceIdSideId<T = unknown>(workspaceId: string, sideId: string, query?: Query, body?: unknown): Promise<T> {
+    return this.request<T>('POST', `/workspaces/${encodeURIComponent(workspaceId)}/side-by-side/${encodeURIComponent(sideId)}/times`, query, body);
+  }
+
+  /** POST /workspaces/{workspaceId}/side-by-side/{sideId}/times/{timeId} — Say who was right in what differed: XO (ours), the other (theirs), or it makes no difference (either) */
+  postWorkspacesSideBySideTimesByWorkspaceIdSideIdTimeId<T = unknown>(workspaceId: string, sideId: string, timeId: string, query?: Query, body?: unknown): Promise<T> {
+    return this.request<T>('POST', `/workspaces/${encodeURIComponent(workspaceId)}/side-by-side/${encodeURIComponent(sideId)}/times/${encodeURIComponent(timeId)}`, query, body);
+  }
+
+  /** POST /workspaces/{workspaceId}/side-by-side/{sideId}/times/{timeId}/take-out — Take a time out that should not count: the wrong file, the wrong day */
+  postWorkspacesSideBySideTimesTakeOut<T = unknown>(workspaceId: string, sideId: string, timeId: string, query?: Query, body?: unknown): Promise<T> {
+    return this.request<T>('POST', `/workspaces/${encodeURIComponent(workspaceId)}/side-by-side/${encodeURIComponent(sideId)}/times/${encodeURIComponent(timeId)}/take-out`, query, body);
+  }
+
   /** GET /workspaces/{workspaceId}/signing-keys — The keys of the people who author and review XOs here, and whether each is in force (X12) */
   listWorkspacesSigningKeys<T = unknown>(workspaceId: string, query?: Query): Promise<T> {
     return this.request<T>('GET', `/workspaces/${encodeURIComponent(workspaceId)}/signing-keys`, query);
@@ -3581,6 +3621,16 @@ export class XoClient {
     return this.request<T>('POST', `/workspaces/${encodeURIComponent(workspaceId)}/team-memory`, query, body);
   }
 
+  /** POST /workspaces/{workspaceId}/team-memory/copy — A copy for an assistant that cannot sign in: folders in the open Agent Skills format, without the lines in doubt */
+  postWorkspacesTeamMemoryCopy<T = unknown>(workspaceId: string, query?: Query, body?: unknown): Promise<T> {
+    return this.request<T>('POST', `/workspaces/${encodeURIComponent(workspaceId)}/team-memory/copy`, query, body);
+  }
+
+  /** GET /workspaces/{workspaceId}/team-memory/doubts — Lines a person should look at again, and why (ADR 0126) */
+  listWorkspacesTeamMemoryDoubts<T = unknown>(workspaceId: string, query?: Query): Promise<T> {
+    return this.request<T>('GET', `/workspaces/${encodeURIComponent(workspaceId)}/team-memory/doubts`, query);
+  }
+
   /** GET /workspaces/{workspaceId}/team-memory/file — All of it as one text any assistant takes in */
   listWorkspacesTeamMemoryFile<T = unknown>(workspaceId: string, query?: Query): Promise<T> {
     return this.request<T>('GET', `/workspaces/${encodeURIComponent(workspaceId)}/team-memory/file`, query);
@@ -3609,6 +3659,16 @@ export class XoClient {
   /** POST /workspaces/{workspaceId}/team-memory/lines/{factId}/drop — Take a line or a suggestion out */
   postWorkspacesTeamMemoryLinesDrop<T = unknown>(workspaceId: string, factId: string, query?: Query, body?: unknown): Promise<T> {
     return this.request<T>('POST', `/workspaces/${encodeURIComponent(workspaceId)}/team-memory/lines/${encodeURIComponent(factId)}/drop`, query, body);
+  }
+
+  /** GET /workspaces/{workspaceId}/team-memory/mine — What the caller left out of a download, as marks, and the copies they took for assistants (ADR 0125) */
+  listWorkspacesTeamMemoryMine<T = unknown>(workspaceId: string, query?: Query): Promise<T> {
+    return this.request<T>('GET', `/workspaces/${encodeURIComponent(workspaceId)}/team-memory/mine`, query);
+  }
+
+  /** POST /workspaces/{workspaceId}/team-memory/mine — Remember what the caller left out of a download, as marks of eight characters, never the lines; or, with `again`, forget it */
+  postWorkspacesTeamMemoryMine<T = unknown>(workspaceId: string, query?: Query, body?: unknown): Promise<T> {
+    return this.request<T>('POST', `/workspaces/${encodeURIComponent(workspaceId)}/team-memory/mine`, query, body);
   }
 
   /** GET /workspaces/{workspaceId}/understanding/layouts — The document layouts people confirmed (read role; ADR 0079) */

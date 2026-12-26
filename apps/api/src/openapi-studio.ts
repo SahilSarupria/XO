@@ -1950,7 +1950,7 @@ export const passwordAuthPaths = {
       parameters: [WS],
       responses: {
         '200': ok(
-          '{ accounts: [{ companyId, company, shown, was, what }], rows, questions: [{ company, at }], words: { late, soon }, quiet, toRemember }',
+          '{ accounts: [{ companyId, company, shown, was, what }], rows, questions: [{ company, at }], words: { late, soon }, quiet, toRemember, inDoubt, sides: { ready, toSay } }',
         ),
         ...standard(),
       },
@@ -2054,6 +2054,196 @@ export const passwordAuthPaths = {
     },
   },
 
+  // ---- ADR 0124 to 0126: two results side by side, what passes between memory and assistants, and lines in doubt ----
+  '/workspaces/{workspaceId}/side-by-side': {
+    get: {
+      summary: 'What is being compared with the way it is done today, what ended, and what could be (ADR 0124)',
+      'x-xo-permission': 'read',
+      parameters: [WS],
+      responses: { '200': ok('{ sides: [as below, without `all`], could: [{ workflowId, name, goal, used }] }'), ...standard() },
+    },
+    post: {
+      summary: 'Begin comparing a workflow with the way it is done today',
+      description:
+        'Only a workflow built from a goal can be compared: XO works its result out without sending, changing or calling anything. `need` is how many times in a row XO has to be right (3). With `holds` (the default for a workflow that never ran) nothing starts it for real until somebody lets it take over.',
+      'x-xo-permission': 'author',
+      parameters: [WS],
+      requestBody: body(
+        obj(
+          {
+            workflowId: str,
+            today: { type: 'string', enum: ['claude', 'chatgpt', 'other', 'hand'] },
+            need: { type: 'integer', minimum: 1, maximum: 10 },
+            holds: { type: 'boolean' },
+          },
+          ['workflowId', 'today'],
+        ),
+      ),
+      responses: {
+        '201': ok(
+          '{ sideId, workflowId, name, today, need, holds, by, at, inARow, toSay, ready, times, changed, takenOut, lastAt, lastFor, ended, starts, startsOnNew, onlyNew, all: [{ timeId, at, asOf, by, app, state: right | wrong | waiting | again | before, found: { by, columns, notCompared, rows, cells, spelt, totals }, cannot, differences: [{ id, of, kind: cell | only_ours | only_theirs, row, column, ours, theirs, right }] }] }',
+        ),
+        '400': R_400,
+        '403': R_403,
+        '412': R_412,
+        ...standard(['404', ok('No such workflow')]),
+      },
+    },
+  },
+  '/workspaces/{workspaceId}/side-by-side/{sideId}': {
+    get: {
+      summary: 'One comparison, with every time and what differed',
+      'x-xo-permission': 'read',
+      parameters: [WS, pathParam('sideId')],
+      responses: {
+        '200': ok(
+          '{ sideId, workflowId, name, today, need, holds, by, at, inARow, toSay, ready, times, changed, takenOut, lastAt, lastFor, ended, starts, startsOnNew, onlyNew, all: [{ timeId, at, asOf, by, app, state: right | wrong | waiting | again | before, found: { by, columns, notCompared, rows, cells, spelt, totals }, cannot, differences: [{ id, of, kind: cell | only_ours | only_theirs, row, column, ours, theirs, right }] }] }',
+        ),
+        ...standard(['404', ok('No such comparison')]),
+      },
+    },
+  },
+  '/workspaces/{workspaceId}/side-by-side/{sideId}/times': {
+    post: {
+      summary: 'Hold a result against XO’s own for the same work',
+      description:
+        'The result as text (a Markdown table, cells copied from a sheet, CSV or a list) or as a file of up to 5 MB. It is read, compared and not kept, and neither is XO’s: only what differs is. `runId` compares with what a run really did. 412 with a reason where there is nothing to compare: nothing, columns, rows, too_far_apart, xo_has_nothing.',
+      'x-xo-permission': 'author',
+      parameters: [WS, pathParam('sideId')],
+      requestBody: body(obj({ text: str, file: obj({ name: str, base64: str }, ['name', 'base64']), asOf: str, since: str, runId: str })),
+      responses: {
+        '201': ok('as the comparison, with timeId'),
+        '400': R_400,
+        '403': R_403,
+        '412': R_412,
+        ...standard(['404', ok('No such comparison')]),
+      },
+    },
+  },
+  '/workspaces/{workspaceId}/side-by-side/{sideId}/times/{timeId}': {
+    post: {
+      summary: 'Say who was right in what differed: XO (ours), the other (theirs), or it makes no difference (either)',
+      'x-xo-permission': 'author',
+      parameters: [WS, pathParam('sideId'), pathParam('timeId')],
+      requestBody: body(
+        obj({ say: arr(obj({ id: str, kind: str, right: { type: 'string', enum: ['ours', 'theirs', 'either'] } }, ['right'])) }, ['say']),
+      ),
+      responses: {
+        '200': ok(
+          '{ sideId, workflowId, name, today, need, holds, by, at, inARow, toSay, ready, times, changed, takenOut, lastAt, lastFor, ended, starts, startsOnNew, onlyNew, all: [{ timeId, at, asOf, by, app, state: right | wrong | waiting | again | before, found: { by, columns, notCompared, rows, cells, spelt, totals }, cannot, differences: [{ id, of, kind: cell | only_ours | only_theirs, row, column, ours, theirs, right }] }] }',
+        ),
+        '400': R_400,
+        '403': R_403,
+        '412': R_412,
+        ...standard(['404', ok('No such time')]),
+      },
+    },
+  },
+  '/workspaces/{workspaceId}/side-by-side/{sideId}/times/{timeId}/take-out': {
+    post: {
+      summary: 'Take a time out that should not count: the wrong file, the wrong day',
+      'x-xo-permission': 'author',
+      parameters: [WS, pathParam('sideId'), pathParam('timeId')],
+      responses: {
+        '200': ok(
+          '{ sideId, workflowId, name, today, need, holds, by, at, inARow, toSay, ready, times, changed, takenOut, lastAt, lastFor, ended, starts, startsOnNew, onlyNew, all: [{ timeId, at, asOf, by, app, state: right | wrong | waiting | again | before, found: { by, columns, notCompared, rows, cells, spelt, totals }, cannot, differences: [{ id, of, kind: cell | only_ours | only_theirs, row, column, ours, theirs, right }] }] }',
+        ),
+        '403': R_403,
+        ...standard(['404', ok('No such time')]),
+      },
+    },
+  },
+  '/workspaces/{workspaceId}/side-by-side/{sideId}/take-over': {
+    post: {
+      summary: 'Let XO do this work from the next time on',
+      description:
+        '412 with reason not_ready until XO has been right as often in a row as was asked for, unless `anyway`, which is written down. Documents that came in until now count as dealt with. Approvals and sending stay as they are set for the workflow.',
+      'x-xo-permission': 'author',
+      parameters: [WS, pathParam('sideId')],
+      requestBody: body(obj({ anyway: { type: 'boolean' } })),
+      responses: {
+        '200': ok(
+          '{ sideId, workflowId, name, today, need, holds, by, at, inARow, toSay, ready, times, changed, takenOut, lastAt, lastFor, ended, starts, startsOnNew, onlyNew, all: [{ timeId, at, asOf, by, app, state: right | wrong | waiting | again | before, found: { by, columns, notCompared, rows, cells, spelt, totals }, cannot, differences: [{ id, of, kind: cell | only_ours | only_theirs, row, column, ours, theirs, right }] }] }',
+        ),
+        '403': R_403,
+        '412': R_412,
+        ...standard(['404', ok('No such comparison')]),
+      },
+    },
+  },
+  '/workspaces/{workspaceId}/side-by-side/{sideId}/stop': {
+    post: {
+      summary: 'Stop comparing; the workflow’s automatic starts stay off',
+      'x-xo-permission': 'author',
+      parameters: [WS, pathParam('sideId')],
+      responses: {
+        '200': ok(
+          '{ sideId, workflowId, name, today, need, holds, by, at, inARow, toSay, ready, times, changed, takenOut, lastAt, lastFor, ended, starts, startsOnNew, onlyNew, all: [{ timeId, at, asOf, by, app, state: right | wrong | waiting | again | before, found: { by, columns, notCompared, rows, cells, spelt, totals }, cannot, differences: [{ id, of, kind: cell | only_ours | only_theirs, row, column, ours, theirs, right }] }] }',
+        ),
+        '403': R_403,
+        '412': R_412,
+        ...standard(['404', ok('No such comparison')]),
+      },
+    },
+  },
+  '/workspaces/{workspaceId}/team-memory/doubts': {
+    get: {
+      summary: 'Lines a person should look at again, and why (ADR 0126)',
+      description:
+        'A newer document says otherwise (`newer`), another line does (`other`), its day has passed (`passed`), it was said for the time being (`for_now`), or nobody confirmed it for long (`long`). Those that press are all given; of the rest, five at a time.',
+      'x-xo-permission': 'read',
+      parameters: [WS],
+      responses: {
+        '200': ok(
+          '{ ask: [{ factId, text, topic, by, at, doubt: { why, source?, asOf?, says?, factId?, day?, since? } }], pressing, total }',
+        ),
+        ...standard(),
+      },
+    },
+  },
+  '/workspaces/{workspaceId}/team-memory/mine': {
+    get: {
+      summary: 'What the caller left out of a download, as marks, and the copies they took for assistants (ADR 0125)',
+      'x-xo-permission': 'read',
+      parameters: [WS],
+      responses: {
+        '200': ok('{ salt, left: [mark], last: { at, from, newest } | null, copies: [{ for, at, linesChanged, changed: [title], gone }] }'),
+        ...standard(),
+      },
+    },
+    post: {
+      summary:
+        'Remember what the caller left out of a download, as marks of eight characters, never the lines; or, with `again`, forget it',
+      'x-xo-permission': 'author',
+      parameters: [WS],
+      requestBody: body(
+        obj({
+          salt: str,
+          left: arr(str),
+          from: { type: 'string', enum: ['claude', 'chatgpt', 'file'] },
+          newest: str,
+          again: { type: 'boolean' },
+        }),
+      ),
+      responses: {
+        '200': ok('{ salt, left: [mark], last: { at, from, newest } | null, copies: [{ for, at, linesChanged, changed: [title], gone }] }'),
+        '400': R_400,
+        '403': R_403,
+        '412': R_412,
+        ...standard(),
+      },
+    },
+  },
+  '/workspaces/{workspaceId}/team-memory/copy': {
+    post: {
+      summary: 'A copy for an assistant that cannot sign in: folders in the open Agent Skills format, without the lines in doubt',
+      'x-xo-permission': 'read',
+      parameters: [WS],
+      requestBody: body(obj({ for: { type: 'string', enum: ['claude', 'chatgpt', 'other'] } }, ['for'])),
+      responses: { '200': ok('{ files: [{ path, title, text }], held, copies }'), '400': R_400, '412': R_412, ...standard() },
+    },
+  },
+
   // ---- ADR 0121 to 0123: what the team knows, brought over or written here, and XO from the assistant a person already uses ----
   '/workspaces/{workspaceId}/team-memory': {
     get: {
@@ -2062,7 +2252,7 @@ export const passwordAuthPaths = {
       parameters: [WS],
       responses: {
         '200': ok(
-          '{ lines: [{ factId, text, topic, from, label, by, suggestedBy, at, holds }], waiting: [{ …, differs: { factId, text } | null }], howTos: [{ howToId, title, when, from, label, by, at, before }], room }',
+          '{ lines: [{ factId, text, topic, from, label, by, suggestedBy, at, holds, was: [{ text, at, by }] }], waiting: [{ …, differs: { factId, text } | null }], howTos: [{ howToId, title, when, from, label, by, at, before }], room }',
         ),
         ...standard(),
       },
@@ -2106,10 +2296,10 @@ export const passwordAuthPaths = {
       summary: 'Say a line in other words, or, with nothing, say that it still holds',
       'x-xo-permission': 'author',
       parameters: [WS, pathParam('factId')],
-      requestBody: body(obj({ text: str })),
+      requestBody: body(obj({ text: str, source: str })),
       responses: {
         '200': ok(
-          '{ lines: [{ factId, text, topic, from, label, by, suggestedBy, at, holds }], waiting: [{ …, differs: { factId, text } | null }], howTos: [{ howToId, title, when, from, label, by, at, before }], room }',
+          '{ lines: [{ factId, text, topic, from, label, by, suggestedBy, at, holds, was: [{ text, at, by }] }], waiting: [{ …, differs: { factId, text } | null }], howTos: [{ howToId, title, when, from, label, by, at, before }], room }',
         ),
         '400': R_400,
         '403': R_403,
@@ -2125,7 +2315,7 @@ export const passwordAuthPaths = {
       requestBody: body(obj({ text: str, instead: str })),
       responses: {
         '200': ok(
-          '{ lines: [{ factId, text, topic, from, label, by, suggestedBy, at, holds }], waiting: [{ …, differs: { factId, text } | null }], howTos: [{ howToId, title, when, from, label, by, at, before }], room }',
+          '{ lines: [{ factId, text, topic, from, label, by, suggestedBy, at, holds, was: [{ text, at, by }] }], waiting: [{ …, differs: { factId, text } | null }], howTos: [{ howToId, title, when, from, label, by, at, before }], room }',
         ),
         '400': R_400,
         '403': R_403,
@@ -2140,7 +2330,7 @@ export const passwordAuthPaths = {
       parameters: [WS, pathParam('factId')],
       responses: {
         '200': ok(
-          '{ lines: [{ factId, text, topic, from, label, by, suggestedBy, at, holds }], waiting: [{ …, differs: { factId, text } | null }], howTos: [{ howToId, title, when, from, label, by, at, before }], room }',
+          '{ lines: [{ factId, text, topic, from, label, by, suggestedBy, at, holds, was: [{ text, at, by }] }], waiting: [{ …, differs: { factId, text } | null }], howTos: [{ howToId, title, when, from, label, by, at, before }], room }',
         ),
         '403': R_403,
         ...standard(['404', ok('No such line')]),
@@ -2165,7 +2355,7 @@ export const passwordAuthPaths = {
       parameters: [WS, pathParam('howToId')],
       responses: {
         '200': ok(
-          '{ lines: [{ factId, text, topic, from, label, by, suggestedBy, at, holds }], waiting: [{ …, differs: { factId, text } | null }], howTos: [{ howToId, title, when, from, label, by, at, before }], room }',
+          '{ lines: [{ factId, text, topic, from, label, by, suggestedBy, at, holds, was: [{ text, at, by }] }], waiting: [{ …, differs: { factId, text } | null }], howTos: [{ howToId, title, when, from, label, by, at, before }], room }',
         ),
         '403': R_403,
         ...standard(['404', ok('Nothing like this is kept')]),

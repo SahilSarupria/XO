@@ -1,13 +1,16 @@
 import { useMemo, useState } from 'react';
+import { marksOfLeft, markOfKept, sortOut, type ChangedThere, type Known, type Sorted, type StillAsked } from '../arrivals/again';
+import { newSalt } from '../arrivals/marks';
 import { readArrival, readPasted, type Arrival } from '../arrivals/read';
 import type { Repeat } from '../arrivals/repeats';
 import { formatDate, formatNumber } from '../domain/locale';
 import { ASK_FOR_ALL, askedInWords, goalFrom } from '../domain/memory-words';
 import type { ApiProblem } from '../platform/client';
 import type { BroughtView } from '../platform/wire-memory';
+import type { ConstructedWorkflowView } from '../platform/wire-constructed';
 import { useGuardedAction } from './actions';
 import { Button, Checkbox, Disclosure, Field, FileDrop, TextArea } from './kit';
-import { ProblemNotice, Spinner } from './primitives';
+import { loadedValue, ProblemNotice, Spinner, useLoad } from './primitives';
 import { useSession } from './session';
 
 /**
@@ -30,12 +33,36 @@ export function BringOverScreen(props: {
   /** Sets up a workflow from these words, which the person goes on writing there. */
   onGoal: (goal: string) => void;
   onMemory: () => void;
+  /** ADR 0124: compares work XO does already with what the assistant is still asked for. */
+  onCompare?: (workflowId: string) => void;
 }) {
+  const { client } = useSession();
   const mine = held?.ws === props.workspaceId ? held : undefined;
   const [a, setA] = useState<Arrival | undefined>(mine?.a);
   const [chosen, setChosen] = useState<ReadonlySet<string>>(mine?.chosen ?? NONE);
   const [reading, setReading] = useState(false);
   const [done, setDone] = useState<Outcome | undefined>();
+  // ADR 0125: what is here already, what was passed over the last time, and the work XO does. Where one of them does not load, everything
+  // is shown, as if it were the first time
+  const memory = useLoad(() => client.teamMemory(props.workspaceId), [client, props.workspaceId]);
+  const me = useLoad(() => client.myMemory(props.workspaceId), [client, props.workspaceId]);
+  const flows = useLoad(() => client.constructedWorkflows(props.workspaceId), [client, props.workspaceId]);
+  const [again, setAgain] = useState(false);
+  const [fresh] = useState(newSalt);
+  const known = useMemo((): Known => {
+    const m = loadedValue(me.state);
+    const v = loadedValue(memory.state);
+    return {
+      salt: m?.salt ?? fresh,
+      left: again ? [] : (m?.left ?? []),
+      newest: again ? undefined : (m?.last?.newest ?? undefined),
+      lines: v?.lines ?? [],
+      howTos: v?.howTos ?? [],
+      flows: flowsOf(loadedValue(flows.state) ?? []),
+    };
+  }, [me.state, memory.state, flows.state, again, fresh]);
+  const sorted = useMemo(() => (a === undefined ? undefined : sortOut(a, known)), [a, known]);
+  const last = loadedValue(me.state)?.last ?? undefined;
   const keep = (arrival: Arrival, ids: ReadonlySet<string>) => {
     held = { ws: props.workspaceId, a: arrival, chosen: ids };
     setA(arrival);
@@ -49,7 +76,8 @@ export function BringOverScreen(props: {
     keep(await get(), NONE);
     setReading(false);
   };
-  if (reading) return <Spinner label="Reading it in this browser" />;
+  const waiting = [memory, me, flows].some((x) => x.state.phase === 'loading');
+  if (reading || (a !== undefined && waiting && done === undefined)) return <Spinner label="Reading it in this browser" />;
   if (done !== undefined && a !== undefined)
     return (
       <Came
@@ -62,32 +90,55 @@ export function BringOverScreen(props: {
         }}
       />
     );
-  if (a === undefined)
-    return <Choose onFiles={(f) => void read(() => readArrival(f))} onText={(t) => void read(() => readPasted(t, 'file'))} />;
+  if (a === undefined || sorted === undefined)
+    return <Choose last={last} onFiles={(f) => void read(() => readArrival(f))} onText={(t) => void read(() => readPasted(t, 'file'))} />;
   return (
     <Found
       {...props}
-      of={a}
+      sorted={sorted}
+      salt={known.salt}
+      last={last}
+      onShowAgain={() => setAgain(true)}
       chosen={chosen}
       onChosen={(ids) => keep(a, ids)}
       onOther={() => {
         held = undefined;
         setA(undefined);
       }}
-      onDone={setDone}
+      onDone={(o) => {
+        setDone(o);
+        memory.reload();
+        me.reload();
+      }}
     />
   );
 }
+/** The work in use, each with the day it was first set up, however often it was changed since. */
+function flowsOf(all: readonly ConstructedWorkflowView[]): Known['flows'] {
+  return all
+    .filter((w) => w.replacedBy === undefined)
+    .map((w) => {
+      let first = w;
+      for (let i = 0; i < 100 && first.replaces !== undefined; i++) {
+        const before = all.find((x) => x.workflowId === first.replaces);
+        if (before === undefined) break;
+        first = before;
+      }
+      return { workflowId: w.workflowId, name: w.name, goal: w.goal ?? w.name, approvedAt: first.approvedAt };
+    });
+}
+type Last = { readonly at: string; readonly from: string } | undefined;
 
-function Choose(props: { onFiles: (f: File[]) => void; onText: (t: string) => void }) {
+function Choose(props: { last: Last; onFiles: (f: File[]) => void; onText: (t: string) => void }) {
   const [text, setText] = useState('');
   const { run } = useGuardedAction();
   const [copied, setCopied] = useState(false);
   return (
     <div className="goals">
       <p className="goals-lede">
-        Your assistant knows how you work, and you ask it for the same things again and again. Bring both. XO reads the download here, in
-        this browser: nothing is sent until you choose it, and your chats are never sent.
+        {props.last !== undefined
+          ? `You brought a download on ${formatDate(props.last.at)}. Bring a newer one, and XO shows only what is new. It is read here, in this browser, and your chats are never sent.`
+          : 'Your assistant knows how you work, and you ask it for the same things again and again. Bring both. XO reads the download here, in this browser: nothing is sent until you choose it, and your chats are never sent.'}
       </p>
       <FileDrop
         label="Drop your download here"
@@ -153,7 +204,12 @@ function Choose(props: { onFiles: (f: File[]) => void; onText: (t: string) => vo
 
 function Found(props: {
   workspaceId: string;
-  of: Arrival;
+  sorted: Sorted;
+  salt: string;
+  last: Last;
+  onShowAgain: () => void;
+  onMemory: () => void;
+  onCompare?: (workflowId: string) => void;
   chosen: ReadonlySet<string>;
   onChosen: (ids: ReadonlySet<string>) => void;
   onGoal: (goal: string) => void;
@@ -164,7 +220,8 @@ function Found(props: {
   const { run, busy } = useGuardedAction();
   const [problem, setProblem] = useState<ApiProblem | undefined>();
   const [step, setStep] = useState('');
-  const a = props.of;
+  const a = props.sorted.of;
+  const { here, left, changedThere, old, still, before } = props.sorted;
   const [work, personal] = useMemo(() => [a.lines.filter((l) => !l.personal), a.lines.filter((l) => l.personal)], [a]);
   const topics = useMemo(() => {
     const by = new Map<string, typeof work>();
@@ -181,7 +238,14 @@ function Found(props: {
   const picked = <T extends { id: string }>(xs: readonly T[]) => xs.filter((x) => props.chosen.has(x.id));
   const [lines, howTos, docs] = [picked(a.lines), picked(a.howTos), picked(a.docs)];
   const total = lines.length + howTos.length + docs.length;
-  const nothing = a.lines.length + a.howTos.length + a.docs.length + a.repeats.length === 0;
+  const nothing = a.lines.length + a.howTos.length + a.docs.length + a.repeats.length + changedThere.length + still.length === 0;
+  const wentThrough = () =>
+    client.wentThroughDownload(props.workspaceId, {
+      salt: props.salt,
+      left: marksOfLeft(props.sorted, props.chosen, props.salt),
+      from: a.origin,
+      ...(a.stays.newest !== undefined ? { newest: a.stays.newest } : {}),
+    });
 
   const bring = () =>
     void run(async () => {
@@ -218,6 +282,8 @@ function Found(props: {
         if (c.ok && c.value.status === 'succeeded') read++;
         else unread.push(d.name);
       }
+      // what came over is there either way; if this does not arrive, the rest is only offered once more
+      await wentThrough();
       props.onDone({
         brought: brought ?? { memory: { lines: [], waiting: [], howTos: [] }, became: [], kept: [] },
         docs: read,
@@ -230,8 +296,12 @@ function Found(props: {
       <div className="goals-head">
         <p className="goals-lede">
           {nothing
-            ? 'XO found nothing here to bring.'
-            : `This is what XO found in ${NAMES[a.origin]}. Tick what your team should have. Nothing has been sent.`}
+            ? here + left > 0
+              ? 'Nothing here is new.'
+              : 'XO found nothing here to bring.'
+            : props.last !== undefined
+              ? `This is new in ${NAMES[a.origin]} since ${formatDate(props.last.at)}. Tick what your team should have. Nothing has been sent.`
+              : `This is what XO found in ${NAMES[a.origin]}. Tick what your team should have. Nothing has been sent.`}
         </p>
         <Button variant="secondary" onClick={props.onOther}>
           Choose another file
@@ -244,7 +314,32 @@ function Found(props: {
           ))}
         </ul>
       ) : null}
+      {here + left > 0 ? (
+        <p className="sides-meta">
+          {[
+            ...(here > 0 ? [`${here === 1 ? 'One is' : `${formatNumber(here)} are`} here already`] : []),
+            ...(left > 0 ? [`${left === 1 ? 'one was' : `${formatNumber(left)} were`} passed over the last time`] : []),
+          ].join(', ')}
+          .{' '}
+          {left > 0 ? (
+            <Button variant="quiet" size="sm" onClick={props.onShowAgain}>
+              Show {left === 1 ? 'it' : 'them'} again
+            </Button>
+          ) : null}
+        </p>
+      ) : null}
+      {still.length > 0 ? <Still of={still} from={NAMES[a.origin]} onCompare={props.onCompare} /> : null}
+      {changedThere.length > 0 || old.length > 0 ? (
+        <CameBack workspaceId={props.workspaceId} of={changedThere} old={old} salt={props.salt} from={a.origin} onMemory={props.onMemory} />
+      ) : null}
       {a.repeats.length > 0 ? <Repeats of={a.repeats} onGoal={props.onGoal} /> : null}
+      {before.length > 0 ? (
+        <Disclosure
+          summary={`${before.length === 1 ? 'One thing' : `${formatNumber(before.length)} things`} you used to ask, but not since`}
+        >
+          <Repeats of={before} onGoal={props.onGoal} />
+        </Disclosure>
+      ) : null}
       {work.length > 0 ? (
         <section className="goal" aria-label="What it remembered">
           <div className="goal-top">
@@ -323,7 +418,27 @@ function Found(props: {
           <Button variant="primary" loading={busy} disabledReason={total === 0 ? 'Tick something first.' : undefined} onClick={bring}>
             {busy ? step : total === 0 ? 'Add to the team’s memory' : `Add ${formatNumber(total)} to the team’s memory`}
           </Button>
-          <p className="sides-meta">Everybody in this workspace will be able to read it.</p>
+          {total === 0 ? (
+            <Button
+              variant="quiet"
+              loading={busy}
+              onClick={() =>
+                void run(async () => {
+                  setProblem(undefined);
+                  const r = await wentThrough();
+                  if (!r.ok) return setProblem(r.problem);
+                  props.onDone({ brought: { memory: { lines: [], waiting: [], howTos: [] }, became: [], kept: [] }, docs: 0, unread: [] });
+                })
+              }
+            >
+              Leave all of it
+            </Button>
+          ) : null}
+          <p className="sides-meta">
+            {total === 0
+              ? 'What you leave is not shown next time. XO keeps marks of it, not the lines.'
+              : 'Everybody in this workspace will be able to read it. What you leave is not shown next time.'}
+          </p>
         </div>
       ) : null}
     </div>
@@ -336,6 +451,113 @@ function TickAll(props: { ids: readonly string[]; chosen: ReadonlySet<string>; o
     <Button variant="quiet" size="sm" onClick={() => props.onSet(props.ids, !all)}>
       {all ? 'Tick none' : `Tick all ${formatNumber(props.ids.length)}`}
     </Button>
+  );
+}
+
+/** Work XO can do that is still asked for there: the last step of letting go. */
+function Still(props: { of: readonly StillAsked[]; from: string; onCompare?: ((workflowId: string) => void) | undefined }) {
+  return (
+    <section className="goal" aria-label="Still asked elsewhere">
+      <h2 className="goal-title follow-name">XO can do this, and you still ask {props.from}</h2>
+      <p className="goal-words">Not sure XO gets it right? Let the two do it side by side, and see for yourself.</p>
+      <ul className="goal-holds">
+        {props.of.map((s) => (
+          <li key={s.workflowId + s.it.first}>
+            <div className="goal-hold-text">
+              <p className="goal-hold-what">
+                <strong>{s.name}</strong>
+              </p>
+              <p className="goal-hold-why">
+                Asked on {s.since === 1 ? 'one day' : `${formatNumber(s.since)} days`} since XO can do it, last on {formatDate(s.it.last)}:
+                “{s.it.text}”
+              </p>
+            </div>
+            {props.onCompare !== undefined ? (
+              <Button variant="secondary" size="sm" onClick={() => props.onCompare?.(s.workflowId)}>
+                Compare the two
+              </Button>
+            ) : null}
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+/** Copies XO gave out: changed there since, or no longer what is here. */
+function CameBack(props: {
+  workspaceId: string;
+  of: readonly ChangedThere[];
+  old: readonly string[];
+  salt: string;
+  from: Arrival['origin'];
+  onMemory: () => void;
+}) {
+  const { client } = useSession();
+  const { run, busy } = useGuardedAction();
+  const [problem, setProblem] = useState<ApiProblem | undefined>();
+  const [settled, setSettled] = useState<Readonly<Record<string, 'taken' | 'kept'>>>({});
+  const settle = (c: ChangedThere, how: 'taken' | 'kept') =>
+    void run(async () => {
+      setProblem(undefined);
+      const { title, when, body } = c.it;
+      const r =
+        how === 'taken'
+          ? await client.remember(props.workspaceId, { from: props.from, howTos: [{ title, when, body }] })
+          : await client.wentThroughDownload(props.workspaceId, {
+              salt: props.salt,
+              left: [markOfKept(props.salt, c.it)],
+              from: props.from,
+            });
+      if (!r.ok) return setProblem(r.problem);
+      setSettled((s) => ({ ...s, [title]: how }));
+    });
+  return (
+    <section className="goal" aria-label="Copies you gave it">
+      <h2 className="goal-title follow-name">Copies you gave it</h2>
+      {props.of.length > 0 ? (
+        <ul className="goal-holds">
+          {props.of.map((c) => (
+            <li key={c.it.title}>
+              <div className="goal-hold-text">
+                <p className="goal-hold-what">
+                  <span>
+                    <strong>{c.it.title}</strong> was changed there{c.both ? ', and here as well' : ''}
+                  </span>
+                </p>
+                <Disclosure summary="Read the changed one">
+                  <pre className="tm-body">{c.it.body}</pre>
+                </Disclosure>
+              </div>
+              {settled[c.it.title] !== undefined ? (
+                <p className="sides-meta" role="status">
+                  {settled[c.it.title] === 'taken'
+                    ? 'The team works by the changed one now. The one before is kept.'
+                    : 'Ours stays as it is.'}
+                </p>
+              ) : (
+                <div className="goal-acts">
+                  <Button variant="secondary" size="sm" loading={busy} onClick={() => settle(c, 'taken')}>
+                    Use the changed one
+                  </Button>
+                  <Button variant="quiet" size="sm" onClick={() => settle(c, 'kept')}>
+                    Keep ours
+                  </Button>
+                </div>
+              )}
+            </li>
+          ))}
+        </ul>
+      ) : null}
+      {props.old.length > 0 ? (
+        <p className="goal-words">
+          Out of date there: {props.old.map((t) => `“${t}”`).join(', ')}.{' '}
+          <Button variant="quiet" size="sm" onClick={props.onMemory}>
+            Take new copies
+          </Button>
+        </p>
+      ) : null}
+      {problem !== undefined ? <ProblemNotice problem={problem} /> : null}
+    </section>
   );
 }
 
@@ -403,7 +625,9 @@ function Came(props: {
   return (
     <div className="goals">
       <section className="goal goal-set" aria-label="What came over">
-        <h2 className="goal-title follow-name">{added === 1 ? 'One thing came over' : `${formatNumber(added)} things came over`}</h2>
+        <h2 className="goal-title follow-name">
+          {added === 0 ? 'Nothing was brought over' : added === 1 ? 'One thing came over' : `${formatNumber(added)} things came over`}
+        </h2>
         <ul className="due-plain">
           {count('here') > 0 ? <li>{formatNumber(count('here'))} were here already</li> : null}
           {props.outcome.docs > 0 ? (

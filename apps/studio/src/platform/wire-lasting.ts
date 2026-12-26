@@ -1975,6 +1975,10 @@ export interface CompanyAttentionView {
   readonly quiet: readonly QuietRowView[];
   /** ADR 0121: what assistants suggested the team remember. */
   readonly toRemember: number;
+  /** ADR 0126: lines something here says otherwise than, or whose day has passed. */
+  readonly inDoubt: number;
+  /** ADR 0124: work XO has been right in often enough, and work where two results differ. */
+  readonly sides: { readonly ready: readonly string[]; readonly toSay: readonly string[] };
 }
 export interface NearWordView {
   readonly wordId: string;
@@ -2021,6 +2025,14 @@ export function parseCompanyAttention(v: unknown): CompanyAttentionView {
     },
     quiet: list(o['quiet'], 'quiet', parseQuietRow),
     toRemember: o['toRemember'] === undefined ? 0 : num(o['toRemember'], 'toRemember'),
+    inDoubt: o['inDoubt'] === undefined ? 0 : num(o['inDoubt'], 'inDoubt'),
+    sides:
+      o['sides'] === undefined
+        ? { ready: [], toSay: [] }
+        : {
+            ready: list(obj(o['sides'], 'sides')['ready'], 'sides.ready', str),
+            toSay: list(obj(o['sides'], 'sides')['toSay'], 'sides.toSay', str),
+          },
   };
 }
 /** One thing to know before talking to a company: its kind, and what the sentence needs. */

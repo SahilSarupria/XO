@@ -54,6 +54,10 @@ export interface BriefInput {
   readonly quiet?: readonly string[];
   /** ADR 0121: lines assistants suggested the team remember, for whoever may accept them. */
   readonly toRemember?: number;
+  /** ADR 0126: lines of the team's memory that something here says otherwise than, or whose day has passed. */
+  readonly inDoubt?: number;
+  /** ADR 0124: work XO has been right in as often as was asked for, and work where somebody has to say which result was right. */
+  readonly sides?: { readonly ready: readonly string[]; readonly toSay: readonly string[] };
   /** The plan's limits near or at their end, in words (U7). */
   readonly limits: readonly string[];
 }
@@ -152,6 +156,12 @@ export function composeBrief(input: BriefInput, timeZone = 'UTC'): DailyBrief {
     needsYou.push(
       `${plural(input.toRemember!, 'thing')} an assistant suggested the team remember ${input.toRemember === 1 ? 'waits' : 'wait'}: open Team memory.`,
     );
+  if ((input.inDoubt ?? 0) > 0)
+    needsYou.push(`${plural(input.inDoubt!, 'line')} of the team’s memory may not be true any more: open Team memory and say.`);
+  if ((input.sides?.ready ?? []).length > 0)
+    needsYou.push(`XO has matched often enough to take over: ${some(input.sides!.ready)}. You decide, under Work, Side by side.`);
+  if ((input.sides?.toSay ?? []).length > 0)
+    needsYou.push(`Two results differ, and a person says which was right: ${some(input.sides!.toSay)}.`);
   // ADR 0112, 0113: work that comes back
   const due = input.due;
   if (due !== undefined && due.soon.length > 0)

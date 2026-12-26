@@ -608,3 +608,15 @@ Each item names the workstream that owns the fix. None is fixed by UW-0 except w
 - [accepted: an account is looked at once a minute] **An account an operator switches off can be used from an assistant for up to a minute more.** Leaving the workspace, ending the access and switching it off act at once.
 - [accepted: the count is a brake, not a wall] **The limit of 30 calls a minute and 500 a day for one assistant is kept by one process** and forgotten when it restarts.
 - [accepted: only what XO can start by itself] **From an assistant only workflows made from a goal are started.** Others say where to start them.
+
+## Side by side, bringing again, and a memory that stays true (ADR 0124 to 0126)
+
+- [accepted: an approval flow or a ledger reads its requests when it runs] **Only a workflow made from a goal can be compared.** For the others there is nothing to work out beforehand.
+- [accepted: nobody but the person knows which is right] **Two results that are wrong in the same way look right.** XO shows what differs, and nothing else.
+- [accepted: wording has no one right answer] **Wording is not compared.** Two emails to the same people count as the same work; how they are written is for the person to read.
+- [accepted: documents are kept as they are, not as they were] **For a day in the past XO reads the documents as they are now.** Compare on the day the work is done.
+- [accepted: measured on made-up work, 16 of 58,726 mistakes missed] **A column that can be paired neither by its heading nor by what it says is not compared.** It is listed under “What was not compared”.
+- [accepted: found by words, in the browser, without a model] **Work still asked for elsewhere is found by the words it shares with the workflow's goal.** Asked in other words, it is missed.
+- [accepted: no maker offers a way to put a skill in from outside] **A copy is uploaded by the person**, and a change made to it there is seen only when it is brought back.
+- [accepted: a false alarm costs more than a miss] **A document that contradicts a line in other words is not noticed.** The words for time and denial are English ones.
+- [accepted: the person who knows is not always known] **A doubt is asked of everybody who may write**, not of one person.

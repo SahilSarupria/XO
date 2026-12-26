@@ -2,6 +2,7 @@
 import type { Evidence, KnowledgeCatalog, KnowledgePort, KnowledgeQuery, KnowledgeResult } from '@xo/intelligence';
 import { nameOf } from '../know-how/service.js';
 import { rank } from './lines.js';
+import { doubtInWords, doubtsOf } from './doubt.js';
 import { listFacts, listHowTos, type Fact, type Where } from './service.js';
 
 const EXCERPT = 1000;
@@ -21,6 +22,12 @@ export class TeamMemoryKnowledgePort implements KnowledgePort {
   async retrieve(q: KnowledgeQuery): Promise<KnowledgeResult> {
     if (q.scope !== undefined && q.scope.length > 0) return { status: 'ok', method: 'lexical', evidence: [] };
     const [facts, howTos] = [await listFacts(this.c), await listHowTos(this.c)];
+    // a doubt that cannot be worked out just now does not keep the line back
+    const doubts = await doubtsOf(this.c).catch(() => new Map<string, never>());
+    const doubt = (f: Fact) => {
+      const d = doubts.get(f.factId);
+      return d === undefined ? '' : `; ${doubtInWords(d)}`;
+    };
     const found = rank<Evidence>(
       q.query,
       [
@@ -31,7 +38,7 @@ export class TeamMemoryKnowledgePort implements KnowledgePort {
             sourceId: f.factId,
             sourceName: 'Team memory',
             sourceType: 'team-memory',
-            excerpt: `${f.text} (${whereFrom(this.c, f)})`.slice(0, EXCERPT),
+            excerpt: `${f.text.slice(0, 500)} (${whereFrom(this.c, f)}${doubt(f)})`.slice(0, EXCERPT),
             asOf: f.holds ?? f.at,
           } as Evidence,
         })),

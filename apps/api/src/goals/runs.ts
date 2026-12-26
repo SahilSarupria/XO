@@ -19,6 +19,7 @@ import { planOperations, writeFocus, writeRunEvent, type PlanContext, type RunEv
 import { planGuard } from '../constructed/approval-binding.js';
 import { writeRetry, type RetryRecord } from '../constructed/run-control.js';
 import { StartRefusedError } from '../workflow-controls/service.js';
+import { isHeld } from '../side-by-side/hold.js';
 
 export interface PlanWorkflowRef {
   readonly workflowId: string;
@@ -120,6 +121,12 @@ export async function startPlanRun(
     throw new StartRefusedError(
       'replaced',
       `this workflow was replaced by a changed version (${wf.replacedBy.workflowId}); its runs start there`,
+    );
+  // ADR 0124: compared with the way it is done today, and nobody has let it take over yet
+  if (trigger !== 'retry' && (await isHeld(c, wf.workflowId)))
+    throw new StartRefusedError(
+      'side_by_side',
+      'this workflow is being compared with how it is done today, so it starts nothing for real until somebody lets it take over (Work, Side by side)',
     );
   const runner = await planRunner(c, wf);
   // the run's id is chosen first: a focused run is told its rows (ADR 0094), and a retry what to run again, under it

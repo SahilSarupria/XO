@@ -58,6 +58,7 @@ export const PLACES: readonly PlaceInfo[] = [
     hint: 'Your workflows: start, preview, approve',
     views: [
       { section: 'work', label: 'Workflows' },
+      { section: 'sidebyside', label: 'Side by side' },
       { section: 'library', label: 'Library' },
       { section: 'processes', label: 'Processes', builderOnly: true },
     ],

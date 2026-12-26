@@ -691,6 +691,9 @@ async function readSeen(c: PlanContext, workflowId: string): Promise<Set<string>
     return new Set();
   }
 }
+/** ADR 0124: documents somebody dealt with before XO did this work: never taken in as new. */
+export const takeAsSeen = async (c: PlanContext, workflowId: string, sourceIds: readonly string[]): Promise<void> =>
+  writeSeen(c, workflowId, new Set([...(await readSeen(c, workflowId)), ...sourceIds]));
 async function writeSeen(c: PlanContext, workflowId: string, seen: ReadonlySet<string>): Promise<void> {
   await mkdir(dirOf(c, workflowId), { recursive: true });
   await writeFile(join(dirOf(c, workflowId), 'seen.json'), JSON.stringify([...seen].slice(-50_000)));

@@ -18,6 +18,7 @@ export const HI: Readonly<Record<string, string>> = {
   Companies: 'कंपनियाँ',
   Questions: 'सवाल',
   'Team memory': 'टीम की याददाश्त',
+  'Side by side': 'साथ-साथ तुलना',
   'Bring what Claude or ChatGPT knows about your work': 'Claude या ChatGPT आपके काम के बारे में जो जानता है, उसे यहाँ लाएँ',
   Clients: 'ग्राहक',
   'Firms and clients': 'फ़र्म और ग्राहक',

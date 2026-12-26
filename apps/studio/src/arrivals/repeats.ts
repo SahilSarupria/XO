@@ -21,6 +21,8 @@ export interface Repeat {
   /** 0 is Sunday; only for a week, where most fell on the same day. */
   readonly weekday?: number;
   readonly file?: 'spreadsheet' | 'pdf' | 'document' | 'picture' | 'file';
+  /** The days it was asked on, oldest first. */
+  readonly days: readonly string[];
 }
 /**
  * `alike`: how much of what two requests say must be shared, rare words counting more. Chosen on nine kinds of work, each worded four ways
@@ -148,6 +150,7 @@ export function repeatsIn(asked: readonly Asked[], alike: number = REPEATS.alike
           times: days.length,
           first: days[0]!,
           last: days.at(-1)!,
+          days,
           ...rhythm(days),
           ...(kind !== undefined && kind[1] / g.of.length >= 0.6 ? { file: kind[0] } : {}),
         },
@@ -155,4 +158,19 @@ export function repeatsIn(asked: readonly Asked[], alike: number = REPEATS.alike
     })
     .sort((a, b) => b.times - a.times || b.last.localeCompare(a.last))
     .slice(0, 30);
+}
+
+/** The work XO was set up for that a request is about: what most of the request says, the work's goal says too. */
+export function sameWork<T extends { readonly name: string; readonly goal: string }>(request: string, all: readonly T[]): T | undefined {
+  const asked = wordsOf(headOf(request));
+  if (asked.size < REPEATS.words) return undefined;
+  const best = all
+    .map((w) => {
+      const has = wordsOf(`${w.goal.slice(0, 2000)} ${w.name}`);
+      const shared = [...asked].filter((x) => has.has(x)).length;
+      return { w, shared, score: shared / asked.size };
+    })
+    .filter((x) => x.shared >= 2 && x.score >= 0.6)
+    .sort((a, b) => b.score - a.score || b.shared - a.shared)[0];
+  return best?.w;
 }

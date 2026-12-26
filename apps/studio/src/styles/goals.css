@@ -801,3 +801,108 @@
     position: static;
   }
 }
+/* ADR 0124: two results side by side. One mark for each time XO has to be right; the two values stand next to each other. */
+.sbs-dots {
+  display: inline-flex;
+  gap: 6px;
+  padding: var(--s-1) 0;
+}
+.sbs-dots > i {
+  width: 12px;
+  height: 12px;
+  border: 2px solid var(--border-strong);
+  border-radius: 50%;
+}
+.sbs-dots > i[data-on] {
+  background: var(--accent);
+  border-color: var(--accent);
+}
+.sbs-form {
+  display: grid;
+  flex-basis: 100%;
+  gap: var(--s-4);
+  max-width: var(--measure);
+  padding-top: var(--s-3);
+}
+.sbs-group {
+  display: grid;
+  gap: var(--s-3);
+  min-width: 0;
+}
+.sbs-list {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.sbs-list > li {
+  display: grid;
+  grid-template-columns: minmax(8rem, 1.2fr) minmax(0, 2fr) auto;
+  gap: var(--s-2) var(--s-4);
+  align-items: center;
+  padding: var(--s-3) 0;
+  border-top: 1px solid var(--border);
+}
+.sbs-row {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.sbs-two {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--s-3);
+  margin: 0;
+}
+.sbs-two dt {
+  color: var(--text-2);
+  font-size: var(--fs-13, 0.8125rem);
+}
+.sbs-two dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+  font-variant-numeric: tabular-nums;
+}
+.sbs-two > [data-right] dd {
+  font-weight: 600;
+}
+.sbs-list > li > .sbs-who,
+.sbs-list > li > .sides-meta {
+  grid-column: 3;
+}
+.sbs-who {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s-2);
+  align-items: center;
+}
+.sbs-who > button {
+  min-height: 36px;
+  padding: 0 var(--s-3);
+  color: var(--text);
+  font: inherit;
+  font-size: var(--fs-14, 0.875rem);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  cursor: pointer;
+}
+.sbs-who > button:hover {
+  background: var(--surface-2);
+}
+.sbs-who > button[aria-pressed='true'] {
+  color: var(--accent-ink);
+  background: var(--accent);
+  border-color: var(--accent);
+}
+@media (max-width: 48rem) {
+  .sbs-list > li {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .sbs-list > li > .sbs-who,
+  .sbs-list > li > .sides-meta {
+    grid-column: 1;
+  }
+  .sbs-who > button {
+    min-height: 44px;
+  }
+}

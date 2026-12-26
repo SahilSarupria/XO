@@ -21,6 +21,8 @@ export interface HowTo {
   readonly title: string;
   readonly when: string;
   readonly body: string;
+  /** ADR 0125: XO gave this copy itself: of what, and the mark it had then. */
+  readonly copyOf?: { readonly id: string; readonly mark: string };
 }
 export interface Doc {
   readonly id: string;
@@ -35,7 +37,7 @@ export interface Arrival {
   readonly docs: readonly Doc[];
   readonly repeats: readonly Repeat[];
   /** What was in it and stays on the person's computer. */
-  readonly stays: { readonly chats: number; readonly since?: string; readonly namedFiles: number };
+  readonly stays: { readonly chats: number; readonly since?: string; readonly newest?: string; readonly namedFiles: number };
   readonly problems: readonly string[];
 }
 export const READ = { lines: 3000, line: 1000, body: 60_000, doc: 2_000_000 } as const;
@@ -121,17 +123,28 @@ export function skillOf(text: string, folder: string): Omit<HowTo, 'id'> | undef
   const head = m?.[1] ?? '';
   const field = (n: string) => {
     const one = new RegExp(`^${n}:[ \\t]*(.*(?:\\r?\\n[ \\t]+.*)*)`, 'm').exec(head)?.[1] ?? '';
-    return one
+    const plain = one
       .replace(/^[>|][+-]?\s*/, '')
       .replace(/\s+/g, ' ')
-      .trim()
-      .replace(/^(["'])(.*)\1$/, '$2');
+      .trim();
+    // in double quotes a quote inside is written \"
+    if (/^".*"$/.test(plain))
+      try {
+        return String(JSON.parse(plain));
+      } catch {
+        return plain.slice(1, -1);
+      }
+    return plain.replace(/^'(.*)'$/, '$1').replace(/''/g, "'");
   };
   const name = (field('name') || folder || 'Instructions').replace(/[-_]+/g, ' ');
+  const label = (n: string) => new RegExp(`^[ \\t]+${n}:[ \\t]*["']?([\\w-]+)["']?[ \\t]*$`, 'm').exec(head)?.[1];
+  const [id, mark] = [label('xo'), label('xo-copy')];
+  const copy = id !== undefined && mark !== undefined ? { id, mark } : undefined;
   return {
     title: (name.charAt(0).toUpperCase() + name.slice(1)).slice(0, 200),
     when: (field('description') || `When the work is about ${name.toLowerCase()}`).slice(0, 1000),
     body: body.slice(0, READ.body),
+    ...(copy !== undefined ? { copyOf: copy } : {}),
   };
 }
 const folderOf = (path: string) => path.split('/').at(-2) ?? '';
@@ -149,6 +162,7 @@ class Reading {
   chats = 0;
   namedFiles = 0;
   since = '';
+  newest = '';
   private readonly projects = new Map<string, string>();
   private readonly projectNotes: { project: string; text: string }[] = [];
 
@@ -159,6 +173,7 @@ class Reading {
     for (const m of messages) {
       this.namedFiles += m.files.length;
       if (m.at !== '' && (this.since === '' || m.at < this.since)) this.since = m.at;
+      if (m.at > this.newest) this.newest = m.at;
       if (!m.mine || m.at === '' || seen.has(m.at.slice(0, 10)) || m.text.trim() === '') continue;
       seen.add(m.at.slice(0, 10));
       this.asked.push({ text: m.text, at: m.at, files: m.files });
@@ -260,7 +275,9 @@ class Reading {
     const file = fileOf(name);
     if (/^SKILL\.md$/i.test(file)) {
       const s = skillOf(t, folderOf(name));
-      if (s !== undefined) this.howTos.push(s);
+      // the lines XO gave out come back as lines, so that one changed there is seen beside the one here
+      if (s?.copyOf?.id === 'team-memory') this.lines.push(...linesOf(s.body.replace(/^These lines were true when.*$/m, '')));
+      else if (s !== undefined) this.howTos.push(s);
       return;
     }
     // the instructions a coding assistant or a project folder works by
@@ -308,7 +325,12 @@ class Reading {
       howTos: once(this.howTos, (h) => h.title).map((h, i) => ({ id: `h${i}`, ...h })),
       docs: once(this.docs, (d) => `${d.project ?? ''}/${d.name}/${d.text.length}`).map((d, i) => ({ id: `d${i}`, ...d })),
       repeats: repeatsIn(this.asked),
-      stays: { chats: this.chats, namedFiles: this.namedFiles, ...(this.since !== '' ? { since: this.since.slice(0, 10) } : {}) },
+      stays: {
+        chats: this.chats,
+        namedFiles: this.namedFiles,
+        ...(this.since !== '' ? { since: this.since.slice(0, 10) } : {}),
+        ...(this.newest !== '' ? { newest: this.newest } : {}),
+      },
       problems: this.problems,
     };
   }

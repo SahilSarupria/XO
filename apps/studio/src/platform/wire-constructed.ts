@@ -153,6 +153,10 @@ export interface TableView {
 export interface ConstructedWorkflowView {
   readonly workflowId: string;
   readonly name: string;
+  /** The words it was set up from. */
+  readonly goal?: string;
+  /** ADR 0124: it is being compared with how it is done today; `holds`: until somebody lets it, it starts nothing for real. */
+  readonly compared?: { readonly sideId: string; readonly holds: boolean };
   readonly kind: ConstructedKind;
   readonly approvedAt: string;
   readonly sends?: boolean;
@@ -591,6 +595,15 @@ export function parseConstructedWorkflows(v: unknown): ConstructedWorkflowView[]
     return {
       workflowId: str(w['workflowId'], `workflows[${i}].workflowId`),
       name: str(w['name'], `workflows[${i}].name`),
+      ...(typeof w['goal'] === 'string' ? { goal: w['goal'] } : {}),
+      ...(w['compared'] !== undefined
+        ? {
+            compared: {
+              sideId: str(obj(w['compared'], 'compared')['sideId'], 'compared.sideId'),
+              holds: bool(obj(w['compared'], 'compared')['holds'], 'compared.holds'),
+            },
+          }
+        : {}),
       kind: kindOf(t['kind'], `workflows[${i}].trace.kind`),
       approvedAt: str(w['approvedAt'], `workflows[${i}].approvedAt`),
       ...(message !== undefined ? { sends: message['send'] === true } : {}),

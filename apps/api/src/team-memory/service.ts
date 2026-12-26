@@ -34,6 +34,8 @@ export interface Fact {
   readonly suggestedBy?: string;
   /** The day a person last said it still holds. */
   readonly holds?: string;
+  /** What it said before, the latest first (ADR 0126). */
+  readonly was?: readonly { readonly text: string; readonly by: string; readonly at: string }[];
 }
 interface FactsDoc {
   readonly schema: 'xo.team-memory.v1';
@@ -150,11 +152,20 @@ export const acceptFact = (
     const next: Fact = { ...rest, text: o.text ?? f.text, by, at: now.toISOString(), ...(f.by !== by ? { suggestedBy: f.by } : {}) };
     return { ...cur, facts: cur.facts.filter((x) => x.factId !== o.instead).map((x) => (x === f ? next : x)) };
   });
-/** Said in other words, or said again to hold. The line is then this person's. */
-export const sayFact = (c: Where, id: string, text: string | undefined, by: string, now = new Date()) =>
-  change(c, id, (f) =>
-    text === undefined || text === f.text ? { ...f, holds: now.toISOString() } : { ...f, text, by, at: now.toISOString() },
-  );
+/** Said in other words, or said again to hold. The line is then this person's; what it said before is kept with it. */
+export const sayFact = (c: Where, id: string, text: string | undefined, by: string, from?: Fact['from'], now = new Date()) =>
+  change(c, id, (f) => {
+    if (text === undefined || text === f.text) return { ...f, holds: now.toISOString() };
+    const { holds: _h, ...rest } = f;
+    return {
+      ...rest,
+      text,
+      ...(from !== undefined ? { from } : {}),
+      by,
+      at: now.toISOString(),
+      was: [{ text: f.text, by: f.by, at: f.at }, ...(f.was ?? [])].slice(0, TEAM_MEMORY_LIMITS.versions),
+    };
+  });
 export const dropFact = (c: Where, id: string) => change(c, id, () => undefined);
 
 // ---- ways of doing something ----------------------------------------------------------------------------------------------------

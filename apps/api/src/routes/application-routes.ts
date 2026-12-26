@@ -67,6 +67,7 @@ import { json, type ApiRequest } from '../http/types.js';
 import { callerIdentityId, requireOwnedWorkspace, requirePermission, type WorkspaceDataConfig } from '../workspace/workspace-context.js';
 import type { WorkspaceRecord, WorkspaceStore } from '../workspace/workspace.js';
 import { constructedWorkflowsStore } from './constructed-workflow-routes.js';
+import { isHeld } from '../side-by-side/hold.js';
 
 /** The decisions a request names: `decision` (one) or `decisions` (up to ten). */
 export function wantedDecisions(b: Record<string, unknown>): string[] {
@@ -507,6 +508,10 @@ export function registerApplicationRoutes(
       }
       if (wf.trace.kind !== 'plan' || wf.trace.plan === undefined) {
         skipped.push({ workflowId: s.workflowId, why: 'not a workflow XO built from a goal' });
+        continue;
+      }
+      if (await isHeld(pc, wf.workflowId)) {
+        skipped.push({ workflowId: s.workflowId, why: 'it is being compared with how it is done today and starts nothing yet' });
         continue;
       }
       // one run at a time: the last one still waiting for a person (or running) is finished first

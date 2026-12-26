@@ -77,7 +77,8 @@ export const INSIDE_PUBLIC_PATHS: readonly string[] = [INSIDE_PATH];
 export const INSIDE_PUBLIC_PREFIXES: readonly string[] = [`${INSIDE_PATH}/`, '/.well-known/'];
 /** Where Studio asks the person. What was asked for travels after the #, so it is in no log. */
 const LET_IN_PAGE = '/let-in';
-const MAX_MESSAGE = 65_536;
+/** A result of 40,000 characters, in any alphabet, with room around it. */
+const MAX_MESSAGE = 262_144;
 const bad = (m: string): never => {
   throw new XoError(ErrorCode.INVALID_ARGUMENT, m);
 };
@@ -397,7 +398,7 @@ export function registerInsideRoutes(
     const log = (
       i: Inside,
       e: {
-        event: 'constructed_workflow.run_started' | 'team_memory.suggested';
+        event: 'constructed_workflow.run_started' | 'team_memory.suggested' | 'side_by_side.compared';
         target: { kind: string; id: string };
         detail: Record<string, string | number | boolean>;
       },
@@ -423,6 +424,19 @@ export function registerInsideRoutes(
         },
         suggested: async (i, characters) => {
           await log(i, { event: 'team_memory.suggested', target: { kind: 'assistant', id: i.link.linkId }, detail: { characters } });
+        },
+        compared: async (i, sideId, workflowId, t) => {
+          await log(i, {
+            event: 'side_by_side.compared',
+            target: { kind: 'side-by-side', id: sideId },
+            detail: {
+              workflowId,
+              rows: t.found.rows.both,
+              cells: t.found.cells.compared,
+              differences: t.differences.length,
+              assistant: i.link.linkId,
+            },
+          });
         },
       },
     );

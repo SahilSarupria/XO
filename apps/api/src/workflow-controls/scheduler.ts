@@ -44,6 +44,7 @@ import { ErrorCode, XoError } from '@xo/errors';
 import { randomUUID } from 'node:crypto';
 import { join } from 'node:path';
 import { knowledgeStoreConfig } from '../knowledge/knowledge-store-config.js';
+import { isHeld } from '../side-by-side/hold.js';
 
 /**
  * Starts runs for workflows that have an "every N minutes" schedule and are practising or live.
@@ -837,6 +838,11 @@ export async function runDuePlans(deps: SchedulerDeps, now: Date): Promise<numbe
           }
         }
         const { due, next } = await duePlan(ctx, wf, now, deps.missedSlots ?? 'run_latest');
+        // ADR 0124: beside a person, not instead of them: the slot passes, and is not tried again and again
+        if (due !== undefined && (await isHeld(ctx, wf.workflowId))) {
+          await writeTriggerState(ctx, wf.workflowId, { ...next, lastOutcome: 'skipped: it is being compared with how it is done today' });
+          continue;
+        }
         if (due === undefined) {
           await writeTriggerState(ctx, wf.workflowId, next);
           continue;

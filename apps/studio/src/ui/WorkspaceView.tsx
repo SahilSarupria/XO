@@ -25,6 +25,7 @@ import {
   QuestionsScreen,
   TeamMemoryScreen,
   BringOverScreen,
+  SideBySideScreen,
   ProofsScreen,
   ResultsScreen,
   ModelUseScreen,
@@ -45,6 +46,7 @@ import {
 } from './screens';
 import { preloadScreens } from './lazyScreen';
 import { OpenCompany } from './open-company';
+import { OpenCompare } from './open-compare';
 import {
   Badge,
   Button,
@@ -141,6 +143,7 @@ const PAGE_LABEL: Record<View, string> = {
   handingover: 'Handing over',
   modeluse: 'AI models',
   work: 'Workflows',
+  sidebyside: 'Side by side',
   tasks: 'Approvals',
   activity: 'Activity',
   setup: 'My XOs',
@@ -389,6 +392,15 @@ export function WorkspaceView(props: {
   );
   /** ADR 0122: words a workflow is to be set up from, said on another page. */
   const [startGoal, setStartGoal] = useState<string | undefined>();
+  // ADR 0124: the workflow somebody wants compared, chosen on another page
+  const [toCompare, setToCompare] = useState<string | undefined>();
+  const compare = useCallback(
+    (workflowId: string) => {
+      setToCompare(workflowId);
+      setView('sidebyside');
+    },
+    [setView],
+  );
   const openCompany = (company: string) => {
     setCompanyOf(company);
     setView('companies');
@@ -572,7 +584,7 @@ export function WorkspaceView(props: {
       id: 'work',
       label: 'Workflows',
       icon: 'work',
-      sections: ['work', 'workflow', 'graph', 'executions', 'processes'],
+      sections: ['work', 'sidebyside', 'workflow', 'graph', 'executions', 'processes'],
       go: 'work',
     },
     { id: 'tasks', label: 'Approvals', icon: 'inbox', sections: ['tasks', 'exceptions', 'questions'], go: 'tasks' },
@@ -905,6 +917,20 @@ export function WorkspaceView(props: {
                 onGoal={(goal) => {
                   setStartGoal(goal);
                   setView('work');
+                }}
+                onCompare={compare}
+              />
+            ) : null}
+            {view === 'sidebyside' ? (
+              <SideBySideScreen
+                workspaceId={ws}
+                canAct={can(props.workspace.role, 'author')}
+                start={toCompare}
+                onStarted={() => setToCompare(undefined)}
+                onWork={() => setView('work')}
+                onAssistant={() => {
+                  setSettingsTab('Your assistant');
+                  setView('settings');
                 }}
               />
             ) : null}
@@ -1324,11 +1350,18 @@ export function WorkspaceView(props: {
           onOwnWord={() => setView('promises')}
           onTeamMemory={() => setView('teammemory')}
           onBring={() => setView('bringover')}
+          onSides={() => setView('sidebyside')}
         />
       </Suspense>
     </ErrorBoundary>
   );
-  const content = <OpenCompany.Provider value={openCompany}>{isHome ? homeContent : pageContent}</OpenCompany.Provider>;
+  const content = (
+    <OpenCompany.Provider value={openCompany}>
+      <OpenCompare.Provider value={can(props.workspace.role, 'author') ? compare : undefined}>
+        {isHome ? homeContent : pageContent}
+      </OpenCompare.Provider>
+    </OpenCompany.Provider>
+  );
   const commands: PaletteCommand[] = [
     { id: 'home', label: 'Go to Home', run: () => setView('home') },
     { id: 'ask', label: 'Ask XO', hint: '⌘J', run: askFocus },
@@ -1343,6 +1376,7 @@ export function WorkspaceView(props: {
     { id: 'questions', label: 'Go to Questions', run: () => setView('questions') },
     { id: 'teammemory', label: 'Go to Team memory', run: () => setView('teammemory') },
     { id: 'bringover', label: 'Bring what Claude or ChatGPT knows', run: () => setView('bringover') },
+    { id: 'sidebyside', label: 'Go to Side by side', run: () => setView('sidebyside') },
     { id: 'exceptions', label: 'Go to Exceptions', run: () => setView('exceptions') },
     { id: 'companies', label: 'Go to Companies', run: () => setView('companies') },
     { id: 'duedates', label: 'Go to Due dates', run: () => setView('duedates') },
