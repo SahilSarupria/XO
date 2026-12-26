@@ -1979,6 +1979,13 @@ export interface CompanyAttentionView {
   readonly inDoubt: number;
   /** ADR 0124: work XO has been right in often enough, and work where two results differ. */
   readonly sides: { readonly ready: readonly string[]; readonly toSay: readonly string[] };
+  /** ADR 0127: finished documents with figures that are not true any more, and those an assistant handed over. */
+  readonly finished: {
+    readonly wrong: readonly { readonly title: string; readonly docId: string; readonly figures: number }[];
+    readonly waiting: number;
+  };
+  /** ADR 0128: subscriptions to decide about soon. */
+  readonly renewing: readonly { readonly name: string; readonly decideBy: string }[];
 }
 export interface NearWordView {
   readonly wordId: string;
@@ -2033,6 +2040,24 @@ export function parseCompanyAttention(v: unknown): CompanyAttentionView {
             ready: list(obj(o['sides'], 'sides')['ready'], 'sides.ready', str),
             toSay: list(obj(o['sides'], 'sides')['toSay'], 'sides.toSay', str),
           },
+    finished:
+      o['finished'] === undefined
+        ? { wrong: [], waiting: 0 }
+        : {
+            wrong: list(obj(o['finished'], 'finished')['wrong'], 'finished.wrong', (x, p) => ({
+              title: str(obj(x, p)['title'], `${p}.title`),
+              docId: str(obj(x, p)['docId'], `${p}.docId`),
+              figures: num(obj(x, p)['figures'], `${p}.figures`),
+            })),
+            waiting: num(obj(o['finished'], 'finished')['waiting'], 'finished.waiting'),
+          },
+    renewing:
+      o['renewing'] === undefined
+        ? []
+        : list(o['renewing'], 'renewing', (x, p) => ({
+            name: str(obj(x, p)['name'], `${p}.name`),
+            decideBy: str(obj(x, p)['decideBy'], `${p}.decideBy`),
+          })),
   };
 }
 /** One thing to know before talking to a company: its kind, and what the sentence needs. */

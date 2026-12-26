@@ -1,0 +1,1401 @@
+{
+  "none": {
+    "documents": [],
+    "room": 500,
+    "kinds": [".docx", ".pptx", ".xlsx", ".html", ".htm", ".md", ".txt", ".csv", ".pdf"]
+  },
+  "movingNone": {
+    "pieces": [],
+    "next": null,
+    "plans": [],
+    "left": [],
+    "mayPlan": true
+  },
+  "mailNone": {
+    "cannotBe": null,
+    "state": "none",
+    "address": null,
+    "start": false,
+    "code": null,
+    "refused": null,
+    "connectionId": null,
+    "credentialId": null,
+    "gone": false,
+    "looked": null,
+    "every": 2,
+    "myAddress": "mara@harbourcycles.example",
+    "by": null,
+    "mine": [],
+    "thisMonth": 0,
+    "people": 0,
+    "mailboxes": [
+      {
+        "connectionId": "scn_75c5de27e23d73ba8a2d2d61",
+        "address": "office@harbourcycles.example",
+        "protocol": "imap"
+      }
+    ],
+    "accounts": [
+      {
+        "credentialId": "crd_a82d4efc83259320b4f10bf9",
+        "label": "office@harbourcycles.example",
+        "provider": "microsoft"
+      }
+    ],
+    "manages": true
+  },
+  "kept": {
+    "docId": "fd_f9d0f98c3fe4c4925e2b",
+    "title": "November in the shops",
+    "extension": ".docx",
+    "madeWith": "claude",
+    "app": null,
+    "madeOn": "2026-12-01",
+    "link": null,
+    "from": [],
+    "by": {
+      "me": true,
+      "here": true,
+      "name": null
+    },
+    "at": "2026-12-26T14:43:54.351Z",
+    "waiting": false,
+    "version": 1,
+    "changedAt": "2026-12-26T14:43:54.351Z",
+    "figures": 12,
+    "known": 11,
+    "wrong": 0,
+    "gone": 0,
+    "ofItsDay": null,
+    "sources": [
+      {
+        "name": "sales.csv",
+        "asOf": "2026-12-26T14:43:54.279Z"
+      }
+    ],
+    "here": false
+  },
+  "right": {
+    "docId": "fd_f9d0f98c3fe4c4925e2b",
+    "title": "November in the shops",
+    "extension": ".docx",
+    "madeWith": "claude",
+    "app": null,
+    "madeOn": "2026-12-01",
+    "link": null,
+    "from": [],
+    "by": {
+      "me": true,
+      "here": true,
+      "name": null
+    },
+    "at": "2026-12-26T14:43:54.351Z",
+    "waiting": false,
+    "version": 1,
+    "changedAt": "2026-12-26T14:43:54.351Z",
+    "figures": 12,
+    "known": 11,
+    "wrong": 0,
+    "gone": 0,
+    "ofItsDay": null,
+    "sources": [
+      {
+        "name": "sales.csv",
+        "asOf": "2026-12-26T14:43:54.279Z"
+      }
+    ],
+    "canChange": true,
+    "versions": [
+      {
+        "n": 1,
+        "at": "2026-12-26T14:43:54.351Z",
+        "by": {
+          "me": true,
+          "here": true,
+          "name": null
+        },
+        "how": "kept",
+        "changed": null
+      }
+    ],
+    "pieces": [
+      {
+        "id": 0,
+        "text": "November in the shops",
+        "where": null,
+        "cells": null
+      },
+      {
+        "id": 1,
+        "text": "The three shops took £40,490 in November and repaired 315 bikes.",
+        "where": null,
+        "cells": null
+      },
+      {
+        "id": 2,
+        "text": "Quay did best, with takings of £20,010. Station took £8,370 and repaired 66 bikes, its busiest month since it opened.",
+        "where": null,
+        "cells": null
+      },
+      {
+        "id": 3,
+        "text": "Shop  Repairs  Takings ",
+        "where": null,
+        "cells": [
+          [0, 5],
+          [6, 14],
+          [15, 23]
+        ]
+      },
+      {
+        "id": 4,
+        "text": "Quay  150  £20,010 ",
+        "where": null,
+        "cells": [
+          [0, 5],
+          [6, 10],
+          [11, 19]
+        ]
+      },
+      {
+        "id": 5,
+        "text": "Mill Lane  99  £12,110 ",
+        "where": null,
+        "cells": [
+          [0, 10],
+          [11, 14],
+          [15, 23]
+        ]
+      },
+      {
+        "id": 6,
+        "text": "Station  66  £8,370 ",
+        "where": null,
+        "cells": [
+          [0, 8],
+          [9, 12],
+          [13, 20]
+        ]
+      },
+      {
+        "id": 7,
+        "text": "We expect the fair in April to bring about 900 visitors.",
+        "where": null,
+        "cells": null
+      }
+    ],
+    "more": 0,
+    "places": [
+      {
+        "piece": 1,
+        "from": 21,
+        "to": 28,
+        "raw": "£40,490",
+        "state": "right",
+        "n": null,
+        "now": null,
+        "or": [],
+        "place": {
+          "kind": "table",
+          "of": "sum",
+          "column": "Takings",
+          "sheet": null,
+          "where": [
+            {
+              "column": "Week starting",
+              "is": "2026-11",
+              "by": "month"
+            }
+          ]
+        },
+        "source": {
+          "name": "sales.csv",
+          "asOf": "2026-12-26T14:43:54.279Z"
+        },
+        "was": {
+          "name": "sales.csv",
+          "asOf": "2026-12-26T14:43:54.279Z"
+        }
+      },
+      {
+        "piece": 1,
+        "from": 54,
+        "to": 57,
+        "raw": "315",
+        "state": "right",
+        "n": null,
+        "now": null,
+        "or": [],
+        "place": {
+          "kind": "table",
+          "of": "sum",
+          "column": "Repairs",
+          "sheet": null,
+          "where": [
+            {
+              "column": "Week starting",
+              "is": "2026-11",
+              "by": "month"
+            }
+          ]
+        },
+        "source": {
+          "name": "sales.csv",
+          "asOf": "2026-12-26T14:43:54.279Z"
+        },
+        "was": {
+          "name": "sales.csv",
+          "asOf": "2026-12-26T14:43:54.279Z"
+        }
+      },
+      {
+        "piece": 2,
+        "from": 31,
+        "to": 38,
+        "raw": "£20,010",
+        "state": "right",
+        "n": null,
+        "now": null,
+        "or": [],
+        "place": {
+          "kind": "table",
+          "of": "sum",
+          "column": "Takings",
+          "sheet": null,
+          "where": [
+            {
+              "column": "Shop",
+              "is": "Quay",
+              "by": "words"
+            },
+            {
+              "column": "Week starting",
+              "is": "2026-11",
+              "by": "month"
+            }
+          ]
+        },
+        "source": {
+          "name": "sales.csv",
+          "asOf": "2026-12-26T14:43:54.279Z"
+        },
+        "was": {
+          "name": "sales.csv",
+          "asOf": "2026-12-26T14:43:54.279Z"
+        }
+      },
+      {
+        "piece": 2,
+        "from": 53,
+        "to": 59,
+        "raw": "£8,370",
+        "state": "right",
+        "n": null,
+        "now": null,
+        "or": [],
+        "place": {
+          "kind": "table",
+          "of": "sum",
+          "column": "Takings",
+          "sheet": null,
+          "where": [
+            {
+              "column": "Shop",
+              "is": "Station",
+              "by": "words"
+            },
+            {
+              "column": "Week starting",
+              "is": "2026-11",
+              "by": "month"
+            }
+          ]
+        },
+        "source": {
+          "name": "sales.csv",
+          "asOf": "2026-12-26T14:43:54.279Z"
+        },
+        "was": {
+          "name": "sales.csv",
+          "asOf": "2026-12-26T14:43:54.279Z"
+        }
+      },
+      {
+        "piece": 2,
+        "from": 73,
+        "to": 75,
+        "raw": "66",
+        "state": "right",
+        "n": null,
+        "now": null,
+        "or": [],
+        "place": {
+          "kind": "table",
+          "of": "sum",
+          "column": "Repairs",
+          "sheet": null,
+          "where": [
+            {
+              "column": "Shop",
+              "is": "Station",
+              "by": "words"
+            },
+            {
+              "column": "Week starting",
+              "is": "2026-11",
+              "by": "month"
+            }
+          ]
+        },
+        "source": {
+          "name": "sales.csv",
+          "asOf": "2026-12-26T14:43:54.279Z"
+        },
+        "was": {
+          "name": "sales.csv",
+          "asOf": "2026-12-26T14:43:54.279Z"
+        }
+      },
+      {
+        "piece": 4,
+        "from": 6,
+        "to": 9,
+        "raw": "150",
+        "state": "right",
+        "n": null,
+        "now": null,
+        "or": [],
+        "place": {
+          "kind": "table",
+          "of": "sum",
+          "column": "Repairs",
+          "sheet": null,
+          "where": [
+            {
+              "column": "Shop",
+              "is": "Quay",
+              "by": "words"
+            },
+            {
+              "column": "Week starting",
+              "is": "2026-11",
+              "by": "month"
+            }
+          ]
+        },
+        "source": {
+          "name": "sales.csv",
+          "asOf": "2026-12-26T14:43:54.279Z"
+        },
+        "was": {
+          "name": "sales.csv",
+          "asOf": "2026-12-26T14:43:54.279Z"
+        }
+      },
+      {
+        "piece": 4,
+        "from": 11,
+        "to": 18,
+        "raw": "£20,010",
+        "state": "right",
+        "n": null,
+        "now": null,
+        "or": [],
+        "place": {
+          "kind": "table",
+          "of": "sum",
+          "column": "Takings",
+          "sheet": null,
+          "where": [
+            {
+              "column": "Shop",
+              "is": "Quay",
+              "by": "words"
+            },
+            {
+              "column": "Week starting",
+              "is": "2026-11",
+              "by": "month"
+            }
+          ]
+        },
+        "source": {
+          "name": "sales.csv",
+          "asOf": "2026-12-26T14:43:54.279Z"
+        },
+        "was": {
+          "name": "sales.csv",
+          "asOf": "2026-12-26T14:43:54.279Z"
+        }
+      },
+      {
+        "piece": 5,
+        "from": 11,
+        "to": 13,
+        "raw": "99",
+        "state": "right",
+        "n": null,
+        "now": null,
+        "or": [],
+        "place": {
+          "kind": "table",
+          "of": "sum",
+          "column": "Repairs",
+          "sheet": null,
+          "where": [
+            {
+              "column": "Shop",
+              "is": "Mill Lane",
+              "by": "words"
+            },
+            {
+              "column": "Week starting",
+              "is": "2026-11",
+              "by": "month"
+            }
+          ]
+        },
+        "source": {
+          "name": "sales.csv",
+          "asOf": "2026-12-26T14:43:54.279Z"
+        },
+        "was": {
+          "name": "sales.csv",
+          "asOf": "2026-12-26T14:43:54.279Z"
+        }
+      },
+      {
+        "piece": 5,
+        "from": 15,
+        "to": 22,
+        "raw": "£12,110",
+        "state": "right",
+        "n": null,
+        "now": null,
+        "or": [],
+        "place": {
+          "kind": "table",
+          "of": "sum",
+          "column": "Takings",
+          "sheet": null,
+          "where": [
+            {
+              "column": "Shop",
+              "is": "Mill Lane",
+              "by": "words"
+            },
+            {
+              "column": "Week starting",
+              "is": "2026-11",
+              "by": "month"
+            }
+          ]
+        },
+        "source": {
+          "name": "sales.csv",
+          "asOf": "2026-12-26T14:43:54.279Z"
+        },
+        "was": {
+          "name": "sales.csv",
+          "asOf": "2026-12-26T14:43:54.279Z"
+        }
+      },
+      {
+        "piece": 6,
+        "from": 9,
+        "to": 11,
+        "raw": "66",
+        "state": "right",
+        "n": null,
+        "now": null,
+        "or": [],
+        "place": {
+          "kind": "table",
+          "of": "sum",
+          "column": "Repairs",
+          "sheet": null,
+          "where": [
+            {
+              "column": "Shop",
+              "is": "Station",
+              "by": "words"
+            },
+            {
+              "column": "Week starting",
+              "is": "2026-11",
+              "by": "month"
+            }
+          ]
+        },
+        "source": {
+          "name": "sales.csv",
+          "asOf": "2026-12-26T14:43:54.279Z"
+        },
+        "was": {
+          "name": "sales.csv",
+          "asOf": "2026-12-26T14:43:54.279Z"
+        }
+      },
+      {
+        "piece": 6,
+        "from": 13,
+        "to": 19,
+        "raw": "£8,370",
+        "state": "right",
+        "n": null,
+        "now": null,
+        "or": [],
+        "place": {
+          "kind": "table",
+          "of": "sum",
+          "column": "Takings",
+          "sheet": null,
+          "where": [
+            {
+              "column": "Shop",
+              "is": "Station",
+              "by": "words"
+            },
+            {
+              "column": "Week starting",
+              "is": "2026-11",
+              "by": "month"
+            }
+          ]
+        },
+        "source": {
+          "name": "sales.csv",
+          "asOf": "2026-12-26T14:43:54.279Z"
+        },
+        "was": {
+          "name": "sales.csv",
+          "asOf": "2026-12-26T14:43:54.279Z"
+        }
+      }
+    ]
+  },
+  "list": {
+    "documents": [
+      {
+        "docId": "fd_f9d0f98c3fe4c4925e2b",
+        "title": "November in the shops",
+        "extension": ".docx",
+        "madeWith": "claude",
+        "app": null,
+        "madeOn": "2026-12-01",
+        "link": null,
+        "from": [],
+        "by": {
+          "me": true,
+          "here": true,
+          "name": null
+        },
+        "at": "2026-12-26T14:43:54.351Z",
+        "waiting": false,
+        "version": 1,
+        "changedAt": "2026-12-26T14:43:54.351Z",
+        "figures": 12,
+        "known": 11,
+        "wrong": 8,
+        "gone": 0,
+        "ofItsDay": null,
+        "sources": [
+          {
+            "name": "sales.csv",
+            "asOf": "2026-12-26T14:43:54.279Z"
+          }
+        ]
+      }
+    ],
+    "room": 499,
+    "kinds": [".docx", ".pptx", ".xlsx", ".html", ".htm", ".md", ".txt", ".csv", ".pdf"]
+  },
+  "wrong": {
+    "docId": "fd_f9d0f98c3fe4c4925e2b",
+    "title": "November in the shops",
+    "extension": ".docx",
+    "madeWith": "claude",
+    "app": null,
+    "madeOn": "2026-12-01",
+    "link": null,
+    "from": [],
+    "by": {
+      "me": true,
+      "here": true,
+      "name": null
+    },
+    "at": "2026-12-26T14:43:54.351Z",
+    "waiting": false,
+    "version": 1,
+    "changedAt": "2026-12-26T14:43:54.351Z",
+    "figures": 12,
+    "known": 11,
+    "wrong": 8,
+    "gone": 0,
+    "ofItsDay": null,
+    "sources": [
+      {
+        "name": "sales.csv",
+        "asOf": "2026-12-26T14:43:54.279Z"
+      }
+    ],
+    "canChange": true,
+    "versions": [
+      {
+        "n": 1,
+        "at": "2026-12-26T14:43:54.351Z",
+        "by": {
+          "me": true,
+          "here": true,
+          "name": null
+        },
+        "how": "kept",
+        "changed": null
+      }
+    ],
+    "pieces": [
+      {
+        "id": 0,
+        "text": "November in the shops",
+        "where": null,
+        "cells": null
+      },
+      {
+        "id": 1,
+        "text": "The three shops took £40,490 in November and repaired 315 bikes.",
+        "where": null,
+        "cells": null
+      },
+      {
+        "id": 2,
+        "text": "Quay did best, with takings of £20,010. Station took £8,370 and repaired 66 bikes, its busiest month since it opened.",
+        "where": null,
+        "cells": null
+      },
+      {
+        "id": 3,
+        "text": "Shop  Repairs  Takings ",
+        "where": null,
+        "cells": [
+          [0, 5],
+          [6, 14],
+          [15, 23]
+        ]
+      },
+      {
+        "id": 4,
+        "text": "Quay  150  £20,010 ",
+        "where": null,
+        "cells": [
+          [0, 5],
+          [6, 10],
+          [11, 19]
+        ]
+      },
+      {
+        "id": 5,
+        "text": "Mill Lane  99  £12,110 ",
+        "where": null,
+        "cells": [
+          [0, 10],
+          [11, 14],
+          [15, 23]
+        ]
+      },
+      {
+        "id": 6,
+        "text": "Station  66  £8,370 ",
+        "where": null,
+        "cells": [
+          [0, 8],
+          [9, 12],
+          [13, 20]
+        ]
+      },
+      {
+        "id": 7,
+        "text": "We expect the fair in April to bring about 900 visitors.",
+        "where": null,
+        "cells": null
+      }
+    ],
+    "more": 0,
+    "places": [
+      {
+        "piece": 1,
+        "from": 21,
+        "to": 28,
+        "raw": "£40,490",
+        "state": "wrong",
+        "n": 40860,
+        "now": "£40,860",
+        "or": [],
+        "place": {
+          "kind": "table",
+          "of": "sum",
+          "column": "Takings",
+          "sheet": null,
+          "where": [
+            {
+              "column": "Week starting",
+              "is": "2026-11",
+              "by": "month"
+            }
+          ]
+        },
+        "source": {
+          "name": "sales.csv",
+          "asOf": "2026-12-26T14:43:54.406Z"
+        },
+        "was": {
+          "name": "sales.csv",
+          "asOf": "2026-12-26T14:43:54.279Z"
+        }
+      },
+      {
+        "piece": 1,
+        "from": 54,
+        "to": 57,
+        "raw": "315",
+        "state": "wrong",
+        "n": 318,
+        "now": "318",
+        "or": [],
+        "place": {
+          "kind": "table",
+          "of": "sum",
+          "column": "Repairs",
+          "sheet": null,
+          "where": [
+            {
+              "column": "Week starting",
+              "is": "2026-11",
+              "by": "month"
+            }
+          ]
+        },
+        "source": {
+          "name": "sales.csv",
+          "asOf": "2026-12-26T14:43:54.406Z"
+        },
+        "was": {
+          "name": "sales.csv",
+          "asOf": "2026-12-26T14:43:54.279Z"
+        }
+      },
+      {
+        "piece": 2,
+        "from": 31,
+        "to": 38,
+        "raw": "£20,010",
+        "state": "right",
+        "n": null,
+        "now": null,
+        "or": [],
+        "place": {
+          "kind": "table",
+          "of": "sum",
+          "column": "Takings",
+          "sheet": null,
+          "where": [
+            {
+              "column": "Shop",
+              "is": "Quay",
+              "by": "words"
+            },
+            {
+              "column": "Week starting",
+              "is": "2026-11",
+              "by": "month"
+            }
+          ]
+        },
+        "source": {
+          "name": "sales.csv",
+          "asOf": "2026-12-26T14:43:54.406Z"
+        },
+        "was": {
+          "name": "sales.csv",
+          "asOf": "2026-12-26T14:43:54.279Z"
+        }
+      },
+      {
+        "piece": 2,
+        "from": 53,
+        "to": 59,
+        "raw": "£8,370",
+        "state": "wrong",
+        "n": 9115,
+        "now": "£9,115",
+        "or": [],
+        "place": {
+          "kind": "table",
+          "of": "sum",
+          "column": "Takings",
+          "sheet": null,
+          "where": [
+            {
+              "column": "Shop",
+              "is": "Station",
+              "by": "words"
+            },
+            {
+              "column": "Week starting",
+              "is": "2026-11",
+              "by": "month"
+            }
+          ]
+        },
+        "source": {
+          "name": "sales.csv",
+          "asOf": "2026-12-26T14:43:54.406Z"
+        },
+        "was": {
+          "name": "sales.csv",
+          "asOf": "2026-12-26T14:43:54.279Z"
+        }
+      },
+      {
+        "piece": 2,
+        "from": 73,
+        "to": 75,
+        "raw": "66",
+        "state": "wrong",
+        "n": 72,
+        "now": "72",
+        "or": [],
+        "place": {
+          "kind": "table",
+          "of": "sum",
+          "column": "Repairs",
+          "sheet": null,
+          "where": [
+            {
+              "column": "Shop",
+              "is": "Station",
+              "by": "words"
+            },
+            {
+              "column": "Week starting",
+              "is": "2026-11",
+              "by": "month"
+            }
+          ]
+        },
+        "source": {
+          "name": "sales.csv",
+          "asOf": "2026-12-26T14:43:54.406Z"
+        },
+        "was": {
+          "name": "sales.csv",
+          "asOf": "2026-12-26T14:43:54.279Z"
+        }
+      },
+      {
+        "piece": 4,
+        "from": 6,
+        "to": 9,
+        "raw": "150",
+        "state": "right",
+        "n": null,
+        "now": null,
+        "or": [],
+        "place": {
+          "kind": "table",
+          "of": "sum",
+          "column": "Repairs",
+          "sheet": null,
+          "where": [
+            {
+              "column": "Shop",
+              "is": "Quay",
+              "by": "words"
+            },
+            {
+              "column": "Week starting",
+              "is": "2026-11",
+              "by": "month"
+            }
+          ]
+        },
+        "source": {
+          "name": "sales.csv",
+          "asOf": "2026-12-26T14:43:54.406Z"
+        },
+        "was": {
+          "name": "sales.csv",
+          "asOf": "2026-12-26T14:43:54.279Z"
+        }
+      },
+      {
+        "piece": 4,
+        "from": 11,
+        "to": 18,
+        "raw": "£20,010",
+        "state": "right",
+        "n": null,
+        "now": null,
+        "or": [],
+        "place": {
+          "kind": "table",
+          "of": "sum",
+          "column": "Takings",
+          "sheet": null,
+          "where": [
+            {
+              "column": "Shop",
+              "is": "Quay",
+              "by": "words"
+            },
+            {
+              "column": "Week starting",
+              "is": "2026-11",
+              "by": "month"
+            }
+          ]
+        },
+        "source": {
+          "name": "sales.csv",
+          "asOf": "2026-12-26T14:43:54.406Z"
+        },
+        "was": {
+          "name": "sales.csv",
+          "asOf": "2026-12-26T14:43:54.279Z"
+        }
+      },
+      {
+        "piece": 5,
+        "from": 11,
+        "to": 13,
+        "raw": "99",
+        "state": "wrong",
+        "n": 96,
+        "now": "96",
+        "or": [],
+        "place": {
+          "kind": "table",
+          "of": "sum",
+          "column": "Repairs",
+          "sheet": null,
+          "where": [
+            {
+              "column": "Shop",
+              "is": "Mill Lane",
+              "by": "words"
+            },
+            {
+              "column": "Week starting",
+              "is": "2026-11",
+              "by": "month"
+            }
+          ]
+        },
+        "source": {
+          "name": "sales.csv",
+          "asOf": "2026-12-26T14:43:54.406Z"
+        },
+        "was": {
+          "name": "sales.csv",
+          "asOf": "2026-12-26T14:43:54.279Z"
+        }
+      },
+      {
+        "piece": 5,
+        "from": 15,
+        "to": 22,
+        "raw": "£12,110",
+        "state": "wrong",
+        "n": 11735,
+        "now": "£11,735",
+        "or": [],
+        "place": {
+          "kind": "table",
+          "of": "sum",
+          "column": "Takings",
+          "sheet": null,
+          "where": [
+            {
+              "column": "Shop",
+              "is": "Mill Lane",
+              "by": "words"
+            },
+            {
+              "column": "Week starting",
+              "is": "2026-11",
+              "by": "month"
+            }
+          ]
+        },
+        "source": {
+          "name": "sales.csv",
+          "asOf": "2026-12-26T14:43:54.406Z"
+        },
+        "was": {
+          "name": "sales.csv",
+          "asOf": "2026-12-26T14:43:54.279Z"
+        }
+      },
+      {
+        "piece": 6,
+        "from": 9,
+        "to": 11,
+        "raw": "66",
+        "state": "wrong",
+        "n": 72,
+        "now": "72",
+        "or": [],
+        "place": {
+          "kind": "table",
+          "of": "sum",
+          "column": "Repairs",
+          "sheet": null,
+          "where": [
+            {
+              "column": "Shop",
+              "is": "Station",
+              "by": "words"
+            },
+            {
+              "column": "Week starting",
+              "is": "2026-11",
+              "by": "month"
+            }
+          ]
+        },
+        "source": {
+          "name": "sales.csv",
+          "asOf": "2026-12-26T14:43:54.406Z"
+        },
+        "was": {
+          "name": "sales.csv",
+          "asOf": "2026-12-26T14:43:54.279Z"
+        }
+      },
+      {
+        "piece": 6,
+        "from": 13,
+        "to": 19,
+        "raw": "£8,370",
+        "state": "wrong",
+        "n": 9115,
+        "now": "£9,115",
+        "or": [],
+        "place": {
+          "kind": "table",
+          "of": "sum",
+          "column": "Takings",
+          "sheet": null,
+          "where": [
+            {
+              "column": "Shop",
+              "is": "Station",
+              "by": "words"
+            },
+            {
+              "column": "Week starting",
+              "is": "2026-11",
+              "by": "month"
+            }
+          ]
+        },
+        "source": {
+          "name": "sales.csv",
+          "asOf": "2026-12-26T14:43:54.406Z"
+        },
+        "was": {
+          "name": "sales.csv",
+          "asOf": "2026-12-26T14:43:54.279Z"
+        }
+      }
+    ]
+  },
+  "moving": {
+    "pieces": [
+      {
+        "pieceId": "mv_694045e5a63bd225c76c",
+        "words": "Write the weekly summary of takings and repairs for each shop from the sales sheet",
+        "where": "claude",
+        "app": null,
+        "person": {
+          "me": true,
+          "here": true,
+          "name": null
+        },
+        "mine": true,
+        "at": "2026-12-26T14:43:54.418Z",
+        "every": "week",
+        "minutes": 45,
+        "minutesAMonth": 194,
+        "state": "there",
+        "workflow": null,
+        "right": null,
+        "stays": null,
+        "letGo": null,
+        "asked": {
+          "last": "2026-12-21",
+          "seen": "2026-12-21"
+        }
+      },
+      {
+        "pieceId": "mv_2b323863e4caa104a52d",
+        "words": "Draft a friendly reply to a customer review",
+        "where": "chatgpt",
+        "app": null,
+        "person": {
+          "me": true,
+          "here": true,
+          "name": null
+        },
+        "mine": true,
+        "at": "2026-12-26T14:43:54.418Z",
+        "every": "now_and_then",
+        "minutes": 10,
+        "minutesAMonth": 5,
+        "state": "there",
+        "workflow": null,
+        "right": null,
+        "stays": null,
+        "letGo": null,
+        "asked": null
+      },
+      {
+        "pieceId": "mv_030a0b4cd03afa89913b",
+        "words": "Plan the spring fair",
+        "where": "claude",
+        "app": null,
+        "person": {
+          "me": true,
+          "here": true,
+          "name": null
+        },
+        "mine": true,
+        "at": "2026-12-26T14:43:54.418Z",
+        "every": "year",
+        "minutes": null,
+        "minutesAMonth": null,
+        "state": "stays",
+        "workflow": null,
+        "right": null,
+        "stays": {
+          "why": "It is done once a year, and we like it there",
+          "by": {
+            "me": true,
+            "here": true,
+            "name": null
+          },
+          "at": "2026-12-26T14:43:54.425Z"
+        },
+        "letGo": null,
+        "asked": null
+      }
+    ],
+    "next": "mv_694045e5a63bd225c76c",
+    "plans": [
+      {
+        "planId": "sb_a8884cf5631ac3dc24aa",
+        "where": "claude",
+        "name": "Claude Team",
+        "seats": 6,
+        "price": {
+          "amount": 1440,
+          "currency": "GBP"
+        },
+        "every": "year",
+        "notice": 5,
+        "renews": "2027-01-21",
+        "decideBy": "2027-01-16",
+        "days": 21,
+        "still": 1,
+        "stays": 1,
+        "moved": 0,
+        "left": {
+          "links": 2,
+          "documents": 1,
+          "lines": 3,
+          "howTos": 0
+        },
+        "counted": 1,
+        "soon": true
+      }
+    ],
+    "left": [
+      {
+        "where": "claude",
+        "newest": "2026-12-21",
+        "links": 2,
+        "documents": 1,
+        "lines": 3,
+        "howTos": 0,
+        "person": {
+          "me": true,
+          "here": true,
+          "name": null
+        },
+        "at": "2026-12-26T14:43:54.432Z",
+        "mine": true
+      }
+    ],
+    "mayPlan": true
+  },
+  "attention": {
+    "accounts": [],
+    "rows": 0,
+    "questions": [],
+    "words": {
+      "late": [],
+      "soon": []
+    },
+    "quiet": [],
+    "toRemember": 0,
+    "inDoubt": 0,
+    "sides": {
+      "ready": [],
+      "toSay": []
+    },
+    "finished": {
+      "wrong": [
+        {
+          "title": "November in the shops",
+          "docId": "fd_f9d0f98c3fe4c4925e2b",
+          "figures": 8
+        }
+      ],
+      "waiting": 0
+    },
+    "renewing": [
+      {
+        "name": "Claude Team",
+        "decideBy": "2027-01-16"
+      }
+    ]
+  },
+  "mailFirst": {
+    "cannotBe": null,
+    "state": "first_message",
+    "address": "xo@harbourcycles.example",
+    "start": false,
+    "code": "XO-T7KUAW",
+    "refused": null,
+    "connectionId": "scn_75c5de27e23d73ba8a2d2d61",
+    "credentialId": "crd_a82d4efc83259320b4f10bf9",
+    "gone": false,
+    "looked": "2026-12-26T14:43:54.321Z",
+    "every": 2,
+    "myAddress": "mara@harbourcycles.example",
+    "by": {
+      "me": true,
+      "here": true,
+      "name": null
+    },
+    "mine": [],
+    "thisMonth": 0,
+    "people": 0,
+    "mailboxes": [
+      {
+        "connectionId": "scn_75c5de27e23d73ba8a2d2d61",
+        "address": "office@harbourcycles.example",
+        "protocol": "imap"
+      }
+    ],
+    "accounts": [
+      {
+        "credentialId": "crd_a82d4efc83259320b4f10bf9",
+        "label": "office@harbourcycles.example",
+        "provider": "microsoft"
+      }
+    ],
+    "manages": true
+  },
+  "mailRefused": {
+    "cannotBe": null,
+    "state": "first_message",
+    "address": "xo@harbourcycles.example",
+    "start": false,
+    "code": "XO-T7KUAW",
+    "refused": {
+      "why": "not_checked",
+      "at": "2026-12-26T14:43:54.565Z"
+    },
+    "connectionId": "scn_75c5de27e23d73ba8a2d2d61",
+    "credentialId": "crd_a82d4efc83259320b4f10bf9",
+    "gone": false,
+    "looked": "2026-12-26T14:43:54.463Z",
+    "every": 2,
+    "myAddress": "mara@harbourcycles.example",
+    "by": {
+      "me": true,
+      "here": true,
+      "name": null
+    },
+    "mine": [],
+    "thisMonth": 0,
+    "people": 0,
+    "mailboxes": [
+      {
+        "connectionId": "scn_75c5de27e23d73ba8a2d2d61",
+        "address": "office@harbourcycles.example",
+        "protocol": "imap"
+      }
+    ],
+    "accounts": [
+      {
+        "credentialId": "crd_a82d4efc83259320b4f10bf9",
+        "label": "office@harbourcycles.example",
+        "provider": "microsoft"
+      }
+    ],
+    "manages": true
+  },
+  "mailOn": {
+    "cannotBe": null,
+    "state": "on",
+    "address": "xo@harbourcycles.example",
+    "start": false,
+    "code": null,
+    "refused": null,
+    "connectionId": "scn_75c5de27e23d73ba8a2d2d61",
+    "credentialId": "crd_a82d4efc83259320b4f10bf9",
+    "gone": false,
+    "looked": "2026-12-26T14:43:54.800Z",
+    "every": 2,
+    "myAddress": "mara@harbourcycles.example",
+    "by": {
+      "me": true,
+      "here": true,
+      "name": null
+    },
+    "mine": [
+      {
+        "key": "7ef859355bc890896c4df241d697fe0e",
+        "at": "2026-12-26T14:43:54.893Z",
+        "kind": null,
+        "state": "held",
+        "why": "not_checked"
+      },
+      {
+        "key": "1c638a30aed181e3579f738e1d77b41a",
+        "at": "2026-12-26T14:43:54.767Z",
+        "kind": "question",
+        "state": "answered",
+        "why": null
+      }
+    ],
+    "thisMonth": 1,
+    "people": 1,
+    "mailboxes": [
+      {
+        "connectionId": "scn_75c5de27e23d73ba8a2d2d61",
+        "address": "office@harbourcycles.example",
+        "protocol": "imap"
+      }
+    ],
+    "accounts": [
+      {
+        "credentialId": "crd_a82d4efc83259320b4f10bf9",
+        "label": "office@harbourcycles.example",
+        "provider": "microsoft"
+      }
+    ],
+    "manages": true
+  }
+}

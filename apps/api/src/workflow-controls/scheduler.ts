@@ -1,3 +1,4 @@
+import { askedMailbox, BY_MAIL_EVERY_MINUTES } from '../by-mail/door.js';
 import type { WorkspaceRecord } from '../workspace/workspace.js';
 import { withWorkspaceProtection } from '../protection/data-protection.js';
 import { recheckDomainClaims } from '../organizations/domains.js';
@@ -134,11 +135,15 @@ export async function runDueSchedules(deps: SchedulerDeps, now: Date): Promise<{
     // UW-12a: source connections that sync on an interval are synced when due (a failure is recorded on the connection).
     try {
       let arrived = 0;
+      const asked = await askedMailbox({ workspace: ws.value, dataConfig: deps.dataConfig });
       for (const c of await new FsSourceConnectionStore(ws.value, deps.dataConfig).list()) {
         // An agent's folder is synced by the agent on that computer, never from here.
-        if (c.retiredAt !== undefined || c.paused || c.sync.mode !== 'interval' || c.kind === 'agent_folder') continue;
+        if (c.retiredAt !== undefined || c.paused || c.kind === 'agent_folder') continue;
+        // ADR 0129: somebody waits for an answer from the mailbox XO is written to
+        const every = c.connectionId === asked ? BY_MAIL_EVERY_MINUTES : c.sync.mode === 'interval' ? c.sync.everyMinutes : undefined;
+        if (every === undefined) continue;
         const last = c.lastSync !== undefined ? Date.parse(c.lastSync.at) : 0;
-        if (now.getTime() - last < c.sync.everyMinutes * 60_000) continue;
+        if (now.getTime() - last < every * 60_000) continue;
         let synced;
         try {
           synced = await syncConnection(

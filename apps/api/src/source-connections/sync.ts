@@ -28,6 +28,7 @@ import { join } from 'node:path';
 import { ErrorCode, XoError } from '@xo/errors';
 import type { AuditActor, AuditEventInput } from '../audit/audit-entry.js';
 import { openWorkspaceAuditLog } from '../audit/workspace-audit-log.js';
+import { mailArrived } from '../by-mail/door.js';
 import { FsSourceStore } from '../sources/fs-source-store.js';
 import { storeSourceBytes } from '../sources/ingest.js';
 import { inferMediaType } from '../sources/source.js';
@@ -123,7 +124,22 @@ export async function discoveryItems(deps: Pick<SyncDeps, 'workspace' | 'dataCon
   return out;
 }
 
-export function syncConnection(deps: SyncDeps, connectionId: string, now = new Date(), reader?: SourceReader): Promise<SourceConnection> {
+export async function syncConnection(
+  deps: SyncDeps,
+  connectionId: string,
+  now = new Date(),
+  reader?: SourceReader,
+): Promise<SourceConnection> {
+  const next = await syncHeld(deps, connectionId, now, reader);
+  // ADR 0129: what was written to XO's own address is answered once the mailbox is let go of
+  if (next.kind === 'mailbox') {
+    const at = now.toISOString();
+    const news = next.items.flatMap((i) => (i.syncedAt === at && i.extension === '.eml' ? [i.sourceId] : []));
+    if (news.length > 0) await mailArrived(deps, connectionId, news);
+  }
+  return next;
+}
+function syncHeld(deps: SyncDeps, connectionId: string, now: Date, reader?: SourceReader): Promise<SourceConnection> {
   return serialized(`${deps.workspace.workspaceId}/${connectionId}`, async () => {
     // K15: one sync of a connection at a time across processes too (a lease file, renewed while the sync runs)
     const lease = await syncLease(deps, connectionId);

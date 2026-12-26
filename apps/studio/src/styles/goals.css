@@ -906,3 +906,92 @@
     min-height: 44px;
   }
 }
+/* ADR 0127: a finished document's words, with the figures XO looks after marked, and what is put right shown in its sentence. */
+.fin-text {
+  display: grid;
+  gap: var(--s-3);
+  max-width: var(--measure);
+  max-height: 60vh;
+  padding: var(--s-4);
+  overflow: auto;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+.fin-text > p {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.fin-text > .fin-head {
+  font-weight: var(--fw-strong);
+}
+.fin-table {
+  max-width: 100%;
+  overflow-x: auto;
+}
+.fin-table table {
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+.fin-table td {
+  padding: var(--s-1) var(--s-3);
+  border-bottom: 1px solid var(--border);
+  white-space: nowrap;
+}
+.fin-text mark,
+.fin-key mark {
+  padding: 0 2px;
+  color: inherit;
+  background: none;
+  border-bottom: 2px solid var(--success);
+}
+.fin-text mark[data-state='wrong'],
+.fin-key mark[data-state='wrong'] {
+  background: var(--danger-wash, var(--bg-sunken));
+  border-bottom: 2px dashed var(--danger);
+}
+.fin-text mark[data-state='left'],
+.fin-text mark[data-state='gone'] {
+  border-bottom: 2px dotted var(--border-strong);
+}
+.fin-key {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s-1) var(--s-4);
+  margin: 0;
+  padding: 0;
+  color: var(--text-2);
+  font-size: var(--fs-13, 0.8125rem);
+  list-style: none;
+}
+.fin-wrong del {
+  color: var(--text-2);
+}
+.fin-wrong ins {
+  padding: 0 2px;
+  font-weight: var(--fw-strong);
+  text-decoration: none;
+  background: var(--accent-wash);
+  border-radius: var(--radius-sm);
+}
+.fin-wrong .k-check label {
+  max-width: var(--measure);
+  overflow-wrap: anywhere;
+}
+/* ADR 0128: what can be changed about a piece of work, and a subscription. */
+.mv-more,
+.mv-plan {
+  display: grid;
+  gap: var(--s-3);
+  justify-items: start;
+}
+.mv-plan {
+  flex: 1 1 100%;
+}
+.goal-words[data-soon] {
+  font-weight: var(--fw-strong);
+}
+.mv-code {
+  font-family: var(--font-mono, monospace);
+  letter-spacing: 0.04em;
+}

@@ -128,7 +128,7 @@ describe('what a download holds (ADR 0122)', () => {
     expect(a.repeats).toHaveLength(1);
     expect(a.repeats[0]).toMatchObject({ times: 5, every: 'week', weekday: 1, file: 'spreadsheet' });
     expect(a.repeats[0]!.text).toMatch(/^Please turn this week's bookings \(week 40\)/);
-    expect(a.stays).toEqual({ chats: 7, namedFiles: 5, since: '2026-09-07', newest: '2026-10-05T00:00:00.000Z' });
+    expect(a.stays).toEqual({ chats: 7, namedFiles: 5, otherMade: 0, since: '2026-09-07', newest: '2026-10-05T00:00:00.000Z' });
   });
 
   it('reads a ChatGPT download by its shape, whatever its files are called', async () => {

@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { base64Of } from '../domain/download';
 import { formatDate, formatDateTime, formatNumber } from '../domain/locale';
 import {
   comparedInWords,
@@ -392,12 +393,6 @@ const today = () => {
   const d = new Date();
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 };
-async function base64Of(f: File): Promise<string> {
-  const b = new Uint8Array(await f.arrayBuffer());
-  let s = '';
-  for (let i = 0; i < b.length; i += 0x8000) s += String.fromCharCode(...b.subarray(i, i + 0x8000));
-  return btoa(s);
-}
 type Given = { text?: string; file?: { name: string; base64: string }; asOf?: string; since?: string };
 function HandOver(props: { of: SideView; busy: boolean; onGive: (r: Given) => void; onCancel?: () => void; onAssistant: () => void }) {
   const [text, setText] = useState('');

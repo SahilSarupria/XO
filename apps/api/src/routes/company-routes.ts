@@ -10,6 +10,8 @@
  *   POST /workspaces/:ws/paid-at                                      { number, bank? }
  *   POST /workspaces/:ws/paid-at/:digest/drop
  */
+import { finishedFor } from '../finished/for-others.js';
+import { renewingSoon } from '../moving/service.js';
 import { ErrorCode, XoError } from '@xo/errors';
 import { HOW, type KeptAccount } from '@xo/paid-at';
 import { recordAudit } from '../audit/record.js';
@@ -140,8 +142,14 @@ export function registerCompanyRoutes(
       quiet: (await goneQuiet(c)).map(quietView),
       // ADR 0121: what assistants suggested the team remember, for whoever may accept it
       ...((await hasPermission(req, c.workspace, 'author'))
-        ? { toRemember: (await listSuggested(c)).length, inDoubt: await pressing(c), sides: await sidesFor(c) }
-        : { toRemember: 0, inDoubt: 0, sides: { ready: [], toSay: [] } }),
+        ? {
+            toRemember: (await listSuggested(c)).length,
+            inDoubt: await pressing(c),
+            sides: await sidesFor(c),
+            finished: await finishedFor(c),
+            renewing: await renewingSoon(c),
+          }
+        : { toRemember: 0, inDoubt: 0, sides: { ready: [], toSay: [] }, finished: { wrong: [], waiting: 0 }, renewing: [] }),
     });
   });
   router.get(`${base}/:companyId`, async (req) => {

@@ -165,7 +165,7 @@ async function outside(
   w: WorkspaceRecord,
   person: string,
   now: Date,
-): Promise<Pick<BriefInput, 'asked' | 'ownWord' | 'quiet' | 'toRemember' | 'sides' | 'inDoubt'>> {
+): Promise<Pick<BriefInput, 'asked' | 'ownWord' | 'quiet' | 'toRemember' | 'sides' | 'inDoubt' | 'finished' | 'renewing'>> {
   const { waitingQuestions } = await import('../desk/service.js');
   const { wordsFor } = await import('../own-word/for-person.js');
   const { goneQuiet } = await import('../quiet/service.js');
@@ -173,6 +173,8 @@ async function outside(
   const { everyInWords } = await import('@xo/rhythm');
   const { sidesFor } = await import('../side-by-side/for-person.js');
   const { pressing } = await import('../team-memory/doubt.js');
+  const { movingFor } = await import('../moving/service.js');
+  const { finishedFor } = await import('../finished/for-others.js');
   const c = { workspace: w, dataConfig: deps.dataConfig, env: deps.env };
   const words = await wordsFor(c, person, now);
   const say = (x: (typeof words.late)[number]) => `${x.what} (${x.company}, ${x.by})`;
@@ -180,7 +182,13 @@ async function outside(
     asked: (await waitingQuestions(c)).map((q) => q.company),
     ownWord: { late: words.late.map(say), soon: words.soon.map(say) },
     ...(roleAllows(roleOf(w, person) ?? 'viewer', 'author')
-      ? { toRemember: (await listSuggested(c)).length, sides: await sidesFor(c), inDoubt: await pressing(c, now) }
+      ? {
+          toRemember: (await listSuggested(c)).length,
+          sides: await sidesFor(c),
+          inDoubt: await pressing(c, now),
+          finished: await finishedFor(c),
+          renewing: (await movingFor(deps, c, person, now)).map((p) => ({ name: p.plan.name, decideBy: p.decideBy, still: p.still })),
+        }
       : {}),
     quiet: (await goneQuiet(c, now)).map((x) => `${x.company}, usually ${everyInWords(x.rhythm.usual!)}, nothing since ${x.rhythm.last}`),
   };

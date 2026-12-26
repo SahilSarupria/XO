@@ -2,7 +2,11 @@ import { useMemo, useState } from 'react';
 import { marksOfLeft, markOfKept, sortOut, type ChangedThere, type Known, type Sorted, type StillAsked } from '../arrivals/again';
 import { newSalt } from '../arrivals/marks';
 import { readArrival, readPasted, type Arrival } from '../arrivals/read';
+import { docOfFile, sourceNameOf, whatIsLeft } from '../arrivals/leftover';
+import type { MadeDoc } from '../arrivals/made';
 import type { Repeat } from '../arrivals/repeats';
+import { base64Of, base64OfBytes } from '../domain/download';
+import { count as counted } from '../domain/finished-words';
 import { formatDate, formatNumber } from '../domain/locale';
 import { ASK_FOR_ALL, askedInWords, goalFrom } from '../domain/memory-words';
 import type { ApiProblem } from '../platform/client';
@@ -26,7 +30,10 @@ interface Outcome {
   readonly brought: BroughtView;
   readonly docs: number;
   readonly unread: readonly string[];
+  /** ADR 0127: documents it made that are kept now, and their figures. */
+  readonly kept: { readonly documents: number; readonly figures: number; readonly known: number };
 }
+const KEPT_NONE: Outcome['kept'] = { documents: 0, figures: 0, known: 0 };
 
 export function BringOverScreen(props: {
   workspaceId: string;
@@ -35,6 +42,8 @@ export function BringOverScreen(props: {
   onMemory: () => void;
   /** ADR 0124: compares work XO does already with what the assistant is still asked for. */
   onCompare?: (workflowId: string) => void;
+  onFinished?: () => void;
+  onMoving?: () => void;
 }) {
   const { client } = useSession();
   const mine = held?.ws === props.workspaceId ? held : undefined;
@@ -47,6 +56,7 @@ export function BringOverScreen(props: {
   const memory = useLoad(() => client.teamMemory(props.workspaceId), [client, props.workspaceId]);
   const me = useLoad(() => client.myMemory(props.workspaceId), [client, props.workspaceId]);
   const flows = useLoad(() => client.constructedWorkflows(props.workspaceId), [client, props.workspaceId]);
+  const kept = useLoad(() => client.finished(props.workspaceId), [client, props.workspaceId]);
   const [again, setAgain] = useState(false);
   const [fresh] = useState(newSalt);
   const known = useMemo((): Known => {
@@ -59,8 +69,9 @@ export function BringOverScreen(props: {
       lines: v?.lines ?? [],
       howTos: v?.howTos ?? [],
       flows: flowsOf(loadedValue(flows.state) ?? []),
+      finished: loadedValue(kept.state)?.documents ?? [],
     };
-  }, [me.state, memory.state, flows.state, again, fresh]);
+  }, [me.state, memory.state, flows.state, kept.state, again, fresh]);
   const sorted = useMemo(() => (a === undefined ? undefined : sortOut(a, known)), [a, known]);
   const last = loadedValue(me.state)?.last ?? undefined;
   const keep = (arrival: Arrival, ids: ReadonlySet<string>) => {
@@ -76,7 +87,8 @@ export function BringOverScreen(props: {
     keep(await get(), NONE);
     setReading(false);
   };
-  const waiting = [memory, me, flows].some((x) => x.state.phase === 'loading');
+  // a list that is only read again stays as it is until the new one is there
+  const waiting = [memory, me, flows, kept].some((x) => x.state.phase === 'loading');
   if (reading || (a !== undefined && waiting && done === undefined)) return <Spinner label="Reading it in this browser" />;
   if (done !== undefined && a !== undefined)
     return (
@@ -96,7 +108,10 @@ export function BringOverScreen(props: {
     <Found
       {...props}
       sorted={sorted}
+      whole={a}
+      known={known}
       salt={known.salt}
+      onKept={kept.reload}
       last={last}
       onShowAgain={() => setAgain(true)}
       chosen={chosen}
@@ -109,6 +124,7 @@ export function BringOverScreen(props: {
         setDone(o);
         memory.reload();
         me.reload();
+        kept.reload();
       }}
     />
   );
@@ -205,11 +221,17 @@ function Choose(props: { last: Last; onFiles: (f: File[]) => void; onText: (t: s
 function Found(props: {
   workspaceId: string;
   sorted: Sorted;
+  /** The download as it was read, before anything was taken out of it. */
+  whole: Arrival;
+  known: Known;
   salt: string;
+  /** A document was kept: the list of them is not what it was. */
+  onKept: () => void;
   last: Last;
   onShowAgain: () => void;
   onMemory: () => void;
   onCompare?: (workflowId: string) => void;
+  onMoving?: () => void;
   chosen: ReadonlySet<string>;
   onChosen: (ids: ReadonlySet<string>) => void;
   onGoal: (goal: string) => void;
@@ -236,16 +258,27 @@ function Found(props: {
     props.onChosen(next);
   };
   const picked = <T extends { id: string }>(xs: readonly T[]) => xs.filter((x) => props.chosen.has(x.id));
-  const [lines, howTos, docs] = [picked(a.lines), picked(a.howTos), picked(a.docs)];
-  const total = lines.length + howTos.length + docs.length;
-  const nothing = a.lines.length + a.howTos.length + a.docs.length + a.repeats.length + changedThere.length + still.length === 0;
-  const wentThrough = () =>
-    client.wentThroughDownload(props.workspaceId, {
+  const [lines, howTos, docs, made] = [picked(a.lines), picked(a.howTos), picked(a.docs), picked(a.made)];
+  const [written, linked] = [a.made.filter((d) => d.text !== ''), a.made.filter((d) => d.text === '')];
+  const total = lines.length + howTos.length + docs.length + made.length;
+  const nothing =
+    a.lines.length + a.howTos.length + a.docs.length + a.made.length + a.repeats.length + changedThere.length + still.length === 0;
+  const wentThrough = async () => {
+    const r = await client.wentThroughDownload(props.workspaceId, {
       salt: props.salt,
       left: marksOfLeft(props.sorted, props.chosen, props.salt),
       from: a.origin,
       ...(a.stays.newest !== undefined ? { newest: a.stays.newest } : {}),
     });
+    // ADR 0128: how much is only over there, as counts. The list is right without it, only less full
+    const [list, sources] = await Promise.all([client.moving(props.workspaceId), client.listSources(props.workspaceId)]);
+    const rest = whatIsLeft(props.whole, props.known, props.chosen, {
+      sources: sources.ok ? sources.value.map((s) => s.originalFilename) : [],
+      pieces: list.ok ? list.value.pieces.filter((p) => p.mine && p.where === a.origin) : [],
+    });
+    if (rest !== undefined) await client.sayWhatIsLeft(props.workspaceId, rest);
+    return r;
+  };
 
   const bring = () =>
     void run(async () => {
@@ -269,11 +302,7 @@ function Found(props: {
       const unread: string[] = [];
       for (const [i, d] of docs.entries()) {
         setStep(`Reading document ${i + 1} of ${docs.length}`);
-        const name = /\.(?:md|txt|csv|html?|json)$/i.test(d.name) ? d.name : `${d.name.replace(/\.[a-z0-9]{1,5}$/i, '')}.md`;
-        const up = await client.uploadSource(
-          props.workspaceId,
-          new File([d.text], d.project !== undefined ? `${d.project} - ${name}` : name),
-        );
+        const up = await client.uploadSource(props.workspaceId, new File([d.text], sourceNameOf(d)));
         if (!up.ok) {
           unread.push(d.name);
           continue;
@@ -282,12 +311,20 @@ function Found(props: {
         if (c.ok && c.value.status === 'succeeded') read++;
         else unread.push(d.name);
       }
+      let kept = KEPT_NONE;
+      for (const [i, d] of made.entries()) {
+        setStep(`Keeping document ${i + 1} of ${made.length}`);
+        const r = await client.keepFinished(props.workspaceId, await asKept(d, a.origin));
+        if (!r.ok) unread.push(d.title);
+        else kept = { documents: kept.documents + 1, figures: kept.figures + r.value.figures, known: kept.known + r.value.known };
+      }
       // what came over is there either way; if this does not arrive, the rest is only offered once more
       await wentThrough();
       props.onDone({
         brought: brought ?? { memory: { lines: [], waiting: [], howTos: [] }, became: [], kept: [] },
         docs: read,
         unread,
+        kept,
       });
     });
 
@@ -332,7 +369,12 @@ function Found(props: {
       {changedThere.length > 0 || old.length > 0 ? (
         <CameBack workspaceId={props.workspaceId} of={changedThere} old={old} salt={props.salt} from={a.origin} onMemory={props.onMemory} />
       ) : null}
-      {a.repeats.length > 0 ? <Repeats of={a.repeats} onGoal={props.onGoal} /> : null}
+      {a.repeats.length > 0 ? (
+        <Repeats of={a.repeats} onGoal={props.onGoal}>
+          <OnTheList workspaceId={props.workspaceId} of={a.repeats} arrival={a} onMoving={props.onMoving} />
+        </Repeats>
+      ) : null}
+      {linked.length > 0 ? <OnlyLinks {...props} of={linked} from={a.origin} /> : null}
       {before.length > 0 ? (
         <Disclosure
           summary={`${before.length === 1 ? 'One thing' : `${formatNumber(before.length)} things`} you used to ask, but not since`}
@@ -393,6 +435,27 @@ function Found(props: {
           </div>
         </section>
       ) : null}
+      {written.length > 0 ? (
+        <section className="goal" aria-label="Documents it made">
+          <div className="goal-top">
+            <h2 className="goal-title follow-name">Documents it made for you</h2>
+            <TickAll ids={written.map((d) => d.id)} chosen={props.chosen} onSet={set} />
+          </div>
+          <p className="goal-words">
+            Keep the ones you still use. XO finds out where their figures came from, and tells you when one is not true any more.
+          </p>
+          <div className="tm-pick">
+            {written.map((d) => (
+              <div key={d.id}>
+                <Checkbox label={d.title} hint={madeHint(d)} checked={props.chosen.has(d.id)} onChange={(on) => set([d.id], on)} />
+                <Disclosure summary="Read it">
+                  <pre className="tm-body">{d.text}</pre>
+                </Disclosure>
+              </div>
+            ))}
+          </div>
+        </section>
+      ) : null}
       {personal.length > 0 ? (
         <Disclosure summary={`${personal.length === 1 ? 'One line looks' : `${formatNumber(personal.length)} lines look`} personal`}>
           <p className="goal-words">These read as being about you, not your work. Your team would see them, so none is ticked for you.</p>
@@ -413,10 +476,16 @@ function Found(props: {
         </p>
       ) : null}
       {problem !== undefined ? <ProblemNotice problem={problem} /> : null}
-      {a.lines.length + a.howTos.length + a.docs.length > 0 ? (
+      {a.lines.length + a.howTos.length + a.docs.length + a.made.length > 0 ? (
         <div className="tm-bar">
           <Button variant="primary" loading={busy} disabledReason={total === 0 ? 'Tick something first.' : undefined} onClick={bring}>
-            {busy ? step : total === 0 ? 'Add to the team’s memory' : `Add ${formatNumber(total)} to the team’s memory`}
+            {busy
+              ? step
+              : made.length > 0
+                ? `Bring ${counted(total, 'one', '').trim()} over`
+                : total === 0
+                  ? 'Add to the team’s memory'
+                  : `Add ${formatNumber(total)} to the team’s memory`}
           </Button>
           {total === 0 ? (
             <Button
@@ -427,7 +496,12 @@ function Found(props: {
                   setProblem(undefined);
                   const r = await wentThrough();
                   if (!r.ok) return setProblem(r.problem);
-                  props.onDone({ brought: { memory: { lines: [], waiting: [], howTos: [] }, became: [], kept: [] }, docs: 0, unread: [] });
+                  props.onDone({
+                    brought: { memory: { lines: [], waiting: [], howTos: [] }, became: [], kept: [] },
+                    docs: 0,
+                    unread: [],
+                    kept: KEPT_NONE,
+                  });
                 })
               }
             >
@@ -562,7 +636,7 @@ function CameBack(props: {
 }
 
 const SHOWN = 5;
-function Repeats(props: { of: readonly Repeat[]; onGoal: (goal: string) => void }) {
+function Repeats(props: { of: readonly Repeat[]; onGoal: (goal: string) => void; children?: React.ReactNode }) {
   const [all, setAll] = useState(false);
   const shown = all ? props.of : props.of.slice(0, SHOWN);
   return (
@@ -589,6 +663,142 @@ function Repeats(props: { of: readonly Repeat[]; onGoal: (goal: string) => void 
           Show {formatNumber(props.of.length - SHOWN)} more
         </Button>
       ) : null}
+      {props.children}
+    </section>
+  );
+}
+/** ADR 0128: the same work on the moving list, so that nobody has to do all of it today. */
+function OnTheList(props: { workspaceId: string; of: readonly Repeat[]; arrival: Arrival; onMoving?: (() => void) | undefined }) {
+  const { client } = useSession();
+  const { run, busy } = useGuardedAction();
+  const [problem, setProblem] = useState<ApiProblem | undefined>();
+  const [on, setOn] = useState(false);
+  const { origin, stays } = props.arrival;
+  if (props.onMoving === undefined || origin === 'file') return null;
+  if (on)
+    return (
+      <p className="goal-words" role="status">
+        On the list.{' '}
+        <Button variant="quiet" size="sm" onClick={props.onMoving}>
+          See what to move first
+        </Button>
+      </p>
+    );
+  return (
+    <>
+      <div className="goal-acts">
+        <Button
+          variant="quiet"
+          loading={busy}
+          onClick={() =>
+            void run(async () => {
+              setProblem(undefined);
+              for (let i = 0; i < props.of.length; i += 30) {
+                const r = await client.putOnMovingList(
+                  props.workspaceId,
+                  props.of.slice(i, i + 30).map((x) => ({
+                    words: x.text.slice(0, 300),
+                    where: origin,
+                    ...(x.every !== undefined ? { every: x.every } : {}),
+                    asked: { last: x.last.slice(0, 10), seen: (stays.newest ?? x.last).slice(0, 10) },
+                  })),
+                );
+                if (!r.ok) return setProblem(r.problem);
+              }
+              setOn(true);
+            })
+          }
+        >
+          Not today: put {props.of.length === 1 ? 'it' : `all ${formatNumber(props.of.length)}`} on the moving list
+        </Button>
+      </div>
+      {problem !== undefined ? <ProblemNotice problem={problem} /> : null}
+    </>
+  );
+}
+const madeHint = (d: MadeDoc): string =>
+  [
+    ...(d.on !== undefined ? [`Last changed on ${formatDate(d.on)}`] : []),
+    ...(d.from.length > 0 ? [`made from ${d.from.slice(0, 3).join(', ')}`] : []),
+    ...(d.unsure === true ? ['a later change to it could not be read, so look at it first'] : []),
+  ]
+    .join(', ')
+    .replace(/^./, (c) => c.toUpperCase());
+const asKept = async (d: MadeDoc, origin: Arrival['origin'], file?: File) => ({
+  title: d.title,
+  madeWith: origin === 'file' ? ('other' as const) : origin,
+  file: {
+    name: file?.name ?? `${d.title.replace(/[\\/:*?"<>|]+/g, ' ').trim()}${d.extension}`,
+    base64: file !== undefined ? await base64Of(file) : base64OfBytes(new TextEncoder().encode(d.text)),
+  },
+  ...(d.on !== undefined ? { madeOn: d.on.slice(0, 10) } : {}),
+  ...(d.link !== undefined ? { link: d.link } : {}),
+  ...(d.from.length > 0 ? { from: d.from } : {}),
+});
+/** Documents a download only links to: they are saved by the person, and go when the account does. */
+function OnlyLinks(props: { workspaceId: string; of: readonly MadeDoc[]; from: Arrival['origin']; onKept: () => void }) {
+  const { client } = useSession();
+  const { run, busy } = useGuardedAction();
+  const [problem, setProblem] = useState<ApiProblem | undefined>();
+  const [said, setSaid] = useState<string | undefined>();
+  const [all, setAll] = useState(false);
+  const shown = all ? props.of : props.of.slice(0, 8);
+  const take = (files: readonly File[]) =>
+    void run(async () => {
+      setProblem(undefined);
+      setSaid(undefined);
+      const other: string[] = [];
+      let n = 0;
+      for (const f of files) {
+        const d = docOfFile(f.name, props.of);
+        if (d === undefined) {
+          other.push(f.name);
+          continue;
+        }
+        const r = await client.keepFinished(props.workspaceId, await asKept(d, props.from, f));
+        if (!r.ok) return setProblem(r.problem);
+        n++;
+      }
+      setSaid(
+        [
+          ...(n > 0 ? [`${counted(n, 'One document is', 'documents are')} kept.`] : []),
+          ...(other.length > 0 ? [`${other.join(', ')}: no document in this list is called that. Keep it under Finished documents.`] : []),
+        ].join(' '),
+      );
+      if (n > 0) props.onKept();
+    });
+  return (
+    <section className="goal" aria-label="Only links to these">
+      <h2 className="goal-title follow-name">{counted(props.of.length, 'One document is', 'documents are')} only a link</h2>
+      <p className="goal-words">
+        The download has the name and a link, not the document. When the account ends, it is gone. Open each, save it, and drop the files
+        here.
+      </p>
+      <ul className="due-plain">
+        {shown.map((d) => (
+          <li key={d.id}>
+            <a href={d.link} target="_blank" rel="noreferrer">
+              {d.title}
+            </a>
+          </li>
+        ))}
+      </ul>
+      {props.of.length > shown.length ? (
+        <Button variant="quiet" size="sm" onClick={() => setAll(true)}>
+          Show {formatNumber(props.of.length - shown.length)} more
+        </Button>
+      ) : null}
+      {busy ? (
+        <Spinner label="Keeping them" />
+      ) : (
+        <FileDrop label="Drop the saved files here" hint="Under the name they were saved with." multiple onFiles={take} />
+      )}
+      {said !== undefined ? (
+        <p className="goal-words" role="status">
+          {said}
+        </p>
+      ) : null}
+      {problem !== undefined ? <ProblemNotice problem={problem} /> : null}
     </section>
   );
 }
@@ -598,6 +808,7 @@ function Came(props: {
   outcome: Outcome;
   arrival: Arrival;
   onMemory: () => void;
+  onFinished?: () => void;
   onMore: () => void;
   onGoal: (goal: string) => void;
 }) {
@@ -607,7 +818,9 @@ function Came(props: {
   const [settled, setSettled] = useState<ReadonlySet<string>>(NONE);
   const b = props.outcome.brought;
   const count = (s: string) => b.became.filter((x) => x.state === s).length + b.kept.filter((x) => x.state === s).length;
-  const added = count('added') + count('changed') + props.outcome.docs;
+  const { kept } = props.outcome;
+  const lines = count('added') + count('changed');
+  const added = lines + props.outcome.docs + kept.documents;
   const differ = b.became.filter((x) => x.state === 'differs' && !settled.has(x.text));
   const settle = (text: string, how: 'both' | 'new' | 'old', old?: string) =>
     void run(async () => {
@@ -633,6 +846,17 @@ function Came(props: {
           {props.outcome.docs > 0 ? (
             <li>{props.outcome.docs === 1 ? 'One document was read' : `${formatNumber(props.outcome.docs)} documents were read`}</li>
           ) : null}
+          {lines > 0 ? <li>{counted(lines, 'One is', 'are')} in the team’s memory now</li> : null}
+          {kept.documents > 0 ? (
+            <li>
+              {counted(kept.documents, 'One finished document is', 'finished documents are')} kept
+              {kept.figures === 0
+                ? ''
+                : kept.known === 0
+                  ? '. XO could not tell yet where the figures came from: add the sheets they were made from under Sources'
+                  : `. XO knows where ${formatNumber(kept.known)} of ${counted(kept.figures, 'one figure', 'figures')} came from`}
+            </li>
+          ) : null}
           {props.outcome.unread.length > 0 ? <li>Not read: {props.outcome.unread.join(', ')}. Look under Sources.</li> : null}
           {count('secret') > 0 ? (
             <li>
@@ -643,9 +867,16 @@ function Came(props: {
           {props.arrival.stays.chats > 0 ? <li>Your chats stayed on your computer</li> : null}
         </ul>
         <div className="goal-acts">
-          <Button variant="primary" onClick={props.onMemory}>
-            See the team’s memory
-          </Button>
+          {kept.documents > 0 && props.onFinished !== undefined ? (
+            <Button variant="primary" onClick={props.onFinished}>
+              See the documents
+            </Button>
+          ) : null}
+          {kept.documents === 0 || lines > 0 ? (
+            <Button variant={kept.documents > 0 ? 'secondary' : 'primary'} onClick={props.onMemory}>
+              See the team’s memory
+            </Button>
+          ) : null}
           <Button variant="quiet" onClick={props.onMore}>
             Go back to the list
           </Button>

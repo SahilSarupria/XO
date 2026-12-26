@@ -249,7 +249,7 @@ describe('bringing again (ADR 0125)', () => {
     expect(sent[0]!.body.howTos[0].body).toMatch(/who has the keys/);
 
     await user.click(screen.getByRole('button', { name: 'Leave all of it' }));
-    await waitFor(() => expect(sent).toHaveLength(2));
+    await waitFor(() => expect(sent).toHaveLength(3));
     expect(sent[1]!.body).toEqual({
       salt,
       left: [markOfLine(salt, 'The new projector is in the hall')],
@@ -257,6 +257,9 @@ describe('bringing again (ADR 0125)', () => {
       newest: later(16),
     });
     expect(JSON.stringify(sent[1]!.body)).not.toContain('projector');
+    // ADR 0128: how much is only over there, as counts; what was passed over the last time is still there
+    expect([sent[2]!.path, sent[2]!.body.lines, sent[2]!.body.links]).toEqual(['/moving/left', 2, 0]);
+    expect(JSON.stringify(sent[2]!.body)).not.toContain('projector');
   });
   it('says a copy is out of date where it was not touched there but changed here', async () => {
     const user = userEvent.setup();

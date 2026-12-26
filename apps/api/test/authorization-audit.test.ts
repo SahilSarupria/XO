@@ -43,6 +43,8 @@ const OPEN_TO_ANY_MEMBER: Readonly<Record<string, string>> = {
     'ADR 0123: ends the caller’s own assistant’s access; anybody else’s is not found unless the caller manages the workspace (your-assistant.test.ts)',
   'POST /workspaces/{workspaceId}/team-memory/copy':
     'ADR 0125: gives the caller what they may read already, and notes for them alone which copy they took (memory-stays-true.test.ts)',
+  'POST /workspaces/{workspaceId}/by-mail/messages/{key}/it-was-me':
+    'ADR 0129: the caller says a message that waits was theirs; it is answered with what they may see and do, and nobody else’s is found (xo-by-mail.test.ts)',
   'POST /workspaces/{workspaceId}/notifications/read': 'moves the caller’s own read marker',
   'POST /workspaces/{workspaceId}/ledgers/{ledgerId}/pilot/satisfaction':
     'E4: the caller’s own answer to the pilot survey (one per person, replaced by a later one); the team includes viewers',

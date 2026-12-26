@@ -6,7 +6,28 @@ Every path is under `/v1` and takes an API key as a bearer token (`Authorization
 `{ "error": { "code", "message" } }` with its HTTP status. The machine-readable document is `GET /openapi.json`; the clients in
 `sdks/` have one method per operation, named as in the tables (TypeScript, then Python).
 
-631 operations in 112 areas.
+818 operations in 140 areas.
+
+## .well-known
+
+| Operation | What it does | TypeScript / Python |
+| --- | --- | --- |
+| `GET /.well-known/oauth-authorization-server/api/inside/signin` | How to sign a person in (RFC 8414) | `listWellKnownOauthAuthorizationServerApiInsideSignin` / `list_well_known_oauth_authorization_server_api_inside_signin` |
+| `GET /.well-known/oauth-authorization-server/inside/signin` | How to sign a person in (RFC 8414) | `listWellKnownOauthAuthorizationServerInsideSignin` / `list_well_known_oauth_authorization_server_inside_signin` |
+| `GET /.well-known/oauth-protected-resource` | The same, where an assistant may look first | `listWellKnownOauthProtectedResource` / `list_well_known_oauth_protected_resource` |
+| `GET /.well-known/oauth-protected-resource/api/inside` | The same, where an assistant may look first | `listWellKnownOauthProtectedResourceApiInside` / `list_well_known_oauth_protected_resource_api_inside` |
+| `GET /.well-known/oauth-protected-resource/inside` | The same, where an assistant may look first | `listWellKnownOauthProtectedResourceInside` / `list_well_known_oauth_protected_resource_inside` |
+
+## advisers
+
+| Operation | What it does | TypeScript / Python |
+| --- | --- | --- |
+| `GET /workspaces/{workspaceId}/advisers` | The firms let in, what they suggest, and lessons that could be sent to them (ADR 0113, 0114) | `listWorkspacesAdvisers` / `list_workspaces_advisers` |
+| `POST /workspaces/{workspaceId}/advisers` | Let a firm in with the code it gave | `postWorkspacesAdvisers` / `post_workspaces_advisers` |
+| `POST /workspaces/{workspaceId}/advisers/look` | Whose code it is and what they would see; nothing changes | `postWorkspacesAdvisersLook` / `post_workspaces_advisers_look` |
+| `POST /workspaces/{workspaceId}/advisers/{linkId}/end` | End a firm’s access, at once | `postWorkspacesAdvisersEnd` / `post_workspaces_advisers_end` |
+| `POST /workspaces/{workspaceId}/advisers/{linkId}/lessons` | Send one approved rule to the firm, with nothing of this business in it | `postWorkspacesAdvisersLessons` / `post_workspaces_advisers_lessons` |
+| `POST /workspaces/{workspaceId}/advisers/{linkId}/offers/{itemId}` | Take or leave one suggestion | `postWorkspacesAdvisersOffers` / `post_workspaces_advisers_offers` |
 
 ## agent
 
@@ -16,6 +37,16 @@ Every path is under `/v1` and takes an API key as a bearer token (`Authorization
 | `GET /agent/v1/manifest` | What the agent should read: its folders, the file kinds and the limits | `listAgentManifest` / `list_agent_manifest` |
 | `POST /agent/v1/pair` | Pair a local agent with a workspace connection, with the one-time pairing code shown in Studio | `postAgentPair` / `post_agent_pair` |
 | `POST /agent/v1/snapshot` | Tell XO what the agent’s folders hold now (names, sizes, digests; no content) | `postAgentSnapshot` / `post_agent_snapshot` |
+
+## agreements
+
+| Operation | What it does | TypeScript / Python |
+| --- | --- | --- |
+| `GET /workspaces/{workspaceId}/agreements` | The rate agreed with each company, what is short of it line by line, and rates the ledgers’ own history suggests (ADR 0109) | `listWorkspacesAgreements` / `list_workspaces_agreements` |
+| `POST /workspaces/{workspaceId}/agreements/ask` | Ask a company for what is short of the rate agreed | `postWorkspacesAgreementsAsk` / `post_workspaces_agreements_ask` |
+| `GET /workspaces/{workspaceId}/agreements/rates-in` | Every per cent a document states, with the words around it, for a person to pick the rate from | `listWorkspacesAgreementsRatesIn` / `list_workspaces_agreements_rates_in` |
+| `POST /workspaces/{workspaceId}/agreements/terms` | Record rates agreed, each from a day on | `postWorkspacesAgreementsTerms` / `post_workspaces_agreements_terms` |
+| `POST /workspaces/{workspaceId}/agreements/terms/{termId}/withdraw` | Withdraw a rate recorded by mistake; it stays on record as withdrawn | `postWorkspacesAgreementsTermsWithdraw` / `post_workspaces_agreements_terms_withdraw` |
 
 ## applications
 
@@ -45,6 +76,10 @@ Every path is under `/v1` and takes an API key as a bearer token (`Authorization
 
 | Operation | What it does | TypeScript / Python |
 | --- | --- | --- |
+| `GET /ask/{token}` | Where another company asks: what it may ask, and what a person answered (HTML; ADR 0118) | `getAsk` / `get_ask` |
+| `POST /ask/{token}` | The page’s form: one question, answered from the records at once or left for a person | `postAsk` / `post_ask` |
+| `GET /ask/{token}/assistant` | Nothing is pushed to an assistant: it asks with POST | `listAskAssistant` / `list_ask_assistant` |
+| `POST /ask/{token}/assistant` | The same questions for the assistant the other company uses (Model Context Protocol, streamable HTTP, no session) | `postAskAssistant` / `post_ask_assistant` |
 | `POST /workspaces/{workspaceId}/ask` | Ask XO from any screen: one typed answer (answer, analyse, start, navigate, compose, clarify or cannot) | `postWorkspacesAsk` / `post_workspaces_ask` |
 | `POST /workspaces/{workspaceId}/ask/stream` | Ask, answered as server-sent events: each step as it happens (`event: step`), then the answer (`event: answer`) or `event: error` (A1) | `postWorkspacesAskStream` / `post_workspaces_ask_stream` |
 
@@ -86,12 +121,41 @@ Every path is under `/v1` and takes an API key as a bearer token (`Authorization
 | --- | --- | --- |
 | `POST /billing/webhook` | The billing provider's signed event (public; only when a provider is configured) (P-3) | `postBillingWebhook` / `post_billing_webhook` |
 
+## both-sides
+
+| Operation | What it does | TypeScript / Python |
+| --- | --- | --- |
+| `GET /both-sides/{token}` | The other company’s page: the lines it is asked about, with a form and no account (HTML; ADR 0101) | `getBothSides` / `get_both_sides` |
+| `POST /both-sides/{token}` | The page’s form: answers, line by line, with the name of who answers | `postBothSides` / `post_both_sides` |
+| `GET /workspaces/{workspaceId}/both-sides` | What this workspace asked other companies to confirm, what it was asked, how each company answers, and connections (ADR 0101) | `listWorkspacesBothSides` / `list_workspaces_both_sides` |
+| `POST /workspaces/{workspaceId}/both-sides` | Ask another company to confirm lines, through a private link that needs no account | `postWorkspacesBothSides` / `post_workspaces_both_sides` |
+| `PUT /workspaces/{workspaceId}/both-sides/connections/{connectionId}` | Turn a connection with another company on (only the side it was offered to) or off (either side) | `putWorkspacesBothSidesConnections` / `put_workspaces_both_sides_connections` |
+| `POST /workspaces/{workspaceId}/both-sides/received` | Open a link another company sent, to answer it from this workspace | `postWorkspacesBothSidesReceived` / `post_workspaces_both_sides_received` |
+| `GET /workspaces/{workspaceId}/both-sides/received/{requestId}` | What another company asked, with the answer XO prepared from this workspace’s own lists | `getWorkspacesBothSidesReceived` / `get_workspaces_both_sides_received` |
+| `POST /workspaces/{workspaceId}/both-sides/received/{requestId}/reply` | Send this side’s answers to the company that asked | `postWorkspacesBothSidesReceivedReply` / `post_workspaces_both_sides_received_reply` |
+| `GET /workspaces/{workspaceId}/both-sides/{requestId}` | One request, line by line, with the answer that stands on each | `getWorkspacesBothSides` / `get_workspaces_both_sides` |
+| `POST /workspaces/{workspaceId}/both-sides/{requestId}/link` | A new link for the same request; the old one stops at once | `postWorkspacesBothSidesLink` / `post_workspaces_both_sides_link` |
+| `GET /workspaces/{workspaceId}/both-sides/{requestId}/record` | The record both sides can keep: what was asked, every answer, digested and signed (Ed25519) by this XO | `listWorkspacesBothSidesRecord` / `list_workspaces_both_sides_record` |
+| `POST /workspaces/{workspaceId}/both-sides/{requestId}/send` | Email the request through a connection of this workspace, exactly as the person was shown it | `postWorkspacesBothSidesSend` / `post_workspaces_both_sides_send` |
+| `POST /workspaces/{workspaceId}/both-sides/{requestId}/take` | Take the other company’s answers into this side’s records | `postWorkspacesBothSidesTake` / `post_workspaces_both_sides_take` |
+| `POST /workspaces/{workspaceId}/both-sides/{requestId}/withdraw` | Withdraw a request: its link opens nothing any more; what was answered stays | `postWorkspacesBothSidesWithdraw` / `post_workspaces_both_sides_withdraw` |
+
 ## business-map
 
 | Operation | What it does | TypeScript / Python |
 | --- | --- | --- |
 | `GET /workspaces/{workspaceId}/business-map` | The process map of the workspace, with ranked automation candidates (G-5) | `listWorkspacesBusinessMap` / `list_workspaces_business_map` |
 | `POST /workspaces/{workspaceId}/business-map/candidates/{candidateId}/compose` | Compose a business-map candidate into a workflow definition (G-5) | `postWorkspacesBusinessMapCandidatesCompose` / `post_workspaces_business_map_candidates_compose` |
+
+## by-mail
+
+| Operation | What it does | TypeScript / Python |
+| --- | --- | --- |
+| `GET /workspaces/{workspaceId}/by-mail` | XO by email: whether it is on, its address, and the caller’s own messages (ADR 0129) | `listWorkspacesByMail` / `list_workspaces_by_mail` |
+| `POST /workspaces/{workspaceId}/by-mail` | Choose the mailbox and the address people here write to XO at | `postWorkspacesByMail` / `post_workspaces_by_mail` |
+| `POST /workspaces/{workspaceId}/by-mail/end` | Take the address away; nothing in the mailbox changes | `postWorkspacesByMailEnd` / `post_workspaces_by_mail_end` |
+| `POST /workspaces/{workspaceId}/by-mail/messages/{key}/it-was-me` | Say that a message was the caller’s own, whose sender the mail provider had not checked; it is answered then | `postWorkspacesByMailMessagesItWasMe` / `post_workspaces_by_mail_messages_it_was_me` |
+| `POST /workspaces/{workspaceId}/by-mail/switch` | Switch answering by email on or off, and starting work by email | `postWorkspacesByMailSwitch` / `post_workspaces_by_mail_switch` |
 
 ## capabilities
 
@@ -115,6 +179,16 @@ Every path is under `/v1` and takes an API key as a bearer token (`Authorization
 | Operation | What it does | TypeScript / Python |
 | --- | --- | --- |
 | `POST /client-errors` | Report an error in Studio, without content (S1-3) | `postClientErrors` / `post_client_errors` |
+
+## companies
+
+| Operation | What it does | TypeScript / Python |
+| --- | --- | --- |
+| `GET /workspaces/{workspaceId}/companies` | Everyone this workspace deals with: what is overdue, and whether an account changed (ADR 0117) | `listWorkspacesCompanies` / `list_workspaces_companies` |
+| `GET /workspaces/{workspaceId}/companies/attention` | Accounts nobody has confirmed, and how many rows a rule left for a person | `listWorkspacesCompaniesAttention` / `list_workspaces_companies_attention` |
+| `GET /workspaces/{workspaceId}/companies/{companyId}` | Everything settled with one company, and what to know before talking to them | `getWorkspacesCompanies` / `get_workspaces_companies` |
+| `POST /workspaces/{workspaceId}/companies/{companyId}/accounts` | An account a person knows another way | `postWorkspacesCompaniesAccountsByWorkspaceIdCompanyId` / `post_workspaces_companies_accounts_by_workspace_id_company_id` |
+| `POST /workspaces/{workspaceId}/companies/{companyId}/accounts/{accountId}` | Say whether an account a paper names is the company’s | `postWorkspacesCompaniesAccountsByWorkspaceIdCompanyIdAccountId` / `post_workspaces_companies_accounts_by_workspace_id_company_id_account_id` |
 
 ## compilations
 
@@ -298,6 +372,20 @@ Every path is under `/v1` and takes an API key as a bearer token (`Authorization
 | `POST /deletion-certificates/verify` | Verify a certificate of deletion against this instance keyring (body { certificate }) (S9) | `postDeletionCertificatesVerify` / `post_deletion_certificates_verify` |
 | `GET /deletion-certificates/{certificateId}` | A certificate of deletion (any signed-in person holding its id) (S9) | `getDeletionCertificates` / `get_deletion_certificates` |
 
+## desk
+
+| Operation | What it does | TypeScript / Python |
+| --- | --- | --- |
+| `GET /workspaces/{workspaceId}/desk` | What other companies may ask here and how often they did; what waits for a person; what was answered (ADR 0118) | `listWorkspacesDesk` / `list_workspaces_desk` |
+| `POST /workspaces/{workspaceId}/desk/answers` | Answer a question once, for everybody who may ask | `postWorkspacesDeskAnswers` / `post_workspaces_desk_answers` |
+| `POST /workspaces/{workspaceId}/desk/answers/{answerId}/drop` | Take back an answer for everybody | `postWorkspacesDeskAnswersDrop` / `post_workspaces_desk_answers_drop` |
+| `POST /workspaces/{workspaceId}/desk/links` | Let one company ask, by a private address | `postWorkspacesDeskLinksByWorkspaceId` / `post_workspaces_desk_links_by_workspace_id` |
+| `POST /workspaces/{workspaceId}/desk/links/{linkId}` | Change what a company may ask | `postWorkspacesDeskLinksByWorkspaceIdLinkId` / `post_workspaces_desk_links_by_workspace_id_link_id` |
+| `POST /workspaces/{workspaceId}/desk/links/{linkId}/address` | Make a new address; the old one stops at once | `postWorkspacesDeskLinksAddress` / `post_workspaces_desk_links_address` |
+| `POST /workspaces/{workspaceId}/desk/links/{linkId}/end` | End a company’s address | `postWorkspacesDeskLinksEnd` / `post_workspaces_desk_links_end` |
+| `POST /workspaces/{workspaceId}/desk/questions/{questionId}/answer` | Answer a question left for a person | `postWorkspacesDeskQuestionsAnswer` / `post_workspaces_desk_questions_answer` |
+| `POST /workspaces/{workspaceId}/desk/questions/{questionId}/close` | Put a question aside without an answer | `postWorkspacesDeskQuestionsClose` / `post_workspaces_desk_questions_close` |
+
 ## destinations
 
 | Operation | What it does | TypeScript / Python |
@@ -330,6 +418,29 @@ Every path is under `/v1` and takes an API key as a bearer token (`Authorization
 | `GET /workspaces/{workspaceId}/document-schemas` | The workspace’s document schemas, latest version of each (Phase 1.2; read role) | `listWorkspacesDocumentSchemas` / `list_workspaces_document_schemas` |
 | `POST /workspaces/{workspaceId}/document-schemas` | Add a document schema, or its next version (Phase 1.2; author role) | `postWorkspacesDocumentSchemas` / `post_workspaces_document_schemas` |
 | `GET /workspaces/{workspaceId}/document-schemas/{schemaId}` | Every version of one document schema (Phase 1.2; read role) | `getWorkspacesDocumentSchemas` / `get_workspaces_document_schemas` |
+
+## duties
+
+| Operation | What it does | TypeScript / Python |
+| --- | --- | --- |
+| `GET /workspaces/{workspaceId}/duties` | Due dates: each with its last three years, what is due next, and how it was kept over a year (ADR 0112) | `listWorkspacesDuties` / `list_workspaces_duties` |
+| `POST /workspaces/{workspaceId}/duties` | Record work that comes back | `postWorkspacesDuties` / `post_workspaces_duties` |
+| `GET /workspaces/{workspaceId}/duties/mine` | What is late, and due in seven days, for the caller; for a firm, how much is late at its clients too | `listWorkspacesDutiesMine` / `list_workspaces_duties_mine` |
+| `PUT /workspaces/{workspaceId}/duties/{dutyId}` | Change it from now on; what was kept stays as it was marked | `putWorkspacesDuties` / `put_workspaces_duties` |
+| `POST /workspaces/{workspaceId}/duties/{dutyId}/done` | Say one was done, with what shows it | `postWorkspacesDutiesDone` / `post_workspaces_duties_done` |
+| `POST /workspaces/{workspaceId}/duties/{dutyId}/end` | It does not come back any more; its record stays | `postWorkspacesDutiesEnd` / `post_workspaces_duties_end` |
+| `POST /workspaces/{workspaceId}/duties/{dutyId}/keep` | Whoever asks keeps it from now on | `postWorkspacesDutiesKeep` / `post_workspaces_duties_keep` |
+| `POST /workspaces/{workspaceId}/duties/{dutyId}/move` | The day was moved, once, by whoever sets it | `postWorkspacesDutiesMove` / `post_workspaces_duties_move` |
+| `POST /workspaces/{workspaceId}/duties/{dutyId}/not-needed` | This one is not needed | `postWorkspacesDutiesNotNeeded` / `post_workspaces_duties_not_needed` |
+| `POST /workspaces/{workspaceId}/duties/{dutyId}/unmark` | Take back a mark that was a mistake | `postWorkspacesDutiesUnmark` / `post_workspaces_duties_unmark` |
+
+## earned-trust
+
+| Operation | What it does | TypeScript / Python |
+| --- | --- | --- |
+| `GET /workspaces/{workspaceId}/earned-trust` | The record of reminders people approved on each ledger, what XO may ask for on it, and the permissions given (ADR 0105) | `listWorkspacesEarnedTrust` / `list_workspaces_earned_trust` |
+| `POST /workspaces/{workspaceId}/earned-trust` | Let XO send reminders by itself, within what its record supports | `postWorkspacesEarnedTrust` / `post_workspaces_earned_trust` |
+| `POST /workspaces/{workspaceId}/earned-trust/{permissionId}/end` | Take the permission back, at once | `postWorkspacesEarnedTrustEnd` / `post_workspaces_earned_trust_end` |
 
 ## email
 
@@ -433,6 +544,33 @@ Every path is under `/v1` and takes an API key as a bearer token (`Authorization
 | `POST /workspaces/{workspaceId}/extensions/{extensionId}/versions/{version}/restore` | Publish an earlier version again (ADR 0088) | `postWorkspacesExtensionsVersionsRestore` / `post_workspaces_extensions_versions_restore` |
 | `POST /workspaces/{workspaceId}/extensions/{extensionId}/waiting/{sourceId}` | Decide on a document the extension could not record (author role) | `postWorkspacesExtensionsWaiting` / `post_workspaces_extensions_waiting` |
 
+## fair-tests
+
+| Operation | What it does | TypeScript / Python |
+| --- | --- | --- |
+| `GET /workspaces/{workspaceId}/fair-tests` | Every fair test: running ones by how far they are, finished ones with what they showed (ADR 0104) | `listWorkspacesFairTests` / `list_workspaces_fair_tests` |
+| `POST /workspaces/{workspaceId}/fair-tests` | Start a fair test of two ways to follow up on a ledger | `postWorkspacesFairTests` / `post_workspaces_fair_tests` |
+| `GET /workspaces/{workspaceId}/fair-tests/outlook` | What a test on a ledger could find at a few sizes, and about how long it would take to fill | `listWorkspacesFairTestsOutlook` / `list_workspaces_fair_tests_outlook` |
+| `GET /workspaces/{workspaceId}/fair-tests/{testId}` | One fair test | `getWorkspacesFairTests` / `get_workspaces_fair_tests` |
+| `POST /workspaces/{workspaceId}/fair-tests/{testId}/adopt` | Use the way that won for every case from now on | `postWorkspacesFairTestsAdopt` / `post_workspaces_fair_tests_adopt` |
+| `POST /workspaces/{workspaceId}/fair-tests/{testId}/stop` | Stop a fair test early; it then has no result | `postWorkspacesFairTestsStop` / `post_workspaces_fair_tests_stop` |
+
+## finished
+
+| Operation | What it does | TypeScript / Python |
+| --- | --- | --- |
+| `GET /workspaces/{workspaceId}/finished` | Finished documents that are kept, and how many figures of each are not true any more (ADR 0127) | `listWorkspacesFinished` / `list_workspaces_finished` |
+| `POST /workspaces/{workspaceId}/finished` | Keep a finished document, with what each figure in it came from | `postWorkspacesFinishedByWorkspaceId` / `post_workspaces_finished_by_workspace_id` |
+| `GET /workspaces/{workspaceId}/finished/{docId}` | One finished document: its text, and each figure with where it came from and what that says now | `getWorkspacesFinished` / `get_workspaces_finished` |
+| `POST /workspaces/{workspaceId}/finished/{docId}` | Name it, or say that it is a record of its day and right as it stands | `postWorkspacesFinishedByWorkspaceIdDocId` / `post_workspaces_finished_by_workspace_id_doc_id` |
+| `POST /workspaces/{workspaceId}/finished/{docId}/accept` | Keep a document an assistant handed over, which nobody else is given until then | `postWorkspacesFinishedAccept` / `post_workspaces_finished_accept` |
+| `POST /workspaces/{workspaceId}/finished/{docId}/end` | Take a finished document out, with every version of it | `postWorkspacesFinishedEnd` / `post_workspaces_finished_end` |
+| `GET /workspaces/{workspaceId}/finished/{docId}/file` | The file, as it is now or in an earlier version (?version=) | `listWorkspacesFinishedFile` / `list_workspaces_finished_file` |
+| `POST /workspaces/{workspaceId}/finished/{docId}/leave` | Leave figures as they are, until their source says yet another thing | `postWorkspacesFinishedLeave` / `post_workspaces_finished_leave` |
+| `POST /workspaces/{workspaceId}/finished/{docId}/look` | Look again for where its figures came from | `postWorkspacesFinishedLook` / `post_workspaces_finished_look` |
+| `POST /workspaces/{workspaceId}/finished/{docId}/put-right` | Change the figures a person ticked, in the same file, as a new version | `postWorkspacesFinishedPutRight` / `post_workspaces_finished_put_right` |
+| `POST /workspaces/{workspaceId}/finished/{docId}/replace` | Put a newer file in its place, made elsewhere; the one before is kept | `postWorkspacesFinishedReplace` / `post_workspaces_finished_replace` |
+
 ## generated-workflows
 
 | Operation | What it does | TypeScript / Python |
@@ -503,6 +641,23 @@ Every path is under `/v1` and takes an API key as a bearer token (`Authorization
 | `POST /workspaces/{workspaceId}/inbox/{executionId}/info-requests` | Ask for more information on a pending task | `postWorkspacesInboxInfoRequests` / `post_workspaces_inbox_info_requests` |
 | `POST /workspaces/{workspaceId}/inbox/{executionId}/info-requests/{requestId}/answer` | Answer an information request (once; answers are never overwritten) | `postWorkspacesInboxInfoRequestsAnswer` / `post_workspaces_inbox_info_requests_answer` |
 
+## inside
+
+| Operation | What it does | TypeScript / Python |
+| --- | --- | --- |
+| `GET /inside` | A page saying what the address is for; an assistant asks with POST | `listInside` / `list_inside` |
+| `POST /inside` | Where an assistant asks, as the person who signed in from it (Model Context Protocol, streamable HTTP, no session) | `postInside` / `post_inside` |
+| `GET /inside/about` | Who signs people in for this address (RFC 9728) | `listInsideAbout` / `list_inside_about` |
+| `GET /inside/signin/.well-known/openid-configuration` | The same, for an assistant that looks only here; no identity token is given out | `listInsideSigninWellKnownOpenidConfiguration` / `list_inside_signin_well_known_openid_configuration` |
+| `GET /inside/signin/authorize` | Where an assistant sends the person: on to Studio, where they sign in and say yes or no | `listInsideSigninAuthorize` / `list_inside_signin_authorize` |
+| `GET /inside/signin/keys` | No key: XO signs no identity token | `listInsideSigninKeys` / `list_inside_signin_keys` |
+| `POST /inside/signin/register` | An assistant names itself and the addresses it returns to (RFC 7591) | `postInsideSigninRegister` / `post_inside_signin_register` |
+| `POST /inside/signin/token` | Gives an assistant its credentials for a code, and new ones for the old | `postInsideSigninToken` / `post_inside_signin_token` |
+| `GET /workspaces/{workspaceId}/inside` | Using XO from an assistant: whether it is on, the address to give it, who uses which (ADR 0123) | `listWorkspacesInside` / `list_workspaces_inside` |
+| `POST /workspaces/{workspaceId}/inside` | Switch it on or off, say whether work may be started from an assistant, and whose assistants besides Claude and ChatGPT | `postWorkspacesInside` / `post_workspaces_inside` |
+| `POST /workspaces/{workspaceId}/inside/allow` | Let an assistant use XO as the caller, after it sent them here | `postWorkspacesInsideAllow` / `post_workspaces_inside_allow` |
+| `POST /workspaces/{workspaceId}/inside/links/{linkId}/end` | End one assistant’s access: one’s own, or anybody’s for who manages | `postWorkspacesInsideLinksEnd` / `post_workspaces_inside_links_end` |
+
 ## instance
 
 | Operation | What it does | TypeScript / Python |
@@ -562,6 +717,42 @@ Every path is under `/v1` and takes an API key as a bearer token (`Authorization
 | Operation | What it does | TypeScript / Python |
 | --- | --- | --- |
 | `POST /invites/accept` | Accept an organization invite (any signed-in person; body { code }) (P-2) | `postInvitesAccept` / `post_invites_accept` |
+
+## judgments
+
+| Operation | What it does | TypeScript / Python |
+| --- | --- | --- |
+| `GET /workspaces/{workspaceId}/judgments` | What is remembered from judgments people approved, the rules learned from them, and how much still needs a model (ADR 0100) | `listWorkspacesJudgments` / `list_workspaces_judgments` |
+| `GET /workspaces/{workspaceId}/judgments/look-back` | Past answers that disagree with what people settled since (ADR 0107) | `listWorkspacesJudgmentsLookBack` / `list_workspaces_judgments_look_back` |
+| `POST /workspaces/{workspaceId}/judgments/look-back` | Put past answers right, or leave them as they are | `postWorkspacesJudgmentsLookBack` / `post_workspaces_judgments_look_back` |
+| `POST /workspaces/{workspaceId}/judgments/rules/{ruleId}` | Approve, decline or retire a learned rule | `postWorkspacesJudgmentsRules` / `post_workspaces_judgments_rules` |
+| `GET /workspaces/{workspaceId}/judgments/runs/{runId}` | Each answer a run’s judgment steps gave: who gave it (a model, or an answer or rule of yours), and what a person made of it | `getWorkspacesJudgmentsRuns` / `get_workspaces_judgments_runs` |
+| `POST /workspaces/{workspaceId}/judgments/runs/{runId}/cases/{caseId}` | Settle one answer: it is right, or this is the right one | `postWorkspacesJudgmentsRunsCases` / `post_workspaces_judgments_runs_cases` |
+
+## kept-goals
+
+| Operation | What it does | TypeScript / Python |
+| --- | --- | --- |
+| `GET /workspaces/{workspaceId}/kept-goals` | Every goal: where it started, where it stands, whether it is on course, and what was achieved (ADR 0102) | `listWorkspacesKeptGoals` / `list_workspaces_kept_goals` |
+| `POST /workspaces/{workspaceId}/kept-goals` | Set a goal XO measures itself, every day, until it is reached | `postWorkspacesKeptGoals` / `post_workspaces_kept_goals` |
+| `GET /workspaces/{workspaceId}/kept-goals/measures` | What XO can measure in this workspace now, each with its value | `listWorkspacesKeptGoalsMeasures` / `list_workspaces_kept_goals_measures` |
+| `GET /workspaces/{workspaceId}/kept-goals/{goalId}` | One goal: its readings, its course, and who or what is holding it back with the one next step for each | `getWorkspacesKeptGoals` / `get_workspaces_kept_goals` |
+| `PUT /workspaces/{workspaceId}/kept-goals/{goalId}` | Change a goal’s target or day; what it was before is kept with it | `putWorkspacesKeptGoals` / `put_workspaces_kept_goals` |
+| `POST /workspaces/{workspaceId}/kept-goals/{goalId}/close` | Close a goal; whether it was reached is what its readings say | `postWorkspacesKeptGoalsClose` / `post_workspaces_kept_goals_close` |
+| `POST /workspaces/{workspaceId}/kept-goals/{goalId}/readings` | Measure a goal now, or give the number when only a person can read it | `postWorkspacesKeptGoalsReadings` / `post_workspaces_kept_goals_readings` |
+
+## know-how
+
+| Operation | What it does | TypeScript / Python |
+| --- | --- | --- |
+| `GET /workspaces/{workspaceId}/know-how` | What people here settle by hand, and whether it rests on one person (ADR 0110) | `listWorkspacesKnowHow` / `list_workspaces_know_how` |
+| `GET /workspaces/{workspaceId}/know-how/handovers` | Handovers: all of them for who manages the workspace, their own for everyone else | `listWorkspacesKnowHowHandovers` / `list_workspaces_know_how_handovers` |
+| `POST /workspaces/{workspaceId}/know-how/handovers` | Start a handover: your own, or anybody’s if you manage the workspace | `postWorkspacesKnowHowHandovers` / `post_workspaces_know_how_handovers` |
+| `GET /workspaces/{workspaceId}/know-how/handovers/{handoverId}` | One handover, brought up to date | `getWorkspacesKnowHowHandovers` / `get_workspaces_know_how_handovers` |
+| `POST /workspaces/{workspaceId}/know-how/handovers/{handoverId}/close` | Close a handover | `postWorkspacesKnowHowHandoversClose` / `post_workspaces_know_how_handovers_close` |
+| `POST /workspaces/{workspaceId}/know-how/handovers/{handoverId}/items/{itemId}` | Settle one item: take it over, end a permission, or say it is not needed | `postWorkspacesKnowHowHandoversItems` / `post_workspaces_know_how_handovers_items` |
+| `GET /workspaces/{workspaceId}/know-how/note` | What people here wrote down about one company, for whoever deals with it now | `listWorkspacesKnowHowNote` / `list_workspaces_know_how_note` |
+| `POST /workspaces/{workspaceId}/know-how/notes` | Leave a note for whoever comes next; the ones before it are kept | `postWorkspacesKnowHowNotes` / `post_workspaces_know_how_notes` |
 
 ## knowledge
 
@@ -624,6 +815,8 @@ Every path is under `/v1` and takes an API key as a bearer token (`Authorization
 | `GET /workspaces/{workspaceId}/ledgers/{ledgerId}/pilot/report` | The pilot report: the outcome against the team’s baseline, every success criterion, and the exit it points to (E4; read role) | `listWorkspacesLedgersPilotReport` / `list_workspaces_ledgers_pilot_report` |
 | `POST /workspaces/{workspaceId}/ledgers/{ledgerId}/pilot/report` | Record the pilot report for a period, so a must-pass gate failing in two reports is counted (E4; author role) | `postWorkspacesLedgersPilotReport` / `post_workspaces_ledgers_pilot_report` |
 | `POST /workspaces/{workspaceId}/ledgers/{ledgerId}/pilot/satisfaction` | Answer the pilot survey: the caller’s own score, 1 to 5; a later answer replaces it (E4; read role) | `postWorkspacesLedgersPilotSatisfaction` / `post_workspaces_ledgers_pilot_satisfaction` |
+| `GET /workspaces/{workspaceId}/ledgers/{ledgerId}/promises` | Every promise to pay, what became of it, and what each company’s word has been worth (ADR 0103) | `listWorkspacesLedgersPromises` / `list_workspaces_ledgers_promises` |
+| `POST /workspaces/{workspaceId}/ledgers/{ledgerId}/promises` | Record a day somebody promised to pay by, told to a person here | `postWorkspacesLedgersPromises` / `post_workspaces_ledgers_promises` |
 | `POST /workspaces/{workspaceId}/ledgers/{ledgerId}/replies` | Link email replies to their cases and read what they say (Phase 1.4; author role) | `postWorkspacesLedgersReplies` / `post_workspaces_ledgers_replies` |
 | `GET /workspaces/{workspaceId}/ledgers/{ledgerId}/scorecard` | The pilot scorecard: the fourteen success criteria from what was recorded (read role) | `listWorkspacesLedgersScorecard` / `list_workspaces_ledgers_scorecard` |
 | `PUT /workspaces/{workspaceId}/ledgers/{ledgerId}/sending` | Switch chaser sending on or off (on: manage role and a recent sign-in; off: author role) | `putWorkspacesLedgersSending` / `put_workspaces_ledgers_sending` |
@@ -662,6 +855,7 @@ Every path is under `/v1` and takes an API key as a bearer token (`Authorization
 | Operation | What it does | TypeScript / Python |
 | --- | --- | --- |
 | `GET /me` | Who is signed in, and whether this instance emails invitations | `listMe` / `list_me` |
+| `POST /me/assistant` | What an assistant asked for when it sent the caller to Studio, and in which of their workspaces they can say yes | `postMeAssistant` / `post_me_assistant` |
 | `GET /me/invitations` | Open invitations addressed to the caller's verified email | `listMeInvitations` / `list_me_invitations` |
 | `POST /me/invitations/{invitationId}/accept` | Accept an invitation addressed to you | `postMeInvitationsAccept` / `post_me_invitations_accept` |
 | `POST /me/invitations/{invitationId}/decline` | Decline an invitation addressed to you | `postMeInvitationsDecline` / `post_me_invitations_decline` |
@@ -681,11 +875,39 @@ Every path is under `/v1` and takes an API key as a bearer token (`Authorization
 | --- | --- | --- |
 | `GET /metrics` | Prometheus metrics (UW-17), for a scraper sending Authorization: Bearer <XO_METRICS_TOKEN> | `listMetrics` / `list_metrics` |
 
+## model-exams
+
+| Operation | What it does | TypeScript / Python |
+| --- | --- | --- |
+| `GET /workspaces/{workspaceId}/model-exams` | The workspace’s own exam as its history makes it now, the rule about it, and how each model did | `listWorkspacesModelExams` / `list_workspaces_model_exams` |
+| `POST /workspaces/{workspaceId}/model-exams` | Have one to four models sit the workspace’s own exam, whether or not they are chosen in Settings | `postWorkspacesModelExams` / `post_workspaces_model_exams` |
+| `PUT /workspaces/{workspaceId}/model-exams/policy` | What a model must pass, and whether one that has not may be chosen | `putWorkspacesModelExamsPolicy` / `put_workspaces_model_exams_policy` |
+| `GET /workspaces/{workspaceId}/model-exams/{examRunId}` | One exam run: each model’s paper, question by question (right or not, never the question) | `getWorkspacesModelExams` / `get_workspaces_model_exams` |
+
+## model-independence
+
+| Operation | What it does | TypeScript / Python |
+| --- | --- | --- |
+| `GET /workspaces/{workspaceId}/model-independence` | What each workflow in use would do if the model’s provider went away tomorrow | `listWorkspacesModelIndependence` / `list_workspaces_model_independence` |
+
 ## model-usage
 
 | Operation | What it does | TypeScript / Python |
 | --- | --- | --- |
 | `GET /workspaces/{workspaceId}/model-usage` | This workspace’s model use in a month: calls, tokens and cost, by model, by purpose and by run (read) | `listWorkspacesModelUsage` / `list_workspaces_model_usage` |
+
+## moving
+
+| Operation | What it does | TypeScript / Python |
+| --- | --- | --- |
+| `GET /workspaces/{workspaceId}/moving` | The work still done in an assistant or by hand, where each piece stands, what to move next, and the subscriptions (ADR 0128) | `listWorkspacesMoving` / `list_workspaces_moving` |
+| `POST /workspaces/{workspaceId}/moving/left` | Say how much is still in an assistant, as the caller’s own browser counted it in their download | `postWorkspacesMovingLeft` / `post_workspaces_moving_left` |
+| `POST /workspaces/{workspaceId}/moving/pieces` | Put the caller’s own work on the moving list | `postWorkspacesMovingPiecesByWorkspaceId` / `post_workspaces_moving_pieces_by_workspace_id` |
+| `POST /workspaces/{workspaceId}/moving/pieces/{pieceId}` | Say more about a piece of work: how often, how long, that it stays, that it is let go of, or which workflow does it | `postWorkspacesMovingPiecesByWorkspaceIdPieceId` / `post_workspaces_moving_pieces_by_workspace_id_piece_id` |
+| `POST /workspaces/{workspaceId}/moving/pieces/{pieceId}/end` | Take a piece of work off the list | `postWorkspacesMovingPiecesEnd` / `post_workspaces_moving_pieces_end` |
+| `POST /workspaces/{workspaceId}/moving/plans` | Keep a subscription this business pays for, with the day it renews | `postWorkspacesMovingPlansByWorkspaceId` / `post_workspaces_moving_plans_by_workspace_id` |
+| `POST /workspaces/{workspaceId}/moving/plans/{planId}` | Change a subscription | `postWorkspacesMovingPlansByWorkspaceIdPlanId` / `post_workspaces_moving_plans_by_workspace_id_plan_id` |
+| `POST /workspaces/{workspaceId}/moving/plans/{planId}/end` | Take a subscription off the list | `postWorkspacesMovingPlansEnd` / `post_workspaces_moving_plans_end` |
 
 ## notifications
 
@@ -771,6 +993,14 @@ Every path is under `/v1` and takes an API key as a bearer token (`Authorization
 | `GET /organizations/{orgId}/usage` | The organization's plan, this month's meters, its gauges and the limits (any member) (P-3) | `listOrganizationsUsage` / `list_organizations_usage` |
 | `GET /organizations/{orgId}/workspaces` | The organization's workspaces: ids, names, owner, member counts (owner, admin). No content. | `listOrganizationsWorkspaces` / `list_organizations_workspaces` |
 
+## own-word
+
+| Operation | What it does | TypeScript / Python |
+| --- | --- | --- |
+| `GET /workspaces/{workspaceId}/own-word` | What this business said it would do for other companies, and how it keeps its word (ADR 0119) | `listWorkspacesOwnWord` / `list_workspaces_own_word` |
+| `POST /workspaces/{workspaceId}/own-word` | Write down what was said | `postWorkspacesOwnWordByWorkspaceId` / `post_workspaces_own_word_by_workspace_id` |
+| `POST /workspaces/{workspaceId}/own-word/{wordId}` | Say it is done, move its day, drop it, or keep it yourself | `postWorkspacesOwnWordByWorkspaceIdWordId` / `post_workspaces_own_word_by_workspace_id_word_id` |
+
 ## packages
 
 | Operation | What it does | TypeScript / Python |
@@ -783,11 +1013,42 @@ Every path is under `/v1` and takes an API key as a bearer token (`Authorization
 | `POST /workspaces/{workspaceId}/packages/resolve` | Dry-run dependency resolution against this workspace's installed packages (nothing written) | `postWorkspacesPackagesResolve` / `post_workspaces_packages_resolve` |
 | `GET /workspaces/{workspaceId}/packages/{name}/{version}/manifest` | Read an installed package's manifest within this workspace | `listWorkspacesPackagesManifest` / `list_workspaces_packages_manifest` |
 
+## paid-at
+
+| Operation | What it does | TypeScript / Python |
+| --- | --- | --- |
+| `GET /workspaces/{workspaceId}/paid-at` | Where this business says it is paid, and which connected companies are told (ADR 0116) | `listWorkspacesPaidAt` / `list_workspaces_paid_at` |
+| `POST /workspaces/{workspaceId}/paid-at` | Say where this business is paid | `postWorkspacesPaidAt` / `post_workspaces_paid_at` |
+| `POST /workspaces/{workspaceId}/paid-at/{digest}/drop` | This business is not paid there any more | `postWorkspacesPaidAtDrop` / `post_workspaces_paid_at_drop` |
+
 ## plans
 
 | Operation | What it does | TypeScript / Python |
 | --- | --- | --- |
 | `GET /plans` | The plans, their prices and limits (configuration: XO_PLANS_FILE or config/plans.json) (P-3) | `listPlans` / `list_plans` |
+
+## practice
+
+| Operation | What it does | TypeScript / Python |
+| --- | --- | --- |
+| `GET /workspaces/{workspaceId}/practice` | A firm’s method, its clients, and what each client let it see (ADR 0113) | `listWorkspacesPractice` / `list_workspaces_practice` |
+| `PUT /workspaces/{workspaceId}/practice` | Say that this workspace looks after other businesses, under this name | `putWorkspacesPractice` / `put_workspaces_practice` |
+| `POST /workspaces/{workspaceId}/practice/clients` | A code for one client to let the firm in; shown once, good for 14 days | `postWorkspacesPracticeClients` / `post_workspaces_practice_clients` |
+| `POST /workspaces/{workspaceId}/practice/clients/{linkId}/end` | Stop looking after a client, at once | `postWorkspacesPracticeClientsEnd` / `post_workspaces_practice_clients_end` |
+| `POST /workspaces/{workspaceId}/practice/duties` | A due date every client is offered | `postWorkspacesPracticeDuties` / `post_workspaces_practice_duties` |
+| `PUT /workspaces/{workspaceId}/practice/duties/{itemId}` | Change it; whoever took it is asked again, and nothing changes there until they say so | `putWorkspacesPracticeDuties` / `put_workspaces_practice_duties` |
+| `GET /workspaces/{workspaceId}/practice/here` | Whether this workspace is a firm, and which firms it let in, by name | `listWorkspacesPracticeHere` / `list_workspaces_practice_here` |
+| `POST /workspaces/{workspaceId}/practice/items/{itemId}/drop` | Not offered any more; whoever took it keeps it | `postWorkspacesPracticeItemsDrop` / `post_workspaces_practice_items_drop` |
+| `POST /workspaces/{workspaceId}/practice/sent/{lessonId}` | Put a lesson a client sent into the method, or leave it | `postWorkspacesPracticeSent` / `post_workspaces_practice_sent` |
+
+## precedents
+
+| Operation | What it does | TypeScript / Python |
+| --- | --- | --- |
+| `GET /workspaces/{workspaceId}/precedents` | Rows a rule left for a person, each with the nearest earlier decisions; every decision; the rules by what people did with them (ADR 0115) | `listWorkspacesPrecedents` / `list_workspaces_precedents` |
+| `POST /workspaces/{workspaceId}/precedents` | Say go ahead or no to one row, and why | `postWorkspacesPrecedents` / `post_workspaces_precedents` |
+| `POST /workspaces/{workspaceId}/precedents/rules/{policyId}` | Take the better rule the decisions show | `postWorkspacesPrecedentsRules` / `post_workspaces_precedents_rules` |
+| `POST /workspaces/{workspaceId}/precedents/{decisionId}/undo` | Take a decision back; the rule asks again from the next run on | `postWorkspacesPrecedentsUndo` / `post_workspaces_precedents_undo` |
 
 ## procedure-executions
 
@@ -816,6 +1077,26 @@ Every path is under `/v1` and takes an API key as a bearer token (`Authorization
 | Operation | What it does | TypeScript / Python |
 | --- | --- | --- |
 | `POST /workspaces/{workspaceId}/procedures:validate` | Validate a procedure definition against the strict schema and this workspace's compilation registry (pure: persists nothing) | `postWorkspacesProceduresValidate` / `post_workspaces_procedures_validate` |
+
+## proofs
+
+| Operation | What it does | TypeScript / Python |
+| --- | --- | --- |
+| `POST /proofs/check` | Whether a file was sealed by this XO and is unchanged (HTML; the file is read and not kept) | `postProofsCheck` / `post_proofs_check` |
+| `GET /proofs/{token}` | A proof’s page for whoever holds its link: the lines, and what has happened to each since (HTML; ADR 0106) | `getProofs` / `get_proofs` |
+| `GET /workspaces/{workspaceId}/proofs` | The proofs made here, what has happened to each line since, and how often each link was opened (ADR 0106) | `listWorkspacesProofs` / `list_workspaces_proofs` |
+| `POST /workspaces/{workspaceId}/proofs` | Make a sealed proof of what companies owe, for a bank, an auditor or a lawyer with no account here | `postWorkspacesProofs` / `post_workspaces_proofs` |
+| `GET /workspaces/{workspaceId}/proofs/choices` | The open lines a proof could hold, and how strong what is on record about each is | `listWorkspacesProofsChoices` / `list_workspaces_proofs_choices` |
+| `POST /workspaces/{workspaceId}/proofs/{proofId}/end` | Stop offering a proof: its link opens nothing from now on | `postWorkspacesProofsEnd` / `post_workspaces_proofs_end` |
+| `GET /workspaces/{workspaceId}/proofs/{proofId}/file` | The sealed file again, without its link | `listWorkspacesProofsFile` / `list_workspaces_proofs_file` |
+| `POST /workspaces/{workspaceId}/proofs/{proofId}/link` | A new link to a proof; the old one stops at once | `postWorkspacesProofsLink` / `post_workspaces_proofs_link` |
+
+## quiet
+
+| Operation | What it does | TypeScript / Python |
+| --- | --- | --- |
+| `GET /workspaces/{workspaceId}/quiet` | Companies whose work usually comes and has stopped; who came back; every reason given (ADR 0120) | `listWorkspacesQuiet` / `list_workspaces_quiet` |
+| `POST /workspaces/{workspaceId}/quiet/{companyId}` | Say why a company went quiet | `postWorkspacesQuiet` / `post_workspaces_quiet` |
 
 ## readiness-certificates
 
@@ -869,6 +1150,15 @@ Every path is under `/v1` and takes an API key as a bearer token (`Authorization
 | `POST /workspaces/{workspaceId}/registry/packages/{id}/benchmarks` | Record a benchmark run (mirrors RegistryClient.recordBenchmark) | `postWorkspacesRegistryPackagesBenchmarks` / `post_workspaces_registry_packages_benchmarks` |
 | `GET /workspaces/{workspaceId}/registry/packages/{id}/inspect` | Package record plus its recorded benchmark runs (mirrors `xo registry inspect`) | `listWorkspacesRegistryPackagesInspect` / `list_workspaces_registry_packages_inspect` |
 | `GET /workspaces/{workspaceId}/registry/search` | Semantic-ish package search within this workspace (mirrors RegistryClient.search / `xo search`) | `listWorkspacesRegistrySearch` / `list_workspaces_registry_search` |
+
+## results
+
+| Operation | What it does | TypeScript / Python |
+| --- | --- | --- |
+| `GET /workspaces/{workspaceId}/results` | What XO can show it brought in, month by month, what a person accepted, and what does not count (ADR 0111) | `listWorkspacesResults` / `list_workspaces_results` |
+| `POST /workspaces/{workspaceId}/results/{month}/close` | Close a month that is over, once every line is accepted or struck out: it is fixed and sealed | `postWorkspacesResultsClose` / `post_workspaces_results_close` |
+| `GET /workspaces/{workspaceId}/results/{month}/file` | The sealed statement of a closed month | `listWorkspacesResultsFile` / `list_workspaces_results_file` |
+| `POST /workspaces/{workspaceId}/results/{month}/say` | Accept a line of a month, or strike it out with why; without a line, accept every line nobody has spoken on | `postWorkspacesResultsSay` / `post_workspaces_results_say` |
 
 ## retention
 
@@ -942,6 +1232,19 @@ Every path is under `/v1` and takes an API key as a bearer token (`Authorization
 | --- | --- | --- |
 | `GET /workspaces/{workspaceId}/settings` | Workspace settings, plus what the server enforces vs merely records | `listWorkspacesSettings` / `list_workspaces_settings` |
 | `PUT /workspaces/{workspaceId}/settings` | Update settings (partial patch) | `putWorkspacesSettings` / `put_workspaces_settings` |
+
+## side-by-side
+
+| Operation | What it does | TypeScript / Python |
+| --- | --- | --- |
+| `GET /workspaces/{workspaceId}/side-by-side` | What is being compared with the way it is done today, what ended, and what could be (ADR 0124) | `listWorkspacesSideBySide` / `list_workspaces_side_by_side` |
+| `POST /workspaces/{workspaceId}/side-by-side` | Begin comparing a workflow with the way it is done today | `postWorkspacesSideBySide` / `post_workspaces_side_by_side` |
+| `GET /workspaces/{workspaceId}/side-by-side/{sideId}` | One comparison, with every time and what differed | `getWorkspacesSideBySide` / `get_workspaces_side_by_side` |
+| `POST /workspaces/{workspaceId}/side-by-side/{sideId}/stop` | Stop comparing; the workflow’s automatic starts stay off | `postWorkspacesSideBySideStop` / `post_workspaces_side_by_side_stop` |
+| `POST /workspaces/{workspaceId}/side-by-side/{sideId}/take-over` | Let XO do this work from the next time on | `postWorkspacesSideBySideTakeOver` / `post_workspaces_side_by_side_take_over` |
+| `POST /workspaces/{workspaceId}/side-by-side/{sideId}/times` | Hold a result against XO’s own for the same work | `postWorkspacesSideBySideTimesByWorkspaceIdSideId` / `post_workspaces_side_by_side_times_by_workspace_id_side_id` |
+| `POST /workspaces/{workspaceId}/side-by-side/{sideId}/times/{timeId}` | Say who was right in what differed: XO (ours), the other (theirs), or it makes no difference (either) | `postWorkspacesSideBySideTimesByWorkspaceIdSideIdTimeId` / `post_workspaces_side_by_side_times_by_workspace_id_side_id_time_id` |
+| `POST /workspaces/{workspaceId}/side-by-side/{sideId}/times/{timeId}/take-out` | Take a time out that should not count: the wrong file, the wrong day | `postWorkspacesSideBySideTimesTakeOut` / `post_workspaces_side_by_side_times_take_out` |
 
 ## signing-keys
 
@@ -1032,11 +1335,35 @@ Every path is under `/v1` and takes an API key as a bearer token (`Authorization
 | --- | --- | --- |
 | `POST /system-mail/events` | The mail provider's events (no sign-in; signed with XO_SYSTEM_MAIL_WEBHOOK_SECRET: XO HMAC x-xo-signature, Svix, or HTTP Basic) (O7) | `postSystemMailEvents` / `post_system_mail_events` |
 
+## takeout
+
+| Operation | What it does | TypeScript / Python |
+| --- | --- | --- |
+| `GET /workspaces/{workspaceId}/takeout` | What a takeout of this workspace would hold, by count (ADR 0108) | `listWorkspacesTakeout` / `list_workspaces_takeout` |
+| `POST /workspaces/{workspaceId}/takeout` | Everything the workspace settled, as one page that opens and still decides without XO | `postWorkspacesTakeout` / `post_workspaces_takeout` |
+
 ## tasks
 
 | Operation | What it does | TypeScript / Python |
 | --- | --- | --- |
 | `GET /workspaces/{workspaceId}/tasks` | The caller’s tasks: every approval they may decide now, with who has it and when it is due, theirs and the soonest first (V9; read) | `listWorkspacesTasks` / `list_workspaces_tasks` |
+
+## team-memory
+
+| Operation | What it does | TypeScript / Python |
+| --- | --- | --- |
+| `GET /workspaces/{workspaceId}/team-memory` | What the team knows, line by line, the suggestions that wait, and how work is done here (ADR 0121) | `listWorkspacesTeamMemory` / `list_workspaces_team_memory` |
+| `POST /workspaces/{workspaceId}/team-memory` | Add lines and ways of doing things, written here or chosen from what an assistant kept | `postWorkspacesTeamMemory` / `post_workspaces_team_memory` |
+| `POST /workspaces/{workspaceId}/team-memory/copy` | A copy for an assistant that cannot sign in: folders in the open Agent Skills format, without the lines in doubt | `postWorkspacesTeamMemoryCopy` / `post_workspaces_team_memory_copy` |
+| `GET /workspaces/{workspaceId}/team-memory/doubts` | Lines a person should look at again, and why (ADR 0126) | `listWorkspacesTeamMemoryDoubts` / `list_workspaces_team_memory_doubts` |
+| `GET /workspaces/{workspaceId}/team-memory/file` | All of it as one text any assistant takes in | `listWorkspacesTeamMemoryFile` / `list_workspaces_team_memory_file` |
+| `GET /workspaces/{workspaceId}/team-memory/how-to/{howToId}` | One way of doing something, whole, with the versions before it | `getWorkspacesTeamMemoryHowTo` / `get_workspaces_team_memory_how_to` |
+| `POST /workspaces/{workspaceId}/team-memory/how-to/{howToId}/end` | Take out a way of doing something | `postWorkspacesTeamMemoryHowToEnd` / `post_workspaces_team_memory_how_to_end` |
+| `POST /workspaces/{workspaceId}/team-memory/lines/{factId}` | Say a line in other words, or, with nothing, say that it still holds | `postWorkspacesTeamMemoryLines` / `post_workspaces_team_memory_lines` |
+| `POST /workspaces/{workspaceId}/team-memory/lines/{factId}/accept` | Accept what an assistant suggested; until then nobody uses it | `postWorkspacesTeamMemoryLinesAccept` / `post_workspaces_team_memory_lines_accept` |
+| `POST /workspaces/{workspaceId}/team-memory/lines/{factId}/drop` | Take a line or a suggestion out | `postWorkspacesTeamMemoryLinesDrop` / `post_workspaces_team_memory_lines_drop` |
+| `GET /workspaces/{workspaceId}/team-memory/mine` | What the caller left out of a download, as marks, and the copies they took for assistants (ADR 0125) | `listWorkspacesTeamMemoryMine` / `list_workspaces_team_memory_mine` |
+| `POST /workspaces/{workspaceId}/team-memory/mine` | Remember what the caller left out of a download, as marks of eight characters, never the lines; or, with `again`, forget it | `postWorkspacesTeamMemoryMine` / `post_workspaces_team_memory_mine` |
 
 ## understanding
 

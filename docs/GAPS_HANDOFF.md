@@ -184,6 +184,20 @@ The ninth round, the same day, on the last step of moving: letting go.
 Left to do for the ninth round: compare one piece of real work three times with what a real Claude gives; upload one copy to a real Claude and
 one to a real ChatGPT.
 
+The tenth round, the same day, on what is still held elsewhere: finished documents, the work itself, and the address people write to.
+
+- ADR 0127: a finished document is kept as the file it is, each figure is traced to where it came from, and a person puts right what is not
+  true any more. `packages/made-from`; Studio: Knowledge, Finished documents, and Bring; Home; the daily brief; an assistant's
+  `finished_document` and `keep_finished_document`.
+- ADR 0128: the work still done elsewhere, what to move next, when a subscription renews and what would be lost. Studio: Workflows, Moving
+  over, and Bring; Home; the daily brief.
+- ADR 0129: people here write to an address of the business's own and are answered from its records. Studio: Settings, XO by email.
+- Requests about a person's data now also reach what the seventh to ninth rounds keep (questions from outside, our own word, gone quiet,
+  team memory, side by side), which they did not before.
+
+Left to do for the tenth round: ten real finished documents, to see how many of their figures can be traced; one real mailbox with an address
+for XO; one download that lists newer documents as links.
+
 Left to do for the sixth round: the pilot's real papers, to see how many name an account XO can read; exceptions in installed XOs; the
 bank's own look-up of an account holder's name, where a customer's bank offers it.
 

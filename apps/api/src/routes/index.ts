@@ -93,7 +93,7 @@ import { registerInvitationRoutes } from './invitation-routes.js';
 import { registerMeRoutes } from './me-routes.js';
 import { registerWorkflowDefinitionRoutes } from './workflow-definition-routes.js';
 import { registerTestCaseRoutes } from './test-case-routes.js';
-import type { WorkspaceStore } from '../workspace/workspace.js';
+import type { WorkspaceRecord, WorkspaceStore } from '../workspace/workspace.js';
 import type { WorkspaceDataConfig } from '../workspace/workspace-context.js';
 import { openApiDocument } from '../openapi.js';
 import type { PermissionManager } from '@xo/permissions';
@@ -106,6 +106,9 @@ import { envProviderFactory, guardedFactory } from '../chat/model-provider.js';
 import { registerInsideRoutes } from './inside-routes.js';
 import { registerTeamMemoryRoutes } from './team-memory-routes.js';
 import { registerSideBySideRoutes } from './side-by-side-routes.js';
+import { registerFinishedRoutes } from './finished-routes.js';
+import { registerMovingRoutes } from './moving-routes.js';
+import { registerByMailRoutes } from './by-mail-routes.js';
 import { registerConnectRoutes } from './connect-routes.js';
 import type { ConnectService } from '@xo/connect';
 import { registerScimRoutes } from './scim-routes.js';
@@ -306,12 +309,19 @@ export function registerRoutes(router: Router, deps: RegisterRoutesDeps): void {
       providerFor: guardedFactory(deps.chatProviderFactory ?? envProviderFactory(process.env, residency), residency),
     };
     registerSideBySideRoutes(router, deps.workspaceStore, deps.workspaceDataConfig, engine);
-    registerInsideRoutes(router, deps.workspaceStore, deps.workspaceDataConfig, {
+    registerFinishedRoutes(router, deps.workspaceStore, deps.workspaceDataConfig);
+    registerMovingRoutes(router, deps.workspaceStore, deps.workspaceDataConfig, engine);
+    const asPerson = {
       engine,
       residency,
       permissionManager: deps.permissionManager,
-      knowledge: (w) => deps.intelligenceKnowledge?.(w) ?? defaultKnowledgePort(w, deps.workspaceDataConfig, deps.connect),
+      knowledge: (w: WorkspaceRecord) => deps.intelligenceKnowledge?.(w) ?? defaultKnowledgePort(w, deps.workspaceDataConfig, deps.connect),
       ...(deps.accountIsOn !== undefined ? { accountIsOn: deps.accountIsOn } : {}),
+    };
+    registerInsideRoutes(router, deps.workspaceStore, deps.workspaceDataConfig, asPerson);
+    registerByMailRoutes(router, deps.workspaceStore, deps.workspaceDataConfig, {
+      ...asPerson,
+      ...(deps.emailEndpoints !== undefined ? { endpoints: deps.emailEndpoints } : {}),
     });
   }
   registerKnowHowRoutes(router, deps.workspaceStore, deps.workspaceDataConfig, deps.env ?? process.env);

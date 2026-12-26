@@ -5,6 +5,7 @@
  *
  * Chats stay where they are: they are read for what repeats, and never offered for sending.
  */
+import { MadeThings, type MadeDoc } from './made';
 import { repeatsIn, type Asked, type Repeat } from './repeats';
 import { bytesIn, bytesOf, looksLikeZip, readZip, ZipProblem, type Bytes, type Entry } from './zip';
 
@@ -35,9 +36,17 @@ export interface Arrival {
   readonly lines: readonly Line[];
   readonly howTos: readonly HowTo[];
   readonly docs: readonly Doc[];
+  /** ADR 0127: documents it made, with their text or only a link to them. */
+  readonly made: readonly MadeDoc[];
   readonly repeats: readonly Repeat[];
   /** What was in it and stays on the person's computer. */
-  readonly stays: { readonly chats: number; readonly since?: string; readonly newest?: string; readonly namedFiles: number };
+  readonly stays: {
+    readonly chats: number;
+    readonly since?: string;
+    readonly newest?: string;
+    readonly namedFiles: number;
+    readonly otherMade: number;
+  };
   readonly problems: readonly string[];
 }
 export const READ = { lines: 3000, line: 1000, body: 60_000, doc: 2_000_000 } as const;
@@ -157,6 +166,7 @@ class Reading {
   howTos: Omit<HowTo, 'id'>[] = [];
   docs: Omit<Doc, 'id'>[] = [];
   asked: Asked[] = [];
+  readonly made = new MadeThings();
   problems: string[] = [];
   origins = new Set<Origin>();
   chats = 0;
@@ -180,6 +190,12 @@ class Reading {
     }
   }
   private claudeChat(c: Rec): void {
+    const filesOf = (m: Rec) =>
+      [...recs(m['attachments']), ...recs(m['files'])].map((f) => str(f['file_name']) || str(f['name'])).filter((n) => n !== '');
+    this.made.claude(
+      str(c['uuid']) || `chat ${this.chats}`,
+      recs(c['chat_messages']).map((m) => ({ content: m['content'], text: str(m['text']), at: iso(m['created_at']), files: filesOf(m) })),
+    );
     this.chat(
       recs(c['chat_messages']).map((m) => ({
         mine: m['sender'] === 'human',
@@ -190,7 +206,7 @@ class Reading {
             .map((b) => str(b['text']))
             .join('\n'),
         at: iso(m['created_at']),
-        files: [...recs(m['attachments']), ...recs(m['files'])].map((f) => str(f['file_name']) || str(f['name'])).filter((n) => n !== ''),
+        files: filesOf(m),
       })),
     );
   }
@@ -203,17 +219,32 @@ class Reading {
       // what the person told it to know and how to answer, written into each chat: the latest is the one in use
       if (x['content_type'] === 'user_editable_context') this.told = { profile: str(x['user_profile']), how: str(x['user_instructions']) };
     }
+    const textOf = (x: Rec) =>
+      str(x['text']) || (Array.isArray(x['parts']) ? x['parts'] : []).filter((p): p is string => typeof p === 'string').join('\n');
+    const filesOf = (m: Rec) =>
+      recs((isRec(m['metadata']) ? m['metadata'] : {})['attachments'])
+        .map((f) => str(f['name']))
+        .filter((n) => n !== '');
+    this.made.chatgpt(
+      str(c['id']) || str(c['conversation_id']) || `chat ${this.chats}`,
+      nodes
+        .map((m) => ({
+          to: str(m['recipient']),
+          text: textOf(isRec(m['content']) ? m['content'] : {}),
+          at: iso(m['create_time']) || iso(c['create_time']),
+          files: filesOf(m),
+        }))
+        .sort((a, b) => a.at.localeCompare(b.at)),
+    );
     this.chat(
       nodes
         .map((m) => {
-          const [x, meta] = [isRec(m['content']) ? m['content'] : {}, isRec(m['metadata']) ? m['metadata'] : {}];
+          const x = isRec(m['content']) ? m['content'] : {};
           return {
             mine: isRec(m['author']) && m['author']['role'] === 'user' && x['content_type'] !== 'user_editable_context',
             text: (Array.isArray(x['parts']) ? x['parts'] : []).filter((p): p is string => typeof p === 'string').join('\n'),
             at: iso(m['create_time']) || iso(c['create_time']),
-            files: recs(meta['attachments'])
-              .map((f) => str(f['name']))
-              .filter((n) => n !== ''),
+            files: filesOf(m),
           };
         })
         .sort((a, b) => a.at.localeCompare(b.at)),
@@ -257,7 +288,9 @@ class Reading {
         }
       } else if (typeof x['full_name'] === 'string' && typeof x['uuid'] === 'string') {
         this.name = x['full_name'].trim().split(/\s+/)[0] ?? '';
-      } else continue;
+      } else if (this.made.linked(x)) this.origins.add('claude');
+      else if (recs(x['artifacts']).filter((y) => this.made.linked(y)).length > 0) this.origins.add('claude');
+      else continue;
       known = true;
     }
     // users, settings, usage and the like: said once, by name, if nothing in a file is read
@@ -324,10 +357,12 @@ class Reading {
       lines: lines.slice(0, READ.lines).map((l, i) => ({ id: `l${i}`, ...l, personal: readsAsPersonal(l.text, l.topic) })),
       howTos: once(this.howTos, (h) => h.title).map((h, i) => ({ id: `h${i}`, ...h })),
       docs: once(this.docs, (d) => `${d.project ?? ''}/${d.name}/${d.text.length}`).map((d, i) => ({ id: `d${i}`, ...d })),
+      made: this.made.all(),
       repeats: repeatsIn(this.asked),
       stays: {
         chats: this.chats,
         namedFiles: this.namedFiles,
+        otherMade: this.made.other,
         ...(this.since !== '' ? { since: this.since.slice(0, 10) } : {}),
         ...(this.newest !== '' ? { newest: this.newest } : {}),
       },

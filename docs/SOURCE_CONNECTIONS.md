@@ -320,6 +320,8 @@ POST /workspaces/{ws}/source-connections
   and pinned; a private, loopback or link-local address is refused.
 - **Never in audit.** The address, folders and subjects are shown to the workspace's members only. Audit events carry ids and counts.
 - **Forwarding.** A mailbox XO cannot sign in to can forward to one it can: the forwarded message arrives with its attachments.
+- **Writing to XO.** An address that lands in a connected mailbox can be the one people write to XO at ([ADR 0129](adr/0129-xo-by-email.md)).
+  Those messages are answered and do not stay among the documents.
 
 ## Calendars
 

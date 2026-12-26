@@ -114,6 +114,8 @@ test('an assistant signs its person in, asks as them, and what only a person dec
       'list_workflows',
       'workflow_status',
       'compare_with_xo',
+      'finished_document',
+      'keep_finished_document',
       'remember_for_the_team',
     ]);
 

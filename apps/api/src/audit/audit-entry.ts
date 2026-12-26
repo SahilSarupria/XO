@@ -300,6 +300,17 @@ export const AUDIT_EVENTS = [
   'side_by_side.judged',
   'side_by_side.took_over',
   'side_by_side.stopped',
+  /** ADR 0127: a finished document was kept, put right, changed or taken out (ids and counts; never its name or a figure). */
+  'finished_document.kept',
+  'finished_document.put_right',
+  'finished_document.changed',
+  'finished_document.removed',
+  /** ADR 0128: work was put on the moving list, changed or taken off, or a subscription was (ids and counts; never the words or a price). */
+  'moving.list_changed',
+  'moving.plan_changed',
+  /** ADR 0129: XO's address for email was set up, switched or taken away, and a message was answered (its kind and size; never what it said). */
+  'by_mail.switched',
+  'by_mail.answered',
   /** ADR 0120: a person said why a company went quiet (the kind of reason; never the words). */
   'quiet.explained',
   'chat.message',

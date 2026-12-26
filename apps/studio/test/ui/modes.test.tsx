@@ -67,7 +67,7 @@ describe('mode: default, switching and persistence', () => {
     // S1-3: seven places, the same in both modes.
     expect(navLabels()).toEqual(PLACES_SHOWN);
     await goNav(user, /^workflows/i);
-    expect(screen.getAllByRole('tab').map((t) => t.textContent)).toEqual(['Workflows', 'Side by side', 'Library']);
+    expect(screen.getAllByRole('tab').map((t) => t.textContent)).toEqual(['Workflows', 'Side by side', 'Moving over', 'Library']);
     expect(screen.queryByRole('group', { name: /builder tools/i })).not.toBeInTheDocument();
     expect(screen.queryByText(/· Builder/)).not.toBeInTheDocument(); // the card names the mode only when it is Builder
   });
@@ -79,7 +79,13 @@ describe('mode: default, switching and persistence', () => {
     expect(navLabels()).toEqual(PLACES_SHOWN);
     expect(screen.queryByRole('group', { name: /builder tools/i })).not.toBeInTheDocument();
     await goNav(user, /^workflows/i);
-    expect(screen.getAllByRole('tab').map((t) => t.textContent)).toEqual(['Workflows', 'Side by side', 'Library', 'Processes']);
+    expect(screen.getAllByRole('tab').map((t) => t.textContent)).toEqual([
+      'Workflows',
+      'Side by side',
+      'Moving over',
+      'Library',
+      'Processes',
+    ]);
     await goNav(user, /^sources/i);
     expect(screen.getAllByRole('tab').map((t) => t.textContent)).toEqual(['Connections', 'Documents and rules', 'Contracts']);
     await goNav(user, /^settings/i);

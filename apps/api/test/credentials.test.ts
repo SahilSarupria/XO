@@ -96,6 +96,8 @@ test('connect with OAuth: PKCE, least-privilege scopes, tokens sealed, nothing s
       // K9 added a sixth: reading the Workspace directory (people, titles, departments, managers), so approvals reach the right
       // person. Read-only, an administrator's consent, asked for separately.
       { capability: 'directory.read', scopes: ['openid', 'email', 'https://www.googleapis.com/auth/admin.directory.user.readonly'] },
+      // K2 added a seventh: reading a calendar's events. Read-only, asked for separately.
+      { capability: 'calendar.read', scopes: ['openid', 'email', 'https://www.googleapis.com/auth/calendar.events.readonly'] },
     ]);
     assert.equal(providers.oauth.find((p) => p.provider === 'microsoft')?.configured, false);
 

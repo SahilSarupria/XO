@@ -630,3 +630,18 @@ Each item names the workstream that owns the fix. None is fixed by UW-0 except w
 - [accepted: no maker offers a way to put a skill in from outside] **A copy is uploaded by the person**, and a change made to it there is seen only when it is brought back.
 - [accepted: a false alarm costs more than a miss] **A document that contradicts a line in other words is not noticed.** The words for time and denial are English ones.
 - [accepted: the person who knows is not always known] **A doubt is asked of everybody who may write**, not of one person.
+
+## Finished documents, moving over, and XO by email (ADR 0127 to 0129)
+
+- [accepted: a figure that only happens to be equal is not claimed] **Only figures whose words name their source are looked after.** The others are counted and said to be unknown. In six real documents of this repository that was 207 of 225 figures.
+- [accepted: words are the writer's] **Only figures are put right.** “Rose”, “the most” and “its best month” stay as they were written, and the page says so.
+- [accepted: a PDF has no text to change, only marks on a page] **A PDF is read and not corrected.** The person changes the file it was made from.
+- [accepted: two times in one figure have two sources] **A figure that compares two times is not traced**, such as “12% more than in May”.
+- [accepted: the makers' files hold no more than that] **Documents that a download only links to have to be saved by the person**, one by one, while the account is open. How that list looks in a real file was read by its shape; no real one with links has been tried.
+- [accepted: nobody can know what was never said] **The moving list holds only what people put on it or bring from their own download.** What a colleague has in an account and did not bring is not counted, and the page says in how many downloads it was counted.
+- [accepted: a person's own estimate, for the order alone] **Minutes are what the person says they are.** They are not measured and not compared between people.
+- [accepted: found by words, like everything on that list] **A workflow for a piece of work is recognised by the words they share.** Where that is wrong, a person says so once.
+- [accepted: XO signs in to nobody's account] **XO does not cancel a subscription.** It names the last day to say so.
+- [accepted: tested against a mail server made for the test] **No real mail provider has carried a message to XO yet.** How it marks a sender it checked is learned from the first message, and what it does not mark is not acted on.
+- [accepted: the mailbox is looked at, not listened to] **An answer by email takes up to a few minutes.** The mailbox is looked at every two.
+- [accepted: a question can be in any language the model reads] **What is asked of XO by email beyond a question is understood in English only** (“start”, “remember that”, “compare”, “keep this”).

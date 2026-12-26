@@ -36,6 +36,8 @@ export async function sendGoverned(
     readonly to: readonly string[];
     readonly subject: string;
     readonly body: string;
+    /** The Message-ID of the email this one answers. */
+    readonly inReplyTo?: string;
     /** Addresses the record this email is about allows, besides the workspace's own. */
     readonly alsoAllowed: readonly string[];
   },
@@ -79,7 +81,7 @@ export async function sendGoverned(
   return adapter.invoke({
     capabilityId: m.capabilityId,
     dispatchKey: m.dispatchKey,
-    input: { to: [...m.to], subject: m.subject, body: m.body },
+    input: { to: [...m.to], subject: m.subject, body: m.body, ...(m.inReplyTo !== undefined ? { inReplyTo: m.inReplyTo } : {}) },
     credential,
   });
 }

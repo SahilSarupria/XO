@@ -2220,6 +2220,456 @@ export const passwordAuthPaths = {
       },
     },
   },
+  // ---- ADR 0127 to 0129: finished documents that stay right, moving over, and XO by email ----
+  '/workspaces/{workspaceId}/finished': {
+    get: {
+      summary: 'Finished documents that are kept, and how many figures of each are not true any more (ADR 0127)',
+      'x-xo-permission': 'read',
+      parameters: [WS],
+      responses: { '200': ok('{ documents: [as below, without canChange, versions, pieces and places], room, kinds }'), ...standard() },
+    },
+    post: {
+      summary: 'Keep a finished document, with what each figure in it came from',
+      description:
+        'Word, PowerPoint, Excel, PDF, web page, Markdown, text or CSV, up to 20 MB; `text` is kept as Markdown. Each figure is looked for in the documents here by its value and the words around it, with no model. `from` names files it was made from.',
+      'x-xo-permission': 'author',
+      parameters: [WS],
+      requestBody: body(
+        obj(
+          {
+            title: str,
+            madeWith: { type: 'string', enum: ['claude', 'chatgpt', 'other', 'person'] },
+            text: str,
+            file: obj({ name: str, base64: str }, ['name', 'base64']),
+            madeOn: str,
+            link: str,
+            from: arr(str),
+          },
+          ['madeWith'],
+        ),
+      ),
+      responses: {
+        '201': ok('the document, with here: true where the same file is kept already'),
+        '400': R_400,
+        '403': R_403,
+        '412': R_412,
+        ...standard(),
+      },
+    },
+  },
+  '/workspaces/{workspaceId}/finished/{docId}': {
+    get: {
+      summary: 'One finished document: its text, and each figure with where it came from and what that says now',
+      'x-xo-permission': 'read',
+      parameters: [WS, pathParam('docId')],
+      responses: {
+        '200': ok(
+          '{ docId, title, extension, madeWith, app, madeOn, link, from, by, at, waiting, version, changedAt, figures, known, wrong, gone, ofItsDay, sources: [{ name, asOf }], canChange, versions: [{ n, at, by, how: kept | put_right | replaced, changed }], pieces: [{ id, text, where, cells }], more, places: [{ piece, from, to, raw, state: right | wrong | left | gone, n, now, or, place: { kind: table, of, column, sheet, where } | { kind: text, says }, source: { name, asOf }, was: { name, asOf } }] }',
+        ),
+        ...standard(['404', ok('No such document')]),
+      },
+    },
+    post: {
+      summary: 'Name it, or say that it is a record of its day and right as it stands',
+      'x-xo-permission': 'author',
+      parameters: [WS, pathParam('docId')],
+      requestBody: body(obj({ title: str, ofItsDay: { type: 'boolean' } })),
+      responses: {
+        '200': ok(
+          '{ docId, title, extension, madeWith, app, madeOn, link, from, by, at, waiting, version, changedAt, figures, known, wrong, gone, ofItsDay, sources: [{ name, asOf }], canChange, versions: [{ n, at, by, how: kept | put_right | replaced, changed }], pieces: [{ id, text, where, cells }], more, places: [{ piece, from, to, raw, state: right | wrong | left | gone, n, now, or, place: { kind: table, of, column, sheet, where } | { kind: text, says }, source: { name, asOf }, was: { name, asOf } }] }',
+        ),
+        '400': R_400,
+        '403': R_403,
+        ...standard(['404', ok('No such document')]),
+      },
+    },
+  },
+  '/workspaces/{workspaceId}/finished/{docId}/file': {
+    get: {
+      summary: 'The file, as it is now or in an earlier version (?version=)',
+      'x-xo-permission': 'read',
+      parameters: [WS, pathParam('docId')],
+      responses: { '200': ok('{ name, base64 }'), ...standard(['404', ok('No such document or version')]) },
+    },
+  },
+  '/workspaces/{workspaceId}/finished/{docId}/put-right': {
+    post: {
+      summary: 'Change the figures a person ticked, in the same file, as a new version',
+      description:
+        '`was` is what stands there: 412 where the document is another version by now, or the file cannot be changed (a PDF, a cell worked out by a formula).',
+      'x-xo-permission': 'author',
+      parameters: [WS, pathParam('docId')],
+      requestBody: body(
+        obj(
+          {
+            version: int,
+            changes: arr(obj({ piece: int, from: int, to: int, was: str, now: str }, ['piece', 'from', 'to', 'was', 'now'])),
+          },
+          ['version', 'changes'],
+        ),
+      ),
+      responses: {
+        '200': ok(
+          '{ docId, title, extension, madeWith, app, madeOn, link, from, by, at, waiting, version, changedAt, figures, known, wrong, gone, ofItsDay, sources: [{ name, asOf }], canChange, versions: [{ n, at, by, how: kept | put_right | replaced, changed }], pieces: [{ id, text, where, cells }], more, places: [{ piece, from, to, raw, state: right | wrong | left | gone, n, now, or, place: { kind: table, of, column, sheet, where } | { kind: text, says }, source: { name, asOf }, was: { name, asOf } }] }',
+        ),
+        '400': R_400,
+        '403': R_403,
+        '412': R_412,
+        ...standard(['404', ok('No such document')]),
+      },
+    },
+  },
+  '/workspaces/{workspaceId}/finished/{docId}/leave': {
+    post: {
+      summary: 'Leave figures as they are, until their source says yet another thing',
+      'x-xo-permission': 'author',
+      parameters: [WS, pathParam('docId')],
+      requestBody: body(
+        obj({ places: arr(obj({ piece: int, from: int, n: { type: ['number', 'null'] } }, ['piece', 'from', 'n'])) }, ['places']),
+      ),
+      responses: {
+        '200': ok(
+          '{ docId, title, extension, madeWith, app, madeOn, link, from, by, at, waiting, version, changedAt, figures, known, wrong, gone, ofItsDay, sources: [{ name, asOf }], canChange, versions: [{ n, at, by, how: kept | put_right | replaced, changed }], pieces: [{ id, text, where, cells }], more, places: [{ piece, from, to, raw, state: right | wrong | left | gone, n, now, or, place: { kind: table, of, column, sheet, where } | { kind: text, says }, source: { name, asOf }, was: { name, asOf } }] }',
+        ),
+        '400': R_400,
+        '403': R_403,
+        ...standard(['404', ok('No such document')]),
+      },
+    },
+  },
+  '/workspaces/{workspaceId}/finished/{docId}/replace': {
+    post: {
+      summary: 'Put a newer file in its place, made elsewhere; the one before is kept',
+      'x-xo-permission': 'author',
+      parameters: [WS, pathParam('docId')],
+      requestBody: body(obj({ text: str, file: obj({ name: str, base64: str }, ['name', 'base64']) })),
+      responses: {
+        '200': ok(
+          '{ docId, title, extension, madeWith, app, madeOn, link, from, by, at, waiting, version, changedAt, figures, known, wrong, gone, ofItsDay, sources: [{ name, asOf }], canChange, versions: [{ n, at, by, how: kept | put_right | replaced, changed }], pieces: [{ id, text, where, cells }], more, places: [{ piece, from, to, raw, state: right | wrong | left | gone, n, now, or, place: { kind: table, of, column, sheet, where } | { kind: text, says }, source: { name, asOf }, was: { name, asOf } }] }',
+        ),
+        '400': R_400,
+        '403': R_403,
+        '412': R_412,
+        ...standard(['404', ok('No such document')]),
+      },
+    },
+  },
+  '/workspaces/{workspaceId}/finished/{docId}/look': {
+    post: {
+      summary: 'Look again for where its figures came from',
+      'x-xo-permission': 'author',
+      parameters: [WS, pathParam('docId')],
+      requestBody: body(obj({ from: arr(str) })),
+      responses: {
+        '200': ok(
+          '{ docId, title, extension, madeWith, app, madeOn, link, from, by, at, waiting, version, changedAt, figures, known, wrong, gone, ofItsDay, sources: [{ name, asOf }], canChange, versions: [{ n, at, by, how: kept | put_right | replaced, changed }], pieces: [{ id, text, where, cells }], more, places: [{ piece, from, to, raw, state: right | wrong | left | gone, n, now, or, place: { kind: table, of, column, sheet, where } | { kind: text, says }, source: { name, asOf }, was: { name, asOf } }] }',
+        ),
+        '400': R_400,
+        '403': R_403,
+        ...standard(['404', ok('No such document')]),
+      },
+    },
+  },
+  '/workspaces/{workspaceId}/finished/{docId}/accept': {
+    post: {
+      summary: 'Keep a document an assistant handed over, which nobody else is given until then',
+      'x-xo-permission': 'author',
+      parameters: [WS, pathParam('docId')],
+      responses: {
+        '200': ok(
+          '{ docId, title, extension, madeWith, app, madeOn, link, from, by, at, waiting, version, changedAt, figures, known, wrong, gone, ofItsDay, sources: [{ name, asOf }], canChange, versions: [{ n, at, by, how: kept | put_right | replaced, changed }], pieces: [{ id, text, where, cells }], more, places: [{ piece, from, to, raw, state: right | wrong | left | gone, n, now, or, place: { kind: table, of, column, sheet, where } | { kind: text, says }, source: { name, asOf }, was: { name, asOf } }] }',
+        ),
+        '403': R_403,
+        '412': R_412,
+        ...standard(['404', ok('No such document')]),
+      },
+    },
+  },
+  '/workspaces/{workspaceId}/finished/{docId}/end': {
+    post: {
+      summary: 'Take a finished document out, with every version of it',
+      'x-xo-permission': 'author',
+      parameters: [WS, pathParam('docId')],
+      responses: { '200': ok('{ docId, ended }'), '403': R_403, ...standard(['404', ok('No such document')]) },
+    },
+  },
+  '/workspaces/{workspaceId}/moving': {
+    get: {
+      summary:
+        'The work still done in an assistant or by hand, where each piece stands, what to move next, and the subscriptions (ADR 0128)',
+      'x-xo-permission': 'read',
+      parameters: [WS],
+      responses: {
+        '200': ok(
+          '{ pieces: [{ pieceId, words, where, app, person, mine, at, every, minutes, minutesAMonth, state: there | set_up | compared | here | let_go | stays, workflow: { workflowId, name, since, guessed }, right: { inARow, need }, stays, letGo, asked }], next, plans: [{ planId, where, name, seats, price, every, notice, renews, decideBy, days, still, stays, moved, left: { links, documents, lines, howTos }, counted, soon }], left, mayPlan }',
+        ),
+        ...standard(),
+      },
+    },
+  },
+  '/workspaces/{workspaceId}/moving/pieces': {
+    post: {
+      summary: 'Put the caller’s own work on the moving list',
+      description: 'What the caller has on it already is brought up to date instead. Where a piece stands is worked out from what XO does.',
+      'x-xo-permission': 'author',
+      parameters: [WS],
+      requestBody: body(
+        obj(
+          {
+            pieces: arr(
+              obj(
+                {
+                  words: str,
+                  where: { type: 'string', enum: ['claude', 'chatgpt', 'other', 'hand'] },
+                  app: str,
+                  every: { type: 'string', enum: ['day', 'week', 'two_weeks', 'month', 'quarter', 'year', 'now_and_then'] },
+                  minutes: int,
+                  asked: obj({ last: str, seen: str }, ['last', 'seen']),
+                },
+                ['words', 'where'],
+              ),
+            ),
+          },
+          ['pieces'],
+        ),
+      ),
+      responses: {
+        '201': ok(
+          '{ pieces: [{ pieceId, words, where, app, person, mine, at, every, minutes, minutesAMonth, state: there | set_up | compared | here | let_go | stays, workflow: { workflowId, name, since, guessed }, right: { inARow, need }, stays, letGo, asked }], next, plans: [{ planId, where, name, seats, price, every, notice, renews, decideBy, days, still, stays, moved, left: { links, documents, lines, howTos }, counted, soon }], left, mayPlan }',
+        ),
+        '400': R_400,
+        '403': R_403,
+        '412': R_412,
+        ...standard(),
+      },
+    },
+  },
+  '/workspaces/{workspaceId}/moving/pieces/{pieceId}': {
+    post: {
+      summary: 'Say more about a piece of work: how often, how long, that it stays, that it is let go of, or which workflow does it',
+      'x-xo-permission': 'author',
+      parameters: [WS, pathParam('pieceId')],
+      requestBody: body(
+        obj({
+          words: str,
+          every: { type: ['string', 'null'] },
+          minutes: { type: ['integer', 'null'] },
+          stays: { type: ['object', 'null'], properties: { why: str } },
+          letGo: { type: 'boolean' },
+          workflowId: { type: ['string', 'null'] },
+          not: str,
+        }),
+      ),
+      responses: {
+        '200': ok(
+          '{ pieces: [{ pieceId, words, where, app, person, mine, at, every, minutes, minutesAMonth, state: there | set_up | compared | here | let_go | stays, workflow: { workflowId, name, since, guessed }, right: { inARow, need }, stays, letGo, asked }], next, plans: [{ planId, where, name, seats, price, every, notice, renews, decideBy, days, still, stays, moved, left: { links, documents, lines, howTos }, counted, soon }], left, mayPlan }',
+        ),
+        '400': R_400,
+        '403': R_403,
+        ...standard(['404', ok('No such piece of work')]),
+      },
+    },
+  },
+  '/workspaces/{workspaceId}/moving/pieces/{pieceId}/end': {
+    post: {
+      summary: 'Take a piece of work off the list',
+      'x-xo-permission': 'author',
+      parameters: [WS, pathParam('pieceId')],
+      responses: {
+        '200': ok(
+          '{ pieces: [{ pieceId, words, where, app, person, mine, at, every, minutes, minutesAMonth, state: there | set_up | compared | here | let_go | stays, workflow: { workflowId, name, since, guessed }, right: { inARow, need }, stays, letGo, asked }], next, plans: [{ planId, where, name, seats, price, every, notice, renews, decideBy, days, still, stays, moved, left: { links, documents, lines, howTos }, counted, soon }], left, mayPlan }',
+        ),
+        '403': R_403,
+        ...standard(['404', ok('No such piece of work')]),
+      },
+    },
+  },
+  '/workspaces/{workspaceId}/moving/left': {
+    post: {
+      summary: 'Say how much is still in an assistant, as the caller’s own browser counted it in their download',
+      description: 'Counts, and the last day each piece on the list was asked for there. What the download holds is never sent.',
+      'x-xo-permission': 'author',
+      parameters: [WS],
+      requestBody: body(
+        obj(
+          {
+            where: { type: 'string', enum: ['claude', 'chatgpt', 'other'] },
+            newest: str,
+            links: int,
+            documents: int,
+            lines: int,
+            howTos: int,
+            asked: arr(obj({ pieceId: str, last: str }, ['pieceId', 'last'])),
+          },
+          ['where', 'newest', 'links', 'documents', 'lines', 'howTos'],
+        ),
+      ),
+      responses: {
+        '200': ok(
+          '{ pieces: [{ pieceId, words, where, app, person, mine, at, every, minutes, minutesAMonth, state: there | set_up | compared | here | let_go | stays, workflow: { workflowId, name, since, guessed }, right: { inARow, need }, stays, letGo, asked }], next, plans: [{ planId, where, name, seats, price, every, notice, renews, decideBy, days, still, stays, moved, left: { links, documents, lines, howTos }, counted, soon }], left, mayPlan }',
+        ),
+        '400': R_400,
+        '403': R_403,
+        ...standard(),
+      },
+    },
+  },
+  '/workspaces/{workspaceId}/moving/plans': {
+    post: {
+      summary: 'Keep a subscription this business pays for, with the day it renews',
+      description: 'XO signs in nowhere and cancels nothing: it says what is still done there and by when to decide.',
+      'x-xo-permission': 'manage',
+      parameters: [WS],
+      requestBody: body(
+        obj(
+          {
+            where: { type: 'string', enum: ['claude', 'chatgpt', 'other'] },
+            name: str,
+            seats: int,
+            price: obj({ amount: { type: 'number' }, currency: str }, ['amount', 'currency']),
+            renews: str,
+            every: { type: 'string', enum: ['month', 'year'] },
+            notice: int,
+          },
+          ['where', 'name', 'renews', 'every'],
+        ),
+      ),
+      responses: {
+        '201': ok(
+          '{ pieces: [{ pieceId, words, where, app, person, mine, at, every, minutes, minutesAMonth, state: there | set_up | compared | here | let_go | stays, workflow: { workflowId, name, since, guessed }, right: { inARow, need }, stays, letGo, asked }], next, plans: [{ planId, where, name, seats, price, every, notice, renews, decideBy, days, still, stays, moved, left: { links, documents, lines, howTos }, counted, soon }], left, mayPlan }',
+        ),
+        '400': R_400,
+        '403': R_403,
+        '412': R_412,
+        ...standard(),
+      },
+    },
+  },
+  '/workspaces/{workspaceId}/moving/plans/{planId}': {
+    post: {
+      summary: 'Change a subscription',
+      'x-xo-permission': 'manage',
+      parameters: [WS, pathParam('planId')],
+      requestBody: body(
+        obj(
+          {
+            where: { type: 'string', enum: ['claude', 'chatgpt', 'other'] },
+            name: str,
+            seats: int,
+            price: obj({ amount: { type: 'number' }, currency: str }, ['amount', 'currency']),
+            renews: str,
+            every: { type: 'string', enum: ['month', 'year'] },
+            notice: int,
+          },
+          ['where', 'name', 'renews', 'every'],
+        ),
+      ),
+      responses: {
+        '200': ok(
+          '{ pieces: [{ pieceId, words, where, app, person, mine, at, every, minutes, minutesAMonth, state: there | set_up | compared | here | let_go | stays, workflow: { workflowId, name, since, guessed }, right: { inARow, need }, stays, letGo, asked }], next, plans: [{ planId, where, name, seats, price, every, notice, renews, decideBy, days, still, stays, moved, left: { links, documents, lines, howTos }, counted, soon }], left, mayPlan }',
+        ),
+        '400': R_400,
+        '403': R_403,
+        ...standard(['404', ok('No such subscription')]),
+      },
+    },
+  },
+  '/workspaces/{workspaceId}/moving/plans/{planId}/end': {
+    post: {
+      summary: 'Take a subscription off the list',
+      'x-xo-permission': 'manage',
+      parameters: [WS, pathParam('planId')],
+      responses: {
+        '200': ok(
+          '{ pieces: [{ pieceId, words, where, app, person, mine, at, every, minutes, minutesAMonth, state: there | set_up | compared | here | let_go | stays, workflow: { workflowId, name, since, guessed }, right: { inARow, need }, stays, letGo, asked }], next, plans: [{ planId, where, name, seats, price, every, notice, renews, decideBy, days, still, stays, moved, left: { links, documents, lines, howTos }, counted, soon }], left, mayPlan }',
+        ),
+        '403': R_403,
+        ...standard(['404', ok('No such subscription')]),
+      },
+    },
+  },
+  '/workspaces/{workspaceId}/by-mail': {
+    get: {
+      summary: 'XO by email: whether it is on, its address, and the caller’s own messages (ADR 0129)',
+      'x-xo-permission': 'read',
+      parameters: [WS],
+      responses: {
+        '200': ok(
+          '{ cannotBe, state: none | first_message | on | off, address, start, code, refused, connectionId, credentialId, gone, looked, every, myAddress, by, mine: [{ key, at, kind, state: answered | held | not_sent | taken, why }], thisMonth, people, mailboxes, accounts, manages }',
+        ),
+        ...standard(),
+      },
+    },
+    post: {
+      summary: 'Choose the mailbox and the address people here write to XO at',
+      description:
+        'An address of the business’s own that lands in a connected mailbox, and an account that may send. A first message, with the code in its subject, shows how the mail provider marks a sender it checked; only then can it be on. 412 with reason own_address, no_address or stays_here.',
+      'x-xo-permission': 'manage',
+      parameters: [WS],
+      requestBody: body(
+        obj({ connectionId: str, address: str, credentialId: str, onlyForXo: { type: 'boolean' } }, [
+          'connectionId',
+          'address',
+          'credentialId',
+        ]),
+      ),
+      responses: {
+        '201': ok(
+          '{ cannotBe, state: none | first_message | on | off, address, start, code, refused, connectionId, credentialId, gone, looked, every, myAddress, by, mine: [{ key, at, kind, state: answered | held | not_sent | taken, why }], thisMonth, people, mailboxes, accounts, manages }',
+        ),
+        '400': R_400,
+        '403': R_403,
+        '412': R_412,
+        ...standard(),
+      },
+    },
+  },
+  '/workspaces/{workspaceId}/by-mail/switch': {
+    post: {
+      summary: 'Switch answering by email on or off, and starting work by email',
+      'x-xo-permission': 'manage',
+      parameters: [WS],
+      requestBody: body(obj({ on: { type: 'boolean' }, start: { type: 'boolean' } }, ['on'])),
+      responses: {
+        '200': ok(
+          '{ cannotBe, state: none | first_message | on | off, address, start, code, refused, connectionId, credentialId, gone, looked, every, myAddress, by, mine: [{ key, at, kind, state: answered | held | not_sent | taken, why }], thisMonth, people, mailboxes, accounts, manages }',
+        ),
+        '400': R_400,
+        '403': R_403,
+        '412': R_412,
+        ...standard(['404', ok('No address is set up')]),
+      },
+    },
+  },
+  '/workspaces/{workspaceId}/by-mail/messages/{key}/it-was-me': {
+    post: {
+      summary: 'Say that a message was the caller’s own, whose sender the mail provider had not checked; it is answered then',
+      'x-xo-permission': 'read',
+      parameters: [WS, pathParam('key')],
+      responses: {
+        '200': ok(
+          '{ cannotBe, state: none | first_message | on | off, address, start, code, refused, connectionId, credentialId, gone, looked, every, myAddress, by, mine: [{ key, at, kind, state: answered | held | not_sent | taken, why }], thisMonth, people, mailboxes, accounts, manages }',
+        ),
+        '403': R_403,
+        '412': R_412,
+        ...standard(['404', ok('No such message of the caller’s')]),
+      },
+    },
+  },
+  '/workspaces/{workspaceId}/by-mail/end': {
+    post: {
+      summary: 'Take the address away; nothing in the mailbox changes',
+      'x-xo-permission': 'manage',
+      parameters: [WS],
+      responses: {
+        '200': ok(
+          '{ cannotBe, state: none | first_message | on | off, address, start, code, refused, connectionId, credentialId, gone, looked, every, myAddress, by, mine: [{ key, at, kind, state: answered | held | not_sent | taken, why }], thisMonth, people, mailboxes, accounts, manages }',
+        ),
+        '403': R_403,
+        ...standard(),
+      },
+    },
+  },
   '/workspaces/{workspaceId}/team-memory/doubts': {
     get: {
       summary: 'Lines a person should look at again, and why (ADR 0126)',

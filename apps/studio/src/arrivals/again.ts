@@ -4,6 +4,7 @@
  */
 import { markOfHowTo, markOfLine, sameWords } from './marks';
 import type { Arrival, Doc, HowTo, Line } from './read';
+import type { MadeDoc } from './made';
 import { sameWork, type Repeat } from './repeats';
 
 export interface Known {
@@ -14,6 +15,8 @@ export interface Known {
   readonly lines: readonly { readonly text: string }[];
   readonly howTos: readonly { readonly howToId: string; readonly title: string; readonly mark: string }[];
   readonly flows: readonly { readonly workflowId: string; readonly name: string; readonly goal: string; readonly approvedAt: string }[];
+  /** ADR 0127: documents that are kept here already, by name and by where their maker keeps them. */
+  readonly finished?: readonly { readonly title: string; readonly link: string | null }[];
 }
 export interface ChangedThere {
   /** Under the title it has here. */
@@ -43,6 +46,8 @@ export interface Sorted {
 }
 const lineMark = (salt: string, l: Pick<Line, 'text'>) => markOfLine(salt, l.text);
 const howToMark = (salt: string, h: Pick<HowTo, 'title' | 'body'>) => markOfLine(salt, `how: ${h.title} ${h.body}`);
+const madeMark = (salt: string, d: Pick<MadeDoc, 'title' | 'text' | 'link'>) =>
+  markOfLine(salt, `made: ${d.title} ${d.link ?? ''} ${d.text.length}`);
 const docMark = (salt: string, d: Pick<Doc, 'name' | 'project' | 'text'>) =>
   markOfLine(salt, `doc: ${d.project ?? ''} ${d.name} ${d.text.length}`);
 
@@ -85,6 +90,14 @@ export function sortOut(a: Arrival, k: Known): Sorted {
     left++;
     return false;
   });
+  const kept = (d: MadeDoc) =>
+    (k.finished ?? []).some((f) => (f.link !== null && f.link === d.link) || f.title.trim().toLowerCase() === d.title.trim().toLowerCase());
+  const made = a.made.filter((d) => {
+    if (kept(d)) here++;
+    else if (seen.has(madeMark(k.salt, d))) left++;
+    else return true;
+    return false;
+  });
   const still: StillAsked[] = [];
   const before: Repeat[] = [];
   const since = k.newest?.slice(0, 10);
@@ -99,7 +112,7 @@ export function sortOut(a: Arrival, k: Known): Sorted {
     before.push(r);
     return false;
   });
-  return { of: { ...a, lines, howTos, docs, repeats }, here, left, changedThere, old, still, before };
+  return { of: { ...a, lines, howTos, docs, made, repeats }, here, left, changedThere, old, still, before };
 }
 /** What is not offered again: everything shown and not chosen, and documents, which are under Sources once they came over. */
 export function marksOfLeft(s: Sorted, chosen: ReadonlySet<string>, salt: string): string[] {
@@ -107,6 +120,8 @@ export function marksOfLeft(s: Sorted, chosen: ReadonlySet<string>, salt: string
     ...s.of.lines.filter((l) => !chosen.has(l.id)).map((l) => lineMark(salt, l)),
     ...s.of.howTos.filter((h) => !chosen.has(h.id)).map((h) => howToMark(salt, h)),
     ...s.of.docs.map((d) => docMark(salt, d)),
+    // one that is only linked to is offered until it is kept: it is lost with the account
+    ...s.of.made.filter((d) => !chosen.has(d.id) && d.text !== '').map((d) => madeMark(salt, d)),
   ];
 }
 export const markOfKept = (salt: string, h: Pick<HowTo, 'title' | 'body'>): string => howToMark(salt, h);

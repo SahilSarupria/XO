@@ -14,6 +14,7 @@ import { KeptVersions } from './Applications';
 import { OrganizationPanel } from './OrganizationPanel';
 import { PrivacyPanel } from './PrivacyPanel';
 import { AssistantPanel } from './AssistantPanel';
+import { ByMailPanel } from './ByMailPanel';
 import { FirmsPanel } from './FirmsPanel';
 import { TakeoutPanel } from './TakeoutPanel';
 import { ConnectedAccounts } from './ConnectedAccounts';
@@ -28,6 +29,7 @@ export const SETTINGS_TABS = [
   'General',
   'Members',
   'Your assistant',
+  'XO by email',
   'Firms and clients',
   'Organization',
   'Privacy and data',
@@ -45,7 +47,7 @@ export const SETTINGS_TABS = [
 export type Tab = (typeof SETTINGS_TABS)[number];
 /** The sections, grouped the way people look for them: this workspace, its data, what XO may do, and the organisation. */
 const GROUPS: readonly { label: string; tabs: readonly Tab[] }[] = [
-  { label: 'Workspace', tabs: ['General', 'Members', 'Your assistant', 'Firms and clients', 'Notifications', 'Operations'] },
+  { label: 'Workspace', tabs: ['General', 'Members', 'Your assistant', 'XO by email', 'Firms and clients', 'Notifications', 'Operations'] },
   { label: 'Data and privacy', tabs: ['Privacy and data', 'Data and residency', 'Connected accounts', 'Destinations'] },
   { label: 'What XO may do', tabs: ['Models and runtime', 'What XO can do', 'Your systems', 'Standing approvals', 'Trust and signing'] },
   { label: 'Organization', tabs: ['Organization'] },
@@ -66,7 +68,7 @@ const STATUS_TONE = { online: 'success', degraded: 'warning', offline: 'danger' 
  * only be one the deployment offers. Saving is guarded by the revision the screen loaded, so a change made elsewhere is
  * reported rather than overwritten.
  */
-export function SettingsScreen(props: { workspace: Workspace; initialTab?: Tab; onWorkspaceGone?: () => void }) {
+export function SettingsScreen(props: { workspace: Workspace; initialTab?: Tab; onWorkspaceGone?: () => void; onConnect?: () => void }) {
   const [tab, setTab] = useState<Tab>(props.initialTab ?? 'General');
   return (
     <section className="section" aria-labelledby="settings-h">
@@ -92,6 +94,7 @@ export function SettingsScreen(props: { workspace: Workspace; initialTab?: Tab; 
             />
           ) : null}
           {tab === 'Your assistant' ? <AssistantPanel workspaceId={props.workspace.workspaceId} /> : null}
+          {tab === 'XO by email' ? <ByMailPanel workspaceId={props.workspace.workspaceId} onConnect={props.onConnect} /> : null}
           {tab === 'Firms and clients' ? (
             <FirmsPanel
               workspaceId={props.workspace.workspaceId}

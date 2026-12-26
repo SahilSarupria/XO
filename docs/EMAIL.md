@@ -32,3 +32,12 @@ Inputs: `to`, `subject`, `body`, and optionally `attachmentSha256` (+ `attachmen
 Who may be emailed: people in confirmed contact lists, plus `PUT /workspaces/{ws}/email/recipient-rules` (manage role, recent sign-in).
 Attachments are workspace sources, named by the SHA-256 of their bytes. App passwords: host `smtp.example.com:587|imap.example.com` for tier 2, `smtp.example.com:587` for tier 3.
 Before a start, Studio's pre-start check says how each email connection sends (`emailTier` on `GET …/connector-bindings`: tier, whether it can look up a sent message, plain words).
+
+## Writing to XO (ADR 0129)
+
+People of a workspace can write to an address of the business's own and are answered from its records, each alone and with what they may see.
+It needs a connected mailbox (`docs/SOURCE_CONNECTIONS.md`, Mailboxes) that the address lands in, and a connection with `message.send` that
+answers. Whoever manages the workspace sets it up in Studio under Settings, XO by email, or with `POST /workspaces/{ws}/by-mail`
+(`connectionId`, `address`, `credentialId`). The answer holds a code; one message with that code in its subject, from the same person, shows
+XO how the receiving provider marks a sender it checked (`Authentication-Results`, or Exchange's own header), and switches it on. The mailbox
+is looked at every two minutes. Not possible where residency is `strict_local`.

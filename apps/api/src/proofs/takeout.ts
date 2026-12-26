@@ -19,6 +19,9 @@ import { allDecisions } from '../precedents/service.js';
 import { listTests } from '../fair-tests/service.js';
 import { judgedRuns, memorySteps, readRules } from '../judgments/store.js';
 import { listGoals } from '../kept-goals/service.js';
+import { readList } from '../moving/service.js';
+import { textOf } from '../finished/for-others.js';
+import { listFinished } from '../finished/service.js';
 import { asOneFile, asSkill } from '../team-memory/file.js';
 import { listFacts, listHowTos } from '../team-memory/service.js';
 import { flowNow, listSides, standingOf as standingOfSide } from '../side-by-side/service.js';
@@ -305,6 +308,25 @@ export async function gatherTakeout(c: Where, now = new Date()): Promise<Takeout
       instructionFiles: howTos.map((h) => ({ title: h.title, file: asSkill(h) })),
     };
 
+  const finished = [];
+  for (const d of (await listFinished(c)).filter((x) => x.waiting === undefined)) {
+    const { said, wrong } = await textOf(c, d).catch(() => ({ said: [], wrong: 0 }));
+    finished.push({
+      d,
+      wrong,
+      text: said
+        .map((s) => s.text)
+        .join('\n')
+        .slice(0, 100_000),
+    });
+  }
+  table(
+    'Finished documents',
+    'Documents people here finished, as text. The files themselves are downloaded one by one, under Finished documents.',
+    ['Document', 'Changed on', 'Figures not true any more', 'What it says'],
+    finished.map(({ d, wrong, text }): Cell[] => [d.title, d.versions.at(-1)!.at.slice(0, 10), wrong, text]),
+  );
+
   const flows = await constructedWorkflowsStore(c.workspace, c.dataConfig).list();
   table(
     'Held against how it was done before',
@@ -321,6 +343,21 @@ export async function gatherTakeout(c: Where, now = new Date()): Promise<Takeout
         cell(s.ended?.at.slice(0, 10)),
       ];
     }),
+  );
+
+  const moving = await readList(c);
+  table(
+    'Work on the moving list',
+    'Work people here did in an assistant or by hand when they put it on the list, in their own words.',
+    ['Work', 'Done in', 'How often', 'Minutes each time', 'Stays there, because', 'Put on the list'],
+    moving.pieces.map((p): Cell[] => [
+      p.words,
+      p.app ?? p.where,
+      cell(p.every?.replace(/_/g, ' ')),
+      cell(p.minutes),
+      p.stays !== undefined ? (p.stays.why ?? 'somebody said so') : null,
+      p.at.slice(0, 10),
+    ]),
   );
 
   const notes = await allNotes(c);

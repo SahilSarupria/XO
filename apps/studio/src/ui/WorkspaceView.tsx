@@ -42,6 +42,8 @@ import {
   CreateXo,
   XoInspector,
   SettingsScreen,
+  FinishedScreen,
+  MovingScreen,
   WorkflowEditor,
 } from './screens';
 import { preloadScreens } from './lazyScreen';
@@ -140,10 +142,12 @@ const PAGE_LABEL: Record<View, string> = {
   questions: 'Questions',
   teammemory: 'Team memory',
   bringover: 'Bring it with you',
+  finished: 'Finished documents',
   handingover: 'Handing over',
   modeluse: 'AI models',
   work: 'Workflows',
   sidebyside: 'Side by side',
+  moving: 'Moving over',
   tasks: 'Approvals',
   activity: 'Activity',
   setup: 'My XOs',
@@ -584,7 +588,7 @@ export function WorkspaceView(props: {
       id: 'work',
       label: 'Workflows',
       icon: 'work',
-      sections: ['work', 'sidebyside', 'workflow', 'graph', 'executions', 'processes'],
+      sections: ['work', 'sidebyside', 'moving', 'workflow', 'graph', 'executions', 'processes'],
       go: 'work',
     },
     { id: 'tasks', label: 'Approvals', icon: 'inbox', sections: ['tasks', 'exceptions', 'questions'], go: 'tasks' },
@@ -593,7 +597,7 @@ export function WorkspaceView(props: {
       id: 'know',
       label: 'Knowledge',
       icon: 'book',
-      sections: ['whatxoknows', 'knowledge', 'teammemory', 'bringover', 'companies', 'modeluse', 'handingover'],
+      sections: ['whatxoknows', 'knowledge', 'teammemory', 'bringover', 'finished', 'companies', 'modeluse', 'handingover'],
       go: 'whatxoknows',
     },
     { id: 'xos', label: 'XOs', icon: 'xos', sections: ['library'], go: 'library' },
@@ -919,6 +923,24 @@ export function WorkspaceView(props: {
                   setView('work');
                 }}
                 onCompare={compare}
+                onFinished={() => setView('finished')}
+                onMoving={() => setView('moving')}
+              />
+            ) : null}
+            {view === 'finished' ? (
+              <FinishedScreen workspaceId={ws} canWrite={can(props.workspace.role, 'author')} onBring={() => setView('bringover')} />
+            ) : null}
+            {view === 'moving' ? (
+              <MovingScreen
+                workspaceId={ws}
+                canWrite={can(props.workspace.role, 'author')}
+                onBring={() => setView('bringover')}
+                onGoal={(goal) => {
+                  setStartGoal(goal);
+                  setView('work');
+                }}
+                onCompare={compare}
+                onSides={() => setView('sidebyside')}
               />
             ) : null}
             {view === 'sidebyside' ? (
@@ -1279,6 +1301,7 @@ export function WorkspaceView(props: {
                 workspace={props.workspace}
                 initialTab={settingsTab}
                 onWorkspaceGone={props.onShowChooser}
+                onConnect={() => setView('connect')}
               />
             ) : null}
             {view === 'platform' && mode === 'builder' ? (
@@ -1351,6 +1374,8 @@ export function WorkspaceView(props: {
           onTeamMemory={() => setView('teammemory')}
           onBring={() => setView('bringover')}
           onSides={() => setView('sidebyside')}
+          onFinished={() => setView('finished')}
+          onMoving={() => setView('moving')}
         />
       </Suspense>
     </ErrorBoundary>
@@ -1376,6 +1401,8 @@ export function WorkspaceView(props: {
     { id: 'questions', label: 'Go to Questions', run: () => setView('questions') },
     { id: 'teammemory', label: 'Go to Team memory', run: () => setView('teammemory') },
     { id: 'bringover', label: 'Bring what Claude or ChatGPT knows', run: () => setView('bringover') },
+    { id: 'finished', label: 'Go to Finished documents', run: () => setView('finished') },
+    { id: 'moving', label: 'Go to Moving over', run: () => setView('moving') },
     { id: 'sidebyside', label: 'Go to Side by side', run: () => setView('sidebyside') },
     { id: 'exceptions', label: 'Go to Exceptions', run: () => setView('exceptions') },
     { id: 'companies', label: 'Go to Companies', run: () => setView('companies') },

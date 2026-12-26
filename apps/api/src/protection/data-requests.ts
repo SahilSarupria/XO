@@ -22,6 +22,7 @@ import { ErrorCode, NotFoundError, XoError } from '@xo/errors';
 import type { BlobStore } from '@xo/storage';
 import { documentInputOf } from '../document-fields/input.js';
 import { workspaceKnowledgeBase, workspaceKnowledgeStore } from '../routes/knowledge-routes.js';
+import { fileOf, listFinished, piecesOf } from '../finished/service.js';
 import { FsSourceStore } from '../sources/fs-source-store.js';
 import { workspaceSourcesStore, workspaceStateStore, type WorkspaceDataConfig } from '../workspace/workspace-context.js';
 import type { WorkspaceRecord } from '../workspace/workspace.js';
@@ -62,7 +63,9 @@ export type FindingArea =
   | 'own_word'
   | 'quiet'
   | 'team_memory'
-  | 'side_by_side';
+  | 'side_by_side'
+  | 'finished_document'
+  | 'moving';
 
 export interface Finding {
   readonly area: FindingArea;
@@ -274,6 +277,10 @@ async function searchAll(w: WorkspaceRecord, c: WorkspaceDataConfig, subject: Su
     ['team-memory/', 'team_memory'],
     // ADR 0124: the rows in which two results of the same work differed
     ['side-by-side/', 'side_by_side'],
+    // ADR 0127: finished documents (their names and the sentences their figures came from; the documents themselves are read below)
+    ['finished/', 'finished_document'],
+    // ADR 0128: work people put on the moving list, in their own words
+    ['moving/', 'moving'],
   ] as const) {
     const keys = await st.list(prefix);
     if (!keys.ok) continue;
@@ -284,6 +291,16 @@ async function searchAll(w: WorkspaceRecord, c: WorkspaceDataConfig, subject: Su
       if (m.matches > 0) hits.push({ area, ref: k.replace(/\.json$/, ''), ...m });
     }
   }
+  // finished documents, as they stand and as they stood
+  for (const d of await listFinished({ workspace: w, dataConfig: c }))
+    for (const v of d.versions) {
+      const text = await fileOf({ workspace: w, dataConfig: c }, d, v.n)
+        .then((b) => piecesOf(d.extension, b, d.title))
+        .then((x) => x.pieces.map((p) => p.text).join('\n'))
+        .catch(() => '');
+      const m = linesWith(text, scanner);
+      if (m.matches > 0) hits.push({ area: 'finished_document', ref: `${d.docId}/${v.n}`, label: d.title, ...m });
+    }
   // runs, previews and ledgers (run journals and engine records are files of the workspace)
   const root = join(c.dataRootDir, w.workspaceId);
   for (const [dir, area] of [
@@ -385,6 +402,14 @@ async function rewriteState(
     'practice/',
     'precedents/',
     'paid-at/',
+    // ADR 0118 to 0127
+    'desk/',
+    'own-word/',
+    'quiet/',
+    'team-memory/',
+    'side-by-side/',
+    'finished/',
+    'moving/',
   ]) {
     const keys = await st.list(prefix);
     if (!keys.ok) continue;
@@ -557,7 +582,9 @@ export async function eraseRequest(
           ? 'a document the operator chose to keep (for example a register of many people): remove the person in the system it came from'
           : h.area === 'knowledge'
             ? 'knowledge history: retired once the change set is approved, so it is never used again; removed physically only with the workspace'
-            : 'a record of what XO did or of what was agreed with another company (a run, a preview, a ledger, a confirmation), kept as evidence of a lawful action; it is never used to decide anything new',
+            : h.area === 'finished_document'
+              ? 'a document somebody here finished: take the person out of it, or take it out, under Finished documents'
+              : 'a record of what XO did or of what was agreed with another company (a run, a preview, a ledger, a confirmation), kept as evidence of a lawful action; it is never used to decide anything new',
     })),
     actions: [
       ...r.actions,

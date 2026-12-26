@@ -156,6 +156,22 @@ import {
   type MyMemoryView,
   type TakenCopyView,
 } from './wire-memory';
+import {
+  parseByMail,
+  parseFinished,
+  parseFinishedFile,
+  parseFinishedList,
+  parseFinishedWhole,
+  parseMoving,
+  type ByMailView,
+  type DoneIn,
+  type FinishedListView,
+  type FinishedView,
+  type FinishedWholeView,
+  type HowOften,
+  type MadeWith,
+  type MovingView,
+} from './wire-finished';
 import { parseSide, parseSides, type RightView, type SidesView, type SideView, type TodayWith } from './wire-side';
 import { parseSuiteRunDetail, parseSuiteRunList, parseSuiteRunStarted, type SuiteRunDetail, type SuiteRunSummary } from './wire-suite';
 import {
@@ -1069,6 +1085,162 @@ export class XoClient {
   }
   stopSide(ws: string, sideId: string): Promise<Result<SideView>> {
     return this.call('POST', `/workspaces/${enc(ws)}/side-by-side/${enc(sideId)}/stop`, parseSide, this.json({}));
+  }
+  // ---- ADR 0127: finished documents that say when they are not true any more
+  finished(ws: string): Promise<Result<FinishedListView>> {
+    return this.call('GET', `/workspaces/${enc(ws)}/finished`, parseFinishedList);
+  }
+  keepFinished(
+    ws: string,
+    d: {
+      readonly title?: string;
+      readonly madeWith: MadeWith;
+      readonly text?: string;
+      readonly file?: { readonly name: string; readonly base64: string };
+      readonly madeOn?: string;
+      readonly link?: string;
+      readonly from?: readonly string[];
+    },
+  ): Promise<Result<FinishedView>> {
+    return this.call('POST', `/workspaces/${enc(ws)}/finished`, parseFinished, this.json(d));
+  }
+  finishedDocument(ws: string, docId: string): Promise<Result<FinishedWholeView>> {
+    return this.call('GET', `/workspaces/${enc(ws)}/finished/${enc(docId)}`, parseFinishedWhole);
+  }
+  private finishedPost(ws: string, docId: string, what: string, body: Record<string, unknown>): Promise<Result<FinishedWholeView>> {
+    return this.call('POST', `/workspaces/${enc(ws)}/finished/${enc(docId)}${what}`, parseFinishedWhole, this.json(body));
+  }
+  sayAboutFinished(
+    ws: string,
+    docId: string,
+    d: { readonly title?: string; readonly ofItsDay?: boolean },
+  ): Promise<Result<FinishedWholeView>> {
+    return this.finishedPost(ws, docId, '', d);
+  }
+  putRight(
+    ws: string,
+    docId: string,
+    version: number,
+    changes: readonly { readonly piece: number; readonly from: number; readonly to: number; readonly was: string; readonly now: string }[],
+  ): Promise<Result<FinishedWholeView>> {
+    return this.finishedPost(ws, docId, '/put-right', { version, changes });
+  }
+  leaveFigures(
+    ws: string,
+    docId: string,
+    places: readonly { readonly piece: number; readonly from: number; readonly n: number | null }[],
+  ): Promise<Result<FinishedWholeView>> {
+    return this.finishedPost(ws, docId, '/leave', { places });
+  }
+  replaceFinished(ws: string, docId: string, file: { readonly name: string; readonly base64: string }): Promise<Result<FinishedWholeView>> {
+    return this.finishedPost(ws, docId, '/replace', { file });
+  }
+  lookForFigures(ws: string, docId: string): Promise<Result<FinishedWholeView>> {
+    return this.finishedPost(ws, docId, '/look', {});
+  }
+  acceptFinished(ws: string, docId: string): Promise<Result<FinishedWholeView>> {
+    return this.finishedPost(ws, docId, '/accept', {});
+  }
+  endFinished(ws: string, docId: string): Promise<Result<undefined>> {
+    return this.call('POST', `/workspaces/${enc(ws)}/finished/${enc(docId)}/end`, () => undefined, this.json({}));
+  }
+  finishedFile(ws: string, docId: string, version?: number): Promise<Result<{ readonly name: string; readonly base64: string }>> {
+    return this.call(
+      'GET',
+      `/workspaces/${enc(ws)}/finished/${enc(docId)}/file${version !== undefined ? `?version=${version}` : ''}`,
+      parseFinishedFile,
+    );
+  }
+  // ---- ADR 0128: the work still done elsewhere, and what a subscription still holds
+  moving(ws: string): Promise<Result<MovingView>> {
+    return this.call('GET', `/workspaces/${enc(ws)}/moving`, parseMoving);
+  }
+  putOnMovingList(
+    ws: string,
+    pieces: readonly {
+      readonly words: string;
+      readonly where: DoneIn;
+      readonly app?: string;
+      readonly every?: HowOften;
+      readonly minutes?: number;
+      readonly asked?: { readonly last: string; readonly seen: string };
+    }[],
+  ): Promise<Result<MovingView>> {
+    return this.call('POST', `/workspaces/${enc(ws)}/moving/pieces`, parseMoving, this.json({ pieces }));
+  }
+  changeMovingPiece(
+    ws: string,
+    pieceId: string,
+    c: {
+      readonly words?: string;
+      readonly every?: HowOften | null;
+      readonly minutes?: number | null;
+      readonly stays?: { readonly why?: string } | null;
+      readonly letGo?: boolean;
+      readonly not?: string;
+    },
+  ): Promise<Result<MovingView>> {
+    return this.call('POST', `/workspaces/${enc(ws)}/moving/pieces/${enc(pieceId)}`, parseMoving, this.json(c));
+  }
+  takeOffMovingList(ws: string, pieceId: string): Promise<Result<MovingView>> {
+    return this.call('POST', `/workspaces/${enc(ws)}/moving/pieces/${enc(pieceId)}/end`, parseMoving, this.json({}));
+  }
+  /** How much is still in a download, counted here; never what it is. */
+  sayWhatIsLeft(
+    ws: string,
+    l: {
+      readonly where: 'claude' | 'chatgpt';
+      readonly newest: string;
+      readonly links: number;
+      readonly documents: number;
+      readonly lines: number;
+      readonly howTos: number;
+      readonly asked: readonly { readonly pieceId: string; readonly last: string }[];
+    },
+  ): Promise<Result<MovingView>> {
+    return this.call('POST', `/workspaces/${enc(ws)}/moving/left`, parseMoving, this.json(l));
+  }
+  keepPlan(
+    ws: string,
+    p: {
+      readonly where: 'claude' | 'chatgpt' | 'other';
+      readonly name: string;
+      readonly renews: string;
+      readonly every: 'month' | 'year';
+      readonly notice: number;
+      readonly seats?: number;
+      readonly price?: { readonly amount: number; readonly currency: string };
+    },
+    planId?: string,
+  ): Promise<Result<MovingView>> {
+    return this.call(
+      'POST',
+      `/workspaces/${enc(ws)}/moving/plans${planId !== undefined ? `/${enc(planId)}` : ''}`,
+      parseMoving,
+      this.json(p),
+    );
+  }
+  endPlan(ws: string, planId: string): Promise<Result<MovingView>> {
+    return this.call('POST', `/workspaces/${enc(ws)}/moving/plans/${enc(planId)}/end`, parseMoving, this.json({}));
+  }
+  // ---- ADR 0129: XO by email
+  byMail(ws: string): Promise<Result<ByMailView>> {
+    return this.call('GET', `/workspaces/${enc(ws)}/by-mail`, parseByMail);
+  }
+  setUpByMail(
+    ws: string,
+    s: { readonly connectionId: string; readonly address: string; readonly credentialId: string; readonly onlyForXo?: boolean },
+  ): Promise<Result<ByMailView>> {
+    return this.call('POST', `/workspaces/${enc(ws)}/by-mail`, parseByMail, this.json(s));
+  }
+  switchByMail(ws: string, s: { readonly on: boolean; readonly start: boolean }): Promise<Result<ByMailView>> {
+    return this.call('POST', `/workspaces/${enc(ws)}/by-mail/switch`, parseByMail, this.json(s));
+  }
+  mailWasMine(ws: string, key: string): Promise<Result<ByMailView>> {
+    return this.call('POST', `/workspaces/${enc(ws)}/by-mail/messages/${enc(key)}/it-was-me`, parseByMail, this.json({}));
+  }
+  endByMail(ws: string): Promise<Result<ByMailView>> {
+    return this.call('POST', `/workspaces/${enc(ws)}/by-mail/end`, parseByMail, this.json({}));
   }
   acceptLine(ws: string, factId: string, o: { readonly text?: string; readonly instead?: string } = {}): Promise<Result<TeamMemoryView>> {
     return this.call('POST', `/workspaces/${enc(ws)}/team-memory/lines/${enc(factId)}/accept`, parseTeamMemory, this.json(o));
@@ -4197,7 +4369,7 @@ export function folderOfFile(file: File): string | undefined {
 }
 
 /** Blob.arrayBuffer() where available, FileReader otherwise (older browsers, jsdom). */
-function readBytes(file: Blob): Promise<ArrayBuffer> {
+export function readBytes(file: Blob): Promise<ArrayBuffer> {
   if (typeof file.arrayBuffer === 'function') return file.arrayBuffer();
   return new Promise((resolve, reject) => {
     const reader = new FileReader();

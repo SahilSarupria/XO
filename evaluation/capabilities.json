@@ -566,6 +566,14 @@
       "limits": "Measured on synthetic repeated batches in three organisations; real batches are measured in wave T."
     },
     {
+      "id": "converse.xo-by-email",
+      "area": "converse",
+      "capability": "People of a workspace write or forward to an address of the business's own and are answered from its records, each alone and with what they may see; a sender the mail provider did not check is not acted for, and nothing is approved by email (ADR 0129)",
+      "level": "tested",
+      "evidence": ["apps/api/test/xo-by-mail.test.ts", "apps/studio/test/ui/finished-moving-mail.test.tsx", "docs/adr/0129-xo-by-email.md"],
+      "limits": "Tested against a mail server made for the test, not a real provider. Commands in English; questions in any language the model reads."
+    },
+    {
       "id": "converse.chat",
       "area": "converse",
       "capability": "Customer chat through ASK, DECIDE, DO and LEARN, grounded in permitted knowledge with citations",
@@ -1146,6 +1154,19 @@
       "limits": "A contradiction in other words is not seen. Everybody who may read the workspace reads all of it."
     },
     {
+      "id": "know.documents-stay-right",
+      "area": "know",
+      "capability": "A finished document, whoever made it and with what, is kept as the file it is; each figure is traced to the sheet or document it came from, one that is not true any more is shown in its sentence with what the source says now, and a person has it put right in the file (ADR 0127)",
+      "level": "tested",
+      "evidence": [
+        "packages/made-from/test/made-from.test.ts",
+        "apps/api/test/finished-documents.test.ts",
+        "apps/studio/test/ui/finished-moving-mail.test.tsx",
+        "docs/adr/0127-documents-that-stay-right.md"
+      ],
+      "limits": "Measured on made-up documents (97.8% of 14,203 wrong figures found, none given a wrong new one). Figures only, not wording. A PDF is read and not corrected."
+    },
+    {
       "id": "know.memory-stays-true",
       "area": "know",
       "capability": "Lines of the team's memory that a newer document or another line speaks against, whose day has passed or that nobody has confirmed for long are asked about in one tap; until then every assistant is told of the doubt, and what a line said before is kept (ADR 0126)",
@@ -1181,6 +1202,18 @@
         "docs/adr/0125-bring-again-and-give-back.md"
       ],
       "limits": "No copy has been uploaded to a live Claude or ChatGPT account yet. The person uploads it."
+    },
+    {
+      "id": "learn.moving-over",
+      "area": "learn",
+      "capability": "Work still done in an assistant or by hand is on one list, where each piece stands is worked out from what XO does, one is named to move next, and before a subscription renews XO says what is still done there and what would be lost (ADR 0128)",
+      "level": "tested",
+      "evidence": [
+        "apps/api/test/moving-over.test.ts",
+        "apps/studio/test/ui/finished-moving-mail.test.tsx",
+        "docs/adr/0128-moving-over.md"
+      ],
+      "limits": "Holds what people put on it or bring from their own download. XO signs in to nobody's account and cancels nothing."
     },
     {
       "id": "learn.side-by-side",

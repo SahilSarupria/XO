@@ -58,6 +58,10 @@ export interface BriefInput {
   readonly inDoubt?: number;
   /** ADR 0124: work XO has been right in as often as was asked for, and work where somebody has to say which result was right. */
   readonly sides?: { readonly ready: readonly string[]; readonly toSay: readonly string[] };
+  /** ADR 0127: finished documents with figures that are not true any more, and how many an assistant handed over that wait. */
+  readonly finished?: { readonly wrong: readonly { readonly title: string; readonly figures: number }[]; readonly waiting: number };
+  /** ADR 0128: yearly subscriptions to decide about soon, and how much on the moving list is still done there. */
+  readonly renewing?: readonly { readonly name: string; readonly decideBy: string; readonly still: number }[];
   /** The plan's limits near or at their end, in words (U7). */
   readonly limits: readonly string[];
 }
@@ -158,6 +162,14 @@ export function composeBrief(input: BriefInput, timeZone = 'UTC'): DailyBrief {
     );
   if ((input.inDoubt ?? 0) > 0)
     needsYou.push(`${plural(input.inDoubt!, 'line')} of the team’s memory may not be true any more: open Team memory and say.`);
+  for (const d of (input.finished?.wrong ?? []).slice(0, 5))
+    needsYou.push(
+      `“${d.title}” has ${plural(d.figures, 'figure')} that ${d.figures === 1 ? 'is' : 'are'} not true any more: put it right under Finished documents.`,
+    );
+  if ((input.finished?.waiting ?? 0) > 0)
+    needsYou.push(
+      `${plural(input.finished!.waiting, 'document')} an assistant handed over ${input.finished!.waiting === 1 ? 'waits' : 'wait'} to be kept.`,
+    );
   if ((input.sides?.ready ?? []).length > 0)
     needsYou.push(`XO has matched often enough to take over: ${some(input.sides!.ready)}. You decide, under Work, Side by side.`);
   if ((input.sides?.toSay ?? []).length > 0)
@@ -217,6 +229,10 @@ export function composeBrief(input: BriefInput, timeZone = 'UTC'): DailyBrief {
   if (due?.clients !== undefined && due.clients.late > 0)
     atRisk.push(
       `${plural(due.clients.late, 'due date')} ${due.clients.late === 1 ? 'is' : 'are'} late at ${plural(due.clients.clients, 'client')}: open Clients.`,
+    );
+  for (const p of (input.renewing ?? []).slice(0, 5))
+    atRisk.push(
+      `${p.name} renews unless somebody says so by ${p.decideBy}. ${p.still === 0 ? 'Nothing on the moving list is done there any more.' : `${plural(p.still, 'piece')} of work on the moving list ${p.still === 1 ? 'is' : 'are'} still done there.`}`,
     );
   if ((input.ownWord?.late ?? []).length > 0) atRisk.push(`We said we would, and the day has passed: ${some(input.ownWord!.late)}.`);
   if ((input.quiet ?? []).length > 0) atRisk.push(`Gone quiet: ${some(input.quiet!)}.`);

@@ -20,6 +20,8 @@ import { listHowTos, suggestFact, TEAM_MEMORY_LIMITS } from '../team-memory/serv
 import { flowNow, gridsOf, holdAgainst, listSides, type KeptTime } from '../side-by-side/service.js';
 import { enforceStartChecks } from '../workflow-controls/emergency-stops.js';
 import type { WorkspacePermission } from '../workspace/permissions.js';
+import { finishedAbout, textOf } from '../finished/for-others.js';
+import { keepFinished, listFinished } from '../finished/service.js';
 import { passagesFor } from './passages.js';
 import type { Inside } from './service.js';
 
@@ -31,6 +33,8 @@ export type ToolName =
   | 'workflow_status'
   | 'start_workflow'
   | 'compare_with_xo'
+  | 'finished_document'
+  | 'keep_finished_document'
   | 'remember_for_the_team';
 interface Named extends Tool {
   readonly name: ToolName;
@@ -102,6 +106,28 @@ const TOOLS: readonly Named[] = [
     needs: 'author',
   },
   {
+    name: 'finished_document',
+    title: 'A finished document',
+    description:
+      'Reports, letters, price lists and other documents the team finished, as they stand today, with which of their figures are not true any more. Without a name, lists them. Use the one here rather than an older copy in this conversation.',
+    input: { name: { description: 'The name of one, as listed', maxLength: 200, optional: true } },
+    readOnly: true,
+    needs: 'read',
+  },
+  {
+    name: 'keep_finished_document',
+    title: 'Keep a finished document',
+    description:
+      'After you finish a document the person wants to keep, hands it over to XO, which works out where each figure in it came from and says when one is not true any more. Only when the person asks for it. A person keeps it in XO before anybody else sees it.',
+    input: {
+      title: { description: 'What it is called', maxLength: 200 },
+      content: { description: 'The whole document, as Markdown', maxLength: 60_000 },
+      made_from: { description: 'The names of the files it was made from, separated by semicolons', maxLength: 2000, optional: true },
+    },
+    readOnly: false,
+    needs: 'author',
+  },
+  {
     name: 'remember_for_the_team',
     title: 'Suggest something to remember',
     description:
@@ -131,6 +157,7 @@ export interface ToolDeps {
   readonly started: (i: Inside, workflowId: string, runId: string, state: string) => Promise<void>;
   readonly suggested: (i: Inside, characters: number) => Promise<void>;
   readonly compared: (i: Inside, sideId: string, workflowId: string, t: KeptTime) => Promise<void>;
+  readonly handedOver: (i: Inside, docId: string, figures: number, known: number) => Promise<void>;
 }
 
 /** What leaves: never a credential; and where the instance masks what a hosted model reads, the same values masked here. */
@@ -197,7 +224,7 @@ export function hostFor(o: Asking, d: ToolDeps, now = () => new Date()): Host {
           query: question,
           limit: 8,
         });
-        const docs = await passagesFor(c, question, 8);
+        const [docs, finished] = [await passagesFor(c, question, 8), await finishedAbout(c, question, 4)];
         const missed = [
           ...(r.status === 'ok' ? (r.unsearchedSources ?? []) : ['approved knowledge and team memory']),
           ...docs.unread.slice(0, 5),
@@ -219,6 +246,7 @@ export function hostFor(o: Asking, d: ToolDeps, now = () => new Date()): Host {
                   : share(`${e.sourceType === 'approved-knowledge' ? '' : e.sourceName} ${e.excerpt.replace(/\s*\([^()]*\)\s*$/, '')}`),
             })),
           ...docs.found.map((p) => ({ source: p.source, asOf: p.asOf, text: p.text, share: share(`${p.source} ${p.text}`) })),
+          ...finished.map((p) => ({ source: p.source, asOf: p.asOf, text: p.text, share: share(`${p.source} ${p.text}`) })),
         ];
         const found = kept
           .filter((x) => x.share >= 0.4)
@@ -380,6 +408,85 @@ export function hostFor(o: Asking, d: ToolDeps, now = () => new Date()): Host {
             same: f.cells.same,
             differences: t.differences.length,
           },
+        );
+      }
+      case 'finished_document': {
+        const all = (await listFinished(c)).filter((d) => d.waiting === undefined);
+        const list = all.map((d) => `- ${passage(d.title)} (${d.versions.at(-1)!.at.slice(0, 10)})`).join('\n');
+        if (args['name'] === undefined)
+          return all.length === 0
+            ? say('No finished document is kept here yet.', { documents: [] })
+            : say(`Finished documents:\n${list}`, {
+                documents: all.map((d) => ({ name: passage(d.title), changed: d.versions.at(-1)!.at.slice(0, 10) })),
+              });
+        const want = lead(args['name']).toLowerCase();
+        const near = terms(args['name']);
+        const exact = all.filter((d) => lead(d.title).toLowerCase() === want);
+        const found = exact.length > 0 ? exact : all.filter((d) => near.length > 0 && near.every((t) => terms(d.title).includes(t)));
+        if (found.length !== 1)
+          return cannot(
+            found.length > 1
+              ? `More than one goes by that: ${found
+                  .slice(0, 10)
+                  .map((d) => `“${passage(d.title)}”`)
+                  .join(', ')}. Ask the person which.`
+              : `No finished document goes by “${args['name']}”.${list !== '' ? ` There is:\n${list}` : ''}`,
+          );
+        const d = found[0]!;
+        const { said, wrong } = await textOf(c, d);
+        let [text, left] = ['', 0];
+        for (const s of said) {
+          const line = `${s.text}${s.doubt !== undefined ? `\n[NOT TRUE ANY MORE: ${s.doubt}]` : ''}\n${s.text.startsWith('|') ? '' : '\n'}`;
+          if (text.length + line.length > 60_000) left++;
+          else text += line;
+        }
+        return say(
+          passage(
+            `“${d.title}”, as it stands since ${d.versions.at(-1)!.at.slice(0, 10)}.${wrong > 0 ? ` ${wrong} ${wrong === 1 ? 'figure is' : 'figures are'} not true any more: each is marked, with what its source says now. Tell the person; they put it right in XO: ${page('knowledge/finished')}` : ''}\n\n${text.trim()}${left > 0 ? `\n\n(${left} more parts are not shown)` : ''}`,
+          ),
+          { name: passage(d.title), changed: d.versions.at(-1)!.at.slice(0, 10), notTrue: wrong },
+        );
+      }
+      case 'keep_finished_document': {
+        const content = args['content']!;
+        if (holdsSecret(content)) return cannot('There is a password or a key in it. Take it out first: XO keeps none.');
+        let r: Awaited<ReturnType<typeof keepFinished>>;
+        try {
+          r = await keepFinished(
+            c,
+            {
+              title: args['title']!.trim(),
+              extension: '.md',
+              bytes: new TextEncoder().encode(content),
+              madeWith: /claude/i.test(link.app) ? 'claude' : /chatgpt|openai/i.test(link.app) ? 'chatgpt' : 'other',
+              app: link.app,
+              madeOn: now().toISOString().slice(0, 10),
+              ...(args['made_from'] !== undefined
+                ? {
+                    from: args['made_from']
+                      .split(';')
+                      .map((x) => x.trim())
+                      .filter((x) => x !== '')
+                      .slice(0, 50),
+                  }
+                : {}),
+              waiting: true,
+            },
+            me,
+            now(),
+          );
+        } catch (e) {
+          if (e instanceof XoError && (e.code === ErrorCode.PRECONDITION_FAILED || e.code === ErrorCode.INVALID_ARGUMENT))
+            return cannot(`${passage(e.message)}.`);
+          throw e;
+        }
+        const t = r.doc.trace;
+        if (!r.here) await d.handedOver(o, r.doc.docId, t.figures, t.rests.length);
+        return say(
+          r.here
+            ? 'XO has this document already.'
+            : `Handed over. XO found where ${t.rests.length} of its ${t.figures} figures came from. The person keeps it in XO: ${page('knowledge/finished')}`,
+          { handedOver: !r.here, figures: t.figures, known: t.rests.length },
         );
       }
       case 'remember_for_the_team': {

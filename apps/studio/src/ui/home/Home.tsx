@@ -89,6 +89,9 @@ export interface HomeProps {
   readonly onBring?: () => void;
   /** ADR 0124: work XO does beside a person until they let it take over. */
   readonly onSides?: () => void;
+  /** ADR 0127, 0128: finished documents that are not true any more, and subscriptions to decide about. */
+  readonly onFinished?: () => void;
+  readonly onMoving?: () => void;
   /** Ask XO's state, shared with every other screen. */
   readonly dock: DockProps;
   /** The thread's closing: also leaves the address `/chat` when the chat was opened from there. */
@@ -824,6 +827,34 @@ function buildModel(
       sub: 'Say so in one tap. Until then, assistants are told it is in doubt.',
       action: 'Look',
       go: () => p.onTeamMemory?.(),
+    });
+  const { wrong, waiting: handedOver } = p.attention?.finished ?? { wrong: [], waiting: 0 };
+  if (wrong.length > 0) {
+    const figures = wrong.reduce((n, d) => n + d.figures, 0);
+    needs.push({
+      key: 'finished-wrong',
+      title:
+        wrong.length === 1 ? `“${wrong[0]!.title}” is not right any more` : `${wrong.length} finished documents are not right any more`,
+      sub: `${figures === 1 ? 'One figure' : `${figures} figures`} changed where ${figures === 1 ? 'it' : 'they'} came from.`,
+      action: 'Put it right',
+      go: () => p.onFinished?.(),
+    });
+  }
+  if (handedOver > 0)
+    needs.push({
+      key: 'finished-waiting',
+      title: handedOver === 1 ? 'An assistant handed over a finished document' : `Assistants handed over ${handedOver} finished documents`,
+      sub: 'Nobody else is shown it until a person here keeps it.',
+      action: 'Look',
+      go: () => p.onFinished?.(),
+    });
+  for (const r of p.attention?.renewing ?? [])
+    needs.push({
+      key: `renewing-${r.name}`,
+      title: `${r.name} renews soon`,
+      sub: `Say so by ${formatDate(r.decideBy)} if it is not to go on.`,
+      action: 'See what is still there',
+      go: () => p.onMoving?.(),
     });
   const { ready, toSay } = p.attention?.sides ?? { ready: [], toSay: [] };
   if (ready.length > 0)

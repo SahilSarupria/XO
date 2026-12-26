@@ -1126,6 +1126,31 @@ export class XoClient {
     return this.request<T>('POST', `/workspaces/${encodeURIComponent(workspaceId)}/business-map/candidates/${encodeURIComponent(candidateId)}/compose`, query, body);
   }
 
+  /** GET /workspaces/{workspaceId}/by-mail — XO by email: whether it is on, its address, and the caller’s own messages (ADR 0129) */
+  listWorkspacesByMail<T = unknown>(workspaceId: string, query?: Query): Promise<T> {
+    return this.request<T>('GET', `/workspaces/${encodeURIComponent(workspaceId)}/by-mail`, query);
+  }
+
+  /** POST /workspaces/{workspaceId}/by-mail — Choose the mailbox and the address people here write to XO at */
+  postWorkspacesByMail<T = unknown>(workspaceId: string, query?: Query, body?: unknown): Promise<T> {
+    return this.request<T>('POST', `/workspaces/${encodeURIComponent(workspaceId)}/by-mail`, query, body);
+  }
+
+  /** POST /workspaces/{workspaceId}/by-mail/end — Take the address away; nothing in the mailbox changes */
+  postWorkspacesByMailEnd<T = unknown>(workspaceId: string, query?: Query, body?: unknown): Promise<T> {
+    return this.request<T>('POST', `/workspaces/${encodeURIComponent(workspaceId)}/by-mail/end`, query, body);
+  }
+
+  /** POST /workspaces/{workspaceId}/by-mail/messages/{key}/it-was-me — Say that a message was the caller’s own, whose sender the mail provider had not checked; it is answered then */
+  postWorkspacesByMailMessagesItWasMe<T = unknown>(workspaceId: string, key: string, query?: Query, body?: unknown): Promise<T> {
+    return this.request<T>('POST', `/workspaces/${encodeURIComponent(workspaceId)}/by-mail/messages/${encodeURIComponent(key)}/it-was-me`, query, body);
+  }
+
+  /** POST /workspaces/{workspaceId}/by-mail/switch — Switch answering by email on or off, and starting work by email */
+  postWorkspacesByMailSwitch<T = unknown>(workspaceId: string, query?: Query, body?: unknown): Promise<T> {
+    return this.request<T>('POST', `/workspaces/${encodeURIComponent(workspaceId)}/by-mail/switch`, query, body);
+  }
+
   /** GET /workspaces/{workspaceId}/capabilities — Every capability contract, its state in this workspace (authorized, unverified, available, unavailable) and every way it could be done (ADR 0092; read role) */
   listWorkspacesCapabilities<T = unknown>(workspaceId: string, query?: Query): Promise<T> {
     return this.request<T>('GET', `/workspaces/${encodeURIComponent(workspaceId)}/capabilities`, query);
@@ -2096,6 +2121,61 @@ export class XoClient {
     return this.request<T>('POST', `/workspaces/${encodeURIComponent(workspaceId)}/fair-tests/${encodeURIComponent(testId)}/stop`, query, body);
   }
 
+  /** GET /workspaces/{workspaceId}/finished — Finished documents that are kept, and how many figures of each are not true any more (ADR 0127) */
+  listWorkspacesFinished<T = unknown>(workspaceId: string, query?: Query): Promise<T> {
+    return this.request<T>('GET', `/workspaces/${encodeURIComponent(workspaceId)}/finished`, query);
+  }
+
+  /** POST /workspaces/{workspaceId}/finished — Keep a finished document, with what each figure in it came from */
+  postWorkspacesFinishedByWorkspaceId<T = unknown>(workspaceId: string, query?: Query, body?: unknown): Promise<T> {
+    return this.request<T>('POST', `/workspaces/${encodeURIComponent(workspaceId)}/finished`, query, body);
+  }
+
+  /** GET /workspaces/{workspaceId}/finished/{docId} — One finished document: its text, and each figure with where it came from and what that says now */
+  getWorkspacesFinished<T = unknown>(workspaceId: string, docId: string, query?: Query): Promise<T> {
+    return this.request<T>('GET', `/workspaces/${encodeURIComponent(workspaceId)}/finished/${encodeURIComponent(docId)}`, query);
+  }
+
+  /** POST /workspaces/{workspaceId}/finished/{docId} — Name it, or say that it is a record of its day and right as it stands */
+  postWorkspacesFinishedByWorkspaceIdDocId<T = unknown>(workspaceId: string, docId: string, query?: Query, body?: unknown): Promise<T> {
+    return this.request<T>('POST', `/workspaces/${encodeURIComponent(workspaceId)}/finished/${encodeURIComponent(docId)}`, query, body);
+  }
+
+  /** POST /workspaces/{workspaceId}/finished/{docId}/accept — Keep a document an assistant handed over, which nobody else is given until then */
+  postWorkspacesFinishedAccept<T = unknown>(workspaceId: string, docId: string, query?: Query, body?: unknown): Promise<T> {
+    return this.request<T>('POST', `/workspaces/${encodeURIComponent(workspaceId)}/finished/${encodeURIComponent(docId)}/accept`, query, body);
+  }
+
+  /** POST /workspaces/{workspaceId}/finished/{docId}/end — Take a finished document out, with every version of it */
+  postWorkspacesFinishedEnd<T = unknown>(workspaceId: string, docId: string, query?: Query, body?: unknown): Promise<T> {
+    return this.request<T>('POST', `/workspaces/${encodeURIComponent(workspaceId)}/finished/${encodeURIComponent(docId)}/end`, query, body);
+  }
+
+  /** GET /workspaces/{workspaceId}/finished/{docId}/file — The file, as it is now or in an earlier version (?version=) */
+  listWorkspacesFinishedFile<T = unknown>(workspaceId: string, docId: string, query?: Query): Promise<T> {
+    return this.request<T>('GET', `/workspaces/${encodeURIComponent(workspaceId)}/finished/${encodeURIComponent(docId)}/file`, query);
+  }
+
+  /** POST /workspaces/{workspaceId}/finished/{docId}/leave — Leave figures as they are, until their source says yet another thing */
+  postWorkspacesFinishedLeave<T = unknown>(workspaceId: string, docId: string, query?: Query, body?: unknown): Promise<T> {
+    return this.request<T>('POST', `/workspaces/${encodeURIComponent(workspaceId)}/finished/${encodeURIComponent(docId)}/leave`, query, body);
+  }
+
+  /** POST /workspaces/{workspaceId}/finished/{docId}/look — Look again for where its figures came from */
+  postWorkspacesFinishedLook<T = unknown>(workspaceId: string, docId: string, query?: Query, body?: unknown): Promise<T> {
+    return this.request<T>('POST', `/workspaces/${encodeURIComponent(workspaceId)}/finished/${encodeURIComponent(docId)}/look`, query, body);
+  }
+
+  /** POST /workspaces/{workspaceId}/finished/{docId}/put-right — Change the figures a person ticked, in the same file, as a new version */
+  postWorkspacesFinishedPutRight<T = unknown>(workspaceId: string, docId: string, query?: Query, body?: unknown): Promise<T> {
+    return this.request<T>('POST', `/workspaces/${encodeURIComponent(workspaceId)}/finished/${encodeURIComponent(docId)}/put-right`, query, body);
+  }
+
+  /** POST /workspaces/{workspaceId}/finished/{docId}/replace — Put a newer file in its place, made elsewhere; the one before is kept */
+  postWorkspacesFinishedReplace<T = unknown>(workspaceId: string, docId: string, query?: Query, body?: unknown): Promise<T> {
+    return this.request<T>('POST', `/workspaces/${encodeURIComponent(workspaceId)}/finished/${encodeURIComponent(docId)}/replace`, query, body);
+  }
+
   /** GET /workspaces/{workspaceId}/generated-workflows — List generated workflows (PX-6) */
   listWorkspacesGeneratedWorkflows<T = unknown>(workspaceId: string, query?: Query): Promise<T> {
     return this.request<T>('GET', `/workspaces/${encodeURIComponent(workspaceId)}/generated-workflows`, query);
@@ -2914,6 +2994,46 @@ export class XoClient {
   /** GET /workspaces/{workspaceId}/model-usage — This workspace’s model use in a month: calls, tokens and cost, by model, by purpose and by run (read) */
   listWorkspacesModelUsage<T = unknown>(workspaceId: string, query?: Query): Promise<T> {
     return this.request<T>('GET', `/workspaces/${encodeURIComponent(workspaceId)}/model-usage`, query);
+  }
+
+  /** GET /workspaces/{workspaceId}/moving — The work still done in an assistant or by hand, where each piece stands, what to move next, and the subscriptions (ADR 0128) */
+  listWorkspacesMoving<T = unknown>(workspaceId: string, query?: Query): Promise<T> {
+    return this.request<T>('GET', `/workspaces/${encodeURIComponent(workspaceId)}/moving`, query);
+  }
+
+  /** POST /workspaces/{workspaceId}/moving/left — Say how much is still in an assistant, as the caller’s own browser counted it in their download */
+  postWorkspacesMovingLeft<T = unknown>(workspaceId: string, query?: Query, body?: unknown): Promise<T> {
+    return this.request<T>('POST', `/workspaces/${encodeURIComponent(workspaceId)}/moving/left`, query, body);
+  }
+
+  /** POST /workspaces/{workspaceId}/moving/pieces — Put the caller’s own work on the moving list */
+  postWorkspacesMovingPiecesByWorkspaceId<T = unknown>(workspaceId: string, query?: Query, body?: unknown): Promise<T> {
+    return this.request<T>('POST', `/workspaces/${encodeURIComponent(workspaceId)}/moving/pieces`, query, body);
+  }
+
+  /** POST /workspaces/{workspaceId}/moving/pieces/{pieceId} — Say more about a piece of work: how often, how long, that it stays, that it is let go of, or which workflow does it */
+  postWorkspacesMovingPiecesByWorkspaceIdPieceId<T = unknown>(workspaceId: string, pieceId: string, query?: Query, body?: unknown): Promise<T> {
+    return this.request<T>('POST', `/workspaces/${encodeURIComponent(workspaceId)}/moving/pieces/${encodeURIComponent(pieceId)}`, query, body);
+  }
+
+  /** POST /workspaces/{workspaceId}/moving/pieces/{pieceId}/end — Take a piece of work off the list */
+  postWorkspacesMovingPiecesEnd<T = unknown>(workspaceId: string, pieceId: string, query?: Query, body?: unknown): Promise<T> {
+    return this.request<T>('POST', `/workspaces/${encodeURIComponent(workspaceId)}/moving/pieces/${encodeURIComponent(pieceId)}/end`, query, body);
+  }
+
+  /** POST /workspaces/{workspaceId}/moving/plans — Keep a subscription this business pays for, with the day it renews */
+  postWorkspacesMovingPlansByWorkspaceId<T = unknown>(workspaceId: string, query?: Query, body?: unknown): Promise<T> {
+    return this.request<T>('POST', `/workspaces/${encodeURIComponent(workspaceId)}/moving/plans`, query, body);
+  }
+
+  /** POST /workspaces/{workspaceId}/moving/plans/{planId} — Change a subscription */
+  postWorkspacesMovingPlansByWorkspaceIdPlanId<T = unknown>(workspaceId: string, planId: string, query?: Query, body?: unknown): Promise<T> {
+    return this.request<T>('POST', `/workspaces/${encodeURIComponent(workspaceId)}/moving/plans/${encodeURIComponent(planId)}`, query, body);
+  }
+
+  /** POST /workspaces/{workspaceId}/moving/plans/{planId}/end — Take a subscription off the list */
+  postWorkspacesMovingPlansEnd<T = unknown>(workspaceId: string, planId: string, query?: Query, body?: unknown): Promise<T> {
+    return this.request<T>('POST', `/workspaces/${encodeURIComponent(workspaceId)}/moving/plans/${encodeURIComponent(planId)}/end`, query, body);
   }
 
   /** GET /workspaces/{workspaceId}/notifications — In-app notifications derived from the audit log */

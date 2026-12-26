@@ -59,6 +59,7 @@ export const PLACES: readonly PlaceInfo[] = [
     views: [
       { section: 'work', label: 'Workflows' },
       { section: 'sidebyside', label: 'Side by side' },
+      { section: 'moving', label: 'Moving over' },
       { section: 'library', label: 'Library' },
       { section: 'processes', label: 'Processes', builderOnly: true },
     ],
@@ -83,6 +84,7 @@ export const PLACES: readonly PlaceInfo[] = [
     views: [
       { section: 'whatxoknows', label: 'What XO knows' },
       { section: 'teammemory', label: 'Team memory' },
+      { section: 'finished', label: 'Finished documents' },
       { section: 'companies', label: 'Companies' },
       { section: 'modeluse', label: 'AI models' },
       { section: 'handingover', label: 'Handing over' },

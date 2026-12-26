@@ -10,11 +10,8 @@
  * Public, each proving itself: POST /inside is the address assistants use (Model Context Protocol, with the credential from signing in);
  * /inside/signin/… registers an app, sends the person to Studio, and gives and renews credentials (OAuth 2.1).
  */
-import type { ResidencyPolicy } from '@xo/ai-core';
 import { handle } from '@xo/desk';
 import { ErrorCode, NotFoundError, XoError } from '@xo/errors';
-import type { KnowledgePort } from '@xo/intelligence';
-import { establishAuthenticatedPrincipal, type PermissionManager } from '@xo/permissions';
 import { recordAudit } from '../audit/record.js';
 import { openWorkspaceAuditLog } from '../audit/workspace-audit-log.js';
 import { createRateLimiter } from '../auth/session/rate-limiter.js';
@@ -40,7 +37,6 @@ import {
   setSettings,
   standsInTheWay,
   whoIs,
-  type Inside,
   type Link,
   type Where,
 } from '../inside/service.js';
@@ -58,9 +54,9 @@ import {
   SIGNIN_PATH,
   signinAbout,
 } from '../inside/signin.js';
-import { hostFor, toolsFor } from '../inside/tools.js';
+import { asPerson, type PersonDeps } from '../inside/as-person.js';
+import { toolsFor } from '../inside/tools.js';
 import { listFacts, listHowTos } from '../team-memory/service.js';
-import { fallbackWorkspaceManager, isWorkspaceAllowed } from '../workspace/authorizer.js';
 import { permissionsOf, roleAllows, type WorkspacePermission } from '../workspace/permissions.js';
 import {
   callerIdentityId,
@@ -69,8 +65,8 @@ import {
   requirePermission,
   type WorkspaceDataConfig,
 } from '../workspace/workspace-context.js';
-import { roleOf, type WorkspaceRecord, type WorkspaceStore } from '../workspace/workspace.js';
-import { constructedWorkflowsStore, type ConstructedEngineDeps } from './constructed-workflow-routes.js';
+import { roleOf, type WorkspaceStore } from '../workspace/workspace.js';
+import { constructedWorkflowsStore } from './constructed-workflow-routes.js';
 import { calledBy, readBody } from './precedent-routes.js';
 
 export const INSIDE_PUBLIC_PATHS: readonly string[] = [INSIDE_PATH];
@@ -83,20 +79,11 @@ const bad = (m: string): never => {
   throw new XoError(ErrorCode.INVALID_ARGUMENT, m);
 };
 
-export interface InsideRouteDeps {
-  readonly engine: ConstructedEngineDeps;
-  readonly residency: ResidencyPolicy;
-  readonly permissionManager?: PermissionManager;
-  readonly knowledge: (w: WorkspaceRecord) => KnowledgePort;
-  /** False once an operator switched the person's account off (UW-1). */
-  readonly accountIsOn?: (identityId: string) => Promise<boolean>;
-}
-
 export function registerInsideRoutes(
   router: Router,
   workspaceStore: WorkspaceStore,
   dataConfig: WorkspaceDataConfig,
-  deps: InsideRouteDeps,
+  deps: PersonDeps,
 ): void {
   const { env } = deps.engine;
   const trim = (s: string | undefined) => (s ?? '').trim().replace(/\/+$/, '');
@@ -377,69 +364,9 @@ export function registerInsideRoutes(
     } catch {
       return answer(400, { jsonrpc: '2.0', id: null, error: { code: -32700, message: 'not JSON' } });
     }
-    const allowed: WorkspacePermission[] = [];
-    const principal = {
-      kind: o.link.principal?.kind ?? 'human',
-      id: o.link.person,
-      ...(o.link.principal?.orgId !== undefined ? { orgId: o.link.principal.orgId } : {}),
-    };
-    for (const p of permissionsOf(o.role))
-      if (
-        await isWorkspaceAllowed(deps.permissionManager ?? fallbackWorkspaceManager(), {
-          principal,
-          role: o.role,
-          workspaceId: o.c.workspace.workspaceId,
-          permission: p,
-        } as never)
-      )
-        allowed.push(p);
-    if (!allowed.includes('read')) return signInFirst('insufficient_scope');
-    const established = establishAuthenticatedPrincipal(principal);
-    const log = (
-      i: Inside,
-      e: {
-        event: 'constructed_workflow.run_started' | 'team_memory.suggested' | 'side_by_side.compared';
-        target: { kind: string; id: string };
-        detail: Record<string, string | number | boolean>;
-      },
-    ) =>
-      openWorkspaceAuditLog(i.c.workspace, dataConfig).append({
-        ...e,
-        actor: { identityId: i.link.person, kind: 'user' },
-        result: 'succeeded',
-      });
-    const host = hostFor(
-      { ...o, may: allowed, ...(established.ok ? { authenticated: established.value } : {}) },
-      {
-        engine: deps.engine,
-        residency: deps.residency,
-        studio,
-        knowledge: (i) => deps.knowledge(i.c.workspace),
-        started: async (i, workflowId, runId, state) => {
-          await log(i, {
-            event: 'constructed_workflow.run_started',
-            target: { kind: 'constructed-workflow', id: workflowId },
-            detail: { runId, state, assistant: i.link.linkId },
-          });
-        },
-        suggested: async (i, characters) => {
-          await log(i, { event: 'team_memory.suggested', target: { kind: 'assistant', id: i.link.linkId }, detail: { characters } });
-        },
-        compared: async (i, sideId, workflowId, t) => {
-          await log(i, {
-            event: 'side_by_side.compared',
-            target: { kind: 'side-by-side', id: sideId },
-            detail: {
-              workflowId,
-              rows: t.found.rows.both,
-              cells: t.found.cells.compared,
-              differences: t.differences.length,
-              assistant: i.link.linkId,
-            },
-          });
-        },
-      },
-    );
+    const as = await asPerson(deps, o, studio);
+    if (as === undefined) return signInFirst('insufficient_scope');
+    const { host } = as;
     const reply = await handle(message, {
       ...host,
       call: async (tool, args) => {
