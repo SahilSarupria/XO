@@ -150,7 +150,9 @@ export function HelpPage(props: { article?: string | undefined; signedIn: boolea
         onOpen={(id) => {
           setArticle(id);
           window.history.pushState(null, '', id === undefined ? '/help' : `/help/${id}`);
-          if (document.scrollingElement !== null) document.scrollingElement.scrollTop = 0;
+          // a new article starts at its top (scrollingElement is missing in some embedded browsers)
+          const page = document.scrollingElement ?? document.documentElement;
+          if (page !== null && page !== undefined) page.scrollTop = 0;
         }}
       />
     </main>
