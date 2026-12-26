@@ -517,6 +517,7 @@ export function WorkspaceView(props: {
     workspaceId: ws,
     canAuthor: can(props.workspace.role, 'author'),
     canManage: can(props.workspace.role, 'manage'),
+    role: props.workspace.role,
     ask: askInChat,
     fill: fillAsk,
     look: chat.look,

@@ -109,6 +109,7 @@ test('an assistant signs its person in, asks as them, and what only a person dec
     const names = async (c: Client) => (await c.listTools()).tools.map((t) => t.name);
     assert.deepEqual(await names(client), [
       'search_company_knowledge',
+      'our_numbers',
       'how_we_do_it',
       'what_needs_me',
       'list_workflows',

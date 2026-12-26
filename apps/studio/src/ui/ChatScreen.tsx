@@ -310,14 +310,19 @@ function AssistantMessage(props: {
 }) {
   const [open, setOpen] = useState(false);
   const prefix = `src-${props.message.messageId}`;
+  // the scroll to a cited source waits for the sources to open; a message that goes away first takes its timers with it
+  const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
+  useEffect(() => () => timers.current.forEach(clearTimeout), []);
   const cite = (n: number) => {
     setOpen(true);
-    setTimeout(() => {
-      const el = document.getElementById(`${prefix}-${n}`);
-      el?.scrollIntoView?.({ block: 'nearest', behavior: 'smooth' });
-      el?.setAttribute('data-flash', 'true');
-      setTimeout(() => el?.removeAttribute('data-flash'), 1400);
-    }, 30);
+    timers.current.push(
+      setTimeout(() => {
+        const el = document.getElementById(`${prefix}-${n}`);
+        el?.scrollIntoView?.({ block: 'nearest', behavior: 'smooth' });
+        el?.setAttribute('data-flash', 'true');
+        timers.current.push(setTimeout(() => el?.removeAttribute('data-flash'), 1400));
+      }, 30),
+    );
   };
   if (props.message.card !== undefined && props.renderCard !== undefined)
     return <>{props.renderCard(props.message.card, props.message.messageId)}</>;

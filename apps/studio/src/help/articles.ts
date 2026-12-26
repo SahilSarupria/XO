@@ -296,6 +296,14 @@ export const HELP_ARTICLES: readonly HelpArticle[] = [
           'Your signing key is made by your browser and never leaves it: XO keeps only its public half. Any change after signing needs signing again, because the signature was over what it said before.',
         ],
       },
+      {
+        heading: 'When it gets a decision wrong',
+        steps: [
+          'Open the run, then What the XOs decided, row by row. On the row it got wrong, choose Correct this decision, pick what it should have been, and say why if you like.',
+          'In Settings, under Capabilities and Expertise installed here, open Corrections and its next version on the XO. Where two or more corrections agree, XO proposes the check that would have got them right, in words, and shows its own tests and the corrections before and after.',
+          'Choose Open as a draft. The next version is a draft under Written here, with the corrections as examples. It is signed, published and installed like any other, and your workflows move to it only when someone chooses to.',
+        ],
+      },
     ],
   },
   {

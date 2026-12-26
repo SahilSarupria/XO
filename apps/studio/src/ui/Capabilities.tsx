@@ -4,6 +4,7 @@
  * address and key are sealed when it is declared and never shown again; each of its operations is checked before XO uses it:
  * a read by one live call with a sample, a change by confirming the exact request XO would send (nothing is sent).
  */
+import type { WorkspaceRole } from '../platform/wire';
 import { useState } from 'react';
 import type { ApiProblem } from '../platform/client';
 import type { GoalNeedsView } from '../platform/wire-business';
@@ -48,7 +49,7 @@ const SYSTEM_WORDS: Record<(typeof SYSTEMS)[number], string> = {
   any: 'Something else',
 };
 
-export function Capabilities(props: { workspaceId: string; canManage: boolean }) {
+export function Capabilities(props: { workspaceId: string; canManage: boolean; role?: WorkspaceRole | undefined }) {
   const { client } = useSession();
   const ws = props.workspaceId;
   const caps = useLoad(() => client.capabilities(ws), [client, ws]);
@@ -58,7 +59,7 @@ export function Capabilities(props: { workspaceId: string; canManage: boolean })
   const families = [...new Set(shown.map((c) => c.family))];
   return (
     <section className="stack cap" aria-labelledby="cap-h">
-      <InstalledXos workspaceId={ws} />
+      <InstalledXos workspaceId={ws} role={props.role} />
       <XoProposals workspaceId={ws} />
       <GoalNeeds workspaceId={ws} />
       <div>

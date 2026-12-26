@@ -509,6 +509,14 @@ Each item names the workstream that owns the fix. None is fixed by UW-0 except w
 - [K11] **It learns only the values the expert names.** For an amount or a count the decision can turn only at the values the expert said make a difference; a boundary between them is not found. A fact the expert did not list cannot be learnt: their answers then look inconsistent, and the decision follows the most common answer.
 - [K11] **Every combination grows fast.** With many facts or values, XO asks about a fixed sample of the combinations (4,000 at most); 30 minutes covers fewer of them.
 
+## Next versions from corrections (X8)
+
+- [X8] **A change is proposed only where two corrections agree.** XO groups corrections by the end of the decision they went against and proposes a check there only when at least two agree and none of the XO's own tests says otherwise; a single correction, or corrections that contradict a test with the same facts, are shown with why a person must decide. The register's gate is a month of real corrections producing a version a reviewer accepts.
+- [X8] **It learns only at the values it has seen.** A proposed check on an amount or a count turns at a value between ones the corrections and tests gave; with few corrections the boundary is between those values, not where an expert would put it. The proposal shows the check in words for the reviewer to change in the draft.
+- [X8] **Its safety rules and the organisation's rules are never corrected.** A row a safety rule or an organisation rule withheld cannot be corrected (412): those rules are changed where they are written.
+- [X8] **Drafts need an "outcome".** A proposal works for any decision, but it opens as a draft only for a decision that answers in an `outcome` field and has one decision (as XOs written in Studio and the starters do); other XOs' next versions are written from their files.
+- [X8] **The proposal reads the newest installed version.** Corrections made to earlier versions still count, scored against the newest decision.
+
 ## Is it a job for an XO, and XO proposals (ADR 0095)
 
 - [G1] **Classification reads the design.** A goal whose judgment the deterministic planner treats as a plain filter is called a

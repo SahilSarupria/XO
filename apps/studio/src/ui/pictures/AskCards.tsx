@@ -6,6 +6,7 @@ import type { ViewWire } from '../../platform/wire-pictures';
 import { Icon, type IconName } from '../icons';
 import { formatWhen, ProblemNotice } from '../primitives';
 import type { Section } from '../sectionRoute';
+import type { WorkspaceRole } from '../../platform/wire';
 import type { Tab as SettingsTab } from '../SettingsScreen';
 import { useSession } from '../session';
 import { PlanApproval } from '../TasksSection';
@@ -18,6 +19,7 @@ export interface SeeActions {
   /** May say what a word means here, for everybody. */
   readonly canAuthor: boolean;
   readonly canManage: boolean;
+  readonly role?: WorkspaceRole | undefined;
   /** Asks it in this conversation, as if it had been typed. */
   readonly ask: (text: string, more?: AskMore) => void;
   /** Puts the beginning of a question into the box, for the person to finish. */
@@ -149,6 +151,7 @@ export function WaitingCards(props: { answer: Extract<AskAnswer, { kind: 'waitin
                     workspaceId={see.workspaceId}
                     plan={plan}
                     canManage={see.canManage}
+                    role={see.role}
                     onDecided={() => {
                       setDone((d) => new Set([...d, key]));
                       setOpen(undefined);

@@ -1,4 +1,4 @@
-import type { ComponentKind, XoManifest } from '@xo/types';
+import type { ComponentKind, XoManifest, XoMetadata } from '@xo/types';
 import type { BlobStore } from '@xo/storage';
 import { err, ok, type Result } from '@xo/types';
 import type { StorageError } from '@xo/errors';
@@ -9,7 +9,7 @@ import { hashComponent } from '../hashing/component-hasher.js';
 import { classifyBump } from '../manifest/semver.js';
 import { PackageValidator } from '../validation/package-validator.js';
 import { componentCollisionProblem, componentPathProblem, confinementProblem, packageSegmentProblem } from '../validation/safe-path.js';
-import { isXoManifest } from '../validation/schema.js';
+import { isXoManifest, isXoMetadata } from '../validation/schema.js';
 import type { InstalledPackageRecord, PackageBundle, ValidationReport } from '../types.js';
 import type { Clock } from './clock.js';
 import { SystemClock } from './clock.js';
@@ -418,6 +418,26 @@ export class PackageInstaller {
       );
     }
     return ok(raw.value);
+  }
+
+  /**
+   * The installed package's `metadata.json` (its domain, description, scope and limitations). Descriptive only: it is not part of
+   * the manifest's hashes, so nothing that decides or verifies may rest on it.
+   */
+  async getMetadata(name: string, version: string): Promise<Result<XoMetadata, InstallError | PackageError>> {
+    const manifestResult = await this.getManifest(name, version);
+    if (!manifestResult.ok) return manifestResult;
+    const raw = await this.store.get(`${packagePrefix(name, version)}/metadata.json`);
+    if (!raw.ok) return err(new InstallError(ErrorCode.PACKAGE_NOT_INSTALLED, `"${name}@${version}" has no metadata in storage`));
+    let parsed: unknown;
+    try {
+      parsed = JSON.parse(new TextDecoder().decode(raw.value));
+    } catch {
+      return err(new PackageError(ErrorCode.PACKAGE_CORRUPT, `"${name}@${version}"'s metadata is unreadable`));
+    }
+    if (!isXoMetadata(parsed))
+      return err(new PackageError(ErrorCode.PACKAGE_CORRUPT, `"${name}@${version}"'s metadata is not package metadata`));
+    return ok(parsed);
   }
 
   async listInstalled(): Promise<readonly InstalledPackageRecord[]> {

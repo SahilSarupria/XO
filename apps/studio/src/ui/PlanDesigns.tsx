@@ -6,6 +6,8 @@
  * Once in use, a run gathers the records, drafts the emails, and waits: the person reads every email and approves or not. Nothing
  * goes while sending is off, and each email goes once.
  */
+import { RunDecisions } from './RunDecisions';
+import type { WorkspaceRole } from '../platform/wire';
 import { useEffect, useRef, useState } from 'react';
 import type { ApiProblem } from '../platform/client';
 import type {
@@ -531,6 +533,8 @@ export function PlanWorkflow(props: {
   workspaceId: string;
   workflow: ConstructedWorkflowView;
   canManage: boolean;
+  /** The caller's role, when known: who may correct an XO's decision (the platform decides; this only offers). */
+  role?: WorkspaceRole | undefined;
   startNow?: boolean;
   /** Opens this run at once (Approvals: the run that waits for a person). */
   openRunId?: string;
@@ -761,6 +765,9 @@ export function PlanWorkflow(props: {
           {outcome !== undefined ? <p className="plan-outcome">{outcome}</p> : null}
           {run.escalation !== undefined ? <p className="cmp-bad">{run.escalation}</p> : null}
           <RunFacts run={run} />
+          {runEnded(run.state) || run.state === 'waiting' ? (
+            <RunDecisions workspaceId={props.workspaceId} workflowId={w.workflowId} runId={run.runId} role={props.role} />
+          ) : null}
           <RunActions
             workspaceId={props.workspaceId}
             workflowId={w.workflowId}
