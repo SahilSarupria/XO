@@ -1,3 +1,5 @@
+import { icsToText } from '../work-signals/ics.js';
+
 /**
  * Mirrors `apps/cli/src/commands/compiler/source-input.ts#loadSourceInput`'s
  * extension -> `SourceInput` tagging exactly, adapted to work from bytes
@@ -54,6 +56,9 @@ export function buildCompilerSourceInput(extension: string, bytes: Uint8Array, s
     case '.txt':
     case '.md':
       return { kind: 'document', text: new TextDecoder().decode(bytes), sourcePath };
+    case '.ics':
+      // K2: a calendar event is read as the event in words (what, when, how it repeats, who)
+      return { kind: 'document', text: icsToText(new TextDecoder().decode(bytes)), sourcePath };
     default:
       throw new Error(
         `internal error: extension "${extension}" passed SUPPORTED_EXTENSIONS but has no compiler source-input mapping — this is a bug in source.ts/source-input-adapter.ts staying in sync, not a client error`,

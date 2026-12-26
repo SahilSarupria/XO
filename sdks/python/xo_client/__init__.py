@@ -2985,6 +2985,18 @@ class XoClient:
         """POST /workspaces/{workspaceId}/what-if — Past runs’ decisions made again with what is known now, every one that would change listed (RT8; read role)"""
         return self.request("POST", "/workspaces/%s/what-if" % (urllib.parse.quote(workspace_id, safe=""),), query, body)
 
+    def list_workspaces_work_signals(self, workspace_id: str, query: Optional[Mapping[str, Any]] = None) -> Any:
+        """GET /workspaces/{workspaceId}/work-signals — What XO noticed in the team’s mail and calendars: recurring work, parties, deadlines and commitments, each with its quoted source (K2)"""
+        return self.request("GET", "/workspaces/%s/work-signals" % (urllib.parse.quote(workspace_id, safe=""),), query)
+
+    def post_workspaces_work_signals_scan(self, workspace_id: str, query: Optional[Mapping[str, Any]] = None, body: Any = None) -> Any:
+        """POST /workspaces/{workspaceId}/work-signals/scan — Read the mail and calendar events held as sources for a window and propose what they show about the work (K2)"""
+        return self.request("POST", "/workspaces/%s/work-signals/scan" % (urllib.parse.quote(workspace_id, safe=""),), query, body)
+
+    def post_workspaces_work_signals_decision(self, workspace_id: str, signal_id: str, query: Optional[Mapping[str, Any]] = None, body: Any = None) -> Any:
+        """POST /workspaces/{workspaceId}/work-signals/{signalId}/decision — Accept, dismiss or reopen one proposal (K2)"""
+        return self.request("POST", "/workspaces/%s/work-signals/%s/decision" % (urllib.parse.quote(workspace_id, safe=""), urllib.parse.quote(signal_id, safe="")), query, body)
+
     def list_workspaces_workflow_controls(self, workspace_id: str, query: Optional[Mapping[str, Any]] = None) -> Any:
         """GET /workspaces/{workspaceId}/workflow-controls — Read every workflow's controls and the workspace pause switch"""
         return self.request("GET", "/workspaces/%s/workflow-controls" % (urllib.parse.quote(workspace_id, safe=""),), query)

@@ -350,3 +350,96 @@ test('XO Connect directory: every connector XO uses is listed, and a new one can
     assert.equal(by('actions.mcp').available, true);
   });
 });
+
+test('Google calendar with calendar.read (K2): read-only scope, a repeating event kept once with its rule, only Google hosts, then what it shows', async () => {
+  const seen: string[] = [];
+  const idToken = (claims: Record<string, unknown>) => `e30.${Buffer.from(JSON.stringify(claims)).toString('base64url')}.sig`;
+  const oauth: EgressDeps = {
+    resolve: async () => ['142.250.80.10'],
+    transport: async (req: VettedRequest): Promise<EgressResponse> => {
+      seen.push(`${req.method} ${req.url.toString()}`);
+      const j = (status: number, body: unknown): EgressResponse => ({
+        status,
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify(body),
+      });
+      if (req.url.hostname === 'oauth2.googleapis.com')
+        return j(200, {
+          access_token: 'ya29.CAL-SECRET',
+          refresh_token: '1//R',
+          expires_in: 3599,
+          token_type: 'Bearer',
+          scope: 'openid https://www.googleapis.com/auth/userinfo.email https://www.googleapis.com/auth/calendar.events.readonly',
+          id_token: idToken({ iss: 'https://accounts.google.com', aud: 'cid.apps', sub: '78', email: 'ops@broker.example' }),
+        });
+      if (req.headers['authorization'] !== 'Bearer ya29.CAL-SECRET') return j(401, {});
+      if (req.url.pathname === '/calendar/v3/calendars/primary/events')
+        return j(200, {
+          items: [
+            {
+              id: 'renewals1',
+              summary: 'Renewal pipeline review',
+              start: { dateTime: '2026-11-02T10:00:00+05:30' },
+              recurrence: ['RRULE:FREQ=WEEKLY;BYDAY=MO'],
+              organizer: { email: 'ops@broker.example' },
+              attendees: [{ email: 'ops@broker.example' }, { email: 'desk@insurer.example', displayName: 'Insurer desk' }],
+              description: 'Every renewal list must be sent before the 25th.',
+              updated: '2026-11-01T00:00:00Z',
+            },
+          ],
+        });
+      return j(404, {});
+    },
+  };
+  await withMailServer(
+    { clients: { google: { clientId: 'cid.apps', clientSecret: 's' }, microsoft: undefined }, oauth },
+    async ({ server, base }) => {
+      const start = await server.request('POST', `${base}/credentials/oauth`, { provider: 'google', capabilities: ['calendar.read'] });
+      assert.equal(start.status, 201, start.bodyText);
+      assert.deepEqual(start.json<{ scopes: string[] }>().scopes, [
+        'openid',
+        'email',
+        'https://www.googleapis.com/auth/calendar.events.readonly',
+      ]);
+      const state = new URL(start.json<{ authorizationUrl: string }>().authorizationUrl).searchParams.get('state')!;
+      assert.equal((await server.request('GET', `/oauth/callback?state=${state}&code=x`, undefined, { authorization: '' })).status, 200);
+      const credentialId = (await server.request('GET', `${base}/credentials`)).json<{ credentials: { credentialId: string }[] }>()
+        .credentials[0]!.credentialId;
+      // a calendar needs a sign-in that can read calendars
+      const res = await server.request('POST', `${base}/source-connections`, {
+        kind: 'calendar',
+        calendar: { protocol: 'google_calendar', credentialId, address: 'ops@broker.example', calendars: [], since: '2026-10-01' },
+      });
+      assert.equal(res.status, 201, res.bodyText);
+      const c = res.json<{ connection: Conn & { calendar?: { protocol: string; address: string } } }>().connection;
+      assert.equal(c.kind, 'calendar');
+      assert.equal(c.calendar?.address, 'ops@broker.example');
+      assert.deepEqual(
+        c.items.map((i) => [i.name, i.extension]),
+        [['2026-11-02 Renewal pipeline review.ics', '.ics']],
+      );
+      const api = seen.filter((u) => !u.includes('oauth2.googleapis.com'));
+      assert.ok(api.length > 0 && api.every((u) => u.startsWith('GET https://www.googleapis.com/calendar/v3/')), api.join('\n'));
+      assert.ok(!seen.some((u) => u.includes('SECRET')));
+      // one connection per address and protocol
+      const again = await server.request('POST', `${base}/source-connections`, {
+        kind: 'calendar',
+        calendar: { protocol: 'google_calendar', credentialId, address: 'ops@broker.example', calendars: [], since: '2026-10-01' },
+      });
+      assert.equal(again.status, 409, again.bodyText);
+
+      // what the calendar shows, with the connection's own address as "us"
+      const scan = await server.request('POST', `${base}/work-signals/scan`, { from: '2026-11-01', to: '2026-11-30' });
+      assert.equal(scan.status, 200, scan.bodyText);
+      const r = scan.json<{ ownDomains: string[]; signals: { kind: string; statement: string; evidence: { quote: string }[] }[] }>();
+      assert.deepEqual(r.ownDomains, ['broker.example']);
+      assert.deepEqual(
+        r.signals.map((s) => s.kind),
+        ['recurring', 'deadline', 'party'],
+      );
+      assert.match(r.signals[0]!.statement, /Renewal pipeline review.*every week on Monday/);
+      assert.match(r.signals[1]!.evidence[0]!.quote, /Every renewal list must be sent before the 25th\./);
+      assert.equal(seen.filter((u) => !u.startsWith('GET ') && !u.includes('oauth2')).length, 0, 'nothing but reads');
+    },
+  );
+});

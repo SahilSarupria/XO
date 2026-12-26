@@ -155,6 +155,8 @@ export const SUPPORTED_EXTENSIONS: ReadonlySet<string> = new Set([
   // K14: the iPhone camera's own format, decoded for reading (XO_HEIC)
   '.heic',
   '.heif',
+  // K2: a calendar event (iCalendar), read as the event in words
+  '.ics',
 ]);
 
 const DEFAULT_MEDIA_TYPE_BY_EXTENSION: Readonly<Record<string, string>> = {
@@ -163,6 +165,7 @@ const DEFAULT_MEDIA_TYPE_BY_EXTENSION: Readonly<Record<string, string>> = {
   '.xlsx': 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
   '.xlsb': 'application/vnd.ms-excel.sheet.binary.macroEnabled.12',
   '.eml': 'message/rfc822',
+  '.ics': 'text/calendar',
   '.msg': 'application/vnd.ms-outlook',
   '.html': 'text/html',
   '.htm': 'text/html',
@@ -220,6 +223,8 @@ export interface SourceStore {
 /** The extension a declared media type stands for, among the formats this server reads (link imports, unnamed email attachments). */
 export const EXTENSION_FOR_MEDIA_TYPE: Readonly<Record<string, string>> = {
   'application/pdf': '.pdf',
+  // K2: an invitation attached to an email
+  'text/calendar': '.ics',
   'application/vnd.openxmlformats-officedocument.wordprocessingml.document': '.docx',
   'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet': '.xlsx',
   'application/vnd.ms-excel.sheet.binary.macroEnabled.12': '.xlsb',

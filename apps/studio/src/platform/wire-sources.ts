@@ -4,18 +4,32 @@
  */
 import { WireParseError, arr, bool, num, obj, optStr, str, strArr } from './wire';
 
-export type SourceConnectionKind = 'local_folder' | 'agent_folder' | 'microsoft_drive' | 'google_drive' | 'mailbox';
+export type SourceConnectionKind = 'local_folder' | 'agent_folder' | 'microsoft_drive' | 'google_drive' | 'mailbox' | 'calendar';
 export const SOURCE_CONNECTION_KINDS: readonly SourceConnectionKind[] = [
   'local_folder',
   'agent_folder',
   'microsoft_drive',
   'google_drive',
   'mailbox',
+  'calendar',
 ];
 export type DriveProvider = 'microsoft' | 'google';
 /** Phase 1.1 (ADR 0068): how XO reads a mailbox. */
 export type MailProtocol = 'imap' | 'pop3' | 'microsoft_graph' | 'gmail_api';
 export const MAIL_PROTOCOLS: readonly MailProtocol[] = ['imap', 'pop3', 'microsoft_graph', 'gmail_api'];
+
+/** K2: how XO reads a calendar (read-only, through a sign-in with calendar.read). */
+export type CalendarProtocol = 'microsoft_graph' | 'google_calendar';
+export const CALENDAR_PROTOCOLS: readonly CalendarProtocol[] = ['microsoft_graph', 'google_calendar'];
+
+export interface CalendarView {
+  readonly protocol: CalendarProtocol;
+  readonly credentialId: string;
+  readonly address: string;
+  /** Empty: the person's main calendar. */
+  readonly calendars: readonly string[];
+  readonly since: string;
+}
 
 export interface MailboxView {
   readonly protocol: MailProtocol;
@@ -66,6 +80,7 @@ export interface SourceConnectionSummary {
   readonly paused: boolean;
   readonly remote?: { readonly provider: DriveProvider; readonly credentialId: string };
   readonly mailbox?: MailboxView;
+  readonly calendar?: CalendarView;
   readonly agent?: AgentView;
   readonly retiredAt?: string;
   readonly freshness: Freshness;
@@ -119,6 +134,21 @@ export interface SourceConnectionOptions {
     readonly available: boolean;
     readonly reason?: string;
   }[];
+  /** K2: an older server offers none. */
+  readonly calendars: readonly {
+    readonly protocol: CalendarProtocol;
+    readonly displayName: string;
+    readonly available: boolean;
+    readonly reason?: string;
+  }[];
+}
+
+/** K2: a sign-in that can read a calendar. */
+export interface CalendarAccount {
+  readonly credentialId: string;
+  readonly protocol: CalendarProtocol;
+  readonly accountLabel?: string;
+  readonly state: string;
 }
 
 /** An account that can read a mailbox: a sign-in with mail.read, or an IMAP / POP3 password with message.read. */
@@ -238,6 +268,17 @@ function parseMailbox(v: unknown, path: string): MailboxView {
   };
 }
 
+function parseCalendar(v: unknown, path: string): CalendarView {
+  const o = obj(v, path);
+  return {
+    protocol: oneOf(o['protocol'], CALENDAR_PROTOCOLS, `${path}.protocol`),
+    credentialId: str(o['credentialId'], `${path}.credentialId`),
+    address: str(o['address'], `${path}.address`),
+    calendars: strArr(o['calendars'], `${path}.calendars`),
+    since: str(o['since'], `${path}.since`),
+  };
+}
+
 export function parseConnectionSummary(v: unknown, path = 'connection'): SourceConnectionSummary {
   const o = obj(v, path);
   const remote = o['remote'] === undefined ? undefined : obj(o['remote'], `${path}.remote`);
@@ -257,6 +298,7 @@ export function parseConnectionSummary(v: unknown, path = 'connection'): SourceC
         }
       : {}),
     ...(o['mailbox'] !== undefined ? { mailbox: parseMailbox(o['mailbox'], `${path}.mailbox`) } : {}),
+    ...(o['calendar'] !== undefined ? { calendar: parseCalendar(o['calendar'], `${path}.calendar`) } : {}),
     ...(o['agent'] !== undefined ? { agent: parseAgent(o['agent'], `${path}.agent`) } : {}),
     ...(retiredAt !== undefined ? { retiredAt } : {}),
     freshness: parseFreshness(o['freshness'], `${path}.freshness`),
@@ -347,7 +389,39 @@ export function parseConnectionOptions(v: unknown): SourceConnectionOptions {
         ...(reason !== undefined ? { reason } : {}),
       };
     }),
+    calendars: (o['calendars'] === undefined ? [] : arr(o['calendars'], 'calendars')).map((x, i) => {
+      const m = obj(x, `calendars[${i}]`);
+      const reason = optStr(m['reason'], `calendars[${i}].reason`);
+      return {
+        protocol: oneOf(m['protocol'], CALENDAR_PROTOCOLS, `calendars[${i}].protocol`),
+        displayName: str(m['displayName'], `calendars[${i}].displayName`),
+        available: bool(m['available'], `calendars[${i}].available`),
+        ...(reason !== undefined ? { reason } : {}),
+      };
+    }),
   };
+}
+
+/** K2: the workspace's sign-ins that can read a calendar. Anything else in the list is left out. */
+export function parseCalendarAccounts(v: unknown): CalendarAccount[] {
+  return arr(obj(v, 'body')['credentials'], 'credentials').flatMap((x, i) => {
+    const c = obj(x, `credentials[${i}]`);
+    const at = `credentials[${i}]`;
+    const caps = strArr(c['capabilities'], `${at}.capabilities`);
+    if (!caps.includes('calendar.read')) return [];
+    const protocol: CalendarProtocol | undefined =
+      c['provider'] === 'microsoft' ? 'microsoft_graph' : c['provider'] === 'google' ? 'google_calendar' : undefined;
+    if (protocol === undefined) return [];
+    const label = optStr(c['accountLabel'], `${at}.accountLabel`);
+    return [
+      {
+        credentialId: str(c['credentialId'], `${at}.credentialId`),
+        protocol,
+        state: str(c['state'], `${at}.state`),
+        ...(label !== undefined ? { accountLabel: label } : {}),
+      },
+    ];
+  });
 }
 
 /** The workspace's accounts that can read a mailbox. Anything else in the list is left out. */

@@ -10,7 +10,8 @@ import type { WorkspaceRole } from '../platform/wire';
 import { Button, ProblemNotice, Skeleton, formatBytes, formatWhen, loadedValue, useLoad } from './primitives';
 import { useSession } from './session';
 import { driveUnavailableLine } from '../domain/sourceConnections';
-import { Figure, FolderGlyph, MailGlyph, State, UploadGlyph, plural, type DeskTone } from './desk';
+import { CalendarGlyph, Figure, FolderGlyph, MailGlyph, State, UploadGlyph, plural, type DeskTone } from './desk';
+import { WorkSignalsPanel } from './WorkSignals';
 import { FolderRootsNote } from './FolderRootsNote';
 
 type Go = (
@@ -19,6 +20,7 @@ type Go = (
     | { kind: 'add-server-folder' }
     | { kind: 'add-computer' }
     | { kind: 'add-mailbox' }
+    | { kind: 'add-calendar' }
     | { kind: 'add-drive'; provider: SourceConnectionOptions['drives'][number]['provider'] },
 ) => void;
 
@@ -71,6 +73,7 @@ const KIND_LINE: Readonly<Record<string, string>> = {
   microsoft_drive: 'OneDrive or SharePoint folder',
   google_drive: 'Google Drive folder',
   mailbox: 'Mailbox',
+  calendar: 'Calendar',
 };
 
 function syncLine(c: SourceConnectionSummary): string {
@@ -203,7 +206,9 @@ export function SourcesOverview(props: { ws: string; role: WorkspaceRole | undef
           <section key={c.connectionId} className="desk-lane" aria-labelledby={`lane-${c.connectionId}`}>
             <div className="desk-lane-head">
               <div className="desk-lane-title">
-                <span className="desk-lane-icon">{c.kind === 'mailbox' ? <MailGlyph /> : <FolderGlyph />}</span>
+                <span className="desk-lane-icon">
+                  {c.kind === 'mailbox' ? <MailGlyph /> : c.kind === 'calendar' ? <CalendarGlyph /> : <FolderGlyph />}
+                </span>
                 <div>
                   <h3 id={`lane-${c.connectionId}`}>{c.displayName}</h3>
                   <p className="desk-lane-meta">{syncLine(c)}</p>
@@ -221,6 +226,8 @@ export function SourcesOverview(props: { ws: string; role: WorkspaceRole | undef
           </section>
         );
       })}
+
+      <WorkSignalsPanel ws={props.ws} role={props.role} />
 
       {list.state.phase === 'ready' && connections.length === 0 ? (
         <div className="desk-flow">
@@ -265,6 +272,20 @@ export function SourcesOverview(props: { ws: string; role: WorkspaceRole | undef
                 <span className="desk-unavailable">Not set up on this XO yet; ask its administrator.</span>
               )}
             </div>
+            {props.options.calendars.length > 0 ? (
+              <div className="desk-add-item">
+                <strong>A calendar</strong>
+                <p>
+                  The meetings that repeat, who they are with, and the dates in them. XO only reads: it never adds, changes or answers an
+                  event.
+                </p>
+                {props.options.calendars.some((m) => m.available) ? (
+                  <Button onClick={() => props.go({ kind: 'add-calendar' })}>Connect a calendar</Button>
+                ) : (
+                  <span className="desk-unavailable">Not set up on this XO yet; ask its administrator.</span>
+                )}
+              </div>
+            ) : null}
             {props.options.drives
               .filter((d) => d.available)
               .map((d) => (

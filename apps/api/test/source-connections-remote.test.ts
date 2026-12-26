@@ -194,6 +194,17 @@ test('Google Drive: choose a folder, sync it through the broker, discover roles;
         },
         { provider: 'google', kind: 'mailbox', displayName: 'Gmail', available: true, protocol: 'gmail_api' },
       ],
+      calendars: [
+        {
+          provider: 'microsoft',
+          kind: 'calendar',
+          displayName: 'Outlook or Microsoft 365 calendar',
+          available: false,
+          reason: 'provider_not_configured',
+          protocol: 'microsoft_graph',
+        },
+        { provider: 'google', kind: 'calendar', displayName: 'Google calendar', available: true, protocol: 'google_calendar' },
+      ],
     });
     const browse = await server.request('GET', `${base}/source-connections/drive-folders?provider=google&credentialId=${credentialId}`);
     assert.equal(browse.status, 200, browse.bodyText);

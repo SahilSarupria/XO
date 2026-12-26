@@ -45,6 +45,7 @@ test('accepted: each extension with the content it should hold', () => {
     ['.md', bytes('# Title')],
     ['.csv', bytes('a,b\n1,2\n')],
     ['.eml', bytes('From: a@example.gov\r\nSubject: x\r\n\r\nbody')],
+    ['.ics', bytes('BEGIN:VCALENDAR\r\nVERSION:2.0\r\nEND:VCALENDAR\r\n')],
     ['.json', bytes('{"a":1}')],
   ] as const) {
     const r = classifySourceContent(b, ext);

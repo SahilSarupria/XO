@@ -321,6 +321,53 @@ POST /workspaces/{ws}/source-connections
 - **Never in audit.** The address, folders and subjects are shown to the workspace's members only. Audit events carry ids and counts.
 - **Forwarding.** A mailbox XO cannot sign in to can forward to one it can: the forwarded message arrives with its attachments.
 
+## Calendars
+
+K2. A calendar says what work repeats and who it is done with: the month-end review, the weekly call with a client. A calendar
+connection brings each event in as one `.ics` source (RFC 5545), which is read as the event in words: its title, when it is, how it
+repeats, who organises it and who attends.
+
+| `protocol`        | For                       | Credential                                                         |
+| ----------------- | ------------------------- | ------------------------------------------------------------------ |
+| `microsoft_graph` | Outlook and Microsoft 365 | A Microsoft sign-in with `calendar.read` (`Calendars.Read`)        |
+| `google_calendar` | Google Calendar           | A Google sign-in with `calendar.read` (`calendar.events.readonly`) |
+
+```http
+POST /workspaces/{ws}/credentials/oauth
+{ "provider": "google", "capabilities": ["calendar.read"] }
+
+POST /workspaces/{ws}/source-connections
+{ "kind": "calendar",
+  "calendar": { "protocol": "google_calendar", "credentialId": "crd_…", "address": "accounts@yourcompany.in", "calendars": [], "since": "2026-10-01" } }
+```
+
+- **Read-only, always.** Both use read-only permissions. XO never adds, changes, accepts or declines an event.
+- **A repeating meeting once.** Google is asked for series (`singleEvents=false`), Graph returns series masters; each is kept once,
+  with its rule (`RRULE`), not as each of its occurrences. Graph times are asked for in UTC.
+- **Calendars.** Calendar ids; empty means the main calendar (Google `primary`).
+- **A window that walks forward**, as for mail: events changed since the later of `since` and three days before the newest change
+  held, at most 1,000 a sync. An event outside the window is not removed.
+- **Only the provider's hosts.** Google: `www.googleapis.com`; Microsoft: `graph.microsoft.com`. A next-page link to any other host
+  is not followed.
+
+## What mail and calendars show
+
+K2. `POST /workspaces/{ws}/work-signals/scan { from?, to?, ownAddresses? }` reads the messages (`.eml`, `.msg`) and events (`.ics`)
+already in the workspace for a window (default the last 31 days) and proposes what they say about how the work runs:
+
+- **Work that repeats**: a repeating event, in words ("every month on day 3"), and messages from one sender whose subjects match and
+  arrive on a weekly, fortnightly, monthly or quarterly cadence.
+- **Who the work is with**: an organisation by its mail domain (a person, for an address on a personal mail service) written to or
+  met more than once, or in a meeting that repeats.
+- **Deadlines**: a sentence with a date something is due by ("by 15 December 2026", "before the 25th", "by Friday"), read against
+  the day it was written.
+- **What the team promised**: a sentence in the team's own message that says it will do something.
+
+Every proposal quotes the words it came from and names the file. "The team" is the addresses of the workspace's connected mailboxes
+and calendars, plus `ownAddresses`. Quoted replies and signatures are left out. A scan sends nothing, starts nothing and changes no
+knowledge; `POST …/work-signals/{signalId}/decision { decision: accept | dismiss | reopen }` records a person's decision, and a
+rescan keeps it: a dismissed proposal does not come back. Studio shows this under Sources, as "What your mail and calendars show".
+
 ## The XO Connect directory
 
 `GET /workspaces/{ws}/connect/directory` lists every outside system XO talks to — documents it reads, mailboxes it reads, the ways it

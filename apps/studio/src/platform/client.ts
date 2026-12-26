@@ -203,6 +203,9 @@ import {
   parseDriveFolders,
   parseDirectory,
   parseMailAccounts,
+  type CalendarAccount,
+  type CalendarProtocol,
+  parseCalendarAccounts,
   parseMailFolders,
   parseMailProvider,
   parseOrganizations,
@@ -226,6 +229,7 @@ import {
   parseLocalFolders,
   type LocalFolderListing,
 } from './wire-sources';
+import { parseWorkSignalAnswer, parseWorkSignals, type WorkSignal, type WorkSignalStatus, type WorkSignals } from './wire-work-signals';
 import {
   parseWorkflowChanges,
   parseWorkflowDetail,
@@ -668,6 +672,8 @@ export const SUPPORTED_UPLOAD_EXTENSIONS: readonly string[] = [
   '.xlsx',
   '.xlsb',
   '.eml',
+  '.msg',
+  '.ics',
   '.html',
   '.htm',
   '.json',
@@ -679,6 +685,8 @@ export const SUPPORTED_UPLOAD_EXTENSIONS: readonly string[] = [
   '.jpeg',
   '.gif',
   '.webp',
+  '.heic',
+  '.heif',
 ];
 
 export class XoClient {
@@ -1933,6 +1941,16 @@ export class XoClient {
             readonly address: string;
             readonly port?: number;
             readonly folders: readonly string[];
+            readonly since: string;
+          };
+        }
+      | {
+          readonly kind: 'calendar';
+          readonly calendar: {
+            readonly protocol: CalendarProtocol;
+            readonly credentialId: string;
+            readonly address: string;
+            readonly calendars: readonly string[];
             readonly since: string;
           };
         },
@@ -3306,6 +3324,42 @@ export class XoClient {
       `/workspaces/${enc(ws)}/credentials/oauth`,
       parseConsent,
       this.json({ provider, capabilities: ['mail.read'] }),
+    );
+  }
+  /** K2: the workspace's sign-ins that can read a calendar. */
+  calendarAccounts(ws: string): Promise<Result<CalendarAccount[]>> {
+    return this.call('GET', `/workspaces/${enc(ws)}/credentials`, parseCalendarAccounts);
+  }
+  /** K2: starts consent for reading a calendar (read-only); the person finishes it at the provider. */
+  startCalendarConsent(
+    ws: string,
+    provider: DriveProvider,
+  ): Promise<Result<{ readonly authorizationUrl: string; readonly expiresAt: string }>> {
+    return this.call(
+      'POST',
+      `/workspaces/${enc(ws)}/credentials/oauth`,
+      parseConsent,
+      this.json({ provider, capabilities: ['calendar.read'] }),
+    );
+  }
+  /** K2: what XO noticed in the team's mail and calendars; proposals until a person decides. */
+  workSignals(ws: string, status?: WorkSignalStatus): Promise<Result<WorkSignals>> {
+    return this.call('GET', `/workspaces/${enc(ws)}/work-signals${status !== undefined ? `?status=${status}` : ''}`, parseWorkSignals);
+  }
+  /** K2: read the mail and calendar events held for a window and propose; changes nothing anywhere. */
+  scanWorkSignals(
+    ws: string,
+    body: { readonly from?: string; readonly to?: string; readonly ownAddresses?: readonly string[] } = {},
+  ): Promise<Result<WorkSignals>> {
+    return this.call('POST', `/workspaces/${enc(ws)}/work-signals/scan`, parseWorkSignals, this.json(body));
+  }
+  /** K2: accept, dismiss or reopen one proposal. */
+  decideWorkSignal(ws: string, signalId: string, decision: 'accept' | 'dismiss' | 'reopen', note?: string): Promise<Result<WorkSignal>> {
+    return this.call(
+      'POST',
+      `/workspaces/${enc(ws)}/work-signals/${enc(signalId)}/decision`,
+      parseWorkSignalAnswer,
+      this.json({ decision, ...(note !== undefined && note.trim() !== '' ? { note: note.trim() } : {}) }),
     );
   }
   /** Phase 1.1: the XO Connect directory: every outside system XO talks to. */

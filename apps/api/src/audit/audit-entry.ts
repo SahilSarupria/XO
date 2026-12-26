@@ -80,6 +80,9 @@ export const AUDIT_EVENTS = [
   'ledger.pilot_recorded',
   'ledger.pilot_answered',
   'ledger.pilot_report_recorded',
+  // K2: mail and calendar read for recurring work, parties, deadlines and commitments (counts only); a proposal accepted or dismissed.
+  'work_signals.scanned',
+  'work_signals.decided',
   // Phase 2.1 (ADR 0075): candidates composed for a goal, one approved and installed, an extension run (ids and counts only).
   'composition.proposed',
   'composition.approved',

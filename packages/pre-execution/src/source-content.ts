@@ -65,6 +65,7 @@ export const EXPECTED_CONTENT: Readonly<Record<string, readonly DetectedFormat[]
   '.heic': IMAGES,
   '.heif': IMAGES,
   '.eml': ['text'],
+  '.ics': ['text'],
   '.html': ['text', 'utf16-text'],
   '.htm': ['text', 'utf16-text'],
   '.json': ['text', 'utf16-text'],

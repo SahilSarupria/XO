@@ -22,6 +22,13 @@ import {
   graphMailboxPort,
   mailboxSourceReader,
   mailboxWindowStart,
+  CALENDAR_API_HOSTS,
+  calendarSourceReader,
+  calendarWindowStart,
+  googleCalendarPort,
+  graphCalendarPort,
+  type CalendarLocation,
+  type CalendarPort,
   type MailboxLocation,
   type MailboxPort,
   MICROSOFT_DOWNLOAD_HOSTS,
@@ -79,7 +86,13 @@ export async function driveHttp(
   ctx: ReaderContext,
   credentialId: string,
   provider: CloudDriveProvider,
-  over: { readonly capability?: OAuthCapability; readonly hosts?: readonly string[]; readonly jsonMax?: number } = {},
+  over: {
+    readonly capability?: OAuthCapability;
+    readonly hosts?: readonly string[];
+    readonly jsonMax?: number;
+    /** Extra request headers for this provider's API (never an authorization header: the broker sets that). */
+    readonly headers?: Readonly<Record<string, string>>;
+  } = {},
 ): Promise<DriveHttp> {
   const cfg: CredentialsConfig | undefined = await ctx.dataConfig.credentials?.();
   if (cfg === undefined)
@@ -108,7 +121,11 @@ export async function driveHttp(
           {
             url,
             method: 'GET',
-            headers: { authorization: `Bearer ${revealSecret(h.accessToken)}`, accept: bytes ? '*/*' : 'application/json' },
+            headers: {
+              ...(over.headers ?? {}),
+              authorization: `Bearer ${revealSecret(h.accessToken)}`,
+              accept: bytes ? '*/*' : 'application/json',
+            },
             signal: AbortSignal.timeout(TIMEOUT_MS),
             ...(bytes ? { responseType: 'bytes' as const } : {}),
           },
@@ -187,7 +204,25 @@ export async function readerFor(ctx: ReaderContext, c: SourceConnection): Promis
       const newestHeld = c.items.reduce<string | undefined>((a, i) => (a === undefined || i.modifiedAt > a ? i.modifiedAt : a), undefined);
       return mailboxSourceReader(await mailboxPort(ctx, m), mailboxWindowStart(m, newestHeld));
     }
+    case 'calendar': {
+      const cal = c.calendar;
+      if (cal === undefined) throw new XoError(ErrorCode.UNKNOWN, 'a calendar connection without a calendar');
+      const newestHeld = c.items.reduce<string | undefined>((a, i) => (a === undefined || i.modifiedAt > a ? i.modifiedAt : a), undefined);
+      return calendarSourceReader(await calendarPort(ctx, cal), calendarWindowStart(cal, newestHeld));
+    }
   }
+}
+
+/** K2: the calendar behind a connection, read with the connection's `calendar.read` sign-in. */
+export async function calendarPort(ctx: ReaderContext, cal: CalendarLocation): Promise<CalendarPort> {
+  const provider = cal.protocol === 'microsoft_graph' ? 'microsoft' : 'google';
+  const http = await driveHttp(ctx, cal.credentialId, provider, {
+    capability: 'calendar.read',
+    hosts: CALENDAR_API_HOSTS[cal.protocol],
+    // Graph answers in the zone asked for: UTC, so every time XO keeps is an instant
+    ...(cal.protocol === 'microsoft_graph' ? { headers: { prefer: 'outlook.timezone="UTC"' } } : {}),
+  });
+  return cal.protocol === 'microsoft_graph' ? graphCalendarPort(cal.calendars, http) : googleCalendarPort(cal.calendars, http);
 }
 
 /** The mailbox behind a connection, signed in with the connection's credential. */
