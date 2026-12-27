@@ -12,6 +12,7 @@ import type { Tab as SettingsTab } from '../SettingsScreen';
 import { useSession } from '../session';
 import { PlanApproval } from '../TasksSection';
 import { PageById } from '../drafts/PageCard';
+import { JobById } from '../lists/JobCard';
 import { ART, type ArtName } from './art';
 import '../../styles/pictures.css';
 
@@ -95,6 +96,7 @@ const WAITS: Readonly<Record<string, { readonly icon: IconName; readonly to: Sec
   side: { icon: 'split', to: 'sidebyside', word: 'Side by side' },
   memory: { icon: 'book', to: 'teammemory', word: 'Team memory' },
   renewal: { icon: 'clock', to: 'moving', word: 'Renewal' },
+  list: { icon: 'table', to: 'home', word: 'A file like the last one' },
   news: { icon: 'bell', to: 'home', word: 'You asked to be told' },
 };
 /** ADR 0132 — what waits for this person, one card each. A run is looked at and decided right here; the rest is one tap away. */
@@ -102,7 +104,8 @@ export function WaitingCards(props: { answer: Extract<AskAnswer, { kind: 'waitin
   const { answer: a, see } = props;
   const [open, setOpen] = useState<string | undefined>();
   const [done, setDone] = useState<ReadonlySet<string>>(new Set());
-  const keyOf = (i: WaitingWire) => (i.approvalId !== undefined ? `${i.runId}/${i.approvalId}` : `${i.kind}/${i.watchId ?? i.title}`);
+  const keyOf = (i: WaitingWire) =>
+    i.approvalId !== undefined ? `${i.runId}/${i.approvalId}` : `${i.kind}/${i.watchId ?? i.jobId ?? i.title}`;
   const { client } = useSession();
   const cache = useQueryCache();
   const seen = async (i: WaitingWire) => {
@@ -151,6 +154,15 @@ export function WaitingCards(props: { answer: Extract<AskAnswer, { kind: 'waitin
                 >
                   {open === key ? 'Close' : 'Decide'}
                 </button>
+              ) : i.jobId !== undefined ? (
+                <button
+                  type="button"
+                  className="ask-wait-go"
+                  aria-expanded={open === key}
+                  onClick={() => setOpen((o) => (o === key ? undefined : key))}
+                >
+                  {open === key ? 'Close' : 'Answer'}
+                </button>
               ) : i.draftId !== undefined ? (
                 <button
                   type="button"
@@ -169,6 +181,16 @@ export function WaitingCards(props: { answer: Extract<AskAnswer, { kind: 'waitin
                   Open
                 </button>
               )}
+              {i.jobId !== undefined && open === key ? (
+                <div className="ask-wait-in">
+                  <JobById
+                    jobId={i.jobId}
+                    title={i.title}
+                    see={see}
+                    onSettled={() => cache?.invalidate(wsKey(see.workspaceId, 'list-recipes'))}
+                  />
+                </div>
+              ) : null}
               {i.draftId !== undefined && open === key ? (
                 <div className="ask-wait-in">
                   <PageById draftId={i.draftId} title={i.title} see={see} />
@@ -251,6 +273,8 @@ export const EVERYTHING: readonly { readonly want: string; readonly does: readon
     want: 'Hand work over',
     does: [
       { art: 'work', name: 'Say what you want', line: 'See the ways, pick one', fill: 'I want ' },
+      { art: 'sheet', name: 'Put a file right', line: 'Drop it in. See every change', fill: 'Clean up this file' },
+      { art: 'beside', name: 'What changed?', line: 'Between two files', fill: 'What changed between these two files?' },
       { art: 'page', name: 'Write it', line: 'With your own facts in it', fill: 'Write ' },
       { art: 'numbers', name: 'Tell me when', line: 'Said once, when it happens', fill: 'Tell me when ' },
       { art: 'waiting', name: 'What is going on', line: 'All XO keeps going', ask: 'What is running?' },

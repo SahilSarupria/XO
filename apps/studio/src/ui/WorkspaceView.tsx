@@ -95,6 +95,8 @@ import { xoItems, type XoSubject } from '../domain/xo';
 import { CommandPalette, isPaletteShortcut, type PaletteCommand } from './CommandPalette';
 import { appliedTheme, useTheme } from './theme';
 import { AskDock, type DockProps } from './AskDock';
+import { BringFiles } from './chat/attachments';
+import { handOver } from '../arrivals/handover';
 import type { AskActions } from './AskTurns';
 import { askPlaceholder, PLACE_SECTION } from '../domain/ask';
 import type { AskPlace } from '../platform/wire-ask';
@@ -530,6 +532,11 @@ export function WorkspaceView(props: {
     },
     plans: loadedValue(planWaiting.state) ?? [],
     onDecided: refreshAll,
+  };
+  /** A download from Claude or ChatGPT dropped into the chat is brought over. */
+  const bringFiles = (files: readonly File[]) => {
+    handOver(ws, files);
+    openSection('bringover');
   };
   const askActions: AskActions = {
     see,
@@ -1492,7 +1499,9 @@ export function WorkspaceView(props: {
   ];
   return (
     <>
-      {frame({ nav, rail, content, layout: 'standard', bottomBar })}
+      <BringFiles.Provider value={can(props.workspace.role, 'author') ? bringFiles : undefined}>
+        {frame({ nav, rail, content, layout: 'standard', bottomBar })}
+      </BringFiles.Provider>
       <CommandPalette open={paletteOpen} onClose={() => setPaletteOpen(false)} commands={commands} />
       <Sheet open={helpOpen} title="Help" description="Short articles on using XO, in plain words." onClose={() => setHelpOpen(false)}>
         <HelpCentre article={helpArticle} onOpen={setHelpArticle} />

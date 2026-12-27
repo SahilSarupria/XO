@@ -165,7 +165,9 @@ async function outside(
   w: WorkspaceRecord,
   person: string,
   now: Date,
-): Promise<Pick<BriefInput, 'asked' | 'ownWord' | 'quiet' | 'toRemember' | 'sides' | 'inDoubt' | 'finished' | 'renewing' | 'news'>> {
+): Promise<
+  Pick<BriefInput, 'asked' | 'ownWord' | 'quiet' | 'toRemember' | 'sides' | 'inDoubt' | 'finished' | 'renewing' | 'news' | 'lists'>
+> {
   const { waitingQuestions } = await import('../desk/service.js');
   const { wordsFor } = await import('../own-word/for-person.js');
   const { goneQuiet } = await import('../quiet/service.js');
@@ -176,6 +178,7 @@ async function outside(
   const { movingFor } = await import('../moving/service.js');
   const { finishedFor } = await import('../finished/for-others.js');
   const { newsFor } = await import('../watches/service.js');
+  const { asksFor } = await import('../list-jobs/service.js');
   const c = { workspace: w, dataConfig: deps.dataConfig, env: deps.env };
   const words = await wordsFor(c, person, now);
   const say = (x: (typeof words.late)[number]) => `${x.what} (${x.company}, ${x.by})`;
@@ -187,6 +190,7 @@ async function outside(
       blind: x.told.blind === true,
       ...(x.told.draftId !== undefined ? { draftId: x.told.draftId } : {}),
     })),
+    lists: await asksFor(c, person),
     asked: (await waitingQuestions(c)).map((q) => q.company),
     ownWord: { late: words.late.map(say), soon: words.soon.map(say) },
     ...(roleAllows(roleOf(w, person) ?? 'viewer', 'author')

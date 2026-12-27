@@ -372,9 +372,30 @@ export function ChatLog(props: {
     const last = end.current?.previousElementSibling as HTMLElement | null | undefined;
     // an answer that is taller than the window is read from its question down, not from its end up
     const asked = last?.previousElementSibling as HTMLElement | null | undefined;
-    if (props.sending !== true && last !== null && last !== undefined && last.offsetHeight > window.innerHeight * 0.55 && asked)
-      asked.scrollIntoView?.({ block: 'start' });
-    else end.current?.scrollIntoView?.({ block: 'end' });
+    const settle = () => {
+      if (props.sending !== true && last !== null && last !== undefined && last.offsetHeight > window.innerHeight * 0.55 && asked)
+        asked.scrollIntoView?.({ block: 'start' });
+      else end.current?.scrollIntoView?.({ block: 'end' });
+    };
+    settle();
+    // a card is looked up once it is on the page and grows then; from the moment a person scrolls, the place is theirs
+    if (last === null || last === undefined || typeof ResizeObserver === 'undefined') return undefined;
+    let height = last.offsetHeight;
+    const grown = new ResizeObserver(() => {
+      if (last.offsetHeight === height) return;
+      height = last.offsetHeight;
+      settle();
+    });
+    grown.observe(last);
+    const stop = () => grown.disconnect();
+    const theirs = ['wheel', 'touchmove', 'pointerdown', 'keydown'] as const;
+    for (const e of theirs) window.addEventListener(e, stop, { passive: true });
+    const over = window.setTimeout(stop, 4000);
+    return () => {
+      stop();
+      window.clearTimeout(over);
+      for (const e of theirs) window.removeEventListener(e, stop);
+    };
   }, [thread?.messages.length, props.sending, props.pending]);
   return (
     <div className="chat-log" role="log" aria-live="polite" aria-label="Messages">
@@ -405,7 +426,11 @@ export function ChatLog(props: {
               </>
             ) : (
               <>
-                <p>{m.content}</p>
+                {m.documents !== undefined && m.documents.length > 0 && m.documents.map((d) => d.name).join(', ') === m.content ? (
+                  <span className="visually-hidden">{m.content}</span>
+                ) : (
+                  <p>{m.content}</p>
+                )}
                 {m.documents !== undefined ? <SentDocuments documents={m.documents} /> : null}
                 {m.attachedXos !== undefined && m.attachedXos.length > 0 ? (
                   <p className="chat-attached">
@@ -474,8 +499,9 @@ export function ChatComposer(props: {
   }
   async function submit(e: FormEvent) {
     e.preventDefault();
-    const value = text.trim() || (files.ready.length > 0 ? READ_THESE(files.ready.length) : '');
-    if (value === '' || props.disabled === true || files.uploading) return;
+    const lists = files.items.length > 0 && files.items.every((a) => /\.(?:csv|xlsx|xlsb)$/i.test(a.file.name));
+    const value = text.trim() || (files.ready.length > 0 && !lists ? READ_THESE(files.ready.length) : '');
+    if ((value === '' && files.ready.length === 0) || props.disabled === true || files.uploading) return;
     if (await props.onSend(value, attached, files.ready)) {
       setText('');
       setAttached([]);

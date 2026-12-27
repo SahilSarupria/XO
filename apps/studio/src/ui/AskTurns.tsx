@@ -8,6 +8,7 @@ import { Everything, MeanCard, PlugCard, WaitingCards, type SeeActions } from '.
 import { FirstLook } from './pictures/Board';
 import { ShowCard } from './pictures/ShowCard';
 import { PageById, PageCard } from './drafts/PageCard';
+import { JobById, JobCard } from './lists/JobCard';
 import { DidCard, GoingCard } from './ways/Going';
 import { WaysCard } from './ways/WaysCard';
 
@@ -107,6 +108,14 @@ export function AnswerCard(props: {
         <PageCard draft={a.draft} see={see} {...(a.tell !== undefined ? { tell: a.tell } : {})} />
       ) : (
         <PageById draftId={a.draftId} title={a.title} see={see} tell={a.tell} />
+      );
+    case 'job':
+      return see === undefined ? (
+        <p>{a.title}</p>
+      ) : a.job !== undefined ? (
+        <JobCard job={a.job} see={see} />
+      ) : (
+        <JobById jobId={a.jobId} title={a.title} see={see} />
       );
     case 'going':
       return see === undefined ? <p>Open Workflows to see what is going on.</p> : <GoingCard see={see} />;

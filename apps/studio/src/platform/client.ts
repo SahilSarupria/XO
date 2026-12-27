@@ -1,3 +1,4 @@
+import { parseListJobReply, parseListRecipes, parseTable, type ListJobWire, type ListRecipeWire, type TableWire } from './wire-lists';
 import {
   parseDraftDone,
   parseDraftReply,
@@ -2576,6 +2577,34 @@ export class XoClient {
   }
   wantedRows(ws: string, want: WantWire): Promise<Result<WantedRows>> {
     return this.call('POST', `/workspaces/${enc(ws)}/ways/rows`, parseWantedRows, this.json({ want }));
+  }
+  // ---- ADR 0139, 0140: work on a file, and the same for the next one ----
+  listJob(ws: string, id: string): Promise<Result<ListJobWire>> {
+    return this.call('GET', `/workspaces/${enc(ws)}/list-jobs/${enc(id)}`, parseListJobReply);
+  }
+  listJobRows(ws: string, id: string, show: string, from: number): Promise<Result<TableWire>> {
+    return this.call('GET', `/workspaces/${enc(ws)}/list-jobs/${enc(id)}/rows?show=${enc(show)}&from=${from}`, (b) =>
+      parseTable(obj(b, 'body')['table']),
+    );
+  }
+  listJobFile(ws: string, id: string, as: 'xlsx' | 'csv'): Promise<Result<{ blob: Blob; filename?: string }>> {
+    return this.callFile(`/workspaces/${enc(ws)}/list-jobs/${enc(id)}/file?as=${as}`);
+  }
+  switchListStep(ws: string, id: string, key: string, on: boolean): Promise<Result<ListJobWire>> {
+    return this.call('POST', `/workspaces/${enc(ws)}/list-jobs/${enc(id)}/switch`, parseListJobReply, this.json({ key, on }));
+  }
+  answerListJob(ws: string, id: string, answers: Readonly<Record<string, string>>): Promise<Result<ListJobWire>> {
+    return this.call('POST', `/workspaces/${enc(ws)}/list-jobs/${enc(id)}/answer`, parseListJobReply, this.json({ answers }));
+  }
+  /** `right` does what was only shown, `use` keeps the result here, `every` does the same to every file of this shape. */
+  listJobDo(ws: string, id: string, what: 'right' | 'use' | 'every'): Promise<Result<ListJobWire>> {
+    return this.call('POST', `/workspaces/${enc(ws)}/list-jobs/${enc(id)}/${what}`, parseListJobReply, this.json({}));
+  }
+  listRecipes(ws: string): Promise<Result<readonly ListRecipeWire[]>> {
+    return this.call('GET', `/workspaces/${enc(ws)}/list-recipes`, parseListRecipes);
+  }
+  endListRecipe(ws: string, id: string): Promise<Result<null>> {
+    return this.call('POST', `/workspaces/${enc(ws)}/list-recipes/${enc(id)}/end`, () => null, this.json({}));
   }
   watches(ws: string): Promise<Result<readonly WatchWire[]>> {
     return this.call('GET', `/workspaces/${enc(ws)}/watches`, parseWatches);

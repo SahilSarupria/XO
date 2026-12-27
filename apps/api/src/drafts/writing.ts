@@ -22,6 +22,21 @@ interface WritingDoc {
   readonly seen: readonly Seen[];
 }
 const store = (c: Where) => workspaceStateStore(c.workspace, c.dataConfig);
+const DAY_FORMAT: Readonly<Record<string, string>> = {
+  '3 January 2026': 'date',
+  'January 3, 2026': 'date_us',
+  '3 Jan 2026': 'date_short',
+  '2026-01-03': 'date_iso',
+};
+/** The days a letter to many people brings in from their rows, written as this business writes them. */
+export async function daysOurWay<T extends { readonly subject: string; readonly body: string }>(c: Where, m: T): Promise<T> {
+  const rule = (await houseRules(c)).map((r) => r.rule).find((r) => r.kind === 'date');
+  const format = rule === undefined ? undefined : DAY_FORMAT[rule.like];
+  if (format === undefined || format === 'date') return m;
+  const say = (t: string) => t.replace(/(\{[^{}|]{1,80}):date(?=[}|])/g, `$1:${format}`);
+  return { ...m, subject: say(m.subject), body: say(m.body) };
+}
+
 export interface HouseRule {
   readonly key: string;
   readonly say: string;

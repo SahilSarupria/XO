@@ -36,7 +36,7 @@ import { listFacts } from '../team-memory/service.js';
 import { showWant, worldOf, type WaysShown, type Where } from '../ways/service.js';
 import { workspaceStateStore } from '../workspace/workspace-context.js';
 import { pageByModel } from './model.js';
-import { houseRules, keepRules, learnFrom, type AskAbout } from './writing.js';
+import { daysOurWay, houseRules, keepRules, learnFrom, type AskAbout } from './writing.js';
 
 export type { Where };
 export const DRAFT_LIMITS = { kept: 120, text: 20_000, say: 2000 } as const;
@@ -471,7 +471,7 @@ export async function waysOfDraft(
     .filter((s) => s.is === 'unknown')
     .map((s) => body.slice(s.from, s.to));
   return {
-    ways: await showOf(c, ws, want(where), by, { subject: asTemplate(subject), body }, d.asked),
+    ways: await showOf(c, ws, want(where), by, await daysOurWay(c, { subject: asTemplate(subject), body }), d.asked),
     same: [...new Set(yours)].slice(0, 6),
   };
 }

@@ -1,4 +1,5 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { takeOver } from '../arrivals/handover';
 import { marksOfLeft, markOfKept, sortOut, type ChangedThere, type Known, type Sorted, type StillAsked } from '../arrivals/again';
 import { newSalt } from '../arrivals/marks';
 import { readArrival, readPasted, type Arrival } from '../arrivals/read';
@@ -88,6 +89,16 @@ export function BringOverScreen(props: {
     keep(await get(), NONE);
     setReading(false);
   };
+  // files dropped into the chat are read here, as if they had been dropped on this screen
+  const taken = useRef(false);
+  useEffect(() => {
+    if (taken.current) return;
+    taken.current = true;
+    const files = takeOver(props.workspaceId);
+    if (files !== undefined && files.length > 0) void read(() => readArrival([...files]));
+    // once, when the screen opens
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   // a list that is only read again stays as it is until the new one is there
   const waiting = [memory, me, flows, kept].some((x) => x.state.phase === 'loading');
   if (reading || (a !== undefined && waiting && done === undefined)) return <Spinner label="Reading it in this browser" />;

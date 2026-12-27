@@ -53,7 +53,9 @@ export interface SourceRecord {
     /** UW-12a: read from a workspace source connection (a connected folder): which connection, and the file's path in it. */
     | { readonly kind: 'connection'; readonly connectionId: string; readonly itemKey: string }
     /** P-6: one of the made-up documents of a sample workspace (`config/samples/<sample>`). */
-    | { readonly kind: 'sample'; readonly sample: string };
+    | { readonly kind: 'sample'; readonly sample: string }
+    /** ADR 0139: made by XO from a list here, as a person asked: which piece of work and which file, and whose place it takes. */
+    | { readonly kind: 'list-work'; readonly jobId: string; readonly sourceId: string; readonly series?: string };
   /**
    * UW-12a: this version is no longer current. The file changed (`replacedBy` holds the newer version), left the connected folder,
    * or its connection was retired. The record and its bytes are kept, so what was learned from it can still be checked, but

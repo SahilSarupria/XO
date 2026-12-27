@@ -507,8 +507,16 @@ test('documents (ADR 0087): a question about attached files is answered from the
     );
     assert.equal(saved.messages[1]!.result?.notices[0]?.code, 'ungrounded_answer');
 
+    // a list is looked at without a word (ADR 0139); what to do with any other file has to be said
     const noText = await e.server.request('POST', `${e.base}/ask`, { text: '', context: { place: 'home' }, documents: [sourceId] });
-    assert.equal(noText.status, 400);
+    assert.equal(noText.json<{ answer: Answer }>().answer.kind, 'job', noText.bodyText);
+    const page = await e.server.request('POST', `${e.base}/sources?filename=notes.txt`, Buffer.from('We meet on Tuesdays.\n'));
+    const said = await e.server.request('POST', `${e.base}/ask`, {
+      text: '',
+      context: { place: 'home' },
+      documents: [page.json<{ sourceId: string }>().sourceId],
+    });
+    assert.equal(said.status, 400);
     const unknown = await e.server.request('POST', `${e.base}/ask`, { text: 'x', context: { place: 'home' }, documents: ['src_nope'] });
     assert.equal(unknown.status, 400);
   });

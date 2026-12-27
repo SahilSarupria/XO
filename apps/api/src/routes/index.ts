@@ -112,6 +112,7 @@ import { registerFinishedRoutes } from './finished-routes.js';
 import { registerPictureRoutes } from './picture-routes.js';
 import { registerWaysRoutes } from './ways-routes.js';
 import { registerDraftRoutes } from './draft-routes.js';
+import { registerListJobRoutes } from './list-job-routes.js';
 import { registerPlugRoutes } from './plug-routes.js';
 import { registerMovingRoutes } from './moving-routes.js';
 import { registerByMailRoutes } from './by-mail-routes.js';
@@ -288,6 +289,8 @@ export function registerRoutes(router: Router, deps: RegisterRoutesDeps): void {
   registerPictureRoutes(router, deps.workspaceStore, deps.workspaceDataConfig, deps.env ?? process.env);
   registerWaysRoutes(router, deps.workspaceStore, deps.workspaceDataConfig, deps.env ?? process.env);
   const residency = resolveResidency(process.env);
+  // ADR 0139, 0140: work on a file, and the same for the next one
+  registerListJobRoutes(router, deps.workspaceStore, deps.workspaceDataConfig, deps.env ?? process.env);
   registerDraftRoutes(
     router,
     deps.workspaceStore,

@@ -40,7 +40,12 @@ export interface Want {
   readonly say?: string;
   readonly direction?: 'down' | 'up';
   /** Only the first so many, by a number: "the ten biggest". */
-  readonly top?: { readonly column: string; readonly n: number; readonly least?: true };
+  readonly top?: {
+    readonly column: string;
+    readonly n: number;
+    readonly least?: true;
+    /** By a day: the newest or the oldest. */ readonly day?: true;
+  };
 }
 export const WANT_LIMITS = { conditions: CONDITIONS, say: 600, value: 200 } as const;
 
@@ -105,9 +110,9 @@ export function sayIn(text: string): { readonly say: string; readonly from: numb
   return { say: say.slice(0, WANT_LIMITS.say), from: m.index };
 }
 
-const MOST = 'top|best|biggest|largest|highest|most\\s+valuable';
-const LEAST = 'lowest|smallest|worst|cheapest';
-const MANY = '\\d{1,4}|ten|five|three|twenty';
+const MOST = 'top|best|biggest|largest|highest|most\\s+valuable|most\\s+expensive|newest|latest|most\\s+recent';
+const LEAST = 'lowest|smallest|worst|cheapest|oldest|earliest';
+const MANY = '\\d{1,4}|two|three|four|five|six|ten|twelve|twenty|fifty';
 const TOP = new RegExp(
   `\\b(?:the\\s+|our\\s+|my\\s+)?(?:(?:(${MOST})|(${LEAST}))\\s+(${MANY})|(${MANY})\\s+(?:(${MOST})|(${LEAST})))\\b`,
   'i',
@@ -116,12 +121,21 @@ function topIn(text: string, facts: readonly ColumnFact[]): { readonly said: str
   const m = TOP.exec(text);
   if (m === null) return undefined;
   const stems = stemsOf(text);
-  const nums = facts.filter(isNumber);
+  const day = /\b(?:newest|latest|recent|oldest|earliest)\b/i.test(m[0]);
+  const nums = facts.filter(day ? isDate : isNumber);
   const on = nums.find((f) => stemsOf(f.header).some((w) => w.length > 2 && stems.includes(w))) ?? nums[0];
   if (on === undefined) return undefined;
   const many = (m[3] ?? m[4])!.toLowerCase();
-  const n = { three: 3, five: 5, ten: 10, twenty: 20 }[many] ?? Number(many);
-  return { said: m[0], top: { column: on.header, n, ...((m[2] ?? m[6]) !== undefined ? { least: true as const } : {}) } };
+  const n = { two: 2, three: 3, four: 4, five: 5, six: 6, ten: 10, twelve: 12, twenty: 20, fifty: 50 }[many] ?? Number(many);
+  return {
+    said: m[0],
+    top: {
+      column: on.header,
+      n,
+      ...((m[2] ?? m[6]) !== undefined ? { least: true as const } : {}),
+      ...(day ? { day: true as const } : {}),
+    },
+  };
 }
 
 /** Conditions whose column or value was said are a sign of the list that was meant; a "not" with nothing to hold it is one against it. */
@@ -362,7 +376,8 @@ export function checkWant(w: Want, ws: PlanWorkspace): string | undefined {
   }
   if (w.top !== undefined) {
     const f = facts.find((x) => x.header === w.top!.column);
-    if (f === undefined || !isNumber(f)) return `“${w.top.column}” does not hold numbers`;
+    if (f === undefined || !(w.top.day === true ? isDate(f) : isNumber(f)))
+      return `“${w.top.column}” does not hold ${w.top.day === true ? 'days' : 'numbers'}`;
     if (!(Number.isInteger(w.top.n) && w.top.n > 0 && w.top.n <= 1000)) return 'the first 1 to 1000';
   }
   if (w.when.kind === 'every') return scheduleProblem(w.when.schedule);

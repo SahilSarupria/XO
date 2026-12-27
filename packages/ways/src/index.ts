@@ -1,3 +1,4 @@
+export { conditionsIn, stemsOf, valuesIn, type Conditions } from './conditions.js';
 export * from './want.js';
 export * from './plan.js';
 export * from './ways.js';

@@ -116,6 +116,10 @@ test('a letter to one becomes a letter to everybody like that one, and nothing a
       all.ways.want!.where.some((c) => c.column === 'Status' && c.value === 'Ready'),
       JSON.stringify(all.ways.want),
     );
+    // days that come from each row are written as this business writes them
+    await s.post('/team-memory', { lines: [{ text: 'Write dates like 3 Jan 2026' }] }, 201);
+    const ours = await s.post<{ ways: WaysShown }>(`/drafts/${d.draftId}/ways`, { every: true });
+    assert.match(ours.ways.message!.body, /\{Received:date_short\}/);
     // "the 20 jobs since …" is true of Tom alone
     const t = await s.write('write a thank you note to Tom Baird');
     const for1 = t.blanks.find((b) => b.label === 'what you are thankful for')!.say[0]!.say;

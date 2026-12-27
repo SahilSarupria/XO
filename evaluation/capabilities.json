@@ -1182,6 +1182,31 @@
       "limits": "Tone can be told but is neither learnt nor checked."
     },
     {
+      "id": "execute.list-work",
+      "area": "execute",
+      "capability": "A file is put right or changed as somebody asks: the words become steps the program does, every kind of change has a switch, the whole file is drawn with the changed cells lit, what can be two things is asked, and a new file is taken or used here (ADR 0139)",
+      "level": "tested",
+      "evidence": [
+        "packages/list-work/test/list-work.test.ts",
+        "apps/api/test/list-jobs.test.ts",
+        "apps/studio/test/ui/lists.test.tsx",
+        "docs/adr/0139-work-on-a-list.md"
+      ],
+      "limits": "Without a model about three in five requests are read rightly the first time, in English. Measured on made lists. The help of a model was tested with prepared answers. Colours and formulas of the first file are not carried over."
+    },
+    {
+      "id": "operate.every-file",
+      "area": "operate",
+      "capability": "What was done to one file is done to the next of its shape when it comes, written as the one before, and only what no file before it had is asked (ADR 0140)",
+      "level": "tested",
+      "evidence": [
+        "packages/list-work/test/list-work.test.ts",
+        "apps/api/test/list-jobs.test.ts",
+        "docs/adr/0140-the-same-for-every-file.md"
+      ],
+      "limits": "Files are told apart by their headings. XO does not go and fetch a file."
+    },
+    {
       "id": "operate.tasks-brought-over",
       "area": "operate",
       "capability": "Scheduled tasks of an assistant are read in the browser and shown as what they become here, with what each gives today, and a person turns them on; a page is written at a set time, and a schedule may be Monday to Friday (ADR 0138)",

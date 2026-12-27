@@ -41,6 +41,7 @@
     { "path": "packages/pictures" },
     { "path": "packages/ways" },
     { "path": "packages/drafts" },
+    { "path": "packages/list-work" },
     { "path": "packages/house-writing" },
     { "path": "packages/made-from" },
     { "path": "packages/own-word" },

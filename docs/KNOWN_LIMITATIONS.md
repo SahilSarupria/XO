@@ -691,7 +691,7 @@ Each item names the workstream that owns the fix. None is fixed by UW-0 except w
 ## Ways to a goal, tell me when, and work done (ADR 0133 to 0135)
 
 - [accepted: what is not understood is said on the card] **A request is read by its words, in English.** On 30 requests nobody had tuned it for, over two new trades, 14 were read rightly, for 13 XO said what it had not used, asked which list was meant or left it to a model, and three were wrong and said nothing; those three are read rightly now. A connected model reads more.
-- [accepted: the parts are there to be tapped] **Two values of one column are not read from one sentence** (“broken or worn”), and neither is the oldest or the newest of something.
+- [accepted: what is not understood is said on the card] **Values of two different columns joined by “or” are not read from one sentence.** Several of one column are, and so are the oldest or the newest few (ADR 0141).
 - [accepted: a sentence is about one list] **Two lists are joined only to find an address.** Anything more is planned step by step from a goal (ADR 0089).
 - [accepted: a promise XO cannot keep is worse than none] **XO does not say which way will work better.** It says what each reaches, and how the earlier ones went.
 - [accepted: files change when they are brought or synced] **“When it happens” means when the file says so.** A watch is as fast as the source it looks at.
@@ -715,5 +715,19 @@ Each item names the workstream that owns the fix. None is fixed by UW-0 except w
 - [accepted: the nearest time is named with its reason] **Several days a week, or several times a day, become one.** Monday to Friday is kept.
 - [accepted: each has a place it is done well] **Tasks that read the web, an inbox or a calendar stay where they are.** XO says which.
 - [accepted: the same words each week are what a set page needs] **A page at a set time is written without a model.**
-- [accepted: the Bring screen reads it in the browser] **A whole download dropped into the chat box is refused.** It belongs on the screen for bringing things over.
+- [accepted: the Bring screen reads it in the browser] **A whole download dropped into the chat box is not read there.** It opens the screen for bringing things over with the file in it.
+- [accepted: the English came first] **The new cards are not in Hindi yet.**
+
+## Work on a file, and the same for the next one (ADR 0139 to 0141)
+
+- [accepted: every change is shown with a switch, and with a model fewer are left] **Without a model, about three in five requests are read rightly the first time.** Of 120 requests over four lists nobody had tuned it for, 72 came out right, 10 partly, for 22 XO said it had not understood, and 16 were read as something else, which only the picture and the switches show. They were read from English.
+- [accepted: no live model was used for the test] **What a model makes of a harder request was tested with answers prepared for it.**
+- [accepted: the data was made, so that the truth was known] **How well a list is put right was measured on made lists**: 60 files, 13,060 untidy cells, 12,294 put right, none changed wrongly, 766 left with a question. Real files will hold kinds of disorder these did not.
+- [accepted: a missing value belongs to somebody who knows it] **Nothing is filled in that is not in the files.**
+- [accepted: joining two people is not undone easily] **Rows that only look alike are asked about, never joined.** Names are matched between two files as they are written; a first and a last name in one are not held against a whole name in the other.
+- [accepted: a new file, not the old one changed] **Colours, widths, formulas and other sheets of the file that came are not carried over.** What a formula gave is.
+- [accepted: enough for a file a person looks at] **A list has at most 50,000 rows, and three files are worked on together.**
+- [accepted: a word in a free text may be meant] **Spelling is asked about only in columns that sort**, where the same few words come again and again.
+- [accepted: a shape is its headings] **Two different lists with the same headings are taken for one kind** by “Every time”.
+- [accepted: XO is told of a file, it does not go looking] **“Every time” begins when the file is here**: dropped, sent, or brought by a connected app.
 - [accepted: the English came first] **The new cards are not in Hindi yet.**

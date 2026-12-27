@@ -136,8 +136,13 @@ export function piecesOf(extension: string, bytes: Uint8Array, name: string): Fi
 }
 
 /** What stays the same when a document gets a newer version: its place in a connected folder, or its name. */
-const seriesOf = (r: SourceRecord): string =>
-  r.origin?.kind === 'connection' ? `c:${r.origin.connectionId}:${r.origin.itemKey}` : `f:${r.originalFilename.trim().toLowerCase()}`;
+export const seriesOf = (r: SourceRecord): string =>
+  // a list XO put right stands in the place of the file it came from
+  r.origin?.kind === 'list-work' && r.origin.series !== undefined
+    ? r.origin.series
+    : r.origin?.kind === 'connection'
+      ? `c:${r.origin.connectionId}:${r.origin.itemKey}`
+      : `f:${r.originalFilename.trim().toLowerCase()}`;
 export interface Current {
   readonly key: string;
   readonly record: SourceRecord;

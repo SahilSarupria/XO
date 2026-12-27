@@ -102,12 +102,19 @@ function filterOf(v: unknown, at: string): PlanFilter | string {
   const value = v['value'];
   if (value !== undefined && !(typeof value === 'string' && value.length <= 200) && !(typeof value === 'number' && Number.isFinite(value)))
     return `${at}.value is a text or a number`;
+  const or = v['or'];
+  if (
+    or !== undefined &&
+    !(Array.isArray(or) && or.length > 0 && or.length <= 20 && or.every((x) => typeof x === 'string' && x.trim() !== '' && x.length <= 200))
+  )
+    return `${at}.or is up to 20 texts`;
   const days = v['days'];
   if (days !== undefined && intIn(days, 1, 3650) === undefined) return `${at}.days is a whole number of days, 1 to 3650`;
   return {
     column: column.trim(),
     test: test as FilterTest,
     ...(value !== undefined && value !== '' ? { value: typeof value === 'string' ? value.trim() : value } : {}),
+    ...(or !== undefined && (or as string[]).length > 1 ? { or: or as string[] } : {}),
     ...(days !== undefined ? { days: days as number } : {}),
   };
 }
@@ -283,6 +290,12 @@ function checkFilter(f: PlanFilter, b: PlanBatch, notes: string[]): PlanFilter |
   // equals / not_equals: the value as the rows write it, when a row has it
   const known = b.items.map((i) => (i.values[h] ?? '').trim()).find((v) => v.toLowerCase() === raw.toLowerCase());
   if (known === undefined) notes.push(`no row has ${q(h)} ${q(raw)} today: the condition applies when one does`);
+  if (f.or !== undefined && f.or.length > 1) {
+    const all = f.or.map(
+      (x) => b.items.map((i) => (i.values[h] ?? '').trim()).find((v) => v.toLowerCase() === x.trim().toLowerCase()) ?? x.trim(),
+    );
+    return { column: h, test: f.test, value: all[0]!, or: all };
+  }
   return { column: h, test: f.test, value: known ?? raw };
 }
 

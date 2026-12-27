@@ -105,7 +105,7 @@ test('people say what they want in their own words, and XO finds the list, the r
     [bikes, 'write an email to Nordic Parts asking for a price list', 'reach Stock: supplier is Nordic Parts; once'],
     [clinic, 'email patients who did not show that they can book again', 'reach Appointments: status is No show; once'],
     [clinic, 'tell me when someone cancels', 'watch Appointments: status is Cancelled; whenever the list changes'],
-    [clinic, 'list the appointments with Dr Rao next 7 days', 'list Appointments: date is in the next 7 days, clinician is Dr Rao; once'],
+    [clinic, 'list the appointments with Dr Rao next 7 days', 'list Appointments: clinician is Dr Rao, date is in the next 7 days; once'],
     [school, 'chase parents who have not paid for the trip', 'reach Trip payments: amount paid is under its amount due; once'],
     [school, 'email the parents who have not sent the consent form', 'reach Trip payments: no consent form; once'],
     [school, 'which books are overdue?', 'list Library loans: return by has passed, no returned; once'],
@@ -293,4 +293,15 @@ test('what is to be said is taken from the words', () => {
     ['email members on the basic plan to pick a time', 'Please pick a time'],
   ] as const)
     assert.equal(readWant(q, gym, 'UTC', TODAY).want?.say, say, q);
+});
+
+test('any of several values, and the oldest or the newest few', () => {
+  const read = (said: string) => readWant(said, bikes, 'UTC', TODAY).want;
+  const any = read('email the customers of the repairs in Leith or Cowgate');
+  const shop = any?.where.find((w) => w.column === 'Shop');
+  assert.deepEqual([...(shop?.or ?? [])].sort(), ['Cowgate', 'Leith']);
+  const old = read('email the customers of the five oldest repairs');
+  assert.equal(old?.top?.n, 5);
+  assert.equal(old?.top?.column, 'Received');
+  assert.equal(old?.top?.day, true);
 });

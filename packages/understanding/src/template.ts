@@ -4,7 +4,8 @@
  *
  *   {Column}                 the row's value
  *   {Column|text}            the value, or `text` when the row leaves it empty
- *   {Column:format}          upper, lower, title, money (1,234.50), number (1,234), date (3 May 2026)
+ *   {Column:format}          upper, lower, title, money (1,234.50), number (1,234), date (3 May 2026), date_short (3 Aug 2026),
+ *                            date_us (May 3, 2026), date_iso (2026-05-03)
  *   {#if Column} … {else} … {/if}            when the column has a value
  *   {#if Column = value} … {/if}             also !=, >, <, >=, <=, contains ("value" may be quoted)
  *   {#unless Column} … {/unless}
@@ -28,8 +29,8 @@ export type TemplateNode =
     }
   | { readonly kind: 'each'; readonly body: TemplateNode[] };
 
-export type Format = 'upper' | 'lower' | 'title' | 'money' | 'number' | 'date';
-const FORMATS: ReadonlySet<string> = new Set(['upper', 'lower', 'title', 'money', 'number', 'date']);
+export type Format = 'upper' | 'lower' | 'title' | 'money' | 'number' | 'date' | 'date_short' | 'date_us' | 'date_iso';
+const FORMATS: ReadonlySet<string> = new Set(['upper', 'lower', 'title', 'money', 'number', 'date', 'date_short', 'date_us', 'date_iso']);
 
 export interface Condition {
   readonly name: string;
@@ -112,7 +113,7 @@ export function parseTemplate(t: string): ParsedTemplate {
             .toLowerCase()
         : undefined;
     const name = (fmt !== undefined && FORMATS.has(fmt) ? head.slice(0, colon) : head).trim();
-    if (fmt !== undefined && FORMATS.has(fmt) === false && colon > 0 && /^[a-z]+$/.test(fmt))
+    if (fmt !== undefined && FORMATS.has(fmt) === false && colon > 0 && /^[a-z_]+$/.test(fmt))
       return { ok: false, problem: `“${m[0]}”: “${fmt}” is not a format (use ${[...FORMATS].join(', ')})` };
     if (name === '') return { ok: false, problem: `“${m[0]}” names no column` };
     fields.add(name);
@@ -153,9 +154,17 @@ function formatted(v: string, f: Format | undefined): string {
       const n = num(v);
       return n === undefined ? v : n.toLocaleString('en-IN');
     }
-    case 'date': {
+    case 'date':
+    case 'date_short':
+    case 'date_us':
+    case 'date_iso': {
       const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(v);
-      return m === null ? v : `${Number(m[3])} ${MONTHS[Number(m[2]) - 1] ?? m[2]} ${m[1]}`;
+      if (m === null) return v;
+      const month = MONTHS[Number(m[2]) - 1] ?? m[2]!;
+      const day = Number(m[3]);
+      if (f === 'date_iso') return m[0];
+      if (f === 'date_us') return `${month} ${day}, ${m[1]}`;
+      return `${day} ${f === 'date_short' ? month.slice(0, 3) : month} ${m[1]}`;
     }
   }
 }

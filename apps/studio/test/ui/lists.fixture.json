@@ -1,0 +1,7269 @@
+{
+  "look": {
+    "answer": {
+      "kind": "job",
+      "jobId": "lj_0a25ea01ab59f8f088cb",
+      "title": "Members spring",
+      "job": {
+        "jobId": "lj_0a25ea01ab59f8f088cb",
+        "title": "Members spring",
+        "asked": "",
+        "at": "2026-12-27T05:34:46.141Z",
+        "is": "look",
+        "files": [
+          {
+            "name": "Members spring",
+            "rows": 94,
+            "columns": 7
+          }
+        ],
+        "unread": [],
+        "steps": [
+          {
+            "key": "empty:",
+            "n": 0,
+            "say": "Empty rows out",
+            "tidy": true,
+            "on": true,
+            "cells": 0,
+            "out": 1,
+            "in": 0,
+            "open": 0,
+            "samples": []
+          },
+          {
+            "key": "totals:",
+            "n": 1,
+            "say": "Total lines out",
+            "tidy": true,
+            "on": true,
+            "cells": 0,
+            "out": 1,
+            "in": 0,
+            "open": 0,
+            "samples": []
+          },
+          {
+            "key": "spaces:",
+            "n": 2,
+            "say": "Stray spaces out",
+            "tidy": true,
+            "on": true,
+            "cells": 9,
+            "out": 0,
+            "in": 0,
+            "open": 0,
+            "samples": [
+              {
+                "at": 3,
+                "column": "Name",
+                "was": "Leila  Nowak ",
+                "now": "Leila Nowak"
+              },
+              {
+                "at": 5,
+                "column": "Name",
+                "was": "Hana  Nowak ",
+                "now": "Hana Nowak"
+              },
+              {
+                "at": 12,
+                "column": "Name",
+                "was": "Jonas  Nair ",
+                "now": "Jonas Nair"
+              },
+              {
+                "at": 25,
+                "column": "Name",
+                "was": "Greta  Lind ",
+                "now": "Greta Lind"
+              }
+            ]
+          },
+          {
+            "key": "names:Name",
+            "n": 3,
+            "say": "Name with capitals",
+            "tidy": true,
+            "on": true,
+            "cells": 4,
+            "out": 0,
+            "in": 0,
+            "open": 0,
+            "samples": [
+              {
+                "at": 2,
+                "column": "Name",
+                "was": "TOM BAIRD",
+                "now": "Tom Baird"
+              },
+              {
+                "at": 7,
+                "column": "Name",
+                "was": "AILEEN PETROV",
+                "now": "Aileen Petrov"
+              },
+              {
+                "at": 27,
+                "column": "Name",
+                "was": "TOM WEBER",
+                "now": "Tom Weber"
+              },
+              {
+                "at": 88,
+                "column": "Name",
+                "was": "GRETA REID",
+                "now": "Greta Reid"
+              }
+            ]
+          },
+          {
+            "key": "phones:Phone",
+            "n": 4,
+            "say": "Phone written one way",
+            "tidy": true,
+            "on": true,
+            "cells": 42,
+            "out": 0,
+            "in": 0,
+            "open": 0,
+            "samples": [
+              {
+                "at": 3,
+                "column": "Phone",
+                "was": "07101100037",
+                "now": "07101 100037"
+              },
+              {
+                "at": 4,
+                "column": "Phone",
+                "was": "07102100074",
+                "now": "07102 100074"
+              },
+              {
+                "at": 7,
+                "column": "Phone",
+                "was": "+44 7105 100185",
+                "now": "07105 100185"
+              },
+              {
+                "at": 10,
+                "column": "Phone",
+                "was": "07108100296",
+                "now": "07108 100296"
+              }
+            ]
+          },
+          {
+            "key": "days:Joined",
+            "n": 5,
+            "say": "Joined like 31/01/2026",
+            "tidy": true,
+            "on": true,
+            "cells": 26,
+            "out": 0,
+            "in": 0,
+            "open": 0,
+            "samples": [
+              {
+                "at": 7,
+                "column": "Joined",
+                "was": "2026-03-03",
+                "now": "03/03/2026"
+              },
+              {
+                "at": 8,
+                "column": "Joined",
+                "was": "13 Jan 2026",
+                "now": "13/01/2026"
+              },
+              {
+                "at": 11,
+                "column": "Joined",
+                "was": "20 Feb 2026",
+                "now": "20/02/2026"
+              },
+              {
+                "at": 13,
+                "column": "Joined",
+                "was": "15 Feb 2026",
+                "now": "15/02/2026"
+              }
+            ]
+          },
+          {
+            "key": "amounts:Paid",
+            "n": 6,
+            "say": "Paid written one way",
+            "tidy": true,
+            "on": true,
+            "cells": 94,
+            "out": 0,
+            "in": 0,
+            "open": 0,
+            "samples": [
+              {
+                "at": 2,
+                "column": "Paid",
+                "was": "£48.00",
+                "now": "£48"
+              },
+              {
+                "at": 3,
+                "column": "Paid",
+                "was": "48",
+                "now": "£48"
+              },
+              {
+                "at": 4,
+                "column": "Paid",
+                "was": "£120.00",
+                "now": "£120"
+              },
+              {
+                "at": 6,
+                "column": "Paid",
+                "was": "60",
+                "now": "£60"
+              }
+            ]
+          },
+          {
+            "key": "one_way:Group",
+            "n": 7,
+            "say": "One spelling in Group",
+            "tidy": true,
+            "on": true,
+            "cells": 12,
+            "out": 0,
+            "in": 0,
+            "open": 0,
+            "samples": [
+              {
+                "at": 21,
+                "column": "Group",
+                "was": "repair class",
+                "now": "Repair class"
+              },
+              {
+                "at": 24,
+                "column": "Group",
+                "was": "learn to ride",
+                "now": "Learn to ride"
+              },
+              {
+                "at": 28,
+                "column": "Group",
+                "was": "sunday ride",
+                "now": "Sunday ride"
+              }
+            ]
+          },
+          {
+            "key": "doubles:",
+            "n": 8,
+            "say": "Rows that come twice, once",
+            "tidy": true,
+            "on": true,
+            "cells": 0,
+            "out": 2,
+            "in": 0,
+            "open": 0,
+            "samples": []
+          }
+        ],
+        "questions": [
+          {
+            "id": "alike:Group:Sunday ridde",
+            "ask": "alike",
+            "column": "Group",
+            "from": "Sunday ridde",
+            "to": "Sunday ride",
+            "n": 4,
+            "of": 27
+          },
+          {
+            "id": "alike:Group:Learn to rde",
+            "ask": "alike",
+            "column": "Group",
+            "from": "Learn to rde",
+            "to": "Learn to ride",
+            "n": 1,
+            "of": 30
+          },
+          {
+            "id": "alike:Group:Repair clas",
+            "ask": "alike",
+            "column": "Group",
+            "from": "Repair clas",
+            "to": "Repair class",
+            "n": 2,
+            "of": 30
+          }
+        ],
+        "notes": [
+          {
+            "is": "missing",
+            "column": "Email",
+            "n": 11,
+            "says": [],
+            "at": [4, 16, 17, 38, 50]
+          }
+        ],
+        "count": {
+          "came": 96,
+          "added": 0,
+          "gone": 4,
+          "joined": 2,
+          "are": 92
+        },
+        "cells": 183,
+        "above": {
+          "columns": [
+            {
+              "name": "Member no"
+            },
+            {
+              "name": "Name"
+            },
+            {
+              "name": "Email"
+            },
+            {
+              "name": "Phone"
+            },
+            {
+              "name": "Joined"
+            },
+            {
+              "name": "Group"
+            },
+            {
+              "name": "Paid"
+            }
+          ],
+          "each": 2,
+          "lines": [
+            {
+              "from": 2,
+              "to": 3,
+              "by": [-1, 3, -1, 4, -1, -1, 6],
+              "out": 0,
+              "rows": 2
+            },
+            {
+              "from": 4,
+              "to": 5,
+              "by": [-1, 2, -1, 4, -1, -1, 6],
+              "out": 0,
+              "rows": 2
+            },
+            {
+              "from": 6,
+              "to": 7,
+              "by": [-1, 3, -1, 4, 5, -1, 6],
+              "out": 0,
+              "rows": 2
+            },
+            {
+              "from": 8,
+              "to": 9,
+              "by": [-1, -1, -1, -1, 5, -1, 6],
+              "out": 0,
+              "rows": 2
+            },
+            {
+              "from": 10,
+              "to": 11,
+              "by": [-1, -1, -1, 4, 5, -1, 6],
+              "out": 0,
+              "rows": 2
+            },
+            {
+              "from": 12,
+              "to": 13,
+              "by": [-1, 2, -1, 4, 5, -1, 6],
+              "out": 0,
+              "rows": 2
+            },
+            {
+              "from": 14,
+              "to": 15,
+              "by": [-1, -1, -1, 4, -1, -1, 6],
+              "out": 0,
+              "rows": 2
+            },
+            {
+              "from": 16,
+              "to": 17,
+              "by": [-1, -1, -1, 4, -1, -1, 6],
+              "out": 0,
+              "rows": 2
+            },
+            {
+              "from": 18,
+              "to": 19,
+              "by": [-1, -1, -1, 4, -1, -1, 6],
+              "out": 0,
+              "rows": 2
+            },
+            {
+              "from": 20,
+              "to": 21,
+              "by": [-1, -1, -1, 4, 5, 7, 6],
+              "out": 0,
+              "rows": 2
+            },
+            {
+              "from": 22,
+              "to": 23,
+              "by": [-1, -1, -1, -1, 5, -1, 6],
+              "out": 0,
+              "rows": 2
+            },
+            {
+              "from": 24,
+              "to": 25,
+              "by": [-1, 2, -1, 4, -1, 7, 6],
+              "out": 0,
+              "rows": 2
+            },
+            {
+              "from": 26,
+              "to": 27,
+              "by": [-1, 2, -1, 4, 5, -1, 6],
+              "out": 0,
+              "rows": 2
+            },
+            {
+              "from": 28,
+              "to": 29,
+              "by": [-1, -1, -1, 4, -1, 7, 6],
+              "out": 0,
+              "rows": 2
+            },
+            {
+              "from": 30,
+              "to": 31,
+              "by": [-1, -1, -1, 4, 5, -1, 6],
+              "out": 0,
+              "rows": 2
+            },
+            {
+              "from": 32,
+              "to": 33,
+              "by": [-1, -1, -1, 4, -1, -1, 6],
+              "out": 0,
+              "rows": 2
+            },
+            {
+              "from": 34,
+              "to": 35,
+              "by": [-1, -1, -1, 4, -1, -1, 6],
+              "out": 0,
+              "rows": 2
+            },
+            {
+              "from": 36,
+              "to": 37,
+              "by": [-1, -1, -1, 4, -1, -1, 6],
+              "out": 0,
+              "rows": 2
+            },
+            {
+              "from": 38,
+              "to": 39,
+              "by": [-1, -1, -1, -1, 5, -1, 6],
+              "out": 0,
+              "rows": 2
+            },
+            {
+              "from": 40,
+              "to": 41,
+              "by": [-1, -1, -1, -1, 5, 7, 6],
+              "out": 0,
+              "rows": 2
+            },
+            {
+              "from": 42,
+              "to": 43,
+              "by": [-1, -1, -1, -1, -1, -1, 6],
+              "out": 1,
+              "outBy": 0,
+              "rows": 2
+            },
+            {
+              "from": 44,
+              "to": 45,
+              "by": [-1, -1, -1, 4, -1, 7, 6],
+              "out": 0,
+              "rows": 2
+            },
+            {
+              "from": 46,
+              "to": 47,
+              "by": [-1, 2, -1, -1, -1, -1, 6],
+              "out": 0,
+              "rows": 2
+            },
+            {
+              "from": 48,
+              "to": 49,
+              "by": [-1, -1, -1, -1, -1, 7, 6],
+              "out": 0,
+              "rows": 2
+            },
+            {
+              "from": 50,
+              "to": 51,
+              "by": [-1, -1, -1, 4, -1, -1, 6],
+              "out": 0,
+              "rows": 2
+            },
+            {
+              "from": 52,
+              "to": 53,
+              "by": [-1, -1, -1, 4, -1, 7, 6],
+              "out": 0,
+              "rows": 2
+            },
+            {
+              "from": 54,
+              "to": 55,
+              "by": [-1, -1, -1, -1, -1, 7, 6],
+              "out": 0,
+              "rows": 2
+            },
+            {
+              "from": 56,
+              "to": 57,
+              "by": [-1, -1, -1, 4, -1, -1, 6],
+              "out": 0,
+              "rows": 2
+            },
+            {
+              "from": 58,
+              "to": 59,
+              "by": [-1, -1, -1, 4, 5, -1, 6],
+              "out": 0,
+              "rows": 2
+            },
+            {
+              "from": 60,
+              "to": 61,
+              "by": [-1, -1, -1, -1, -1, -1, 6],
+              "out": 0,
+              "rows": 2
+            },
+            {
+              "from": 62,
+              "to": 63,
+              "by": [-1, -1, -1, -1, -1, -1, 6],
+              "out": 1,
+              "outBy": 8,
+              "rows": 2
+            },
+            {
+              "from": 64,
+              "to": 65,
+              "by": [-1, -1, -1, 4, 5, -1, 6],
+              "out": 0,
+              "rows": 2
+            },
+            {
+              "from": 66,
+              "to": 67,
+              "by": [-1, -1, -1, -1, 5, -1, 6],
+              "out": 0,
+              "rows": 2
+            },
+            {
+              "from": 68,
+              "to": 69,
+              "by": [-1, 2, -1, -1, 5, -1, 6],
+              "out": 0,
+              "rows": 2
+            },
+            {
+              "from": 70,
+              "to": 71,
+              "by": [-1, -1, -1, 4, 5, -1, 6],
+              "out": 0,
+              "rows": 2
+            },
+            {
+              "from": 72,
+              "to": 73,
+              "by": [-1, -1, -1, -1, -1, -1, 6],
+              "out": 1,
+              "outBy": 8,
+              "rows": 2
+            },
+            {
+              "from": 74,
+              "to": 75,
+              "by": [-1, -1, -1, -1, 5, -1, 6],
+              "out": 0,
+              "rows": 2
+            },
+            {
+              "from": 76,
+              "to": 77,
+              "by": [-1, -1, -1, 4, 5, -1, 6],
+              "out": 0,
+              "rows": 2
+            },
+            {
+              "from": 78,
+              "to": 79,
+              "by": [-1, -1, -1, 4, 5, -1, 6],
+              "out": 0,
+              "rows": 2
+            },
+            {
+              "from": 80,
+              "to": 81,
+              "by": [-1, -1, -1, 4, 5, -1, 6],
+              "out": 0,
+              "rows": 2
+            },
+            {
+              "from": 82,
+              "to": 83,
+              "by": [-1, -1, -1, 4, 5, -1, 6],
+              "out": 0,
+              "rows": 2
+            },
+            {
+              "from": 84,
+              "to": 85,
+              "by": [-1, 2, -1, 4, -1, 7, 6],
+              "out": 0,
+              "rows": 2
+            },
+            {
+              "from": 86,
+              "to": 87,
+              "by": [-1, -1, -1, 4, 5, 7, 6],
+              "out": 0,
+              "rows": 2
+            },
+            {
+              "from": 88,
+              "to": 89,
+              "by": [-1, 3, -1, 4, 5, -1, 6],
+              "out": 0,
+              "rows": 2
+            },
+            {
+              "from": 90,
+              "to": 91,
+              "by": [-1, -1, -1, 4, -1, -1, 6],
+              "out": 0,
+              "rows": 2
+            },
+            {
+              "from": 92,
+              "to": 93,
+              "by": [-1, -1, -1, 4, -1, 7, 6],
+              "out": 0,
+              "rows": 2
+            },
+            {
+              "from": 94,
+              "to": 95,
+              "by": [-1, 2, -1, 4, -1, -1, 6],
+              "out": 0,
+              "rows": 2
+            },
+            {
+              "from": 96,
+              "to": 97,
+              "by": [-1, -1, -1, 4, -1, -1, 6],
+              "out": 1,
+              "outBy": 1,
+              "rows": 2
+            }
+          ]
+        },
+        "table": {
+          "head": ["Member no", "Name", "Email", "Phone", "Joined", "Group", "Paid"],
+          "total": 92,
+          "rows": [
+            {
+              "at": 2,
+              "cells": [
+                {
+                  "now": "M-1200"
+                },
+                {
+                  "now": "Tom Baird",
+                  "was": "TOM BAIRD",
+                  "by": 3
+                },
+                {
+                  "now": "tom.baird@mail.example"
+                },
+                {
+                  "now": "07100 100000"
+                },
+                {
+                  "now": "10/02/2026"
+                },
+                {
+                  "now": "Learn to ride"
+                },
+                {
+                  "now": "£48",
+                  "was": "£48.00",
+                  "by": 6
+                }
+              ]
+            },
+            {
+              "at": 3,
+              "cells": [
+                {
+                  "now": "M-1201"
+                },
+                {
+                  "now": "Leila Nowak",
+                  "was": "Leila  Nowak ",
+                  "by": 2
+                },
+                {
+                  "now": "leila.nowak@mail.example"
+                },
+                {
+                  "now": "07101 100037",
+                  "was": "07101100037",
+                  "by": 4
+                },
+                {
+                  "now": "23/02/2026"
+                },
+                {
+                  "now": "Learn to ride"
+                },
+                {
+                  "now": "£48",
+                  "was": "48",
+                  "by": 6
+                }
+              ]
+            },
+            {
+              "at": 4,
+              "cells": [
+                {
+                  "now": "M-1202"
+                },
+                {
+                  "now": "Jonas Reid"
+                },
+                {
+                  "now": ""
+                },
+                {
+                  "now": "07102 100074",
+                  "was": "07102100074",
+                  "by": 4
+                },
+                {
+                  "now": "04/04/2026"
+                },
+                {
+                  "now": "Sunday ride"
+                },
+                {
+                  "now": "£120",
+                  "was": "£120.00",
+                  "by": 6
+                }
+              ]
+            },
+            {
+              "at": 5,
+              "cells": [
+                {
+                  "now": "M-1203"
+                },
+                {
+                  "now": "Hana Nowak",
+                  "was": "Hana  Nowak ",
+                  "by": 2
+                },
+                {
+                  "now": "hana.nowak@mail.example"
+                },
+                {
+                  "now": "07103 100111"
+                },
+                {
+                  "now": "21/03/2026"
+                },
+                {
+                  "now": "Repair class"
+                },
+                {
+                  "now": "£120",
+                  "was": "£120.00",
+                  "by": 6
+                }
+              ]
+            },
+            {
+              "at": 6,
+              "cells": [
+                {
+                  "now": "M-1204"
+                },
+                {
+                  "now": "Tom Fraser"
+                },
+                {
+                  "now": "tom.fraser@mail.example"
+                },
+                {
+                  "now": "07104 100148"
+                },
+                {
+                  "now": "18/04/2026"
+                },
+                {
+                  "now": "Sunday ride"
+                },
+                {
+                  "now": "£60",
+                  "was": "60",
+                  "by": 6
+                }
+              ]
+            },
+            {
+              "at": 7,
+              "cells": [
+                {
+                  "now": "M-1205"
+                },
+                {
+                  "now": "Aileen Petrov",
+                  "was": "AILEEN PETROV",
+                  "by": 3
+                },
+                {
+                  "now": "aileen.petrov@mail.example"
+                },
+                {
+                  "now": "07105 100185",
+                  "was": "+44 7105 100185",
+                  "by": 4
+                },
+                {
+                  "now": "03/03/2026",
+                  "was": "2026-03-03",
+                  "by": 5
+                },
+                {
+                  "now": "Repair class"
+                },
+                {
+                  "now": "£72",
+                  "was": "72",
+                  "by": 6
+                }
+              ]
+            },
+            {
+              "at": 8,
+              "cells": [
+                {
+                  "now": "M-1206"
+                },
+                {
+                  "now": "Marek Quinn"
+                },
+                {
+                  "now": "marek.quinn@mail.example"
+                },
+                {
+                  "now": "07106 100222"
+                },
+                {
+                  "now": "13/01/2026",
+                  "was": "13 Jan 2026",
+                  "by": 5
+                },
+                {
+                  "now": "Sunday ride"
+                },
+                {
+                  "now": "£60",
+                  "was": "60",
+                  "by": 6
+                }
+              ]
+            },
+            {
+              "at": 9,
+              "cells": [
+                {
+                  "now": "M-1207"
+                },
+                {
+                  "now": "Victor Reid"
+                },
+                {
+                  "now": "victor.reid@mail.example"
+                },
+                {
+                  "now": "07107 100259"
+                },
+                {
+                  "now": "01/04/2026"
+                },
+                {
+                  "now": "Learn to ride"
+                },
+                {
+                  "now": "£72",
+                  "was": "£72.00",
+                  "by": 6
+                }
+              ]
+            },
+            {
+              "at": 10,
+              "cells": [
+                {
+                  "now": "M-1208"
+                },
+                {
+                  "now": "Felix Fraser"
+                },
+                {
+                  "now": "felix.fraser@mail.example"
+                },
+                {
+                  "now": "07108 100296",
+                  "was": "07108100296",
+                  "by": 4
+                },
+                {
+                  "now": "18/04/2026"
+                },
+                {
+                  "now": "Learn to ride"
+                },
+                {
+                  "now": "£60",
+                  "was": "£60.00",
+                  "by": 6
+                }
+              ]
+            },
+            {
+              "at": 11,
+              "cells": [
+                {
+                  "now": "M-1209"
+                },
+                {
+                  "now": "Nadia Fraser"
+                },
+                {
+                  "now": "nadia.fraser@mail.example"
+                },
+                {
+                  "now": "07109 100333",
+                  "was": "+44 7109 100333",
+                  "by": 4
+                },
+                {
+                  "now": "20/02/2026",
+                  "was": "20 Feb 2026",
+                  "by": 5
+                },
+                {
+                  "now": "Repair class"
+                },
+                {
+                  "now": "£48",
+                  "was": "£48.00",
+                  "by": 6
+                }
+              ]
+            },
+            {
+              "at": 12,
+              "cells": [
+                {
+                  "now": "M-1210"
+                },
+                {
+                  "now": "Jonas Nair",
+                  "was": "Jonas  Nair ",
+                  "by": 2
+                },
+                {
+                  "now": "jonas.nair@mail.example"
+                },
+                {
+                  "now": "07110 100370"
+                },
+                {
+                  "now": "24/04/2026"
+                },
+                {
+                  "now": "Learn to ride"
+                },
+                {
+                  "now": "£60",
+                  "was": "60",
+                  "by": 6
+                }
+              ]
+            },
+            {
+              "at": 13,
+              "cells": [
+                {
+                  "now": "M-1211"
+                },
+                {
+                  "now": "Omar Nair"
+                },
+                {
+                  "now": "omar.nair@mail.example"
+                },
+                {
+                  "now": "07111 100407",
+                  "was": "+44 7111 100407",
+                  "by": 4
+                },
+                {
+                  "now": "15/02/2026",
+                  "was": "15 Feb 2026",
+                  "by": 5
+                },
+                {
+                  "now": "Learn to ride"
+                },
+                {
+                  "now": "£72",
+                  "was": "72",
+                  "by": 6
+                }
+              ]
+            }
+          ]
+        },
+        "replaces": true,
+        "next": ["Sort by Joined, newest first", "Total Paid for each Group", "One sheet for each Group", "The 10 highest by Paid"]
+      }
+    },
+    "provenance": {
+      "models": [],
+      "masked": 0,
+      "knowledge": {
+        "documents": [],
+        "packs": [],
+        "rules": []
+      },
+      "xos": [],
+      "organisationRules": 0
+    }
+  },
+  "right": {
+    "job": {
+      "jobId": "lj_0a25ea01ab59f8f088cb",
+      "title": "Members spring",
+      "asked": "",
+      "at": "2026-12-27T05:34:46.141Z",
+      "is": "work",
+      "files": [
+        {
+          "name": "Members spring",
+          "rows": 94,
+          "columns": 7
+        }
+      ],
+      "unread": [],
+      "steps": [
+        {
+          "key": "empty:",
+          "n": 0,
+          "say": "Empty rows out",
+          "tidy": true,
+          "on": true,
+          "cells": 0,
+          "out": 1,
+          "in": 0,
+          "open": 0,
+          "samples": []
+        },
+        {
+          "key": "totals:",
+          "n": 1,
+          "say": "Total lines out",
+          "tidy": true,
+          "on": true,
+          "cells": 0,
+          "out": 1,
+          "in": 0,
+          "open": 0,
+          "samples": []
+        },
+        {
+          "key": "spaces:",
+          "n": 2,
+          "say": "Stray spaces out",
+          "tidy": true,
+          "on": true,
+          "cells": 9,
+          "out": 0,
+          "in": 0,
+          "open": 0,
+          "samples": [
+            {
+              "at": 3,
+              "column": "Name",
+              "was": "Leila  Nowak ",
+              "now": "Leila Nowak"
+            },
+            {
+              "at": 5,
+              "column": "Name",
+              "was": "Hana  Nowak ",
+              "now": "Hana Nowak"
+            },
+            {
+              "at": 12,
+              "column": "Name",
+              "was": "Jonas  Nair ",
+              "now": "Jonas Nair"
+            },
+            {
+              "at": 25,
+              "column": "Name",
+              "was": "Greta  Lind ",
+              "now": "Greta Lind"
+            }
+          ]
+        },
+        {
+          "key": "names:Name",
+          "n": 3,
+          "say": "Name with capitals",
+          "tidy": true,
+          "on": true,
+          "cells": 4,
+          "out": 0,
+          "in": 0,
+          "open": 0,
+          "samples": [
+            {
+              "at": 2,
+              "column": "Name",
+              "was": "TOM BAIRD",
+              "now": "Tom Baird"
+            },
+            {
+              "at": 7,
+              "column": "Name",
+              "was": "AILEEN PETROV",
+              "now": "Aileen Petrov"
+            },
+            {
+              "at": 27,
+              "column": "Name",
+              "was": "TOM WEBER",
+              "now": "Tom Weber"
+            },
+            {
+              "at": 88,
+              "column": "Name",
+              "was": "GRETA REID",
+              "now": "Greta Reid"
+            }
+          ]
+        },
+        {
+          "key": "phones:Phone",
+          "n": 4,
+          "say": "Phone written one way",
+          "tidy": true,
+          "on": true,
+          "cells": 42,
+          "out": 0,
+          "in": 0,
+          "open": 0,
+          "samples": [
+            {
+              "at": 3,
+              "column": "Phone",
+              "was": "07101100037",
+              "now": "07101 100037"
+            },
+            {
+              "at": 4,
+              "column": "Phone",
+              "was": "07102100074",
+              "now": "07102 100074"
+            },
+            {
+              "at": 7,
+              "column": "Phone",
+              "was": "+44 7105 100185",
+              "now": "07105 100185"
+            },
+            {
+              "at": 10,
+              "column": "Phone",
+              "was": "07108100296",
+              "now": "07108 100296"
+            }
+          ]
+        },
+        {
+          "key": "days:Joined",
+          "n": 5,
+          "say": "Joined like 31/01/2026",
+          "tidy": true,
+          "on": true,
+          "cells": 26,
+          "out": 0,
+          "in": 0,
+          "open": 0,
+          "samples": [
+            {
+              "at": 7,
+              "column": "Joined",
+              "was": "2026-03-03",
+              "now": "03/03/2026"
+            },
+            {
+              "at": 8,
+              "column": "Joined",
+              "was": "13 Jan 2026",
+              "now": "13/01/2026"
+            },
+            {
+              "at": 11,
+              "column": "Joined",
+              "was": "20 Feb 2026",
+              "now": "20/02/2026"
+            },
+            {
+              "at": 13,
+              "column": "Joined",
+              "was": "15 Feb 2026",
+              "now": "15/02/2026"
+            }
+          ]
+        },
+        {
+          "key": "amounts:Paid",
+          "n": 6,
+          "say": "Paid written one way",
+          "tidy": true,
+          "on": true,
+          "cells": 94,
+          "out": 0,
+          "in": 0,
+          "open": 0,
+          "samples": [
+            {
+              "at": 2,
+              "column": "Paid",
+              "was": "£48.00",
+              "now": "£48"
+            },
+            {
+              "at": 3,
+              "column": "Paid",
+              "was": "48",
+              "now": "£48"
+            },
+            {
+              "at": 4,
+              "column": "Paid",
+              "was": "£120.00",
+              "now": "£120"
+            },
+            {
+              "at": 6,
+              "column": "Paid",
+              "was": "60",
+              "now": "£60"
+            }
+          ]
+        },
+        {
+          "key": "one_way:Group",
+          "n": 7,
+          "say": "One spelling in Group",
+          "tidy": true,
+          "on": true,
+          "cells": 12,
+          "out": 0,
+          "in": 0,
+          "open": 0,
+          "samples": [
+            {
+              "at": 21,
+              "column": "Group",
+              "was": "repair class",
+              "now": "Repair class"
+            },
+            {
+              "at": 24,
+              "column": "Group",
+              "was": "learn to ride",
+              "now": "Learn to ride"
+            },
+            {
+              "at": 28,
+              "column": "Group",
+              "was": "sunday ride",
+              "now": "Sunday ride"
+            }
+          ]
+        },
+        {
+          "key": "doubles:",
+          "n": 8,
+          "say": "Rows that come twice, once",
+          "tidy": true,
+          "on": true,
+          "cells": 0,
+          "out": 2,
+          "in": 0,
+          "open": 0,
+          "samples": []
+        }
+      ],
+      "questions": [
+        {
+          "id": "alike:Group:Sunday ridde",
+          "ask": "alike",
+          "column": "Group",
+          "from": "Sunday ridde",
+          "to": "Sunday ride",
+          "n": 4,
+          "of": 27
+        },
+        {
+          "id": "alike:Group:Learn to rde",
+          "ask": "alike",
+          "column": "Group",
+          "from": "Learn to rde",
+          "to": "Learn to ride",
+          "n": 1,
+          "of": 30
+        },
+        {
+          "id": "alike:Group:Repair clas",
+          "ask": "alike",
+          "column": "Group",
+          "from": "Repair clas",
+          "to": "Repair class",
+          "n": 2,
+          "of": 30
+        }
+      ],
+      "notes": [
+        {
+          "is": "missing",
+          "column": "Email",
+          "n": 11,
+          "says": [],
+          "at": [4, 16, 17, 38, 50]
+        }
+      ],
+      "count": {
+        "came": 96,
+        "added": 0,
+        "gone": 4,
+        "joined": 2,
+        "are": 92
+      },
+      "cells": 183,
+      "above": {
+        "columns": [
+          {
+            "name": "Member no"
+          },
+          {
+            "name": "Name"
+          },
+          {
+            "name": "Email"
+          },
+          {
+            "name": "Phone"
+          },
+          {
+            "name": "Joined"
+          },
+          {
+            "name": "Group"
+          },
+          {
+            "name": "Paid"
+          }
+        ],
+        "each": 2,
+        "lines": [
+          {
+            "from": 2,
+            "to": 3,
+            "by": [-1, 3, -1, 4, -1, -1, 6],
+            "out": 0,
+            "rows": 2
+          },
+          {
+            "from": 4,
+            "to": 5,
+            "by": [-1, 2, -1, 4, -1, -1, 6],
+            "out": 0,
+            "rows": 2
+          },
+          {
+            "from": 6,
+            "to": 7,
+            "by": [-1, 3, -1, 4, 5, -1, 6],
+            "out": 0,
+            "rows": 2
+          },
+          {
+            "from": 8,
+            "to": 9,
+            "by": [-1, -1, -1, -1, 5, -1, 6],
+            "out": 0,
+            "rows": 2
+          },
+          {
+            "from": 10,
+            "to": 11,
+            "by": [-1, -1, -1, 4, 5, -1, 6],
+            "out": 0,
+            "rows": 2
+          },
+          {
+            "from": 12,
+            "to": 13,
+            "by": [-1, 2, -1, 4, 5, -1, 6],
+            "out": 0,
+            "rows": 2
+          },
+          {
+            "from": 14,
+            "to": 15,
+            "by": [-1, -1, -1, 4, -1, -1, 6],
+            "out": 0,
+            "rows": 2
+          },
+          {
+            "from": 16,
+            "to": 17,
+            "by": [-1, -1, -1, 4, -1, -1, 6],
+            "out": 0,
+            "rows": 2
+          },
+          {
+            "from": 18,
+            "to": 19,
+            "by": [-1, -1, -1, 4, -1, -1, 6],
+            "out": 0,
+            "rows": 2
+          },
+          {
+            "from": 20,
+            "to": 21,
+            "by": [-1, -1, -1, 4, 5, 7, 6],
+            "out": 0,
+            "rows": 2
+          },
+          {
+            "from": 22,
+            "to": 23,
+            "by": [-1, -1, -1, -1, 5, -1, 6],
+            "out": 0,
+            "rows": 2
+          },
+          {
+            "from": 24,
+            "to": 25,
+            "by": [-1, 2, -1, 4, -1, 7, 6],
+            "out": 0,
+            "rows": 2
+          },
+          {
+            "from": 26,
+            "to": 27,
+            "by": [-1, 2, -1, 4, 5, -1, 6],
+            "out": 0,
+            "rows": 2
+          },
+          {
+            "from": 28,
+            "to": 29,
+            "by": [-1, -1, -1, 4, -1, 7, 6],
+            "out": 0,
+            "rows": 2
+          },
+          {
+            "from": 30,
+            "to": 31,
+            "by": [-1, -1, -1, 4, 5, -1, 6],
+            "out": 0,
+            "rows": 2
+          },
+          {
+            "from": 32,
+            "to": 33,
+            "by": [-1, -1, -1, 4, -1, -1, 6],
+            "out": 0,
+            "rows": 2
+          },
+          {
+            "from": 34,
+            "to": 35,
+            "by": [-1, -1, -1, 4, -1, -1, 6],
+            "out": 0,
+            "rows": 2
+          },
+          {
+            "from": 36,
+            "to": 37,
+            "by": [-1, -1, -1, 4, -1, -1, 6],
+            "out": 0,
+            "rows": 2
+          },
+          {
+            "from": 38,
+            "to": 39,
+            "by": [-1, -1, -1, -1, 5, -1, 6],
+            "out": 0,
+            "rows": 2
+          },
+          {
+            "from": 40,
+            "to": 41,
+            "by": [-1, -1, -1, -1, 5, 7, 6],
+            "out": 0,
+            "rows": 2
+          },
+          {
+            "from": 42,
+            "to": 43,
+            "by": [-1, -1, -1, -1, -1, -1, 6],
+            "out": 1,
+            "outBy": 0,
+            "rows": 2
+          },
+          {
+            "from": 44,
+            "to": 45,
+            "by": [-1, -1, -1, 4, -1, 7, 6],
+            "out": 0,
+            "rows": 2
+          },
+          {
+            "from": 46,
+            "to": 47,
+            "by": [-1, 2, -1, -1, -1, -1, 6],
+            "out": 0,
+            "rows": 2
+          },
+          {
+            "from": 48,
+            "to": 49,
+            "by": [-1, -1, -1, -1, -1, 7, 6],
+            "out": 0,
+            "rows": 2
+          },
+          {
+            "from": 50,
+            "to": 51,
+            "by": [-1, -1, -1, 4, -1, -1, 6],
+            "out": 0,
+            "rows": 2
+          },
+          {
+            "from": 52,
+            "to": 53,
+            "by": [-1, -1, -1, 4, -1, 7, 6],
+            "out": 0,
+            "rows": 2
+          },
+          {
+            "from": 54,
+            "to": 55,
+            "by": [-1, -1, -1, -1, -1, 7, 6],
+            "out": 0,
+            "rows": 2
+          },
+          {
+            "from": 56,
+            "to": 57,
+            "by": [-1, -1, -1, 4, -1, -1, 6],
+            "out": 0,
+            "rows": 2
+          },
+          {
+            "from": 58,
+            "to": 59,
+            "by": [-1, -1, -1, 4, 5, -1, 6],
+            "out": 0,
+            "rows": 2
+          },
+          {
+            "from": 60,
+            "to": 61,
+            "by": [-1, -1, -1, -1, -1, -1, 6],
+            "out": 0,
+            "rows": 2
+          },
+          {
+            "from": 62,
+            "to": 63,
+            "by": [-1, -1, -1, -1, -1, -1, 6],
+            "out": 1,
+            "outBy": 8,
+            "rows": 2
+          },
+          {
+            "from": 64,
+            "to": 65,
+            "by": [-1, -1, -1, 4, 5, -1, 6],
+            "out": 0,
+            "rows": 2
+          },
+          {
+            "from": 66,
+            "to": 67,
+            "by": [-1, -1, -1, -1, 5, -1, 6],
+            "out": 0,
+            "rows": 2
+          },
+          {
+            "from": 68,
+            "to": 69,
+            "by": [-1, 2, -1, -1, 5, -1, 6],
+            "out": 0,
+            "rows": 2
+          },
+          {
+            "from": 70,
+            "to": 71,
+            "by": [-1, -1, -1, 4, 5, -1, 6],
+            "out": 0,
+            "rows": 2
+          },
+          {
+            "from": 72,
+            "to": 73,
+            "by": [-1, -1, -1, -1, -1, -1, 6],
+            "out": 1,
+            "outBy": 8,
+            "rows": 2
+          },
+          {
+            "from": 74,
+            "to": 75,
+            "by": [-1, -1, -1, -1, 5, -1, 6],
+            "out": 0,
+            "rows": 2
+          },
+          {
+            "from": 76,
+            "to": 77,
+            "by": [-1, -1, -1, 4, 5, -1, 6],
+            "out": 0,
+            "rows": 2
+          },
+          {
+            "from": 78,
+            "to": 79,
+            "by": [-1, -1, -1, 4, 5, -1, 6],
+            "out": 0,
+            "rows": 2
+          },
+          {
+            "from": 80,
+            "to": 81,
+            "by": [-1, -1, -1, 4, 5, -1, 6],
+            "out": 0,
+            "rows": 2
+          },
+          {
+            "from": 82,
+            "to": 83,
+            "by": [-1, -1, -1, 4, 5, -1, 6],
+            "out": 0,
+            "rows": 2
+          },
+          {
+            "from": 84,
+            "to": 85,
+            "by": [-1, 2, -1, 4, -1, 7, 6],
+            "out": 0,
+            "rows": 2
+          },
+          {
+            "from": 86,
+            "to": 87,
+            "by": [-1, -1, -1, 4, 5, 7, 6],
+            "out": 0,
+            "rows": 2
+          },
+          {
+            "from": 88,
+            "to": 89,
+            "by": [-1, 3, -1, 4, 5, -1, 6],
+            "out": 0,
+            "rows": 2
+          },
+          {
+            "from": 90,
+            "to": 91,
+            "by": [-1, -1, -1, 4, -1, -1, 6],
+            "out": 0,
+            "rows": 2
+          },
+          {
+            "from": 92,
+            "to": 93,
+            "by": [-1, -1, -1, 4, -1, 7, 6],
+            "out": 0,
+            "rows": 2
+          },
+          {
+            "from": 94,
+            "to": 95,
+            "by": [-1, 2, -1, 4, -1, -1, 6],
+            "out": 0,
+            "rows": 2
+          },
+          {
+            "from": 96,
+            "to": 97,
+            "by": [-1, -1, -1, 4, -1, -1, 6],
+            "out": 1,
+            "outBy": 1,
+            "rows": 2
+          }
+        ]
+      },
+      "table": {
+        "head": ["Member no", "Name", "Email", "Phone", "Joined", "Group", "Paid"],
+        "total": 92,
+        "rows": [
+          {
+            "at": 2,
+            "cells": [
+              {
+                "now": "M-1200"
+              },
+              {
+                "now": "Tom Baird",
+                "was": "TOM BAIRD",
+                "by": 3
+              },
+              {
+                "now": "tom.baird@mail.example"
+              },
+              {
+                "now": "07100 100000"
+              },
+              {
+                "now": "10/02/2026"
+              },
+              {
+                "now": "Learn to ride"
+              },
+              {
+                "now": "£48",
+                "was": "£48.00",
+                "by": 6
+              }
+            ]
+          },
+          {
+            "at": 3,
+            "cells": [
+              {
+                "now": "M-1201"
+              },
+              {
+                "now": "Leila Nowak",
+                "was": "Leila  Nowak ",
+                "by": 2
+              },
+              {
+                "now": "leila.nowak@mail.example"
+              },
+              {
+                "now": "07101 100037",
+                "was": "07101100037",
+                "by": 4
+              },
+              {
+                "now": "23/02/2026"
+              },
+              {
+                "now": "Learn to ride"
+              },
+              {
+                "now": "£48",
+                "was": "48",
+                "by": 6
+              }
+            ]
+          },
+          {
+            "at": 4,
+            "cells": [
+              {
+                "now": "M-1202"
+              },
+              {
+                "now": "Jonas Reid"
+              },
+              {
+                "now": ""
+              },
+              {
+                "now": "07102 100074",
+                "was": "07102100074",
+                "by": 4
+              },
+              {
+                "now": "04/04/2026"
+              },
+              {
+                "now": "Sunday ride"
+              },
+              {
+                "now": "£120",
+                "was": "£120.00",
+                "by": 6
+              }
+            ]
+          },
+          {
+            "at": 5,
+            "cells": [
+              {
+                "now": "M-1203"
+              },
+              {
+                "now": "Hana Nowak",
+                "was": "Hana  Nowak ",
+                "by": 2
+              },
+              {
+                "now": "hana.nowak@mail.example"
+              },
+              {
+                "now": "07103 100111"
+              },
+              {
+                "now": "21/03/2026"
+              },
+              {
+                "now": "Repair class"
+              },
+              {
+                "now": "£120",
+                "was": "£120.00",
+                "by": 6
+              }
+            ]
+          },
+          {
+            "at": 6,
+            "cells": [
+              {
+                "now": "M-1204"
+              },
+              {
+                "now": "Tom Fraser"
+              },
+              {
+                "now": "tom.fraser@mail.example"
+              },
+              {
+                "now": "07104 100148"
+              },
+              {
+                "now": "18/04/2026"
+              },
+              {
+                "now": "Sunday ride"
+              },
+              {
+                "now": "£60",
+                "was": "60",
+                "by": 6
+              }
+            ]
+          },
+          {
+            "at": 7,
+            "cells": [
+              {
+                "now": "M-1205"
+              },
+              {
+                "now": "Aileen Petrov",
+                "was": "AILEEN PETROV",
+                "by": 3
+              },
+              {
+                "now": "aileen.petrov@mail.example"
+              },
+              {
+                "now": "07105 100185",
+                "was": "+44 7105 100185",
+                "by": 4
+              },
+              {
+                "now": "03/03/2026",
+                "was": "2026-03-03",
+                "by": 5
+              },
+              {
+                "now": "Repair class"
+              },
+              {
+                "now": "£72",
+                "was": "72",
+                "by": 6
+              }
+            ]
+          },
+          {
+            "at": 8,
+            "cells": [
+              {
+                "now": "M-1206"
+              },
+              {
+                "now": "Marek Quinn"
+              },
+              {
+                "now": "marek.quinn@mail.example"
+              },
+              {
+                "now": "07106 100222"
+              },
+              {
+                "now": "13/01/2026",
+                "was": "13 Jan 2026",
+                "by": 5
+              },
+              {
+                "now": "Sunday ride"
+              },
+              {
+                "now": "£60",
+                "was": "60",
+                "by": 6
+              }
+            ]
+          },
+          {
+            "at": 9,
+            "cells": [
+              {
+                "now": "M-1207"
+              },
+              {
+                "now": "Victor Reid"
+              },
+              {
+                "now": "victor.reid@mail.example"
+              },
+              {
+                "now": "07107 100259"
+              },
+              {
+                "now": "01/04/2026"
+              },
+              {
+                "now": "Learn to ride"
+              },
+              {
+                "now": "£72",
+                "was": "£72.00",
+                "by": 6
+              }
+            ]
+          },
+          {
+            "at": 10,
+            "cells": [
+              {
+                "now": "M-1208"
+              },
+              {
+                "now": "Felix Fraser"
+              },
+              {
+                "now": "felix.fraser@mail.example"
+              },
+              {
+                "now": "07108 100296",
+                "was": "07108100296",
+                "by": 4
+              },
+              {
+                "now": "18/04/2026"
+              },
+              {
+                "now": "Learn to ride"
+              },
+              {
+                "now": "£60",
+                "was": "£60.00",
+                "by": 6
+              }
+            ]
+          },
+          {
+            "at": 11,
+            "cells": [
+              {
+                "now": "M-1209"
+              },
+              {
+                "now": "Nadia Fraser"
+              },
+              {
+                "now": "nadia.fraser@mail.example"
+              },
+              {
+                "now": "07109 100333",
+                "was": "+44 7109 100333",
+                "by": 4
+              },
+              {
+                "now": "20/02/2026",
+                "was": "20 Feb 2026",
+                "by": 5
+              },
+              {
+                "now": "Repair class"
+              },
+              {
+                "now": "£48",
+                "was": "£48.00",
+                "by": 6
+              }
+            ]
+          },
+          {
+            "at": 12,
+            "cells": [
+              {
+                "now": "M-1210"
+              },
+              {
+                "now": "Jonas Nair",
+                "was": "Jonas  Nair ",
+                "by": 2
+              },
+              {
+                "now": "jonas.nair@mail.example"
+              },
+              {
+                "now": "07110 100370"
+              },
+              {
+                "now": "24/04/2026"
+              },
+              {
+                "now": "Learn to ride"
+              },
+              {
+                "now": "£60",
+                "was": "60",
+                "by": 6
+              }
+            ]
+          },
+          {
+            "at": 13,
+            "cells": [
+              {
+                "now": "M-1211"
+              },
+              {
+                "now": "Omar Nair"
+              },
+              {
+                "now": "omar.nair@mail.example"
+              },
+              {
+                "now": "07111 100407",
+                "was": "+44 7111 100407",
+                "by": 4
+              },
+              {
+                "now": "15/02/2026",
+                "was": "15 Feb 2026",
+                "by": 5
+              },
+              {
+                "now": "Learn to ride"
+              },
+              {
+                "now": "£72",
+                "was": "72",
+                "by": 6
+              }
+            ]
+          }
+        ]
+      },
+      "replaces": true,
+      "next": ["Sort by Joined, newest first", "Total Paid for each Group", "One sheet for each Group", "The 10 highest by Paid"]
+    }
+  },
+  "off": {
+    "job": {
+      "jobId": "lj_0a25ea01ab59f8f088cb",
+      "title": "Members spring",
+      "asked": "",
+      "at": "2026-12-27T05:34:46.141Z",
+      "is": "work",
+      "files": [
+        {
+          "name": "Members spring",
+          "rows": 94,
+          "columns": 7
+        }
+      ],
+      "unread": [],
+      "steps": [
+        {
+          "key": "empty:",
+          "n": 0,
+          "say": "Empty rows out",
+          "tidy": true,
+          "on": true,
+          "cells": 0,
+          "out": 1,
+          "in": 0,
+          "open": 0,
+          "samples": []
+        },
+        {
+          "key": "totals:",
+          "n": 1,
+          "say": "Total lines out",
+          "tidy": true,
+          "on": true,
+          "cells": 0,
+          "out": 1,
+          "in": 0,
+          "open": 0,
+          "samples": []
+        },
+        {
+          "key": "spaces:",
+          "n": 2,
+          "say": "Stray spaces out",
+          "tidy": true,
+          "on": true,
+          "cells": 9,
+          "out": 0,
+          "in": 0,
+          "open": 0,
+          "samples": [
+            {
+              "at": 3,
+              "column": "Name",
+              "was": "Leila  Nowak ",
+              "now": "Leila Nowak"
+            },
+            {
+              "at": 5,
+              "column": "Name",
+              "was": "Hana  Nowak ",
+              "now": "Hana Nowak"
+            },
+            {
+              "at": 12,
+              "column": "Name",
+              "was": "Jonas  Nair ",
+              "now": "Jonas Nair"
+            },
+            {
+              "at": 25,
+              "column": "Name",
+              "was": "Greta  Lind ",
+              "now": "Greta Lind"
+            }
+          ]
+        },
+        {
+          "key": "names:Name",
+          "n": 3,
+          "say": "Name with capitals",
+          "tidy": true,
+          "on": true,
+          "cells": 4,
+          "out": 0,
+          "in": 0,
+          "open": 0,
+          "samples": [
+            {
+              "at": 2,
+              "column": "Name",
+              "was": "TOM BAIRD",
+              "now": "Tom Baird"
+            },
+            {
+              "at": 7,
+              "column": "Name",
+              "was": "AILEEN PETROV",
+              "now": "Aileen Petrov"
+            },
+            {
+              "at": 27,
+              "column": "Name",
+              "was": "TOM WEBER",
+              "now": "Tom Weber"
+            },
+            {
+              "at": 88,
+              "column": "Name",
+              "was": "GRETA REID",
+              "now": "Greta Reid"
+            }
+          ]
+        },
+        {
+          "key": "phones:Phone",
+          "n": 4,
+          "say": "Phone written one way",
+          "tidy": true,
+          "on": true,
+          "cells": 42,
+          "out": 0,
+          "in": 0,
+          "open": 0,
+          "samples": [
+            {
+              "at": 3,
+              "column": "Phone",
+              "was": "07101100037",
+              "now": "07101 100037"
+            },
+            {
+              "at": 4,
+              "column": "Phone",
+              "was": "07102100074",
+              "now": "07102 100074"
+            },
+            {
+              "at": 7,
+              "column": "Phone",
+              "was": "+44 7105 100185",
+              "now": "07105 100185"
+            },
+            {
+              "at": 10,
+              "column": "Phone",
+              "was": "07108100296",
+              "now": "07108 100296"
+            }
+          ]
+        },
+        {
+          "key": "days:Joined",
+          "n": 5,
+          "say": "Joined like 31/01/2026",
+          "tidy": true,
+          "on": false,
+          "cells": 26,
+          "out": 0,
+          "in": 0,
+          "open": 0,
+          "samples": [
+            {
+              "at": 7,
+              "column": "Joined",
+              "was": "2026-03-03",
+              "now": "03/03/2026"
+            },
+            {
+              "at": 8,
+              "column": "Joined",
+              "was": "13 Jan 2026",
+              "now": "13/01/2026"
+            },
+            {
+              "at": 11,
+              "column": "Joined",
+              "was": "20 Feb 2026",
+              "now": "20/02/2026"
+            },
+            {
+              "at": 13,
+              "column": "Joined",
+              "was": "15 Feb 2026",
+              "now": "15/02/2026"
+            }
+          ]
+        },
+        {
+          "key": "amounts:Paid",
+          "n": 6,
+          "say": "Paid written one way",
+          "tidy": true,
+          "on": true,
+          "cells": 94,
+          "out": 0,
+          "in": 0,
+          "open": 0,
+          "samples": [
+            {
+              "at": 2,
+              "column": "Paid",
+              "was": "£48.00",
+              "now": "£48"
+            },
+            {
+              "at": 3,
+              "column": "Paid",
+              "was": "48",
+              "now": "£48"
+            },
+            {
+              "at": 4,
+              "column": "Paid",
+              "was": "£120.00",
+              "now": "£120"
+            },
+            {
+              "at": 6,
+              "column": "Paid",
+              "was": "60",
+              "now": "£60"
+            }
+          ]
+        },
+        {
+          "key": "one_way:Group",
+          "n": 7,
+          "say": "One spelling in Group",
+          "tidy": true,
+          "on": true,
+          "cells": 12,
+          "out": 0,
+          "in": 0,
+          "open": 0,
+          "samples": [
+            {
+              "at": 21,
+              "column": "Group",
+              "was": "repair class",
+              "now": "Repair class"
+            },
+            {
+              "at": 24,
+              "column": "Group",
+              "was": "learn to ride",
+              "now": "Learn to ride"
+            },
+            {
+              "at": 28,
+              "column": "Group",
+              "was": "sunday ride",
+              "now": "Sunday ride"
+            }
+          ]
+        },
+        {
+          "key": "doubles:",
+          "n": 8,
+          "say": "Rows that come twice, once",
+          "tidy": true,
+          "on": true,
+          "cells": 0,
+          "out": 2,
+          "in": 0,
+          "open": 0,
+          "samples": []
+        }
+      ],
+      "questions": [
+        {
+          "id": "alike:Group:Sunday ridde",
+          "ask": "alike",
+          "column": "Group",
+          "from": "Sunday ridde",
+          "to": "Sunday ride",
+          "n": 4,
+          "of": 27
+        },
+        {
+          "id": "alike:Group:Learn to rde",
+          "ask": "alike",
+          "column": "Group",
+          "from": "Learn to rde",
+          "to": "Learn to ride",
+          "n": 1,
+          "of": 30
+        },
+        {
+          "id": "alike:Group:Repair clas",
+          "ask": "alike",
+          "column": "Group",
+          "from": "Repair clas",
+          "to": "Repair class",
+          "n": 2,
+          "of": 30
+        }
+      ],
+      "notes": [
+        {
+          "is": "missing",
+          "column": "Email",
+          "n": 11,
+          "says": [],
+          "at": [4, 16, 17, 38, 50]
+        }
+      ],
+      "count": {
+        "came": 96,
+        "added": 0,
+        "gone": 4,
+        "joined": 2,
+        "are": 92
+      },
+      "cells": 157,
+      "above": {
+        "columns": [
+          {
+            "name": "Member no"
+          },
+          {
+            "name": "Name"
+          },
+          {
+            "name": "Email"
+          },
+          {
+            "name": "Phone"
+          },
+          {
+            "name": "Joined"
+          },
+          {
+            "name": "Group"
+          },
+          {
+            "name": "Paid"
+          }
+        ],
+        "each": 2,
+        "lines": [
+          {
+            "from": 2,
+            "to": 3,
+            "by": [-1, 3, -1, 4, -1, -1, 6],
+            "out": 0,
+            "rows": 2
+          },
+          {
+            "from": 4,
+            "to": 5,
+            "by": [-1, 2, -1, 4, -1, -1, 6],
+            "out": 0,
+            "rows": 2
+          },
+          {
+            "from": 6,
+            "to": 7,
+            "by": [-1, 3, -1, 4, -1, -1, 6],
+            "out": 0,
+            "rows": 2
+          },
+          {
+            "from": 8,
+            "to": 9,
+            "by": [-1, -1, -1, -1, -1, -1, 6],
+            "out": 0,
+            "rows": 2
+          },
+          {
+            "from": 10,
+            "to": 11,
+            "by": [-1, -1, -1, 4, -1, -1, 6],
+            "out": 0,
+            "rows": 2
+          },
+          {
+            "from": 12,
+            "to": 13,
+            "by": [-1, 2, -1, 4, -1, -1, 6],
+            "out": 0,
+            "rows": 2
+          },
+          {
+            "from": 14,
+            "to": 15,
+            "by": [-1, -1, -1, 4, -1, -1, 6],
+            "out": 0,
+            "rows": 2
+          },
+          {
+            "from": 16,
+            "to": 17,
+            "by": [-1, -1, -1, 4, -1, -1, 6],
+            "out": 0,
+            "rows": 2
+          },
+          {
+            "from": 18,
+            "to": 19,
+            "by": [-1, -1, -1, 4, -1, -1, 6],
+            "out": 0,
+            "rows": 2
+          },
+          {
+            "from": 20,
+            "to": 21,
+            "by": [-1, -1, -1, 4, -1, 7, 6],
+            "out": 0,
+            "rows": 2
+          },
+          {
+            "from": 22,
+            "to": 23,
+            "by": [-1, -1, -1, -1, -1, -1, 6],
+            "out": 0,
+            "rows": 2
+          },
+          {
+            "from": 24,
+            "to": 25,
+            "by": [-1, 2, -1, 4, -1, 7, 6],
+            "out": 0,
+            "rows": 2
+          },
+          {
+            "from": 26,
+            "to": 27,
+            "by": [-1, 2, -1, 4, -1, -1, 6],
+            "out": 0,
+            "rows": 2
+          },
+          {
+            "from": 28,
+            "to": 29,
+            "by": [-1, -1, -1, 4, -1, 7, 6],
+            "out": 0,
+            "rows": 2
+          },
+          {
+            "from": 30,
+            "to": 31,
+            "by": [-1, -1, -1, 4, -1, -1, 6],
+            "out": 0,
+            "rows": 2
+          },
+          {
+            "from": 32,
+            "to": 33,
+            "by": [-1, -1, -1, 4, -1, -1, 6],
+            "out": 0,
+            "rows": 2
+          },
+          {
+            "from": 34,
+            "to": 35,
+            "by": [-1, -1, -1, 4, -1, -1, 6],
+            "out": 0,
+            "rows": 2
+          },
+          {
+            "from": 36,
+            "to": 37,
+            "by": [-1, -1, -1, 4, -1, -1, 6],
+            "out": 0,
+            "rows": 2
+          },
+          {
+            "from": 38,
+            "to": 39,
+            "by": [-1, -1, -1, -1, -1, -1, 6],
+            "out": 0,
+            "rows": 2
+          },
+          {
+            "from": 40,
+            "to": 41,
+            "by": [-1, -1, -1, -1, -1, 7, 6],
+            "out": 0,
+            "rows": 2
+          },
+          {
+            "from": 42,
+            "to": 43,
+            "by": [-1, -1, -1, -1, -1, -1, 6],
+            "out": 1,
+            "outBy": 0,
+            "rows": 2
+          },
+          {
+            "from": 44,
+            "to": 45,
+            "by": [-1, -1, -1, 4, -1, 7, 6],
+            "out": 0,
+            "rows": 2
+          },
+          {
+            "from": 46,
+            "to": 47,
+            "by": [-1, 2, -1, -1, -1, -1, 6],
+            "out": 0,
+            "rows": 2
+          },
+          {
+            "from": 48,
+            "to": 49,
+            "by": [-1, -1, -1, -1, -1, 7, 6],
+            "out": 0,
+            "rows": 2
+          },
+          {
+            "from": 50,
+            "to": 51,
+            "by": [-1, -1, -1, 4, -1, -1, 6],
+            "out": 0,
+            "rows": 2
+          },
+          {
+            "from": 52,
+            "to": 53,
+            "by": [-1, -1, -1, 4, -1, 7, 6],
+            "out": 0,
+            "rows": 2
+          },
+          {
+            "from": 54,
+            "to": 55,
+            "by": [-1, -1, -1, -1, -1, 7, 6],
+            "out": 0,
+            "rows": 2
+          },
+          {
+            "from": 56,
+            "to": 57,
+            "by": [-1, -1, -1, 4, -1, -1, 6],
+            "out": 0,
+            "rows": 2
+          },
+          {
+            "from": 58,
+            "to": 59,
+            "by": [-1, -1, -1, 4, -1, -1, 6],
+            "out": 0,
+            "rows": 2
+          },
+          {
+            "from": 60,
+            "to": 61,
+            "by": [-1, -1, -1, -1, -1, -1, 6],
+            "out": 0,
+            "rows": 2
+          },
+          {
+            "from": 62,
+            "to": 63,
+            "by": [-1, -1, -1, -1, -1, -1, 6],
+            "out": 1,
+            "outBy": 8,
+            "rows": 2
+          },
+          {
+            "from": 64,
+            "to": 65,
+            "by": [-1, -1, -1, 4, -1, -1, 6],
+            "out": 0,
+            "rows": 2
+          },
+          {
+            "from": 66,
+            "to": 67,
+            "by": [-1, -1, -1, -1, -1, -1, 6],
+            "out": 0,
+            "rows": 2
+          },
+          {
+            "from": 68,
+            "to": 69,
+            "by": [-1, 2, -1, -1, -1, -1, 6],
+            "out": 0,
+            "rows": 2
+          },
+          {
+            "from": 70,
+            "to": 71,
+            "by": [-1, -1, -1, 4, -1, -1, 6],
+            "out": 0,
+            "rows": 2
+          },
+          {
+            "from": 72,
+            "to": 73,
+            "by": [-1, -1, -1, -1, -1, -1, 6],
+            "out": 1,
+            "outBy": 8,
+            "rows": 2
+          },
+          {
+            "from": 74,
+            "to": 75,
+            "by": [-1, -1, -1, -1, -1, -1, 6],
+            "out": 0,
+            "rows": 2
+          },
+          {
+            "from": 76,
+            "to": 77,
+            "by": [-1, -1, -1, 4, -1, -1, 6],
+            "out": 0,
+            "rows": 2
+          },
+          {
+            "from": 78,
+            "to": 79,
+            "by": [-1, -1, -1, 4, -1, -1, 6],
+            "out": 0,
+            "rows": 2
+          },
+          {
+            "from": 80,
+            "to": 81,
+            "by": [-1, -1, -1, 4, -1, -1, 6],
+            "out": 0,
+            "rows": 2
+          },
+          {
+            "from": 82,
+            "to": 83,
+            "by": [-1, -1, -1, 4, -1, -1, 6],
+            "out": 0,
+            "rows": 2
+          },
+          {
+            "from": 84,
+            "to": 85,
+            "by": [-1, 2, -1, 4, -1, 7, 6],
+            "out": 0,
+            "rows": 2
+          },
+          {
+            "from": 86,
+            "to": 87,
+            "by": [-1, -1, -1, 4, -1, 7, 6],
+            "out": 0,
+            "rows": 2
+          },
+          {
+            "from": 88,
+            "to": 89,
+            "by": [-1, 3, -1, 4, -1, -1, 6],
+            "out": 0,
+            "rows": 2
+          },
+          {
+            "from": 90,
+            "to": 91,
+            "by": [-1, -1, -1, 4, -1, -1, 6],
+            "out": 0,
+            "rows": 2
+          },
+          {
+            "from": 92,
+            "to": 93,
+            "by": [-1, -1, -1, 4, -1, 7, 6],
+            "out": 0,
+            "rows": 2
+          },
+          {
+            "from": 94,
+            "to": 95,
+            "by": [-1, 2, -1, 4, -1, -1, 6],
+            "out": 0,
+            "rows": 2
+          },
+          {
+            "from": 96,
+            "to": 97,
+            "by": [-1, -1, -1, 4, -1, -1, 6],
+            "out": 1,
+            "outBy": 1,
+            "rows": 2
+          }
+        ]
+      },
+      "table": {
+        "head": ["Member no", "Name", "Email", "Phone", "Joined", "Group", "Paid"],
+        "total": 92,
+        "rows": [
+          {
+            "at": 2,
+            "cells": [
+              {
+                "now": "M-1200"
+              },
+              {
+                "now": "Tom Baird",
+                "was": "TOM BAIRD",
+                "by": 3
+              },
+              {
+                "now": "tom.baird@mail.example"
+              },
+              {
+                "now": "07100 100000"
+              },
+              {
+                "now": "10/02/2026"
+              },
+              {
+                "now": "Learn to ride"
+              },
+              {
+                "now": "£48",
+                "was": "£48.00",
+                "by": 6
+              }
+            ]
+          },
+          {
+            "at": 3,
+            "cells": [
+              {
+                "now": "M-1201"
+              },
+              {
+                "now": "Leila Nowak",
+                "was": "Leila  Nowak ",
+                "by": 2
+              },
+              {
+                "now": "leila.nowak@mail.example"
+              },
+              {
+                "now": "07101 100037",
+                "was": "07101100037",
+                "by": 4
+              },
+              {
+                "now": "23/02/2026"
+              },
+              {
+                "now": "Learn to ride"
+              },
+              {
+                "now": "£48",
+                "was": "48",
+                "by": 6
+              }
+            ]
+          },
+          {
+            "at": 4,
+            "cells": [
+              {
+                "now": "M-1202"
+              },
+              {
+                "now": "Jonas Reid"
+              },
+              {
+                "now": ""
+              },
+              {
+                "now": "07102 100074",
+                "was": "07102100074",
+                "by": 4
+              },
+              {
+                "now": "04/04/2026"
+              },
+              {
+                "now": "Sunday ride"
+              },
+              {
+                "now": "£120",
+                "was": "£120.00",
+                "by": 6
+              }
+            ]
+          },
+          {
+            "at": 5,
+            "cells": [
+              {
+                "now": "M-1203"
+              },
+              {
+                "now": "Hana Nowak",
+                "was": "Hana  Nowak ",
+                "by": 2
+              },
+              {
+                "now": "hana.nowak@mail.example"
+              },
+              {
+                "now": "07103 100111"
+              },
+              {
+                "now": "21/03/2026"
+              },
+              {
+                "now": "Repair class"
+              },
+              {
+                "now": "£120",
+                "was": "£120.00",
+                "by": 6
+              }
+            ]
+          },
+          {
+            "at": 6,
+            "cells": [
+              {
+                "now": "M-1204"
+              },
+              {
+                "now": "Tom Fraser"
+              },
+              {
+                "now": "tom.fraser@mail.example"
+              },
+              {
+                "now": "07104 100148"
+              },
+              {
+                "now": "18/04/2026"
+              },
+              {
+                "now": "Sunday ride"
+              },
+              {
+                "now": "£60",
+                "was": "60",
+                "by": 6
+              }
+            ]
+          },
+          {
+            "at": 7,
+            "cells": [
+              {
+                "now": "M-1205"
+              },
+              {
+                "now": "Aileen Petrov",
+                "was": "AILEEN PETROV",
+                "by": 3
+              },
+              {
+                "now": "aileen.petrov@mail.example"
+              },
+              {
+                "now": "07105 100185",
+                "was": "+44 7105 100185",
+                "by": 4
+              },
+              {
+                "now": "2026-03-03"
+              },
+              {
+                "now": "Repair class"
+              },
+              {
+                "now": "£72",
+                "was": "72",
+                "by": 6
+              }
+            ]
+          },
+          {
+            "at": 8,
+            "cells": [
+              {
+                "now": "M-1206"
+              },
+              {
+                "now": "Marek Quinn"
+              },
+              {
+                "now": "marek.quinn@mail.example"
+              },
+              {
+                "now": "07106 100222"
+              },
+              {
+                "now": "13 Jan 2026"
+              },
+              {
+                "now": "Sunday ride"
+              },
+              {
+                "now": "£60",
+                "was": "60",
+                "by": 6
+              }
+            ]
+          },
+          {
+            "at": 9,
+            "cells": [
+              {
+                "now": "M-1207"
+              },
+              {
+                "now": "Victor Reid"
+              },
+              {
+                "now": "victor.reid@mail.example"
+              },
+              {
+                "now": "07107 100259"
+              },
+              {
+                "now": "01/04/2026"
+              },
+              {
+                "now": "Learn to ride"
+              },
+              {
+                "now": "£72",
+                "was": "£72.00",
+                "by": 6
+              }
+            ]
+          },
+          {
+            "at": 10,
+            "cells": [
+              {
+                "now": "M-1208"
+              },
+              {
+                "now": "Felix Fraser"
+              },
+              {
+                "now": "felix.fraser@mail.example"
+              },
+              {
+                "now": "07108 100296",
+                "was": "07108100296",
+                "by": 4
+              },
+              {
+                "now": "18/04/2026"
+              },
+              {
+                "now": "Learn to ride"
+              },
+              {
+                "now": "£60",
+                "was": "£60.00",
+                "by": 6
+              }
+            ]
+          },
+          {
+            "at": 11,
+            "cells": [
+              {
+                "now": "M-1209"
+              },
+              {
+                "now": "Nadia Fraser"
+              },
+              {
+                "now": "nadia.fraser@mail.example"
+              },
+              {
+                "now": "07109 100333",
+                "was": "+44 7109 100333",
+                "by": 4
+              },
+              {
+                "now": "20 Feb 2026"
+              },
+              {
+                "now": "Repair class"
+              },
+              {
+                "now": "£48",
+                "was": "£48.00",
+                "by": 6
+              }
+            ]
+          },
+          {
+            "at": 12,
+            "cells": [
+              {
+                "now": "M-1210"
+              },
+              {
+                "now": "Jonas Nair",
+                "was": "Jonas  Nair ",
+                "by": 2
+              },
+              {
+                "now": "jonas.nair@mail.example"
+              },
+              {
+                "now": "07110 100370"
+              },
+              {
+                "now": "24/04/2026"
+              },
+              {
+                "now": "Learn to ride"
+              },
+              {
+                "now": "£60",
+                "was": "60",
+                "by": 6
+              }
+            ]
+          },
+          {
+            "at": 13,
+            "cells": [
+              {
+                "now": "M-1211"
+              },
+              {
+                "now": "Omar Nair"
+              },
+              {
+                "now": "omar.nair@mail.example"
+              },
+              {
+                "now": "07111 100407",
+                "was": "+44 7111 100407",
+                "by": 4
+              },
+              {
+                "now": "15 Feb 2026"
+              },
+              {
+                "now": "Learn to ride"
+              },
+              {
+                "now": "£72",
+                "was": "72",
+                "by": 6
+              }
+            ]
+          }
+        ]
+      },
+      "replaces": true,
+      "next": ["Sort by Joined, newest first", "Total Paid for each Group", "One sheet for each Group", "The 10 highest by Paid"]
+    }
+  },
+  "answered": {
+    "job": {
+      "jobId": "lj_0a25ea01ab59f8f088cb",
+      "title": "Members spring",
+      "asked": "",
+      "at": "2026-12-27T05:34:46.141Z",
+      "is": "work",
+      "files": [
+        {
+          "name": "Members spring",
+          "rows": 94,
+          "columns": 7
+        }
+      ],
+      "unread": [],
+      "steps": [
+        {
+          "key": "empty:",
+          "n": 0,
+          "say": "Empty rows out",
+          "tidy": true,
+          "on": true,
+          "cells": 0,
+          "out": 1,
+          "in": 0,
+          "open": 0,
+          "samples": []
+        },
+        {
+          "key": "totals:",
+          "n": 1,
+          "say": "Total lines out",
+          "tidy": true,
+          "on": true,
+          "cells": 0,
+          "out": 1,
+          "in": 0,
+          "open": 0,
+          "samples": []
+        },
+        {
+          "key": "spaces:",
+          "n": 2,
+          "say": "Stray spaces out",
+          "tidy": true,
+          "on": true,
+          "cells": 9,
+          "out": 0,
+          "in": 0,
+          "open": 0,
+          "samples": [
+            {
+              "at": 3,
+              "column": "Name",
+              "was": "Leila  Nowak ",
+              "now": "Leila Nowak"
+            },
+            {
+              "at": 5,
+              "column": "Name",
+              "was": "Hana  Nowak ",
+              "now": "Hana Nowak"
+            },
+            {
+              "at": 12,
+              "column": "Name",
+              "was": "Jonas  Nair ",
+              "now": "Jonas Nair"
+            },
+            {
+              "at": 25,
+              "column": "Name",
+              "was": "Greta  Lind ",
+              "now": "Greta Lind"
+            }
+          ]
+        },
+        {
+          "key": "names:Name",
+          "n": 3,
+          "say": "Name with capitals",
+          "tidy": true,
+          "on": true,
+          "cells": 4,
+          "out": 0,
+          "in": 0,
+          "open": 0,
+          "samples": [
+            {
+              "at": 2,
+              "column": "Name",
+              "was": "TOM BAIRD",
+              "now": "Tom Baird"
+            },
+            {
+              "at": 7,
+              "column": "Name",
+              "was": "AILEEN PETROV",
+              "now": "Aileen Petrov"
+            },
+            {
+              "at": 27,
+              "column": "Name",
+              "was": "TOM WEBER",
+              "now": "Tom Weber"
+            },
+            {
+              "at": 88,
+              "column": "Name",
+              "was": "GRETA REID",
+              "now": "Greta Reid"
+            }
+          ]
+        },
+        {
+          "key": "phones:Phone",
+          "n": 4,
+          "say": "Phone written one way",
+          "tidy": true,
+          "on": true,
+          "cells": 42,
+          "out": 0,
+          "in": 0,
+          "open": 0,
+          "samples": [
+            {
+              "at": 3,
+              "column": "Phone",
+              "was": "07101100037",
+              "now": "07101 100037"
+            },
+            {
+              "at": 4,
+              "column": "Phone",
+              "was": "07102100074",
+              "now": "07102 100074"
+            },
+            {
+              "at": 7,
+              "column": "Phone",
+              "was": "+44 7105 100185",
+              "now": "07105 100185"
+            },
+            {
+              "at": 10,
+              "column": "Phone",
+              "was": "07108100296",
+              "now": "07108 100296"
+            }
+          ]
+        },
+        {
+          "key": "days:Joined",
+          "n": 5,
+          "say": "Joined like 31/01/2026",
+          "tidy": true,
+          "on": true,
+          "cells": 26,
+          "out": 0,
+          "in": 0,
+          "open": 0,
+          "samples": [
+            {
+              "at": 7,
+              "column": "Joined",
+              "was": "2026-03-03",
+              "now": "03/03/2026"
+            },
+            {
+              "at": 8,
+              "column": "Joined",
+              "was": "13 Jan 2026",
+              "now": "13/01/2026"
+            },
+            {
+              "at": 11,
+              "column": "Joined",
+              "was": "20 Feb 2026",
+              "now": "20/02/2026"
+            },
+            {
+              "at": 13,
+              "column": "Joined",
+              "was": "15 Feb 2026",
+              "now": "15/02/2026"
+            }
+          ]
+        },
+        {
+          "key": "amounts:Paid",
+          "n": 6,
+          "say": "Paid written one way",
+          "tidy": true,
+          "on": true,
+          "cells": 94,
+          "out": 0,
+          "in": 0,
+          "open": 0,
+          "samples": [
+            {
+              "at": 2,
+              "column": "Paid",
+              "was": "£48.00",
+              "now": "£48"
+            },
+            {
+              "at": 3,
+              "column": "Paid",
+              "was": "48",
+              "now": "£48"
+            },
+            {
+              "at": 4,
+              "column": "Paid",
+              "was": "£120.00",
+              "now": "£120"
+            },
+            {
+              "at": 6,
+              "column": "Paid",
+              "was": "60",
+              "now": "£60"
+            }
+          ]
+        },
+        {
+          "key": "one_way:Group",
+          "n": 7,
+          "say": "One spelling in Group",
+          "tidy": true,
+          "on": true,
+          "cells": 19,
+          "out": 0,
+          "in": 0,
+          "open": 0,
+          "samples": [
+            {
+              "at": 20,
+              "column": "Group",
+              "was": "Sunday ridde",
+              "now": "Sunday ride"
+            },
+            {
+              "at": 21,
+              "column": "Group",
+              "was": "repair class",
+              "now": "Repair class"
+            },
+            {
+              "at": 24,
+              "column": "Group",
+              "was": "learn to ride",
+              "now": "Learn to ride"
+            },
+            {
+              "at": 26,
+              "column": "Group",
+              "was": "Learn to rde",
+              "now": "Learn to ride"
+            }
+          ]
+        },
+        {
+          "key": "doubles:",
+          "n": 8,
+          "say": "Rows that come twice, once",
+          "tidy": true,
+          "on": true,
+          "cells": 0,
+          "out": 2,
+          "in": 0,
+          "open": 0,
+          "samples": []
+        }
+      ],
+      "questions": [],
+      "notes": [
+        {
+          "is": "missing",
+          "column": "Email",
+          "n": 11,
+          "says": [],
+          "at": [4, 16, 17, 38, 50]
+        }
+      ],
+      "count": {
+        "came": 96,
+        "added": 0,
+        "gone": 4,
+        "joined": 2,
+        "are": 92
+      },
+      "cells": 190,
+      "above": {
+        "columns": [
+          {
+            "name": "Member no"
+          },
+          {
+            "name": "Name"
+          },
+          {
+            "name": "Email"
+          },
+          {
+            "name": "Phone"
+          },
+          {
+            "name": "Joined"
+          },
+          {
+            "name": "Group"
+          },
+          {
+            "name": "Paid"
+          }
+        ],
+        "each": 2,
+        "lines": [
+          {
+            "from": 2,
+            "to": 3,
+            "by": [-1, 3, -1, 4, -1, -1, 6],
+            "out": 0,
+            "rows": 2
+          },
+          {
+            "from": 4,
+            "to": 5,
+            "by": [-1, 2, -1, 4, -1, -1, 6],
+            "out": 0,
+            "rows": 2
+          },
+          {
+            "from": 6,
+            "to": 7,
+            "by": [-1, 3, -1, 4, 5, -1, 6],
+            "out": 0,
+            "rows": 2
+          },
+          {
+            "from": 8,
+            "to": 9,
+            "by": [-1, -1, -1, -1, 5, -1, 6],
+            "out": 0,
+            "rows": 2
+          },
+          {
+            "from": 10,
+            "to": 11,
+            "by": [-1, -1, -1, 4, 5, -1, 6],
+            "out": 0,
+            "rows": 2
+          },
+          {
+            "from": 12,
+            "to": 13,
+            "by": [-1, 2, -1, 4, 5, -1, 6],
+            "out": 0,
+            "rows": 2
+          },
+          {
+            "from": 14,
+            "to": 15,
+            "by": [-1, -1, -1, 4, -1, -1, 6],
+            "out": 0,
+            "rows": 2
+          },
+          {
+            "from": 16,
+            "to": 17,
+            "by": [-1, -1, -1, 4, -1, -1, 6],
+            "out": 0,
+            "rows": 2
+          },
+          {
+            "from": 18,
+            "to": 19,
+            "by": [-1, -1, -1, 4, -1, -1, 6],
+            "out": 0,
+            "rows": 2
+          },
+          {
+            "from": 20,
+            "to": 21,
+            "by": [-1, -1, -1, 4, 5, 7, 6],
+            "out": 0,
+            "rows": 2
+          },
+          {
+            "from": 22,
+            "to": 23,
+            "by": [-1, -1, -1, -1, 5, -1, 6],
+            "out": 0,
+            "rows": 2
+          },
+          {
+            "from": 24,
+            "to": 25,
+            "by": [-1, 2, -1, 4, -1, 7, 6],
+            "out": 0,
+            "rows": 2
+          },
+          {
+            "from": 26,
+            "to": 27,
+            "by": [-1, 2, -1, 4, 5, 7, 6],
+            "out": 0,
+            "rows": 2
+          },
+          {
+            "from": 28,
+            "to": 29,
+            "by": [-1, -1, -1, 4, -1, 7, 6],
+            "out": 0,
+            "rows": 2
+          },
+          {
+            "from": 30,
+            "to": 31,
+            "by": [-1, -1, -1, 4, 5, -1, 6],
+            "out": 0,
+            "rows": 2
+          },
+          {
+            "from": 32,
+            "to": 33,
+            "by": [-1, -1, -1, 4, -1, 7, 6],
+            "out": 0,
+            "rows": 2
+          },
+          {
+            "from": 34,
+            "to": 35,
+            "by": [-1, -1, -1, 4, -1, -1, 6],
+            "out": 0,
+            "rows": 2
+          },
+          {
+            "from": 36,
+            "to": 37,
+            "by": [-1, -1, -1, 4, -1, -1, 6],
+            "out": 0,
+            "rows": 2
+          },
+          {
+            "from": 38,
+            "to": 39,
+            "by": [-1, -1, -1, -1, 5, -1, 6],
+            "out": 0,
+            "rows": 2
+          },
+          {
+            "from": 40,
+            "to": 41,
+            "by": [-1, -1, -1, -1, 5, 7, 6],
+            "out": 0,
+            "rows": 2
+          },
+          {
+            "from": 42,
+            "to": 43,
+            "by": [-1, -1, -1, -1, -1, -1, 6],
+            "out": 1,
+            "outBy": 0,
+            "rows": 2
+          },
+          {
+            "from": 44,
+            "to": 45,
+            "by": [-1, -1, -1, 4, -1, 7, 6],
+            "out": 0,
+            "rows": 2
+          },
+          {
+            "from": 46,
+            "to": 47,
+            "by": [-1, 2, -1, -1, -1, 7, 6],
+            "out": 0,
+            "rows": 2
+          },
+          {
+            "from": 48,
+            "to": 49,
+            "by": [-1, -1, -1, -1, -1, 7, 6],
+            "out": 0,
+            "rows": 2
+          },
+          {
+            "from": 50,
+            "to": 51,
+            "by": [-1, -1, -1, 4, -1, -1, 6],
+            "out": 0,
+            "rows": 2
+          },
+          {
+            "from": 52,
+            "to": 53,
+            "by": [-1, -1, -1, 4, -1, 7, 6],
+            "out": 0,
+            "rows": 2
+          },
+          {
+            "from": 54,
+            "to": 55,
+            "by": [-1, -1, -1, -1, -1, 7, 6],
+            "out": 0,
+            "rows": 2
+          },
+          {
+            "from": 56,
+            "to": 57,
+            "by": [-1, -1, -1, 4, -1, -1, 6],
+            "out": 0,
+            "rows": 2
+          },
+          {
+            "from": 58,
+            "to": 59,
+            "by": [-1, -1, -1, 4, 5, -1, 6],
+            "out": 0,
+            "rows": 2
+          },
+          {
+            "from": 60,
+            "to": 61,
+            "by": [-1, -1, -1, -1, -1, -1, 6],
+            "out": 0,
+            "rows": 2
+          },
+          {
+            "from": 62,
+            "to": 63,
+            "by": [-1, -1, -1, -1, -1, -1, 6],
+            "out": 1,
+            "outBy": 8,
+            "rows": 2
+          },
+          {
+            "from": 64,
+            "to": 65,
+            "by": [-1, -1, -1, 4, 5, -1, 6],
+            "out": 0,
+            "rows": 2
+          },
+          {
+            "from": 66,
+            "to": 67,
+            "by": [-1, -1, -1, -1, 5, -1, 6],
+            "out": 0,
+            "rows": 2
+          },
+          {
+            "from": 68,
+            "to": 69,
+            "by": [-1, 2, -1, -1, 5, 7, 6],
+            "out": 0,
+            "rows": 2
+          },
+          {
+            "from": 70,
+            "to": 71,
+            "by": [-1, -1, -1, 4, 5, -1, 6],
+            "out": 0,
+            "rows": 2
+          },
+          {
+            "from": 72,
+            "to": 73,
+            "by": [-1, -1, -1, -1, -1, -1, 6],
+            "out": 1,
+            "outBy": 8,
+            "rows": 2
+          },
+          {
+            "from": 74,
+            "to": 75,
+            "by": [-1, -1, -1, -1, 5, -1, 6],
+            "out": 0,
+            "rows": 2
+          },
+          {
+            "from": 76,
+            "to": 77,
+            "by": [-1, -1, -1, 4, 5, -1, 6],
+            "out": 0,
+            "rows": 2
+          },
+          {
+            "from": 78,
+            "to": 79,
+            "by": [-1, -1, -1, 4, 5, -1, 6],
+            "out": 0,
+            "rows": 2
+          },
+          {
+            "from": 80,
+            "to": 81,
+            "by": [-1, -1, -1, 4, 5, -1, 6],
+            "out": 0,
+            "rows": 2
+          },
+          {
+            "from": 82,
+            "to": 83,
+            "by": [-1, -1, -1, 4, 5, -1, 6],
+            "out": 0,
+            "rows": 2
+          },
+          {
+            "from": 84,
+            "to": 85,
+            "by": [-1, 2, -1, 4, -1, 7, 6],
+            "out": 0,
+            "rows": 2
+          },
+          {
+            "from": 86,
+            "to": 87,
+            "by": [-1, -1, -1, 4, 5, 7, 6],
+            "out": 0,
+            "rows": 2
+          },
+          {
+            "from": 88,
+            "to": 89,
+            "by": [-1, 3, -1, 4, 5, -1, 6],
+            "out": 0,
+            "rows": 2
+          },
+          {
+            "from": 90,
+            "to": 91,
+            "by": [-1, -1, -1, 4, -1, -1, 6],
+            "out": 0,
+            "rows": 2
+          },
+          {
+            "from": 92,
+            "to": 93,
+            "by": [-1, -1, -1, 4, -1, 7, 6],
+            "out": 0,
+            "rows": 2
+          },
+          {
+            "from": 94,
+            "to": 95,
+            "by": [-1, 2, -1, 4, -1, -1, 6],
+            "out": 0,
+            "rows": 2
+          },
+          {
+            "from": 96,
+            "to": 97,
+            "by": [-1, -1, -1, 4, -1, -1, 6],
+            "out": 1,
+            "outBy": 1,
+            "rows": 2
+          }
+        ]
+      },
+      "table": {
+        "head": ["Member no", "Name", "Email", "Phone", "Joined", "Group", "Paid"],
+        "total": 92,
+        "rows": [
+          {
+            "at": 2,
+            "cells": [
+              {
+                "now": "M-1200"
+              },
+              {
+                "now": "Tom Baird",
+                "was": "TOM BAIRD",
+                "by": 3
+              },
+              {
+                "now": "tom.baird@mail.example"
+              },
+              {
+                "now": "07100 100000"
+              },
+              {
+                "now": "10/02/2026"
+              },
+              {
+                "now": "Learn to ride"
+              },
+              {
+                "now": "£48",
+                "was": "£48.00",
+                "by": 6
+              }
+            ]
+          },
+          {
+            "at": 3,
+            "cells": [
+              {
+                "now": "M-1201"
+              },
+              {
+                "now": "Leila Nowak",
+                "was": "Leila  Nowak ",
+                "by": 2
+              },
+              {
+                "now": "leila.nowak@mail.example"
+              },
+              {
+                "now": "07101 100037",
+                "was": "07101100037",
+                "by": 4
+              },
+              {
+                "now": "23/02/2026"
+              },
+              {
+                "now": "Learn to ride"
+              },
+              {
+                "now": "£48",
+                "was": "48",
+                "by": 6
+              }
+            ]
+          },
+          {
+            "at": 4,
+            "cells": [
+              {
+                "now": "M-1202"
+              },
+              {
+                "now": "Jonas Reid"
+              },
+              {
+                "now": ""
+              },
+              {
+                "now": "07102 100074",
+                "was": "07102100074",
+                "by": 4
+              },
+              {
+                "now": "04/04/2026"
+              },
+              {
+                "now": "Sunday ride"
+              },
+              {
+                "now": "£120",
+                "was": "£120.00",
+                "by": 6
+              }
+            ]
+          },
+          {
+            "at": 5,
+            "cells": [
+              {
+                "now": "M-1203"
+              },
+              {
+                "now": "Hana Nowak",
+                "was": "Hana  Nowak ",
+                "by": 2
+              },
+              {
+                "now": "hana.nowak@mail.example"
+              },
+              {
+                "now": "07103 100111"
+              },
+              {
+                "now": "21/03/2026"
+              },
+              {
+                "now": "Repair class"
+              },
+              {
+                "now": "£120",
+                "was": "£120.00",
+                "by": 6
+              }
+            ]
+          },
+          {
+            "at": 6,
+            "cells": [
+              {
+                "now": "M-1204"
+              },
+              {
+                "now": "Tom Fraser"
+              },
+              {
+                "now": "tom.fraser@mail.example"
+              },
+              {
+                "now": "07104 100148"
+              },
+              {
+                "now": "18/04/2026"
+              },
+              {
+                "now": "Sunday ride"
+              },
+              {
+                "now": "£60",
+                "was": "60",
+                "by": 6
+              }
+            ]
+          },
+          {
+            "at": 7,
+            "cells": [
+              {
+                "now": "M-1205"
+              },
+              {
+                "now": "Aileen Petrov",
+                "was": "AILEEN PETROV",
+                "by": 3
+              },
+              {
+                "now": "aileen.petrov@mail.example"
+              },
+              {
+                "now": "07105 100185",
+                "was": "+44 7105 100185",
+                "by": 4
+              },
+              {
+                "now": "03/03/2026",
+                "was": "2026-03-03",
+                "by": 5
+              },
+              {
+                "now": "Repair class"
+              },
+              {
+                "now": "£72",
+                "was": "72",
+                "by": 6
+              }
+            ]
+          },
+          {
+            "at": 8,
+            "cells": [
+              {
+                "now": "M-1206"
+              },
+              {
+                "now": "Marek Quinn"
+              },
+              {
+                "now": "marek.quinn@mail.example"
+              },
+              {
+                "now": "07106 100222"
+              },
+              {
+                "now": "13/01/2026",
+                "was": "13 Jan 2026",
+                "by": 5
+              },
+              {
+                "now": "Sunday ride"
+              },
+              {
+                "now": "£60",
+                "was": "60",
+                "by": 6
+              }
+            ]
+          },
+          {
+            "at": 9,
+            "cells": [
+              {
+                "now": "M-1207"
+              },
+              {
+                "now": "Victor Reid"
+              },
+              {
+                "now": "victor.reid@mail.example"
+              },
+              {
+                "now": "07107 100259"
+              },
+              {
+                "now": "01/04/2026"
+              },
+              {
+                "now": "Learn to ride"
+              },
+              {
+                "now": "£72",
+                "was": "£72.00",
+                "by": 6
+              }
+            ]
+          },
+          {
+            "at": 10,
+            "cells": [
+              {
+                "now": "M-1208"
+              },
+              {
+                "now": "Felix Fraser"
+              },
+              {
+                "now": "felix.fraser@mail.example"
+              },
+              {
+                "now": "07108 100296",
+                "was": "07108100296",
+                "by": 4
+              },
+              {
+                "now": "18/04/2026"
+              },
+              {
+                "now": "Learn to ride"
+              },
+              {
+                "now": "£60",
+                "was": "£60.00",
+                "by": 6
+              }
+            ]
+          },
+          {
+            "at": 11,
+            "cells": [
+              {
+                "now": "M-1209"
+              },
+              {
+                "now": "Nadia Fraser"
+              },
+              {
+                "now": "nadia.fraser@mail.example"
+              },
+              {
+                "now": "07109 100333",
+                "was": "+44 7109 100333",
+                "by": 4
+              },
+              {
+                "now": "20/02/2026",
+                "was": "20 Feb 2026",
+                "by": 5
+              },
+              {
+                "now": "Repair class"
+              },
+              {
+                "now": "£48",
+                "was": "£48.00",
+                "by": 6
+              }
+            ]
+          },
+          {
+            "at": 12,
+            "cells": [
+              {
+                "now": "M-1210"
+              },
+              {
+                "now": "Jonas Nair",
+                "was": "Jonas  Nair ",
+                "by": 2
+              },
+              {
+                "now": "jonas.nair@mail.example"
+              },
+              {
+                "now": "07110 100370"
+              },
+              {
+                "now": "24/04/2026"
+              },
+              {
+                "now": "Learn to ride"
+              },
+              {
+                "now": "£60",
+                "was": "60",
+                "by": 6
+              }
+            ]
+          },
+          {
+            "at": 13,
+            "cells": [
+              {
+                "now": "M-1211"
+              },
+              {
+                "now": "Omar Nair"
+              },
+              {
+                "now": "omar.nair@mail.example"
+              },
+              {
+                "now": "07111 100407",
+                "was": "+44 7111 100407",
+                "by": 4
+              },
+              {
+                "now": "15/02/2026",
+                "was": "15 Feb 2026",
+                "by": 5
+              },
+              {
+                "now": "Learn to ride"
+              },
+              {
+                "now": "£72",
+                "was": "72",
+                "by": 6
+              }
+            ]
+          }
+        ]
+      },
+      "replaces": true,
+      "next": ["Sort by Joined, newest first", "Total Paid for each Group", "One sheet for each Group", "The 10 highest by Paid"]
+    }
+  },
+  "every": {
+    "recipe": {
+      "recipeId": "lr_e49a92826767da517ad8",
+      "name": "Members spring",
+      "at": "2026-12-27T05:34:46.281Z",
+      "here": false,
+      "runs": [
+        {
+          "at": "2026-12-27T05:34:46.281Z",
+          "sourceId": "src_98adacdfe0974ff697ef4879f9178c6c",
+          "file": "members spring.csv",
+          "jobId": "lj_0a25ea01ab59f8f088cb",
+          "rows": 92,
+          "cells": 190,
+          "asks": 0
+        }
+      ]
+    },
+    "job": {
+      "jobId": "lj_0a25ea01ab59f8f088cb",
+      "title": "Members spring",
+      "asked": "",
+      "at": "2026-12-27T05:34:46.141Z",
+      "is": "work",
+      "files": [
+        {
+          "name": "Members spring",
+          "rows": 94,
+          "columns": 7
+        }
+      ],
+      "unread": [],
+      "steps": [
+        {
+          "key": "empty:",
+          "n": 0,
+          "say": "Empty rows out",
+          "tidy": true,
+          "on": true,
+          "cells": 0,
+          "out": 1,
+          "in": 0,
+          "open": 0,
+          "samples": []
+        },
+        {
+          "key": "totals:",
+          "n": 1,
+          "say": "Total lines out",
+          "tidy": true,
+          "on": true,
+          "cells": 0,
+          "out": 1,
+          "in": 0,
+          "open": 0,
+          "samples": []
+        },
+        {
+          "key": "spaces:",
+          "n": 2,
+          "say": "Stray spaces out",
+          "tidy": true,
+          "on": true,
+          "cells": 9,
+          "out": 0,
+          "in": 0,
+          "open": 0,
+          "samples": [
+            {
+              "at": 3,
+              "column": "Name",
+              "was": "Leila  Nowak ",
+              "now": "Leila Nowak"
+            },
+            {
+              "at": 5,
+              "column": "Name",
+              "was": "Hana  Nowak ",
+              "now": "Hana Nowak"
+            },
+            {
+              "at": 12,
+              "column": "Name",
+              "was": "Jonas  Nair ",
+              "now": "Jonas Nair"
+            },
+            {
+              "at": 25,
+              "column": "Name",
+              "was": "Greta  Lind ",
+              "now": "Greta Lind"
+            }
+          ]
+        },
+        {
+          "key": "names:Name",
+          "n": 3,
+          "say": "Name with capitals",
+          "tidy": true,
+          "on": true,
+          "cells": 4,
+          "out": 0,
+          "in": 0,
+          "open": 0,
+          "samples": [
+            {
+              "at": 2,
+              "column": "Name",
+              "was": "TOM BAIRD",
+              "now": "Tom Baird"
+            },
+            {
+              "at": 7,
+              "column": "Name",
+              "was": "AILEEN PETROV",
+              "now": "Aileen Petrov"
+            },
+            {
+              "at": 27,
+              "column": "Name",
+              "was": "TOM WEBER",
+              "now": "Tom Weber"
+            },
+            {
+              "at": 88,
+              "column": "Name",
+              "was": "GRETA REID",
+              "now": "Greta Reid"
+            }
+          ]
+        },
+        {
+          "key": "phones:Phone",
+          "n": 4,
+          "say": "Phone written one way",
+          "tidy": true,
+          "on": true,
+          "cells": 42,
+          "out": 0,
+          "in": 0,
+          "open": 0,
+          "samples": [
+            {
+              "at": 3,
+              "column": "Phone",
+              "was": "07101100037",
+              "now": "07101 100037"
+            },
+            {
+              "at": 4,
+              "column": "Phone",
+              "was": "07102100074",
+              "now": "07102 100074"
+            },
+            {
+              "at": 7,
+              "column": "Phone",
+              "was": "+44 7105 100185",
+              "now": "07105 100185"
+            },
+            {
+              "at": 10,
+              "column": "Phone",
+              "was": "07108100296",
+              "now": "07108 100296"
+            }
+          ]
+        },
+        {
+          "key": "days:Joined",
+          "n": 5,
+          "say": "Joined like 31/01/2026",
+          "tidy": true,
+          "on": true,
+          "cells": 26,
+          "out": 0,
+          "in": 0,
+          "open": 0,
+          "samples": [
+            {
+              "at": 7,
+              "column": "Joined",
+              "was": "2026-03-03",
+              "now": "03/03/2026"
+            },
+            {
+              "at": 8,
+              "column": "Joined",
+              "was": "13 Jan 2026",
+              "now": "13/01/2026"
+            },
+            {
+              "at": 11,
+              "column": "Joined",
+              "was": "20 Feb 2026",
+              "now": "20/02/2026"
+            },
+            {
+              "at": 13,
+              "column": "Joined",
+              "was": "15 Feb 2026",
+              "now": "15/02/2026"
+            }
+          ]
+        },
+        {
+          "key": "amounts:Paid",
+          "n": 6,
+          "say": "Paid written one way",
+          "tidy": true,
+          "on": true,
+          "cells": 94,
+          "out": 0,
+          "in": 0,
+          "open": 0,
+          "samples": [
+            {
+              "at": 2,
+              "column": "Paid",
+              "was": "£48.00",
+              "now": "£48"
+            },
+            {
+              "at": 3,
+              "column": "Paid",
+              "was": "48",
+              "now": "£48"
+            },
+            {
+              "at": 4,
+              "column": "Paid",
+              "was": "£120.00",
+              "now": "£120"
+            },
+            {
+              "at": 6,
+              "column": "Paid",
+              "was": "60",
+              "now": "£60"
+            }
+          ]
+        },
+        {
+          "key": "one_way:Group",
+          "n": 7,
+          "say": "One spelling in Group",
+          "tidy": true,
+          "on": true,
+          "cells": 19,
+          "out": 0,
+          "in": 0,
+          "open": 0,
+          "samples": [
+            {
+              "at": 20,
+              "column": "Group",
+              "was": "Sunday ridde",
+              "now": "Sunday ride"
+            },
+            {
+              "at": 21,
+              "column": "Group",
+              "was": "repair class",
+              "now": "Repair class"
+            },
+            {
+              "at": 24,
+              "column": "Group",
+              "was": "learn to ride",
+              "now": "Learn to ride"
+            },
+            {
+              "at": 26,
+              "column": "Group",
+              "was": "Learn to rde",
+              "now": "Learn to ride"
+            }
+          ]
+        },
+        {
+          "key": "doubles:",
+          "n": 8,
+          "say": "Rows that come twice, once",
+          "tidy": true,
+          "on": true,
+          "cells": 0,
+          "out": 2,
+          "in": 0,
+          "open": 0,
+          "samples": []
+        }
+      ],
+      "questions": [],
+      "notes": [
+        {
+          "is": "missing",
+          "column": "Email",
+          "n": 11,
+          "says": [],
+          "at": [4, 16, 17, 38, 50]
+        }
+      ],
+      "count": {
+        "came": 96,
+        "added": 0,
+        "gone": 4,
+        "joined": 2,
+        "are": 92
+      },
+      "cells": 190,
+      "above": {
+        "columns": [
+          {
+            "name": "Member no"
+          },
+          {
+            "name": "Name"
+          },
+          {
+            "name": "Email"
+          },
+          {
+            "name": "Phone"
+          },
+          {
+            "name": "Joined"
+          },
+          {
+            "name": "Group"
+          },
+          {
+            "name": "Paid"
+          }
+        ],
+        "each": 2,
+        "lines": [
+          {
+            "from": 2,
+            "to": 3,
+            "by": [-1, 3, -1, 4, -1, -1, 6],
+            "out": 0,
+            "rows": 2
+          },
+          {
+            "from": 4,
+            "to": 5,
+            "by": [-1, 2, -1, 4, -1, -1, 6],
+            "out": 0,
+            "rows": 2
+          },
+          {
+            "from": 6,
+            "to": 7,
+            "by": [-1, 3, -1, 4, 5, -1, 6],
+            "out": 0,
+            "rows": 2
+          },
+          {
+            "from": 8,
+            "to": 9,
+            "by": [-1, -1, -1, -1, 5, -1, 6],
+            "out": 0,
+            "rows": 2
+          },
+          {
+            "from": 10,
+            "to": 11,
+            "by": [-1, -1, -1, 4, 5, -1, 6],
+            "out": 0,
+            "rows": 2
+          },
+          {
+            "from": 12,
+            "to": 13,
+            "by": [-1, 2, -1, 4, 5, -1, 6],
+            "out": 0,
+            "rows": 2
+          },
+          {
+            "from": 14,
+            "to": 15,
+            "by": [-1, -1, -1, 4, -1, -1, 6],
+            "out": 0,
+            "rows": 2
+          },
+          {
+            "from": 16,
+            "to": 17,
+            "by": [-1, -1, -1, 4, -1, -1, 6],
+            "out": 0,
+            "rows": 2
+          },
+          {
+            "from": 18,
+            "to": 19,
+            "by": [-1, -1, -1, 4, -1, -1, 6],
+            "out": 0,
+            "rows": 2
+          },
+          {
+            "from": 20,
+            "to": 21,
+            "by": [-1, -1, -1, 4, 5, 7, 6],
+            "out": 0,
+            "rows": 2
+          },
+          {
+            "from": 22,
+            "to": 23,
+            "by": [-1, -1, -1, -1, 5, -1, 6],
+            "out": 0,
+            "rows": 2
+          },
+          {
+            "from": 24,
+            "to": 25,
+            "by": [-1, 2, -1, 4, -1, 7, 6],
+            "out": 0,
+            "rows": 2
+          },
+          {
+            "from": 26,
+            "to": 27,
+            "by": [-1, 2, -1, 4, 5, 7, 6],
+            "out": 0,
+            "rows": 2
+          },
+          {
+            "from": 28,
+            "to": 29,
+            "by": [-1, -1, -1, 4, -1, 7, 6],
+            "out": 0,
+            "rows": 2
+          },
+          {
+            "from": 30,
+            "to": 31,
+            "by": [-1, -1, -1, 4, 5, -1, 6],
+            "out": 0,
+            "rows": 2
+          },
+          {
+            "from": 32,
+            "to": 33,
+            "by": [-1, -1, -1, 4, -1, 7, 6],
+            "out": 0,
+            "rows": 2
+          },
+          {
+            "from": 34,
+            "to": 35,
+            "by": [-1, -1, -1, 4, -1, -1, 6],
+            "out": 0,
+            "rows": 2
+          },
+          {
+            "from": 36,
+            "to": 37,
+            "by": [-1, -1, -1, 4, -1, -1, 6],
+            "out": 0,
+            "rows": 2
+          },
+          {
+            "from": 38,
+            "to": 39,
+            "by": [-1, -1, -1, -1, 5, -1, 6],
+            "out": 0,
+            "rows": 2
+          },
+          {
+            "from": 40,
+            "to": 41,
+            "by": [-1, -1, -1, -1, 5, 7, 6],
+            "out": 0,
+            "rows": 2
+          },
+          {
+            "from": 42,
+            "to": 43,
+            "by": [-1, -1, -1, -1, -1, -1, 6],
+            "out": 1,
+            "outBy": 0,
+            "rows": 2
+          },
+          {
+            "from": 44,
+            "to": 45,
+            "by": [-1, -1, -1, 4, -1, 7, 6],
+            "out": 0,
+            "rows": 2
+          },
+          {
+            "from": 46,
+            "to": 47,
+            "by": [-1, 2, -1, -1, -1, 7, 6],
+            "out": 0,
+            "rows": 2
+          },
+          {
+            "from": 48,
+            "to": 49,
+            "by": [-1, -1, -1, -1, -1, 7, 6],
+            "out": 0,
+            "rows": 2
+          },
+          {
+            "from": 50,
+            "to": 51,
+            "by": [-1, -1, -1, 4, -1, -1, 6],
+            "out": 0,
+            "rows": 2
+          },
+          {
+            "from": 52,
+            "to": 53,
+            "by": [-1, -1, -1, 4, -1, 7, 6],
+            "out": 0,
+            "rows": 2
+          },
+          {
+            "from": 54,
+            "to": 55,
+            "by": [-1, -1, -1, -1, -1, 7, 6],
+            "out": 0,
+            "rows": 2
+          },
+          {
+            "from": 56,
+            "to": 57,
+            "by": [-1, -1, -1, 4, -1, -1, 6],
+            "out": 0,
+            "rows": 2
+          },
+          {
+            "from": 58,
+            "to": 59,
+            "by": [-1, -1, -1, 4, 5, -1, 6],
+            "out": 0,
+            "rows": 2
+          },
+          {
+            "from": 60,
+            "to": 61,
+            "by": [-1, -1, -1, -1, -1, -1, 6],
+            "out": 0,
+            "rows": 2
+          },
+          {
+            "from": 62,
+            "to": 63,
+            "by": [-1, -1, -1, -1, -1, -1, 6],
+            "out": 1,
+            "outBy": 8,
+            "rows": 2
+          },
+          {
+            "from": 64,
+            "to": 65,
+            "by": [-1, -1, -1, 4, 5, -1, 6],
+            "out": 0,
+            "rows": 2
+          },
+          {
+            "from": 66,
+            "to": 67,
+            "by": [-1, -1, -1, -1, 5, -1, 6],
+            "out": 0,
+            "rows": 2
+          },
+          {
+            "from": 68,
+            "to": 69,
+            "by": [-1, 2, -1, -1, 5, 7, 6],
+            "out": 0,
+            "rows": 2
+          },
+          {
+            "from": 70,
+            "to": 71,
+            "by": [-1, -1, -1, 4, 5, -1, 6],
+            "out": 0,
+            "rows": 2
+          },
+          {
+            "from": 72,
+            "to": 73,
+            "by": [-1, -1, -1, -1, -1, -1, 6],
+            "out": 1,
+            "outBy": 8,
+            "rows": 2
+          },
+          {
+            "from": 74,
+            "to": 75,
+            "by": [-1, -1, -1, -1, 5, -1, 6],
+            "out": 0,
+            "rows": 2
+          },
+          {
+            "from": 76,
+            "to": 77,
+            "by": [-1, -1, -1, 4, 5, -1, 6],
+            "out": 0,
+            "rows": 2
+          },
+          {
+            "from": 78,
+            "to": 79,
+            "by": [-1, -1, -1, 4, 5, -1, 6],
+            "out": 0,
+            "rows": 2
+          },
+          {
+            "from": 80,
+            "to": 81,
+            "by": [-1, -1, -1, 4, 5, -1, 6],
+            "out": 0,
+            "rows": 2
+          },
+          {
+            "from": 82,
+            "to": 83,
+            "by": [-1, -1, -1, 4, 5, -1, 6],
+            "out": 0,
+            "rows": 2
+          },
+          {
+            "from": 84,
+            "to": 85,
+            "by": [-1, 2, -1, 4, -1, 7, 6],
+            "out": 0,
+            "rows": 2
+          },
+          {
+            "from": 86,
+            "to": 87,
+            "by": [-1, -1, -1, 4, 5, 7, 6],
+            "out": 0,
+            "rows": 2
+          },
+          {
+            "from": 88,
+            "to": 89,
+            "by": [-1, 3, -1, 4, 5, -1, 6],
+            "out": 0,
+            "rows": 2
+          },
+          {
+            "from": 90,
+            "to": 91,
+            "by": [-1, -1, -1, 4, -1, -1, 6],
+            "out": 0,
+            "rows": 2
+          },
+          {
+            "from": 92,
+            "to": 93,
+            "by": [-1, -1, -1, 4, -1, 7, 6],
+            "out": 0,
+            "rows": 2
+          },
+          {
+            "from": 94,
+            "to": 95,
+            "by": [-1, 2, -1, 4, -1, -1, 6],
+            "out": 0,
+            "rows": 2
+          },
+          {
+            "from": 96,
+            "to": 97,
+            "by": [-1, -1, -1, 4, -1, -1, 6],
+            "out": 1,
+            "outBy": 1,
+            "rows": 2
+          }
+        ]
+      },
+      "table": {
+        "head": ["Member no", "Name", "Email", "Phone", "Joined", "Group", "Paid"],
+        "total": 92,
+        "rows": [
+          {
+            "at": 2,
+            "cells": [
+              {
+                "now": "M-1200"
+              },
+              {
+                "now": "Tom Baird",
+                "was": "TOM BAIRD",
+                "by": 3
+              },
+              {
+                "now": "tom.baird@mail.example"
+              },
+              {
+                "now": "07100 100000"
+              },
+              {
+                "now": "10/02/2026"
+              },
+              {
+                "now": "Learn to ride"
+              },
+              {
+                "now": "£48",
+                "was": "£48.00",
+                "by": 6
+              }
+            ]
+          },
+          {
+            "at": 3,
+            "cells": [
+              {
+                "now": "M-1201"
+              },
+              {
+                "now": "Leila Nowak",
+                "was": "Leila  Nowak ",
+                "by": 2
+              },
+              {
+                "now": "leila.nowak@mail.example"
+              },
+              {
+                "now": "07101 100037",
+                "was": "07101100037",
+                "by": 4
+              },
+              {
+                "now": "23/02/2026"
+              },
+              {
+                "now": "Learn to ride"
+              },
+              {
+                "now": "£48",
+                "was": "48",
+                "by": 6
+              }
+            ]
+          },
+          {
+            "at": 4,
+            "cells": [
+              {
+                "now": "M-1202"
+              },
+              {
+                "now": "Jonas Reid"
+              },
+              {
+                "now": ""
+              },
+              {
+                "now": "07102 100074",
+                "was": "07102100074",
+                "by": 4
+              },
+              {
+                "now": "04/04/2026"
+              },
+              {
+                "now": "Sunday ride"
+              },
+              {
+                "now": "£120",
+                "was": "£120.00",
+                "by": 6
+              }
+            ]
+          },
+          {
+            "at": 5,
+            "cells": [
+              {
+                "now": "M-1203"
+              },
+              {
+                "now": "Hana Nowak",
+                "was": "Hana  Nowak ",
+                "by": 2
+              },
+              {
+                "now": "hana.nowak@mail.example"
+              },
+              {
+                "now": "07103 100111"
+              },
+              {
+                "now": "21/03/2026"
+              },
+              {
+                "now": "Repair class"
+              },
+              {
+                "now": "£120",
+                "was": "£120.00",
+                "by": 6
+              }
+            ]
+          },
+          {
+            "at": 6,
+            "cells": [
+              {
+                "now": "M-1204"
+              },
+              {
+                "now": "Tom Fraser"
+              },
+              {
+                "now": "tom.fraser@mail.example"
+              },
+              {
+                "now": "07104 100148"
+              },
+              {
+                "now": "18/04/2026"
+              },
+              {
+                "now": "Sunday ride"
+              },
+              {
+                "now": "£60",
+                "was": "60",
+                "by": 6
+              }
+            ]
+          },
+          {
+            "at": 7,
+            "cells": [
+              {
+                "now": "M-1205"
+              },
+              {
+                "now": "Aileen Petrov",
+                "was": "AILEEN PETROV",
+                "by": 3
+              },
+              {
+                "now": "aileen.petrov@mail.example"
+              },
+              {
+                "now": "07105 100185",
+                "was": "+44 7105 100185",
+                "by": 4
+              },
+              {
+                "now": "03/03/2026",
+                "was": "2026-03-03",
+                "by": 5
+              },
+              {
+                "now": "Repair class"
+              },
+              {
+                "now": "£72",
+                "was": "72",
+                "by": 6
+              }
+            ]
+          },
+          {
+            "at": 8,
+            "cells": [
+              {
+                "now": "M-1206"
+              },
+              {
+                "now": "Marek Quinn"
+              },
+              {
+                "now": "marek.quinn@mail.example"
+              },
+              {
+                "now": "07106 100222"
+              },
+              {
+                "now": "13/01/2026",
+                "was": "13 Jan 2026",
+                "by": 5
+              },
+              {
+                "now": "Sunday ride"
+              },
+              {
+                "now": "£60",
+                "was": "60",
+                "by": 6
+              }
+            ]
+          },
+          {
+            "at": 9,
+            "cells": [
+              {
+                "now": "M-1207"
+              },
+              {
+                "now": "Victor Reid"
+              },
+              {
+                "now": "victor.reid@mail.example"
+              },
+              {
+                "now": "07107 100259"
+              },
+              {
+                "now": "01/04/2026"
+              },
+              {
+                "now": "Learn to ride"
+              },
+              {
+                "now": "£72",
+                "was": "£72.00",
+                "by": 6
+              }
+            ]
+          },
+          {
+            "at": 10,
+            "cells": [
+              {
+                "now": "M-1208"
+              },
+              {
+                "now": "Felix Fraser"
+              },
+              {
+                "now": "felix.fraser@mail.example"
+              },
+              {
+                "now": "07108 100296",
+                "was": "07108100296",
+                "by": 4
+              },
+              {
+                "now": "18/04/2026"
+              },
+              {
+                "now": "Learn to ride"
+              },
+              {
+                "now": "£60",
+                "was": "£60.00",
+                "by": 6
+              }
+            ]
+          },
+          {
+            "at": 11,
+            "cells": [
+              {
+                "now": "M-1209"
+              },
+              {
+                "now": "Nadia Fraser"
+              },
+              {
+                "now": "nadia.fraser@mail.example"
+              },
+              {
+                "now": "07109 100333",
+                "was": "+44 7109 100333",
+                "by": 4
+              },
+              {
+                "now": "20/02/2026",
+                "was": "20 Feb 2026",
+                "by": 5
+              },
+              {
+                "now": "Repair class"
+              },
+              {
+                "now": "£48",
+                "was": "£48.00",
+                "by": 6
+              }
+            ]
+          },
+          {
+            "at": 12,
+            "cells": [
+              {
+                "now": "M-1210"
+              },
+              {
+                "now": "Jonas Nair",
+                "was": "Jonas  Nair ",
+                "by": 2
+              },
+              {
+                "now": "jonas.nair@mail.example"
+              },
+              {
+                "now": "07110 100370"
+              },
+              {
+                "now": "24/04/2026"
+              },
+              {
+                "now": "Learn to ride"
+              },
+              {
+                "now": "£60",
+                "was": "60",
+                "by": 6
+              }
+            ]
+          },
+          {
+            "at": 13,
+            "cells": [
+              {
+                "now": "M-1211"
+              },
+              {
+                "now": "Omar Nair"
+              },
+              {
+                "now": "omar.nair@mail.example"
+              },
+              {
+                "now": "07111 100407",
+                "was": "+44 7111 100407",
+                "by": 4
+              },
+              {
+                "now": "15/02/2026",
+                "was": "15 Feb 2026",
+                "by": 5
+              },
+              {
+                "now": "Learn to ride"
+              },
+              {
+                "now": "£72",
+                "was": "72",
+                "by": 6
+              }
+            ]
+          }
+        ]
+      },
+      "every": {
+        "recipeId": "lr_e49a92826767da517ad8",
+        "name": "Members spring"
+      },
+      "replaces": true,
+      "next": ["Sort by Joined, newest first", "Total Paid for each Group", "One sheet for each Group", "The 10 highest by Paid"]
+    }
+  },
+  "rows": {
+    "table": {
+      "head": ["Member no", "Name", "Email", "Phone", "Joined", "Group", "Paid"],
+      "total": 92,
+      "rows": [
+        {
+          "at": 2,
+          "cells": [
+            {
+              "now": "M-1200"
+            },
+            {
+              "now": "Tom Baird",
+              "was": "TOM BAIRD",
+              "by": 3
+            },
+            {
+              "now": "tom.baird@mail.example"
+            },
+            {
+              "now": "07100 100000"
+            },
+            {
+              "now": "10/02/2026"
+            },
+            {
+              "now": "Learn to ride"
+            },
+            {
+              "now": "£48",
+              "was": "£48.00",
+              "by": 6
+            }
+          ]
+        },
+        {
+          "at": 3,
+          "cells": [
+            {
+              "now": "M-1201"
+            },
+            {
+              "now": "Leila Nowak",
+              "was": "Leila  Nowak ",
+              "by": 2
+            },
+            {
+              "now": "leila.nowak@mail.example"
+            },
+            {
+              "now": "07101 100037",
+              "was": "07101100037",
+              "by": 4
+            },
+            {
+              "now": "23/02/2026"
+            },
+            {
+              "now": "Learn to ride"
+            },
+            {
+              "now": "£48",
+              "was": "48",
+              "by": 6
+            }
+          ]
+        },
+        {
+          "at": 4,
+          "cells": [
+            {
+              "now": "M-1202"
+            },
+            {
+              "now": "Jonas Reid"
+            },
+            {
+              "now": ""
+            },
+            {
+              "now": "07102 100074",
+              "was": "07102100074",
+              "by": 4
+            },
+            {
+              "now": "04/04/2026"
+            },
+            {
+              "now": "Sunday ride"
+            },
+            {
+              "now": "£120",
+              "was": "£120.00",
+              "by": 6
+            }
+          ]
+        },
+        {
+          "at": 5,
+          "cells": [
+            {
+              "now": "M-1203"
+            },
+            {
+              "now": "Hana Nowak",
+              "was": "Hana  Nowak ",
+              "by": 2
+            },
+            {
+              "now": "hana.nowak@mail.example"
+            },
+            {
+              "now": "07103 100111"
+            },
+            {
+              "now": "21/03/2026"
+            },
+            {
+              "now": "Repair class"
+            },
+            {
+              "now": "£120",
+              "was": "£120.00",
+              "by": 6
+            }
+          ]
+        },
+        {
+          "at": 6,
+          "cells": [
+            {
+              "now": "M-1204"
+            },
+            {
+              "now": "Tom Fraser"
+            },
+            {
+              "now": "tom.fraser@mail.example"
+            },
+            {
+              "now": "07104 100148"
+            },
+            {
+              "now": "18/04/2026"
+            },
+            {
+              "now": "Sunday ride"
+            },
+            {
+              "now": "£60",
+              "was": "60",
+              "by": 6
+            }
+          ]
+        },
+        {
+          "at": 7,
+          "cells": [
+            {
+              "now": "M-1205"
+            },
+            {
+              "now": "Aileen Petrov",
+              "was": "AILEEN PETROV",
+              "by": 3
+            },
+            {
+              "now": "aileen.petrov@mail.example"
+            },
+            {
+              "now": "07105 100185",
+              "was": "+44 7105 100185",
+              "by": 4
+            },
+            {
+              "now": "03/03/2026",
+              "was": "2026-03-03",
+              "by": 5
+            },
+            {
+              "now": "Repair class"
+            },
+            {
+              "now": "£72",
+              "was": "72",
+              "by": 6
+            }
+          ]
+        },
+        {
+          "at": 8,
+          "cells": [
+            {
+              "now": "M-1206"
+            },
+            {
+              "now": "Marek Quinn"
+            },
+            {
+              "now": "marek.quinn@mail.example"
+            },
+            {
+              "now": "07106 100222"
+            },
+            {
+              "now": "13/01/2026",
+              "was": "13 Jan 2026",
+              "by": 5
+            },
+            {
+              "now": "Sunday ride"
+            },
+            {
+              "now": "£60",
+              "was": "60",
+              "by": 6
+            }
+          ]
+        },
+        {
+          "at": 9,
+          "cells": [
+            {
+              "now": "M-1207"
+            },
+            {
+              "now": "Victor Reid"
+            },
+            {
+              "now": "victor.reid@mail.example"
+            },
+            {
+              "now": "07107 100259"
+            },
+            {
+              "now": "01/04/2026"
+            },
+            {
+              "now": "Learn to ride"
+            },
+            {
+              "now": "£72",
+              "was": "£72.00",
+              "by": 6
+            }
+          ]
+        },
+        {
+          "at": 10,
+          "cells": [
+            {
+              "now": "M-1208"
+            },
+            {
+              "now": "Felix Fraser"
+            },
+            {
+              "now": "felix.fraser@mail.example"
+            },
+            {
+              "now": "07108 100296",
+              "was": "07108100296",
+              "by": 4
+            },
+            {
+              "now": "18/04/2026"
+            },
+            {
+              "now": "Learn to ride"
+            },
+            {
+              "now": "£60",
+              "was": "£60.00",
+              "by": 6
+            }
+          ]
+        },
+        {
+          "at": 11,
+          "cells": [
+            {
+              "now": "M-1209"
+            },
+            {
+              "now": "Nadia Fraser"
+            },
+            {
+              "now": "nadia.fraser@mail.example"
+            },
+            {
+              "now": "07109 100333",
+              "was": "+44 7109 100333",
+              "by": 4
+            },
+            {
+              "now": "20/02/2026",
+              "was": "20 Feb 2026",
+              "by": 5
+            },
+            {
+              "now": "Repair class"
+            },
+            {
+              "now": "£48",
+              "was": "£48.00",
+              "by": 6
+            }
+          ]
+        },
+        {
+          "at": 12,
+          "cells": [
+            {
+              "now": "M-1210"
+            },
+            {
+              "now": "Jonas Nair",
+              "was": "Jonas  Nair ",
+              "by": 2
+            },
+            {
+              "now": "jonas.nair@mail.example"
+            },
+            {
+              "now": "07110 100370"
+            },
+            {
+              "now": "24/04/2026"
+            },
+            {
+              "now": "Learn to ride"
+            },
+            {
+              "now": "£60",
+              "was": "60",
+              "by": 6
+            }
+          ]
+        },
+        {
+          "at": 13,
+          "cells": [
+            {
+              "now": "M-1211"
+            },
+            {
+              "now": "Omar Nair"
+            },
+            {
+              "now": "omar.nair@mail.example"
+            },
+            {
+              "now": "07111 100407",
+              "was": "+44 7111 100407",
+              "by": 4
+            },
+            {
+              "now": "15/02/2026",
+              "was": "15 Feb 2026",
+              "by": 5
+            },
+            {
+              "now": "Learn to ride"
+            },
+            {
+              "now": "£72",
+              "was": "72",
+              "by": 6
+            }
+          ]
+        },
+        {
+          "at": 14,
+          "cells": [
+            {
+              "now": "M-1212"
+            },
+            {
+              "now": "Felix Petrov"
+            },
+            {
+              "now": "felix.petrov@mail.example"
+            },
+            {
+              "now": "07112 100444",
+              "was": "+44 7112 100444",
+              "by": 4
+            },
+            {
+              "now": "18/01/2026"
+            },
+            {
+              "now": "Repair class"
+            },
+            {
+              "now": "£72",
+              "was": "72",
+              "by": 6
+            }
+          ]
+        },
+        {
+          "at": 15,
+          "cells": [
+            {
+              "now": "M-1213"
+            },
+            {
+              "now": "Hana Costa"
+            },
+            {
+              "now": "hana.costa@mail.example"
+            },
+            {
+              "now": "07113 100481"
+            },
+            {
+              "now": "12/04/2026"
+            },
+            {
+              "now": "Sunday ride"
+            },
+            {
+              "now": "£60",
+              "was": "£60.00",
+              "by": 6
+            }
+          ]
+        },
+        {
+          "at": 16,
+          "cells": [
+            {
+              "now": "M-1214"
+            },
+            {
+              "now": "Hana Lind"
+            },
+            {
+              "now": ""
+            },
+            {
+              "now": "07114 100518"
+            },
+            {
+              "now": "28/01/2026"
+            },
+            {
+              "now": "Sunday ride"
+            },
+            {
+              "now": "£120",
+              "was": "£120.00",
+              "by": 6
+            }
+          ]
+        },
+        {
+          "at": 17,
+          "cells": [
+            {
+              "now": "M-1215"
+            },
+            {
+              "now": "Ewan Muir"
+            },
+            {
+              "now": ""
+            },
+            {
+              "now": "07115 100555",
+              "was": "07115100555",
+              "by": 4
+            },
+            {
+              "now": "19/03/2026"
+            },
+            {
+              "now": "Sunday ride"
+            },
+            {
+              "now": "£72",
+              "was": "72",
+              "by": 6
+            }
+          ]
+        },
+        {
+          "at": 18,
+          "cells": [
+            {
+              "now": "M-1216"
+            },
+            {
+              "now": "Callum Muir"
+            },
+            {
+              "now": "callum.muir@mail.example"
+            },
+            {
+              "now": "07116 100592",
+              "was": "07116100592",
+              "by": 4
+            },
+            {
+              "now": "26/04/2026"
+            },
+            {
+              "now": "Repair class"
+            },
+            {
+              "now": "£60",
+              "was": "60",
+              "by": 6
+            }
+          ]
+        },
+        {
+          "at": 19,
+          "cells": [
+            {
+              "now": "M-1217"
+            },
+            {
+              "now": "Nadia Baird"
+            },
+            {
+              "now": "nadia.baird@mail.example"
+            },
+            {
+              "now": "07117 100629"
+            },
+            {
+              "now": "18/02/2026"
+            },
+            {
+              "now": "Learn to ride"
+            },
+            {
+              "now": "£48",
+              "was": "£48.00",
+              "by": 6
+            }
+          ]
+        },
+        {
+          "at": 20,
+          "cells": [
+            {
+              "now": "M-1218"
+            },
+            {
+              "now": "Victor Nair"
+            },
+            {
+              "now": "victor.nair@mail.example"
+            },
+            {
+              "now": "07118 100666"
+            },
+            {
+              "now": "14/04/2026",
+              "was": "2026-04-14",
+              "by": 5
+            },
+            {
+              "now": "Sunday ride",
+              "was": "Sunday ridde",
+              "by": 7
+            },
+            {
+              "now": "£120",
+              "was": "£120.00",
+              "by": 6
+            }
+          ]
+        },
+        {
+          "at": 21,
+          "cells": [
+            {
+              "now": "M-1219"
+            },
+            {
+              "now": "Ewan Nair"
+            },
+            {
+              "now": "ewan.nair@mail.example"
+            },
+            {
+              "now": "07119 100703",
+              "was": "+44 7119 100703",
+              "by": 4
+            },
+            {
+              "now": "06/03/2026",
+              "was": "6 Mar 2026",
+              "by": 5
+            },
+            {
+              "now": "Repair class",
+              "was": "repair class",
+              "by": 7
+            },
+            {
+              "now": "£60",
+              "was": "60",
+              "by": 6
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "two": {
+    "answer": {
+      "kind": "job",
+      "jobId": "lj_5b65b7ad5a06163275f8",
+      "title": "Prices november and Prices december",
+      "job": {
+        "jobId": "lj_5b65b7ad5a06163275f8",
+        "title": "Prices november and Prices december",
+        "asked": "what changed?",
+        "at": "2026-12-27T05:34:46.335Z",
+        "is": "compare",
+        "files": [
+          {
+            "name": "Prices november",
+            "rows": 18,
+            "columns": 3
+          },
+          {
+            "name": "Prices december",
+            "rows": 19,
+            "columns": 3
+          }
+        ],
+        "unread": [],
+        "steps": [],
+        "questions": [],
+        "notes": [],
+        "count": {
+          "came": 18,
+          "added": 0,
+          "gone": 0,
+          "joined": 0,
+          "are": 18
+        },
+        "cells": 0,
+        "table": {
+          "head": ["Item", "Price", "In stock"],
+          "rows": [
+            {
+              "at": 3,
+              "cells": [
+                {
+                  "now": "Inner tube M"
+                },
+                {
+                  "now": "£5.40",
+                  "was": "£5.00",
+                  "by": 0
+                },
+                {
+                  "now": "7"
+                }
+              ]
+            },
+            {
+              "at": 6,
+              "cells": [
+                {
+                  "now": "Chain L"
+                },
+                {
+                  "now": "£22.14",
+                  "was": "£20.50",
+                  "by": 0
+                },
+                {
+                  "now": "5"
+                }
+              ]
+            },
+            {
+              "at": 13,
+              "cells": [
+                {
+                  "now": "Brake pads M"
+                },
+                {
+                  "now": "£18.90",
+                  "was": "£17.50",
+                  "by": 0
+                },
+                {
+                  "now": "1"
+                }
+              ]
+            },
+            {
+              "at": 17,
+              "cells": [
+                {
+                  "now": "Lock L"
+                },
+                {
+                  "now": "£38.34",
+                  "was": "£35.50",
+                  "by": 0
+                },
+                {
+                  "now": "29"
+                }
+              ]
+            }
+          ],
+          "total": 4
+        },
+        "compared": {
+          "want": "all",
+          "a": "Prices november",
+          "b": "Prices december",
+          "gone": 2,
+          "new": 3,
+          "same": 12,
+          "changed": 4,
+          "by": [
+            {
+              "column": "Price",
+              "n": 4
+            }
+          ]
+        },
+        "replaces": false,
+        "next": []
+      }
+    },
+    "provenance": {
+      "models": [],
+      "masked": 0,
+      "knowledge": {
+        "documents": [],
+        "packs": [],
+        "rules": []
+      },
+      "xos": [],
+      "organisationRules": 0
+    }
+  },
+  "new": {
+    "table": {
+      "head": ["Item", "Price", "In stock"],
+      "rows": [
+        {
+          "at": 18,
+          "cells": [
+            {
+              "now": "Pump mini"
+            },
+            {
+              "now": "£14.00"
+            },
+            {
+              "now": "12"
+            }
+          ]
+        },
+        {
+          "at": 19,
+          "cells": [
+            {
+              "now": "Pump floor"
+            },
+            {
+              "now": "£29.00"
+            },
+            {
+              "now": "6"
+            }
+          ]
+        },
+        {
+          "at": 20,
+          "cells": [
+            {
+              "now": "Light set"
+            },
+            {
+              "now": "£22.00"
+            },
+            {
+              "now": "9"
+            }
+          ]
+        }
+      ],
+      "total": 3
+    }
+  },
+  "recipes": {
+    "recipes": [
+      {
+        "recipeId": "lr_e49a92826767da517ad8",
+        "name": "Members spring",
+        "at": "2026-12-27T05:34:46.281Z",
+        "here": false,
+        "runs": [
+          {
+            "at": "2026-12-27T05:34:46.373Z",
+            "sourceId": "src_04ed2dfefe004b998588f1daad2cd6f0",
+            "file": "members summer.csv",
+            "jobId": "lj_a4bab94f4741c26ca4b9",
+            "rows": 64,
+            "cells": 140,
+            "asks": 1
+          },
+          {
+            "at": "2026-12-27T05:34:46.281Z",
+            "sourceId": "src_98adacdfe0974ff697ef4879f9178c6c",
+            "file": "members spring.csv",
+            "jobId": "lj_0a25ea01ab59f8f088cb",
+            "rows": 92,
+            "cells": 190,
+            "asks": 0
+          }
+        ]
+      }
+    ]
+  },
+  "summer": {
+    "job": {
+      "jobId": "lj_a4bab94f4741c26ca4b9",
+      "title": "Members summer, put right",
+      "asked": "",
+      "at": "2026-12-27T05:34:46.373Z",
+      "is": "work",
+      "files": [
+        {
+          "name": "Members summer",
+          "rows": 64,
+          "columns": 7
+        }
+      ],
+      "unread": [],
+      "steps": [
+        {
+          "key": "spaces:",
+          "n": 0,
+          "say": "Stray spaces out",
+          "tidy": true,
+          "on": true,
+          "cells": 9,
+          "out": 0,
+          "in": 0,
+          "open": 0,
+          "samples": [
+            {
+              "at": 12,
+              "column": "Name",
+              "was": "Omar  Rossi ",
+              "now": "Omar Rossi"
+            },
+            {
+              "at": 14,
+              "column": "Name",
+              "was": "Greta  Nair ",
+              "now": "Greta Nair"
+            },
+            {
+              "at": 15,
+              "column": "Name",
+              "was": "Leila  Marsh ",
+              "now": "Leila Marsh"
+            },
+            {
+              "at": 27,
+              "column": "Name",
+              "was": "Isla  Petrov ",
+              "now": "Isla Petrov"
+            }
+          ]
+        },
+        {
+          "key": "names:Name",
+          "n": 1,
+          "say": "Name with capitals",
+          "tidy": true,
+          "on": true,
+          "cells": 10,
+          "out": 0,
+          "in": 0,
+          "open": 0,
+          "samples": [
+            {
+              "at": 5,
+              "column": "Name",
+              "was": "GRETA REID",
+              "now": "Greta Reid"
+            },
+            {
+              "at": 9,
+              "column": "Name",
+              "was": "AILEEN SATO",
+              "now": "Aileen Sato"
+            },
+            {
+              "at": 24,
+              "column": "Name",
+              "was": "AILEEN MUIR",
+              "now": "Aileen Muir"
+            },
+            {
+              "at": 44,
+              "column": "Name",
+              "was": "AILEEN GRANT",
+              "now": "Aileen Grant"
+            }
+          ]
+        },
+        {
+          "key": "phones:Phone",
+          "n": 2,
+          "say": "Phone written one way",
+          "tidy": true,
+          "on": true,
+          "cells": 23,
+          "out": 0,
+          "in": 0,
+          "open": 0,
+          "samples": [
+            {
+              "at": 2,
+              "column": "Phone",
+              "was": "07180102960",
+              "now": "07180 102960"
+            },
+            {
+              "at": 4,
+              "column": "Phone",
+              "was": "+44 7182 103034",
+              "now": "07182 103034"
+            },
+            {
+              "at": 8,
+              "column": "Phone",
+              "was": "07186103182",
+              "now": "07186 103182"
+            },
+            {
+              "at": 9,
+              "column": "Phone",
+              "was": "07187103219",
+              "now": "07187 103219"
+            }
+          ]
+        },
+        {
+          "key": "days:Joined",
+          "n": 3,
+          "say": "Joined like 31/01/2026",
+          "tidy": true,
+          "on": true,
+          "cells": 20,
+          "out": 0,
+          "in": 0,
+          "open": 0,
+          "samples": [
+            {
+              "at": 2,
+              "column": "Joined",
+              "was": "2026-08-09",
+              "now": "09/08/2026"
+            },
+            {
+              "at": 4,
+              "column": "Joined",
+              "was": "24 Aug 2026",
+              "now": "24/08/2026"
+            },
+            {
+              "at": 8,
+              "column": "Joined",
+              "was": "2026-06-15",
+              "now": "15/06/2026"
+            },
+            {
+              "at": 11,
+              "column": "Joined",
+              "was": "2026-08-25",
+              "now": "25/08/2026"
+            }
+          ]
+        },
+        {
+          "key": "amounts:Paid",
+          "n": 4,
+          "say": "Paid written one way",
+          "tidy": true,
+          "on": true,
+          "cells": 64,
+          "out": 0,
+          "in": 0,
+          "open": 0,
+          "samples": [
+            {
+              "at": 2,
+              "column": "Paid",
+              "was": "120",
+              "now": "£120"
+            },
+            {
+              "at": 3,
+              "column": "Paid",
+              "was": "48",
+              "now": "£48"
+            },
+            {
+              "at": 4,
+              "column": "Paid",
+              "was": "£120.00",
+              "now": "£120"
+            },
+            {
+              "at": 7,
+              "column": "Paid",
+              "was": "72",
+              "now": "£72"
+            }
+          ]
+        },
+        {
+          "key": "one_way:Group",
+          "n": 5,
+          "say": "One spelling in Group",
+          "tidy": true,
+          "on": true,
+          "cells": 14,
+          "out": 0,
+          "in": 0,
+          "open": 0,
+          "samples": [
+            {
+              "at": 3,
+              "column": "Group",
+              "was": "sunday ride",
+              "now": "Sunday ride"
+            },
+            {
+              "at": 8,
+              "column": "Group",
+              "was": "Repair clas",
+              "now": "Repair class"
+            },
+            {
+              "at": 13,
+              "column": "Group",
+              "was": "learn to ride",
+              "now": "Learn to ride"
+            },
+            {
+              "at": 18,
+              "column": "Group",
+              "was": "repair class",
+              "now": "Repair class"
+            }
+          ]
+        }
+      ],
+      "questions": [
+        {
+          "id": "alike:Group:Sunday ried",
+          "ask": "alike",
+          "column": "Group",
+          "from": "Sunday ried",
+          "to": "Sunday ride",
+          "n": 1,
+          "of": 21
+        }
+      ],
+      "notes": [
+        {
+          "is": "missing",
+          "column": "Email",
+          "n": 3,
+          "says": [],
+          "at": [9, 31, 59]
+        }
+      ],
+      "count": {
+        "came": 64,
+        "added": 0,
+        "gone": 0,
+        "joined": 0,
+        "are": 64
+      },
+      "cells": 140,
+      "above": {
+        "columns": [
+          {
+            "name": "Member no"
+          },
+          {
+            "name": "Name"
+          },
+          {
+            "name": "Email"
+          },
+          {
+            "name": "Phone"
+          },
+          {
+            "name": "Joined"
+          },
+          {
+            "name": "Group"
+          },
+          {
+            "name": "Paid"
+          }
+        ],
+        "each": 1,
+        "lines": [
+          {
+            "from": 2,
+            "to": 2,
+            "by": [-1, -1, -1, 2, 3, -1, 4],
+            "out": 0,
+            "rows": 1
+          },
+          {
+            "from": 3,
+            "to": 3,
+            "by": [-1, -1, -1, -1, -1, 5, 4],
+            "out": 0,
+            "rows": 1
+          },
+          {
+            "from": 4,
+            "to": 4,
+            "by": [-1, -1, -1, 2, 3, -1, 4],
+            "out": 0,
+            "rows": 1
+          },
+          {
+            "from": 5,
+            "to": 5,
+            "by": [-1, 1, -1, -1, -1, -1, 4],
+            "out": 0,
+            "rows": 1
+          },
+          {
+            "from": 6,
+            "to": 6,
+            "by": [-1, -1, -1, -1, -1, -1, 4],
+            "out": 0,
+            "rows": 1
+          },
+          {
+            "from": 7,
+            "to": 7,
+            "by": [-1, -1, -1, -1, -1, -1, 4],
+            "out": 0,
+            "rows": 1
+          },
+          {
+            "from": 8,
+            "to": 8,
+            "by": [-1, -1, -1, 2, 3, 5, 4],
+            "out": 0,
+            "rows": 1
+          },
+          {
+            "from": 9,
+            "to": 9,
+            "by": [-1, 1, -1, 2, -1, 5, 4],
+            "out": 0,
+            "rows": 1
+          },
+          {
+            "from": 10,
+            "to": 10,
+            "by": [-1, -1, -1, -1, -1, -1, 4],
+            "out": 0,
+            "rows": 1
+          },
+          {
+            "from": 11,
+            "to": 11,
+            "by": [-1, -1, -1, -1, 3, -1, 4],
+            "out": 0,
+            "rows": 1
+          },
+          {
+            "from": 12,
+            "to": 12,
+            "by": [-1, 0, -1, 2, -1, -1, 4],
+            "out": 0,
+            "rows": 1
+          },
+          {
+            "from": 13,
+            "to": 13,
+            "by": [-1, -1, -1, 2, 3, 5, 4],
+            "out": 0,
+            "rows": 1
+          },
+          {
+            "from": 14,
+            "to": 14,
+            "by": [-1, 0, -1, 2, -1, -1, 4],
+            "out": 0,
+            "rows": 1
+          },
+          {
+            "from": 15,
+            "to": 15,
+            "by": [-1, 0, -1, 2, -1, -1, 4],
+            "out": 0,
+            "rows": 1
+          },
+          {
+            "from": 16,
+            "to": 16,
+            "by": [-1, -1, -1, -1, -1, -1, 4],
+            "out": 0,
+            "rows": 1
+          },
+          {
+            "from": 17,
+            "to": 17,
+            "by": [-1, -1, -1, 2, 3, -1, 4],
+            "out": 0,
+            "rows": 1
+          },
+          {
+            "from": 18,
+            "to": 18,
+            "by": [-1, -1, -1, -1, -1, 5, 4],
+            "out": 0,
+            "rows": 1
+          },
+          {
+            "from": 19,
+            "to": 19,
+            "by": [-1, -1, -1, -1, -1, -1, 4],
+            "out": 0,
+            "rows": 1
+          },
+          {
+            "from": 20,
+            "to": 20,
+            "by": [-1, -1, -1, -1, -1, -1, 4],
+            "out": 0,
+            "rows": 1
+          },
+          {
+            "from": 21,
+            "to": 21,
+            "by": [-1, -1, -1, -1, -1, -1, 4],
+            "out": 0,
+            "rows": 1
+          },
+          {
+            "from": 22,
+            "to": 22,
+            "by": [-1, -1, -1, -1, -1, -1, 4],
+            "out": 0,
+            "rows": 1
+          },
+          {
+            "from": 23,
+            "to": 23,
+            "by": [-1, -1, -1, -1, 3, 5, 4],
+            "out": 0,
+            "rows": 1
+          },
+          {
+            "from": 24,
+            "to": 24,
+            "by": [-1, 1, -1, -1, 3, -1, 4],
+            "out": 0,
+            "rows": 1
+          },
+          {
+            "from": 25,
+            "to": 25,
+            "by": [-1, -1, -1, -1, -1, 5, 4],
+            "out": 0,
+            "rows": 1
+          },
+          {
+            "from": 26,
+            "to": 26,
+            "by": [-1, -1, -1, 2, -1, -1, 4],
+            "out": 0,
+            "rows": 1
+          },
+          {
+            "from": 27,
+            "to": 27,
+            "by": [-1, 0, -1, -1, -1, -1, 4],
+            "out": 0,
+            "rows": 1
+          },
+          {
+            "from": 28,
+            "to": 28,
+            "by": [-1, -1, -1, -1, 3, -1, 4],
+            "out": 0,
+            "rows": 1
+          },
+          {
+            "from": 29,
+            "to": 29,
+            "by": [-1, 0, -1, -1, -1, -1, 4],
+            "out": 0,
+            "rows": 1
+          },
+          {
+            "from": 30,
+            "to": 30,
+            "by": [-1, -1, -1, -1, -1, -1, 4],
+            "out": 0,
+            "rows": 1
+          },
+          {
+            "from": 31,
+            "to": 31,
+            "by": [-1, -1, -1, 2, 3, -1, 4],
+            "out": 0,
+            "rows": 1
+          },
+          {
+            "from": 32,
+            "to": 32,
+            "by": [-1, -1, -1, 2, -1, 5, 4],
+            "out": 0,
+            "rows": 1
+          },
+          {
+            "from": 33,
+            "to": 33,
+            "by": [-1, -1, -1, -1, -1, -1, 4],
+            "out": 0,
+            "rows": 1
+          },
+          {
+            "from": 34,
+            "to": 34,
+            "by": [-1, -1, -1, -1, -1, -1, 4],
+            "out": 0,
+            "rows": 1
+          },
+          {
+            "from": 35,
+            "to": 35,
+            "by": [-1, -1, -1, -1, -1, -1, 4],
+            "out": 0,
+            "rows": 1
+          },
+          {
+            "from": 36,
+            "to": 36,
+            "by": [-1, -1, -1, 2, 3, -1, 4],
+            "out": 0,
+            "rows": 1
+          },
+          {
+            "from": 37,
+            "to": 37,
+            "by": [-1, -1, -1, 2, -1, -1, 4],
+            "out": 0,
+            "rows": 1
+          },
+          {
+            "from": 38,
+            "to": 38,
+            "by": [-1, 0, -1, 2, -1, -1, 4],
+            "out": 0,
+            "rows": 1
+          },
+          {
+            "from": 39,
+            "to": 39,
+            "by": [-1, -1, -1, -1, -1, -1, 4],
+            "out": 0,
+            "rows": 1
+          },
+          {
+            "from": 40,
+            "to": 40,
+            "by": [-1, -1, -1, -1, -1, -1, 4],
+            "out": 0,
+            "rows": 1
+          },
+          {
+            "from": 41,
+            "to": 41,
+            "by": [-1, -1, -1, -1, -1, -1, 4],
+            "out": 0,
+            "rows": 1
+          },
+          {
+            "from": 42,
+            "to": 42,
+            "by": [-1, -1, -1, 2, -1, -1, 4],
+            "out": 0,
+            "rows": 1
+          },
+          {
+            "from": 43,
+            "to": 43,
+            "by": [-1, -1, -1, -1, -1, -1, 4],
+            "out": 0,
+            "rows": 1
+          },
+          {
+            "from": 44,
+            "to": 44,
+            "by": [-1, 1, -1, -1, -1, -1, 4],
+            "out": 0,
+            "rows": 1
+          },
+          {
+            "from": 45,
+            "to": 45,
+            "by": [-1, -1, -1, -1, -1, -1, 4],
+            "out": 0,
+            "rows": 1
+          },
+          {
+            "from": 46,
+            "to": 46,
+            "by": [-1, -1, -1, -1, -1, -1, 4],
+            "out": 0,
+            "rows": 1
+          },
+          {
+            "from": 47,
+            "to": 47,
+            "by": [-1, -1, -1, -1, -1, -1, 4],
+            "out": 0,
+            "rows": 1
+          },
+          {
+            "from": 48,
+            "to": 48,
+            "by": [-1, -1, -1, 2, 3, 5, 4],
+            "out": 0,
+            "rows": 1
+          },
+          {
+            "from": 49,
+            "to": 49,
+            "by": [-1, -1, -1, -1, -1, -1, 4],
+            "out": 0,
+            "rows": 1
+          },
+          {
+            "from": 50,
+            "to": 50,
+            "by": [-1, 0, -1, 2, -1, -1, 4],
+            "out": 0,
+            "rows": 1
+          },
+          {
+            "from": 51,
+            "to": 51,
+            "by": [-1, 1, -1, -1, 3, -1, 4],
+            "out": 0,
+            "rows": 1
+          },
+          {
+            "from": 52,
+            "to": 52,
+            "by": [-1, 1, -1, 2, -1, -1, 4],
+            "out": 0,
+            "rows": 1
+          },
+          {
+            "from": 53,
+            "to": 53,
+            "by": [-1, -1, -1, -1, -1, 5, 4],
+            "out": 0,
+            "rows": 1
+          },
+          {
+            "from": 54,
+            "to": 54,
+            "by": [-1, 1, -1, -1, -1, 5, 4],
+            "out": 0,
+            "rows": 1
+          },
+          {
+            "from": 55,
+            "to": 55,
+            "by": [-1, -1, -1, -1, -1, -1, 4],
+            "out": 0,
+            "rows": 1
+          },
+          {
+            "from": 56,
+            "to": 56,
+            "by": [-1, 1, -1, 2, 3, 5, 4],
+            "out": 0,
+            "rows": 1
+          },
+          {
+            "from": 57,
+            "to": 57,
+            "by": [-1, -1, -1, 2, 3, -1, 4],
+            "out": 0,
+            "rows": 1
+          },
+          {
+            "from": 58,
+            "to": 58,
+            "by": [-1, 0, -1, -1, -1, -1, 4],
+            "out": 0,
+            "rows": 1
+          },
+          {
+            "from": 59,
+            "to": 59,
+            "by": [-1, 1, -1, 2, -1, -1, 4],
+            "out": 0,
+            "rows": 1
+          },
+          {
+            "from": 60,
+            "to": 60,
+            "by": [-1, -1, -1, -1, 3, -1, 4],
+            "out": 0,
+            "rows": 1
+          },
+          {
+            "from": 61,
+            "to": 61,
+            "by": [-1, -1, -1, -1, -1, -1, 4],
+            "out": 0,
+            "rows": 1
+          },
+          {
+            "from": 62,
+            "to": 62,
+            "by": [-1, -1, -1, -1, 3, 5, 4],
+            "out": 0,
+            "rows": 1
+          },
+          {
+            "from": 63,
+            "to": 63,
+            "by": [-1, 0, -1, 2, 3, -1, 4],
+            "out": 0,
+            "rows": 1
+          },
+          {
+            "from": 64,
+            "to": 64,
+            "by": [-1, 1, -1, -1, 3, -1, 4],
+            "out": 0,
+            "rows": 1
+          },
+          {
+            "from": 65,
+            "to": 65,
+            "by": [-1, -1, -1, -1, 3, 5, 4],
+            "out": 0,
+            "rows": 1
+          }
+        ]
+      },
+      "table": {
+        "head": ["Member no", "Name", "Email", "Phone", "Joined", "Group", "Paid"],
+        "total": 64,
+        "rows": [
+          {
+            "at": 2,
+            "cells": [
+              {
+                "now": "M-1280"
+              },
+              {
+                "now": "Felix Muir"
+              },
+              {
+                "now": "felix.muir@mail.example"
+              },
+              {
+                "now": "07180 102960",
+                "was": "07180102960",
+                "by": 2
+              },
+              {
+                "now": "09/08/2026",
+                "was": "2026-08-09",
+                "by": 3
+              },
+              {
+                "now": "Repair class"
+              },
+              {
+                "now": "£120",
+                "was": "120",
+                "by": 4
+              }
+            ]
+          },
+          {
+            "at": 3,
+            "cells": [
+              {
+                "now": "M-1281"
+              },
+              {
+                "now": "Nadia Costa"
+              },
+              {
+                "now": "nadia.costa@mail.example"
+              },
+              {
+                "now": "07181 102997"
+              },
+              {
+                "now": "31/05/2026"
+              },
+              {
+                "now": "Sunday ride",
+                "was": "sunday ride",
+                "by": 5
+              },
+              {
+                "now": "£48",
+                "was": "48",
+                "by": 4
+              }
+            ]
+          },
+          {
+            "at": 4,
+            "cells": [
+              {
+                "now": "M-1282"
+              },
+              {
+                "now": "Tom Nair"
+              },
+              {
+                "now": "tom.nair@mail.example"
+              },
+              {
+                "now": "07182 103034",
+                "was": "+44 7182 103034",
+                "by": 2
+              },
+              {
+                "now": "24/08/2026",
+                "was": "24 Aug 2026",
+                "by": 3
+              },
+              {
+                "now": "Repair class"
+              },
+              {
+                "now": "£120",
+                "was": "£120.00",
+                "by": 4
+              }
+            ]
+          },
+          {
+            "at": 5,
+            "cells": [
+              {
+                "now": "M-1283"
+              },
+              {
+                "now": "Greta Reid",
+                "was": "GRETA REID",
+                "by": 1
+              },
+              {
+                "now": "greta.reid@mail.example"
+              },
+              {
+                "now": "07183 103071"
+              },
+              {
+                "now": "27/07/2026"
+              },
+              {
+                "now": "Sunday ride"
+              },
+              {
+                "now": "£120",
+                "was": "120",
+                "by": 4
+              }
+            ]
+          },
+          {
+            "at": 6,
+            "cells": [
+              {
+                "now": "M-1284"
+              },
+              {
+                "now": "Callum Rossi"
+              },
+              {
+                "now": "callum.rossi@mail.example"
+              },
+              {
+                "now": "07184 103108"
+              },
+              {
+                "now": "31/08/2026"
+              },
+              {
+                "now": "Sunday ride"
+              },
+              {
+                "now": "£48",
+                "was": "48",
+                "by": 4
+              }
+            ]
+          },
+          {
+            "at": 7,
+            "cells": [
+              {
+                "now": "M-1285"
+              },
+              {
+                "now": "Sofia Lind"
+              },
+              {
+                "now": "sofia.lind@mail.example"
+              },
+              {
+                "now": "07185 103145"
+              },
+              {
+                "now": "11/05/2026"
+              },
+              {
+                "now": "Sunday ride"
+              },
+              {
+                "now": "£72",
+                "was": "72",
+                "by": 4
+              }
+            ]
+          },
+          {
+            "at": 8,
+            "cells": [
+              {
+                "now": "M-1286"
+              },
+              {
+                "now": "Jonas Weber"
+              },
+              {
+                "now": "jonas.weber@mail.example"
+              },
+              {
+                "now": "07186 103182",
+                "was": "07186103182",
+                "by": 2
+              },
+              {
+                "now": "15/06/2026",
+                "was": "2026-06-15",
+                "by": 3
+              },
+              {
+                "now": "Repair class",
+                "was": "Repair clas",
+                "by": 5
+              },
+              {
+                "now": "£72",
+                "was": "£72.00",
+                "by": 4
+              }
+            ]
+          },
+          {
+            "at": 9,
+            "cells": [
+              {
+                "now": "M-1287"
+              },
+              {
+                "now": "Aileen Sato",
+                "was": "AILEEN SATO",
+                "by": 1
+              },
+              {
+                "now": ""
+              },
+              {
+                "now": "07187 103219",
+                "was": "07187103219",
+                "by": 2
+              },
+              {
+                "now": "15/06/2026"
+              },
+              {
+                "now": "Repair class",
+                "was": "Repair clas",
+                "by": 5
+              },
+              {
+                "now": "£120",
+                "was": "£120.00",
+                "by": 4
+              }
+            ]
+          },
+          {
+            "at": 10,
+            "cells": [
+              {
+                "now": "M-1288"
+              },
+              {
+                "now": "Priya Quinn"
+              },
+              {
+                "now": "priya.quinn@mail.example"
+              },
+              {
+                "now": "07188 103256"
+              },
+              {
+                "now": "08/05/2026"
+              },
+              {
+                "now": "Repair class"
+              },
+              {
+                "now": "£60",
+                "was": "£60.00",
+                "by": 4
+              }
+            ]
+          },
+          {
+            "at": 11,
+            "cells": [
+              {
+                "now": "M-1289"
+              },
+              {
+                "now": "Priya Baird"
+              },
+              {
+                "now": "priya.baird@mail.example"
+              },
+              {
+                "now": "07189 103293"
+              },
+              {
+                "now": "25/08/2026",
+                "was": "2026-08-25",
+                "by": 3
+              },
+              {
+                "now": "Repair class"
+              },
+              {
+                "now": "£60",
+                "was": "£60.00",
+                "by": 4
+              }
+            ]
+          },
+          {
+            "at": 12,
+            "cells": [
+              {
+                "now": "M-1290"
+              },
+              {
+                "now": "Omar Rossi",
+                "was": "Omar  Rossi ",
+                "by": 0
+              },
+              {
+                "now": "omar.rossi@mail.example"
+              },
+              {
+                "now": "07190 103330",
+                "was": "07190103330",
+                "by": 2
+              },
+              {
+                "now": "28/07/2026"
+              },
+              {
+                "now": "Learn to ride"
+              },
+              {
+                "now": "£48",
+                "was": "£48.00",
+                "by": 4
+              }
+            ]
+          },
+          {
+            "at": 13,
+            "cells": [
+              {
+                "now": "M-1291"
+              },
+              {
+                "now": "Tom Nowak"
+              },
+              {
+                "now": "tom.nowak@mail.example"
+              },
+              {
+                "now": "07191 103367",
+                "was": "07191103367",
+                "by": 2
+              },
+              {
+                "now": "21/05/2026",
+                "was": "21 May 2026",
+                "by": 3
+              },
+              {
+                "now": "Learn to ride",
+                "was": "learn to ride",
+                "by": 5
+              },
+              {
+                "now": "£60",
+                "was": "60",
+                "by": 4
+              }
+            ]
+          }
+        ]
+      },
+      "every": {
+        "recipeId": "lr_e49a92826767da517ad8",
+        "name": "Members spring"
+      },
+      "replaces": true,
+      "next": ["Sort by Joined, newest first", "Total Paid for each Group", "One sheet for each Group", "The 10 highest by Paid"]
+    }
+  },
+  "waiting": {
+    "answer": {
+      "kind": "waiting",
+      "items": [
+        {
+          "kind": "list",
+          "title": "members summer.csv",
+          "line": "Done like the last time. 1 thing to ask.",
+          "count": 1,
+          "jobId": "lj_a4bab94f4741c26ca4b9"
+        }
+      ],
+      "more": 0,
+      "atRisk": [],
+      "did": []
+    },
+    "provenance": {
+      "models": [],
+      "masked": 0,
+      "knowledge": {
+        "documents": [],
+        "packs": [],
+        "rules": []
+      },
+      "xos": [],
+      "organisationRules": 0
+    }
+  }
+}

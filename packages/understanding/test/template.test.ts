@@ -82,3 +82,12 @@ test('G2b: {#each} repeats once per row of a grouped message and {count} says ho
   assert.equal(parseTemplate('{#each}{#each}x{/each}{/each}').ok, false, 'not nested');
   assert.equal(parseTemplate('{#each}x').ok, false, 'closed');
 });
+
+test('a day in a letter is written as the business writes days', () => {
+  const day = (t: string) => renderTemplate(T(t), () => '2026-08-03').text;
+  assert.deepEqual(
+    [day('{Due:date}'), day('{Due:date_short}'), day('{Due:date_us}'), day('{Due:date_iso}')],
+    ['3 August 2026', '3 Aug 2026', 'August 3, 2026', '2026-08-03'],
+  );
+  assert.equal(parseTemplate('{Due:date_long}').ok, false);
+});

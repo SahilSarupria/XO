@@ -21,8 +21,17 @@ export function lastView(
     .find((m) => m.card?.['kind'] === 'show');
   return last?.card?.['view'] as View | undefined;
 }
-export async function askForPicture(c: Where, text: string, before: unknown, meaning: unknown, now = new Date()): Promise<PictureAsked> {
-  const [tables, kept] = await Promise.all([tablesHere(c, now), listWords(c)]);
+export async function askForPicture(
+  c: Where,
+  text: string,
+  before: unknown,
+  meaning: unknown,
+  now = new Date(),
+  /** Only of these files: the ones a person attached. */
+  only?: ReadonlySet<string>,
+): Promise<PictureAsked> {
+  const [all, kept] = await Promise.all([tablesHere(c, now), listWords(c)]);
+  const tables = only === undefined ? all : all.filter((t) => only.has(t.source));
   const said = (meaning ?? {}) as Record<string, unknown>;
   const once: OurWord[] =
     meaning === undefined

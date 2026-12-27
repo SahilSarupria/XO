@@ -36,6 +36,8 @@ export const AUDIT_EVENTS = [
   'source.deleted',
   // UW-12a: a file read from a source connection was stored as a source; a source version stopped being current.
   'source.synced',
+  // ADR 0139: a list XO put right was kept in the workspace (which piece of work, never a cell)
+  'source.tidied',
   'source.retired',
   'email.bounces_recorded',
   'inbound_hook.added',
@@ -329,6 +331,11 @@ export const AUDIT_EVENTS = [
   /** ADR 0136, 0137: a page was sent, copied, taken or kept (its kind and counts; never a word of it), and a rule for writing was answered. */
   'draft.done',
   'writing.answered',
+  // ADR 0139, 0140: a piece of work on a list was taken or kept; what is done to every file of a shape (ids and counts only)
+  'list_job.used',
+  'list_recipe.kept',
+  'list_recipe.ran',
+  'list_recipe.ended',
   /** ADR 0130: apps plugged in by their connector's address: how, and how many look-ups; never the address, a key or an answer. */
   'app.connected',
   'app.signed_in',

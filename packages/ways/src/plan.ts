@@ -85,9 +85,9 @@ export function condWords(c: Cond): string {
     return `${low(k)} is ${c.test === 'below' ? 'under' : c.test === 'above' ? 'over' : c.test === 'at_most' ? 'at most' : 'at least'} its ${low(c.than)}`;
   switch (c.test) {
     case 'equals':
-      return `${low(k)} is ${String(v)}`;
+      return `${low(k)} is ${(c.or ?? [String(v)]).join(' or ')}`;
     case 'not_equals':
-      return `${low(k)} is not ${String(v)}`;
+      return `${low(k)} is not ${(c.or ?? [String(v)]).join(' or ')}`;
     case 'contains':
       return `${low(k)} has “${String(v)}” in it`;
     case 'empty':
@@ -115,7 +115,7 @@ export function condWords(c: Cond): string {
   }
 }
 export const topWords = (t: NonNullable<Want['top']>): string =>
-  `the ${t.n} with the ${t.least === true ? 'lowest' : 'highest'} ${low(t.column)}`;
+  `the ${t.n} with the ${t.day === true ? (t.least === true ? 'oldest' : 'newest') : t.least === true ? 'lowest' : 'highest'} ${low(t.column)}`;
 export const whenWords = (w: When): string =>
   w.kind === 'now' ? 'once' : w.kind === 'new' ? 'whenever the list changes' : scheduleWords(w.schedule);
 

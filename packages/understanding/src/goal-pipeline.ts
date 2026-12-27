@@ -247,7 +247,14 @@ export type ProposedStep =
       readonly columns: readonly string[];
       readonly each?: boolean;
     }
-  | { readonly op: 'filter'; readonly column: string; readonly test: FilterTest; readonly value?: string | number; readonly days?: number }
+  | {
+      readonly op: 'filter';
+      readonly column: string;
+      readonly test: FilterTest;
+      readonly value?: string | number;
+      readonly or?: readonly string[];
+      readonly days?: number;
+    }
   | { readonly op: 'dedupe'; readonly columns: readonly string[] }
   | { readonly op: 'compute'; readonly column: string; readonly fn: ComputeFn; readonly of: readonly string[] }
   | { readonly op: 'group'; readonly by: readonly string[]; readonly measures: readonly Measure[] }
@@ -482,19 +489,10 @@ function keepRow(r: PlanRow, f: PlanFilter, now: number, order: () => DateOrder)
     case 'not_empty':
       return !isEmpty(v);
     case 'equals':
-      return (
-        v.toLowerCase() ===
-        String(f.value ?? '')
-          .trim()
-          .toLowerCase()
-      );
-    case 'not_equals':
-      return (
-        v.toLowerCase() !==
-        String(f.value ?? '')
-          .trim()
-          .toLowerCase()
-      );
+    case 'not_equals': {
+      const is = (f.or ?? [String(f.value ?? '')]).some((x) => v.toLowerCase() === x.trim().toLowerCase());
+      return f.test === 'equals' ? is : !is;
+    }
     case 'contains':
       return v.toLowerCase().includes(
         String(f.value ?? '')
@@ -594,8 +592,13 @@ function sortRows(rows: readonly PlanRow[], s: Extract<Stage, { op: 'sort' }>): 
   const dates = !numbers && vals.filter((v) => dayNumber(v, order) !== undefined).length >= vals.filter((v) => v !== '').length * 0.8;
   const key = (v: string): number | string =>
     numbers ? (numberIn(v) ?? -Infinity) : dates ? (dayNumber(v, order) ?? -Infinity) : v.toLowerCase();
+  // "the five oldest" are five that have a day: what holds none is not the oldest of all
+  const none = s.limit !== undefined && !s.descending ? Infinity : -Infinity;
   const sorted = rows
-    .map((r, i) => ({ r, k: key(r.values[s.column] ?? ''), i }))
+    .map((r, i) => {
+      const k = key(r.values[s.column] ?? '');
+      return { r, k: k === -Infinity ? none : k, i };
+    })
     .sort((a, b) => (a.k < b.k ? -1 : a.k > b.k ? 1 : a.i - b.i));
   if (s.descending) sorted.reverse();
   const out = sorted.map((x) => x.r);
@@ -1975,6 +1978,7 @@ export async function bindPlan(
           column: h!,
           test: s.test,
           ...(value !== undefined ? { value } : {}),
+          ...(s.or !== undefined && (s.test === 'equals' || s.test === 'not_equals') ? { or: s.or } : {}),
           ...(s.days !== undefined ? { days: s.days } : {}),
         });
         await refresh();
@@ -2416,9 +2420,9 @@ export function filterWords(f: PlanFilter): string {
     case 'not_empty':
       return `with a ${q(f.column)}`;
     case 'equals':
-      return `whose ${q(f.column)} is ${q(String(f.value))}`;
+      return `whose ${q(f.column)} is ${(f.or ?? [String(f.value)]).map(q).join(' or ')}`;
     case 'not_equals':
-      return `whose ${q(f.column)} is not ${q(String(f.value))}`;
+      return `whose ${q(f.column)} is not ${(f.or ?? [String(f.value)]).map(q).join(' or ')}`;
     case 'contains':
       return `whose ${q(f.column)} contains ${q(String(f.value))}`;
     case 'above':
@@ -2754,6 +2758,7 @@ export function proposalFromModel(answer: string): { proposal?: PlanProposal; pr
           column: str(s['column'])!,
           test: test as FilterTest,
           ...(value !== undefined && value !== '' ? { value } : {}),
+          ...(test === 'equals' && strs(s['or']).length > 1 ? { or: strs(s['or']).slice(0, 20) } : {}),
           ...(days !== undefined ? { days } : {}),
         });
         break;

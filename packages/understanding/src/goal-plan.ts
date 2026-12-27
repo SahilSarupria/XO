@@ -102,6 +102,8 @@ export interface PlanFilter {
   readonly column: string;
   readonly test: FilterTest;
   readonly value?: string | number;
+  /** Any of these, where the test is `equals`; none of them, where it is `not_equals`. The first is the value (ADR 0141). */
+  readonly or?: readonly string[];
   readonly days?: number;
 }
 
@@ -228,7 +230,8 @@ export const NAMEISH = /\bname\b/i;
 
 /** The column that names a record for people: a header that says name, else the first text column whose values differ. */
 export function labelColumn(facts: readonly ColumnFact[]): string | undefined {
-  const text = facts.filter((f) => f.dominant === 'text' && f.email < 0.5);
+  // a day differs from row to row and says nothing of what a row is
+  const text = facts.filter((f) => f.dominant === 'text' && f.email < 0.5 && f.date < 0.5);
   return (
     text.find((f) => NAMEISH.test(f.header) && f.distinct >= 0.3)?.header ??
     text.find((f) => f.distinct >= 0.5)?.header ??

@@ -97,6 +97,60 @@ function spanOf(back: number, unit: string, today: string): readonly [string, st
   const iso = (ms: number) => new Date(ms).toISOString().slice(0, 10);
   return [iso(at(-back) - 86_400_000), iso(at(1 - back))];
 }
+/**
+ * Values of sorting columns that are said word for word, the longest first; several of one column, with "or", "and" or a comma between, are
+ * any of them. What was read is taken out of the words, so that "under 12" of a team is not less than twelve of a number.
+ */
+export function valuesIn(
+  text: string,
+  facts: readonly ColumnFact[],
+  which: (value: string) => boolean,
+): { readonly found: readonly { readonly cond: Cond; readonly words: readonly string[] }[]; readonly rest: string } {
+  const hits: { column: string; value: string; from: number; to: number; no: boolean }[] = [];
+  const all = facts
+    .filter(sorts)
+    .flatMap((f) => f.values!.filter((v) => which(v) && /[\p{L}]/u.test(v)).map((value) => ({ column: f.header, value })));
+  for (const x of all.sort((a, b) => b.value.length - a.value.length)) {
+    const words = x.value
+      .trim()
+      .split(/[^\p{L}\p{N}]+/u)
+      .filter((w) => w !== '');
+    // "AB+", "C#": the signs are what tells them apart
+    if (words.length === 0 || x.value.replace(/[\p{L}\p{N}\s'’.,&/-]/gu, '') !== '') continue;
+    const one =
+      words.length === 1 && (words[0]!.length < 3 || GLUE.has(words[0]!.toLowerCase()) || DOES.has(stem(words[0]!.toLowerCase())));
+    if (one) continue;
+    const re = new RegExp(`(?<![\\p{L}\\p{N}])${words.join('[^\\p{L}\\p{N}]+')}(?:s|'s)?(?![\\p{L}\\p{N}])`, 'giu');
+    for (const m of text.matchAll(re)) {
+      const [from, to] = [m.index, m.index + m[0].length];
+      if (hits.some((h) => from < h.to && to > h.from)) continue;
+      hits.push({
+        ...x,
+        from,
+        to,
+        no: /\b(?:not|never|except|but|isn't|aren't|other\s+than)\s+(?:in\s+|from\s+|a\s+|the\s+)?$/i.test(text.slice(0, from)),
+      });
+    }
+  }
+  const by = new Map<string, typeof hits>();
+  for (const h of hits.sort((a, b) => a.from - b.from))
+    by.set(`${h.column}${h.no ? '!' : ''}`, [...(by.get(`${h.column}${h.no ? '!' : ''}`) ?? []), h]);
+  const found = [...by.values()].map((hs) => {
+    const values = [...new Set(hs.map((h) => h.value))];
+    return {
+      cond: {
+        column: hs[0]!.column,
+        test: hs[0]!.no ? ('not_equals' as const) : ('equals' as const),
+        value: values[0]!,
+        ...(values.length > 1 ? { or: values } : {}),
+      },
+      words: hs.flatMap((h) => h.value.split(/\s+/)),
+    };
+  });
+  let rest = text;
+  for (const h of [...hits].sort((a, b) => b.from - a.from)) rest = `${rest.slice(0, h.from)} ${rest.slice(h.to)}`;
+  return { found, rest };
+}
 /** The conditions of the words: those the goal reader finds, a value said by itself, a time gone by, what a row has not got. */
 export function conditionsIn(text: string, d: Dataset, today = new Date().toISOString().slice(0, 10)): Conditions {
   const facts = columnFacts(d);
@@ -108,10 +162,14 @@ export function conditionsIn(text: string, d: Dataset, today = new Date().toISOS
     used.push(...said);
     if (out.length < CONDITIONS && !out.some((x) => x.column === c.column && (x.test === c.test || c.test === 'equals'))) out.push(c);
   };
-  const all = stemsOf(t);
+  // "Under 12", "Main Street": a value of more than one word, or with a figure in it, is itself before it is anything else
+  const named = valuesIn(t, facts, (v) => /\s/.test(v.trim()) || /\d/.test(v));
+  const negated = stemsOf(t).some((w) => NOT.test(w));
+  for (const x of named.found) add(x.cond, x.words);
+  const all = stemsOf(named.rest);
   const nums = facts.filter(isNumber);
   const days = facts.filter(isDate).sort((a, b) => b.filled - a.filled);
-  let rest = t;
+  let rest = named.rest;
   let not = all.some((w) => NOT.test(w));
 
   // "below the reorder level": one number of a row against another
@@ -351,7 +409,7 @@ export function conditionsIn(text: string, d: Dataset, today = new Date().toISOS
       add({ column: f.header, test: 'not_empty' }, stemsOf(f.header));
   }
   // "who asked for a return", "orders that have shipped", "discontinued products": a column that is filled in for some, and was named
-  if (!not && !out.some((c) => /empty/.test(c.test))) {
+  if (!not && !negated && !out.some((c) => /empty/.test(c.test))) {
     const plain = (w: string) => w.length > 2 && !GLUE.has(w) && !DOES.has(w) && !stemsOf(d.label).includes(w);
     const f = facts.find((x) => {
       if (x === facts[0] || x.email >= 0.5 || isNumber(x) || out.some((c) => c.column === x.header)) return false;
@@ -386,6 +444,17 @@ export function conditionsIn(text: string, d: Dataset, today = new Date().toISOS
   const alike = all
     .map((w) => (/^(?:not|didn|never)$/.test(w) ? 'no' : w))
     .filter((w, i, a) => w !== 't' && !(w === 'no' && a[i - 1] === 'no') && !(w === 'did' && a[i + 1] === 'no'));
+  // "broken or worn": several values of one column are any of them
+  for (const x of valuesIn(t, facts, () => true).found) {
+    if ((x.cond.or?.length ?? 0) < 2) continue;
+    // one of them may have been read by itself already
+    const k = out.findIndex((c) => c.column === x.cond.column);
+    if (k < 0) add(x.cond, x.words);
+    else if (out[k]!.test === x.cond.test && x.cond.or!.includes(String(out[k]!.value))) {
+      out[k] = x.cond;
+      used.push(...x.words);
+    }
+  }
   for (const f of facts.filter(sorts)) {
     if (out.some((c) => c.column === f.header)) continue;
     for (const v of [...f.values!].sort((a, b) => b.length - a.length)) {

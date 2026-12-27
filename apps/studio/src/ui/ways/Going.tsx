@@ -8,6 +8,7 @@ import type { SeeActions } from '../pictures/AskCards';
 import { ART } from '../pictures/art';
 import { formatAgo, loadedValue, Spinner } from '../primitives';
 import { useSession } from '../session';
+import { EveryTime } from '../lists/EveryTime';
 import { NewsCard } from './Told';
 import '../../styles/ways.css';
 
@@ -25,11 +26,12 @@ export function GoingCard(props: { see: SeeActions }) {
   const runs = loadedValue(useQuery(wsKey(ws, 'constructed-runs-recent'), () => client.recentPlanRuns(ws)).state) ?? [];
   const goals = loadedValue(useQuery(wsKey(ws, 'kept-goals'), () => client.keptGoals(ws)).state) ?? [];
   const watches = loadedValue(useQuery(wsKey(ws, 'watches'), () => client.watches(ws)).state) ?? [];
+  const recipes = loadedValue(useQuery(wsKey(ws, 'list-recipes'), () => client.listRecipes(ws)).state) ?? [];
   if (flows.state.phase === 'loading') return <Spinner label="Looking at what is going on" />;
   const on = (loadedValue(flows.state) ?? []).filter((w) => w.replacedBy === undefined);
   const open = goals.filter((g) => g.open);
   const waiting = see.plans.length;
-  if (on.length + open.length + watches.length === 0)
+  if (on.length + open.length + watches.length + recipes.length === 0)
     return (
       <div className="ask-clear">
         {ART.work}
@@ -44,6 +46,7 @@ export function GoingCard(props: { see: SeeActions }) {
             ['work', on.length, 'workflow', 'workflows'],
             ['goal', open.length, 'goal', 'goals'],
             ['eye', watches.length, 'thing watched', 'things watched'],
+            ['table', recipes.length, 'kind of file', 'kinds of files'],
             ['hand', waiting, 'waiting for you', 'waiting for you'],
           ] as const
         )
@@ -115,6 +118,7 @@ export function GoingCard(props: { see: SeeActions }) {
           ))}
         </ul>
       ) : null}
+      {recipes.length > 0 ? <EveryTime recipes={recipes} see={see} /> : null}
       {watches.length > 0 ? (
         <section className="wy-noticed" aria-label="Watched for you">
           {watches.slice(0, 8).map((w) => (

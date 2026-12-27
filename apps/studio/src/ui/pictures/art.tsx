@@ -13,6 +13,24 @@ const lines = (x: number, y: number, ws: readonly number[], gap = 7) =>
   ws.map((w, i) => <rect key={i} className="art-quiet" x={x} y={y + i * gap} width={w} height="3" rx="1.5" />);
 
 export const ART = {
+  sheet: (
+    <S>
+      {card(18, 6, 84, 56)}
+      {[0, 1, 2, 3, 4].map((r) =>
+        [0, 1, 2, 3].map((c) => (
+          <rect
+            key={`${r}${c}`}
+            className={(c === 1 && r % 2 === 0) || (c === 3 && r === 1) ? 'art-1' : c === 2 && r > 2 ? 'art-2' : 'art-quiet'}
+            x={24 + c * 19}
+            y={13 + r * 9.5}
+            width="15"
+            height="5"
+            rx="1.5"
+          />
+        )),
+      )}
+    </S>
+  ),
   numbers: (
     <S>
       {[

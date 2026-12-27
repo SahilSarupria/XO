@@ -952,7 +952,7 @@ export const studioPaths = {
       summary:
         'Ask XO from any screen: one typed answer (answer, show, analyse, start, navigate, compose, clarify, mean, waiting, menu, plug, ways, going, did or cannot)',
       description:
-        'The request is free text plus where the person is (place, and the workflow, run or document on screen). A model chooses the kind of request; the server checks every id and permission it names and builds the answer. A "start" answer is a prepared start for a person to confirm through the normal gated routes (readiness certificate, approvals, effect authorisation): nothing is started here. "analyse" reads one uploaded document (the same compilation as …/sources/{sourceId}/compile) and needs the author permission. The audit entry records the kind of answer and counts, never the text typed or the reply. A reviewer or viewer is never offered what they could not do. "clarify" (ADR 0087) asks one short question with two to four choices when the request could mean different things. ADR 0131: a question about the rows of the workspace’s files is answered with a picture XO works out itself ("show"), with no model needed; "mean" asks once what a word means here. ADR 0132: "waiting" holds what waits for the caller, "menu" everything XO does. ADR 0130: "plug" names the host of an app whose address was given; the address itself is not kept. ADR 0133: "ways" is what the caller wants, in parts they can change, with the ways to it tried on today’s rows, best first; it is given to a caller who may set work up. ADR 0135: "going" asks Studio to show what is kept going, "did" holds what XO finished in a month.',
+        'The request is free text plus where the person is (place, and the workflow, run or document on screen). A model chooses the kind of request; the server checks every id and permission it names and builds the answer. A "start" answer is a prepared start for a person to confirm through the normal gated routes (readiness certificate, approvals, effect authorisation): nothing is started here. "analyse" reads one uploaded document (the same compilation as …/sources/{sourceId}/compile) and needs the author permission. The audit entry records the kind of answer and counts, never the text typed or the reply. A reviewer or viewer is never offered what they could not do. "clarify" (ADR 0087) asks one short question with two to four choices when the request could mean different things. ADR 0131: a question about the rows of the workspace’s files is answered with a picture XO works out itself ("show"), with no model needed; "mean" asks once what a word means here. ADR 0132: "waiting" holds what waits for the caller, "menu" everything XO does. ADR 0130: "plug" names the host of an app whose address was given; the address itself is not kept. ADR 0133: "ways" is what the caller wants, in parts they can change, with the ways to it tried on today’s rows, best first; it is given to a caller who may set work up. ADR 0135: "going" asks Studio to show what is kept going, "did" holds what XO finished in a month. ADR 0139: with a CSV or Excel file in `documents`, "job" is work on its rows, as steps the caller can switch off; without `text` the file is looked at, and what could be put right is shown; what follows in the same conversation goes on from there.',
       'x-xo-permission': 'read',
       parameters: [WS],
       requestBody: body(
@@ -961,7 +961,11 @@ export const studioPaths = {
             text: { type: 'string', maxLength: 2000 },
             conversationId: { type: 'string', description: "One of the caller's own saved conversations: an answer is saved in it." },
             attach: { ...arr(str), maxItems: 5, description: 'Names of installed XOs to focus an answer on' },
-            documents: { ...arr(str), maxItems: 3, description: 'ADR 0087: ids of uploaded sources the question is about; needs text' },
+            documents: {
+              ...arr(str),
+              maxItems: 3,
+              description: 'ADR 0087: ids of uploaded sources the question is about; needs text, unless one is a list (ADR 0139)',
+            },
             view: { type: 'object', additionalProperties: true, description: 'ADR 0131: a picture that was pointed at; it is the answer' },
             meaning: { type: 'object', additionalProperties: true, description: 'ADR 0131: { word, means } for this question alone' },
             timezone: { type: 'string', description: 'ADR 0133: an IANA zone, for "every Monday"; UTC when absent' },
@@ -985,7 +989,7 @@ export const studioPaths = {
       ),
       responses: {
         '200': ok(
-          '{ answer, provenance } where answer.kind is answer, show, analyse, start, navigate, compose, clarify, mean, waiting, menu, plug or cannot; provenance (A3): the models that answered and how each was reached, protected values masked, the knowledge cited (documents, XO packs, rules), installed XO versions and organisation rules in force',
+          '{ answer, provenance } where answer.kind is answer, show, analyse, start, navigate, compose, clarify, mean, waiting, menu, plug, ways, going, did, draft, job or cannot; provenance (A3): the models that answered and how each was reached, protected values masked, the knowledge cited (documents, XO packs, rules), installed XO versions and organisation rules in force',
         ),
         '400': R_400,
         ...standard(['404', ok('No such workspace, or no such document in this workspace')]),
@@ -2561,7 +2565,7 @@ export const passwordAuthPaths = {
     post: {
       summary: 'What somebody wants, in words or part by part, with the ways to it tried on today’s rows, best first (ADR 0133)',
       description:
-        'Body `{ text, about?, timezone? }`, or `{ want, asked? }` with `want` `{ about, where: [{ column, test, value | days | than }], act: reach | list | watch | aim | hand | write, when: { kind: now | new | every, schedule? }, say?, direction?, top? }`. What was said and not used is in `unused`; `lost` is a “not” that was not understood. Nothing is set up: a way that does something is sent to …/workflow-designs as `way`. No model takes part.',
+        'Body `{ text, about?, timezone? }`, or `{ want, asked? }` with `want` `{ about, where: [{ column, test, value | or | days | than }], act: reach | list | watch | aim | hand | write, when: { kind: now | new | every, schedule? }, say?, direction?, top?: { column, n, least?, day? } }`. `or` is any of several values (ADR 0141). What was said and not used is in `unused`; `lost` is a “not” that was not understood. Nothing is set up: a way that does something is sent to …/workflow-designs as `way`. No model takes part.',
       'x-xo-permission': 'author',
       parameters: [WS],
       requestBody: body(
@@ -2591,6 +2595,142 @@ export const passwordAuthPaths = {
       parameters: [WS],
       requestBody: body(obj({ want: { type: 'object', additionalProperties: true } }, ['want'])),
       responses: { '200': ok('{ headers, count, rows }'), '400': R_400, '412': R_412, ...standard() },
+    },
+  },
+  // ---- ADR 0139, 0140: work on a file, and the same for the next one ----
+  '/workspaces/{workspaceId}/list-jobs': {
+    get: {
+      summary: 'The caller’s own pieces of work on files, the newest first (ADR 0139)',
+      description: 'One is begun by asking for it in the chat with a list attached: `POST /ask` with `documents`.',
+      'x-xo-permission': 'read',
+      parameters: [WS],
+      responses: { '200': ok('{ jobs: [{ jobId, title, at, is, files, used? }] }'), ...standard() },
+    },
+  },
+  '/workspaces/{workspaceId}/list-jobs/{jobId}': {
+    get: {
+      summary: 'One piece of work: its steps with what each changed, the file from above, and what XO asks',
+      description:
+        'Worked out from the file and the steps each time; the file is never changed. A step comes from a closed set, and no cell of the result comes from a model.',
+      'x-xo-permission': 'read',
+      parameters: [WS, pathParam('jobId')],
+      responses: {
+        '200': ok(
+          '{ job: { jobId, title, asked, at, is, files, unread, byModel?, steps: [{ key, n, say, tidy, on, cells, out, in, open, why?, missing?, samples }], questions, notes, count: { came, added, gone, joined, are }, cells, above?, table, sheets?, compared?, used?, every?, after?, replaces, next } }',
+        ),
+        '412': R_412,
+        ...standard(),
+      },
+    },
+  },
+  '/workspaces/{workspaceId}/list-jobs/{jobId}/rows': {
+    get: {
+      summary: 'Its rows, a hundred at a time',
+      description:
+        '`show` is all, changed or out; of two lists held against each other gone, new, same or changed. Each cell says what stood there before.',
+      'x-xo-permission': 'read',
+      parameters: [
+        WS,
+        pathParam('jobId'),
+        { name: 'show', in: 'query', required: false, schema: { type: 'string', enum: ['all', 'changed', 'out', 'gone', 'new', 'same'] } },
+        { name: 'from', in: 'query', required: false, schema: { type: 'integer', minimum: 0 } },
+      ],
+      responses: { '200': ok('{ table: { head, rows: [{ at?, cells: [{ now, was?, by? }] }], total } }'), '400': R_400, ...standard() },
+    },
+  },
+  '/workspaces/{workspaceId}/list-jobs/{jobId}/file': {
+    get: {
+      summary: 'The result as an Excel or a CSV file',
+      description:
+        'Excel holds days as days and amounts as amounts, and a second sheet with every cell that was changed: its row, before, after and why.',
+      'x-xo-permission': 'read',
+      parameters: [
+        WS,
+        pathParam('jobId'),
+        { name: 'as', in: 'query', required: false, schema: { type: 'string', enum: ['xlsx', 'csv'] } },
+        { name: 'marked', in: 'query', required: false, schema: { type: 'string', enum: ['1'] } },
+      ],
+      responses: {
+        '200': {
+          description: 'The file',
+          content: {
+            'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet': { schema: { type: 'string', format: 'binary' } },
+          },
+        },
+        '400': R_400,
+        ...standard(),
+      },
+    },
+  },
+  '/workspaces/{workspaceId}/list-jobs/{jobId}/switch': {
+    post: {
+      summary: 'Switch one kind of change on or off',
+      'x-xo-permission': 'read',
+      parameters: [WS, pathParam('jobId')],
+      requestBody: body(obj({ key: { type: 'string' }, on: { type: 'boolean' } }, ['key', 'on'])),
+      responses: { '200': ok('{ job }'), '400': R_400, ...standard() },
+    },
+  },
+  '/workspaces/{workspaceId}/list-jobs/{jobId}/answer': {
+    post: {
+      summary: 'Answer what XO is not sure of',
+      description:
+        'Body `{ answers }`, by the id of each question: dmy or mdy for a day that can be two; yes or no for two spellings; newest, last, first or keep for a row that is there twice with different things in it; one or keep for rows that are the same all through.',
+      'x-xo-permission': 'read',
+      parameters: [WS, pathParam('jobId')],
+      requestBody: body(obj({ answers: { type: 'object', additionalProperties: { type: 'string' } } }, ['answers'])),
+      responses: { '200': ok('{ job }'), '400': R_400, ...standard() },
+    },
+  },
+  '/workspaces/{workspaceId}/list-jobs/{jobId}/right': {
+    post: {
+      summary: 'Do what was only shown',
+      'x-xo-permission': 'read',
+      parameters: [WS, pathParam('jobId')],
+      requestBody: body(obj({}, [])),
+      responses: { '200': ok('{ job }'), ...standard() },
+    },
+  },
+  '/workspaces/{workspaceId}/list-jobs/{jobId}/use': {
+    post: {
+      summary: 'Keep the result in the workspace',
+      description:
+        'Where nothing of the file is missing in it, it takes the place of the file that came, which stays here as it was; otherwise it is a list of its own. 412 while something is still to be answered.',
+      'x-xo-permission': 'author',
+      parameters: [WS, pathParam('jobId')],
+      requestBody: body(obj({}, [])),
+      responses: { '201': ok('{ job, sourceId, name }'), '412': R_412, ...standard() },
+    },
+  },
+  '/workspaces/{workspaceId}/list-jobs/{jobId}/every': {
+    post: {
+      summary: 'Do the same to every file of this shape from now on (ADR 0140)',
+      description:
+        'A file that comes later with the same headings is done with the same steps and written the same way. What no file before it had is asked once. 412 while something is still to be answered.',
+      'x-xo-permission': 'author',
+      parameters: [WS, pathParam('jobId')],
+      requestBody: body(obj({}, [])),
+      responses: { '201': ok('{ recipe: { recipeId, name, at, here, runs }, job }'), '412': R_412, ...standard() },
+    },
+  },
+  '/workspaces/{workspaceId}/list-recipes': {
+    get: {
+      summary: 'What the caller has done to every file of a shape, and what came of each',
+      'x-xo-permission': 'read',
+      parameters: [WS],
+      responses: {
+        '200': ok('{ recipes: [{ recipeId, name, at, here, runs: [{ at, sourceId, file, jobId, rows, cells, asks }] }] }'),
+        ...standard(),
+      },
+    },
+  },
+  '/workspaces/{workspaceId}/list-recipes/{recipeId}/end': {
+    post: {
+      summary: 'Stop doing that',
+      'x-xo-permission': 'read',
+      parameters: [WS, pathParam('recipeId')],
+      requestBody: body(obj({}, [])),
+      responses: { '200': ok('{ ended: true }'), ...standard() },
     },
   },
   '/workspaces/{workspaceId}/drafts': {

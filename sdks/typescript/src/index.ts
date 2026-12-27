@@ -3006,6 +3006,61 @@ export class XoClient {
     return this.request<T>('POST', `/workspaces/${encodeURIComponent(workspaceId)}/library/starters/${encodeURIComponent(collection)}/${encodeURIComponent(name)}`, query, body);
   }
 
+  /** GET /workspaces/{workspaceId}/list-jobs — The caller’s own pieces of work on files, the newest first (ADR 0139) */
+  listWorkspacesListJobs<T = unknown>(workspaceId: string, query?: Query): Promise<T> {
+    return this.request<T>('GET', `/workspaces/${encodeURIComponent(workspaceId)}/list-jobs`, query);
+  }
+
+  /** GET /workspaces/{workspaceId}/list-jobs/{jobId} — One piece of work: its steps with what each changed, the file from above, and what XO asks */
+  getWorkspacesListJobs<T = unknown>(workspaceId: string, jobId: string, query?: Query): Promise<T> {
+    return this.request<T>('GET', `/workspaces/${encodeURIComponent(workspaceId)}/list-jobs/${encodeURIComponent(jobId)}`, query);
+  }
+
+  /** POST /workspaces/{workspaceId}/list-jobs/{jobId}/answer — Answer what XO is not sure of */
+  postWorkspacesListJobsAnswer<T = unknown>(workspaceId: string, jobId: string, query?: Query, body?: unknown): Promise<T> {
+    return this.request<T>('POST', `/workspaces/${encodeURIComponent(workspaceId)}/list-jobs/${encodeURIComponent(jobId)}/answer`, query, body);
+  }
+
+  /** POST /workspaces/{workspaceId}/list-jobs/{jobId}/every — Do the same to every file of this shape from now on (ADR 0140) */
+  postWorkspacesListJobsEvery<T = unknown>(workspaceId: string, jobId: string, query?: Query, body?: unknown): Promise<T> {
+    return this.request<T>('POST', `/workspaces/${encodeURIComponent(workspaceId)}/list-jobs/${encodeURIComponent(jobId)}/every`, query, body);
+  }
+
+  /** GET /workspaces/{workspaceId}/list-jobs/{jobId}/file — The result as an Excel or a CSV file */
+  listWorkspacesListJobsFile<T = unknown>(workspaceId: string, jobId: string, query?: Query): Promise<T> {
+    return this.request<T>('GET', `/workspaces/${encodeURIComponent(workspaceId)}/list-jobs/${encodeURIComponent(jobId)}/file`, query);
+  }
+
+  /** POST /workspaces/{workspaceId}/list-jobs/{jobId}/right — Do what was only shown */
+  postWorkspacesListJobsRight<T = unknown>(workspaceId: string, jobId: string, query?: Query, body?: unknown): Promise<T> {
+    return this.request<T>('POST', `/workspaces/${encodeURIComponent(workspaceId)}/list-jobs/${encodeURIComponent(jobId)}/right`, query, body);
+  }
+
+  /** GET /workspaces/{workspaceId}/list-jobs/{jobId}/rows — Its rows, a hundred at a time */
+  listWorkspacesListJobsRows<T = unknown>(workspaceId: string, jobId: string, query?: Query): Promise<T> {
+    return this.request<T>('GET', `/workspaces/${encodeURIComponent(workspaceId)}/list-jobs/${encodeURIComponent(jobId)}/rows`, query);
+  }
+
+  /** POST /workspaces/{workspaceId}/list-jobs/{jobId}/switch — Switch one kind of change on or off */
+  postWorkspacesListJobsSwitch<T = unknown>(workspaceId: string, jobId: string, query?: Query, body?: unknown): Promise<T> {
+    return this.request<T>('POST', `/workspaces/${encodeURIComponent(workspaceId)}/list-jobs/${encodeURIComponent(jobId)}/switch`, query, body);
+  }
+
+  /** POST /workspaces/{workspaceId}/list-jobs/{jobId}/use — Keep the result in the workspace */
+  postWorkspacesListJobsUse<T = unknown>(workspaceId: string, jobId: string, query?: Query, body?: unknown): Promise<T> {
+    return this.request<T>('POST', `/workspaces/${encodeURIComponent(workspaceId)}/list-jobs/${encodeURIComponent(jobId)}/use`, query, body);
+  }
+
+  /** GET /workspaces/{workspaceId}/list-recipes — What the caller has done to every file of a shape, and what came of each */
+  listWorkspacesListRecipes<T = unknown>(workspaceId: string, query?: Query): Promise<T> {
+    return this.request<T>('GET', `/workspaces/${encodeURIComponent(workspaceId)}/list-recipes`, query);
+  }
+
+  /** POST /workspaces/{workspaceId}/list-recipes/{recipeId}/end — Stop doing that */
+  postWorkspacesListRecipesEnd<T = unknown>(workspaceId: string, recipeId: string, query?: Query, body?: unknown): Promise<T> {
+    return this.request<T>('POST', `/workspaces/${encodeURIComponent(workspaceId)}/list-recipes/${encodeURIComponent(recipeId)}/end`, query, body);
+  }
+
   /** GET /workspaces/{workspaceId}/matching-runs — The workspace's shadow matching runs, newest first (G-8b) */
   listWorkspacesMatchingRuns<T = unknown>(workspaceId: string, query?: Query): Promise<T> {
     return this.request<T>('GET', `/workspaces/${encodeURIComponent(workspaceId)}/matching-runs`, query);

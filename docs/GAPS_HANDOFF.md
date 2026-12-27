@@ -223,6 +223,21 @@ The thirteenth round, 27 December 2026, on what people still go back to an assis
   schedule. `apps/api/src/watches/tasks.ts`; Studio: the screen for bringing things over.
 - A page somebody used counts as a finished piece of work (ADR 0135).
 
+The fourteenth round, the same day, on the commonest thing left to an assistant: a file to put right.
+
+- ADR 0139: what is asked of a file becomes steps the program does, each kind of change with a switch and the file drawn from above; a list
+  dropped without a word is looked at; what can be two things is asked; a new file is taken, or used here. `packages/list-work`,
+  `apps/api/src/list-jobs`; Studio: the chat.
+- ADR 0140: the same for the next file of that shape, written as the one before, and only what is new is asked. `apps/api/src/list-jobs/daily.ts`;
+  Studio: Home and "What is running?".
+- ADR 0141: any of several values of a column, and the oldest or newest few, everywhere conditions are read; days in letters to many people
+  the way this business writes them.
+- A list somebody took or kept once it was put right counts as a finished piece of work (ADR 0135). A download from an assistant dropped into
+  the chat opens the screen for bringing things over.
+
+Left to do for the fourteenth round: thirty files the pilot's people put right last month, with what they asked for in their words; a live
+model on the requests the words leave open; the new cards in Hindi.
+
 Left to do for the thirteenth round: thirty things the pilot's people wrote last month, asked for in their words on their lists; a live model's
 pages, counted by how many figures were marked; one real download that holds scheduled tasks; the new cards in Hindi.
 

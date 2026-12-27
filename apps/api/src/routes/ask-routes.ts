@@ -5,6 +5,10 @@ import { readAsk } from '@xo/drafts';
 import { wantsPage, wantsWords } from '../ask/draft.js';
 import { showDraft, writeDraft, type Draft } from '../drafts/service.js';
 import { modelFor } from './draft-routes.js';
+import { stepsByModel } from '../list-jobs/model.js';
+import { askJob, goOn, makeJob, showJob, type ListJob } from '../list-jobs/service.js';
+import { LIST_FILES } from '../list-jobs/lists.js';
+import { seriesOf } from '../finished/service.js';
 import { askForWays, showWant, worldOf, type Where as WantWhere } from '../ways/service.js';
 import { workDone } from '../work-done/service.js';
 import { PassThrough } from 'node:stream';
@@ -121,6 +125,8 @@ function cardWords(a: Exclude<AskAnswer, { kind: 'answer' }>): string {
         : `${a.list.name}${a.words.where.length > 0 ? ` where ${a.words.where.join(' and ')}` : ''}: ${a.rows?.count ?? 0} rows. ${a.ways[0]?.title ?? ''}`.trim();
     case 'draft':
       return `Written: ${a.title}`;
+    case 'job':
+      return a.title;
     case 'going':
       return 'What XO keeps going.';
     case 'did':
@@ -132,7 +138,21 @@ function cardWords(a: Exclude<AskAnswer, { kind: 'answer' }>): string {
 const keptCard = (a: AskAnswer): Readonly<Record<string, unknown>> & { kind: string } =>
   a.kind === 'draft'
     ? { kind: a.kind, draftId: a.draftId, title: a.title, ...(a.tell !== undefined ? { tell: a.tell } : {}) }
-    : (a as Readonly<Record<string, unknown>> & { kind: string });
+    : a.kind === 'job'
+      ? { kind: a.kind, jobId: a.jobId, title: a.title }
+      : (a as Readonly<Record<string, unknown>> & { kind: string });
+
+/** A figure asked of a file is a picture of it; everything else asked of its rows is work on it. */
+const FIGURE =
+  /^(?:how\s+(?:much|many)|(?:what|which)(?:'s|\s+(?:is|are|was|were|did))?\s+(?:the\s+|our\s+)?(?:total|average|sum|number|count|month|share|trend)|(?:show|give|draw|make)\s+(?:me\s+)?(?:an?\s+|the\s+)?(?:\p{L}+\s+)?(?:chart|graph|picture|plot)|chart|plot|graph)\b/iu;
+/** A question about what a file is or says, and not about its rows: where there is a model it is answered from the file. */
+const ABOUT =
+  /^(?:(?:can|could|would) you\s+|please\s+)?(?:what(?:'s|\s+(?:is|are|does|do|can))\s+(?:in\s+)?(?:this|these|that|it|the\s+(?:file|list|sheet|spreadsheet)s?)\b|(?:explain|describe|summari[sz]e|tell\s+me\s+(?:about|what))\b|(?:give|write)\s+(?:me\s+)?(?:an?\s+)?(?:short\s+|brief\s+|quick\s+)?(?:summary|overview)\b|why\b)/iu;
+/** The piece of work the last answer was. */
+const lastJob = (history: readonly { role: string; card?: Readonly<Record<string, unknown>> }[]): string | undefined => {
+  const card = [...history].reverse().find((m) => m.role === 'assistant')?.card;
+  return card?.['kind'] === 'job' && typeof card['jobId'] === 'string' ? card['jobId'] : undefined;
+};
 
 function readTimezone(v: unknown): string {
   if (typeof v !== 'string' || v.length > 64) return 'UTC';
@@ -502,7 +522,8 @@ export function registerAskRoutes(
     if (body['text'] !== undefined && typeof body['text'] !== 'string') throw bad('"text" must be a string');
     if (text.length > MAX_TEXT_CHARS) throw bad(`"text" must be at most ${MAX_TEXT_CHARS} characters`);
     const context = readContext(body['context']);
-    if (text.length === 0 && context.documentId === undefined) throw bad('"text" is required (or a document to look at)');
+    if (text.length === 0 && context.documentId === undefined && parseDocumentIds(body['documents']).length === 0)
+      throw bad('"text" is required (or a document to look at)');
 
     // An optional saved conversation (the caller's own, or a 404) and installed XOs to focus on, checked as chat's turns check them.
     const conversations = new FsConversationStore(workspaceStateStore(workspace, dataConfig), workspace.workspaceId);
@@ -529,8 +550,18 @@ export function registerAskRoutes(
         if (!installed.some((i) => i.name === name)) throw bad(`"${name}" is not an installed XO in this workspace`);
     }
     // ADR 0087: uploaded documents attached to the question; the question is then answered from them
-    const documents = await readDocuments(workspace, dataConfig, parseDocumentIds(body['documents']));
-    if (documents.length > 0 && text.length === 0) throw bad('"text" is required with "documents": what should XO do with them?');
+    const documentIds = parseDocumentIds(body['documents']);
+    // ADR 0139: a list dropped without a word is looked at; what to do with any other file has to be said
+    const attached = await Promise.all(
+      documentIds.map(async (d) => {
+        const r = await new FsSourceStore(workspaceSourcesStore(workspace, dataConfig)).get(d);
+        return r.ok ? r.value : undefined;
+      }),
+    );
+    const withList = attached.some((r) => r !== undefined && LIST_FILES.has(r.extension));
+    const documents = await readDocuments(workspace, dataConfig, documentIds);
+    if (documents.length > 0 && text.length === 0 && !withList)
+      throw bad('"text" is required with "documents": what should XO do with them?');
     const save =
       conversationId === undefined
         ? undefined
@@ -578,9 +609,16 @@ export function registerAskRoutes(
     const me = callerIdentityId(req);
     // ADR 0133: only somebody who may set work up is offered the ways to do it
     const mayAct = await hasPermission(req, workspace, 'author');
+    const onJob = withList && body['view'] === undefined ? undefined : await followed();
     const plainAsk =
-      app === undefined && documents.length === 0 && scope.length === 0 && context.documentId === undefined && text.length > 0;
+      onJob === undefined &&
+      app === undefined &&
+      documents.length === 0 &&
+      scope.length === 0 &&
+      context.documentId === undefined &&
+      text.length > 0;
     const free =
+      onJob === undefined &&
       byWords === undefined &&
       app === undefined &&
       documents.length === 0 &&
@@ -623,7 +661,32 @@ export function registerAskRoutes(
     if (other && draft === undefined) picture = await askForPicture(c, tell?.ask ?? question(text), first, body['meaning']);
     const told = tell !== undefined && picture?.asked.drawn !== undefined;
     let ways = wants && !told && draft === undefined ? await askForWays(cx, me, text, { timezone }) : undefined;
-    if (body['view'] !== undefined) {
+    /** "Now take out Leeds", said after a piece of work on a file, is about what it gave. */
+    async function followed(): Promise<ListJob | undefined> {
+      const id = documents.length === 0 && text !== '' && body['view'] === undefined ? lastJob(history) : undefined;
+      return id === undefined ? undefined : goOn(cx, me, id, text);
+    }
+    let job = onJob;
+    let needsTwo = false;
+    if (withList && body['view'] === undefined && context.documentId === undefined) {
+      noteStep('reading', 'Reading the rows');
+      if (text !== '' && FIGURE.test(question(text))) {
+        const only = new Set(attached.flatMap((r) => (r === undefined ? [] : [seriesOf(r)])));
+        picture = await askForPicture(c, question(text), undefined, body['meaning'], new Date(), only);
+      }
+      if (picture?.asked.drawn === undefined) {
+        const r = await workOnFiles(cx, me, text, documentIds, conversationId);
+        [job, needsTwo] = [r.job, r.needs === 'second'];
+        if (job?.byModel === true) usedModel = true;
+      }
+    }
+    if (job !== undefined) {
+      answer = { kind: 'job', jobId: job.jobId, title: job.title, job: await showJob(cx, job) };
+    } else if (withList && text === '' && documents.length > 0) {
+      answer = cannot('XO found no list in that file.', 'Say what to do with it, or drop a file that has rows and headings.');
+    } else if (needsTwo) {
+      answer = cannot('That takes two files, and there is one.', 'Drop the other one in with it, and ask again.');
+    } else if (body['view'] !== undefined) {
       // a picture that was pointed at: one of the choices, or one on Home
       const tables = await tablesHere(c);
       const r = readView(body['view'], tables);
@@ -756,12 +819,30 @@ export function registerAskRoutes(
 
     // ADR 0095: an answer that is a card is saved in the conversation like a reply (the question, then the card), so reopening or
     // reloading shows it in its place; a conversation whose first question was answered with a card is named after that question
-    const said = app?.without ?? text;
-    if (conversationId !== undefined && answer.kind !== 'answer' && text !== '') {
+    const said =
+      app?.without ??
+      (text !== ''
+        ? text
+        : documents
+            .map((d) => d.ref.name)
+            .join(', ')
+            .slice(0, 300));
+    if (conversationId !== undefined && answer.kind !== 'answer' && said !== '') {
       const saved = await conversations.append(
         conversationId,
         [
-          { role: 'user', content: said, ...(documents.length > 0 ? { documents: documents.map((d) => d.ref) } : {}) },
+          {
+            role: 'user',
+            content: said,
+            // of a list the whole of it was read, whoever is named in it
+            ...(documents.length > 0
+              ? {
+                  documents: documents.map((d) =>
+                    answer.kind === 'job' ? { sourceId: d.ref.sourceId, name: d.ref.name, truncated: false } : d.ref,
+                  ),
+                }
+              : {}),
+          },
           { role: 'assistant', content: cardWords(answer), card: keptCard(answer) },
         ],
         new Date(),
@@ -801,6 +882,50 @@ export function registerAskRoutes(
       if (a.kind === 'waiting') open = [...a.atRisk, ...a.items.map((i) => i.title)].slice(0, 8);
     }
     return { asked: text, ...(model !== undefined ? { model } : {}), ...(open !== undefined ? { open } : {}) };
+  }
+
+  /**
+   * ADR 0139: what is asked of a file, as steps on its rows. The words alone settle most of it; where they leave something out, the model
+   * may name steps, each held against the columns; and where nothing is understood, the file is looked at and that is said.
+   */
+  async function workOnFiles(c: WantWhere, me: string, text: string, ids: readonly string[], conversationId: string | undefined) {
+    const r = await askJob(c, me, { text, documents: ids });
+    if (r.lists.length === 0 || text === '' || r.needs !== undefined || (r.job !== undefined && r.job.job.unread.length === 0)) return r;
+    const m = await modelFor(c, providerFor, conversationId);
+    if (m !== undefined && r.job === undefined && ABOUT.test(text)) return r;
+    if (m !== undefined) {
+      noteStep('deciding', 'Working out the steps');
+      const s = await stepsByModel(
+        m,
+        text,
+        r.lists.map((x) => x.list),
+      );
+      // what the words gave stands where the model understood no more of it
+      if (s !== undefined && (r.job === undefined || s.left.length < r.job.job.unread.length || s.left.length === 0))
+        return {
+          ...r,
+          job: await makeJob(c, me, {
+            asked: text,
+            files: r.lists.map((x) => x.file),
+            job: { ...s.job, unread: s.left },
+            answers: {},
+            off: [],
+            byModel: true,
+          }),
+        };
+      return r;
+    }
+    if (r.job !== undefined) return r;
+    return {
+      ...r,
+      job: await makeJob(c, me, {
+        asked: text,
+        files: r.lists.map((x) => x.file),
+        job: { is: 'look', on: 0, tidy: [{}], steps: [], unread: [text.slice(0, 200)] },
+        answers: {},
+        off: [],
+      }),
+    };
   }
 
   /** ADR 0131: a figure is asked for in words XO does not read by itself; the model says which columns, and XO works it out. */

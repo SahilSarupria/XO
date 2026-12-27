@@ -6,7 +6,7 @@ Every path is under `/v1` and takes an API key as a bearer token (`Authorization
 `{ "error": { "code", "message" } }` with its HTTP status. The machine-readable document is `GET /openapi.json`; the clients in
 `sdks/` have one method per operation, named as in the tables (TypeScript, then Python).
 
-880 operations in 151 areas.
+891 operations in 153 areas.
 
 ## .well-known
 
@@ -865,6 +865,27 @@ Every path is under `/v1` and takes an API key as a bearer token (`Authorization
 | `GET /workspaces/{workspaceId}/library/packages/{packageId}/suite-runs/{runId}` | One test suite run: every task, both answers and whether each was right, the scores, and what a rerun reproduced (X3) | `getWorkspacesLibraryPackagesSuiteRuns` / `get_workspaces_library_packages_suite_runs` |
 | `GET /workspaces/{workspaceId}/library/starters` | The starter XOs a workspace can add from the Library, with their review status (X14) | `listWorkspacesLibraryStarters` / `list_workspaces_library_starters` |
 | `POST /workspaces/{workspaceId}/library/starters/{collection}/{name}` | Put a starter XO into this workspace registry, ready to install (X14) | `postWorkspacesLibraryStarters` / `post_workspaces_library_starters` |
+
+## list-jobs
+
+| Operation | What it does | TypeScript / Python |
+| --- | --- | --- |
+| `GET /workspaces/{workspaceId}/list-jobs` | The caller’s own pieces of work on files, the newest first (ADR 0139) | `listWorkspacesListJobs` / `list_workspaces_list_jobs` |
+| `GET /workspaces/{workspaceId}/list-jobs/{jobId}` | One piece of work: its steps with what each changed, the file from above, and what XO asks | `getWorkspacesListJobs` / `get_workspaces_list_jobs` |
+| `POST /workspaces/{workspaceId}/list-jobs/{jobId}/answer` | Answer what XO is not sure of | `postWorkspacesListJobsAnswer` / `post_workspaces_list_jobs_answer` |
+| `POST /workspaces/{workspaceId}/list-jobs/{jobId}/every` | Do the same to every file of this shape from now on (ADR 0140) | `postWorkspacesListJobsEvery` / `post_workspaces_list_jobs_every` |
+| `GET /workspaces/{workspaceId}/list-jobs/{jobId}/file` | The result as an Excel or a CSV file | `listWorkspacesListJobsFile` / `list_workspaces_list_jobs_file` |
+| `POST /workspaces/{workspaceId}/list-jobs/{jobId}/right` | Do what was only shown | `postWorkspacesListJobsRight` / `post_workspaces_list_jobs_right` |
+| `GET /workspaces/{workspaceId}/list-jobs/{jobId}/rows` | Its rows, a hundred at a time | `listWorkspacesListJobsRows` / `list_workspaces_list_jobs_rows` |
+| `POST /workspaces/{workspaceId}/list-jobs/{jobId}/switch` | Switch one kind of change on or off | `postWorkspacesListJobsSwitch` / `post_workspaces_list_jobs_switch` |
+| `POST /workspaces/{workspaceId}/list-jobs/{jobId}/use` | Keep the result in the workspace | `postWorkspacesListJobsUse` / `post_workspaces_list_jobs_use` |
+
+## list-recipes
+
+| Operation | What it does | TypeScript / Python |
+| --- | --- | --- |
+| `GET /workspaces/{workspaceId}/list-recipes` | What the caller has done to every file of a shape, and what came of each | `listWorkspacesListRecipes` / `list_workspaces_list_recipes` |
+| `POST /workspaces/{workspaceId}/list-recipes/{recipeId}/end` | Stop doing that | `postWorkspacesListRecipesEnd` / `post_workspaces_list_recipes_end` |
 
 ## matching-runs
 

@@ -43,6 +43,11 @@ const OPEN_TO_ANY_MEMBER: Readonly<Record<string, string>> = {
   'POST /workspaces/{workspaceId}/watches/{watchId}/seen': 'the caller’s own watch; somebody else’s is not found (ways.test.ts)',
   'POST /workspaces/{workspaceId}/watches/{watchId}/mail': 'the caller’s own watch, by email to themselves; somebody else’s is not found',
   'POST /workspaces/{workspaceId}/watches/{watchId}/end': 'ends the caller’s own watch; somebody else’s is not found (ways.test.ts)',
+  'POST /workspaces/{workspaceId}/list-jobs/{jobId}/switch':
+    'ADR 0139: the caller’s own work on a file any member may read; the file is not changed, and keeping the result needs an author (list-jobs.test.ts)',
+  'POST /workspaces/{workspaceId}/list-jobs/{jobId}/answer': 'the caller’s own piece of work; somebody else’s is not found',
+  'POST /workspaces/{workspaceId}/list-jobs/{jobId}/right': 'the caller’s own piece of work; somebody else’s is not found',
+  'POST /workspaces/{workspaceId}/list-recipes/{recipeId}/end': 'stops what the caller set up; somebody else’s is not found',
   'POST /workspaces/{workspaceId}/drafts':
     'ADR 0137: a page of the caller’s own from what any member may read; what leaves or runs from it needs an author (drafts.test.ts)',
   'POST /workspaces/{workspaceId}/drafts/{draftId}/again': 'the caller’s own page; somebody else’s is not found (drafts.test.ts)',

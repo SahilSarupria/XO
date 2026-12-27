@@ -1,4 +1,15 @@
-import { useCallback, useEffect, useRef, useState, type ClipboardEvent, type DragEvent, type ReactNode } from 'react';
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useRef,
+  useState,
+  type ClipboardEvent,
+  type DragEvent,
+  type ReactNode,
+} from 'react';
+import { isArrival } from '../../arrivals/handover';
 import type { UploadOutcome } from '../useChat';
 import type { SentDocumentView } from '../../platform/wire-studio';
 
@@ -9,6 +20,9 @@ import type { SentDocumentView } from '../../platform/wire-studio';
  */
 export const MAX_FILES = 3;
 const MAX_BYTES = 100 * 1024 * 1024;
+
+/** What to do with a download from another assistant that is dropped here: it is brought over, not attached. */
+export const BringFiles = createContext<((files: readonly File[]) => void) | undefined>(undefined);
 
 export interface Attachment {
   readonly key: string;
@@ -40,6 +54,7 @@ export function useAttachments(
 ): Attachments {
   const [items, setItems] = useState<readonly Attachment[]>([]);
   const [note, setNote] = useState<string | undefined>();
+  const bring = useContext(BringFiles);
   const n = useRef(0);
   const live = useRef(true);
   useEffect(() => {
@@ -67,7 +82,11 @@ export function useAttachments(
 
   const add = useCallback(
     (files: Iterable<File>) => {
-      const list = [...files];
+      const given = [...files];
+      const brought = bring === undefined ? [] : given.filter((f) => isArrival(f.name));
+      if (brought.length > 0) bring!(brought);
+      const list = given.filter((f) => !brought.includes(f));
+      if (list.length === 0) return;
       const room = MAX_FILES - items.length;
       const tooBig = list.filter((f) => f.size > MAX_BYTES);
       const fit = list.filter((f) => f.size <= MAX_BYTES && f.size > 0);
@@ -82,7 +101,7 @@ export function useAttachments(
       setItems((all) => [...all, ...fresh]);
       for (const a of fresh) start(a.key, a.file);
     },
-    [items.length, start],
+    [items.length, start, bring],
   );
 
   const remove = useCallback((key: string) => {
@@ -118,7 +137,7 @@ export function useAttachments(
 }
 
 /**
- * Files sent with no words: one file is read for what it is (and offered as a source); several are summarised together in the chat.
+ * Files sent with no words: lists are looked at for what is wrong in them; one other file is read for what it is (and offered as a source); several are summarised together in the chat.
  * Returns true when the box should be cleared.
  */
 export async function sendFilesOnly(
@@ -126,6 +145,8 @@ export async function sendFilesOnly(
   chat: { analyseSource: (sourceId: string, name: string) => Promise<boolean> },
   sendText: (text: string, documents: readonly string[]) => Promise<boolean>,
 ): Promise<boolean> {
+  // ADR 0139: lists are looked at, and XO shows what it would put right
+  if (files.items.length > 0 && files.items.every((a) => /\.(?:csv|xlsx|xlsb)$/i.test(a.file.name))) return sendText('', files.ready);
   if (files.single !== undefined) return chat.analyseSource(files.single.sourceId, files.single.name);
   return sendText(READ_THESE(files.ready.length), files.ready);
 }

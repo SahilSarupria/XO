@@ -295,4 +295,7 @@ test('a column that is gone is said, and a first look at a table is worth having
   );
   assert.deepEqual(suggestViews(visits[0]!).map((x) => titleOf(x, visits[0]!, today))[0], 'Appointments by week');
   for (const t of all) for (const x of suggestViews(t)) assert.ok(draw(x, t, today).from.rows > 0);
+  // what one of each thing costs is not added up
+  const shelf = file('prices.csv', ['Item', 'Price', 'In stock'], 20, (i) => [`Thing ${i}`, `£${5 + i}.40`, String(i % 7)]);
+  assert.ok(suggestViews(shelf[0]!).every((x) => x.column !== 'Price' || x.of === 'average'));
 });

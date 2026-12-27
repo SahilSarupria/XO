@@ -74,6 +74,8 @@ export interface BriefInput {
     readonly blind: boolean;
     readonly draftId?: string;
   }[];
+  /** ADR 0140: files that came, of a shape that is always done the same way, with something new to ask this person. */
+  readonly lists?: readonly { readonly name: string; readonly file: string; readonly asks: number; readonly jobId: string }[];
   /** The plan's limits near or at their end, in words (U7). */
   readonly limits: readonly string[];
 }
@@ -172,6 +174,9 @@ export function composeBrief(input: BriefInput, timeZone = 'UTC'): DailyBrief {
   if (fresh.length > 0) needsYou.push(`You asked to be told, and there is news: ${some(fresh)}.`);
   const blind = [...new Set(news.filter((x) => x.blind).map((x) => x.name))];
   if (blind.length > 0) needsYou.push(`XO cannot look any more at: ${some(blind)}. Open Home to see why.`);
+  const lists = input.lists ?? [];
+  if (lists.length > 0)
+    needsYou.push(`Done like the last time but for a question: ${some([...new Set(lists.map((x) => x.file))])}. Open XO to answer it.`);
   if ((input.asked ?? []).length > 0) needsYou.push(`Asked from outside and waiting for a person: ${some(input.asked!)}.`);
   if ((input.ownWord?.soon ?? []).length > 0) needsYou.push(`We said we would, in the next three days: ${some(input.ownWord!.soon)}.`);
   if ((input.toRemember ?? 0) > 0)

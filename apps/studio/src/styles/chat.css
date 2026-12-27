@@ -111,6 +111,10 @@
   line-height: 1.5;
   overflow-wrap: anywhere;
 }
+.chat-you:has(.att-sent) {
+  flex-direction: column;
+  align-items: flex-end;
+}
 .chat-you p {
   margin: 0;
   white-space: pre-wrap;
@@ -621,4 +625,10 @@ button.chat-tag {
 }
 .chat-discovery-actions {
   margin: 0.25rem 0 0;
+}
+/* a card needs the whole of a small screen; whose answer it is can be seen from where it stands */
+@media (max-width: 40rem) {
+  .chat-xo:has(.lw-card, .dr-card, .wy-card, .pic-card, .ask-waiting, .wy-going) .chat-avatar {
+    display: none;
+  }
 }

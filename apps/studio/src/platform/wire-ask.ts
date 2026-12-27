@@ -1,3 +1,4 @@
+import { parseListJob, type ListJobWire } from './wire-lists';
 import { WireParseError, arr, bool, num, obj, optStr, str, strArr } from './wire';
 import { parseDraft, type DraftWire } from './wire-pages';
 import {
@@ -102,6 +103,8 @@ export type AskAnswer =
       readonly draft?: DraftWire;
       readonly tell?: { readonly ask: string; readonly schedule: ScheduleWire; readonly words: string };
     }
+  /** ADR 0139: work on a file; one from an earlier conversation is looked up by its id. */
+  | { readonly kind: 'job'; readonly jobId: string; readonly title: string; readonly job?: ListJobWire }
   /** ADR 0135: everything that is kept going; Studio puts it together from what it reads anyway. */
   | { readonly kind: 'going' }
   /** ADR 0135: what XO finished in a month. */
@@ -141,6 +144,8 @@ export interface WaitingWire {
   /** ADR 0134: something they asked to be told. */
   readonly watchId?: string;
   readonly draftId?: string;
+  /** ADR 0140: a file done like the last one, with something to ask. */
+  readonly jobId?: string;
 }
 
 function place(v: unknown, path: string): AskPlace {
@@ -258,6 +263,13 @@ export function parseAskReply(body: unknown): AskAnswer {
           : {}),
       };
     }
+    case 'job':
+      return {
+        kind,
+        jobId: str(a.jobId, 'answer.jobId'),
+        title: str(a.title, 'answer.title'),
+        ...(a.job !== undefined ? { job: parseListJob(a.job) } : {}),
+      };
     case 'going':
       return { kind };
     case 'did':
@@ -295,6 +307,7 @@ export function parseAskReply(body: unknown): AskAnswer {
             ...(optStr(o.approvalId, 'approvalId') !== undefined ? { approvalId: str(o.approvalId, 'approvalId') } : {}),
             ...(optStr(o.watchId, 'watchId') !== undefined ? { watchId: str(o.watchId, 'watchId') } : {}),
             ...(optStr(o.draftId, 'draftId') !== undefined ? { draftId: str(o.draftId, 'draftId') } : {}),
+            ...(optStr(o.jobId, 'jobId') !== undefined ? { jobId: str(o.jobId, 'jobId') } : {}),
           };
         }),
         more: num(a.more, 'answer.more'),

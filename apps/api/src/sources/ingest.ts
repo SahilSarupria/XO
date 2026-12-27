@@ -201,7 +201,9 @@ export async function storeSourceBytes(
           ? 'source.extracted'
           : origin.kind === 'connection'
             ? 'source.synced'
-            : 'source.uploaded',
+            : origin.kind === 'list-work'
+              ? 'source.tidied'
+              : 'source.uploaded',
     result: 'succeeded',
     target: { kind: 'source', id: created.value.sourceId, label: filename },
     detail: {
@@ -211,6 +213,7 @@ export async function storeSourceBytes(
       ...(origin.kind === 'email-attachment' ? { fromEmail: origin.emailSourceId, part: origin.part } : {}),
       ...(origin.kind === 'connection' ? { fromConnection: origin.connectionId } : {}),
       ...(origin.kind === 'sample' ? { sample: origin.sample } : {}),
+      ...(origin.kind === 'list-work' ? { fromList: origin.jobId } : {}),
       ...(children.length > 0 ? { attachmentsOpened: children.length } : {}),
     },
   });

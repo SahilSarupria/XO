@@ -37,10 +37,18 @@ export async function currentSources(w: WorkspaceRecord, dc: WorkspaceDataConfig
  * documents are kept side by side, because two called "scan.pdf" are two scans.
  */
 export function withoutReplaced(all: readonly SourceRecord[]): SourceRecord[] {
-  const seriesOf = (r: SourceRecord) =>
-    r.origin?.kind === 'connection'
+  const byId = new Map(all.map((r) => [r.sourceId, r]));
+  const seriesOf = (r: SourceRecord): string => {
+    // ADR 0139: a list XO put right stands in the place of the file it came from
+    if (r.origin?.kind === 'list-work' && r.origin.series !== undefined) {
+      if (r.origin.series.startsWith('c:')) return r.origin.series;
+      const from = byId.get(r.origin.sourceId);
+      if (from !== undefined && from !== r) return seriesOf(from);
+    }
+    return r.origin?.kind === 'connection'
       ? `c:${r.origin.connectionId}:${r.origin.itemKey}`
       : `f:${folderOf(r)?.toLowerCase() ?? ''}:${r.originalFilename.trim().toLowerCase()}`;
+  };
   const newest = new Map<string, SourceRecord>();
   for (const r of all) {
     if (!LISTS.has(r.extension)) continue;

@@ -2413,6 +2413,50 @@ class XoClient:
         """POST /workspaces/{workspaceId}/library/starters/{collection}/{name} — Put a starter XO into this workspace registry, ready to install (X14)"""
         return self.request("POST", "/workspaces/%s/library/starters/%s/%s" % (urllib.parse.quote(workspace_id, safe=""), urllib.parse.quote(collection, safe=""), urllib.parse.quote(name, safe="")), query, body)
 
+    def list_workspaces_list_jobs(self, workspace_id: str, query: Optional[Mapping[str, Any]] = None) -> Any:
+        """GET /workspaces/{workspaceId}/list-jobs — The caller’s own pieces of work on files, the newest first (ADR 0139)"""
+        return self.request("GET", "/workspaces/%s/list-jobs" % (urllib.parse.quote(workspace_id, safe=""),), query)
+
+    def get_workspaces_list_jobs(self, workspace_id: str, job_id: str, query: Optional[Mapping[str, Any]] = None) -> Any:
+        """GET /workspaces/{workspaceId}/list-jobs/{jobId} — One piece of work: its steps with what each changed, the file from above, and what XO asks"""
+        return self.request("GET", "/workspaces/%s/list-jobs/%s" % (urllib.parse.quote(workspace_id, safe=""), urllib.parse.quote(job_id, safe="")), query)
+
+    def post_workspaces_list_jobs_answer(self, workspace_id: str, job_id: str, query: Optional[Mapping[str, Any]] = None, body: Any = None) -> Any:
+        """POST /workspaces/{workspaceId}/list-jobs/{jobId}/answer — Answer what XO is not sure of"""
+        return self.request("POST", "/workspaces/%s/list-jobs/%s/answer" % (urllib.parse.quote(workspace_id, safe=""), urllib.parse.quote(job_id, safe="")), query, body)
+
+    def post_workspaces_list_jobs_every(self, workspace_id: str, job_id: str, query: Optional[Mapping[str, Any]] = None, body: Any = None) -> Any:
+        """POST /workspaces/{workspaceId}/list-jobs/{jobId}/every — Do the same to every file of this shape from now on (ADR 0140)"""
+        return self.request("POST", "/workspaces/%s/list-jobs/%s/every" % (urllib.parse.quote(workspace_id, safe=""), urllib.parse.quote(job_id, safe="")), query, body)
+
+    def list_workspaces_list_jobs_file(self, workspace_id: str, job_id: str, query: Optional[Mapping[str, Any]] = None) -> Any:
+        """GET /workspaces/{workspaceId}/list-jobs/{jobId}/file — The result as an Excel or a CSV file"""
+        return self.request("GET", "/workspaces/%s/list-jobs/%s/file" % (urllib.parse.quote(workspace_id, safe=""), urllib.parse.quote(job_id, safe="")), query)
+
+    def post_workspaces_list_jobs_right(self, workspace_id: str, job_id: str, query: Optional[Mapping[str, Any]] = None, body: Any = None) -> Any:
+        """POST /workspaces/{workspaceId}/list-jobs/{jobId}/right — Do what was only shown"""
+        return self.request("POST", "/workspaces/%s/list-jobs/%s/right" % (urllib.parse.quote(workspace_id, safe=""), urllib.parse.quote(job_id, safe="")), query, body)
+
+    def list_workspaces_list_jobs_rows(self, workspace_id: str, job_id: str, query: Optional[Mapping[str, Any]] = None) -> Any:
+        """GET /workspaces/{workspaceId}/list-jobs/{jobId}/rows — Its rows, a hundred at a time"""
+        return self.request("GET", "/workspaces/%s/list-jobs/%s/rows" % (urllib.parse.quote(workspace_id, safe=""), urllib.parse.quote(job_id, safe="")), query)
+
+    def post_workspaces_list_jobs_switch(self, workspace_id: str, job_id: str, query: Optional[Mapping[str, Any]] = None, body: Any = None) -> Any:
+        """POST /workspaces/{workspaceId}/list-jobs/{jobId}/switch — Switch one kind of change on or off"""
+        return self.request("POST", "/workspaces/%s/list-jobs/%s/switch" % (urllib.parse.quote(workspace_id, safe=""), urllib.parse.quote(job_id, safe="")), query, body)
+
+    def post_workspaces_list_jobs_use(self, workspace_id: str, job_id: str, query: Optional[Mapping[str, Any]] = None, body: Any = None) -> Any:
+        """POST /workspaces/{workspaceId}/list-jobs/{jobId}/use — Keep the result in the workspace"""
+        return self.request("POST", "/workspaces/%s/list-jobs/%s/use" % (urllib.parse.quote(workspace_id, safe=""), urllib.parse.quote(job_id, safe="")), query, body)
+
+    def list_workspaces_list_recipes(self, workspace_id: str, query: Optional[Mapping[str, Any]] = None) -> Any:
+        """GET /workspaces/{workspaceId}/list-recipes — What the caller has done to every file of a shape, and what came of each"""
+        return self.request("GET", "/workspaces/%s/list-recipes" % (urllib.parse.quote(workspace_id, safe=""),), query)
+
+    def post_workspaces_list_recipes_end(self, workspace_id: str, recipe_id: str, query: Optional[Mapping[str, Any]] = None, body: Any = None) -> Any:
+        """POST /workspaces/{workspaceId}/list-recipes/{recipeId}/end — Stop doing that"""
+        return self.request("POST", "/workspaces/%s/list-recipes/%s/end" % (urllib.parse.quote(workspace_id, safe=""), urllib.parse.quote(recipe_id, safe="")), query, body)
+
     def list_workspaces_matching_runs(self, workspace_id: str, query: Optional[Mapping[str, Any]] = None) -> Any:
         """GET /workspaces/{workspaceId}/matching-runs — The workspace's shadow matching runs, newest first (G-8b)"""
         return self.request("GET", "/workspaces/%s/matching-runs" % (urllib.parse.quote(workspace_id, safe=""),), query)

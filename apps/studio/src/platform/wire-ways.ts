@@ -10,6 +10,8 @@ export interface CondWire {
   readonly column: string;
   readonly test: string;
   readonly value?: string | number;
+  /** Any of these: "broken or worn". */
+  readonly or?: readonly string[];
   readonly days?: number;
   readonly than?: string;
 }
@@ -30,7 +32,7 @@ export interface WantWire {
   readonly when: WhenWire;
   readonly say?: string;
   readonly direction?: 'down' | 'up';
-  readonly top?: { readonly column: string; readonly n: number; readonly least?: true };
+  readonly top?: { readonly column: string; readonly n: number; readonly least?: true; readonly day?: true };
 }
 export interface WayWire {
   readonly id: string;
@@ -98,6 +100,7 @@ const cond = (v: unknown, p: string): CondWire => {
     column: str(o['column'], `${p}.column`),
     test: str(o['test'], `${p}.test`),
     ...(typeof value === 'string' || typeof value === 'number' ? { value } : {}),
+    ...(o['or'] !== undefined ? { or: strArr(o['or'], `${p}.or`) } : {}),
     ...(o['days'] !== undefined ? { days: num(o['days'], `${p}.days`) } : {}),
     ...(o['than'] !== undefined ? { than: str(o['than'], `${p}.than`) } : {}),
   };
@@ -134,6 +137,7 @@ export function parseWant(v: unknown, p = 'want'): WantWire {
             column: str(top['column'], 'top.column'),
             n: num(top['n'], 'top.n'),
             ...(top['least'] === true ? { least: true as const } : {}),
+            ...(top['day'] === true ? { day: true as const } : {}),
           },
         }
       : {}),

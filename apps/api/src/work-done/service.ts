@@ -15,6 +15,7 @@ import type { WorkTerms } from '../plans/plans.js';
 import { constructedWorkflowsStore } from '../routes/constructed-workflow-routes.js';
 import { ledgerStore } from '../routes/ledger-routes.js';
 import { usedDrafts } from '../drafts/service.js';
+import { usedJobs } from '../list-jobs/service.js';
 import { allWatches } from '../watches/service.js';
 import type { Where } from '../ways/service.js';
 
@@ -91,6 +92,10 @@ export async function workDone(c: Where, month: string): Promise<WorkDone> {
   let pages = 0;
   for (const d of await usedDrafts(c)) if (d.how !== 'sent' && d.how !== 'many') pages += add('page', d.at);
   if (pages > 0) from.push({ name: 'Pages written for you', count: pages });
+  // ADR 0139: a list somebody took or kept once it was put right
+  let lists = 0;
+  for (const j of await usedJobs(c)) lists += add('list', j.at);
+  if (lists > 0) from.push({ name: 'Lists put right', count: lists });
   return {
     month,
     total: [...by.values()].reduce((a, x) => a + x, 0),

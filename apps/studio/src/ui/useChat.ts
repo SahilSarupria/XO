@@ -165,7 +165,7 @@ export function useChat(
       const before = onScreen.current;
       onScreen.current = undefined;
       setSending(true);
-      setPending(text);
+      setPending(text !== '' ? text : documents.length > 1 ? 'Look at these files' : 'Look at this file');
       setProblem(undefined);
       let id = activeId;
       if (id === undefined) {

@@ -657,7 +657,8 @@ button.wy-part {
   flex-direction: column;
   gap: 10px;
 }
-.hm-pictures > .wy-noticed {
+.hm-pictures > .wy-noticed,
+.hm-pictures > .lw-every {
   margin-bottom: 12px;
 }
 .wy-news {

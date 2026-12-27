@@ -2,7 +2,7 @@
 import type { BriefInput, BriefTask } from '../notifications/daily-brief.js';
 
 export type WaitingKind =
-  'news' | 'approval' | 'account' | 'rows' | 'question' | 'promise' | 'due' | 'document' | 'side' | 'memory' | 'renewal';
+  'news' | 'approval' | 'account' | 'rows' | 'question' | 'promise' | 'due' | 'document' | 'side' | 'memory' | 'renewal' | 'list';
 export interface WaitingCard {
   readonly kind: WaitingKind;
   readonly title: string;
@@ -16,6 +16,7 @@ export interface WaitingCard {
   readonly approvalId?: string;
   readonly watchId?: string;
   readonly draftId?: string;
+  readonly jobId?: string;
 }
 export const WAITING_SHOWN = 12;
 const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
@@ -63,6 +64,15 @@ export function waitingCards(b: BriefInput): WaitingCard[] {
       ...(x.blind ? { late: true as const } : {}),
     });
   }
+  // ADR 0140: a file done like the last one, but for what no file before it had
+  for (const x of b.lists ?? [])
+    out.push({
+      kind: 'list',
+      title: x.file,
+      line: `Done like the last time. ${plural(x.asks, 'thing')} to ask.`,
+      count: x.asks,
+      jobId: x.jobId,
+    });
   const late = b.due?.late ?? [];
   if (late.length > 0)
     out.push({

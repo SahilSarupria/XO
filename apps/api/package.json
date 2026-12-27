@@ -58,6 +58,7 @@
     "@xo/knowledge-base": "0.1.0",
     "@xo/knowledge-store-postgres": "0.1.0",
     "@xo/ledger": "0.1.0",
+    "@xo/list-work": "0.1.0",
     "@xo/logger": "0.1.0",
     "@xo/look-ups": "0.1.0",
     "@xo/made-from": "0.1.0",

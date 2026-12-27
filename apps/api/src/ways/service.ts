@@ -49,6 +49,7 @@ import { recentRuns } from '../goals/runs.js';
 import { planWorkspace } from '../goals/workspace-view.js';
 import { workspaceOrganisation } from '../organisation/organisation.js';
 import { constructedWorkflowsStore } from '../routes/constructed-workflow-routes.js';
+import { daysOurWay } from '../drafts/writing.js';
 import { readDoc, updateDoc } from '../state/json-doc.js';
 import { workspaceStateStore, type WorkspaceDataConfig } from '../workspace/workspace-context.js';
 import type { WorkspaceRecord } from '../workspace/workspace.js';
@@ -170,7 +171,7 @@ export async function showWant(
     words: { where: want.where.map(condWords), when: whenWords(want.when), ...(want.top !== undefined ? { top: topWords(want.top) } : {}) },
     rows,
     ways,
-    ...(ways.some((w) => w.act === 'reach') ? { message: messageOf(want, ws, c.workspace.name) } : {}),
+    ...(ways.some((w) => w.act === 'reach') ? { message: await daysOurWay(c, messageOf(want, ws, c.workspace.name)) } : {}),
     unused: (o.read?.unused ?? []).slice(0, 8),
     ...(o.read?.lost === true ? { lost: true as const } : {}),
     ...(o.read?.gap !== undefined ? { gap: o.read.gap } : {}),
@@ -229,7 +230,7 @@ const str = (v: unknown, what: string, max: number): string =>
   typeof v === 'string' && v.trim() !== '' && v.length <= max ? v : bad(`${what} is up to ${max} characters`);
 function readCond(raw: unknown): Cond {
   const o = obj(raw, 'a condition');
-  const extra = Object.keys(o).filter((k) => !['column', 'test', 'value', 'days', 'than'].includes(k));
+  const extra = Object.keys(o).filter((k) => !['column', 'test', 'value', 'or', 'days', 'than'].includes(k));
   if (extra.length > 0) bad(`a condition: unknown field(s) ${extra.join(', ')}`);
   const value = o['value'];
   if (
@@ -238,11 +239,23 @@ function readCond(raw: unknown): Cond {
     !(typeof value === 'string' && value.length <= WANT_LIMITS.value)
   )
     bad('a condition holds a number or a short text');
+  const or = o['or'];
+  if (
+    or !== undefined &&
+    !(
+      Array.isArray(or) &&
+      or.length > 0 &&
+      or.length <= 20 &&
+      or.every((x) => typeof x === 'string' && x.trim() !== '' && x.length <= WANT_LIMITS.value)
+    )
+  )
+    bad('a condition holds up to 20 short texts to choose from');
   if (o['days'] !== undefined && !Number.isInteger(o['days'])) bad('days is a whole number');
   return {
     column: str(o['column'], 'the column', 300),
     test: str(o['test'], 'the test', 30) as FilterTest,
     ...(value !== undefined ? { value: value as PlanFilter['value'] & (string | number) } : {}),
+    ...(or !== undefined && (or as string[]).length > 1 ? { or: or as string[] } : {}),
     ...(o['days'] !== undefined ? { days: o['days'] as number } : {}),
     ...(o['than'] !== undefined ? { than: str(o['than'], 'the other column', 300) } : {}),
   };
@@ -269,6 +282,7 @@ function readTop(raw: unknown): NonNullable<Want['top']> {
     column: str(o['column'], 'the column', 300),
     n: typeof o['n'] === 'number' ? o['n'] : bad('"n" is a number'),
     ...(o['least'] === true ? { least: true as const } : {}),
+    ...(o['day'] === true ? { day: true as const } : {}),
   };
 }
 /** Its shape alone; what it names is held against the lists by `readWantBody`, or when it is counted. */
