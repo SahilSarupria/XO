@@ -111,6 +111,19 @@ export const ART = {
       )}
     </S>
   ),
+  line: (
+    <S>
+      <path className="art-line-2" d="M14 24H92" />
+      <path className="art-line" d="M46 24C58 24 56 50 70 50H104" />
+      <circle className="art-1" cx="20" cy="24" r="8" />
+      <circle className="art-card" cx="46" cy="24" r="7" />
+      <circle className="art-card" cx="70" cy="24" r="7" />
+      <circle className="art-2" cx="96" cy="24" r="8" />
+      {[78, 88, 98].map((x) => (
+        <circle key={x} className="art-3" cx={x} cy="50" r="3.5" />
+      ))}
+    </S>
+  ),
   follow: (
     <S>
       {card(20, 18, 46, 32)}

@@ -1,6 +1,7 @@
 import { parseListJob, type ListJobWire } from './wire-lists';
 import { WireParseError, arr, bool, num, obj, optStr, str, strArr } from './wire';
 import { parseDraft, type DraftWire } from './wire-pages';
+import { parseWhole, parseWholeNow, type WholeNowWire, type WholeWire } from './wire-whole';
 import {
   parseDone,
   parseSchedule,
@@ -105,6 +106,10 @@ export type AskAnswer =
     }
   /** ADR 0139: work on a file; one from an earlier conversation is looked up by its id. */
   | { readonly kind: 'job'; readonly jobId: string; readonly title: string; readonly job?: ListJobWire }
+  /** ADR 0142: several steps said in one go, as a line, before anything starts. */
+  | ({ readonly kind: 'whole' } & WholeWire)
+  /** ADR 0143: a job that is kept, by its name; one from an earlier conversation is looked up by its id. */
+  | { readonly kind: 'whole_job'; readonly jobId: string; readonly name: string; readonly again: boolean; readonly job?: WholeNowWire }
   /** ADR 0135: everything that is kept going; Studio puts it together from what it reads anyway. */
   | { readonly kind: 'going' }
   /** ADR 0135: what XO finished in a month. */
@@ -269,6 +274,16 @@ export function parseAskReply(body: unknown): AskAnswer {
         jobId: str(a.jobId, 'answer.jobId'),
         title: str(a.title, 'answer.title'),
         ...(a.job !== undefined ? { job: parseListJob(a.job) } : {}),
+      };
+    case 'whole':
+      return { kind, ...parseWhole(a, 'answer') };
+    case 'whole_job':
+      return {
+        kind,
+        jobId: str(a.jobId, 'answer.jobId'),
+        name: str(a.name, 'answer.name'),
+        again: a.again === true,
+        ...(a.job !== undefined ? { job: parseWholeNow(a.job) } : {}),
       };
     case 'going':
       return { kind };

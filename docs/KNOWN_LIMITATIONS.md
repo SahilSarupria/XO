@@ -731,3 +731,17 @@ Each item names the workstream that owns the fix. None is fixed by UW-0 except w
 - [accepted: a shape is its headings] **Two different lists with the same headings are taken for one kind** by “Every time”.
 - [accepted: XO is told of a file, it does not go looking] **“Every time” begins when the file is here**: dropped, sent, or brought by a connected app.
 - [accepted: the English came first] **The new cards are not in Hindi yet.**
+
+## The whole job, seen through (ADR 0142 and 0143)
+
+- [accepted: the line is there to be looked at before anything starts, and with a model fewer are left] **Without a model, about two in five requests of several steps are read rightly in full the first time.** Of 56 over five businesses nobody had tuned it for, 23 were right, 18 partly, 10 were read as something else and 5 not at all. They were read from English, and used for repairs afterwards; most read well now, which is no measure.
+- [accepted: no live model was used for the test] **What a model makes of a harder job was tested with an answer prepared for it.**
+- [accepted: files change when they are brought or synced] **Somebody is done when the list says so.** Until the newer file is here XO cannot know; a person can take them off the line meanwhile, and every letter waits for a yes.
+- [accepted: a person decides what leaves] **Every batch of letters waits for its own yes**, reminders and thank-yous as well.
+- [accepted: ending and starting again is one tap each] **A job that goes cannot be changed.**
+- [accepted: one line is what people can see at a glance] **One line, one way off it.** No branches within branches; a step may be for some of the rows.
+- [accepted: rows are told apart by one column] **A list that is written to needs a column that tells its rows apart**: a number of its own or an address. Without one a job is not started, and that is said.
+- [accepted: putting a list right may need answers from a person] **The list is put right once, when the job starts**, also in a job that comes round.
+- [accepted: far more than the pilot has on one list] **A job takes up to 2,000 rows at a time, and 60 jobs are kept.**
+- [accepted: the wording is a person's to change] **A letter nobody worded says little**: that something is still open, their rows, and to say if that is wrong.
+- [accepted: the English came first] **The line is not in Hindi yet.**

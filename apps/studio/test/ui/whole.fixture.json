@@ -1,0 +1,3043 @@
+{
+  "plan": {
+    "answer": {
+      "kind": "whole",
+      "asked": "email everyone who hasn't paid, remind them after a week if they still haven't, then tell me who is left",
+      "plan": {
+        "name": "Members: not paid",
+        "about": "ds_0dc9c9522806",
+        "where": [
+          {
+            "column": "Paid",
+            "test": "equals",
+            "value": "No"
+          }
+        ],
+        "start": {
+          "kind": "now"
+        },
+        "open": [
+          {
+            "column": "Paid",
+            "test": "equals",
+            "value": "No"
+          }
+        ],
+        "stops": [
+          {
+            "when": {
+              "kind": "then"
+            },
+            "who": "all",
+            "do": "write",
+            "letter": "first",
+            "id": "s1"
+          },
+          {
+            "when": {
+              "kind": "after",
+              "days": 7
+            },
+            "who": "open",
+            "do": "write",
+            "letter": "remind",
+            "id": "s2"
+          },
+          {
+            "when": {
+              "kind": "after",
+              "days": 7
+            },
+            "who": "open",
+            "do": "tell",
+            "to": ["test-identity"],
+            "id": "s3"
+          }
+        ]
+      },
+      "name": "Members: not paid",
+      "list": {
+        "id": "ds_0dc9c9522806",
+        "name": "Members",
+        "rows": 8
+      },
+      "lists": [
+        {
+          "id": "ds_3a5900942028",
+          "name": "Sample open invoices"
+        },
+        {
+          "id": "ds_e7503132ba74",
+          "name": "Sample bank credits"
+        },
+        {
+          "id": "ds_0dc9c9522806",
+          "name": "Members"
+        }
+      ],
+      "columns": [
+        {
+          "header": "Member no",
+          "kind": "words",
+          "values": ["K-100", "K-101", "K-102", "K-103", "K-104", "K-105", "K-106", "K-107"]
+        },
+        {
+          "header": "Name",
+          "kind": "words",
+          "values": ["Asha", "Ben", "Cleo", "Dev", "Elin", "Finn", "Gita", "Hugo"]
+        },
+        {
+          "header": "Email",
+          "kind": "address"
+        },
+        {
+          "header": "Phone",
+          "kind": "words",
+          "values": [
+            "07700 900100",
+            "07700 900101",
+            "07700 900102",
+            "07700 900103",
+            "07700 900104",
+            "07700 900105",
+            "07700 900106",
+            "07700 900107"
+          ]
+        },
+        {
+          "header": "Plan",
+          "kind": "words",
+          "values": ["Monthly", "Yearly"]
+        },
+        {
+          "header": "Renews",
+          "kind": "day"
+        },
+        {
+          "header": "Paid",
+          "kind": "words",
+          "values": ["Yes", "No"]
+        }
+      ],
+      "where": ["paid is No"],
+      "who": "not paid yet",
+      "start": "once",
+      "count": 6,
+      "names": ["Cleo", "Dev", "Elin", "Finn", "Gita", "Hugo"],
+      "open": "not paid yet",
+      "done": "paid",
+      "stops": [
+        {
+          "id": "s1",
+          "title": "Email them",
+          "when": "Right away",
+          "do": "write",
+          "who": "all",
+          "count": 6,
+          "doubts": [],
+          "letter": {
+            "message": {
+              "subject": "A note from Sandbox - Sample: Payments desk",
+              "body": "Hello {Name|there},\n\nWe have you down as “not paid yet”:\n\n{#each}- {Plan}, {Member no}\n{/each}\n\nIf that is not right, just tell us.\n\nKind regards,\nSandbox - Sample: Payments desk"
+            },
+            "reaches": 5,
+            "noAddress": 1,
+            "first": {
+              "headers": ["Member no", "Name", "Email", "Phone", "Plan", "Renews", "Paid"],
+              "row": ["K-102", "Cleo", "cleo@mail.example", "07700 900102", "Monthly", "2027-01-08", "No"]
+            }
+          }
+        },
+        {
+          "id": "s2",
+          "title": "Remind who is left",
+          "when": "1 week later",
+          "do": "write",
+          "who": "open",
+          "count": 6,
+          "doubts": [],
+          "letter": {
+            "message": {
+              "subject": "A friendly reminder",
+              "body": "Hello {Name|there},\n\nA friendly reminder. We have you down as “not paid yet”:\n\n{#each}- {Plan}, {Member no}\n{/each}\n\nIf that is not right, just tell us.\n\nKind regards,\nSandbox - Sample: Payments desk"
+            },
+            "reaches": 5,
+            "noAddress": 1,
+            "first": {
+              "headers": ["Member no", "Name", "Email", "Phone", "Plan", "Renews", "Paid"],
+              "row": ["K-102", "Cleo", "cleo@mail.example", "07700 900102", "Monthly", "2027-01-08", "No"]
+            }
+          }
+        },
+        {
+          "id": "s3",
+          "title": "Tell you who is left",
+          "when": "1 week later",
+          "do": "tell",
+          "who": "open",
+          "count": 6,
+          "doubts": [],
+          "to": ["you"]
+        }
+      ],
+      "offers": [
+        {
+          "id": "call",
+          "title": "A list to call for the 1 with no address",
+          "why": "An email cannot reach them",
+          "plan": {
+            "name": "Members: not paid",
+            "about": "ds_0dc9c9522806",
+            "where": [
+              {
+                "column": "Paid",
+                "test": "equals",
+                "value": "No"
+              }
+            ],
+            "start": {
+              "kind": "now"
+            },
+            "open": [
+              {
+                "column": "Paid",
+                "test": "equals",
+                "value": "No"
+              }
+            ],
+            "stops": [
+              {
+                "when": {
+                  "kind": "then"
+                },
+                "who": "all",
+                "do": "write",
+                "letter": "first",
+                "id": "s1"
+              },
+              {
+                "when": {
+                  "kind": "then"
+                },
+                "who": "all",
+                "only": [
+                  {
+                    "column": "Email",
+                    "test": "empty"
+                  }
+                ],
+                "do": "call",
+                "id": "s4"
+              },
+              {
+                "when": {
+                  "kind": "after",
+                  "days": 7
+                },
+                "who": "open",
+                "do": "write",
+                "letter": "remind",
+                "id": "s2"
+              },
+              {
+                "when": {
+                  "kind": "after",
+                  "days": 7
+                },
+                "who": "open",
+                "do": "tell",
+                "to": ["test-identity"],
+                "id": "s3"
+              }
+            ]
+          }
+        },
+        {
+          "id": "thank",
+          "title": "Thank them once paid",
+          "why": "A short word when it is done",
+          "plan": {
+            "name": "Members: not paid",
+            "about": "ds_0dc9c9522806",
+            "where": [
+              {
+                "column": "Paid",
+                "test": "equals",
+                "value": "No"
+              }
+            ],
+            "start": {
+              "kind": "now"
+            },
+            "open": [
+              {
+                "column": "Paid",
+                "test": "equals",
+                "value": "No"
+              }
+            ],
+            "stops": [
+              {
+                "when": {
+                  "kind": "then"
+                },
+                "who": "all",
+                "do": "write",
+                "letter": "first",
+                "id": "s1"
+              },
+              {
+                "when": {
+                  "kind": "after",
+                  "days": 7
+                },
+                "who": "open",
+                "do": "write",
+                "letter": "remind",
+                "id": "s2"
+              },
+              {
+                "when": {
+                  "kind": "after",
+                  "days": 7
+                },
+                "who": "open",
+                "do": "tell",
+                "to": ["test-identity"],
+                "id": "s3"
+              },
+              {
+                "when": {
+                  "kind": "done"
+                },
+                "who": "done",
+                "do": "write",
+                "letter": "thank",
+                "id": "s4"
+              }
+            ]
+          }
+        }
+      ],
+      "unknown": [],
+      "writes": true
+    }
+  },
+  "withCall": {
+    "job": {
+      "asked": "email everyone who hasn't paid, remind them after a week if they still haven't, then tell me who is left",
+      "plan": {
+        "name": "Members: not paid",
+        "about": "ds_0dc9c9522806",
+        "where": [
+          {
+            "column": "Paid",
+            "test": "equals",
+            "value": "No"
+          }
+        ],
+        "start": {
+          "kind": "now"
+        },
+        "open": [
+          {
+            "column": "Paid",
+            "test": "equals",
+            "value": "No"
+          }
+        ],
+        "stops": [
+          {
+            "id": "s1",
+            "when": {
+              "kind": "then"
+            },
+            "who": "all",
+            "do": "write",
+            "letter": "first"
+          },
+          {
+            "id": "s4",
+            "when": {
+              "kind": "then"
+            },
+            "who": "all",
+            "only": [
+              {
+                "column": "Email",
+                "test": "empty"
+              }
+            ],
+            "do": "call"
+          },
+          {
+            "id": "s2",
+            "when": {
+              "kind": "after",
+              "days": 7
+            },
+            "who": "open",
+            "do": "write",
+            "letter": "remind"
+          },
+          {
+            "id": "s3",
+            "when": {
+              "kind": "after",
+              "days": 7
+            },
+            "who": "open",
+            "do": "tell",
+            "to": ["test-identity"]
+          }
+        ]
+      },
+      "name": "Members: not paid",
+      "list": {
+        "id": "ds_0dc9c9522806",
+        "name": "Members",
+        "rows": 8
+      },
+      "lists": [
+        {
+          "id": "ds_3a5900942028",
+          "name": "Sample open invoices"
+        },
+        {
+          "id": "ds_e7503132ba74",
+          "name": "Sample bank credits"
+        },
+        {
+          "id": "ds_0dc9c9522806",
+          "name": "Members"
+        }
+      ],
+      "columns": [
+        {
+          "header": "Member no",
+          "kind": "words",
+          "values": ["K-100", "K-101", "K-102", "K-103", "K-104", "K-105", "K-106", "K-107"]
+        },
+        {
+          "header": "Name",
+          "kind": "words",
+          "values": ["Asha", "Ben", "Cleo", "Dev", "Elin", "Finn", "Gita", "Hugo"]
+        },
+        {
+          "header": "Email",
+          "kind": "address"
+        },
+        {
+          "header": "Phone",
+          "kind": "words",
+          "values": [
+            "07700 900100",
+            "07700 900101",
+            "07700 900102",
+            "07700 900103",
+            "07700 900104",
+            "07700 900105",
+            "07700 900106",
+            "07700 900107"
+          ]
+        },
+        {
+          "header": "Plan",
+          "kind": "words",
+          "values": ["Monthly", "Yearly"]
+        },
+        {
+          "header": "Renews",
+          "kind": "day"
+        },
+        {
+          "header": "Paid",
+          "kind": "words",
+          "values": ["Yes", "No"]
+        }
+      ],
+      "where": ["paid is No"],
+      "who": "not paid yet",
+      "start": "once",
+      "count": 6,
+      "names": ["Cleo", "Dev", "Elin", "Finn", "Gita", "Hugo"],
+      "open": "not paid yet",
+      "done": "paid",
+      "stops": [
+        {
+          "id": "s1",
+          "title": "Email them",
+          "when": "Right away",
+          "do": "write",
+          "who": "all",
+          "count": 6,
+          "doubts": [],
+          "letter": {
+            "message": {
+              "subject": "A note from Sandbox - Sample: Payments desk",
+              "body": "Hello {Name|there},\n\nWe have you down as “not paid yet”:\n\n{#each}- {Plan}, {Member no}\n{/each}\n\nIf that is not right, just tell us.\n\nKind regards,\nSandbox - Sample: Payments desk"
+            },
+            "reaches": 5,
+            "noAddress": 1,
+            "first": {
+              "headers": ["Member no", "Name", "Email", "Phone", "Plan", "Renews", "Paid"],
+              "row": ["K-102", "Cleo", "cleo@mail.example", "07700 900102", "Monthly", "2027-01-08", "No"]
+            }
+          }
+        },
+        {
+          "id": "s4",
+          "title": "A list to call",
+          "when": "Then",
+          "do": "call",
+          "who": "all",
+          "count": 1,
+          "only": ["no email"],
+          "doubts": []
+        },
+        {
+          "id": "s2",
+          "title": "Remind who is left",
+          "when": "1 week later",
+          "do": "write",
+          "who": "open",
+          "count": 6,
+          "doubts": [],
+          "letter": {
+            "message": {
+              "subject": "A friendly reminder",
+              "body": "Hello {Name|there},\n\nA friendly reminder. We have you down as “not paid yet”:\n\n{#each}- {Plan}, {Member no}\n{/each}\n\nIf that is not right, just tell us.\n\nKind regards,\nSandbox - Sample: Payments desk"
+            },
+            "reaches": 5,
+            "noAddress": 1,
+            "first": {
+              "headers": ["Member no", "Name", "Email", "Phone", "Plan", "Renews", "Paid"],
+              "row": ["K-102", "Cleo", "cleo@mail.example", "07700 900102", "Monthly", "2027-01-08", "No"]
+            }
+          }
+        },
+        {
+          "id": "s3",
+          "title": "Tell you who is left",
+          "when": "1 week later",
+          "do": "tell",
+          "who": "open",
+          "count": 6,
+          "doubts": [],
+          "to": ["you"]
+        }
+      ],
+      "offers": [
+        {
+          "id": "thank",
+          "title": "Thank them once paid",
+          "why": "A short word when it is done",
+          "plan": {
+            "name": "Members: not paid",
+            "about": "ds_0dc9c9522806",
+            "where": [
+              {
+                "column": "Paid",
+                "test": "equals",
+                "value": "No"
+              }
+            ],
+            "start": {
+              "kind": "now"
+            },
+            "open": [
+              {
+                "column": "Paid",
+                "test": "equals",
+                "value": "No"
+              }
+            ],
+            "stops": [
+              {
+                "id": "s1",
+                "when": {
+                  "kind": "then"
+                },
+                "who": "all",
+                "do": "write",
+                "letter": "first"
+              },
+              {
+                "id": "s4",
+                "when": {
+                  "kind": "then"
+                },
+                "who": "all",
+                "only": [
+                  {
+                    "column": "Email",
+                    "test": "empty"
+                  }
+                ],
+                "do": "call"
+              },
+              {
+                "id": "s2",
+                "when": {
+                  "kind": "after",
+                  "days": 7
+                },
+                "who": "open",
+                "do": "write",
+                "letter": "remind"
+              },
+              {
+                "id": "s3",
+                "when": {
+                  "kind": "after",
+                  "days": 7
+                },
+                "who": "open",
+                "do": "tell",
+                "to": ["test-identity"]
+              },
+              {
+                "when": {
+                  "kind": "done"
+                },
+                "who": "done",
+                "do": "write",
+                "letter": "thank",
+                "id": "s5"
+              }
+            ]
+          }
+        }
+      ],
+      "unknown": [],
+      "writes": true
+    }
+  },
+  "started": {
+    "job": {
+      "jobId": "wj_5ea9414cc55c63ff3218",
+      "name": "Members: not paid",
+      "by": "test-identity",
+      "byName": "you",
+      "at": "2026-12-27T13:38:57.541Z",
+      "start": "once",
+      "state": "yes",
+      "rounds": 1,
+      "list": "Members",
+      "open": "not paid yet",
+      "done": "paid",
+      "stops": [
+        {
+          "id": "s1",
+          "title": "Email them",
+          "when": "Right away",
+          "do": "write",
+          "who": "all",
+          "here": 6,
+          "waits": [
+            {
+              "workflowId": "cwf_d65e828d4912e2d222d7cbef",
+              "runId": "run_a2cdb7001f13a686cbc2c05b26fffedd",
+              "count": 5
+            }
+          ]
+        },
+        {
+          "id": "s4",
+          "title": "A list to call",
+          "when": "Then",
+          "do": "call",
+          "who": "all",
+          "here": 0,
+          "waits": []
+        },
+        {
+          "id": "s2",
+          "title": "Remind who is left",
+          "when": "1 week later",
+          "do": "write",
+          "who": "open",
+          "here": 0,
+          "waits": []
+        },
+        {
+          "id": "s3",
+          "title": "Tell you who is left",
+          "when": "1 week later",
+          "do": "tell",
+          "who": "open",
+          "here": 0,
+          "waits": []
+        }
+      ],
+      "account": {
+        "all": 6,
+        "done": 0,
+        "left": 0,
+        "through": 0,
+        "gone": 0,
+        "at": {
+          "s1": 6
+        },
+        "waiting": 6,
+        "missed": 0
+      },
+      "news": [],
+      "asked": "email everyone who hasn't paid, remind them after a week if they still haven't, then tell me who is left",
+      "where": ["paid is No"],
+      "people": [
+        {
+          "key": "3eae87bb9ec8585f",
+          "label": "Cleo",
+          "at": "s1",
+          "waits": true
+        },
+        {
+          "key": "506dd472488a095a",
+          "label": "Dev",
+          "at": "s1",
+          "waits": true
+        },
+        {
+          "key": "998e4a75e8226cd2",
+          "label": "Elin",
+          "at": "s1",
+          "waits": true
+        },
+        {
+          "key": "0b644c933f89dafc",
+          "label": "Finn",
+          "at": "s1",
+          "waits": true
+        },
+        {
+          "key": "6264cfb236e7b09a",
+          "label": "Gita",
+          "at": "s1",
+          "waits": true
+        },
+        {
+          "key": "3c6e45a41dfd7666",
+          "label": "Hugo",
+          "at": "s1",
+          "waits": true
+        }
+      ],
+      "more": 0,
+      "old": []
+    }
+  },
+  "workflows": {
+    "workflows": [
+      {
+        "workflowId": "cwf_150cb3a00d3b5a7ae57db7aa",
+        "designId": "wd_19e2c38d8336add90a7de017",
+        "goal": "Members: not paid: remind who is left",
+        "name": "Members: not paid: remind who is left",
+        "component": {
+          "formatVersion": "1.0",
+          "semanticsVersion": "1.0",
+          "connectors": [
+            {
+              "id": "xo",
+              "kind": "http",
+              "operations": [
+                {
+                  "name": "gather_records",
+                  "sideEffect": "read"
+                },
+                {
+                  "name": "draft_messages",
+                  "sideEffect": "write"
+                },
+                {
+                  "name": "send_messages",
+                  "sideEffect": "irreversible"
+                }
+              ]
+            }
+          ],
+          "workflows": [
+            {
+              "id": "plan",
+              "version": "1.0.0",
+              "description": "A workflow XO built from a goal",
+              "triggers": [
+                {
+                  "id": "api",
+                  "kind": "api"
+                }
+              ],
+              "inputs": {
+                "asOf": {
+                  "type": "string",
+                  "required": true
+                }
+              },
+              "steps": [
+                {
+                  "id": "gather",
+                  "type": "act",
+                  "determinism": "deterministic",
+                  "timeoutMs": 1800000,
+                  "connector": "xo",
+                  "operation": "gather_records",
+                  "sideEffect": "read",
+                  "inputs": {
+                    "asOf": {
+                      "from": "input.asOf"
+                    }
+                  },
+                  "outputs": {
+                    "records": {
+                      "type": "integer"
+                    },
+                    "summary": {
+                      "type": "string"
+                    }
+                  }
+                },
+                {
+                  "id": "draft",
+                  "type": "act",
+                  "determinism": "deterministic",
+                  "needs": ["gather"],
+                  "timeoutMs": 1800000,
+                  "connector": "xo",
+                  "operation": "draft_messages",
+                  "sideEffect": "write",
+                  "idempotencyKey": "draft:{{run.id}}",
+                  "inputs": {
+                    "records": {
+                      "from": "steps.gather.records"
+                    }
+                  },
+                  "outputs": {
+                    "count": {
+                      "type": "integer"
+                    },
+                    "summary": {
+                      "type": "string"
+                    }
+                  }
+                },
+                {
+                  "id": "approve",
+                  "type": "approve",
+                  "determinism": "human",
+                  "needs": ["draft"],
+                  "runIf": "count > 0",
+                  "timeoutMs": 604800000,
+                  "roles": ["reviewer"],
+                  "onTimeout": "escalate",
+                  "onError": "escalate",
+                  "summary": "Send these? {{steps.draft.summary}}",
+                  "inputs": {
+                    "summary": {
+                      "from": "steps.draft.summary"
+                    },
+                    "count": {
+                      "from": "steps.draft.count"
+                    }
+                  },
+                  "evidence": ["summary"],
+                  "outputs": {
+                    "decision": {
+                      "type": "enum",
+                      "enum": ["approved", "rejected"]
+                    }
+                  }
+                },
+                {
+                  "id": "send",
+                  "type": "act",
+                  "determinism": "deterministic",
+                  "needs": ["approve"],
+                  "timeoutMs": 1800000,
+                  "connector": "xo",
+                  "operation": "send_messages",
+                  "sideEffect": "irreversible",
+                  "idempotencyKey": "send:{{run.id}}",
+                  "inputs": {
+                    "decision": {
+                      "from": "steps.approve.decision",
+                      "optional": true
+                    }
+                  },
+                  "outputs": {
+                    "sent": {
+                      "type": "integer"
+                    },
+                    "summary": {
+                      "type": "string"
+                    }
+                  },
+                  "join": "any",
+                  "runIf": "decision == 'approved'"
+                }
+              ],
+              "result": {
+                "records": {
+                  "from": "steps.gather.records"
+                },
+                "drafted": {
+                  "from": "steps.draft.count"
+                },
+                "sent": {
+                  "from": "steps.send.sent",
+                  "optional": true
+                },
+                "outcome": {
+                  "from": "steps.send.summary",
+                  "optional": true
+                }
+              },
+              "maxConcurrency": 1,
+              "runTimeoutMs": 604800000,
+              "cancellation": {
+                "onCancel": "abandon"
+              },
+              "requiresFeatures": ["approve", "join_any"]
+            }
+          ]
+        },
+        "digest": "f81b147dffeca6925b3fbb9867060ce3106349483aa24ff76cbae0b3febb6b57",
+        "trace": {
+          "kind": "plan",
+          "steps": [
+            "Read the rows of “Members” (new documents of the same layout are read at every run)",
+            "Draft one email per address, to “Email”",
+            "A person approves exactly what would leave the workspace: each email’s recipient, subject and attachments",
+            "Send exactly the approved emails, each only to its own row’s address, through the workspace’s email connection; an email already sent is never sent again"
+          ],
+          "evidence": [
+            "“Members”: 6 rows today",
+            "5 emails would be drafted today",
+            "1 row has no email address in “Email”: nothing is sent to them",
+            "a step of a whole job: it runs over the people who are due, and for nobody else"
+          ],
+          "warnings": [],
+          "notBuilt": [],
+          "plan": {
+            "version": "xo.goal-plan.v2",
+            "name": "Members: not paid: remind who is left",
+            "stages": [
+              {
+                "op": "records",
+                "label": "Members",
+                "layout": ["email", "member no", "name", "paid", "phone", "plan", "renews"]
+              }
+            ],
+            "message": {
+              "to": "Email",
+              "subject": "A friendly reminder",
+              "body": "Hello {Name|there},\n\nA friendly reminder. We have you down as “not paid yet”:\n\n{#each}- {Plan}, {Member no}\n{/each}\n\nIf that is not right, just tell us.\n\nKind regards,\nSandbox - Sample: Payments desk",
+              "attach": false,
+              "send": true
+            }
+          },
+          "origin": "person",
+          "way": {
+            "act": "reach",
+            "layout": "lay_0dc9c952280697d768be1f62"
+          },
+          "dropped": [],
+          "preview": [
+            {
+              "records": [0],
+              "label": "Cleo",
+              "to": ["cleo@mail.example"],
+              "subject": "A friendly reminder",
+              "body": "Hello Cleo,\n\nA friendly reminder. We have you down as “not paid yet”:\n\n- Monthly, K-102\n\nIf that is not right, just tell us.\n\nKind regards,\nSandbox - Sample: Payments desk",
+              "attachments": []
+            },
+            {
+              "records": [1],
+              "label": "Dev",
+              "to": ["dev@mail.example"],
+              "subject": "A friendly reminder",
+              "body": "Hello Dev,\n\nA friendly reminder. We have you down as “not paid yet”:\n\n- Yearly, K-103\n\nIf that is not right, just tell us.\n\nKind regards,\nSandbox - Sample: Payments desk",
+              "attachments": []
+            },
+            {
+              "records": [2],
+              "label": "Elin",
+              "to": ["elin@mail.example"],
+              "subject": "A friendly reminder",
+              "body": "Hello Elin,\n\nA friendly reminder. We have you down as “not paid yet”:\n\n- Monthly, K-104\n\nIf that is not right, just tell us.\n\nKind regards,\nSandbox - Sample: Payments desk",
+              "attachments": []
+            }
+          ],
+          "table": {
+            "headers": ["Member no", "Name", "Email", "Phone", "Plan", "Renews", "Paid"],
+            "rows": [
+              ["K-102", "Cleo", "cleo@mail.example", "07700 900102", "Monthly", "2027-01-08", "No"],
+              ["K-103", "Dev", "dev@mail.example", "07700 900103", "Yearly", "2027-01-09", "No"],
+              ["K-104", "Elin", "elin@mail.example", "07700 900104", "Monthly", "2027-01-10", "No"],
+              ["K-105", "Finn", "finn@mail.example", "07700 900105", "Yearly", "2027-01-11", "No"],
+              ["K-106", "Gita", "gita@mail.example", "07700 900106", "Monthly", "2027-01-12", "No"]
+            ],
+            "total": 6
+          },
+          "estimate": {
+            "perRun": {
+              "rows": 6,
+              "emails": 5,
+              "externalCalls": {
+                "reads": 0,
+                "changes": 0,
+                "destinationRows": 0
+              },
+              "model": {
+                "calls": 0,
+                "inputTokens": 0,
+                "outputTokens": 0
+              },
+              "personMinutes": {
+                "saved": 15,
+                "reviewing": 1.8
+              }
+            },
+            "assumptions": [
+              "by hand: 3 minutes an email, 2 a change in another system, 1 a look-up, 1 a row sent on, 1 to 5 a judgment (classify to draft); reviewing a run: a minute plus ten seconds an item"
+            ]
+          },
+          "release": {
+            "gate": "warn",
+            "kinds": [
+              {
+                "kind": "message",
+                "released": false,
+                "why": "its goals are synthetic: only real goals release a kind"
+              }
+            ],
+            "released": false,
+            "approvable": true
+          }
+        },
+        "approvedAt": "2026-12-27T13:38:57.541Z",
+        "approvedBy": "test-identity",
+        "warningsAcknowledged": 0,
+        "part": {
+          "jobId": "wj_5ea9414cc55c63ff3218",
+          "stop": "s2"
+        }
+      },
+      {
+        "workflowId": "cwf_d65e828d4912e2d222d7cbef",
+        "designId": "wd_7ec3585e6021e0c704ff09d0",
+        "goal": "Members: not paid: email them",
+        "name": "Members: not paid: email them",
+        "component": {
+          "formatVersion": "1.0",
+          "semanticsVersion": "1.0",
+          "connectors": [
+            {
+              "id": "xo",
+              "kind": "http",
+              "operations": [
+                {
+                  "name": "gather_records",
+                  "sideEffect": "read"
+                },
+                {
+                  "name": "draft_messages",
+                  "sideEffect": "write"
+                },
+                {
+                  "name": "send_messages",
+                  "sideEffect": "irreversible"
+                }
+              ]
+            }
+          ],
+          "workflows": [
+            {
+              "id": "plan",
+              "version": "1.0.0",
+              "description": "A workflow XO built from a goal",
+              "triggers": [
+                {
+                  "id": "api",
+                  "kind": "api"
+                }
+              ],
+              "inputs": {
+                "asOf": {
+                  "type": "string",
+                  "required": true
+                }
+              },
+              "steps": [
+                {
+                  "id": "gather",
+                  "type": "act",
+                  "determinism": "deterministic",
+                  "timeoutMs": 1800000,
+                  "connector": "xo",
+                  "operation": "gather_records",
+                  "sideEffect": "read",
+                  "inputs": {
+                    "asOf": {
+                      "from": "input.asOf"
+                    }
+                  },
+                  "outputs": {
+                    "records": {
+                      "type": "integer"
+                    },
+                    "summary": {
+                      "type": "string"
+                    }
+                  }
+                },
+                {
+                  "id": "draft",
+                  "type": "act",
+                  "determinism": "deterministic",
+                  "needs": ["gather"],
+                  "timeoutMs": 1800000,
+                  "connector": "xo",
+                  "operation": "draft_messages",
+                  "sideEffect": "write",
+                  "idempotencyKey": "draft:{{run.id}}",
+                  "inputs": {
+                    "records": {
+                      "from": "steps.gather.records"
+                    }
+                  },
+                  "outputs": {
+                    "count": {
+                      "type": "integer"
+                    },
+                    "summary": {
+                      "type": "string"
+                    }
+                  }
+                },
+                {
+                  "id": "approve",
+                  "type": "approve",
+                  "determinism": "human",
+                  "needs": ["draft"],
+                  "runIf": "count > 0",
+                  "timeoutMs": 604800000,
+                  "roles": ["reviewer"],
+                  "onTimeout": "escalate",
+                  "onError": "escalate",
+                  "summary": "Send these? {{steps.draft.summary}}",
+                  "inputs": {
+                    "summary": {
+                      "from": "steps.draft.summary"
+                    },
+                    "count": {
+                      "from": "steps.draft.count"
+                    }
+                  },
+                  "evidence": ["summary"],
+                  "outputs": {
+                    "decision": {
+                      "type": "enum",
+                      "enum": ["approved", "rejected"]
+                    }
+                  }
+                },
+                {
+                  "id": "send",
+                  "type": "act",
+                  "determinism": "deterministic",
+                  "needs": ["approve"],
+                  "timeoutMs": 1800000,
+                  "connector": "xo",
+                  "operation": "send_messages",
+                  "sideEffect": "irreversible",
+                  "idempotencyKey": "send:{{run.id}}",
+                  "inputs": {
+                    "decision": {
+                      "from": "steps.approve.decision",
+                      "optional": true
+                    }
+                  },
+                  "outputs": {
+                    "sent": {
+                      "type": "integer"
+                    },
+                    "summary": {
+                      "type": "string"
+                    }
+                  },
+                  "join": "any",
+                  "runIf": "decision == 'approved'"
+                }
+              ],
+              "result": {
+                "records": {
+                  "from": "steps.gather.records"
+                },
+                "drafted": {
+                  "from": "steps.draft.count"
+                },
+                "sent": {
+                  "from": "steps.send.sent",
+                  "optional": true
+                },
+                "outcome": {
+                  "from": "steps.send.summary",
+                  "optional": true
+                }
+              },
+              "maxConcurrency": 1,
+              "runTimeoutMs": 604800000,
+              "cancellation": {
+                "onCancel": "abandon"
+              },
+              "requiresFeatures": ["approve", "join_any"]
+            }
+          ]
+        },
+        "digest": "b1b3fe835886db2d99c6a25e0dde5a87689948c00ee27f4bbe2e84d5f5e542c1",
+        "trace": {
+          "kind": "plan",
+          "steps": [
+            "Read the rows of “Members” (new documents of the same layout are read at every run)",
+            "Draft one email per address, to “Email”",
+            "A person approves exactly what would leave the workspace: each email’s recipient, subject and attachments",
+            "Send exactly the approved emails, each only to its own row’s address, through the workspace’s email connection; an email already sent is never sent again"
+          ],
+          "evidence": [
+            "“Members”: 6 rows today",
+            "5 emails would be drafted today",
+            "1 row has no email address in “Email”: nothing is sent to them",
+            "a step of a whole job: it runs over the people who are due, and for nobody else"
+          ],
+          "warnings": [],
+          "notBuilt": [],
+          "plan": {
+            "version": "xo.goal-plan.v2",
+            "name": "Members: not paid: email them",
+            "stages": [
+              {
+                "op": "records",
+                "label": "Members",
+                "layout": ["email", "member no", "name", "paid", "phone", "plan", "renews"]
+              }
+            ],
+            "message": {
+              "to": "Email",
+              "subject": "A note from Sandbox - Sample: Payments desk",
+              "body": "Hello {Name|there},\n\nWe have you down as “not paid yet”:\n\n{#each}- {Plan}, {Member no}\n{/each}\n\nIf that is not right, just tell us.\n\nKind regards,\nSandbox - Sample: Payments desk",
+              "attach": false,
+              "send": true
+            }
+          },
+          "origin": "person",
+          "way": {
+            "act": "reach",
+            "layout": "lay_0dc9c952280697d768be1f62"
+          },
+          "dropped": [],
+          "preview": [
+            {
+              "records": [0],
+              "label": "Cleo",
+              "to": ["cleo@mail.example"],
+              "subject": "A note from Sandbox - Sample: Payments desk",
+              "body": "Hello Cleo,\n\nWe have you down as “not paid yet”:\n\n- Monthly, K-102\n\nIf that is not right, just tell us.\n\nKind regards,\nSandbox - Sample: Payments desk",
+              "attachments": []
+            },
+            {
+              "records": [1],
+              "label": "Dev",
+              "to": ["dev@mail.example"],
+              "subject": "A note from Sandbox - Sample: Payments desk",
+              "body": "Hello Dev,\n\nWe have you down as “not paid yet”:\n\n- Yearly, K-103\n\nIf that is not right, just tell us.\n\nKind regards,\nSandbox - Sample: Payments desk",
+              "attachments": []
+            },
+            {
+              "records": [2],
+              "label": "Elin",
+              "to": ["elin@mail.example"],
+              "subject": "A note from Sandbox - Sample: Payments desk",
+              "body": "Hello Elin,\n\nWe have you down as “not paid yet”:\n\n- Monthly, K-104\n\nIf that is not right, just tell us.\n\nKind regards,\nSandbox - Sample: Payments desk",
+              "attachments": []
+            }
+          ],
+          "table": {
+            "headers": ["Member no", "Name", "Email", "Phone", "Plan", "Renews", "Paid"],
+            "rows": [
+              ["K-102", "Cleo", "cleo@mail.example", "07700 900102", "Monthly", "2027-01-08", "No"],
+              ["K-103", "Dev", "dev@mail.example", "07700 900103", "Yearly", "2027-01-09", "No"],
+              ["K-104", "Elin", "elin@mail.example", "07700 900104", "Monthly", "2027-01-10", "No"],
+              ["K-105", "Finn", "finn@mail.example", "07700 900105", "Yearly", "2027-01-11", "No"],
+              ["K-106", "Gita", "gita@mail.example", "07700 900106", "Monthly", "2027-01-12", "No"]
+            ],
+            "total": 6
+          },
+          "estimate": {
+            "perRun": {
+              "rows": 6,
+              "emails": 5,
+              "externalCalls": {
+                "reads": 0,
+                "changes": 0,
+                "destinationRows": 0
+              },
+              "model": {
+                "calls": 0,
+                "inputTokens": 0,
+                "outputTokens": 0
+              },
+              "personMinutes": {
+                "saved": 15,
+                "reviewing": 1.8
+              }
+            },
+            "assumptions": [
+              "by hand: 3 minutes an email, 2 a change in another system, 1 a look-up, 1 a row sent on, 1 to 5 a judgment (classify to draft); reviewing a run: a minute plus ten seconds an item"
+            ]
+          },
+          "release": {
+            "gate": "warn",
+            "kinds": [
+              {
+                "kind": "message",
+                "released": false,
+                "why": "its goals are synthetic: only real goals release a kind"
+              }
+            ],
+            "released": false,
+            "approvable": true
+          }
+        },
+        "approvedAt": "2026-12-27T13:38:57.541Z",
+        "approvedBy": "test-identity",
+        "warningsAcknowledged": 0,
+        "part": {
+          "jobId": "wj_5ea9414cc55c63ff3218",
+          "stop": "s1"
+        }
+      }
+    ]
+  },
+  "run": {
+    "run": {
+      "runId": "run_a2cdb7001f13a686cbc2c05b26fffedd",
+      "state": "waiting",
+      "waitingFor": [
+        {
+          "runId": "run_a2cdb7001f13a686cbc2c05b26fffedd",
+          "approvalId": "appr_b6cfce6b0143aa92f7466e15a4ced7c573f72753f27cc9f4272d648318d7d28b",
+          "step": "approve",
+          "summary": "Send these? 5 emails: Cleo → cleo@mail.example; Dev → dev@mail.example; Elin → elin@mail.example; Finn → finn@mail.example; Gita → gita@mail.example. Not drafted: Hugo (no address in “Email”). Sending is switched off for this workflow: approving sends nothing until a manager switches it on.",
+          "digest": "6d3016c6b082abd4eb3661db00c2ae9a87a82790796be93dc8c0240de9cff245"
+        }
+      ],
+      "retries": []
+    }
+  },
+  "messages": {
+    "messages": {
+      "asOf": "2026-12-27",
+      "records": 6,
+      "read": 6,
+      "drafts": [
+        {
+          "draftId": "pd_a7c12ccf4fd7ae285d64",
+          "label": "Cleo",
+          "to": ["cleo@mail.example"],
+          "subject": "A note from Sandbox - Sample: Payments desk",
+          "body": "Hello Cleo,\n\nWe have you down as “not paid yet”:\n\n- Monthly, K-102\n\nIf that is not right, just tell us.\n\nKind regards,\nSandbox - Sample: Payments desk",
+          "attachments": [],
+          "status": "drafted"
+        },
+        {
+          "draftId": "pd_7e8b6194c3783cfea6ce",
+          "label": "Dev",
+          "to": ["dev@mail.example"],
+          "subject": "A note from Sandbox - Sample: Payments desk",
+          "body": "Hello Dev,\n\nWe have you down as “not paid yet”:\n\n- Yearly, K-103\n\nIf that is not right, just tell us.\n\nKind regards,\nSandbox - Sample: Payments desk",
+          "attachments": [],
+          "status": "drafted"
+        },
+        {
+          "draftId": "pd_2f7171612e77e2d35db8",
+          "label": "Elin",
+          "to": ["elin@mail.example"],
+          "subject": "A note from Sandbox - Sample: Payments desk",
+          "body": "Hello Elin,\n\nWe have you down as “not paid yet”:\n\n- Monthly, K-104\n\nIf that is not right, just tell us.\n\nKind regards,\nSandbox - Sample: Payments desk",
+          "attachments": [],
+          "status": "drafted"
+        },
+        {
+          "draftId": "pd_670fde57eabfe4d584d8",
+          "label": "Finn",
+          "to": ["finn@mail.example"],
+          "subject": "A note from Sandbox - Sample: Payments desk",
+          "body": "Hello Finn,\n\nWe have you down as “not paid yet”:\n\n- Yearly, K-105\n\nIf that is not right, just tell us.\n\nKind regards,\nSandbox - Sample: Payments desk",
+          "attachments": [],
+          "status": "drafted"
+        },
+        {
+          "draftId": "pd_8ad68f7a76b3886bfe2a",
+          "label": "Gita",
+          "to": ["gita@mail.example"],
+          "subject": "A note from Sandbox - Sample: Payments desk",
+          "body": "Hello Gita,\n\nWe have you down as “not paid yet”:\n\n- Monthly, K-106\n\nIf that is not right, just tell us.\n\nKind regards,\nSandbox - Sample: Payments desk",
+          "attachments": [],
+          "status": "drafted"
+        }
+      ],
+      "notDrafted": [
+        {
+          "label": "Hugo",
+          "why": "no address in “Email”"
+        }
+      ],
+      "alreadySent": [],
+      "table": {
+        "headers": ["Member no", "Name", "Email", "Phone", "Plan", "Renews", "Paid"],
+        "rows": [
+          ["K-102", "Cleo", "cleo@mail.example", "07700 900102", "Monthly", "2027-01-08", "No"],
+          ["K-103", "Dev", "dev@mail.example", "07700 900103", "Yearly", "2027-01-09", "No"],
+          ["K-104", "Elin", "elin@mail.example", "07700 900104", "Monthly", "2027-01-10", "No"],
+          ["K-105", "Finn", "finn@mail.example", "07700 900105", "Yearly", "2027-01-11", "No"],
+          ["K-106", "Gita", "gita@mail.example", "07700 900106", "Monthly", "2027-01-12", "No"],
+          ["K-107", "Hugo", "", "07700 900107", "Yearly", "2027-01-13", "No"]
+        ],
+        "total": 6
+      },
+      "calls": []
+    },
+    "sending": {
+      "state": "off"
+    }
+  },
+  "sent": {
+    "job": {
+      "jobId": "wj_5ea9414cc55c63ff3218",
+      "name": "Members: not paid",
+      "by": "test-identity",
+      "byName": "you",
+      "at": "2026-12-27T13:38:57.541Z",
+      "start": "once",
+      "state": "going",
+      "rounds": 1,
+      "list": "Members",
+      "open": "not paid yet",
+      "done": "paid",
+      "stops": [
+        {
+          "id": "s1",
+          "title": "Email them",
+          "when": "Right away",
+          "do": "write",
+          "who": "all",
+          "here": 0,
+          "waits": []
+        },
+        {
+          "id": "s4",
+          "title": "A list to call",
+          "when": "Then",
+          "do": "call",
+          "who": "all",
+          "here": 0,
+          "waits": []
+        },
+        {
+          "id": "s2",
+          "title": "Remind who is left",
+          "when": "1 week later",
+          "do": "write",
+          "who": "open",
+          "here": 6,
+          "waits": [],
+          "day": "2027-01-03"
+        },
+        {
+          "id": "s3",
+          "title": "Tell you who is left",
+          "when": "1 week later",
+          "do": "tell",
+          "who": "open",
+          "here": 0,
+          "waits": []
+        }
+      ],
+      "account": {
+        "all": 6,
+        "done": 0,
+        "left": 0,
+        "through": 0,
+        "gone": 0,
+        "at": {
+          "s2": 6
+        },
+        "waiting": 0,
+        "missed": 1
+      },
+      "next": {
+        "day": "2027-01-03",
+        "stop": "s2",
+        "count": 6
+      },
+      "news": [
+        {
+          "id": "wn_3eececd2d2a7c41e04d6",
+          "at": "2026-12-27T13:38:57.780Z",
+          "kind": "call",
+          "line": "1 person to call",
+          "count": 1,
+          "stop": "s4",
+          "seen": true
+        }
+      ],
+      "asked": "email everyone who hasn't paid, remind them after a week if they still haven't, then tell me who is left",
+      "where": ["paid is No"],
+      "people": [
+        {
+          "key": "3eae87bb9ec8585f",
+          "label": "Cleo",
+          "at": "s2",
+          "day": "2027-01-03"
+        },
+        {
+          "key": "506dd472488a095a",
+          "label": "Dev",
+          "at": "s2",
+          "day": "2027-01-03"
+        },
+        {
+          "key": "998e4a75e8226cd2",
+          "label": "Elin",
+          "at": "s2",
+          "day": "2027-01-03"
+        },
+        {
+          "key": "0b644c933f89dafc",
+          "label": "Finn",
+          "at": "s2",
+          "day": "2027-01-03"
+        },
+        {
+          "key": "6264cfb236e7b09a",
+          "label": "Gita",
+          "at": "s2",
+          "day": "2027-01-03"
+        },
+        {
+          "key": "3c6e45a41dfd7666",
+          "label": "Hugo",
+          "at": "s2",
+          "day": "2027-01-03",
+          "missed": "no_address",
+          "phone": "07700 900107"
+        }
+      ],
+      "more": 0,
+      "old": []
+    }
+  },
+  "week": {
+    "job": {
+      "jobId": "wj_5ea9414cc55c63ff3218",
+      "name": "Members: not paid",
+      "by": "test-identity",
+      "byName": "you",
+      "at": "2026-12-27T13:38:57.541Z",
+      "start": "once",
+      "state": "yes",
+      "rounds": 1,
+      "list": "Members",
+      "open": "not paid yet",
+      "done": "paid",
+      "stops": [
+        {
+          "id": "s1",
+          "title": "Email them",
+          "when": "Right away",
+          "do": "write",
+          "who": "all",
+          "here": 0,
+          "waits": []
+        },
+        {
+          "id": "s4",
+          "title": "A list to call",
+          "when": "Then",
+          "do": "call",
+          "who": "all",
+          "here": 0,
+          "waits": []
+        },
+        {
+          "id": "s2",
+          "title": "Remind who is left",
+          "when": "1 week later",
+          "do": "write",
+          "who": "open",
+          "here": 4,
+          "waits": [
+            {
+              "workflowId": "cwf_150cb3a00d3b5a7ae57db7aa",
+              "runId": "run_72bf5ed6b638e48bf038ca0db4a324f2",
+              "count": 3
+            }
+          ]
+        },
+        {
+          "id": "s3",
+          "title": "Tell you who is left",
+          "when": "1 week later",
+          "do": "tell",
+          "who": "open",
+          "here": 0,
+          "waits": []
+        }
+      ],
+      "account": {
+        "all": 6,
+        "done": 2,
+        "left": 0,
+        "through": 0,
+        "gone": 0,
+        "at": {
+          "s2": 4
+        },
+        "waiting": 4,
+        "missed": 1
+      },
+      "news": [
+        {
+          "id": "wn_3eececd2d2a7c41e04d6",
+          "at": "2026-12-27T13:38:57.780Z",
+          "kind": "call",
+          "line": "1 person to call",
+          "count": 1,
+          "stop": "s4",
+          "seen": true
+        }
+      ],
+      "asked": "email everyone who hasn't paid, remind them after a week if they still haven't, then tell me who is left",
+      "where": ["paid is No"],
+      "people": [
+        {
+          "key": "998e4a75e8226cd2",
+          "label": "Elin",
+          "at": "s2",
+          "waits": true
+        },
+        {
+          "key": "0b644c933f89dafc",
+          "label": "Finn",
+          "at": "s2",
+          "waits": true
+        },
+        {
+          "key": "6264cfb236e7b09a",
+          "label": "Gita",
+          "at": "s2",
+          "waits": true
+        },
+        {
+          "key": "3c6e45a41dfd7666",
+          "label": "Hugo",
+          "at": "s2",
+          "waits": true,
+          "missed": "no_address",
+          "phone": "07700 900107"
+        },
+        {
+          "key": "3eae87bb9ec8585f",
+          "label": "Cleo",
+          "end": "done",
+          "ended": "2027-01-03"
+        },
+        {
+          "key": "506dd472488a095a",
+          "label": "Dev",
+          "end": "done",
+          "ended": "2027-01-03"
+        }
+      ],
+      "more": 0,
+      "old": []
+    }
+  },
+  "end": {
+    "job": {
+      "jobId": "wj_5ea9414cc55c63ff3218",
+      "name": "Members: not paid",
+      "by": "test-identity",
+      "byName": "you",
+      "at": "2026-12-27T13:38:57.541Z",
+      "start": "once",
+      "state": "finished",
+      "rounds": 1,
+      "list": "Members",
+      "open": "not paid yet",
+      "done": "paid",
+      "stops": [
+        {
+          "id": "s1",
+          "title": "Email them",
+          "when": "Right away",
+          "do": "write",
+          "who": "all",
+          "here": 0,
+          "waits": []
+        },
+        {
+          "id": "s4",
+          "title": "A list to call",
+          "when": "Then",
+          "do": "call",
+          "who": "all",
+          "here": 0,
+          "waits": []
+        },
+        {
+          "id": "s2",
+          "title": "Remind who is left",
+          "when": "1 week later",
+          "do": "write",
+          "who": "open",
+          "here": 0,
+          "waits": []
+        },
+        {
+          "id": "s3",
+          "title": "Tell you who is left",
+          "when": "1 week later",
+          "do": "tell",
+          "who": "open",
+          "here": 0,
+          "waits": []
+        }
+      ],
+      "account": {
+        "all": 6,
+        "done": 2,
+        "left": 4,
+        "through": 0,
+        "gone": 0,
+        "at": {},
+        "waiting": 0,
+        "missed": 1
+      },
+      "news": [
+        {
+          "id": "wn_9a8b42a941fbb9340e09",
+          "at": "2027-01-10T10:00:00.000Z",
+          "kind": "finished",
+          "line": "All 6 accounted for: 2 paid, 4 not paid yet",
+          "count": 6,
+          "seen": false
+        },
+        {
+          "id": "wn_3cd4b7a8087bc2d77d2a",
+          "at": "2027-01-10T10:00:00.000Z",
+          "kind": "tell",
+          "line": "4 not paid yet",
+          "count": 4,
+          "stop": "s3",
+          "seen": false
+        },
+        {
+          "id": "wn_3eececd2d2a7c41e04d6",
+          "at": "2026-12-27T13:38:57.780Z",
+          "kind": "call",
+          "line": "1 person to call",
+          "count": 1,
+          "stop": "s4",
+          "seen": true
+        }
+      ],
+      "asked": "email everyone who hasn't paid, remind them after a week if they still haven't, then tell me who is left",
+      "where": ["paid is No"],
+      "people": [
+        {
+          "key": "3eae87bb9ec8585f",
+          "label": "Cleo",
+          "end": "done",
+          "ended": "2027-01-03"
+        },
+        {
+          "key": "506dd472488a095a",
+          "label": "Dev",
+          "end": "done",
+          "ended": "2027-01-03"
+        },
+        {
+          "key": "998e4a75e8226cd2",
+          "label": "Elin",
+          "end": "left",
+          "ended": "2027-01-10"
+        },
+        {
+          "key": "0b644c933f89dafc",
+          "label": "Finn",
+          "end": "left",
+          "ended": "2027-01-10"
+        },
+        {
+          "key": "6264cfb236e7b09a",
+          "label": "Gita",
+          "end": "left",
+          "ended": "2027-01-10"
+        },
+        {
+          "key": "3c6e45a41dfd7666",
+          "label": "Hugo",
+          "end": "left",
+          "ended": "2027-01-10",
+          "missed": "no_address",
+          "phone": "07700 900107"
+        }
+      ],
+      "more": 0,
+      "old": []
+    }
+  },
+  "named": {
+    "answer": {
+      "kind": "whole_job",
+      "jobId": "wj_5ea9414cc55c63ff3218",
+      "name": "Members: not paid",
+      "again": true,
+      "job": {
+        "jobId": "wj_5ea9414cc55c63ff3218",
+        "name": "Members: not paid",
+        "by": "test-identity",
+        "byName": "you",
+        "at": "2026-12-27T13:38:57.541Z",
+        "start": "once",
+        "state": "finished",
+        "rounds": 1,
+        "list": "Members",
+        "open": "not paid yet",
+        "done": "paid",
+        "stops": [
+          {
+            "id": "s1",
+            "title": "Email them",
+            "when": "Right away",
+            "do": "write",
+            "who": "all",
+            "here": 0,
+            "waits": []
+          },
+          {
+            "id": "s4",
+            "title": "A list to call",
+            "when": "Then",
+            "do": "call",
+            "who": "all",
+            "here": 0,
+            "waits": []
+          },
+          {
+            "id": "s2",
+            "title": "Remind who is left",
+            "when": "1 week later",
+            "do": "write",
+            "who": "open",
+            "here": 0,
+            "waits": []
+          },
+          {
+            "id": "s3",
+            "title": "Tell you who is left",
+            "when": "1 week later",
+            "do": "tell",
+            "who": "open",
+            "here": 0,
+            "waits": []
+          }
+        ],
+        "account": {
+          "all": 6,
+          "done": 2,
+          "left": 4,
+          "through": 0,
+          "gone": 0,
+          "at": {},
+          "waiting": 0,
+          "missed": 1
+        },
+        "news": [
+          {
+            "id": "wn_9a8b42a941fbb9340e09",
+            "at": "2027-01-10T10:00:00.000Z",
+            "kind": "finished",
+            "line": "All 6 accounted for: 2 paid, 4 not paid yet",
+            "count": 6,
+            "seen": false
+          },
+          {
+            "id": "wn_3cd4b7a8087bc2d77d2a",
+            "at": "2027-01-10T10:00:00.000Z",
+            "kind": "tell",
+            "line": "4 not paid yet",
+            "count": 4,
+            "stop": "s3",
+            "seen": false
+          },
+          {
+            "id": "wn_3eececd2d2a7c41e04d6",
+            "at": "2026-12-27T13:38:57.780Z",
+            "kind": "call",
+            "line": "1 person to call",
+            "count": 1,
+            "stop": "s4",
+            "seen": true
+          }
+        ],
+        "asked": "email everyone who hasn't paid, remind them after a week if they still haven't, then tell me who is left",
+        "where": ["paid is No"],
+        "people": [
+          {
+            "key": "3eae87bb9ec8585f",
+            "label": "Cleo",
+            "end": "done",
+            "ended": "2027-01-03"
+          },
+          {
+            "key": "506dd472488a095a",
+            "label": "Dev",
+            "end": "done",
+            "ended": "2027-01-03"
+          },
+          {
+            "key": "998e4a75e8226cd2",
+            "label": "Elin",
+            "end": "left",
+            "ended": "2027-01-10"
+          },
+          {
+            "key": "0b644c933f89dafc",
+            "label": "Finn",
+            "end": "left",
+            "ended": "2027-01-10"
+          },
+          {
+            "key": "6264cfb236e7b09a",
+            "label": "Gita",
+            "end": "left",
+            "ended": "2027-01-10"
+          },
+          {
+            "key": "3c6e45a41dfd7666",
+            "label": "Hugo",
+            "end": "left",
+            "ended": "2027-01-10",
+            "missed": "no_address",
+            "phone": "07700 900107"
+          }
+        ],
+        "more": 0,
+        "old": []
+      }
+    }
+  },
+  "again": {
+    "job": {
+      "jobId": "wj_5ea9414cc55c63ff3218",
+      "name": "Members: not paid",
+      "by": "test-identity",
+      "byName": "you",
+      "at": "2026-12-27T13:38:57.541Z",
+      "start": "once",
+      "state": "yes",
+      "rounds": 2,
+      "list": "Members",
+      "open": "not paid yet",
+      "done": "paid",
+      "stops": [
+        {
+          "id": "s1",
+          "title": "Email them",
+          "when": "Right away",
+          "do": "write",
+          "who": "all",
+          "here": 4,
+          "waits": [
+            {
+              "workflowId": "cwf_d65e828d4912e2d222d7cbef",
+              "runId": "run_19532bcd3d7bc08cda1e1f1a11d826f5",
+              "count": 3
+            }
+          ]
+        },
+        {
+          "id": "s4",
+          "title": "A list to call",
+          "when": "Then",
+          "do": "call",
+          "who": "all",
+          "here": 0,
+          "waits": []
+        },
+        {
+          "id": "s2",
+          "title": "Remind who is left",
+          "when": "1 week later",
+          "do": "write",
+          "who": "open",
+          "here": 0,
+          "waits": []
+        },
+        {
+          "id": "s3",
+          "title": "Tell you who is left",
+          "when": "1 week later",
+          "do": "tell",
+          "who": "open",
+          "here": 0,
+          "waits": []
+        }
+      ],
+      "account": {
+        "all": 4,
+        "done": 0,
+        "left": 0,
+        "through": 0,
+        "gone": 0,
+        "at": {
+          "s1": 4
+        },
+        "waiting": 4,
+        "missed": 0
+      },
+      "news": [
+        {
+          "id": "wn_9a8b42a941fbb9340e09",
+          "at": "2027-01-10T10:00:00.000Z",
+          "kind": "finished",
+          "line": "All 6 accounted for: 2 paid, 4 not paid yet",
+          "count": 6,
+          "seen": false
+        },
+        {
+          "id": "wn_3cd4b7a8087bc2d77d2a",
+          "at": "2027-01-10T10:00:00.000Z",
+          "kind": "tell",
+          "line": "4 not paid yet",
+          "count": 4,
+          "stop": "s3",
+          "seen": false
+        },
+        {
+          "id": "wn_3eececd2d2a7c41e04d6",
+          "at": "2026-12-27T13:38:57.780Z",
+          "kind": "call",
+          "line": "1 person to call",
+          "count": 1,
+          "stop": "s4",
+          "seen": true
+        }
+      ],
+      "asked": "email everyone who hasn't paid, remind them after a week if they still haven't, then tell me who is left",
+      "where": ["paid is No"],
+      "people": [
+        {
+          "key": "998e4a75e8226cd2",
+          "label": "Elin",
+          "at": "s1",
+          "waits": true
+        },
+        {
+          "key": "0b644c933f89dafc",
+          "label": "Finn",
+          "at": "s1",
+          "waits": true
+        },
+        {
+          "key": "6264cfb236e7b09a",
+          "label": "Gita",
+          "at": "s1",
+          "waits": true
+        },
+        {
+          "key": "3c6e45a41dfd7666",
+          "label": "Hugo",
+          "at": "s1",
+          "waits": true
+        }
+      ],
+      "more": 0,
+      "old": []
+    }
+  },
+  "doubt": {
+    "answer": {
+      "kind": "whole",
+      "asked": "tell the yearly members with a gold badge that the kiln is off on Tuesday, then let them know when it's back",
+      "plan": {
+        "name": "Members: yearly",
+        "about": "ds_0dc9c9522806",
+        "where": [
+          {
+            "column": "Plan",
+            "test": "equals",
+            "value": "Yearly"
+          }
+        ],
+        "start": {
+          "kind": "now"
+        },
+        "stops": [
+          {
+            "when": {
+              "kind": "then"
+            },
+            "who": "all",
+            "do": "write",
+            "letter": "first",
+            "say": "the kiln is off on Tuesday",
+            "id": "s1"
+          },
+          {
+            "when": {
+              "kind": "asked",
+              "words": "when it's back"
+            },
+            "who": "all",
+            "do": "write",
+            "letter": "first",
+            "id": "s2"
+          }
+        ]
+      },
+      "name": "Members: yearly",
+      "list": {
+        "id": "ds_0dc9c9522806",
+        "name": "Members",
+        "rows": 8
+      },
+      "lists": [
+        {
+          "id": "ds_3a5900942028",
+          "name": "Sample open invoices"
+        },
+        {
+          "id": "ds_e7503132ba74",
+          "name": "Sample bank credits"
+        },
+        {
+          "id": "ds_0dc9c9522806",
+          "name": "Members"
+        }
+      ],
+      "columns": [
+        {
+          "header": "Member no",
+          "kind": "words",
+          "values": ["K-100", "K-101", "K-102", "K-103", "K-104", "K-105", "K-106", "K-107"]
+        },
+        {
+          "header": "Name",
+          "kind": "words",
+          "values": ["Asha", "Ben", "Cleo", "Dev", "Elin", "Finn", "Gita", "Hugo"]
+        },
+        {
+          "header": "Email",
+          "kind": "address"
+        },
+        {
+          "header": "Phone",
+          "kind": "words",
+          "values": [
+            "07700 900100",
+            "07700 900101",
+            "07700 900102",
+            "07700 900103",
+            "07700 900104",
+            "07700 900105",
+            "07700 900106",
+            "07700 900107"
+          ]
+        },
+        {
+          "header": "Plan",
+          "kind": "words",
+          "values": ["Monthly", "Yearly"]
+        },
+        {
+          "header": "Renews",
+          "kind": "day"
+        },
+        {
+          "header": "Paid",
+          "kind": "words",
+          "values": ["Yes", "No"]
+        }
+      ],
+      "where": ["plan is Yearly"],
+      "who": "plan is Yearly",
+      "start": "once",
+      "count": 4,
+      "names": ["Ben", "Dev", "Finn", "Hugo"],
+      "stops": [
+        {
+          "id": "s1",
+          "title": "Email them",
+          "when": "Right away",
+          "do": "write",
+          "who": "all",
+          "count": 4,
+          "doubts": ["gold", "badge"],
+          "letter": {
+            "message": {
+              "subject": "A note from Sandbox - Sample: Payments desk",
+              "body": "Hello {Name|there},\n\nThe kiln is off on Tuesday.\n\n{#each}- {Paid}, {Member no}\n{/each}\nKind regards,\nSandbox - Sample: Payments desk"
+            },
+            "reaches": 3,
+            "noAddress": 1,
+            "first": {
+              "headers": ["Member no", "Name", "Email", "Phone", "Plan", "Renews", "Paid"],
+              "row": ["K-101", "Ben", "ben@mail.example", "07700 900101", "Yearly", "2027-01-07", "Yes"]
+            }
+          }
+        },
+        {
+          "id": "s2",
+          "title": "Email them",
+          "when": "When it's back (you say so)",
+          "do": "write",
+          "who": "all",
+          "count": 4,
+          "doubts": [],
+          "letter": {
+            "message": {
+              "subject": "A note from Sandbox - Sample: Payments desk",
+              "body": "Hello {Name|there},\n\nWe are writing to you about this:\n\n{#each}- {Paid}, {Member no}, plan: {Plan}\n{/each}\n\nKind regards,\nSandbox - Sample: Payments desk"
+            },
+            "reaches": 3,
+            "noAddress": 1,
+            "first": {
+              "headers": ["Member no", "Name", "Email", "Phone", "Plan", "Renews", "Paid"],
+              "row": ["K-101", "Ben", "ben@mail.example", "07700 900101", "Yearly", "2027-01-07", "Yes"]
+            }
+          }
+        }
+      ],
+      "offers": [
+        {
+          "id": "call",
+          "title": "A list to call for the 1 with no address",
+          "why": "An email cannot reach them",
+          "plan": {
+            "name": "Members: yearly",
+            "about": "ds_0dc9c9522806",
+            "where": [
+              {
+                "column": "Plan",
+                "test": "equals",
+                "value": "Yearly"
+              }
+            ],
+            "start": {
+              "kind": "now"
+            },
+            "stops": [
+              {
+                "when": {
+                  "kind": "then"
+                },
+                "who": "all",
+                "do": "write",
+                "letter": "first",
+                "say": "the kiln is off on Tuesday",
+                "id": "s1"
+              },
+              {
+                "when": {
+                  "kind": "then"
+                },
+                "who": "all",
+                "only": [
+                  {
+                    "column": "Email",
+                    "test": "empty"
+                  }
+                ],
+                "do": "call",
+                "id": "s3"
+              },
+              {
+                "when": {
+                  "kind": "asked",
+                  "words": "when it's back"
+                },
+                "who": "all",
+                "do": "write",
+                "letter": "first",
+                "id": "s2"
+              }
+            ]
+          }
+        }
+      ],
+      "unknown": [],
+      "writes": true
+    }
+  },
+  "asked": {
+    "job": {
+      "jobId": "wj_9e2e762ff9a0cdef6c0a",
+      "name": "Members: yearly",
+      "by": "test-identity",
+      "byName": "you",
+      "at": "2026-12-27T13:38:58.281Z",
+      "start": "once",
+      "state": "asked",
+      "rounds": 1,
+      "list": "Members",
+      "stops": [
+        {
+          "id": "s1",
+          "title": "Email them",
+          "when": "Right away",
+          "do": "write",
+          "who": "all",
+          "here": 0,
+          "waits": []
+        },
+        {
+          "id": "s2",
+          "title": "Email them",
+          "when": "When it's back (you say so)",
+          "do": "write",
+          "who": "all",
+          "here": 4,
+          "waits": [],
+          "ask": "when it's back"
+        }
+      ],
+      "account": {
+        "all": 4,
+        "done": 0,
+        "left": 0,
+        "through": 0,
+        "gone": 0,
+        "at": {
+          "s2": 4
+        },
+        "waiting": 0,
+        "missed": 1
+      },
+      "news": [],
+      "asked": "tell the yearly members that the kiln is off on Tuesday, then let them know when it's back",
+      "where": ["plan is Yearly"],
+      "people": [
+        {
+          "key": "5b934d00e433eb88",
+          "label": "Ben",
+          "at": "s2"
+        },
+        {
+          "key": "506dd472488a095a",
+          "label": "Dev",
+          "at": "s2"
+        },
+        {
+          "key": "0b644c933f89dafc",
+          "label": "Finn",
+          "at": "s2"
+        },
+        {
+          "key": "3c6e45a41dfd7666",
+          "label": "Hugo",
+          "at": "s2",
+          "missed": "no_address",
+          "phone": "07700 900107"
+        }
+      ],
+      "more": 0,
+      "old": []
+    }
+  },
+  "jobs": {
+    "jobs": [
+      {
+        "jobId": "wj_9e2e762ff9a0cdef6c0a",
+        "name": "Members: yearly",
+        "by": "test-identity",
+        "byName": "you",
+        "at": "2026-12-27T13:38:58.281Z",
+        "start": "once",
+        "state": "asked",
+        "rounds": 1,
+        "list": "Members",
+        "stops": [
+          {
+            "id": "s1",
+            "title": "Email them",
+            "when": "Right away",
+            "do": "write",
+            "who": "all",
+            "here": 0,
+            "waits": []
+          },
+          {
+            "id": "s2",
+            "title": "Email them",
+            "when": "When it's back (you say so)",
+            "do": "write",
+            "who": "all",
+            "here": 4,
+            "waits": [],
+            "ask": "when it's back"
+          }
+        ],
+        "account": {
+          "all": 4,
+          "done": 0,
+          "left": 0,
+          "through": 0,
+          "gone": 0,
+          "at": {
+            "s2": 4
+          },
+          "waiting": 0,
+          "missed": 1
+        },
+        "news": []
+      },
+      {
+        "jobId": "wj_5ea9414cc55c63ff3218",
+        "name": "Members: not paid",
+        "by": "test-identity",
+        "byName": "you",
+        "at": "2026-12-27T13:38:57.541Z",
+        "start": "once",
+        "state": "yes",
+        "rounds": 2,
+        "list": "Members",
+        "open": "not paid yet",
+        "done": "paid",
+        "stops": [
+          {
+            "id": "s1",
+            "title": "Email them",
+            "when": "Right away",
+            "do": "write",
+            "who": "all",
+            "here": 4,
+            "waits": [
+              {
+                "workflowId": "cwf_d65e828d4912e2d222d7cbef",
+                "runId": "run_19532bcd3d7bc08cda1e1f1a11d826f5",
+                "count": 3
+              }
+            ]
+          },
+          {
+            "id": "s4",
+            "title": "A list to call",
+            "when": "Then",
+            "do": "call",
+            "who": "all",
+            "here": 0,
+            "waits": []
+          },
+          {
+            "id": "s2",
+            "title": "Remind who is left",
+            "when": "1 week later",
+            "do": "write",
+            "who": "open",
+            "here": 0,
+            "waits": []
+          },
+          {
+            "id": "s3",
+            "title": "Tell you who is left",
+            "when": "1 week later",
+            "do": "tell",
+            "who": "open",
+            "here": 0,
+            "waits": []
+          }
+        ],
+        "account": {
+          "all": 4,
+          "done": 0,
+          "left": 0,
+          "through": 0,
+          "gone": 0,
+          "at": {
+            "s1": 4
+          },
+          "waiting": 4,
+          "missed": 0
+        },
+        "news": [
+          {
+            "id": "wn_9a8b42a941fbb9340e09",
+            "at": "2027-01-10T10:00:00.000Z",
+            "kind": "finished",
+            "line": "All 6 accounted for: 2 paid, 4 not paid yet",
+            "count": 6,
+            "seen": false
+          },
+          {
+            "id": "wn_3cd4b7a8087bc2d77d2a",
+            "at": "2027-01-10T10:00:00.000Z",
+            "kind": "tell",
+            "line": "4 not paid yet",
+            "count": 4,
+            "stop": "s3",
+            "seen": false
+          },
+          {
+            "id": "wn_3eececd2d2a7c41e04d6",
+            "at": "2026-12-27T13:38:57.780Z",
+            "kind": "call",
+            "line": "1 person to call",
+            "count": 1,
+            "stop": "s4",
+            "seen": true
+          }
+        ]
+      }
+    ]
+  },
+  "through": {
+    "job": {
+      "asked": "x",
+      "plan": {
+        "name": "Members: not paid",
+        "about": "ds_0dc9c9522806",
+        "where": [
+          {
+            "column": "Paid",
+            "test": "equals",
+            "value": "No"
+          }
+        ],
+        "start": {
+          "kind": "now"
+        },
+        "stops": [
+          {
+            "id": "s1",
+            "when": {
+              "kind": "then"
+            },
+            "who": "all",
+            "do": "write",
+            "letter": "first"
+          },
+          {
+            "when": {
+              "kind": "after",
+              "days": 7
+            },
+            "who": "open",
+            "do": "write",
+            "letter": "remind",
+            "id": "s2"
+          },
+          {
+            "when": {
+              "kind": "after",
+              "days": 7
+            },
+            "who": "open",
+            "do": "tell",
+            "to": ["test-identity"],
+            "id": "s3"
+          }
+        ],
+        "open": [
+          {
+            "column": "Paid",
+            "test": "equals",
+            "value": "No"
+          }
+        ]
+      },
+      "name": "Members: not paid",
+      "list": {
+        "id": "ds_0dc9c9522806",
+        "name": "Members",
+        "rows": 8
+      },
+      "lists": [
+        {
+          "id": "ds_3a5900942028",
+          "name": "Sample open invoices"
+        },
+        {
+          "id": "ds_e7503132ba74",
+          "name": "Sample bank credits"
+        },
+        {
+          "id": "ds_0dc9c9522806",
+          "name": "Members"
+        }
+      ],
+      "columns": [
+        {
+          "header": "Member no",
+          "kind": "words",
+          "values": ["K-100", "K-101", "K-102", "K-103", "K-104", "K-105", "K-106", "K-107"]
+        },
+        {
+          "header": "Name",
+          "kind": "words",
+          "values": ["Asha", "Ben", "Cleo", "Dev", "Elin", "Finn", "Gita", "Hugo"]
+        },
+        {
+          "header": "Email",
+          "kind": "address"
+        },
+        {
+          "header": "Phone",
+          "kind": "words",
+          "values": [
+            "07700 900100",
+            "07700 900101",
+            "07700 900102",
+            "07700 900103",
+            "07700 900104",
+            "07700 900105",
+            "07700 900106",
+            "07700 900107"
+          ]
+        },
+        {
+          "header": "Plan",
+          "kind": "words",
+          "values": ["Monthly", "Yearly"]
+        },
+        {
+          "header": "Renews",
+          "kind": "day"
+        },
+        {
+          "header": "Paid",
+          "kind": "words",
+          "values": ["Yes", "No"]
+        }
+      ],
+      "where": ["paid is No"],
+      "who": "not paid yet",
+      "start": "once",
+      "count": 4,
+      "names": ["Elin", "Finn", "Gita", "Hugo"],
+      "open": "not paid yet",
+      "done": "paid",
+      "stops": [
+        {
+          "id": "s1",
+          "title": "Email them",
+          "when": "Right away",
+          "do": "write",
+          "who": "all",
+          "count": 4,
+          "doubts": [],
+          "letter": {
+            "message": {
+              "subject": "A note from Sandbox - Sample: Payments desk",
+              "body": "Hello {Name|there},\n\nWe have you down as “not paid yet”:\n\n{#each}- {Plan}, {Member no}\n{/each}\n\nIf that is not right, just tell us.\n\nKind regards,\nSandbox - Sample: Payments desk"
+            },
+            "reaches": 3,
+            "noAddress": 1,
+            "first": {
+              "headers": ["Member no", "Name", "Email", "Phone", "Plan", "Renews", "Paid"],
+              "row": ["K-104", "Elin", "elin@mail.example", "07700 900104", "Monthly", "2027-01-10", "No"]
+            }
+          }
+        },
+        {
+          "id": "s2",
+          "title": "Remind who is left",
+          "when": "1 week later",
+          "do": "write",
+          "who": "open",
+          "count": 4,
+          "doubts": [],
+          "letter": {
+            "message": {
+              "subject": "A friendly reminder",
+              "body": "Hello {Name|there},\n\nA friendly reminder. We have you down as “not paid yet”:\n\n{#each}- {Plan}, {Member no}\n{/each}\n\nIf that is not right, just tell us.\n\nKind regards,\nSandbox - Sample: Payments desk"
+            },
+            "reaches": 3,
+            "noAddress": 1,
+            "first": {
+              "headers": ["Member no", "Name", "Email", "Phone", "Plan", "Renews", "Paid"],
+              "row": ["K-104", "Elin", "elin@mail.example", "07700 900104", "Monthly", "2027-01-10", "No"]
+            }
+          }
+        },
+        {
+          "id": "s3",
+          "title": "Tell you who is left",
+          "when": "1 week later",
+          "do": "tell",
+          "who": "open",
+          "count": 4,
+          "doubts": [],
+          "to": ["you"]
+        }
+      ],
+      "offers": [
+        {
+          "id": "call",
+          "title": "A list to call for the 1 with no address",
+          "why": "An email cannot reach them",
+          "plan": {
+            "name": "Members: not paid",
+            "about": "ds_0dc9c9522806",
+            "where": [
+              {
+                "column": "Paid",
+                "test": "equals",
+                "value": "No"
+              }
+            ],
+            "start": {
+              "kind": "now"
+            },
+            "stops": [
+              {
+                "id": "s1",
+                "when": {
+                  "kind": "then"
+                },
+                "who": "all",
+                "do": "write",
+                "letter": "first"
+              },
+              {
+                "when": {
+                  "kind": "then"
+                },
+                "who": "all",
+                "only": [
+                  {
+                    "column": "Email",
+                    "test": "empty"
+                  }
+                ],
+                "do": "call",
+                "id": "s4"
+              },
+              {
+                "when": {
+                  "kind": "after",
+                  "days": 7
+                },
+                "who": "open",
+                "do": "write",
+                "letter": "remind",
+                "id": "s2"
+              },
+              {
+                "when": {
+                  "kind": "after",
+                  "days": 7
+                },
+                "who": "open",
+                "do": "tell",
+                "to": ["test-identity"],
+                "id": "s3"
+              }
+            ],
+            "open": [
+              {
+                "column": "Paid",
+                "test": "equals",
+                "value": "No"
+              }
+            ]
+          }
+        },
+        {
+          "id": "thank",
+          "title": "Thank them once paid",
+          "why": "A short word when it is done",
+          "plan": {
+            "name": "Members: not paid",
+            "about": "ds_0dc9c9522806",
+            "where": [
+              {
+                "column": "Paid",
+                "test": "equals",
+                "value": "No"
+              }
+            ],
+            "start": {
+              "kind": "now"
+            },
+            "stops": [
+              {
+                "id": "s1",
+                "when": {
+                  "kind": "then"
+                },
+                "who": "all",
+                "do": "write",
+                "letter": "first"
+              },
+              {
+                "when": {
+                  "kind": "after",
+                  "days": 7
+                },
+                "who": "open",
+                "do": "write",
+                "letter": "remind",
+                "id": "s2"
+              },
+              {
+                "when": {
+                  "kind": "after",
+                  "days": 7
+                },
+                "who": "open",
+                "do": "tell",
+                "to": ["test-identity"],
+                "id": "s3"
+              },
+              {
+                "when": {
+                  "kind": "done"
+                },
+                "who": "done",
+                "do": "write",
+                "letter": "thank",
+                "id": "s4"
+              }
+            ],
+            "open": [
+              {
+                "column": "Paid",
+                "test": "equals",
+                "value": "No"
+              }
+            ]
+          }
+        },
+        {
+          "id": "every_month",
+          "title": "Do this every month",
+          "why": "You did it 2 times by hand",
+          "plan": {
+            "name": "Members: not paid",
+            "about": "ds_0dc9c9522806",
+            "where": [
+              {
+                "column": "Paid",
+                "test": "equals",
+                "value": "No"
+              }
+            ],
+            "start": {
+              "kind": "every",
+              "schedule": {
+                "every": "month",
+                "day": 1,
+                "timezone": "UTC"
+              }
+            },
+            "stops": [
+              {
+                "id": "s1",
+                "when": {
+                  "kind": "then"
+                },
+                "who": "all",
+                "do": "write",
+                "letter": "first"
+              },
+              {
+                "when": {
+                  "kind": "after",
+                  "days": 7
+                },
+                "who": "open",
+                "do": "write",
+                "letter": "remind",
+                "id": "s2"
+              },
+              {
+                "when": {
+                  "kind": "after",
+                  "days": 7
+                },
+                "who": "open",
+                "do": "tell",
+                "to": ["test-identity"],
+                "id": "s3"
+              }
+            ],
+            "open": [
+              {
+                "column": "Paid",
+                "test": "equals",
+                "value": "No"
+              }
+            ]
+          }
+        }
+      ],
+      "unknown": [],
+      "writes": true
+    }
+  },
+  "today": {
+    "answer": {
+      "kind": "waiting",
+      "items": [
+        {
+          "kind": "approval",
+          "title": "Members: not paid: email them",
+          "line": "Send these? 3 emails: Elin → elin@mail.example; Finn → finn@mail.example; Gita → gita@mail.example. Not drafted: Hugo (no address in “Email”). Sending is switched off for this w…",
+          "workflowId": "cwf_d65e828d4912e2d222d7cbef",
+          "runId": "run_19532bcd3d7bc08cda1e1f1a11d826f5",
+          "approvalId": "appr_18b9c962697071f098cd8e7386dd857e337ce39cce5e43a293bbcdac1247cbc8"
+        },
+        {
+          "kind": "job",
+          "title": "Members: yearly",
+          "line": "When it's back? Say so, and it goes on.",
+          "jobId": "wj_9e2e762ff9a0cdef6c0a"
+        },
+        {
+          "kind": "job",
+          "title": "Members: not paid",
+          "line": "All 6 accounted for: 2 paid, 4 not paid yet",
+          "jobId": "wj_5ea9414cc55c63ff3218"
+        }
+      ],
+      "more": 0,
+      "atRisk": ["4 items were set aside by runs: no address in “Email” (4)."],
+      "did": [
+        "Members: not paid: email them: ran 2 times, went through 10 rows, sent 5 messages.",
+        "Members: not paid: remind who is left: ran once, went through 4 rows, sent 3 messages.",
+        "Members: yearly: email them: ran once, went through 4 rows, sent 3 messages.",
+        "3 decisions were recorded on waiting steps."
+      ]
+    }
+  },
+  "behind": {
+    "job": {
+      "jobId": "wj_da1a4370d4895db20ace",
+      "name": "Members: not paid",
+      "by": "test-identity",
+      "byName": "you",
+      "at": "2026-12-27T13:38:58.690Z",
+      "start": "once",
+      "state": "going",
+      "rounds": 1,
+      "list": "Members",
+      "open": "not paid yet",
+      "done": "paid",
+      "stops": [
+        {
+          "id": "s1",
+          "title": "Email them",
+          "when": "Right away",
+          "do": "write",
+          "who": "all",
+          "here": 0,
+          "waits": []
+        },
+        {
+          "id": "s2",
+          "title": "Remind who is left",
+          "when": "1 week later",
+          "do": "write",
+          "who": "open",
+          "here": 0,
+          "waits": []
+        },
+        {
+          "id": "s3",
+          "title": "Tell you who is left",
+          "when": "1 week later",
+          "do": "tell",
+          "who": "open",
+          "here": 0,
+          "waits": []
+        },
+        {
+          "id": "s4",
+          "title": "Say thank you",
+          "when": "Once paid",
+          "do": "write",
+          "who": "done",
+          "here": 0,
+          "waits": []
+        }
+      ],
+      "account": {
+        "all": 6,
+        "done": 2,
+        "left": 0,
+        "through": 0,
+        "gone": 0,
+        "at": {
+          "end": 4
+        },
+        "waiting": 0,
+        "missed": 1
+      },
+      "news": [
+        {
+          "id": "wn_dd3f11142a143944165f",
+          "at": "2027-01-10T10:00:00.000Z",
+          "kind": "tell",
+          "line": "4 not paid yet",
+          "count": 4,
+          "stop": "s3",
+          "seen": false
+        }
+      ],
+      "asked": "email everyone who hasn't paid, remind them after a week if they still haven't, then tell me who is left",
+      "where": ["paid is No"],
+      "people": [
+        {
+          "key": "998e4a75e8226cd2",
+          "label": "Elin",
+          "at": "end"
+        },
+        {
+          "key": "0b644c933f89dafc",
+          "label": "Finn",
+          "at": "end"
+        },
+        {
+          "key": "6264cfb236e7b09a",
+          "label": "Gita",
+          "at": "end"
+        },
+        {
+          "key": "3c6e45a41dfd7666",
+          "label": "Hugo",
+          "at": "end",
+          "missed": "no_address",
+          "phone": "07700 900107"
+        },
+        {
+          "key": "3eae87bb9ec8585f",
+          "label": "Cleo",
+          "end": "done",
+          "ended": "2027-01-03"
+        },
+        {
+          "key": "506dd472488a095a",
+          "label": "Dev",
+          "end": "done",
+          "ended": "2027-01-03"
+        }
+      ],
+      "more": 0,
+      "old": []
+    }
+  }
+}

@@ -29,6 +29,8 @@ export interface PlanWorkflowRef {
     readonly plan?: AnyBoundPlan;
     readonly capabilities?: { readonly uses: readonly CapabilityUse[] };
   };
+  /** ADR 0143: a letter of a whole job; a run of it always names the people it is for. */
+  readonly part?: { readonly jobId: string };
   /** G6: a newer version took this workflow's place; it starts no run (a retry finishes what a run it started approved). */
   readonly replacedBy?: { readonly workflowId: string };
 }
@@ -121,6 +123,11 @@ export async function startPlanRun(
     throw new StartRefusedError(
       'replaced',
       `this workflow was replaced by a changed version (${wf.replacedBy.workflowId}); its runs start there`,
+    );
+  if (wf.part !== undefined && focus === undefined && trigger !== 'retry')
+    throw new StartRefusedError(
+      'part_of_whole_job',
+      'these letters belong to a whole job: they go to the people who are due there, when they are due',
     );
   // ADR 0124: compared with the way it is done today, and nobody has let it take over yet
   if (trigger !== 'retry' && (await isHeld(c, wf.workflowId)))

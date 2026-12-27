@@ -146,6 +146,8 @@ export interface RunFocus {
   readonly column: string;
   readonly values: readonly string[];
   readonly because: string;
+  /** ADR 0143: the same letter may go again on another occasion (the next month's round), and once on each. */
+  readonly occasion?: string;
 }
 const focusFile = (c: PlanContext, workflowId: string, runId: string) => {
   if (!RUN_ID.test(runId)) throw new Error('invalid run id');
@@ -496,8 +498,14 @@ export function planOperations(c: PlanContext, workflowId: string, stored: AnyBo
         // G13: an email held because the same one went before is not reached if that one bounced (it is not sent again either)
         const bouncedPrints = new Set(events.filter((e) => e.type === 'bounced').map((e) => e.fingerprint));
         const alreadySent: { label: string; at: string; inDoubt: boolean; bounced?: boolean }[] = [];
+        const occasion = (await readFocus(c, workflowId, ctx.runId))?.occasion;
         for (const m of b.batch.messages) {
-          const fingerprint = fingerprintOf(m);
+          const fingerprint =
+            occasion === undefined
+              ? fingerprintOf(m)
+              : createHash('sha256')
+                  .update(`${occasion}\u0000${fingerprintOf(m)}`)
+                  .digest('hex');
           const before = sent.get(fingerprint);
           if (before !== undefined)
             alreadySent.push({ label: m.label, ...before, ...(bouncedPrints.has(fingerprint) ? { bounced: true } : {}) });

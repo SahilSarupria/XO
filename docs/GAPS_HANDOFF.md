@@ -235,6 +235,17 @@ The fourteenth round, the same day, on the commonest thing left to an assistant:
 - A list somebody took or kept once it was put right counts as a finished piece of work (ADR 0135). A download from an assistant dropped into
   the chat opens the screen for bringing things over.
 
+The fifteenth round, the same day, on work of more than one step.
+
+- ADR 0142: several steps said in one go are read as one job and seen as a line before anything starts; what is missing stands there as an
+  outline; what was not understood is said on its step. `packages/whole-job`, `apps/api/src/whole-jobs/look.ts`; Studio: the chat.
+- ADR 0143: everybody on the list walks the line; whoever is done is written to no more; a job is finished only when everybody is accounted
+  for; it is kept by its name. `apps/api/src/whole-jobs/service.ts`, `daily.ts`; Studio: the chat, Home and "What is running?".
+- The letters are workflows of the one engine, so approval, sending limits, the emergency stop and the meter hold for them unchanged.
+
+Left to do for the fifteenth round: thirty jobs the pilot's people do in several steps, in their words; a live model on those the words leave
+open; replies from a real mailbox ending a line; the new cards in Hindi.
+
 Left to do for the fourteenth round: thirty files the pilot's people put right last month, with what they asked for in their words; a live
 model on the requests the words leave open; the new cards in Hindi.
 

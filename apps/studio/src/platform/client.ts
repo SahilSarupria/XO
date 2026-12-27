@@ -1,5 +1,14 @@
 import { parseListJobReply, parseListRecipes, parseTable, type ListJobWire, type ListRecipeWire, type TableWire } from './wire-lists';
 import {
+  parseWholeLines,
+  parseWholeNowReply,
+  parseWholeReply,
+  type PlanWire,
+  type WholeLineWire,
+  type WholeNowWire,
+  type WholeWire,
+} from './wire-whole';
+import {
   parseDraftDone,
   parseDraftReply,
   parseDrafts,
@@ -2605,6 +2614,41 @@ export class XoClient {
   }
   endListRecipe(ws: string, id: string): Promise<Result<null>> {
     return this.call('POST', `/workspaces/${enc(ws)}/list-recipes/${enc(id)}/end`, () => null, this.json({}));
+  }
+  // ---- ADR 0142, 0143: the whole job, said in one go
+  lookWhole(
+    ws: string,
+    ask: { readonly text: string; readonly about?: string } | { readonly plan: PlanWire; readonly asked: string; readonly through?: true },
+  ): Promise<Result<WholeWire | null>> {
+    return this.call('POST', `/workspaces/${enc(ws)}/whole-jobs/look`, parseWholeReply, this.json({ ...ask, timezone: myTimezone() }));
+  }
+  startWhole(
+    ws: string,
+    job: { readonly plan: PlanWire; readonly asked: string; readonly added: readonly string[]; readonly sendFrom?: string },
+  ): Promise<Result<WholeNowWire>> {
+    return this.call('POST', `/workspaces/${enc(ws)}/whole-jobs`, parseWholeNowReply, this.json({ ...job, timezone: myTimezone() }));
+  }
+  wholeJobs(ws: string): Promise<Result<readonly WholeLineWire[]>> {
+    return this.call('GET', `/workspaces/${enc(ws)}/whole-jobs`, parseWholeLines);
+  }
+  wholeJob(ws: string, id: string): Promise<Result<WholeNowWire>> {
+    return this.call('GET', `/workspaces/${enc(ws)}/whole-jobs/${enc(id)}`, parseWholeNowReply);
+  }
+  /** `again` from the beginning, `go-on` what is due now, `time` a step has its word, `off` somebody is settled, `name` it. */
+  wholeDo(
+    ws: string,
+    id: string,
+    what: 'again' | 'go-on' | 'time' | 'off' | 'name',
+    b: Readonly<Record<string, unknown>> = {},
+  ): Promise<Result<WholeNowWire>> {
+    return this.call('POST', `/workspaces/${enc(ws)}/whole-jobs/${enc(id)}/${what}`, parseWholeNowReply, this.json(b));
+  }
+  /** `seen`: what they were told; `end`: nobody is written to any more. */
+  wholeEnd(ws: string, id: string, what: 'seen' | 'end'): Promise<Result<null>> {
+    return this.call('POST', `/workspaces/${enc(ws)}/whole-jobs/${enc(id)}/${what}`, () => null, this.json({}));
+  }
+  wholeFile(ws: string, id: string, news: string): Promise<Result<{ blob: Blob; filename?: string }>> {
+    return this.callFile(`/workspaces/${enc(ws)}/whole-jobs/${enc(id)}/file?of=${enc(news)}`);
   }
   watches(ws: string): Promise<Result<readonly WatchWire[]>> {
     return this.call('GET', `/workspaces/${enc(ws)}/watches`, parseWatches);

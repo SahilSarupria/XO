@@ -5,6 +5,7 @@ import { readAsk } from '@xo/drafts';
 import { wantsPage, wantsWords } from '../ask/draft.js';
 import { showDraft, writeDraft, type Draft } from '../drafts/service.js';
 import { modelFor } from './draft-routes.js';
+import { askForWhole } from '../ask/whole.js';
 import { stepsByModel } from '../list-jobs/model.js';
 import { askJob, goOn, makeJob, showJob, type ListJob } from '../list-jobs/service.js';
 import { LIST_FILES } from '../list-jobs/lists.js';
@@ -127,6 +128,10 @@ function cardWords(a: Exclude<AskAnswer, { kind: 'answer' }>): string {
       return `Written: ${a.title}`;
     case 'job':
       return a.title;
+    case 'whole':
+      return `${a.name}: ${a.stops.map((s) => s.title).join(', then ')}`.slice(0, 400);
+    case 'whole_job':
+      return a.name;
     case 'going':
       return 'What XO keeps going.';
     case 'did':
@@ -140,7 +145,9 @@ const keptCard = (a: AskAnswer): Readonly<Record<string, unknown>> & { kind: str
     ? { kind: a.kind, draftId: a.draftId, title: a.title, ...(a.tell !== undefined ? { tell: a.tell } : {}) }
     : a.kind === 'job'
       ? { kind: a.kind, jobId: a.jobId, title: a.title }
-      : (a as Readonly<Record<string, unknown>> & { kind: string });
+      : a.kind === 'whole_job'
+        ? { kind: a.kind, jobId: a.jobId, name: a.name }
+        : (a as Readonly<Record<string, unknown>> & { kind: string });
 
 /** A figure asked of a file is a picture of it; everything else asked of its rows is work on it. */
 const FIGURE =
@@ -626,8 +633,21 @@ export function registerAskRoutes(
       context.documentId === undefined &&
       text.length > 0;
     let picture: PictureAsked | undefined;
+    // ADR 0142: several steps said in one go are one job, before any one of them is something by itself
+    const whole =
+      plainAsk && body['view'] === undefined && body['meaning'] === undefined && mayAct
+        ? await askForWhole(cx, me, text, {
+            timezone,
+            model: () => modelFor(cx, providerFor, conversationId),
+            onModel: () => {
+              usedModel = true;
+              noteStep('deciding', 'Working out the steps');
+            },
+          })
+        : undefined;
     // ADR 0137: something to be written is a page, before it is a figure or work on a list
     const page =
+      whole === undefined &&
       plainAsk &&
       body['view'] === undefined &&
       !asksForMenu(text) &&
@@ -639,10 +659,17 @@ export function registerAskRoutes(
       noteStep('reading', 'Looking for what your records say');
       draft = await writeDraft(cx, me, await toWrite(cx, me, text, conversationId));
     }
-    const other = free && body['view'] === undefined && !asksForMenu(text) && !asksWhatGoes(text) && asksWhatWasDone(text) === undefined;
+    const other =
+      whole === undefined &&
+      free &&
+      body['view'] === undefined &&
+      !asksForMenu(text) &&
+      !asksWhatGoes(text) &&
+      asksWhatWasDone(text) === undefined;
     const tell = other ? tellIn(text, timezone) : undefined;
     // work to be done, an aim or something to look out for comes before a picture of the same rows
     const wants =
+      whole === undefined &&
       plainAsk &&
       body['view'] === undefined &&
       mayAct &&
@@ -680,7 +707,9 @@ export function registerAskRoutes(
         if (job?.byModel === true) usedModel = true;
       }
     }
-    if (job !== undefined) {
+    if (whole !== undefined) {
+      answer = whole.answer;
+    } else if (job !== undefined) {
       answer = { kind: 'job', jobId: job.jobId, title: job.title, job: await showJob(cx, job) };
     } else if (withList && text === '' && documents.length > 0) {
       answer = cannot('XO found no list in that file.', 'Say what to do with it, or drop a file that has rows and headings.');

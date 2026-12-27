@@ -11,6 +11,8 @@ import { Icon, type IconName } from '../icons';
 import { loadedValue, ProblemNotice, Spinner, useLoad } from '../primitives';
 import { useSession } from '../session';
 import { PlanApproval } from '../TasksSection';
+import { PlanCard } from '../whole/PlanCard';
+import type { WholeWire } from '../../platform/wire-whole';
 import type { SeeActions } from '../pictures/AskCards';
 import { Rows } from '../pictures/Picture';
 import { Letter, type Wording } from './Letter';
@@ -110,8 +112,41 @@ export function WaysCard(props: { ways: WaysWire; see: SeeActions }) {
   const [open, setOpen] = useState<string | undefined>();
   const [own, setOwn] = useState<Wording | undefined>();
   const [stage, setStage] = useState<Stage>({ at: 'choose' });
+  const [whole, setWhole] = useState<WholeWire | undefined>();
   const want = w.want;
 
+  if (whole !== undefined) return <PlanCard whole={whole} see={see} />;
+  /** ADR 0142: from one email to everybody to a job that is seen to its end. */
+  async function through() {
+    if (want === undefined || w.list === undefined) return;
+    setCounting(true);
+    setProblem(undefined);
+    const r = await client.lookWhole(see.workspaceId, {
+      asked: w.asked,
+      through: true,
+      plan: {
+        name: w.list.name,
+        about: want.about,
+        where: want.where,
+        ...(want.top !== undefined ? { top: want.top } : {}),
+        start: want.when.kind === 'every' ? want.when : { kind: 'now' },
+        stops: [
+          {
+            id: 's1',
+            do: 'write',
+            letter: 'first',
+            who: 'all',
+            when: { kind: 'then' },
+            ...(want.say !== undefined ? { say: want.say } : {}),
+            ...(own !== undefined ? { message: own } : {}),
+          },
+        ],
+      },
+    });
+    setCounting(false);
+    if (!r.ok) return setProblem(r.problem);
+    if (r.value !== null) setWhole(r.value);
+  }
   async function look(ask: { readonly want: WantWire } | { readonly about: string }) {
     setCounting(true);
     setProblem(undefined);
@@ -263,6 +298,15 @@ export function WaysCard(props: { ways: WaysWire; see: SeeActions }) {
                 onGo={() => void (way.act === 'watch' ? watch(way) : way.act === 'list' ? showRows(way) : setUp(way))}
               />
             )}
+            {way.act === 'reach' && way.reaches > 0 && see.canManage && want.when.kind !== 'new' ? (
+              <button type="button" className="wj-through" disabled={counting} onClick={() => void through()}>
+                <Icon name="split" size={20} />
+                <span>
+                  <b>See it through</b>
+                  <small>Remind who is left, thank who is done, until nobody is open</small>
+                </span>
+              </button>
+            ) : null}
             {way.because.length > 0 ? (
               <ul className="wy-because" aria-label="Why this one">
                 {way.because.map((b) => (

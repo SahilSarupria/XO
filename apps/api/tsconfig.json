@@ -20,6 +20,7 @@
     { "path": "../../packages/look-ups" },
     { "path": "../../packages/pictures" },
     { "path": "../../packages/ways" },
+    { "path": "../../packages/whole-job" },
     { "path": "../../packages/drafts" },
     { "path": "../../packages/list-work" },
     { "path": "../../packages/house-writing" },

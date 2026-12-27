@@ -1195,6 +1195,27 @@
       "limits": "Without a model about three in five requests are read rightly the first time, in English. Measured on made lists. The help of a model was tested with prepared answers. Colours and formulas of the first file are not carried over."
     },
     {
+      "id": "execute.whole-job",
+      "area": "execute",
+      "capability": "Several steps said in one go are read as one job and seen as a line before anything starts, with today's counts, the first letter, what is missing as an outline and what was not understood on its own step (ADR 0142)",
+      "level": "tested",
+      "evidence": [
+        "packages/whole-job/test/whole-job.test.ts",
+        "apps/api/test/whole-jobs.test.ts",
+        "apps/studio/test/ui/whole.test.tsx",
+        "docs/adr/0142-the-whole-job-as-a-line.md"
+      ],
+      "limits": "Without a model about two in five are read rightly in full the first time, in English. The help of a model was tested with a prepared answer. One line, no branches within branches."
+    },
+    {
+      "id": "operate.whole-job",
+      "area": "operate",
+      "capability": "Everybody on a list is followed through a job of several steps: whoever is done is written to no more, what waits for a yes is taken back when it is out of date, and the job is finished only when all are accounted for (ADR 0143)",
+      "level": "tested",
+      "evidence": ["packages/whole-job/test/whole-job.test.ts", "apps/api/test/whole-jobs.test.ts", "docs/adr/0143-walking-the-line.md"],
+      "limits": "Somebody is done when the list, a reply or a person says so. Up to 2,000 rows at a time. Tried in a sandbox, not with a live mailbox."
+    },
+    {
       "id": "operate.every-file",
       "area": "operate",
       "capability": "What was done to one file is done to the next of its shape when it comes, written as the one before, and only what no file before it had is asked (ADR 0140)",

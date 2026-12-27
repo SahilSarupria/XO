@@ -6,7 +6,7 @@ Every path is under `/v1` and takes an API key as a bearer token (`Authorization
 `{ "error": { "code", "message" } }` with its HTTP status. The machine-readable document is `GET /openapi.json`; the clients in
 `sdks/` have one method per operation, named as in the tables (TypeScript, then Python).
 
-891 operations in 153 areas.
+903 operations in 154 areas.
 
 ## .well-known
 
@@ -1508,6 +1508,23 @@ Every path is under `/v1` and takes an API key as a bearer token (`Authorization
 | Operation | What it does | TypeScript / Python |
 | --- | --- | --- |
 | `POST /workspaces/{workspaceId}/what-if` | Past runs’ decisions made again with what is known now, every one that would change listed (RT8; read role) | `postWorkspacesWhatIf` / `post_workspaces_what_if` |
+
+## whole-jobs
+
+| Operation | What it does | TypeScript / Python |
+| --- | --- | --- |
+| `GET /workspaces/{workspaceId}/whole-jobs` | Every whole job kept here, and where each stands | `listWorkspacesWholeJobs` / `list_workspaces_whole_jobs` |
+| `POST /workspaces/{workspaceId}/whole-jobs` | Start a whole job (ADR 0143) | `postWorkspacesWholeJobs` / `post_workspaces_whole_jobs` |
+| `POST /workspaces/{workspaceId}/whole-jobs/look` | Several steps said in one go, as a line, tried on today’s rows (ADR 0142) | `postWorkspacesWholeJobsLook` / `post_workspaces_whole_jobs_look` |
+| `GET /workspaces/{workspaceId}/whole-jobs/{jobId}` | One job: who is where, what waits, and what came of everybody | `getWorkspacesWholeJobs` / `get_workspaces_whole_jobs` |
+| `POST /workspaces/{workspaceId}/whole-jobs/{jobId}/again` | From the beginning, with whoever is on the list now | `postWorkspacesWholeJobsAgain` / `post_workspaces_whole_jobs_again` |
+| `POST /workspaces/{workspaceId}/whole-jobs/{jobId}/end` | End it: nobody is written to any more, and what waits for a yes is taken back | `postWorkspacesWholeJobsEnd` / `post_workspaces_whole_jobs_end` |
+| `GET /workspaces/{workspaceId}/whole-jobs/{jobId}/file` | The Excel file of a step: the rows it was for as they are now, or the figures as they were then | `listWorkspacesWholeJobsFile` / `list_workspaces_whole_jobs_file` |
+| `POST /workspaces/{workspaceId}/whole-jobs/{jobId}/go-on` | Look again now, and do what is due | `postWorkspacesWholeJobsGoOn` / `post_workspaces_whole_jobs_go_on` |
+| `POST /workspaces/{workspaceId}/whole-jobs/{jobId}/name` | Give it another name; asked for by it in the chat, it is ready again | `postWorkspacesWholeJobsName` / `post_workspaces_whole_jobs_name` |
+| `POST /workspaces/{workspaceId}/whole-jobs/{jobId}/off` | Somebody needs nothing more, whatever the list says | `postWorkspacesWholeJobsOff` / `post_workspaces_whole_jobs_off` |
+| `POST /workspaces/{workspaceId}/whole-jobs/{jobId}/seen` | The caller has seen what they were told | `postWorkspacesWholeJobsSeen` / `post_workspaces_whole_jobs_seen` |
+| `POST /workspaces/{workspaceId}/whole-jobs/{jobId}/time` | What a step waits for has come: it goes on | `postWorkspacesWholeJobsTime` / `post_workspaces_whole_jobs_time` |
 
 ## work-done
 

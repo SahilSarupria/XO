@@ -4106,6 +4106,66 @@ export class XoClient {
     return this.request<T>('POST', `/workspaces/${encodeURIComponent(workspaceId)}/what-if`, query, body);
   }
 
+  /** GET /workspaces/{workspaceId}/whole-jobs — Every whole job kept here, and where each stands */
+  listWorkspacesWholeJobs<T = unknown>(workspaceId: string, query?: Query): Promise<T> {
+    return this.request<T>('GET', `/workspaces/${encodeURIComponent(workspaceId)}/whole-jobs`, query);
+  }
+
+  /** POST /workspaces/{workspaceId}/whole-jobs — Start a whole job (ADR 0143) */
+  postWorkspacesWholeJobs<T = unknown>(workspaceId: string, query?: Query, body?: unknown): Promise<T> {
+    return this.request<T>('POST', `/workspaces/${encodeURIComponent(workspaceId)}/whole-jobs`, query, body);
+  }
+
+  /** POST /workspaces/{workspaceId}/whole-jobs/look — Several steps said in one go, as a line, tried on today’s rows (ADR 0142) */
+  postWorkspacesWholeJobsLook<T = unknown>(workspaceId: string, query?: Query, body?: unknown): Promise<T> {
+    return this.request<T>('POST', `/workspaces/${encodeURIComponent(workspaceId)}/whole-jobs/look`, query, body);
+  }
+
+  /** GET /workspaces/{workspaceId}/whole-jobs/{jobId} — One job: who is where, what waits, and what came of everybody */
+  getWorkspacesWholeJobs<T = unknown>(workspaceId: string, jobId: string, query?: Query): Promise<T> {
+    return this.request<T>('GET', `/workspaces/${encodeURIComponent(workspaceId)}/whole-jobs/${encodeURIComponent(jobId)}`, query);
+  }
+
+  /** POST /workspaces/{workspaceId}/whole-jobs/{jobId}/again — From the beginning, with whoever is on the list now */
+  postWorkspacesWholeJobsAgain<T = unknown>(workspaceId: string, jobId: string, query?: Query, body?: unknown): Promise<T> {
+    return this.request<T>('POST', `/workspaces/${encodeURIComponent(workspaceId)}/whole-jobs/${encodeURIComponent(jobId)}/again`, query, body);
+  }
+
+  /** POST /workspaces/{workspaceId}/whole-jobs/{jobId}/end — End it: nobody is written to any more, and what waits for a yes is taken back */
+  postWorkspacesWholeJobsEnd<T = unknown>(workspaceId: string, jobId: string, query?: Query, body?: unknown): Promise<T> {
+    return this.request<T>('POST', `/workspaces/${encodeURIComponent(workspaceId)}/whole-jobs/${encodeURIComponent(jobId)}/end`, query, body);
+  }
+
+  /** GET /workspaces/{workspaceId}/whole-jobs/{jobId}/file — The Excel file of a step: the rows it was for as they are now, or the figures as they were then */
+  listWorkspacesWholeJobsFile<T = unknown>(workspaceId: string, jobId: string, query?: Query): Promise<T> {
+    return this.request<T>('GET', `/workspaces/${encodeURIComponent(workspaceId)}/whole-jobs/${encodeURIComponent(jobId)}/file`, query);
+  }
+
+  /** POST /workspaces/{workspaceId}/whole-jobs/{jobId}/go-on — Look again now, and do what is due */
+  postWorkspacesWholeJobsGoOn<T = unknown>(workspaceId: string, jobId: string, query?: Query, body?: unknown): Promise<T> {
+    return this.request<T>('POST', `/workspaces/${encodeURIComponent(workspaceId)}/whole-jobs/${encodeURIComponent(jobId)}/go-on`, query, body);
+  }
+
+  /** POST /workspaces/{workspaceId}/whole-jobs/{jobId}/name — Give it another name; asked for by it in the chat, it is ready again */
+  postWorkspacesWholeJobsName<T = unknown>(workspaceId: string, jobId: string, query?: Query, body?: unknown): Promise<T> {
+    return this.request<T>('POST', `/workspaces/${encodeURIComponent(workspaceId)}/whole-jobs/${encodeURIComponent(jobId)}/name`, query, body);
+  }
+
+  /** POST /workspaces/{workspaceId}/whole-jobs/{jobId}/off — Somebody needs nothing more, whatever the list says */
+  postWorkspacesWholeJobsOff<T = unknown>(workspaceId: string, jobId: string, query?: Query, body?: unknown): Promise<T> {
+    return this.request<T>('POST', `/workspaces/${encodeURIComponent(workspaceId)}/whole-jobs/${encodeURIComponent(jobId)}/off`, query, body);
+  }
+
+  /** POST /workspaces/{workspaceId}/whole-jobs/{jobId}/seen — The caller has seen what they were told */
+  postWorkspacesWholeJobsSeen<T = unknown>(workspaceId: string, jobId: string, query?: Query, body?: unknown): Promise<T> {
+    return this.request<T>('POST', `/workspaces/${encodeURIComponent(workspaceId)}/whole-jobs/${encodeURIComponent(jobId)}/seen`, query, body);
+  }
+
+  /** POST /workspaces/{workspaceId}/whole-jobs/{jobId}/time — What a step waits for has come: it goes on */
+  postWorkspacesWholeJobsTime<T = unknown>(workspaceId: string, jobId: string, query?: Query, body?: unknown): Promise<T> {
+    return this.request<T>('POST', `/workspaces/${encodeURIComponent(workspaceId)}/whole-jobs/${encodeURIComponent(jobId)}/time`, query, body);
+  }
+
   /** GET /workspaces/{workspaceId}/work-done — What XO finished in a month, in pieces of work: emails, changes, rows, lists, reminders and what somebody was told (ADR 0135) */
   listWorkspacesWorkDone<T = unknown>(workspaceId: string, query?: Query): Promise<T> {
     return this.request<T>('GET', `/workspaces/${encodeURIComponent(workspaceId)}/work-done`, query);

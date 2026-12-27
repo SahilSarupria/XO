@@ -3293,6 +3293,54 @@ class XoClient:
         """POST /workspaces/{workspaceId}/what-if — Past runs’ decisions made again with what is known now, every one that would change listed (RT8; read role)"""
         return self.request("POST", "/workspaces/%s/what-if" % (urllib.parse.quote(workspace_id, safe=""),), query, body)
 
+    def list_workspaces_whole_jobs(self, workspace_id: str, query: Optional[Mapping[str, Any]] = None) -> Any:
+        """GET /workspaces/{workspaceId}/whole-jobs — Every whole job kept here, and where each stands"""
+        return self.request("GET", "/workspaces/%s/whole-jobs" % (urllib.parse.quote(workspace_id, safe=""),), query)
+
+    def post_workspaces_whole_jobs(self, workspace_id: str, query: Optional[Mapping[str, Any]] = None, body: Any = None) -> Any:
+        """POST /workspaces/{workspaceId}/whole-jobs — Start a whole job (ADR 0143)"""
+        return self.request("POST", "/workspaces/%s/whole-jobs" % (urllib.parse.quote(workspace_id, safe=""),), query, body)
+
+    def post_workspaces_whole_jobs_look(self, workspace_id: str, query: Optional[Mapping[str, Any]] = None, body: Any = None) -> Any:
+        """POST /workspaces/{workspaceId}/whole-jobs/look — Several steps said in one go, as a line, tried on today’s rows (ADR 0142)"""
+        return self.request("POST", "/workspaces/%s/whole-jobs/look" % (urllib.parse.quote(workspace_id, safe=""),), query, body)
+
+    def get_workspaces_whole_jobs(self, workspace_id: str, job_id: str, query: Optional[Mapping[str, Any]] = None) -> Any:
+        """GET /workspaces/{workspaceId}/whole-jobs/{jobId} — One job: who is where, what waits, and what came of everybody"""
+        return self.request("GET", "/workspaces/%s/whole-jobs/%s" % (urllib.parse.quote(workspace_id, safe=""), urllib.parse.quote(job_id, safe="")), query)
+
+    def post_workspaces_whole_jobs_again(self, workspace_id: str, job_id: str, query: Optional[Mapping[str, Any]] = None, body: Any = None) -> Any:
+        """POST /workspaces/{workspaceId}/whole-jobs/{jobId}/again — From the beginning, with whoever is on the list now"""
+        return self.request("POST", "/workspaces/%s/whole-jobs/%s/again" % (urllib.parse.quote(workspace_id, safe=""), urllib.parse.quote(job_id, safe="")), query, body)
+
+    def post_workspaces_whole_jobs_end(self, workspace_id: str, job_id: str, query: Optional[Mapping[str, Any]] = None, body: Any = None) -> Any:
+        """POST /workspaces/{workspaceId}/whole-jobs/{jobId}/end — End it: nobody is written to any more, and what waits for a yes is taken back"""
+        return self.request("POST", "/workspaces/%s/whole-jobs/%s/end" % (urllib.parse.quote(workspace_id, safe=""), urllib.parse.quote(job_id, safe="")), query, body)
+
+    def list_workspaces_whole_jobs_file(self, workspace_id: str, job_id: str, query: Optional[Mapping[str, Any]] = None) -> Any:
+        """GET /workspaces/{workspaceId}/whole-jobs/{jobId}/file — The Excel file of a step: the rows it was for as they are now, or the figures as they were then"""
+        return self.request("GET", "/workspaces/%s/whole-jobs/%s/file" % (urllib.parse.quote(workspace_id, safe=""), urllib.parse.quote(job_id, safe="")), query)
+
+    def post_workspaces_whole_jobs_go_on(self, workspace_id: str, job_id: str, query: Optional[Mapping[str, Any]] = None, body: Any = None) -> Any:
+        """POST /workspaces/{workspaceId}/whole-jobs/{jobId}/go-on — Look again now, and do what is due"""
+        return self.request("POST", "/workspaces/%s/whole-jobs/%s/go-on" % (urllib.parse.quote(workspace_id, safe=""), urllib.parse.quote(job_id, safe="")), query, body)
+
+    def post_workspaces_whole_jobs_name(self, workspace_id: str, job_id: str, query: Optional[Mapping[str, Any]] = None, body: Any = None) -> Any:
+        """POST /workspaces/{workspaceId}/whole-jobs/{jobId}/name — Give it another name; asked for by it in the chat, it is ready again"""
+        return self.request("POST", "/workspaces/%s/whole-jobs/%s/name" % (urllib.parse.quote(workspace_id, safe=""), urllib.parse.quote(job_id, safe="")), query, body)
+
+    def post_workspaces_whole_jobs_off(self, workspace_id: str, job_id: str, query: Optional[Mapping[str, Any]] = None, body: Any = None) -> Any:
+        """POST /workspaces/{workspaceId}/whole-jobs/{jobId}/off — Somebody needs nothing more, whatever the list says"""
+        return self.request("POST", "/workspaces/%s/whole-jobs/%s/off" % (urllib.parse.quote(workspace_id, safe=""), urllib.parse.quote(job_id, safe="")), query, body)
+
+    def post_workspaces_whole_jobs_seen(self, workspace_id: str, job_id: str, query: Optional[Mapping[str, Any]] = None, body: Any = None) -> Any:
+        """POST /workspaces/{workspaceId}/whole-jobs/{jobId}/seen — The caller has seen what they were told"""
+        return self.request("POST", "/workspaces/%s/whole-jobs/%s/seen" % (urllib.parse.quote(workspace_id, safe=""), urllib.parse.quote(job_id, safe="")), query, body)
+
+    def post_workspaces_whole_jobs_time(self, workspace_id: str, job_id: str, query: Optional[Mapping[str, Any]] = None, body: Any = None) -> Any:
+        """POST /workspaces/{workspaceId}/whole-jobs/{jobId}/time — What a step waits for has come: it goes on"""
+        return self.request("POST", "/workspaces/%s/whole-jobs/%s/time" % (urllib.parse.quote(workspace_id, safe=""), urllib.parse.quote(job_id, safe="")), query, body)
+
     def list_workspaces_work_done(self, workspace_id: str, query: Optional[Mapping[str, Any]] = None) -> Any:
         """GET /workspaces/{workspaceId}/work-done — What XO finished in a month, in pieces of work: emails, changes, rows, lists, reminders and what somebody was told (ADR 0135)"""
         return self.request("GET", "/workspaces/%s/work-done" % (urllib.parse.quote(workspace_id, safe=""),), query)

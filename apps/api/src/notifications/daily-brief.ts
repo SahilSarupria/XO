@@ -76,6 +76,15 @@ export interface BriefInput {
   }[];
   /** ADR 0140: files that came, of a shape that is always done the same way, with something new to ask this person. */
   readonly lists?: readonly { readonly name: string; readonly file: string; readonly asks: number; readonly jobId: string }[];
+  /** ADR 0143: what whole jobs told this person, not looked at yet; and those that wait for a word from whoever started them. */
+  readonly jobs?: readonly {
+    readonly name: string;
+    readonly line: string;
+    readonly jobId: string;
+    readonly draftId?: string;
+    readonly blind?: true;
+    readonly asks?: true;
+  }[];
   /** The plan's limits near or at their end, in words (U7). */
   readonly limits: readonly string[];
 }
@@ -177,6 +186,11 @@ export function composeBrief(input: BriefInput, timeZone = 'UTC'): DailyBrief {
   const lists = input.lists ?? [];
   if (lists.length > 0)
     needsYou.push(`Done like the last time but for a question: ${some([...new Set(lists.map((x) => x.file))])}. Open XO to answer it.`);
+  const jobs = input.jobs ?? [];
+  if (jobs.some((x) => x.asks !== true))
+    needsYou.push(`From your jobs: ${some(jobs.filter((x) => x.asks !== true).map((x) => `${x.name}: ${x.line}`))}.`);
+  if (jobs.some((x) => x.asks === true))
+    needsYou.push(`Waiting for a word from you: ${some(jobs.filter((x) => x.asks === true).map((x) => `${x.name}: ${x.line}`))}.`);
   if ((input.asked ?? []).length > 0) needsYou.push(`Asked from outside and waiting for a person: ${some(input.asked!)}.`);
   if ((input.ownWord?.soon ?? []).length > 0) needsYou.push(`We said we would, in the next three days: ${some(input.ownWord!.soon)}.`);
   if ((input.toRemember ?? 0) > 0)

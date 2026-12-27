@@ -228,7 +228,7 @@ const obj = (v: unknown, what: string): Record<string, unknown> =>
   typeof v === 'object' && v !== null && !Array.isArray(v) ? (v as Record<string, unknown>) : bad(`${what} is an object`);
 const str = (v: unknown, what: string, max: number): string =>
   typeof v === 'string' && v.trim() !== '' && v.length <= max ? v : bad(`${what} is up to ${max} characters`);
-function readCond(raw: unknown): Cond {
+export function readCond(raw: unknown): Cond {
   const o = obj(raw, 'a condition');
   const extra = Object.keys(o).filter((k) => !['column', 'test', 'value', 'or', 'days', 'than'].includes(k));
   if (extra.length > 0) bad(`a condition: unknown field(s) ${extra.join(', ')}`);
@@ -276,7 +276,7 @@ export function readWhen(raw: unknown): When {
   const wrong = scheduleProblem(schedule);
   return wrong !== undefined ? bad(wrong) : { kind: 'every', schedule };
 }
-function readTop(raw: unknown): NonNullable<Want['top']> {
+export function readTop(raw: unknown): NonNullable<Want['top']> {
   const o = obj(raw, 'the first so many');
   return {
     column: str(o['column'], 'the column', 300),

@@ -35,6 +35,7 @@ import { Composer, type Mode } from './Composer';
 import { HomePictures } from '../pictures/Board';
 import { Shelf } from '../drafts/Shelf';
 import { News } from '../ways/Told';
+import { Jobs } from '../whole/Lanes';
 import { LateFiles } from '../lists/EveryTime';
 import { Icon } from '../icons';
 import type { ViewWire } from '../../platform/wire-pictures';
@@ -418,6 +419,7 @@ export function Home(props: HomeProps) {
             {model.firstRun ? null : (
               <div className="hm-pictures">
                 {dock.actions.see !== undefined ? <News see={dock.actions.see} /> : null}
+                {dock.actions.see !== undefined ? <Jobs see={dock.actions.see} /> : null}
                 {dock.actions.see !== undefined ? <LateFiles see={dock.actions.see} /> : null}
                 {dock.actions.see !== undefined ? <Shelf see={dock.actions.see} /> : null}
                 <HomePictures

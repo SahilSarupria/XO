@@ -173,7 +173,14 @@ export function messageOf(w: Want, ws: PlanWorkspace, sender?: string): Message 
   const name = personColumn(facts);
   const full = facts.filter((f) => f.filled >= 0.99 && f.email < 0.3 && f.header !== name);
   const thing = full.find((f) => (f.dominant === 'identifier' || f.dominant === 'code') && f.distinct >= 0.8);
-  const kind = full.find((f) => f !== thing && f.dominant === 'text' && f.date < 0.5 && !w.where.some((c) => c.column === f.header));
+  const kind = full.find(
+    (f) =>
+      f !== thing &&
+      f.dominant === 'text' &&
+      !/\b(?:phone|mobile|tel|telephone|cell)\b/i.test(f.header) &&
+      f.date < 0.5 &&
+      !w.where.some((c) => c.column === f.header),
+  );
   const meant = w.where.flatMap((c) => (c.test === 'empty' ? [] : full.filter((f) => f.header === c.column || f.header === c.than)));
   const field = (f: ColumnFact) => (f.date >= 0.6 ? `{${f.header}:date}` : `{${f.header}}`);
   const line = [...new Set([kind, thing])].filter((f): f is ColumnFact => f !== undefined).map(field);
@@ -184,17 +191,22 @@ export function messageOf(w: Want, ws: PlanWorkspace, sender?: string): Message 
     .toLowerCase()
     .replace(/(?:ies)$/, 'y')
     .replace(/([^s])s$/, '$1');
+  // a row that is somebody is nothing they have: "your member" is said to nobody
+  const somebody = PERSON.has(stem(one.split(/\s+/).at(-1) ?? ''));
   const lines = [
     name !== undefined ? `Hello {${name}|there},` : 'Hello,',
     '',
-    w.say !== undefined ? toThem(w.say) : `This is about your ${one}.`,
+    w.say !== undefined ? toThem(w.say) : somebody ? 'We are writing to you about this:' : `This is about your ${one}.`,
     '',
     // everything of theirs is in one email, a line each
     ...(line.length > 0 ? [`{#each}- ${line.join(', ')}`, '{/each}'] : []),
     'Kind regards,',
     ...(sender !== undefined ? [sender] : []),
   ];
-  return { subject: `About your ${one}`, body: lines.join('\n') };
+  return {
+    subject: !somebody ? `About your ${one}` : sender !== undefined ? `A note from ${sender}` : 'A note for you',
+    body: lines.join('\n'),
+  };
 }
 /** What the one a row is about may be called. */
 export const PERSON = new Set(
@@ -204,7 +216,11 @@ export const PERSON = new Set(
 );
 /** The column a row's person or company is called by. */
 export function personColumn(facts: readonly ColumnFact[]): string | undefined {
-  const plain = facts.filter((f) => f.email < 0.5 && f.date < 0.5 && f.number < 0.6);
+  const words = facts.filter((f) => f.email < 0.5 && f.date < 0.5 && f.number < 0.6);
+  // "Member no" is what somebody is numbered by, not called
+  const plain = words.filter(
+    (f) => f.dominant !== 'identifier' && f.dominant !== 'code' && !/\b(?:no|number|id|code|ref|phone|mobile|tel)\b/i.test(f.header),
+  );
   return (
     plain.find((f) =>
       f.header

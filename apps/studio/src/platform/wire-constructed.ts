@@ -172,6 +172,8 @@ export interface ConstructedWorkflowView {
   readonly designId?: string;
   /** G6: a changed version took its place; it starts no more runs. */
   readonly replacedBy?: string;
+  /** ADR 0143: a letter of a whole job, which says who gets it and when. */
+  readonly partOf?: string;
   /** G6: the version it replaced. */
   readonly replaces?: string;
 }
@@ -616,6 +618,7 @@ export function parseConstructedWorkflows(v: unknown): ConstructedWorkflowView[]
         : {}),
       ...(plan?.['triggers'] !== undefined ? { runsOnItsOwn: true } : {}),
       ...(typeof w['designId'] === 'string' ? { designId: w['designId'] } : {}),
+      ...(w['part'] !== undefined ? { partOf: str(obj(w['part'], `workflows[${i}].part`)['jobId'], `workflows[${i}].part.jobId`) } : {}),
       ...(w['replacedBy'] !== undefined
         ? { replacedBy: str(obj(w['replacedBy'], `workflows[${i}].replacedBy`)['workflowId'], `workflows[${i}].replacedBy.workflowId`) }
         : {}),

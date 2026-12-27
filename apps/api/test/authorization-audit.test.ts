@@ -48,6 +48,8 @@ const OPEN_TO_ANY_MEMBER: Readonly<Record<string, string>> = {
   'POST /workspaces/{workspaceId}/list-jobs/{jobId}/answer': 'the caller’s own piece of work; somebody else’s is not found',
   'POST /workspaces/{workspaceId}/list-jobs/{jobId}/right': 'the caller’s own piece of work; somebody else’s is not found',
   'POST /workspaces/{workspaceId}/list-recipes/{recipeId}/end': 'stops what the caller set up; somebody else’s is not found',
+  'POST /workspaces/{workspaceId}/whole-jobs/{jobId}/seen':
+    'ADR 0143: marks only what the caller was told as seen by the caller (whole-jobs.test.ts)',
   'POST /workspaces/{workspaceId}/drafts':
     'ADR 0137: a page of the caller’s own from what any member may read; what leaves or runs from it needs an author (drafts.test.ts)',
   'POST /workspaces/{workspaceId}/drafts/{draftId}/again': 'the caller’s own page; somebody else’s is not found (drafts.test.ts)',

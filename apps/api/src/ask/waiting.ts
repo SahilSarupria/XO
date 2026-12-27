@@ -2,7 +2,7 @@
 import type { BriefInput, BriefTask } from '../notifications/daily-brief.js';
 
 export type WaitingKind =
-  'news' | 'approval' | 'account' | 'rows' | 'question' | 'promise' | 'due' | 'document' | 'side' | 'memory' | 'renewal' | 'list';
+  'news' | 'approval' | 'account' | 'rows' | 'question' | 'promise' | 'due' | 'document' | 'side' | 'memory' | 'renewal' | 'list' | 'job';
 export interface WaitingCard {
   readonly kind: WaitingKind;
   readonly title: string;
@@ -72,6 +72,16 @@ export function waitingCards(b: BriefInput): WaitingCard[] {
       line: `Done like the last time. ${plural(x.asks, 'thing')} to ask.`,
       count: x.asks,
       jobId: x.jobId,
+    });
+  // ADR 0143: what a job told them, or what it waits to hear
+  for (const x of b.jobs ?? [])
+    out.push({
+      kind: 'job',
+      title: x.name,
+      line: x.line,
+      jobId: x.jobId,
+      ...(x.draftId !== undefined ? { draftId: x.draftId } : {}),
+      ...(x.blind === true ? { late: true as const } : {}),
     });
   const late = b.due?.late ?? [];
   if (late.length > 0)

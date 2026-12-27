@@ -21,6 +21,7 @@
  * gated routes (readiness certificate, approvals, effect authorisation), so those rules are unchanged.
  */
 
+import type { WholeNow, WholeShown } from '../whole-jobs/look.js';
 import type { Schedule } from '@xo/understanding';
 import type { Means, NextView, Picture, View } from '@xo/pictures';
 import type { JobShown } from '../list-jobs/service.js';
@@ -162,6 +163,16 @@ export type AskAnswer =
       readonly jobId: string;
       readonly title: string;
       readonly job?: JobShown;
+    }
+  | ({ /** ADR 0142: several steps said in one go, as a line, before anything starts. */ readonly kind: 'whole' } & WholeShown)
+  | {
+      /** ADR 0143: a job that is kept, by its name; a conversation keeps only which one it was. */
+      readonly kind: 'whole_job';
+      readonly jobId: string;
+      readonly name: string;
+      /** It was asked to be done again. */
+      readonly again?: true;
+      readonly job?: WholeNow;
     }
   | {
       readonly kind: 'waiting';

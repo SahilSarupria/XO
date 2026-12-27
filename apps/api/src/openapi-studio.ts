@@ -2733,6 +2733,165 @@ export const passwordAuthPaths = {
       responses: { '200': ok('{ ended: true }'), ...standard() },
     },
   },
+  // ---- ADR 0142, 0143: the whole job, said in one go and seen through ----
+  '/workspaces/{workspaceId}/whole-jobs/look': {
+    post: {
+      summary: 'Several steps said in one go, as a line, tried on today’s rows (ADR 0142)',
+      description:
+        'Body `{ text, about?, timezone? }` for words, or `{ plan, asked?, timezone? }` for a plan that was changed; `through: true` adds what sees one email to its end (who is left is reminded, and the caller told). Nothing starts. `job` is null where the words are no job of several steps. Each step says how many it is for today; a letter comes with its wording as the first person would get it; `doubts` holds the words XO did not understand, on the step they were said for; `offers` are steps that seem to be missing, each as the plan with it.',
+      'x-xo-permission': 'author',
+      parameters: [WS],
+      requestBody: body(
+        obj(
+          {
+            text: { type: 'string' },
+            about: { type: 'string' },
+            plan: { type: 'object', additionalProperties: true },
+            asked: { type: 'string' },
+            timezone: { type: 'string' },
+            through: { type: 'boolean' },
+          },
+          [],
+        ),
+      ),
+      responses: {
+        '200': ok(
+          '{ job: { asked, plan, name, list?, lists, unsure?, columns, where, who?, start, count, names, open?, done?, stops: [{ id, title, when, do, who, count, only?, letter?: { message, reaches, noAddress, first? }, again?, ask?, picture?, to?, note?, doubts, tidy? }], offers: [{ id, title, why, plan }], unknown, writes, noMail?, cannot?, byModel? } | null }',
+        ),
+        '400': R_400,
+        '412': R_412,
+        ...standard(),
+      },
+    },
+  },
+  '/workspaces/{workspaceId}/whole-jobs': {
+    get: {
+      summary: 'Every whole job kept here, and where each stands',
+      'x-xo-permission': 'read',
+      parameters: [WS],
+      responses: {
+        '200': ok(
+          '{ jobs: [{ jobId, name, by, byName, at, start, state: yes|asked|going|between|finished|blind|held, rounds, list?, open?, done?, stops: [{ id, title, when, do, who, here, waits: [{ workflowId, runId, count }], ask?, day?, draftId?, picture? }], account?: { all, done, left, through, gone, at, waiting, missed }, next?, held?, blind?, news }] }',
+        ),
+        ...standard(),
+      },
+    },
+    post: {
+      summary: 'Start a whole job (ADR 0143)',
+      description:
+        'Body `{ plan, asked?, timezone?, added?, sendFrom? }`. Whoever writes to people with it needs `manage` and, outside a sandbox, names the mailbox in `sendFrom` after a recent sign-in. Each step that writes becomes a workflow; its emails wait for a person’s yes each time. 412 when XO asks something about the list first (`context.jobId` is that piece of work), when no column tells one row from another, or when there is no mailbox. The same job already going is answered with that one. Audited with ids and counts.',
+      'x-xo-permission': 'author',
+      parameters: [WS],
+      requestBody: body(
+        obj(
+          {
+            plan: { type: 'object', additionalProperties: true },
+            asked: { type: 'string' },
+            timezone: { type: 'string' },
+            added: { type: 'array', items: { type: 'string', enum: ['remind', 'tell_left', 'call', 'thank', 'every_month'] } },
+            sendFrom: { type: 'string' },
+          },
+          ['plan'],
+        ),
+      ),
+      responses: { '201': ok('{ job }'), '400': R_400, '412': R_412, ...standard() },
+    },
+  },
+  '/workspaces/{workspaceId}/whole-jobs/{jobId}': {
+    get: {
+      summary: 'One job: who is where, what waits, and what came of everybody',
+      description:
+        'Everybody who ever came on is in exactly one place: at a step, done, still open at the end, to the end, or not on the list any more. The parts of `account` add up to `all`.',
+      'x-xo-permission': 'read',
+      parameters: [WS, pathParam('jobId')],
+      responses: {
+        '200': ok(
+          '{ job: { …as in the list, asked, where, people: [{ key, label, at?, day?, waits?, end?, ended?, missed?, phone? }], more, old } }',
+        ),
+        ...standard(),
+      },
+    },
+  },
+  '/workspaces/{workspaceId}/whole-jobs/{jobId}/file': {
+    get: {
+      summary: 'The Excel file of a step: the rows it was for as they are now, or the figures as they were then',
+      'x-xo-permission': 'read',
+      parameters: [WS, pathParam('jobId'), { name: 'of', in: 'query', required: true, schema: { type: 'string' } }],
+      responses: {
+        '200': {
+          description: 'The file',
+          content: {
+            'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet': { schema: { type: 'string', format: 'binary' } },
+          },
+        },
+        ...standard(),
+      },
+    },
+  },
+  '/workspaces/{workspaceId}/whole-jobs/{jobId}/again': {
+    post: {
+      summary: 'From the beginning, with whoever is on the list now',
+      description: 'The time before is over with it: whoever was still on it is counted as left. Its letters wait for a yes as before.',
+      'x-xo-permission': 'author',
+      parameters: [WS, pathParam('jobId')],
+      requestBody: body(obj({}, [])),
+      responses: { '200': ok('{ job }'), '412': R_412, ...standard() },
+    },
+  },
+  '/workspaces/{workspaceId}/whole-jobs/{jobId}/go-on': {
+    post: {
+      summary: 'Look again now, and do what is due',
+      'x-xo-permission': 'author',
+      parameters: [WS, pathParam('jobId')],
+      requestBody: body(obj({}, [])),
+      responses: { '200': ok('{ job }'), ...standard() },
+    },
+  },
+  '/workspaces/{workspaceId}/whole-jobs/{jobId}/time': {
+    post: {
+      summary: 'What a step waits for has come: it goes on',
+      'x-xo-permission': 'author',
+      parameters: [WS, pathParam('jobId')],
+      requestBody: body(obj({ stop: { type: 'string' } }, ['stop'])),
+      responses: { '200': ok('{ job }'), '400': R_400, '412': R_412, ...standard() },
+    },
+  },
+  '/workspaces/{workspaceId}/whole-jobs/{jobId}/off': {
+    post: {
+      summary: 'Somebody needs nothing more, whatever the list says',
+      'x-xo-permission': 'author',
+      parameters: [WS, pathParam('jobId')],
+      requestBody: body(obj({ who: { type: 'array', items: { type: 'string' } } }, ['who'])),
+      responses: { '200': ok('{ job }'), '400': R_400, '412': R_412, ...standard() },
+    },
+  },
+  '/workspaces/{workspaceId}/whole-jobs/{jobId}/name': {
+    post: {
+      summary: 'Give it another name; asked for by it in the chat, it is ready again',
+      'x-xo-permission': 'author',
+      parameters: [WS, pathParam('jobId')],
+      requestBody: body(obj({ name: { type: 'string', maxLength: 80 } }, ['name'])),
+      responses: { '200': ok('{ job }'), '400': R_400, ...standard() },
+    },
+  },
+  '/workspaces/{workspaceId}/whole-jobs/{jobId}/seen': {
+    post: {
+      summary: 'The caller has seen what they were told',
+      'x-xo-permission': 'read',
+      parameters: [WS, pathParam('jobId')],
+      requestBody: body(obj({}, [])),
+      responses: { '200': ok('{ ok: true }'), ...standard() },
+    },
+  },
+  '/workspaces/{workspaceId}/whole-jobs/{jobId}/end': {
+    post: {
+      summary: 'End it: nobody is written to any more, and what waits for a yes is taken back',
+      'x-xo-permission': 'author',
+      parameters: [WS, pathParam('jobId')],
+      requestBody: body(obj({}, [])),
+      responses: { '200': ok('{ ok: true }'), ...standard() },
+    },
+  },
   '/workspaces/{workspaceId}/drafts': {
     get: {
       summary: 'The caller’s own pages, the newest first (ADR 0137)',

@@ -336,6 +336,12 @@ export const AUDIT_EVENTS = [
   'list_recipe.kept',
   'list_recipe.ran',
   'list_recipe.ended',
+  // ADR 0142, 0143: a whole job was started, went on, was changed, taken as a file or ended (ids and counts only)
+  'whole_job.started',
+  'whole_job.went_on',
+  'whole_job.changed',
+  'whole_job.taken',
+  'whole_job.ended',
   /** ADR 0130: apps plugged in by their connector's address: how, and how many look-ups; never the address, a key or an answer. */
   'app.connected',
   'app.signed_in',

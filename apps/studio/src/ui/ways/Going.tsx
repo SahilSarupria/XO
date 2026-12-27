@@ -10,6 +10,7 @@ import { formatAgo, loadedValue, Spinner } from '../primitives';
 import { useSession } from '../session';
 import { EveryTime } from '../lists/EveryTime';
 import { NewsCard } from './Told';
+import { Lane, useWholeJobs } from '../whole/Lanes';
 import '../../styles/ways.css';
 
 const FINE = new Set(['completed', 'succeeded']);
@@ -27,11 +28,12 @@ export function GoingCard(props: { see: SeeActions }) {
   const goals = loadedValue(useQuery(wsKey(ws, 'kept-goals'), () => client.keptGoals(ws)).state) ?? [];
   const watches = loadedValue(useQuery(wsKey(ws, 'watches'), () => client.watches(ws)).state) ?? [];
   const recipes = loadedValue(useQuery(wsKey(ws, 'list-recipes'), () => client.listRecipes(ws)).state) ?? [];
+  const jobs = useWholeJobs(ws);
   if (flows.state.phase === 'loading') return <Spinner label="Looking at what is going on" />;
-  const on = (loadedValue(flows.state) ?? []).filter((w) => w.replacedBy === undefined);
+  const on = (loadedValue(flows.state) ?? []).filter((w) => w.replacedBy === undefined && w.partOf === undefined);
   const open = goals.filter((g) => g.open);
   const waiting = see.plans.length;
-  if (on.length + open.length + watches.length + recipes.length === 0)
+  if (on.length + jobs.length + open.length + watches.length + recipes.length === 0)
     return (
       <div className="ask-clear">
         {ART.work}
@@ -43,6 +45,7 @@ export function GoingCard(props: { see: SeeActions }) {
       <ul className="wy-sum" aria-label="In all">
         {(
           [
+            ['split', jobs.length, 'job', 'jobs'],
             ['work', on.length, 'workflow', 'workflows'],
             ['goal', open.length, 'goal', 'goals'],
             ['eye', watches.length, 'thing watched', 'things watched'],
@@ -59,6 +62,15 @@ export function GoingCard(props: { see: SeeActions }) {
             </li>
           ))}
       </ul>
+      {jobs.length > 0 ? (
+        <ul className="wj-lanes bare-list" aria-label="Jobs">
+          {jobs.slice(0, 12).map((j) => (
+            <li key={j.jobId}>
+              <Lane job={j} onOpen={() => see.ask(j.name)} />
+            </li>
+          ))}
+        </ul>
+      ) : null}
       {on.length > 0 ? (
         <ul className="wy-lanes" aria-label="Workflows">
           {on.slice(0, 12).map((w) => {

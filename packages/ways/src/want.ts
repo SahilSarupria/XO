@@ -191,6 +191,9 @@ export function readWant(text: string, ws: PlanWorkspace, timezone = 'UTC', toda
   const head = does && asked.acts.length === 0 ? whole.replace(/^\p{L}+\s+/u, '') : whole;
   const stems = stemsOf(head);
   const all = new Set(stems);
+  // "who hasn't ordered": what they did not do names no list of orders
+  const did = /\b(?:hasn't|haven't|has\s+not|have\s+not|didn't|did\s+not|never|not)\s+(?:been\s+)?(\p{L}{3,}ed)\b/iu.exec(head)?.[1];
+  const unless = did !== undefined && stems.filter((w) => w === stem(did.toLowerCase())).length === 1 ? stem(did.toLowerCase()) : undefined;
   const goalWords = wordsOfGoal(head);
   const meant = ws.organisation !== undefined ? resolveEntityType(ws.organisation, goalWords) : undefined;
   const ranked = ws.datasets
@@ -213,7 +216,7 @@ export function readWant(text: string, ws: PlanWorkspace, timezone = 'UTC', toda
           0,
         );
       const score =
-        label.filter((w) => all.has(w)).length * 6 +
+        label.filter((w) => all.has(w) && w !== unless).length * 6 +
         [...heads].filter((w) => all.has(w)).length * 2 +
         values * 3 +
         (meant !== undefined && meant.element.datasetId === d.id ? (meant.from === 'derived' ? 4 : 7) : 0) +
@@ -277,6 +280,8 @@ export function readWant(text: string, ws: PlanWorkspace, timezone = 'UTC', toda
         .filter((w) => first === undefined || !stemsOf(first.said).includes(stem(w)))
         // "M-14" in two parts is what it was used as
         .filter((w) => !(w.includes('-') && stemsOf(w).every((x) => c.used.flatMap(stemsOf).includes(x))))
+        // the "n't" of a condition that was read is in the condition
+        .filter((w) => !(/n't$/.test(w) && c.where.length > 0 && c.lost !== true))
         .filter((w) => w.length > 1 && !/^\d+$/.test(w) && !GLUE.has(w) && !DOING.has(w) && !known.has(stem(w))),
     ),
   ];

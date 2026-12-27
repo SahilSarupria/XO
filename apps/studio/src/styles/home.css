@@ -530,7 +530,7 @@
   border: 1px solid var(--accent);
   border-radius: 999px;
   cursor: pointer;
-  max-width: 100%;
+  max-width: min(100%, calc(100vw - 32px));
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;

@@ -275,6 +275,8 @@ export interface ConstructedWorkflow {
     readonly to: string;
     readonly report: string;
   }[];
+  /** ADR 0143: a letter of a whole job: it runs over the people who are due there, and never by itself over everybody. */
+  readonly part?: { readonly jobId: string; readonly stop: string };
   /** G6: the workflow this one replaced when its changed design was approved. */
   readonly replaces?: string;
   /** G6: the workflow that replaced this one; it no longer starts runs (runs it had started finish). */

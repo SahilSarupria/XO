@@ -539,6 +539,12 @@ export async function tickWithLease(
     .catch((cause: unknown) => {
       deps.log?.(`scheduler: lists not looked at: ${cause instanceof Error ? cause.message : String(cause)}`);
     });
+  // ADR 0143: whole jobs go on: who paid leaves, who is due is written to (after a yes), what is told is told (every two minutes)
+  await import('../whole-jobs/daily.js')
+    .then(({ jobsDue }) => jobsDue(deps, now))
+    .catch((cause: unknown) => {
+      deps.log?.(`scheduler: whole jobs did not go on: ${cause instanceof Error ? cause.message : String(cause)}`);
+    });
   // ADR 0104, 0105: fair tests whose cases are measured are ended, and reminders XO has earned the permission for are sent
   await import('../fair-tests/daily.js')
     .then(({ followUpDue }) => followUpDue(deps, now))
