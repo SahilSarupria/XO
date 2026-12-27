@@ -1208,12 +1208,38 @@
       "limits": "Without a model about two in five are read rightly in full the first time, in English. The help of a model was tested with a prepared answer. One line, no branches within branches."
     },
     {
+      "id": "execute.papers-table",
+      "area": "execute",
+      "capability": "PDFs, scans and photos dropped into the chat become a table, read on this machine without a model: every value with its place on the paper, doubts settled by looking, papers of another kind apart, one that is there twice counted once (ADR 0144)",
+      "level": "tested",
+      "evidence": [
+        "packages/papers/test/papers.test.ts",
+        "apps/api/test/papers.test.ts",
+        "apps/studio/test/ui/papers.test.tsx",
+        "docs/adr/0144-papers-become-a-table.md"
+      ],
+      "limits": "First try on 36 made papers of twelve kinds nobody had tuned it for: 169 of 201 values right, 7 wrong without a question, 19 empty. No real papers yet; English; no handwriting."
+    },
+    {
       "id": "operate.whole-job",
       "area": "operate",
       "capability": "Everybody on a list is followed through a job of several steps: whoever is done is written to no more, what waits for a yes is taken back when it is out of date, and the job is finished only when all are accounted for (ADR 0143)",
       "level": "tested",
       "evidence": ["packages/whole-job/test/whole-job.test.ts", "apps/api/test/whole-jobs.test.ts", "docs/adr/0143-walking-the-line.md"],
       "limits": "Somebody is done when the list, a reply or a person says so. Up to 2,000 rows at a time. Tried in a sandbox, not with a live mailbox."
+    },
+    {
+      "id": "operate.next-paper",
+      "area": "operate",
+      "capability": "A place on a paper is shown once by pointing, and papers of that make are read there from then on; a table that is kept takes in the next paper by itself, dropped or brought by a connected folder, and its person is told once (ADR 0145)",
+      "level": "tested",
+      "evidence": [
+        "packages/papers/test/papers.test.ts",
+        "apps/api/test/papers.test.ts",
+        "apps/studio/test/ui/papers.test.tsx",
+        "docs/adr/0145-shown-once-and-the-next-paper.md"
+      ],
+      "limits": "Of 144 values shown on one made paper, 137 were found on others of its make, 2 wrong without a question. Two senders with papers from one program can be taken for one make."
     },
     {
       "id": "operate.every-file",

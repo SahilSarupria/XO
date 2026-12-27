@@ -4,6 +4,7 @@ import { join } from 'node:path';
 import { test } from 'node:test';
 import { checkMailRecipients } from '@xo/connectors';
 import { ScriptableTestProvider } from '@xo/ai-core';
+import { certificatePuts, pdfOf } from './paper-files.js';
 import { TestServer, withTempDir } from './test-helpers.js';
 import { isSuppressed, suppressedContacts } from '../src/protection/data-requests.js';
 
@@ -180,6 +181,50 @@ test('S3: erasure: removed from chats, her own letter deleted, the register kept
         }),
         ['t.vellodi@clientmail.in'],
       );
+    } finally {
+      await t.server.stop();
+    }
+  });
+});
+
+test('S3: a table made of papers that name her is found, and erased with the rest', async () => {
+  await withTempDir('xo-s3-papers-', async (dir) => {
+    const t = await setup(dir);
+    try {
+      const put = async (name: string, who: string) =>
+        (await t.server.request('POST', `${t.base}/sources?filename=${name}`, pdfOf([certificatePuts(who, 'FA120934')]) as never)).json<{
+          sourceId: string;
+        }>().sourceId;
+      const paper = await put('hers.pdf', 'Zephyrine Okonkwo');
+      const other = await put('his.pdf', 'Tarquin Vellodi');
+      const { answer } = (
+        await t.server.request('POST', `${t.base}/ask`, {
+          text: 'make a table with name and certificate number',
+          context: { place: 'home' },
+          documents: [paper, other],
+        })
+      ).json<{ answer: { kind: string; tableId: string } }>();
+      assert.equal(answer.kind, 'papers');
+      const table = async () => (await t.server.request('GET', `${t.base}/papers/${answer.tableId}`)).bodyText;
+      assert.match(await table(), /Zephyrine Okonkwo/);
+      const id = (
+        await t.server.request('POST', `${t.base}/data-requests`, {
+          kind: 'erasure',
+          subject: SUBJECT,
+          verification: 'signed request form',
+        })
+      ).json<{ request: { requestId: string } }>().request.requestId;
+      const found = (await t.server.request('POST', `${t.base}/data-requests/${id}/search`, {})).json<{
+        request: { findings: { area: string }[] };
+      }>().request.findings;
+      assert.ok(
+        found.some((f) => f.area === 'paper_table'),
+        JSON.stringify(found.map((f) => f.area)),
+      );
+      const res = await t.server.request('POST', `${t.base}/data-requests/${id}/erase`, { deleteSources: [t.letter, paper] });
+      assert.equal(res.status, 200, res.bodyText);
+      const now = await table();
+      assert.ok(!/Zephyrine|Okonkwo/.test(now) && /Tarquin Vellodi/.test(now), now.slice(0, 600));
     } finally {
       await t.server.stop();
     }

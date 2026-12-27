@@ -11,6 +11,7 @@ import { PageById, PageCard } from './drafts/PageCard';
 import { LineById, LineCard } from './whole/LineCard';
 import { PlanCard } from './whole/PlanCard';
 import { JobById, JobCard } from './lists/JobCard';
+import { PaperCard, PapersById } from './papers/PaperCard';
 import { DidCard, GoingCard } from './ways/Going';
 import { WaysCard } from './ways/WaysCard';
 
@@ -118,6 +119,14 @@ export function AnswerCard(props: {
         <JobCard job={a.job} see={see} />
       ) : (
         <JobById jobId={a.jobId} title={a.title} see={see} />
+      );
+    case 'papers':
+      return see === undefined ? (
+        <p>{a.name}</p>
+      ) : a.table !== undefined ? (
+        <PaperCard table={a.table} see={see} />
+      ) : (
+        <PapersById tableId={a.tableId} name={a.name} see={see} />
       );
     case 'whole':
       return see === undefined ? <p>{a.name}</p> : <PlanCard whole={a} see={see} />;

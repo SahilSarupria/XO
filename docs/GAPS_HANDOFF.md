@@ -243,6 +243,18 @@ The fifteenth round, the same day, on work of more than one step.
   for; it is kept by its name. `apps/api/src/whole-jobs/service.ts`, `daily.ts`; Studio: the chat, Home and "What is running?".
 - The letters are workflows of the one engine, so approval, sending limits, the emergency stop and the meter hold for them unchanged.
 
+The sixteenth round, the same day, on papers that are still typed off by hand.
+
+- ADR 0144: papers dropped into the chat become a table, read on this machine, every value with its place on the paper; doubts are settled by
+  looking at a cut-out. `packages/papers`, `packages/compiler/src/extraction/page-words.ts`, `apps/api/src/papers`; Studio: the chat.
+- ADR 0145: a place is shown once by pointing; the next paper adds its own row. `packages/papers/src/teach.ts`, `apps/api/src/papers/daily.ts`;
+  Studio: the chat, Home and "What is running?".
+- "How much" is about the column that is called the total where a list has its parts as well. Erasure and correction (S3) now change what
+  ADR 0131 to 0144 keep, which they only found before.
+
+Left to do for the sixteenth round: two hundred real papers of the pilot, with what stands on them typed by its people, before anything is
+said of real papers; handwriting; Word files and emails as papers; a live model on what the words leave open; the new cards in Hindi.
+
 Left to do for the fifteenth round: thirty jobs the pilot's people do in several steps, in their words; a live model on those the words leave
 open; replies from a real mailbox ending a line; the new cards in Hindi.
 

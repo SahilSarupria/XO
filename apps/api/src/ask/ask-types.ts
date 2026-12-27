@@ -12,6 +12,7 @@
  *   plug      an app's address was given: it can be plugged in (ADR 0130)
  *   draft     a page written from the records, to touch, change and send (ADR 0137)
  *   job       work on a file: each change as a switch, what is asked, and the result (ADR 0139)
+ *   papers    papers read into a table, each value with its place on the paper (ADR 0144)
  *   ways      what the person wants, in parts they can change, and the ways to get there (ADR 0133)
  *   going     everything that is kept going, as pictures (ADR 0135)
  *   did       what XO finished in a month, counted (ADR 0135)
@@ -26,6 +27,7 @@ import type { Schedule } from '@xo/understanding';
 import type { Means, NextView, Picture, View } from '@xo/pictures';
 import type { JobShown } from '../list-jobs/service.js';
 import type { DraftShown } from '../drafts/service.js';
+import type { TableShown } from '../papers/service.js';
 import type { WaysShown } from '../ways/service.js';
 import type { WorkDone } from '../work-done/service.js';
 import type { TellAsked } from './ways.js';
@@ -163,6 +165,13 @@ export type AskAnswer =
       readonly jobId: string;
       readonly title: string;
       readonly job?: JobShown;
+    }
+  | {
+      /** ADR 0144: papers as a table; a conversation keeps only which one it was. */
+      readonly kind: 'papers';
+      readonly tableId: string;
+      readonly name: string;
+      readonly table?: TableShown;
     }
   | ({ /** ADR 0142: several steps said in one go, as a line, before anything starts. */ readonly kind: 'whole' } & WholeShown)
   | {

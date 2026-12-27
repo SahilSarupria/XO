@@ -336,6 +336,12 @@ export const AUDIT_EVENTS = [
   'list_recipe.kept',
   'list_recipe.ran',
   'list_recipe.ended',
+  // ADR 0144, 0145: a table made of papers was taken, kept, settled in one value or thrown away; papers came by themselves (ids and counts only)
+  'papers.used',
+  'papers.kept',
+  'papers.settled',
+  'papers.forgotten',
+  'papers.came',
   // ADR 0142, 0143: a whole job was started, went on, was changed, taken as a file or ended (ids and counts only)
   'whole_job.started',
   'whole_job.went_on',

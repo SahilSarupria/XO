@@ -2,7 +2,20 @@
 import type { BriefInput, BriefTask } from '../notifications/daily-brief.js';
 
 export type WaitingKind =
-  'news' | 'approval' | 'account' | 'rows' | 'question' | 'promise' | 'due' | 'document' | 'side' | 'memory' | 'renewal' | 'list' | 'job';
+  | 'news'
+  | 'approval'
+  | 'account'
+  | 'rows'
+  | 'question'
+  | 'promise'
+  | 'due'
+  | 'document'
+  | 'side'
+  | 'memory'
+  | 'renewal'
+  | 'list'
+  | 'papers'
+  | 'job';
 export interface WaitingCard {
   readonly kind: WaitingKind;
   readonly title: string;
@@ -17,6 +30,7 @@ export interface WaitingCard {
   readonly watchId?: string;
   readonly draftId?: string;
   readonly jobId?: string;
+  readonly tableId?: string;
 }
 export const WAITING_SHOWN = 12;
 const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
@@ -72,6 +86,15 @@ export function waitingCards(b: BriefInput): WaitingCard[] {
       line: `Done like the last time. ${plural(x.asks, 'thing')} to ask.`,
       count: x.asks,
       jobId: x.jobId,
+    });
+  // ADR 0145: papers that came by themselves and are in their table already
+  for (const x of b.papers ?? [])
+    out.push({
+      kind: 'papers',
+      title: x.name,
+      line: `${plural(x.added, 'new paper')} read. ${x.asks > 0 ? `${plural(x.asks, 'value')} to look at.` : 'Nothing to ask.'}`,
+      count: x.added,
+      tableId: x.tableId,
     });
   // ADR 0143: what a job told them, or what it waits to hear
   for (const x of b.jobs ?? [])

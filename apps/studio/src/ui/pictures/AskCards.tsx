@@ -13,6 +13,7 @@ import { useSession } from '../session';
 import { PlanApproval } from '../TasksSection';
 import { PageById } from '../drafts/PageCard';
 import { JobById } from '../lists/JobCard';
+import { PapersById } from '../papers/PaperCard';
 import { LineById } from '../whole/LineCard';
 import { ART, type ArtName } from './art';
 import '../../styles/pictures.css';
@@ -100,6 +101,7 @@ const WAITS: Readonly<Record<string, { readonly icon: IconName; readonly to: Sec
   list: { icon: 'table', to: 'home', word: 'A file like the last one' },
   job: { icon: 'split', to: 'home', word: 'From a job' },
   news: { icon: 'bell', to: 'home', word: 'You asked to be told' },
+  papers: { icon: 'file', to: 'home', word: 'Papers came in' },
 };
 /** ADR 0132 — what waits for this person, one card each. A run is looked at and decided right here; the rest is one tap away. */
 export function WaitingCards(props: { answer: Extract<AskAnswer, { kind: 'waiting' }>; see: SeeActions }) {
@@ -107,7 +109,7 @@ export function WaitingCards(props: { answer: Extract<AskAnswer, { kind: 'waitin
   const [open, setOpen] = useState<string | undefined>();
   const [done, setDone] = useState<ReadonlySet<string>>(new Set());
   const keyOf = (i: WaitingWire) =>
-    i.approvalId !== undefined ? `${i.runId}/${i.approvalId}` : `${i.kind}/${i.watchId ?? i.jobId ?? i.title}`;
+    i.approvalId !== undefined ? `${i.runId}/${i.approvalId}` : `${i.kind}/${i.watchId ?? i.jobId ?? i.tableId ?? i.title}`;
   const { client } = useSession();
   const cache = useQueryCache();
   const seen = async (i: WaitingWire) => {
@@ -156,14 +158,14 @@ export function WaitingCards(props: { answer: Extract<AskAnswer, { kind: 'waitin
                 >
                   {open === key ? 'Close' : 'Decide'}
                 </button>
-              ) : i.jobId !== undefined ? (
+              ) : i.jobId !== undefined || i.tableId !== undefined ? (
                 <button
                   type="button"
                   className="ask-wait-go"
                   aria-expanded={open === key}
                   onClick={() => setOpen((o) => (o === key ? undefined : key))}
                 >
-                  {open === key ? 'Close' : i.kind === 'job' ? 'See it' : 'Answer'}
+                  {open === key ? 'Close' : i.kind === 'job' || i.kind === 'papers' ? 'See it' : 'Answer'}
                 </button>
               ) : i.draftId !== undefined ? (
                 <button
@@ -183,6 +185,11 @@ export function WaitingCards(props: { answer: Extract<AskAnswer, { kind: 'waitin
                   Open
                 </button>
               )}
+              {i.tableId !== undefined && open === key ? (
+                <div className="ask-wait-in">
+                  <PapersById tableId={i.tableId} name={i.title} see={see} />
+                </div>
+              ) : null}
               {i.jobId !== undefined && open === key ? (
                 <div className="ask-wait-in">
                   {i.kind === 'job' ? (
@@ -286,6 +293,7 @@ export const EVERYTHING: readonly { readonly want: string; readonly does: readon
         line: 'First step to last, seen through',
         fill: 'Email everyone who , remind them after a week, then tell me who is left',
       },
+      { art: 'papers', name: 'Papers into a table', line: 'Drop a pile. One row each', fill: 'Make a table of these papers' },
       { art: 'sheet', name: 'Put a file right', line: 'Drop it in. See every change', fill: 'Clean up this file' },
       { art: 'beside', name: 'What changed?', line: 'Between two files', fill: 'What changed between these two files?' },
       { art: 'page', name: 'Write it', line: 'With your own facts in it', fill: 'Write ' },

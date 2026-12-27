@@ -2657,6 +2657,58 @@ class XoClient:
         """POST /workspaces/{workspaceId}/paid-at/{digest}/drop — This business is not paid there any more"""
         return self.request("POST", "/workspaces/%s/paid-at/%s/drop" % (urllib.parse.quote(workspace_id, safe=""), urllib.parse.quote(digest, safe="")), query, body)
 
+    def list_workspaces_papers(self, workspace_id: str, query: Optional[Mapping[str, Any]] = None) -> Any:
+        """GET /workspaces/{workspaceId}/papers — The caller’s own tables of papers, the newest first (ADR 0144)"""
+        return self.request("GET", "/workspaces/%s/papers" % (urllib.parse.quote(workspace_id, safe=""),), query)
+
+    def get_workspaces_papers(self, workspace_id: str, table_id: str, query: Optional[Mapping[str, Any]] = None) -> Any:
+        """GET /workspaces/{workspaceId}/papers/{tableId} — One table: its columns, its rows, and where on the paper each value stands"""
+        return self.request("GET", "/workspaces/%s/papers/%s" % (urllib.parse.quote(workspace_id, safe=""), urllib.parse.quote(table_id, safe="")), query)
+
+    def delete_workspaces_papers(self, workspace_id: str, table_id: str, query: Optional[Mapping[str, Any]] = None) -> Any:
+        """DELETE /workspaces/{workspaceId}/papers/{tableId} — Forget a table"""
+        return self.request("DELETE", "/workspaces/%s/papers/%s" % (urllib.parse.quote(workspace_id, safe=""), urllib.parse.quote(table_id, safe="")), query)
+
+    def post_workspaces_papers_columns(self, workspace_id: str, table_id: str, query: Optional[Mapping[str, Any]] = None, body: Any = None) -> Any:
+        """POST /workspaces/{workspaceId}/papers/{tableId}/columns — Which columns, in the caller’s words, and whether each line on a paper is a row"""
+        return self.request("POST", "/workspaces/%s/papers/%s/columns" % (urllib.parse.quote(workspace_id, safe=""), urllib.parse.quote(table_id, safe="")), query, body)
+
+    def list_workspaces_papers_file(self, workspace_id: str, table_id: str, query: Optional[Mapping[str, Any]] = None) -> Any:
+        """GET /workspaces/{workspaceId}/papers/{tableId}/file — The table as an Excel or a CSV file"""
+        return self.request("GET", "/workspaces/%s/papers/%s/file" % (urllib.parse.quote(workspace_id, safe=""), urllib.parse.quote(table_id, safe="")), query)
+
+    def post_workspaces_papers_into(self, workspace_id: str, table_id: str, query: Optional[Mapping[str, Any]] = None, body: Any = None) -> Any:
+        """POST /workspaces/{workspaceId}/papers/{tableId}/into — Put these papers into another table of the caller"""
+        return self.request("POST", "/workspaces/%s/papers/%s/into" % (urllib.parse.quote(workspace_id, safe=""), urllib.parse.quote(table_id, safe="")), query, body)
+
+    def post_workspaces_papers_keep(self, workspace_id: str, table_id: str, query: Optional[Mapping[str, Any]] = None, body: Any = None) -> Any:
+        """POST /workspaces/{workspaceId}/papers/{tableId}/keep — Keep it as a list of the workspace, and let the next paper add its own row (ADR 0145)"""
+        return self.request("POST", "/workspaces/%s/papers/%s/keep" % (urllib.parse.quote(workspace_id, safe=""), urllib.parse.quote(table_id, safe="")), query, body)
+
+    def post_workspaces_papers_name(self, workspace_id: str, table_id: str, query: Optional[Mapping[str, Any]] = None, body: Any = None) -> Any:
+        """POST /workspaces/{workspaceId}/papers/{tableId}/name — Call it something else"""
+        return self.request("POST", "/workspaces/%s/papers/%s/name" % (urllib.parse.quote(workspace_id, safe=""), urllib.parse.quote(table_id, safe="")), query, body)
+
+    def get_workspaces_papers_page(self, workspace_id: str, table_id: str, source_id: str, page: str, query: Optional[Mapping[str, Any]] = None) -> Any:
+        """GET /workspaces/{workspaceId}/papers/{tableId}/page/{sourceId}/{page} — One page of one of its papers, as a picture"""
+        return self.request("GET", "/workspaces/%s/papers/%s/page/%s/%s" % (urllib.parse.quote(workspace_id, safe=""), urllib.parse.quote(table_id, safe=""), urllib.parse.quote(source_id, safe=""), urllib.parse.quote(page, safe="")), query)
+
+    def post_workspaces_papers_papers(self, workspace_id: str, table_id: str, query: Optional[Mapping[str, Any]] = None, body: Any = None) -> Any:
+        """POST /workspaces/{workspaceId}/papers/{tableId}/papers — Add papers, take one out, or count one that is there twice"""
+        return self.request("POST", "/workspaces/%s/papers/%s/papers" % (urllib.parse.quote(workspace_id, safe=""), urllib.parse.quote(table_id, safe="")), query, body)
+
+    def post_workspaces_papers_right(self, workspace_id: str, table_id: str, query: Optional[Mapping[str, Any]] = None, body: Any = None) -> Any:
+        """POST /workspaces/{workspaceId}/papers/{tableId}/right — Everything XO asks about is right as it stands"""
+        return self.request("POST", "/workspaces/%s/papers/%s/right" % (urllib.parse.quote(workspace_id, safe=""), urllib.parse.quote(table_id, safe="")), query, body)
+
+    def post_workspaces_papers_seen(self, workspace_id: str, table_id: str, query: Optional[Mapping[str, Any]] = None, body: Any = None) -> Any:
+        """POST /workspaces/{workspaceId}/papers/{tableId}/seen — The papers that came by themselves have been looked at"""
+        return self.request("POST", "/workspaces/%s/papers/%s/seen" % (urllib.parse.quote(workspace_id, safe=""), urllib.parse.quote(table_id, safe="")), query, body)
+
+    def post_workspaces_papers_value(self, workspace_id: str, table_id: str, query: Optional[Mapping[str, Any]] = None, body: Any = None) -> Any:
+        """POST /workspaces/{workspaceId}/papers/{tableId}/value — Settle one value: right, another one, typed, shown on the paper, or not there"""
+        return self.request("POST", "/workspaces/%s/papers/%s/value" % (urllib.parse.quote(workspace_id, safe=""), urllib.parse.quote(table_id, safe="")), query, body)
+
     def post_workspaces_pictures_behind(self, workspace_id: str, query: Optional[Mapping[str, Any]] = None, body: Any = None) -> Any:
         """POST /workspaces/{workspaceId}/pictures/behind — The rows behind a picture, or behind one bar or point of it"""
         return self.request("POST", "/workspaces/%s/pictures/behind" % (urllib.parse.quote(workspace_id, safe=""),), query, body)

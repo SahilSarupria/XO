@@ -19,6 +19,20 @@ import type { SentDocumentView } from '../../platform/wire-studio';
  * message; the platform reads them and keeps only their names in the conversation.
  */
 export const MAX_FILES = 3;
+/** ADR 0144: papers alone may be a whole pile, because they become a table and are not read out in the chat. */
+export const MAX_PAPERS = 40;
+const AT_ONCE = 4;
+const PAPER = /\.(?:pdf|jpe?g|png|webp|gif|heic|heif)$/i;
+export const allPapers = (names: readonly string[]): boolean => names.length > 0 && names.every((n) => PAPER.test(n));
+/** The files that go with one message: a pile of papers, or up to three of anything. */
+export function fitting(have: readonly string[], more: readonly string[]): number {
+  if (have.length === 0 || allPapers(have)) {
+    const papers = more.findIndex((n) => !PAPER.test(n));
+    const run = papers < 0 ? more.length : papers;
+    if (have.length + run > MAX_FILES || papers < 0) return Math.min(run, MAX_PAPERS - have.length);
+  }
+  return Math.max(0, Math.min(more.length, MAX_FILES - have.length));
+}
 const MAX_BYTES = 100 * 1024 * 1024;
 
 /** What to do with a download from another assistant that is dropped here: it is brought over, not attached. */
@@ -57,6 +71,8 @@ export function useAttachments(
   const bring = useContext(BringFiles);
   const n = useRef(0);
   const live = useRef(true);
+  // a pile goes up a few at a time
+  const turn = useRef<{ going: number; readonly next: (() => void)[] }>({ going: 0, next: [] });
   useEffect(() => {
     // set on every mount: a development remount (StrictMode) runs the cleanup once before mounting again
     live.current = true;
@@ -72,10 +88,18 @@ export function useAttachments(
   const start = useCallback(
     (key: string, file: File) => {
       patch(key, { state: 'uploading', progress: 0 });
-      void upload(file, (sent, total) => patch(key, { progress: total > 0 ? sent / total : 0 })).then((r) => {
-        if (r.ok) patch(key, { state: 'ready', progress: 1, sourceId: r.sourceId });
-        else patch(key, { state: 'failed', why: r.problem.message });
-      });
+      const t = turn.current;
+      const go = () => {
+        t.going++;
+        void upload(file, (sent, total) => patch(key, { progress: total > 0 ? sent / total : 0 })).then((r) => {
+          t.going--;
+          t.next.shift()?.();
+          if (r.ok) patch(key, { state: 'ready', progress: 1, sourceId: r.sourceId });
+          else patch(key, { state: 'failed', why: r.problem.message });
+        });
+      };
+      if (t.going < AT_ONCE) go();
+      else t.next.push(go);
     },
     [upload, patch],
   );
@@ -87,12 +111,23 @@ export function useAttachments(
       if (brought.length > 0) bring!(brought);
       const list = given.filter((f) => !brought.includes(f));
       if (list.length === 0) return;
-      const room = MAX_FILES - items.length;
       const tooBig = list.filter((f) => f.size > MAX_BYTES);
       const fit = list.filter((f) => f.size <= MAX_BYTES && f.size > 0);
-      const taken = fit.slice(0, Math.max(0, room));
+      const have = items.map((a) => a.file.name);
+      const taken = fit.slice(
+        0,
+        fitting(
+          have,
+          fit.map((f) => f.name),
+        ),
+      );
       const reasons: string[] = [];
-      if (fit.length > taken.length) reasons.push(`XO reads up to ${MAX_FILES} files with one message.`);
+      if (fit.length > taken.length)
+        reasons.push(
+          allPapers([...have, ...fit.map((f) => f.name)])
+            ? `Up to ${MAX_PAPERS} papers with one message. Send these, then add the rest.`
+            : `XO reads up to ${MAX_FILES} files with one message, or up to ${MAX_PAPERS} PDFs, scans and photos.`,
+        );
       if (tooBig.length > 0) reasons.push(`${tooBig.map((f) => f.name).join(', ')} is larger than 100 MB.`);
       if (list.some((f) => f.size === 0)) reasons.push('An empty file was left out.');
       setNote(reasons.length > 0 ? reasons.join(' ') : undefined);
@@ -101,7 +136,7 @@ export function useAttachments(
       setItems((all) => [...all, ...fresh]);
       for (const a of fresh) start(a.key, a.file);
     },
-    [items.length, start, bring],
+    [items, start, bring],
   );
 
   const remove = useCallback((key: string) => {
@@ -146,10 +181,14 @@ export async function sendFilesOnly(
   sendText: (text: string, documents: readonly string[]) => Promise<boolean>,
 ): Promise<boolean> {
   // ADR 0139: lists are looked at, and XO shows what it would put right
-  if (files.items.length > 0 && files.items.every((a) => /\.(?:csv|xlsx|xlsb)$/i.test(a.file.name))) return sendText('', files.ready);
+  if (needsNoWords(files.items.map((a) => a.file.name))) return sendText('', files.ready);
   if (files.single !== undefined) return chat.analyseSource(files.single.sourceId, files.single.name);
   return sendText(READ_THESE(files.ready.length), files.ready);
 }
+
+/** Lists are looked at, and a pile of papers becomes a table: no words are needed for either. */
+export const needsNoWords = (names: readonly string[]): boolean =>
+  (names.length > 0 && names.every((n) => /\.(?:csv|xlsx|xlsb)$/i.test(n))) || (names.length > 1 && allPapers(names));
 
 /** What to ask when several files are sent with no words. */
 export const READ_THESE = (count: number) =>
@@ -179,14 +218,16 @@ function Clip() {
 /** The paperclip: opens the file picker. Disabled when three files are already attached. */
 export function AttachButton(props: { attachments: Attachments; className?: string; disabled?: boolean; label?: string }) {
   const input = useRef<HTMLInputElement>(null);
-  const full = props.attachments.items.length >= MAX_FILES;
+  const names = props.attachments.items.map((a) => a.file.name);
+  const most = allPapers(names) ? MAX_PAPERS : MAX_FILES;
+  const full = names.length >= most;
   return (
     <>
       <button
         type="button"
         className={props.className ?? 'att-clip'}
-        aria-label={full ? `Attach files (${MAX_FILES} attached, the most one message can carry)` : 'Attach files for XO to read'}
-        title={full ? `Up to ${MAX_FILES} files per message` : 'Attach files (or drop them here, or paste)'}
+        aria-label={full ? `Attach files (${most} attached, the most one message can carry)` : 'Attach files for XO to read'}
+        title={full ? `Up to ${most} files per message` : 'Attach files (or drop them here, or paste)'}
         disabled={props.disabled === true || full}
         onClick={() => input.current?.click()}
       >
@@ -213,7 +254,28 @@ export function AttachButton(props: { attachments: Attachments; className?: stri
 /** The attached files above the box: name, size, upload progress, and a way to remove or retry each. */
 export function AttachmentChips(props: { attachments: Attachments }) {
   const { items, note } = props.attachments;
+  const [each, setEach] = useState(false);
   if (items.length === 0 && note === undefined) return null;
+  const failed = items.filter((a) => a.state === 'failed');
+  if (items.length > 4 && !each)
+    return (
+      <div className="att-row">
+        <Heap items={items} onEach={() => setEach(true)} onClear={props.attachments.clear} />
+        {failed.length > 0 ? (
+          <p className="att-note" role="alert">
+            {failed.length === 1 ? `${failed[0]!.file.name} did not go up.` : `${failed.length} did not go up.`}{' '}
+            <button type="button" className="att-act" onClick={() => failed.forEach((a) => props.attachments.retry(a.key))}>
+              Try again
+            </button>
+          </p>
+        ) : null}
+        {note !== undefined ? (
+          <p className="att-note" role="status">
+            {note}
+          </p>
+        ) : null}
+      </div>
+    );
   return (
     <div className="att-row">
       {items.length > 0 ? (
@@ -265,6 +327,45 @@ export function AttachmentChips(props: { attachments: Attachments }) {
   );
 }
 
+/** Many files as the pile they are: how many, and how many of them are here already. */
+function Heap(props: { items: readonly Attachment[]; onEach: () => void; onClear: () => void }) {
+  const { items } = props;
+  const here = items.filter((a) => a.state === 'ready').length;
+  const done = items.reduce((s, a) => s + (a.state === 'ready' ? 1 : a.state === 'uploading' ? a.progress * 0.95 : 0), 0) / items.length;
+  const papers = allPapers(items.map((a) => a.file.name));
+  return (
+    <div className="att-heap" role="group" aria-label="Files attached to this message">
+      <span className="att-heap-pile" aria-hidden="true">
+        {items.slice(0, 5).map((a, i) => (
+          <i key={a.key} style={{ transform: `translate(${i * 5}px, ${i % 2 === 0 ? 0 : 3}px) rotate(${(i - 2) * 4}deg)` }} />
+        ))}
+      </span>
+      <span className="att-text">
+        <button type="button" className="att-heap-each" onClick={props.onEach}>
+          {items.length} {papers ? 'papers' : 'files'}
+        </button>
+        <span className="att-meta">
+          {here < items.length ? (
+            <>
+              {here} of {items.length} here
+              <span className="att-bar" aria-hidden="true">
+                <i style={{ width: `${Math.round(done * 100)}%` }} />
+              </span>
+            </>
+          ) : papers ? (
+            'Send, and see them as a table'
+          ) : (
+            'Ready'
+          )}
+        </span>
+      </span>
+      <button type="button" className="att-x" aria-label="Remove all files" onClick={props.onClear}>
+        <span aria-hidden="true">×</span>
+      </button>
+    </div>
+  );
+}
+
 /**
  * Files dropped on, or pasted into, the area it wraps are attached. While files are dragged over it, the area says what dropping will
  * do. Text pasted is left alone.
@@ -309,7 +410,7 @@ export function DropArea(props: { attachments: Attachments; className?: string; 
       {props.children}
       {over ? (
         <div className="att-overlay" aria-hidden="true">
-          <span>Drop to attach. XO reads up to {MAX_FILES} files with your message.</span>
+          <span>Drop a file, or a pile of papers. Up to {MAX_PAPERS} papers become a table.</span>
         </div>
       ) : null}
     </div>
@@ -318,10 +419,12 @@ export function DropArea(props: { attachments: Attachments; className?: string; 
 
 /** Under a person's message: the files that went with it. */
 export function SentDocuments(props: { documents: readonly SentDocumentView[] }) {
+  const [each, setEach] = useState(false);
   if (props.documents.length === 0) return null;
+  const some = each || props.documents.length <= 4 ? props.documents : props.documents.slice(0, 3);
   return (
     <ul className="att-sent" aria-label="Files sent with this message">
-      {props.documents.map((d) => (
+      {some.map((d) => (
         <li
           key={d.sourceId}
           className="att-sent-chip"
@@ -343,6 +446,13 @@ export function SentDocuments(props: { documents: readonly SentDocumentView[] })
           ) : null}
         </li>
       ))}
+      {some.length < props.documents.length ? (
+        <li>
+          <button type="button" className="att-sent-chip" onClick={() => setEach(true)}>
+            and {props.documents.length - some.length} more
+          </button>
+        </li>
+      ) : null}
     </ul>
   );
 }

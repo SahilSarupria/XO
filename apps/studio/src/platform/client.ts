@@ -1,3 +1,4 @@
+import { parsePaperPiles, parsePaperReply, parsePaperSettled, type PaperPileWire, type PaperTableWire, type SpotWire } from './wire-papers';
 import { parseListJobReply, parseListRecipes, parseTable, type ListJobWire, type ListRecipeWire, type TableWire } from './wire-lists';
 import {
   parseWholeLines,
@@ -2614,6 +2615,46 @@ export class XoClient {
   }
   endListRecipe(ws: string, id: string): Promise<Result<null>> {
     return this.call('POST', `/workspaces/${enc(ws)}/list-recipes/${enc(id)}/end`, () => null, this.json({}));
+  }
+  // ---- ADR 0144, 0145: papers as a table
+  papers(ws: string): Promise<Result<readonly PaperPileWire[]>> {
+    return this.call('GET', `/workspaces/${enc(ws)}/papers`, parsePaperPiles);
+  }
+  paperTable(ws: string, id: string): Promise<Result<PaperTableWire>> {
+    return this.call('GET', `/workspaces/${enc(ws)}/papers/${enc(id)}`, parsePaperReply);
+  }
+  paperFile(ws: string, id: string, as: 'xlsx' | 'csv'): Promise<Result<{ blob: Blob; filename?: string }>> {
+    return this.callFile(`/workspaces/${enc(ws)}/papers/${enc(id)}/file?as=${as}`);
+  }
+  /** A page of one of its papers, as a picture. */
+  paperPage(ws: string, id: string, sourceId: string, page: number): Promise<Result<{ blob: Blob; filename?: string }>> {
+    return this.callFile(`/workspaces/${enc(ws)}/papers/${enc(id)}/page/${enc(sourceId)}/${page}`);
+  }
+  /** One value settled: right as it stands, another that was found, typed, shown on the paper, or on no paper at all. */
+  settlePaper(
+    ws: string,
+    id: string,
+    at: { readonly paper: string; readonly line?: number; readonly column: number },
+    fix:
+      | { readonly right: true }
+      | { readonly nothing: true }
+      | { readonly other: number }
+      | { readonly value: string }
+      | { readonly spot: SpotWire },
+  ): Promise<Result<{ readonly table: PaperTableWire; readonly also: number }>> {
+    return this.call('POST', `/workspaces/${enc(ws)}/papers/${enc(id)}/value`, parsePaperSettled, this.json({ ...at, ...fix }));
+  }
+  /** `right` all that is asked, `columns` in words or a row for each line, `papers` in or out, `into` another table, `name`, `seen`, `keep`. */
+  paperDo(
+    ws: string,
+    id: string,
+    what: 'right' | 'columns' | 'papers' | 'into' | 'name' | 'seen' | 'keep',
+    body: Readonly<Record<string, unknown>> = {},
+  ): Promise<Result<PaperTableWire>> {
+    return this.call('POST', `/workspaces/${enc(ws)}/papers/${enc(id)}/${what}`, parsePaperReply, this.json(body));
+  }
+  forgetPapers(ws: string, id: string): Promise<Result<null>> {
+    return this.call('DELETE', `/workspaces/${enc(ws)}/papers/${enc(id)}`, () => null);
   }
   // ---- ADR 0142, 0143: the whole job, said in one go
   lookWhole(

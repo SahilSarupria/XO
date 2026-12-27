@@ -3311,6 +3311,71 @@ export class XoClient {
     return this.request<T>('POST', `/workspaces/${encodeURIComponent(workspaceId)}/paid-at/${encodeURIComponent(digest)}/drop`, query, body);
   }
 
+  /** GET /workspaces/{workspaceId}/papers — The caller’s own tables of papers, the newest first (ADR 0144) */
+  listWorkspacesPapers<T = unknown>(workspaceId: string, query?: Query): Promise<T> {
+    return this.request<T>('GET', `/workspaces/${encodeURIComponent(workspaceId)}/papers`, query);
+  }
+
+  /** GET /workspaces/{workspaceId}/papers/{tableId} — One table: its columns, its rows, and where on the paper each value stands */
+  getWorkspacesPapers<T = unknown>(workspaceId: string, tableId: string, query?: Query): Promise<T> {
+    return this.request<T>('GET', `/workspaces/${encodeURIComponent(workspaceId)}/papers/${encodeURIComponent(tableId)}`, query);
+  }
+
+  /** DELETE /workspaces/{workspaceId}/papers/{tableId} — Forget a table */
+  deleteWorkspacesPapers<T = unknown>(workspaceId: string, tableId: string, query?: Query): Promise<T> {
+    return this.request<T>('DELETE', `/workspaces/${encodeURIComponent(workspaceId)}/papers/${encodeURIComponent(tableId)}`, query);
+  }
+
+  /** POST /workspaces/{workspaceId}/papers/{tableId}/columns — Which columns, in the caller’s words, and whether each line on a paper is a row */
+  postWorkspacesPapersColumns<T = unknown>(workspaceId: string, tableId: string, query?: Query, body?: unknown): Promise<T> {
+    return this.request<T>('POST', `/workspaces/${encodeURIComponent(workspaceId)}/papers/${encodeURIComponent(tableId)}/columns`, query, body);
+  }
+
+  /** GET /workspaces/{workspaceId}/papers/{tableId}/file — The table as an Excel or a CSV file */
+  listWorkspacesPapersFile<T = unknown>(workspaceId: string, tableId: string, query?: Query): Promise<T> {
+    return this.request<T>('GET', `/workspaces/${encodeURIComponent(workspaceId)}/papers/${encodeURIComponent(tableId)}/file`, query);
+  }
+
+  /** POST /workspaces/{workspaceId}/papers/{tableId}/into — Put these papers into another table of the caller */
+  postWorkspacesPapersInto<T = unknown>(workspaceId: string, tableId: string, query?: Query, body?: unknown): Promise<T> {
+    return this.request<T>('POST', `/workspaces/${encodeURIComponent(workspaceId)}/papers/${encodeURIComponent(tableId)}/into`, query, body);
+  }
+
+  /** POST /workspaces/{workspaceId}/papers/{tableId}/keep — Keep it as a list of the workspace, and let the next paper add its own row (ADR 0145) */
+  postWorkspacesPapersKeep<T = unknown>(workspaceId: string, tableId: string, query?: Query, body?: unknown): Promise<T> {
+    return this.request<T>('POST', `/workspaces/${encodeURIComponent(workspaceId)}/papers/${encodeURIComponent(tableId)}/keep`, query, body);
+  }
+
+  /** POST /workspaces/{workspaceId}/papers/{tableId}/name — Call it something else */
+  postWorkspacesPapersName<T = unknown>(workspaceId: string, tableId: string, query?: Query, body?: unknown): Promise<T> {
+    return this.request<T>('POST', `/workspaces/${encodeURIComponent(workspaceId)}/papers/${encodeURIComponent(tableId)}/name`, query, body);
+  }
+
+  /** GET /workspaces/{workspaceId}/papers/{tableId}/page/{sourceId}/{page} — One page of one of its papers, as a picture */
+  getWorkspacesPapersPage<T = unknown>(workspaceId: string, tableId: string, sourceId: string, page: string, query?: Query): Promise<T> {
+    return this.request<T>('GET', `/workspaces/${encodeURIComponent(workspaceId)}/papers/${encodeURIComponent(tableId)}/page/${encodeURIComponent(sourceId)}/${encodeURIComponent(page)}`, query);
+  }
+
+  /** POST /workspaces/{workspaceId}/papers/{tableId}/papers — Add papers, take one out, or count one that is there twice */
+  postWorkspacesPapersPapers<T = unknown>(workspaceId: string, tableId: string, query?: Query, body?: unknown): Promise<T> {
+    return this.request<T>('POST', `/workspaces/${encodeURIComponent(workspaceId)}/papers/${encodeURIComponent(tableId)}/papers`, query, body);
+  }
+
+  /** POST /workspaces/{workspaceId}/papers/{tableId}/right — Everything XO asks about is right as it stands */
+  postWorkspacesPapersRight<T = unknown>(workspaceId: string, tableId: string, query?: Query, body?: unknown): Promise<T> {
+    return this.request<T>('POST', `/workspaces/${encodeURIComponent(workspaceId)}/papers/${encodeURIComponent(tableId)}/right`, query, body);
+  }
+
+  /** POST /workspaces/{workspaceId}/papers/{tableId}/seen — The papers that came by themselves have been looked at */
+  postWorkspacesPapersSeen<T = unknown>(workspaceId: string, tableId: string, query?: Query, body?: unknown): Promise<T> {
+    return this.request<T>('POST', `/workspaces/${encodeURIComponent(workspaceId)}/papers/${encodeURIComponent(tableId)}/seen`, query, body);
+  }
+
+  /** POST /workspaces/{workspaceId}/papers/{tableId}/value — Settle one value: right, another one, typed, shown on the paper, or not there */
+  postWorkspacesPapersValue<T = unknown>(workspaceId: string, tableId: string, query?: Query, body?: unknown): Promise<T> {
+    return this.request<T>('POST', `/workspaces/${encodeURIComponent(workspaceId)}/papers/${encodeURIComponent(tableId)}/value`, query, body);
+  }
+
   /** POST /workspaces/{workspaceId}/pictures/behind — The rows behind a picture, or behind one bar or point of it */
   postWorkspacesPicturesBehind<T = unknown>(workspaceId: string, query?: Query, body?: unknown): Promise<T> {
     return this.request<T>('POST', `/workspaces/${encodeURIComponent(workspaceId)}/pictures/behind`, query, body);

@@ -1,0 +1,28 @@
+{
+  "name": "@xo/papers",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Papers of any kind turned into rows: what stands where on a page, which value a column asks for, what is in doubt, and how each sender lays theirs out. Pure functions, no I/O.",
+  "license": "Apache-2.0",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "scripts": {
+    "build": "tsc -b tsconfig.json",
+    "clean": "rm -rf dist *.tsbuildinfo",
+    "test": "node ../../scripts/run-tests.mjs test",
+    "test:coverage": "node ../../scripts/run-tests.mjs --coverage test"
+  },
+  "devDependencies": {
+    "tsx": "^4.16.0"
+  },
+  "dependencies": {
+    "@xo/document-fields": "0.1.0"
+  }
+}

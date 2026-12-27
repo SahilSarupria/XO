@@ -9,6 +9,10 @@ import { askForWhole } from '../ask/whole.js';
 import { stepsByModel } from '../list-jobs/model.js';
 import { askJob, goOn, makeJob, showJob, type ListJob } from '../list-jobs/service.js';
 import { LIST_FILES } from '../list-jobs/lists.js';
+import { followTable, tableNamed } from '../papers/follow.js';
+import { papersHelper } from '../papers/model.js';
+import { asksForTable, showTable, startTable } from '../papers/service.js';
+import { isPaper, PAPER_LIMITS, type PaperTable } from '../papers/store.js';
 import { seriesOf } from '../finished/service.js';
 import { askForWays, showWant, worldOf, type Where as WantWhere } from '../ways/service.js';
 import { workDone } from '../work-done/service.js';
@@ -66,7 +70,7 @@ import { draw, readView, tablesHere, todayOf } from '../pictures/service.js';
 import { briefInputFor, readBriefPreference } from '../notifications/daily-brief-service.js';
 import { composeBrief } from '../notifications/daily-brief.js';
 import { reachableModels } from '../chat/governed.js';
-import { parseDocumentIds, readDocuments, type ChatDocument } from '../chat/governed-chat.js';
+import { MAX_DOCUMENTS, parseDocumentIds, readDocuments, type ChatDocument } from '../chat/governed-chat.js';
 import { groundedTurn } from '../chat/grounded.js';
 import { modelProblem } from '../chat/governed.js';
 import { getInferenceDenial } from '@xo/ai-core';
@@ -128,6 +132,13 @@ function cardWords(a: Exclude<AskAnswer, { kind: 'answer' }>): string {
       return `Written: ${a.title}`;
     case 'job':
       return a.title;
+    case 'papers':
+      return a.table === undefined
+        ? a.name
+        : `${a.name}: ${a.table.columns.map((x) => x.title).join(', ')}, from ${a.table.of} ${a.table.of === 1 ? 'paper' : 'papers'}.`.slice(
+            0,
+            400,
+          );
     case 'whole':
       return `${a.name}: ${a.stops.map((s) => s.title).join(', then ')}`.slice(0, 400);
     case 'whole_job':
@@ -145,9 +156,11 @@ const keptCard = (a: AskAnswer): Readonly<Record<string, unknown>> & { kind: str
     ? { kind: a.kind, draftId: a.draftId, title: a.title, ...(a.tell !== undefined ? { tell: a.tell } : {}) }
     : a.kind === 'job'
       ? { kind: a.kind, jobId: a.jobId, title: a.title }
-      : a.kind === 'whole_job'
-        ? { kind: a.kind, jobId: a.jobId, name: a.name }
-        : (a as Readonly<Record<string, unknown>> & { kind: string });
+      : a.kind === 'papers'
+        ? { kind: a.kind, tableId: a.tableId, name: a.name }
+        : a.kind === 'whole_job'
+          ? { kind: a.kind, jobId: a.jobId, name: a.name }
+          : (a as Readonly<Record<string, unknown>> & { kind: string });
 
 /** A figure asked of a file is a picture of it; everything else asked of its rows is work on it. */
 const FIGURE =
@@ -159,6 +172,12 @@ const ABOUT =
 const lastJob = (history: readonly { role: string; card?: Readonly<Record<string, unknown>> }[]): string | undefined => {
   const card = [...history].reverse().find((m) => m.role === 'assistant')?.card;
   return card?.['kind'] === 'job' && typeof card['jobId'] === 'string' ? card['jobId'] : undefined;
+};
+
+/** The table of papers the last answer was. */
+const lastTable = (history: readonly { role: string; card?: Readonly<Record<string, unknown>> }[]): string | undefined => {
+  const card = [...history].reverse().find((m) => m.role === 'assistant')?.card;
+  return card?.['kind'] === 'papers' && typeof card['tableId'] === 'string' ? card['tableId'] : undefined;
 };
 
 function readTimezone(v: unknown): string {
@@ -529,7 +548,7 @@ export function registerAskRoutes(
     if (body['text'] !== undefined && typeof body['text'] !== 'string') throw bad('"text" must be a string');
     if (text.length > MAX_TEXT_CHARS) throw bad(`"text" must be at most ${MAX_TEXT_CHARS} characters`);
     const context = readContext(body['context']);
-    if (text.length === 0 && context.documentId === undefined && parseDocumentIds(body['documents']).length === 0)
+    if (text.length === 0 && context.documentId === undefined && parseDocumentIds(body['documents'], PAPER_LIMITS.drop).length === 0)
       throw bad('"text" is required (or a document to look at)');
 
     // An optional saved conversation (the caller's own, or a 404) and installed XOs to focus on, checked as chat's turns check them.
@@ -557,7 +576,8 @@ export function registerAskRoutes(
         if (!installed.some((i) => i.name === name)) throw bad(`"${name}" is not an installed XO in this workspace`);
     }
     // ADR 0087: uploaded documents attached to the question; the question is then answered from them
-    const documentIds = parseDocumentIds(body['documents']);
+    // ADR 0144: a pile of papers may be larger than what a question can be answered from
+    const documentIds = parseDocumentIds(body['documents'], PAPER_LIMITS.drop);
     // ADR 0139: a list dropped without a word is looked at; what to do with any other file has to be said
     const attached = await Promise.all(
       documentIds.map(async (d) => {
@@ -566,8 +586,26 @@ export function registerAskRoutes(
       }),
     );
     const withList = attached.some((r) => r !== undefined && LIST_FILES.has(r.extension));
-    const documents = await readDocuments(workspace, dataConfig, documentIds);
-    if (documents.length > 0 && text.length === 0 && !withList)
+    const pile =
+      attached.length > 0 && attached.every((r) => r !== undefined && isPaper(r))
+        ? attached.flatMap((r) => (r === undefined ? [] : [r]))
+        : undefined;
+    const table = pile === undefined || body['view'] !== undefined ? undefined : asksForTable(text, pile.length);
+    if (documentIds.length > MAX_DOCUMENTS && table === undefined)
+      throw bad(
+        pile !== undefined
+          ? `XO reads up to ${MAX_DOCUMENTS} papers to talk about what they say; for a table of what stands on them it takes ${PAPER_LIMITS.drop}`
+          : `up to ${MAX_DOCUMENTS} files at a time; PDFs, scans and photos alone may be ${PAPER_LIMITS.drop}`,
+      );
+    const documents: ChatDocument[] =
+      table !== undefined
+        ? pile!.map((r) => ({
+            name: r.originalFilename,
+            fields: {},
+            ref: { sourceId: r.sourceId, name: r.originalFilename, truncated: false },
+          }))
+        : await readDocuments(workspace, dataConfig, documentIds);
+    if (documents.length > 0 && text.length === 0 && !withList && table === undefined)
       throw bad('"text" is required with "documents": what should XO do with them?');
     const save =
       conversationId === undefined
@@ -617,8 +655,19 @@ export function registerAskRoutes(
     // ADR 0133: only somebody who may set work up is offered the ways to do it
     const mayAct = await hasPermission(req, workspace, 'author');
     const onJob = withList && body['view'] === undefined ? undefined : await followed();
+    let papers: PaperTable | undefined;
+    if (table !== undefined) {
+      noteStep('reading', pile!.length === 1 ? 'Reading the paper' : `Reading ${pile!.length} papers`);
+      papers = await startTable(cx, me, { text, asked: table, records: pile!, help: papersHelper(env) });
+    } else if (documents.length === 0 && text !== '' && body['view'] === undefined && onJob === undefined) {
+      const last = lastTable(history);
+      papers =
+        (last === undefined ? undefined : await followTable(cx, me, last, text, { keep: mayAct, help: papersHelper(cx.env) })) ??
+        (await tableNamed(cx, me, text));
+    }
     const plainAsk =
       onJob === undefined &&
+      papers === undefined &&
       app === undefined &&
       documents.length === 0 &&
       scope.length === 0 &&
@@ -626,6 +675,7 @@ export function registerAskRoutes(
       text.length > 0;
     const free =
       onJob === undefined &&
+      papers === undefined &&
       byWords === undefined &&
       app === undefined &&
       documents.length === 0 &&
@@ -707,7 +757,9 @@ export function registerAskRoutes(
         if (job?.byModel === true) usedModel = true;
       }
     }
-    if (whole !== undefined) {
+    if (papers !== undefined) {
+      answer = { kind: 'papers', tableId: papers.tableId, name: papers.name, table: await showTable(cx, papers) };
+    } else if (whole !== undefined) {
       answer = whole.answer;
     } else if (job !== undefined) {
       answer = { kind: 'job', jobId: job.jobId, title: job.title, job: await showJob(cx, job) };
@@ -875,7 +927,12 @@ export function registerAskRoutes(
           { role: 'assistant', content: cardWords(answer), card: keptCard(answer) },
         ],
         new Date(),
-        firstMessage ? titleFrom(said) : undefined,
+        // papers dropped without a word: the conversation is called what they are
+        firstMessage
+          ? titleFrom(
+              text !== '' || answer.kind !== 'papers' ? said : answer.name !== 'Papers' ? answer.name : `${documents.length} papers`,
+            )
+          : undefined,
       );
       if (saved === undefined) throw new XoError(ErrorCode.PRECONDITION_FAILED, 'this conversation is full; start a new one');
     }

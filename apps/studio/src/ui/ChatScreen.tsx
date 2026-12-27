@@ -7,7 +7,16 @@ import type { ApiProblem } from '../platform/client';
 import type { ChatMessage, ChatSummary, ChatThreadFull, DiscoveryProposalView, TurnRoute } from '../platform/wire-studio';
 import { Button, ProblemNotice, Skeleton } from './primitives';
 import type { ChatController, UploadOutcome } from './useChat';
-import { AttachButton, AttachmentChips, DropArea, ProtectedNote, READ_THESE, SentDocuments, useAttachments } from './chat/attachments';
+import {
+  AttachButton,
+  AttachmentChips,
+  DropArea,
+  ProtectedNote,
+  needsNoWords,
+  READ_THESE,
+  SentDocuments,
+  useAttachments,
+} from './chat/attachments';
 import '../styles/chat.css';
 import { useAutoGrow } from './autogrow';
 import '../styles/attachments.css';
@@ -499,8 +508,8 @@ export function ChatComposer(props: {
   }
   async function submit(e: FormEvent) {
     e.preventDefault();
-    const lists = files.items.length > 0 && files.items.every((a) => /\.(?:csv|xlsx|xlsb)$/i.test(a.file.name));
-    const value = text.trim() || (files.ready.length > 0 && !lists ? READ_THESE(files.ready.length) : '');
+    const alone = needsNoWords(files.items.map((a) => a.file.name));
+    const value = text.trim() || (files.ready.length > 0 && !alone ? READ_THESE(files.ready.length) : '');
     if ((value === '' && files.ready.length === 0) || props.disabled === true || files.uploading) return;
     if (await props.onSend(value, attached, files.ready)) {
       setText('');

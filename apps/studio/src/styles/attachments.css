@@ -273,3 +273,50 @@
 .att-link {
   color: var(--text-2);
 }
+
+/* ADR 0144 — many files as the pile they are */
+.att-heap {
+  display: flex;
+  gap: 18px;
+  align-items: center;
+  padding: 10px 8px 10px 14px;
+  background: var(--surface-2, var(--bg));
+  border: 1px solid var(--border);
+  border-radius: 14px;
+}
+.att-heap-pile {
+  position: relative;
+  flex: none;
+  width: 48px;
+  height: 38px;
+}
+.att-heap-pile i {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 26px;
+  height: 34px;
+  background: var(--sheet-paper);
+  border: 1px solid var(--sheet-line);
+  border-radius: 3px;
+}
+.att-heap .att-text {
+  flex: 1;
+  gap: 2px;
+}
+.att-heap-each {
+  align-self: flex-start;
+  padding: 0;
+  font: inherit;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--text-1);
+  cursor: pointer;
+  background: none;
+  border: 0;
+}
+.att-sent button.att-sent-chip {
+  padding: 6px 12px;
+  font-family: inherit;
+  cursor: pointer;
+}

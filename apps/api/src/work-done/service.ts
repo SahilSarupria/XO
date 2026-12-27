@@ -16,10 +16,11 @@ import { constructedWorkflowsStore } from '../routes/constructed-workflow-routes
 import { ledgerStore } from '../routes/ledger-routes.js';
 import { usedDrafts } from '../drafts/service.js';
 import { usedJobs } from '../list-jobs/service.js';
+import { usedPapers } from '../papers/service.js';
 import { allWatches } from '../watches/service.js';
 import type { Where } from '../ways/service.js';
 
-export const PIECES = ['email', 'change', 'row', 'list', 'reminder', 'told', 'page'] as const;
+export const PIECES = ['email', 'change', 'row', 'list', 'reminder', 'told', 'page', 'paper'] as const;
 export type Piece = (typeof PIECES)[number];
 export interface WorkDone {
   readonly month: string;
@@ -28,7 +29,7 @@ export interface WorkDone {
   readonly days: readonly { readonly day: string; readonly count: number }[];
   /** What did it, the most first: a workflow, a ledger, or what was watched for. */
   readonly from: readonly { readonly name: string; readonly count: number; readonly workflowId?: string }[];
-  /** An estimate, at the minutes every design states: 3 for an email, 2 for a change, 1 for a row, 3 for a reminder, 10 for a page. */
+  /** An estimate, at the minutes every design states: 3 for an email, 2 for a change, 1 for a row, 3 for a reminder or a paper, 10 for a page. */
   readonly minutes: number;
 }
 const MINUTES_OF: Readonly<Record<Piece, number>> = {
@@ -40,6 +41,8 @@ const MINUTES_OF: Readonly<Record<Piece, number>> = {
   told: 1,
   // a page written with the figures looked up
   page: 10,
+  // a paper found, read and typed into a row
+  paper: 3,
 };
 
 export async function workDone(c: Where, month: string): Promise<WorkDone> {
@@ -96,6 +99,10 @@ export async function workDone(c: Where, month: string): Promise<WorkDone> {
   let lists = 0;
   for (const j of await usedJobs(c)) lists += add('list', j.at);
   if (lists > 0) from.push({ name: 'Lists put right', count: lists });
+  // ADR 0144: a paper read into a table that somebody took or kept, each once
+  let papers = 0;
+  for (const p of await usedPapers(c)) papers += add('paper', p.at);
+  if (papers > 0) from.push({ name: 'Papers read', count: papers });
   return {
     month,
     total: [...by.values()].reduce((a, x) => a + x, 0),

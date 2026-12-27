@@ -9,6 +9,7 @@ import { ART } from '../pictures/art';
 import { formatAgo, loadedValue, Spinner } from '../primitives';
 import { useSession } from '../session';
 import { EveryTime } from '../lists/EveryTime';
+import { Growing } from '../papers/Growing';
 import { NewsCard } from './Told';
 import { Lane, useWholeJobs } from '../whole/Lanes';
 import '../../styles/ways.css';
@@ -28,12 +29,14 @@ export function GoingCard(props: { see: SeeActions }) {
   const goals = loadedValue(useQuery(wsKey(ws, 'kept-goals'), () => client.keptGoals(ws)).state) ?? [];
   const watches = loadedValue(useQuery(wsKey(ws, 'watches'), () => client.watches(ws)).state) ?? [];
   const recipes = loadedValue(useQuery(wsKey(ws, 'list-recipes'), () => client.listRecipes(ws)).state) ?? [];
+  // tables that take in the next paper by themselves
+  const piles = (loadedValue(useQuery(wsKey(ws, 'papers'), () => client.papers(ws)).state) ?? []).filter((p) => p.every);
   const jobs = useWholeJobs(ws);
   if (flows.state.phase === 'loading') return <Spinner label="Looking at what is going on" />;
   const on = (loadedValue(flows.state) ?? []).filter((w) => w.replacedBy === undefined && w.partOf === undefined);
   const open = goals.filter((g) => g.open);
   const waiting = see.plans.length;
-  if (on.length + jobs.length + open.length + watches.length + recipes.length === 0)
+  if (on.length + jobs.length + open.length + watches.length + recipes.length + piles.length === 0)
     return (
       <div className="ask-clear">
         {ART.work}
@@ -50,6 +53,7 @@ export function GoingCard(props: { see: SeeActions }) {
             ['goal', open.length, 'goal', 'goals'],
             ['eye', watches.length, 'thing watched', 'things watched'],
             ['table', recipes.length, 'kind of file', 'kinds of files'],
+            ['file', piles.length, 'table of papers', 'tables of papers'],
             ['hand', waiting, 'waiting for you', 'waiting for you'],
           ] as const
         )
@@ -131,6 +135,7 @@ export function GoingCard(props: { see: SeeActions }) {
         </ul>
       ) : null}
       {recipes.length > 0 ? <EveryTime recipes={recipes} see={see} /> : null}
+      {piles.length > 0 ? <Growing piles={piles} see={see} /> : null}
       {watches.length > 0 ? (
         <section className="wy-noticed" aria-label="Watched for you">
           {watches.slice(0, 8).map((w) => (
@@ -160,6 +165,7 @@ const PIECE: Readonly<Record<string, { readonly icon: IconName; readonly one: st
   reminder: { icon: 'clock', one: 'reminder sent', many: 'reminders sent' },
   told: { icon: 'bell', one: 'thing noticed', many: 'things noticed' },
   page: { icon: 'pen', one: 'page written', many: 'pages written' },
+  paper: { icon: 'file', one: 'paper read', many: 'papers read' },
 };
 const monthName = (m: string) =>
   new Date(`${m}-01T00:00:00Z`).toLocaleDateString('en-GB', { month: 'long', year: 'numeric', timeZone: 'UTC' });
@@ -246,8 +252,8 @@ export function DidCard(props: { done: DoneWire; see: SeeActions }) {
             ))}
           </ul>
           <p className="wy-soft">
-            About {timeOf(d.minutes)} by hand, at 3 minutes an email, 2 a change and 1 a row. What failed, came back or was undone is not
-            counted.
+            About {timeOf(d.minutes)} by hand, at 3 minutes an email or a paper, 2 a change and 1 a row. What failed, came back or was
+            undone is not counted.
           </p>
         </>
       )}

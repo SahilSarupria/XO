@@ -76,6 +76,8 @@ export interface BriefInput {
   }[];
   /** ADR 0140: files that came, of a shape that is always done the same way, with something new to ask this person. */
   readonly lists?: readonly { readonly name: string; readonly file: string; readonly asks: number; readonly jobId: string }[];
+  /** ADR 0145: papers that went into a table of theirs by themselves, and how many values XO wants looked at. */
+  readonly papers?: readonly { readonly tableId: string; readonly name: string; readonly added: number; readonly asks: number }[];
   /** ADR 0143: what whole jobs told this person, not looked at yet; and those that wait for a word from whoever started them. */
   readonly jobs?: readonly {
     readonly name: string;
@@ -186,6 +188,9 @@ export function composeBrief(input: BriefInput, timeZone = 'UTC'): DailyBrief {
   const lists = input.lists ?? [];
   if (lists.length > 0)
     needsYou.push(`Done like the last time but for a question: ${some([...new Set(lists.map((x) => x.file))])}. Open XO to answer it.`);
+  const papers = input.papers ?? [];
+  if (papers.length > 0)
+    needsYou.push(`New papers read: ${some(papers.map((x) => `${x.added} in ${x.name}${x.asks > 0 ? `, ${x.asks} to look at` : ''}`))}.`);
   const jobs = input.jobs ?? [];
   if (jobs.some((x) => x.asks !== true))
     needsYou.push(`From your jobs: ${some(jobs.filter((x) => x.asks !== true).map((x) => `${x.name}: ${x.line}`))}.`);

@@ -1,0 +1,4865 @@
+{
+  "dropped": {
+    "answer": {
+      "kind": "papers",
+      "tableId": "pp_635afd80158d67c1d817",
+      "name": "Papers",
+      "table": {
+        "tableId": "pp_635afd80158d67c1d817",
+        "name": "Invoices",
+        "at": "2026-12-27T15:24:13.890Z",
+        "state": "ready",
+        "read": 10,
+        "of": 10,
+        "lines": false,
+        "sum": false,
+        "left": [],
+        "columns": [
+          { "title": "Sender", "kind": "text" },
+          { "title": "Number", "kind": "code" },
+          { "title": "Date", "kind": "date" },
+          { "title": "Due", "kind": "date" },
+          { "title": "Total", "kind": "money", "sum": 2394.11, "currency": "£" },
+          { "title": "Tax", "kind": "money", "sum": 349.89, "currency": "£" },
+          { "title": "Before tax", "kind": "money", "sum": 2044.22, "currency": "£" }
+        ],
+        "rows": [
+          {
+            "paper": "src_fb8f65ef57d24c3ca1b1659213167c86",
+            "cells": [
+              {
+                "value": "Foundry Row Bakery",
+                "text": "Foundry Row Bakery",
+                "kind": "text",
+                "spot": { "page": 1, "x0": 0.0777, "y0": 0.0571, "x1": 0.4708, "y1": 0.0862 },
+                "others": [
+                  {
+                    "value": "Sourdough loaf",
+                    "text": "Sourdough loaf",
+                    "spot": { "page": 1, "x0": 0.0776, "y0": 0.2686, "x1": 0.2208, "y1": 0.2831 },
+                    "label": ""
+                  },
+                  {
+                    "value": "Each",
+                    "text": "Each",
+                    "spot": { "page": 1, "x0": 0.663, "y0": 0.2464, "x1": 0.7074, "y1": 0.2576 },
+                    "label": ""
+                  },
+                  {
+                    "value": "Due date",
+                    "text": "Due date",
+                    "spot": { "page": 1, "x0": 0.5464, "y0": 0.1957, "x1": 0.627, "y1": 0.2068 },
+                    "label": ""
+                  }
+                ]
+              },
+              {
+                "value": "FR-2041",
+                "text": "FR-2041",
+                "kind": "code",
+                "spot": { "page": 1, "x0": 0.8445, "y0": 0.159, "x1": 0.9221, "y1": 0.1694 },
+                "label": "Invoice number"
+              },
+              {
+                "value": "2026-11-30",
+                "text": "30 November 2026",
+                "kind": "date",
+                "spot": { "page": 1, "x0": 0.7448, "y0": 0.177, "x1": 0.9213, "y1": 0.1881 },
+                "label": "Invoice date"
+              },
+              {
+                "value": "2026-12-14",
+                "text": "14 December 2026",
+                "kind": "date",
+                "spot": { "page": 1, "x0": 0.7505, "y0": 0.1957, "x1": 0.9213, "y1": 0.2068 },
+                "label": "Due date"
+              },
+              {
+                "value": 235.92,
+                "text": "£235.92",
+                "kind": "money",
+                "spot": { "page": 1, "x0": 0.8318, "y0": 0.4006, "x1": 0.9226, "y1": 0.4136 },
+                "label": "Total due",
+                "currency": "£"
+              },
+              {
+                "value": 39.32,
+                "text": "£39.32",
+                "kind": "money",
+                "spot": { "page": 1, "x0": 0.8622, "y0": 0.381, "x1": 0.9225, "y1": 0.3912 },
+                "label": "VAT 20%",
+                "currency": "£"
+              },
+              {
+                "value": 196.6,
+                "text": "£196.60",
+                "kind": "money",
+                "spot": { "page": 1, "x0": 0.8508, "y0": 0.3623, "x1": 0.9221, "y1": 0.3725 },
+                "label": "Subtotal",
+                "currency": "£"
+              }
+            ]
+          },
+          {
+            "paper": "src_03b53023333d47d8899ed3d7ced79848",
+            "cells": [
+              {
+                "value": "Foundry Row Bakery",
+                "text": "Foundry Row Bakery",
+                "kind": "text",
+                "spot": { "page": 1, "x0": 0.0777, "y0": 0.0571, "x1": 0.4708, "y1": 0.0862 },
+                "others": [
+                  {
+                    "value": "Sourdough loaf",
+                    "text": "Sourdough loaf",
+                    "spot": { "page": 1, "x0": 0.0776, "y0": 0.2686, "x1": 0.2208, "y1": 0.2831 },
+                    "label": ""
+                  },
+                  {
+                    "value": "Each",
+                    "text": "Each",
+                    "spot": { "page": 1, "x0": 0.663, "y0": 0.2464, "x1": 0.7074, "y1": 0.2576 },
+                    "label": ""
+                  },
+                  {
+                    "value": "Due date",
+                    "text": "Due date",
+                    "spot": { "page": 1, "x0": 0.5464, "y0": 0.1957, "x1": 0.627, "y1": 0.2068 },
+                    "label": ""
+                  }
+                ]
+              },
+              {
+                "value": "FR-2058",
+                "text": "FR-2058",
+                "kind": "code",
+                "spot": { "page": 1, "x0": 0.8423, "y0": 0.1591, "x1": 0.9213, "y1": 0.1694 },
+                "label": "Invoice number"
+              },
+              {
+                "value": "2026-12-07",
+                "text": "7 December 2026",
+                "kind": "date",
+                "spot": { "page": 1, "x0": 0.7605, "y0": 0.177, "x1": 0.9213, "y1": 0.1881 },
+                "label": "Invoice date"
+              },
+              {
+                "value": "2026-12-21",
+                "text": "21 December 2026",
+                "kind": "date",
+                "spot": { "page": 1, "x0": 0.7518, "y0": 0.1957, "x1": 0.9213, "y1": 0.2068 },
+                "label": "Due date"
+              },
+              {
+                "value": 273.24,
+                "text": "£273.24",
+                "kind": "money",
+                "spot": { "page": 1, "x0": 0.8321, "y0": 0.4006, "x1": 0.9231, "y1": 0.4136 },
+                "label": "Total due",
+                "currency": "£"
+              },
+              {
+                "value": 45.54,
+                "text": "£45.54",
+                "kind": "money",
+                "spot": { "page": 1, "x0": 0.8623, "y0": 0.381, "x1": 0.9231, "y1": 0.3912 },
+                "label": "VAT 20%",
+                "currency": "£"
+              },
+              {
+                "value": 227.7,
+                "text": "£227.70",
+                "kind": "money",
+                "spot": { "page": 1, "x0": 0.8554, "y0": 0.3623, "x1": 0.9221, "y1": 0.3725 },
+                "label": "Subtotal",
+                "currency": "£"
+              }
+            ]
+          },
+          {
+            "paper": "src_d60176011a50417393c39a026625baf6",
+            "cells": [
+              {
+                "value": "Foundry Row Bakery",
+                "text": "Foundry Row Bakery",
+                "kind": "text",
+                "spot": { "page": 1, "x0": 0.0777, "y0": 0.0571, "x1": 0.4708, "y1": 0.0862 },
+                "others": [
+                  {
+                    "value": "Sourdough loaf",
+                    "text": "Sourdough loaf",
+                    "spot": { "page": 1, "x0": 0.0776, "y0": 0.2686, "x1": 0.2208, "y1": 0.2831 },
+                    "label": ""
+                  },
+                  {
+                    "value": "Each",
+                    "text": "Each",
+                    "spot": { "page": 1, "x0": 0.663, "y0": 0.2464, "x1": 0.7074, "y1": 0.2576 },
+                    "label": ""
+                  },
+                  {
+                    "value": "Due date",
+                    "text": "Due date",
+                    "spot": { "page": 1, "x0": 0.5464, "y0": 0.1957, "x1": 0.627, "y1": 0.2068 },
+                    "label": ""
+                  }
+                ]
+              },
+              {
+                "value": "FR-2077",
+                "text": "FR-2077",
+                "kind": "code",
+                "spot": { "page": 1, "x0": 0.8437, "y0": 0.1591, "x1": 0.9219, "y1": 0.1694 },
+                "label": "Invoice number"
+              },
+              {
+                "value": "2026-12-14",
+                "text": "14 December 2026",
+                "kind": "date",
+                "spot": { "page": 1, "x0": 0.7505, "y0": 0.177, "x1": 0.9213, "y1": 0.1881 },
+                "label": "Invoice date"
+              },
+              {
+                "value": "2026-12-28",
+                "text": "28 December 2026",
+                "kind": "date",
+                "spot": { "page": 1, "x0": 0.7479, "y0": 0.1957, "x1": 0.9213, "y1": 0.2068 },
+                "label": "Due date"
+              },
+              {
+                "value": 227.04,
+                "text": "£227.04",
+                "kind": "money",
+                "spot": { "page": 1, "x0": 0.8329, "y0": 0.3738, "x1": 0.9231, "y1": 0.3868 },
+                "label": "Total due",
+                "currency": "£"
+              },
+              {
+                "value": 37.84,
+                "text": "£37.84",
+                "kind": "money",
+                "spot": { "page": 1, "x0": 0.8631, "y0": 0.3542, "x1": 0.9231, "y1": 0.3645 },
+                "label": "VAT 20%",
+                "currency": "£"
+              },
+              {
+                "value": 189.2,
+                "text": "£189.20",
+                "kind": "money",
+                "spot": { "page": 1, "x0": 0.8518, "y0": 0.3356, "x1": 0.9221, "y1": 0.3458 },
+                "label": "Subtotal",
+                "currency": "£"
+              }
+            ]
+          },
+          {
+            "paper": "src_4205a3cd7d07429582c2ce94a6681c71",
+            "cells": [
+              {
+                "value": "Northgate Dairy Ltd",
+                "text": "NORTHGATE DAIRY LTD",
+                "kind": "text",
+                "spot": { "page": 1, "x0": 0.0794, "y0": 0.058, "x1": 0.3843, "y1": 0.0732 },
+                "others": [
+                  {
+                    "value": "Pay by",
+                    "text": "Pay by",
+                    "spot": { "page": 1, "x0": 0.7025, "y0": 0.1236, "x1": 0.7535, "y1": 0.1359 },
+                    "label": ""
+                  },
+                  {
+                    "value": "Date",
+                    "text": "Date",
+                    "spot": { "page": 1, "x0": 0.3245, "y0": 0.1243, "x1": 0.3608, "y1": 0.1337 },
+                    "label": ""
+                  },
+                  {
+                    "value": "Account",
+                    "text": "Account",
+                    "spot": { "page": 1, "x0": 0.546, "y0": 0.1243, "x1": 0.6126, "y1": 0.1337 },
+                    "label": ""
+                  }
+                ]
+              },
+              {
+                "value": "88310",
+                "text": "88310",
+                "kind": "code",
+                "spot": { "page": 1, "x0": 0.0882, "y0": 0.1513, "x1": 0.1382, "y1": 0.1613 },
+                "label": "Invoice no."
+              },
+              {
+                "value": "2026-12-02",
+                "text": "02/12/2026",
+                "kind": "date",
+                "spot": { "page": 1, "x0": 0.3236, "y0": 0.1512, "x1": 0.4196, "y1": 0.1618 },
+                "label": "Date"
+              },
+              {
+                "value": "2026-12-09",
+                "text": "09/12/2026",
+                "kind": "date",
+                "spot": { "page": 1, "x0": 0.7015, "y0": 0.1512, "x1": 0.7975, "y1": 0.1618 },
+                "label": "Pay by"
+              },
+              {
+                "value": 209.81,
+                "text": "£209.81",
+                "kind": "money",
+                "spot": { "page": 1, "x0": 0.8572, "y0": 0.3793, "x1": 0.9226, "y1": 0.3894 },
+                "label": "Total GBP",
+                "currency": "£"
+              },
+              {
+                "value": 34.97,
+                "text": "34.97",
+                "kind": "money",
+                "spot": { "page": 1, "x0": 0.8784, "y0": 0.3594, "x1": 0.9227, "y1": 0.3689 },
+                "label": "VAT",
+                "currency": "£"
+              },
+              {
+                "value": 174.84,
+                "text": "174.84",
+                "kind": "money",
+                "spot": { "page": 1, "x0": 0.8689, "y0": 0.3402, "x1": 0.923, "y1": 0.3502 },
+                "label": "Net",
+                "currency": "£"
+              }
+            ]
+          },
+          {
+            "paper": "src_a4cfa9e8e31d4ad588d72e27568b4cf1",
+            "cells": [
+              {
+                "value": "Northgate Dairy Ltd",
+                "text": "NORTHGATE DAIRY LTD",
+                "kind": "text",
+                "spot": { "page": 1, "x0": 0.1386, "y0": 0.1057, "x1": 0.4064, "y1": 0.1225 },
+                "others": [
+                  {
+                    "value": "Product",
+                    "text": "Product",
+                    "spot": { "page": 1, "x0": 0.1375, "y0": 0.257, "x1": 0.1945, "y1": 0.2668 },
+                    "label": ""
+                  },
+                  {
+                    "value": "Price",
+                    "text": "Price",
+                    "spot": { "page": 1, "x0": 0.6406, "y0": 0.2607, "x1": 0.6752, "y1": 0.2701 },
+                    "label": ""
+                  },
+                  {
+                    "value": "Amount",
+                    "text": "Amount",
+                    "spot": { "page": 1, "x0": 0.8099, "y0": 0.2623, "x1": 0.8675, "y1": 0.2713 },
+                    "label": ""
+                  }
+                ]
+              },
+              {
+                "value": "88746",
+                "text": "88746",
+                "kind": "code",
+                "spot": { "page": 1, "x0": 0.1465, "y0": 0.1902, "x1": 0.1912, "y1": 0.2 },
+                "label": "Invoice no."
+              },
+              {
+                "value": "2026-12-09",
+                "text": "09/12/2026",
+                "kind": "date",
+                "spot": { "page": 1, "x0": 0.3527, "y0": 0.1926, "x1": 0.4371, "y1": 0.2021 },
+                "label": "Date"
+              },
+              {
+                "value": "2026-12-16",
+                "text": "16/12/2026",
+                "kind": "date",
+                "spot": { "page": 1, "x0": 0.6808, "y0": 0.1955, "x1": 0.7619, "y1": 0.2049 },
+                "label": "Pay by"
+              },
+              {
+                "value": 152.35,
+                "text": "£152.35",
+                "kind": "money",
+                "spot": { "page": 1, "x0": 0.8105, "y0": 0.375, "x1": 0.8659, "y1": 0.384 },
+                "label": "Total GBP",
+                "currency": "£"
+              },
+              {
+                "value": 25.39,
+                "text": "25.39",
+                "kind": "money",
+                "spot": { "page": 1, "x0": 0.8284, "y0": 0.357, "x1": 0.8664, "y1": 0.3656 },
+                "label": "VAT",
+                "currency": "£"
+              },
+              {
+                "value": 126.96,
+                "text": "126.96",
+                "kind": "money",
+                "spot": { "page": 1, "x0": 0.8211, "y0": 0.3402, "x1": 0.867, "y1": 0.3496 },
+                "label": "Net",
+                "currency": "£"
+              }
+            ]
+          },
+          {
+            "paper": "src_1336565431514120a590fe2c798efdea",
+            "cells": [
+              {
+                "value": "Northgate Dairy Ltd",
+                "text": "NORTHGATE DAIRY LTD",
+                "kind": "text",
+                "spot": { "page": 1, "x0": 0.0794, "y0": 0.058, "x1": 0.3843, "y1": 0.0732 },
+                "others": [
+                  {
+                    "value": "Pay by",
+                    "text": "Pay by",
+                    "spot": { "page": 1, "x0": 0.7025, "y0": 0.1236, "x1": 0.7535, "y1": 0.1359 },
+                    "label": ""
+                  },
+                  {
+                    "value": "Date",
+                    "text": "Date",
+                    "spot": { "page": 1, "x0": 0.3245, "y0": 0.1243, "x1": 0.3608, "y1": 0.1337 },
+                    "label": ""
+                  },
+                  {
+                    "value": "Account",
+                    "text": "Account",
+                    "spot": { "page": 1, "x0": 0.546, "y0": 0.1243, "x1": 0.6126, "y1": 0.1337 },
+                    "label": ""
+                  }
+                ]
+              },
+              {
+                "value": "89120",
+                "text": "89120",
+                "kind": "code",
+                "spot": { "page": 1, "x0": 0.0882, "y0": 0.1513, "x1": 0.1382, "y1": 0.1613 },
+                "label": "Invoice no."
+              },
+              {
+                "value": "2026-12-16",
+                "text": "16/12/2026",
+                "kind": "date",
+                "spot": { "page": 1, "x0": 0.3248, "y0": 0.1512, "x1": 0.4196, "y1": 0.1618 },
+                "label": "Date"
+              },
+              {
+                "value": "2026-12-23",
+                "text": "23/12/2026",
+                "kind": "date",
+                "spot": { "page": 1, "x0": 0.7019, "y0": 0.1512, "x1": 0.7975, "y1": 0.1618 },
+                "label": "Pay by"
+              },
+              {
+                "value": 201.5,
+                "text": "£201.50",
+                "kind": "money",
+                "spot": { "page": 1, "x0": 0.8572, "y0": 0.3798, "x1": 0.9229, "y1": 0.3894 },
+                "label": "Total GBP",
+                "currency": "£"
+              },
+              {
+                "value": 33.58,
+                "text": "33.58",
+                "kind": "money",
+                "spot": { "page": 1, "x0": 0.8784, "y0": 0.3589, "x1": 0.9226, "y1": 0.3689 },
+                "label": "VAT",
+                "currency": "£"
+              },
+              {
+                "value": 167.92,
+                "text": "167.92",
+                "kind": "money",
+                "spot": { "page": 1, "x0": 0.8689, "y0": 0.3403, "x1": 0.9225, "y1": 0.3502 },
+                "label": "Net",
+                "currency": "£"
+              }
+            ]
+          },
+          {
+            "paper": "src_be5d3a61e9b4476ebcc15099bf3cbedf",
+            "cells": [
+              {
+                "value": "Canal Coffee Roasters",
+                "text": "CANAL COFFEE ROASTERS",
+                "kind": "text",
+                "spot": { "page": 1, "x0": 0.2043, "y0": 0.0563, "x1": 0.7734, "y1": 0.0801 },
+                "others": [
+                  {
+                    "value": "House blend 1 kg",
+                    "text": "House blend 1 kg",
+                    "spot": { "page": 1, "x0": 0.0707, "y0": 0.2052, "x1": 0.2113, "y1": 0.2183 },
+                    "label": ""
+                  },
+                  {
+                    "value": "Decaf 1 kg",
+                    "text": "Decaf 1 kg",
+                    "spot": { "page": 1, "x0": 0.0713, "y0": 0.2318, "x1": 0.1585, "y1": 0.2444 },
+                    "label": ""
+                  }
+                ]
+              },
+              {
+                "value": "CCR5512",
+                "text": "CCR5512",
+                "kind": "code",
+                "spot": { "page": 1, "x0": 0.1375, "y0": 0.1679, "x1": 0.2101, "y1": 0.1773 },
+                "label": "Invoice"
+              },
+              {
+                "value": "2026-12-01",
+                "text": "01 Dec 2026",
+                "kind": "date",
+                "spot": { "page": 1, "x0": 0.282, "y0": 0.1661, "x1": 0.3756, "y1": 0.1755 },
+                "label": "Date"
+              },
+              {
+                "value": "2026-12-31",
+                "text": "31 Dec 2026",
+                "kind": "date",
+                "spot": { "page": 1, "x0": 0.1744, "y0": 0.3596, "x1": 0.2712, "y1": 0.3695 },
+                "label": "Payment due"
+              },
+              {
+                "value": 364.8,
+                "text": "£364.80",
+                "kind": "money",
+                "spot": { "page": 1, "x0": 0.8441, "y0": 0.2966, "x1": 0.9185, "y1": 0.3087 },
+                "label": "Amount payable",
+                "currency": "£"
+              },
+              {
+                "value": 60.8,
+                "text": "£60.80",
+                "kind": "money",
+                "spot": { "page": 1, "x0": 0.8695, "y0": 0.2768, "x1": 0.9185, "y1": 0.2862 },
+                "label": "VAT at",
+                "currency": "£"
+              },
+              {
+                "value": 304,
+                "text": "£304.00",
+                "kind": "money",
+                "spot": { "page": 1, "x0": 0.86, "y0": 0.2597, "x1": 0.9185, "y1": 0.2691 },
+                "label": "Goods",
+                "currency": "£"
+              }
+            ]
+          },
+          {
+            "paper": "src_627e2432da7b4ed9b01291714dcefaa8",
+            "cells": [
+              {
+                "value": "Canal Coffee Roasters",
+                "text": "CANAL COFFEE ROASTERS",
+                "kind": "text",
+                "spot": { "page": 1, "x0": 0.214, "y0": 0.0591, "x1": 0.7834, "y1": 0.0769 },
+                "others": [
+                  {
+                    "value": "House blend 1 kg",
+                    "text": "House blend 1 kg",
+                    "spot": { "page": 1, "x0": 0.0768, "y0": 0.202, "x1": 0.2175, "y1": 0.2151 },
+                    "label": ""
+                  }
+                ]
+              },
+              {
+                "value": "CCR5560",
+                "text": "CCR5560",
+                "kind": "code",
+                "spot": { "page": 1, "x0": 0.1452, "y0": 0.1649, "x1": 0.2177, "y1": 0.1738 },
+                "label": "Invoice"
+              },
+              {
+                "value": "2026-12-15",
+                "text": "15 Dec 2026",
+                "kind": "date",
+                "spot": { "page": 1, "x0": 0.2908, "y0": 0.1649, "x1": 0.3831, "y1": 0.1738 },
+                "label": "Date"
+              },
+              {
+                "value": "2027-01-14",
+                "text": "14 Jan 2027",
+                "kind": "date",
+                "spot": { "page": 1, "x0": 0.1784, "y0": 0.3315, "x1": 0.2695, "y1": 0.3405 },
+                "label": "Payment due"
+              },
+              {
+                "value": 316.8,
+                "text": "£316.80",
+                "kind": "money",
+                "spot": { "page": 1, "x0": 0.8492, "y0": 0.2756, "x1": 0.9238, "y1": 0.2871 },
+                "label": "Amount payable",
+                "currency": "£"
+              },
+              {
+                "value": 52.8,
+                "text": "£52.80",
+                "kind": "money",
+                "spot": { "page": 1, "x0": 0.875, "y0": 0.2558, "x1": 0.924, "y1": 0.2647 },
+                "label": "VAT at",
+                "currency": "£"
+              },
+              {
+                "value": 264,
+                "text": "£264.00",
+                "kind": "money",
+                "spot": { "page": 1, "x0": 0.8657, "y0": 0.2388, "x1": 0.924, "y1": 0.2478 },
+                "label": "Goods",
+                "currency": "£"
+              }
+            ]
+          },
+          {
+            "paper": "src_4ec09d55530d47d1b5f58422129b26e7",
+            "cells": [
+              {
+                "value": "Brightwater Energy",
+                "text": "Brightwater Energy",
+                "kind": "text",
+                "spot": { "page": 1, "x0": 0.0986, "y0": 0.0695, "x1": 0.3909, "y1": 0.0943 },
+                "others": [
+                  {
+                    "value": "Harbour Café",
+                    "text": "Harbour Café",
+                    "spot": { "page": 1, "x0": 0.0795, "y0": 0.1336, "x1": 0.1972, "y1": 0.1454 },
+                    "label": ""
+                  },
+                  {
+                    "value": "Leith LS1",
+                    "text": "Leith LS1",
+                    "spot": { "page": 1, "x0": 0.0795, "y0": 0.1678, "x1": 0.1548, "y1": 0.1792 },
+                    "label": ""
+                  },
+                  {
+                    "value": "Amount to pay",
+                    "text": "Amount to pay",
+                    "spot": { "page": 1, "x0": 0.099, "y0": 0.2261, "x1": 0.2208, "y1": 0.238 },
+                    "label": ""
+                  }
+                ]
+              },
+              {
+                "value": "60341877",
+                "text": "60341877",
+                "kind": "code",
+                "spot": { "page": 1, "x0": 0.8457, "y0": 0.1354, "x1": 0.9228, "y1": 0.1454 },
+                "label": "Bill number"
+              },
+              {
+                "value": "2026-12-11",
+                "text": "11 Dec 2026",
+                "kind": "date",
+                "spot": { "page": 1, "x0": 0.8209, "y0": 0.1522, "x1": 0.9226, "y1": 0.1623 },
+                "label": "Bill date"
+              },
+              {
+                "value": "2027-01-01",
+                "text": "01 Jan 2027",
+                "kind": "date",
+                "spot": { "page": 1, "x0": 0.1248, "y0": 0.2955, "x1": 0.2138, "y1": 0.3064 },
+                "label": "by"
+              },
+              {
+                "value": 412.65,
+                "text": "£412.65",
+                "kind": "money",
+                "spot": { "page": 1, "x0": 0.1001, "y0": 0.2536, "x1": 0.2419, "y1": 0.2758 },
+                "label": "Amount to pay",
+                "currency": "£"
+              },
+              {
+                "value": 19.65,
+                "text": "£19.65",
+                "kind": "money",
+                "spot": { "page": 1, "x0": 0.6153, "y0": 0.4222, "x1": 0.668, "y1": 0.4324 },
+                "label": "VAT at 5%",
+                "currency": "£"
+              },
+              {
+                "value": 393,
+                "text": "£393.00",
+                "kind": "money",
+                "spot": { "page": 1, "x0": 0.602, "y0": 0.4035, "x1": 0.6678, "y1": 0.4136 },
+                "label": "Charges before VAT",
+                "currency": "£"
+              }
+            ]
+          }
+        ],
+        "papers": [
+          {
+            "sourceId": "src_fb8f65ef57d24c3ca1b1659213167c86",
+            "name": "bakery-2041.pdf",
+            "state": "read",
+            "at": "2026-12-27T15:24:13.890Z",
+            "pages": 1,
+            "from": "text",
+            "who": "Foundry Row Bakery"
+          },
+          {
+            "sourceId": "src_03b53023333d47d8899ed3d7ced79848",
+            "name": "bakery-2058.pdf",
+            "state": "read",
+            "at": "2026-12-27T15:24:13.890Z",
+            "pages": 1,
+            "from": "text",
+            "who": "Foundry Row Bakery"
+          },
+          {
+            "sourceId": "src_d60176011a50417393c39a026625baf6",
+            "name": "bakery-2077.pdf",
+            "state": "read",
+            "at": "2026-12-27T15:24:13.890Z",
+            "pages": 1,
+            "from": "text",
+            "who": "Foundry Row Bakery"
+          },
+          {
+            "sourceId": "src_4205a3cd7d07429582c2ce94a6681c71",
+            "name": "dairy-88310.pdf",
+            "state": "read",
+            "at": "2026-12-27T15:24:13.890Z",
+            "pages": 1,
+            "from": "text",
+            "who": "Northgate Dairy Ltd"
+          },
+          {
+            "sourceId": "src_a4cfa9e8e31d4ad588d72e27568b4cf1",
+            "name": "IMG_2207.jpg",
+            "state": "read",
+            "at": "2026-12-27T15:24:13.890Z",
+            "pages": 1,
+            "from": "picture",
+            "who": "Northgate Dairy Ltd"
+          },
+          {
+            "sourceId": "src_1336565431514120a590fe2c798efdea",
+            "name": "dairy-89120.pdf",
+            "state": "read",
+            "at": "2026-12-27T15:24:13.890Z",
+            "pages": 1,
+            "from": "text",
+            "who": "Northgate Dairy Ltd"
+          },
+          {
+            "sourceId": "src_be5d3a61e9b4476ebcc15099bf3cbedf",
+            "name": "scan-0014.jpg",
+            "state": "read",
+            "at": "2026-12-27T15:24:13.890Z",
+            "pages": 1,
+            "from": "picture",
+            "who": "Canal Coffee Roasters"
+          },
+          {
+            "sourceId": "src_627e2432da7b4ed9b01291714dcefaa8",
+            "name": "coffee-5560.pdf",
+            "state": "read",
+            "at": "2026-12-27T15:24:13.890Z",
+            "pages": 1,
+            "from": "text",
+            "who": "Canal Coffee Roasters"
+          },
+          {
+            "sourceId": "src_4ec09d55530d47d1b5f58422129b26e7",
+            "name": "power-60341877.pdf",
+            "state": "read",
+            "at": "2026-12-27T15:24:13.890Z",
+            "pages": 1,
+            "from": "text",
+            "who": "Brightwater Energy"
+          },
+          {
+            "sourceId": "src_76833f8d7d3c4bff8b6e670a1ee91573",
+            "name": "IMG_2211.jpg",
+            "state": "read",
+            "at": "2026-12-27T15:24:13.890Z",
+            "pages": 1,
+            "from": "picture",
+            "twice": "src_03b53023333d47d8899ed3d7ced79848",
+            "who": "Foundry Row Bakery"
+          }
+        ],
+        "asks": 0,
+        "empty": 0,
+        "every": false,
+        "also": [{ "tableId": "pp_00f01775d8048546f5d3", "name": "Certificates", "papers": 2 }],
+        "shown": 0
+      }
+    }
+  },
+  "also": {
+    "table": {
+      "tableId": "pp_00f01775d8048546f5d3",
+      "name": "Certificates",
+      "at": "2026-12-27T15:24:13.890Z",
+      "state": "ready",
+      "read": 2,
+      "of": 2,
+      "lines": false,
+      "sum": false,
+      "left": [],
+      "columns": [
+        { "title": "Awarded to", "kind": "name" },
+        { "title": "Date passed", "kind": "date" },
+        { "title": "Valid until", "kind": "date" }
+      ],
+      "rows": [
+        {
+          "paper": "src_297985600b424ee99d6889060dd9020a",
+          "cells": [
+            {
+              "value": "Sana Rahman",
+              "text": "Sana Rahman",
+              "kind": "name",
+              "spot": { "page": 1, "x0": 0.4084, "y0": 0.2859, "x1": 0.5935, "y1": 0.3144 },
+              "label": "Awarded to",
+              "others": [
+                {
+                  "value": "Food Hygiene",
+                  "text": "Food Hygiene",
+                  "spot": { "page": 1, "x0": 0.3405, "y0": 0.1725, "x1": 0.5489, "y1": 0.2124 },
+                  "label": ""
+                }
+              ]
+            },
+            {
+              "value": "2024-03-12",
+              "text": "12 March 2024",
+              "kind": "date",
+              "spot": { "page": 1, "x0": 0.5138, "y0": 0.3717, "x1": 0.6072, "y1": 0.3902 },
+              "label": "Date passed"
+            },
+            {
+              "value": "2027-03-12",
+              "text": "12 March 2027",
+              "kind": "date",
+              "spot": { "page": 1, "x0": 0.5138, "y0": 0.4271, "x1": 0.6063, "y1": 0.4459 },
+              "label": "Valid until"
+            }
+          ]
+        },
+        {
+          "paper": "src_d878ca0c8a9144ae987fc495fd56c78e",
+          "cells": [
+            {
+              "value": "Jonas Eklund",
+              "text": "Jonas Eklund",
+              "kind": "name",
+              "spot": { "page": 1, "x0": 0.4091, "y0": 0.2859, "x1": 0.5913, "y1": 0.3144 },
+              "label": "Awarded to",
+              "others": [
+                {
+                  "value": "Food Hygiene",
+                  "text": "Food Hygiene",
+                  "spot": { "page": 1, "x0": 0.3405, "y0": 0.1725, "x1": 0.5489, "y1": 0.2124 },
+                  "label": ""
+                }
+              ]
+            },
+            {
+              "value": "2025-06-24",
+              "text": "24 June 2025",
+              "kind": "date",
+              "spot": { "page": 1, "x0": 0.5174, "y0": 0.373, "x1": 0.6021, "y1": 0.3908 },
+              "label": "Date passed"
+            },
+            {
+              "value": "2028-06-24",
+              "text": "24 June 2028",
+              "kind": "date",
+              "spot": { "page": 1, "x0": 0.5174, "y0": 0.4282, "x1": 0.6026, "y1": 0.4457 },
+              "label": "Valid until"
+            }
+          ]
+        }
+      ],
+      "papers": [
+        {
+          "sourceId": "src_297985600b424ee99d6889060dd9020a",
+          "name": "hygiene-sana.pdf",
+          "state": "read",
+          "at": "2026-12-27T15:24:13.890Z",
+          "pages": 1,
+          "from": "text",
+          "who": "Sana Rahman"
+        },
+        {
+          "sourceId": "src_d878ca0c8a9144ae987fc495fd56c78e",
+          "name": "hygiene-jonas.pdf",
+          "state": "read",
+          "at": "2026-12-27T15:24:13.890Z",
+          "pages": 1,
+          "from": "text",
+          "who": "Jonas Eklund"
+        }
+      ],
+      "asks": 0,
+      "empty": 0,
+      "every": false,
+      "also": [],
+      "shown": 0
+    }
+  },
+  "added": {
+    "table": {
+      "tableId": "pp_635afd80158d67c1d817",
+      "name": "Invoices",
+      "at": "2026-12-27T15:24:13.890Z",
+      "state": "ready",
+      "read": 10,
+      "of": 10,
+      "lines": false,
+      "sum": false,
+      "left": [],
+      "columns": [
+        { "title": "Sender", "kind": "text" },
+        { "title": "Number", "kind": "code" },
+        { "title": "Date", "kind": "date" },
+        { "title": "Due", "kind": "date" },
+        { "title": "Total", "kind": "money", "sum": 2394.11, "currency": "£" },
+        { "title": "Tax", "kind": "money", "sum": 349.89, "currency": "£" },
+        { "title": "Before tax", "kind": "money", "sum": 2044.22, "currency": "£" },
+        { "title": "Who delivered it", "kind": "text" }
+      ],
+      "rows": [
+        {
+          "paper": "src_fb8f65ef57d24c3ca1b1659213167c86",
+          "cells": [
+            {
+              "value": "Foundry Row Bakery",
+              "text": "Foundry Row Bakery",
+              "kind": "text",
+              "spot": { "page": 1, "x0": 0.0777, "y0": 0.0571, "x1": 0.4708, "y1": 0.0862 },
+              "others": [
+                {
+                  "value": "Sourdough loaf",
+                  "text": "Sourdough loaf",
+                  "spot": { "page": 1, "x0": 0.0776, "y0": 0.2686, "x1": 0.2208, "y1": 0.2831 },
+                  "label": ""
+                },
+                {
+                  "value": "Each",
+                  "text": "Each",
+                  "spot": { "page": 1, "x0": 0.663, "y0": 0.2464, "x1": 0.7074, "y1": 0.2576 },
+                  "label": ""
+                },
+                {
+                  "value": "Due date",
+                  "text": "Due date",
+                  "spot": { "page": 1, "x0": 0.5464, "y0": 0.1957, "x1": 0.627, "y1": 0.2068 },
+                  "label": ""
+                }
+              ]
+            },
+            {
+              "value": "FR-2041",
+              "text": "FR-2041",
+              "kind": "code",
+              "spot": { "page": 1, "x0": 0.8445, "y0": 0.159, "x1": 0.9221, "y1": 0.1694 },
+              "label": "Invoice number"
+            },
+            {
+              "value": "2026-11-30",
+              "text": "30 November 2026",
+              "kind": "date",
+              "spot": { "page": 1, "x0": 0.7448, "y0": 0.177, "x1": 0.9213, "y1": 0.1881 },
+              "label": "Invoice date"
+            },
+            {
+              "value": "2026-12-14",
+              "text": "14 December 2026",
+              "kind": "date",
+              "spot": { "page": 1, "x0": 0.7505, "y0": 0.1957, "x1": 0.9213, "y1": 0.2068 },
+              "label": "Due date"
+            },
+            {
+              "value": 235.92,
+              "text": "£235.92",
+              "kind": "money",
+              "spot": { "page": 1, "x0": 0.8318, "y0": 0.4006, "x1": 0.9226, "y1": 0.4136 },
+              "label": "Total due",
+              "currency": "£"
+            },
+            {
+              "value": 39.32,
+              "text": "£39.32",
+              "kind": "money",
+              "spot": { "page": 1, "x0": 0.8622, "y0": 0.381, "x1": 0.9225, "y1": 0.3912 },
+              "label": "VAT 20%",
+              "currency": "£"
+            },
+            {
+              "value": 196.6,
+              "text": "£196.60",
+              "kind": "money",
+              "spot": { "page": 1, "x0": 0.8508, "y0": 0.3623, "x1": 0.9221, "y1": 0.3725 },
+              "label": "Subtotal",
+              "currency": "£"
+            },
+            null
+          ]
+        },
+        {
+          "paper": "src_03b53023333d47d8899ed3d7ced79848",
+          "cells": [
+            {
+              "value": "Foundry Row Bakery",
+              "text": "Foundry Row Bakery",
+              "kind": "text",
+              "spot": { "page": 1, "x0": 0.0777, "y0": 0.0571, "x1": 0.4708, "y1": 0.0862 },
+              "others": [
+                {
+                  "value": "Sourdough loaf",
+                  "text": "Sourdough loaf",
+                  "spot": { "page": 1, "x0": 0.0776, "y0": 0.2686, "x1": 0.2208, "y1": 0.2831 },
+                  "label": ""
+                },
+                {
+                  "value": "Each",
+                  "text": "Each",
+                  "spot": { "page": 1, "x0": 0.663, "y0": 0.2464, "x1": 0.7074, "y1": 0.2576 },
+                  "label": ""
+                },
+                {
+                  "value": "Due date",
+                  "text": "Due date",
+                  "spot": { "page": 1, "x0": 0.5464, "y0": 0.1957, "x1": 0.627, "y1": 0.2068 },
+                  "label": ""
+                }
+              ]
+            },
+            {
+              "value": "FR-2058",
+              "text": "FR-2058",
+              "kind": "code",
+              "spot": { "page": 1, "x0": 0.8423, "y0": 0.1591, "x1": 0.9213, "y1": 0.1694 },
+              "label": "Invoice number"
+            },
+            {
+              "value": "2026-12-07",
+              "text": "7 December 2026",
+              "kind": "date",
+              "spot": { "page": 1, "x0": 0.7605, "y0": 0.177, "x1": 0.9213, "y1": 0.1881 },
+              "label": "Invoice date"
+            },
+            {
+              "value": "2026-12-21",
+              "text": "21 December 2026",
+              "kind": "date",
+              "spot": { "page": 1, "x0": 0.7518, "y0": 0.1957, "x1": 0.9213, "y1": 0.2068 },
+              "label": "Due date"
+            },
+            {
+              "value": 273.24,
+              "text": "£273.24",
+              "kind": "money",
+              "spot": { "page": 1, "x0": 0.8321, "y0": 0.4006, "x1": 0.9231, "y1": 0.4136 },
+              "label": "Total due",
+              "currency": "£"
+            },
+            {
+              "value": 45.54,
+              "text": "£45.54",
+              "kind": "money",
+              "spot": { "page": 1, "x0": 0.8623, "y0": 0.381, "x1": 0.9231, "y1": 0.3912 },
+              "label": "VAT 20%",
+              "currency": "£"
+            },
+            {
+              "value": 227.7,
+              "text": "£227.70",
+              "kind": "money",
+              "spot": { "page": 1, "x0": 0.8554, "y0": 0.3623, "x1": 0.9221, "y1": 0.3725 },
+              "label": "Subtotal",
+              "currency": "£"
+            },
+            null
+          ]
+        },
+        {
+          "paper": "src_d60176011a50417393c39a026625baf6",
+          "cells": [
+            {
+              "value": "Foundry Row Bakery",
+              "text": "Foundry Row Bakery",
+              "kind": "text",
+              "spot": { "page": 1, "x0": 0.0777, "y0": 0.0571, "x1": 0.4708, "y1": 0.0862 },
+              "others": [
+                {
+                  "value": "Sourdough loaf",
+                  "text": "Sourdough loaf",
+                  "spot": { "page": 1, "x0": 0.0776, "y0": 0.2686, "x1": 0.2208, "y1": 0.2831 },
+                  "label": ""
+                },
+                {
+                  "value": "Each",
+                  "text": "Each",
+                  "spot": { "page": 1, "x0": 0.663, "y0": 0.2464, "x1": 0.7074, "y1": 0.2576 },
+                  "label": ""
+                },
+                {
+                  "value": "Due date",
+                  "text": "Due date",
+                  "spot": { "page": 1, "x0": 0.5464, "y0": 0.1957, "x1": 0.627, "y1": 0.2068 },
+                  "label": ""
+                }
+              ]
+            },
+            {
+              "value": "FR-2077",
+              "text": "FR-2077",
+              "kind": "code",
+              "spot": { "page": 1, "x0": 0.8437, "y0": 0.1591, "x1": 0.9219, "y1": 0.1694 },
+              "label": "Invoice number"
+            },
+            {
+              "value": "2026-12-14",
+              "text": "14 December 2026",
+              "kind": "date",
+              "spot": { "page": 1, "x0": 0.7505, "y0": 0.177, "x1": 0.9213, "y1": 0.1881 },
+              "label": "Invoice date"
+            },
+            {
+              "value": "2026-12-28",
+              "text": "28 December 2026",
+              "kind": "date",
+              "spot": { "page": 1, "x0": 0.7479, "y0": 0.1957, "x1": 0.9213, "y1": 0.2068 },
+              "label": "Due date"
+            },
+            {
+              "value": 227.04,
+              "text": "£227.04",
+              "kind": "money",
+              "spot": { "page": 1, "x0": 0.8329, "y0": 0.3738, "x1": 0.9231, "y1": 0.3868 },
+              "label": "Total due",
+              "currency": "£"
+            },
+            {
+              "value": 37.84,
+              "text": "£37.84",
+              "kind": "money",
+              "spot": { "page": 1, "x0": 0.8631, "y0": 0.3542, "x1": 0.9231, "y1": 0.3645 },
+              "label": "VAT 20%",
+              "currency": "£"
+            },
+            {
+              "value": 189.2,
+              "text": "£189.20",
+              "kind": "money",
+              "spot": { "page": 1, "x0": 0.8518, "y0": 0.3356, "x1": 0.9221, "y1": 0.3458 },
+              "label": "Subtotal",
+              "currency": "£"
+            },
+            null
+          ]
+        },
+        {
+          "paper": "src_4205a3cd7d07429582c2ce94a6681c71",
+          "cells": [
+            {
+              "value": "Northgate Dairy Ltd",
+              "text": "NORTHGATE DAIRY LTD",
+              "kind": "text",
+              "spot": { "page": 1, "x0": 0.0794, "y0": 0.058, "x1": 0.3843, "y1": 0.0732 },
+              "others": [
+                {
+                  "value": "Pay by",
+                  "text": "Pay by",
+                  "spot": { "page": 1, "x0": 0.7025, "y0": 0.1236, "x1": 0.7535, "y1": 0.1359 },
+                  "label": ""
+                },
+                {
+                  "value": "Date",
+                  "text": "Date",
+                  "spot": { "page": 1, "x0": 0.3245, "y0": 0.1243, "x1": 0.3608, "y1": 0.1337 },
+                  "label": ""
+                },
+                {
+                  "value": "Account",
+                  "text": "Account",
+                  "spot": { "page": 1, "x0": 0.546, "y0": 0.1243, "x1": 0.6126, "y1": 0.1337 },
+                  "label": ""
+                }
+              ]
+            },
+            {
+              "value": "88310",
+              "text": "88310",
+              "kind": "code",
+              "spot": { "page": 1, "x0": 0.0882, "y0": 0.1513, "x1": 0.1382, "y1": 0.1613 },
+              "label": "Invoice no."
+            },
+            {
+              "value": "2026-12-02",
+              "text": "02/12/2026",
+              "kind": "date",
+              "spot": { "page": 1, "x0": 0.3236, "y0": 0.1512, "x1": 0.4196, "y1": 0.1618 },
+              "label": "Date"
+            },
+            {
+              "value": "2026-12-09",
+              "text": "09/12/2026",
+              "kind": "date",
+              "spot": { "page": 1, "x0": 0.7015, "y0": 0.1512, "x1": 0.7975, "y1": 0.1618 },
+              "label": "Pay by"
+            },
+            {
+              "value": 209.81,
+              "text": "£209.81",
+              "kind": "money",
+              "spot": { "page": 1, "x0": 0.8572, "y0": 0.3793, "x1": 0.9226, "y1": 0.3894 },
+              "label": "Total GBP",
+              "currency": "£"
+            },
+            {
+              "value": 34.97,
+              "text": "34.97",
+              "kind": "money",
+              "spot": { "page": 1, "x0": 0.8784, "y0": 0.3594, "x1": 0.9227, "y1": 0.3689 },
+              "label": "VAT",
+              "currency": "£"
+            },
+            {
+              "value": 174.84,
+              "text": "174.84",
+              "kind": "money",
+              "spot": { "page": 1, "x0": 0.8689, "y0": 0.3402, "x1": 0.923, "y1": 0.3502 },
+              "label": "Net",
+              "currency": "£"
+            },
+            null
+          ]
+        },
+        {
+          "paper": "src_a4cfa9e8e31d4ad588d72e27568b4cf1",
+          "cells": [
+            {
+              "value": "Northgate Dairy Ltd",
+              "text": "NORTHGATE DAIRY LTD",
+              "kind": "text",
+              "spot": { "page": 1, "x0": 0.1386, "y0": 0.1057, "x1": 0.4064, "y1": 0.1225 },
+              "others": [
+                {
+                  "value": "Product",
+                  "text": "Product",
+                  "spot": { "page": 1, "x0": 0.1375, "y0": 0.257, "x1": 0.1945, "y1": 0.2668 },
+                  "label": ""
+                },
+                {
+                  "value": "Price",
+                  "text": "Price",
+                  "spot": { "page": 1, "x0": 0.6406, "y0": 0.2607, "x1": 0.6752, "y1": 0.2701 },
+                  "label": ""
+                },
+                {
+                  "value": "Amount",
+                  "text": "Amount",
+                  "spot": { "page": 1, "x0": 0.8099, "y0": 0.2623, "x1": 0.8675, "y1": 0.2713 },
+                  "label": ""
+                }
+              ]
+            },
+            {
+              "value": "88746",
+              "text": "88746",
+              "kind": "code",
+              "spot": { "page": 1, "x0": 0.1465, "y0": 0.1902, "x1": 0.1912, "y1": 0.2 },
+              "label": "Invoice no."
+            },
+            {
+              "value": "2026-12-09",
+              "text": "09/12/2026",
+              "kind": "date",
+              "spot": { "page": 1, "x0": 0.3527, "y0": 0.1926, "x1": 0.4371, "y1": 0.2021 },
+              "label": "Date"
+            },
+            {
+              "value": "2026-12-16",
+              "text": "16/12/2026",
+              "kind": "date",
+              "spot": { "page": 1, "x0": 0.6808, "y0": 0.1955, "x1": 0.7619, "y1": 0.2049 },
+              "label": "Pay by"
+            },
+            {
+              "value": 152.35,
+              "text": "£152.35",
+              "kind": "money",
+              "spot": { "page": 1, "x0": 0.8105, "y0": 0.375, "x1": 0.8659, "y1": 0.384 },
+              "label": "Total GBP",
+              "currency": "£"
+            },
+            {
+              "value": 25.39,
+              "text": "25.39",
+              "kind": "money",
+              "spot": { "page": 1, "x0": 0.8284, "y0": 0.357, "x1": 0.8664, "y1": 0.3656 },
+              "label": "VAT",
+              "currency": "£"
+            },
+            {
+              "value": 126.96,
+              "text": "126.96",
+              "kind": "money",
+              "spot": { "page": 1, "x0": 0.8211, "y0": 0.3402, "x1": 0.867, "y1": 0.3496 },
+              "label": "Net",
+              "currency": "£"
+            },
+            null
+          ]
+        },
+        {
+          "paper": "src_1336565431514120a590fe2c798efdea",
+          "cells": [
+            {
+              "value": "Northgate Dairy Ltd",
+              "text": "NORTHGATE DAIRY LTD",
+              "kind": "text",
+              "spot": { "page": 1, "x0": 0.0794, "y0": 0.058, "x1": 0.3843, "y1": 0.0732 },
+              "others": [
+                {
+                  "value": "Pay by",
+                  "text": "Pay by",
+                  "spot": { "page": 1, "x0": 0.7025, "y0": 0.1236, "x1": 0.7535, "y1": 0.1359 },
+                  "label": ""
+                },
+                {
+                  "value": "Date",
+                  "text": "Date",
+                  "spot": { "page": 1, "x0": 0.3245, "y0": 0.1243, "x1": 0.3608, "y1": 0.1337 },
+                  "label": ""
+                },
+                {
+                  "value": "Account",
+                  "text": "Account",
+                  "spot": { "page": 1, "x0": 0.546, "y0": 0.1243, "x1": 0.6126, "y1": 0.1337 },
+                  "label": ""
+                }
+              ]
+            },
+            {
+              "value": "89120",
+              "text": "89120",
+              "kind": "code",
+              "spot": { "page": 1, "x0": 0.0882, "y0": 0.1513, "x1": 0.1382, "y1": 0.1613 },
+              "label": "Invoice no."
+            },
+            {
+              "value": "2026-12-16",
+              "text": "16/12/2026",
+              "kind": "date",
+              "spot": { "page": 1, "x0": 0.3248, "y0": 0.1512, "x1": 0.4196, "y1": 0.1618 },
+              "label": "Date"
+            },
+            {
+              "value": "2026-12-23",
+              "text": "23/12/2026",
+              "kind": "date",
+              "spot": { "page": 1, "x0": 0.7019, "y0": 0.1512, "x1": 0.7975, "y1": 0.1618 },
+              "label": "Pay by"
+            },
+            {
+              "value": 201.5,
+              "text": "£201.50",
+              "kind": "money",
+              "spot": { "page": 1, "x0": 0.8572, "y0": 0.3798, "x1": 0.9229, "y1": 0.3894 },
+              "label": "Total GBP",
+              "currency": "£"
+            },
+            {
+              "value": 33.58,
+              "text": "33.58",
+              "kind": "money",
+              "spot": { "page": 1, "x0": 0.8784, "y0": 0.3589, "x1": 0.9226, "y1": 0.3689 },
+              "label": "VAT",
+              "currency": "£"
+            },
+            {
+              "value": 167.92,
+              "text": "167.92",
+              "kind": "money",
+              "spot": { "page": 1, "x0": 0.8689, "y0": 0.3403, "x1": 0.9225, "y1": 0.3502 },
+              "label": "Net",
+              "currency": "£"
+            },
+            null
+          ]
+        },
+        {
+          "paper": "src_be5d3a61e9b4476ebcc15099bf3cbedf",
+          "cells": [
+            {
+              "value": "Canal Coffee Roasters",
+              "text": "CANAL COFFEE ROASTERS",
+              "kind": "text",
+              "spot": { "page": 1, "x0": 0.2043, "y0": 0.0563, "x1": 0.7734, "y1": 0.0801 },
+              "others": [
+                {
+                  "value": "House blend 1 kg",
+                  "text": "House blend 1 kg",
+                  "spot": { "page": 1, "x0": 0.0707, "y0": 0.2052, "x1": 0.2113, "y1": 0.2183 },
+                  "label": ""
+                },
+                {
+                  "value": "Decaf 1 kg",
+                  "text": "Decaf 1 kg",
+                  "spot": { "page": 1, "x0": 0.0713, "y0": 0.2318, "x1": 0.1585, "y1": 0.2444 },
+                  "label": ""
+                }
+              ]
+            },
+            {
+              "value": "CCR5512",
+              "text": "CCR5512",
+              "kind": "code",
+              "spot": { "page": 1, "x0": 0.1375, "y0": 0.1679, "x1": 0.2101, "y1": 0.1773 },
+              "label": "Invoice"
+            },
+            {
+              "value": "2026-12-01",
+              "text": "01 Dec 2026",
+              "kind": "date",
+              "spot": { "page": 1, "x0": 0.282, "y0": 0.1661, "x1": 0.3756, "y1": 0.1755 },
+              "label": "Date"
+            },
+            {
+              "value": "2026-12-31",
+              "text": "31 Dec 2026",
+              "kind": "date",
+              "spot": { "page": 1, "x0": 0.1744, "y0": 0.3596, "x1": 0.2712, "y1": 0.3695 },
+              "label": "Payment due"
+            },
+            {
+              "value": 364.8,
+              "text": "£364.80",
+              "kind": "money",
+              "spot": { "page": 1, "x0": 0.8441, "y0": 0.2966, "x1": 0.9185, "y1": 0.3087 },
+              "label": "Amount payable",
+              "currency": "£"
+            },
+            {
+              "value": 60.8,
+              "text": "£60.80",
+              "kind": "money",
+              "spot": { "page": 1, "x0": 0.8695, "y0": 0.2768, "x1": 0.9185, "y1": 0.2862 },
+              "label": "VAT at",
+              "currency": "£"
+            },
+            {
+              "value": 304,
+              "text": "£304.00",
+              "kind": "money",
+              "spot": { "page": 1, "x0": 0.86, "y0": 0.2597, "x1": 0.9185, "y1": 0.2691 },
+              "label": "Goods",
+              "currency": "£"
+            },
+            null
+          ]
+        },
+        {
+          "paper": "src_627e2432da7b4ed9b01291714dcefaa8",
+          "cells": [
+            {
+              "value": "Canal Coffee Roasters",
+              "text": "CANAL COFFEE ROASTERS",
+              "kind": "text",
+              "spot": { "page": 1, "x0": 0.214, "y0": 0.0591, "x1": 0.7834, "y1": 0.0769 },
+              "others": [
+                {
+                  "value": "House blend 1 kg",
+                  "text": "House blend 1 kg",
+                  "spot": { "page": 1, "x0": 0.0768, "y0": 0.202, "x1": 0.2175, "y1": 0.2151 },
+                  "label": ""
+                }
+              ]
+            },
+            {
+              "value": "CCR5560",
+              "text": "CCR5560",
+              "kind": "code",
+              "spot": { "page": 1, "x0": 0.1452, "y0": 0.1649, "x1": 0.2177, "y1": 0.1738 },
+              "label": "Invoice"
+            },
+            {
+              "value": "2026-12-15",
+              "text": "15 Dec 2026",
+              "kind": "date",
+              "spot": { "page": 1, "x0": 0.2908, "y0": 0.1649, "x1": 0.3831, "y1": 0.1738 },
+              "label": "Date"
+            },
+            {
+              "value": "2027-01-14",
+              "text": "14 Jan 2027",
+              "kind": "date",
+              "spot": { "page": 1, "x0": 0.1784, "y0": 0.3315, "x1": 0.2695, "y1": 0.3405 },
+              "label": "Payment due"
+            },
+            {
+              "value": 316.8,
+              "text": "£316.80",
+              "kind": "money",
+              "spot": { "page": 1, "x0": 0.8492, "y0": 0.2756, "x1": 0.9238, "y1": 0.2871 },
+              "label": "Amount payable",
+              "currency": "£"
+            },
+            {
+              "value": 52.8,
+              "text": "£52.80",
+              "kind": "money",
+              "spot": { "page": 1, "x0": 0.875, "y0": 0.2558, "x1": 0.924, "y1": 0.2647 },
+              "label": "VAT at",
+              "currency": "£"
+            },
+            {
+              "value": 264,
+              "text": "£264.00",
+              "kind": "money",
+              "spot": { "page": 1, "x0": 0.8657, "y0": 0.2388, "x1": 0.924, "y1": 0.2478 },
+              "label": "Goods",
+              "currency": "£"
+            },
+            null
+          ]
+        },
+        {
+          "paper": "src_4ec09d55530d47d1b5f58422129b26e7",
+          "cells": [
+            {
+              "value": "Brightwater Energy",
+              "text": "Brightwater Energy",
+              "kind": "text",
+              "spot": { "page": 1, "x0": 0.0986, "y0": 0.0695, "x1": 0.3909, "y1": 0.0943 },
+              "others": [
+                {
+                  "value": "Harbour Café",
+                  "text": "Harbour Café",
+                  "spot": { "page": 1, "x0": 0.0795, "y0": 0.1336, "x1": 0.1972, "y1": 0.1454 },
+                  "label": ""
+                },
+                {
+                  "value": "Leith LS1",
+                  "text": "Leith LS1",
+                  "spot": { "page": 1, "x0": 0.0795, "y0": 0.1678, "x1": 0.1548, "y1": 0.1792 },
+                  "label": ""
+                },
+                {
+                  "value": "Amount to pay",
+                  "text": "Amount to pay",
+                  "spot": { "page": 1, "x0": 0.099, "y0": 0.2261, "x1": 0.2208, "y1": 0.238 },
+                  "label": ""
+                }
+              ]
+            },
+            {
+              "value": "60341877",
+              "text": "60341877",
+              "kind": "code",
+              "spot": { "page": 1, "x0": 0.8457, "y0": 0.1354, "x1": 0.9228, "y1": 0.1454 },
+              "label": "Bill number"
+            },
+            {
+              "value": "2026-12-11",
+              "text": "11 Dec 2026",
+              "kind": "date",
+              "spot": { "page": 1, "x0": 0.8209, "y0": 0.1522, "x1": 0.9226, "y1": 0.1623 },
+              "label": "Bill date"
+            },
+            {
+              "value": "2027-01-01",
+              "text": "01 Jan 2027",
+              "kind": "date",
+              "spot": { "page": 1, "x0": 0.1248, "y0": 0.2955, "x1": 0.2138, "y1": 0.3064 },
+              "label": "by"
+            },
+            {
+              "value": 412.65,
+              "text": "£412.65",
+              "kind": "money",
+              "spot": { "page": 1, "x0": 0.1001, "y0": 0.2536, "x1": 0.2419, "y1": 0.2758 },
+              "label": "Amount to pay",
+              "currency": "£"
+            },
+            {
+              "value": 19.65,
+              "text": "£19.65",
+              "kind": "money",
+              "spot": { "page": 1, "x0": 0.6153, "y0": 0.4222, "x1": 0.668, "y1": 0.4324 },
+              "label": "VAT at 5%",
+              "currency": "£"
+            },
+            {
+              "value": 393,
+              "text": "£393.00",
+              "kind": "money",
+              "spot": { "page": 1, "x0": 0.602, "y0": 0.4035, "x1": 0.6678, "y1": 0.4136 },
+              "label": "Charges before VAT",
+              "currency": "£"
+            },
+            null
+          ]
+        }
+      ],
+      "papers": [
+        {
+          "sourceId": "src_fb8f65ef57d24c3ca1b1659213167c86",
+          "name": "bakery-2041.pdf",
+          "state": "read",
+          "at": "2026-12-27T15:24:13.890Z",
+          "pages": 1,
+          "from": "text",
+          "who": "Foundry Row Bakery"
+        },
+        {
+          "sourceId": "src_03b53023333d47d8899ed3d7ced79848",
+          "name": "bakery-2058.pdf",
+          "state": "read",
+          "at": "2026-12-27T15:24:13.890Z",
+          "pages": 1,
+          "from": "text",
+          "who": "Foundry Row Bakery"
+        },
+        {
+          "sourceId": "src_d60176011a50417393c39a026625baf6",
+          "name": "bakery-2077.pdf",
+          "state": "read",
+          "at": "2026-12-27T15:24:13.890Z",
+          "pages": 1,
+          "from": "text",
+          "who": "Foundry Row Bakery"
+        },
+        {
+          "sourceId": "src_4205a3cd7d07429582c2ce94a6681c71",
+          "name": "dairy-88310.pdf",
+          "state": "read",
+          "at": "2026-12-27T15:24:13.890Z",
+          "pages": 1,
+          "from": "text",
+          "who": "Northgate Dairy Ltd"
+        },
+        {
+          "sourceId": "src_a4cfa9e8e31d4ad588d72e27568b4cf1",
+          "name": "IMG_2207.jpg",
+          "state": "read",
+          "at": "2026-12-27T15:24:13.890Z",
+          "pages": 1,
+          "from": "picture",
+          "who": "Northgate Dairy Ltd"
+        },
+        {
+          "sourceId": "src_1336565431514120a590fe2c798efdea",
+          "name": "dairy-89120.pdf",
+          "state": "read",
+          "at": "2026-12-27T15:24:13.890Z",
+          "pages": 1,
+          "from": "text",
+          "who": "Northgate Dairy Ltd"
+        },
+        {
+          "sourceId": "src_be5d3a61e9b4476ebcc15099bf3cbedf",
+          "name": "scan-0014.jpg",
+          "state": "read",
+          "at": "2026-12-27T15:24:13.890Z",
+          "pages": 1,
+          "from": "picture",
+          "who": "Canal Coffee Roasters"
+        },
+        {
+          "sourceId": "src_627e2432da7b4ed9b01291714dcefaa8",
+          "name": "coffee-5560.pdf",
+          "state": "read",
+          "at": "2026-12-27T15:24:13.890Z",
+          "pages": 1,
+          "from": "text",
+          "who": "Canal Coffee Roasters"
+        },
+        {
+          "sourceId": "src_4ec09d55530d47d1b5f58422129b26e7",
+          "name": "power-60341877.pdf",
+          "state": "read",
+          "at": "2026-12-27T15:24:13.890Z",
+          "pages": 1,
+          "from": "text",
+          "who": "Brightwater Energy"
+        },
+        {
+          "sourceId": "src_76833f8d7d3c4bff8b6e670a1ee91573",
+          "name": "IMG_2211.jpg",
+          "state": "read",
+          "at": "2026-12-27T15:24:13.890Z",
+          "pages": 1,
+          "from": "picture",
+          "twice": "src_03b53023333d47d8899ed3d7ced79848",
+          "who": "Foundry Row Bakery"
+        }
+      ],
+      "asks": 0,
+      "empty": 9,
+      "every": false,
+      "also": [{ "tableId": "pp_00f01775d8048546f5d3", "name": "Certificates", "papers": 2 }],
+      "shown": 0
+    }
+  },
+  "shown": {
+    "table": {
+      "tableId": "pp_635afd80158d67c1d817",
+      "name": "Invoices",
+      "at": "2026-12-27T15:24:13.890Z",
+      "state": "ready",
+      "read": 10,
+      "of": 10,
+      "lines": false,
+      "sum": false,
+      "left": [],
+      "columns": [
+        { "title": "Sender", "kind": "text" },
+        { "title": "Number", "kind": "code" },
+        { "title": "Date", "kind": "date" },
+        { "title": "Due", "kind": "date" },
+        { "title": "Total", "kind": "money", "sum": 2394.11, "currency": "£" },
+        { "title": "Tax", "kind": "money", "sum": 349.89, "currency": "£" },
+        { "title": "Before tax", "kind": "money", "sum": 2044.22, "currency": "£" },
+        { "title": "Who delivered it", "kind": "text" }
+      ],
+      "rows": [
+        {
+          "paper": "src_fb8f65ef57d24c3ca1b1659213167c86",
+          "cells": [
+            {
+              "value": "Foundry Row Bakery",
+              "text": "Foundry Row Bakery",
+              "kind": "text",
+              "spot": { "page": 1, "x0": 0.0777, "y0": 0.0571, "x1": 0.4708, "y1": 0.0862 },
+              "others": [
+                {
+                  "value": "Sourdough loaf",
+                  "text": "Sourdough loaf",
+                  "spot": { "page": 1, "x0": 0.0776, "y0": 0.2686, "x1": 0.2208, "y1": 0.2831 },
+                  "label": ""
+                },
+                {
+                  "value": "Each",
+                  "text": "Each",
+                  "spot": { "page": 1, "x0": 0.663, "y0": 0.2464, "x1": 0.7074, "y1": 0.2576 },
+                  "label": ""
+                },
+                {
+                  "value": "Due date",
+                  "text": "Due date",
+                  "spot": { "page": 1, "x0": 0.5464, "y0": 0.1957, "x1": 0.627, "y1": 0.2068 },
+                  "label": ""
+                }
+              ]
+            },
+            {
+              "value": "FR-2041",
+              "text": "FR-2041",
+              "kind": "code",
+              "spot": { "page": 1, "x0": 0.8445, "y0": 0.159, "x1": 0.9221, "y1": 0.1694 },
+              "label": "Invoice number"
+            },
+            {
+              "value": "2026-11-30",
+              "text": "30 November 2026",
+              "kind": "date",
+              "spot": { "page": 1, "x0": 0.7448, "y0": 0.177, "x1": 0.9213, "y1": 0.1881 },
+              "label": "Invoice date"
+            },
+            {
+              "value": "2026-12-14",
+              "text": "14 December 2026",
+              "kind": "date",
+              "spot": { "page": 1, "x0": 0.7505, "y0": 0.1957, "x1": 0.9213, "y1": 0.2068 },
+              "label": "Due date"
+            },
+            {
+              "value": 235.92,
+              "text": "£235.92",
+              "kind": "money",
+              "spot": { "page": 1, "x0": 0.8318, "y0": 0.4006, "x1": 0.9226, "y1": 0.4136 },
+              "label": "Total due",
+              "currency": "£"
+            },
+            {
+              "value": 39.32,
+              "text": "£39.32",
+              "kind": "money",
+              "spot": { "page": 1, "x0": 0.8622, "y0": 0.381, "x1": 0.9225, "y1": 0.3912 },
+              "label": "VAT 20%",
+              "currency": "£"
+            },
+            {
+              "value": 196.6,
+              "text": "£196.60",
+              "kind": "money",
+              "spot": { "page": 1, "x0": 0.8508, "y0": 0.3623, "x1": 0.9221, "y1": 0.3725 },
+              "label": "Subtotal",
+              "currency": "£"
+            },
+            null
+          ]
+        },
+        {
+          "paper": "src_03b53023333d47d8899ed3d7ced79848",
+          "cells": [
+            {
+              "value": "Foundry Row Bakery",
+              "text": "Foundry Row Bakery",
+              "kind": "text",
+              "spot": { "page": 1, "x0": 0.0777, "y0": 0.0571, "x1": 0.4708, "y1": 0.0862 },
+              "others": [
+                {
+                  "value": "Sourdough loaf",
+                  "text": "Sourdough loaf",
+                  "spot": { "page": 1, "x0": 0.0776, "y0": 0.2686, "x1": 0.2208, "y1": 0.2831 },
+                  "label": ""
+                },
+                {
+                  "value": "Each",
+                  "text": "Each",
+                  "spot": { "page": 1, "x0": 0.663, "y0": 0.2464, "x1": 0.7074, "y1": 0.2576 },
+                  "label": ""
+                },
+                {
+                  "value": "Due date",
+                  "text": "Due date",
+                  "spot": { "page": 1, "x0": 0.5464, "y0": 0.1957, "x1": 0.627, "y1": 0.2068 },
+                  "label": ""
+                }
+              ]
+            },
+            {
+              "value": "FR-2058",
+              "text": "FR-2058",
+              "kind": "code",
+              "spot": { "page": 1, "x0": 0.8423, "y0": 0.1591, "x1": 0.9213, "y1": 0.1694 },
+              "label": "Invoice number"
+            },
+            {
+              "value": "2026-12-07",
+              "text": "7 December 2026",
+              "kind": "date",
+              "spot": { "page": 1, "x0": 0.7605, "y0": 0.177, "x1": 0.9213, "y1": 0.1881 },
+              "label": "Invoice date"
+            },
+            {
+              "value": "2026-12-21",
+              "text": "21 December 2026",
+              "kind": "date",
+              "spot": { "page": 1, "x0": 0.7518, "y0": 0.1957, "x1": 0.9213, "y1": 0.2068 },
+              "label": "Due date"
+            },
+            {
+              "value": 273.24,
+              "text": "£273.24",
+              "kind": "money",
+              "spot": { "page": 1, "x0": 0.8321, "y0": 0.4006, "x1": 0.9231, "y1": 0.4136 },
+              "label": "Total due",
+              "currency": "£"
+            },
+            {
+              "value": 45.54,
+              "text": "£45.54",
+              "kind": "money",
+              "spot": { "page": 1, "x0": 0.8623, "y0": 0.381, "x1": 0.9231, "y1": 0.3912 },
+              "label": "VAT 20%",
+              "currency": "£"
+            },
+            {
+              "value": 227.7,
+              "text": "£227.70",
+              "kind": "money",
+              "spot": { "page": 1, "x0": 0.8554, "y0": 0.3623, "x1": 0.9221, "y1": 0.3725 },
+              "label": "Subtotal",
+              "currency": "£"
+            },
+            null
+          ]
+        },
+        {
+          "paper": "src_d60176011a50417393c39a026625baf6",
+          "cells": [
+            {
+              "value": "Foundry Row Bakery",
+              "text": "Foundry Row Bakery",
+              "kind": "text",
+              "spot": { "page": 1, "x0": 0.0777, "y0": 0.0571, "x1": 0.4708, "y1": 0.0862 },
+              "others": [
+                {
+                  "value": "Sourdough loaf",
+                  "text": "Sourdough loaf",
+                  "spot": { "page": 1, "x0": 0.0776, "y0": 0.2686, "x1": 0.2208, "y1": 0.2831 },
+                  "label": ""
+                },
+                {
+                  "value": "Each",
+                  "text": "Each",
+                  "spot": { "page": 1, "x0": 0.663, "y0": 0.2464, "x1": 0.7074, "y1": 0.2576 },
+                  "label": ""
+                },
+                {
+                  "value": "Due date",
+                  "text": "Due date",
+                  "spot": { "page": 1, "x0": 0.5464, "y0": 0.1957, "x1": 0.627, "y1": 0.2068 },
+                  "label": ""
+                }
+              ]
+            },
+            {
+              "value": "FR-2077",
+              "text": "FR-2077",
+              "kind": "code",
+              "spot": { "page": 1, "x0": 0.8437, "y0": 0.1591, "x1": 0.9219, "y1": 0.1694 },
+              "label": "Invoice number"
+            },
+            {
+              "value": "2026-12-14",
+              "text": "14 December 2026",
+              "kind": "date",
+              "spot": { "page": 1, "x0": 0.7505, "y0": 0.177, "x1": 0.9213, "y1": 0.1881 },
+              "label": "Invoice date"
+            },
+            {
+              "value": "2026-12-28",
+              "text": "28 December 2026",
+              "kind": "date",
+              "spot": { "page": 1, "x0": 0.7479, "y0": 0.1957, "x1": 0.9213, "y1": 0.2068 },
+              "label": "Due date"
+            },
+            {
+              "value": 227.04,
+              "text": "£227.04",
+              "kind": "money",
+              "spot": { "page": 1, "x0": 0.8329, "y0": 0.3738, "x1": 0.9231, "y1": 0.3868 },
+              "label": "Total due",
+              "currency": "£"
+            },
+            {
+              "value": 37.84,
+              "text": "£37.84",
+              "kind": "money",
+              "spot": { "page": 1, "x0": 0.8631, "y0": 0.3542, "x1": 0.9231, "y1": 0.3645 },
+              "label": "VAT 20%",
+              "currency": "£"
+            },
+            {
+              "value": 189.2,
+              "text": "£189.20",
+              "kind": "money",
+              "spot": { "page": 1, "x0": 0.8518, "y0": 0.3356, "x1": 0.9221, "y1": 0.3458 },
+              "label": "Subtotal",
+              "currency": "£"
+            },
+            null
+          ]
+        },
+        {
+          "paper": "src_4205a3cd7d07429582c2ce94a6681c71",
+          "cells": [
+            {
+              "value": "Northgate Dairy Ltd",
+              "text": "NORTHGATE DAIRY LTD",
+              "kind": "text",
+              "spot": { "page": 1, "x0": 0.0794, "y0": 0.058, "x1": 0.3843, "y1": 0.0732 },
+              "others": [
+                {
+                  "value": "Pay by",
+                  "text": "Pay by",
+                  "spot": { "page": 1, "x0": 0.7025, "y0": 0.1236, "x1": 0.7535, "y1": 0.1359 },
+                  "label": ""
+                },
+                {
+                  "value": "Date",
+                  "text": "Date",
+                  "spot": { "page": 1, "x0": 0.3245, "y0": 0.1243, "x1": 0.3608, "y1": 0.1337 },
+                  "label": ""
+                },
+                {
+                  "value": "Account",
+                  "text": "Account",
+                  "spot": { "page": 1, "x0": 0.546, "y0": 0.1243, "x1": 0.6126, "y1": 0.1337 },
+                  "label": ""
+                }
+              ]
+            },
+            {
+              "value": "88310",
+              "text": "88310",
+              "kind": "code",
+              "spot": { "page": 1, "x0": 0.0882, "y0": 0.1513, "x1": 0.1382, "y1": 0.1613 },
+              "label": "Invoice no."
+            },
+            {
+              "value": "2026-12-02",
+              "text": "02/12/2026",
+              "kind": "date",
+              "spot": { "page": 1, "x0": 0.3236, "y0": 0.1512, "x1": 0.4196, "y1": 0.1618 },
+              "label": "Date"
+            },
+            {
+              "value": "2026-12-09",
+              "text": "09/12/2026",
+              "kind": "date",
+              "spot": { "page": 1, "x0": 0.7015, "y0": 0.1512, "x1": 0.7975, "y1": 0.1618 },
+              "label": "Pay by"
+            },
+            {
+              "value": 209.81,
+              "text": "£209.81",
+              "kind": "money",
+              "spot": { "page": 1, "x0": 0.8572, "y0": 0.3793, "x1": 0.9226, "y1": 0.3894 },
+              "label": "Total GBP",
+              "currency": "£"
+            },
+            {
+              "value": 34.97,
+              "text": "34.97",
+              "kind": "money",
+              "spot": { "page": 1, "x0": 0.8784, "y0": 0.3594, "x1": 0.9227, "y1": 0.3689 },
+              "label": "VAT",
+              "currency": "£"
+            },
+            {
+              "value": 174.84,
+              "text": "174.84",
+              "kind": "money",
+              "spot": { "page": 1, "x0": 0.8689, "y0": 0.3402, "x1": 0.923, "y1": 0.3502 },
+              "label": "Net",
+              "currency": "£"
+            },
+            {
+              "value": "Tomas Varga",
+              "text": "Tomas Varga",
+              "kind": "text",
+              "spot": { "page": 1, "x0": 0.0772, "y0": 0.4528, "x1": 0.2034, "y1": 0.4677 },
+              "by": "person"
+            }
+          ]
+        },
+        {
+          "paper": "src_a4cfa9e8e31d4ad588d72e27568b4cf1",
+          "cells": [
+            {
+              "value": "Northgate Dairy Ltd",
+              "text": "NORTHGATE DAIRY LTD",
+              "kind": "text",
+              "spot": { "page": 1, "x0": 0.1386, "y0": 0.1057, "x1": 0.4064, "y1": 0.1225 },
+              "others": [
+                {
+                  "value": "Product",
+                  "text": "Product",
+                  "spot": { "page": 1, "x0": 0.1375, "y0": 0.257, "x1": 0.1945, "y1": 0.2668 },
+                  "label": ""
+                },
+                {
+                  "value": "Price",
+                  "text": "Price",
+                  "spot": { "page": 1, "x0": 0.6406, "y0": 0.2607, "x1": 0.6752, "y1": 0.2701 },
+                  "label": ""
+                },
+                {
+                  "value": "Amount",
+                  "text": "Amount",
+                  "spot": { "page": 1, "x0": 0.8099, "y0": 0.2623, "x1": 0.8675, "y1": 0.2713 },
+                  "label": ""
+                }
+              ]
+            },
+            {
+              "value": "88746",
+              "text": "88746",
+              "kind": "code",
+              "spot": { "page": 1, "x0": 0.1465, "y0": 0.1902, "x1": 0.1912, "y1": 0.2 },
+              "label": "Invoice no."
+            },
+            {
+              "value": "2026-12-09",
+              "text": "09/12/2026",
+              "kind": "date",
+              "spot": { "page": 1, "x0": 0.3527, "y0": 0.1926, "x1": 0.4371, "y1": 0.2021 },
+              "label": "Date"
+            },
+            {
+              "value": "2026-12-16",
+              "text": "16/12/2026",
+              "kind": "date",
+              "spot": { "page": 1, "x0": 0.6808, "y0": 0.1955, "x1": 0.7619, "y1": 0.2049 },
+              "label": "Pay by"
+            },
+            {
+              "value": 152.35,
+              "text": "£152.35",
+              "kind": "money",
+              "spot": { "page": 1, "x0": 0.8105, "y0": 0.375, "x1": 0.8659, "y1": 0.384 },
+              "label": "Total GBP",
+              "currency": "£"
+            },
+            {
+              "value": 25.39,
+              "text": "25.39",
+              "kind": "money",
+              "spot": { "page": 1, "x0": 0.8284, "y0": 0.357, "x1": 0.8664, "y1": 0.3656 },
+              "label": "VAT",
+              "currency": "£"
+            },
+            {
+              "value": 126.96,
+              "text": "126.96",
+              "kind": "money",
+              "spot": { "page": 1, "x0": 0.8211, "y0": 0.3402, "x1": 0.867, "y1": 0.3496 },
+              "label": "Net",
+              "currency": "£"
+            },
+            {
+              "value": "Orla Quigley",
+              "text": "Orla Quigley",
+              "kind": "text",
+              "spot": { "page": 1, "x0": 0.1358, "y0": 0.4377, "x1": 0.2437, "y1": 0.4521 },
+              "doubt": "guess"
+            }
+          ]
+        },
+        {
+          "paper": "src_1336565431514120a590fe2c798efdea",
+          "cells": [
+            {
+              "value": "Northgate Dairy Ltd",
+              "text": "NORTHGATE DAIRY LTD",
+              "kind": "text",
+              "spot": { "page": 1, "x0": 0.0794, "y0": 0.058, "x1": 0.3843, "y1": 0.0732 },
+              "others": [
+                {
+                  "value": "Pay by",
+                  "text": "Pay by",
+                  "spot": { "page": 1, "x0": 0.7025, "y0": 0.1236, "x1": 0.7535, "y1": 0.1359 },
+                  "label": ""
+                },
+                {
+                  "value": "Date",
+                  "text": "Date",
+                  "spot": { "page": 1, "x0": 0.3245, "y0": 0.1243, "x1": 0.3608, "y1": 0.1337 },
+                  "label": ""
+                },
+                {
+                  "value": "Account",
+                  "text": "Account",
+                  "spot": { "page": 1, "x0": 0.546, "y0": 0.1243, "x1": 0.6126, "y1": 0.1337 },
+                  "label": ""
+                }
+              ]
+            },
+            {
+              "value": "89120",
+              "text": "89120",
+              "kind": "code",
+              "spot": { "page": 1, "x0": 0.0882, "y0": 0.1513, "x1": 0.1382, "y1": 0.1613 },
+              "label": "Invoice no."
+            },
+            {
+              "value": "2026-12-16",
+              "text": "16/12/2026",
+              "kind": "date",
+              "spot": { "page": 1, "x0": 0.3248, "y0": 0.1512, "x1": 0.4196, "y1": 0.1618 },
+              "label": "Date"
+            },
+            {
+              "value": "2026-12-23",
+              "text": "23/12/2026",
+              "kind": "date",
+              "spot": { "page": 1, "x0": 0.7019, "y0": 0.1512, "x1": 0.7975, "y1": 0.1618 },
+              "label": "Pay by"
+            },
+            {
+              "value": 201.5,
+              "text": "£201.50",
+              "kind": "money",
+              "spot": { "page": 1, "x0": 0.8572, "y0": 0.3798, "x1": 0.9229, "y1": 0.3894 },
+              "label": "Total GBP",
+              "currency": "£"
+            },
+            {
+              "value": 33.58,
+              "text": "33.58",
+              "kind": "money",
+              "spot": { "page": 1, "x0": 0.8784, "y0": 0.3589, "x1": 0.9226, "y1": 0.3689 },
+              "label": "VAT",
+              "currency": "£"
+            },
+            {
+              "value": 167.92,
+              "text": "167.92",
+              "kind": "money",
+              "spot": { "page": 1, "x0": 0.8689, "y0": 0.3403, "x1": 0.9225, "y1": 0.3502 },
+              "label": "Net",
+              "currency": "£"
+            },
+            {
+              "value": "Tomas Varga",
+              "text": "Tomas Varga",
+              "kind": "text",
+              "spot": { "page": 1, "x0": 0.0772, "y0": 0.4528, "x1": 0.2034, "y1": 0.4677 }
+            }
+          ]
+        },
+        {
+          "paper": "src_be5d3a61e9b4476ebcc15099bf3cbedf",
+          "cells": [
+            {
+              "value": "Canal Coffee Roasters",
+              "text": "CANAL COFFEE ROASTERS",
+              "kind": "text",
+              "spot": { "page": 1, "x0": 0.2043, "y0": 0.0563, "x1": 0.7734, "y1": 0.0801 },
+              "others": [
+                {
+                  "value": "House blend 1 kg",
+                  "text": "House blend 1 kg",
+                  "spot": { "page": 1, "x0": 0.0707, "y0": 0.2052, "x1": 0.2113, "y1": 0.2183 },
+                  "label": ""
+                },
+                {
+                  "value": "Decaf 1 kg",
+                  "text": "Decaf 1 kg",
+                  "spot": { "page": 1, "x0": 0.0713, "y0": 0.2318, "x1": 0.1585, "y1": 0.2444 },
+                  "label": ""
+                }
+              ]
+            },
+            {
+              "value": "CCR5512",
+              "text": "CCR5512",
+              "kind": "code",
+              "spot": { "page": 1, "x0": 0.1375, "y0": 0.1679, "x1": 0.2101, "y1": 0.1773 },
+              "label": "Invoice"
+            },
+            {
+              "value": "2026-12-01",
+              "text": "01 Dec 2026",
+              "kind": "date",
+              "spot": { "page": 1, "x0": 0.282, "y0": 0.1661, "x1": 0.3756, "y1": 0.1755 },
+              "label": "Date"
+            },
+            {
+              "value": "2026-12-31",
+              "text": "31 Dec 2026",
+              "kind": "date",
+              "spot": { "page": 1, "x0": 0.1744, "y0": 0.3596, "x1": 0.2712, "y1": 0.3695 },
+              "label": "Payment due"
+            },
+            {
+              "value": 364.8,
+              "text": "£364.80",
+              "kind": "money",
+              "spot": { "page": 1, "x0": 0.8441, "y0": 0.2966, "x1": 0.9185, "y1": 0.3087 },
+              "label": "Amount payable",
+              "currency": "£"
+            },
+            {
+              "value": 60.8,
+              "text": "£60.80",
+              "kind": "money",
+              "spot": { "page": 1, "x0": 0.8695, "y0": 0.2768, "x1": 0.9185, "y1": 0.2862 },
+              "label": "VAT at",
+              "currency": "£"
+            },
+            {
+              "value": 304,
+              "text": "£304.00",
+              "kind": "money",
+              "spot": { "page": 1, "x0": 0.86, "y0": 0.2597, "x1": 0.9185, "y1": 0.2691 },
+              "label": "Goods",
+              "currency": "£"
+            },
+            null
+          ]
+        },
+        {
+          "paper": "src_627e2432da7b4ed9b01291714dcefaa8",
+          "cells": [
+            {
+              "value": "Canal Coffee Roasters",
+              "text": "CANAL COFFEE ROASTERS",
+              "kind": "text",
+              "spot": { "page": 1, "x0": 0.214, "y0": 0.0591, "x1": 0.7834, "y1": 0.0769 },
+              "others": [
+                {
+                  "value": "House blend 1 kg",
+                  "text": "House blend 1 kg",
+                  "spot": { "page": 1, "x0": 0.0768, "y0": 0.202, "x1": 0.2175, "y1": 0.2151 },
+                  "label": ""
+                }
+              ]
+            },
+            {
+              "value": "CCR5560",
+              "text": "CCR5560",
+              "kind": "code",
+              "spot": { "page": 1, "x0": 0.1452, "y0": 0.1649, "x1": 0.2177, "y1": 0.1738 },
+              "label": "Invoice"
+            },
+            {
+              "value": "2026-12-15",
+              "text": "15 Dec 2026",
+              "kind": "date",
+              "spot": { "page": 1, "x0": 0.2908, "y0": 0.1649, "x1": 0.3831, "y1": 0.1738 },
+              "label": "Date"
+            },
+            {
+              "value": "2027-01-14",
+              "text": "14 Jan 2027",
+              "kind": "date",
+              "spot": { "page": 1, "x0": 0.1784, "y0": 0.3315, "x1": 0.2695, "y1": 0.3405 },
+              "label": "Payment due"
+            },
+            {
+              "value": 316.8,
+              "text": "£316.80",
+              "kind": "money",
+              "spot": { "page": 1, "x0": 0.8492, "y0": 0.2756, "x1": 0.9238, "y1": 0.2871 },
+              "label": "Amount payable",
+              "currency": "£"
+            },
+            {
+              "value": 52.8,
+              "text": "£52.80",
+              "kind": "money",
+              "spot": { "page": 1, "x0": 0.875, "y0": 0.2558, "x1": 0.924, "y1": 0.2647 },
+              "label": "VAT at",
+              "currency": "£"
+            },
+            {
+              "value": 264,
+              "text": "£264.00",
+              "kind": "money",
+              "spot": { "page": 1, "x0": 0.8657, "y0": 0.2388, "x1": 0.924, "y1": 0.2478 },
+              "label": "Goods",
+              "currency": "£"
+            },
+            null
+          ]
+        },
+        {
+          "paper": "src_4ec09d55530d47d1b5f58422129b26e7",
+          "cells": [
+            {
+              "value": "Brightwater Energy",
+              "text": "Brightwater Energy",
+              "kind": "text",
+              "spot": { "page": 1, "x0": 0.0986, "y0": 0.0695, "x1": 0.3909, "y1": 0.0943 },
+              "others": [
+                {
+                  "value": "Harbour Café",
+                  "text": "Harbour Café",
+                  "spot": { "page": 1, "x0": 0.0795, "y0": 0.1336, "x1": 0.1972, "y1": 0.1454 },
+                  "label": ""
+                },
+                {
+                  "value": "Leith LS1",
+                  "text": "Leith LS1",
+                  "spot": { "page": 1, "x0": 0.0795, "y0": 0.1678, "x1": 0.1548, "y1": 0.1792 },
+                  "label": ""
+                },
+                {
+                  "value": "Amount to pay",
+                  "text": "Amount to pay",
+                  "spot": { "page": 1, "x0": 0.099, "y0": 0.2261, "x1": 0.2208, "y1": 0.238 },
+                  "label": ""
+                }
+              ]
+            },
+            {
+              "value": "60341877",
+              "text": "60341877",
+              "kind": "code",
+              "spot": { "page": 1, "x0": 0.8457, "y0": 0.1354, "x1": 0.9228, "y1": 0.1454 },
+              "label": "Bill number"
+            },
+            {
+              "value": "2026-12-11",
+              "text": "11 Dec 2026",
+              "kind": "date",
+              "spot": { "page": 1, "x0": 0.8209, "y0": 0.1522, "x1": 0.9226, "y1": 0.1623 },
+              "label": "Bill date"
+            },
+            {
+              "value": "2027-01-01",
+              "text": "01 Jan 2027",
+              "kind": "date",
+              "spot": { "page": 1, "x0": 0.1248, "y0": 0.2955, "x1": 0.2138, "y1": 0.3064 },
+              "label": "by"
+            },
+            {
+              "value": 412.65,
+              "text": "£412.65",
+              "kind": "money",
+              "spot": { "page": 1, "x0": 0.1001, "y0": 0.2536, "x1": 0.2419, "y1": 0.2758 },
+              "label": "Amount to pay",
+              "currency": "£"
+            },
+            {
+              "value": 19.65,
+              "text": "£19.65",
+              "kind": "money",
+              "spot": { "page": 1, "x0": 0.6153, "y0": 0.4222, "x1": 0.668, "y1": 0.4324 },
+              "label": "VAT at 5%",
+              "currency": "£"
+            },
+            {
+              "value": 393,
+              "text": "£393.00",
+              "kind": "money",
+              "spot": { "page": 1, "x0": 0.602, "y0": 0.4035, "x1": 0.6678, "y1": 0.4136 },
+              "label": "Charges before VAT",
+              "currency": "£"
+            },
+            null
+          ]
+        }
+      ],
+      "papers": [
+        {
+          "sourceId": "src_fb8f65ef57d24c3ca1b1659213167c86",
+          "name": "bakery-2041.pdf",
+          "state": "read",
+          "at": "2026-12-27T15:24:13.890Z",
+          "pages": 1,
+          "from": "text",
+          "who": "Foundry Row Bakery"
+        },
+        {
+          "sourceId": "src_03b53023333d47d8899ed3d7ced79848",
+          "name": "bakery-2058.pdf",
+          "state": "read",
+          "at": "2026-12-27T15:24:13.890Z",
+          "pages": 1,
+          "from": "text",
+          "who": "Foundry Row Bakery"
+        },
+        {
+          "sourceId": "src_d60176011a50417393c39a026625baf6",
+          "name": "bakery-2077.pdf",
+          "state": "read",
+          "at": "2026-12-27T15:24:13.890Z",
+          "pages": 1,
+          "from": "text",
+          "who": "Foundry Row Bakery"
+        },
+        {
+          "sourceId": "src_4205a3cd7d07429582c2ce94a6681c71",
+          "name": "dairy-88310.pdf",
+          "state": "read",
+          "at": "2026-12-27T15:24:13.890Z",
+          "pages": 1,
+          "from": "text",
+          "who": "Northgate Dairy Ltd"
+        },
+        {
+          "sourceId": "src_a4cfa9e8e31d4ad588d72e27568b4cf1",
+          "name": "IMG_2207.jpg",
+          "state": "read",
+          "at": "2026-12-27T15:24:13.890Z",
+          "pages": 1,
+          "from": "picture",
+          "who": "Northgate Dairy Ltd"
+        },
+        {
+          "sourceId": "src_1336565431514120a590fe2c798efdea",
+          "name": "dairy-89120.pdf",
+          "state": "read",
+          "at": "2026-12-27T15:24:13.890Z",
+          "pages": 1,
+          "from": "text",
+          "who": "Northgate Dairy Ltd"
+        },
+        {
+          "sourceId": "src_be5d3a61e9b4476ebcc15099bf3cbedf",
+          "name": "scan-0014.jpg",
+          "state": "read",
+          "at": "2026-12-27T15:24:13.890Z",
+          "pages": 1,
+          "from": "picture",
+          "who": "Canal Coffee Roasters"
+        },
+        {
+          "sourceId": "src_627e2432da7b4ed9b01291714dcefaa8",
+          "name": "coffee-5560.pdf",
+          "state": "read",
+          "at": "2026-12-27T15:24:13.890Z",
+          "pages": 1,
+          "from": "text",
+          "who": "Canal Coffee Roasters"
+        },
+        {
+          "sourceId": "src_4ec09d55530d47d1b5f58422129b26e7",
+          "name": "power-60341877.pdf",
+          "state": "read",
+          "at": "2026-12-27T15:24:13.890Z",
+          "pages": 1,
+          "from": "text",
+          "who": "Brightwater Energy"
+        },
+        {
+          "sourceId": "src_76833f8d7d3c4bff8b6e670a1ee91573",
+          "name": "IMG_2211.jpg",
+          "state": "read",
+          "at": "2026-12-27T15:24:13.890Z",
+          "pages": 1,
+          "from": "picture",
+          "twice": "src_03b53023333d47d8899ed3d7ced79848",
+          "who": "Foundry Row Bakery"
+        }
+      ],
+      "asks": 1,
+      "empty": 6,
+      "every": false,
+      "also": [{ "tableId": "pp_00f01775d8048546f5d3", "name": "Certificates", "papers": 2 }],
+      "shown": 1
+    },
+    "also": 2
+  },
+  "every": {
+    "table": {
+      "tableId": "pp_635afd80158d67c1d817",
+      "name": "Invoices",
+      "at": "2026-12-27T15:24:13.890Z",
+      "state": "ready",
+      "read": 10,
+      "of": 10,
+      "lines": false,
+      "sum": false,
+      "left": [],
+      "columns": [
+        { "title": "Sender", "kind": "text" },
+        { "title": "Number", "kind": "code" },
+        { "title": "Date", "kind": "date" },
+        { "title": "Due", "kind": "date" },
+        { "title": "Total", "kind": "money", "sum": 2394.11, "currency": "£" },
+        { "title": "Tax", "kind": "money", "sum": 349.89, "currency": "£" },
+        { "title": "Before tax", "kind": "money", "sum": 2044.22, "currency": "£" },
+        { "title": "Who delivered it", "kind": "text" }
+      ],
+      "rows": [
+        {
+          "paper": "src_fb8f65ef57d24c3ca1b1659213167c86",
+          "cells": [
+            {
+              "value": "Foundry Row Bakery",
+              "text": "Foundry Row Bakery",
+              "kind": "text",
+              "spot": { "page": 1, "x0": 0.0777, "y0": 0.0571, "x1": 0.4708, "y1": 0.0862 },
+              "others": [
+                {
+                  "value": "Sourdough loaf",
+                  "text": "Sourdough loaf",
+                  "spot": { "page": 1, "x0": 0.0776, "y0": 0.2686, "x1": 0.2208, "y1": 0.2831 },
+                  "label": ""
+                },
+                {
+                  "value": "Each",
+                  "text": "Each",
+                  "spot": { "page": 1, "x0": 0.663, "y0": 0.2464, "x1": 0.7074, "y1": 0.2576 },
+                  "label": ""
+                },
+                {
+                  "value": "Due date",
+                  "text": "Due date",
+                  "spot": { "page": 1, "x0": 0.5464, "y0": 0.1957, "x1": 0.627, "y1": 0.2068 },
+                  "label": ""
+                }
+              ]
+            },
+            {
+              "value": "FR-2041",
+              "text": "FR-2041",
+              "kind": "code",
+              "spot": { "page": 1, "x0": 0.8445, "y0": 0.159, "x1": 0.9221, "y1": 0.1694 },
+              "label": "Invoice number"
+            },
+            {
+              "value": "2026-11-30",
+              "text": "30 November 2026",
+              "kind": "date",
+              "spot": { "page": 1, "x0": 0.7448, "y0": 0.177, "x1": 0.9213, "y1": 0.1881 },
+              "label": "Invoice date"
+            },
+            {
+              "value": "2026-12-14",
+              "text": "14 December 2026",
+              "kind": "date",
+              "spot": { "page": 1, "x0": 0.7505, "y0": 0.1957, "x1": 0.9213, "y1": 0.2068 },
+              "label": "Due date"
+            },
+            {
+              "value": 235.92,
+              "text": "£235.92",
+              "kind": "money",
+              "spot": { "page": 1, "x0": 0.8318, "y0": 0.4006, "x1": 0.9226, "y1": 0.4136 },
+              "label": "Total due",
+              "currency": "£"
+            },
+            {
+              "value": 39.32,
+              "text": "£39.32",
+              "kind": "money",
+              "spot": { "page": 1, "x0": 0.8622, "y0": 0.381, "x1": 0.9225, "y1": 0.3912 },
+              "label": "VAT 20%",
+              "currency": "£"
+            },
+            {
+              "value": 196.6,
+              "text": "£196.60",
+              "kind": "money",
+              "spot": { "page": 1, "x0": 0.8508, "y0": 0.3623, "x1": 0.9221, "y1": 0.3725 },
+              "label": "Subtotal",
+              "currency": "£"
+            },
+            null
+          ]
+        },
+        {
+          "paper": "src_03b53023333d47d8899ed3d7ced79848",
+          "cells": [
+            {
+              "value": "Foundry Row Bakery",
+              "text": "Foundry Row Bakery",
+              "kind": "text",
+              "spot": { "page": 1, "x0": 0.0777, "y0": 0.0571, "x1": 0.4708, "y1": 0.0862 },
+              "others": [
+                {
+                  "value": "Sourdough loaf",
+                  "text": "Sourdough loaf",
+                  "spot": { "page": 1, "x0": 0.0776, "y0": 0.2686, "x1": 0.2208, "y1": 0.2831 },
+                  "label": ""
+                },
+                {
+                  "value": "Each",
+                  "text": "Each",
+                  "spot": { "page": 1, "x0": 0.663, "y0": 0.2464, "x1": 0.7074, "y1": 0.2576 },
+                  "label": ""
+                },
+                {
+                  "value": "Due date",
+                  "text": "Due date",
+                  "spot": { "page": 1, "x0": 0.5464, "y0": 0.1957, "x1": 0.627, "y1": 0.2068 },
+                  "label": ""
+                }
+              ]
+            },
+            {
+              "value": "FR-2058",
+              "text": "FR-2058",
+              "kind": "code",
+              "spot": { "page": 1, "x0": 0.8423, "y0": 0.1591, "x1": 0.9213, "y1": 0.1694 },
+              "label": "Invoice number"
+            },
+            {
+              "value": "2026-12-07",
+              "text": "7 December 2026",
+              "kind": "date",
+              "spot": { "page": 1, "x0": 0.7605, "y0": 0.177, "x1": 0.9213, "y1": 0.1881 },
+              "label": "Invoice date"
+            },
+            {
+              "value": "2026-12-21",
+              "text": "21 December 2026",
+              "kind": "date",
+              "spot": { "page": 1, "x0": 0.7518, "y0": 0.1957, "x1": 0.9213, "y1": 0.2068 },
+              "label": "Due date"
+            },
+            {
+              "value": 273.24,
+              "text": "£273.24",
+              "kind": "money",
+              "spot": { "page": 1, "x0": 0.8321, "y0": 0.4006, "x1": 0.9231, "y1": 0.4136 },
+              "label": "Total due",
+              "currency": "£"
+            },
+            {
+              "value": 45.54,
+              "text": "£45.54",
+              "kind": "money",
+              "spot": { "page": 1, "x0": 0.8623, "y0": 0.381, "x1": 0.9231, "y1": 0.3912 },
+              "label": "VAT 20%",
+              "currency": "£"
+            },
+            {
+              "value": 227.7,
+              "text": "£227.70",
+              "kind": "money",
+              "spot": { "page": 1, "x0": 0.8554, "y0": 0.3623, "x1": 0.9221, "y1": 0.3725 },
+              "label": "Subtotal",
+              "currency": "£"
+            },
+            null
+          ]
+        },
+        {
+          "paper": "src_d60176011a50417393c39a026625baf6",
+          "cells": [
+            {
+              "value": "Foundry Row Bakery",
+              "text": "Foundry Row Bakery",
+              "kind": "text",
+              "spot": { "page": 1, "x0": 0.0777, "y0": 0.0571, "x1": 0.4708, "y1": 0.0862 },
+              "others": [
+                {
+                  "value": "Sourdough loaf",
+                  "text": "Sourdough loaf",
+                  "spot": { "page": 1, "x0": 0.0776, "y0": 0.2686, "x1": 0.2208, "y1": 0.2831 },
+                  "label": ""
+                },
+                {
+                  "value": "Each",
+                  "text": "Each",
+                  "spot": { "page": 1, "x0": 0.663, "y0": 0.2464, "x1": 0.7074, "y1": 0.2576 },
+                  "label": ""
+                },
+                {
+                  "value": "Due date",
+                  "text": "Due date",
+                  "spot": { "page": 1, "x0": 0.5464, "y0": 0.1957, "x1": 0.627, "y1": 0.2068 },
+                  "label": ""
+                }
+              ]
+            },
+            {
+              "value": "FR-2077",
+              "text": "FR-2077",
+              "kind": "code",
+              "spot": { "page": 1, "x0": 0.8437, "y0": 0.1591, "x1": 0.9219, "y1": 0.1694 },
+              "label": "Invoice number"
+            },
+            {
+              "value": "2026-12-14",
+              "text": "14 December 2026",
+              "kind": "date",
+              "spot": { "page": 1, "x0": 0.7505, "y0": 0.177, "x1": 0.9213, "y1": 0.1881 },
+              "label": "Invoice date"
+            },
+            {
+              "value": "2026-12-28",
+              "text": "28 December 2026",
+              "kind": "date",
+              "spot": { "page": 1, "x0": 0.7479, "y0": 0.1957, "x1": 0.9213, "y1": 0.2068 },
+              "label": "Due date"
+            },
+            {
+              "value": 227.04,
+              "text": "£227.04",
+              "kind": "money",
+              "spot": { "page": 1, "x0": 0.8329, "y0": 0.3738, "x1": 0.9231, "y1": 0.3868 },
+              "label": "Total due",
+              "currency": "£"
+            },
+            {
+              "value": 37.84,
+              "text": "£37.84",
+              "kind": "money",
+              "spot": { "page": 1, "x0": 0.8631, "y0": 0.3542, "x1": 0.9231, "y1": 0.3645 },
+              "label": "VAT 20%",
+              "currency": "£"
+            },
+            {
+              "value": 189.2,
+              "text": "£189.20",
+              "kind": "money",
+              "spot": { "page": 1, "x0": 0.8518, "y0": 0.3356, "x1": 0.9221, "y1": 0.3458 },
+              "label": "Subtotal",
+              "currency": "£"
+            },
+            null
+          ]
+        },
+        {
+          "paper": "src_4205a3cd7d07429582c2ce94a6681c71",
+          "cells": [
+            {
+              "value": "Northgate Dairy Ltd",
+              "text": "NORTHGATE DAIRY LTD",
+              "kind": "text",
+              "spot": { "page": 1, "x0": 0.0794, "y0": 0.058, "x1": 0.3843, "y1": 0.0732 },
+              "others": [
+                {
+                  "value": "Pay by",
+                  "text": "Pay by",
+                  "spot": { "page": 1, "x0": 0.7025, "y0": 0.1236, "x1": 0.7535, "y1": 0.1359 },
+                  "label": ""
+                },
+                {
+                  "value": "Date",
+                  "text": "Date",
+                  "spot": { "page": 1, "x0": 0.3245, "y0": 0.1243, "x1": 0.3608, "y1": 0.1337 },
+                  "label": ""
+                },
+                {
+                  "value": "Account",
+                  "text": "Account",
+                  "spot": { "page": 1, "x0": 0.546, "y0": 0.1243, "x1": 0.6126, "y1": 0.1337 },
+                  "label": ""
+                }
+              ]
+            },
+            {
+              "value": "88310",
+              "text": "88310",
+              "kind": "code",
+              "spot": { "page": 1, "x0": 0.0882, "y0": 0.1513, "x1": 0.1382, "y1": 0.1613 },
+              "label": "Invoice no."
+            },
+            {
+              "value": "2026-12-02",
+              "text": "02/12/2026",
+              "kind": "date",
+              "spot": { "page": 1, "x0": 0.3236, "y0": 0.1512, "x1": 0.4196, "y1": 0.1618 },
+              "label": "Date"
+            },
+            {
+              "value": "2026-12-09",
+              "text": "09/12/2026",
+              "kind": "date",
+              "spot": { "page": 1, "x0": 0.7015, "y0": 0.1512, "x1": 0.7975, "y1": 0.1618 },
+              "label": "Pay by"
+            },
+            {
+              "value": 209.81,
+              "text": "£209.81",
+              "kind": "money",
+              "spot": { "page": 1, "x0": 0.8572, "y0": 0.3793, "x1": 0.9226, "y1": 0.3894 },
+              "label": "Total GBP",
+              "currency": "£"
+            },
+            {
+              "value": 34.97,
+              "text": "34.97",
+              "kind": "money",
+              "spot": { "page": 1, "x0": 0.8784, "y0": 0.3594, "x1": 0.9227, "y1": 0.3689 },
+              "label": "VAT",
+              "currency": "£"
+            },
+            {
+              "value": 174.84,
+              "text": "174.84",
+              "kind": "money",
+              "spot": { "page": 1, "x0": 0.8689, "y0": 0.3402, "x1": 0.923, "y1": 0.3502 },
+              "label": "Net",
+              "currency": "£"
+            },
+            {
+              "value": "Tomas Varga",
+              "text": "Tomas Varga",
+              "kind": "text",
+              "spot": { "page": 1, "x0": 0.0772, "y0": 0.4528, "x1": 0.2034, "y1": 0.4677 },
+              "by": "person"
+            }
+          ]
+        },
+        {
+          "paper": "src_a4cfa9e8e31d4ad588d72e27568b4cf1",
+          "cells": [
+            {
+              "value": "Northgate Dairy Ltd",
+              "text": "NORTHGATE DAIRY LTD",
+              "kind": "text",
+              "spot": { "page": 1, "x0": 0.1386, "y0": 0.1057, "x1": 0.4064, "y1": 0.1225 },
+              "others": [
+                {
+                  "value": "Product",
+                  "text": "Product",
+                  "spot": { "page": 1, "x0": 0.1375, "y0": 0.257, "x1": 0.1945, "y1": 0.2668 },
+                  "label": ""
+                },
+                {
+                  "value": "Price",
+                  "text": "Price",
+                  "spot": { "page": 1, "x0": 0.6406, "y0": 0.2607, "x1": 0.6752, "y1": 0.2701 },
+                  "label": ""
+                },
+                {
+                  "value": "Amount",
+                  "text": "Amount",
+                  "spot": { "page": 1, "x0": 0.8099, "y0": 0.2623, "x1": 0.8675, "y1": 0.2713 },
+                  "label": ""
+                }
+              ]
+            },
+            {
+              "value": "88746",
+              "text": "88746",
+              "kind": "code",
+              "spot": { "page": 1, "x0": 0.1465, "y0": 0.1902, "x1": 0.1912, "y1": 0.2 },
+              "label": "Invoice no."
+            },
+            {
+              "value": "2026-12-09",
+              "text": "09/12/2026",
+              "kind": "date",
+              "spot": { "page": 1, "x0": 0.3527, "y0": 0.1926, "x1": 0.4371, "y1": 0.2021 },
+              "label": "Date"
+            },
+            {
+              "value": "2026-12-16",
+              "text": "16/12/2026",
+              "kind": "date",
+              "spot": { "page": 1, "x0": 0.6808, "y0": 0.1955, "x1": 0.7619, "y1": 0.2049 },
+              "label": "Pay by"
+            },
+            {
+              "value": 152.35,
+              "text": "£152.35",
+              "kind": "money",
+              "spot": { "page": 1, "x0": 0.8105, "y0": 0.375, "x1": 0.8659, "y1": 0.384 },
+              "label": "Total GBP",
+              "currency": "£"
+            },
+            {
+              "value": 25.39,
+              "text": "25.39",
+              "kind": "money",
+              "spot": { "page": 1, "x0": 0.8284, "y0": 0.357, "x1": 0.8664, "y1": 0.3656 },
+              "label": "VAT",
+              "currency": "£"
+            },
+            {
+              "value": 126.96,
+              "text": "126.96",
+              "kind": "money",
+              "spot": { "page": 1, "x0": 0.8211, "y0": 0.3402, "x1": 0.867, "y1": 0.3496 },
+              "label": "Net",
+              "currency": "£"
+            },
+            {
+              "value": "Orla Quigley",
+              "text": "Orla Quigley",
+              "kind": "text",
+              "spot": { "page": 1, "x0": 0.1358, "y0": 0.4377, "x1": 0.2437, "y1": 0.4521 },
+              "by": "person"
+            }
+          ]
+        },
+        {
+          "paper": "src_1336565431514120a590fe2c798efdea",
+          "cells": [
+            {
+              "value": "Northgate Dairy Ltd",
+              "text": "NORTHGATE DAIRY LTD",
+              "kind": "text",
+              "spot": { "page": 1, "x0": 0.0794, "y0": 0.058, "x1": 0.3843, "y1": 0.0732 },
+              "others": [
+                {
+                  "value": "Pay by",
+                  "text": "Pay by",
+                  "spot": { "page": 1, "x0": 0.7025, "y0": 0.1236, "x1": 0.7535, "y1": 0.1359 },
+                  "label": ""
+                },
+                {
+                  "value": "Date",
+                  "text": "Date",
+                  "spot": { "page": 1, "x0": 0.3245, "y0": 0.1243, "x1": 0.3608, "y1": 0.1337 },
+                  "label": ""
+                },
+                {
+                  "value": "Account",
+                  "text": "Account",
+                  "spot": { "page": 1, "x0": 0.546, "y0": 0.1243, "x1": 0.6126, "y1": 0.1337 },
+                  "label": ""
+                }
+              ]
+            },
+            {
+              "value": "89120",
+              "text": "89120",
+              "kind": "code",
+              "spot": { "page": 1, "x0": 0.0882, "y0": 0.1513, "x1": 0.1382, "y1": 0.1613 },
+              "label": "Invoice no."
+            },
+            {
+              "value": "2026-12-16",
+              "text": "16/12/2026",
+              "kind": "date",
+              "spot": { "page": 1, "x0": 0.3248, "y0": 0.1512, "x1": 0.4196, "y1": 0.1618 },
+              "label": "Date"
+            },
+            {
+              "value": "2026-12-23",
+              "text": "23/12/2026",
+              "kind": "date",
+              "spot": { "page": 1, "x0": 0.7019, "y0": 0.1512, "x1": 0.7975, "y1": 0.1618 },
+              "label": "Pay by"
+            },
+            {
+              "value": 201.5,
+              "text": "£201.50",
+              "kind": "money",
+              "spot": { "page": 1, "x0": 0.8572, "y0": 0.3798, "x1": 0.9229, "y1": 0.3894 },
+              "label": "Total GBP",
+              "currency": "£"
+            },
+            {
+              "value": 33.58,
+              "text": "33.58",
+              "kind": "money",
+              "spot": { "page": 1, "x0": 0.8784, "y0": 0.3589, "x1": 0.9226, "y1": 0.3689 },
+              "label": "VAT",
+              "currency": "£"
+            },
+            {
+              "value": 167.92,
+              "text": "167.92",
+              "kind": "money",
+              "spot": { "page": 1, "x0": 0.8689, "y0": 0.3403, "x1": 0.9225, "y1": 0.3502 },
+              "label": "Net",
+              "currency": "£"
+            },
+            {
+              "value": "Tomas Varga",
+              "text": "Tomas Varga",
+              "kind": "text",
+              "spot": { "page": 1, "x0": 0.0772, "y0": 0.4528, "x1": 0.2034, "y1": 0.4677 }
+            }
+          ]
+        },
+        {
+          "paper": "src_be5d3a61e9b4476ebcc15099bf3cbedf",
+          "cells": [
+            {
+              "value": "Canal Coffee Roasters",
+              "text": "CANAL COFFEE ROASTERS",
+              "kind": "text",
+              "spot": { "page": 1, "x0": 0.2043, "y0": 0.0563, "x1": 0.7734, "y1": 0.0801 },
+              "others": [
+                {
+                  "value": "House blend 1 kg",
+                  "text": "House blend 1 kg",
+                  "spot": { "page": 1, "x0": 0.0707, "y0": 0.2052, "x1": 0.2113, "y1": 0.2183 },
+                  "label": ""
+                },
+                {
+                  "value": "Decaf 1 kg",
+                  "text": "Decaf 1 kg",
+                  "spot": { "page": 1, "x0": 0.0713, "y0": 0.2318, "x1": 0.1585, "y1": 0.2444 },
+                  "label": ""
+                }
+              ]
+            },
+            {
+              "value": "CCR5512",
+              "text": "CCR5512",
+              "kind": "code",
+              "spot": { "page": 1, "x0": 0.1375, "y0": 0.1679, "x1": 0.2101, "y1": 0.1773 },
+              "label": "Invoice"
+            },
+            {
+              "value": "2026-12-01",
+              "text": "01 Dec 2026",
+              "kind": "date",
+              "spot": { "page": 1, "x0": 0.282, "y0": 0.1661, "x1": 0.3756, "y1": 0.1755 },
+              "label": "Date"
+            },
+            {
+              "value": "2026-12-31",
+              "text": "31 Dec 2026",
+              "kind": "date",
+              "spot": { "page": 1, "x0": 0.1744, "y0": 0.3596, "x1": 0.2712, "y1": 0.3695 },
+              "label": "Payment due"
+            },
+            {
+              "value": 364.8,
+              "text": "£364.80",
+              "kind": "money",
+              "spot": { "page": 1, "x0": 0.8441, "y0": 0.2966, "x1": 0.9185, "y1": 0.3087 },
+              "label": "Amount payable",
+              "currency": "£"
+            },
+            {
+              "value": 60.8,
+              "text": "£60.80",
+              "kind": "money",
+              "spot": { "page": 1, "x0": 0.8695, "y0": 0.2768, "x1": 0.9185, "y1": 0.2862 },
+              "label": "VAT at",
+              "currency": "£"
+            },
+            {
+              "value": 304,
+              "text": "£304.00",
+              "kind": "money",
+              "spot": { "page": 1, "x0": 0.86, "y0": 0.2597, "x1": 0.9185, "y1": 0.2691 },
+              "label": "Goods",
+              "currency": "£"
+            },
+            null
+          ]
+        },
+        {
+          "paper": "src_627e2432da7b4ed9b01291714dcefaa8",
+          "cells": [
+            {
+              "value": "Canal Coffee Roasters",
+              "text": "CANAL COFFEE ROASTERS",
+              "kind": "text",
+              "spot": { "page": 1, "x0": 0.214, "y0": 0.0591, "x1": 0.7834, "y1": 0.0769 },
+              "others": [
+                {
+                  "value": "House blend 1 kg",
+                  "text": "House blend 1 kg",
+                  "spot": { "page": 1, "x0": 0.0768, "y0": 0.202, "x1": 0.2175, "y1": 0.2151 },
+                  "label": ""
+                }
+              ]
+            },
+            {
+              "value": "CCR5560",
+              "text": "CCR5560",
+              "kind": "code",
+              "spot": { "page": 1, "x0": 0.1452, "y0": 0.1649, "x1": 0.2177, "y1": 0.1738 },
+              "label": "Invoice"
+            },
+            {
+              "value": "2026-12-15",
+              "text": "15 Dec 2026",
+              "kind": "date",
+              "spot": { "page": 1, "x0": 0.2908, "y0": 0.1649, "x1": 0.3831, "y1": 0.1738 },
+              "label": "Date"
+            },
+            {
+              "value": "2027-01-14",
+              "text": "14 Jan 2027",
+              "kind": "date",
+              "spot": { "page": 1, "x0": 0.1784, "y0": 0.3315, "x1": 0.2695, "y1": 0.3405 },
+              "label": "Payment due"
+            },
+            {
+              "value": 316.8,
+              "text": "£316.80",
+              "kind": "money",
+              "spot": { "page": 1, "x0": 0.8492, "y0": 0.2756, "x1": 0.9238, "y1": 0.2871 },
+              "label": "Amount payable",
+              "currency": "£"
+            },
+            {
+              "value": 52.8,
+              "text": "£52.80",
+              "kind": "money",
+              "spot": { "page": 1, "x0": 0.875, "y0": 0.2558, "x1": 0.924, "y1": 0.2647 },
+              "label": "VAT at",
+              "currency": "£"
+            },
+            {
+              "value": 264,
+              "text": "£264.00",
+              "kind": "money",
+              "spot": { "page": 1, "x0": 0.8657, "y0": 0.2388, "x1": 0.924, "y1": 0.2478 },
+              "label": "Goods",
+              "currency": "£"
+            },
+            null
+          ]
+        },
+        {
+          "paper": "src_4ec09d55530d47d1b5f58422129b26e7",
+          "cells": [
+            {
+              "value": "Brightwater Energy",
+              "text": "Brightwater Energy",
+              "kind": "text",
+              "spot": { "page": 1, "x0": 0.0986, "y0": 0.0695, "x1": 0.3909, "y1": 0.0943 },
+              "others": [
+                {
+                  "value": "Harbour Café",
+                  "text": "Harbour Café",
+                  "spot": { "page": 1, "x0": 0.0795, "y0": 0.1336, "x1": 0.1972, "y1": 0.1454 },
+                  "label": ""
+                },
+                {
+                  "value": "Leith LS1",
+                  "text": "Leith LS1",
+                  "spot": { "page": 1, "x0": 0.0795, "y0": 0.1678, "x1": 0.1548, "y1": 0.1792 },
+                  "label": ""
+                },
+                {
+                  "value": "Amount to pay",
+                  "text": "Amount to pay",
+                  "spot": { "page": 1, "x0": 0.099, "y0": 0.2261, "x1": 0.2208, "y1": 0.238 },
+                  "label": ""
+                }
+              ]
+            },
+            {
+              "value": "60341877",
+              "text": "60341877",
+              "kind": "code",
+              "spot": { "page": 1, "x0": 0.8457, "y0": 0.1354, "x1": 0.9228, "y1": 0.1454 },
+              "label": "Bill number"
+            },
+            {
+              "value": "2026-12-11",
+              "text": "11 Dec 2026",
+              "kind": "date",
+              "spot": { "page": 1, "x0": 0.8209, "y0": 0.1522, "x1": 0.9226, "y1": 0.1623 },
+              "label": "Bill date"
+            },
+            {
+              "value": "2027-01-01",
+              "text": "01 Jan 2027",
+              "kind": "date",
+              "spot": { "page": 1, "x0": 0.1248, "y0": 0.2955, "x1": 0.2138, "y1": 0.3064 },
+              "label": "by"
+            },
+            {
+              "value": 412.65,
+              "text": "£412.65",
+              "kind": "money",
+              "spot": { "page": 1, "x0": 0.1001, "y0": 0.2536, "x1": 0.2419, "y1": 0.2758 },
+              "label": "Amount to pay",
+              "currency": "£"
+            },
+            {
+              "value": 19.65,
+              "text": "£19.65",
+              "kind": "money",
+              "spot": { "page": 1, "x0": 0.6153, "y0": 0.4222, "x1": 0.668, "y1": 0.4324 },
+              "label": "VAT at 5%",
+              "currency": "£"
+            },
+            {
+              "value": 393,
+              "text": "£393.00",
+              "kind": "money",
+              "spot": { "page": 1, "x0": 0.602, "y0": 0.4035, "x1": 0.6678, "y1": 0.4136 },
+              "label": "Charges before VAT",
+              "currency": "£"
+            },
+            null
+          ]
+        }
+      ],
+      "papers": [
+        {
+          "sourceId": "src_fb8f65ef57d24c3ca1b1659213167c86",
+          "name": "bakery-2041.pdf",
+          "state": "read",
+          "at": "2026-12-27T15:24:13.890Z",
+          "pages": 1,
+          "from": "text",
+          "who": "Foundry Row Bakery"
+        },
+        {
+          "sourceId": "src_03b53023333d47d8899ed3d7ced79848",
+          "name": "bakery-2058.pdf",
+          "state": "read",
+          "at": "2026-12-27T15:24:13.890Z",
+          "pages": 1,
+          "from": "text",
+          "who": "Foundry Row Bakery"
+        },
+        {
+          "sourceId": "src_d60176011a50417393c39a026625baf6",
+          "name": "bakery-2077.pdf",
+          "state": "read",
+          "at": "2026-12-27T15:24:13.890Z",
+          "pages": 1,
+          "from": "text",
+          "who": "Foundry Row Bakery"
+        },
+        {
+          "sourceId": "src_4205a3cd7d07429582c2ce94a6681c71",
+          "name": "dairy-88310.pdf",
+          "state": "read",
+          "at": "2026-12-27T15:24:13.890Z",
+          "pages": 1,
+          "from": "text",
+          "who": "Northgate Dairy Ltd"
+        },
+        {
+          "sourceId": "src_a4cfa9e8e31d4ad588d72e27568b4cf1",
+          "name": "IMG_2207.jpg",
+          "state": "read",
+          "at": "2026-12-27T15:24:13.890Z",
+          "pages": 1,
+          "from": "picture",
+          "who": "Northgate Dairy Ltd"
+        },
+        {
+          "sourceId": "src_1336565431514120a590fe2c798efdea",
+          "name": "dairy-89120.pdf",
+          "state": "read",
+          "at": "2026-12-27T15:24:13.890Z",
+          "pages": 1,
+          "from": "text",
+          "who": "Northgate Dairy Ltd"
+        },
+        {
+          "sourceId": "src_be5d3a61e9b4476ebcc15099bf3cbedf",
+          "name": "scan-0014.jpg",
+          "state": "read",
+          "at": "2026-12-27T15:24:13.890Z",
+          "pages": 1,
+          "from": "picture",
+          "who": "Canal Coffee Roasters"
+        },
+        {
+          "sourceId": "src_627e2432da7b4ed9b01291714dcefaa8",
+          "name": "coffee-5560.pdf",
+          "state": "read",
+          "at": "2026-12-27T15:24:13.890Z",
+          "pages": 1,
+          "from": "text",
+          "who": "Canal Coffee Roasters"
+        },
+        {
+          "sourceId": "src_4ec09d55530d47d1b5f58422129b26e7",
+          "name": "power-60341877.pdf",
+          "state": "read",
+          "at": "2026-12-27T15:24:13.890Z",
+          "pages": 1,
+          "from": "text",
+          "who": "Brightwater Energy"
+        },
+        {
+          "sourceId": "src_76833f8d7d3c4bff8b6e670a1ee91573",
+          "name": "IMG_2211.jpg",
+          "state": "read",
+          "at": "2026-12-27T15:24:13.890Z",
+          "pages": 1,
+          "from": "picture",
+          "twice": "src_03b53023333d47d8899ed3d7ced79848",
+          "who": "Foundry Row Bakery"
+        }
+      ],
+      "asks": 0,
+      "empty": 6,
+      "every": true,
+      "kept": { "sourceId": "src_50f5dfae3ab744f3ace124609e4f95e4", "name": "Invoices" },
+      "also": [{ "tableId": "pp_00f01775d8048546f5d3", "name": "Certificates", "papers": 2 }],
+      "shown": 1
+    }
+  },
+  "came": {
+    "table": {
+      "tableId": "pp_635afd80158d67c1d817",
+      "name": "Invoices",
+      "at": "2026-12-27T15:24:13.890Z",
+      "state": "ready",
+      "read": 12,
+      "of": 12,
+      "lines": false,
+      "sum": false,
+      "left": [],
+      "columns": [
+        { "title": "Sender", "kind": "text" },
+        { "title": "Number", "kind": "code" },
+        { "title": "Date", "kind": "date" },
+        { "title": "Due", "kind": "date" },
+        { "title": "Total", "kind": "money", "sum": 2966.2, "currency": "£" },
+        { "title": "Tax", "kind": "money", "sum": 445.24, "currency": "£" },
+        { "title": "Before tax", "kind": "money", "sum": 2520.96, "currency": "£" },
+        { "title": "Who delivered it", "kind": "text" }
+      ],
+      "rows": [
+        {
+          "paper": "src_fb8f65ef57d24c3ca1b1659213167c86",
+          "cells": [
+            {
+              "value": "Foundry Row Bakery",
+              "text": "Foundry Row Bakery",
+              "kind": "text",
+              "spot": { "page": 1, "x0": 0.0777, "y0": 0.0571, "x1": 0.4708, "y1": 0.0862 },
+              "others": [
+                {
+                  "value": "Sourdough loaf",
+                  "text": "Sourdough loaf",
+                  "spot": { "page": 1, "x0": 0.0776, "y0": 0.2686, "x1": 0.2208, "y1": 0.2831 },
+                  "label": ""
+                },
+                {
+                  "value": "Each",
+                  "text": "Each",
+                  "spot": { "page": 1, "x0": 0.663, "y0": 0.2464, "x1": 0.7074, "y1": 0.2576 },
+                  "label": ""
+                },
+                {
+                  "value": "Due date",
+                  "text": "Due date",
+                  "spot": { "page": 1, "x0": 0.5464, "y0": 0.1957, "x1": 0.627, "y1": 0.2068 },
+                  "label": ""
+                }
+              ]
+            },
+            {
+              "value": "FR-2041",
+              "text": "FR-2041",
+              "kind": "code",
+              "spot": { "page": 1, "x0": 0.8445, "y0": 0.159, "x1": 0.9221, "y1": 0.1694 },
+              "label": "Invoice number"
+            },
+            {
+              "value": "2026-11-30",
+              "text": "30 November 2026",
+              "kind": "date",
+              "spot": { "page": 1, "x0": 0.7448, "y0": 0.177, "x1": 0.9213, "y1": 0.1881 },
+              "label": "Invoice date"
+            },
+            {
+              "value": "2026-12-14",
+              "text": "14 December 2026",
+              "kind": "date",
+              "spot": { "page": 1, "x0": 0.7505, "y0": 0.1957, "x1": 0.9213, "y1": 0.2068 },
+              "label": "Due date"
+            },
+            {
+              "value": 235.92,
+              "text": "£235.92",
+              "kind": "money",
+              "spot": { "page": 1, "x0": 0.8318, "y0": 0.4006, "x1": 0.9226, "y1": 0.4136 },
+              "label": "Total due",
+              "currency": "£"
+            },
+            {
+              "value": 39.32,
+              "text": "£39.32",
+              "kind": "money",
+              "spot": { "page": 1, "x0": 0.8622, "y0": 0.381, "x1": 0.9225, "y1": 0.3912 },
+              "label": "VAT 20%",
+              "currency": "£"
+            },
+            {
+              "value": 196.6,
+              "text": "£196.60",
+              "kind": "money",
+              "spot": { "page": 1, "x0": 0.8508, "y0": 0.3623, "x1": 0.9221, "y1": 0.3725 },
+              "label": "Subtotal",
+              "currency": "£"
+            },
+            null
+          ]
+        },
+        {
+          "paper": "src_03b53023333d47d8899ed3d7ced79848",
+          "cells": [
+            {
+              "value": "Foundry Row Bakery",
+              "text": "Foundry Row Bakery",
+              "kind": "text",
+              "spot": { "page": 1, "x0": 0.0777, "y0": 0.0571, "x1": 0.4708, "y1": 0.0862 },
+              "others": [
+                {
+                  "value": "Sourdough loaf",
+                  "text": "Sourdough loaf",
+                  "spot": { "page": 1, "x0": 0.0776, "y0": 0.2686, "x1": 0.2208, "y1": 0.2831 },
+                  "label": ""
+                },
+                {
+                  "value": "Each",
+                  "text": "Each",
+                  "spot": { "page": 1, "x0": 0.663, "y0": 0.2464, "x1": 0.7074, "y1": 0.2576 },
+                  "label": ""
+                },
+                {
+                  "value": "Due date",
+                  "text": "Due date",
+                  "spot": { "page": 1, "x0": 0.5464, "y0": 0.1957, "x1": 0.627, "y1": 0.2068 },
+                  "label": ""
+                }
+              ]
+            },
+            {
+              "value": "FR-2058",
+              "text": "FR-2058",
+              "kind": "code",
+              "spot": { "page": 1, "x0": 0.8423, "y0": 0.1591, "x1": 0.9213, "y1": 0.1694 },
+              "label": "Invoice number"
+            },
+            {
+              "value": "2026-12-07",
+              "text": "7 December 2026",
+              "kind": "date",
+              "spot": { "page": 1, "x0": 0.7605, "y0": 0.177, "x1": 0.9213, "y1": 0.1881 },
+              "label": "Invoice date"
+            },
+            {
+              "value": "2026-12-21",
+              "text": "21 December 2026",
+              "kind": "date",
+              "spot": { "page": 1, "x0": 0.7518, "y0": 0.1957, "x1": 0.9213, "y1": 0.2068 },
+              "label": "Due date"
+            },
+            {
+              "value": 273.24,
+              "text": "£273.24",
+              "kind": "money",
+              "spot": { "page": 1, "x0": 0.8321, "y0": 0.4006, "x1": 0.9231, "y1": 0.4136 },
+              "label": "Total due",
+              "currency": "£"
+            },
+            {
+              "value": 45.54,
+              "text": "£45.54",
+              "kind": "money",
+              "spot": { "page": 1, "x0": 0.8623, "y0": 0.381, "x1": 0.9231, "y1": 0.3912 },
+              "label": "VAT 20%",
+              "currency": "£"
+            },
+            {
+              "value": 227.7,
+              "text": "£227.70",
+              "kind": "money",
+              "spot": { "page": 1, "x0": 0.8554, "y0": 0.3623, "x1": 0.9221, "y1": 0.3725 },
+              "label": "Subtotal",
+              "currency": "£"
+            },
+            null
+          ]
+        },
+        {
+          "paper": "src_d60176011a50417393c39a026625baf6",
+          "cells": [
+            {
+              "value": "Foundry Row Bakery",
+              "text": "Foundry Row Bakery",
+              "kind": "text",
+              "spot": { "page": 1, "x0": 0.0777, "y0": 0.0571, "x1": 0.4708, "y1": 0.0862 },
+              "others": [
+                {
+                  "value": "Sourdough loaf",
+                  "text": "Sourdough loaf",
+                  "spot": { "page": 1, "x0": 0.0776, "y0": 0.2686, "x1": 0.2208, "y1": 0.2831 },
+                  "label": ""
+                },
+                {
+                  "value": "Each",
+                  "text": "Each",
+                  "spot": { "page": 1, "x0": 0.663, "y0": 0.2464, "x1": 0.7074, "y1": 0.2576 },
+                  "label": ""
+                },
+                {
+                  "value": "Due date",
+                  "text": "Due date",
+                  "spot": { "page": 1, "x0": 0.5464, "y0": 0.1957, "x1": 0.627, "y1": 0.2068 },
+                  "label": ""
+                }
+              ]
+            },
+            {
+              "value": "FR-2077",
+              "text": "FR-2077",
+              "kind": "code",
+              "spot": { "page": 1, "x0": 0.8437, "y0": 0.1591, "x1": 0.9219, "y1": 0.1694 },
+              "label": "Invoice number"
+            },
+            {
+              "value": "2026-12-14",
+              "text": "14 December 2026",
+              "kind": "date",
+              "spot": { "page": 1, "x0": 0.7505, "y0": 0.177, "x1": 0.9213, "y1": 0.1881 },
+              "label": "Invoice date"
+            },
+            {
+              "value": "2026-12-28",
+              "text": "28 December 2026",
+              "kind": "date",
+              "spot": { "page": 1, "x0": 0.7479, "y0": 0.1957, "x1": 0.9213, "y1": 0.2068 },
+              "label": "Due date"
+            },
+            {
+              "value": 227.04,
+              "text": "£227.04",
+              "kind": "money",
+              "spot": { "page": 1, "x0": 0.8329, "y0": 0.3738, "x1": 0.9231, "y1": 0.3868 },
+              "label": "Total due",
+              "currency": "£"
+            },
+            {
+              "value": 37.84,
+              "text": "£37.84",
+              "kind": "money",
+              "spot": { "page": 1, "x0": 0.8631, "y0": 0.3542, "x1": 0.9231, "y1": 0.3645 },
+              "label": "VAT 20%",
+              "currency": "£"
+            },
+            {
+              "value": 189.2,
+              "text": "£189.20",
+              "kind": "money",
+              "spot": { "page": 1, "x0": 0.8518, "y0": 0.3356, "x1": 0.9221, "y1": 0.3458 },
+              "label": "Subtotal",
+              "currency": "£"
+            },
+            null
+          ]
+        },
+        {
+          "paper": "src_4205a3cd7d07429582c2ce94a6681c71",
+          "cells": [
+            {
+              "value": "Northgate Dairy Ltd",
+              "text": "NORTHGATE DAIRY LTD",
+              "kind": "text",
+              "spot": { "page": 1, "x0": 0.0794, "y0": 0.058, "x1": 0.3843, "y1": 0.0732 },
+              "others": [
+                {
+                  "value": "Pay by",
+                  "text": "Pay by",
+                  "spot": { "page": 1, "x0": 0.7025, "y0": 0.1236, "x1": 0.7535, "y1": 0.1359 },
+                  "label": ""
+                },
+                {
+                  "value": "Date",
+                  "text": "Date",
+                  "spot": { "page": 1, "x0": 0.3245, "y0": 0.1243, "x1": 0.3608, "y1": 0.1337 },
+                  "label": ""
+                },
+                {
+                  "value": "Account",
+                  "text": "Account",
+                  "spot": { "page": 1, "x0": 0.546, "y0": 0.1243, "x1": 0.6126, "y1": 0.1337 },
+                  "label": ""
+                }
+              ]
+            },
+            {
+              "value": "88310",
+              "text": "88310",
+              "kind": "code",
+              "spot": { "page": 1, "x0": 0.0882, "y0": 0.1513, "x1": 0.1382, "y1": 0.1613 },
+              "label": "Invoice no."
+            },
+            {
+              "value": "2026-12-02",
+              "text": "02/12/2026",
+              "kind": "date",
+              "spot": { "page": 1, "x0": 0.3236, "y0": 0.1512, "x1": 0.4196, "y1": 0.1618 },
+              "label": "Date"
+            },
+            {
+              "value": "2026-12-09",
+              "text": "09/12/2026",
+              "kind": "date",
+              "spot": { "page": 1, "x0": 0.7015, "y0": 0.1512, "x1": 0.7975, "y1": 0.1618 },
+              "label": "Pay by"
+            },
+            {
+              "value": 209.81,
+              "text": "£209.81",
+              "kind": "money",
+              "spot": { "page": 1, "x0": 0.8572, "y0": 0.3793, "x1": 0.9226, "y1": 0.3894 },
+              "label": "Total GBP",
+              "currency": "£"
+            },
+            {
+              "value": 34.97,
+              "text": "34.97",
+              "kind": "money",
+              "spot": { "page": 1, "x0": 0.8784, "y0": 0.3594, "x1": 0.9227, "y1": 0.3689 },
+              "label": "VAT",
+              "currency": "£"
+            },
+            {
+              "value": 174.84,
+              "text": "174.84",
+              "kind": "money",
+              "spot": { "page": 1, "x0": 0.8689, "y0": 0.3402, "x1": 0.923, "y1": 0.3502 },
+              "label": "Net",
+              "currency": "£"
+            },
+            {
+              "value": "Tomas Varga",
+              "text": "Tomas Varga",
+              "kind": "text",
+              "spot": { "page": 1, "x0": 0.0772, "y0": 0.4528, "x1": 0.2034, "y1": 0.4677 },
+              "by": "person"
+            }
+          ]
+        },
+        {
+          "paper": "src_a4cfa9e8e31d4ad588d72e27568b4cf1",
+          "cells": [
+            {
+              "value": "Northgate Dairy Ltd",
+              "text": "NORTHGATE DAIRY LTD",
+              "kind": "text",
+              "spot": { "page": 1, "x0": 0.1386, "y0": 0.1057, "x1": 0.4064, "y1": 0.1225 },
+              "others": [
+                {
+                  "value": "Product",
+                  "text": "Product",
+                  "spot": { "page": 1, "x0": 0.1375, "y0": 0.257, "x1": 0.1945, "y1": 0.2668 },
+                  "label": ""
+                },
+                {
+                  "value": "Price",
+                  "text": "Price",
+                  "spot": { "page": 1, "x0": 0.6406, "y0": 0.2607, "x1": 0.6752, "y1": 0.2701 },
+                  "label": ""
+                },
+                {
+                  "value": "Amount",
+                  "text": "Amount",
+                  "spot": { "page": 1, "x0": 0.8099, "y0": 0.2623, "x1": 0.8675, "y1": 0.2713 },
+                  "label": ""
+                }
+              ]
+            },
+            {
+              "value": "88746",
+              "text": "88746",
+              "kind": "code",
+              "spot": { "page": 1, "x0": 0.1465, "y0": 0.1902, "x1": 0.1912, "y1": 0.2 },
+              "label": "Invoice no."
+            },
+            {
+              "value": "2026-12-09",
+              "text": "09/12/2026",
+              "kind": "date",
+              "spot": { "page": 1, "x0": 0.3527, "y0": 0.1926, "x1": 0.4371, "y1": 0.2021 },
+              "label": "Date"
+            },
+            {
+              "value": "2026-12-16",
+              "text": "16/12/2026",
+              "kind": "date",
+              "spot": { "page": 1, "x0": 0.6808, "y0": 0.1955, "x1": 0.7619, "y1": 0.2049 },
+              "label": "Pay by"
+            },
+            {
+              "value": 152.35,
+              "text": "£152.35",
+              "kind": "money",
+              "spot": { "page": 1, "x0": 0.8105, "y0": 0.375, "x1": 0.8659, "y1": 0.384 },
+              "label": "Total GBP",
+              "currency": "£"
+            },
+            {
+              "value": 25.39,
+              "text": "25.39",
+              "kind": "money",
+              "spot": { "page": 1, "x0": 0.8284, "y0": 0.357, "x1": 0.8664, "y1": 0.3656 },
+              "label": "VAT",
+              "currency": "£"
+            },
+            {
+              "value": 126.96,
+              "text": "126.96",
+              "kind": "money",
+              "spot": { "page": 1, "x0": 0.8211, "y0": 0.3402, "x1": 0.867, "y1": 0.3496 },
+              "label": "Net",
+              "currency": "£"
+            },
+            {
+              "value": "Orla Quigley",
+              "text": "Orla Quigley",
+              "kind": "text",
+              "spot": { "page": 1, "x0": 0.1358, "y0": 0.4377, "x1": 0.2437, "y1": 0.4521 },
+              "by": "person"
+            }
+          ]
+        },
+        {
+          "paper": "src_1336565431514120a590fe2c798efdea",
+          "cells": [
+            {
+              "value": "Northgate Dairy Ltd",
+              "text": "NORTHGATE DAIRY LTD",
+              "kind": "text",
+              "spot": { "page": 1, "x0": 0.0794, "y0": 0.058, "x1": 0.3843, "y1": 0.0732 },
+              "others": [
+                {
+                  "value": "Pay by",
+                  "text": "Pay by",
+                  "spot": { "page": 1, "x0": 0.7025, "y0": 0.1236, "x1": 0.7535, "y1": 0.1359 },
+                  "label": ""
+                },
+                {
+                  "value": "Date",
+                  "text": "Date",
+                  "spot": { "page": 1, "x0": 0.3245, "y0": 0.1243, "x1": 0.3608, "y1": 0.1337 },
+                  "label": ""
+                },
+                {
+                  "value": "Account",
+                  "text": "Account",
+                  "spot": { "page": 1, "x0": 0.546, "y0": 0.1243, "x1": 0.6126, "y1": 0.1337 },
+                  "label": ""
+                }
+              ]
+            },
+            {
+              "value": "89120",
+              "text": "89120",
+              "kind": "code",
+              "spot": { "page": 1, "x0": 0.0882, "y0": 0.1513, "x1": 0.1382, "y1": 0.1613 },
+              "label": "Invoice no."
+            },
+            {
+              "value": "2026-12-16",
+              "text": "16/12/2026",
+              "kind": "date",
+              "spot": { "page": 1, "x0": 0.3248, "y0": 0.1512, "x1": 0.4196, "y1": 0.1618 },
+              "label": "Date"
+            },
+            {
+              "value": "2026-12-23",
+              "text": "23/12/2026",
+              "kind": "date",
+              "spot": { "page": 1, "x0": 0.7019, "y0": 0.1512, "x1": 0.7975, "y1": 0.1618 },
+              "label": "Pay by"
+            },
+            {
+              "value": 201.5,
+              "text": "£201.50",
+              "kind": "money",
+              "spot": { "page": 1, "x0": 0.8572, "y0": 0.3798, "x1": 0.9229, "y1": 0.3894 },
+              "label": "Total GBP",
+              "currency": "£"
+            },
+            {
+              "value": 33.58,
+              "text": "33.58",
+              "kind": "money",
+              "spot": { "page": 1, "x0": 0.8784, "y0": 0.3589, "x1": 0.9226, "y1": 0.3689 },
+              "label": "VAT",
+              "currency": "£"
+            },
+            {
+              "value": 167.92,
+              "text": "167.92",
+              "kind": "money",
+              "spot": { "page": 1, "x0": 0.8689, "y0": 0.3403, "x1": 0.9225, "y1": 0.3502 },
+              "label": "Net",
+              "currency": "£"
+            },
+            {
+              "value": "Tomas Varga",
+              "text": "Tomas Varga",
+              "kind": "text",
+              "spot": { "page": 1, "x0": 0.0772, "y0": 0.4528, "x1": 0.2034, "y1": 0.4677 }
+            }
+          ]
+        },
+        {
+          "paper": "src_be5d3a61e9b4476ebcc15099bf3cbedf",
+          "cells": [
+            {
+              "value": "Canal Coffee Roasters",
+              "text": "CANAL COFFEE ROASTERS",
+              "kind": "text",
+              "spot": { "page": 1, "x0": 0.2043, "y0": 0.0563, "x1": 0.7734, "y1": 0.0801 },
+              "others": [
+                {
+                  "value": "House blend 1 kg",
+                  "text": "House blend 1 kg",
+                  "spot": { "page": 1, "x0": 0.0707, "y0": 0.2052, "x1": 0.2113, "y1": 0.2183 },
+                  "label": ""
+                },
+                {
+                  "value": "Decaf 1 kg",
+                  "text": "Decaf 1 kg",
+                  "spot": { "page": 1, "x0": 0.0713, "y0": 0.2318, "x1": 0.1585, "y1": 0.2444 },
+                  "label": ""
+                }
+              ]
+            },
+            {
+              "value": "CCR5512",
+              "text": "CCR5512",
+              "kind": "code",
+              "spot": { "page": 1, "x0": 0.1375, "y0": 0.1679, "x1": 0.2101, "y1": 0.1773 },
+              "label": "Invoice"
+            },
+            {
+              "value": "2026-12-01",
+              "text": "01 Dec 2026",
+              "kind": "date",
+              "spot": { "page": 1, "x0": 0.282, "y0": 0.1661, "x1": 0.3756, "y1": 0.1755 },
+              "label": "Date"
+            },
+            {
+              "value": "2026-12-31",
+              "text": "31 Dec 2026",
+              "kind": "date",
+              "spot": { "page": 1, "x0": 0.1744, "y0": 0.3596, "x1": 0.2712, "y1": 0.3695 },
+              "label": "Payment due"
+            },
+            {
+              "value": 364.8,
+              "text": "£364.80",
+              "kind": "money",
+              "spot": { "page": 1, "x0": 0.8441, "y0": 0.2966, "x1": 0.9185, "y1": 0.3087 },
+              "label": "Amount payable",
+              "currency": "£"
+            },
+            {
+              "value": 60.8,
+              "text": "£60.80",
+              "kind": "money",
+              "spot": { "page": 1, "x0": 0.8695, "y0": 0.2768, "x1": 0.9185, "y1": 0.2862 },
+              "label": "VAT at",
+              "currency": "£"
+            },
+            {
+              "value": 304,
+              "text": "£304.00",
+              "kind": "money",
+              "spot": { "page": 1, "x0": 0.86, "y0": 0.2597, "x1": 0.9185, "y1": 0.2691 },
+              "label": "Goods",
+              "currency": "£"
+            },
+            null
+          ]
+        },
+        {
+          "paper": "src_627e2432da7b4ed9b01291714dcefaa8",
+          "cells": [
+            {
+              "value": "Canal Coffee Roasters",
+              "text": "CANAL COFFEE ROASTERS",
+              "kind": "text",
+              "spot": { "page": 1, "x0": 0.214, "y0": 0.0591, "x1": 0.7834, "y1": 0.0769 },
+              "others": [
+                {
+                  "value": "House blend 1 kg",
+                  "text": "House blend 1 kg",
+                  "spot": { "page": 1, "x0": 0.0768, "y0": 0.202, "x1": 0.2175, "y1": 0.2151 },
+                  "label": ""
+                }
+              ]
+            },
+            {
+              "value": "CCR5560",
+              "text": "CCR5560",
+              "kind": "code",
+              "spot": { "page": 1, "x0": 0.1452, "y0": 0.1649, "x1": 0.2177, "y1": 0.1738 },
+              "label": "Invoice"
+            },
+            {
+              "value": "2026-12-15",
+              "text": "15 Dec 2026",
+              "kind": "date",
+              "spot": { "page": 1, "x0": 0.2908, "y0": 0.1649, "x1": 0.3831, "y1": 0.1738 },
+              "label": "Date"
+            },
+            {
+              "value": "2027-01-14",
+              "text": "14 Jan 2027",
+              "kind": "date",
+              "spot": { "page": 1, "x0": 0.1784, "y0": 0.3315, "x1": 0.2695, "y1": 0.3405 },
+              "label": "Payment due"
+            },
+            {
+              "value": 316.8,
+              "text": "£316.80",
+              "kind": "money",
+              "spot": { "page": 1, "x0": 0.8492, "y0": 0.2756, "x1": 0.9238, "y1": 0.2871 },
+              "label": "Amount payable",
+              "currency": "£"
+            },
+            {
+              "value": 52.8,
+              "text": "£52.80",
+              "kind": "money",
+              "spot": { "page": 1, "x0": 0.875, "y0": 0.2558, "x1": 0.924, "y1": 0.2647 },
+              "label": "VAT at",
+              "currency": "£"
+            },
+            {
+              "value": 264,
+              "text": "£264.00",
+              "kind": "money",
+              "spot": { "page": 1, "x0": 0.8657, "y0": 0.2388, "x1": 0.924, "y1": 0.2478 },
+              "label": "Goods",
+              "currency": "£"
+            },
+            null
+          ]
+        },
+        {
+          "paper": "src_4ec09d55530d47d1b5f58422129b26e7",
+          "cells": [
+            {
+              "value": "Brightwater Energy",
+              "text": "Brightwater Energy",
+              "kind": "text",
+              "spot": { "page": 1, "x0": 0.0986, "y0": 0.0695, "x1": 0.3909, "y1": 0.0943 },
+              "others": [
+                {
+                  "value": "Harbour Café",
+                  "text": "Harbour Café",
+                  "spot": { "page": 1, "x0": 0.0795, "y0": 0.1336, "x1": 0.1972, "y1": 0.1454 },
+                  "label": ""
+                },
+                {
+                  "value": "Leith LS1",
+                  "text": "Leith LS1",
+                  "spot": { "page": 1, "x0": 0.0795, "y0": 0.1678, "x1": 0.1548, "y1": 0.1792 },
+                  "label": ""
+                },
+                {
+                  "value": "Amount to pay",
+                  "text": "Amount to pay",
+                  "spot": { "page": 1, "x0": 0.099, "y0": 0.2261, "x1": 0.2208, "y1": 0.238 },
+                  "label": ""
+                }
+              ]
+            },
+            {
+              "value": "60341877",
+              "text": "60341877",
+              "kind": "code",
+              "spot": { "page": 1, "x0": 0.8457, "y0": 0.1354, "x1": 0.9228, "y1": 0.1454 },
+              "label": "Bill number"
+            },
+            {
+              "value": "2026-12-11",
+              "text": "11 Dec 2026",
+              "kind": "date",
+              "spot": { "page": 1, "x0": 0.8209, "y0": 0.1522, "x1": 0.9226, "y1": 0.1623 },
+              "label": "Bill date"
+            },
+            {
+              "value": "2027-01-01",
+              "text": "01 Jan 2027",
+              "kind": "date",
+              "spot": { "page": 1, "x0": 0.1248, "y0": 0.2955, "x1": 0.2138, "y1": 0.3064 },
+              "label": "by"
+            },
+            {
+              "value": 412.65,
+              "text": "£412.65",
+              "kind": "money",
+              "spot": { "page": 1, "x0": 0.1001, "y0": 0.2536, "x1": 0.2419, "y1": 0.2758 },
+              "label": "Amount to pay",
+              "currency": "£"
+            },
+            {
+              "value": 19.65,
+              "text": "£19.65",
+              "kind": "money",
+              "spot": { "page": 1, "x0": 0.6153, "y0": 0.4222, "x1": 0.668, "y1": 0.4324 },
+              "label": "VAT at 5%",
+              "currency": "£"
+            },
+            {
+              "value": 393,
+              "text": "£393.00",
+              "kind": "money",
+              "spot": { "page": 1, "x0": 0.602, "y0": 0.4035, "x1": 0.6678, "y1": 0.4136 },
+              "label": "Charges before VAT",
+              "currency": "£"
+            },
+            null
+          ]
+        },
+        {
+          "paper": "src_39c96ec0e8b840a58f5f0cf6959be3d7",
+          "cells": [
+            {
+              "value": "Northgate Dairy Ltd",
+              "text": "NORTHGATE DAIRY LTD",
+              "kind": "text",
+              "spot": { "page": 1, "x0": 0.0794, "y0": 0.058, "x1": 0.3843, "y1": 0.0732 },
+              "others": [
+                {
+                  "value": "Pay by",
+                  "text": "Pay by",
+                  "spot": { "page": 1, "x0": 0.7025, "y0": 0.1236, "x1": 0.7535, "y1": 0.1359 },
+                  "label": ""
+                },
+                {
+                  "value": "Date",
+                  "text": "Date",
+                  "spot": { "page": 1, "x0": 0.3245, "y0": 0.1243, "x1": 0.3608, "y1": 0.1337 },
+                  "label": ""
+                },
+                {
+                  "value": "Account",
+                  "text": "Account",
+                  "spot": { "page": 1, "x0": 0.546, "y0": 0.1243, "x1": 0.6126, "y1": 0.1337 },
+                  "label": ""
+                }
+              ]
+            },
+            {
+              "value": "89533",
+              "text": "89533",
+              "kind": "code",
+              "spot": { "page": 1, "x0": 0.0882, "y0": 0.1513, "x1": 0.1381, "y1": 0.1613 },
+              "label": "Invoice no."
+            },
+            {
+              "value": "2026-12-23",
+              "text": "23/12/2026",
+              "kind": "date",
+              "spot": { "page": 1, "x0": 0.324, "y0": 0.1512, "x1": 0.4196, "y1": 0.1618 },
+              "label": "Date"
+            },
+            {
+              "value": "2026-12-30",
+              "text": "30/12/2026",
+              "kind": "date",
+              "spot": { "page": 1, "x0": 0.7019, "y0": 0.1512, "x1": 0.7975, "y1": 0.1618 },
+              "label": "Pay by"
+            },
+            {
+              "value": 187.49,
+              "text": "£187.49",
+              "kind": "money",
+              "spot": { "page": 1, "x0": 0.8572, "y0": 0.3526, "x1": 0.9229, "y1": 0.3626 },
+              "label": "Total GBP",
+              "currency": "£"
+            },
+            {
+              "value": 31.25,
+              "text": "31.25",
+              "kind": "money",
+              "spot": { "page": 1, "x0": 0.8784, "y0": 0.3327, "x1": 0.9222, "y1": 0.3422 },
+              "label": "VAT",
+              "currency": "£"
+            },
+            {
+              "value": 156.24,
+              "text": "156.24",
+              "kind": "money",
+              "spot": { "page": 1, "x0": 0.8689, "y0": 0.3136, "x1": 0.923, "y1": 0.3235 },
+              "label": "Net",
+              "currency": "£"
+            },
+            {
+              "value": "Orla Quigley",
+              "text": "Orla Quigley",
+              "kind": "text",
+              "spot": { "page": 1, "x0": 0.0775, "y0": 0.4256, "x1": 0.2, "y1": 0.441 }
+            }
+          ]
+        },
+        {
+          "paper": "src_21b395ca69094ce3b3243aecd515f6d4",
+          "cells": [
+            {
+              "value": "Foundry Row Bakery",
+              "text": "Foundry Row Bakery",
+              "kind": "text",
+              "spot": { "page": 1, "x0": 0.0777, "y0": 0.0571, "x1": 0.4708, "y1": 0.0862 },
+              "others": [
+                {
+                  "value": "Sourdough loaf",
+                  "text": "Sourdough loaf",
+                  "spot": { "page": 1, "x0": 0.0776, "y0": 0.2686, "x1": 0.2208, "y1": 0.2831 },
+                  "label": ""
+                },
+                {
+                  "value": "Each",
+                  "text": "Each",
+                  "spot": { "page": 1, "x0": 0.6643, "y0": 0.2464, "x1": 0.7087, "y1": 0.2576 },
+                  "label": ""
+                },
+                {
+                  "value": "Due date",
+                  "text": "Due date",
+                  "spot": { "page": 1, "x0": 0.5464, "y0": 0.1957, "x1": 0.627, "y1": 0.2068 },
+                  "label": ""
+                }
+              ]
+            },
+            {
+              "value": "FR-2096",
+              "text": "FR-2096",
+              "kind": "code",
+              "spot": { "page": 1, "x0": 0.8417, "y0": 0.1591, "x1": 0.9216, "y1": 0.1694 },
+              "label": "Invoice number"
+            },
+            {
+              "value": "2026-12-21",
+              "text": "21 December 2026",
+              "kind": "date",
+              "spot": { "page": 1, "x0": 0.7518, "y0": 0.177, "x1": 0.9213, "y1": 0.1881 },
+              "label": "Invoice date"
+            },
+            {
+              "value": "2027-01-04",
+              "text": "4 January 2027",
+              "kind": "date",
+              "spot": { "page": 1, "x0": 0.7843, "y0": 0.1966, "x1": 0.9218, "y1": 0.2101 },
+              "label": "Due date"
+            },
+            {
+              "value": 384.6,
+              "text": "£384.60",
+              "kind": "money",
+              "spot": { "page": 1, "x0": 0.8271, "y0": 0.4006, "x1": 0.9222, "y1": 0.4136 },
+              "label": "Total due",
+              "currency": "£"
+            },
+            {
+              "value": 64.1,
+              "text": "£64.10",
+              "kind": "money",
+              "spot": { "page": 1, "x0": 0.8628, "y0": 0.381, "x1": 0.9221, "y1": 0.3912 },
+              "label": "VAT 20%",
+              "currency": "£"
+            },
+            {
+              "value": 320.5,
+              "text": "£320.50",
+              "kind": "money",
+              "spot": { "page": 1, "x0": 0.849, "y0": 0.3623, "x1": 0.9221, "y1": 0.3725 },
+              "label": "Subtotal",
+              "currency": "£"
+            },
+            null
+          ]
+        }
+      ],
+      "papers": [
+        {
+          "sourceId": "src_fb8f65ef57d24c3ca1b1659213167c86",
+          "name": "bakery-2041.pdf",
+          "state": "read",
+          "at": "2026-12-27T15:24:13.890Z",
+          "pages": 1,
+          "from": "text",
+          "who": "Foundry Row Bakery"
+        },
+        {
+          "sourceId": "src_03b53023333d47d8899ed3d7ced79848",
+          "name": "bakery-2058.pdf",
+          "state": "read",
+          "at": "2026-12-27T15:24:13.890Z",
+          "pages": 1,
+          "from": "text",
+          "who": "Foundry Row Bakery"
+        },
+        {
+          "sourceId": "src_d60176011a50417393c39a026625baf6",
+          "name": "bakery-2077.pdf",
+          "state": "read",
+          "at": "2026-12-27T15:24:13.890Z",
+          "pages": 1,
+          "from": "text",
+          "who": "Foundry Row Bakery"
+        },
+        {
+          "sourceId": "src_4205a3cd7d07429582c2ce94a6681c71",
+          "name": "dairy-88310.pdf",
+          "state": "read",
+          "at": "2026-12-27T15:24:13.890Z",
+          "pages": 1,
+          "from": "text",
+          "who": "Northgate Dairy Ltd"
+        },
+        {
+          "sourceId": "src_a4cfa9e8e31d4ad588d72e27568b4cf1",
+          "name": "IMG_2207.jpg",
+          "state": "read",
+          "at": "2026-12-27T15:24:13.890Z",
+          "pages": 1,
+          "from": "picture",
+          "who": "Northgate Dairy Ltd"
+        },
+        {
+          "sourceId": "src_1336565431514120a590fe2c798efdea",
+          "name": "dairy-89120.pdf",
+          "state": "read",
+          "at": "2026-12-27T15:24:13.890Z",
+          "pages": 1,
+          "from": "text",
+          "who": "Northgate Dairy Ltd"
+        },
+        {
+          "sourceId": "src_be5d3a61e9b4476ebcc15099bf3cbedf",
+          "name": "scan-0014.jpg",
+          "state": "read",
+          "at": "2026-12-27T15:24:13.890Z",
+          "pages": 1,
+          "from": "picture",
+          "who": "Canal Coffee Roasters"
+        },
+        {
+          "sourceId": "src_627e2432da7b4ed9b01291714dcefaa8",
+          "name": "coffee-5560.pdf",
+          "state": "read",
+          "at": "2026-12-27T15:24:13.890Z",
+          "pages": 1,
+          "from": "text",
+          "who": "Canal Coffee Roasters"
+        },
+        {
+          "sourceId": "src_4ec09d55530d47d1b5f58422129b26e7",
+          "name": "power-60341877.pdf",
+          "state": "read",
+          "at": "2026-12-27T15:24:13.890Z",
+          "pages": 1,
+          "from": "text",
+          "who": "Brightwater Energy"
+        },
+        {
+          "sourceId": "src_76833f8d7d3c4bff8b6e670a1ee91573",
+          "name": "IMG_2211.jpg",
+          "state": "read",
+          "at": "2026-12-27T15:24:13.890Z",
+          "pages": 1,
+          "from": "picture",
+          "twice": "src_03b53023333d47d8899ed3d7ced79848",
+          "who": "Foundry Row Bakery"
+        },
+        {
+          "sourceId": "src_39c96ec0e8b840a58f5f0cf6959be3d7",
+          "name": "dairy-89533.pdf",
+          "state": "read",
+          "at": "2026-12-27T15:24:21.094Z",
+          "fresh": true,
+          "pages": 1,
+          "from": "text",
+          "who": "Northgate Dairy Ltd"
+        },
+        {
+          "sourceId": "src_21b395ca69094ce3b3243aecd515f6d4",
+          "name": "bakery-2096.pdf",
+          "state": "read",
+          "at": "2026-12-27T15:24:21.094Z",
+          "fresh": true,
+          "pages": 1,
+          "from": "text",
+          "who": "Foundry Row Bakery"
+        }
+      ],
+      "asks": 0,
+      "empty": 7,
+      "every": true,
+      "kept": { "sourceId": "src_754eedc6c686450e88cceddfae406aac", "name": "Invoices" },
+      "also": [{ "tableId": "pp_00f01775d8048546f5d3", "name": "Certificates", "papers": 2 }],
+      "shown": 1
+    }
+  },
+  "piles": {
+    "tables": [
+      {
+        "tableId": "pp_00f01775d8048546f5d3",
+        "name": "Certificates",
+        "at": "2026-12-27T15:24:13.890Z",
+        "papers": 2,
+        "rows": 2,
+        "fresh": 0,
+        "asks": 0,
+        "every": false,
+        "kept": false
+      },
+      {
+        "tableId": "pp_635afd80158d67c1d817",
+        "name": "Invoices",
+        "at": "2026-12-27T15:24:13.890Z",
+        "papers": 11,
+        "rows": 11,
+        "fresh": 2,
+        "asks": 0,
+        "every": true,
+        "kept": true
+      }
+    ]
+  },
+  "today": {
+    "answer": {
+      "kind": "waiting",
+      "items": [
+        {
+          "kind": "papers",
+          "title": "Invoices",
+          "line": "2 new papers read. Nothing to ask.",
+          "count": 2,
+          "tableId": "pp_635afd80158d67c1d817"
+        }
+      ],
+      "more": 0,
+      "atRisk": [],
+      "did": []
+    }
+  },
+  "lines": {
+    "table": {
+      "tableId": "pp_635afd80158d67c1d817",
+      "name": "Invoices",
+      "at": "2026-12-27T15:24:13.890Z",
+      "state": "ready",
+      "read": 12,
+      "of": 12,
+      "lines": true,
+      "sum": false,
+      "left": [],
+      "columns": [
+        { "title": "Sender", "kind": "text" },
+        { "title": "Date", "kind": "date" },
+        { "title": "Item", "kind": "text" },
+        { "title": "Qty", "kind": "number" },
+        { "title": "Each", "kind": "money" },
+        { "title": "Amount", "kind": "money", "sum": 2127.96 }
+      ],
+      "rows": [
+        {
+          "paper": "src_fb8f65ef57d24c3ca1b1659213167c86",
+          "line": 0,
+          "cells": [
+            {
+              "value": "Foundry Row Bakery",
+              "text": "Foundry Row Bakery",
+              "kind": "text",
+              "spot": { "page": 1, "x0": 0.0777, "y0": 0.0571, "x1": 0.4708, "y1": 0.0862 },
+              "others": [
+                {
+                  "value": "Sourdough loaf",
+                  "text": "Sourdough loaf",
+                  "spot": { "page": 1, "x0": 0.0776, "y0": 0.2686, "x1": 0.2208, "y1": 0.2831 },
+                  "label": ""
+                },
+                {
+                  "value": "Each",
+                  "text": "Each",
+                  "spot": { "page": 1, "x0": 0.663, "y0": 0.2464, "x1": 0.7074, "y1": 0.2576 },
+                  "label": ""
+                },
+                {
+                  "value": "Due date",
+                  "text": "Due date",
+                  "spot": { "page": 1, "x0": 0.5464, "y0": 0.1957, "x1": 0.627, "y1": 0.2068 },
+                  "label": ""
+                }
+              ]
+            },
+            {
+              "value": "2026-11-30",
+              "text": "30 November 2026",
+              "kind": "date",
+              "spot": { "page": 1, "x0": 0.7448, "y0": 0.177, "x1": 0.9213, "y1": 0.1881 },
+              "label": "Invoice date"
+            },
+            {
+              "value": "Sourdough loaf",
+              "text": "Sourdough loaf",
+              "kind": "text",
+              "spot": { "page": 1, "x0": 0.0776, "y0": 0.2686, "x1": 0.2208, "y1": 0.2831 }
+            },
+            { "value": 36, "text": "36", "kind": "number", "spot": { "page": 1, "x0": 0.5356, "y0": 0.2696, "x1": 0.5573, "y1": 0.2799 } },
+            {
+              "value": 2.4,
+              "text": "£2.40",
+              "kind": "money",
+              "spot": { "page": 1, "x0": 0.6564, "y0": 0.2696, "x1": 0.7064, "y1": 0.2799 }
+            },
+            {
+              "value": 86.4,
+              "text": "£86.40",
+              "kind": "money",
+              "spot": { "page": 1, "x0": 0.8589, "y0": 0.2696, "x1": 0.9221, "y1": 0.2799 }
+            }
+          ]
+        },
+        {
+          "paper": "src_fb8f65ef57d24c3ca1b1659213167c86",
+          "line": 1,
+          "cells": [
+            {
+              "value": "Foundry Row Bakery",
+              "text": "Foundry Row Bakery",
+              "kind": "text",
+              "spot": { "page": 1, "x0": 0.0777, "y0": 0.0571, "x1": 0.4708, "y1": 0.0862 },
+              "others": [
+                {
+                  "value": "Sourdough loaf",
+                  "text": "Sourdough loaf",
+                  "spot": { "page": 1, "x0": 0.0776, "y0": 0.2686, "x1": 0.2208, "y1": 0.2831 },
+                  "label": ""
+                },
+                {
+                  "value": "Each",
+                  "text": "Each",
+                  "spot": { "page": 1, "x0": 0.663, "y0": 0.2464, "x1": 0.7074, "y1": 0.2576 },
+                  "label": ""
+                },
+                {
+                  "value": "Due date",
+                  "text": "Due date",
+                  "spot": { "page": 1, "x0": 0.5464, "y0": 0.1957, "x1": 0.627, "y1": 0.2068 },
+                  "label": ""
+                }
+              ]
+            },
+            {
+              "value": "2026-11-30",
+              "text": "30 November 2026",
+              "kind": "date",
+              "spot": { "page": 1, "x0": 0.7448, "y0": 0.177, "x1": 0.9213, "y1": 0.1881 },
+              "label": "Invoice date"
+            },
+            {
+              "value": "Croissant",
+              "text": "Croissant",
+              "kind": "text",
+              "spot": { "page": 1, "x0": 0.0774, "y0": 0.2957, "x1": 0.1648, "y1": 0.3066 }
+            },
+            { "value": 80, "text": "80", "kind": "number", "spot": { "page": 1, "x0": 0.5343, "y0": 0.2964, "x1": 0.5568, "y1": 0.3066 } },
+            {
+              "value": 0.95,
+              "text": "£0.95",
+              "kind": "money",
+              "spot": { "page": 1, "x0": 0.6573, "y0": 0.2964, "x1": 0.7068, "y1": 0.3066 }
+            },
+            {
+              "value": 76,
+              "text": "£76.00",
+              "kind": "money",
+              "spot": { "page": 1, "x0": 0.8608, "y0": 0.2964, "x1": 0.9221, "y1": 0.3066 }
+            }
+          ]
+        },
+        {
+          "paper": "src_fb8f65ef57d24c3ca1b1659213167c86",
+          "line": 2,
+          "cells": [
+            {
+              "value": "Foundry Row Bakery",
+              "text": "Foundry Row Bakery",
+              "kind": "text",
+              "spot": { "page": 1, "x0": 0.0777, "y0": 0.0571, "x1": 0.4708, "y1": 0.0862 },
+              "others": [
+                {
+                  "value": "Sourdough loaf",
+                  "text": "Sourdough loaf",
+                  "spot": { "page": 1, "x0": 0.0776, "y0": 0.2686, "x1": 0.2208, "y1": 0.2831 },
+                  "label": ""
+                },
+                {
+                  "value": "Each",
+                  "text": "Each",
+                  "spot": { "page": 1, "x0": 0.663, "y0": 0.2464, "x1": 0.7074, "y1": 0.2576 },
+                  "label": ""
+                },
+                {
+                  "value": "Due date",
+                  "text": "Due date",
+                  "spot": { "page": 1, "x0": 0.5464, "y0": 0.1957, "x1": 0.627, "y1": 0.2068 },
+                  "label": ""
+                }
+              ]
+            },
+            {
+              "value": "2026-11-30",
+              "text": "30 November 2026",
+              "kind": "date",
+              "spot": { "page": 1, "x0": 0.7448, "y0": 0.177, "x1": 0.9213, "y1": 0.1881 },
+              "label": "Invoice date"
+            },
+            {
+              "value": "Rye loaf",
+              "text": "Rye loaf",
+              "kind": "text",
+              "spot": { "page": 1, "x0": 0.0772, "y0": 0.3221, "x1": 0.1509, "y1": 0.3366 }
+            },
+            { "value": 12, "text": "12", "kind": "number", "spot": { "page": 1, "x0": 0.5393, "y0": 0.3231, "x1": 0.5573, "y1": 0.3332 } },
+            {
+              "value": 2.85,
+              "text": "£2.85",
+              "kind": "money",
+              "spot": { "page": 1, "x0": 0.6576, "y0": 0.3231, "x1": 0.7068, "y1": 0.3333 }
+            },
+            {
+              "value": 34.2,
+              "text": "£34.20",
+              "kind": "money",
+              "spot": { "page": 1, "x0": 0.8596, "y0": 0.3231, "x1": 0.9221, "y1": 0.3333 }
+            }
+          ]
+        },
+        {
+          "paper": "src_03b53023333d47d8899ed3d7ced79848",
+          "line": 0,
+          "cells": [
+            {
+              "value": "Foundry Row Bakery",
+              "text": "Foundry Row Bakery",
+              "kind": "text",
+              "spot": { "page": 1, "x0": 0.0777, "y0": 0.0571, "x1": 0.4708, "y1": 0.0862 },
+              "others": [
+                {
+                  "value": "Sourdough loaf",
+                  "text": "Sourdough loaf",
+                  "spot": { "page": 1, "x0": 0.0776, "y0": 0.2686, "x1": 0.2208, "y1": 0.2831 },
+                  "label": ""
+                },
+                {
+                  "value": "Each",
+                  "text": "Each",
+                  "spot": { "page": 1, "x0": 0.663, "y0": 0.2464, "x1": 0.7074, "y1": 0.2576 },
+                  "label": ""
+                },
+                {
+                  "value": "Due date",
+                  "text": "Due date",
+                  "spot": { "page": 1, "x0": 0.5464, "y0": 0.1957, "x1": 0.627, "y1": 0.2068 },
+                  "label": ""
+                }
+              ]
+            },
+            {
+              "value": "2026-12-07",
+              "text": "7 December 2026",
+              "kind": "date",
+              "spot": { "page": 1, "x0": 0.7605, "y0": 0.177, "x1": 0.9213, "y1": 0.1881 },
+              "label": "Invoice date"
+            },
+            {
+              "value": "Sourdough loaf",
+              "text": "Sourdough loaf",
+              "kind": "text",
+              "spot": { "page": 1, "x0": 0.0776, "y0": 0.2686, "x1": 0.2208, "y1": 0.2831 }
+            },
+            { "value": 40, "text": "40", "kind": "number", "spot": { "page": 1, "x0": 0.5337, "y0": 0.2696, "x1": 0.5568, "y1": 0.2799 } },
+            {
+              "value": 2.4,
+              "text": "£2.40",
+              "kind": "money",
+              "spot": { "page": 1, "x0": 0.6564, "y0": 0.2696, "x1": 0.7064, "y1": 0.2799 }
+            },
+            {
+              "value": 96,
+              "text": "£96.00",
+              "kind": "money",
+              "spot": { "page": 1, "x0": 0.8586, "y0": 0.2696, "x1": 0.9221, "y1": 0.2799 }
+            }
+          ]
+        },
+        {
+          "paper": "src_03b53023333d47d8899ed3d7ced79848",
+          "line": 1,
+          "cells": [
+            {
+              "value": "Foundry Row Bakery",
+              "text": "Foundry Row Bakery",
+              "kind": "text",
+              "spot": { "page": 1, "x0": 0.0777, "y0": 0.0571, "x1": 0.4708, "y1": 0.0862 },
+              "others": [
+                {
+                  "value": "Sourdough loaf",
+                  "text": "Sourdough loaf",
+                  "spot": { "page": 1, "x0": 0.0776, "y0": 0.2686, "x1": 0.2208, "y1": 0.2831 },
+                  "label": ""
+                },
+                {
+                  "value": "Each",
+                  "text": "Each",
+                  "spot": { "page": 1, "x0": 0.663, "y0": 0.2464, "x1": 0.7074, "y1": 0.2576 },
+                  "label": ""
+                },
+                {
+                  "value": "Due date",
+                  "text": "Due date",
+                  "spot": { "page": 1, "x0": 0.5464, "y0": 0.1957, "x1": 0.627, "y1": 0.2068 },
+                  "label": ""
+                }
+              ]
+            },
+            {
+              "value": "2026-12-07",
+              "text": "7 December 2026",
+              "kind": "date",
+              "spot": { "page": 1, "x0": 0.7605, "y0": 0.177, "x1": 0.9213, "y1": 0.1881 },
+              "label": "Invoice date"
+            },
+            {
+              "value": "Croissant",
+              "text": "Croissant",
+              "kind": "text",
+              "spot": { "page": 1, "x0": 0.0774, "y0": 0.2957, "x1": 0.1648, "y1": 0.3066 }
+            },
+            { "value": 96, "text": "96", "kind": "number", "spot": { "page": 1, "x0": 0.5353, "y0": 0.2964, "x1": 0.5573, "y1": 0.3066 } },
+            {
+              "value": 0.95,
+              "text": "£0.95",
+              "kind": "money",
+              "spot": { "page": 1, "x0": 0.6573, "y0": 0.2964, "x1": 0.7068, "y1": 0.3066 }
+            },
+            {
+              "value": 91.2,
+              "text": "£91.20",
+              "kind": "money",
+              "spot": { "page": 1, "x0": 0.8629, "y0": 0.2964, "x1": 0.9221, "y1": 0.3066 }
+            }
+          ]
+        },
+        {
+          "paper": "src_03b53023333d47d8899ed3d7ced79848",
+          "line": 2,
+          "cells": [
+            {
+              "value": "Foundry Row Bakery",
+              "text": "Foundry Row Bakery",
+              "kind": "text",
+              "spot": { "page": 1, "x0": 0.0777, "y0": 0.0571, "x1": 0.4708, "y1": 0.0862 },
+              "others": [
+                {
+                  "value": "Sourdough loaf",
+                  "text": "Sourdough loaf",
+                  "spot": { "page": 1, "x0": 0.0776, "y0": 0.2686, "x1": 0.2208, "y1": 0.2831 },
+                  "label": ""
+                },
+                {
+                  "value": "Each",
+                  "text": "Each",
+                  "spot": { "page": 1, "x0": 0.663, "y0": 0.2464, "x1": 0.7074, "y1": 0.2576 },
+                  "label": ""
+                },
+                {
+                  "value": "Due date",
+                  "text": "Due date",
+                  "spot": { "page": 1, "x0": 0.5464, "y0": 0.1957, "x1": 0.627, "y1": 0.2068 },
+                  "label": ""
+                }
+              ]
+            },
+            {
+              "value": "2026-12-07",
+              "text": "7 December 2026",
+              "kind": "date",
+              "spot": { "page": 1, "x0": 0.7605, "y0": 0.177, "x1": 0.9213, "y1": 0.1881 },
+              "label": "Invoice date"
+            },
+            {
+              "value": "Cinnamon bun",
+              "text": "Cinnamon bun",
+              "kind": "text",
+              "spot": { "page": 1, "x0": 0.0774, "y0": 0.3222, "x1": 0.2155, "y1": 0.3333 }
+            },
+            { "value": 30, "text": "30", "kind": "number", "spot": { "page": 1, "x0": 0.5345, "y0": 0.3231, "x1": 0.5568, "y1": 0.3333 } },
+            {
+              "value": 1.35,
+              "text": "£1.35",
+              "kind": "money",
+              "spot": { "page": 1, "x0": 0.6607, "y0": 0.3231, "x1": 0.7068, "y1": 0.3333 }
+            },
+            {
+              "value": 40.5,
+              "text": "£40.50",
+              "kind": "money",
+              "spot": { "page": 1, "x0": 0.8597, "y0": 0.3231, "x1": 0.9221, "y1": 0.3333 }
+            }
+          ]
+        }
+      ],
+      "papers": [
+        {
+          "sourceId": "src_fb8f65ef57d24c3ca1b1659213167c86",
+          "name": "bakery-2041.pdf",
+          "state": "read",
+          "at": "2026-12-27T15:24:13.890Z",
+          "pages": 1,
+          "from": "text",
+          "who": "Foundry Row Bakery"
+        },
+        {
+          "sourceId": "src_03b53023333d47d8899ed3d7ced79848",
+          "name": "bakery-2058.pdf",
+          "state": "read",
+          "at": "2026-12-27T15:24:13.890Z",
+          "pages": 1,
+          "from": "text",
+          "who": "Foundry Row Bakery"
+        },
+        {
+          "sourceId": "src_d60176011a50417393c39a026625baf6",
+          "name": "bakery-2077.pdf",
+          "state": "read",
+          "at": "2026-12-27T15:24:13.890Z",
+          "pages": 1,
+          "from": "text",
+          "who": "Foundry Row Bakery"
+        },
+        {
+          "sourceId": "src_4205a3cd7d07429582c2ce94a6681c71",
+          "name": "dairy-88310.pdf",
+          "state": "read",
+          "at": "2026-12-27T15:24:13.890Z",
+          "pages": 1,
+          "from": "text",
+          "who": "Northgate Dairy Ltd"
+        },
+        {
+          "sourceId": "src_a4cfa9e8e31d4ad588d72e27568b4cf1",
+          "name": "IMG_2207.jpg",
+          "state": "read",
+          "at": "2026-12-27T15:24:13.890Z",
+          "pages": 1,
+          "from": "picture",
+          "who": "Northgate Dairy Ltd"
+        },
+        {
+          "sourceId": "src_1336565431514120a590fe2c798efdea",
+          "name": "dairy-89120.pdf",
+          "state": "read",
+          "at": "2026-12-27T15:24:13.890Z",
+          "pages": 1,
+          "from": "text",
+          "who": "Northgate Dairy Ltd"
+        },
+        {
+          "sourceId": "src_be5d3a61e9b4476ebcc15099bf3cbedf",
+          "name": "scan-0014.jpg",
+          "state": "read",
+          "at": "2026-12-27T15:24:13.890Z",
+          "pages": 1,
+          "from": "picture",
+          "who": "Canal Coffee Roasters"
+        },
+        {
+          "sourceId": "src_627e2432da7b4ed9b01291714dcefaa8",
+          "name": "coffee-5560.pdf",
+          "state": "read",
+          "at": "2026-12-27T15:24:13.890Z",
+          "pages": 1,
+          "from": "text",
+          "who": "Canal Coffee Roasters"
+        },
+        {
+          "sourceId": "src_4ec09d55530d47d1b5f58422129b26e7",
+          "name": "power-60341877.pdf",
+          "state": "read",
+          "at": "2026-12-27T15:24:13.890Z",
+          "pages": 1,
+          "from": "text"
+        },
+        {
+          "sourceId": "src_76833f8d7d3c4bff8b6e670a1ee91573",
+          "name": "IMG_2211.jpg",
+          "state": "read",
+          "at": "2026-12-27T15:24:13.890Z",
+          "pages": 1,
+          "from": "picture",
+          "twice": "src_03b53023333d47d8899ed3d7ced79848",
+          "who": "Foundry Row Bakery"
+        },
+        {
+          "sourceId": "src_39c96ec0e8b840a58f5f0cf6959be3d7",
+          "name": "dairy-89533.pdf",
+          "state": "read",
+          "at": "2026-12-27T15:24:21.094Z",
+          "fresh": true,
+          "pages": 1,
+          "from": "text",
+          "who": "Northgate Dairy Ltd"
+        },
+        {
+          "sourceId": "src_21b395ca69094ce3b3243aecd515f6d4",
+          "name": "bakery-2096.pdf",
+          "state": "read",
+          "at": "2026-12-27T15:24:21.094Z",
+          "fresh": true,
+          "pages": 1,
+          "from": "text",
+          "who": "Foundry Row Bakery"
+        }
+      ],
+      "asks": 1,
+      "empty": 2,
+      "every": true,
+      "kept": { "sourceId": "src_754eedc6c686450e88cceddfae406aac", "name": "Invoices" },
+      "also": [{ "tableId": "pp_00f01775d8048546f5d3", "name": "Certificates", "papers": 2 }],
+      "shown": 1
+    }
+  }
+}

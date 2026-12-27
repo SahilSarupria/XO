@@ -42,6 +42,7 @@
     { "path": "packages/ways" },
     { "path": "packages/drafts" },
     { "path": "packages/list-work" },
+    { "path": "packages/papers" },
     { "path": "packages/whole-job" },
     { "path": "packages/house-writing" },
     { "path": "packages/made-from" },

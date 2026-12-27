@@ -37,6 +37,7 @@ import { Shelf } from '../drafts/Shelf';
 import { News } from '../ways/Told';
 import { Jobs } from '../whole/Lanes';
 import { LateFiles } from '../lists/EveryTime';
+import { LatePapers } from '../papers/Growing';
 import { Icon } from '../icons';
 import type { ViewWire } from '../../platform/wire-pictures';
 import { useHomeSnap } from './snap';
@@ -421,6 +422,7 @@ export function Home(props: HomeProps) {
                 {dock.actions.see !== undefined ? <News see={dock.actions.see} /> : null}
                 {dock.actions.see !== undefined ? <Jobs see={dock.actions.see} /> : null}
                 {dock.actions.see !== undefined ? <LateFiles see={dock.actions.see} /> : null}
+                {dock.actions.see !== undefined ? <LatePapers see={dock.actions.see} /> : null}
                 {dock.actions.see !== undefined ? <Shelf see={dock.actions.see} /> : null}
                 <HomePictures
                   workspaceId={props.workspaceId}

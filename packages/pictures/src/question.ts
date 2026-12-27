@@ -657,12 +657,15 @@ export const stepFor = (days: number): Unit => (days <= 45 ? 'day' : days <= 200
 
 const means = (t: Table, c: Column): Means => ({ kind: 'column', source: t.source, column: c.name });
 const chooseFrom = (t: Table, cs: readonly Column[]): Choice[] => cs.slice(0, 6).map((c) => ({ label: c.name, means: means(t, c) }));
-/** The column "how much" is about when none is named: the only one, or the only one of money. */
+/** Beside its parts (before tax, tax), a column that is called the total is the whole of them. */
+const WHOLE = /^\s*(?:grand\s+)?totals?(?:\s+(?:due|amount|price|cost|paid|payable|to\s+pay))?\s*(?:\(.*\))?\s*$/i;
+/** The column "how much" is about when none is named: the only one, the only one of money, or the one that is the total of the others. */
 function impliedBy(t: Table, usual: Column | undefined): Column | undefined {
   if (usual !== undefined) return usual;
   const n = t.columns.filter(adds);
   const money = n.filter((c) => c.kind === 'money');
-  return n.length === 1 ? n[0] : money.length === 1 ? money[0] : undefined;
+  const whole = n.filter((c) => WHOLE.test(c.name));
+  return n.length === 1 ? n[0] : money.length === 1 ? money[0] : whole.length === 1 ? whole[0] : undefined;
 }
 const cannot = (why: 'word' | 'which' | 'nothing_called', word: string, choices: readonly Choice[], sure: boolean): Read => ({
   ok: false,

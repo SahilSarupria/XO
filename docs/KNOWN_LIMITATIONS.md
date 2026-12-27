@@ -745,3 +745,16 @@ Each item names the workstream that owns the fix. None is fixed by UW-0 except w
 - [accepted: far more than the pilot has on one list] **A job takes up to 2,000 rows at a time, and 60 jobs are kept.**
 - [accepted: the wording is a person's to change] **A letter nobody worded says little**: that something is still open, their rows, and to say if that is wrong.
 - [accepted: the English came first] **The line is not in Hindi yet.**
+
+## Papers as a table (ADR 0144 and 0145)
+
+- [accepted: what is not sure is asked, and a person sees each value's place] **On papers of kinds it had not seen, 84% of the values were right the first time.** Of 201 values on 36 made PDFs of twelve kinds, 148 were right, 21 right with a question, 6 wrong with a question, 7 (3%) wrong without one and 19 empty. The same papers as scans and photos: 86% right, 2% wrong without a question. The two sets before it, used for repairs, began at 95% and 83% (PDFs). All were made for the test, in English; real papers will be worse in ways these are not.
+- [accepted: pointing takes one tap and is checked by its looks] **Shown once on one paper, a value was found on 137 of 144 others of its make** (PDFs; 132 on scans and photos), without a word that says what it is; 2 and 5 were wrong without a question.
+- [accepted: the columns are there to be changed, in words] **Of 40 requests nobody had tuned it for 28 were read rightly, then 17 of 20 after repairs.** They were read from English.
+- [accepted: no live model was used for the test] **What a model adds on harder papers was tested with answers prepared for it.**
+- [accepted: the engine here is made for print] **Handwriting is not read.** A form filled in by hand gives its printed words, and empty values.
+- [accepted: enough for what one person drops] **Forty papers at once, 500 in a table, 5,000 rows; of a long PDF the first twelve pages, six where they are pictures.** One that is read in part says so. A page that is a picture takes about a second.
+- [accepted: more kinds of file come as they are asked for] **Word files, emails and pages of text are not papers yet.** PDFs, JPEG, PNG, WebP, GIF and HEIC are.
+- [accepted: both are asked about or shown] **Two senders whose papers come from the same program can be taken for one make.**
+- [accepted: a sum that is not sure says so] **Amounts of several currencies are not added up**, and where some carry a sign and others none, the sum carries none.
+- [accepted: the English came first] **The new cards are not in Hindi yet.**

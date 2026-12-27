@@ -5,3 +5,5 @@ export * from './file-cache.js';
 export * from './adapters/index.js';
 export * from './image-document.js';
 export * from './heic.js';
+export * from './page-words.js';
+export * from './clean-picture.js';

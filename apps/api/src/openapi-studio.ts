@@ -10,6 +10,7 @@
  */
 
 const str = { type: 'string' } as const;
+const num01 = { type: 'number', minimum: 0, maximum: 1 };
 const int = { type: 'integer' } as const;
 const bool = { type: 'boolean' } as const;
 const ts = { type: 'string', format: 'date-time' } as const;
@@ -952,7 +953,7 @@ export const studioPaths = {
       summary:
         'Ask XO from any screen: one typed answer (answer, show, analyse, start, navigate, compose, clarify, mean, waiting, menu, plug, ways, going, did or cannot)',
       description:
-        'The request is free text plus where the person is (place, and the workflow, run or document on screen). A model chooses the kind of request; the server checks every id and permission it names and builds the answer. A "start" answer is a prepared start for a person to confirm through the normal gated routes (readiness certificate, approvals, effect authorisation): nothing is started here. "analyse" reads one uploaded document (the same compilation as …/sources/{sourceId}/compile) and needs the author permission. The audit entry records the kind of answer and counts, never the text typed or the reply. A reviewer or viewer is never offered what they could not do. "clarify" (ADR 0087) asks one short question with two to four choices when the request could mean different things. ADR 0131: a question about the rows of the workspace’s files is answered with a picture XO works out itself ("show"), with no model needed; "mean" asks once what a word means here. ADR 0132: "waiting" holds what waits for the caller, "menu" everything XO does. ADR 0130: "plug" names the host of an app whose address was given; the address itself is not kept. ADR 0133: "ways" is what the caller wants, in parts they can change, with the ways to it tried on today’s rows, best first; it is given to a caller who may set work up. ADR 0135: "going" asks Studio to show what is kept going, "did" holds what XO finished in a month. ADR 0139: with a CSV or Excel file in `documents`, "job" is work on its rows, as steps the caller can switch off; without `text` the file is looked at, and what could be put right is shown; what follows in the same conversation goes on from there.',
+        'The request is free text plus where the person is (place, and the workflow, run or document on screen). A model chooses the kind of request; the server checks every id and permission it names and builds the answer. A "start" answer is a prepared start for a person to confirm through the normal gated routes (readiness certificate, approvals, effect authorisation): nothing is started here. "analyse" reads one uploaded document (the same compilation as …/sources/{sourceId}/compile) and needs the author permission. The audit entry records the kind of answer and counts, never the text typed or the reply. A reviewer or viewer is never offered what they could not do. "clarify" (ADR 0087) asks one short question with two to four choices when the request could mean different things. ADR 0131: a question about the rows of the workspace’s files is answered with a picture XO works out itself ("show"), with no model needed; "mean" asks once what a word means here. ADR 0132: "waiting" holds what waits for the caller, "menu" everything XO does. ADR 0130: "plug" names the host of an app whose address was given; the address itself is not kept. ADR 0133: "ways" is what the caller wants, in parts they can change, with the ways to it tried on today’s rows, best first; it is given to a caller who may set work up. ADR 0135: "going" asks Studio to show what is kept going, "did" holds what XO finished in a month. ADR 0139: with a CSV or Excel file in `documents`, "job" is work on its rows, as steps the caller can switch off; without `text` the file is looked at, and what could be put right is shown; what follows in the same conversation goes on from there. ADR 0144: with PDFs, scans or photos alone in `documents`, up to 40 of them, "papers" is a table with a row for each, made on the server without a model; without `text` XO suggests the columns, and what follows in the conversation changes them.',
       'x-xo-permission': 'read',
       parameters: [WS],
       requestBody: body(
@@ -963,8 +964,9 @@ export const studioPaths = {
             attach: { ...arr(str), maxItems: 5, description: 'Names of installed XOs to focus an answer on' },
             documents: {
               ...arr(str),
-              maxItems: 3,
-              description: 'ADR 0087: ids of uploaded sources the question is about; needs text, unless one is a list (ADR 0139)',
+              maxItems: 40,
+              description:
+                'ADR 0087: ids of uploaded sources the question is about, up to three; needs text, unless one is a list (ADR 0139). PDFs, scans and photos that become a table may be 40 (ADR 0144)',
             },
             view: { type: 'object', additionalProperties: true, description: 'ADR 0131: a picture that was pointed at; it is the answer' },
             meaning: { type: 'object', additionalProperties: true, description: 'ADR 0131: { word, means } for this question alone' },
@@ -989,7 +991,7 @@ export const studioPaths = {
       ),
       responses: {
         '200': ok(
-          '{ answer, provenance } where answer.kind is answer, show, analyse, start, navigate, compose, clarify, mean, waiting, menu, plug, ways, going, did, draft, job or cannot; provenance (A3): the models that answered and how each was reached, protected values masked, the knowledge cited (documents, XO packs, rules), installed XO versions and organisation rules in force',
+          '{ answer, provenance } where answer.kind is answer, show, analyse, start, navigate, compose, clarify, mean, waiting, menu, plug, ways, going, did, draft, job, papers or cannot; provenance (A3): the models that answered and how each was reached, protected values masked, the knowledge cited (documents, XO packs, rules), installed XO versions and organisation rules in force',
         ),
         '400': R_400,
         ...standard(['404', ok('No such workspace, or no such document in this workspace')]),
@@ -2731,6 +2733,169 @@ export const passwordAuthPaths = {
       parameters: [WS, pathParam('recipeId')],
       requestBody: body(obj({}, [])),
       responses: { '200': ok('{ ended: true }'), ...standard() },
+    },
+  },
+  // ---- ADR 0144, 0145: papers as a table, every value with its place on the paper ----
+  '/workspaces/{workspaceId}/papers': {
+    get: {
+      summary: 'The caller’s own tables of papers, the newest first (ADR 0144)',
+      description: 'One is begun in the chat with PDFs, scans or photos attached: `POST /ask` with `documents`, up to 40 at once.',
+      'x-xo-permission': 'read',
+      parameters: [WS],
+      responses: { '200': ok('{ tables: [{ tableId, name, at, papers, rows, fresh, asks, every, kept }] }'), ...standard() },
+    },
+  },
+  '/workspaces/{workspaceId}/papers/{tableId}': {
+    get: {
+      summary: 'One table: its columns, its rows, and where on the paper each value stands',
+      description:
+        'A place is a page and four numbers, in parts of the page from its top left. `doubt` says why XO wants a value looked at: two (another place could be meant), guess, blurred (a scan that is not clear), order (day or month first), sum (it does not add up) or odd; `others` holds what else it could be. A value no paper gives is null and is never filled in. While `state` is reading, more rows come.',
+      'x-xo-permission': 'read',
+      parameters: [WS, pathParam('tableId')],
+      responses: {
+        '200': ok(
+          '{ table: { tableId, name, at, state, read, of, lines, sum, left, columns: [{ title, kind, sum?, currency? }], rows: [{ paper, line?, cells: [{ value, text, kind, spot?, label?, currency?, doubt?, others?, by? } | null] }], papers: [{ sourceId, name, who?, state, why?, pages?, cut?, from?, twice?, fresh? }], asks, empty, every, kept?, also, like?, shown } }',
+        ),
+        ...standard(),
+      },
+    },
+    delete: {
+      summary: 'Forget a table',
+      description: 'The papers stay in the workspace, and so does the list if it was kept.',
+      'x-xo-permission': 'read',
+      parameters: [WS, pathParam('tableId')],
+      responses: { '200': ok('{ forgotten: true }'), ...standard() },
+    },
+  },
+  '/workspaces/{workspaceId}/papers/{tableId}/file': {
+    get: {
+      summary: 'The table as an Excel or a CSV file',
+      description:
+        'Excel holds days as days and amounts as amounts, marks what is still to be looked at, and lists it with every value no paper gives on a second sheet.',
+      'x-xo-permission': 'read',
+      parameters: [
+        WS,
+        pathParam('tableId'),
+        { name: 'as', in: 'query', required: false, schema: { type: 'string', enum: ['xlsx', 'csv'] } },
+      ],
+      responses: {
+        '200': {
+          description: 'The file',
+          content: {
+            'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet': { schema: { type: 'string', format: 'binary' } },
+          },
+        },
+        '400': R_400,
+        ...standard(),
+      },
+    },
+  },
+  '/workspaces/{workspaceId}/papers/{tableId}/page/{sourceId}/{page}': {
+    get: {
+      summary: 'One page of one of its papers, as a picture',
+      'x-xo-permission': 'read',
+      parameters: [WS, pathParam('tableId'), pathParam('sourceId'), pathParam('page')],
+      responses: {
+        '200': { description: 'The page', content: { 'image/png': { schema: { type: 'string', format: 'binary' } } } },
+        ...standard(),
+      },
+    },
+  },
+  '/workspaces/{workspaceId}/papers/{tableId}/value': {
+    post: {
+      summary: 'Settle one value: right, another one, typed, shown on the paper, or not there',
+      description:
+        'Body: which value (`paper`, `column`, and `line` where a paper has several rows) and one of `right: true`, `other` (its place among `others`), `value` (typed), `spot` (a place on the page; a point is enough) or `nothing: true`. What a person settled holds, whatever is read again later. A place that was shown is looked at first on papers of the same make, here and later (ADR 0145): `also` is how many more papers it changed at once. 412 where nothing can be read at that place.',
+      'x-xo-permission': 'read',
+      parameters: [WS, pathParam('tableId')],
+      requestBody: body(
+        obj(
+          {
+            paper: str,
+            column: { type: 'integer', minimum: 0 },
+            line: { type: 'integer', minimum: 0 },
+            right: { type: 'boolean', enum: [true] },
+            other: { type: 'integer', minimum: 0 },
+            value: str,
+            spot: obj({ page: { type: 'integer', minimum: 1 }, x0: num01, y0: num01, x1: num01, y1: num01 }, [
+              'page',
+              'x0',
+              'y0',
+              'x1',
+              'y1',
+            ]),
+            nothing: { type: 'boolean', enum: [true] },
+          },
+          ['paper', 'column'],
+        ),
+      ),
+      responses: { '200': ok('{ table, also }'), '400': R_400, '412': R_412, ...standard() },
+    },
+  },
+  '/workspaces/{workspaceId}/papers/{tableId}/right': {
+    post: {
+      summary: 'Everything XO asks about is right as it stands',
+      'x-xo-permission': 'read',
+      parameters: [WS, pathParam('tableId')],
+      requestBody: body(obj({}, [])),
+      responses: { '200': ok('{ table }'), ...standard() },
+    },
+  },
+  '/workspaces/{workspaceId}/papers/{tableId}/columns': {
+    post: {
+      summary: 'Which columns, in the caller’s words, and whether each line on a paper is a row',
+      description: 'The papers are read again for them. No columns: XO suggests them from what the papers say.',
+      'x-xo-permission': 'read',
+      parameters: [WS, pathParam('tableId')],
+      requestBody: body(obj({ columns: { ...arr(str), maxItems: 16 }, lines: { type: 'boolean' } }, [])),
+      responses: { '200': ok('{ table }'), '400': R_400, ...standard() },
+    },
+  },
+  '/workspaces/{workspaceId}/papers/{tableId}/papers': {
+    post: {
+      summary: 'Add papers, take one out, or count one that is there twice',
+      'x-xo-permission': 'read',
+      parameters: [WS, pathParam('tableId')],
+      requestBody: body(obj({ add: { ...arr(str), maxItems: 40 }, out: str, count: str }, [])),
+      responses: { '200': ok('{ table }'), '400': R_400, ...standard() },
+    },
+  },
+  '/workspaces/{workspaceId}/papers/{tableId}/into': {
+    post: {
+      summary: 'Put these papers into another table of the caller',
+      'x-xo-permission': 'read',
+      parameters: [WS, pathParam('tableId')],
+      requestBody: body(obj({ tableId: str }, ['tableId'])),
+      responses: { '200': ok('{ table }'), '400': R_400, ...standard() },
+    },
+  },
+  '/workspaces/{workspaceId}/papers/{tableId}/name': {
+    post: {
+      summary: 'Call it something else',
+      'x-xo-permission': 'read',
+      parameters: [WS, pathParam('tableId')],
+      requestBody: body(obj({ name: str }, ['name'])),
+      responses: { '200': ok('{ table }'), '400': R_400, ...standard() },
+    },
+  },
+  '/workspaces/{workspaceId}/papers/{tableId}/seen': {
+    post: {
+      summary: 'The papers that came by themselves have been looked at',
+      'x-xo-permission': 'read',
+      parameters: [WS, pathParam('tableId')],
+      requestBody: body(obj({}, [])),
+      responses: { '200': ok('{ table }'), ...standard() },
+    },
+  },
+  '/workspaces/{workspaceId}/papers/{tableId}/keep': {
+    post: {
+      summary: 'Keep it as a list of the workspace, and let the next paper add its own row (ADR 0145)',
+      description:
+        'The list is like any other here: it can be asked about, watched and worked on. With `every: true` a paper of the same make that is uploaded or arrives from a connected folder is read and added, and the caller is told; `every: false` ends that.',
+      'x-xo-permission': 'author',
+      parameters: [WS, pathParam('tableId')],
+      requestBody: body(obj({ every: { type: 'boolean' } }, [])),
+      responses: { '200': ok('{ table }'), '400': R_400, '412': R_412, ...standard() },
     },
   },
   // ---- ADR 0142, 0143: the whole job, said in one go and seen through ----

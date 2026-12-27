@@ -46,14 +46,14 @@ export interface ChatDocument {
 }
 
 /** `documents` from a request body: at most three ids of this workspace's uploaded sources. */
-export function parseDocumentIds(documents: unknown): string[] {
+export function parseDocumentIds(documents: unknown, most: number = MAX_DOCUMENTS): string[] {
   if (documents === undefined) return [];
   if (
     !Array.isArray(documents) ||
-    documents.length > MAX_DOCUMENTS ||
+    documents.length > most ||
     !documents.every((d) => typeof d === 'string' && /^[A-Za-z0-9_-]{1,80}$/.test(d))
   )
-    throw new XoError(ErrorCode.INVALID_ARGUMENT, `"documents" must be at most ${MAX_DOCUMENTS} document ids from this workspace`);
+    throw new XoError(ErrorCode.INVALID_ARGUMENT, `"documents" must be at most ${most} document ids from this workspace`);
   return [...new Set(documents as string[])];
 }
 

@@ -122,6 +122,14 @@
   --z-dialog: 50;
   --z-menu: 60;
   --z-toast: 70;
+  /* A person's own paper is white in both themes, and a value on it is lit as a marker would light it (ADR 0144). */
+  --sheet-paper: #fdfdfb;
+  --sheet-line: #d5d3cb;
+  --marker: rgb(255 208 60 / 0.38);
+  --marker-on: rgb(255 196 0 / 0.55);
+  --marker-edge: #d08a00;
+  --marker-other: rgb(43 168 152 / 0.3);
+  --marker-ask: #c2410c;
   /* The opaque colour a CSS mask needs; it is never seen. */
   --mask-solid: #000;
 

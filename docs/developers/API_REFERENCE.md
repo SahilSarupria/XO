@@ -6,7 +6,7 @@ Every path is under `/v1` and takes an API key as a bearer token (`Authorization
 `{ "error": { "code", "message" } }` with its HTTP status. The machine-readable document is `GET /openapi.json`; the clients in
 `sdks/` have one method per operation, named as in the tables (TypeScript, then Python).
 
-903 operations in 154 areas.
+916 operations in 155 areas.
 
 ## .well-known
 
@@ -1075,6 +1075,24 @@ Every path is under `/v1` and takes an API key as a bearer token (`Authorization
 | `GET /workspaces/{workspaceId}/paid-at` | Where this business says it is paid, and which connected companies are told (ADR 0116) | `listWorkspacesPaidAt` / `list_workspaces_paid_at` |
 | `POST /workspaces/{workspaceId}/paid-at` | Say where this business is paid | `postWorkspacesPaidAt` / `post_workspaces_paid_at` |
 | `POST /workspaces/{workspaceId}/paid-at/{digest}/drop` | This business is not paid there any more | `postWorkspacesPaidAtDrop` / `post_workspaces_paid_at_drop` |
+
+## papers
+
+| Operation | What it does | TypeScript / Python |
+| --- | --- | --- |
+| `GET /workspaces/{workspaceId}/papers` | The caller’s own tables of papers, the newest first (ADR 0144) | `listWorkspacesPapers` / `list_workspaces_papers` |
+| `GET /workspaces/{workspaceId}/papers/{tableId}` | One table: its columns, its rows, and where on the paper each value stands | `getWorkspacesPapers` / `get_workspaces_papers` |
+| `DELETE /workspaces/{workspaceId}/papers/{tableId}` | Forget a table | `deleteWorkspacesPapers` / `delete_workspaces_papers` |
+| `POST /workspaces/{workspaceId}/papers/{tableId}/columns` | Which columns, in the caller’s words, and whether each line on a paper is a row | `postWorkspacesPapersColumns` / `post_workspaces_papers_columns` |
+| `GET /workspaces/{workspaceId}/papers/{tableId}/file` | The table as an Excel or a CSV file | `listWorkspacesPapersFile` / `list_workspaces_papers_file` |
+| `POST /workspaces/{workspaceId}/papers/{tableId}/into` | Put these papers into another table of the caller | `postWorkspacesPapersInto` / `post_workspaces_papers_into` |
+| `POST /workspaces/{workspaceId}/papers/{tableId}/keep` | Keep it as a list of the workspace, and let the next paper add its own row (ADR 0145) | `postWorkspacesPapersKeep` / `post_workspaces_papers_keep` |
+| `POST /workspaces/{workspaceId}/papers/{tableId}/name` | Call it something else | `postWorkspacesPapersName` / `post_workspaces_papers_name` |
+| `GET /workspaces/{workspaceId}/papers/{tableId}/page/{sourceId}/{page}` | One page of one of its papers, as a picture | `getWorkspacesPapersPage` / `get_workspaces_papers_page` |
+| `POST /workspaces/{workspaceId}/papers/{tableId}/papers` | Add papers, take one out, or count one that is there twice | `postWorkspacesPapersPapers` / `post_workspaces_papers_papers` |
+| `POST /workspaces/{workspaceId}/papers/{tableId}/right` | Everything XO asks about is right as it stands | `postWorkspacesPapersRight` / `post_workspaces_papers_right` |
+| `POST /workspaces/{workspaceId}/papers/{tableId}/seen` | The papers that came by themselves have been looked at | `postWorkspacesPapersSeen` / `post_workspaces_papers_seen` |
+| `POST /workspaces/{workspaceId}/papers/{tableId}/value` | Settle one value: right, another one, typed, shown on the paper, or not there | `postWorkspacesPapersValue` / `post_workspaces_papers_value` |
 
 ## pictures
 
