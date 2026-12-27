@@ -444,3 +444,16 @@ test('a key that repeats is told apart by its detail on both sides; one the deta
     P3: 'ambiguous',
   });
 });
+
+test('the headings of a list with gaps stay the headings, though a full row further down says more words', () => {
+  const rows = [
+    ['Name', 'Email', 'Team', 'Size', 'Certificate'],
+    ['Asha Ward', '', 'Gate', '', ''],
+    ['Ben Rao', 'ben@mail.example', 'Kitchen', 'Medium', 'Yes'],
+    ['Cleo Dahl', '', 'Kitchen', '', ''],
+    ['Dev Shah', '', 'Gate', 'Large', 'Yes'],
+  ];
+  assert.equal(findHeaderRow(rows), 0);
+  // a title and a note above it are still passed over
+  assert.equal(findHeaderRow([['Crew 2027'], [''], ...rows]), 2);
+});

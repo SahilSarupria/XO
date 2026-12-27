@@ -55,7 +55,19 @@ export interface SourceRecord {
     /** P-6: one of the made-up documents of a sample workspace (`config/samples/<sample>`). */
     | { readonly kind: 'sample'; readonly sample: string }
     /** ADR 0139: made by XO from a list here, as a person asked: which piece of work and which file, and whose place it takes. */
-    | { readonly kind: 'list-work'; readonly jobId: string; readonly sourceId: string; readonly series?: string };
+    | {
+        readonly kind: 'list-work';
+        readonly jobId: string;
+        readonly sourceId: string;
+        readonly series?: string;
+        /** ADR 0147: the list it stands for keeps its own id, although it has a column more. */
+        readonly as?: string;
+      }
+    /**
+     * ADR 0147: sent by somebody outside who was asked for it. It is a document like any other to look at; no list is read out of it, and no
+     * table takes it in by itself, because nobody here chose it.
+     */
+    | { readonly kind: 'gathered'; readonly gatherId: string; readonly folder: string };
   /**
    * UW-12a: this version is no longer current. The file changed (`replacedBy` holds the newer version), left the connected folder,
    * or its connection was retired. The record and its bytes are kept, so what was learned from it can still be checked, but

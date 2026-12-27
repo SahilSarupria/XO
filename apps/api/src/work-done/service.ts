@@ -17,10 +17,12 @@ import { ledgerStore } from '../routes/ledger-routes.js';
 import { usedDrafts } from '../drafts/service.js';
 import { usedJobs } from '../list-jobs/service.js';
 import { usedPapers } from '../papers/service.js';
+import { gatheredFrom } from '../gather/service.js';
+import { allGatherings } from '../gather/store.js';
 import { allWatches } from '../watches/service.js';
 import type { Where } from '../ways/service.js';
 
-export const PIECES = ['email', 'change', 'row', 'list', 'reminder', 'told', 'page', 'paper'] as const;
+export const PIECES = ['email', 'change', 'row', 'list', 'reminder', 'told', 'page', 'paper', 'person'] as const;
 export type Piece = (typeof PIECES)[number];
 export interface WorkDone {
   readonly month: string;
@@ -29,7 +31,7 @@ export interface WorkDone {
   readonly days: readonly { readonly day: string; readonly count: number }[];
   /** What did it, the most first: a workflow, a ledger, or what was watched for. */
   readonly from: readonly { readonly name: string; readonly count: number; readonly workflowId?: string }[];
-  /** An estimate, at the minutes every design states: 3 for an email, 2 for a change, 1 for a row, 3 for a reminder or a paper, 10 for a page. */
+  /** An estimate, at the minutes every design states: 3 for an email, 2 for a change, 1 for a row, 3 for a reminder or a paper, 10 for a page, 6 for somebody asked, reminded and their answers typed in. */
   readonly minutes: number;
 }
 const MINUTES_OF: Readonly<Record<Piece, number>> = {
@@ -43,6 +45,8 @@ const MINUTES_OF: Readonly<Record<Piece, number>> = {
   page: 10,
   // a paper found, read and typed into a row
   paper: 3,
+  // somebody written to, reminded, and what they said typed into the list
+  person: 6,
 };
 
 export async function workDone(c: Where, month: string): Promise<WorkDone> {
@@ -56,7 +60,10 @@ export async function workDone(c: Where, month: string): Promise<WorkDone> {
     return 1;
   };
   const ctx = { ...c, by: 'work-done' };
+  // ADR 0147: letters that ask somebody for something are part of getting it, and no piece of work beside it
+  const asking = new Set((await allGatherings(c)).flatMap((g) => (g.jobId !== undefined ? [g.jobId] : [])));
   for (const wf of (await constructedWorkflowsStore(c.workspace, c.dataConfig).list()).slice(0, 500)) {
+    if (wf.part !== undefined && asking.has(wf.part.jobId)) continue;
     let n = 0;
     const plan = wf.trace.plan === undefined ? undefined : asPipeline(wf.trace.plan);
     const events = await messageEvents(ctx, wf.workflowId);
@@ -103,6 +110,10 @@ export async function workDone(c: Where, month: string): Promise<WorkDone> {
   let papers = 0;
   for (const p of await usedPapers(c)) papers += add('paper', p.at);
   if (papers > 0) from.push({ name: 'Papers read', count: papers });
+  // ADR 0147: somebody who gave everything they were asked for, each once
+  let people = 0;
+  for (const p of await gatheredFrom(c)) people += add('person', p.at);
+  if (people > 0) from.push({ name: 'People who gave what was missing', count: people });
   return {
     month,
     total: [...by.values()].reduce((a, x) => a + x, 0),

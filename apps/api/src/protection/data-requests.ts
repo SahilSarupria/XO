@@ -73,7 +73,8 @@ export type FindingArea =
   | 'draft'
   | 'list_job'
   | 'whole_job'
-  | 'paper_table';
+  | 'paper_table'
+  | 'gathering';
 
 export interface Finding {
   readonly area: FindingArea;
@@ -305,6 +306,8 @@ async function searchAll(w: WorkspaceRecord, c: WorkspaceDataConfig, subject: Su
     ['whole-jobs/', 'whole_job'],
     // ADR 0144: values taken off papers, each with the words they stand in (the papers themselves are read as documents)
     ['papers/', 'paper_table'],
+    // ADR 0147: who was asked for what, and what they gave (files they sent are read as documents)
+    ['gatherings/', 'gathering'],
   ] as const) {
     const keys = await st.list(prefix);
     if (!keys.ok) continue;
@@ -443,6 +446,7 @@ async function rewriteState(
     'list-recipes/',
     'whole-jobs/',
     'papers/',
+    'gatherings/',
   ]) {
     const keys = await st.list(prefix);
     if (!keys.ok) continue;

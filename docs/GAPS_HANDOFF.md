@@ -252,6 +252,20 @@ The sixteenth round, the same day, on papers that are still typed off by hand.
 - "How much" is about the column that is called the total where a list has its parts as well. Erasure and correction (S3) now change what
   ADR 0131 to 0144 keep, which they only found before.
 
+The seventeenth round, the same day, on what only other people can give.
+
+- ADR 0146: what a list lacks is asked for from the people on it: said once in the chat, seen as a ring for each of them before anybody is
+  asked, letters and reminders through the whole job. `packages/gather`, `apps/api/src/gather`, `apps/api/src/ask/gather.ts`; Studio: the chat.
+- ADR 0147: a page for each without an account, held against what makes sense while they are there; answers into the list; one link for
+  anybody, with a square to scan, and what they said added up. `apps/api/src/gather/page.ts`, `answer.ts`, `fill.ts`; Studio: the chat, Home and
+  "What is running?".
+- A list with gaps keeps its headings (`packages/understanding/src/profile.ts`). In a conversation, what is new stays in sight when a card
+  further up grows.
+
+Left to do for the seventeenth round: ten real askings of the pilot, with how many answer and how long it takes; a public address and a real
+mailbox; a live model on what the words leave open; each new one asked as they come, and again when a paper runs out; the page in the language
+of whoever opens it.
+
 Left to do for the sixteenth round: two hundred real papers of the pilot, with what stands on them typed by its people, before anything is
 said of real papers; handwriting; Word files and emails as papers; a live model on what the words leave open; the new cards in Hindi.
 

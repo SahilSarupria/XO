@@ -11,7 +11,8 @@ export const daysWords = (d: number): string => (d % 7 === 0 && d >= 7 && d <= 2
 const YES = /^(?:yes|y|true|done|x)$/i;
 const NO = /^(?:no|n|false|none)$/i;
 /** "not paid yet", "still Ready", "no date yet", "still under its reorder level". */
-export function openWords(p: Pick<Plan, 'open' | 'answer'>): string {
+export function openWords(p: Pick<Plan, 'open' | 'answer' | 'gather'>): string {
+  if (p.gather !== undefined) return 'still to answer';
   const c = p.open?.[0];
   if (c === undefined) return p.answer === true ? 'no answer yet' : 'on the line';
   const k = low(c.column);
@@ -25,7 +26,8 @@ export function openWords(p: Pick<Plan, 'open' | 'answer'>): string {
   return `still ${condWords(c).replace(/^.*? is /, '')}`;
 }
 /** "paid", "not Ready any more", "back over its reorder level". */
-export function doneWords(p: Pick<Plan, 'open' | 'answer'>): string {
+export function doneWords(p: Pick<Plan, 'open' | 'answer' | 'gather'>): string {
+  if (p.gather !== undefined) return 'answered';
   const c = p.open?.[0];
   if (c === undefined) return p.answer === true ? 'answered' : 'done';
   const k = low(c.column);
@@ -37,7 +39,7 @@ export function doneWords(p: Pick<Plan, 'open' | 'answer'>): string {
   if (c.test === 'not_empty') return `no ${k} any more`;
   return c.test === 'below' || c.test === 'at_most' ? `${k} is back up` : `${k} is down`;
 }
-export function whenWordsOf(w: StopWhen, p: Pick<Plan, 'open' | 'answer'>): string {
+export function whenWordsOf(w: StopWhen, p: Pick<Plan, 'open' | 'answer' | 'gather'>): string {
   switch (w.kind) {
     case 'then':
       return 'Right away';

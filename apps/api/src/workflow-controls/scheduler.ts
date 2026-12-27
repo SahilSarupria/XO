@@ -545,6 +545,12 @@ export async function tickWithLease(
     .catch((cause: unknown) => {
       deps.log?.(`scheduler: papers not looked at: ${cause instanceof Error ? cause.message : String(cause)}`);
     });
+  // ADR 0147: what people gave on their pages goes into the lists it was asked for (every two minutes), before jobs look at the lists
+  await import('../gather/daily.js')
+    .then(({ gatheringsDue }) => gatheringsDue(deps, now))
+    .catch((cause: unknown) => {
+      deps.log?.(`scheduler: answers not put into lists: ${cause instanceof Error ? cause.message : String(cause)}`);
+    });
   // ADR 0143: whole jobs go on: who paid leaves, who is due is written to (after a yes), what is told is told (every two minutes)
   await import('../whole-jobs/daily.js')
     .then(({ jobsDue }) => jobsDue(deps, now))

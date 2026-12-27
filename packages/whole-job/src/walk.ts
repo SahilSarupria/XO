@@ -52,6 +52,8 @@ export interface RowNow {
   /** The stops that are for some only, and not for this one. */
   readonly not: readonly string[];
   readonly days: Readonly<Record<string, string | undefined>>;
+  /** The day they asked to be reminded on: until then nobody reminds them, and then somebody does. */
+  readonly later?: string;
 }
 export interface Now {
   readonly day: string;
@@ -115,6 +117,12 @@ const clockOf = (p: Plan): Extract<StopWhen, { kind: 'day' }> | undefined =>
 
 /** Nothing of the line itself has reached them yet. */
 const fresh = (w: Walker): boolean => w.next === 0 && (w.times ?? 0) === 0;
+/** A letter that is sent again, the next time. */
+const againAt = (s: Stop, w: Walker): { readonly from: string } | undefined =>
+  (w.times ?? 0) > 0 && s.do === 'write' && s.again !== undefined ? { from: addDays(w.last, s.again.days) } : undefined;
+/** Their own day for a reminder comes before the line's, once something has reached them. */
+const laterFor = (s: Stop, w: Walker, row: RowNow | undefined): { readonly from: string } | undefined =>
+  s.do === 'write' && s.who === 'open' && row?.later !== undefined && row.later > w.last && !fresh(w) ? { from: row.later } : undefined;
 
 export function begin(p: Plan, id: string, rows: ReadonlyMap<string, RowNow>, now: Now): Round {
   const each = p.start.kind === 'each';
@@ -218,9 +226,7 @@ export function walk(
         skip();
         continue;
       }
-      const times = w.times ?? 0;
-      const at =
-        times > 0 && s.do === 'write' && s.again !== undefined ? { from: addDays(w.last, s.again.days) } : dueDay(s.when, w.last, row.days);
+      const at = laterFor(s, w, row) ?? againAt(s, w) ?? dueDay(s.when, w.last, row.days);
       const how = waitsFor(s) ? 'wait' : atOf(at, s, w);
       if (how === 'late') {
         skip();
@@ -250,6 +256,27 @@ export const waitAt = (r: Round, stop: string, keys: readonly string[]): Round =
 /** A person takes somebody off the line: they called, it is settled, whatever no list shows. */
 export const takeOff = (r: Round, keys: readonly string[]): Round =>
   change(r, keys, (w) => (w.end !== undefined ? w : { ...w, off: true }));
+/**
+ * Somebody who was done, or had every letter behind them, is asked for something once more: they come back to the last letter that goes to
+ * those who still need it, on the day their row says.
+ */
+export function bringBack(p: Plan, r: Round, rows: readonly string[]): Round {
+  const at = mainOf(p)
+    .map((s) => s.do === 'write' && s.who === 'open')
+    .lastIndexOf(true);
+  const of = new Set(rows);
+  const back = (w: Walker) => of.has(w.row) && w.waits === undefined && (w.end !== undefined || w.next > at);
+  if (at < 0 || !r.walkers.some(back)) return r;
+  const { ended: _e, ...open } = r;
+  return {
+    ...open,
+    walkers: r.walkers.map((w) => {
+      if (!back(w)) return w;
+      const { end: _n, ended: _d, settled: _s, off: _o, times: _t, ...x } = w;
+      return { ...x, next: at };
+    }),
+  };
+}
 export const freeAgain = (r: Round, keys: readonly string[]): Round =>
   change(r, keys, (w) => {
     const { waits: _w, ...x } = w;
@@ -294,10 +321,7 @@ export function comingOf(p: Plan, w: Walker, row: RowNow | undefined): { readonl
   const s = nextFor(p, w);
   if (s === undefined) return undefined;
   if (s.when.kind === 'asked') return { stop: s.id };
-  const at =
-    (w.times ?? 0) > 0 && s.do === 'write' && s.again !== undefined
-      ? { from: addDays(w.last, s.again.days) }
-      : dueDay(s.when, w.last, row?.days ?? {});
+  const at = laterFor(s, w, row) ?? againAt(s, w) ?? dueDay(s.when, w.last, row?.days ?? {});
   return at === undefined ? { stop: s.id } : { stop: s.id, day: at.from };
 }
 

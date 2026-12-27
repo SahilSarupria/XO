@@ -388,14 +388,16 @@ export function ChatLog(props: {
     };
     settle();
     // a card is looked up once it is on the page and grows then; from the moment a person scrolls, the place is theirs
-    if (last === null || last === undefined || typeof ResizeObserver === 'undefined') return undefined;
-    let height = last.offsetHeight;
+    // (one further up counts too: it would push what is new out of sight)
+    const log = end.current?.parentElement;
+    if (last === null || last === undefined || log === null || log === undefined || typeof ResizeObserver === 'undefined') return undefined;
+    let height = log.offsetHeight;
     const grown = new ResizeObserver(() => {
-      if (last.offsetHeight === height) return;
-      height = last.offsetHeight;
+      if (log.offsetHeight === height) return;
+      height = log.offsetHeight;
       settle();
     });
-    grown.observe(last);
+    grown.observe(log);
     const stop = () => grown.disconnect();
     const theirs = ['wheel', 'touchmove', 'pointerdown', 'keydown'] as const;
     for (const e of theirs) window.addEventListener(e, stop, { passive: true });

@@ -76,6 +76,17 @@ export interface BriefInput {
   }[];
   /** ADR 0140: files that came, of a shape that is always done the same way, with something new to ask this person. */
   readonly lists?: readonly { readonly name: string; readonly file: string; readonly asks: number; readonly jobId: string }[];
+  /** ADR 0147: people they asked for something: answers to look at, and how many are done since they last looked. */
+  readonly gathered?: readonly {
+    readonly gatherId: string;
+    readonly name: string;
+    readonly look: number;
+    readonly done: number;
+    readonly of: number;
+    readonly fresh: number;
+    /** Anybody may answer: it is never done, and what is new counts. */
+    readonly open?: true;
+  }[];
   /** ADR 0145: papers that went into a table of theirs by themselves, and how many values XO wants looked at. */
   readonly papers?: readonly { readonly tableId: string; readonly name: string; readonly added: number; readonly asks: number }[];
   /** ADR 0143: what whole jobs told this person, not looked at yet; and those that wait for a word from whoever started them. */
@@ -188,6 +199,11 @@ export function composeBrief(input: BriefInput, timeZone = 'UTC'): DailyBrief {
   const lists = input.lists ?? [];
   if (lists.length > 0)
     needsYou.push(`Done like the last time but for a question: ${some([...new Set(lists.map((x) => x.file))])}. Open XO to answer it.`);
+  const gathered = input.gathered ?? [];
+  if (gathered.length > 0)
+    needsYou.push(
+      `Answers from people: ${some(gathered.map((x) => `${x.name}, ${x.open === true ? `${x.fresh} new` : `${x.done} of ${x.of} done`}${x.look > 0 ? `, ${x.look} to look at` : ''}`))}.`,
+    );
   const papers = input.papers ?? [];
   if (papers.length > 0)
     needsYou.push(`New papers read: ${some(papers.map((x) => `${x.added} in ${x.name}${x.asks > 0 ? `, ${x.asks} to look at` : ''}`))}.`);

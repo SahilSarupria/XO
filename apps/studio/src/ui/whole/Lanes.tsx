@@ -52,7 +52,10 @@ export function Lane(props: { job: WholeLineWire; onOpen: () => void }) {
 /** On Home: the jobs that go, or that have something to say. */
 export function Jobs(props: { see: SeeActions }) {
   const jobs = useWholeJobs(props.see.workspaceId);
-  const on = jobs.filter((j) => j.state !== 'finished' || j.news.some((x) => !x.seen)).slice(0, 4);
+  const on = jobs
+    .filter((j) => j.gather === undefined)
+    .filter((j) => j.state !== 'finished' || j.news.some((x) => !x.seen))
+    .slice(0, 4);
   if (on.length === 0) return null;
   return (
     <section className="wj-lanes" aria-label="Your jobs">

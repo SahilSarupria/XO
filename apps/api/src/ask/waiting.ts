@@ -15,6 +15,7 @@ export type WaitingKind =
   | 'renewal'
   | 'list'
   | 'papers'
+  | 'people'
   | 'job';
 export interface WaitingCard {
   readonly kind: WaitingKind;
@@ -31,6 +32,7 @@ export interface WaitingCard {
   readonly draftId?: string;
   readonly jobId?: string;
   readonly tableId?: string;
+  readonly gatherId?: string;
 }
 export const WAITING_SHOWN = 12;
 const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
@@ -95,6 +97,15 @@ export function waitingCards(b: BriefInput): WaitingCard[] {
       line: `${plural(x.added, 'new paper')} read. ${x.asks > 0 ? `${plural(x.asks, 'value')} to look at.` : 'Nothing to ask.'}`,
       count: x.added,
       tableId: x.tableId,
+    });
+  // ADR 0147: people they asked, where an answer is odd or everybody is done
+  for (const x of b.gathered ?? [])
+    out.push({
+      kind: 'people',
+      title: x.name,
+      line: `${x.open === true ? `${plural(x.fresh, 'new answer')}.` : x.done === x.of ? 'Everybody is done.' : `${x.done} of ${x.of} done.`}${x.look > 0 ? ` ${plural(x.look, 'answer')} to look at.` : ''}`,
+      count: x.look > 0 ? x.look : x.fresh,
+      gatherId: x.gatherId,
     });
   // ADR 0143: what a job told them, or what it waits to hear
   for (const x of b.jobs ?? [])

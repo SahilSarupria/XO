@@ -348,6 +348,13 @@ export const AUDIT_EVENTS = [
   'whole_job.changed',
   'whole_job.taken',
   'whole_job.ended',
+  // ADR 0146, 0147: people were asked for something, one of them answered on their page, answers went into the list (ids and counts only)
+  'gathering.started',
+  'gathering.changed',
+  'gathering.answered',
+  'gathering.filled',
+  'gathering.taken',
+  'gathering.ended',
   /** ADR 0130: apps plugged in by their connector's address: how, and how many look-ups; never the address, a key or an answer. */
   'app.connected',
   'app.signed_in',

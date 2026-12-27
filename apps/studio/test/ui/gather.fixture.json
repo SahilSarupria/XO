@@ -1,0 +1,2515 @@
+{
+  "draft": {
+    "answer": {
+      "kind": "gather",
+      "asked": "Get everyone's shirt size and a photo of their first aid certificate by next Friday",
+      "plan": {
+        "mode": "list",
+        "name": "Shirt size and first aid certificate",
+        "about": "ds_c3871c6b97f3",
+        "where": [],
+        "asks": [
+          {
+            "id": "a1",
+            "title": "Shirt size",
+            "question": "Your shirt size",
+            "kind": "choice",
+            "choices": ["XS", "S", "M", "L", "XL", "XXL"],
+            "other": true,
+            "column": "Shirt size"
+          },
+          {
+            "id": "a2",
+            "title": "First aid certificate",
+            "question": "A photo of your first aid certificate",
+            "kind": "file",
+            "column": "First aid certificate"
+          }
+        ],
+        "until": "2027-01-01"
+      },
+      "refused": [],
+      "doubts": [],
+      "draft": {
+        "asked": "Get everyone's shirt size and a photo of their first aid certificate by next Friday",
+        "plan": {
+          "mode": "list",
+          "name": "Shirt size and first aid certificate",
+          "about": "ds_c3871c6b97f3",
+          "where": [],
+          "asks": [
+            {
+              "id": "a1",
+              "title": "Shirt size",
+              "question": "Your shirt size",
+              "kind": "choice",
+              "choices": ["XS", "S", "M", "L", "XL", "XXL"],
+              "other": true,
+              "column": "Shirt size"
+            },
+            {
+              "id": "a2",
+              "title": "First aid certificate",
+              "question": "A photo of your first aid certificate",
+              "kind": "file",
+              "column": "First aid certificate"
+            }
+          ],
+          "until": "2027-01-01"
+        },
+        "refused": [],
+        "doubts": [],
+        "lists": [
+          {
+            "id": "ds_3a5900942028",
+            "name": "Sample open invoices"
+          },
+          {
+            "id": "ds_e7503132ba74",
+            "name": "Sample bank credits"
+          },
+          {
+            "id": "ds_c3871c6b97f3",
+            "name": "Crew"
+          }
+        ],
+        "list": {
+          "id": "ds_c3871c6b97f3",
+          "name": "Crew",
+          "rows": 6
+        },
+        "columns": [
+          {
+            "header": "Name",
+            "kind": "words",
+            "values": ["Asha Ward", "Ben Rao", "Cleo Dahl", "Dev Shah", "Elin Moss", "Finn Oke"]
+          },
+          {
+            "header": "Email",
+            "kind": "address"
+          },
+          {
+            "header": "Team",
+            "kind": "words",
+            "values": ["Kitchen", "Gate"]
+          },
+          {
+            "header": "Shirt size",
+            "kind": "words",
+            "values": ["M"]
+          },
+          {
+            "header": "First aid certificate",
+            "kind": "words",
+            "values": ["Yes"]
+          },
+          {
+            "header": "Certificate runs out",
+            "kind": "day"
+          }
+        ],
+        "who": "everybody on it",
+        "meant": 6,
+        "people": [
+          {
+            "id": "pc396fba1a2a064ef",
+            "label": "Ben Rao",
+            "missing": 2,
+            "mail": true
+          },
+          {
+            "id": "p6ce7b14a146c9cb2",
+            "label": "Cleo Dahl",
+            "missing": 2,
+            "mail": true
+          },
+          {
+            "id": "pa076c8ce44c3dada",
+            "label": "Dev Shah",
+            "missing": 2,
+            "mail": true
+          },
+          {
+            "id": "pcc18145f6c1dc12d",
+            "label": "Elin Moss",
+            "missing": 2,
+            "mail": true
+          },
+          {
+            "id": "pe01f9204f09fd39a",
+            "label": "Finn Oke",
+            "missing": 2,
+            "mail": false
+          }
+        ],
+        "count": 5,
+        "more": 0,
+        "lack": {
+          "a1": 5,
+          "a2": 5
+        },
+        "offers": [
+          {
+            "id": "a3",
+            "title": "Certificate runs out",
+            "question": "When does your first aid certificate run out?",
+            "kind": "date",
+            "day": "ends",
+            "on": "a2",
+            "column": "Certificate runs out"
+          }
+        ],
+        "pages": [
+          "<!doctype html><title>Page 1</title><h1>Page 1</h1>",
+          "<!doctype html><title>Page 2</title><h1>Page 2</h1>",
+          "<!doctype html><title>Page 3</title><h1>Page 3</h1>"
+        ],
+        "canMail": true,
+        "letters": {
+          "first": {
+            "subject": "A quick question from Sandbox - Sample: Payments desk",
+            "body": "Hello {Name|there},\n\nCould you {Still missing}? We need it by 1 January.\n\n{Their page}\n\nThe page opens on your phone. You need no account and nothing to install.\n\nKind regards,\nSandbox - Sample: Payments desk"
+          },
+          "remind": {
+            "subject": "Reminder: a few things",
+            "body": "Hello {Name|there},\n\nA friendly reminder: could you still {Still missing}? We need it by 1 January.\n\n{Their page}\n\nWhat you gave us already is kept. If now is not a good time, the page can remind you on another day.\n\nKind regards,\nSandbox - Sample: Payments desk"
+          },
+          "headers": [
+            "Name",
+            "Email",
+            "Team",
+            "Shirt size",
+            "First aid certificate",
+            "Certificate runs out",
+            "Their page",
+            "Still missing"
+          ],
+          "row": [
+            "Ben Rao",
+            "ben@mail.example",
+            "Gate",
+            "",
+            "",
+            "",
+            "xo.example/api/asked/…",
+            "give us your shirt size and a photo of your first aid certificate"
+          ],
+          "like": "Ben Rao"
+        },
+        "remind": {
+          "days": 3,
+          "most": 1
+        }
+      }
+    }
+  },
+  "with": {
+    "draft": {
+      "asked": "Get everyone's shirt size and a photo of their first aid certificate by next Friday",
+      "plan": {
+        "mode": "list",
+        "name": "Shirt size and first aid certificate",
+        "about": "ds_c3871c6b97f3",
+        "where": [],
+        "asks": [
+          {
+            "id": "a1",
+            "title": "Shirt size",
+            "question": "Your shirt size",
+            "kind": "choice",
+            "choices": ["XS", "S", "M", "L", "XL", "XXL"],
+            "other": true,
+            "column": "Shirt size"
+          },
+          {
+            "id": "a2",
+            "title": "First aid certificate",
+            "question": "A photo of your first aid certificate",
+            "kind": "file",
+            "column": "First aid certificate"
+          },
+          {
+            "id": "a3",
+            "title": "Certificate runs out",
+            "question": "When does your first aid certificate run out?",
+            "kind": "date",
+            "column": "Certificate runs out",
+            "day": "ends",
+            "on": "a2"
+          }
+        ],
+        "until": "2027-01-08",
+        "again": 4
+      },
+      "refused": [],
+      "doubts": [],
+      "lists": [
+        {
+          "id": "ds_3a5900942028",
+          "name": "Sample open invoices"
+        },
+        {
+          "id": "ds_e7503132ba74",
+          "name": "Sample bank credits"
+        },
+        {
+          "id": "ds_c3871c6b97f3",
+          "name": "Crew"
+        }
+      ],
+      "list": {
+        "id": "ds_c3871c6b97f3",
+        "name": "Crew",
+        "rows": 6
+      },
+      "columns": [
+        {
+          "header": "Name",
+          "kind": "words",
+          "values": ["Asha Ward", "Ben Rao", "Cleo Dahl", "Dev Shah", "Elin Moss", "Finn Oke"]
+        },
+        {
+          "header": "Email",
+          "kind": "address"
+        },
+        {
+          "header": "Team",
+          "kind": "words",
+          "values": ["Kitchen", "Gate"]
+        },
+        {
+          "header": "Shirt size",
+          "kind": "words",
+          "values": ["M"]
+        },
+        {
+          "header": "First aid certificate",
+          "kind": "words",
+          "values": ["Yes"]
+        },
+        {
+          "header": "Certificate runs out",
+          "kind": "day"
+        }
+      ],
+      "who": "everybody on it",
+      "meant": 6,
+      "people": [
+        {
+          "id": "pc396fba1a2a064ef",
+          "label": "Ben Rao",
+          "missing": 3,
+          "mail": true
+        },
+        {
+          "id": "p6ce7b14a146c9cb2",
+          "label": "Cleo Dahl",
+          "missing": 3,
+          "mail": true
+        },
+        {
+          "id": "pa076c8ce44c3dada",
+          "label": "Dev Shah",
+          "missing": 3,
+          "mail": true
+        },
+        {
+          "id": "pcc18145f6c1dc12d",
+          "label": "Elin Moss",
+          "missing": 3,
+          "mail": true
+        },
+        {
+          "id": "pe01f9204f09fd39a",
+          "label": "Finn Oke",
+          "missing": 3,
+          "mail": false
+        }
+      ],
+      "count": 5,
+      "more": 0,
+      "lack": {
+        "a1": 5,
+        "a2": 5,
+        "a3": 5
+      },
+      "offers": [],
+      "pages": [
+        "<!doctype html><title>Page 1</title><h1>Page 1</h1>",
+        "<!doctype html><title>Page 2</title><h1>Page 2</h1>",
+        "<!doctype html><title>Page 3</title><h1>Page 3</h1>",
+        "<!doctype html><title>Page 4</title><h1>Page 4</h1>"
+      ],
+      "canMail": true,
+      "letters": {
+        "first": {
+          "subject": "A quick question from Sandbox - Sample: Payments desk",
+          "body": "Hello {Name|there},\n\nCould you {Still missing}? We need it by 8 January.\n\n{Their page}\n\nThe page opens on your phone. You need no account and nothing to install.\n\nKind regards,\nSandbox - Sample: Payments desk"
+        },
+        "remind": {
+          "subject": "Reminder: a few things",
+          "body": "Hello {Name|there},\n\nA friendly reminder: could you still {Still missing}? We need it by 8 January.\n\n{Their page}\n\nWhat you gave us already is kept. If now is not a good time, the page can remind you on another day.\n\nKind regards,\nSandbox - Sample: Payments desk"
+        },
+        "headers": ["Name", "Email", "Team", "Shirt size", "First aid certificate", "Certificate runs out", "Their page", "Still missing"],
+        "row": [
+          "Ben Rao",
+          "ben@mail.example",
+          "Gate",
+          "",
+          "",
+          "",
+          "xo.example/api/asked/…",
+          "give us your shirt size and a photo of your first aid certificate"
+        ],
+        "like": "Ben Rao"
+      },
+      "remind": {
+        "days": 4,
+        "most": 2
+      }
+    }
+  },
+  "started": {
+    "gathering": {
+      "gatherId": "ga_9305c66173bbcc975864",
+      "name": "Shirt size and first aid certificate",
+      "at": "2026-12-27T18:09:00.017Z",
+      "by": "test-identity",
+      "mode": "list",
+      "count": {
+        "people": 5,
+        "done": 0,
+        "some": 0,
+        "opened": 0,
+        "waiting": 5,
+        "off": 0,
+        "look": 0,
+        "pieces": 15,
+        "in": 0,
+        "asks": [
+          {
+            "id": "a1",
+            "of": 5,
+            "in": 0,
+            "look": 0,
+            "cannot": 0
+          },
+          {
+            "id": "a2",
+            "of": 5,
+            "in": 0,
+            "look": 0,
+            "cannot": 0
+          },
+          {
+            "id": "a3",
+            "of": 5,
+            "in": 0,
+            "look": 0,
+            "cannot": 0
+          }
+        ]
+      },
+      "until": "2027-01-08",
+      "closes": "2027-02-07",
+      "over": false,
+      "fresh": 0,
+      "waits": 4,
+      "asked": "Get everyone's shirt size and a photo of their first aid certificate by next Friday",
+      "asks": [
+        {
+          "id": "a1",
+          "title": "Shirt size",
+          "question": "Your shirt size",
+          "kind": "choice",
+          "choices": ["XS", "S", "M", "L", "XL", "XXL"],
+          "other": true,
+          "column": "Shirt size"
+        },
+        {
+          "id": "a2",
+          "title": "First aid certificate",
+          "question": "A photo of your first aid certificate",
+          "kind": "file",
+          "column": "First aid certificate"
+        },
+        {
+          "id": "a3",
+          "title": "Certificate runs out",
+          "question": "When does your first aid certificate run out?",
+          "kind": "date",
+          "column": "Certificate runs out",
+          "day": "ends",
+          "on": "a2"
+        }
+      ],
+      "people": [
+        {
+          "id": "pc396fba1a2a064ef",
+          "label": "Ben Rao",
+          "mail": true,
+          "standing": "waiting",
+          "pieces": [
+            {
+              "id": "a1",
+              "ask": "a1",
+              "state": "missing"
+            },
+            {
+              "id": "a2",
+              "ask": "a2",
+              "state": "missing"
+            },
+            {
+              "id": "a3",
+              "ask": "a3",
+              "state": "missing"
+            }
+          ],
+          "path": "/asked/ws_e9186495a249447e95348d14b232a7a3.ga_9305c66173bbcc975864.pc396fba1a2a064ef.L7JuxDS5_O1xq2yKC5Pho6MYhbmxXpK2tD3CEnZHXaU"
+        },
+        {
+          "id": "p6ce7b14a146c9cb2",
+          "label": "Cleo Dahl",
+          "mail": true,
+          "standing": "waiting",
+          "pieces": [
+            {
+              "id": "a1",
+              "ask": "a1",
+              "state": "missing"
+            },
+            {
+              "id": "a2",
+              "ask": "a2",
+              "state": "missing"
+            },
+            {
+              "id": "a3",
+              "ask": "a3",
+              "state": "missing"
+            }
+          ],
+          "path": "/asked/ws_e9186495a249447e95348d14b232a7a3.ga_9305c66173bbcc975864.p6ce7b14a146c9cb2.aBimo-Mf9yM08OowuM93Zm9wXaYf3VPS7ngW3i0L8OE"
+        },
+        {
+          "id": "pa076c8ce44c3dada",
+          "label": "Dev Shah",
+          "mail": true,
+          "standing": "waiting",
+          "pieces": [
+            {
+              "id": "a1",
+              "ask": "a1",
+              "state": "missing"
+            },
+            {
+              "id": "a2",
+              "ask": "a2",
+              "state": "missing"
+            },
+            {
+              "id": "a3",
+              "ask": "a3",
+              "state": "missing"
+            }
+          ],
+          "path": "/asked/ws_e9186495a249447e95348d14b232a7a3.ga_9305c66173bbcc975864.pa076c8ce44c3dada.0KsB2c6h2EM42SNaQdiQX5tWNHC1YoCQUkd2gCSFDGE"
+        },
+        {
+          "id": "pcc18145f6c1dc12d",
+          "label": "Elin Moss",
+          "mail": true,
+          "standing": "waiting",
+          "pieces": [
+            {
+              "id": "a1",
+              "ask": "a1",
+              "state": "missing"
+            },
+            {
+              "id": "a2",
+              "ask": "a2",
+              "state": "missing"
+            },
+            {
+              "id": "a3",
+              "ask": "a3",
+              "state": "missing"
+            }
+          ],
+          "path": "/asked/ws_e9186495a249447e95348d14b232a7a3.ga_9305c66173bbcc975864.pcc18145f6c1dc12d.77EmEKyDey0phGeRaC4HF8crbbGI_vFSn23lWhQgqH4"
+        },
+        {
+          "id": "pe01f9204f09fd39a",
+          "label": "Finn Oke",
+          "mail": false,
+          "standing": "waiting",
+          "pieces": [
+            {
+              "id": "a1",
+              "ask": "a1",
+              "state": "missing"
+            },
+            {
+              "id": "a2",
+              "ask": "a2",
+              "state": "missing"
+            },
+            {
+              "id": "a3",
+              "ask": "a3",
+              "state": "missing"
+            }
+          ],
+          "path": "/asked/ws_e9186495a249447e95348d14b232a7a3.ga_9305c66173bbcc975864.pe01f9204f09fd39a.bSUhjMhQZkcQKYRIJM4a19EbsJOdTPrtoBevUncnsQQ"
+        }
+      ],
+      "more": 0,
+      "tally": [],
+      "how": "mail",
+      "list": "Crew",
+      "fills": true,
+      "place": "https://xo.example/api",
+      "job": {
+        "jobId": "wj_1e3ba625e9bfc2f784d6",
+        "letters": [
+          {
+            "workflowId": "cwf_ce9f40376a4ebedc0a2a68dd",
+            "runId": "run_1da2f8683f2ea57094888da7b99b5ea3",
+            "count": 4
+          }
+        ],
+        "over": false
+      }
+    }
+  },
+  "going": {
+    "gathering": {
+      "gatherId": "ga_9305c66173bbcc975864",
+      "name": "Shirt size and first aid certificate",
+      "at": "2026-12-27T18:09:00.017Z",
+      "by": "test-identity",
+      "mode": "list",
+      "count": {
+        "people": 5,
+        "done": 3,
+        "some": 0,
+        "opened": 0,
+        "waiting": 2,
+        "off": 0,
+        "look": 2,
+        "pieces": 15,
+        "in": 7,
+        "asks": [
+          {
+            "id": "a1",
+            "of": 5,
+            "in": 3,
+            "look": 0,
+            "cannot": 0
+          },
+          {
+            "id": "a2",
+            "of": 5,
+            "in": 2,
+            "look": 0,
+            "cannot": 1
+          },
+          {
+            "id": "a3",
+            "of": 5,
+            "in": 1,
+            "look": 1,
+            "cannot": 1
+          }
+        ]
+      },
+      "until": "2027-01-08",
+      "closes": "2027-02-07",
+      "over": false,
+      "fresh": 3,
+      "waits": 0,
+      "asked": "Get everyone's shirt size and a photo of their first aid certificate by next Friday",
+      "asks": [
+        {
+          "id": "a1",
+          "title": "Shirt size",
+          "question": "Your shirt size",
+          "kind": "choice",
+          "choices": ["XS", "S", "M", "L", "XL", "XXL"],
+          "other": true,
+          "column": "Shirt size"
+        },
+        {
+          "id": "a2",
+          "title": "First aid certificate",
+          "question": "A photo of your first aid certificate",
+          "kind": "file",
+          "column": "First aid certificate"
+        },
+        {
+          "id": "a3",
+          "title": "Certificate runs out",
+          "question": "When does your first aid certificate run out?",
+          "kind": "date",
+          "column": "Certificate runs out",
+          "day": "ends",
+          "on": "a2"
+        }
+      ],
+      "people": [
+        {
+          "id": "pc396fba1a2a064ef",
+          "label": "Ben Rao",
+          "mail": true,
+          "standing": "done",
+          "pieces": [
+            {
+              "id": "a1",
+              "ask": "a1",
+              "state": "in",
+              "value": "L",
+              "at": "2026-12-27T18:09:00.288Z"
+            },
+            {
+              "id": "a2",
+              "ask": "a2",
+              "state": "in",
+              "files": [
+                {
+                  "sourceId": "src_837be72bf1b144138ea3e2f732e7db4f",
+                  "name": "Ben Rao - First aid certificate.pdf"
+                }
+              ],
+              "at": "2026-12-27T18:09:00.319Z"
+            },
+            {
+              "id": "a3",
+              "ask": "a3",
+              "state": "in",
+              "value": "9 May 2028",
+              "read": true,
+              "at": "2026-12-27T18:09:00.481Z"
+            }
+          ],
+          "path": "/asked/ws_e9186495a249447e95348d14b232a7a3.ga_9305c66173bbcc975864.pc396fba1a2a064ef.L7JuxDS5_O1xq2yKC5Pho6MYhbmxXpK2tD3CEnZHXaU"
+        },
+        {
+          "id": "p6ce7b14a146c9cb2",
+          "label": "Cleo Dahl",
+          "mail": true,
+          "standing": "done",
+          "pieces": [
+            {
+              "id": "a1",
+              "ask": "a1",
+              "state": "in",
+              "value": "S",
+              "at": "2026-12-27T18:09:00.499Z"
+            },
+            {
+              "id": "a2",
+              "ask": "a2",
+              "state": "in",
+              "files": [
+                {
+                  "sourceId": "src_53c8b9335b624bd7a4c9243b57202f33",
+                  "name": "Cleo Dahl - First aid certificate.pdf"
+                }
+              ],
+              "at": "2026-12-27T18:09:00.507Z"
+            },
+            {
+              "id": "a3",
+              "ask": "a3",
+              "state": "look",
+              "value": "9 May 2024",
+              "look": "Over since 9 May 2024",
+              "check": true,
+              "read": true,
+              "at": "2026-12-27T18:09:00.534Z"
+            }
+          ],
+          "path": "/asked/ws_e9186495a249447e95348d14b232a7a3.ga_9305c66173bbcc975864.p6ce7b14a146c9cb2.aBimo-Mf9yM08OowuM93Zm9wXaYf3VPS7ngW3i0L8OE"
+        },
+        {
+          "id": "pa076c8ce44c3dada",
+          "label": "Dev Shah",
+          "mail": true,
+          "standing": "done",
+          "pieces": [
+            {
+              "id": "a1",
+              "ask": "a1",
+              "state": "in",
+              "value": "M",
+              "at": "2026-12-27T18:09:00.547Z"
+            },
+            {
+              "id": "a2",
+              "ask": "a2",
+              "state": "cannot",
+              "cannot": "The course is in March",
+              "check": true,
+              "at": "2026-12-27T18:09:00.558Z"
+            },
+            {
+              "id": "a3",
+              "ask": "a3",
+              "state": "cannot",
+              "cannot": "The course is in March",
+              "at": "2026-12-27T18:09:00.558Z"
+            }
+          ],
+          "path": "/asked/ws_e9186495a249447e95348d14b232a7a3.ga_9305c66173bbcc975864.pa076c8ce44c3dada.0KsB2c6h2EM42SNaQdiQX5tWNHC1YoCQUkd2gCSFDGE"
+        },
+        {
+          "id": "pcc18145f6c1dc12d",
+          "label": "Elin Moss",
+          "mail": true,
+          "standing": "waiting",
+          "pieces": [
+            {
+              "id": "a1",
+              "ask": "a1",
+              "state": "missing"
+            },
+            {
+              "id": "a2",
+              "ask": "a2",
+              "state": "missing"
+            },
+            {
+              "id": "a3",
+              "ask": "a3",
+              "state": "missing"
+            }
+          ],
+          "path": "/asked/ws_e9186495a249447e95348d14b232a7a3.ga_9305c66173bbcc975864.pcc18145f6c1dc12d.77EmEKyDey0phGeRaC4HF8crbbGI_vFSn23lWhQgqH4"
+        },
+        {
+          "id": "pe01f9204f09fd39a",
+          "label": "Finn Oke",
+          "mail": false,
+          "standing": "waiting",
+          "pieces": [
+            {
+              "id": "a1",
+              "ask": "a1",
+              "state": "missing"
+            },
+            {
+              "id": "a2",
+              "ask": "a2",
+              "state": "missing"
+            },
+            {
+              "id": "a3",
+              "ask": "a3",
+              "state": "missing"
+            }
+          ],
+          "path": "/asked/ws_e9186495a249447e95348d14b232a7a3.ga_9305c66173bbcc975864.pe01f9204f09fd39a.bSUhjMhQZkcQKYRIJM4a19EbsJOdTPrtoBevUncnsQQ"
+        }
+      ],
+      "more": 0,
+      "tally": [
+        {
+          "ask": "a1",
+          "n": 3,
+          "bars": [
+            {
+              "label": "XS",
+              "count": 0
+            },
+            {
+              "label": "S",
+              "count": 1
+            },
+            {
+              "label": "M",
+              "count": 1
+            },
+            {
+              "label": "L",
+              "count": 1
+            },
+            {
+              "label": "XL",
+              "count": 0
+            },
+            {
+              "label": "XXL",
+              "count": 0
+            }
+          ]
+        }
+      ],
+      "how": "mail",
+      "list": "Crew",
+      "fills": true,
+      "filled": {
+        "at": "2026-12-27T12:00:00.000Z",
+        "cells": 6
+      },
+      "place": "https://xo.example/api",
+      "job": {
+        "jobId": "wj_1e3ba625e9bfc2f784d6",
+        "letters": [],
+        "next": {
+          "day": "2026-12-31",
+          "count": 2
+        },
+        "over": false
+      }
+    }
+  },
+  "named": {
+    "answer": {
+      "kind": "gathering",
+      "gatherId": "ga_9305c66173bbcc975864",
+      "name": "Shirt size and first aid certificate",
+      "gathering": {
+        "gatherId": "ga_9305c66173bbcc975864",
+        "name": "Shirt size and first aid certificate",
+        "at": "2026-12-27T18:09:00.017Z",
+        "by": "test-identity",
+        "mode": "list",
+        "count": {
+          "people": 5,
+          "done": 3,
+          "some": 0,
+          "opened": 0,
+          "waiting": 2,
+          "off": 0,
+          "look": 2,
+          "pieces": 15,
+          "in": 7,
+          "asks": [
+            {
+              "id": "a1",
+              "of": 5,
+              "in": 3,
+              "look": 0,
+              "cannot": 0
+            },
+            {
+              "id": "a2",
+              "of": 5,
+              "in": 2,
+              "look": 0,
+              "cannot": 1
+            },
+            {
+              "id": "a3",
+              "of": 5,
+              "in": 1,
+              "look": 1,
+              "cannot": 1
+            }
+          ]
+        },
+        "until": "2027-01-08",
+        "closes": "2027-02-07",
+        "over": false,
+        "fresh": 3,
+        "waits": 0,
+        "asked": "Get everyone's shirt size and a photo of their first aid certificate by next Friday",
+        "asks": [
+          {
+            "id": "a1",
+            "title": "Shirt size",
+            "question": "Your shirt size",
+            "kind": "choice",
+            "choices": ["XS", "S", "M", "L", "XL", "XXL"],
+            "other": true,
+            "column": "Shirt size"
+          },
+          {
+            "id": "a2",
+            "title": "First aid certificate",
+            "question": "A photo of your first aid certificate",
+            "kind": "file",
+            "column": "First aid certificate"
+          },
+          {
+            "id": "a3",
+            "title": "Certificate runs out",
+            "question": "When does your first aid certificate run out?",
+            "kind": "date",
+            "column": "Certificate runs out",
+            "day": "ends",
+            "on": "a2"
+          }
+        ],
+        "people": [
+          {
+            "id": "pc396fba1a2a064ef",
+            "label": "Ben Rao",
+            "mail": true,
+            "standing": "done",
+            "pieces": [
+              {
+                "id": "a1",
+                "ask": "a1",
+                "state": "in",
+                "value": "L",
+                "at": "2026-12-27T18:09:00.288Z"
+              },
+              {
+                "id": "a2",
+                "ask": "a2",
+                "state": "in",
+                "files": [
+                  {
+                    "sourceId": "src_837be72bf1b144138ea3e2f732e7db4f",
+                    "name": "Ben Rao - First aid certificate.pdf"
+                  }
+                ],
+                "at": "2026-12-27T18:09:00.319Z"
+              },
+              {
+                "id": "a3",
+                "ask": "a3",
+                "state": "in",
+                "value": "9 May 2028",
+                "read": true,
+                "at": "2026-12-27T18:09:00.481Z"
+              }
+            ],
+            "path": "/asked/ws_e9186495a249447e95348d14b232a7a3.ga_9305c66173bbcc975864.pc396fba1a2a064ef.L7JuxDS5_O1xq2yKC5Pho6MYhbmxXpK2tD3CEnZHXaU"
+          },
+          {
+            "id": "p6ce7b14a146c9cb2",
+            "label": "Cleo Dahl",
+            "mail": true,
+            "standing": "done",
+            "pieces": [
+              {
+                "id": "a1",
+                "ask": "a1",
+                "state": "in",
+                "value": "S",
+                "at": "2026-12-27T18:09:00.499Z"
+              },
+              {
+                "id": "a2",
+                "ask": "a2",
+                "state": "in",
+                "files": [
+                  {
+                    "sourceId": "src_53c8b9335b624bd7a4c9243b57202f33",
+                    "name": "Cleo Dahl - First aid certificate.pdf"
+                  }
+                ],
+                "at": "2026-12-27T18:09:00.507Z"
+              },
+              {
+                "id": "a3",
+                "ask": "a3",
+                "state": "look",
+                "value": "9 May 2024",
+                "look": "Over since 9 May 2024",
+                "check": true,
+                "read": true,
+                "at": "2026-12-27T18:09:00.534Z"
+              }
+            ],
+            "path": "/asked/ws_e9186495a249447e95348d14b232a7a3.ga_9305c66173bbcc975864.p6ce7b14a146c9cb2.aBimo-Mf9yM08OowuM93Zm9wXaYf3VPS7ngW3i0L8OE"
+          },
+          {
+            "id": "pa076c8ce44c3dada",
+            "label": "Dev Shah",
+            "mail": true,
+            "standing": "done",
+            "pieces": [
+              {
+                "id": "a1",
+                "ask": "a1",
+                "state": "in",
+                "value": "M",
+                "at": "2026-12-27T18:09:00.547Z"
+              },
+              {
+                "id": "a2",
+                "ask": "a2",
+                "state": "cannot",
+                "cannot": "The course is in March",
+                "check": true,
+                "at": "2026-12-27T18:09:00.558Z"
+              },
+              {
+                "id": "a3",
+                "ask": "a3",
+                "state": "cannot",
+                "cannot": "The course is in March",
+                "at": "2026-12-27T18:09:00.558Z"
+              }
+            ],
+            "path": "/asked/ws_e9186495a249447e95348d14b232a7a3.ga_9305c66173bbcc975864.pa076c8ce44c3dada.0KsB2c6h2EM42SNaQdiQX5tWNHC1YoCQUkd2gCSFDGE"
+          },
+          {
+            "id": "pcc18145f6c1dc12d",
+            "label": "Elin Moss",
+            "mail": true,
+            "standing": "waiting",
+            "pieces": [
+              {
+                "id": "a1",
+                "ask": "a1",
+                "state": "missing"
+              },
+              {
+                "id": "a2",
+                "ask": "a2",
+                "state": "missing"
+              },
+              {
+                "id": "a3",
+                "ask": "a3",
+                "state": "missing"
+              }
+            ],
+            "path": "/asked/ws_e9186495a249447e95348d14b232a7a3.ga_9305c66173bbcc975864.pcc18145f6c1dc12d.77EmEKyDey0phGeRaC4HF8crbbGI_vFSn23lWhQgqH4"
+          },
+          {
+            "id": "pe01f9204f09fd39a",
+            "label": "Finn Oke",
+            "mail": false,
+            "standing": "waiting",
+            "pieces": [
+              {
+                "id": "a1",
+                "ask": "a1",
+                "state": "missing"
+              },
+              {
+                "id": "a2",
+                "ask": "a2",
+                "state": "missing"
+              },
+              {
+                "id": "a3",
+                "ask": "a3",
+                "state": "missing"
+              }
+            ],
+            "path": "/asked/ws_e9186495a249447e95348d14b232a7a3.ga_9305c66173bbcc975864.pe01f9204f09fd39a.bSUhjMhQZkcQKYRIJM4a19EbsJOdTPrtoBevUncnsQQ"
+          }
+        ],
+        "more": 0,
+        "tally": [
+          {
+            "ask": "a1",
+            "n": 3,
+            "bars": [
+              {
+                "label": "XS",
+                "count": 0
+              },
+              {
+                "label": "S",
+                "count": 1
+              },
+              {
+                "label": "M",
+                "count": 1
+              },
+              {
+                "label": "L",
+                "count": 1
+              },
+              {
+                "label": "XL",
+                "count": 0
+              },
+              {
+                "label": "XXL",
+                "count": 0
+              }
+            ]
+          }
+        ],
+        "how": "mail",
+        "list": "Crew",
+        "fills": true,
+        "filled": {
+          "at": "2026-12-27T12:00:00.000Z",
+          "cells": 6
+        },
+        "place": "https://xo.example/api",
+        "job": {
+          "jobId": "wj_1e3ba625e9bfc2f784d6",
+          "letters": [],
+          "next": {
+            "day": "2026-12-31",
+            "count": 2
+          },
+          "over": false
+        }
+      }
+    }
+  },
+  "right": {
+    "gathering": {
+      "gatherId": "ga_9305c66173bbcc975864",
+      "name": "Shirt size and first aid certificate",
+      "at": "2026-12-27T18:09:00.017Z",
+      "by": "test-identity",
+      "mode": "list",
+      "count": {
+        "people": 5,
+        "done": 3,
+        "some": 0,
+        "opened": 0,
+        "waiting": 2,
+        "off": 0,
+        "look": 1,
+        "pieces": 15,
+        "in": 7,
+        "asks": [
+          {
+            "id": "a1",
+            "of": 5,
+            "in": 3,
+            "look": 0,
+            "cannot": 0
+          },
+          {
+            "id": "a2",
+            "of": 5,
+            "in": 2,
+            "look": 0,
+            "cannot": 1
+          },
+          {
+            "id": "a3",
+            "of": 5,
+            "in": 1,
+            "look": 1,
+            "cannot": 1
+          }
+        ]
+      },
+      "until": "2027-01-08",
+      "closes": "2027-02-07",
+      "over": false,
+      "fresh": 3,
+      "waits": 0,
+      "asked": "Get everyone's shirt size and a photo of their first aid certificate by next Friday",
+      "asks": [
+        {
+          "id": "a1",
+          "title": "Shirt size",
+          "question": "Your shirt size",
+          "kind": "choice",
+          "choices": ["XS", "S", "M", "L", "XL", "XXL"],
+          "other": true,
+          "column": "Shirt size"
+        },
+        {
+          "id": "a2",
+          "title": "First aid certificate",
+          "question": "A photo of your first aid certificate",
+          "kind": "file",
+          "column": "First aid certificate"
+        },
+        {
+          "id": "a3",
+          "title": "Certificate runs out",
+          "question": "When does your first aid certificate run out?",
+          "kind": "date",
+          "column": "Certificate runs out",
+          "day": "ends",
+          "on": "a2"
+        }
+      ],
+      "people": [
+        {
+          "id": "pc396fba1a2a064ef",
+          "label": "Ben Rao",
+          "mail": true,
+          "standing": "done",
+          "pieces": [
+            {
+              "id": "a1",
+              "ask": "a1",
+              "state": "in",
+              "value": "L",
+              "at": "2026-12-27T18:09:00.288Z"
+            },
+            {
+              "id": "a2",
+              "ask": "a2",
+              "state": "in",
+              "files": [
+                {
+                  "sourceId": "src_837be72bf1b144138ea3e2f732e7db4f",
+                  "name": "Ben Rao - First aid certificate.pdf"
+                }
+              ],
+              "at": "2026-12-27T18:09:00.319Z"
+            },
+            {
+              "id": "a3",
+              "ask": "a3",
+              "state": "in",
+              "value": "9 May 2028",
+              "read": true,
+              "at": "2026-12-27T18:09:00.481Z"
+            }
+          ],
+          "path": "/asked/ws_e9186495a249447e95348d14b232a7a3.ga_9305c66173bbcc975864.pc396fba1a2a064ef.L7JuxDS5_O1xq2yKC5Pho6MYhbmxXpK2tD3CEnZHXaU"
+        },
+        {
+          "id": "p6ce7b14a146c9cb2",
+          "label": "Cleo Dahl",
+          "mail": true,
+          "standing": "done",
+          "pieces": [
+            {
+              "id": "a1",
+              "ask": "a1",
+              "state": "in",
+              "value": "S",
+              "at": "2026-12-27T18:09:00.499Z"
+            },
+            {
+              "id": "a2",
+              "ask": "a2",
+              "state": "in",
+              "files": [
+                {
+                  "sourceId": "src_53c8b9335b624bd7a4c9243b57202f33",
+                  "name": "Cleo Dahl - First aid certificate.pdf"
+                }
+              ],
+              "at": "2026-12-27T18:09:00.507Z"
+            },
+            {
+              "id": "a3",
+              "ask": "a3",
+              "state": "look",
+              "value": "9 May 2024",
+              "look": "Over since 9 May 2024",
+              "check": true,
+              "read": true,
+              "at": "2026-12-27T18:09:00.534Z"
+            }
+          ],
+          "path": "/asked/ws_e9186495a249447e95348d14b232a7a3.ga_9305c66173bbcc975864.p6ce7b14a146c9cb2.aBimo-Mf9yM08OowuM93Zm9wXaYf3VPS7ngW3i0L8OE"
+        },
+        {
+          "id": "pa076c8ce44c3dada",
+          "label": "Dev Shah",
+          "mail": true,
+          "standing": "done",
+          "pieces": [
+            {
+              "id": "a1",
+              "ask": "a1",
+              "state": "in",
+              "value": "M",
+              "at": "2026-12-27T18:09:00.547Z"
+            },
+            {
+              "id": "a2",
+              "ask": "a2",
+              "state": "cannot",
+              "cannot": "The course is in March",
+              "at": "2026-12-27T18:09:00.558Z"
+            },
+            {
+              "id": "a3",
+              "ask": "a3",
+              "state": "cannot",
+              "cannot": "The course is in March",
+              "at": "2026-12-27T18:09:00.558Z"
+            }
+          ],
+          "path": "/asked/ws_e9186495a249447e95348d14b232a7a3.ga_9305c66173bbcc975864.pa076c8ce44c3dada.0KsB2c6h2EM42SNaQdiQX5tWNHC1YoCQUkd2gCSFDGE"
+        },
+        {
+          "id": "pcc18145f6c1dc12d",
+          "label": "Elin Moss",
+          "mail": true,
+          "standing": "waiting",
+          "pieces": [
+            {
+              "id": "a1",
+              "ask": "a1",
+              "state": "missing"
+            },
+            {
+              "id": "a2",
+              "ask": "a2",
+              "state": "missing"
+            },
+            {
+              "id": "a3",
+              "ask": "a3",
+              "state": "missing"
+            }
+          ],
+          "path": "/asked/ws_e9186495a249447e95348d14b232a7a3.ga_9305c66173bbcc975864.pcc18145f6c1dc12d.77EmEKyDey0phGeRaC4HF8crbbGI_vFSn23lWhQgqH4"
+        },
+        {
+          "id": "pe01f9204f09fd39a",
+          "label": "Finn Oke",
+          "mail": false,
+          "standing": "waiting",
+          "pieces": [
+            {
+              "id": "a1",
+              "ask": "a1",
+              "state": "missing"
+            },
+            {
+              "id": "a2",
+              "ask": "a2",
+              "state": "missing"
+            },
+            {
+              "id": "a3",
+              "ask": "a3",
+              "state": "missing"
+            }
+          ],
+          "path": "/asked/ws_e9186495a249447e95348d14b232a7a3.ga_9305c66173bbcc975864.pe01f9204f09fd39a.bSUhjMhQZkcQKYRIJM4a19EbsJOdTPrtoBevUncnsQQ"
+        }
+      ],
+      "more": 0,
+      "tally": [
+        {
+          "ask": "a1",
+          "n": 3,
+          "bars": [
+            {
+              "label": "XS",
+              "count": 0
+            },
+            {
+              "label": "S",
+              "count": 1
+            },
+            {
+              "label": "M",
+              "count": 1
+            },
+            {
+              "label": "L",
+              "count": 1
+            },
+            {
+              "label": "XL",
+              "count": 0
+            },
+            {
+              "label": "XXL",
+              "count": 0
+            }
+          ]
+        }
+      ],
+      "how": "mail",
+      "list": "Crew",
+      "fills": true,
+      "filled": {
+        "at": "2026-12-27T12:00:00.000Z",
+        "cells": 6
+      },
+      "place": "https://xo.example/api",
+      "job": {
+        "jobId": "wj_1e3ba625e9bfc2f784d6",
+        "letters": [],
+        "next": {
+          "day": "2026-12-31",
+          "count": 2
+        },
+        "over": false
+      }
+    }
+  },
+  "again": {
+    "gathering": {
+      "gatherId": "ga_9305c66173bbcc975864",
+      "name": "Shirt size and first aid certificate",
+      "at": "2026-12-27T18:09:00.017Z",
+      "by": "test-identity",
+      "mode": "list",
+      "count": {
+        "people": 5,
+        "done": 2,
+        "some": 1,
+        "opened": 0,
+        "waiting": 2,
+        "off": 0,
+        "look": 0,
+        "pieces": 15,
+        "in": 5,
+        "asks": [
+          {
+            "id": "a1",
+            "of": 5,
+            "in": 3,
+            "look": 0,
+            "cannot": 0
+          },
+          {
+            "id": "a2",
+            "of": 5,
+            "in": 1,
+            "look": 0,
+            "cannot": 1
+          },
+          {
+            "id": "a3",
+            "of": 5,
+            "in": 1,
+            "look": 0,
+            "cannot": 1
+          }
+        ]
+      },
+      "until": "2027-01-08",
+      "closes": "2027-02-07",
+      "over": false,
+      "fresh": 2,
+      "waits": 0,
+      "asked": "Get everyone's shirt size and a photo of their first aid certificate by next Friday",
+      "asks": [
+        {
+          "id": "a1",
+          "title": "Shirt size",
+          "question": "Your shirt size",
+          "kind": "choice",
+          "choices": ["XS", "S", "M", "L", "XL", "XXL"],
+          "other": true,
+          "column": "Shirt size"
+        },
+        {
+          "id": "a2",
+          "title": "First aid certificate",
+          "question": "A photo of your first aid certificate",
+          "kind": "file",
+          "column": "First aid certificate"
+        },
+        {
+          "id": "a3",
+          "title": "Certificate runs out",
+          "question": "When does your first aid certificate run out?",
+          "kind": "date",
+          "column": "Certificate runs out",
+          "day": "ends",
+          "on": "a2"
+        }
+      ],
+      "people": [
+        {
+          "id": "pc396fba1a2a064ef",
+          "label": "Ben Rao",
+          "mail": true,
+          "standing": "done",
+          "pieces": [
+            {
+              "id": "a1",
+              "ask": "a1",
+              "state": "in",
+              "value": "L",
+              "at": "2026-12-27T18:09:00.288Z"
+            },
+            {
+              "id": "a2",
+              "ask": "a2",
+              "state": "in",
+              "files": [
+                {
+                  "sourceId": "src_837be72bf1b144138ea3e2f732e7db4f",
+                  "name": "Ben Rao - First aid certificate.pdf"
+                }
+              ],
+              "at": "2026-12-27T18:09:00.319Z"
+            },
+            {
+              "id": "a3",
+              "ask": "a3",
+              "state": "in",
+              "value": "9 May 2028",
+              "read": true,
+              "at": "2026-12-27T18:09:00.481Z"
+            }
+          ],
+          "path": "/asked/ws_e9186495a249447e95348d14b232a7a3.ga_9305c66173bbcc975864.pc396fba1a2a064ef.L7JuxDS5_O1xq2yKC5Pho6MYhbmxXpK2tD3CEnZHXaU"
+        },
+        {
+          "id": "p6ce7b14a146c9cb2",
+          "label": "Cleo Dahl",
+          "mail": true,
+          "standing": "some",
+          "pieces": [
+            {
+              "id": "a1",
+              "ask": "a1",
+              "state": "in",
+              "value": "S",
+              "at": "2026-12-27T18:09:00.499Z"
+            },
+            {
+              "id": "a2",
+              "ask": "a2",
+              "state": "missing"
+            },
+            {
+              "id": "a3",
+              "ask": "a3",
+              "state": "missing"
+            }
+          ],
+          "path": "/asked/ws_e9186495a249447e95348d14b232a7a3.ga_9305c66173bbcc975864.p6ce7b14a146c9cb2.aBimo-Mf9yM08OowuM93Zm9wXaYf3VPS7ngW3i0L8OE"
+        },
+        {
+          "id": "pa076c8ce44c3dada",
+          "label": "Dev Shah",
+          "mail": true,
+          "standing": "done",
+          "pieces": [
+            {
+              "id": "a1",
+              "ask": "a1",
+              "state": "in",
+              "value": "M",
+              "at": "2026-12-27T18:09:00.547Z"
+            },
+            {
+              "id": "a2",
+              "ask": "a2",
+              "state": "cannot",
+              "cannot": "The course is in March",
+              "at": "2026-12-27T18:09:00.558Z"
+            },
+            {
+              "id": "a3",
+              "ask": "a3",
+              "state": "cannot",
+              "cannot": "The course is in March",
+              "at": "2026-12-27T18:09:00.558Z"
+            }
+          ],
+          "path": "/asked/ws_e9186495a249447e95348d14b232a7a3.ga_9305c66173bbcc975864.pa076c8ce44c3dada.0KsB2c6h2EM42SNaQdiQX5tWNHC1YoCQUkd2gCSFDGE"
+        },
+        {
+          "id": "pcc18145f6c1dc12d",
+          "label": "Elin Moss",
+          "mail": true,
+          "standing": "waiting",
+          "pieces": [
+            {
+              "id": "a1",
+              "ask": "a1",
+              "state": "missing"
+            },
+            {
+              "id": "a2",
+              "ask": "a2",
+              "state": "missing"
+            },
+            {
+              "id": "a3",
+              "ask": "a3",
+              "state": "missing"
+            }
+          ],
+          "path": "/asked/ws_e9186495a249447e95348d14b232a7a3.ga_9305c66173bbcc975864.pcc18145f6c1dc12d.77EmEKyDey0phGeRaC4HF8crbbGI_vFSn23lWhQgqH4"
+        },
+        {
+          "id": "pe01f9204f09fd39a",
+          "label": "Finn Oke",
+          "mail": false,
+          "standing": "waiting",
+          "pieces": [
+            {
+              "id": "a1",
+              "ask": "a1",
+              "state": "missing"
+            },
+            {
+              "id": "a2",
+              "ask": "a2",
+              "state": "missing"
+            },
+            {
+              "id": "a3",
+              "ask": "a3",
+              "state": "missing"
+            }
+          ],
+          "path": "/asked/ws_e9186495a249447e95348d14b232a7a3.ga_9305c66173bbcc975864.pe01f9204f09fd39a.bSUhjMhQZkcQKYRIJM4a19EbsJOdTPrtoBevUncnsQQ"
+        }
+      ],
+      "more": 0,
+      "tally": [
+        {
+          "ask": "a1",
+          "n": 3,
+          "bars": [
+            {
+              "label": "XS",
+              "count": 0
+            },
+            {
+              "label": "S",
+              "count": 1
+            },
+            {
+              "label": "M",
+              "count": 1
+            },
+            {
+              "label": "L",
+              "count": 1
+            },
+            {
+              "label": "XL",
+              "count": 0
+            },
+            {
+              "label": "XXL",
+              "count": 0
+            }
+          ]
+        }
+      ],
+      "how": "mail",
+      "list": "Crew",
+      "fills": true,
+      "filled": {
+        "at": "2026-12-27T12:00:00.000Z",
+        "cells": 6
+      },
+      "place": "https://xo.example/api",
+      "job": {
+        "jobId": "wj_1e3ba625e9bfc2f784d6",
+        "letters": [],
+        "next": {
+          "day": "2026-12-28",
+          "count": 1
+        },
+        "over": false
+      }
+    }
+  },
+  "typed": {
+    "gathering": {
+      "gatherId": "ga_9305c66173bbcc975864",
+      "name": "Shirt size and first aid certificate",
+      "at": "2026-12-27T18:09:00.017Z",
+      "by": "test-identity",
+      "mode": "list",
+      "count": {
+        "people": 5,
+        "done": 2,
+        "some": 2,
+        "opened": 0,
+        "waiting": 1,
+        "off": 0,
+        "look": 0,
+        "pieces": 15,
+        "in": 6,
+        "asks": [
+          {
+            "id": "a1",
+            "of": 5,
+            "in": 4,
+            "look": 0,
+            "cannot": 0
+          },
+          {
+            "id": "a2",
+            "of": 5,
+            "in": 1,
+            "look": 0,
+            "cannot": 1
+          },
+          {
+            "id": "a3",
+            "of": 5,
+            "in": 1,
+            "look": 0,
+            "cannot": 1
+          }
+        ]
+      },
+      "until": "2027-01-08",
+      "closes": "2027-02-07",
+      "over": false,
+      "fresh": 2,
+      "waits": 0,
+      "asked": "Get everyone's shirt size and a photo of their first aid certificate by next Friday",
+      "asks": [
+        {
+          "id": "a1",
+          "title": "Shirt size",
+          "question": "Your shirt size",
+          "kind": "choice",
+          "choices": ["XS", "S", "M", "L", "XL", "XXL"],
+          "other": true,
+          "column": "Shirt size"
+        },
+        {
+          "id": "a2",
+          "title": "First aid certificate",
+          "question": "A photo of your first aid certificate",
+          "kind": "file",
+          "column": "First aid certificate"
+        },
+        {
+          "id": "a3",
+          "title": "Certificate runs out",
+          "question": "When does your first aid certificate run out?",
+          "kind": "date",
+          "column": "Certificate runs out",
+          "day": "ends",
+          "on": "a2"
+        }
+      ],
+      "people": [
+        {
+          "id": "pc396fba1a2a064ef",
+          "label": "Ben Rao",
+          "mail": true,
+          "standing": "done",
+          "pieces": [
+            {
+              "id": "a1",
+              "ask": "a1",
+              "state": "in",
+              "value": "L",
+              "at": "2026-12-27T18:09:00.288Z"
+            },
+            {
+              "id": "a2",
+              "ask": "a2",
+              "state": "in",
+              "files": [
+                {
+                  "sourceId": "src_837be72bf1b144138ea3e2f732e7db4f",
+                  "name": "Ben Rao - First aid certificate.pdf"
+                }
+              ],
+              "at": "2026-12-27T18:09:00.319Z"
+            },
+            {
+              "id": "a3",
+              "ask": "a3",
+              "state": "in",
+              "value": "9 May 2028",
+              "read": true,
+              "at": "2026-12-27T18:09:00.481Z"
+            }
+          ],
+          "path": "/asked/ws_e9186495a249447e95348d14b232a7a3.ga_9305c66173bbcc975864.pc396fba1a2a064ef.L7JuxDS5_O1xq2yKC5Pho6MYhbmxXpK2tD3CEnZHXaU"
+        },
+        {
+          "id": "p6ce7b14a146c9cb2",
+          "label": "Cleo Dahl",
+          "mail": true,
+          "standing": "some",
+          "pieces": [
+            {
+              "id": "a1",
+              "ask": "a1",
+              "state": "in",
+              "value": "S",
+              "at": "2026-12-27T18:09:00.499Z"
+            },
+            {
+              "id": "a2",
+              "ask": "a2",
+              "state": "missing"
+            },
+            {
+              "id": "a3",
+              "ask": "a3",
+              "state": "missing"
+            }
+          ],
+          "path": "/asked/ws_e9186495a249447e95348d14b232a7a3.ga_9305c66173bbcc975864.p6ce7b14a146c9cb2.aBimo-Mf9yM08OowuM93Zm9wXaYf3VPS7ngW3i0L8OE"
+        },
+        {
+          "id": "pa076c8ce44c3dada",
+          "label": "Dev Shah",
+          "mail": true,
+          "standing": "done",
+          "pieces": [
+            {
+              "id": "a1",
+              "ask": "a1",
+              "state": "in",
+              "value": "M",
+              "at": "2026-12-27T18:09:00.547Z"
+            },
+            {
+              "id": "a2",
+              "ask": "a2",
+              "state": "cannot",
+              "cannot": "The course is in March",
+              "at": "2026-12-27T18:09:00.558Z"
+            },
+            {
+              "id": "a3",
+              "ask": "a3",
+              "state": "cannot",
+              "cannot": "The course is in March",
+              "at": "2026-12-27T18:09:00.558Z"
+            }
+          ],
+          "path": "/asked/ws_e9186495a249447e95348d14b232a7a3.ga_9305c66173bbcc975864.pa076c8ce44c3dada.0KsB2c6h2EM42SNaQdiQX5tWNHC1YoCQUkd2gCSFDGE"
+        },
+        {
+          "id": "pcc18145f6c1dc12d",
+          "label": "Elin Moss",
+          "mail": true,
+          "standing": "some",
+          "pieces": [
+            {
+              "id": "a1",
+              "ask": "a1",
+              "state": "in",
+              "value": "M",
+              "at": "2026-12-27T18:09:00.701Z"
+            },
+            {
+              "id": "a2",
+              "ask": "a2",
+              "state": "missing"
+            },
+            {
+              "id": "a3",
+              "ask": "a3",
+              "state": "missing"
+            }
+          ],
+          "path": "/asked/ws_e9186495a249447e95348d14b232a7a3.ga_9305c66173bbcc975864.pcc18145f6c1dc12d.77EmEKyDey0phGeRaC4HF8crbbGI_vFSn23lWhQgqH4"
+        },
+        {
+          "id": "pe01f9204f09fd39a",
+          "label": "Finn Oke",
+          "mail": false,
+          "standing": "waiting",
+          "pieces": [
+            {
+              "id": "a1",
+              "ask": "a1",
+              "state": "missing"
+            },
+            {
+              "id": "a2",
+              "ask": "a2",
+              "state": "missing"
+            },
+            {
+              "id": "a3",
+              "ask": "a3",
+              "state": "missing"
+            }
+          ],
+          "path": "/asked/ws_e9186495a249447e95348d14b232a7a3.ga_9305c66173bbcc975864.pe01f9204f09fd39a.bSUhjMhQZkcQKYRIJM4a19EbsJOdTPrtoBevUncnsQQ"
+        }
+      ],
+      "more": 0,
+      "tally": [
+        {
+          "ask": "a1",
+          "n": 4,
+          "bars": [
+            {
+              "label": "XS",
+              "count": 0
+            },
+            {
+              "label": "S",
+              "count": 1
+            },
+            {
+              "label": "M",
+              "count": 2
+            },
+            {
+              "label": "L",
+              "count": 1
+            },
+            {
+              "label": "XL",
+              "count": 0
+            },
+            {
+              "label": "XXL",
+              "count": 0
+            }
+          ]
+        }
+      ],
+      "how": "mail",
+      "list": "Crew",
+      "fills": true,
+      "filled": {
+        "at": "2026-12-27T18:09:00.703Z",
+        "cells": 7
+      },
+      "place": "https://xo.example/api",
+      "job": {
+        "jobId": "wj_1e3ba625e9bfc2f784d6",
+        "letters": [],
+        "next": {
+          "day": "2026-12-28",
+          "count": 1
+        },
+        "over": false
+      }
+    }
+  },
+  "form": {
+    "answer": {
+      "kind": "gather",
+      "asked": "make a sign-up form for the open day with name, email, how many people are coming and any allergies",
+      "plan": {
+        "mode": "open",
+        "name": "Open day",
+        "where": [],
+        "asks": [
+          {
+            "id": "a1",
+            "title": "Name",
+            "question": "Your name",
+            "kind": "text"
+          },
+          {
+            "id": "a2",
+            "title": "Email",
+            "question": "Your email",
+            "kind": "email"
+          },
+          {
+            "id": "a3",
+            "title": "How many people are coming",
+            "question": "How many are you coming?",
+            "kind": "number"
+          },
+          {
+            "id": "a4",
+            "title": "Allergies",
+            "question": "Any allergies?",
+            "kind": "text",
+            "none": true
+          }
+        ],
+        "purpose": "the open day"
+      },
+      "refused": [],
+      "doubts": [],
+      "draft": {
+        "asked": "make a sign-up form for the open day with name, email, how many people are coming and any allergies",
+        "plan": {
+          "mode": "open",
+          "name": "Open day",
+          "where": [],
+          "asks": [
+            {
+              "id": "a1",
+              "title": "Name",
+              "question": "Your name",
+              "kind": "text"
+            },
+            {
+              "id": "a2",
+              "title": "Email",
+              "question": "Your email",
+              "kind": "email"
+            },
+            {
+              "id": "a3",
+              "title": "How many people are coming",
+              "question": "How many are you coming?",
+              "kind": "number"
+            },
+            {
+              "id": "a4",
+              "title": "Allergies",
+              "question": "Any allergies?",
+              "kind": "text",
+              "none": true
+            }
+          ],
+          "purpose": "the open day"
+        },
+        "refused": [],
+        "doubts": [],
+        "lists": [],
+        "columns": [],
+        "who": "anybody with the link",
+        "meant": 0,
+        "people": [],
+        "count": 0,
+        "more": 0,
+        "lack": {},
+        "offers": [],
+        "pages": [
+          "<!doctype html><title>Page 1</title><h1>Page 1</h1>",
+          "<!doctype html><title>Page 2</title><h1>Page 2</h1>",
+          "<!doctype html><title>Page 3</title><h1>Page 3</h1>",
+          "<!doctype html><title>Page 4</title><h1>Page 4</h1>",
+          "<!doctype html><title>Page 5</title><h1>Page 5</h1>"
+        ],
+        "canMail": true
+      }
+    }
+  },
+  "lines": {
+    "gatherings": [
+      {
+        "gatherId": "ga_e1106c7de6d70d1e55f6",
+        "name": "Open day",
+        "at": "2026-12-27T18:09:00.762Z",
+        "by": "test-identity",
+        "mode": "open",
+        "count": {
+          "people": 4,
+          "done": 4,
+          "some": 0,
+          "opened": 0,
+          "waiting": 0,
+          "off": 0,
+          "look": 0,
+          "pieces": 16,
+          "in": 16,
+          "asks": [
+            {
+              "id": "a1",
+              "of": 4,
+              "in": 4,
+              "look": 0,
+              "cannot": 0
+            },
+            {
+              "id": "a2",
+              "of": 4,
+              "in": 4,
+              "look": 0,
+              "cannot": 0
+            },
+            {
+              "id": "a3",
+              "of": 4,
+              "in": 4,
+              "look": 0,
+              "cannot": 0
+            },
+            {
+              "id": "a4",
+              "of": 4,
+              "in": 4,
+              "look": 0,
+              "cannot": 0
+            }
+          ]
+        },
+        "closes": "2027-02-25",
+        "over": false,
+        "fresh": 4,
+        "waits": 0
+      },
+      {
+        "gatherId": "ga_9305c66173bbcc975864",
+        "name": "Shirt size and first aid certificate",
+        "at": "2026-12-27T18:09:00.017Z",
+        "by": "test-identity",
+        "mode": "list",
+        "count": {
+          "people": 5,
+          "done": 2,
+          "some": 2,
+          "opened": 0,
+          "waiting": 1,
+          "off": 0,
+          "look": 0,
+          "pieces": 15,
+          "in": 6,
+          "asks": [
+            {
+              "id": "a1",
+              "of": 5,
+              "in": 4,
+              "look": 0,
+              "cannot": 0
+            },
+            {
+              "id": "a2",
+              "of": 5,
+              "in": 1,
+              "look": 0,
+              "cannot": 1
+            },
+            {
+              "id": "a3",
+              "of": 5,
+              "in": 1,
+              "look": 0,
+              "cannot": 1
+            }
+          ]
+        },
+        "until": "2027-01-08",
+        "closes": "2027-02-07",
+        "over": false,
+        "fresh": 2,
+        "waits": 0
+      }
+    ]
+  },
+  "open": {
+    "gathering": {
+      "gatherId": "ga_e1106c7de6d70d1e55f6",
+      "name": "Open day",
+      "at": "2026-12-27T18:09:00.762Z",
+      "by": "test-identity",
+      "mode": "open",
+      "count": {
+        "people": 4,
+        "done": 4,
+        "some": 0,
+        "opened": 0,
+        "waiting": 0,
+        "off": 0,
+        "look": 0,
+        "pieces": 16,
+        "in": 16,
+        "asks": [
+          {
+            "id": "a1",
+            "of": 4,
+            "in": 4,
+            "look": 0,
+            "cannot": 0
+          },
+          {
+            "id": "a2",
+            "of": 4,
+            "in": 4,
+            "look": 0,
+            "cannot": 0
+          },
+          {
+            "id": "a3",
+            "of": 4,
+            "in": 4,
+            "look": 0,
+            "cannot": 0
+          },
+          {
+            "id": "a4",
+            "of": 4,
+            "in": 4,
+            "look": 0,
+            "cannot": 0
+          }
+        ]
+      },
+      "closes": "2027-02-25",
+      "over": false,
+      "fresh": 4,
+      "waits": 0,
+      "asked": "make a sign-up form for the open day with name, email, how many people are coming and any allergies",
+      "asks": [
+        {
+          "id": "a1",
+          "title": "Name",
+          "question": "Your name",
+          "kind": "text"
+        },
+        {
+          "id": "a2",
+          "title": "Email",
+          "question": "Your email",
+          "kind": "email"
+        },
+        {
+          "id": "a3",
+          "title": "How many people are coming",
+          "question": "How many are you coming?",
+          "kind": "number"
+        },
+        {
+          "id": "a4",
+          "title": "Allergies",
+          "question": "Any allergies?",
+          "kind": "text",
+          "none": true
+        }
+      ],
+      "people": [
+        {
+          "id": "p827b08a2d37a0df4d7a6",
+          "label": "Ivo Petrov",
+          "mail": false,
+          "standing": "done",
+          "pieces": [
+            {
+              "id": "a1",
+              "ask": "a1",
+              "state": "in",
+              "value": "Ivo Petrov",
+              "at": "2026-12-27T18:09:00.895Z"
+            },
+            {
+              "id": "a2",
+              "ask": "a2",
+              "state": "in",
+              "value": "ivo@mail.example",
+              "at": "2026-12-27T18:09:00.904Z"
+            },
+            {
+              "id": "a3",
+              "ask": "a3",
+              "state": "in",
+              "value": "1",
+              "at": "2026-12-27T18:09:00.911Z"
+            },
+            {
+              "id": "a4",
+              "ask": "a4",
+              "state": "in",
+              "value": "None",
+              "at": "2026-12-27T18:09:00.919Z"
+            }
+          ],
+          "path": "/asked/ws_e9186495a249447e95348d14b232a7a3.ga_e1106c7de6d70d1e55f6.p827b08a2d37a0df4d7a6.7MES97eGZaYFhGz3-jrJe9Mt3_RnZln-66VKHWjKaWI"
+        },
+        {
+          "id": "p46eb96648ab286101038",
+          "label": "Mona Fjeld",
+          "mail": false,
+          "standing": "done",
+          "pieces": [
+            {
+              "id": "a1",
+              "ask": "a1",
+              "state": "in",
+              "value": "Mona Fjeld",
+              "at": "2026-12-27T18:09:00.856Z"
+            },
+            {
+              "id": "a2",
+              "ask": "a2",
+              "state": "in",
+              "value": "mona@mail.example",
+              "at": "2026-12-27T18:09:00.867Z"
+            },
+            {
+              "id": "a3",
+              "ask": "a3",
+              "state": "in",
+              "value": "4",
+              "at": "2026-12-27T18:09:00.876Z"
+            },
+            {
+              "id": "a4",
+              "ask": "a4",
+              "state": "in",
+              "value": "None",
+              "at": "2026-12-27T18:09:00.884Z"
+            }
+          ],
+          "path": "/asked/ws_e9186495a249447e95348d14b232a7a3.ga_e1106c7de6d70d1e55f6.p46eb96648ab286101038.5toXr58k1DaunE3Xbf5pVmq6z4FGf-NSofd0X70_NdM"
+        },
+        {
+          "id": "pd4738de2c81da44622ac",
+          "label": "Leo Falk",
+          "mail": false,
+          "standing": "done",
+          "pieces": [
+            {
+              "id": "a1",
+              "ask": "a1",
+              "state": "in",
+              "value": "Leo Falk",
+              "at": "2026-12-27T18:09:00.812Z"
+            },
+            {
+              "id": "a2",
+              "ask": "a2",
+              "state": "in",
+              "value": "leo@mail.example",
+              "at": "2026-12-27T18:09:00.827Z"
+            },
+            {
+              "id": "a3",
+              "ask": "a3",
+              "state": "in",
+              "value": "2",
+              "at": "2026-12-27T18:09:00.836Z"
+            },
+            {
+              "id": "a4",
+              "ask": "a4",
+              "state": "in",
+              "value": "Nuts",
+              "at": "2026-12-27T18:09:00.844Z"
+            }
+          ],
+          "path": "/asked/ws_e9186495a249447e95348d14b232a7a3.ga_e1106c7de6d70d1e55f6.pd4738de2c81da44622ac.gAcpcT8QmWlN9u307YC9t2Fbwd-0grdujdJThW65QH8"
+        },
+        {
+          "id": "p66af1e780e7cbb496b16",
+          "label": "Noor Haddad",
+          "mail": false,
+          "standing": "done",
+          "pieces": [
+            {
+              "id": "a1",
+              "ask": "a1",
+              "state": "in",
+              "value": "Noor Haddad",
+              "at": "2026-12-27T18:09:00.772Z"
+            },
+            {
+              "id": "a2",
+              "ask": "a2",
+              "state": "in",
+              "value": "noor@mail.example",
+              "at": "2026-12-27T18:09:00.783Z"
+            },
+            {
+              "id": "a3",
+              "ask": "a3",
+              "state": "in",
+              "value": "3",
+              "at": "2026-12-27T18:09:00.791Z"
+            },
+            {
+              "id": "a4",
+              "ask": "a4",
+              "state": "in",
+              "value": "None",
+              "at": "2026-12-27T18:09:00.801Z"
+            }
+          ],
+          "path": "/asked/ws_e9186495a249447e95348d14b232a7a3.ga_e1106c7de6d70d1e55f6.p66af1e780e7cbb496b16.duEnmdz__x1qB8mxWOTNQKv10MX5-cbRhTmbWOiAxDU"
+        }
+      ],
+      "more": 0,
+      "tally": [
+        {
+          "ask": "a3",
+          "n": 4,
+          "sum": 10,
+          "mean": 2.5
+        },
+        {
+          "ask": "a4",
+          "n": 4,
+          "bars": [
+            {
+              "label": "None",
+              "count": 3
+            },
+            {
+              "label": "Nuts",
+              "count": 1
+            }
+          ]
+        }
+      ],
+      "how": "links",
+      "fills": true,
+      "place": "https://xo.example/api",
+      "path": "/asked/ws_e9186495a249447e95348d14b232a7a3.ga_e1106c7de6d70d1e55f6.open.YGQvFeMg4q50PLVBMvtt6ChgA_7E1z6ZDKMimujjF5U"
+    }
+  },
+  "today": {
+    "answer": {
+      "kind": "waiting",
+      "items": [
+        {
+          "kind": "people",
+          "title": "Open day",
+          "line": "4 new answers.",
+          "count": 4,
+          "gatherId": "ga_e1106c7de6d70d1e55f6"
+        }
+      ],
+      "more": 0,
+      "atRisk": ["1 item was set aside by runs: no address in “Email” (1)."],
+      "did": [
+        "Shirt size and first aid certificate: email who is left: ran once, went through 5 rows, sent 4 messages.",
+        "1 decision was recorded on waiting steps."
+      ]
+    }
+  },
+  "jobs": {
+    "jobs": [
+      {
+        "jobId": "wj_1e3ba625e9bfc2f784d6",
+        "name": "Shirt size and first aid certificate",
+        "by": "test-identity",
+        "byName": "you",
+        "gather": "ga_9305c66173bbcc975864",
+        "at": "2026-12-27T18:09:00.017Z",
+        "start": "once",
+        "state": "going",
+        "rounds": 1,
+        "list": "Crew",
+        "open": "still to answer",
+        "done": "answered",
+        "stops": [
+          {
+            "id": "s1",
+            "title": "Email who is left",
+            "when": "Right away",
+            "do": "write",
+            "who": "open",
+            "here": 0,
+            "waits": []
+          },
+          {
+            "id": "s2",
+            "title": "Remind who is left",
+            "when": "4 days later",
+            "do": "write",
+            "who": "open",
+            "here": 3,
+            "waits": [],
+            "day": "2026-12-28"
+          },
+          {
+            "id": "s3",
+            "title": "Tell you who is left",
+            "when": "8 January",
+            "do": "tell",
+            "who": "open",
+            "here": 0,
+            "waits": []
+          }
+        ],
+        "account": {
+          "all": 5,
+          "done": 2,
+          "left": 0,
+          "through": 0,
+          "gone": 0,
+          "at": {
+            "s2": 3
+          },
+          "waiting": 0,
+          "missed": 1
+        },
+        "next": {
+          "day": "2026-12-28",
+          "stop": "s2",
+          "count": 1
+        },
+        "news": []
+      }
+    ]
+  }
+}

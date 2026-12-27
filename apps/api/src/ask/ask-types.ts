@@ -13,6 +13,8 @@
  *   draft     a page written from the records, to touch, change and send (ADR 0137)
  *   job       work on a file: each change as a switch, what is asked, and the result (ADR 0139)
  *   papers    papers read into a table, each value with its place on the paper (ADR 0144)
+ *   gather    people are to be asked for something: who lacks what, their page and the letter (ADR 0146)
+ *   gathering people who were asked, and how far each of them is (ADR 0146)
  *   ways      what the person wants, in parts they can change, and the ways to get there (ADR 0133)
  *   going     everything that is kept going, as pictures (ADR 0135)
  *   did       what XO finished in a month, counted (ADR 0135)
@@ -28,6 +30,7 @@ import type { Means, NextView, Picture, View } from '@xo/pictures';
 import type { JobShown } from '../list-jobs/service.js';
 import type { DraftShown } from '../drafts/service.js';
 import type { TableShown } from '../papers/service.js';
+import type { GatherDraft, GatherNow, GatherPlan } from '../gather/service.js';
 import type { WaysShown } from '../ways/service.js';
 import type { WorkDone } from '../work-done/service.js';
 import type { TellAsked } from './ways.js';
@@ -165,6 +168,25 @@ export type AskAnswer =
       readonly jobId: string;
       readonly title: string;
       readonly job?: JobShown;
+    }
+  | {
+      /** ADR 0146: people are to be asked for something: who lacks what, and their page, before anybody is asked. */
+      readonly kind: 'gather';
+      readonly asked: string;
+      readonly plan: GatherPlan;
+      readonly refused: readonly string[];
+      readonly doubts: readonly string[];
+      /** Lists it could be about. */
+      readonly lists?: readonly string[];
+      /** Worked out for the first look; a conversation keeps only the plan. */
+      readonly draft?: GatherDraft;
+    }
+  | {
+      /** ADR 0146: how far the people who were asked are; a conversation keeps only which one it was. */
+      readonly kind: 'gathering';
+      readonly gatherId: string;
+      readonly name: string;
+      readonly gathering?: GatherNow;
     }
   | {
       /** ADR 0144: papers as a table; a conversation keeps only which one it was. */

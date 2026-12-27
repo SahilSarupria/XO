@@ -37,7 +37,18 @@ export function nowIn(timezone: string, at: Date): Now {
 }
 const wantFor = (p: Plan, where: readonly Cond[]): Want => ({ about: p.about!, where, act: 'list', when: { kind: 'now' } });
 
-export async function seeRows(p: Plan, ws: PlanWorkspace, today: string, settled: ReadonlySet<string> = new Set()): Promise<Seen | Unseen> {
+/** What people have done on pages of their own (ADR 0146): who is asked at all, who is done, and who wants to be reminded another day. */
+export interface Sight {
+  readonly within?: ReadonlySet<string>;
+  readonly later?: ReadonlyMap<string, string>;
+}
+export async function seeRows(
+  p: Plan,
+  ws: PlanWorkspace,
+  today: string,
+  settled: ReadonlySet<string> = new Set(),
+  sight: Sight = {},
+): Promise<Seen | Unseen> {
   if (p.about === undefined)
     return {
       rows: new Map([[ITSELF, { row: ITSELF, fits: true, open: true, not: [], days: {} }]]),
@@ -83,7 +94,8 @@ export async function seeRows(p: Plan, ws: PlanWorkspace, today: string, settled
     labels.set(row, x.label.trim() !== '' ? x.label : own !== '' ? own : 'No name');
     rows.set(row, {
       row,
-      fits: fits.has(row),
+      fits: fits.has(row) && (sight.within === undefined || sight.within.has(row)),
+      ...(sight.later?.has(row) === true ? { later: sight.later.get(row)! } : {}),
       open: (open === undefined || open.has(row)) && !settled.has(row),
       not: [...only].flatMap(([id, set]) => (set.has(row) ? [] : [id])),
       days: Object.fromEntries(

@@ -758,3 +758,16 @@ Each item names the workstream that owns the fix. None is fixed by UW-0 except w
 - [accepted: both are asked about or shown] **Two senders whose papers come from the same program can be taken for one make.**
 - [accepted: a sum that is not sure says so] **Amounts of several currencies are not added up**, and where some carry a sign and others none, the sum carries none.
 - [accepted: the English came first] **The new cards are not in Hindi yet.**
+
+## Asking people for what is missing (ADR 0146 and 0147)
+
+- [accepted: every part is on the card before anybody is asked] **Of 96 requests nobody had tuned it for, 42 were read fully right the first time**, 33 in part, 3 wrong without a word and 18 not taken. The last 24 came after repairs and did no better. They were read by words, in English, without a model.
+- [accepted: the links can be sent another way] **Letters go only where the list itself has a column with addresses.** An address on another list is not used.
+- [accepted: nothing worth having is asked for or shown there] **Whoever holds somebody's link can answer for them.** It shows what that person gave and what the list has for the things asked, and nothing else.
+- [accepted: it is a question to a person, never a verdict] **The name and the last day on a paper can be misread.** A paper of somebody with a short or common name can pass for theirs.
+- [accepted: the file somebody brought stays as it was] **Answers go into the list XO keeps, not into the file or the app it came from.** Colours and formulas are not carried over.
+- [accepted: enough for the pilot, and it says when it is over] **Up to 500 people, 12 things, 2,000 answers through one open link, four files of 15 MB for each thing.**
+- [accepted: a person decides each time] **Each batch of letters waits for its own yes**, reminders too, and one that waits for days goes out late.
+- [accepted: the next steps are known] **It is asked once for whoever is on the list then.** Each new one as they come, and again when a paper runs out, are not built.
+- [accepted: a signature needs its own rules] **An answer is no legal signature.**
+- [accepted: the English came first] **Their page and the new cards are in English only.**

@@ -146,6 +146,16 @@ export class XoClient {
     return this.request<T>('POST', `/ask/${encodeURIComponent(token)}/assistant`, query, body);
   }
 
+  /** GET /asked/{token} — Somebody’s own page: one thing at a time, with no account (HTML; ADR 0147) */
+  getAsked<T = unknown>(token: string, query?: Query): Promise<T> {
+    return this.request<T>('GET', `/asked/${encodeURIComponent(token)}`, query);
+  }
+
+  /** POST /asked/{token} — The page’s form: one answer, a file, a day to be reminded on, or that it is not for them */
+  postAsked<T = unknown>(token: string, query?: Query, body?: unknown): Promise<T> {
+    return this.request<T>('POST', `/asked/${encodeURIComponent(token)}`, query, body);
+  }
+
   /** GET /audit/events — Read the platform audit log (needs the audit.read permission) */
   listAuditEvents<T = unknown>(query?: Query): Promise<T> {
     return this.request<T>('GET', `/audit/events`, query);
@@ -2259,6 +2269,71 @@ export class XoClient {
   /** POST /workspaces/{workspaceId}/finished/{docId}/replace — Put a newer file in its place, made elsewhere; the one before is kept */
   postWorkspacesFinishedReplace<T = unknown>(workspaceId: string, docId: string, query?: Query, body?: unknown): Promise<T> {
     return this.request<T>('POST', `/workspaces/${encodeURIComponent(workspaceId)}/finished/${encodeURIComponent(docId)}/replace`, query, body);
+  }
+
+  /** GET /workspaces/{workspaceId}/gatherings — Everybody who was asked for something, and how far they are */
+  listWorkspacesGatherings<T = unknown>(workspaceId: string, query?: Query): Promise<T> {
+    return this.request<T>('GET', `/workspaces/${encodeURIComponent(workspaceId)}/gatherings`, query);
+  }
+
+  /** POST /workspaces/{workspaceId}/gatherings — Ask them: each on a page of their own, or anybody with one link (ADR 0146) */
+  postWorkspacesGatherings<T = unknown>(workspaceId: string, query?: Query, body?: unknown): Promise<T> {
+    return this.request<T>('POST', `/workspaces/${encodeURIComponent(workspaceId)}/gatherings`, query, body);
+  }
+
+  /** POST /workspaces/{workspaceId}/gatherings/look — What is wanted from people, seen before anybody is asked (ADR 0146) */
+  postWorkspacesGatheringsLook<T = unknown>(workspaceId: string, query?: Query, body?: unknown): Promise<T> {
+    return this.request<T>('POST', `/workspaces/${encodeURIComponent(workspaceId)}/gatherings/look`, query, body);
+  }
+
+  /** GET /workspaces/{workspaceId}/gatherings/{gatherId} — One of them: each person, each thing, and what is to be looked at */
+  getWorkspacesGatherings<T = unknown>(workspaceId: string, gatherId: string, query?: Query): Promise<T> {
+    return this.request<T>('GET', `/workspaces/${encodeURIComponent(workspaceId)}/gatherings/${encodeURIComponent(gatherId)}`, query);
+  }
+
+  /** POST /workspaces/{workspaceId}/gatherings/{gatherId}/again — Ask somebody for one thing once more, with the reason */
+  postWorkspacesGatheringsAgain<T = unknown>(workspaceId: string, gatherId: string, query?: Query, body?: unknown): Promise<T> {
+    return this.request<T>('POST', `/workspaces/${encodeURIComponent(workspaceId)}/gatherings/${encodeURIComponent(gatherId)}/again`, query, body);
+  }
+
+  /** POST /workspaces/{workspaceId}/gatherings/{gatherId}/end — Close the pages; letters that wait for a yes are taken back */
+  postWorkspacesGatheringsEnd<T = unknown>(workspaceId: string, gatherId: string, query?: Query, body?: unknown): Promise<T> {
+    return this.request<T>('POST', `/workspaces/${encodeURIComponent(workspaceId)}/gatherings/${encodeURIComponent(gatherId)}/end`, query, body);
+  }
+
+  /** GET /workspaces/{workspaceId}/gatherings/{gatherId}/file — The answers as an Excel file, with what is still to be looked at marked */
+  listWorkspacesGatheringsFile<T = unknown>(workspaceId: string, gatherId: string, query?: Query): Promise<T> {
+    return this.request<T>('GET', `/workspaces/${encodeURIComponent(workspaceId)}/gatherings/${encodeURIComponent(gatherId)}/file`, query);
+  }
+
+  /** POST /workspaces/{workspaceId}/gatherings/{gatherId}/fill — Whether answers go into the list by themselves */
+  postWorkspacesGatheringsFill<T = unknown>(workspaceId: string, gatherId: string, query?: Query, body?: unknown): Promise<T> {
+    return this.request<T>('POST', `/workspaces/${encodeURIComponent(workspaceId)}/gatherings/${encodeURIComponent(gatherId)}/fill`, query, body);
+  }
+
+  /** POST /workspaces/{workspaceId}/gatherings/{gatherId}/links — New links for everybody; the old ones stop */
+  postWorkspacesGatheringsLinks<T = unknown>(workspaceId: string, gatherId: string, query?: Query, body?: unknown): Promise<T> {
+    return this.request<T>('POST', `/workspaces/${encodeURIComponent(workspaceId)}/gatherings/${encodeURIComponent(gatherId)}/links`, query, body);
+  }
+
+  /** POST /workspaces/{workspaceId}/gatherings/{gatherId}/off — They need nothing more from us, or do after all */
+  postWorkspacesGatheringsOff<T = unknown>(workspaceId: string, gatherId: string, query?: Query, body?: unknown): Promise<T> {
+    return this.request<T>('POST', `/workspaces/${encodeURIComponent(workspaceId)}/gatherings/${encodeURIComponent(gatherId)}/off`, query, body);
+  }
+
+  /** POST /workspaces/{workspaceId}/gatherings/{gatherId}/right — What was odd is right: it may go into the list */
+  postWorkspacesGatheringsRight<T = unknown>(workspaceId: string, gatherId: string, query?: Query, body?: unknown): Promise<T> {
+    return this.request<T>('POST', `/workspaces/${encodeURIComponent(workspaceId)}/gatherings/${encodeURIComponent(gatherId)}/right`, query, body);
+  }
+
+  /** POST /workspaces/{workspaceId}/gatherings/{gatherId}/seen — The caller has looked; what came is put into the list now */
+  postWorkspacesGatheringsSeen<T = unknown>(workspaceId: string, gatherId: string, query?: Query, body?: unknown): Promise<T> {
+    return this.request<T>('POST', `/workspaces/${encodeURIComponent(workspaceId)}/gatherings/${encodeURIComponent(gatherId)}/seen`, query, body);
+  }
+
+  /** POST /workspaces/{workspaceId}/gatherings/{gatherId}/type — Type an answer in for somebody who said it on the phone */
+  postWorkspacesGatheringsType<T = unknown>(workspaceId: string, gatherId: string, query?: Query, body?: unknown): Promise<T> {
+    return this.request<T>('POST', `/workspaces/${encodeURIComponent(workspaceId)}/gatherings/${encodeURIComponent(gatherId)}/type`, query, body);
   }
 
   /** GET /workspaces/{workspaceId}/generated-workflows — List generated workflows (PX-6) */

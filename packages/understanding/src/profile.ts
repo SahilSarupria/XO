@@ -52,6 +52,24 @@ const isWordy = (c: string): boolean => {
   return s === 'text' || s === 'code';
 };
 
+const ADDRESS = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+/**
+ * A row of values that reads like headings: it holds an address, or some of its words stand further down in their own columns ("Kitchen",
+ * "Yes"). Headings repeated on every page repeat as a whole row, and stay headings.
+ */
+function isValues(rows: readonly (readonly string[])[], h: number): boolean {
+  const cells = rows[h]!;
+  if (cells.some((c) => ADDRESS.test(c.trim()))) return true;
+  const said = cells.map((c, k) => ({ v: c.trim().toLowerCase(), k })).filter((x) => x.v !== '');
+  const again = new Set<number>();
+  for (const r of rows.slice(h + 1, h + 200)) {
+    const same = said.filter((x) => (r[x.k] ?? '').trim().toLowerCase() === x.v);
+    if (same.length === said.length) return false;
+    for (const x of same) again.add(x.k);
+  }
+  return again.size > 0;
+}
+
 /** The header row: among the first thirty, the one with most word-like cells that rows of values follow. */
 export function findHeaderRow(rows: readonly (readonly string[])[]): number | undefined {
   let best: { row: number; score: number } | undefined;
@@ -65,7 +83,8 @@ export function findHeaderRow(rows: readonly (readonly string[])[]): number | un
     if (below.length === 0) continue;
     const valued = below.filter((r) => r.some((c) => c.trim() !== '' && !isWordy(c))).length;
     const score = words + valued * 2;
-    if (best === undefined || score > best.score) best = { row: h, score };
+    // a list with gaps: a full row further down says more words than the headings do, and is still a row
+    if (best === undefined || (score > best.score && !isValues(rows, h))) best = { row: h, score };
   }
   return best?.row;
 }

@@ -157,6 +157,20 @@ export const ART = {
       <path className="art-line-2" d="M100 20L90 44l-1 7 5-5 10-24z" />
     </S>
   ),
+  people: (
+    <S>
+      <circle className="art-line" cx="26" cy="32" r="15" />
+      <path className="art-line-2" d="M26 17a15 15 0 1 1-14.3 19.6" />
+      {lines(20, 30, [12, 8], 6)}
+      <circle className="art-line" cx="94" cy="32" r="15" />
+      <path className="art-line-2" d="M94 17a15 15 0 1 1 0 30 15 15 0 0 1 0-30" />
+      <path className="art-line-2" d="M87.5 32.5l4.6 4.6 8.6-9.6" />
+      {card(48, 10, 24, 44)}
+      <rect className="art-1q" x="52" y="16" width="16" height="5" rx="2" />
+      {lines(52, 27, [16, 11], 6)}
+      <rect className="art-2q" x="52" y="42" width="16" height="6" rx="3" />
+    </S>
+  ),
   papers: (
     <S>
       <rect className="art-card" x="10" y="16" width="26" height="34" rx="4" transform="rotate(-9 23 33)" />

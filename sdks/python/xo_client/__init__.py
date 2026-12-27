@@ -125,6 +125,14 @@ class XoClient:
         """POST /ask/{token}/assistant — The same questions for the assistant the other company uses (Model Context Protocol, streamable HTTP, no session)"""
         return self.request("POST", "/ask/%s/assistant" % (urllib.parse.quote(token, safe=""),), query, body)
 
+    def get_asked(self, token: str, query: Optional[Mapping[str, Any]] = None) -> Any:
+        """GET /asked/{token} — Somebody’s own page: one thing at a time, with no account (HTML; ADR 0147)"""
+        return self.request("GET", "/asked/%s" % (urllib.parse.quote(token, safe=""),), query)
+
+    def post_asked(self, token: str, query: Optional[Mapping[str, Any]] = None, body: Any = None) -> Any:
+        """POST /asked/{token} — The page’s form: one answer, a file, a day to be reminded on, or that it is not for them"""
+        return self.request("POST", "/asked/%s" % (urllib.parse.quote(token, safe=""),), query, body)
+
     def list_audit_events(self, query: Optional[Mapping[str, Any]] = None) -> Any:
         """GET /audit/events — Read the platform audit log (needs the audit.read permission)"""
         return self.request("GET", "/audit/events", query)
@@ -1816,6 +1824,58 @@ class XoClient:
     def post_workspaces_finished_replace(self, workspace_id: str, doc_id: str, query: Optional[Mapping[str, Any]] = None, body: Any = None) -> Any:
         """POST /workspaces/{workspaceId}/finished/{docId}/replace — Put a newer file in its place, made elsewhere; the one before is kept"""
         return self.request("POST", "/workspaces/%s/finished/%s/replace" % (urllib.parse.quote(workspace_id, safe=""), urllib.parse.quote(doc_id, safe="")), query, body)
+
+    def list_workspaces_gatherings(self, workspace_id: str, query: Optional[Mapping[str, Any]] = None) -> Any:
+        """GET /workspaces/{workspaceId}/gatherings — Everybody who was asked for something, and how far they are"""
+        return self.request("GET", "/workspaces/%s/gatherings" % (urllib.parse.quote(workspace_id, safe=""),), query)
+
+    def post_workspaces_gatherings(self, workspace_id: str, query: Optional[Mapping[str, Any]] = None, body: Any = None) -> Any:
+        """POST /workspaces/{workspaceId}/gatherings — Ask them: each on a page of their own, or anybody with one link (ADR 0146)"""
+        return self.request("POST", "/workspaces/%s/gatherings" % (urllib.parse.quote(workspace_id, safe=""),), query, body)
+
+    def post_workspaces_gatherings_look(self, workspace_id: str, query: Optional[Mapping[str, Any]] = None, body: Any = None) -> Any:
+        """POST /workspaces/{workspaceId}/gatherings/look — What is wanted from people, seen before anybody is asked (ADR 0146)"""
+        return self.request("POST", "/workspaces/%s/gatherings/look" % (urllib.parse.quote(workspace_id, safe=""),), query, body)
+
+    def get_workspaces_gatherings(self, workspace_id: str, gather_id: str, query: Optional[Mapping[str, Any]] = None) -> Any:
+        """GET /workspaces/{workspaceId}/gatherings/{gatherId} — One of them: each person, each thing, and what is to be looked at"""
+        return self.request("GET", "/workspaces/%s/gatherings/%s" % (urllib.parse.quote(workspace_id, safe=""), urllib.parse.quote(gather_id, safe="")), query)
+
+    def post_workspaces_gatherings_again(self, workspace_id: str, gather_id: str, query: Optional[Mapping[str, Any]] = None, body: Any = None) -> Any:
+        """POST /workspaces/{workspaceId}/gatherings/{gatherId}/again — Ask somebody for one thing once more, with the reason"""
+        return self.request("POST", "/workspaces/%s/gatherings/%s/again" % (urllib.parse.quote(workspace_id, safe=""), urllib.parse.quote(gather_id, safe="")), query, body)
+
+    def post_workspaces_gatherings_end(self, workspace_id: str, gather_id: str, query: Optional[Mapping[str, Any]] = None, body: Any = None) -> Any:
+        """POST /workspaces/{workspaceId}/gatherings/{gatherId}/end — Close the pages; letters that wait for a yes are taken back"""
+        return self.request("POST", "/workspaces/%s/gatherings/%s/end" % (urllib.parse.quote(workspace_id, safe=""), urllib.parse.quote(gather_id, safe="")), query, body)
+
+    def list_workspaces_gatherings_file(self, workspace_id: str, gather_id: str, query: Optional[Mapping[str, Any]] = None) -> Any:
+        """GET /workspaces/{workspaceId}/gatherings/{gatherId}/file — The answers as an Excel file, with what is still to be looked at marked"""
+        return self.request("GET", "/workspaces/%s/gatherings/%s/file" % (urllib.parse.quote(workspace_id, safe=""), urllib.parse.quote(gather_id, safe="")), query)
+
+    def post_workspaces_gatherings_fill(self, workspace_id: str, gather_id: str, query: Optional[Mapping[str, Any]] = None, body: Any = None) -> Any:
+        """POST /workspaces/{workspaceId}/gatherings/{gatherId}/fill — Whether answers go into the list by themselves"""
+        return self.request("POST", "/workspaces/%s/gatherings/%s/fill" % (urllib.parse.quote(workspace_id, safe=""), urllib.parse.quote(gather_id, safe="")), query, body)
+
+    def post_workspaces_gatherings_links(self, workspace_id: str, gather_id: str, query: Optional[Mapping[str, Any]] = None, body: Any = None) -> Any:
+        """POST /workspaces/{workspaceId}/gatherings/{gatherId}/links — New links for everybody; the old ones stop"""
+        return self.request("POST", "/workspaces/%s/gatherings/%s/links" % (urllib.parse.quote(workspace_id, safe=""), urllib.parse.quote(gather_id, safe="")), query, body)
+
+    def post_workspaces_gatherings_off(self, workspace_id: str, gather_id: str, query: Optional[Mapping[str, Any]] = None, body: Any = None) -> Any:
+        """POST /workspaces/{workspaceId}/gatherings/{gatherId}/off — They need nothing more from us, or do after all"""
+        return self.request("POST", "/workspaces/%s/gatherings/%s/off" % (urllib.parse.quote(workspace_id, safe=""), urllib.parse.quote(gather_id, safe="")), query, body)
+
+    def post_workspaces_gatherings_right(self, workspace_id: str, gather_id: str, query: Optional[Mapping[str, Any]] = None, body: Any = None) -> Any:
+        """POST /workspaces/{workspaceId}/gatherings/{gatherId}/right — What was odd is right: it may go into the list"""
+        return self.request("POST", "/workspaces/%s/gatherings/%s/right" % (urllib.parse.quote(workspace_id, safe=""), urllib.parse.quote(gather_id, safe="")), query, body)
+
+    def post_workspaces_gatherings_seen(self, workspace_id: str, gather_id: str, query: Optional[Mapping[str, Any]] = None, body: Any = None) -> Any:
+        """POST /workspaces/{workspaceId}/gatherings/{gatherId}/seen — The caller has looked; what came is put into the list now"""
+        return self.request("POST", "/workspaces/%s/gatherings/%s/seen" % (urllib.parse.quote(workspace_id, safe=""), urllib.parse.quote(gather_id, safe="")), query, body)
+
+    def post_workspaces_gatherings_type(self, workspace_id: str, gather_id: str, query: Optional[Mapping[str, Any]] = None, body: Any = None) -> Any:
+        """POST /workspaces/{workspaceId}/gatherings/{gatherId}/type — Type an answer in for somebody who said it on the phone"""
+        return self.request("POST", "/workspaces/%s/gatherings/%s/type" % (urllib.parse.quote(workspace_id, safe=""), urllib.parse.quote(gather_id, safe="")), query, body)
 
     def list_workspaces_generated_workflows(self, workspace_id: str, query: Optional[Mapping[str, Any]] = None) -> Any:
         """GET /workspaces/{workspaceId}/generated-workflows — List generated workflows (PX-6)"""

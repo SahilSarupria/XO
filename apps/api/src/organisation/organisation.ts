@@ -360,9 +360,11 @@ export async function workspaceOrganisation(
   }
   const ws = opts.ws ?? (await planWorkspace(w, dataConfig, sources));
   const textOf = ws.textOf;
+  // what people sent when they were asked (ADR 0147) belongs to them, and is no kind of document of this business
+  const asked = new Set(sources.filter((s) => s.origin?.kind === 'gathered').map((s) => s.sourceId));
   const model = await deriveOrganisation({
     datasets: ws.datasets,
-    files: ws.files,
+    files: asked.size === 0 ? ws.files : ws.files.filter((f) => !asked.has(f.sourceId)),
     members,
     asOf,
     // K1: kinds of document told by what they say where names do not tell them; an image is never recognised for this

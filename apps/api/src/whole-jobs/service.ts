@@ -24,6 +24,7 @@ import {
   openWords,
   outOfDate,
   passed,
+  bringBack,
   takeOff,
   waitAt,
   walk,
@@ -40,6 +41,7 @@ import { askTables, listWords, tablesHere, todayOf } from '../pictures/service.j
 import { listDocs, readDoc, updateDoc } from '../state/json-doc.js';
 import { worldOf, type Where } from '../ways/service.js';
 import { workspaceStateStore } from '../workspace/workspace-context.js';
+import { sightOf } from '../gather/hook.js';
 import { answeredIn, cancelLetters, lettersOf, letterWorkflow, startLetters } from './letters.js';
 import { nowIn, print, seen as wasSeen, seeRows, type Seen } from './rows.js';
 
@@ -309,20 +311,23 @@ async function forward(
         );
       r = { ...r, runs: r.runs.map((y) => (y.runId === x.runId ? { ...y, over: true as const } : y)) };
     }
+    const pages = j.plan.gather === undefined ? undefined : await sightOf(c, j.plan.gather);
     const settled =
-      j.plan.answer === true && j.key !== undefined
-        ? new Set(
-            [
-              ...(await answeredIn(
-                c,
-                r.runs.filter((x) => x.over === true),
-                j.key,
-                r.at,
-              )),
-            ].map(print),
-          )
-        : undefined;
-    const s = await seeRows(j.plan, await world(), day, settled);
+      pages !== undefined
+        ? pages.settled
+        : j.plan.answer === true && j.key !== undefined
+          ? new Set(
+              [
+                ...(await answeredIn(
+                  c,
+                  r.runs.filter((x) => x.over === true),
+                  j.key,
+                  r.at,
+                )),
+              ].map(print),
+            )
+          : undefined;
+    const s = await seeRows(j.plan, await world(), day, settled, pages);
     if (!wasSeen(s)) {
       // nobody moves while the list cannot be read
       blind = s.blind;
@@ -367,6 +372,7 @@ async function forward(
                     occasion: [j.jobId, r.id, stop.id, t, ...(keys.some((k) => k.includes('|')) ? [day] : [])].join(':'),
                     byItself: o.byItself,
                     now: at,
+                    ...(j.plan.gather !== undefined ? { gather: j.plan.gather } : {}),
                   });
             if ('held' in run) {
               held = run.held;
@@ -507,7 +513,8 @@ const slotOf = (p: Plan, now: Date): string | undefined =>
 /** A round begins with whoever is on the list now. */
 async function opened(c: Where, j: WholeJob, ws: PlanWorkspace, at: Date): Promise<WholeJob> {
   const now = nowIn(j.timezone, at);
-  const s = await seeRows(j.plan, ws, now.day);
+  const pages = j.plan.gather === undefined ? undefined : await sightOf(c, j.plan.gather);
+  const s = await seeRows(j.plan, ws, now.day, pages?.settled, pages);
   if (!wasSeen(s)) return refuse(`XO cannot start it: ${s.blind}`, 'blind');
   const rid = `r${j.old.length + j.rounds.length + 1}`;
   const r = begin(j.plan, rid, s.rows, now);
@@ -669,6 +676,17 @@ export async function offTheLine(c: Where, jobId: string, keys: readonly string[
   });
   return goOnWith(c, jobId, { now });
 }
+/** Somebody of its newest round is asked for something once more, whether they were done or not. */
+export const backOnTheLine = (c: Where, jobId: string, rows: readonly string[]): Promise<WholeJob> =>
+  change(c, jobId, (j) => {
+    const r = j.rounds.at(-1);
+    if (r === undefined) return j;
+    const back = bringBack(j.plan, r, rows);
+    if (back === r) return j;
+    const { ended: _e, ...open } = r;
+    const { mark: _m, ...x } = j;
+    return { ...x, rounds: [...j.rounds.slice(0, -1), { ...open, walkers: back.walkers }] };
+  });
 /** The next time of a job that comes round has begun. */
 export function slotDue(j: WholeJob, now: Date): string | undefined {
   const s = slotOf(j.plan, now);

@@ -9,6 +9,8 @@ import { FirstLook } from './pictures/Board';
 import { ShowCard } from './pictures/ShowCard';
 import { PageById, PageCard } from './drafts/PageCard';
 import { LineById, LineCard } from './whole/LineCard';
+import { GatherCard } from './gather/GatherCard';
+import { PeopleById, PeopleCard } from './gather/PeopleCard';
 import { PlanCard } from './whole/PlanCard';
 import { JobById, JobCard } from './lists/JobCard';
 import { PaperCard, PapersById } from './papers/PaperCard';
@@ -127,6 +129,16 @@ export function AnswerCard(props: {
         <PaperCard table={a.table} see={see} />
       ) : (
         <PapersById tableId={a.tableId} name={a.name} see={see} />
+      );
+    case 'gather':
+      return see === undefined ? <p>{a.plan.name}</p> : <GatherCard gather={a} see={see} />;
+    case 'gathering':
+      return see === undefined ? (
+        <p>{a.name}</p>
+      ) : a.gathering !== undefined ? (
+        <PeopleCard gathering={a.gathering} see={see} />
+      ) : (
+        <PeopleById gatherId={a.gatherId} name={a.name} see={see} />
       );
     case 'whole':
       return see === undefined ? <p>{a.name}</p> : <PlanCard whole={a} see={see} />;

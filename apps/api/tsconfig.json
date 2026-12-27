@@ -23,6 +23,7 @@
     { "path": "../../packages/whole-job" },
     { "path": "../../packages/drafts" },
     { "path": "../../packages/list-work" },
+    { "path": "../../packages/gather" },
     { "path": "../../packages/papers" },
     { "path": "../../packages/house-writing" },
     { "path": "../../packages/made-from" },

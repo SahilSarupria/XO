@@ -1,5 +1,13 @@
 import { parseListJob, type ListJobWire } from './wire-lists';
 import { parsePaperTable, type PaperTableWire } from './wire-papers';
+import {
+  parseGatherDraft,
+  parseGathering,
+  parseGatherPlan,
+  type GatherDraftWire,
+  type GatherNowWire,
+  type GatherPlanWire,
+} from './wire-gather';
 import { WireParseError, arr, bool, num, obj, optStr, str, strArr } from './wire';
 import { parseDraft, type DraftWire } from './wire-pages';
 import { parseWhole, parseWholeNow, type WholeNowWire, type WholeWire } from './wire-whole';
@@ -109,6 +117,18 @@ export type AskAnswer =
   | { readonly kind: 'job'; readonly jobId: string; readonly title: string; readonly job?: ListJobWire }
   /** ADR 0144: papers as a table; one from an earlier conversation is looked up by its id. */
   | { readonly kind: 'papers'; readonly tableId: string; readonly name: string; readonly table?: PaperTableWire }
+  /** ADR 0146: something wanted from people, before anybody is asked; from an earlier conversation only the plan is kept. */
+  | {
+      readonly kind: 'gather';
+      readonly asked: string;
+      readonly plan: GatherPlanWire;
+      readonly refused: readonly string[];
+      readonly doubts: readonly string[];
+      readonly lists: readonly string[];
+      readonly draft?: GatherDraftWire;
+    }
+  /** ADR 0146: people who were asked, and how far they are; one from an earlier conversation is looked up by its id. */
+  | { readonly kind: 'gathering'; readonly gatherId: string; readonly name: string; readonly gathering?: GatherNowWire }
   /** ADR 0142: several steps said in one go, as a line, before anything starts. */
   | ({ readonly kind: 'whole' } & WholeWire)
   /** ADR 0143: a job that is kept, by its name; one from an earlier conversation is looked up by its id. */
@@ -156,6 +176,7 @@ export interface WaitingWire {
   readonly jobId?: string;
   /** ADR 0145: papers that came by themselves. */
   readonly tableId?: string;
+  readonly gatherId?: string;
 }
 
 function place(v: unknown, path: string): AskPlace {
@@ -287,6 +308,23 @@ export function parseAskReply(body: unknown): AskAnswer {
         name: str(a.name, 'answer.name'),
         ...(a.table !== undefined ? { table: parsePaperTable(a.table) } : {}),
       };
+    case 'gather':
+      return {
+        kind,
+        asked: str(a.asked, 'answer.asked'),
+        plan: parseGatherPlan(a.plan),
+        refused: strArr(a.refused, 'answer.refused'),
+        doubts: strArr(a.doubts, 'answer.doubts'),
+        lists: a.lists === undefined ? [] : strArr(a.lists, 'answer.lists'),
+        ...(a.draft !== undefined ? { draft: parseGatherDraft(a.draft) } : {}),
+      };
+    case 'gathering':
+      return {
+        kind,
+        gatherId: str(a.gatherId, 'answer.gatherId'),
+        name: str(a.name, 'answer.name'),
+        ...(a.gathering !== undefined ? { gathering: parseGathering(a.gathering) } : {}),
+      };
     case 'whole':
       return { kind, ...parseWhole(a, 'answer') };
     case 'whole_job':
@@ -336,6 +374,7 @@ export function parseAskReply(body: unknown): AskAnswer {
             ...(optStr(o.draftId, 'draftId') !== undefined ? { draftId: str(o.draftId, 'draftId') } : {}),
             ...(optStr(o.jobId, 'jobId') !== undefined ? { jobId: str(o.jobId, 'jobId') } : {}),
             ...(optStr(o.tableId, 'tableId') !== undefined ? { tableId: str(o.tableId, 'tableId') } : {}),
+            ...(optStr(o.gatherId, 'gatherId') !== undefined ? { gatherId: str(o.gatherId, 'gatherId') } : {}),
           };
         }),
         more: num(a.more, 'answer.more'),

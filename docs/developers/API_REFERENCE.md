@@ -6,7 +6,7 @@ Every path is under `/v1` and takes an API key as a bearer token (`Authorization
 `{ "error": { "code", "message" } }` with its HTTP status. The machine-readable document is `GET /openapi.json`; the clients in
 `sdks/` have one method per operation, named as in the tables (TypeScript, then Python).
 
-916 operations in 155 areas.
+931 operations in 157 areas.
 
 ## .well-known
 
@@ -82,6 +82,13 @@ Every path is under `/v1` and takes an API key as a bearer token (`Authorization
 | `POST /ask/{token}/assistant` | The same questions for the assistant the other company uses (Model Context Protocol, streamable HTTP, no session) | `postAskAssistant` / `post_ask_assistant` |
 | `POST /workspaces/{workspaceId}/ask` | Ask XO from any screen: one typed answer (answer, show, analyse, start, navigate, compose, clarify, mean, waiting, menu, plug, ways, going, did or cannot) | `postWorkspacesAsk` / `post_workspaces_ask` |
 | `POST /workspaces/{workspaceId}/ask/stream` | Ask, answered as server-sent events: each step as it happens (`event: step`), then the answer (`event: answer`) or `event: error` (A1) | `postWorkspacesAskStream` / `post_workspaces_ask_stream` |
+
+## asked
+
+| Operation | What it does | TypeScript / Python |
+| --- | --- | --- |
+| `GET /asked/{token}` | Somebody’s own page: one thing at a time, with no account (HTML; ADR 0147) | `getAsked` / `get_asked` |
+| `POST /asked/{token}` | The page’s form: one answer, a file, a day to be reminded on, or that it is not for them | `postAsked` / `post_asked` |
 
 ## audit
 
@@ -596,6 +603,24 @@ Every path is under `/v1` and takes an API key as a bearer token (`Authorization
 | `POST /workspaces/{workspaceId}/finished/{docId}/look` | Look again for where its figures came from | `postWorkspacesFinishedLook` / `post_workspaces_finished_look` |
 | `POST /workspaces/{workspaceId}/finished/{docId}/put-right` | Change the figures a person ticked, in the same file, as a new version | `postWorkspacesFinishedPutRight` / `post_workspaces_finished_put_right` |
 | `POST /workspaces/{workspaceId}/finished/{docId}/replace` | Put a newer file in its place, made elsewhere; the one before is kept | `postWorkspacesFinishedReplace` / `post_workspaces_finished_replace` |
+
+## gatherings
+
+| Operation | What it does | TypeScript / Python |
+| --- | --- | --- |
+| `GET /workspaces/{workspaceId}/gatherings` | Everybody who was asked for something, and how far they are | `listWorkspacesGatherings` / `list_workspaces_gatherings` |
+| `POST /workspaces/{workspaceId}/gatherings` | Ask them: each on a page of their own, or anybody with one link (ADR 0146) | `postWorkspacesGatherings` / `post_workspaces_gatherings` |
+| `POST /workspaces/{workspaceId}/gatherings/look` | What is wanted from people, seen before anybody is asked (ADR 0146) | `postWorkspacesGatheringsLook` / `post_workspaces_gatherings_look` |
+| `GET /workspaces/{workspaceId}/gatherings/{gatherId}` | One of them: each person, each thing, and what is to be looked at | `getWorkspacesGatherings` / `get_workspaces_gatherings` |
+| `POST /workspaces/{workspaceId}/gatherings/{gatherId}/again` | Ask somebody for one thing once more, with the reason | `postWorkspacesGatheringsAgain` / `post_workspaces_gatherings_again` |
+| `POST /workspaces/{workspaceId}/gatherings/{gatherId}/end` | Close the pages; letters that wait for a yes are taken back | `postWorkspacesGatheringsEnd` / `post_workspaces_gatherings_end` |
+| `GET /workspaces/{workspaceId}/gatherings/{gatherId}/file` | The answers as an Excel file, with what is still to be looked at marked | `listWorkspacesGatheringsFile` / `list_workspaces_gatherings_file` |
+| `POST /workspaces/{workspaceId}/gatherings/{gatherId}/fill` | Whether answers go into the list by themselves | `postWorkspacesGatheringsFill` / `post_workspaces_gatherings_fill` |
+| `POST /workspaces/{workspaceId}/gatherings/{gatherId}/links` | New links for everybody; the old ones stop | `postWorkspacesGatheringsLinks` / `post_workspaces_gatherings_links` |
+| `POST /workspaces/{workspaceId}/gatherings/{gatherId}/off` | They need nothing more from us, or do after all | `postWorkspacesGatheringsOff` / `post_workspaces_gatherings_off` |
+| `POST /workspaces/{workspaceId}/gatherings/{gatherId}/right` | What was odd is right: it may go into the list | `postWorkspacesGatheringsRight` / `post_workspaces_gatherings_right` |
+| `POST /workspaces/{workspaceId}/gatherings/{gatherId}/seen` | The caller has looked; what came is put into the list now | `postWorkspacesGatheringsSeen` / `post_workspaces_gatherings_seen` |
+| `POST /workspaces/{workspaceId}/gatherings/{gatherId}/type` | Type an answer in for somebody who said it on the phone | `postWorkspacesGatheringsType` / `post_workspaces_gatherings_type` |
 
 ## generated-workflows
 

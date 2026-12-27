@@ -24,6 +24,7 @@ import {
 } from '../routes/constructed-workflow-routes.js';
 import { layoutOfWant, noteChosen, wayProposal, type Where } from '../ways/service.js';
 import { enforceStartChecks } from '../workflow-controls/emergency-stops.js';
+import { pageColumns } from '../gather/hook.js';
 
 export const contextOf = (c: Where, by: string): PlanContext =>
   ({ workspace: c.workspace, dataConfig: c.dataConfig, env: c.env, by }) as PlanContext;
@@ -44,10 +45,14 @@ export async function letterWorkflow(
   const d = ws.datasets.find((x) => x.id === plan.about)!;
   const key = keyColumn(d)?.header;
   const rows = key === undefined ? undefined : await rowsOfWant(wantOf(plan), ws, today);
+  const mine = rows?.items.map((x) => (key === undefined ? '' : (x.values[key] ?? '').trim())) ?? [];
+  // each one's own page stands in the letter as a column that is only there while it is written (ADR 0146)
+  const added = plan.gather === undefined ? undefined : await pageColumns(c, plan.gather, mine);
+  const values = added === undefined ? mine : mine.filter((v) => (added[0]?.values[v] ?? '') !== '');
   const now =
-    key === undefined || rows === undefined || rows.items.length === 0
+    key === undefined || values.length === 0
       ? ws
-      : focusWorkspace(ws, { column: key, values: rows.items.map((x) => x.values[key] ?? ''), because: '' });
+      : focusWorkspace(ws, { column: key, values, because: '', ...(added !== undefined ? { added } : {}) });
   const goal = `${plan.name}: ${titleOf(s, plan).toLowerCase()}`.slice(0, 480);
   const proposal = { ...wayProposal(c, ws, all, { message }).proposal, name: goal.slice(0, 80) };
   const planned = await planGoal({
@@ -153,6 +158,8 @@ export async function startLetters(
     readonly occasion: string;
     readonly byItself: boolean;
     readonly now: Date;
+    /** The gathering these letters are about: each gets the way to their own page, and what is still missing from them. */
+    readonly gather?: string;
   },
 ): Promise<
   | {
@@ -169,6 +176,7 @@ export async function startLetters(
       values: o.values,
       because: o.because,
       occasion: o.occasion,
+      ...(o.gather !== undefined ? { added: await pageColumns(c, o.gather, o.values) } : {}),
     });
     const b = await readBatch(contextOf(c, o.by), workflowId, r.runId);
     return { runId: r.runId, emails: b?.batch.messages.length ?? 0 };

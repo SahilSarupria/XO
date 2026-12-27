@@ -168,7 +168,19 @@ async function outside(
 ): Promise<
   Pick<
     BriefInput,
-    'asked' | 'ownWord' | 'quiet' | 'toRemember' | 'sides' | 'inDoubt' | 'finished' | 'renewing' | 'news' | 'lists' | 'jobs' | 'papers'
+    | 'asked'
+    | 'ownWord'
+    | 'quiet'
+    | 'toRemember'
+    | 'sides'
+    | 'inDoubt'
+    | 'finished'
+    | 'renewing'
+    | 'news'
+    | 'lists'
+    | 'jobs'
+    | 'papers'
+    | 'gathered'
   >
 > {
   const { waitingQuestions } = await import('../desk/service.js');
@@ -184,6 +196,7 @@ async function outside(
   const { asksFor } = await import('../list-jobs/service.js');
   const { tellFor } = await import('../whole-jobs/look.js');
   const papers = await import('../papers/service.js');
+  const { gatheredFor } = await import('../gather/service.js');
   const c = { workspace: w, dataConfig: deps.dataConfig, env: deps.env };
   const words = await wordsFor(c, person, now);
   const say = (x: (typeof words.late)[number]) => `${x.what} (${x.company}, ${x.by})`;
@@ -198,6 +211,7 @@ async function outside(
     lists: await asksFor(c, person),
     jobs: await tellFor(c, person),
     papers: await papers.newsFor(c, person),
+    gathered: await gatheredFor(c, person, now),
     asked: (await waitingQuestions(c)).map((q) => q.company),
     ownWord: { late: words.late.map(say), soon: words.soon.map(say) },
     ...(roleAllows(roleOf(w, person) ?? 'viewer', 'author')

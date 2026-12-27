@@ -953,7 +953,7 @@ export const studioPaths = {
       summary:
         'Ask XO from any screen: one typed answer (answer, show, analyse, start, navigate, compose, clarify, mean, waiting, menu, plug, ways, going, did or cannot)',
       description:
-        'The request is free text plus where the person is (place, and the workflow, run or document on screen). A model chooses the kind of request; the server checks every id and permission it names and builds the answer. A "start" answer is a prepared start for a person to confirm through the normal gated routes (readiness certificate, approvals, effect authorisation): nothing is started here. "analyse" reads one uploaded document (the same compilation as …/sources/{sourceId}/compile) and needs the author permission. The audit entry records the kind of answer and counts, never the text typed or the reply. A reviewer or viewer is never offered what they could not do. "clarify" (ADR 0087) asks one short question with two to four choices when the request could mean different things. ADR 0131: a question about the rows of the workspace’s files is answered with a picture XO works out itself ("show"), with no model needed; "mean" asks once what a word means here. ADR 0132: "waiting" holds what waits for the caller, "menu" everything XO does. ADR 0130: "plug" names the host of an app whose address was given; the address itself is not kept. ADR 0133: "ways" is what the caller wants, in parts they can change, with the ways to it tried on today’s rows, best first; it is given to a caller who may set work up. ADR 0135: "going" asks Studio to show what is kept going, "did" holds what XO finished in a month. ADR 0139: with a CSV or Excel file in `documents`, "job" is work on its rows, as steps the caller can switch off; without `text` the file is looked at, and what could be put right is shown; what follows in the same conversation goes on from there. ADR 0144: with PDFs, scans or photos alone in `documents`, up to 40 of them, "papers" is a table with a row for each, made on the server without a model; without `text` XO suggests the columns, and what follows in the conversation changes them.',
+        'The request is free text plus where the person is (place, and the workflow, run or document on screen). A model chooses the kind of request; the server checks every id and permission it names and builds the answer. A "start" answer is a prepared start for a person to confirm through the normal gated routes (readiness certificate, approvals, effect authorisation): nothing is started here. "analyse" reads one uploaded document (the same compilation as …/sources/{sourceId}/compile) and needs the author permission. The audit entry records the kind of answer and counts, never the text typed or the reply. A reviewer or viewer is never offered what they could not do. "clarify" (ADR 0087) asks one short question with two to four choices when the request could mean different things. ADR 0131: a question about the rows of the workspace’s files is answered with a picture XO works out itself ("show"), with no model needed; "mean" asks once what a word means here. ADR 0132: "waiting" holds what waits for the caller, "menu" everything XO does. ADR 0130: "plug" names the host of an app whose address was given; the address itself is not kept. ADR 0133: "ways" is what the caller wants, in parts they can change, with the ways to it tried on today’s rows, best first; it is given to a caller who may set work up. ADR 0135: "going" asks Studio to show what is kept going, "did" holds what XO finished in a month. ADR 0139: with a CSV or Excel file in `documents`, "job" is work on its rows, as steps the caller can switch off; without `text` the file is looked at, and what could be put right is shown; what follows in the same conversation goes on from there. ADR 0144: with PDFs, scans or photos alone in `documents`, up to 40 of them, "papers" is a table with a row for each, made on the server without a model; without `text` XO suggests the columns, and what follows in the conversation changes them. ADR 0146: "gather" is something wanted from people: who lacks it, their page and the letter, before anybody is asked; "gathering" is how far the people who were asked are.',
       'x-xo-permission': 'read',
       parameters: [WS],
       requestBody: body(
@@ -991,7 +991,7 @@ export const studioPaths = {
       ),
       responses: {
         '200': ok(
-          '{ answer, provenance } where answer.kind is answer, show, analyse, start, navigate, compose, clarify, mean, waiting, menu, plug, ways, going, did, draft, job, papers or cannot; provenance (A3): the models that answered and how each was reached, protected values masked, the knowledge cited (documents, XO packs, rules), installed XO versions and organisation rules in force',
+          '{ answer, provenance } where answer.kind is answer, show, analyse, start, navigate, compose, clarify, mean, waiting, menu, plug, ways, going, did, draft, job, papers, gather, gathering or cannot; provenance (A3): the models that answered and how each was reached, protected values masked, the knowledge cited (documents, XO packs, rules), installed XO versions and organisation rules in force',
         ),
         '400': R_400,
         ...standard(['404', ok('No such workspace, or no such document in this workspace')]),
@@ -2896,6 +2896,250 @@ export const passwordAuthPaths = {
       parameters: [WS, pathParam('tableId')],
       requestBody: body(obj({ every: { type: 'boolean' } }, [])),
       responses: { '200': ok('{ table }'), '400': R_400, '412': R_412, ...standard() },
+    },
+  },
+  // ---- ADR 0146, 0147: getting what is missing from people ----
+  '/workspaces/{workspaceId}/gatherings/look': {
+    post: {
+      summary: 'What is wanted from people, seen before anybody is asked (ADR 0146)',
+      description:
+        'Body: `text`, or a changed `plan`. The answer says who lacks what in the list, the page of the first of them as documents (one for each thing, and the end), the letter and the reminder filled in for them, and what else would be worth asking. What is not asked for through a link (passwords, bank and card details, identity numbers and papers) is named in `refused`. Nothing is sent and nothing is kept.',
+      'x-xo-permission': 'author',
+      parameters: [WS],
+      requestBody: body(
+        obj(
+          {
+            text: str,
+            plan: { type: 'object' },
+            asked: str,
+            about: str,
+            timezone: str,
+            refused: arr(str),
+            doubts: arr(str),
+            lists: arr(str),
+          },
+          [],
+        ),
+      ),
+      responses: {
+        '200': ok(
+          '{ draft: { asked, plan, list?, lists, unsure?, columns, who, meant, people, count, more, lack, offers, refused, doubts, pages, letters?, remind?, canMail, noPlace?, cannot? } | null }',
+        ),
+        '400': R_400,
+        '412': R_412,
+        ...standard(),
+      },
+    },
+  },
+  '/workspaces/{workspaceId}/gatherings': {
+    get: {
+      summary: 'Everybody who was asked for something, and how far they are',
+      'x-xo-permission': 'read',
+      parameters: [WS],
+      responses: {
+        '200': ok('{ gatherings: [{ gatherId, name, at, by, mode, count, until?, closes, over, fresh, waits }] }'),
+        ...standard(),
+      },
+    },
+    post: {
+      summary: 'Ask them: each on a page of their own, or anybody with one link (ADR 0146)',
+      description:
+        '`how: "mail"` gets a letter ready for each person who lacks something, as a whole job of the one engine: it waits for a yes, and reminders go only to whoever still owes something. It needs the manage permission, a mailbox (`sendFrom`) and the public address of the instance. `how: "links"` makes the links and writes to nobody. A plan with `mode: "open"` is one page that anybody with the link may fill in; each answer is a row of a list here.',
+      'x-xo-permission': 'author',
+      parameters: [WS],
+      requestBody: body(
+        obj(
+          {
+            plan: { type: 'object' },
+            asked: str,
+            timezone: str,
+            how: { type: 'string', enum: ['mail', 'links'] },
+            letters: { type: 'object' },
+            sendFrom: str,
+          },
+          ['plan', 'how'],
+        ),
+      ),
+      responses: {
+        '201': ok(
+          '{ gathering: { gatherId, name, mode, at, by, asked, asks, until?, closes, over, fresh, waits, count: { people, done, some, opened, waiting, off, look, pieces, in, asks }, people: [{ id, label, mail, standing, pieces: [{ id, ask, of?, state, value?, files?, had?, look?, cannot?, check?, read?, at? }], later?, off?, path? }], more, tally: [{ ask, n, look?, sum?, mean?, bars?: [{ label, count }], rest? }], twice?, how, list?, fills, filled?, place, path?, job? } }',
+        ),
+        '400': R_400,
+        '412': R_412,
+        ...standard(),
+      },
+    },
+  },
+  '/workspaces/{workspaceId}/gatherings/{gatherId}': {
+    get: {
+      summary: 'One of them: each person, each thing, and what is to be looked at',
+      description:
+        'The way to somebody’s page (`path`) is shown to whoever may author. `look` says what is odd about an answer: nothing of it is in the list before somebody says it is right.',
+      'x-xo-permission': 'read',
+      parameters: [WS, pathParam('gatherId')],
+      responses: {
+        '200': ok(
+          '{ gathering: { gatherId, name, mode, at, by, asked, asks, until?, closes, over, fresh, waits, count: { people, done, some, opened, waiting, off, look, pieces, in, asks }, people: [{ id, label, mail, standing, pieces: [{ id, ask, of?, state, value?, files?, had?, look?, cannot?, check?, read?, at? }], later?, off?, path? }], more, tally: [{ ask, n, look?, sum?, mean?, bars?: [{ label, count }], rest? }], twice?, how, list?, fills, filled?, place, path?, job? } }',
+        ),
+        ...standard(),
+      },
+    },
+  },
+  '/workspaces/{workspaceId}/gatherings/{gatherId}/file': {
+    get: {
+      summary: 'The answers as an Excel file, with what is still to be looked at marked',
+      'x-xo-permission': 'read',
+      parameters: [WS, pathParam('gatherId')],
+      responses: { '200': ok('The file'), ...standard() },
+    },
+  },
+  '/workspaces/{workspaceId}/gatherings/{gatherId}/right': {
+    post: {
+      summary: 'What was odd is right: it may go into the list',
+      description: 'Without `piece`: all of theirs, and what they wrote when they said that it is not for them.',
+      'x-xo-permission': 'author',
+      parameters: [WS, pathParam('gatherId')],
+      requestBody: body(obj({ person: str, piece: str }, ['person'])),
+      responses: {
+        '200': ok(
+          '{ gathering: { gatherId, name, mode, at, by, asked, asks, until?, closes, over, fresh, waits, count: { people, done, some, opened, waiting, off, look, pieces, in, asks }, people: [{ id, label, mail, standing, pieces: [{ id, ask, of?, state, value?, files?, had?, look?, cannot?, check?, read?, at? }], later?, off?, path? }], more, tally: [{ ask, n, look?, sum?, mean?, bars?: [{ label, count }], rest? }], twice?, how, list?, fills, filled?, place, path?, job? } }',
+        ),
+        '400': R_400,
+        ...standard(),
+      },
+    },
+  },
+  '/workspaces/{workspaceId}/gatherings/{gatherId}/again': {
+    post: {
+      summary: 'Ask somebody for one thing once more, with the reason',
+      'x-xo-permission': 'author',
+      parameters: [WS, pathParam('gatherId')],
+      requestBody: body(obj({ person: str, piece: str, why: str }, ['person', 'piece'])),
+      responses: {
+        '200': ok(
+          '{ gathering: { gatherId, name, mode, at, by, asked, asks, until?, closes, over, fresh, waits, count: { people, done, some, opened, waiting, off, look, pieces, in, asks }, people: [{ id, label, mail, standing, pieces: [{ id, ask, of?, state, value?, files?, had?, look?, cannot?, check?, read?, at? }], later?, off?, path? }], more, tally: [{ ask, n, look?, sum?, mean?, bars?: [{ label, count }], rest? }], twice?, how, list?, fills, filled?, place, path?, job? } }',
+        ),
+        '400': R_400,
+        ...standard(),
+      },
+    },
+  },
+  '/workspaces/{workspaceId}/gatherings/{gatherId}/type': {
+    post: {
+      summary: 'Type an answer in for somebody who said it on the phone',
+      'x-xo-permission': 'author',
+      parameters: [WS, pathParam('gatherId')],
+      requestBody: body(obj({ person: str, piece: str, value: str }, ['person', 'piece', 'value'])),
+      responses: {
+        '200': ok(
+          '{ gathering: { gatherId, name, mode, at, by, asked, asks, until?, closes, over, fresh, waits, count: { people, done, some, opened, waiting, off, look, pieces, in, asks }, people: [{ id, label, mail, standing, pieces: [{ id, ask, of?, state, value?, files?, had?, look?, cannot?, check?, read?, at? }], later?, off?, path? }], more, tally: [{ ask, n, look?, sum?, mean?, bars?: [{ label, count }], rest? }], twice?, how, list?, fills, filled?, place, path?, job? } }',
+        ),
+        '400': R_400,
+        '412': R_412,
+        ...standard(),
+      },
+    },
+  },
+  '/workspaces/{workspaceId}/gatherings/{gatherId}/off': {
+    post: {
+      summary: 'They need nothing more from us, or do after all',
+      'x-xo-permission': 'author',
+      parameters: [WS, pathParam('gatherId')],
+      requestBody: body(obj({ person: str, off: { type: 'boolean' } }, ['person', 'off'])),
+      responses: {
+        '200': ok(
+          '{ gathering: { gatherId, name, mode, at, by, asked, asks, until?, closes, over, fresh, waits, count: { people, done, some, opened, waiting, off, look, pieces, in, asks }, people: [{ id, label, mail, standing, pieces: [{ id, ask, of?, state, value?, files?, had?, look?, cannot?, check?, read?, at? }], later?, off?, path? }], more, tally: [{ ask, n, look?, sum?, mean?, bars?: [{ label, count }], rest? }], twice?, how, list?, fills, filled?, place, path?, job? } }',
+        ),
+        '400': R_400,
+        ...standard(),
+      },
+    },
+  },
+  '/workspaces/{workspaceId}/gatherings/{gatherId}/fill': {
+    post: {
+      summary: 'Whether answers go into the list by themselves',
+      'x-xo-permission': 'author',
+      parameters: [WS, pathParam('gatherId')],
+      requestBody: body(obj({ on: { type: 'boolean' } }, ['on'])),
+      responses: {
+        '200': ok(
+          '{ gathering: { gatherId, name, mode, at, by, asked, asks, until?, closes, over, fresh, waits, count: { people, done, some, opened, waiting, off, look, pieces, in, asks }, people: [{ id, label, mail, standing, pieces: [{ id, ask, of?, state, value?, files?, had?, look?, cannot?, check?, read?, at? }], later?, off?, path? }], more, tally: [{ ask, n, look?, sum?, mean?, bars?: [{ label, count }], rest? }], twice?, how, list?, fills, filled?, place, path?, job? } }',
+        ),
+        '400': R_400,
+        ...standard(),
+      },
+    },
+  },
+  '/workspaces/{workspaceId}/gatherings/{gatherId}/links': {
+    post: {
+      summary: 'New links for everybody; the old ones stop',
+      'x-xo-permission': 'author',
+      parameters: [WS, pathParam('gatherId')],
+      requestBody: body(obj({}, [])),
+      responses: {
+        '200': ok(
+          '{ gathering: { gatherId, name, mode, at, by, asked, asks, until?, closes, over, fresh, waits, count: { people, done, some, opened, waiting, off, look, pieces, in, asks }, people: [{ id, label, mail, standing, pieces: [{ id, ask, of?, state, value?, files?, had?, look?, cannot?, check?, read?, at? }], later?, off?, path? }], more, tally: [{ ask, n, look?, sum?, mean?, bars?: [{ label, count }], rest? }], twice?, how, list?, fills, filled?, place, path?, job? } }',
+        ),
+        '400': R_400,
+        ...standard(),
+      },
+    },
+  },
+  '/workspaces/{workspaceId}/gatherings/{gatherId}/seen': {
+    post: {
+      summary: 'The caller has looked; what came is put into the list now',
+      'x-xo-permission': 'author',
+      parameters: [WS, pathParam('gatherId')],
+      requestBody: body(obj({}, [])),
+      responses: {
+        '200': ok(
+          '{ gathering: { gatherId, name, mode, at, by, asked, asks, until?, closes, over, fresh, waits, count: { people, done, some, opened, waiting, off, look, pieces, in, asks }, people: [{ id, label, mail, standing, pieces: [{ id, ask, of?, state, value?, files?, had?, look?, cannot?, check?, read?, at? }], later?, off?, path? }], more, tally: [{ ask, n, look?, sum?, mean?, bars?: [{ label, count }], rest? }], twice?, how, list?, fills, filled?, place, path?, job? } }',
+        ),
+        '400': R_400,
+        ...standard(),
+      },
+    },
+  },
+  '/workspaces/{workspaceId}/gatherings/{gatherId}/end': {
+    post: {
+      summary: 'Close the pages; letters that wait for a yes are taken back',
+      'x-xo-permission': 'author',
+      parameters: [WS, pathParam('gatherId')],
+      requestBody: body(obj({}, [])),
+      responses: {
+        '200': ok(
+          '{ gathering: { gatherId, name, mode, at, by, asked, asks, until?, closes, over, fresh, waits, count: { people, done, some, opened, waiting, off, look, pieces, in, asks }, people: [{ id, label, mail, standing, pieces: [{ id, ask, of?, state, value?, files?, had?, look?, cannot?, check?, read?, at? }], later?, off?, path? }], more, tally: [{ ask, n, look?, sum?, mean?, bars?: [{ label, count }], rest? }], twice?, how, list?, fills, filled?, place, path?, job? } }',
+        ),
+        '400': R_400,
+        ...standard(),
+      },
+    },
+  },
+  '/asked/{token}': {
+    get: {
+      summary: 'Somebody’s own page: one thing at a time, with no account (HTML; ADR 0147)',
+      description:
+        'No credential: the token in the address is the key to one person’s page, or to the page anybody may open. It holds nothing about anybody else. Every token that opens nothing gets the same 404 page.',
+      security: [],
+      parameters: [pathParam('token')],
+      responses: { '200': ok('The page (text/html)'), '404': ok('The link opens nothing') },
+    },
+    post: {
+      summary: 'The page’s form: one answer, a file, a day to be reminded on, or that it is not for them',
+      security: [],
+      parameters: [pathParam('token')],
+      requestBody: {
+        required: true,
+        content: { 'multipart/form-data': { schema: { type: 'object', additionalProperties: str } } },
+      },
+      responses: {
+        '200': ok('Asked whether it is right (text/html)'),
+        '303': ok('Taken: on to the next thing'),
+        '404': ok('The link opens nothing'),
+        '413': ok('Too large'),
+        '422': ok('The page again, saying what to correct'),
+        '429': ok('Too many at once'),
+      },
     },
   },
   // ---- ADR 0142, 0143: the whole job, said in one go and seen through ----

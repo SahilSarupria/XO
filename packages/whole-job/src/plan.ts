@@ -73,10 +73,13 @@ export interface Plan {
   readonly open?: readonly Cond[];
   /** Or until they have answered an email of this line. */
   readonly answer?: true;
+  /** ADR 0146: or until they have given everything they are asked for on a page of their own. */
+  readonly gather?: string;
   readonly stops: readonly Stop[];
 }
 /** Whether anything shows that somebody needs nothing more. */
-export const ends = (p: Pick<Plan, 'open' | 'answer'>): boolean => p.open !== undefined || p.answer === true;
+export const ends = (p: Pick<Plan, 'open' | 'answer' | 'gather'>): boolean =>
+  p.open !== undefined || p.answer === true || p.gather !== undefined;
 export const PLAN_LIMITS = { stops: 12, name: 80, ask: 400, note: 200, days: 370, again: 12, rows: 2_000 } as const;
 
 export const forEach = (s: Stop): boolean => s.do === 'write' || s.do === 'tell' || s.do === 'file' || s.do === 'call';

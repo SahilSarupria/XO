@@ -24,6 +24,7 @@ import type { AdapterCredential } from '@xo/adapters';
 import { ConnectorError, CredentialError, type Json } from '@xo/connectors';
 import {
   asPipeline,
+  headerKey,
   executePlan,
   reportRows,
   followUpWords,
@@ -148,6 +149,8 @@ export interface RunFocus {
   readonly because: string;
   /** ADR 0143: the same letter may go again on another occasion (the next month's round), and once on each. */
   readonly occasion?: string;
+  /** ADR 0146: columns that are only there while these letters are written, by the value of `column`: each one's own page. */
+  readonly added?: readonly { readonly header: string; readonly values: Readonly<Record<string, string>> }[];
 }
 const focusFile = (c: PlanContext, workflowId: string, runId: string) => {
   if (!RUN_ID.test(runId)) throw new Error('invalid run id');
@@ -226,9 +229,37 @@ export function focusWorkspace(ws: PlanWorkspace, focus: RunFocus): PlanWorkspac
       const key = Object.keys(d.values).find((k) => keyNorm(k) === keyNorm(focus.column));
       if (key === undefined) return d;
       const keep = d.values[key]!.map((v, i) => (want.has(v.value.trim()) ? i : -1)).filter((i) => i >= 0);
+      const values = Object.fromEntries(
+        Object.entries(d.values).map(([k, vs]) => [k, keep.map((i) => vs[i]!).filter((x) => x !== undefined)]),
+      );
+      const added = focus.added ?? [];
+      if (added.length === 0) return { ...d, values };
       return {
         ...d,
-        values: Object.fromEntries(Object.entries(d.values).map(([k, vs]) => [k, keep.map((i) => vs[i]!).filter((x) => x !== undefined)])),
+        profile: {
+          ...d.profile,
+          columns: [
+            ...d.profile.columns,
+            ...added.map((a, i) => ({
+              index: d.profile.columns.length + 1000 + i,
+              header: a.header,
+              key: headerKey(a.header),
+              filled: 1,
+              shapes: { text: 1 },
+              dominant: 'text' as const,
+              distinct: 1,
+            })),
+          ],
+        },
+        values: {
+          ...values,
+          ...Object.fromEntries(
+            added.map((a) => [
+              headerKey(a.header),
+              keep.map((i) => ({ value: a.values[d.values[key]![i]!.value.trim()] ?? '', sourceId: d.values[key]![i]!.sourceId })),
+            ]),
+          ),
+        },
       };
     }),
   };

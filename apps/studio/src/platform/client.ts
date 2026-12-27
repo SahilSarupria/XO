@@ -1,4 +1,14 @@
 import { parsePaperPiles, parsePaperReply, parsePaperSettled, type PaperPileWire, type PaperTableWire, type SpotWire } from './wire-papers';
+import {
+  parseGatherDraftReply,
+  parseGatheringReply,
+  parseGatherLines,
+  type GatherDraftWire,
+  type GatherLineWire,
+  type GatherNowWire,
+  type GatherPlanWire,
+  type MessageWire,
+} from './wire-gather';
 import { parseListJobReply, parseListRecipes, parseTable, type ListJobWire, type ListRecipeWire, type TableWire } from './wire-lists';
 import {
   parseWholeLines,
@@ -2690,6 +2700,56 @@ export class XoClient {
   }
   wholeFile(ws: string, id: string, news: string): Promise<Result<{ blob: Blob; filename?: string }>> {
     return this.callFile(`/workspaces/${enc(ws)}/whole-jobs/${enc(id)}/file?of=${enc(news)}`);
+  }
+  // ---- ADR 0146, 0147: getting what is missing from people
+  lookGather(
+    ws: string,
+    ask:
+      | { readonly text: string; readonly about?: string }
+      | {
+          readonly plan: GatherPlanWire;
+          readonly asked: string;
+          readonly refused?: readonly string[];
+          readonly doubts?: readonly string[];
+          readonly lists?: readonly string[];
+        },
+  ): Promise<Result<GatherDraftWire | null>> {
+    return this.call(
+      'POST',
+      `/workspaces/${enc(ws)}/gatherings/look`,
+      parseGatherDraftReply,
+      this.json({ ...ask, timezone: myTimezone() }),
+    );
+  }
+  startGather(
+    ws: string,
+    g: {
+      readonly plan: GatherPlanWire;
+      readonly asked: string;
+      readonly how: 'mail' | 'links';
+      readonly sendFrom?: string;
+      readonly letters?: { readonly first?: MessageWire; readonly remind?: MessageWire };
+    },
+  ): Promise<Result<GatherNowWire>> {
+    return this.call('POST', `/workspaces/${enc(ws)}/gatherings`, parseGatheringReply, this.json({ ...g, timezone: myTimezone() }));
+  }
+  gatherings(ws: string): Promise<Result<readonly GatherLineWire[]>> {
+    return this.call('GET', `/workspaces/${enc(ws)}/gatherings`, parseGatherLines);
+  }
+  gathering(ws: string, id: string): Promise<Result<GatherNowWire>> {
+    return this.call('GET', `/workspaces/${enc(ws)}/gatherings/${enc(id)}`, parseGatheringReply);
+  }
+  /** `right` it is right, `again` ask once more, `type` typed in for them, `off` nothing more from them, `fill`, `links`, `seen`, `end`. */
+  gatherDo(
+    ws: string,
+    id: string,
+    what: 'right' | 'again' | 'type' | 'off' | 'fill' | 'links' | 'seen' | 'end',
+    b: Readonly<Record<string, unknown>> = {},
+  ): Promise<Result<GatherNowWire>> {
+    return this.call('POST', `/workspaces/${enc(ws)}/gatherings/${enc(id)}/${what}`, parseGatheringReply, this.json(b));
+  }
+  gatherFile(ws: string, id: string): Promise<Result<{ blob: Blob; filename?: string }>> {
+    return this.callFile(`/workspaces/${enc(ws)}/gatherings/${enc(id)}/file`);
   }
   watches(ws: string): Promise<Result<readonly WatchWire[]>> {
     return this.call('GET', `/workspaces/${enc(ws)}/watches`, parseWatches);

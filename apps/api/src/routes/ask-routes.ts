@@ -6,6 +6,7 @@ import { wantsPage, wantsWords } from '../ask/draft.js';
 import { showDraft, writeDraft, type Draft } from '../drafts/service.js';
 import { modelFor } from './draft-routes.js';
 import { askForWhole } from '../ask/whole.js';
+import { askForGather } from '../ask/gather.js';
 import { stepsByModel } from '../list-jobs/model.js';
 import { askJob, goOn, makeJob, showJob, type ListJob } from '../list-jobs/service.js';
 import { LIST_FILES } from '../list-jobs/lists.js';
@@ -142,7 +143,13 @@ function cardWords(a: Exclude<AskAnswer, { kind: 'answer' }>): string {
     case 'whole':
       return `${a.name}: ${a.stops.map((s) => s.title).join(', then ')}`.slice(0, 400);
     case 'whole_job':
+    case 'gathering':
       return a.name;
+    case 'gather':
+      return `${a.plan.name}: ${a.draft === undefined || a.plan.mode === 'open' ? 'a page to answer on' : `${a.draft.count} people to ask`}`.slice(
+        0,
+        400,
+      );
     case 'going':
       return 'What XO keeps going.';
     case 'did':
@@ -160,7 +167,18 @@ const keptCard = (a: AskAnswer): Readonly<Record<string, unknown>> & { kind: str
         ? { kind: a.kind, tableId: a.tableId, name: a.name }
         : a.kind === 'whole_job'
           ? { kind: a.kind, jobId: a.jobId, name: a.name }
-          : (a as Readonly<Record<string, unknown>> & { kind: string });
+          : a.kind === 'gathering'
+            ? { kind: a.kind, gatherId: a.gatherId, name: a.name }
+            : a.kind === 'gather'
+              ? {
+                  kind: a.kind,
+                  asked: a.asked,
+                  plan: a.plan,
+                  refused: a.refused,
+                  doubts: a.doubts,
+                  ...(a.lists !== undefined ? { lists: a.lists } : {}),
+                }
+              : (a as Readonly<Record<string, unknown>> & { kind: string });
 
 /** A figure asked of a file is a picture of it; everything else asked of its rows is work on it. */
 const FIGURE =
@@ -683,9 +701,14 @@ export function registerAskRoutes(
       context.documentId === undefined &&
       text.length > 0;
     let picture: PictureAsked | undefined;
+    // ADR 0146: something is wanted from people: who lacks it is asked, on a page of their own
+    const gather =
+      plainAsk && body['view'] === undefined && body['meaning'] === undefined && mayAct
+        ? await askForGather(cx, me, text, { timezone, links: true })
+        : undefined;
     // ADR 0142: several steps said in one go are one job, before any one of them is something by itself
     const whole =
-      plainAsk && body['view'] === undefined && body['meaning'] === undefined && mayAct
+      gather === undefined && plainAsk && body['view'] === undefined && body['meaning'] === undefined && mayAct
         ? await askForWhole(cx, me, text, {
             timezone,
             model: () => modelFor(cx, providerFor, conversationId),
@@ -697,6 +720,7 @@ export function registerAskRoutes(
         : undefined;
     // ADR 0137: something to be written is a page, before it is a figure or work on a list
     const page =
+      gather === undefined &&
       whole === undefined &&
       plainAsk &&
       body['view'] === undefined &&
@@ -710,6 +734,7 @@ export function registerAskRoutes(
       draft = await writeDraft(cx, me, await toWrite(cx, me, text, conversationId));
     }
     const other =
+      gather === undefined &&
       whole === undefined &&
       free &&
       body['view'] === undefined &&
@@ -719,6 +744,7 @@ export function registerAskRoutes(
     const tell = other ? tellIn(text, timezone) : undefined;
     // work to be done, an aim or something to look out for comes before a picture of the same rows
     const wants =
+      gather === undefined &&
       whole === undefined &&
       plainAsk &&
       body['view'] === undefined &&
@@ -759,6 +785,8 @@ export function registerAskRoutes(
     }
     if (papers !== undefined) {
       answer = { kind: 'papers', tableId: papers.tableId, name: papers.name, table: await showTable(cx, papers) };
+    } else if (gather !== undefined) {
+      answer = gather;
     } else if (whole !== undefined) {
       answer = whole.answer;
     } else if (job !== undefined) {

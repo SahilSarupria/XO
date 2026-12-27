@@ -6,6 +6,7 @@ import {
   accountOf,
   addDays,
   begin,
+  bringBack,
   checkPlan,
   comingOf,
   freeAgain,
@@ -454,4 +455,49 @@ test('said in other words by other businesses: each part is on the line, or said
       .flat()
       .some((d) => /take it off the list/.test(d)),
   );
+});
+
+/** Asking people for something: written to, then reminded until everything is there; the answers settle it, and no column. */
+const asking = (stops: readonly Partial<Stop>[]): Plan =>
+  ({
+    name: 'Shirt sizes',
+    about: 'd',
+    gather: 'ga_1',
+    where: [],
+    start: { kind: 'now' },
+    stops: stops.map((s, i) => ({ id: `s${i + 1}`, who: 'open', do: 'write', when: { kind: 'then' }, ...s })),
+  }) as unknown as Plan;
+test('somebody who asked to be reminded on a day is, and whoever is asked once more comes back to the last letter', () => {
+  const p = asking([{}, { when: { kind: 'after', days: 4 }, again: { days: 4, most: 1 } }]);
+  const rows = (o: Record<string, Partial<RowNow>>): Map<string, RowNow> =>
+    new Map(['a', 'b', 'c'].map((r) => [r, { row: r, label: r, fits: true, open: true, not: [], days: {}, ...o[r] } as unknown as RowNow]));
+  const at = (n: number): Now => ({ day: addDays(TODAY, n), hour: 10 });
+  let r: Round = begin(p, 'r1', rows({}), at(0));
+  let w = walk(p, r, rows({}), at(0));
+  assert.deepEqual(w.due, [{ stop: 's1', keys: ['a', 'b', 'c'] }]);
+  r = passed(p, w.round, 's1', ['a', 'b', 'c'], TODAY);
+  // a wants to hear on the third day, before the line's own; b has given everything; c does nothing
+  const third = rows({ a: { later: addDays(TODAY, 3) }, b: { open: false } });
+  w = walk(p, r, third, at(2));
+  assert.deepEqual(w.due, []);
+  assert.equal(comingOf(p, w.round.walkers[0]!, third.get('a'))!.day, addDays(TODAY, 3));
+  w = walk(p, w.round, third, at(3));
+  assert.deepEqual(w.due, [{ stop: 's2', keys: ['a'] }]);
+  r = passed(p, w.round, 's2', ['a'], addDays(TODAY, 3));
+  // all are done, and the round is over
+  const all = rows({ a: { open: false }, b: { open: false }, c: { open: false } });
+  w = walk(p, r, all, at(4));
+  assert.equal(w.round.ended, addDays(TODAY, 4));
+  assert.equal(accountOf(p, w.round).done, 3);
+  // b is asked for something once more: the round goes on for b alone, the next day
+  r = bringBack(p, w.round, ['b']);
+  assert.equal(r.ended, undefined);
+  const more = rows({ a: { open: false }, b: { later: addDays(TODAY, 6) }, c: { open: false } });
+  assert.deepEqual(walk(p, r, more, at(5)).due, []);
+  w = walk(p, r, more, at(6));
+  assert.deepEqual(w.due, [{ stop: 's2', keys: ['b'] }]);
+  r = passed(p, w.round, 's2', ['b'], addDays(TODAY, 6));
+  w = walk(p, r, all, at(7));
+  assert.deepEqual([w.round.ended, accountOf(p, w.round).done], [addDays(TODAY, 7), 3]);
+  assert.equal(bringBack(p, r, ['nobody']), r, 'nobody else moves');
 });

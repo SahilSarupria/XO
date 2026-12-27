@@ -3,6 +3,7 @@ import { HOOK_PUBLIC_PREFIX } from './routes/inbound-hook-routes.js';
 import { BOTH_SIDES_PUBLIC_PREFIX } from './routes/both-sides-routes.js';
 import { PROOF_PUBLIC_PREFIX } from './routes/proof-routes.js';
 import { DESK_PUBLIC_PREFIX } from './routes/desk-routes.js';
+import { GATHER_PUBLIC_PREFIX } from './gather/store.js';
 import { INSIDE_PUBLIC_PATHS, INSIDE_PUBLIC_PREFIXES } from './routes/inside-routes.js';
 import { PLUG_PUBLIC_PATHS } from './routes/plug-routes.js';
 import { accountsOn } from './inside/accounts.js';
@@ -537,6 +538,8 @@ export function buildRouter(deps: ServerDeps = {}): Router {
         PROOF_PUBLIC_PREFIX,
         // ADR 0118: where another company or its assistant asks; the address's own secret opens one company's questions and nothing else
         DESK_PUBLIC_PREFIX,
+        // ADR 0147: somebody's own page, where they give what they were asked for; the link opens that page and nothing else
+        GATHER_PUBLIC_PREFIX,
         // ADR 0123: signing in from an assistant, and where an assistant looks for how
         ...INSIDE_PUBLIC_PREFIXES,
         ...(signinBundle !== undefined ? [SAML_PUBLIC_PREFIX] : []),

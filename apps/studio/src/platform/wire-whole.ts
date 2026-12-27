@@ -133,6 +133,8 @@ export type WholeState = 'yes' | 'asked' | 'going' | 'between' | 'finished' | 'b
 /** As it stands in a list: without the people. */
 export interface WholeLineWire {
   readonly jobId: string;
+  /** The gathering its letters are about: shown there, not as a job of its own. */
+  readonly gather?: string;
   readonly name: string;
   readonly by: string;
   readonly byName: string;
@@ -345,6 +347,7 @@ export function parseWholeLine(v: unknown, p = 'job'): WholeLineWire {
     start: str(o['start'], `${p}.start`),
     state,
     rounds: num(o['rounds'], `${p}.rounds`),
+    ...opt('gather'),
     ...opt('list'),
     ...opt('open'),
     ...opt('done'),

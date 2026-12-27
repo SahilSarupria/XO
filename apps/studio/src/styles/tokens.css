@@ -125,6 +125,7 @@
   /* A person's own paper is white in both themes, and a value on it is lit as a marker would light it (ADR 0144). */
   --sheet-paper: #fdfdfb;
   --sheet-line: #d5d3cb;
+  --sheet-ink: #1c1b19;
   --marker: rgb(255 208 60 / 0.38);
   --marker-on: rgb(255 196 0 / 0.55);
   --marker-edge: #d08a00;

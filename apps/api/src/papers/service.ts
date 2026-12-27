@@ -811,7 +811,8 @@ export async function papersDue(
 ): Promise<readonly { readonly table: PaperTable; readonly added: number }[]> {
   const going = tables.filter((t) => t.every !== undefined);
   if (going.length === 0) return [];
-  const all = [...(await currentSources(c)).values()].map((x) => x.record).filter(isPaper);
+  // what somebody outside was asked for came for that, and for no table (ADR 0147)
+  const all = [...(await currentSources(c)).values()].map((x) => x.record).filter((r) => isPaper(r) && r.origin?.kind !== 'gathered');
   const out: { table: PaperTable; added: number }[] = [];
   const taken = new Set<string>();
   for (const t of going) {

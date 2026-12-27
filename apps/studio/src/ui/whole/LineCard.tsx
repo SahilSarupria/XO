@@ -372,7 +372,7 @@ export function LineCard(props: { job: WholeNowWire; see: SeeActions; again?: bo
 }
 
 /** Letters that wait: opened and decided on their own stop. */
-function Decide(props: { wait: StationWire['waits'][number]; see: SeeActions; busy: boolean; onDecided: () => void }) {
+export function Decide(props: { wait: StationWire['waits'][number]; see: SeeActions; busy: boolean; onDecided: () => void }) {
   const [open, setOpen] = useState(false);
   const { wait: w, see } = props;
   return (

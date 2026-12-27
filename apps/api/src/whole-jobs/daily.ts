@@ -7,6 +7,7 @@ import { peopleStoreFor } from '../people/people-store.js';
 import { FsControlsStore } from '../workflow-controls/fs-controls-store.js';
 import { isValidWorkspaceId, type WorkspaceStore } from '../workspace/workspace.js';
 import { workspaceStateStore, type WorkspaceDataConfig } from '../workspace/workspace-context.js';
+import { sightOf } from '../gather/hook.js';
 import { lettersOf } from './letters.js';
 import { nowIn, print } from './rows.js';
 import { allWhole, goOnWith, roundNow, slotDue, slotTaken, worldFor, type Did, type News, type WholeJob, type Where } from './service.js';
@@ -15,8 +16,9 @@ const last = new Map<string, number>();
 const EVERY_MS = 2 * 60_000;
 
 /** What the files are, the day, and whether the day's work has begun: with these the same, nothing is due that was not before. */
-const markOf = (j: WholeJob, files: string, now: Date): string => {
+const markOf = async (c: Where, j: WholeJob, files0: string, now: Date): Promise<string> => {
   const x = nowIn(j.timezone, now);
+  const files = j.plan.gather === undefined ? files0 : `${files0}|${(await sightOf(c, j.plan.gather)).mark}`;
   return print(`${x.day}|${x.hour >= 8 ? 1 : 0}|${files}|${j.rounds.map((r) => r.said.length).join(',')}`);
 };
 async function waitsStill(c: Where, j: WholeJob): Promise<boolean> {
@@ -62,7 +64,7 @@ export async function jobsDue(
             await slotTaken(c, j.jobId, slot);
             did = await roundNow(c, j.jobId, now, true);
           } else if (j.rounds.some((r) => r.ended === undefined)) {
-            const mark = markOf(j, files, now);
+            const mark = await markOf(c, j, files, now);
             // an answer comes as an email, which is a file like any other
             if (j.mark === mark && (await waitsStill(c, j))) continue;
             did = await goOnWith(c, j.jobId, { now, byItself: true, world, mark });

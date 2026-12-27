@@ -18,7 +18,7 @@ const LISTS = new Set(['.xlsx', '.xlsb', '.csv', '.json']);
 export function folderOf(r: SourceRecord): string | undefined {
   if (r.filedIn !== undefined) return r.filedIn.folder;
   const o = r.origin;
-  if (o?.kind === 'upload') return o.folder;
+  if (o?.kind === 'upload' || o?.kind === 'gathered') return o.folder;
   if (o?.kind === 'connection') {
     const d = dirname(o.itemKey.replace(/\\/g, '/'));
     return d === '.' || d === '/' ? undefined : d.replace(/^\/+/, '');
@@ -68,7 +68,8 @@ export async function planWorkspace(
   // lists live in spreadsheets mostly; other documents may hold a table too. K17: every spreadsheet up to the organisation model's
   // bound on lists, the latest 40 other documents, and every file up to its bound on files
   const tabular = current.filter((r) => LISTS.has(r.extension)).slice(-ORGANISATION_LIMITS.lists);
-  const others = current.filter((r) => !LISTS.has(r.extension) && r.extension !== '.eml').slice(-40);
+  // a table in a paper somebody outside sent (ADR 0147) is no list of this business
+  const others = current.filter((r) => !LISTS.has(r.extension) && r.extension !== '.eml' && r.origin?.kind !== 'gathered').slice(-40);
   const { docs } = await documentsOf(w, dc, [...others, ...tabular], {
     sources: others.length + tabular.length,
     tables: Math.max(400, ORGANISATION_LIMITS.lists * 2),
@@ -123,5 +124,19 @@ export async function planWorkspace(
     }
     return t;
   };
-  return { datasets: groupDatasets(docs), files, textOf };
+  return { datasets: withOwnIds(groupDatasets(docs), current), files, textOf };
+}
+/** A list that got a column more is still the list that pictures, watches and jobs were set up on: it keeps its id. */
+function withOwnIds(datasets: PlanWorkspace['datasets'], sources: readonly SourceRecord[]): PlanWorkspace['datasets'] {
+  const as = new Map(
+    sources.flatMap((r) => (r.origin?.kind === 'list-work' && r.origin.as !== undefined ? [[r.sourceId, r.origin.as] as const] : [])),
+  );
+  if (as.size === 0) return datasets;
+  const taken = new Set(datasets.map((d) => d.id));
+  return datasets.map((d) => {
+    const id = d.documents.flatMap((x) => as.get(x.sourceId) ?? [])[0];
+    if (id === undefined || id === d.id || taken.has(id)) return d;
+    taken.add(id);
+    return { ...d, id };
+  });
 }

@@ -1229,6 +1229,33 @@
       "limits": "Somebody is done when the list, a reply or a person says so. Up to 2,000 rows at a time. Tried in a sandbox, not with a live mailbox."
     },
     {
+      "id": "execute.asked-for",
+      "area": "execute",
+      "capability": "What a list lacks is asked for from the people on it, said once in the chat: who lacks what is seen before anybody is asked, each gets a page of their own without an account where answers are checked on the spot, and they go into the empty cells of the list (ADR 0146, 0147)",
+      "level": "tested",
+      "evidence": [
+        "packages/gather/test/gather.test.ts",
+        "apps/api/test/gather.test.ts",
+        "apps/studio/test/ui/gather.test.tsx",
+        "docs/adr/0146-what-is-missing-is-asked-for.md",
+        "docs/adr/0147-their-own-page.md"
+      ],
+      "limits": "First try on 96 requests nobody had tuned it for: 42 read fully right, 33 in part, 3 wrong without a word, 18 not taken. No real people have answered yet; English; letters only where the list has addresses."
+    },
+    {
+      "id": "operate.reminded-until-given",
+      "area": "operate",
+      "capability": "Only who still owes something is reminded, only of that, and on the day they asked for; whoever is asked once more comes back with the reason; one link for anybody makes a list of its own, with what they said added up (ADR 0146, 0147)",
+      "level": "tested",
+      "evidence": [
+        "packages/whole-job/test/whole-job.test.ts",
+        "packages/gather/test/gather.test.ts",
+        "apps/api/test/gather.test.ts",
+        "docs/adr/0147-their-own-page.md"
+      ],
+      "limits": "Each batch of letters waits for a yes. Tried in a sandbox and with a made-up mailbox, not with a live one."
+    },
+    {
       "id": "operate.next-paper",
       "area": "operate",
       "capability": "A place on a paper is shown once by pointing, and papers of that make are read there from then on; a table that is kept takes in the next paper by itself, dropped or brought by a connected folder, and its person is told once (ADR 0145)",
